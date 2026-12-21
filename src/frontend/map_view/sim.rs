@@ -558,6 +558,43 @@ impl LoadedMap {
                     }
                 }
             }
+            for jp in &self.jumppads {
+                if jp.continuous_push {
+                    continue;
+                }
+                let center = [
+                    (jp.bounds_min[0] + jp.bounds_max[0]) * 0.5,
+                    (jp.bounds_min[1] + jp.bounds_max[1]) * 0.5,
+                    (jp.bounds_min[2] + jp.bounds_max[2]) * 0.5,
+                ];
+                let g = self.gravity.max(100.0);
+                // Sample ballistic landing estimate after the ascending leg (`t = max(0.5, 1.5 * vz / g)`).
+                let t = (1.5 * jp.velocity[2].max(0.0) / g).max(0.5);
+                let land = [
+                    center[0] + jp.velocity[0] * t,
+                    center[1] + jp.velocity[1] * t,
+                    center[2] + jp.velocity[2] * t - 0.5 * g * t * t,
+                ];
+                let Some(dest_idx) = graph
+                    .iter()
+                    .enumerate()
+                    .min_by(|(_, a), (_, b)| dist_sq(a.origin, land).total_cmp(&dist_sq(b.origin, land)))
+                    .map(|(i, _)| i)
+                else {
+                    continue;
+                };
+                let margin = 48.0;
+                for i in 0..graph.len() {
+                    let p = graph[i].origin;
+                    let in_jp = (0..3).all(|axis| {
+                        p[axis] >= jp.bounds_min[axis] - margin && p[axis] <= jp.bounds_max[axis] + margin
+                    });
+                    if in_jp && i != dest_idx && !graph[i].neighbors.contains(&dest_idx) {
+                        graph[i].has_jumppad = true;
+                        graph[i].neighbors.push(dest_idx);
+                    }
+                }
+            }
             for pt in graph.iter_mut() {
                 if !pt.has_trigger_hurt {
                     pt.has_trigger_hurt = self.hurts.iter().any(|h| {
@@ -1180,6 +1217,8 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
         for &prev in &rev_adj[node] {
             let step_cost = if graph[prev].has_trigger_hurt {
                 50
+            } else if graph[prev].has_water {
+                3
             } else if graph[prev].has_breakaway {
                 2
             } else {

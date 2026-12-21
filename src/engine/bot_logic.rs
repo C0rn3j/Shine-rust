@@ -256,6 +256,8 @@ pub struct PatrolPoint {
     pub has_teleport: bool,
     pub has_jumppad: bool,
     pub has_door_trigger: bool,
+    /// True when any `envpoiflags*` sample carries the liquid/water bit (`0x10`).
+    pub has_water: bool,
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -301,6 +303,15 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
                 else if v.eq_ignore_ascii_case(b"door_trigger") { has_door_trigger = true; }
             }
         }
+        let has_water = entity.fields.iter().any(|(k, v)| {
+            k.len() >= 11
+                && k[..11].eq_ignore_ascii_case(b"envpoiflags")
+                && std::str::from_utf8(v).ok().is_some_and(|s| {
+                    s.split_ascii_whitespace()
+                        .filter_map(|t| t.parse::<u32>().ok())
+                        .any(|f| f & 0x10 != 0)
+                })
+        });
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
             [coords[0], coords[1], coords[2]],
@@ -311,10 +322,11 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
             has_teleport,
             has_jumppad,
             has_door_trigger,
+            has_water,
         ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger)| {
+    pending.into_iter().map(|(origin, neighbors, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water)| {
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
@@ -325,6 +337,7 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
             has_teleport,
             has_jumppad,
             has_door_trigger,
+            has_water,
         })
     }).collect()
 }
