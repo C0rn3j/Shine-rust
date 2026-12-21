@@ -111,6 +111,43 @@
       ],
       "notes": "Win32 preview now shares the native approximate first ordinary texture fallback for unknown wall scripts, with coarse opaque, alpha and additive blending; missing environment overlays leave the base visible. Reflections, arbitrary effects and Win32 in-game appearance remain unverified. Experimental preview supports direct textures, limited opaque scripts, lightmap/diffuse multiplication, NoLightmap, bounded environment overlays, TransHole alpha-tested walls and one fixed-alpha glass form with approximate surface sorting. Narrow lightmapped and unlit additive numbered sequences use approximate scene-clock timing even when some frames are missing, retaining their time slots and falling back to the original base or first available frame; Win32 runtime appearance remains unverified; these surfaces are drawn outside the static display list. Additive pass ordering relative to glass and models is approximate. Number padding and suffixes follow static loader analysis but have only synthetic tests. Exact zero-alpha T00/CLIP is omitted; portal and depth behavior are not implemented. Accepted script base layers use identity color; direct-image fallback retains approximate vertex tint. Fixed-flare scripts can render wall layers with the flare omitted and logged. ShineNative respects NoLightmap on recognized wall scripts, applies GE128 cutouts and equal-depth lightmaps, renders fixed-flare wall bases as opaque, and previews fixed-color N06/N07 coronas with a depth-tested lens/6 billboard of estimated size. Original flare tracing and other flare types remain unsupported. Win32 recognized lightflows now use per-vertex VertDecay with connected matching-effector maxima; unlike native the grouping does not distinguish moving brushes, and rendering remains unverified. Native lightflows use the observed per-vertex VertDecay formula with a connected-surface group maximum as an approximation of the original batch maximum; transparent walls follow opaque pickups and use an approximate back-to-front sort by transformed surface center; intersecting surfaces remain incorrectly ordered. Native additive sequences use ONE/ONE blending, while SRC_ALPHA/ONE fallback materials retain their source-alpha factor. Native additive and recognized lightmapped numbered sequences advance on the approximate scene clock, with first-frame fallback for missing frames, or the first available frame if the base is unavailable. Native preview renders recognized alpha and additive environment overlays using camera-dependent coordinates and approximate LightingN04 turbulence, including on moving brushes; their appearance and original timing are unverified. Other numbered wall forms remain static. Enter Hell05_purple floor strips repeat a 25 Hz procedural preview per UV tile using the shipped palette and emitters. Blaze type 4 spawns type 0x20 particles with independent signed X/Y velocities and five-unit heat decay; directional in-place filtering, particle removal and one-step scheduling follow recovered scalar paths. The earlier type-5/0x21 identification was incorrect. Its private lagged-XOR random stream uses a guessed seed instead of shared process state; source initialization, timing and visual similarity remain unverified. Win32 Enter LavaRed01 previews orange tint, approximate animated UV distortion, and the native script-gated 30 Hz procedural texture in a separate context-owned GL texture; missing or changed assets fall back to the static texture. The procedure is not the original water simulation and Win32 upload, timing and appearance remain unverified in-game. Native FogN52 has a script-gated static world fog preview using SFog brush bounds and approximate fog-plane ray distance (avoiding side-boundary pop-in); moving models, transparent geometry, original fog coordinates and visual equivalence remain unverified. Native tesla0 has a script-gated two-layer additive lightning preview for the Enter corridor ceiling; an environment-mapped lightmap modulation layer is included; its coordinates, wave phase, turbulence, modifier order and visual equivalence remain unverified. Native FireCtfBlueN01 uses a script-gated 25 Hz Gametes procedural preview and the shipped blue palette; particle motion, timing and appearance are approximate and unverified in-game. Native Enter LavaRed01 uses its fixed orange tint and source texture alpha, script-gated approximate UV turbulence and stretch, and a 30 Hz procedural texture preview using the shipped drop positions and phases. The radial distortion is a visual approximation, not the original water simulation; the original waveform, timing and appearance remain unverified. Missing or changed procedure assets fall back to the static source texture. Native script fallback skips special $ maps, so Enter's MirrorN03 surfaces use their glass texture rather than being dropped; this is not reflected-scene rendering. Native GL behavior is not visually verified. Culling, mipmaps, dynamic settings and composition approximated. Other animated and general multilayer materials unsupported; GL changes unverified."
     },
+    "0x15840": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/skeleton.rs::parse"
+      ],
+      "evidence": [
+        "src/renderer/formats/skeleton.rs::shipped_fatman_skinning_applies_joints_and_depends"
+      ],
+      "notes": "Parses MJoints (0x20-byte records) and MWeights (0x08-byte records) into per-bone joint influence lists with bounds checks matching LoadSmdJointsAndWeights."
+    },
+    "0x17820": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/skeleton.rs::parse"
+      ],
+      "evidence": [
+        "src/renderer/formats/skeleton.rs::shipped_fatman_skinning_applies_joints_and_depends"
+      ],
+      "notes": "Builds per-bone JointInfluence (aAux_buffers) and DependGroup (aAux_items) lists from MJoints, MWeights, and MDepends matching BuildSmdBoneJointInfluences."
+    },
+    "0x194f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/skeleton.rs::skinned_vertices_from_matrices",
+        "src/frontend/map_view/render.rs::pose_bot_model"
+      ],
+      "evidence": [
+        "src/renderer/formats/skeleton.rs::shipped_fatman_skinning_applies_joints_and_depends"
+      ],
+      "notes": "Implements BuildSmdSkinnedBoneVertices joint-weight blending (parent/child bind-relative lerp) and dependent seam-vertex averaging in ShineNative bot rendering."
+    },
     "0x1ac40": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -736,6 +773,18 @@
         "scripts/test-renderer-textures.py"
       ],
       "notes": "Wine DLL oracle compares terminating inputs -16..4096 and selected extremes in four mode values; returns None rather than invoking the alternative mode's infinite loop above 0x40000000. Not integrated into the renderer."
+    },
+    "0x43de0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::sphere_map_entity_axis_uv"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::sphere_map_entity_axis_uv_matches_rendogl_formula"
+      ],
+      "notes": "Matches RendOGL.dll ComputeSphereMapEntityAxisTexcoords (0x20043de0) dispatched from GenerateAndModifyLayerTexcoords (0x2004a040) case 5 (SphereMapEnvironment), using yaw-only AnglesToDirectionVectors (0x20002850) basis for CTF flags and domination markers. Paired with unlit RGBGen Fixed (0x2004a2d0 case 0xb)."
     },
     "0x7e450": {
       "implementation": "candidate",

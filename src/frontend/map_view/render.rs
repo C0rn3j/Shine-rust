@@ -110,6 +110,19 @@ pub(super) fn reflect_frustum_planes(
     })
 }
 
+/// Matches `RendOGL.dll` `ComputeSphereMapEntityAxisTexcoords` (`0x20043de0`) for a yaw-only
+/// entity axis from `AnglesToDirectionVectors` (`0x20002850`):
+///   forward = (cos(yaw), sin(yaw), 0)
+///   right   = (sin(yaw), -cos(yaw), 0)
+///   up      = (0, 0, 1)
+pub(super) fn sphere_map_entity_axis_uv(normal: [f32; 3], yaw_deg: f32) -> [f32; 2] {
+    let rad = yaw_deg.to_radians();
+    let (s, c) = rad.sin_cos();
+    let u = (normal[0] * c + normal[1] * s + 1.0) * 0.5;
+    let v = (normal[0] * s - normal[1] * c + 1.0) * 0.5;
+    [u, v]
+}
+
 pub(super) unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::renderer::formats::smd::SmdModelData) { unsafe {
     glBegin(GL_TRIANGLES);
     for (verts, uvs) in &mesh.faces {
@@ -1403,18 +1416,18 @@ impl LoadedMap {
                 Vec::new()
             };
             let draw_loaded_flag = |model: &LoadedFlagModel, origin: [f32; 3], yaw: f32| {
-                let (amb, dir_col, _) = self.sample_light_grid_and_dlights_scaled(origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
-                let shade = [
-                    (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),
-                    (amb[1] + dir_col[1] * 0.5).clamp(0.15, 1.0),
-                    (amb[2] + dir_col[2] * 0.5).clamp(0.15, 1.0),
-                ];
+                // `EQU.ses` CTF_blueflag / CTF_redflag / DOM_*mark:
+                //   Layer 0: Map = $whiteimage, RGBGen 'Fixed' (r g b), AlphaGen 'Fixed' = 1
+                //   Layer 1: Map = env/chrome, TexGen = SphereMapEnvironment,
+                //            Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA', AlphaGen 'Fixed' (0.2)
+                // `GenerateShaderStageVertexColors` (0x2004a2d0) case 0xb outputs `fixed_rgba`
+                // directly with no light-grid or dynamic-light shading.
                 glPushMatrix();
                 glTranslatef(origin[0], origin[1], origin[2]);
                 glRotatef(yaw, 0.0, 0.0, 1.0);
                 // Layer 0 (`EQU.ses`): Map = $whiteimage, RGBGen 'Fixed', AlphaGen 'Fixed' = 1
                 glDisable(GL_TEXTURE_2D);
-                glColor4f(model.color[0] * shade[0], model.color[1] * shade[1], model.color[2] * shade[2], model.color[3]);
+                glColor4f(model.color[0], model.color[1], model.color[2], model.color[3]);
                 glBegin(GL_TRIANGLES);
                 for (verts, _) in &model.mesh.faces {
                     for k in 0..3 {
@@ -1423,8 +1436,10 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
-                // Layer 1 (`EQU.ses`): Map = env/chrome, TexGen = SphereMapEnvironment, Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA', AlphaGen 'Fixed' (0.2)
-                #[cfg(not(target_os = "emscripten"))]
+                // Layer 1 (`EQU.ses`): Map = env/chrome, TexGen = SphereMapEnvironment,
+                // Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA', AlphaGen 'Fixed' (0.2).
+                // `GenerateAndModifyLayerTexcoords` (0x2004a040) case 5 dispatches to
+                // `ComputeSphereMapEntityAxisTexcoords` (0x20043de0), not GL_SPHERE_MAP.
                 if model.chrome_texture_id != 0 {
                     glEnable(GL_TEXTURE_2D);
                     glBindTexture(GL_TEXTURE_2D, model.chrome_texture_id);
@@ -1432,10 +1447,6 @@ impl LoadedMap {
                     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                     glDepthFunc(GL_LEQUAL);
                     glDepthMask(0);
-                    glEnable(GL_TEXTURE_GEN_S);
-                    glEnable(GL_TEXTURE_GEN_T);
-                    glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
-                    glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
                     glColor4f(1.0, 1.0, 1.0, model.chrome_alpha);
                     glBegin(GL_TRIANGLES);
                     for (verts, _) in &model.mesh.faces {
@@ -1446,17 +1457,19 @@ impl LoadedMap {
                         let w = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
                         let n = cross3(u, w);
                         let len = len3(n);
-                        if len > 1e-8 {
-                            glNormal3f(n[0] / len, n[1] / len, n[2] / len);
-                        }
+                        let normal = if len > 1e-8 {
+                            [n[0] / len, n[1] / len, n[2] / len]
+                        } else {
+                            [0.0, 0.0, 1.0]
+                        };
+                        let uv = sphere_map_entity_axis_uv(normal, yaw);
+                        glTexCoord2f(uv[0], uv[1]);
                         for k in 0..3 {
                             let v = model.mesh.vertices[verts[k] as usize];
                             glVertex3f(v[0], v[1], v[2]);
                         }
                     }
                     glEnd();
-                    glDisable(GL_TEXTURE_GEN_S);
-                    glDisable(GL_TEXTURE_GEN_T);
                     glDepthMask(1);
                     glDepthFunc(GL_LEQUAL);
                     glDisable(GL_BLEND);

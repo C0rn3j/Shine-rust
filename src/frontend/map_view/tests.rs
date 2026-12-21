@@ -587,6 +587,19 @@ fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
 }
 
 #[test]
+fn sphere_map_entity_axis_uv_matches_rendogl_formula() {
+    use super::render::sphere_map_entity_axis_uv;
+    // yaw = 0 -> forward=(1,0,0), right=(0,-1,0), up=(0,0,1)
+    assert_eq!(sphere_map_entity_axis_uv([1.0, 0.0, 0.0], 0.0), [1.0, 0.5]);
+    assert_eq!(sphere_map_entity_axis_uv([0.0, 1.0, 0.0], 0.0), [0.5, 0.0]);
+    assert_eq!(sphere_map_entity_axis_uv([0.0, 0.0, 1.0], 0.0), [0.5, 0.5]);
+    // yaw = 90 -> forward=(0,1,0), right=(1,0,0), up=(0,0,1)
+    let uv = sphere_map_entity_axis_uv([1.0, 0.0, 0.0], 90.0);
+    assert!((uv[0] - 0.5).abs() < 1e-6);
+    assert!((uv[1] - 1.0).abs() < 1e-6);
+}
+
+#[test]
 fn ray_intersects_only_standing_player_bounds() {
     assert_eq!(player_ray_distance([-40.0, 0.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), Some(24.0));
     assert_eq!(player_ray_distance([-40.0, 20.0, 32.0], [1.0, 0.0, 0.0], [0.0; 3], 100.0), None);
