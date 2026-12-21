@@ -934,6 +934,9 @@ impl LoadedMap {
                             let strafe = [-(delta[1] / horizontal) * side, (delta[0] / horizontal) * side];
                             if self.bot_strafe_clear(bot.feet, strafe) {
                                 wish = strafe;
+                            } else if self.bot_strafe_clear(bot.feet, [-strafe[0], -strafe[1]]) {
+                                bot.strafe_side = !bot.strafe_side;
+                                wish = [-strafe[0], -strafe[1]];
                             } else {
                                 bot.strafe_side = !bot.strafe_side;
                             }
@@ -1981,6 +1984,8 @@ impl LoadedMap {
                 } else {
                     target_point
                 };
+                trace_target = Some(target_point);
+                trace_wp = Some(goal);
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
@@ -2484,7 +2489,8 @@ impl LoadedMap {
             }
             let is_overhead = |p: [f32; 3]| {
                 (p[0] - bot.feet[0]).hypot(p[1] - bot.feet[1]) <= 24.0
-                    && (p[2] - bot.feet[2]).abs() > 80.0
+                    && (p[2] - bot.feet[2]).abs() > 20.0
+                    && !self.waypoint_on_lift(p)
             };
             let overhead_pickup_stall = bot.active_pickup_target.is_some_and(is_overhead)
                 || trace_wp.is_some_and(is_overhead);
