@@ -378,8 +378,13 @@ impl LoadedMap {
     /// floor changes on real elevators and never freezes bots on static ramps or stairs.
     pub(super) fn waypoint_on_lift(&self, pos: [f32; 3]) -> bool {
         self.lifts.iter().any(|l| {
-            let height = l.bounds_max[2] - l.bounds_min[2];
+            // Only vertical elevators/lifts carry bots between floors; horizontal sliding gates/doors
+            // (e.g. `dem`/`dem_dom` `gate` with `dir=[1,0,0]`) must never trigger lift holds.
             let travel_z = l.direction[2] * l.distance;
+            if travel_z.abs() < 32.0 {
+                return false;
+            }
+            let height = l.bounds_max[2] - l.bounds_min[2];
             let z0 = l.initial_bounds_min[2].min(l.initial_bounds_min[2] + travel_z) - 64.0;
             let z1 = (l.initial_bounds_min[2] + height)
                 .max(l.initial_bounds_min[2] + height + travel_z)
