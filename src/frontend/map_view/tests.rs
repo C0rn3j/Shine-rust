@@ -610,6 +610,27 @@ fn ctf_bots_on_af_navigate_via_waypoints_without_getting_stuck() {
 }
 
 #[test]
+fn ctf_base_defender_walks_when_no_items_are_available() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let [blue_base, red_base] = map.ctf_bases.unwrap();
+    map.select_blue_team_spawn();
+    let bots = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=kc_301f n=KC").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bot_previews(data, &bots, true, |_| None);
+    map.pickups.clear();
+    let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
+    for _ in 0..30 {
+        map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
+    }
+    assert!(map.bots[1].patrol_target.is_some(),
+        "the defender without item candidates should select a walk target");
+}
+
+#[test]
 fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);

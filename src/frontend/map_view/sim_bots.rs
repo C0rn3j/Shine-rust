@@ -1482,7 +1482,6 @@ impl LoadedMap {
                 let mut trace_role: &'static str = "none";
                 let mut trace_branch: &'static str = if opportunistic_pickup.is_some() { "opportunistic_pickup" } else { "none" };
                 let mut trace_target: Option<[f32; 3]> = None;
-                let mut ctf_base_defender_idle = false;
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
@@ -1536,10 +1535,9 @@ impl LoadedMap {
                         trace_branch = "OB_FindItem";
                         return Some(p);
                     }
-                    trace_branch = "CTF_BaseDefender_Idle";
-                    ctf_base_defender_idle = true;
-                    bot.patrol_target = None;
-                    bot.nav_path_target = None;
+                    // FindItem also submits S_Walk (0x100b8427), even when
+                    // every item scores poorly. Let the normal walk fallback
+                    // run instead of clearing its target every frame.
                     return None;
                 }
                 bot.ctf_defend_returning = false;
@@ -2005,7 +2003,7 @@ impl LoadedMap {
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
-            } else if !ctf_base_defender_idle && !self.bot_patrol_graph.is_empty() {
+            } else if !self.bot_patrol_graph.is_empty() {
                 // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`) +
                 // `AICallback_S_Walk` (`0x100c5be0`, 15.0s timeout).
                 trace_branch = "OB_Walk";
@@ -2215,7 +2213,7 @@ impl LoadedMap {
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
-            } else if !ctf_base_defender_idle && !self.bot_spawns.is_empty() {
+            } else if !self.bot_spawns.is_empty() {
                 trace_branch = "patrol_spawns";
                 // Fallback patrol, not the original navigation graph.
                 bot.patrol_index %= self.bot_spawns.len();

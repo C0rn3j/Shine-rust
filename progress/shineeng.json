@@ -1247,6 +1247,18 @@
       ],
       "notes": "Predicts moving target lead for Grenade Launcher (0.7*speed, jitter [0.92,1.0]) and Rocket Launcher (speed, jitter [0.90,1.0], -10 Z splash bias) with airborne gravity drop (-0.5*gravity*t). Missing moving-platform ground velocity add and post-LOS fire memory (0.6s RL / 0.3s HB)."
     },
+    "0xb7c90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::ctf_base_defender_walks_when_no_items_are_available"
+      ],
+      "notes": "FindItem submits an S_Walk candidate alongside items; native defenders now fall back to existing walking when no item is selected. Walk-versus-item scoring and scheduling remain approximations, not original-runtime verified."
+    },
     "0xb9760": {
       "implementation": "candidate",
       "verification": "unverified",
