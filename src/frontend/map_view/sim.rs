@@ -3039,8 +3039,19 @@ impl LoadedMap {
         armor: i32,
         dt: f32,
     ) -> Vec<PickupKind> {
+        self.step_pickups_with_ammo(feet, health, armor, &[0; 9], dt)
+    }
+
+    pub fn step_pickups_with_ammo(
+        &mut self,
+        feet: [f32; 3],
+        health: i32,
+        armor: i32,
+        ammo: &[i32; 9],
+        dt: f32,
+    ) -> Vec<PickupKind> {
         let mut collected = Vec::new();
-        let (mut player_health, mut player_armor) = (health, armor);
+        let (mut player_health, mut player_armor, mut player_ammo) = (health, armor, *ammo);
         for p in &mut self.pickups {
             if let Some(ref mut despawn) = p.despawn_timer {
                 *despawn = (*despawn - dt).max(0.0);
@@ -3082,18 +3093,26 @@ impl LoadedMap {
                     && p_min[2] <= actor_max[2]
                     && actor_min[2] <= p_max[2]
             };
-            let can_take = |health: i32, armor: i32| match p.kind {
-                    PickupKind::Health { overheal, .. } => {
-                        let cap = if overheal { 200 } else { 100 };
-                        health < cap
-                    }
-                    PickupKind::Armor { max_armor, .. } => armor < max_armor,
-                    PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup(_) | PickupKind::Medipack => true,
-                };
-            if overlaps(feet) && can_take(player_health, player_armor) {
+            let can_take = |health: i32, armor: i32, ammo: &[i32; 9]| match p.kind {
+                PickupKind::Health { overheal, .. } => {
+                    let cap = if overheal { 200 } else { 100 };
+                    health < cap
+                }
+                PickupKind::Armor { max_armor, .. } => armor < max_armor,
+                PickupKind::Ammo { weapon_idx, .. } if weapon_idx < 9 => {
+                    let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                    ammo[slot] < PickupKind::max_ammo_for_weapon(weapon_idx)
+                }
+                PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup(_) | PickupKind::Medipack => true,
+            };
+            if overlaps(feet) && can_take(player_health, player_armor, &player_ammo) {
                 match p.kind {
                     PickupKind::Health { amount, overheal } => player_health = (player_health + amount).min(if overheal { 200 } else { 100 }),
                     PickupKind::Armor { amount, max_armor } => player_armor = (player_armor + amount).min(max_armor),
+                    PickupKind::Ammo { weapon_idx, amount } if weapon_idx < 9 => {
+                        let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
+                        player_ammo[slot] = (player_ammo[slot] + amount).min(PickupKind::max_ammo_for_weapon(weapon_idx));
+                    }
                     _ => {}
                 }
                 if p.despawn_timer.is_some() {
@@ -3103,7 +3122,7 @@ impl LoadedMap {
                 }
                 collected.push(p.kind);
             } else if let Some(bot) = self.bots.iter_mut().find(|bot|
-                bot.health > 0 && overlaps(bot.feet) && can_take(bot.health, bot.armor)) {
+                bot.health > 0 && overlaps(bot.feet) && can_take(bot.health, bot.armor, &bot.ammo)) {
                 bot.take_pickup(p.kind);
                 let st = bot.item_states.entry(item_state_key(p.origin)).or_default();
                 st.last_visited = self.rotator_time;

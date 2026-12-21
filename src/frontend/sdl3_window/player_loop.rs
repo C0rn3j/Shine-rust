@@ -792,7 +792,7 @@ impl Sdl3Window {
                     gain,
                 );
             }
-            let collected = map.step_pickups(sess.feet_pos, sess.health, sess.armor, dt);
+            let collected = map.step_pickups_with_ammo(sess.feet_pos, sess.health, sess.armor, &sess.ammo, dt);
             if map.take_powerup_respawned() {
                 self.sfx.play_variant(&["items/poweruprespawn.wav", "items/poweruprespawn1.wav"]);
             }

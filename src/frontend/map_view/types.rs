@@ -2642,11 +2642,13 @@ impl BotActor {
             PickupKind::Weapon { weapon_idx, ammo_amount } if weapon_idx < 9 => {
                 self.owned_weapons[weapon_idx] = true;
                 let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
-                self.ammo[slot] = self.ammo[slot].saturating_add(ammo_amount);
+                let cap = PickupKind::max_ammo_for_weapon(weapon_idx);
+                self.ammo[slot] = self.ammo[slot].saturating_add(ammo_amount).min(cap);
             }
             PickupKind::Ammo { weapon_idx, amount } if weapon_idx < 9 => {
                 let slot = if weapon_idx == 8 { 6 } else { weapon_idx };
-                self.ammo[slot] = self.ammo[slot].saturating_add(amount);
+                let cap = PickupKind::max_ammo_for_weapon(weapon_idx);
+                self.ammo[slot] = self.ammo[slot].saturating_add(amount).min(cap);
             }
             PickupKind::Powerup(PowerupKind::Boomer) => self.boomer_timer = 20.0,
             PickupKind::Powerup(PowerupKind::Protector) => {

@@ -4884,3 +4884,36 @@ fn bot_gl_hyperblaster_and_weapon_change_sounds_match_og() {
     }
     assert!(heard_stop, "hyperblaster stop must emit stop.wav");
 }
+
+#[test]
+fn ammo_pickup_blocked_at_max_ammo() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let ammo_kind = PickupKind::Ammo { weapon_idx: 2, amount: 10 };
+    map.pickups = vec![PickupItem {
+        kind: ammo_kind,
+        origin: [0.0, 0.0, 0.0],
+        yaw: 0.0,
+        model_index: 0,
+        respawn_timer: 0.0,
+        despawn_timer: None,
+        drop_to_floor: false,
+        mins: [-10.0, -10.0, 0.0],
+        maxs: [10.0, 10.0, 16.0],
+    }];
+    let cap = PickupKind::max_ammo_for_weapon(2);
+    let mut full_ammo = [0; 9];
+    full_ammo[2] = cap;
+    assert!(
+        map.step_pickups_with_ammo([0.0, 0.0, 0.0], 100, 0, &full_ammo, 0.1).is_empty(),
+        "must not pick up ammo when already at max ammo"
+    );
+    assert_eq!(map.pickups[0].respawn_timer, 0.0);
+
+    let mut below_cap = [0; 9];
+    below_cap[2] = cap - 5;
+    let picked = map.step_pickups_with_ammo([0.0, 0.0, 0.0], 100, 0, &below_cap, 0.1);
+    assert_eq!(picked, vec![ammo_kind], "should pick up ammo when below max ammo");
+    assert!(map.pickups[0].respawn_timer > 0.0);
+}
