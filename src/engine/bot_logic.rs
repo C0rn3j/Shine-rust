@@ -663,6 +663,8 @@ pub struct CtfItemScoreParams {
     pub dist_to_bot: f32,
     pub dist_to_own_flag: f32,
     pub base_defender_active: bool,
+    pub same_cluster_as_own_flag: bool,
+    pub adj_cluster_as_own_flag: bool,
 }
 
 /// Computes the exact additive CTF `S_TakeItem` rule score delta from `ShineEng.dll`:
@@ -746,6 +748,11 @@ pub fn ctf_take_item_score_delta(p: &CtfItemScoreParams) -> f32 {
                 score += 400.0;
             } else {
                 score -= (p.dist_to_own_flag.min(1200.0) - 400.0) * 12.0;
+            }
+            if p.same_cluster_as_own_flag {
+                score += 200.0;
+            } else if p.adj_cluster_as_own_flag {
+                score += 150.0;
             }
         }
         // `AICallback_CTF_R_FlagReturn` (`0x10097460`)
@@ -979,6 +986,8 @@ mod tests {
             dist_to_bot: 200.0,
             dist_to_own_flag: 300.0,
             base_defender_active: false,
+            same_cluster_as_own_flag: false,
+            adj_cluster_as_own_flag: false,
         };
         // `CTF_R_Carrier`: unarmed weapon boost when own flag is safe.
         assert_eq!(ctf_take_item_score_delta(&base), 4000.0);
@@ -1030,18 +1039,20 @@ mod tests {
                 role: CtfItemRole::BaseDefender,
                 base_defender_active: true,
                 dist_to_own_flag: 300.0,
+                same_cluster_as_own_flag: true,
                 ..base
             }),
-            400.0
+            600.0
         );
         assert_eq!(
             ctf_take_item_score_delta(&CtfItemScoreParams {
                 role: CtfItemRole::BaseDefender,
                 base_defender_active: true,
                 dist_to_own_flag: 800.0,
+                adj_cluster_as_own_flag: true,
                 ..base
             }),
-            -(800.0 - 400.0) * 12.0
+            -(800.0 - 400.0) * 12.0 + 150.0
         );
     }
 }

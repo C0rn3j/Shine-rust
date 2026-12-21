@@ -990,6 +990,26 @@ impl LoadedMap {
                                 let d_stand = (p.origin[0] - own_stand[0])
                                     .hypot(p.origin[1] - own_stand[1])
                                     .hypot(p.origin[2] - own_stand[2]);
+                                let nearest_cluster = |pos: [f32; 3]| -> Option<usize> {
+                                    self.bot_refpoint_clusters
+                                        .iter()
+                                        .enumerate()
+                                        .min_by(|(_, a), (_, b)| {
+                                            let da = (a.origin[0] - pos[0]).powi(2) + (a.origin[1] - pos[1]).powi(2) + (a.origin[2] - pos[2]).powi(2);
+                                            let db = (b.origin[0] - pos[0]).powi(2) + (b.origin[1] - pos[1]).powi(2) + (b.origin[2] - pos[2]).powi(2);
+                                            da.total_cmp(&db)
+                                        })
+                                        .map(|(i, _)| i)
+                                };
+                                let (same_cluster, adj_cluster) = if base_def_active && !self.bot_refpoint_clusters.is_empty() {
+                                    match (nearest_cluster(p.origin), nearest_cluster(own_stand)) {
+                                        (Some(ic), Some(sc)) if ic == sc => (true, false),
+                                        (Some(ic), Some(sc)) => (false, self.bot_refpoint_clusters[sc].neighbor_clusters.contains(&ic)),
+                                        _ => (false, false),
+                                    }
+                                } else {
+                                    (false, false)
+                                };
                                 crate::engine::bot_logic::ctf_take_item_score_delta(
                                     &crate::engine::bot_logic::CtfItemScoreParams {
                                         role,
@@ -1003,6 +1023,8 @@ impl LoadedMap {
                                         dist_to_bot: eff_d,
                                         dist_to_own_flag: d_stand,
                                         base_defender_active: base_def_active,
+                                        same_cluster_as_own_flag: same_cluster,
+                                        adj_cluster_as_own_flag: adj_cluster,
                                     },
                                 )
                             } else if unarmed && matches!(p.kind, PickupKind::Weapon { .. }) {
