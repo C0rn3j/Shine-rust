@@ -530,6 +530,44 @@ impl LoadedMap {
             .as_deref()
             .and_then(crate::engine::bot_logic::patrol_graph)
             .unwrap_or_default();
+        // Wire live teleport triggers directly as directed waypoint edges so bots deliberately
+        // route through teleporters, and cross-check active trigger_hurt volumes.
+        if !self.bot_patrol_graph.is_empty() {
+            let graph = &mut self.bot_patrol_graph;
+            let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+                (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+            };
+            for tp in &self.teleports {
+                let Some(dest_idx) = graph
+                    .iter()
+                    .enumerate()
+                    .min_by(|(_, a), (_, b)| dist_sq(a.origin, tp.dest_origin).total_cmp(&dist_sq(b.origin, tp.dest_origin)))
+                    .map(|(i, _)| i)
+                else {
+                    continue;
+                };
+                let margin = 48.0;
+                for i in 0..graph.len() {
+                    let p = graph[i].origin;
+                    let in_tp = (0..3).all(|axis| {
+                        p[axis] >= tp.bounds_min[axis] - margin && p[axis] <= tp.bounds_max[axis] + margin
+                    });
+                    if in_tp && i != dest_idx && !graph[i].neighbors.contains(&dest_idx) {
+                        graph[i].has_teleport = true;
+                        graph[i].neighbors.push(dest_idx);
+                    }
+                }
+            }
+            for pt in graph.iter_mut() {
+                if !pt.has_trigger_hurt {
+                    pt.has_trigger_hurt = self.hurts.iter().any(|h| {
+                        h.active && h.damage > 1 && (0..3).all(|a| {
+                            pt.origin[a] >= h.bounds_min[a] && pt.origin[a] <= h.bounds_max[a]
+                        })
+                    });
+                }
+            }
+        }
         self.bot_refpoint_clusters = nav_bytes
             .as_deref()
             .and_then(crate::engine::bot_logic::refpoint_clusters)
