@@ -81,6 +81,7 @@ pub(super) fn predict_bot_projectile_aim(
     target_eye: [f32; 3],
     target_vel: [f32; 3],
     target_on_ground: bool,
+    ground_vel: [f32; 3],
     weapon_idx: usize,
     projectile_speed: f32,
     gravity: f32,
@@ -103,14 +104,14 @@ pub(super) fn predict_bot_projectile_aim(
     };
     let jitter = jitter_min + (1.0 - jitter_min) * lcg_unit_f32(&mut rng);
     let t = (dist / lead_speed) * jitter;
-    let vz = if target_on_ground {
-        target_vel[2]
+    let (vx, vy, vz) = if target_on_ground {
+        (target_vel[0] + ground_vel[0], target_vel[1] + ground_vel[1], target_vel[2] + ground_vel[2])
     } else {
-        target_vel[2] - gravity * t * 0.5
+        (target_vel[0], target_vel[1], target_vel[2] - gravity * t * 0.5)
     };
     let pred = [
-        target_eye[0] + target_vel[0] * t - start[0],
-        target_eye[1] + target_vel[1] * t - start[1],
+        target_eye[0] + vx * t - start[0],
+        target_eye[1] + vy * t - start[1],
         target_eye[2] + vz * t + z_bias - start[2],
     ];
     let len = len3(pred).max(1e-6);
@@ -628,7 +629,8 @@ impl LoadedMap {
                 Some((id, delta, dist))
             }).min_by(|a, b| a.2.total_cmp(&b.2));
             let mut wish = [0.0; 2];
-            // Dodge incoming enemy projectiles within 320 units (`CheckBotEvasionStrafePosClear`).
+            // Dodge incoming enemy projectiles (`AICallback_GL_Deviation_Think` `0x100a8380` /
+            // `AICallback_RL_Deviation_Think` `0x100ab380` + `CheckBotEvasionStrafePosClear`).
             let mut dodging_projectile = false;
             for proj in active_projectiles {
                 if proj.owner_bot == Some(index) {
@@ -641,9 +643,11 @@ impl LoadedMap {
                 ];
                 let dist = len3(to_bot);
                 let speed = len3(proj.vel);
-                if dist > 1.0 && dist < 320.0 && speed > 10.0 {
+                let danger_radius = if proj.weapon_idx == 3 { 200.0 } else { 320.0 };
+                if dist > 1.0 && dist < danger_radius && speed > 10.0 {
                     let approach = dot3(to_bot, proj.vel) / (dist * speed);
-                    if approach > 0.55 {
+                    let perp_dist = (dist * dist - (dot3(to_bot, proj.vel) / speed).powi(2)).max(0.0).sqrt();
+                    if approach > 0.50 && perp_dist < 128.0 {
                         let perp = [-proj.vel[1] / speed, proj.vel[0] / speed];
                         let side = if bot.strafe_side { 1.0 } else { -1.0 };
                         let cand = [perp[0] * side, perp[1] * side];
@@ -753,6 +757,7 @@ impl LoadedMap {
                             target_eye,
                             tvel,
                             ton_ground,
+                            [0.0; 3],
                             weapon_idx,
                             wdef.projectile_speed,
                             self.gravity,
@@ -960,12 +965,44 @@ impl LoadedMap {
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
             } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
-                // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) / `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`):
-                // prefer unowned/enemy points, give neutral points (+300) and proximity bonuses (+1200 within 512u,
-                // +5800 within 260u), avoid trigger_hurt (-800*dmg), penalize the 3-slot recent-point ring buffer
-                // (-350), and spread bots across points (+250 closer-teammate cost).
+                // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive
+                // bots, one bot escorts a teammate (> 300u away) while still capturing points within 500u.
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
                 let enemy_team = if bot_team == 1 { 2u8 } else { 1u8 };
+                let teammates: Vec<(usize, [f32; 3])> = snapshot
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, (_, alive, team))| *i != index && *alive && team.as_deref() == own_team)
+                    .map(|(i, (feet, _, _))| (i, *feet))
+                    .collect();
+                let is_owner_defender = teammates.len() >= 2 && (index % 3 == 2);
+                let escort_pos = if is_owner_defender {
+                    teammates.first().map(|(_, f)| *f)
+                } else {
+                    None
+                };
+                if let Some(owner_feet) = escort_pos {
+                    let near_point = self
+                        .dom_points
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, pt)| pt.owner_team != bot_team)
+                        .find(|(_, pt)| {
+                            (pt.origin[0] - owner_feet[0]).hypot(pt.origin[1] - owner_feet[1]) < 500.0
+                        })
+                        .map(|(i, pt)| (i, pt.origin));
+                    if near_point.is_some() {
+                        near_point
+                    } else if (owner_feet[0] - bot.feet[0]).hypot(owner_feet[1] - bot.feet[1]) > 300.0 {
+                        Some((usize::MAX, owner_feet))
+                    } else {
+                        None
+                    }
+                } else {
+                // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) / `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`):
+                // prefer unowned/enemy points, give neutral points (+300), outnumbered (+500/+1500), and proximity bonuses
+                // (+1200 within 512u, +5800 within 260u), avoid trigger_hurt (-800*dmg), penalize the 3-slot recent-point
+                // ring buffer (-350), and spread bots across points (+250 closer-teammate cost).
                 let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count() as i32;
                 let enemy_owned = self.dom_points.iter().filter(|p| p.owner_team == enemy_team).count() as i32;
                 let deficit = enemy_owned - own_owned;
@@ -1007,10 +1044,11 @@ impl LoadedMap {
                         score(*ia, a).total_cmp(&score(*ib, b))
                     })
                     .map(|(i, pt)| (i, pt.origin))
+                }
             } {
                 // Record visited control points in the 3-slot ring buffer when reached.
                 let pt_dist = (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]);
-                if pt_dist < 96.0 && (target_point[2] - bot.feet[2]).abs() < 80.0
+                if pt_idx != usize::MAX && pt_dist < 96.0 && (target_point[2] - bot.feet[2]).abs() < 80.0
                     && !bot.dom_recent_points.contains(&Some(pt_idx))
                 {
                     let slot = bot.dom_recent_cursor % 3;

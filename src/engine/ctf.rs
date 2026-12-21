@@ -187,8 +187,18 @@ impl CtfMatch {
     ///
     /// Anyone carrying the enemy flag is forced to `Carrier` (`CTF_S_Carrier` `0x10097600`).
     /// Otherwise, remaining alive teammates are distributed across the priority order
-    /// for the current `(own_flag_carried, enemy_flag_carried)` state.
+    /// for the current `(own_flag_carried, enemy_flag_carried)` state using
+    /// `ceil(free_bots * ratio)` ceilings when `ratios` are provided.
     pub fn assign_role(&self, actors: &[Actor], actor: Actor) -> CtfRole {
+        self.assign_role_with_ratios(actors, actor, None)
+    }
+
+    pub fn assign_role_with_ratios(
+        &self,
+        actors: &[Actor],
+        actor: Actor,
+        ratios: Option<[f32; 4]>,
+    ) -> CtfRole {
         if self.assault {
             return match actor.team {
                 Team::Blue => CtfRole::Carrier,
@@ -213,7 +223,6 @@ impl CtfMatch {
             (true, false) => [CtfRole::FlagReturn, CtfRole::Carrier, CtfRole::BaseDefender, CtfRole::CarrierDefender],
             (true, true) => [CtfRole::FlagReturn, CtfRole::BaseDefender, CtfRole::CarrierDefender, CtfRole::Carrier],
         };
-        // Collect free alive teammates (excluding whoever carries the enemy flag).
         let mut free_ids: Vec<usize> = actors
             .iter()
             .filter(|a| a.alive && a.team == actor.team)
@@ -224,15 +233,12 @@ impl CtfMatch {
         let Some(pos) = free_ids.iter().position(|&id| id == actor.id) else {
             return CtfRole::Carrier;
         };
-        // If own flag is dropped (not carried, not home), prioritize returning it first.
         if matches!(self.flags[own], FlagState::Dropped { .. }) && pos == 0 {
             return CtfRole::FlagReturn;
         }
-        // In 1-teammate situations, always attack/return based on first priority.
         if free_ids.len() == 1 {
             return order[0];
         }
-        // Distribute sequentially across active roles (skip CarrierDefender when no friendly carrier).
         let has_friendly_carrier = enemy_carried;
         let filtered: Vec<CtfRole> = order
             .into_iter()
@@ -242,6 +248,23 @@ impl CtfMatch {
                 _ => true,
             })
             .collect();
+        if let Some(ratios) = ratios {
+            let n = free_ids.len() as f32;
+            let role_slot = |r: CtfRole| match r {
+                CtfRole::Carrier => 0,
+                CtfRole::BaseDefender => 1,
+                CtfRole::CarrierDefender => 2,
+                CtfRole::FlagReturn => 3,
+            };
+            let mut rem = pos;
+            for &r in &filtered {
+                let cap = (n * ratios[role_slot(r)].max(0.0)).ceil() as usize;
+                if rem < cap {
+                    return r;
+                }
+                rem -= cap;
+            }
+        }
         filtered[pos % filtered.len()]
     }
 
@@ -567,5 +590,14 @@ mod tests {
         let actors = [b1_carry, b2, r1_take];
         assert_eq!(game.assign_role(&actors, b2), CtfRole::FlagReturn);
         assert_eq!(game.goal_for_team(&actors, b2), [120.0, 0.0, 0.0]);
+
+        // Ratio ceilings (`ceil(free_bots * ratio)`): 2 bots, Carrier cap = ceil(2 * 0.6) = 2 -> both Carrier.
+        let fresh = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
+        let pair = [b1, b2];
+        assert_eq!(fresh.assign_role_with_ratios(&pair, b1, Some([0.6, 0.4, 0.0, 0.0])), CtfRole::Carrier);
+        assert_eq!(fresh.assign_role_with_ratios(&pair, b2, Some([0.6, 0.4, 0.0, 0.0])), CtfRole::Carrier);
+        // Carrier cap = ceil(2 * 0.4) = 1 -> b1 Carrier, b2 BaseDefender.
+        assert_eq!(fresh.assign_role_with_ratios(&pair, b1, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::Carrier);
+        assert_eq!(fresh.assign_role_with_ratios(&pair, b2, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::BaseDefender);
     }
 }

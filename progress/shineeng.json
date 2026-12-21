@@ -1139,12 +1139,13 @@
       "deployment": "native_scaffold",
       "rust": [
         "src/engine/ctf.rs::assign_role",
+        "src/engine/ctf.rs::assign_role_with_ratios",
         "src/engine/ctf.rs::goal_for_team"
       ],
       "evidence": [
         "src/engine/ctf.rs::ctf_commander_assigns_roles_matching_og_priority_table"
       ],
-      "notes": "Role assignment uses the exact OG priority table at 0x1017aab8 across (own_carried, enemy_carried) states 1..4 and forces enemy-flag carriers to Carrier. Script-configured per-ratio ceilings remain simplified to even distribution across active roles."
+      "notes": "Role assignment uses the exact OG priority table at 0x1017aab8 across (own_carried, enemy_carried) states 1..4, forces enemy-flag carriers to Carrier, and supports ceil(free_bots * ratio) ceilings via assign_role_with_ratios."
     },
     "0x94650": {
       "implementation": "candidate",
@@ -1167,6 +1168,16 @@
       ],
       "evidence": [],
       "notes": "DOM point scoring includes +300 neutral bonus, proximity bonuses (+1200 within 512u, +5800 within 260u), +250 closer-teammate crowding penalty, -800*dmg trigger_hurt avoidance (dmg > 1), 3-slot recent-point ring buffer (-350), and waypoint routing via domination_next_waypoint_goal."
+    },
+    "0x9a580": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles"
+      ],
+      "evidence": [],
+      "notes": "When a team has 3+ alive bots in Domination, one bot escorts a teammate (> 300u away) while opportunistically capturing unowned/enemy points within 500u of the escorted teammate."
     },
     "0x9b150": {
       "implementation": "candidate",
