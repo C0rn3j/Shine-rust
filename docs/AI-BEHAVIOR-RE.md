@@ -106,6 +106,9 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 | `0x1f..0x21`, `0x24` | Powerups / Armor | `500.0`. |
 | `0x22`, `0x23` | CTF Flags | `500.0` when matching opposing team flag. |
 
+- **`AICallback_R_BaseGetItem` (`0x100c1be0`, `OB_FindItem`)**: for `S_TakeItem` (`senttype 6`), penalizes respawning items via `C_ItemState` slot `1` (`-1500.0` if `> now + 5.0`, else `-(remaining + 5.0) * 100.0`) and adds `(param7 + 1.0) * EvaluateBotItemGoalScore`.
+- **`AICallback_R_TakeItem` (`0x100c23e0`, `OB_TakeItem`)**: within `1000.0u` of target item, computes `(1000.0 - dist) * EvaluateBotItemGoalScore * 0.005` (`× (100.0 - hp) * 0.1` for health when `hp < 75.0`). Unarmed bots (`aStats[7] == 0`) apply a `2×` item bonus for weapons (`13..28`) against competing combat. Penalizes competing `S_Walk` (`-200.0 - base`) and `S_TakeItem` (`-2000.0 - base`).
+
 ## 8. Rocket Jumping (`CheckBotCanRocketJump`, `0x100e1a30`)
 
 Returns `true` only when all conditions hold:

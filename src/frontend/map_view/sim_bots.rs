@@ -947,8 +947,6 @@ impl LoadedMap {
                     }
                 } else if bot.last_enemy_lost_time > 1.0 {
                     bot.last_enemy_pos = None;
-                    bot.ctf_defend_returning = false;
-                    bot.ctf_defend_timer = 0.0;
                 }
             }
             if selected.is_none() {
