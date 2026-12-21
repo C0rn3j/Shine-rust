@@ -1552,9 +1552,16 @@ impl LoadedMap {
                                 db.total_cmp(&da)
                             });
                         }
-                        let pick_pool = options.len().min(2);
+                        // Match OG `SearchWaypointPathRecursive` (`0x100d1f10`) randomized neighbor
+                        // variety while keeping forward bias away from `patrol_previous`.
+                        let pick_pool = options.len().min(3);
+                        let mut rng = (bot.patrol_turn as u32)
+                            .wrapping_mul(0x9e37_79b9)
+                            ^ (index as u32).wrapping_mul(0x85eb_ca6b)
+                            ^ self.rotator_time.to_bits();
+                        let pick_idx = (lcg_unit_f32(&mut rng) * pick_pool as f32) as usize % pick_pool;
                         bot.patrol_previous = Some(target);
-                        bot.patrol_target = Some(options[bot.patrol_turn % pick_pool]);
+                        bot.patrol_target = Some(options[pick_idx]);
                         bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     }
                 } else if distance > 1.0 {

@@ -276,9 +276,48 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
         // Reject inconsistent data instead of emulating unsafe legacy reads.
         let count: usize = text(b"nofneis")?.parse().ok()?;
         if count > u8::MAX as usize { return None; }
-        let neighbors: Vec<u32> = text(b"referenceneis").unwrap_or("").split_ascii_whitespace()
+        let mut neighbors: Vec<u32> = text(b"referenceneis").unwrap_or("").split_ascii_whitespace()
             .map(str::parse).collect::<Result<_, _>>().ok()?;
         if neighbors.len() < count.min(30) { return None; }
+        neighbors.truncate(count.min(30));
+        // Secondary moving-ground links (`node+0x0c/+0x10`): `mgmlink{k} "<target_node_id> <frame_idx>"`.
+        let nmgmlinks = text(b"nmgmlinks")
+            .and_then(|s| s.trim().parse::<usize>().ok())
+            .unwrap_or(0)
+            .min(64);
+        for k in 0..nmgmlinks {
+            let key = format!("mgmlink{k}");
+            if let Some(val) = entity.get(key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
+                if let Some(target_id) = val.split_ascii_whitespace().next().and_then(|t| t.parse::<u32>().ok()) {
+                    if !neighbors.contains(&target_id) {
+                        neighbors.push(target_id);
+                    }
+                }
+            }
+        }
+        // Moving-ground frame links (`node+0x0d/+0x1c`):
+        // `mgmframe{k} "<ax> <ay> <az> <px> <py> <pz> <state> <count> <node_id_0> ..."`.
+        let nmgmframes = text(b"nmgmframes")
+            .and_then(|s| s.trim().parse::<usize>().ok())
+            .unwrap_or(0)
+            .min(64);
+        for k in 0..nmgmframes {
+            let key = format!("mgmframe{k}");
+            if let Some(val) = entity.get(key.as_bytes()).and_then(|v| std::str::from_utf8(v).ok()) {
+                let toks: Vec<&str> = val.split_ascii_whitespace().collect();
+                if toks.len() >= 8 {
+                    if let Ok(fcnt) = toks[7].parse::<usize>() {
+                        for tok in toks.iter().skip(8).take(fcnt.min(4)) {
+                            if let Ok(target_id) = tok.parse::<u32>() {
+                                if !neighbors.contains(&target_id) {
+                                    neighbors.push(target_id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         let radius = text(b"radius")
             .and_then(|s| s.trim().parse::<f32>().ok())
             .filter(|v| v.is_finite() && *v >= 0.0)
@@ -315,7 +354,7 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
             [coords[0], coords[1], coords[2]],
-            neighbors.into_iter().take(count.min(30)).collect::<Vec<_>>(),
+            neighbors,
             radius,
             has_trigger_hurt,
             has_breakaway,
