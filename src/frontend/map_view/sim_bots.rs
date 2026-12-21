@@ -2092,12 +2092,28 @@ impl LoadedMap {
                         .active_nav_path
                         .get(bot.nav_path_cursor)
                         .copied()
-                        .map(|wp| self.live_waypoint_position(wp))
-                        .unwrap_or(target_point);
-                    if bot.active_nav_path.is_empty() && !self.bot_refpoint_clusters.is_empty() {
-                        cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point).unwrap_or(wp)
-                    } else {
-                        wp
+                        .map(|wp| self.live_waypoint_position(wp));
+                    match wp {
+                        Some(p) => p,
+                        None if !self.bot_refpoint_clusters.is_empty() => {
+                            cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point)
+                                .unwrap_or(target_point)
+                        }
+                        None => {
+                            // Match OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570`):
+                            // when no path exists to a distant DOM point, mark it recent so
+                            // the bot rotates to another reachable point instead of stalling.
+                            if pt_idx != usize::MAX
+                                && (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]) > 288.0
+                                && !bot.dom_recent_points.contains(&Some(pt_idx))
+                            {
+                                let slot = bot.dom_recent_cursor % 3;
+                                bot.dom_recent_points[slot] = Some(pt_idx);
+                                bot.dom_recent_cursor = (slot + 1) % 3;
+                                bot.nav_path_target = None;
+                            }
+                            target_point
+                        }
                     }
                 } else {
                     target_point
