@@ -484,12 +484,12 @@ impl Sdl3Window {
 
                     if let Some(sess) = &self.game_session {
                         let dom = sess.task_type.eq_ignore_ascii_case("Domination");
-                        let ctf = sess.task_type.eq_ignore_ascii_case("CTF")
-                            || sess.task_type.eq_ignore_ascii_case("Assault");
-                        let team_game = sess.task_type.eq_ignore_ascii_case("Team")
-                            || ctf
-                            || dom;
-                        let (red, blue) = if ctf {
+                        let assault = sess.task_type.eq_ignore_ascii_case("Assault");
+                        let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
+                        let tdm = sess.task_type.eq_ignore_ascii_case("Team");
+                        let flag_mode = ctf || assault;
+                        let team_game = tdm || flag_mode || dom;
+                        let (red, blue) = if flag_mode {
                             sess.ctf.as_ref().map(|c| (c.captures[1].to_string(), c.captures[0].to_string()))
                                 .unwrap_or_else(|| ("--".to_string(), "--".to_string()))
                         } else if dom {
@@ -530,25 +530,22 @@ impl Sdl3Window {
                         let blue_col = [0.20, 0.45, 1.0, 1.0];
                         let red_col = [1.0, 0.20, 0.20, 1.0];
                         let green_col = [0.0, 1.0, 0.0, 1.0];
-                        let personal = if ctf {
-                            sess.ctf.as_ref().map(|c| c.personal_captures.get(&0).copied().unwrap_or(0).to_string())
-                                .unwrap_or_else(|| "0".to_string())
-                        } else {
-                            sess.frags.to_string()
-                        };
+                        let personal = sess.frags.to_string();
                         let target_opt = sess.score_limit.filter(|&n| n > 0).map(|n| n.to_string());
                         let mut hud_slots: Vec<(String, [f32; 4])> = if !team_game {
-                            // Mode 2 (DM): own frags, FragLimit (amber).
-                            let mut v = vec![(personal, amber)];
-                            if let Some(t) = target_opt { v.push((t, amber)); }
+                            // Mode 2 (DM): own frags (amber), leader frags / sv_DomPoints (amber), FragLimit (green).
+                            let leader = map.bots.iter().map(|b| b.frags).fold(sess.frags, i32::max).to_string();
+                            let mut v = vec![(personal, amber), (leader, amber)];
+                            if let Some(t) = target_opt { v.push((t, green_col)); }
                             v
-                        } else if ctf {
-                            // Mode 4 (CTF/Assault): personal, own team (Blue), enemy team (Red), CaptureLimit (green).
+                        } else if tdm {
+                            // Mode 4 (Team DM): own frags (own team), own team (Blue), enemy team (Red), FragLimit (green).
                             let mut v = vec![(personal, blue_col), (blue, blue_col), (red, red_col)];
                             if let Some(t) = target_opt { v.push((t, green_col)); }
                             v
                         } else {
-                            // Mode 3 (Team DM) & Mode 5 (Domination): own team (Blue), enemy team (Red), limit (green).
+                            // Mode 3 (CTF): own team (Blue), enemy team (Red), CaptureLimit (green).
+                            // Mode 5 (Domination) & Mode 6 (Assault): own team (Blue), enemy team (Red), PointsOfVictory (green).
                             let mut v = vec![(blue, blue_col), (red, red_col)];
                             if let Some(t) = target_opt { v.push((t, green_col)); }
                             v
