@@ -1958,7 +1958,10 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                 let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
                 let end = find_matching_paren(tokens, open)?;
                 let body = &tokens[open + 1..end];
-                if body.iter().map(String::as_str).eq(["map", "=", "$lightmap"]) {
+                if body
+                    .windows(3)
+                    .any(|w| w[0] == "map" && w[1] == "=" && w[2] == "$lightmap")
+                {
                     has_lightmap_layer = true;
                     i = end + 1;
                     continue;
@@ -2158,6 +2161,10 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                             } else {
                                 j += 1;
                             }
+                        }
+                        "alphafunc" | "depthfunc" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            let _ = body.get(j + 2)?;
+                            j += 3;
                         }
                         _ => return None,
                     }
@@ -3510,5 +3517,32 @@ mod tests {
         assert_eq!(wave.amp, 1.2);
         assert_eq!(wave.phase, 0.0);
         assert_eq!(wave.freq, 0.6);
+    }
+
+    #[test]
+    fn wall_effect_spec_parses_all_shipped_map_deform_vertexes_effectors() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let path = std::path::Path::new(&dir);
+        let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(path).unwrap();
+        let expected = [
+            "FlagBlueDirtHole",
+            "FlagPinkDirtHole",
+            "FlagPurpleDirtHole",
+            "FlagYellowDirtHole",
+            "LightingN06",
+            "LightingN11",
+            "LightingN25",
+            "MorphN03",
+            "MorphN04",
+        ];
+        for name in expected {
+            let tokens = scripts.get(name).unwrap_or_else(|| panic!("missing effector {name}"));
+            let spec = wall_effect_spec(tokens)
+                .unwrap_or_else(|| panic!("wall_effect_spec returned None for {name}"));
+            assert!(
+                spec.wave_deform.is_some(),
+                "expected wave_deform for shipped effector {name}"
+            );
+        }
     }
 }
