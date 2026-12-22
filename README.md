@@ -30,6 +30,7 @@ The modified `Shine.exe`:
 * Fixes a crash when finishing playing intronmg.avi
 * Fixes a crash on launch related to a Sparks filter
 * Fixes a crash on launch with OpenGL backend due to extension-list stack overflow
+* Fixes two crashes with OpenGL backend - both could be triggered by loading Requiem of Revultion
 * Fixes security vulnerabilities related to chat formatting
 * Fixes the `status` command - correctly shows active-player count and player-row output
 * Overrides some functions to use our reimplemented Rust ones - this is an artefact of early RE and isn't really needed
