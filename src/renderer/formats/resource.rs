@@ -1065,7 +1065,9 @@ fn load_7z_archive_entries(path: &std::path::Path)
         }
     }
 
-    let mut archive = sevenz_rust2::ArchiveReader::open(path, sevenz_rust2::Password::empty())
+    let file = std::fs::File::open(path)
+        .map_err(|error| format!("{}: open 7z failed: {error}", path.display()))?;
+    let mut archive = sevenz_rust2::ArchiveReader::new(file, sevenz_rust2::Password::empty())
         .map_err(|error| format!("{}: open 7z failed: {error}", path.display()))?;
     let mut map = HashMap::new();
     archive
