@@ -384,8 +384,9 @@ impl LoadedMap {
                     glBegin(GL_TRIANGLES);
                     for &idx in lod_indices.as_ref() {
                         let v = &surf.vertices[idx as usize];
+                        let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
                         glTexCoord2f(v.lightmap_uv[0], v.lightmap_uv[1]);
-                        glVertex3f(v.position[0], v.position[1], v.position[2]);
+                        glVertex3f(pos[0], pos[1], pos[2]);
                     }
                     glEnd();
                     glDepthFunc(GL_LEQUAL);
