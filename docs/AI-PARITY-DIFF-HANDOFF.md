@@ -137,112 +137,94 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 ---
 
-## 4. Prioritized Discrepancy Backlog
+## 4. Current State (HEAD `9bf20c1`) & Prioritized Discrepancy Backlog
 
-Start from **Item 1** and work down. Items 1–3 are **already confirmed live** by `scripts/compare-ai.py`!
+### Completed & Committed (do not re-do)
 
-### Priority 1 (FIXED in `d9269c7`): CTF `CTF_Carrier_GetWeapon` overrode enemy flag pursuit
+| Commit | Summary |
+| --- | --- |
+| `d9269c7` | Match OG `CTF_OB_Carrier` enemy flag pursuit over unarmed weapon detour (`0x10094650`). |
+| `5bca136` | Update handoff with Priorities 1–3 findings (Priority 3 `enter` DM `weapon_grenadelauncher` touch height closed as false alarm). |
+| `ed82bda` | Port OG `R_Baster_BaseGetItem` (`0x100790a0` → `0x100786e0`), `R_Lr300_BaseGetItem` (`0x10085e60` → `0x10085450`), `CheckEntityNeedsItemOrAmmo` (`0x100b7260`); fix `PickupKind::Armor` mapping (`0x24 → 0x1d`). `LR300` `enter` DM `mean_dPos`: `1252.7u → 233.7u`. |
+| `4f8e4a3` | Document hidden 152-entry AI callback table (`0x1017d280..0x1017d9a0`) and 30-entry spawn table (`0x10173148..0x10173238`) in `docs/AI-BEHAVIOR-RE.md §14`. |
+| `7d8785d` | Port OG `Mario`/`Ron`/`Gregor` `BaseGetItem` (`0x1007ec00`, `0x1008ab50`, `0x10090640`) and per-bot `BaseOrgCtrl` (`0x1007a100`, `0x10080620`, `0x1008c500`). |
+| `2877104` | Fix missing-model bot drop (`Mario`/`Gregor` fallback to `b"soldier"` in `sim.rs`) + per-bot `FindItem_Think` drop slopes. `af` 2v2 spawns 4/4, `enter` 5-bot spawns 5/5. |
+| `469c389` | Match OG `Lr300_FindItem_Think` (`0x10081800`) and `Mario_FindItem_Think` (`0x1007b350`) `fP` formulas. |
+| `c915820` | Port OG per-bot `R_*_Fighting_Control` (`0x1007a380`, `0x10080850`) and `Mario`/`Lr300` 1024u enemy-proximity item scoring; carry `frags` in `snapshot_combat`; switch `Mario`/`Lr300` `fail_count` penalty to `-30.0`. |
+| `b1fda5a` / `d9e5aea` | Port OG per-bot `R_*_FightingEvas` item scoring (`0x1007a510`, `0x100809e0`, `0x10087110`, `0x1008c740`, `0x10092160`). |
+| `c0ffca2` | Port OG per-bot `R_*_FightingPros` item scoring (`0x1007a900`..`0x10092550`). |
+| `e69703e` | Bind per-bot AI rule/think callbacks directly from parsed `Data/Scripts/*.map` entities (`BotIdealProfile` `*_proc` fields via `proc_name_to_persona`). Switched all `sim_bots.rs` call sites off `b.roster.logic`. |
+| `c7893ec` | Bind and port OG per-bot `R_*_FightingDuel` item scoring (`0x1007abe0`..`0x10092830`). |
+| `9bf20c1` | Wire `FightingPros` / `FightingDuel` into `sim_bots.rs` (state-selected vs `FightingEvas`); bind and port OG `R_*_Fighting` item scoring (`0x10079850`..`0x10091900`, `fighting_proc` in `BotIdealProfile`). |
 
-- **Fix applied:** Removed the `CTF_Carrier_GetWeapon` override branch in `src/frontend/map_view/sim_bots.rs` (`!i_carry && unarmed && !own_carried && bot.stuck_time < 1.5`).
-- **Verified evidence:**
-  - Ghidra `AICallback_CTF_Carrier_Check` (`0x10094650`): when `!i_carry` and `pMain_objective` is neither `OB_Landing` nor `OB_TakeItem(enemy_flag)`, emits `S_TakeItem(enemy_flag)` (`+1700.0`, `ExRu=3`) every AI tick.
-  - Ghidra `AICallback_FindItem_Think` (`0x100b7c90`): runs on a `4.0s` cooldown (`g_flServer_game_time + 4.0`). Even though `AICallback_CTF_R_Carrier` (`0x100967d0`) adds `+4000.0` for weapons while unarmed, it only fires during `OB_Landing` (frame 3) and is immediately overridden on frame 4 (0.1s later) by `CTF_OB_Carrier`.
-  - `compare-ai.py --map af --mode ctf --duration 10.0`: both `Baster` and `LR300` now immediately pursue `team_ctf_redflag` / `team_ctf_blueflag` from `t=1.30s` onward (matching OG frame 4+). Remaining `dPos` drift on `af` is pathfinding (`Baster` takes lower ground in OG vs. ramp up to `z=279` in `ShineNative`).
+### Ghidra `/ShineEng.dll` State (saved & clean)
+- **156 previously missing functions** created and saved:
+  - 115 created / 138 named `AICallback_<name>` from the 152-entry `.data` table (`0x1017d280..0x1017d9a0`; skipped shared no-op `0x100041f0` `SPI_jnmInit`).
+  - 25 `.data`/`.rdata` pointer targets (`0x100103a0`, `0x101150f0`, `0x10115110`, `0x10115320`, `0x101191e0`, `0x1011ae50..0x1011d850`).
+  - 16 `E8 CALL` targets (`0x100a6cc0`..`0x1011aeb0`).
+- **Already decompiled & inspected (no need to re-read):**
+  - `AICallback_R_*_BaseGetItem`, `AICallback_R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`), `AICallback_R_*_TakeItem` (`Mario` `0x1007f990`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`), `AICallback_R_*_Fighting` (all 5), `AICallback_R_*_FightingEvas` (all 5), `AICallback_R_*_FightingPros` (all 5), `AICallback_R_*_FightingDuel` (all 5).
 
-### Priority 2 (FIXED for Baster/LR300; Mario/Ron/Gregor remaining): Per-bot `R_*_BaseGetItem` scoring
+### Current `compare-ai.py` Baselines (at `9bf20c1`, `--duration 10.0 --rng const:16383`)
+- `enter` DM (`Baster`, `LR300`): `Baster` `mean_dPos=230.2u` (`max=418.9u`), `LR300` `mean_dPos=239.4u` (`max=459.2u`).
+- `af` CTF (`Baster`, `LR300`): `Baster` `mean_dPos=607.9u` (`max=944.4u`), `LR300` `mean_dPos=781.9u` (`max=1415.6u`).
+- Last test status: `engine::bot_logic` **20/20 passed**, `cargo build --release --bin ShineNative` **succeeded**.
 
-- **Root cause found in `Data/Scripts/*.map` and Ghidra (`/ShineEng.dll` `.data` table `0x1017d2e0..0x1017d600`):**
-  - All 5 shipped bot scripts override `R_BaseGetItem` with their own compiled callback while keeping `"name" "R_BaseGetItem"` (so OG's log still prints `Rule: R_BaseGetItem`).
-  - Each checks `CheckEntityNeedsItemOrAmmo` (`0x100b7260`, subtracting `100.0` and returning early when false — explaining the exact `d = -100.0` on full-health items), then multiplies the item score by `clamp(now - last_visited, 0, 150) * 0.025 + 0.9` (explaining the `+0.45%` growth per `0.2s`!).
-  - Created & saved all 5 functions in Ghidra: `AICallback_R_Baster_BaseGetItem` (`0x100790a0` → `ScoreBotItemGoalVariantA` `0x100786e0`), `AICallback_R_Mario_BaseGetItem` (`0x1007f4e0` → `VariantB`), `AICallback_R_Lr300_BaseGetItem` (`0x10085e60` → `EvaluateBotItemPickupScore` `0x10085450`), `AICallback_R_Ron_BaseGetItem` (`0x1008b4d0` → `VariantC`), and `AICallback_R_Gregor_BaseGetItem` (`0x10091190` → `VariantD`).
-- **Fix applied:** Implemented `CheckEntityNeedsItemOrAmmo`, `evaluate_bot_item_goal_baster`, `evaluate_bot_item_goal_lr300`, and `BotItemPersona` in `src/engine/bot_logic.rs`, wired into `src/frontend/map_view/sim_bots.rs` (also fixed `PickupKind::Armor` mapping `0x24 → 0x1d`).
-- **Verified improvement (`compare-ai.py --map enter --mode dm --bots "Baster s=0 n=Baster;LR300 s=0 n=LR300" --duration 10.0`):**
-  - `LR300`: `mean_dPos` dropped from **`1252.7u → 233.7u`** (`max_dPos: 2367.4u → 463.6u`, **5.4× closer**), now routing to `item_health_mega` alongside OG.
-  - Remaining: port `Mario` (`VariantB`), `Ron` (`VariantC`), and `Gregor` (`VariantD`), and note the harmless frame-3 airborne `fP = -1.0` spawn artifact (`Baster` and `LR300` fall from spawn during `t=1.1..1.4s`).
+### Key Rule: `.map`-Driven Binding
+When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure` / `think_procedure`), bind it from the parsed `.map` entities into `BotIdealProfile` in `src/engine/bot_logic.rs` — never hardcode or dispatch on script filename / `b.roster.logic`.
 
-### Priority 3 (CLOSED — false alarm): Item pickup height / touch-box reachability (`enter` DM `Baster`)
+---
 
-- **Verified in `/tmp/ai-diff-enter-dm/Bin/og-trace.log` and Ghidra (`DropItemToFloorAndLink` `0x10118e50`, `TouchItemEntityByPlayer` `0x10118c30`):**
-  - OG's `Baster` **did** pick up `weapon_grenadelauncher` at `t=5.00s..5.50s` (`own_w` changed from `0x0001` to `0x0009`).
-  - OG's `Baster` only hovered at `(1408, 640, -64)` until `t=10.40s` because `OB_TakeItem` didn't clear until `TAKEITEM_END_ITEMRESPAWN_TOO_FAR` fired (an OG quirk we intentionally do not reproduce).
-  - Both OG (`DropItemToFloorAndLink`: `aMins=(-15,-15,-15)`, `aMaxs=(15,15,15)`) and `ShineNative` (`step_pickups_with_ammo`) already use inclusive 3D AABB overlap.
+### Next Priorities (Work Top-Down)
 
-### Priority 4: Multi-bot CTF roles & Commander behavior (2v2 / 3v3)
+#### Priority 1: `af` CTF early `CTF_R_Carrier` weapon vs. flag divergence (`t=1.30s..6.50s`)
+- In `/tmp/ai-diff-af-ctf` (`compare-ai.py --map af --mode ctf --duration 10.0 --keep-dir /tmp/ai-diff-af-ctf`), OG's `LR300` log shows at `t=1.30s`:
+  ```
+  S_TakeItem: weapon_rocketlauncher; plus=4609.4;
+    R_BaseOrgCtrl: d: 35.8
+    R_BaseGetItem: d: 651.7
+    CTF_R_Carrier: d: 4000.0
+  ```
+  OG picks `weapon_rocketlauncher` until `t=6.50s` before switching to `team_ctf_blueflag`, whereas `ShineNative` pursues `team_ctf_blueflag` immediately (`d9269c7`). Reconcile `d9269c7` with OG's `LR300` trace (check whether `CTF_OB_Carrier` waits for weapon pickup or frame timing differs).
+- Also check `af` pathfinding route diff (`Baster` lower ground in OG vs. ramp up to `z=279` in `ShineNative`).
 
-- **Test commands:**
+#### Priority 2: `R_*_BaseOrgCtrl` main-objective suppression flag (`pWorld->field_0x56c & 8`)
+- Confirmed in Ghidra for `AICallback_R_Baster_BaseOrgCtrl` (`0x1007a100`) and `AICallback_R_Mario_BaseOrgCtrl` (`0x10080620`):
+  - When `(pWorld->field_0x56c & 8) != 0` and `pMain_objective` has a `pGettargetsfild_procedure` or non-empty `pScript_name`, subtract `-20000.0` from item evaluations (`iVar10 == 6`), and for `Baster` subtract `-10000.0` from combat/movement rules (`iVar10 == 1`/`2`).
+- Verify `Ron`/`Lr300`/`Gregor` (`0x1008c500` etc.) and wire when `pMain_objective` is active.
+
+#### Priority 3: `R_*_TakeItem` & `R_*_Fighting` enemy-target scoring (`iVar5 == 1`)
+- `R_*_Fighting` item scoring (`iVar5 == 6`) is ported (`9bf20c1`), but the enemy-target scoring branch (`iVar5 == 1`, including distance ratio, frag-delta, and threat-power terms) is not yet ported.
+- `R_*_TakeItem` (`Mario` `0x1007f990`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`) uses `ScoreBotItemGoalVariant{B,C,D}` with persona-specific multipliers (`0.01`, `0.012`, `0.005`) and unarmed bonuses.
+
+#### Priority 4: Multi-bot CTF roles & Commander behavior (2v2 / 3v3)
+- Earlier `af` 2v2 run showed OG assigning `KC` and `Ron` (first spawned on Blue/Red) to `BaseDefender` and `LR300`/`Paul` to `Carrier`, whereas `ShineNative`'s `CtfMatch::assign_role_with_ratios` uses base proximity (swapping `KC`/`LR300` and assigning `Paul` to `BaseDefender`).
+- Test commands:
   ```sh
-  # 2v2 CTF on af (same roster style as SingleRules.scr)
   python3 scripts/compare-ai.py --map af --mode ctf \
     --bots "LR300 t=1 s=0 n=KC;LR300 t=1 s=0 n=LR300;Baster t=2 s=0 n=Ron;Mario t=2 s=0 n=Paul" \
     --duration 20.0 --keep-dir /tmp/ai-diff-af-2v2
-
-  # Additional CTF maps with tricky geometry / disconnected waypoint islands
-  python3 scripts/compare-ai.py --map dl --mode ctf --duration 15.0 --keep-dir /tmp/ai-diff-dl
-  python3 scripts/compare-ai.py --map Guards --mode ctf --duration 15.0 --keep-dir /tmp/ai-diff-guards
-  python3 scripts/compare-ai.py --map mining --mode ctf --duration 15.0 --keep-dir /tmp/ai-diff-mining
   ```
-- **What to check:**
-  - Do both engines assign the same number of `Carrier`, `BaseDefender`, `CarrierDefender`, and `FlagReturn` roles as flags are taken/dropped/returned?
-  - Does `CTF_OB_BaseDefender` stay near own base and release to `OB_FindItem` inside `250u` / re-engage past `450u` identically to OG?
-  - Does `CTF_OB_Carrier` switch straight to returning home once carrying the enemy flag, ignoring non-flag pickups (`-32000.0`)?
+  Also test `dl`, `Guards`, `mining`.
 
-### Priority 5: Domination (`dom`) AI parity
+#### Priority 5: Investigate `dem_dom` DOM `0` OG `[AI_TRACE]` lines
+- `/tmp/ai-diff-dem-dom/Bin/shine-rust.log` shows OG finished `300` frames at `stop_at=16.000s` in `0.25s` with **0 `[AI_TRACE]` lines** — bots never spawned under the current command sequence (`sv_GameType Dom` / `lev dem_dom Domination`).
+- Check the exact `sv_GameType` / map-load strings in Ghidra, then test `dem_dom`, `tmm_dom`, and `rng`.
 
-- **Test commands:**
-  ```sh
-  python3 scripts/compare-ai.py --map dem_dom --mode dom \
-    --bots "Baster t=1 s=0 n=Baster;LR300 t=1 s=0 n=LR300;Mario t=2 s=0 n=Mario;Ron t=2 s=0 n=Ron" \
-    --duration 20.0 --keep-dir /tmp/ai-diff-dem-dom
+#### Priority 6: Combat, weapon choice, skill scaling, and Assault (`ASS_*`)
+- Test `Cross` (`s=0`, `5`, `9`), `Requiem` (`tdm`), `Orcstone` (`dm`).
+- Check `AICallback_ASS_*` (`0x1009cf00..0x1009fc90`) if Assault parity is needed.
 
-  python3 scripts/compare-ai.py --map tmm_dom --mode dom \
-    --bots "Baster t=1 s=0 n=Baster;LR300 t=2 s=0 n=LR300" \
-    --duration 20.0 --keep-dir /tmp/ai-diff-tmm-dom
+#### Priority 7: Movement speed, turn rate, ladders, jump pads, lifts, and pathing
+- Watch for turn rate (`8°/tick` non-combat, `32°/tick` combat per `0x100ce580`), ground speed (`~320 u/s`), waypoint path length (`compute_og_recursive_path` vs `0x100d1f10`), and 10 Hz think cadence (`0x100f6850`).
 
-  python3 scripts/compare-ai.py --map rng --mode dom \
-    --bots "Baster t=1 s=0 n=Baster;LR300 t=2 s=0 n=LR300" \
-    --duration 20.0 --keep-dir /tmp/ai-diff-rng
-  ```
-- **What to check:**
-  - Control point selection order (`DOM_FREE_WALKER`, `DOM_OWNER_DEFENDER`, `DOM_ATTACK_ENEMY_POINTS`).
-  - Reaction when a control point flips team ownership.
-  - Note: double-check whether `lev <map> Domination` + `sv_GameType Dom` keeps `DOM_OB_Main` alive (check `DOM_` lines in `Data/Cache/*.log` — if `mfUnProtect used at: DOM_OB_Main` appears, verify the exact string `sv_GameType` expects in Ghidra!).
+#### Priority 8: Unpinned spawn comparison (`--no-pin-spawns`)
+- Run `compare-ai.py --no-pin-spawns` on `af` (CTF), `enter` (DM), and `dem_dom` (DOM).
 
-### Priority 6: Combat, weapon choice, skill scaling, and dodging (`tdm` / `dm` with `s=0`, `s=5`, `s=9`)
-
-- **Test commands:**
-  ```sh
-  # Small arena / fast combat encounters across skill levels
-  for skill in 0 5 9; do
-    python3 scripts/compare-ai.py --map Cross --mode dm \
-      --bots "Baster s=${skill} n=Baster;LR300 s=${skill} n=LR300;Mario s=${skill} n=Mario" \
-      --duration 20.0 --keep-dir "/tmp/ai-diff-cross-s${skill}"
-  done
-
-  python3 scripts/compare-ai.py --map Requiem --mode tdm \
-    --bots "Baster t=1 s=5 n=Baster;LR300 t=2 s=5 n=LR300" \
-    --duration 20.0 --keep-dir /tmp/ai-diff-requiem
-
-  python3 scripts/compare-ai.py --map Orcstone --mode dm \
-    --bots "Baster s=5 n=Baster;LR300 s=5 n=LR300" \
-    --duration 20.0 --keep-dir /tmp/ai-diff-orcstone
-  ```
-- **What to check:**
-  - When two bots gain line-of-sight, do both enter combat (`OB_Fighting` / `OB_FightingDuel` / `OB_FightingPros` / `OB_FightingEvas`) at the same tick?
-  - Do both switch to the same weapon (`weap=` in `[AI_TRACE]`) when owning multiple weapons?
-  - Do HP/damage/kill rates roughly match across `s=0`, `s=5`, `s=9`?
-  - Check projectile dodging (`AICallback_GL_Deviation_Think` `0x100a8380`, `AICallback_RL_Deviation_Think` `0x100ab380`, `AICallback_OTHER_Deviation_Think` `0x100ac8a0`) if combat strafing diverges.
-
-### Priority 7: Movement speed, turn rate, ladders, jump pads, lifts, and pathing
-
-- **Watch for these specific motion diffs in the `[AI_TRACE]` timeline:**
-  - **Turn rate:** In our initial `af` CTF trace, OG turned yaw smoothly (`90.0 -> 82.0 -> 74.0`, i.e., `8°` per `0.1s` tick in non-combat navigation, or up to `32°/tick` in combat per `UpdateBotMovementAndAimControls` `0x100ce580`), whereas `ShineNative` snaps `bot.yaw` instantly toward `wish` in some branches.
-  - **Run speed & acceleration:** OG ground velocity in `af` CTF was `~320 u/s` (`sqrt(312^2 + 72^2) ≈ 320`). Check if `ShineNative` moves faster/slower on flats, stairs, ramps, or water.
-  - **Waypoints (`wp=#<id>` vs `wp=(x,y,z)`):** When both bots target the exact same item from the same start point, compare OG's `nav=cur/len wp=#id` against `ShineNative`'s `nav=cur/len wp=(x,y,z)`! If path lengths differ wildly on the same target under `SHINE_AI_PATHING=og`, inspect `compute_og_recursive_path` (`src/frontend/map_view/sim.rs`) vs `SearchWaypointPathRecursive` (`0x100d1f10`).
-  - **Think cadence:** OG runs `ThinkBotObject` (`0x100f6850`) at **10 Hz (`+0.1s`)** while stepping movement/physics every server frame (`dt = 0.05s`). `ShineNative` runs `step_bots` on every `dt`. If a timer or re-evaluation triggers twice as fast in `ShineNative`, check whether OG gates it by a cooldown or `0.1s` think interval.
-
-### Priority 8: Unpinned spawn comparison (`--no-pin-spawns`)
-
-- Run `compare-ai.py --no-pin-spawns` on `af` (CTF), `enter` (DM), and `dem_dom` (DOM) to check whether initial spawn point selection order matches OG (`CtfSelectTeamSpawnPoint` `0x10006a80`, `PickRandomSpawnPointByClassName` `0x101146c0`).
+### Working Tree Notes
+- Leave these unrelated local changes untouched: `M docs/TODO.md`, `M progress/ShineEng-globals.csv`, `M progress/ShineEng.csv`, `?? docs/AI-HANDOFF.md`.
+- Pre-existing warnings on `x86_64-pc-windows-gnu` (30 warnings in `src/frontend/sdl3_window/ffi.rs` and 3 unused imports): leave alone unless requested.
+- Save Ghidra programs (`save_all_programs`) after any function creation/rename.
 
 ---
 
