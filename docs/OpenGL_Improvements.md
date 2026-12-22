@@ -609,8 +609,8 @@ Under Modern mode:
 
 ### 7.9 Clean Up Old Emscripten Workarounds After Shim Works
 Once the shim is active on `target_os = "emscripten"`, remove these temporary hacks:
-1. `scripts/build-web.sh:58–59`: remove `-C link-arg=-sLEGACY_GL_EMULATION=1` and `-C link-arg=--js-library -C link-arg=$(pwd)/web/legacy-gl.js` (keep `-sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2`).
-2. Delete `web/legacy-gl.js`.
+1. `scripts/build-web.sh:58–59`: remove `-C link-arg=-sLEGACY_GL_EMULATION=1` and replace `web/legacy-gl.js` with `web/shine-web.js` (keeping only the browser WebM video bridge, dropping `shine_web_init_legacy_gl`, and keeping `-sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2`).
+2. Replace `web/legacy-gl.js` with `web/shine-web.js`.
 3. `src/frontend/sdl3_window/mod.rs:223–227`: remove `shine_web_init_legacy_gl()`.
 4. `src/frontend/map_view/gl.rs`: remove `#[cfg(not(target_os = "emscripten"))]` guards on `GL_TEXTURE_GEN_*` and `glTexEnvi` / `glTexEnvfv` / `glTexGeni` / `glGetTexLevelParameteriv`.
 5. `src/frontend/map_view/render.rs`:

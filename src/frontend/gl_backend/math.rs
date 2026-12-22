@@ -148,6 +148,7 @@ pub fn inverse_4x4(m: &Mat4) -> Option<Mat4> {
 }
 
 #[cfg(test)]
+#[allow(dead_code)]
 pub fn transpose_4x4(m: &Mat4) -> Mat4 {
     let mut out = [0.0f32; 16];
     for col in 0..4 {
