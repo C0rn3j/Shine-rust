@@ -288,6 +288,7 @@ address,rva,name,type,size,xref_count,comment
 200a4920,a4920,g_cvar_r_TexResolution,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_TexResolution (default ""1""; 0=Low half-res textures unless flags & 0x4084000, 1=High full-res)."
 200a4948,a4948,g_cvar_r_TexProcedures,/pointer,4,1,
 200a4970,a4970,g_cvar_r_TextureBits,/pointer,4,1,
+200a4980,a4980,g_nR_texture_bits,/int,4,2,"Integer value (+0x10) of renderer cvar ""r_TextureBits"" (base 0x200a4970). When 16 (0x10), selects GL_RGB5 (0x8050) / GL_RGBA4 (0x8056); otherwise selects GL_RGB8 (0x8051) / GL_RGBA8 (0x8058) in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
 200a4998,a4998,g_cvar_r_Curves,/pointer,4,1,
 200a49c0,a49c0,g_cvar_r_LogUsedTextures,/pointer,4,1,
 200a49e8,a49e8,g_cvar_r_TexResampleType,/pointer,4,1,
@@ -341,6 +342,9 @@ address,rva,name,type,size,xref_count,comment
 200a4fb0,a4fb0,g_cvar_r_MeasureOverdraw,/pointer,4,1,
 200a4fd8,a4fd8,g_cvar_r_QuantizeDither,/pointer,4,1,
 200a5000,a5000,g_cvar_r_Texture_Filter_Anisotropic,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_Texture_Filter_Anisotropic (default ""0""; when nonzero and feature_flags & 0x100, sets GL_TEXTURE_MAX_ANISOTROPY_EXT to 2.0f else 1.0f)."
+200a5ee8,a5ee8,g_nGl_square_textures,/int,4,2,"Integer value (+0x10) of renderer cvar ""gl_SquareTextures"" (base 0x200a5ed8). When nonzero, forces non-square textures to be resampled square in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
+200a5f88,a5f88,g_nGl_round_down,/int,4,2,"Integer value (+0x10) of renderer cvar ""gl_Round_Down"" (base 0x200a5f78). Controls power-of-two rounding direction and square-texture clamping (min vs max) in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
+200a6000,a6000,g_nGl_mip_procedures,/int,4,5,"Integer value (+0x10) of renderer cvar ""gl_MipProcedures"" (base 0x200a5ff0). Enables mipmap generation for procedural/paletted textures in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
 200a6118,a6118,g_nCvar_gl_NoHWfog,/int,4,1,Value of gl_NoHWfog cvar.
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
 200a6670,a6670,g_nGl_cull_face_mode,/int,4,10,
@@ -366,6 +370,7 @@ address,rva,name,type,size,xref_count,comment
 2021448c,21448c,g_nUpdate_bone_matrices,/int,4,6,
 20214490,214490,g_nApply_entity_world_matrix,/int,4,6,
 20214494,214494,g_nRendering_attached_weapon,/int,4,4,
+20214698,214698,g_nReserved_texture_handle_count,/int,4,5,"Count of reserved OpenGL texture handles allocated starting at GL ID 0x1180, deleted and reset by DeleteReservedTextureHandles (0x20079b10)."
 202fa6b8,2fa6b8,g_queued_3d_fan_count,/undefined4,4,6,
 203c06d8,3c06d8,g_queued_2d_fan_count,/undefined4,4,5,
 203c0770,3c0770,g_aRender_key_queue,/uint[131072],524288,32,
@@ -405,6 +410,9 @@ address,rva,name,type,size,xref_count,comment
 204bd5fc,4bd5fc,g_pCurrent_ogl_model,/ghidra-mcp/OGLModelBase *,4,8,Pointer to OGLModelBase currently being occluded/queued in OccludeAndQueueSceneObjects.
 204bd600,4bd600,g_nScript_color_bgr_swap,/int,4,26,
 204bd608,4bd608,g_pCvar_scr_printrenderstatus,/void *,4,3,
+204bdec8,4bdec8,g_dwVideo_surface_internal_format,/uint,4,1,"GL internal format chosen for _videoSurf in CreateVideoSurfaceTexture (0x20058770) based on g_nR_texture_bits (GL_RGB5 0x8050 for 16-bit, GL_RGB8 0x8051 for 32-bit, GL_RGB 0x1903 otherwise)."
+204bdecc,4bdecc,g_dwVideo_surface_pixel_format,/uint,4,5,External GL pixel format saved for the _videoSurf texture in CreateVideoSurfaceTexture (0x20058770).
+204bded0,4bded0,g_pVideo_surface_pixels,/void *,4,5,Shared RGBA staging buffer allocated by CreateVideoSurfaceTexture (0x20058770) and freed by DeleteVideoSurfaceTexture (0x200588e0).
 204bded4,4bded4,g_pCvar_vid_gamma,/void *,4,2,"Cached cvar pointer returned by (*g_pfnCvar_find)(""vid_gamma"") in BeginOpenGLFrame (20057200)."
 204bded8,4bded8,g_nLast_stencil_shadow_frame,/undefined4,4,2,
 204bdef0,4bdef0,g_pActive_renderer,/ghidra-mcp/OGLRenderer *,4,49,
@@ -418,23 +426,34 @@ address,rva,name,type,size,xref_count,comment
 204be4d0,4be4d0,pglCombinerParameteriNV,/undefined4,4,15,
 204be4dc,4be4dc,pglCombinerParameterfvNV,/undefined4,4,14,
 204be5e8,4be5e8,g_pfnGlUnlockArraysEXT,/void *,4,11,OpenGL glUnlockArraysEXT extension function pointer.
+204be604,4be604,g_pGlCompressedTexImage2DARB,/void *,4,8,Resolved function pointer for glCompressedTexImage2DARB. Used only for pre-compressed DXT1/DXT3/DXT5 textures (0x83f1/0x83f2/0x83f3) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
+204be620,4be620,g_pGlColorTableEXT,/void *,4,6,Resolved function pointer for glColorTableEXT. Called for paletted/indexed textures (EXT_paletted_texture) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
 204be654,4be654,g_wglGetProcAddress,/undefined4,4,6,
 204be674,4be674,g_pfnGlVertexPointer,/void *,4,10,OpenGL glVertexPointer function pointer.
+204be6e0,4be6e0,g_pGlTexSubImage2D,/void *,4,16,Resolved function pointer for glTexSubImage2D. Used by UploadIndexedTextureWithMipmaps (0x2007cfe0) when update_existing != 0.
+204be6ec,4be6ec,g_pGlTexParameteri,/void *,4,18,Resolved function pointer for glTexParameteri.
+204be6f4,4be6f4,g_pGlTexParameterf,/void *,4,39,Resolved function pointer for glTexParameterf.
+204be6f8,4be6f8,g_pGlTexImage2D,/void *,4,27,Resolved function pointer for glTexImage2D.
 204be724,4be724,g_pfnGlTexCoordPointer,/void *,4,25,OpenGL glTexCoordPointer function pointer.
 204be7a8,4be7a8,g_pfnGlStencilOp,/void *,4,9,OpenGL glStencilOp function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d290).
 204be7ac,4be7ac,g_pfnGlStencilMask,/void *,4,6,OpenGL glStencilMask function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d274).
 204be7b0,4be7b0,g_pfnGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
 204be8b8,4be8b8,g_pfnGlNormalPointer,/void *,4,7,OpenGL glNormalPointer function pointer.
 204be8e4,4be8e4,g_pfnGlNewList,/void *,4,9,OpenGL glNewList function pointer.
+204bea1c,4bea1c,g_pGlGenTextures,/void *,4,6,Resolved function pointer for glGenTextures.
 204bea20,4bea20,g_pfnGlGenLists,/void *,4,9,OpenGL glGenLists function pointer.
 204bea78,4bea78,g_pfnGlEndList,/void *,4,9,OpenGL glEndList function pointer.
 204bea80,4bea80,g_pfnGlEnableClientState,/void *,4,38,OpenGL glEnableClientState function pointer.
 204bea94,4bea94,g_pfnGlDrawBuffer,/void *,4,6,OpenGL glDrawBuffer function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bdc8).
+204beaa8,4beaa8,g_pGlDeleteTextures,/void *,4,8,Resolved function pointer for glDeleteTextures.
 204beb58,4beb58,g_pfnGlClearStencil,/void *,4,6,OpenGL glClearStencil function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b834).
 204beb68,4beb68,g_pfnGlClearAccum,/void *,4,5,OpenGL glClearAccum function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7c4).
 204beb6c,4beb6c,g_pfnGlClear,/void *,4,8,OpenGL glClear function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7a8).
 204beb74,4beb74,g_pfnGlCallList,/void *,4,10,OpenGL glCallList function pointer.
 204beb98,4beb98,g_pfnGlDisableClientState,/void *,4,33,OpenGL glDisableClientState function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd90).
+204beb9c,4beb9c,g_pGlClientActiveTextureARB,/void *,4,37,Resolved function pointer for glClientActiveTextureARB. Used by SelectOpenGLTextureUnitCached (0x20073030).
+204beba0,4beba0,g_pGlActiveTextureARB,/void *,4,73,Resolved function pointer for glActiveTextureARB. Used by SelectOpenGLTextureUnitCached (0x20073030).
+204beba4,4beba4,g_pGlBindTexture,/void *,4,46,Resolved function pointer for glBindTexture.
 204bebac,4bebac,g_pfnGlDrawElements,/void *,4,23,OpenGL glDrawElements function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bde4).
 204bebb0,4bebb0,g_pfnGlLockArraysEXT,/void *,4,22,OpenGL glLockArraysEXT extension function pointer.
 204bebbc,4bebbc,g_pfnGlDisable,/void *,4,62,OpenGL glDisable function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd74).
@@ -523,6 +542,7 @@ address,rva,name,type,size,xref_count,comment
 20542884,542884,g_ppMemory_allocator,/void * *,4,443,
 20542888,542888,g_pResource_reload_flag,/int *,4,4,"Pointer to engine resource reload flag (&g_nResource_reload_flag in ShineEng.dll), copied from OGLFactoryInterface +0x50."
 2054288c,54288c,g_pBsp_world,/void *,4,39,
+20542890,542890,g_nSaved_texture_registry_count,/int,4,4,Saved high-water count of g_ppTexture_registry_items snapshotted across context resets and reloaded by ReloadRegisteredTexturesAndEffectors (0x2007c120) and ReloadTextureRegistryAfterContextReset (0x20080740).
 20542894,542894,g_hInstance_ptr,/void *,4,2,
 20542898,542898,g_pWindow_proc_ptr,/void *,4,2,
 2054289c,54289c,g_nRenderer_selection,/int,4,14,
@@ -535,7 +555,9 @@ address,rva,name,type,size,xref_count,comment
 20552a54,552a54,g_pNvidia_var_agp_memory,/void *,4,6,
 20552a5c,552a5c,g_bFast_sqrt_table_initialized,/int,4,2,
 20552e60,552e60,g_texture_upload_pixel_format,/uint,4,34,
+20552e64,552e64,g_nMax_texture_size,/int,4,11,"Maximum OpenGL texture dimension queried from GL_MAX_TEXTURE_SIZE during InitializeWindowsOpenGLRenderer (0x2007b610), optionally clamped by DAT_200a6028."
 20557b98,557b98,g_pEffector_script_error_context,/char *,4,5,Current effector script error context string prefix during compilation.
+2056f294,56f294,g_nImage_load_failed_flag,/int,4,13,Image loader error status flag checked after LoadImageFromFilePath in LoadWildcardTextureSequence (0x2003fb20) and LoadTextureByTryingImageExtensions (0x200802f0).
 20580000,580000,g_pWaterKernelPixelData,/void *,4,8,Scratch pointer to procedural water destination pixel_data buffer (width*height bytes) for patched x86 simulation kernels.
 20580004,580004,g_pWaterKernelSimBuffer,/void *,4,3,Scratch pointer to procedural water half-resolution 2-plane simulation buffer (width*height/2 bytes).
 20580008,580008,g_pWaterKernelWaveLookup,/uchar *,4,3,Scratch pointer to 1024-byte wave/Phong lookup table (indexed at +0x200).
