@@ -1291,7 +1291,7 @@ impl Sdl3Window {
                                         map.spawn_bullet_sparks(pdir, hit, hit_n, now_sec);
                                         self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                                     }
-                                } else if !broke_now && self.game_options.show_blood {
+                                } else if (blood || oil) && !broke_now && self.game_options.show_blood {
                                     map.splatter_blood_nearby(hit, pdir, oil);
                                 }
                                 sess.impacts.push(crate::frontend::map_view::ImpactEffect {
@@ -1364,7 +1364,7 @@ impl Sdl3Window {
                                 map.spawn_bullet_sparks(dir, hit, hit_n, now_sec);
                                 self.sfx.play_variant_at(&["weapon/ricochet1.wav", "weapon/ricochet2.wav"], hit, 0.35);
                             }
-                        } else if !broke_now && self.game_options.show_blood {
+                        } else if (blood || oil) && !broke_now && self.game_options.show_blood {
                             map.splatter_blood_nearby(hit, dir, oil);
                         }
                         let beam_start = if matches!(widx, 1 | 7) {
