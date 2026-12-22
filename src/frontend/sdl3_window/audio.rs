@@ -804,7 +804,7 @@ impl SfxPlayer {
                         let frame_bytes = (wav.channels as usize) * 2;
                         let total_frames = wav.pcm.len() / frame_bytes.max(1);
                         if total_frames > 0 {
-                            while SDL_GetAudioStreamQueued(lp.stream) < 8192 {
+                            while SDL_GetAudioStreamQueued(lp.stream) < 16384 {
                                 let chunk_bytes = 4096.min(wav.pcm.len());
                                 let start = lp.cursor % wav.pcm.len();
                                 let first = (wav.pcm.len() - start).min(chunk_bytes);

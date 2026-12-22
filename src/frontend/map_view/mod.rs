@@ -115,6 +115,7 @@ pub struct LoadedMap {
     rocket_model: Option<LoadedPickupModel>,
     debris_fragments: std::cell::RefCell<Vec<DebrisFragment>>,
     pending_brass_sounds: std::cell::RefCell<Vec<[f32; 3]>>,
+    pending_gib_sounds: std::cell::RefCell<Vec<[f32; 3]>>,
     world_effects: std::cell::RefCell<Vec<MovingWorldEffect>>,
     curved_effects: std::cell::RefCell<Vec<CurvedSpriteEffect>>,
     screen_blood_until: std::cell::Cell<f32>,

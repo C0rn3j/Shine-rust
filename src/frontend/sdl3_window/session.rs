@@ -930,8 +930,15 @@ pub(super) fn is_team_game(task_type: &str) -> bool {
 }
 
 pub(super) fn play_player_death_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
-    if sess.health <= -40 {
-        sfx.play_variant(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"]);
+    // PlayerDie (0x10116d40) with flGib_health = -50.0:
+    // - Gib death emits event 0x2f -> 0x56: media 0x61 (gurp1.wav) for lr300, 0x60 (drown.wav) otherwise.
+    // - Non-gib death emits event 0x43: death1..3.wav.
+    // Per-fragment Misc/gib_sound.wav plays on first bounce via `map.take_gib_sounds()`.
+    if sess.health <= -50 {
+        let is_robot = sess.player_model.eq_ignore_ascii_case(b"lr300");
+        let sound = if is_robot { "gurp1.wav" } else { "drown.wav" };
+        sfx.play_player_model_sound(&sess.player_model, sound, 1.0);
+        return;
     }
     let variants = ["death1.wav", "death2.wav", "death3.wav"];
     let idx = (sess.deaths as usize) % variants.len();

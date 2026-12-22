@@ -1205,6 +1205,8 @@ pub(super) struct TargetSpeaker {
     pub(super) last_index: Option<usize>,
     pub(super) rng: u32,
     pub(super) pvs_gated: bool,
+    pub(super) targetname: Option<String>,
+    pub(super) loop_active: bool,
 }
 
 #[derive(Clone, Debug)]

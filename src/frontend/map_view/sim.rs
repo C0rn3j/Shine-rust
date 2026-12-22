@@ -1875,6 +1875,18 @@ impl LoadedMap {
         if toggled_light {
             self.lightmaps_dirty.set(true);
         }
+        for spk in &mut self.target_speakers {
+            if spk.targetname.as_deref() == Some(key.as_str()) {
+                // `SoundEmitterPlayOrToggle` (0x1014b460):
+                // - non-looping (`spawnflags & 3 == 0`): fire weighted one-shot immediately
+                // - looping (`spawnflags & 3 != 0`): toggle active loop state
+                if (spk.spawnflags & 3) == 0 {
+                    spk.next_play_time = 0.0;
+                } else {
+                    spk.loop_active = !spk.loop_active;
+                }
+            }
+        }
         let mut relay_targets = Vec::new();
         for relay in &self.trigger_relays {
             if relay.targetname == key {

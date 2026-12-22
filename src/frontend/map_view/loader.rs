@@ -213,7 +213,7 @@ pub(super) fn step_target_speaker_list(
             ((1.0 - dist / max_dist).clamp(0.0, 1.0)) * spk.volume
         };
         if (spk.spawnflags & 1) != 0 {
-            if gain > 0.01 {
+            if spk.loop_active && gain > 0.01 {
                 if let Some(existing) = active_loops.iter_mut().find(|(p, _, _)| p.eq_ignore_ascii_case(&spk.noises[0])) {
                     if gain > existing.1 {
                         existing.1 = gain;
@@ -276,9 +276,17 @@ pub(super) fn parse_target_speakers(entities: &[ParsedEntity<'_>]) -> Vec<Target
         let volume = (volume.clamp(0.0, 1.0)) * 0.5;
         let raw_atten = ent_f32(ent, "attenuation", 0.0, |v| v.is_finite());
         let attenuation = if raw_atten == 0.0 { 1.0 } else if raw_atten == -1.0 { 0.0 } else { raw_atten.max(0.0) };
-        let tradius = ent_f32(ent, "tradius", 10.0, |v| v.is_finite() && *v > 0.0);
+        let tradius = ent.get("tradius")
+            .or_else(|| ent.get("wait"))
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite() && *v > 0.0)
+            .unwrap_or(10.0);
         let randomwait = ent_f32(ent, "randomwait", 0.0, |v| v.is_finite() && *v >= 0.0);
         let spawnflags = ent_u32(ent, "spawnflags");
+        let targetname = ent.get("targetname")
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_ascii_lowercase());
         let mut rng = 0x51a7_3c1du32.wrapping_add((idx as u32 + 1).wrapping_mul(2_654_435_761));
         let mut next_f32 = || lcg_unit_f32(&mut rng);
         let next_play_time = if (spawnflags & 3) == 0 {
@@ -298,6 +306,8 @@ pub(super) fn parse_target_speakers(entities: &[ParsedEntity<'_>]) -> Vec<Target
             last_index: None,
             rng,
             pvs_gated: false,
+            targetname,
+            loop_active: (spawnflags & 1) != 0,
         });
     }
     speakers
@@ -1913,6 +1923,8 @@ where
                 last_index: None,
                 rng: 1,
                 pvs_gated: true,
+                targetname: None,
+                loop_active: true,
             });
             if let Some(ref spec) = burn_spec {
                 let frames = burn_frames.get_or_insert_with(|| {
@@ -2510,6 +2522,7 @@ where
         rocket_model,
         debris_fragments: std::cell::RefCell::new(Vec::new()),
         pending_brass_sounds: std::cell::RefCell::new(Vec::new()),
+        pending_gib_sounds: std::cell::RefCell::new(Vec::new()),
         world_effects: std::cell::RefCell::new(Vec::new()),
         curved_effects: std::cell::RefCell::new(Vec::new()),
         screen_blood_until: std::cell::Cell::new(0.0),

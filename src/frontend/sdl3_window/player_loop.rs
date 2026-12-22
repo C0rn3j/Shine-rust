@@ -1700,6 +1700,9 @@ impl Sdl3Window {
             for pos in map.take_brass_sounds() {
                 self.sfx.play_at("weapon/brass.wav", pos, 0.7);
             }
+            for pos in map.take_gib_sounds() {
+                self.sfx.play_at("misc/gib_sound.wav", pos, 1.0);
+            }
 
             for (widx, exp_pos, color, owner_bot) in explosions {
                 if matches!(widx, 3 | 5 | 6 | 8) {
@@ -1957,9 +1960,17 @@ impl Sdl3Window {
             for bot in &mut map.bots {
                 let source = [bot.feet[0], bot.feet[1], bot.feet[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
                 if bot.take_gibbed() {
-                    self.sfx.play_variant_at(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"], source, 1.0);
+                    let is_robot = bot.is_robotic();
+                    let model = bot.roster.option(b"m").unwrap_or(&bot.roster.logic);
+                    let sound = if is_robot { "gurp1.wav" } else { "drown.wav" };
+                    let (l, r) = self.sfx.spatial_gains(source, 1000.0);
+                    let max_lr = l.max(r);
+                    if max_lr > 0.001 {
+                        let pan = ((l - r).abs() >= 0.02).then_some((l / max_lr, r / max_lr));
+                        self.sfx.play_player_model_sound_panned(model, sound, max_lr, pan);
+                    }
                     if self.game_options.gibs && self.game_options.show_blood {
-                        gib_positions.push((bot.feet, bot.is_robotic()));
+                        gib_positions.push((bot.feet, is_robot));
                     }
                 }
                 if let Some(voice) = bot.take_voice() {
@@ -1969,7 +1980,13 @@ impl Sdl3Window {
             }
             for (pos, is_robot) in map.take_gibbed_corpses() {
                 let source = [pos[0], pos[1], pos[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
-                self.sfx.play_variant_at(&["misc/gib_sound.wav", "misc/gib_sound_2.wav"], source, 1.0);
+                let (model, sound): (&[u8], &str) = if is_robot { (b"lr300", "gurp1.wav") } else { (b"default", "drown.wav") };
+                let (l, r) = self.sfx.spatial_gains(source, 1000.0);
+                let max_lr = l.max(r);
+                if max_lr > 0.001 {
+                    let pan = ((l - r).abs() >= 0.02).then_some((l / max_lr, r / max_lr));
+                    self.sfx.play_player_model_sound_panned(model, sound, max_lr, pan);
+                }
                 if self.game_options.gibs && self.game_options.show_blood {
                     gib_positions.push((pos, is_robot));
                 }

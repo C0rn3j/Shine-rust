@@ -1779,6 +1779,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         rocket_model: None,
         debris_fragments: std::cell::RefCell::new(Vec::new()),
         pending_brass_sounds: std::cell::RefCell::new(Vec::new()),
+        pending_gib_sounds: std::cell::RefCell::new(Vec::new()),
         world_effects: std::cell::RefCell::new(Vec::new()),
         curved_effects: std::cell::RefCell::new(Vec::new()),
         screen_blood_until: std::cell::Cell::new(0.0),
@@ -3121,6 +3122,21 @@ fn target_speaker_parses_and_steps_loops_and_periodic_sounds() {
         !far_loops.iter().any(|(p, _, _)| p == "ambient/torch1.wav"),
         "positional target_speaker must clip at g_flSound_nominal_clip_dist (1000.0)"
     );
+    speakers[0].loop_active = false;
+    let (_, toggled_loops) = step_target_speaker_list(&mut speakers, [0.0, 0.0, 0.0], 0.2);
+    assert!(
+        !toggled_loops.iter().any(|(p, _, _)| p == "ambient/torch1.wav"),
+        "toggled-off looping target_speaker must stop emitting"
+    );
+
+    let wait_entities = parse_entities(
+        r#"{ "classname" "target_speaker" "origin" "0 0 0" "noise0" "ambient/strange2.wav" "wait" "30" "randomwait" "3" "spawnflags" "0" "targetname" "Bell" }"#,
+    );
+    let wait_speakers = parse_target_speakers(&wait_entities);
+    assert_eq!(wait_speakers.len(), 1);
+    assert!((wait_speakers[0].tradius - 30.0).abs() < 1e-6);
+    assert_eq!(wait_speakers[0].targetname.as_deref(), Some("bell"));
+    assert!(!wait_speakers[0].loop_active);
 }
 
 #[test]

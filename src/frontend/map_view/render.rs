@@ -2830,6 +2830,10 @@ impl LoadedMap {
                                             self.pending_brass_sounds.borrow_mut().push(frags[i].pos);
                                         } else if matches!(frags[i].kind, DebrisKind::Gib(_) | DebrisKind::RobotGib(_)) {
                                             frags[i].bounced_once = true;
+                                            // `ClientSpawnMovingModelWithRandomLifetime` (0x10011cf0) sets
+                                            // `nBounce_sound_media_id = 0x21` (`Misc/gib_sound.wav`);
+                                            // `ClientPlayObjectCollisionSound` (0x100173d0) plays it once on first bounce.
+                                            self.pending_gib_sounds.borrow_mut().push(frags[i].pos);
                                             if opts.show_blood && opts.bullet_marks {
                                                 let (hit_pos, normal) = if let Ok(hit) = self.trace_world_box(frags[i].pos, next, [0.0; 3], [0.0; 3])
                                                     && hit.fraction < 1.0

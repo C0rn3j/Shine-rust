@@ -205,6 +205,10 @@ impl LoadedMap {
         std::mem::take(&mut *self.pending_brass_sounds.borrow_mut())
     }
 
+    pub fn take_gib_sounds(&self) -> Vec<[f32; 3]> {
+        std::mem::take(&mut *self.pending_gib_sounds.borrow_mut())
+    }
+
     pub(super) fn spawn_randomized_fragments(&self, origin: [f32; 3], count: usize, mut kind_fn: impl FnMut(usize) -> DebrisKind) {
         let mut frags = self.debris_fragments.borrow_mut();
         let mut seed = self.break_seed.get();
