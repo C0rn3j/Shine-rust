@@ -316,7 +316,7 @@ address,rva,name,type,size,xref_count,comment
 200a4c40,a4c40,g_cvar_r_SkyAlways,/pointer,4,1,
 200a4c68,a4c68,g_cvar_r_SkyCull,/pointer,4,1,
 200a4c90,a4c90,g_cvar_r_Shininess,/pointer,4,1,
-200a4cb8,a4cb8,g_cvar_r_UseBumpmap,/pointer,4,1,
+200a4cb8,a4cb8,g_szCvar_r_UseBumpmap,/char *,4,1,"Renderer console variable descriptor for r_UseBumpmap (name ptr at +0x00, default string at +0x04, integer value g_useBumpMapping at +0x10 = 0x200a4cc8). Visited in VisitRendererConsoleVariables."
 200a4cc8,a4cc8,g_useBumpMapping,/undefined4,4,1,
 200a4ce0,a4ce0,g_cvar_r_UseMultitexture,/pointer,4,1,
 200a4d08,a4d08,g_cvar_r_Coronas,/pointer,4,1,
@@ -348,6 +348,9 @@ address,rva,name,type,size,xref_count,comment
 200a5f88,a5f88,g_nGl_round_down,/int,4,2,"Integer value (+0x10) of renderer cvar ""gl_Round_Down"" (base 0x200a5f78). Controls power-of-two rounding direction and square-texture clamping (min vs max) in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
 200a6000,a6000,g_nGl_mip_procedures,/int,4,5,"Integer value (+0x10) of renderer cvar ""gl_MipProcedures"" (base 0x200a5ff0). Enables mipmap generation for procedural/paletted textures in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
 200a6118,a6118,g_nCvar_gl_NoHWfog,/int,4,1,Value of gl_NoHWfog cvar.
+200a61d0,a61d0,g_szCvar_gl_BumpMode,/char *,4,1,"Renderer console variable descriptor for gl_BumpMode (name ptr at +0x00, default string at +0x04, integer value g_nGl_BumpMode_value at +0x10 = 0x200a61e0). Registered in OpenGLRegisterConfigurationVariables."
+200a61e0,a61e0,g_nGl_BumpMode_value,/int,4,1,"Integer value field of gl_BumpMode cvar (0x200a61d0), read by OpenGLRenderBumpMappedSurface (0x20075580). Value 1 enables per-dlight additive bump passes when renderer+0x18 != 0."
+200a61f8,a61f8,g_szCvar_gl_BumpShadowing,/char *,4,1,Renderer console variable descriptor for gl_BumpShadowing (name ptr at +0x00).
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
 200a6670,a6670,g_nGl_cull_face_mode,/int,4,10,
 200ab358,ab358,g_flDefault_sun_dir,/float[3],12,1,"Default normalized sun direction (0.441835, 0.56807, 0.694313) copied to g_aGlobal_sun_dir at frame start in BeginSceneAndResetRenderQueues (0x20056880)."
@@ -493,6 +496,8 @@ address,rva,name,type,size,xref_count,comment
 204ff554,4ff554,g_nCurrent_batch_fog_volume_index,/int,4,17,1-based BSP fog volume index for current effector batch (0 = none).
 204ff558,4ff558,g_pCurrent_batch_fog_volume,/ghidra-mcp/OGLBspFogVolume *,4,10,Active OGLBspFogVolume pointer for current effector batch.
 204ff55c,4ff55c,g_pBatch_vertex_buffer_base,/void *,4,83,
+204ff560,4ff560,g_apBump_tangent_light_vecs,/void *[4],16,4,Array of 4 pointers to per-vertex tangent-space light direction vectors (float[4] stride 0x10) written by OpenGLRenderBumpMappedSurface (0x20075580) and bound on TMU1 by OpenGLDrawBumpPassGeometry (0x20075f80).
+204ff570,4ff570,g_apBump_tangent_half_vecs,/void *[4],16,5,Array of 4 pointers to per-vertex tangent-space half-vectors H = normalize(L + V) (float[4] stride 0x10) written by OpenGLRenderBumpMappedSurface (0x20075580) and bound on TMU1 by OpenGLDrawBumpPassGeometry (0x20075f80).
 204ff580,4ff580,g_batch_separate_uv_array,/float *,4,61,
 204ff584,4ff584,g_batch_separate_lightmap_uv_array,/float *,4,15,
 204ff588,4ff588,g_pBatch_vertex_fog_factors,/float *,4,14,Per-vertex fog factor array [0..1] allocated in InitializeRenderBuffersAndLookupTables.
