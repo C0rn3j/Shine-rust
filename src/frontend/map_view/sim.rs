@@ -1087,7 +1087,9 @@ impl LoadedMap {
                 let dmg = (max_damage * falloff * dt).round() as i32;
                 if dmg > 0 {
                     let absorbed = apply_armor_absorption(dmg, &mut bot.armor, false, 0);
-                    bot.apply_raw_health_damage((dmg - absorbed).max(0));
+                    let take = (dmg - absorbed).max(0);
+                    bot.add_body_damage(take as f32, None);
+                    bot.apply_raw_health_damage(take);
                     if was_alive && bot.health == 0 {
                         bot.respawn_timer = BOT_RESPAWN_DELAY;
                         bot.deaths = bot.deaths.saturating_add(1);
