@@ -133,14 +133,27 @@ pub(super) fn frustum_planes_world(
     cam_pos: [f32; 3],
     yaw_deg: f32,
     pitch_deg: f32,
+    roll_deg: f32,
     fov_deg: f32,
     aspect: f32,
 ) -> [[f32; 4]; 4] {
     let yr = yaw_deg.to_radians();
     let pr = pitch_deg.to_radians();
+    let (rr_sin, rr_cos) = roll_deg.to_radians().sin_cos();
     let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-    let right = [yr.cos(), yr.sin(), 0.0];
-    let up = cross3(right, forward);
+    let right0 = [yr.cos(), yr.sin(), 0.0];
+    let up0 = cross3(right0, forward);
+    // Match glRotatef(roll_deg, 0, 0, 1) applied after pitch and yaw.
+    let right = [
+        right0[0] * rr_cos - up0[0] * rr_sin,
+        right0[1] * rr_cos - up0[1] * rr_sin,
+        right0[2] * rr_cos - up0[2] * rr_sin,
+    ];
+    let up = [
+        right0[0] * rr_sin + up0[0] * rr_cos,
+        right0[1] * rr_sin + up0[1] * rr_cos,
+        right0[2] * rr_sin + up0[2] * rr_cos,
+    ];
     let tan_v = (fov_deg * 0.5).to_radians().tan();
     let tan_h = tan_v * aspect.max(0.1);
     let make_plane = |n: [f32; 3]| -> [f32; 4] {
@@ -906,7 +919,28 @@ impl LoadedMap {
         let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
         let top = near * (f64::from(fov.clamp(50.0, 120.0)) * 0.5).to_radians().tan();
         let right = top * aspect;
-        let frustum_planes = frustum_planes_world(cam_pos, yaw_deg, pitch_deg, fov.clamp(50.0, 120.0), aspect as f32);
+        let (bob_tilt, bob_up) = if opts.third_person_player.is_none() {
+            (
+                (
+                    opts.view_bob_pitch_roll_up[0] + opts.view_run_pitch_roll[0],
+                    opts.view_bob_pitch_roll_up[1] + opts.view_run_pitch_roll[1],
+                ),
+                opts.view_bob_pitch_roll_up[2],
+            )
+        } else {
+            ((0.0, 0.0), 0.0)
+        };
+        let eff_cam_pos = [cam_pos[0], cam_pos[1], cam_pos[2] + bob_up];
+        let eff_pitch_deg = pitch_deg + bob_tilt.0;
+        let eff_roll_deg = bob_tilt.1 + opts.damage_roll_deg;
+        let frustum_planes = frustum_planes_world(
+            eff_cam_pos,
+            yaw_deg,
+            eff_pitch_deg,
+            eff_roll_deg,
+            fov.clamp(50.0, 120.0),
+            aspect as f32,
+        );
         if !opts.draw_world || opts.no_draw {
             unsafe {
                 glClearColor(0.0, 0.0, 0.0, 1.0);
@@ -987,23 +1021,12 @@ impl LoadedMap {
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
-            let (bob_tilt, bob_up) = if opts.third_person_player.is_none() {
-                (
-                    (
-                        opts.view_bob_pitch_roll_up[0] + opts.view_run_pitch_roll[0],
-                        opts.view_bob_pitch_roll_up[1] + opts.view_run_pitch_roll[1],
-                    ),
-                    opts.view_bob_pitch_roll_up[2],
-                )
-            } else {
-                ((0.0, 0.0), 0.0)
-            };
-            glRotatef(bob_tilt.1 + opts.damage_roll_deg, 0.0, 0.0, 1.0);
-            glRotatef(-(pitch_deg + bob_tilt.0), 1.0, 0.0, 0.0);
+            glRotatef(eff_roll_deg, 0.0, 0.0, 1.0);
+            glRotatef(-eff_pitch_deg, 1.0, 0.0, 0.0);
             glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
             // SLV world coordinates are Z-up; rotate -90 deg around X to map +Z -> +Y and +Y -> -Z.
             glRotatef(-90.0, 1.0, 0.0, 0.0);
-            glTranslatef(-cam_pos[0], -cam_pos[1], -(cam_pos[2] + bob_up));
+            glTranslatef(-eff_cam_pos[0], -eff_cam_pos[1], -eff_cam_pos[2]);
 
             glEnable(GL_DEPTH_TEST);
             glDepthFunc(GL_LEQUAL);

@@ -3589,13 +3589,36 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
 
 #[test]
 fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
-    let planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 1.0);
+    let planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 0.0, 90.0, 1.0);
     // Directly in front (+Y) should be visible
     assert!(!aabb_outside_frustum(&planes, [-10.0, 50.0, -10.0], [10.0, 70.0, 10.0]));
     // Completely behind (-Y) should be culled
     assert!(aabb_outside_frustum(&planes, [-10.0, -70.0, -10.0], [10.0, -50.0, 10.0]));
     // Far to the right (+X) outside 45-deg half-FOV should be culled
     assert!(aabb_outside_frustum(&planes, [100.0, 10.0, -5.0], [120.0, 20.0, 5.0]));
+
+    // Just above the top edge (z=102..106 at y=100, 90-deg vFOV) is culled without bob,
+    // but kept visible when view bob pitches up by 5 degrees or lifts the camera by 6 units.
+    let top_edge_min = [-5.0, 99.0, 102.0];
+    let top_edge_max = [5.0, 101.0, 106.0];
+    assert!(aabb_outside_frustum(&planes, top_edge_min, top_edge_max));
+    let pitched_planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 5.0, 0.0, 90.0, 1.0);
+    assert!(!aabb_outside_frustum(&pitched_planes, top_edge_min, top_edge_max));
+    let bobbed_planes = frustum_planes_world([0.0, 0.0, 6.0], 0.0, 0.0, 0.0, 90.0, 1.0);
+    assert!(!aabb_outside_frustum(&bobbed_planes, top_edge_min, top_edge_max));
+
+    // With +90 deg roll on a 16:9 frustum (tan_v = 1.0, tan_h = 1.777), eye +Y (top) points
+    // toward world +X and eye -X (left) points toward world +Z.
+    let unrolled_wide = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 0.0, 90.0, 16.0 / 9.0);
+    let rolled_wide = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 90.0, 90.0, 16.0 / 9.0);
+    let high_z = [-5.0, 99.0, 150.0];
+    let high_z_max = [5.0, 101.0, 155.0];
+    assert!(aabb_outside_frustum(&unrolled_wide, high_z, high_z_max));
+    assert!(!aabb_outside_frustum(&rolled_wide, high_z, high_z_max));
+    let far_x = [150.0, 99.0, -5.0];
+    let far_x_max = [155.0, 101.0, 5.0];
+    assert!(!aabb_outside_frustum(&unrolled_wide, far_x, far_x_max));
+    assert!(aabb_outside_frustum(&rolled_wide, far_x, far_x_max));
 }
 
 #[test]
@@ -4243,7 +4266,7 @@ fn mirror_clip_and_frustum_reflection_helpers() {
 
     // Camera at (0, -100, 0) looking +Y (yaw = 0) at mirror plane y = 0 (normal = (0, -1, 0)).
     // Reflected camera is at (0, +100, 0) looking -Y.
-    let planes = frustum_planes_world([0.0, -100.0, 0.0], 0.0, 0.0, 90.0, 1.0);
+    let planes = frustum_planes_world([0.0, -100.0, 0.0], 0.0, 0.0, 0.0, 90.0, 1.0);
     let refl = reflect_frustum_planes(&planes, [0.0, -1.0, 0.0], [0.0, 100.0, 0.0]);
     // Point behind the reflected camera (y = +150) is outside reflected frustum.
     assert!(aabb_outside_frustum(&refl, [-5.0, 140.0, -5.0], [5.0, 160.0, 5.0]));
