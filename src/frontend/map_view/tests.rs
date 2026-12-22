@@ -5405,6 +5405,69 @@ fn requiem_casket_train_pushes_or_crushes_player_at_952_1202_neg465() {
 }
 
 #[test]
+fn guards_d1_elevator_blocked_damages_and_reverses_up() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Guards", &data.join("Maps"), Some(data), |_| None).unwrap();
+
+    let d1_idx = map.lifts.iter().position(|l| l.targetname.as_deref() == Some("d1"))
+        .expect("expected func_door 'd1' in Guards");
+    assert_eq!(map.lifts[d1_idx].damage, 2.0, "OG func_door default dmg is 2.0");
+
+    // Put d1 at its raised endpoint about to descend, with player standing at (2928, 624, -273).
+    map.lifts[d1_idx].offset = map.lifts[d1_idx].distance;
+    map.lifts[d1_idx].phase = LiftPhase::Waiting(0.05);
+
+    let mut feet = [2928.0f32, 624.0, -273.0];
+    let mut vel = [0.0f32; 3];
+    let mut on_ground = false;
+    let mut total_crush = 0i32;
+    let mut hit_count = 0usize;
+    let mut min_offset = map.lifts[d1_idx].distance;
+    let mut continuous_run_frames = 0usize;
+    let mut max_continuous_run_frames = 0usize;
+    let dt = 1.0 / 60.0;
+
+    // Simulate ~10 seconds (enough for two full wait/descend/block/reverse cycles).
+    for tick in 0..600 {
+        let prev_phase = map.lifts[d1_idx].phase;
+        let prev_off = map.lifts[d1_idx].offset;
+        let s = map.step_lifts(&mut feet, &mut vel, dt);
+        map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 0.0, dt);
+        if s.crush_damage > 0 {
+            eprintln!(
+                "tick={tick} t={:.2}s prev=({prev_phase:?}, {prev_off:.1}) -> ({:?}, {:.1}) dmg={} moving={} feet={feet:?}",
+                tick as f32 * dt, map.lifts[d1_idx].phase, map.lifts[d1_idx].offset, s.crush_damage, s.moving
+            );
+            total_crush += s.crush_damage;
+            hit_count += 1;
+        }
+        if s.moving {
+            continuous_run_frames += 1;
+            max_continuous_run_frames = max_continuous_run_frames.max(continuous_run_frames);
+        } else {
+            continuous_run_frames = 0;
+        }
+        min_offset = min_offset.min(map.lifts[d1_idx].offset);
+    }
+
+    assert!(
+        hit_count >= 2,
+        "expected repeated block hits at (2928, 624, -273), got hit_count={hit_count}, total_crush={total_crush}, min_offset={min_offset}, final_offset={}, final_phase={:?}, final_feet={feet:?}",
+        map.lifts[d1_idx].offset, map.lifts[d1_idx].phase
+    );
+    assert_eq!(total_crush, (hit_count as i32) * 2, "each d1 block hit should deal 2 damage");
+    assert!(
+        min_offset > 0.0,
+        "d1 should reverse back up on hitting player instead of closing all the way, min_offset={min_offset}"
+    );
+    assert!(
+        max_continuous_run_frames < 400,
+        "d1 should pause at top between cycles instead of running continuously, max_continuous_run_frames={max_continuous_run_frames}"
+    );
+}
+
+#[test]
 fn bot_progressive_body_blood_thresholds_and_reset() {
     let mut bot = BotActor {
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Test m=baster s=3").unwrap(),

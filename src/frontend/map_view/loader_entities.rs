@@ -482,6 +482,14 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         } else {
             (bounds_min, bounds_max, direction)
         };
+        // OG InitializeDoorEntityOnSpawn (0x1006f970): flTouch_debounce_time (used as dmg by
+        // DoorOnBlocked 0x10070980) defaults to 2.0 when unset or 0.0.
+        let damage = if is_door {
+            let d = ent_f32(door, "dmg", 2.0, |v| v.is_finite() && *v >= 0.0);
+            if d == 0.0 { 2.0 } else { d }
+        } else {
+            0.0
+        };
         lifts.push((model, Lift {
             targetname: (!is_button).then(|| door.get("targetname").map(|s| s.to_ascii_lowercase())).flatten(),
             target: ent_lower_nonempty(door, "target"),
@@ -493,7 +501,7 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             waypoints: Vec::new(),
             waypoint_idx: 0,
             waypoint_wait: 0.0,
-            damage: 0.0,
+            damage,
             damage_cooldown: 0.0,
             portal_areas: None,
             portal_open: start_open,

@@ -2323,10 +2323,13 @@ impl LoadedMap {
                 let z = if riding { feet[2] + offset - old } else { feet[2].max(top - 0.95 + offset - old) };
                 (riding || caught, z)
             };
-            // Do not carry a rider into static world geometry. The preview
-            // reverses instead of modeling the original crush/damage behavior.
+            // Match OG EntityMovePusherChain (0x1004b3c0) + EntityTryPushMoveWithRollback
+            // (0x1004aec0) + DoorOnBlocked (0x10070980) / HandleMoverBlockedEntity (0x10071240):
+            // do not carry or crush an actor into static world geometry. Roll back, apply door
+            // dmg (default 2.0 on func_door), and reverse direction unless spawnflags & 4.
+            let mut blocked = false;
             if lift.offset > old {
-                let blocked = actors.iter().any(|(feet, velocity)| {
+                blocked = actors.iter().any(|(feet, velocity)| {
                     let (carried, carried_z) = motion(feet, velocity, lift.offset);
                     carried && [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dx|
                     [-PLAYER_RADIUS, 0.0, PLAYER_RADIUS].into_iter().any(|dy| {
@@ -2336,9 +2339,51 @@ impl LoadedMap {
                             .is_some_and(|contents| contents & CONTENTS_SOLID_MASK != 0)
                     }))
                 });
-                if blocked {
-                    lift.offset = old;
-                    lift.phase = LiftPhase::Down;
+            }
+            if !blocked && lift.offset != old {
+                let delta_move: [f32; 3] = std::array::from_fn(|i| direction[i] * (lift.offset - old));
+                let new_translation = lift.translation();
+                let cur_min: [f32; 3] = std::array::from_fn(|i| bounds_min[i] + direction[i] * lift.offset);
+                let cur_max: [f32; 3] = std::array::from_fn(|i| bounds_max[i] + direction[i] * lift.offset);
+                let world_solid_at = |f: [f32; 3]| -> bool {
+                    let wmin = [f[0] - PLAYER_RADIUS, f[1] - PLAYER_RADIUS, f[2] + 1.0];
+                    let wmax = [f[0] + PLAYER_RADIUS, f[1] + PLAYER_RADIUS, f[2] + PLAYER_HEIGHT - 1.0];
+                    (collision.box_contents(wmin, wmax, first_node).unwrap_or(0) & CONTENTS_SOLID_MASK != 0)
+                        || patch_collision.iter().any(|p| p.overlaps(wmin, wmax))
+                };
+                let mover_solid_at = |f: [f32; 3], shift: [f32; 3]| -> bool {
+                    let wmin = [f[0] - PLAYER_RADIUS, f[1] - PLAYER_RADIUS, f[2] + 1.0];
+                    let wmax = [f[0] + PLAYER_RADIUS, f[1] + PLAYER_RADIUS, f[2] + PLAYER_HEIGHT - 1.0];
+                    if !(0..3).all(|i| wmax[i] > cur_min[i] && wmin[i] < cur_max[i]) {
+                        return false;
+                    }
+                    let lmin: [f32; 3] = std::array::from_fn(|i| wmin[i] - shift[i]);
+                    let lmax: [f32; 3] = std::array::from_fn(|i| wmax[i] - shift[i]);
+                    collision.box_contents(lmin, lmax, lift.first_node).unwrap_or(0) & CONTENTS_SOLID_MASK != 0
+                };
+                blocked = actors.iter().any(|(feet, velocity)| {
+                    let (carried, _) = motion(feet, velocity, lift.offset);
+                    if carried {
+                        return false;
+                    }
+                    if !mover_solid_at(**feet, new_translation) {
+                        return false;
+                    }
+                    let pushed: [f32; 3] = std::array::from_fn(|i| feet[i] + delta_move[i]);
+                    world_solid_at(pushed) || mover_solid_at(pushed, new_translation)
+                });
+            }
+            if blocked {
+                lift.offset = old;
+                if lift.damage > 0.0 {
+                    sounds.crush_damage = sounds.crush_damage.max(lift.damage.round() as i32);
+                }
+                if lift.spawnflags & 4 == 0 {
+                    match lift.phase {
+                        LiftPhase::Up => lift.phase = LiftPhase::Down,
+                        LiftPhase::Down => lift.phase = LiftPhase::Up,
+                        _ => {}
+                    }
                 }
             }
             for (feet, velocity) in &mut actors {
