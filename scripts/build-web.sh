@@ -60,7 +60,13 @@ flags="$flags -C link-arg=--js-library -C link-arg=$(pwd)/web/legacy-gl.js"
 # Music and intro movies are decoded during browser frames.
 for dir in Textures System models Effectors Maps Sounds Music Video Scripts BotMaps; do
     if [ -d "$SHINE_GAME_DIR/Data/$dir" ]; then
-        flags="$flags -C link-arg=--preload-file -C link-arg=$SHINE_GAME_DIR/Data/$dir@/Data/$dir"
+        if [ "$dir" = "Textures" ]; then
+            mkdir -p "$stage/Data/Textures"
+            find "$SHINE_GAME_DIR/Data/Textures" -maxdepth 1 -type f ! -iname '*.stx' -exec cp -t "$stage/Data/Textures" -- {} +
+            flags="$flags -C link-arg=--preload-file -C link-arg=$stage/Data/Textures@/Data/Textures"
+        else
+            flags="$flags -C link-arg=--preload-file -C link-arg=$SHINE_GAME_DIR/Data/$dir@/Data/$dir"
+        fi
     fi
 done
 RUSTFLAGS="$flags" cargo build --release --bin ShineWeb --target wasm32-unknown-emscripten
