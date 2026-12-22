@@ -101,6 +101,8 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
                     "RendOGL extension buffer fix installed" in log or
                     "RendOGL sparks executable-page fix installed" in log or
                     "RendOGL water source null guard installed" in log or
+                    "RendOGL indexed texture upgrade fix installed" in log or
+                    "RendOGL procedure palette null guard installed" in log or
                     "status command fix installed" in log or
                     "network port scanner vtable replacement installed" in log or
                     "datagram source mismatch guard installed" in log or
@@ -129,6 +131,8 @@ with tempfile.TemporaryDirectory(prefix="shine-hooks-", dir="/tmp/opencode") as 
               "RendOGL extension buffer fix installed" not in log or
               "RendOGL sparks executable-page fix installed" not in log or
               "RendOGL water source null guard installed" not in log or
+              "RendOGL indexed texture upgrade fix installed" not in log or
+              "RendOGL procedure palette null guard installed" not in log or
               "AVI null-frame guard installed:" not in log or
               any(f"call RVA={site} " not in log for site in sites
                   if site not in individual_optouts.get(mode, set())) or

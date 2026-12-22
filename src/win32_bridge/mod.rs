@@ -6687,6 +6687,198 @@ unsafe extern "C" fn log_missing_water_source(proc_ptr: *const u8) {
     ));
 }
 
+unsafe extern "C" fn log_upgraded_indexed_texture(texture: *const u8) {
+    static COUNT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    if COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) >= 32 {
+        return;
+    }
+    if texture.is_null() {
+        return;
+    }
+    let tex_name = bounded_cstr(texture.add(0x50), 64);
+    let tex_state = ptr::read_unaligned(texture.add(0x00) as *const i32);
+    let tex_index = ptr::read_unaligned(texture.add(0x04) as *const i32);
+    let tex_flags = ptr::read_unaligned(texture.add(0x48) as *const u32);
+    let palette = ptr::read_unaligned(texture.add(0xcc) as *const usize);
+    let indexed = ptr::read_unaligned(texture.add(0xd0) as *const usize);
+    log(&format!(
+        "RendOGL reloading cached texture as indexed (0x2000): tex_name={tex_name:?} state={tex_state} index={tex_index} flags={tex_flags:#x} palette={palette:#x} indexed={indexed:#x}"
+    ));
+}
+
+unsafe fn install_indexed_texture_upgrade_fix(base: *mut u8) -> Result<(), String> {
+    // LoadIndexedTextureFromArchive (0x2007ee90) returns immediately whenever
+    // info->state != 0, even if the texture was previously loaded without flag
+    // 0x2000 (e.g. liquids/lava01 loaded by a non-procedural effector first),
+    // leaving palette_rgba (+0xcc) and indexed_pixels (+0xd0) null. That later
+    // asserts in WarpWaterSourceTexture (TexProcs.cpp:1491) and crashes in
+    // UploadOrBindProcedureTexture (0x20003265). Reload when either is null.
+    let site = base.add(0x7eedc);
+    if std::slice::from_raw_parts(site, 6) != [0x39, 0x1e, 0x74, 0x07, 0x8b, 0xc6] {
+        return Err("renderer indexed texture cache-check instructions differ from baseline".into());
+    }
+    let bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err(format!("renderer indexed texture bridge allocation failed: {}", GetLastError()));
+    }
+    let mut code = vec![
+        0x39, 0x1e, // cmp [esi], ebx (info->state == 0?)
+        0x0f, 0x84, // je base+0x7eee7 (fresh load)
+    ];
+    let je_fresh_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x7eee7) as u32)
+            .wrapping_sub(bridge.add(je_fresh_end) as u32)
+            .to_le_bytes(),
+    );
+    code.extend_from_slice(&[
+        0x39, 0x9e, 0xd0, 0x00, 0x00, 0x00, // cmp [esi+0xd0], ebx (indexed_pixels == null?)
+        0x74, 0x00,                         // je .upgrade (patch jz1)
+    ]);
+    let jz1_imm = code.len() - 1;
+    code.extend_from_slice(&[
+        0x39, 0x9e, 0xcc, 0x00, 0x00, 0x00, // cmp [esi+0xcc], ebx (palette_rgba == null?)
+        0x74, 0x00,                         // je .upgrade (patch jz2)
+    ]);
+    let jz2_imm = code.len() - 1;
+    code.extend_from_slice(&[
+        0x8b, 0xc6, // mov eax, esi
+        0xe9,       // jmp base+0x7f4f5 (cache hit return)
+    ]);
+    let ret_jmp_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x7f4f5) as u32)
+            .wrapping_sub(bridge.add(ret_jmp_end) as u32)
+            .to_le_bytes(),
+    );
+    let upgrade_off = code.len();
+    code[jz1_imm] = (upgrade_off - (jz1_imm + 1)) as u8;
+    code[jz2_imm] = (upgrade_off - (jz2_imm + 1)) as u8;
+    code.extend_from_slice(&[
+        0x9c, // pushfd
+        0x60, // pushad
+        0x56, // push esi
+        0xe8, // call log_upgraded_indexed_texture
+    ]);
+    let call_end = code.len() + 4;
+    code.extend_from_slice(
+        &(log_upgraded_indexed_texture as usize as u32)
+            .wrapping_sub(bridge.add(call_end) as u32)
+            .to_le_bytes(),
+    );
+    code.extend_from_slice(&[
+        0x83, 0xc4, 0x04, // add esp, 4
+        0x61,             // popad
+        0x9d,             // popfd
+        0xe9,             // jmp base+0x7eee7 (reload as indexed)
+    ]);
+    let reload_jmp_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x7eee7) as u32)
+            .wrapping_sub(bridge.add(reload_jmp_end) as u32)
+            .to_le_bytes(),
+    );
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0
+        || FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0
+    {
+        return Err(format!("renderer indexed texture bridge setup failed: {}", GetLastError()));
+    }
+    if VirtualProtect(site.cast(), 6, 0x40, &mut old) == 0 {
+        return Err(format!("renderer indexed texture protection failed: {}", GetLastError()));
+    }
+    let mut patch = [0xe9, 0, 0, 0, 0, 0x90];
+    patch[1..5].copy_from_slice(&(bridge as u32).wrapping_sub(site.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 6, old, &mut ignored) == 0
+        || FlushInstructionCache(GetCurrentProcess(), site.cast(), 6) == 0
+    {
+        log("fatal: could not finalize renderer indexed texture fix");
+        std::process::exit(1);
+    }
+    log("RendOGL indexed texture upgrade fix installed");
+    Ok(())
+}
+
+unsafe fn install_procedure_palette_guard(base: *mut u8) -> Result<(), String> {
+    // UploadOrBindProcedureTexture (CTexProcedure::mfSetTexture, 0x200031c0)
+    // expands pixel_data through texture->palette_rgba (+0xcc) without a null
+    // check, crashing at 0x20003265. Fall back to direct handle bind if null.
+    let site = base.add(0x322f);
+    if std::slice::from_raw_parts(site, 6) != [0x8b, 0x90, 0x94, 0x00, 0x00, 0x00] {
+        return Err("renderer procedure palette-check instructions differ from baseline".into());
+    }
+    let bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err(format!("renderer procedure palette bridge allocation failed: {}", GetLastError()));
+    }
+    let mut code = vec![
+        0x85, 0xc0, // test eax, eax (this->texture == null?)
+        0x74, 0x00, // je .ret (patch jz_ret)
+    ];
+    let jz_ret_imm = code.len() - 1;
+    code.extend_from_slice(&[
+        0x83, 0xb8, 0xcc, 0x00, 0x00, 0x00, 0x00, // cmp dword ptr [eax+0xcc], 0 (palette_rgba == null?)
+        0x74, 0x00,                               // je .direct_bind (patch jz_bind)
+    ]);
+    let jz_bind_imm = code.len() - 1;
+    code.extend_from_slice(&[
+        0x8b, 0x90, 0x94, 0x00, 0x00, 0x00, // mov edx, [eax+0x94]
+        0xe9,                               // jmp base+0x3235
+    ]);
+    let happy_jmp_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x3235) as u32)
+            .wrapping_sub(bridge.add(happy_jmp_end) as u32)
+            .to_le_bytes(),
+    );
+    let direct_bind_off = code.len();
+    code[jz_bind_imm] = (direct_bind_off - (jz_bind_imm + 1)) as u8;
+    code.extend_from_slice(&[
+        0x8b, 0x45, 0xec, // mov eax, [ebp-0x14] (this)
+        0xe9,             // jmp base+0x32c3 (direct bind texture_handle)
+    ]);
+    let bind_jmp_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x32c3) as u32)
+            .wrapping_sub(bridge.add(bind_jmp_end) as u32)
+            .to_le_bytes(),
+    );
+    let ret_off = code.len();
+    code[jz_ret_imm] = (ret_off - (jz_ret_imm + 1)) as u8;
+    code.push(0xe9); // jmp base+0x32df (epilogue)
+    let ret_jmp_end = code.len() + 4;
+    code.extend_from_slice(
+        &(base.add(0x32df) as u32)
+            .wrapping_sub(bridge.add(ret_jmp_end) as u32)
+            .to_le_bytes(),
+    );
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0
+        || FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0
+    {
+        return Err(format!("renderer procedure palette bridge setup failed: {}", GetLastError()));
+    }
+    if VirtualProtect(site.cast(), 6, 0x40, &mut old) == 0 {
+        return Err(format!("renderer procedure palette protection failed: {}", GetLastError()));
+    }
+    let mut patch = [0xe9, 0, 0, 0, 0, 0x90];
+    patch[1..5].copy_from_slice(&(bridge as u32).wrapping_sub(site.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 6, old, &mut ignored) == 0
+        || FlushInstructionCache(GetCurrentProcess(), site.cast(), 6) == 0
+    {
+        log("fatal: could not finalize renderer procedure palette guard");
+        std::process::exit(1);
+    }
+    log("RendOGL procedure palette null guard installed");
+    Ok(())
+}
+
 unsafe fn install_water_source_fix(renderer: Handle) -> Result<(), String> {
     verify_renderer(renderer)?;
     let base = renderer.cast::<u8>();
@@ -6772,6 +6964,8 @@ unsafe fn install_water_source_fix(renderer: Handle) -> Result<(), String> {
         std::process::exit(1);
     }
     log("RendOGL water source null guard installed");
+    install_indexed_texture_upgrade_fix(base)?;
+    install_procedure_palette_guard(base)?;
     Ok(())
 }
 
