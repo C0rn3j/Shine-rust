@@ -27,3 +27,7 @@ path = "src/bin/render_desk_logo.rs"
 [[bin]]
 name = "ShineWeb"
 path = "src/bin/shine_web.rs"
+
+[[bin]]
+name = "stxtool"
+path = "src/bin/stxtool.rs"

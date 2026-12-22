@@ -1,0 +1,200 @@
+# STX / SPCK Texture Archive Format & Tools
+
+Reference for Hired Team: Trial Gold's `.stx` texture archives, the original NMG tools (`Stx2Img.exe` / `Img2Stx.exe`), our Rust replacement (`stxtool`), and a full survey of the shipped game files.
+
+## 1. What `.stx` Is
+
+`.stx` is a **custom proprietary container format** created for the Shine engine (`CResFile` / `SPCK` v1), not a standard archive format. It bundles textures (and occasionally a shared `Palette` entry) into a single file.
+
+Canonical Rust reader/decoder: [src/renderer/formats/resource.rs](../src/renderer/formats/resource.rs).
+
+### 1.1 Archive header (20 bytes, little-endian)
+
+| Offset | Size | Field | Notes |
+| --- | ---: | --- | --- |
+| `0x00` | 4 | Magic | ASCII `"SPCK"` |
+| `0x04` | 4 | `version` | Always `1` across shipped files |
+| `0x08` | 4 | `field8` | Usually `1`; see §3 for exceptions (`2084`, `2012971227`) |
+| `0x0c` | 4 | `entry_count` | Number of directory records (`>= 1`) |
+| `0x10` | 4 | `first_dir_offset` | Byte offset of first record (normally `0x14` / `20`) |
+
+### 1.2 Directory records (88 bytes each, doubly linked list)
+
+| Offset | Size | Field | Notes |
+| --- | ---: | --- | --- |
+| `0x00` | 64 | `name` | NUL-terminated ASCII entry name. Shipped files often contain uninitialized padding bytes after `\0`. |
+| `0x40` | 4 | `stored_size` | Payload size in bytes |
+| `0x44` | 4 | `file_offset` | Absolute byte offset of payload |
+| `0x48` | 4 | `next_offset` (`i32`) | Next record offset, or `-1` for the last entry |
+| `0x4c` | 4 | `prev_offset` (`i32`) | Previous record offset, or `-1` for the first entry |
+| `0x50` | 4 | `metadata` | `2` for texture entries, `5` for `Palette` |
+| `0x54` | 4 | `compression` | `0` = stored uncompressed, `2` = LZSS (with 4-byte decoded length prefix). All 3,615 shipped entries use `0`. |
+
+### 1.3 Texture entry header (108 bytes / `0x6c`)
+
+All texture entries (everything except `Palette`) start with a 108-byte header:
+
+| Offset | Size | Field | Notes |
+| --- | ---: | --- | --- |
+| `0x00` | 32 | Source name | Often `"<name>\0<ext>\0"` (e.g. `La1\0tga\0`), preserving the original source extension after the NUL byte |
+| `0x20` | 4 | `width` | Width in pixels |
+| `0x24` | 4 | `height` | Height in pixels |
+| `0x28` | 4 | `pixel_offset` | Start of pixel/palette data (normally `0x6c` / `108`) |
+| `0x4c` | 4 | `format` | `0` = indexed 8-bit, `2` = RGB24, `3` = RGBA32, `10` = single legacy entry (see §3) |
+| `0x54` | 4 | `flags` | Bit `0` (`0x1`): embedded 1024-byte palette for format `0`. Bits `22..24` (`0x1c00000`): DXT1/DXT3/DXT5. Bits `0x2`/`0x8` (`0xa`): no mipmaps. |
+| `0x60` | 12 | Average RGB | Three `u32` values (`avg_r`, `avg_g`, `avg_b`) |
+
+### 1.4 Supported pixel payloads
+
+| Format / Flags | Description |
+| --- | --- |
+| `format = 0`, `flags & 1 == 0` | **8-bit indexed, shared palette:** 1 byte per pixel (`0..=255`). Looks up a separate 1024-byte `Palette` entry in the same `.stx` archive. |
+| `format = 0`, `flags & 1 != 0` | **8-bit indexed, embedded palette:** 1024-byte RGBA palette (`256 × 4`) immediately at `pixel_offset`, followed by `width × height` index bytes. |
+| `format = 2` | **RGB24:** raw packed `[R, G, B]` pixels (`width × height × 3` bytes). |
+| `format = 3` | **RGBA32:** raw packed `[R, G, B, A]` pixels (`width × height × 4` bytes). |
+| `flags & 0x1c00000 != 0` | **DXT1 / DXT3 / DXT5** compressed mipmap chain (supported by the engine and `resource.rs`, though not used in the shipped `Data/Textures/*.stx` files). |
+
+## 2. How Palettes Work
+
+For `format = 0` textures, **no alpha channel points to a palette**. It is simple **paint-by-numbers**:
+
+- Each pixel stores a single byte (`0`–`255`) instead of 3 or 4 bytes.
+- The **palette** is a 256-entry RGBA lookup table (`256 × 4 = 1024` bytes) that maps each index to its final `[R, G, B, A]` color.
+- Sharing one `Palette` entry across several textures in `Common.stx` and `interface.stx` avoided duplicating that 1024-byte table back in 2000.
+
+**Quirks:**
+- The original `RendOGL.dll` scans **all 256 palette alpha bytes**—including unused palette slots—to determine whether a texture has non-opaque alpha (`has_nonopaque_palette_entry` in `resource.rs`).
+- **Standard `.pcx` files only store 768-byte RGB palettes (no alpha)**, so converting an embedded-palette texture with `alpha = 0` to `.pcx` resets that alpha byte to `255`.
+- **No engine rework is needed** to drop shared palettes: both `RendOGL.dll` and `ShineNative` only consult the `Palette` entry when `format == 0 && (flags & 1) == 0`. Embedded-palette (`flags = 1`) and RGB24/RGBA32 textures ignore it completely.
+
+## 3. Survey of Shipped Game Files
+
+Location: `NMG/HTT/Data/Textures/*.stx`
+
+- **Archives:** `77` files
+- **Total size:** `178,531,971` bytes (`170.26 MiB`)
+- **Total entries:** `3,615` (`3,613` textures + `2` shared `Palette` entries)
+- **Compression:** `0` (uncompressed) for all `3,615` entries
+- **Directory metadata:** `2` for all `3,613` texture entries, `5` for both `Palette` entries
+- **DXT entries:** `0`
+
+### Format breakdown
+
+| Format | Count | Notes |
+| --- | ---: | --- |
+| `format = 2` (RGB24) | 2,366 | Plain RGB textures |
+| `format = 3` (RGBA32) | 788 | Plain RGBA textures |
+| `format = 0` (Indexed 8-bit) | 458 | `455` embedded palette (`flags = 0x1`) + `3` shared palette (`flags = 0x0`) |
+| `format = 10` | 1 | `interface2.stx/hired_menu_tc` — **DXT5 full mipmap chain** (`1024×1024`, `start = 0x0`, `1,398,236` B = `108` B header + `1,398,128` B DXT5 mips; main menu backdrop with transparent sky cutout) |
+| `Palette` entry | 2 | `Common.stx` and `interface.stx` (`1024` bytes each, `metadata = 5`) |
+
+### Notable archive quirks
+
+- **Non-`1` `field8` header values (6 archives):**
+  - `2084`: `T04.stx`, `Test.stx`, `gothic_1.stx`, `interface2.stx`, `t02.stx`
+  - `2012971227`: `interface.stx`
+- **Unused DXT5 entry (`interface2.stx/hired_menu_tc`):**
+  - Entry `#8` is a `1024×1024` **DXT5** full mipmap chain (`format = 10`, `flags = 0x0`, `pixel_offset = 0x0` even though data begins at `0x6c`; `1,398,236` B total = `108` B header + `1,398,128` B mips).
+  - It is **unused**: both the original game (`Data/Effectors/RudyBear/Menus.ses`) and `ShineNative` load entry `#7`, the uncompressed **`interface2/hired_menu`** (`1024×1024` RGBA32, `4,194,412` B), instead.
+- **Duplicate entry names (2 archives):**
+  - `T00.stx`: `WHITE` appears twice — index `2` (`5,228` B) and index `15` (`3,180` B).
+  - `T98.stx`: `FLOR05D3` appears twice — index `0` (`17,516` B) and index `2` (`49,260` B).
+- **Shared-palette users (`format = 0, flags = 0`):**
+  - `Common.stx`: `1` texture (`WHITE`)
+  - `interface.stx`: `2` textures
+- **Embedded-palette archives (`format = 0, flags = 1`, 455 textures across 10 archives):**
+  `A1.stx` (309), `Detail.stx` (31), `Lens.stx` (39), `T00.stx` (1), `T98.stx` (3), `Test.stx` (40), `equ.stx` (2), `liquids.stx` (14), `t50.stx` (10), `t99.stx` (6).
+- **Embedded-palette entries with non-255 alpha bytes (15 textures):**
+  - `T98.stx`: `flor05b3` — index `255` (`A = 0`)
+  - `liquids.stx`: `Bred01` — index `249` (`A = 0`); `Lava02`, `W02green01`, `W02green02`, `W03yell01` — index `255` (`A = 0`)
+  - `t50.stx`: `BLOOD01` — index `249` (`A = 0`); `LAVA01`, `WBLUE01`, `WBLUE02`, `WGREEN01`, `WGREEN02`, `WGREEN03`, `WGREEN04`, `WYELL01` — index `255` (`A = 0`)
+
+### Example: `a_city_1.stx`
+
+- `1,383,528` bytes, `SPCK` v1, `field8 = 1`, `37` entries
+- All 37 entries are uncompressed RGB24 (`format = 2`, `flags = 0x0`, `metadata = 0x2`), exact size `108 + w × h × 3`, with `<name>\0tga\0` in the 108-byte header:
+  - `La1`–`La5`, `Lb1`–`Lb5`: 10× `128×32` (`12,396` B each)
+  - `POL1a`, `POL2a`: 2× `128×128` (`49,260` B each)
+  - `POL1b`, `POL2b`: 2× `64×64` (`12,396` B each)
+  - `SR1`–`SR4`: 4× `128×128` (`49,260` B each)
+  - `Vil1`, `Vil1a`–`Vil1d`, `Vil1x`, `Vil1z`: 7× `128×128` (`49,260` B each)
+  - `Vil2`, `Vil2a`–`Vil2d`, `Vil2x`: 6× `128×128` (`49,260` B each)
+  - `Vil3`, `Vil3a`–`Vil3d`, `Vil3x`: 6× `128×128` (`49,260` B each)
+
+## 4. Original NMG Tools (`ShineTools_extract_hineT/`)
+
+Both are PE32 i386 console executables from 2000 (accompanied by `Png.dll`, `Jpeg.dll`, `Zlib.dll`).
+
+### `Stx2Img.exe` — *"STX to TGA/PCX converter v1.2 (c) 2000 NMG."*
+- **List contents:** `Stx2Img.exe <file.stx>`
+- **Extract:** `Stx2Img.exe +extract <file.stx>` → creates `<stem>/` containing `<name>.tga` (RGB24/RGBA32) and `<name>.pcx` (indexed 8-bit).
+- Overwrites duplicate entry names directly (formats `%s%s.tga` / `%s%s.pcx`).
+- Skips compressed textures (`"Warning: Compressed texture -- ignored"`).
+- Drops `interface2.stx/hired_menu_tc` (`format = 10`).
+
+### `Img2Stx.exe` — *"Img (Gif,Jpg,Pcx,Png,Tga,DDS) to STX package converter v1.0 (c) 2000 NMG."*
+- **Pack:** `Img2Stx.exe <packname.stx> <file(s)>` (e.g. `Img2Stx.exe out.stx "dir\*.*"`)
+- Supports `DXT1` / `DXT3` / `DXT5` via DDS and links PNG/JPEG decoders.
+- Writes `field8 = 0` on every archive it creates.
+- Adds an extra entry (shared palette) on all 10 embedded-palette archives.
+
+## 5. Our Rust Tool (`stxtool`)
+
+Source: [src/bin/stxtool.rs](../src/bin/stxtool.rs) (binary target in [Cargo.toml](../Cargo.toml), zero extra crate dependencies).
+
+Build:
+```sh
+cargo build --release --bin stxtool
+```
+
+Usage:
+```sh
+# Inspect archive contents
+./target/release/stxtool list ../NMG/HTT/Data/Textures/a_city_1.stx
+
+# Default unpack (matches Stx2Img: .tga / .pcx / .raw, optional output dir)
+./target/release/stxtool unpack ../NMG/HTT/Data/Textures/a_city_1.stx [output_dir]
+
+# Opt-in PNG unpack (.png / .raw)
+./target/release/stxtool unpack ../NMG/HTT/Data/Textures/a_city_1.stx output_dir --png
+
+# Raw entry dump (.raw)
+./target/release/stxtool unpack ../NMG/HTT/Data/Textures/a_city_1.stx output_dir --raw
+
+# Pack directory or explicit files (accepts .tga, .pcx, .png, .raw)
+./target/release/stxtool pack output_dir repacked.stx
+./target/release/stxtool pack repacked.stx output_dir/La1.tga output_dir/La2.tga
+```
+
+**Format mapping:**
+- `format = 2` (RGB24) ↔ uncompressed 24-bit `.tga` (also reads RLE `.tga` and `.png`)
+- `format = 3` (RGBA32) ↔ uncompressed 32-bit `.tga` (also reads RLE `.tga` and `.png`)
+- `format = 0` (indexed 8-bit) ↔ 8-bit RLE `.pcx` (repacked with embedded 1024-byte palette, `flags = 1`)
+- `Palette` and unsupported entries (e.g. `format = 10`) ↔ `.raw` (preserved verbatim)
+- Duplicate entry names overwrite the earlier output file (matching `Stx2Img.exe`) and emit a warning on `stderr`.
+- Self-contained PNG encoder (stored zlib) and decoder (8-bit non-interlaced Gray/RGB/GrayA/RGBA, all 5 filters, stored/fixed/dynamic-Huffman DEFLATE).
+
+## 6. 77-File Round-Trip Verification
+
+Tested across all 77 shipped files in `NMG/HTT/Data/Textures/` (OG tools run via Wine in a disposable temp directory; `stxtool` run in default `.tga`/`.pcx`/`.raw` mode):
+
+| Metric | OG (`Stx2Img.exe +extract` → `Img2Stx.exe`) | `stxtool` |
+| --- | ---: | ---: |
+| Exact byte match | 0 / 77 | 0 / 77 |
+| Directory padding diff only | 0 / 77 | 12 / 77 |
+| Failures / crashes | 0 / 77 | 0 / 77 |
+| `field8` overwritten | 77 / 77 (always writes `0`) | 6 / 77 (writes `1`; originals `2084` / `2012971227`) |
+| Dropped entries | 1 (`interface2.stx/hired_menu_tc`) | 0 (saved as `.raw`) |
+| Extra entries added | 10 archives (`A1`, `Detail`, `Lens`, `T00`, `T98`, `Test`, `equ`, `liquids`, `t50`, `t99`) | 0 |
+| Archives with payload/pixel diffs | 42 / 77 | 5 / 77 (PCX alpha byte / shared-`Palette` only) |
+| Duplicate names (`T00.stx`, `T98.stx`) | Overwritten | Overwritten (with warning) |
+
+All RGB24 and RGBA32 pixel data round-trips identically with `stxtool` (excluding the two duplicate-name overwrites). The only `pix` differences are the 3 archives with `alpha = 0` palette slots dropped by `.pcx` (`liquids.stx`, `t50.stx`, `T98.stx`) and the 2 shared-`Palette` archives promoted to embedded palettes (`Common.stx`, `interface.stx`).
+
+## 7. Notes on Replacement Formats
+
+For `ShineNative` going forward:
+- Keep `.stx` read support so the runtime works directly off an unmodified `NMG/HTT/Data/` installation.
+- For new assets/mods, **loose files** (`Textures/<archive>/<entry>.png`) are simpler than `SPCK` packing on modern SSDs; a standard **`.zip`** (Quake 3 `.pk3`-style) can be used if single-file distribution is ever wanted.
+- **PNG** is strictly better than TGA for authoring (lossless, smaller, consistent orientation/alpha, universal tooling). Neither PNG nor TGA stores mipmaps or GPU block compression.
+- **DDS** (`DXT1`/`DXT3`/`DXT5`/`BC7`) or **KTX2** (Basis Universal) are the right choices if mipmaps and GPU-compressed runtime uploads are ever needed.
