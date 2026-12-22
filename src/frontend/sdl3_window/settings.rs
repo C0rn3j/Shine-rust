@@ -593,6 +593,38 @@ impl Default for AdvancedGraphicsSettings {
 }
 
 impl AdvancedGraphicsSettings {
+    /// High-quality graphics preset used as the default for WebGL 2.0 (`ShineWeb`) instead
+    /// of inheriting low-spec 2001 defaults from a preloaded `Shine.ini`.
+    #[cfg(any(target_os = "emscripten", test))]
+    pub(super) fn high_preset() -> Self {
+        Self {
+            sky_texture: true,
+            lens_flares: true,
+            coronas: true,
+            bump_mapping: true,
+            portals: true,
+            light_styles: true,
+            tex_procedures: true,
+            show_fog: true,
+            detail_textures: true,
+            dynamic_lights: true,
+            model_lighting: true,
+            mip_mapping: true,
+            compressed_textures: false,
+            enhanced_shadows: false,
+            anisotropic_filtering: true,
+            particles: true,
+            trees: true,
+            hw_lights: true,
+            mipmap_quality_high: true,
+            texture_quality_high: true,
+            trilinear_filter: true,
+            world_detail: 0, // High (CurveSubdivisions = 2)
+            fog_quality_high: true,
+            sky_quality_high: true,
+        }
+    }
+
     pub(super) fn from_shine_ini(cfg: &Config) -> Self {
         let mut s = Self::default();
         let flag = |sec: &[u8], key: &[u8], cur: bool| cfg.get(sec, key).map_or(cur, |v| parse_ini_flag(v, cur));

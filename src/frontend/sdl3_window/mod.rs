@@ -253,6 +253,9 @@ impl Sdl3Window {
                 SDL_Quit();
                 return Err(format!("gl_backend::init failed: {err}"));
             }
+            #[cfg(target_os = "emscripten")]
+            let adv_default = AdvancedGraphicsSettings::high_preset();
+            #[cfg(not(target_os = "emscripten"))]
             let adv_default = AdvancedGraphicsSettings::from_shine_ini(&shine_ini);
             let advanced_graphics = native_advanced_graphics_path()
                 .and_then(|path| std::fs::read(path).ok())
@@ -1686,9 +1689,7 @@ pub fn run_browser_window() -> Result<(), String> {
             }
         }
     }
-    let mut window = Sdl3Window::open("Shine 2", 640, 480, false, 16, 0)?;
-    // Legacy GL's immediate-mode buffers must be initialized before
-    // Emscripten's pre-main-loop frame hook runs.
+    let mut window = Sdl3Window::open("Shine 2", 640, 480, false, 24, 8)?;
     window.clear_and_swap();
     let state = Box::new(BrowserState {
         window,

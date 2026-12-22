@@ -388,6 +388,10 @@ DrawGun = 1
     assert_eq!(adv.world_detail, 1);
     assert!(!adv.fog_quality_high);
     assert!(!adv.sky_quality_high);
+    let high = super::AdvancedGraphicsSettings::high_preset();
+    assert!(high.sky_texture && high.portals && high.detail_textures && high.bump_mapping);
+    assert!(high.trilinear_filter && high.anisotropic_filtering && high.fog_quality_high && high.sky_quality_high);
+    assert_eq!(high.world_detail, 0);
 
     let adv_round = super::AdvancedGraphicsSettings::parse_with_default(adv.serialize().as_bytes(), Default::default());
     assert_eq!(adv_round, adv);
