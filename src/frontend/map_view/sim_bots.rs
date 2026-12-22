@@ -1748,20 +1748,14 @@ impl LoadedMap {
                             trace_branch = "CTF_Carrier_Pickup";
                             return Some(p);
                         }
-                    } else if !i_carry && unarmed && !own_carried && bot.stuck_time < 1.5 {
-                        // `AICallback_CTF_R_Carrier` (`0x100967d0`): unarmed Carrier gets `+4000.0`
-                        // for weapons in `C_Nearst_Items` (24 nearest valid items, no 1200u cutoff)
-                        // when own flag is safe, then immediately pushes the flag.
-                        if let Some(p) = find_best_item(
-                            bot,
-                            f32::INFINITY,
-                            Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
-                        ).filter(|p| {
-                            self.pickups.iter().any(|pk| pk.origin == *p && matches!(pk.kind, PickupKind::Weapon { .. }))
-                        }) {
-                            trace_branch = "CTF_Carrier_GetWeapon";
-                            return Some(p);
-                        }
+                    // When `!i_carry`, `AICallback_CTF_Carrier_Check` (`0x10094650`) emits
+                    // `S_TakeItem(enemy_flag)` (`+1700.0`, `ExRu=3`) on every AI tick unless
+                    // `OB_Landing` is active or `pMain_objective` is already
+                    // `OB_TakeItem(enemy_flag)`. Even though `AICallback_CTF_R_Carrier` (`0x100967d0`)
+                    // adds `+4000.0` for weapons while unarmed, `AICallback_FindItem_Think`
+                    // (`0x100b7c90`) only runs once per `4.0s` cooldown and is immediately
+                    // overridden on the next AI tick (0.1s later) by `CTF_OB_Carrier` heading
+                    // straight for the enemy flag.
                     }
                 }
                 if role == crate::engine::ctf::CtfRole::CarrierDefender
