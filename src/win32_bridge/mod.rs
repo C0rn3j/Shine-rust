@@ -1,3 +1,4 @@
+mod deterministic;
 mod music_windows;
 mod sound_trace;
 #[path = "wgl_window.rs"]
@@ -8653,6 +8654,7 @@ pub fn main() {
         } else {
             log("CD check replacement disabled; original check remains active");
         }
+        deterministic::install_from_env(engine);
         if std::env::var_os("SHINE_TEST_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1"))
             && rust_renderer && std::env::var_os("SHINE_RUST_RENDERER_TRAP").as_deref() == Some(std::ffi::OsStr::new("1")) {
             let mut interface = shine_launcher::rendogl_abi::factory::FactoryInterface32::default();
