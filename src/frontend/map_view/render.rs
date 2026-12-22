@@ -158,10 +158,123 @@ pub(super) fn pose_bot_model(
 }
 
 impl LoadedMap {
-    /// Draw OG `Player.ses` progressive body-damage overlays over an already-drawn
-    /// player/bot SMD mesh in its local matrix space:
-    /// - Organic models: `Blood/bloodlevel1` / `Blood/bloodlevel2` (`SRC_ALPHA ONE_MINUS_SRC_ALPHA`).
-    /// - Robotic (`lr300`) models: `LightningBlue256_01` / `LightningBlue256_02` (additive `ONE ONE`).
+    /// Returns the effective damage overlay level (`0`, `1`, or `2`) for a face of `bot_model`.
+    #[inline]
+    pub(super) fn face_damage_level(bot_model: &LoadedBotModel, verts: &[u16; 3], levels: &[u8; 8]) -> u8 {
+        let grp = bot_model.vertex_group.get(verts[0] as usize).copied().flatten();
+        grp.and_then(|g| levels.get(g).copied()).unwrap_or(0).min(2)
+    }
+
+    /// True if a face on a robotic model has a loaded `LightningBlue256_01|02` procedure
+    /// and should be rendered by `draw_robot_damage_layers` instead of the base pass.
+    #[inline]
+    pub(super) fn face_uses_robot_damage_layer(&self, bot_model: &LoadedBotModel, verts: &[u16; 3], levels: &[u8; 8]) -> bool {
+        if !bot_model.is_robotic {
+            return false;
+        }
+        let lvl = Self::face_damage_level(bot_model, verts, levels);
+        lvl > 0 && self.impact_anims.robot_damage_overlay[(lvl - 1) as usize] != 0
+    }
+
+    /// Exact OG `Player.ses` Layer `0` + Layer `1` compositing for damaged robotic (`lr300`) faces:
+    /// - Layer `0`: `LightningBlue256_01` / `LightningBlue256_02` (opaque, fullbright, depth-writing)
+    /// - Layer `1`: `player/robo*` (`Blend 'ONE_MINUS_SRC_ALPHA SRC_ALPHA'`, `GL_EQUAL`, `DynLightingDiffuse`, `AlphaGen Fixed 1`)
+    pub(super) unsafe fn draw_robot_damage_layers(
+        &self,
+        bot_model: &LoadedBotModel,
+        vertices: &[[f32; 3]],
+        levels: &[u8; 8],
+        lighting: Option<([f32; 3], [f32; 3], [f32; 3], bool, bool, [f32; 3])>,
+        flat_color: [f32; 3],
+    ) { unsafe {
+        if !bot_model.is_robotic || !levels.iter().any(|&l| l > 0) {
+            return;
+        }
+        let mesh = &bot_model.model.mesh;
+        let skin_tex = bot_model.model.texture_id;
+        for target_lvl in [1u8, 2u8] {
+            let proc_tex = self.impact_anims.robot_damage_overlay[(target_lvl - 1) as usize];
+            if proc_tex == 0 || !levels.contains(&target_lvl) {
+                continue;
+            }
+            let faces: Vec<_> = mesh.faces.iter()
+                .filter(|(verts, _)| Self::face_damage_level(bot_model, verts, levels) == target_lvl)
+                .collect();
+            if faces.is_empty() {
+                continue;
+            }
+            // Layer 0: opaque animated lightning texture (no RgbGen -> fullbright).
+            glDisable(GL_BLEND);
+            glDepthMask(1);
+            glDepthFunc(GL_LEQUAL);
+            glEnable(GL_TEXTURE_2D);
+            glBindTexture(GL_TEXTURE_2D, proc_tex);
+            glColor4f(1.0, 1.0, 1.0, 1.0);
+            glBegin(GL_TRIANGLES);
+            for (verts, uvs) in &faces {
+                for k in 0..3 {
+                    let v = vertices[verts[k] as usize];
+                    let uv = mesh.texcoords[uvs[k] as usize];
+                    glTexCoord2f(uv[0], uv[1]);
+                    glVertex3f(v[0], v[1], v[2]);
+                }
+            }
+            glEnd();
+            // Layer 1: robot skin masked with inverted alpha (`ONE_MINUS_SRC_ALPHA SRC_ALPHA`).
+            if skin_tex != 0 {
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA);
+                glDepthMask(0);
+                glDepthFunc(GL_EQUAL);
+                glBindTexture(GL_TEXTURE_2D, skin_tex);
+                glBegin(GL_TRIANGLES);
+                for (verts, uvs) in &faces {
+                    if let Some((amb, dir_col, local_ldir, hw_lights, bump_mapping, base_tint)) = lighting {
+                        let p0 = vertices[verts[0] as usize];
+                        let p1 = vertices[verts[1] as usize];
+                        let p2 = vertices[verts[2] as usize];
+                        let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                        let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                        let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                        let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                        let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                        let len = (nx * nx + ny * ny + nz * nz).sqrt();
+                        let raw_dot = if len > 1e-6 {
+                            ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
+                        } else {
+                            0.0
+                        };
+                        let mut dot = if hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
+                        if bump_mapping {
+                            dot = (dot * 1.12 - 0.04).max(0.0);
+                        }
+                        glColor4f(
+                            ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
+                            ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
+                            ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
+                            1.0,
+                        );
+                    } else {
+                        glColor4f(flat_color[0], flat_color[1], flat_color[2], 1.0);
+                    }
+                    for k in 0..3 {
+                        let v = vertices[verts[k] as usize];
+                        let uv = mesh.texcoords[uvs[k] as usize];
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+                glDepthFunc(GL_LEQUAL);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+            }
+        }
+    }}
+
+    /// Draw OG `Player.ses` Layer `1` blood damage overlays over an already-drawn
+    /// organic player/bot SMD mesh: `Blood/bloodlevel1` / `Blood/bloodlevel2`
+    /// (`Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA'`, `GL_EQUAL`, fullbright).
     pub(super) unsafe fn draw_bot_blood_overlays(
         &self,
         bot_model: &LoadedBotModel,
@@ -169,25 +282,17 @@ impl LoadedMap {
         levels: &[u8; 8],
         show_blood: bool,
     ) { unsafe {
-        if (!bot_model.is_robotic && !show_blood) || !levels.iter().any(|&l| l > 0) {
+        if bot_model.is_robotic || !show_blood || !levels.iter().any(|&l| l > 0) {
             return;
         }
-        let [tex1, tex2] = if bot_model.is_robotic {
-            self.impact_anims.robot_damage_overlay
-        } else {
-            self.impact_anims.blood_overlay
-        };
+        let [tex1, tex2] = self.impact_anims.blood_overlay;
         if tex1 == 0 && tex2 == 0 {
             return;
         }
         let mesh = &bot_model.model.mesh;
         glEnable(GL_TEXTURE_2D);
         glEnable(GL_BLEND);
-        if bot_model.is_robotic {
-            glBlendFunc(GL_ONE, GL_ONE);
-        } else {
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-        }
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glDepthMask(0);
         glDepthFunc(GL_EQUAL);
         glColor4f(1.0, 1.0, 1.0, 1.0);
@@ -197,9 +302,7 @@ impl LoadedMap {
             }
             let mut started = false;
             for (verts, uvs) in &mesh.faces {
-                let grp = bot_model.vertex_group.get(verts[0] as usize).copied().flatten();
-                let lvl = grp.and_then(|g| levels.get(g).copied()).unwrap_or(0);
-                if lvl != target_lvl {
+                if Self::face_damage_level(bot_model, verts, levels) != target_lvl {
                     continue;
                 }
                 if !started {
@@ -1768,9 +1871,27 @@ impl LoadedMap {
                     glDisable(GL_TEXTURE_2D);
                     glColor4f(0.55 * light[0], 0.58 * light[1], 0.62 * light[2], 1.0);
                 }
-                draw_smd_triangles(vertices, &model.mesh);
-                if !opts.no_bind_textures {
-                    self.draw_bot_blood_overlays(bot_model, vertices, &opts.third_person_player_damage_levels, opts.show_blood);
+                let tp_levels = &opts.third_person_player_damage_levels;
+                if bot_model.is_robotic && tp_levels.iter().any(|&l| l > 0) && !opts.no_bind_textures {
+                    glBegin(GL_TRIANGLES);
+                    for (verts, uvs) in &model.mesh.faces {
+                        if self.face_uses_robot_damage_layer(bot_model, verts, tp_levels) {
+                            continue;
+                        }
+                        for k in 0..3 {
+                            let v = vertices[verts[k] as usize];
+                            let uv = model.mesh.texcoords[uvs[k] as usize];
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v[0], v[1], v[2]);
+                        }
+                    }
+                    glEnd();
+                    self.draw_robot_damage_layers(bot_model, vertices, tp_levels, None, light);
+                } else {
+                    draw_smd_triangles(vertices, &model.mesh);
+                    if !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, vertices, tp_levels, opts.show_blood);
+                    }
                 }
                 if let Some(matrix) = weapon_matrix {
                     self.draw_held_weapon(pweapon, matrix, false);
@@ -1826,6 +1947,9 @@ impl LoadedMap {
                     glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
                     glBegin(GL_TRIANGLES);
                     for (verts, uvs) in &m.mesh.faces {
+                        if !opts.no_bind_textures && self.face_uses_robot_damage_layer(bot_model, verts, &corpse.body_group_levels) {
+                            continue;
+                        }
                         let p0 = vertices[verts[0] as usize];
                         let p1 = vertices[verts[1] as usize];
                         let p2 = vertices[verts[2] as usize];
@@ -1856,7 +1980,17 @@ impl LoadedMap {
                     }
                     glEnd();
                     if !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels, opts.show_blood);
+                        if bot_model.is_robotic {
+                            self.draw_robot_damage_layers(
+                                bot_model,
+                                &vertices,
+                                &corpse.body_group_levels,
+                                Some((amb, dir_col, local_ldir, opts.hw_lights, false, base_tint)),
+                                [1.0, 1.0, 1.0],
+                            );
+                        } else {
+                            self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels, opts.show_blood);
+                        }
                     }
                     glPopMatrix();
             }
@@ -1935,6 +2069,9 @@ impl LoadedMap {
                 glRotatef(bot.yaw, 0.0, 0.0, 1.0);
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &model.mesh.faces {
+                    if !opts.no_bind_textures && self.face_uses_robot_damage_layer(bot_model, verts, &bot.body_group_levels) {
+                        continue;
+                    }
                     let p0 = vertices[verts[0] as usize];
                     let p1 = vertices[verts[1] as usize];
                     let p2 = vertices[verts[2] as usize];
@@ -1968,7 +2105,17 @@ impl LoadedMap {
                 }
                 glEnd();
                 if !opts.no_bind_textures {
-                    self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels, opts.show_blood);
+                    if bot_model.is_robotic {
+                        self.draw_robot_damage_layers(
+                            bot_model,
+                            vertices,
+                            &bot.body_group_levels,
+                            Some((amb, dir_col, local_ldir, opts.hw_lights, opts.bump_mapping, base_tint)),
+                            [1.0, 1.0, 1.0],
+                        );
+                    } else {
+                        self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels, opts.show_blood);
+                    }
                 }
                 if opts.enhanced_shadows
                     && bot.health > 0

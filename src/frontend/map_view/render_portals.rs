@@ -512,9 +512,27 @@ impl LoadedMap {
                     glPushMatrix();
                     glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
                     glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
-                    draw_smd_triangles(vertices, &model.mesh);
-                    if !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, vertices, &opts.third_person_player_damage_levels, opts.show_blood);
+                    let tp_levels = &opts.third_person_player_damage_levels;
+                    if bot_model.is_robotic && tp_levels.iter().any(|&l| l > 0) && !opts.no_bind_textures {
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &model.mesh.faces {
+                            if self.face_uses_robot_damage_layer(bot_model, verts, tp_levels) {
+                                continue;
+                            }
+                            for k in 0..3 {
+                                let v = vertices[verts[k] as usize];
+                                let uv = model.mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(v[0], v[1], v[2]);
+                            }
+                        }
+                        glEnd();
+                        self.draw_robot_damage_layers(bot_model, vertices, tp_levels, None, [1.0, 1.0, 1.0]);
+                    } else {
+                        draw_smd_triangles(vertices, &model.mesh);
+                        if !opts.no_bind_textures {
+                            self.draw_bot_blood_overlays(bot_model, vertices, tp_levels, opts.show_blood);
+                        }
                     }
                     if let Some(matrix) = weapon_matrix {
                         let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
@@ -556,9 +574,26 @@ impl LoadedMap {
                     glPushMatrix();
                     glTranslatef(corpse.feet[0], corpse.feet[1], corpse.feet[2]);
                     glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
-                    draw_smd_triangles(&vertices, &m.mesh);
-                    if !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels, opts.show_blood);
+                    if bot_model.is_robotic && corpse.body_group_levels.iter().any(|&l| l > 0) && !opts.no_bind_textures {
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &m.mesh.faces {
+                            if self.face_uses_robot_damage_layer(bot_model, verts, &corpse.body_group_levels) {
+                                continue;
+                            }
+                            for k in 0..3 {
+                                let v = vertices[verts[k] as usize];
+                                let uv = m.mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(v[0], v[1], v[2]);
+                            }
+                        }
+                        glEnd();
+                        self.draw_robot_damage_layers(bot_model, &vertices, &corpse.body_group_levels, None, [1.0, 1.0, 1.0]);
+                    } else {
+                        draw_smd_triangles(&vertices, &m.mesh);
+                        if !opts.no_bind_textures {
+                            self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels, opts.show_blood);
+                        }
                     }
                     glPopMatrix();
                 }
@@ -621,9 +656,26 @@ impl LoadedMap {
                     glPushMatrix();
                     glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
                     glRotatef(bot.yaw, 0.0, 0.0, 1.0);
-                    draw_smd_triangles(vertices, &model.mesh);
-                    if !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels, opts.show_blood);
+                    if bot_model.is_robotic && bot.body_group_levels.iter().any(|&l| l > 0) && !opts.no_bind_textures {
+                        glBegin(GL_TRIANGLES);
+                        for (verts, uvs) in &model.mesh.faces {
+                            if self.face_uses_robot_damage_layer(bot_model, verts, &bot.body_group_levels) {
+                                continue;
+                            }
+                            for k in 0..3 {
+                                let v = vertices[verts[k] as usize];
+                                let uv = model.mesh.texcoords[uvs[k] as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(v[0], v[1], v[2]);
+                            }
+                        }
+                        glEnd();
+                        self.draw_robot_damage_layers(bot_model, vertices, &bot.body_group_levels, None, [1.0, 1.0, 1.0]);
+                    } else {
+                        draw_smd_triangles(vertices, &model.mesh);
+                        if !opts.no_bind_textures {
+                            self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels, opts.show_blood);
+                        }
                     }
                     if let Some(matrix) = weapon_matrix {
                         self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0);
