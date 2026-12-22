@@ -661,6 +661,7 @@ pub struct BotIdealProfile {
     pub fighting_evas_proc: BotItemPersona,
     pub fighting_pros_proc: BotItemPersona,
     pub fighting_duel_proc: BotItemPersona,
+    pub fighting_proc: BotItemPersona,
 }
 
 impl Default for BotIdealProfile {
@@ -687,6 +688,7 @@ impl Default for BotIdealProfile {
             fighting_evas_proc: BotItemPersona::Generic,
             fighting_pros_proc: BotItemPersona::Generic,
             fighting_duel_proc: BotItemPersona::Generic,
+            fighting_proc: BotItemPersona::Generic,
         }
     }
 }
@@ -758,6 +760,8 @@ impl BotIdealProfile {
                         p.fighting_pros_proc = persona;
                     } else if name.eq_ignore_ascii_case(b"R_FightingDuel") {
                         p.fighting_duel_proc = persona;
+                    } else if name.eq_ignore_ascii_case(b"R_Fighting") {
+                        p.fighting_proc = persona;
                     }
                 }
             } else if class.eq_ignore_ascii_case(b"AI_Ideal_Objective")
@@ -1998,6 +2002,135 @@ pub fn fighting_duel_item_score_delta_for_persona(
     score
 }
 
+/// Exact OG `R_*_Fighting` (`Baster` `0x10079850`, `Mario` `0x1007fd30`,
+/// `Lr300` `0x100866c0`, `Ron` `0x1008bc90`, `Gregor` `0x10091900`) item pickup scoring
+/// modifier when an enemy is active (`iVar5 == 6`).
+#[allow(clippy::too_many_arguments)]
+pub fn fighting_item_score_delta_for_persona(
+    persona: BotItemPersona,
+    item_id: u32,
+    current_enemy_hp: f32,
+    active_weapon_slot: usize,
+    owned_weapons: &[bool; 9],
+    has_usable_weapon: bool,
+    ammo: &[i32; 9],
+) -> f32 {
+    if persona == BotItemPersona::Generic {
+        return 0.0;
+    }
+    let mut score = -(80.0 - current_enemy_hp) * 8.0;
+    if persona == BotItemPersona::Mario && current_enemy_hp > 70.0 && item_id == 0x16 {
+        if !has_usable_weapon {
+            score += 200.0;
+        }
+        if !owned_weapons[5] {
+            score += 350.0;
+        }
+    }
+    let has_any_owned = (1..=8).any(|i| owned_weapons[i]);
+    let total_ammo_score = i32::from(owned_weapons[3]) * ammo[3] * 7
+        + i32::from(owned_weapons[4]) * ammo[4] * 8
+        + i32::from(owned_weapons[5]) * ammo[5] * 10
+        + i32::from(owned_weapons[6]) * ammo[6]
+        + i32::from(owned_weapons[1]) * ammo[1]
+        + i32::from(owned_weapons[2]) * ammo[2];
+    match item_id {
+        5 if active_weapon_slot == 1 => {
+            if ammo[1] < 80 {
+                score += (80 - ammo[1]) as f32;
+            }
+            if !has_usable_weapon && persona == BotItemPersona::Baster {
+                score += 180.0;
+            } else if !has_usable_weapon && persona == BotItemPersona::Mario {
+                score += 100.0;
+            }
+        }
+        6 if active_weapon_slot == 2 => {
+            if ammo[2] < 10 {
+                score += ((10 - ammo[2]) * 4) as f32;
+            }
+            if !has_usable_weapon && matches!(persona, BotItemPersona::Baster | BotItemPersona::Mario) {
+                score += 100.0;
+            }
+        }
+        7 if active_weapon_slot == 5 => {
+            if ammo[5] < 17 {
+                score += ((17 - ammo[5]) * 10) as f32;
+            }
+            if !has_usable_weapon && persona == BotItemPersona::Baster {
+                score += 380.0;
+            } else if !has_usable_weapon && persona == BotItemPersona::Mario {
+                score += 100.0;
+            }
+        }
+        8 if active_weapon_slot == 3 => {
+            if ammo[3] < 7 {
+                score += ((7 - ammo[3]) * 10) as f32;
+            }
+            if !has_usable_weapon && persona == BotItemPersona::Baster {
+                score += 480.0;
+            } else if !has_usable_weapon && persona == BotItemPersona::Mario {
+                score += 100.0;
+            }
+        }
+        9 if active_weapon_slot == 6 => {
+            if ammo[6] < 120 {
+                score += ((120 - ammo[6]) * 2) as f32;
+            }
+            if !has_usable_weapon && persona == BotItemPersona::Baster {
+                score += 180.0;
+            } else if !has_usable_weapon && persona == BotItemPersona::Mario {
+                score += 100.0;
+            }
+        }
+        10 if active_weapon_slot == 4 => {
+            if ammo[4] < 5 {
+                score += ((5 - ammo[4]) * 10) as f32;
+            }
+            if !has_usable_weapon && persona == BotItemPersona::Baster {
+                score += 180.0;
+            } else if !has_usable_weapon && persona == BotItemPersona::Mario {
+                score += 100.0;
+            }
+        }
+        0x0b if active_weapon_slot == 7 => {
+            let cap = if persona == BotItemPersona::Ron { 100 } else { 50 };
+            let mul = if persona == BotItemPersona::Ron { 7 } else { 10 };
+            if ammo[7] < cap {
+                score += ((cap - ammo[7]) * mul) as f32;
+            }
+            if !has_usable_weapon && persona == BotItemPersona::Baster {
+                score += 480.0;
+            } else if !has_usable_weapon && persona == BotItemPersona::Mario {
+                score += 100.0;
+            }
+        }
+        0x0e | 0x0f | 0x10 | 0x11 | 0x12 | 0x14 | 0x16 | 0x19 => {
+            if persona == BotItemPersona::Baster && item_id == 0x10 {
+                return score;
+            }
+            let unarmed = if persona == BotItemPersona::Gregor {
+                !has_any_owned
+            } else {
+                !has_usable_weapon
+            };
+            if unarmed {
+                score += match persona {
+                    BotItemPersona::Baster => 850.0,
+                    BotItemPersona::Mario | BotItemPersona::Lr300 => 1250.0,
+                    BotItemPersona::Ron => 1500.0,
+                    BotItemPersona::Gregor => 250.0,
+                    BotItemPersona::Generic => 0.0,
+                };
+            } else if (total_ammo_score as f32) < 120.0 {
+                score += 120.0 - total_ammo_score as f32;
+            }
+        }
+        _ => {}
+    }
+    score
+}
+
 /// Exact OG `AICallback_DOM_R_PointsDefender` (`0x1009b8d0`) item pickup scoring modifier.
 pub fn dom_points_defender_item_score_delta(dist_to_defended_point: f32) -> f32 {
     if dist_to_defended_point < 400.0 {
@@ -2666,5 +2799,24 @@ mod tests {
             BotItemPersona::Mario, false, 500.0, 600.0, 0.0, 1.0,
         );
         assert!((mario_duel - (-500.0 + 200.0)).abs() < 1e-3);
+        // `R_*_Fighting` (`0x10079850`..`0x10091900`) item scoring branch (`iVar5 == 6`).
+        let zero_ammo = [0i32; 9];
+        let no_weapons = [false; 9];
+        let baster_fi = fighting_item_score_delta_for_persona(
+            BotItemPersona::Baster, 0x16, 75.0, 0, &no_weapons, false, &zero_ammo,
+        );
+        assert!((baster_fi - (-40.0 + 850.0)).abs() < 1e-3);
+        let mario_fi = fighting_item_score_delta_for_persona(
+            BotItemPersona::Mario, 0x16, 75.0, 0, &no_weapons, false, &zero_ammo,
+        );
+        assert!((mario_fi - (-40.0 + 200.0 + 350.0 + 1250.0)).abs() < 1e-3);
+        let ron_fi = fighting_item_score_delta_for_persona(
+            BotItemPersona::Ron, 0x16, 75.0, 0, &no_weapons, false, &zero_ammo,
+        );
+        assert!((ron_fi - (-40.0 + 1500.0)).abs() < 1e-3);
+        let gregor_fi = fighting_item_score_delta_for_persona(
+            BotItemPersona::Gregor, 0x16, 75.0, 0, &no_weapons, false, &zero_ammo,
+        );
+        assert!((gregor_fi - (-40.0 + 250.0)).abs() < 1e-3);
     }
 }

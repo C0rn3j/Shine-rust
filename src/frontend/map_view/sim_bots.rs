@@ -1637,7 +1637,7 @@ impl LoadedMap {
                                     same_rp,
                                 )
                             };
-                            let evas_delta = if let Some((_, enemy_delta, _)) = selected {
+                            let evas_delta = if let Some((target_id, enemy_delta, _)) = selected {
                                 let e_dist = (enemy_delta[0] * enemy_delta[0]
                                     + enemy_delta[1] * enemy_delta[1]
                                     + enemy_delta[2] * enemy_delta[2])
@@ -1655,16 +1655,54 @@ impl LoadedMap {
                                 } else {
                                     0.0
                                 };
-                                crate::engine::bot_logic::fighting_evas_item_score_delta_for_persona(
-                                    b.ideal_profile.fighting_evas_proc,
+                                let engage_dist = (b.ideal_profile.enemy_critical_dist * 0.45).clamp(160.0, 480.0);
+                                let enemy_hp = target_id
+                                    .and_then(|id| snapshot_combat.get(id))
+                                    .map_or(100.0, |c| c.0 as f32);
+                                let enemy_visible_within_window = b.last_enemy_lost_time <= 0.5;
+                                let fighting_base = crate::engine::bot_logic::fighting_item_score_delta_for_persona(
+                                    b.ideal_profile.fighting_proc,
                                     item_id,
-                                    b.health as f32,
+                                    enemy_hp,
+                                    b.active_weapon,
+                                    &b.owned_weapons,
                                     has_usable_weapon,
-                                    d,
-                                    e_dist,
-                                    dot,
-                                    fp,
-                                )
+                                    &b.ammo,
+                                );
+                                fighting_base + if b.health < 25 && b.medipacks == 0 {
+                                    crate::engine::bot_logic::fighting_evas_item_score_delta_for_persona(
+                                        b.ideal_profile.fighting_evas_proc,
+                                        item_id,
+                                        b.health as f32,
+                                        has_usable_weapon,
+                                        d,
+                                        e_dist,
+                                        dot,
+                                        fp,
+                                    )
+                                } else if e_dist > engage_dist {
+                                    crate::engine::bot_logic::fighting_pros_item_score_delta_for_persona(
+                                        b.ideal_profile.fighting_pros_proc,
+                                        raw,
+                                        b.health as f32,
+                                        b.armor,
+                                        enemy_hp,
+                                        enemy_visible_within_window,
+                                        d,
+                                        e_dist,
+                                        dot,
+                                        fp,
+                                    )
+                                } else {
+                                    crate::engine::bot_logic::fighting_duel_item_score_delta_for_persona(
+                                        b.ideal_profile.fighting_duel_proc,
+                                        enemy_visible_within_window,
+                                        d,
+                                        e_dist,
+                                        dot,
+                                        fp,
+                                    )
+                                }
                             } else {
                                 0.0
                             };
