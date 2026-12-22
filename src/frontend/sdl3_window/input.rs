@@ -727,7 +727,11 @@ impl Sdl3Window {
                                         3 => { self.advanced_graphics.tex_procedures = val; changed = true; }
                                         4 => { self.advanced_graphics.detail_textures = val; changed = true; }
                                         5 => { self.advanced_graphics.model_lighting = val; changed = true; }
-                                        6 => { self.advanced_graphics.compressed_textures = val; changed = true; }
+                                        6 => {
+                                            self.advanced_graphics.compressed_textures = val;
+                                            self.reload_active_map_textures(true, true);
+                                            changed = true;
+                                        }
                                         7 => {
                                             self.advanced_graphics.anisotropic_filtering = val;
                                             if let Some(map) = &self.active_map {
@@ -792,10 +796,12 @@ impl Sdl3Window {
                                 match row {
                                     9 if high || low => {
                                         self.advanced_graphics.mipmap_quality_high = high;
+                                        self.reload_active_map_textures(true, true);
                                         saved = true;
                                     }
                                     10 if high || low => {
                                         self.advanced_graphics.texture_quality_high = high;
+                                        self.reload_active_map_textures(true, false);
                                         saved = true;
                                     }
                                     11 if high || low => {
@@ -824,6 +830,7 @@ impl Sdl3Window {
                                     }
                                     14 if high || low => {
                                         self.advanced_graphics.sky_quality_high = high;
+                                        self.reload_active_map_textures(false, true);
                                         saved = true;
                                     }
                                     _ => {}

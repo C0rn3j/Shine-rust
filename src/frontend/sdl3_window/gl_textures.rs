@@ -133,7 +133,27 @@ pub(super) fn upload_rgba_texture_with_options(
     }
 }
 
+pub(super) fn reupload_rgba_texture_with_options(
+    id: u32,
+    textures_dir: &Path,
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Result<GlTexture, String> {
+    upload_rgba_texture_to_id(Some(id), textures_dir, name, repeat, opts)
+}
+
 pub(super) fn try_upload_rgba_texture_with_options(
+    textures_dir: &Path,
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Result<GlTexture, String> {
+    upload_rgba_texture_to_id(None, textures_dir, name, repeat, opts)
+}
+
+fn upload_rgba_texture_to_id(
+    existing_id: Option<u32>,
     textures_dir: &Path,
     name: &[u8],
     repeat: bool,
@@ -149,12 +169,17 @@ pub(super) fn try_upload_rgba_texture_with_options(
     };
     let out_w = w;
     let out_h = h;
-    let mut id = 0u32;
-    let internal_format = if opts.compressed { 0x84EE } else { GL_RGBA as c_int }; // GL_COMPRESSED_RGBA
+    let mut id = existing_id.unwrap_or(0);
+    // Match RendOGL CreateOrUpdateTextureFromPixels (0x2007d6a0): uncompressed payloads
+    // always upload as GL_RGBA; r_CompressTextures only gates pre-compressed DXT1/DXT3/DXT5
+    // uploads via glCompressedTexImage2D (never GL_COMPRESSED_RGBA 0x84EE).
+    let internal_format = GL_RGBA as c_int;
     unsafe {
-        glGenTextures(1, &mut id);
-        if id == 0 {
-            return Err("glGenTextures returned 0".to_string());
+        if existing_id.is_none() {
+            glGenTextures(1, &mut id);
+            if id == 0 {
+                return Err("glGenTextures returned 0".to_string());
+            }
         }
         glBindTexture(GL_TEXTURE_2D, id);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -164,7 +189,7 @@ pub(super) fn try_upload_rgba_texture_with_options(
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         }
         let mut uploaded_compressed = false;
-        if let Some(comp) = tex.compressed.as_ref().filter(|_| !opts.half_resolution) {
+        if let Some(comp) = tex.compressed.as_ref().filter(|_| opts.compressed && !opts.half_resolution) {
             if let Some(gl_compressed_tex_image_2d) = compressed_tex_image_2d_fn() {
                 let mut offset = 0usize;
                 let mut cw = tex.width as i32;

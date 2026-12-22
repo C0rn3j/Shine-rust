@@ -139,6 +139,7 @@ pub struct Sdl3Window {
     music: MenuMusicPlayer,
     sfx: SfxPlayer,
     active_map: Option<crate::frontend::map_view::LoadedMap>,
+    active_map_textures: Vec<(u32, Vec<u8>, bool)>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
     demo_prev_snapshot: Option<crate::engine::demo::snapshot::Snapshot>,
@@ -484,6 +485,7 @@ impl Sdl3Window {
                     s
                 },
                 active_map: None,
+                active_map_textures: Vec::new(),
                 demo_player: None,
                 demo_playing_name: None,
                 demo_prev_snapshot: None,
@@ -541,6 +543,7 @@ impl Sdl3Window {
         self.sfx.stop_all_loops();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
+        self.active_map_textures.clear();
         self.pause_menu_open = false;
         self.taunt_menu_open = false;
         self.radio_menu_stage = None;
@@ -594,20 +597,25 @@ impl Sdl3Window {
             simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
             compressed: self.advanced_graphics.compressed_textures,
         };
+        let uploaded_textures = std::cell::RefCell::new(Vec::<(u32, Vec<u8>, bool)>::new());
         match crate::frontend::map_view::load_slv_map_with_sky_uploader_and_shift(
             map_name,
             &maps_dir,
             data_dir.as_deref(),
             |tex_name| {
-                tex_dir
+                let tex = tex_dir
                     .as_deref()
-                    .and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))
-                    .map(|t| t.id)
+                    .and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))?;
+                uploaded_textures.borrow_mut().push((tex.id, tex_name.to_vec(), false));
+                Some(tex.id)
             },
             Some(|tex_name: &[u8]| {
                 let d = tex_dir.as_deref()?;
                 match try_upload_rgba_texture_with_options(d, tex_name, true, sky_tex_opts) {
-                    Ok(t) => Some(t.id),
+                    Ok(t) => {
+                        uploaded_textures.borrow_mut().push((t.id, tex_name.to_vec(), true));
+                        Some(t.id)
+                    }
                     Err(err) => {
                         let is_optional_up = tex_name.len() >= 3
                             && tex_name[tex_name.len() - 3..].eq_ignore_ascii_case(b"_up")
@@ -653,10 +661,16 @@ impl Sdl3Window {
                         &player_model,
                         team_game,
                         team_game.then_some(b"1"),
-                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts)).map(|t| t.id),
+                        |tex_name| {
+                            let tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))?;
+                            uploaded_textures.borrow_mut().push((tex.id, tex_name.to_vec(), false));
+                            Some(tex.id)
+                        },
                     );
                     let warnings = loaded.spawn_bot_previews(data, &roster, team_game, |tex_name| {
-                        tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts)).map(|t| t.id)
+                        let tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))?;
+                        uploaded_textures.borrow_mut().push((tex.id, tex_name.to_vec(), false));
+                        Some(tex.id)
                     });
                     for warning in warnings { self.push_console_line(warning); }
                 }
@@ -807,6 +821,7 @@ impl Sdl3Window {
                     self.advanced_graphics.trilinear_filter,
                     self.advanced_graphics.anisotropic_filtering,
                 );
+                self.active_map_textures = uploaded_textures.into_inner();
                 self.active_map = Some(loaded);
                 self.sfx.play("misc/spawn.wav");
                 self.sfx.play_variant(&["coment/fight.wav", "coment/start.wav", "coment/gamebegin.wav"]);
@@ -820,6 +835,45 @@ impl Sdl3Window {
                 self.sub_menu.status_line = msg.clone();
                 self.push_console_line(msg);
             }
+        }
+    }
+
+    pub(super) fn reload_active_map_textures(&mut self, world: bool, sky: bool) {
+        let Some(tex_dir) = self.textures_dir.clone() else { return };
+        if self.active_map.is_none() || self.active_map_textures.is_empty() {
+            return;
+        }
+        let world_tex_opts = TextureUploadOptions {
+            half_resolution: !self.advanced_graphics.texture_quality_high,
+            generate_mipmaps: true,
+            simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
+            compressed: self.advanced_graphics.compressed_textures,
+        };
+        let sky_tex_opts = TextureUploadOptions {
+            half_resolution: !self.advanced_graphics.sky_quality_high,
+            generate_mipmaps: true,
+            simple_mipmaps: !self.advanced_graphics.mipmap_quality_high,
+            compressed: self.advanced_graphics.compressed_textures,
+        };
+        for &(id, ref name, is_sky) in &self.active_map_textures {
+            if (is_sky && !sky) || (!is_sky && !world) {
+                continue;
+            }
+            let opts = if is_sky { sky_tex_opts } else { world_tex_opts };
+            if let Err(err) = reupload_rgba_texture_with_options(id, &tex_dir, name, true, opts) {
+                crate::frontend::log_line(&format!(
+                    "Shine: texture '{}' reload failed: {err}",
+                    String::from_utf8_lossy(name)
+                ));
+            }
+        }
+        if let Some(map) = &self.active_map {
+            map.set_texture_filter_options(
+                self.display_settings.linear_filter,
+                self.advanced_graphics.mip_mapping,
+                self.advanced_graphics.trilinear_filter,
+                self.advanced_graphics.anisotropic_filtering,
+            );
         }
     }
 
