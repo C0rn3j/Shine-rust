@@ -642,6 +642,7 @@ impl LoadedMap {
                             bot.death_raw_health,
                             bot.is_robotic(),
                             index,
+                            bot.body_group_levels,
                         ));
                     }
                     let mut occupied = vec![player_feet];
@@ -663,6 +664,7 @@ impl LoadedMap {
                     bot.health = 100;
                     bot.death_raw_health = 0;
                     bot.armor = 0;
+                    bot.reset_body_damage();
                     bot.owned_weapons = [true, false, false, false, false, false, false, false, false];
                     bot.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
                     bot.velocity = [0.0; 3];
@@ -2531,6 +2533,7 @@ impl LoadedMap {
                         let apply_dmg = take.round() as i32;
                         if apply_dmg > 0 {
                             let prev_hp = bot.health;
+                            bot.add_body_damage(apply_dmg as f32, None);
                             bot.apply_raw_health_damage(apply_dmg);
                             bot.queue_damage_voice(prev_hp);
                             if bot.health == 0 {
@@ -2566,6 +2569,7 @@ impl LoadedMap {
                     bot.drown_tick_timer -= dt;
                     if bot.drown_tick_timer <= 0.0 {
                         bot.drown_tick_timer = 1.0;
+                        bot.add_body_damage(2.0, None);
                         bot.apply_raw_health_damage(2);
                         if bot.health == 0 {
                             bot.pending_voice = Some(BotVoice::Drown);
@@ -2720,7 +2724,7 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
-        for (feet, velocity, on_ground, yaw, death_variant, raw_health, is_robot, bot_index) in pending_corpses {
+        for (feet, velocity, on_ground, yaw, death_variant, raw_health, is_robot, bot_index, body_group_levels) in pending_corpses {
             self.push_bodyque_corpse(
                 feet,
                 velocity,
@@ -2732,6 +2736,7 @@ impl LoadedMap {
                 raw_health,
                 is_robot,
                 Some(bot_index),
+                body_group_levels,
             );
         }
         for (feet, robotic) in death_splatters {

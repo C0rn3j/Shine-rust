@@ -565,6 +565,8 @@ pub(super) struct ImpactAnimSet {
     pub(super) mark_hb: u32,
     pub(super) mark_shadow: u32,
     pub(super) mark_wake: u32,
+    /// OG `Player.ses` Layer `1` damage overlay textures: `[Blood/bloodlevel1, Blood/bloodlevel2]`.
+    pub(super) blood_overlay: [u32; 2],
     pub(super) water_bubble: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) shock_wave: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) tele_out: Option<(PolyBlendSpec, Vec<u32>)>,
@@ -1967,6 +1969,65 @@ pub(super) struct LoadedBotModel {
     pub(super) model: LoadedPickupModel,
     pub(super) actions: Vec<crate::renderer::formats::sma::Action>,
     pub(super) weapon_bone: Option<usize>,
+    /// Per-vertex alias group index (`0..8`) from the model's `FileAlias` SMS `Group`/`Bone` declarations.
+    pub(super) vertex_group: Vec<Option<usize>>,
+    /// True for robotic models (`lr300`), which use electric damage overlays instead of blood.
+    pub(super) is_robotic: bool,
+}
+
+pub(super) fn player_alias_groups(data: &Path, model: &[u8], bones: &[Vec<u8>]) -> Vec<Option<usize>> {
+    use crate::renderer::formats::sms_animation::{alias_basename, parse_bone_groups};
+    let Some(model_str) = std::str::from_utf8(model).ok() else { return vec![None; bones.len()]; };
+    let descriptor = format!("{model_str}.txt");
+    let Some(text) = find_relative_file_ci(data, &["models", "players", &descriptor])
+        .and_then(|p| std::fs::read_to_string(p).ok())
+    else {
+        return vec![None; bones.len()];
+    };
+    let Some(alias_name) = alias_basename(&text).map(|a| format!("{a}.sms")) else {
+        return vec![None; bones.len()];
+    };
+    let Some(alias_text) = find_relative_file_ci(data, &["models", "players", &alias_name])
+        .and_then(|p| std::fs::read_to_string(p).ok())
+    else {
+        return vec![None; bones.len()];
+    };
+    parse_bone_groups(&alias_text, bones)
+        .map(|(_, mapping)| mapping)
+        .unwrap_or_else(|_| vec![None; bones.len()])
+}
+
+/// Map a hit position on a player/bot bounding box to the OG bone alias group index
+/// (`0`=RLeg, `1`=LLeg, `2`=Pelvis, `3`=Chest, `4`=Head, `5`=RHand, `6`=LHand).
+pub(super) fn hit_group_for_bot_hit(
+    hit_pos: [f32; 3],
+    feet: [f32; 3],
+    yaw_deg: f32,
+    view_height: f32,
+) -> usize {
+    let dz = hit_pos[2] - feet[2];
+    let yaw_rad = yaw_deg.to_radians();
+    let (sy, cy) = yaw_rad.sin_cos();
+    // Local lateral axis (right = forward x up = [sy, -cy, 0] for entity yaw facing [cy, sy, 0]).
+    let dx = hit_pos[0] - feet[0];
+    let dy = hit_pos[1] - feet[1];
+    let right = dx * sy - dy * cy;
+    let leg_top = view_height * 0.48;
+    let pelvis_top = view_height * 0.62;
+    let chest_top = view_height - 4.0;
+    if dz < leg_top {
+        if right >= 0.0 { 0 } else { 1 } // RLeg / LLeg
+    } else if dz < pelvis_top {
+        2 // Pelvis
+    } else if dz > chest_top {
+        4 // Head
+    } else if right > 8.0 {
+        5 // RHand
+    } else if right < -8.0 {
+        6 // LHand
+    } else {
+        3 // Chest
+    }
 }
 
 pub(super) fn player_weapon_bone(data: &Path, model: &[u8], bones: &[Vec<u8>]) -> Option<usize> {
@@ -2606,6 +2667,10 @@ pub struct BotActor {
     pub(super) hit_location_bleed: [i8; 4],
     pub(super) bleed_drop_timer: f32,
     pub(super) bleed_accum: f32,
+    /// Per-alias-group accumulated damage (`CEntity + 0x208`, clamped to `[0.0, 100.0]`).
+    pub(super) body_group_damage: [f32; 8],
+    /// Per-alias-group blood/damage level (`CEntity + 0x334` `aMod_group_efs[8]`: `0`, `1`, or `2`).
+    pub(super) body_group_levels: [u8; 8],
     pub boomer_timer: f32,
     pub protector_timer: f32,
     pub protector_regen_timer: f32,
@@ -2708,7 +2773,46 @@ impl BotActor {
     pub(super) fn apply_combat_damage(&mut self, damage: i32) {
         let absorbed = self.armor.min(damage / 2);
         self.armor -= absorbed;
-        self.apply_raw_health_damage(damage - absorbed);
+        let take = (damage - absorbed).max(0);
+        self.add_body_damage(take as f32, None);
+        self.apply_raw_health_damage(take);
+    }
+
+    /// Mirrors `OGLSmdModel::AddAllSmdBoneGroupValues` (`0x2001c470`) and
+    /// `OGLSmdModel::AddSmdBoneGroupValue` (`0x2001c3b0`):
+    /// accumulates damage per alias group in `[0.0, 100.0]` and maps
+    /// `< 30.0 -> 0`, `30.0..50.0 -> 1`, `>= 50.0 -> 2`.
+    /// Passing `group = None` updates all alias groups (OG `hitgroup == -2`).
+    pub(super) fn add_body_damage(&mut self, delta: f32, group: Option<usize>) {
+        if delta <= 0.0 || !delta.is_finite() {
+            return;
+        }
+        let apply = |dmg: &mut f32, lvl: &mut u8| {
+            *dmg = (*dmg + delta).clamp(0.0, 100.0);
+            *lvl = if *dmg >= 50.0 {
+                2
+            } else if *dmg >= 30.0 {
+                1
+            } else {
+                0
+            };
+        };
+        match group {
+            Some(i) if i < self.body_group_damage.len() => {
+                apply(&mut self.body_group_damage[i], &mut self.body_group_levels[i]);
+            }
+            _ => {
+                for i in 0..self.body_group_damage.len() {
+                    apply(&mut self.body_group_damage[i], &mut self.body_group_levels[i]);
+                }
+            }
+        }
+    }
+
+    /// Mirrors `RespawnClientEntity` (`0x10117a80`) clearing `CEntity + 0x208..` and `aMod_group_efs`.
+    pub(super) fn reset_body_damage(&mut self) {
+        self.body_group_damage = [0.0; 8];
+        self.body_group_levels = [0; 8];
     }
 
     pub(super) fn queue_damage_voice(&mut self, previous_health: i32) {

@@ -158,6 +158,62 @@ pub(super) fn pose_bot_model(
 }
 
 impl LoadedMap {
+    /// Draw OG `Player.ses` Layer `1` progressive body-damage blood overlays
+    /// (`Blood/bloodlevel1` for group level 1, `Blood/bloodlevel2` for group level 2)
+    /// over an already-drawn player/bot SMD mesh in its local matrix space.
+    pub(super) unsafe fn draw_bot_blood_overlays(
+        &self,
+        bot_model: &LoadedBotModel,
+        vertices: &[[f32; 3]],
+        levels: &[u8; 8],
+    ) { unsafe {
+        if bot_model.is_robotic || !levels.iter().any(|&l| l > 0) {
+            return;
+        }
+        let tex1 = self.impact_anims.blood_overlay[0];
+        let tex2 = self.impact_anims.blood_overlay[1];
+        if tex1 == 0 && tex2 == 0 {
+            return;
+        }
+        let mesh = &bot_model.model.mesh;
+        glEnable(GL_TEXTURE_2D);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(0);
+        glDepthFunc(GL_EQUAL);
+        glColor4f(1.0, 1.0, 1.0, 1.0);
+        for (target_lvl, tex) in [(1u8, tex1), (2u8, tex2)] {
+            if tex == 0 || !levels.contains(&target_lvl) {
+                continue;
+            }
+            let mut started = false;
+            for (verts, uvs) in &mesh.faces {
+                let grp = bot_model.vertex_group.get(verts[0] as usize).copied().flatten();
+                let lvl = grp.and_then(|g| levels.get(g).copied()).unwrap_or(0);
+                if lvl != target_lvl {
+                    continue;
+                }
+                if !started {
+                    glBindTexture(GL_TEXTURE_2D, tex);
+                    glBegin(GL_TRIANGLES);
+                    started = true;
+                }
+                for k in 0..3 {
+                    let v = vertices[verts[k] as usize];
+                    let uv = mesh.texcoords[uvs[k] as usize];
+                    glTexCoord2f(uv[0], uv[1]);
+                    glVertex3f(v[0], v[1], v[2]);
+                }
+            }
+            if started {
+                glEnd();
+            }
+        }
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(1);
+        glDisable(GL_BLEND);
+    }}
+
     pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, cam_pos: [f32; 3], time_sec: f32) { unsafe {
         let mut eye = cam_pos;
         if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
@@ -1714,7 +1770,7 @@ impl LoadedMap {
                 if time_sec >= corpse.despawn_time {
                     continue;
                 }
-                let Some(model) = corpse
+                let Some(bot_model) = corpse
                     .bot_model_index
                     .and_then(|i| self.bot_models.get(i))
                     .and_then(Option::as_ref)
@@ -1723,13 +1779,13 @@ impl LoadedMap {
                     continue;
                 };
                 let age = (time_sec - corpse.death_time).max(0.0);
-                let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
+                let Some(slot) = bot_death_slot(&bot_model.actions, age, corpse.death_variant.into()) else {
                     continue;
                 };
-                let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
+                let Some((vertices, _)) = pose_bot_model(bot_model, &[slot], &[]) else {
                     continue;
                 };
-                let m = &model.model;
+                let m = &bot_model.model;
                 let (amb, dir_col, ldir) = if opts.model_lighting {
                     self.sample_light_grid_and_dlights_scaled(
                         [corpse.feet[0], corpse.feet[1], corpse.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
@@ -1786,12 +1842,16 @@ impl LoadedMap {
                         }
                     }
                     glEnd();
+                    if opts.show_blood && !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels);
+                    }
                     glPopMatrix();
             }
             // Approximate locomotion; fall back to the static pose when the
             // animation or skeleton is missing or unsupported.
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
-                let Some(model) = model else { continue };
+                let Some(bot_model) = model else { continue };
+                let model = bot_model;
                 let fire_age = (bot.fire_animation_remaining > 0.0)
                     .then_some(0.132 - bot.fire_animation_remaining);
                 let anim_params = BotAnimParams {
@@ -1894,6 +1954,9 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
+                if opts.show_blood && !opts.no_bind_textures {
+                    self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels);
+                }
                 if opts.enhanced_shadows
                     && bot.health > 0
                     && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))

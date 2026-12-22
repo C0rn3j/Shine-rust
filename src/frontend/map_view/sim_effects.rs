@@ -273,7 +273,7 @@ impl LoadedMap {
     ) {
         self.push_bodyque_corpse(
             feet, [0.0; 3], false, cam_yaw + 90.0, time_sec, initial_age,
-            death_variant % 6, raw_health, is_robot, None,
+            death_variant % 6, raw_health, is_robot, None, [0; 8],
         );
     }
 
@@ -292,7 +292,7 @@ impl LoadedMap {
     ) {
         self.push_bodyque_corpse(
             feet, velocity, on_ground, cam_yaw + 90.0, time_sec, initial_age,
-            death_variant % 6, raw_health, is_robot, None,
+            death_variant % 6, raw_health, is_robot, None, [0; 8],
         );
     }
 
@@ -311,6 +311,7 @@ impl LoadedMap {
         raw_health: i32,
         is_robot: bool,
         bot_model_index: Option<usize>,
+        body_group_levels: [u8; 8],
     ) {
         const PLAYER_BODYQUE_SIZE: usize = 4;
         const PLAYER_CORPSE_LIFETIME_SEC: f32 = 10.0;
@@ -327,6 +328,7 @@ impl LoadedMap {
             is_robot,
             gibbed_now: false,
             bot_model_index,
+            body_group_levels,
         };
         if slot < self.player_corpses.len() {
             self.player_corpses[slot] = corpse;

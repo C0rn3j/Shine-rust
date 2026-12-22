@@ -478,6 +478,22 @@ where
     mesh.prepare_rigid_player_preview();
     let weapon_bone = mesh.skeleton.as_ref()
         .and_then(|s| player_weapon_bone(data, model, &s.bone_names));
+    let mut vertex_group = vec![None; mesh.vertices.len()];
+    if let Some(skel) = mesh.skeleton.as_ref() {
+        let bone_groups = player_alias_groups(data, model, &skel.bone_names);
+        let vg_len = vertex_group.len();
+        for (bone_idx, &(start, count)) in skel.vertex_ranges.iter().enumerate() {
+            let group = bone_groups.get(bone_idx).copied().flatten();
+            if group.is_some() {
+                let start = start.min(vg_len);
+                let end = start.saturating_add(count).min(vg_len);
+                for slot in &mut vertex_group[start..end] {
+                    *slot = group;
+                }
+            }
+        }
+    }
+    let is_robotic = is_robotic_player_model(model);
     let actions = player_animation_actions(data, model);
     let texture_id = player_team_texture_name(&mesh.default_effector, team_game, team, scripts)
         .and_then(|name| upload_texture(&name))
@@ -485,7 +501,16 @@ where
         .or_else(|| resolve_smd_texture_name(&mesh.default_effector, scripts)
             .and_then(|name| upload_texture(&name)))
         .unwrap_or(0);
-    Some((LoadedBotModel { model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true }, actions, weapon_bone }, texture_id))
+    Some((
+        LoadedBotModel {
+            model: LoadedPickupModel { mesh, texture_id, lighting_diffuse: true },
+            actions,
+            weapon_bone,
+            vertex_group,
+            is_robotic,
+        },
+        texture_id,
+    ))
 }
 
 impl LoadedMap {
@@ -718,6 +743,8 @@ impl LoadedMap {
                 hit_location_bleed: [0; 4],
                 bleed_drop_timer: 0.0,
                 bleed_accum: 0.0,
+                body_group_damage: [0.0; 8],
+                body_group_levels: [0; 8],
                 boomer_timer: 0.0,
                 protector_timer: 0.0,
                 protector_regen_timer: 0.0,
@@ -843,6 +870,7 @@ impl LoadedMap {
         if let Some(rules) = rules {
             let scaled_damage = if bot.boomer_timer > 0.0 { damage * 2 } else { damage };
             let view_height = if bot.crouching { 24.0 } else { PLAYER_EYE_HEIGHT };
+            let body_group = hit_group_for_bot_hit(hit_pos, bot.feet, bot.yaw, view_height);
             let (loc, mult) = if rules.tactical_mode {
                 tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height)
             } else {
@@ -850,6 +878,10 @@ impl LoadedMap {
             };
             let absorbed = apply_armor_absorption(scaled_damage, &mut bot.armor, rules.tactical_mode, loc);
             let take = (scaled_damage - absorbed).max(0);
+            if take > 0 {
+                // OG ApplyEntityDamageAndKnockback (0x101137ad): post-armor, pre-hitloc-multiplier.
+                bot.add_body_damage(take as f32, Some(body_group));
+            }
             let final_damage = if rules.tactical_mode {
                 if !robotic && take > 0 {
                     let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
@@ -971,7 +1003,9 @@ impl LoadedMap {
             }
             let was_alive = bot.health > 0;
             let absorbed = apply_armor_absorption(amount, &mut bot.armor, rules.tactical_mode, 0);
-            bot.apply_raw_health_damage((amount - absorbed).max(0));
+            let take = (amount - absorbed).max(0);
+            bot.add_body_damage(take as f32, None);
+            bot.apply_raw_health_damage(take);
             if was_alive && bot.health == 0 {
                 bot.respawn_timer = BOT_RESPAWN_DELAY;
                 bot.deaths = bot.deaths.saturating_add(1);

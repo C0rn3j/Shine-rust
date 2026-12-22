@@ -1108,6 +1108,8 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         hit_location_bleed: [0; 4],
         bleed_drop_timer: 0.0,
         bleed_accum: 0.0,
+        body_group_damage: [0.0; 8],
+        body_group_levels: [0; 8],
         patrol_turn: 0,
         dom_recent_points: [None; 3],
         dom_recent_cursor: 0,
@@ -1305,6 +1307,8 @@ fn sonic_shockwave_impulse_matches_og() {
         hit_location_bleed: [0; 4],
         bleed_drop_timer: 0.0,
         bleed_accum: 0.0,
+        body_group_damage: [0.0; 8],
+        body_group_levels: [0; 8],
         patrol_turn: 0,
         dom_recent_points: [None; 3],
         dom_recent_cursor: 0,
@@ -3462,6 +3466,8 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         hit_location_bleed: [0; 4],
         bleed_drop_timer: 0.0,
         bleed_accum: 0.0,
+        body_group_damage: [0.0; 8],
+        body_group_levels: [0; 8],
         patrol_turn: 0,
         dom_recent_points: [None; 3],
         dom_recent_cursor: 0,
@@ -5225,35 +5231,119 @@ fn requiem_cremation_doors_start_open_and_conveyor_is_opaque() {
 }
 
 #[test]
-fn requiem_cremation_doors_start_open_and_conveyor_is_opaque() {
+fn bot_progressive_body_blood_thresholds_and_reset() {
+    let mut bot = BotActor {
+        roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Test m=baster s=3").unwrap(),
+        logic: Vec::new(),
+        ideal_profile: Default::default(),
+        feet: [0.0; 3],
+        yaw: 0.0,
+        health: 100,
+        armor: 0,
+        owned_weapons: [true, false, false, false, false, false, false, false, false],
+        ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0],
+        frags: 0,
+        deaths: 0,
+        respawn_timer: 0.0,
+        velocity: [0.0; 3],
+        on_ground: true,
+        fire_cooldown: 0.0,
+        fire_burst_elapsed: 0.0,
+        fire_pause_remaining: 0.0,
+        fire_animation_remaining: 0.0,
+        aiming: false,
+        aim_pitch: 0.0,
+        switch_animation_remaining: 0.0,
+        reload_sound_timer: None,
+        hyperblaster_stop_timer: None,
+        active_weapon: 0,
+        crouching: false,
+        pain_animation_remaining: 0.0,
+        death_variant: 0,
+        death_raw_health: 0,
+        pending_voice: None,
+        gibbed_now: false,
+        gibbed: false,
+        drop_weapon_pending: false,
+        water_level: 0,
+        air_timer: 20.0,
+        drown_tick_timer: 0.0,
+        underwater_sound_timer: 0.0,
+        step_sound_cooldown: 0.0,
+        bob_cycle: 0.0,
+        pain_voice_cooldown: 0.0,
+        patrol_index: 0,
+        stuck_time: 0.0,
+        patrol_target: None,
+        patrol_previous: None,
+        strafe_side: false,
+        strafe_timer: 0.0,
+        teleport_cooldown: 0.0,
+        jumppad_cooldown: 0.0,
+        hurt_cooldown: 0.0,
+        respawn_button_state: 0,
+        hit_location_damage: [0; 4],
+        hit_location_bleed: [0; 4],
+        bleed_drop_timer: 0.0,
+        bleed_accum: 0.0,
+        body_group_damage: [0.0; 8],
+        body_group_levels: [0; 8],
+        patrol_turn: 0,
+        dom_recent_points: [None; 3],
+        dom_recent_cursor: 0,
+        last_enemy_pos: None,
+        last_enemy_lost_time: 0.0,
+        ctf_defend_returning: false,
+        ctf_defend_timer: 0.0,
+        ctf_carrier_defend_target: None,
+        item_states: std::collections::HashMap::new(),
+        visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
+        active_pickup_target: None,
+        find_item_think_timer: 0.0,
+        active_nav_path: Vec::new(),
+        nav_path_cursor: 0,
+        nav_path_target: None,
+        walk_recent_clusters: Vec::new(),
+        walk_timeout: 0.0,
+        combat_target: None,
+        combat_target_elapsed: 2.0,
+        boomer_timer: 0.0,
+        protector_timer: 0.0,
+        protector_regen_timer: 0.0,
+        fatality_timer: 0.0,
+        medipacks: 0,
+    };
+    // Localized hit to Chest (group 3): below 30 stays level 0.
+    bot.add_body_damage(29.0, Some(3));
+    assert_eq!(bot.body_group_levels, [0; 8]);
+    // Crossing 30 advances only group 3 to level 1 (Blood/bloodlevel1).
+    bot.add_body_damage(1.0, Some(3));
+    assert_eq!(bot.body_group_levels[3], 1);
+    assert_eq!(bot.body_group_levels[0], 0);
+    // Crossing 50 advances group 3 to level 2 (Blood/bloodlevel2) and clamps at 100.
+    bot.add_body_damage(95.0, Some(3));
+    assert_eq!(bot.body_group_levels[3], 2);
+    assert!((bot.body_group_damage[3] - 100.0).abs() < 1e-4);
+    // Non-localized hit (None, OG hitgroup == -2) updates all groups.
+    bot.add_body_damage(35.0, None);
+    assert_eq!(bot.body_group_levels, [1, 1, 1, 2, 1, 1, 1, 1]);
+    // Respawn reset clears both accumulators and levels.
+    bot.reset_body_damage();
+    assert_eq!(bot.body_group_damage, [0.0; 8]);
+    assert_eq!(bot.body_group_levels, [0; 8]);
+}
+
+#[test]
+fn shipped_player_model_parses_alias_groups() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
-    let map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
-
-    // Doors *18 and *19 (spawnflags=1, angle=270/90) start at their open position (pos2)
-    // and close back toward the doorway around y=1152..1248.
-    let start_open_doors: Vec<_> = map.lifts.iter().filter(|l| {
-        (l.spawnflags & 1 != 0) && l.waypoints.is_empty() && l.trigger_min[0] >= 800.0 && l.trigger_max[0] <= 1000.0
-    }).collect();
-    assert_eq!(start_open_doors.len(), 2, "expected Requiem cremation doors *18 and *19");
-    for door in start_open_doors {
-        assert!(door.portal_open);
-        let t = door.translation();
-        let moved_y = t[1].abs();
-        assert!(moved_y > 20.0, "expected START_OPEN door to start shifted open, got translation={t:?}");
-        // Travel direction points back toward the original doorway (opposite initial shift).
-        assert!(t[1] * door.direction[1] < 0.0, "expected START_OPEN direction to close toward doorway");
-    }
-
-    // Conveyor ScrollN01 near (1491, 1200, -512) must render in the opaque pass (writes depth)
-    // so LavaRed01 below it at z=-544 cannot overwrite it.
-    let conveyor_surfs: Vec<_> = map.surfaces.iter().filter(|s| {
-        s.tc_mods.iter().any(|m| matches!(m, crate::renderer::formats::resource::TexCoordMod::Scroll(uv) if (uv[1] - 0.6).abs() < 1e-4))
-            && s.vertices.iter().any(|v| (v.position[2] - (-512.0)).abs() < 1.0 && v.position[1] >= 1160.0)
-    }).collect();
-    assert!(!conveyor_surfs.is_empty(), "expected Requiem ScrollN01 conveyor surfaces");
-    for surf in conveyor_surfs {
-        assert_eq!(surf.blend, SurfaceBlend::Opaque, "ScrollN01 conveyor must be Opaque to write depth over LavaRed01");
-        assert_ne!(surf.lightmap_id, 0, "ScrollN01 conveyor must keep its lightmap");
-    }
+    let smd_path = find_relative_file_ci(data, &["models", "players", "baster.smd"]).unwrap();
+    let bytes = std::fs::read(smd_path).unwrap();
+    let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
+    mesh.prepare_rigid_player_preview();
+    let skel = mesh.skeleton.as_ref().unwrap();
+    let groups = player_alias_groups(data, b"baster", &skel.bone_names);
+    assert!(groups.iter().any(|g| *g == Some(0)), "expected RLeg group 0");
+    assert!(groups.iter().any(|g| *g == Some(3)), "expected Chest group 3");
+    assert!(groups.iter().any(|g| *g == Some(4)), "expected Head group 4");
 }

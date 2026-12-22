@@ -2157,6 +2157,19 @@ where
         impact_anims.mark_hb = load_mark("HB_Mark");
         impact_anims.mark_shadow = load_mark("ShadowMark");
         impact_anims.mark_wake = load_mark("WakeMark");
+        // OG Player.ses Layer 1 progressive body-damage overlays (Blood/bloodlevel1, Blood/bloodlevel2).
+        for (slot, tex_name) in ["Blood/bloodlevel1", "Blood/bloodlevel2"].into_iter().enumerate() {
+            let key = tex_name.as_bytes().to_ascii_lowercase();
+            let id = if let Some(&cached) = texture_cache.get(&key) {
+                cached
+            } else {
+                let id = upload_texture(tex_name.as_bytes()).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                texture_cache.insert(key, id);
+                id
+            };
+            impact_anims.blood_overlay[slot] = id;
+        }
     }
 
     let mut hand_models = std::array::from_fn(|_| None);

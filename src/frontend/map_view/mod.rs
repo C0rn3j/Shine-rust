@@ -168,6 +168,7 @@ pub(super) struct PlayerCorpse {
     pub(super) is_robot: bool,
     pub(super) gibbed_now: bool,
     pub(super) bot_model_index: Option<usize>,
+    pub(super) body_group_levels: [u8; 8],
 }
 
 // Approximate the original leaf-linked curve objects for static world geometry.

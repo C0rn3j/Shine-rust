@@ -525,7 +525,7 @@ impl LoadedMap {
                     {
                         continue;
                     }
-                    let Some(model) = corpse
+                    let Some(bot_model) = corpse
                         .bot_model_index
                         .and_then(|i| self.bot_models.get(i))
                         .and_then(Option::as_ref)
@@ -534,13 +534,13 @@ impl LoadedMap {
                         continue;
                     };
                     let age = (time_sec - corpse.death_time).max(0.0);
-                    let Some(slot) = bot_death_slot(&model.actions, age, corpse.death_variant.into()) else {
+                    let Some(slot) = bot_death_slot(&bot_model.actions, age, corpse.death_variant.into()) else {
                         continue;
                     };
-                    let Some((vertices, _)) = pose_bot_model(model, &[slot], &[]) else {
+                    let Some((vertices, _)) = pose_bot_model(bot_model, &[slot], &[]) else {
                         continue;
                     };
-                    let m = &model.model;
+                    let m = &bot_model.model;
                     if m.texture_id != 0 && !opts.no_bind_textures {
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, m.texture_id);
@@ -553,6 +553,9 @@ impl LoadedMap {
                     glTranslatef(corpse.feet[0], corpse.feet[1], corpse.feet[2]);
                     glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
                     draw_smd_triangles(&vertices, &m.mesh);
+                    if opts.show_blood && !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels);
+                    }
                     glPopMatrix();
                 }
                 for (bot, model) in self.bots.iter().zip(&self.bot_models) {
@@ -561,9 +564,10 @@ impl LoadedMap {
                     {
                         continue;
                     }
-                    let Some(model) = model.as_ref() else {
+                    let Some(bot_model) = model.as_ref() else {
                         continue;
                     };
+                    let model = bot_model;
                     let fire_age = (bot.fire_animation_remaining > 0.0)
                         .then_some(0.132 - bot.fire_animation_remaining);
                     let anim_params = BotAnimParams {
@@ -614,6 +618,9 @@ impl LoadedMap {
                     glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
                     glRotatef(bot.yaw, 0.0, 0.0, 1.0);
                     draw_smd_triangles(vertices, &model.mesh);
+                    if opts.show_blood && !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels);
+                    }
                     if let Some(matrix) = weapon_matrix {
                         self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0);
                     }
