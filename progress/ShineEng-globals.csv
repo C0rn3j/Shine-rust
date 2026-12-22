@@ -578,7 +578,7 @@ address,rva,name,type,size,xref_count,comment
 10183d40,183d40,_Format_10183d40,/char *,4,1,_Format parameter of fprintf\n
 10183dd0,183dd0,_Format_10183dd0,/char *,4,1,_Format parameter of fprintf\n
 10183eac,183eac,_Format_10183eac,/char *,4,18,_Format parameter of fprintf\n
-101859f8,1859f8,g_nWaypoint_search_gen,/undefined4,4,162,
+101859f8,1859f8,g_nWaypoint_search_gen,/undefined4,4,173,
 10185cf4,185cf4,_Format_10185cf4,/char *,4,2,_Format parameter of fprintf\n
 10185d24,185d24,_Format_10185d24,/char *,4,3,_Format parameter of fprintf\n
 10185d2c,185d2c,_Format_10185d2c,/char *,4,3,_Format parameter of fprintf\n
@@ -628,7 +628,7 @@ address,rva,name,type,size,xref_count,comment
 10190600,190600,g_cvar_w_rifle_damage,/pointer,4,1,
 10190628,190628,g_cvar_w_rifle_kick,/pointer,4,1,
 10190650,190650,g_cvar_w_rifle_delay,/pointer,4,1,
-1019065c,19065c,g_flW_rifle_delay,/undefined4,4,1,
+1019065c,19065c,g_flW_rifle_delay,/undefined4,4,2,
 10190678,190678,g_cvar_w_pistol_damage,/pointer,4,1,
 101906a0,1906a0,g_cvar_w_pistol_kick,/pointer,4,1,
 101906c8,1906c8,g_cvar_w_pistol_hspread,/pointer,4,1,
@@ -823,9 +823,9 @@ address,rva,name,type,size,xref_count,comment
 1019d05c,19d05c,g_pfn_getsockname,/undefined4,4,2,
 101a3358,1a3358,g_nAssault_red_flag_item_index,/int,4,2,Assault red flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a335c,1a335c,g_nAssault_blue_flag_item_index,/int,4,2,Assault blue flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
-101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,10,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
-101a3364,1a3364,g_pAssault_blue_flag_entity,/ghidra-mcp/CEntity *,4,13,Assault blue flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
-101a3368,1a3368,g_pAssault_dropped_flag_entity,/ghidra-mcp/CEntity *,4,6,Pointer to the currently dropped Assault flag entity on the server (cleared on pickup/return).
+101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,18,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
+101a3364,1a3364,g_pAssault_blue_flag_entity,/ghidra-mcp/CEntity *,4,19,Assault blue flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
+101a3368,1a3368,g_pAssault_dropped_flag_entity,/ghidra-mcp/CEntity *,4,12,Pointer to the currently dropped Assault flag entity on the server (cleared on pickup/return).
 101a3380,1a3380,g_nCtf_red_flag_item_index,/int,4,1,CTF red flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3384,1a3384,g_nCtf_blue_flag_item_index,/int,4,1,CTF blue flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,17,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
@@ -871,7 +871,7 @@ address,rva,name,type,size,xref_count,comment
 101ea764,1ea764,g_aCurved_ribbon_prev_neg_edge,/float[3],12,2,Saved -half_width endpoint from the previous segment in ClientDrawViewFacingSpriteSegment.
 101ea770,1ea770,g_nCurved_ribbon_has_prev_edge,/int,4,3,"Set to 0 at start of ClientDrawCurvedSpriteSegments, 1 after each segment so consecutive view-facing ribbon segments stitch their shared edge."
 101ea778,1ea778,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,6,Global OGLRenderFrameInput struct populated in ClientBuildCameraView and passed to RendOGL.dll.
-101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,12,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
+101ea838,1ea838,g_pClient_weapon_predict_ps,/ghidra-mcp/CPlayerState *,4,13,Temporary player-state/object pointer set during ClientUpdateLocalPlayerWeaponModel.
 101ea840,1ea840,g_Temp_weapon_predict_ps,/ghidra-mcp/CPlayerState,1660,5,
 101eaec0,1eaec0,g_Temp_weapon_predict_entity,/ghidra-mcp/CEntity,1128,7,
 101eb328,1eb328,g_aClient_weapon_media,/ghidra-mcp/ClientWeaponMediaEntry[16],2240,9,
@@ -937,7 +937,7 @@ address,rva,name,type,size,xref_count,comment
 1029f478,29f478,g_nSound_3d_channels,/int,4,14,Number of 3D sound channels allocated from g_nSound_total_channels
 1029f47c,29f47c,g_nSound_stereo_music_channels,/int,4,4,"Music channel count (1 mono, 2 stereo) from s_StereoMusic"
 1029f480,29f480,g_nSound_last_channel_index,/int,4,4,g_nSound_total_channels - 1 (used as music channel index in A3D)
-1029f908,29f908,g_flServer_game_time,/float,4,677,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
+1029f908,29f908,g_flServer_game_time,/float,4,792,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
 1029f90c,29f90c,g_flServer_prev_game_time,/float,4,3,Previous server game time in seconds saved before updating g_flServer_game_time in ServerRunFrame.
 1029f910,29f910,g_flServer_frame_delta,/float,4,1,Current server frame delta in seconds (float) saved in ServerRunFrame.
 1029f914,29f914,g_nServer_frame_count,/int,4,3,Server simulation frame counter incremented each active frame in ServerRunFrame.
@@ -965,7 +965,7 @@ address,rva,name,type,size,xref_count,comment
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
 102a7bb0,2a7bb0,g_aServer_entity_hash_buckets,/undefined4,4,13,"256-bucket doubly-linked sentinel hash table of live CEntity pointers (hashed by HashDwordByteSum & 0xff). Checked before dereferencing projectile pOwner pointers in DetonateProjectileType28/22, VolumeBuhh*, and AI target validation."
-102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,135,
+102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,144,
 102a83e4,2a83e4,g_pServer_game_rules,/undefined4,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
 1032c40c,32c40c,g_Ideal_ai_event_heap,/undefined4,4,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
@@ -992,7 +992,7 @@ address,rva,name,type,size,xref_count,comment
 10346ed8,346ed8,g_pIdealMapLoadFile,/mbstring.h/FILE *,4,29,Global FILE* handle opened with fopen in LoadIdealObjectsMapFile (0x100e6a61).
 10348828,348828,g_dwWaypointDebugDumpFlags,/uint,4,25,Flags controlling light/targetname/debug_ref_marker output in WriteWaypointNodeDebugToFile (0x10108740).
 1034882c,34882c,g_pWaypointGraphDumpFile,/mbstring.h/FILE *,4,37,Global FILE* handle opened with fopen in DumpWaypointGraphToFile (0x100fe8d6).
-10348b48,348b48,g_nMeans_of_death,/int,4,33,
+10348b48,348b48,g_nMeans_of_death,/int,4,34,
 10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CSBodyQueObject *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
 10348d98,348d98,g_nNetworkMode,/int,4,434,"Global network/client-server state enum (1 = active client/demo-recordable state; read/written across NetworkSubsystemInitialize, NetworkStatisticsCommand, ClientStopDemoRecording, ServerSpawnClientCommand)."
@@ -1051,7 +1051,7 @@ address,rva,name,type,size,xref_count,comment
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
 10460a3c,460a3c,g_szSelected_renderer_name,/undefined4,4,3,
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
-10460acc,460acc,g_pClient_models,/void * * *,4,93,Pointer to client model pointer array indexed by model_index * 4.
+10460acc,460acc,g_pClient_models,/void * * *,4,99,Pointer to client model pointer array indexed by model_index * 4.
 10460ad0,460ad0,g_pfnModel_load_callback,/void *,4,16,Callback returned by render DLL PackageRenderConstructor at interface +0xac.
 10460ad4,460ad4,g_nIs_dedicated_server,/int,4,17,Non-zero when running as a dedicated server; skips client frame and sets 20ms min tick in AdvanceEngineFrameClock.
 10460adc,460adc,g_pConfigIni,/void *,4,121,Global INI/config store object passed to ConfigClearSectionEntry and used across console variable registration and UI settings.
