@@ -23,6 +23,7 @@ pub fn mul(a: &Mat4, b: &Mat4) -> Mat4 {
     out
 }
 
+#[cfg(test)]
 /// Multiplies a column-major 4×4 matrix by a 4-component column vector.
 pub fn mul_vec4(m: &Mat4, v: [f32; 4]) -> [f32; 4] {
     [
@@ -141,10 +142,12 @@ pub fn inverse_4x4_f64(m: &Mat4) -> Option<[f64; 16]> {
     Some(inv)
 }
 
+#[cfg(test)]
 pub fn inverse_4x4(m: &Mat4) -> Option<Mat4> {
     inverse_4x4_f64(m).map(|inv| std::array::from_fn(|i| inv[i] as f32))
 }
 
+#[cfg(test)]
 pub fn transpose_4x4(m: &Mat4) -> Mat4 {
     let mut out = [0.0f32; 16];
     for col in 0..4 {

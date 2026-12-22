@@ -554,12 +554,16 @@ pub(super) fn portal_angles_to_basis(angles: [f32; 3]) -> ([f32; 3], [f32; 3], [
     (forward, right, up)
 }
 
-/// Returns `true` when `center` is inside the frustum and not occluded by >= 24 units in the depth buffer.
+/// Returns `true` when `center` is inside the frustum and not occluded by >= 24 units.
+/// Uses `glReadPixels(GL_DEPTH_COMPONENT, GL_FLOAT)` on desktop and `LoadedMap::trace_ray`
+/// on Emscripten/WebGL 2.0 (where depth-buffer `glReadPixels` is forbidden by the spec).
 pub(super) unsafe fn is_point_depth_visible(
     center: [f32; 3],
+    cam_pos: [f32; 3],
     view: &[f32; 16],
     proj: &[f32; 16],
     viewport: &[c_int; 4],
+    map: &super::LoadedMap,
 ) -> bool {
     let mul_mat4_vec4 = |m: &[f32; 16], v: [f32; 4]| -> [f32; 4] {
         std::array::from_fn(|r| m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3])
@@ -576,30 +580,49 @@ pub(super) unsafe fn is_point_depth_visible(
     if ndc_x.abs() >= 1.0 || ndc_y.abs() >= 1.0 || ndc_z <= -1.0 || ndc_z >= 1.0 {
         return false;
     }
-    let sx = viewport[0] + ((ndc_x * 0.5 + 0.5) * viewport[2] as f32) as c_int;
-    let sy = viewport[1] + ((ndc_y * 0.5 + 0.5) * viewport[3] as f32) as c_int;
-    let mut depth_sample = 1.0f32;
-    unsafe {
-        glReadPixels(
-            sx,
-            sy,
-            1,
-            1,
-            GL_DEPTH_COMPONENT,
-            GL_FLOAT,
-            (&mut depth_sample as *mut f32).cast(),
-        );
+    #[cfg(target_os = "emscripten")]
+    {
+        let _ = (ez, viewport);
+        let d = [
+            center[0] - cam_pos[0],
+            center[1] - cam_pos[1],
+            center[2] - cam_pos[2],
+        ];
+        let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        if dist <= 24.0 {
+            return true;
+        }
+        let dir = [d[0] / dist, d[1] / dist, d[2] / dist];
+        map.trace_ray(cam_pos, dir, dist - 24.0).is_none()
     }
-    if depth_sample < 0.999_999 {
-        let denom = (2.0 * depth_sample - 1.0) * proj[11] - proj[10];
-        if denom.abs() > 1e-6 {
-            let z_buf = proj[14] / denom;
-            if z_buf - ez >= 24.0 {
-                return false;
+    #[cfg(not(target_os = "emscripten"))]
+    {
+        let _ = (cam_pos, map);
+        let sx = viewport[0] + ((ndc_x * 0.5 + 0.5) * viewport[2] as f32) as c_int;
+        let sy = viewport[1] + ((ndc_y * 0.5 + 0.5) * viewport[3] as f32) as c_int;
+        let mut depth_sample = 1.0f32;
+        unsafe {
+            glReadPixels(
+                sx,
+                sy,
+                1,
+                1,
+                GL_DEPTH_COMPONENT,
+                GL_FLOAT,
+                (&mut depth_sample as *mut f32).cast(),
+            );
+        }
+        if depth_sample < 0.999_999 {
+            let denom = (2.0 * depth_sample - 1.0) * proj[11] - proj[10];
+            if denom.abs() > 1e-6 {
+                let z_buf = proj[14] / denom;
+                if z_buf - ez >= 24.0 {
+                    return false;
+                }
             }
         }
+        true
     }
-    true
 }
 
 pub(super) fn step_fade_alpha(cell: &std::cell::Cell<f32>, visible: bool, fade_step: f32) -> f32 {

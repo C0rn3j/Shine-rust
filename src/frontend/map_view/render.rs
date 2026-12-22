@@ -46,7 +46,6 @@ pub(super) fn collect_stencil_silhouette_edges(
 /// `OpenGLRenderBumpMappedSurface` (0x20075580): computes per-triangle `(T, B, N)` basis from
 /// positions and texture coordinates, transforms the light direction into tangent space, and
 /// modulates the surface via `GL_COMBINE` / `GL_DOT3_RGB`.
-#[cfg(not(target_os = "emscripten"))]
 fn draw_surface_bump_pass(surf: &LoadedSurface, indices: &[u32], cam_pos: [f32; 3]) {
     if surf.bump_normal_id == 0 || indices.len() < 3 {
         return;
@@ -129,9 +128,6 @@ fn draw_surface_bump_pass(surf: &LoadedSurface, indices: &[u32], cam_pos: [f32; 
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
     }
 }
-
-#[cfg(target_os = "emscripten")]
-fn draw_surface_bump_pass(_surf: &LoadedSurface, _indices: &[u32], _cam_pos: [f32; 3]) {}
 
 pub(super) fn frustum_planes_world(
     cam_pos: [f32; 3],
@@ -1390,7 +1386,6 @@ impl LoadedMap {
                 glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
-                #[cfg(not(target_os = "emscripten"))]
                 {
                     let neutral = [0.5f32, 0.5, 0.5, 1.0];
                     glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
@@ -1481,10 +1476,7 @@ impl LoadedMap {
                     layer_dist *= 0.25;
                     layer_scale *= 4.0;
                 }
-                #[cfg(not(target_os = "emscripten"))]
-                {
-                    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-                }
+                glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
                 glDepthFunc(GL_LEQUAL);
                 glDepthMask(1);
                 glDisable(GL_BLEND);
@@ -2672,7 +2664,7 @@ impl LoadedMap {
                     }
                 }
                 if visible {
-                    visible = is_point_depth_visible(center, &view, &proj, &viewport);
+                    visible = is_point_depth_visible(center, cam_pos, &view, &proj, &viewport, self);
                 }
                 let next_alpha = step_fade_alpha(&flare.fade_alpha, visible, fade_step);
                 if next_alpha <= 0.001 { continue; }
@@ -2789,7 +2781,7 @@ impl LoadedMap {
                         pb.origin
                     };
                     if pb.spec.no_depth_test && !pb.is_sky {
-                        let visible = is_point_depth_visible(live_origin, &view, &proj, &viewport);
+                        let visible = is_point_depth_visible(live_origin, cam_pos, &view, &proj, &viewport, self);
                         if step_fade_alpha(&pb.fade_alpha, visible, fade_step) <= 0.001 {
                             continue;
                         }
@@ -4030,21 +4022,16 @@ impl LoadedMap {
                         }
                         glEnd();
                         if group.chrome_texture != 0 {
-                            #[cfg(target_os = "emscripten")]
-                            let view_offset = [bob_x, 0.0, bob_z + view_weapon_fov_drop(fov, aspect as f32)];
                             glEnable(GL_TEXTURE_2D);
                             glBindTexture(GL_TEXTURE_2D, group.chrome_texture);
                             glEnable(GL_BLEND);
                             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                             glDepthMask(0);
                             glDepthFunc(GL_EQUAL);
-                            #[cfg(not(target_os = "emscripten"))]
-                            {
-                                glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
-                                glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
-                                glEnable(GL_TEXTURE_GEN_S);
-                                glEnable(GL_TEXTURE_GEN_T);
-                            }
+                            glTexGeni(GL_S, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                            glTexGeni(GL_T, GL_TEXTURE_GEN_MODE, GL_SPHERE_MAP);
+                            glEnable(GL_TEXTURE_GEN_S);
+                            glEnable(GL_TEXTURE_GEN_T);
                             glColor4f(1.0, 1.0, 1.0, 0.2);
                             glBegin(GL_TRIANGLES);
                             for triangle in group.corners.chunks_exact(3) {
@@ -4060,20 +4047,12 @@ impl LoadedMap {
                                 let normal = if length > 1e-8 { [n[0]/length, n[1]/length, n[2]/length] } else { [0.0, 0.0, 1.0] };
                                 if length > 1e-8 { glNormal3f(normal[0], normal[1], normal[2]); }
                                 for p in [a, b, c] {
-                                    #[cfg(target_os = "emscripten")]
-                                    {
-                                        let [s, t] = viewmodel_sphere_map_uv(p, normal, view_offset);
-                                        glTexCoord2f(s, t);
-                                    }
                                     glVertex3f(p[0], p[1], p[2]);
                                 }
                             }
                             glEnd();
-                            #[cfg(not(target_os = "emscripten"))]
-                            {
-                                glDisable(GL_TEXTURE_GEN_S);
-                                glDisable(GL_TEXTURE_GEN_T);
-                            }
+                            glDisable(GL_TEXTURE_GEN_S);
+                            glDisable(GL_TEXTURE_GEN_T);
                             glDepthFunc(GL_LEQUAL);
                             glDepthMask(1);
                             glDisable(GL_BLEND);

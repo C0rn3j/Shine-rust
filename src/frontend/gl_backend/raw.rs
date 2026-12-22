@@ -120,7 +120,7 @@ unsafe extern "system" {
 
 // Emscripten native WebGL 2.0 / GLES 3.0 entry points.
 #[cfg(target_os = "emscripten")]
-unsafe extern "C" {
+unsafe extern "system" {
     fn glCreateShader(r#type: u32) -> u32;
     fn glShaderSource(shader: u32, count: c_int, string: *const *const c_char, length: *const c_int);
     fn glCompileShader(shader: u32);

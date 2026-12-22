@@ -1315,7 +1315,7 @@ impl GammaPostProcess {
             self.fbo_attempted = true;
             #[cfg(target_os = "emscripten")]
             {
-                unsafe extern "C" {
+                unsafe extern "system" {
                     fn glGenFramebuffers(n: c_int, framebuffers: *mut u32);
                     fn glDeleteFramebuffers(n: c_int, framebuffers: *const u32);
                     fn glBindFramebuffer(target: u32, framebuffer: u32);

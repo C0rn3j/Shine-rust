@@ -538,9 +538,8 @@ pub(super) fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -
     ((time * 2.2).cos() * amplitude, (time * 4.4).sin() * amplitude)
 }
 
-#[cfg(any(target_os = "emscripten", test))]
-/// Emscripten `LEGACY_GL_EMULATION` workaround: computes `GL_SPHERE_MAP` texture
-/// coordinates on the CPU under the active `-90°` X-axis rotation and `offset` translation.
+#[cfg(test)]
+/// Reference CPU sphere-map helper retained for unit testing `GL_SPHERE_MAP` math.
 pub(super) fn viewmodel_sphere_map_uv(pos: [f32; 3], normal: [f32; 3], offset: [f32; 3]) -> [f32; 2] {
     let p_eye = [pos[0] + offset[0], pos[2] + offset[2], -(pos[1] + offset[1])];
     let n_eye = [normal[0], normal[2], -normal[1]];

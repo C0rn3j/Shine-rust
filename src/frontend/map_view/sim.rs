@@ -78,14 +78,11 @@ impl LoadedMap {
                 let effective_min = if is_procedural {
                     mag_filter
                 } else {
-                    #[cfg(not(target_os = "emscripten"))]
                     let has_mips = {
                         let mut mip1_w: c_int = 0;
                         glGetTexLevelParameteriv(GL_TEXTURE_2D, 1, 0x1000, &mut mip1_w);
                         mip1_w > 0
                     };
-                    #[cfg(target_os = "emscripten")]
-                    let has_mips = true;
                     if has_mips { min_filter } else { mag_filter }
                 };
                 glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, effective_min);
