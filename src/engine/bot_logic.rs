@@ -792,6 +792,316 @@ pub fn find_item_fp_factor(
     fp
 }
 
+/// Character-specific `R_*_BaseGetItem` personality from `Data/Scripts/*.map` and `ShineEng.dll`:
+/// - `Baster`: `R_Baster_BaseGetItem` (`0x100790a0`) → `ScoreBotItemGoalVariantA` (`0x100786e0`).
+/// - `Lr300`: `R_Lr300_BaseGetItem` (`0x10085e60`) → `EvaluateBotItemPickupScore` (`0x10085450`).
+/// - `Generic`: fallback `AICallback_R_BaseGetItem` (`0x100c1be0`) → `EvaluateBotItemGoalScore` (`0x100c0d20`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BotItemPersona {
+    Generic,
+    Baster,
+    Lr300,
+}
+
+impl BotItemPersona {
+    pub fn from_script_name(script: &[u8]) -> Self {
+        if script.eq_ignore_ascii_case(b"baster") {
+            Self::Baster
+        } else if script.eq_ignore_ascii_case(b"lr300") {
+            Self::Lr300
+        } else {
+            Self::Generic
+        }
+    }
+}
+
+/// Inputs for OG `CheckEntityNeedsItemOrAmmo` (`0x100b7260`) and per-bot
+/// `ScoreBotItemGoalVariantA` (`0x100786e0`) / `EvaluateBotItemPickupScore` (`0x10085450`).
+#[derive(Clone, Copy, Debug)]
+pub struct BotItemEvalInput {
+    pub health: f32,
+    pub armor: i32,
+    pub has_medipack: bool,
+    /// Native weapon ownership flags (`[1]=MG, [2]=SG, [3]=GL, [4]=Rifle, [5]=RL, [6]=HB, [7]=Elektra, [8]=Sonic`).
+    pub owned_weapons: [bool; 9],
+    /// Native ammo counts (`[1]=bullets, [2]=shells, [3]=grenades, [4]=slugs, [5]=rockets, [6]=cells, [7]=elektra`).
+    pub ammo: [i32; 9],
+    pub has_usable_weapon: bool,
+    /// `g_flServer_game_time - C_ItemState.last_visited` (clamped to `150.0`).
+    pub item_staleness: f32,
+    /// `g_flServer_game_time - C_EnemyState.last_seen` (clamped to `25.0`/`50.0`).
+    pub enemy_unseen_time: f32,
+    /// Active `trigger_hurt` damage if linked refpoint is inside a hurt volume (`> 0`).
+    pub hurt_damage: f32,
+}
+
+/// Exact OG `CheckEntityNeedsItemOrAmmo` (`0x100b7260`).
+/// Preserves the 95% ammo/health thresholds; returns `false` when the bot does not need the item
+/// (which causes `R_*_BaseGetItem` to apply `-100.0` and skip `ScoreBotItemGoal*`).
+pub fn check_entity_needs_item_or_ammo(item_id: u32, s: &BotItemEvalInput) -> bool {
+    match item_id {
+        0 => !(s.health > 90.0 && s.has_medipack),
+        1..=3 => s.health <= 95.0,
+        4 => s.health <= 180.0,
+        5 => s.ammo[1] <= 190,
+        6 => (s.ammo[2] as f64) <= 47.5,
+        7 => (s.ammo[5] as f64) <= 47.5,
+        8 => (s.ammo[3] as f64) <= 51.3,
+        9 => s.ammo[6] <= 190,
+        10 => (s.ammo[4] as f64) <= 28.5,
+        11 => s.ammo[7] <= 190,
+        0x0e => !(s.owned_weapons[6] && s.ammo[6] > 199),
+        0x0f => !(s.owned_weapons[8] && s.ammo[6] > 199),
+        0x10 => !(s.owned_weapons[7] && s.ammo[7] > 199),
+        0x11 => !(s.owned_weapons[1] && s.ammo[1] > 199),
+        0x12 => !(s.owned_weapons[2] && s.ammo[2] > 49),
+        0x14 => !(s.owned_weapons[3] && s.ammo[3] > 53),
+        0x16 => !(s.owned_weapons[5] && s.ammo[5] > 49),
+        0x19 => !(s.owned_weapons[4] && s.ammo[4] > 29),
+        0x1d | 0x1e => s.armor <= 180,
+        _ => true,
+    }
+}
+
+/// Exact OG `ScoreBotItemGoalVariantA` (`0x100786e0`, used by `R_Baster_BaseGetItem` `0x100790a0`).
+/// Returns `None` when `!check_entity_needs_item_or_ammo` (caller applies `-100.0`).
+pub fn evaluate_bot_item_goal_baster(item_id: u32, s: &BotItemEvalInput) -> Option<f32> {
+    if !check_entity_needs_item_or_ammo(item_id, s) {
+        return None;
+    }
+    let hp = s.health;
+    let unarmed = !s.has_usable_weapon;
+    let ow = &s.owned_weapons;
+    let a = &s.ammo;
+    let mut score = match item_id {
+        0 => {
+            if !s.has_medipack {
+                if hp < 75.0 { (80.0 - hp) * 15.0 + 1500.0 } else { 1500.0 }
+            } else if hp >= 75.0 {
+                -100.0
+            } else {
+                (80.0 - hp) * 15.0 + 700.0
+            }
+        }
+        1..=3 => {
+            let mut v = if hp < 25.0 { 300.0 } else { 0.0 };
+            if hp < 95.0 { v += (100.0 - hp) * 2.5; } else { v -= 100.0; }
+            v
+        }
+        4 => {
+            let mut v = if hp < 25.0 { 600.0 } else { 0.0 };
+            if hp < 180.0 { v += (250.0 - hp) * 2.5; } else { v -= 100.0; }
+            v
+        }
+        5 => {
+            let mut v = (200 - a[1]) as f32 * 0.25;
+            if ow[1] {
+                v *= 4.0;
+                if unarmed { v += 100.0; }
+            }
+            v
+        }
+        6 => {
+            let base = (50 - a[2]) as f32 * 0.5;
+            if ow[2] { base * 2.0 + if unarmed { 100.0 } else { 0.0 } } else { base * 0.5 }
+        }
+        7 => {
+            let base = if a[5] < 20 { a[5] * -3 + 170 } else { 60 - a[5] } as f32;
+            if ow[5] { base * 2.0 + if unarmed { 200.0 } else { 0.0 } } else { base * 0.5 }
+        }
+        8 => {
+            let base = if a[3] < 15 { a[3] * -3 + 170 } else { 54 - a[3] } as f32;
+            if ow[3] { base * 2.5 + if unarmed { 150.0 } else { 0.0 } } else { base * 0.5 }
+        }
+        9 => {
+            let base = (200 - a[6]) as f32;
+            if ow[6] || ow[8] { base * 2.5 + if unarmed { 100.0 } else { 0.0 } } else { base * 0.5 }
+        }
+        10 => {
+            let base = ((30 - a[4]) * 3) as f32;
+            if ow[4] { base * 2.0 + if unarmed { 50.0 } else { 0.0 } } else { base * 0.7 }
+        }
+        11 => {
+            let mut v = (200 - a[7]) as f32 * 1.4;
+            if ow[7] {
+                v *= 1.5;
+                if unarmed { v += 100.0; }
+            }
+            v
+        }
+        0x0e => (if unarmed { 650.0 } else { 0.0 }) + if !ow[6] { 115.0 } else { (160 - a[6]) as f32 },
+        0x0f => (if unarmed { 320.0 } else { 0.0 }) + if !ow[8] { 150.0 } else { (200 - a[6]) as f32 },
+        0x10 => (if unarmed { 520.0 } else { 0.0 }) + if !ow[7] { 550.0 } else { ((200 - a[7]) * 2) as f32 },
+        0x11 => {
+            let mut v = if unarmed { 580.0 } else { 0.0 };
+            if (ow[6] && a[6] >= 80) || (ow[5] && a[5] > 4) {
+                v -= 10.0;
+            } else if ow[3] && a[3] >= 10 {
+                v -= 20.0;
+            }
+            if !ow[1] { v += 110.0; }
+            v += (100 - a[1]) as f32;
+            if !ow[4] { v += 30.0; }
+            v
+        }
+        0x12 => {
+            let v = if unarmed { 400.0 } else { 0.0 };
+            if (ow[6] && a[6] >= 40) || (ow[3] && a[3] >= 5) || (ow[5] && a[5] >= 5) {
+                v + 10.0
+            } else if !ow[2] {
+                v + 60.0
+            } else {
+                v + (40 - a[2]) as f32
+            }
+        }
+        0x14 => {
+            let mut v = if unarmed { 2120.0 } else { 0.0 };
+            if !ow[3] {
+                v += s.enemy_unseen_time.clamp(0.0, 25.0) * 240.0 + 650.0;
+            } else {
+                v += ((50 - a[3]) * 4) as f32;
+            }
+            v
+        }
+        0x16 => (if unarmed { 1400.0 } else { 0.0 }) + if !ow[5] { 180.0 } else { (60 - a[5]) as f32 },
+        0x19 => (if unarmed { 700.0 } else { 0.0 }) + if !ow[4] { 230.0 } else { (50 - a[4]) as f32 },
+        0x1d | 0x1e => {
+            let mut v = if hp < 100.0 && s.armor < 180 { (100.0 - hp) * 3.0 } else { 0.0 };
+            if s.armor < 200 { v += ((200 - s.armor) * 3) as f32; }
+            if s.armor < 50 && (ow[5] || a[5] > 0) { v += 1000.0; }
+            v
+        }
+        0x1f => 1500.0,
+        0x20 | 0x21 | 0x24 => 500.0,
+        _ => 0.0,
+    };
+    if s.hurt_damage > 0.0 {
+        score -= s.hurt_damage * 800.0;
+    } else {
+        score *= s.item_staleness.clamp(0.0, 150.0) * 0.025 + 0.9;
+    }
+    Some(score)
+}
+
+/// Exact OG `EvaluateBotItemPickupScore` (`0x10085450`, used by `R_Lr300_BaseGetItem` `0x10085e60`).
+/// Returns `None` when `!check_entity_needs_item_or_ammo` (caller applies `-100.0`).
+pub fn evaluate_bot_item_goal_lr300(item_id: u32, s: &BotItemEvalInput) -> Option<f32> {
+    if !check_entity_needs_item_or_ammo(item_id, s) {
+        return None;
+    }
+    let hp = s.health;
+    let unarmed = !s.has_usable_weapon;
+    let ow = &s.owned_weapons;
+    let a = &s.ammo;
+    let mut score = match item_id {
+        0 => {
+            if !s.has_medipack {
+                if hp < 75.0 { (80.0 - hp) * 15.0 + 1500.0 } else { 1500.0 }
+            } else if hp >= 75.0 {
+                -100.0
+            } else {
+                (80.0 - hp) * 15.0 + 700.0
+            }
+        }
+        1..=3 => {
+            let mut v = if hp < 25.0 { 400.0 } else { 0.0 };
+            if hp < 100.0 { v += (100.0 - hp) * 3.6; } else { v -= 100.0; }
+            v
+        }
+        4 => {
+            let mut v = if hp < 25.0 { 800.0 } else { 0.0 };
+            if hp < 190.0 { v += (270.0 - hp) * 5.0; } else { v -= 100.0; }
+            v
+        }
+        5 => {
+            let mut v = (200 - a[1]) as f32 * 0.25;
+            if ow[1] {
+                v *= 4.0;
+                if unarmed { v += 120.0; }
+            }
+            v
+        }
+        6 => {
+            let base = (50 - a[2]) as f32;
+            if ow[2] { base * 1.2 + if unarmed { 100.0 } else { 0.0 } } else { base * 0.3 }
+        }
+        7 => {
+            let base = if a[5] < 20 { a[5] * -3 + 170 } else { 60 - a[5] } as f32;
+            if ow[5] { base * 1.5 + if unarmed { 200.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        8 => {
+            let base = if a[3] < 20 { a[3] * -4 + 190 } else { 54 - a[3] } as f32;
+            if ow[3] { base * 1.5 + if unarmed { 100.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        9 => {
+            let base = (200 - a[6]) as f32;
+            if ow[6] || ow[8] { base * 1.2 + if unarmed { 100.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        10 => ((40 - a[4]) * 4) as f32,
+        11 => {
+            let mut v = (200 - a[7]) as f32 * 1.4;
+            if ow[7] {
+                v *= 1.5;
+                if unarmed { v += 300.0; }
+            }
+            v
+        }
+        0x0e => (if unarmed { 650.0 } else { 0.0 }) + if !ow[6] { 115.0 } else { (160 - a[6]) as f32 },
+        0x0f => (if unarmed { 320.0 } else { 0.0 }) + if !ow[8] { 150.0 } else { (200 - a[6]) as f32 },
+        0x10 => (if unarmed { 920.0 } else { 0.0 }) + if !ow[7] { 350.0 } else { (200 - a[7]) as f32 },
+        0x11 => {
+            let mut v = if unarmed { 580.0 } else { 0.0 };
+            if (ow[6] && a[6] >= 40) || (ow[5] && a[5] > 4) {
+                v -= 10.0;
+            } else if ow[3] && a[3] >= 10 {
+                v -= 20.0;
+            }
+            if !ow[1] { v += 110.0; }
+            v += (100 - a[1]) as f32;
+            if !ow[4] { v += 30.0; }
+            v
+        }
+        0x12 => {
+            let v = if unarmed { 400.0 } else { 0.0 };
+            if (ow[6] && a[6] >= 40) || (ow[3] && a[3] >= 5) || (ow[5] && a[5] >= 5) {
+                v + 10.0
+            } else if !ow[2] {
+                v + 60.0
+            } else {
+                v + (40 - a[2]) as f32
+            }
+        }
+        0x14 => (if unarmed { 520.0 } else { 0.0 }) + if !ow[3] { 350.0 } else { ((50 - a[3]) * 4) as f32 },
+        0x16 => (if unarmed { 900.0 } else { 0.0 }) + if !ow[5] { 180.0 } else { (60 - a[5]) as f32 },
+        0x19 => {
+            let mut v = if unarmed { 2400.0 } else { 0.0 };
+            if !ow[4] {
+                v += 1400.0 + s.enemy_unseen_time.clamp(0.0, 50.0) * 100.0 + 700.0;
+            } else {
+                v += ((50 - a[4]) * 20) as f32;
+            }
+            v
+        }
+        0x1d | 0x1e => {
+            let mut v = if hp < 100.0 && s.armor < 180 { (100.0 - hp) * 4.0 } else { 0.0 };
+            if s.armor < 200 { v += ((200 - s.armor) * 5) as f32; }
+            if (s.armor as f32) < hp { v += (hp - s.armor as f32) * 5.0; }
+            if (s.armor < 10 && ow[5]) || a[5] > 0 { v += 1800.0; }
+            if (s.armor < 200 && ow[5]) || a[5] > 0 { v += ((200 - s.armor) * 10) as f32; }
+            v
+        }
+        0x21 => 1500.0,
+        0x1f | 0x20 | 0x24 => 500.0,
+        _ => 0.0,
+    };
+    if s.hurt_damage > 0.0 {
+        score -= s.hurt_damage * 800.0;
+    } else {
+        score *= s.item_staleness.clamp(0.0, 150.0) * 0.025 + 0.9;
+    }
+    Some(score)
+}
+
 /// Active CTF role passed to [`ctf_take_item_score_delta`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CtfItemRole {
@@ -1562,5 +1872,36 @@ mod tests {
             }),
             -(800.0 - 400.0) * 12.0 + 150.0
         );
+    }
+
+    #[test]
+    fn per_bot_item_goal_scores_match_og_baster_and_lr300_logs() {
+        let mut s = BotItemEvalInput {
+            health: 100.0,
+            armor: 0,
+            has_medipack: false,
+            owned_weapons: [true, false, false, false, false, false, false, false, false],
+            ammo: [0; 9],
+            has_usable_weapon: false,
+            item_staleness: 1.5,
+            enemy_unseen_time: 0.0,
+            hurt_damage: 0.0,
+        };
+        // Full health: `CheckEntityNeedsItemOrAmmo` returns false -> None (-100.0 penalty).
+        assert_eq!(evaluate_bot_item_goal_baster(2, &s), None);
+        assert_eq!(evaluate_bot_item_goal_lr300(2, &s), None);
+        // Baster (`enter` DM frame 5, staleness=1.5 -> mult=0.9375):
+        // GL = (2120 + 650) * 0.9375 = 2596.875; megahealth = 150 * 2.5 * 0.9375 = 351.5625
+        // ammo_shells = 50 * 0.5 * 0.5 * 0.9375 = 11.71875 (OG log: 41.3 / 3.5 = 11.8)
+        assert!((evaluate_bot_item_goal_baster(0x14, &s).unwrap() - 2596.875).abs() < 1e-3);
+        assert!((evaluate_bot_item_goal_baster(4, &s).unwrap() - 351.5625).abs() < 1e-3);
+        assert!((evaluate_bot_item_goal_baster(6, &s).unwrap() - 11.71875).abs() < 1e-3);
+        // LR300 (`enter` DM frame 73, staleness=8.3 -> mult=1.1075):
+        // ammo_slugs = 40 * 4 * 1.1075 = 177.2; megahealth = 170 * 5 * 1.1075 = 941.375
+        // ammo_grenades = 190 * 0.4 * 1.1075 = 84.17 (OG log: 274.3 / 3.3 = 83.1)
+        s.item_staleness = 8.3;
+        assert!((evaluate_bot_item_goal_lr300(10, &s).unwrap() - 177.2).abs() < 1e-3);
+        assert!((evaluate_bot_item_goal_lr300(4, &s).unwrap() - 941.375).abs() < 1e-3);
+        assert!((evaluate_bot_item_goal_lr300(8, &s).unwrap() - 84.17).abs() < 1e-3);
     }
 }

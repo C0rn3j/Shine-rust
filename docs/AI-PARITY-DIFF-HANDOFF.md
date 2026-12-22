@@ -149,15 +149,16 @@ Start from **Item 1** and work down. Items 1–3 are **already confirmed live** 
   - Ghidra `AICallback_FindItem_Think` (`0x100b7c90`): runs on a `4.0s` cooldown (`g_flServer_game_time + 4.0`). Even though `AICallback_CTF_R_Carrier` (`0x100967d0`) adds `+4000.0` for weapons while unarmed, it only fires during `OB_Landing` (frame 3) and is immediately overridden on frame 4 (0.1s later) by `CTF_OB_Carrier`.
   - `compare-ai.py --map af --mode ctf --duration 10.0`: both `Baster` and `LR300` now immediately pursue `team_ctf_redflag` / `team_ctf_blueflag` from `t=1.30s` onward (matching OG frame 4+). Remaining `dPos` drift on `af` is pathfinding (`Baster` takes lower ground in OG vs. ramp up to `z=279` in `ShineNative`).
 
-### Priority 2 (DIAGNOSED — partial root cause identified): DM item selection diverges on `enter` (`LR300` picks `weapon_machinegun` in Native vs `ammo_grenades` in OG)
+### Priority 2 (FIXED for Baster/LR300; Mario/Ron/Gregor remaining): Per-bot `R_*_BaseGetItem` scoring
 
-- **New findings from OG `.log` & Ghidra (`AICallback_FindItem_Think` `0x100b7c90`, `AICallback_R_BaseGetItem` `0x100c1be0`, `AICallback_R_BaseOrgCtrl` `0x100c2e60`, `RefreshBotVisibleWaypoints` `0x100e2610`):**
-  1. **Airborne spawn `fP = -1.0` artifact:** At frame 3 (`t=1.30s`), both `Baster` (`z=-224`) and `LR300` (`z=40`) are still falling from spawn, so `pCurrent_waypoint == NULL` → `nVisible_waypoint_count == 0` → `flUrge == 0` → `fP = -1.0` for same-floor items (`(fP + 1.0) * raw = 0.0`), while items strictly below `bot.z - 100.0` (`ammo_grenades`, `ammo_shells`) get `fP = -0.3` and positive `R_BaseGetItem` delta! Once grounded on frame 5, `Baster` immediately picks `weapon_grenadelauncher` — matching `ShineNative`!
-  2. **NEW DISCREPANCY (needs investigation in Ghidra):** In OG `R_BaseGetItem` logs, the `d:` delta divided by `(fP + 1.0)` does NOT match `EvaluateBotItemGoalScore` (`0x100c0d20`) constants:
-     - `Baster` (`enter` DM frame 5): `weapon_grenadelauncher` `d = 9990.3` (`fP = 2.8`, ratio `2629.0` vs `280.0` in `0x100c0d20`), `weapon_machinegun` `d = 2471.5` (`fP = 2.4`, ratio `726.9` vs `310.0`), `item_health_mega` `d = 1782.9` (`fP = 4.1`, ratio `349.6` vs `500.0`).
-     - `Ron` (`Baster` script, `af` 2v2 CTF frame 3): `weapon_grenadelauncher` `d = 1949.9` (`fP = -0.2`, ratio `2437.4`).
-     - `LR300` (`enter` DM frame 73 → 75): `item_health_mega` `d = 4762.4 → 4783.8` (`+0.45%` in `0.2s`), `ammo_grenades` `274.3 → 275.5` (`+0.44%`), `ammo_bullets` `136.7 → 137.3` (`+0.44%`).
-     - Investigate `CIdealWorld`'s rule evaluation / bot personality (`Baster.scr` / `LR300.scr`) scaling of `R_BaseGetItem` in Ghidra!
+- **Root cause found in `Data/Scripts/*.map` and Ghidra (`/ShineEng.dll` `.data` table `0x1017d2e0..0x1017d600`):**
+  - All 5 shipped bot scripts override `R_BaseGetItem` with their own compiled callback while keeping `"name" "R_BaseGetItem"` (so OG's log still prints `Rule: R_BaseGetItem`).
+  - Each checks `CheckEntityNeedsItemOrAmmo` (`0x100b7260`, subtracting `100.0` and returning early when false — explaining the exact `d = -100.0` on full-health items), then multiplies the item score by `clamp(now - last_visited, 0, 150) * 0.025 + 0.9` (explaining the `+0.45%` growth per `0.2s`!).
+  - Created & saved all 5 functions in Ghidra: `AICallback_R_Baster_BaseGetItem` (`0x100790a0` → `ScoreBotItemGoalVariantA` `0x100786e0`), `AICallback_R_Mario_BaseGetItem` (`0x1007f4e0` → `VariantB`), `AICallback_R_Lr300_BaseGetItem` (`0x10085e60` → `EvaluateBotItemPickupScore` `0x10085450`), `AICallback_R_Ron_BaseGetItem` (`0x1008b4d0` → `VariantC`), and `AICallback_R_Gregor_BaseGetItem` (`0x10091190` → `VariantD`).
+- **Fix applied:** Implemented `CheckEntityNeedsItemOrAmmo`, `evaluate_bot_item_goal_baster`, `evaluate_bot_item_goal_lr300`, and `BotItemPersona` in `src/engine/bot_logic.rs`, wired into `src/frontend/map_view/sim_bots.rs` (also fixed `PickupKind::Armor` mapping `0x24 → 0x1d`).
+- **Verified improvement (`compare-ai.py --map enter --mode dm --bots "Baster s=0 n=Baster;LR300 s=0 n=LR300" --duration 10.0`):**
+  - `LR300`: `mean_dPos` dropped from **`1252.7u → 233.7u`** (`max_dPos: 2367.4u → 463.6u`, **5.4× closer**), now routing to `item_health_mega` alongside OG.
+  - Remaining: port `Mario` (`VariantB`), `Ron` (`VariantC`), and `Gregor` (`VariantD`), and note the harmless frame-3 airborne `fP = -1.0` spawn artifact (`Baster` and `LR300` fall from spawn during `t=1.1..1.4s`).
 
 ### Priority 3 (CLOSED — false alarm): Item pickup height / touch-box reachability (`enter` DM `Baster`)
 

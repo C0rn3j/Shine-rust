@@ -205,7 +205,7 @@ pub(super) fn pickup_kind_to_og_item_id(kind: &PickupKind) -> u32 {
             _ => 17,
         },
         PickupKind::Powerup(_) => 0x1f,
-        PickupKind::Armor { .. } => 0x24,
+        PickupKind::Armor { .. } => 0x1d,
     }
 }
 
@@ -1418,8 +1418,6 @@ impl LoadedMap {
                         .filter_map(|(d, p)| {
                             let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
-                            let raw = evaluate_bot_item_goal_score(b, item_id);
-                            if raw <= 0.0 { return None; }
                             let item_state = b.item_states.get(&item_state_key(p.origin));
                             let item_rp = if !self.bot_patrol_graph.is_empty() {
                                 let rp_idx = nearest_rp(p.origin)?;
@@ -1475,11 +1473,11 @@ impl LoadedMap {
                                     })
                                 }).map(|h| h.damage)
                             });
+                            let last_visited = item_state.map_or(0.0, |st| st.last_visited);
                             let mut score_init = if let Some(dmg) = hurt_damage {
                                 dmg as f32 * -800.0
                             } else {
                                 let fail_count = item_state.map_or(0, |st| st.fail_count);
-                                let last_visited = item_state.map_or(0.0, |st| st.last_visited);
                                 let freshness = (now_time - last_visited).clamp(0.0, 300.0) * 2.0;
                                 f32::from(fail_count) * -50.0 + freshness
                             };
@@ -1494,7 +1492,40 @@ impl LoadedMap {
                                 score_init += 100.0;
                                 fp *= 5.0;
                             }
-                            let base_score = (fp + 1.0) * raw;
+                            // Per-bot `R_*_BaseGetItem` dispatch (`Data/Scripts/*.map` → `ShineEng.dll`):
+                            // `Baster` (`0x100790a0`/`0x100786e0`), `Lr300` (`0x10085e60`/`0x10085450`),
+                            // fallback `AICallback_R_BaseGetItem` (`0x100c1be0`/`0x100c0d20`).
+                            let persona = crate::engine::bot_logic::BotItemPersona::from_script_name(&b.roster.logic);
+                            let eval_input = crate::engine::bot_logic::BotItemEvalInput {
+                                health: b.health as f32,
+                                armor: b.armor,
+                                has_medipack: b.medipacks > 0,
+                                owned_weapons: b.owned_weapons,
+                                ammo: b.ammo,
+                                has_usable_weapon,
+                                item_staleness: (now_time - last_visited).max(0.0),
+                                enemy_unseen_time: 0.0,
+                                hurt_damage: hurt_damage.unwrap_or(0) as f32,
+                            };
+                            let (raw, base_score) = match persona {
+                                crate::engine::bot_logic::BotItemPersona::Baster => {
+                                    match crate::engine::bot_logic::evaluate_bot_item_goal_baster(item_id, &eval_input) {
+                                        Some(v) => (v, (fp + 1.0) * v),
+                                        None => return None,
+                                    }
+                                }
+                                crate::engine::bot_logic::BotItemPersona::Lr300 => {
+                                    match crate::engine::bot_logic::evaluate_bot_item_goal_lr300(item_id, &eval_input) {
+                                        Some(v) => (v, (fp + 1.0) * v),
+                                        None => return None,
+                                    }
+                                }
+                                crate::engine::bot_logic::BotItemPersona::Generic => {
+                                    let v = evaluate_bot_item_goal_score(b, item_id);
+                                    if v <= 0.0 { return None; }
+                                    (v, (fp + 1.0) * v)
+                                }
+                            };
                             let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active)) = role_ctx {
                                 let d_stand = (p.origin[0] - own_stand[0])
                                     .hypot(p.origin[1] - own_stand[1])
