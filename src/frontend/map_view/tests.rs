@@ -2798,6 +2798,7 @@ fn translucent_depth_uses_view_and_moving_brush_transforms() {
         direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
         phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
         waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0.,
+        damage: 0., damage_cooldown: 0.,
         portal_areas: None, portal_open: false };
     let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);
     assert!((depth - 11.).abs() < 0.0001);
@@ -5228,6 +5229,55 @@ fn requiem_cremation_doors_start_open_and_conveyor_is_opaque() {
     let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
     let scroll_tokens = scripts.get("ScrollN01").expect("ScrollN01 effector");
     assert_eq!(recognized_wall_uses_lightmap(scroll_tokens), Some(true));
+}
+
+#[test]
+fn requiem_casket_train_pushes_or_crushes_player_at_952_1202_neg465() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+
+    // Find func_train entities in Requiem and print their properties for diagnostics.
+    let trains: Vec<_> = map.lifts.iter().enumerate()
+        .filter(|(_, l)| !l.waypoints.is_empty())
+        .map(|(i, l)| (i, l.bounds_min, l.bounds_max, l.speed, l.damage, l.spawnflags, l.waypoints.len()))
+        .collect();
+    assert!(!trains.is_empty(), "expected at least one func_train in Requiem");
+    // Player eye at (952, 1202, -465) => feet around z = -512 on the Requiem conveyor track.
+    let mut feet = [952.0f32, 1202.0, -465.0];
+    let mut vel = [0.0f32; 3];
+    let mut on_ground = false;
+    let mut total_crush = 0i32;
+    let mut max_disp = 0.0f32;
+    let mut crush_tick = None;
+    let dt = 1.0 / 60.0;
+    for tick in 0..2400 {
+        let s = map.step_lifts(&mut feet, &mut vel, dt);
+        map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 0.0, dt);
+        total_crush += s.crush_damage;
+        let dx = feet[0] - 952.0;
+        let dy = feet[1] - 1202.0;
+        let disp = (dx * dx + dy * dy).sqrt();
+        if disp > max_disp { max_disp = disp; }
+        if total_crush > 0 && crush_tick.is_none() {
+            crush_tick = Some(tick);
+        }
+        if total_crush >= 100 {
+            break;
+        }
+    }
+    let t16 = &map.lifts[16];
+    let t15 = &map.lifts[15];
+    assert!(
+        total_crush > 0 || max_disp > 1.0,
+        "expected Requiem casket train to push or crush player standing at (952,1202,-465); t16=(min={:?}, max={:?}, off={}, wp={}), t15=(min={:?}, max={:?}, off={}, wp={}), final_feet={feet:?}, total_crush={total_crush}, max_disp={max_disp}, crush_tick={crush_tick:?}",
+        t16.bounds_min, t16.bounds_max, t16.offset, t16.waypoint_idx,
+        t15.bounds_min, t15.bounds_max, t15.offset, t15.waypoint_idx
+    );
+    assert!(
+        total_crush >= 100,
+        "expected Requiem casket train to crush player for >= 100 dmg (default func_train dmg=100), got total_crush={total_crush}, max_disp={max_disp}, final_feet={feet:?}"
+    );
 }
 
 #[test]

@@ -386,6 +386,14 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             let direction = [delta[0] / distance, delta[1] / distance, delta[2] / distance];
             let speed = ent_f32(door, "speed", 100.0, |v| v.is_finite() && *v > 0.0);
             let spawnflags = ent_u32(door, "spawnflags");
+            // OG InitializeTrainEntityOnSpawn (0x100723d0):
+            // spawnflags & 4 disables block damage; otherwise dmg == 0.0 defaults to 100.0.
+            let damage = if spawnflags & 4 != 0 {
+                0.0
+            } else {
+                let d = ent_f32(door, "dmg", 0.0, |v| v.is_finite());
+                if d == 0.0 { 100.0 } else { d }
+            };
             lifts.push((model, Lift {
                 targetname: door.get("targetname").map(|s| s.to_ascii_lowercase()),
                 target: ent_lower_nonempty(door, "target"),
@@ -406,6 +414,8 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 waypoints,
                 waypoint_idx: 0,
                 waypoint_wait: 0.0,
+                damage,
+                damage_cooldown: 0.0,
                 portal_areas: None,
                 portal_open: false,
             }));
@@ -483,6 +493,8 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             waypoints: Vec::new(),
             waypoint_idx: 0,
             waypoint_wait: 0.0,
+            damage: 0.0,
+            damage_cooldown: 0.0,
             portal_areas: None,
             portal_open: start_open,
         }));

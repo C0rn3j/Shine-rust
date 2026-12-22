@@ -2114,6 +2114,7 @@ impl LoadedMap {
     pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
         if !dt.is_finite() || dt <= 0.0 { return DoorSounds::default(); }
         let collision = &self.collision;
+        let patch_collision = &self.patch_collision;
         let first_node = self.first_node;
         let mut actors: Vec<(&mut [f32; 3], &mut [f32; 3])> = vec![(feet, velocity)];
         actors.extend(self.bots.iter_mut().filter(|bot| bot.health > 0)
@@ -2122,6 +2123,16 @@ impl LoadedMap {
         let mut triggered_targets: Vec<String> = Vec::new();
         for lift in &mut self.lifts {
             if !lift.waypoints.is_empty() {
+                lift.damage_cooldown = (lift.damage_cooldown - dt).max(0.0);
+                let prev_bounds_min = lift.bounds_min;
+                let prev_bounds_max = lift.bounds_max;
+                let prev_distance = lift.distance;
+                let prev_direction = lift.direction;
+                let prev_offset = lift.offset;
+                let prev_waypoint_idx = lift.waypoint_idx;
+                let prev_waypoint_wait = lift.waypoint_wait;
+                let old_translation = lift.translation();
+                let old_cur_max: [f32; 3] = std::array::from_fn(|i| prev_bounds_max[i] + prev_direction[i] * prev_offset);
                 let set_leg_from = |lift: &mut Lift| {
                     let after_idx = (lift.waypoint_idx + 1) % lift.waypoints.len();
                     let cur_wp = lift.waypoints[lift.waypoint_idx].pos;
@@ -2148,6 +2159,7 @@ impl LoadedMap {
                     }
                     set_leg_from(lift);
                 };
+                let mut teleported = false;
                 let center = [
                     (lift.bounds_min[0] + lift.bounds_max[0]) * 0.5 + lift.direction[0] * lift.offset,
                     (lift.bounds_min[1] + lift.bounds_max[1]) * 0.5 + lift.direction[1] * lift.offset,
@@ -2156,6 +2168,9 @@ impl LoadedMap {
                 if lift.waypoint_wait > 0.0 {
                     lift.waypoint_wait = (lift.waypoint_wait - dt).max(0.0);
                     if lift.waypoint_wait == 0.0 {
+                        let prev_idx = lift.waypoint_idx;
+                        let next_idx = (prev_idx + 1) % lift.waypoints.len();
+                        teleported = lift.waypoints[next_idx].teleport;
                         depart_from_current(lift);
                         if let Some(path) = &lift.sounds.sound_start {
                             sounds.one_shots.push((path.clone(), center));
@@ -2185,6 +2200,8 @@ impl LoadedMap {
                                 sounds.one_shots.push((path.clone(), center));
                             }
                         } else {
+                            let next_idx = (dest_idx + 1) % lift.waypoints.len();
+                            teleported = lift.waypoints[next_idx].teleport;
                             depart_from_current(lift);
                             if let Some(path) = &lift.sounds.sound_start {
                                 sounds.one_shots.push((path.clone(), center));
@@ -2192,6 +2209,74 @@ impl LoadedMap {
                         }
                     } else if let Some(path) = &lift.sounds.sound_run {
                         sounds.active_loops.push((path.clone(), center));
+                    }
+                }
+                // Match OG EntityMovePusherChain (0x1004b3c0) + EntityTryPushMoveWithRollback (0x1004aec0)
+                // + HandleTrainBlockedDamage (0x10072970):
+                // push actors caught by or riding on the moving train; if blocked against solid world
+                // geometry (or unable to clear the train), roll back and apply dmg every 0.5s.
+                let new_translation = lift.translation();
+                let delta_move: [f32; 3] = std::array::from_fn(|i| new_translation[i] - old_translation[i]);
+                let moved = !teleported && delta_move.iter().any(|v| v.abs() > 1e-5);
+                if moved {
+                    let cur_min: [f32; 3] = std::array::from_fn(|i| lift.bounds_min[i] + lift.direction[i] * lift.offset);
+                    let cur_max: [f32; 3] = std::array::from_fn(|i| lift.bounds_max[i] + lift.direction[i] * lift.offset);
+                    let prev_cur_min: [f32; 3] = std::array::from_fn(|i| prev_bounds_min[i] + prev_direction[i] * prev_offset);
+                    let mut saved_actors: Vec<(usize, [f32; 3])> = Vec::new();
+                    let mut blocked = false;
+                    let world_solid_at = |f: [f32; 3]| -> bool {
+                        let wmin = [f[0] - PLAYER_RADIUS, f[1] - PLAYER_RADIUS, f[2] + 1.0];
+                        let wmax = [f[0] + PLAYER_RADIUS, f[1] + PLAYER_RADIUS, f[2] + PLAYER_HEIGHT - 1.0];
+                        (collision.box_contents(wmin, wmax, first_node).unwrap_or(0) & CONTENTS_SOLID_MASK != 0)
+                            || patch_collision.iter().any(|p| p.overlaps(wmin, wmax))
+                    };
+                    let train_solid_at = |f: [f32; 3], shift: [f32; 3], bmin: [f32; 3], bmax: [f32; 3]| -> bool {
+                        let wmin = [f[0] - PLAYER_RADIUS, f[1] - PLAYER_RADIUS, f[2] + 1.0];
+                        let wmax = [f[0] + PLAYER_RADIUS, f[1] + PLAYER_RADIUS, f[2] + PLAYER_HEIGHT - 1.0];
+                        if !(0..3).all(|i| wmax[i] > bmin[i] && wmin[i] < bmax[i]) {
+                            return false;
+                        }
+                        let lmin: [f32; 3] = std::array::from_fn(|i| wmin[i] - shift[i]);
+                        let lmax: [f32; 3] = std::array::from_fn(|i| wmax[i] - shift[i]);
+                        collision.box_contents(lmin, lmax, lift.first_node).unwrap_or(0) & CONTENTS_SOLID_MASK != 0
+                    };
+                    for idx in 0..actors.len() {
+                        let feet = *actors[idx].0;
+                        let overlaps_old_xy = feet[0] + PLAYER_RADIUS > prev_cur_min[0]
+                            && feet[0] - PLAYER_RADIUS < old_cur_max[0]
+                            && feet[1] + PLAYER_RADIUS > prev_cur_min[1]
+                            && feet[1] - PLAYER_RADIUS < old_cur_max[1];
+                        let riding = overlaps_old_xy
+                            && actors[idx].1[2] <= 0.0
+                            && feet[2] >= old_cur_max[2] - 2.0
+                            && feet[2] <= old_cur_max[2] + 1.0;
+                        let hit_by_moved = train_solid_at(feet, new_translation, cur_min, cur_max);
+                        if !riding && !hit_by_moved {
+                            continue;
+                        }
+                        let pushed: [f32; 3] = std::array::from_fn(|i| feet[i] + delta_move[i]);
+                        if world_solid_at(pushed) || train_solid_at(pushed, new_translation, cur_min, cur_max) {
+                            blocked = true;
+                            break;
+                        }
+                        saved_actors.push((idx, feet));
+                        *actors[idx].0 = pushed;
+                    }
+                    if blocked {
+                        for (idx, old_feet) in saved_actors.into_iter().rev() {
+                            *actors[idx].0 = old_feet;
+                        }
+                        lift.bounds_min = prev_bounds_min;
+                        lift.bounds_max = prev_bounds_max;
+                        lift.distance = prev_distance;
+                        lift.direction = prev_direction;
+                        lift.offset = prev_offset;
+                        lift.waypoint_idx = prev_waypoint_idx;
+                        lift.waypoint_wait = prev_waypoint_wait;
+                        if lift.damage > 0.0 && lift.damage_cooldown <= 0.0 {
+                            lift.damage_cooldown = 0.5;
+                            sounds.crush_damage = sounds.crush_damage.max(lift.damage.round() as i32);
+                        }
                     }
                 }
                 continue;
@@ -2687,9 +2772,11 @@ impl LoadedMap {
         }
         for lift in &self.lifts {
             let shift = lift.translation();
-            let local_min = std::array::from_fn(|i| min[i] - shift[i]);
-            let local_max = std::array::from_fn(|i| max[i] - shift[i]);
-            if (0..3).all(|i| local_max[i] > lift.bounds_min[i] && local_min[i] < lift.bounds_max[i]) {
+            let cur_min: [f32; 3] = std::array::from_fn(|i| lift.bounds_min[i] + lift.direction[i] * lift.offset);
+            let cur_max: [f32; 3] = std::array::from_fn(|i| lift.bounds_max[i] + lift.direction[i] * lift.offset);
+            if (0..3).all(|i| max[i] > cur_min[i] && min[i] < cur_max[i]) {
+                let local_min = std::array::from_fn(|i| min[i] - shift[i]);
+                let local_max = std::array::from_fn(|i| max[i] - shift[i]);
                 contents |= self.collision.box_contents(local_min, local_max, lift.first_node).unwrap_or(0);
             }
         }

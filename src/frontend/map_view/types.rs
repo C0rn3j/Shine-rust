@@ -1533,6 +1533,10 @@ pub(super) struct Lift {
     pub(super) waypoints: Vec<TrainWaypoint>,
     pub(super) waypoint_idx: usize,
     pub(super) waypoint_wait: f32,
+    /// Block/crush damage from `dmg` keyvalue (OG `func_train` defaults to 100.0 unless spawnflags & 4).
+    pub(super) damage: f32,
+    /// Cooldown until next blocked damage tick (OG `HandleTrainBlockedDamage`: 0.5s).
+    pub(super) damage_cooldown: f32,
     pub(super) portal_areas: Option<(usize, usize)>,
     pub(super) portal_open: bool,
 }
@@ -1662,6 +1666,7 @@ pub struct DoorSounds {
     pub stopped: bool,
     pub one_shots: Vec<(String, [f32; 3])>,
     pub active_loops: Vec<(String, [f32; 3])>,
+    pub crush_damage: i32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

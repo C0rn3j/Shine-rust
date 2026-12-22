@@ -196,7 +196,7 @@ impl Sdl3Window {
             }
             let jump = self.keys_held.contains(&self.controls_settings.keys[4]);
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
-            let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt);
+            let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt).max(door_sounds.crush_damage);
             map.step_breakables(dt);
             map.step_surface_flares(self.start_time.elapsed().as_secs_f32());
             self.sfx.update_door_sounds(door_sounds);
