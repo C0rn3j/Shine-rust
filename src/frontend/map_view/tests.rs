@@ -5337,13 +5337,21 @@ fn bot_progressive_body_blood_thresholds_and_reset() {
 fn shipped_player_model_parses_alias_groups() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
-    let smd_path = find_relative_file_ci(data, &["models", "players", "baster.smd"]).unwrap();
-    let bytes = std::fs::read(smd_path).unwrap();
-    let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
-    mesh.prepare_rigid_player_preview();
-    let skel = mesh.skeleton.as_ref().unwrap();
-    let groups = player_alias_groups(data, b"baster", &skel.bone_names);
-    assert!(groups.iter().any(|g| *g == Some(0)), "expected RLeg group 0");
-    assert!(groups.iter().any(|g| *g == Some(3)), "expected Chest group 3");
-    assert!(groups.iter().any(|g| *g == Some(4)), "expected Head group 4");
+    for name in ["baster", "cat", "fatman", "kc_301f", "lr300", "paul", "RD_600M", "Rock_Ray", "ron", "soldier"] {
+        let filename = format!("{name}.smd");
+        let smd_path = find_relative_file_ci(data, &["models", "players", &filename]).unwrap();
+        let bytes = std::fs::read(smd_path).unwrap();
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&bytes).unwrap();
+        mesh.prepare_rigid_player_preview();
+        let skel = mesh.skeleton.as_ref().unwrap();
+        let groups = player_alias_groups(data, name.as_bytes(), &skel.bone_names);
+        assert!(groups.iter().any(|g| *g == Some(0)), "{name}: expected RLeg group 0");
+        assert!(groups.iter().any(|g| *g == Some(3)), "{name}: expected Chest group 3");
+        assert!(groups.iter().any(|g| *g == Some(4)), "{name}: expected Head group 4");
+    }
+    // Straight-ahead shot at ShineNative's PLAYER_EYE_HEIGHT (48.0) must hit Chest (3), not Head (4).
+    assert_eq!(hit_group_for_bot_hit([0.0, 0.0, 48.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 3);
+    assert_eq!(hit_group_for_bot_hit([0.0, 0.0, 56.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 4);
+    assert_eq!(hit_group_for_bot_hit([0.0, 0.0, 32.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 2);
+    assert!(matches!(hit_group_for_bot_hit([0.0, 0.0, 15.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 0 | 1));
 }

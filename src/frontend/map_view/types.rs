@@ -2002,6 +2002,9 @@ pub(super) fn player_alias_groups(data: &Path, model: &[u8], bones: &[Vec<u8>]) 
 
 /// Map a hit position on a player/bot bounding box to the OG bone alias group index
 /// (`0`=RLeg, `1`=LLeg, `2`=Pelvis, `3`=Chest, `4`=Head, `5`=RHand, `6`=LHand).
+/// Uses OG `RespawnClientEntity` (`0x10117a80`) `PLAYER_HEIGHT = 64.0` / `nViewheight = 55`
+/// thresholds (`< 30.0` legs, `30.0..=51.0` torso/pelvis/arms, `> 51.0` head) so that
+/// straight-ahead shots at `ShineNative`'s `PLAYER_EYE_HEIGHT` (`48.0`) hit Chest, not Head.
 pub fn hit_group_for_bot_hit(
     hit_pos: [f32; 3],
     feet: [f32; 3],
@@ -2015,9 +2018,10 @@ pub fn hit_group_for_bot_hit(
     let dx = hit_pos[0] - feet[0];
     let dy = hit_pos[1] - feet[1];
     let right = dx * sy - dy * cy;
-    let leg_top = view_height * 0.48;
-    let pelvis_top = view_height * 0.62;
-    let chest_top = view_height - 4.0;
+    let og_view_height = view_height.max(55.0);
+    let leg_top = 30.0 * (og_view_height / 55.0);
+    let pelvis_top = 36.0 * (og_view_height / 55.0);
+    let chest_top = og_view_height - 4.0;
     if dz < leg_top {
         if right >= 0.0 { 0 } else { 1 } // RLeg / LLeg
     } else if dz < pelvis_top {
