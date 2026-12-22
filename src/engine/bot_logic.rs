@@ -660,6 +660,7 @@ pub struct BotIdealProfile {
     pub fighting_control_proc: BotItemPersona,
     pub fighting_evas_proc: BotItemPersona,
     pub fighting_pros_proc: BotItemPersona,
+    pub fighting_duel_proc: BotItemPersona,
 }
 
 impl Default for BotIdealProfile {
@@ -685,6 +686,7 @@ impl Default for BotIdealProfile {
             fighting_control_proc: BotItemPersona::Generic,
             fighting_evas_proc: BotItemPersona::Generic,
             fighting_pros_proc: BotItemPersona::Generic,
+            fighting_duel_proc: BotItemPersona::Generic,
         }
     }
 }
@@ -754,6 +756,8 @@ impl BotIdealProfile {
                         p.fighting_evas_proc = persona;
                     } else if name.eq_ignore_ascii_case(b"R_FightingPros") {
                         p.fighting_pros_proc = persona;
+                    } else if name.eq_ignore_ascii_case(b"R_FightingDuel") {
+                        p.fighting_duel_proc = persona;
                     }
                 }
             } else if class.eq_ignore_ascii_case(b"AI_Ideal_Objective")
@@ -1967,6 +1971,33 @@ pub fn fighting_pros_item_score_delta_for_persona(
     score
 }
 
+/// Exact OG `R_*_FightingDuel` (`Baster` `0x1007abe0`, `Mario` `0x100810c0`,
+/// `Lr300` `0x100877e0`, `Ron` `0x1008ce10`, `Gregor` `0x10092830`) item pickup scoring
+/// modifier during duel strafing (prefers perpendicular flanking items).
+pub fn fighting_duel_item_score_delta_for_persona(
+    persona: BotItemPersona,
+    enemy_visible_within_window: bool,
+    item_dist: f32,
+    enemy_dist: f32,
+    dot_to_enemy: f32,
+    fp: f32,
+) -> f32 {
+    let mut score = -500.0;
+    if enemy_visible_within_window {
+        score -= 200.0;
+    } else if enemy_dist <= item_dist * 2.2 || item_dist <= 100.0 {
+        score += (1.0 - dot_to_enemy * dot_to_enemy) * 200.0;
+    } else {
+        return score;
+    }
+    if !matches!(persona, BotItemPersona::Generic | BotItemPersona::Mario)
+        && item_dist < 250_000.0
+    {
+        score += (fp + 1.0) * (500.0 - item_dist * 0.002) * 0.4;
+    }
+    score
+}
+
 /// Exact OG `AICallback_DOM_R_PointsDefender` (`0x1009b8d0`) item pickup scoring modifier.
 pub fn dom_points_defender_item_score_delta(dist_to_defended_point: f32) -> f32 {
     if dist_to_defended_point < 400.0 {
@@ -2626,5 +2657,14 @@ mod tests {
             BotItemPersona::Mario, 200.0, 100.0, 20, 50.0, false, 400.0, 500.0, 0.5, 1.0,
         );
         assert!((mario_fp - (-1000.0 - 400.0 - 600.0 + 50.0)).abs() < 1e-3);
+        // `R_Baster_FightingDuel` (`0x1007abe0`) & `R_Mario_FightingDuel` (`0x100810c0`).
+        let baster_duel = fighting_duel_item_score_delta_for_persona(
+            BotItemPersona::Baster, false, 500.0, 600.0, 0.0, 1.0,
+        );
+        assert!((baster_duel - (-500.0 + 200.0 + 2.0 * (500.0 - 1.0) * 0.4)).abs() < 1e-3);
+        let mario_duel = fighting_duel_item_score_delta_for_persona(
+            BotItemPersona::Mario, false, 500.0, 600.0, 0.0, 1.0,
+        );
+        assert!((mario_duel - (-500.0 + 200.0)).abs() < 1e-3);
     }
 }
