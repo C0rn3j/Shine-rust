@@ -1522,6 +1522,100 @@ pub fn evaluate_bot_item_goal_gregor(item_id: u32, s: &BotItemEvalInput) -> Opti
     Some(score)
 }
 
+/// Per-bot `R_*_Fighting_Control` enemy-selection score delta:
+/// - `Baster`/`Lr300`/`Ron`/`Gregor` shared (`0x1007a380`):
+///   `+150.0` if targeting self, `+dist_sq * (500.0 / 300.0^2)` within `300.0u`,
+///   and `(enemy_frags - my_frags) * 10.0`.
+/// - `Mario` (`0x10080850`):
+///   `+250.0` if targeting self, `+dist_sq * (1500.0 / 800.0^2)` within `800.0u`,
+///   and `(enemy_frags - my_frags) * 20.0`.
+/// - `Generic` (`0x100c3170`): falls back to [`fighting_control_enemy_score_delta`].
+pub fn fighting_control_enemy_score_delta_for_persona(
+    persona: BotItemPersona,
+    targeting_me: bool,
+    my_health: f32,
+    enemy_health: f32,
+    my_frags: i32,
+    enemy_frags: i32,
+    dz: f32,
+    dist: f32,
+    is_human: bool,
+) -> f32 {
+    match persona {
+        BotItemPersona::Generic => fighting_control_enemy_score_delta(
+            targeting_me,
+            my_health,
+            enemy_health,
+            dz,
+            dist,
+            is_human,
+        ),
+        BotItemPersona::Mario => {
+            let mut s = if targeting_me { 250.0 } else { 0.0 };
+            if dist <= 800.0 {
+                s += dist * dist * 0.00234375;
+            }
+            s + (enemy_frags - my_frags) as f32 * 20.0
+        }
+        BotItemPersona::Baster
+        | BotItemPersona::Lr300
+        | BotItemPersona::Ron
+        | BotItemPersona::Gregor => {
+            let mut s = if targeting_me { 150.0 } else { 0.0 };
+            if dist <= 300.0 {
+                s += dist * dist * 0.0055555557;
+            }
+            s + (enemy_frags - my_frags) as f32 * 10.0
+        }
+    }
+}
+
+/// Exact OG `Mario_FindItem_Think` (`0x1007b350`) / `Lr300_FindItem_Think` (`0x10081800`)
+/// signed enemy-proximity item score term (`local_28 * local_30 * 0.01`).
+/// Negative `power` repels the bot from items near enemies; positive `power` pulls it toward them.
+pub fn find_item_enemy_proximity_score(
+    persona: BotItemPersona,
+    health: f32,
+    armor: i32,
+    has_usable_weapon: bool,
+    has_usable_rl: bool,
+    has_usable_rifle: bool,
+    item_pos: [f32; 3],
+    enemies: &[([f32; 3], f32, bool, bool)], // (pos, bot_dist, is_current_enemy, targets_me)
+) -> f32 {
+    let power = match persona {
+        BotItemPersona::Mario => {
+            let mut p = (health - 50.0) + (armor - 50) as f32 * 0.4;
+            if !has_usable_weapon { p -= 50.0; }
+            if has_usable_rl && health > 40.0 { p += 50.0; }
+            p
+        }
+        BotItemPersona::Lr300 => {
+            let mut p = (75.0 - health) + (40 - armor) as f32 * 0.25;
+            if !has_usable_weapon { p -= 65.0; }
+            if has_usable_rifle && health > 30.0 { p += 50.0; }
+            p
+        }
+        _ => return 0.0,
+    };
+    let mut sum = 0.0f32;
+    for &(epos, bot_dist, is_cur, targets_me) in enemies {
+        let dx = item_pos[0] - epos[0];
+        let dy = item_pos[1] - epos[1];
+        let dz = item_pos[2] - epos[2];
+        if dx.abs() <= 1024.0 && dy.abs() <= 1024.0 && dz.abs() <= 1024.0 {
+            let d2 = dx * dx + dy * dy + dz * dz;
+            if d2 <= 1_048_576.0 {
+                let d = d2.sqrt();
+                let weight = 1.0 + if is_cur { 1.0 } else { 0.0 } + if targets_me { 1.0 } else { 0.0 };
+                let scale = if d < bot_dist { 0.1 } else { 0.05 };
+                sum += weight * (1024.0 - d) * scale;
+            }
+        }
+    }
+    sum * power * 0.01
+}
+
 /// Per-bot `R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`,
 /// `Lr300`/`Ron`/`Gregor` shared `0x1008c500`). Unlike generic `AICallback_R_BaseOrgCtrl`
 /// (`0x100c2e60`), none of the 5 shipped bot overrides apply the breakaway/ledge penalty.
@@ -2371,5 +2465,22 @@ mod tests {
         // `Mario_FindItem_Think` (`0x1007b350`) clamps outside-BFS drop delta at `1000 * 0.006 = 6.0`.
         let ma_out = find_item_fp_factor_for_persona(BotItemPersona::Mario, 48, 1200.0, 0.0, None);
         assert!((ma_out - (-0.6 + 6.0 + 0.7)).abs() < 1e-5);
+        // `R_Baster_Fighting_Control` (`0x1007a380`) & `R_Mario_Fighting_Control` (`0x10080850`).
+        let baster_fc = fighting_control_enemy_score_delta_for_persona(
+            BotItemPersona::Baster, true, 100.0, 100.0, 2, 5, 0.0, 200.0, false,
+        );
+        assert!((baster_fc - (150.0 + 40000.0 * 0.0055555557 + 30.0)).abs() < 1e-3);
+        let mario_fc = fighting_control_enemy_score_delta_for_persona(
+            BotItemPersona::Mario, true, 100.0, 100.0, 2, 5, 0.0, 400.0, false,
+        );
+        assert!((mario_fc - (250.0 + 160000.0 * 0.00234375 + 60.0)).abs() < 1e-3);
+        // `Mario_FindItem_Think` (`0x1007b350`) enemy proximity score term:
+        let prox = find_item_enemy_proximity_score(
+            BotItemPersona::Mario, 100.0, 50, true, true, false,
+            [0.0, 0.0, 0.0],
+            &[([512.0, 0.0, 0.0], 800.0, true, true)],
+        );
+        // power = 50 + 0 + 50 = 100; weight = 3; scale = 0.1; sum = 3 * 512 * 0.1 = 153.6; * 100 * 0.01 = 153.6
+        assert!((prox - 153.6).abs() < 1e-3);
     }
 }

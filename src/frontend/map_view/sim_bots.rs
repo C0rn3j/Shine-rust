@@ -545,7 +545,7 @@ impl LoadedMap {
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let snapshot_vel: Vec<_> = bots.iter().map(|b| (b.velocity, b.on_ground)).collect();
-        let snapshot_combat: Vec<_> = bots.iter().map(|b| (b.health, b.combat_target)).collect();
+        let snapshot_combat: Vec<_> = bots.iter().map(|b| (b.health, b.combat_target, b.frags)).collect();
         let lift_ground_vel = |feet: [f32; 3]| -> [f32; 3] {
             for lift in &self.lifts {
                 let on_top = feet[0] >= lift.bounds_min[0] - PLAYER_RADIUS
@@ -923,20 +923,23 @@ impl LoadedMap {
                                 s -= (cand_d2 * 0.2) / (curr_d2 + 1000.0) + 100.0;
                             }
                         }
-                        // Exact OG `AICallback_R_Fighting_Control` (`0x100c3170`):
-                        // +150 if targeting this bot, (my_hp - enemy_hp)*4, +/-150 elevation (|dz|>100),
-                        // +(1000-min(dist,1000))*0.25, +400 human-target bonus.
-                        let (targeting_me, enemy_hp, is_human) = match cand.0 {
+                        // Per-bot `R_*_Fighting_Control`: `Baster`/`Lr300`/`Ron`/`Gregor` shared
+                        // (`0x1007a380`), `Mario` (`0x10080850`), fallback generic (`0x100c3170`).
+                        let (targeting_me, enemy_hp, enemy_frags, is_human) = match cand.0 {
                             Some(oidx) => {
-                                let (ehp, etgt) = snapshot_combat[oidx];
-                                (etgt == Some(Some(index)), ehp as f32, false)
+                                let (ehp, etgt, efrags) = snapshot_combat[oidx];
+                                (etgt == Some(Some(index)), ehp as f32, efrags as i32, false)
                             }
-                            None => (false, player_health, true),
+                            None => (false, player_health, 0, true),
                         };
-                        s += crate::engine::bot_logic::fighting_control_enemy_score_delta(
+                        let fc_persona = crate::engine::bot_logic::BotItemPersona::from_script_name(&bot.roster.logic);
+                        s += crate::engine::bot_logic::fighting_control_enemy_score_delta_for_persona(
+                            fc_persona,
                             targeting_me,
                             bot.health as f32,
                             enemy_hp,
+                            bot.frags as i32,
+                            enemy_frags,
                             cand.1[2],
                             cand.2,
                             is_human,
@@ -1481,8 +1484,48 @@ impl LoadedMap {
                             } else {
                                 let fail_count = item_state.map_or(0, |st| st.fail_count);
                                 let freshness = (now_time - last_visited).clamp(0.0, 300.0) * 2.0;
-                                f32::from(fail_count) * -50.0 + freshness
+                                let fail_pen = match persona {
+                                    crate::engine::bot_logic::BotItemPersona::Mario
+                                    | crate::engine::bot_logic::BotItemPersona::Lr300 => -30.0,
+                                    _ => -50.0,
+                                };
+                                f32::from(fail_count) * fail_pen + freshness
                             };
+                            if matches!(
+                                persona,
+                                crate::engine::bot_logic::BotItemPersona::Mario
+                                    | crate::engine::bot_logic::BotItemPersona::Lr300
+                            ) && hurt_damage.is_none()
+                            {
+                                let enemies_prox: Vec<([f32; 3], f32, bool, bool)> = snapshot
+                                    .iter()
+                                    .enumerate()
+                                    .filter(|&(oi, o)| {
+                                        oi != index
+                                            && o.1
+                                            && (!team_game || o.2.as_deref() != own_team)
+                                    })
+                                    .map(|(oi, o)| {
+                                        let dx = o.0[0] - b.feet[0];
+                                        let dy = o.0[1] - b.feet[1];
+                                        let dz = o.0[2] - b.feet[2];
+                                        let e_dist = (dx * dx + dy * dy + dz * dz).sqrt();
+                                        let is_cur = b.combat_target == Some(Some(oi));
+                                        let targets_me = snapshot_combat[oi].1 == Some(Some(index));
+                                        (o.0, e_dist, is_cur, targets_me)
+                                    })
+                                    .collect();
+                                score_init += crate::engine::bot_logic::find_item_enemy_proximity_score(
+                                    persona,
+                                    b.health as f32,
+                                    b.armor,
+                                    has_usable_weapon,
+                                    b.owned_weapons[5] && b.ammo[5] > 0,
+                                    b.owned_weapons[4] && b.ammo[4] > 0,
+                                    p.origin,
+                                    &enemies_prox,
+                                );
+                            }
                             // Exact OG `FindItem_Think` (`0x100b7c90`): when bot flag `0x200` is set
                             // and item is within `128xy / 48z`, `+100.0` score and `fP *= 5.0`.
                             if b.on_ground
