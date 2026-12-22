@@ -1,9 +1,14 @@
 //! Unified OpenGL backend: Legacy OpenGL 1.1 passthrough and Modern OpenGL 3.3 Core / GLES 3.0 / WebGL 2.0 shim.
 
 pub(crate) mod math;
+pub(crate) mod modern;
 pub(crate) mod raw;
+pub(crate) mod shaders;
 
+use std::cell::RefCell;
 use std::ffi::{c_int, c_void, CStr};
+
+use modern::ModernGlState;
 
 pub const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
 pub const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
@@ -27,10 +32,12 @@ pub const GL_T: u32 = 0x2001;
 pub const GL_TEXTURE_GEN_MODE: u32 = 0x2500;
 pub const GL_SPHERE_MAP: i32 = 0x2402;
 pub const GL_DEPTH_TEST: u32 = 0x0B71;
+#[allow(dead_code)]
 pub const GL_NEVER: u32 = 0x0200;
 pub const GL_LESS: u32 = 0x0201;
 pub const GL_EQUAL: u32 = 0x0202;
 pub const GL_LEQUAL: u32 = 0x0203;
+#[allow(dead_code)]
 pub const GL_GREATER: u32 = 0x0204;
 pub const GL_NOTEQUAL: u32 = 0x0205;
 pub const GL_GEQUAL: u32 = 0x0206;
@@ -98,8 +105,16 @@ pub enum GlBackendKind {
     Modern,
 }
 
-/// Resolves which backend should be used for window/context creation.
-#[allow(dead_code)]
+enum ActiveBackend {
+    Legacy,
+    Modern(Box<ModernGlState>),
+}
+
+thread_local! {
+    static ACTIVE_BACKEND: RefCell<ActiveBackend> = const { RefCell::new(ActiveBackend::Legacy) };
+}
+
+/// Resolves which backend should be requested for SDL3 GL context creation.
 pub fn requested_backend() -> GlBackendKind {
     #[cfg(target_os = "emscripten")]
     {
@@ -127,15 +142,95 @@ pub fn requested_backend() -> GlBackendKind {
     }
 }
 
-/// Checks whether an OpenGL/WebGL extension is supported by the active context.
-/// Handles both legacy `glGetString(GL_EXTENSIONS)` and WebGL aliases.
-pub unsafe fn has_extension(name: &str) -> bool {
-    let ext_ptr = unsafe { raw::glGetString(GL_EXTENSIONS) };
-    if ext_ptr.is_null() {
-        return false;
+pub fn is_modern() -> bool {
+    ACTIVE_BACKEND.with(|cell| matches!(*cell.borrow(), ActiveBackend::Modern(_)))
+}
+
+/// Initializes the active GL backend immediately after `SDL_GL_CreateContext`.
+pub unsafe fn init<F>(kind: GlBackendKind, get_proc: F) -> Result<(), String>
+where
+    F: FnMut(&[u8]) -> *mut c_void,
+{
+    let ver = unsafe {
+        let p = raw::glGetString(0x1F02); // GL_VERSION
+        if p.is_null() {
+            "<null>".to_string()
+        } else {
+            CStr::from_ptr(p.cast()).to_string_lossy().into_owned()
+        }
+    };
+    let rend = unsafe {
+        let p = raw::glGetString(0x1F01); // GL_RENDERER
+        if p.is_null() {
+            "<null>".to_string()
+        } else {
+            CStr::from_ptr(p.cast()).to_string_lossy().into_owned()
+        }
+    };
+    crate::frontend::log_line(&format!(
+        "Shine: GL backend={kind:?} version='{ver}' renderer='{rend}'"
+    ));
+
+    match kind {
+        GlBackendKind::Legacy => {
+            ACTIVE_BACKEND.with(|cell| {
+                *cell.borrow_mut() = ActiveBackend::Legacy;
+            });
+            Ok(())
+        }
+        GlBackendKind::Modern => {
+            let state = unsafe { ModernGlState::init(get_proc) }?;
+            ACTIVE_BACKEND.with(|cell| {
+                *cell.borrow_mut() = ActiveBackend::Modern(Box::new(state));
+            });
+            Ok(())
+        }
     }
-    let exts = unsafe { CStr::from_ptr(ext_ptr.cast()) }.to_string_lossy();
-    exts.split_whitespace().any(|ext| extension_matches(ext, name))
+}
+
+/// Releases shim GPU objects before `SDL_GL_DestroyContext`.
+pub unsafe fn shutdown() {
+    ACTIVE_BACKEND.with(|cell| {
+        let prev = std::mem::replace(&mut *cell.borrow_mut(), ActiveBackend::Legacy);
+        if let ActiveBackend::Modern(mut state) = prev {
+            unsafe { state.destroy() };
+        }
+    });
+}
+
+/// Notifies the backend of an uploaded mip level (used by compressed texture uploads).
+pub fn note_texture_level(tex_id: u32, level: c_int, width: c_int, height: c_int) {
+    ACTIVE_BACKEND.with(|cell| {
+        if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
+            state.note_texture_level(tex_id, level, width, height);
+        }
+    });
+}
+
+/// Sets the gamma exponent override (`1.0 / gamma`) for the modern shim shader during
+/// `GammaPostProcess` fullscreen quad drawing. Reset to `1.0` immediately afterward.
+pub fn set_gamma_override(inv_gamma: f32) {
+    ACTIVE_BACKEND.with(|cell| {
+        if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
+            state.set_gamma_override(inv_gamma);
+        }
+    });
+}
+
+/// Checks whether an OpenGL/WebGL extension is supported by the active context.
+/// Handles GL 1.1 `glGetString(GL_EXTENSIONS)`, GL 3.3 Core `glGetStringi`, and WebGL aliases.
+pub unsafe fn has_extension(name: &str) -> bool {
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow() {
+        ActiveBackend::Modern(ref state) => unsafe { state.has_extension(name) },
+        ActiveBackend::Legacy => {
+            let ext_ptr = unsafe { raw::glGetString(GL_EXTENSIONS) };
+            if ext_ptr.is_null() {
+                return false;
+            }
+            let exts = unsafe { CStr::from_ptr(ext_ptr.cast()) }.to_string_lossy();
+            exts.split_whitespace().any(|ext| extension_matches(ext, name))
+        }
+    })
 }
 
 pub(crate) fn extension_matches(actual: &str, requested: &str) -> bool {
@@ -151,11 +246,16 @@ pub(crate) fn extension_matches(actual: &str, requested: &str) -> bool {
     }
 }
 
-// Legacy passthrough wrappers (Milestone 3 adds Modern dispatch here).
+// ============================================================================
+// Dispatched OpenGL Entry Points
+// ============================================================================
 
 #[allow(non_snake_case)]
 pub unsafe fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int) {
-    unsafe { raw::glViewport(x, y, width, height) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.set_viewport(x, y, width, height),
+        ActiveBackend::Legacy => unsafe { raw::glViewport(x, y, width, height) },
+    });
 }
 
 #[allow(non_snake_case)]
@@ -180,12 +280,18 @@ pub unsafe fn glGenTextures(n: c_int, textures: *mut u32) {
 
 #[allow(non_snake_case)]
 pub unsafe fn glDeleteTextures(n: c_int, textures: *const u32) {
-    unsafe { raw::glDeleteTextures(n, textures) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => unsafe { s.delete_textures(n, textures) },
+        ActiveBackend::Legacy => unsafe { raw::glDeleteTextures(n, textures) },
+    });
 }
 
 #[allow(non_snake_case)]
 pub unsafe fn glBindTexture(target: u32, texture: u32) {
-    unsafe { raw::glBindTexture(target, texture) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.bind_texture(target, texture),
+        ActiveBackend::Legacy => unsafe { raw::glBindTexture(target, texture) },
+    });
 }
 
 #[allow(non_snake_case)]
@@ -198,7 +304,7 @@ pub unsafe fn glTexParameterf(target: u32, pname: u32, param: f32) {
     unsafe { raw::glTexParameterf(target, pname, param) };
 }
 
-#[allow(non_snake_case)]
+#[allow(non_snake_case, dead_code)]
 pub unsafe fn glGetString(name: u32) -> *const u8 {
     unsafe { raw::glGetString(name) }
 }
@@ -215,6 +321,11 @@ pub unsafe fn glTexImage2D(
     r#type: u32,
     pixels: *const c_void,
 ) {
+    ACTIVE_BACKEND.with(|cell| {
+        if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
+            s.note_bound_texture_level(target, level, width, height);
+        }
+    });
     unsafe { raw::glTexImage2D(target, level, internalformat, width, height, border, format, r#type, pixels) };
 }
 
@@ -263,12 +374,18 @@ pub unsafe fn glCopyTexSubImage2D(
 
 #[allow(non_snake_case)]
 pub unsafe fn glEnable(cap: u32) {
-    unsafe { raw::glEnable(cap) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.set_cap(cap, true),
+        ActiveBackend::Legacy => unsafe { raw::glEnable(cap) },
+    });
 }
 
 #[allow(non_snake_case)]
 pub unsafe fn glDisable(cap: u32) {
-    unsafe { raw::glDisable(cap) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.set_cap(cap, false),
+        ActiveBackend::Legacy => unsafe { raw::glDisable(cap) },
+    });
 }
 
 #[allow(non_snake_case)]
@@ -323,12 +440,18 @@ pub unsafe fn glBlendFunc(sfactor: u32, dfactor: u32) {
 
 #[allow(non_snake_case)]
 pub unsafe fn glGetFloatv(pname: u32, params: *mut f32) {
-    unsafe { raw::glGetFloatv(pname, params) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow() {
+        ActiveBackend::Modern(ref s) => unsafe { s.get_floatv(pname, params) },
+        ActiveBackend::Legacy => unsafe { raw::glGetFloatv(pname, params) },
+    });
 }
 
 #[allow(non_snake_case)]
 pub unsafe fn glGetIntegerv(pname: u32, params: *mut c_int) {
-    unsafe { raw::glGetIntegerv(pname, params) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow() {
+        ActiveBackend::Modern(ref s) => unsafe { s.get_integerv(pname, params) },
+        ActiveBackend::Legacy => unsafe { raw::glGetIntegerv(pname, params) },
+    });
 }
 
 #[allow(non_snake_case)]
@@ -346,143 +469,358 @@ pub unsafe fn glReadPixels(
 
 #[allow(non_snake_case)]
 pub unsafe fn glLineWidth(width: f32) {
-    unsafe { raw::glLineWidth(width) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow() {
+        ActiveBackend::Modern(ref s) => s.set_line_width(width),
+        ActiveBackend::Legacy => unsafe { raw::glLineWidth(width) },
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glGetTexLevelParameteriv(target: u32, level: c_int, pname: u32, params: *mut c_int) {
-    unsafe { raw::glGetTexLevelParameteriv(target, level, pname, params) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow() {
+        ActiveBackend::Modern(ref s) => unsafe {
+            s.get_tex_level_parameteriv(target, level, pname, params);
+        },
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glGetTexLevelParameteriv(target, level, pname, params);
+            }
+            #[cfg(target_os = "emscripten")]
+            if !params.is_null() {
+                unsafe { *params = 0 };
+            }
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glTexEnvi(target: u32, pname: u32, param: c_int) {
-    unsafe { raw::glTexEnvi(target, pname, param) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => {
+            let _ = target;
+            s.set_tex_env_i(pname, param);
+        }
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glTexEnvi(target, pname, param);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (target, pname, param);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glTexEnvfv(target: u32, pname: u32, params: *const f32) {
-    unsafe { raw::glTexEnvfv(target, pname, params) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => {
+            let _ = target;
+            unsafe { s.set_tex_env_fv(pname, params) };
+        }
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glTexEnvfv(target, pname, params);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (target, pname, params);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glTexGeni(coord: u32, pname: u32, param: c_int) {
-    unsafe { raw::glTexGeni(coord, pname, param) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(_) => {
+            // Only GL_SPHERE_MAP is used; active state is controlled via glEnable(GL_TEXTURE_GEN_S/T).
+            let _ = (coord, pname, param);
+        }
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glTexGeni(coord, pname, param);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (coord, pname, param);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glClipPlane(plane: u32, equation: *const f64) {
-    unsafe { raw::glClipPlane(plane, equation) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => unsafe { s.set_clip_plane(plane, equation) },
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glClipPlane(plane, equation);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (plane, equation);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glAlphaFunc(func: u32, reference: f32) {
-    unsafe { raw::glAlphaFunc(func, reference) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.set_alpha_func(func, reference),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glAlphaFunc(func, reference);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (func, reference);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glMatrixMode(mode: u32) {
-    unsafe { raw::glMatrixMode(mode) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.matrix_mode(mode),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glMatrixMode(mode);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = mode;
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glLoadIdentity() {
-    unsafe { raw::glLoadIdentity() };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.load_identity(),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glLoadIdentity();
+            }
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glOrtho(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64) {
-    unsafe { raw::glOrtho(left, right, bottom, top, near_val, far_val) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.ortho(left, right, bottom, top, near_val, far_val),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glOrtho(left, right, bottom, top, near_val, far_val);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (left, right, bottom, top, near_val, far_val);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64) {
-    unsafe { raw::glFrustum(left, right, bottom, top, near_val, far_val) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.frustum(left, right, bottom, top, near_val, far_val),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glFrustum(left, right, bottom, top, near_val, far_val);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (left, right, bottom, top, near_val, far_val);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glTranslatef(x: f32, y: f32, z: f32) {
-    unsafe { raw::glTranslatef(x, y, z) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.translate(x, y, z),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glTranslatef(x, y, z);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (x, y, z);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glRotatef(angle: f32, x: f32, y: f32, z: f32) {
-    unsafe { raw::glRotatef(angle, x, y, z) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.rotate(angle, x, y, z),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glRotatef(angle, x, y, z);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (angle, x, y, z);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glMultMatrixf(matrix: *const f32) {
-    unsafe { raw::glMultMatrixf(matrix) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => unsafe { s.mult_matrix_f(matrix) },
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glMultMatrixf(matrix);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = matrix;
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glPushMatrix() {
-    unsafe { raw::glPushMatrix() };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.push_matrix(),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glPushMatrix();
+            }
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glPopMatrix() {
-    unsafe { raw::glPopMatrix() };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.pop_matrix(),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glPopMatrix();
+            }
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glBegin(mode: u32) {
-    unsafe { raw::glBegin(mode) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.begin(mode),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glBegin(mode);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = mode;
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glEnd() {
-    unsafe { raw::glEnd() };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => unsafe { s.end() },
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glEnd();
+            }
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
-pub unsafe fn glTexCoord2f(s: f32, t: f32) {
-    unsafe { raw::glTexCoord2f(s, t) };
+pub unsafe fn glTexCoord2f(s_coord: f32, t_coord: f32) {
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.texcoord2f(s_coord, t_coord),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glTexCoord2f(s_coord, t_coord);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (s_coord, t_coord);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glVertex2f(x: f32, y: f32) {
-    unsafe { raw::glVertex2f(x, y) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.vertex3f(x, y, 0.0),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glVertex2f(x, y);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (x, y);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glVertex3f(x: f32, y: f32, z: f32) {
-    unsafe { raw::glVertex3f(x, y, z) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.vertex3f(x, y, z),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glVertex3f(x, y, z);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (x, y, z);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glNormal3f(x: f32, y: f32, z: f32) {
-    unsafe { raw::glNormal3f(x, y, z) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.normal3f(x, y, z),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glNormal3f(x, y, z);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (x, y, z);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32) {
-    unsafe { raw::glColor4f(red, green, blue, alpha) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.color4f(red, green, blue, alpha),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glColor4f(red, green, blue, alpha);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = (red, green, blue, alpha);
+        }
+    });
 }
 
-#[cfg(not(target_os = "emscripten"))]
 #[allow(non_snake_case)]
 pub unsafe fn glPointSize(size: f32) {
-    unsafe { raw::glPointSize(size) };
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
+        ActiveBackend::Modern(ref mut s) => s.set_point_size(size),
+        ActiveBackend::Legacy => {
+            #[cfg(not(target_os = "emscripten"))]
+            unsafe {
+                raw::glPointSize(size);
+            }
+            #[cfg(target_os = "emscripten")]
+            let _ = size;
+        }
+    });
 }

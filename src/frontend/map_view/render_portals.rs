@@ -296,6 +296,7 @@ impl LoadedMap {
                 if flip_front_face {
                     glFrontFace(GL_CW);
                 }
+                glClipPlane(GL_CLIP_PLANE0, clip_eq.as_ptr());
                 glEnable(GL_CLIP_PLANE0);
             }
 

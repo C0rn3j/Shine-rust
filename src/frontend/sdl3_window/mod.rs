@@ -200,9 +200,24 @@ impl Sdl3Window {
             if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) && !SDL_Init(SDL_INIT_VIDEO) {
                 return Err(format!("SDL_Init failed: {}", sdl_error_string()));
             }
+            let gl_backend_kind = crate::frontend::gl_backend::requested_backend();
             SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
             SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depth_bits.max(16));
             SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, stencil_bits.max(8));
+            if gl_backend_kind == crate::frontend::gl_backend::GlBackendKind::Modern {
+                #[cfg(target_os = "emscripten")]
+                {
+                    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+                    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+                    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+                }
+                #[cfg(not(target_os = "emscripten"))]
+                {
+                    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+                    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+                    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+                }
+            }
             let mut flags = SDL_WINDOW_OPENGL;
             if fullscreen {
                 flags |= SDL_WINDOW_FULLSCREEN;
@@ -220,10 +235,13 @@ impl Sdl3Window {
                 SDL_Quit();
                 return Err(format!("SDL_GL_CreateContext failed: {err}"));
             }
-            #[cfg(target_os = "emscripten")]
-            {
-                unsafe extern "C" { fn shine_web_init_legacy_gl(); }
-                shine_web_init_legacy_gl();
+            if let Err(err) = crate::frontend::gl_backend::init(gl_backend_kind, |name| {
+                SDL_GL_GetProcAddress(name.as_ptr().cast())
+            }) {
+                SDL_GL_DestroyContext(gl_context);
+                SDL_DestroyWindow(window);
+                SDL_Quit();
+                return Err(format!("gl_backend::init failed: {err}"));
             }
             let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
             let display_default = DisplaySettings::from_shine_ini(&shine_ini);
@@ -1106,6 +1124,7 @@ impl Drop for Sdl3Window {
             }
             self.exit_to_menu();
             self.gamma_post.destroy();
+            crate::frontend::gl_backend::shutdown();
             self.music.stop();
             self.sfx.shutdown();
             if !self.gl_context.is_null() {

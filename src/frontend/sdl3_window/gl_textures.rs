@@ -209,6 +209,7 @@ fn upload_rgba_texture_to_id(
                         size as c_int,
                         comp.mip_data[offset..offset + size].as_ptr().cast(),
                     );
+                    crate::frontend::gl_backend::note_texture_level(id, level, mw, mh);
                     uploaded_compressed = true;
                     if !opts.generate_mipmaps || comp.no_mipmaps {
                         break;
@@ -1152,6 +1153,7 @@ struct FboProcs {
 pub(super) struct GammaPostProcess {
     attempted: bool,
     fbo_attempted: bool,
+    modern_ready: bool,
     program: u32,
     tex_id: u32,
     tex_w: i32,
@@ -1178,13 +1180,31 @@ unsafe fn gl_proc<T>(name: &[u8]) -> Option<T> {
 
 impl GammaPostProcess {
     unsafe fn ensure_init(&mut self) -> bool {
-        if self.procs.is_some() {
+        if self.modern_ready || self.procs.is_some() {
             return true;
         }
         if self.attempted {
             return false;
         }
         self.attempted = true;
+
+        if crate::frontend::gl_backend::is_modern() {
+            let mut tex_id = 0u32;
+            unsafe {
+                glGenTextures(1, &mut tex_id);
+                glBindTexture(GL_TEXTURE_2D, tex_id);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+            }
+            if tex_id == 0 {
+                return false;
+            }
+            self.tex_id = tex_id;
+            self.modern_ready = true;
+            return true;
+        }
 
         let (
             Some(create_shader),
@@ -1293,6 +1313,50 @@ impl GammaPostProcess {
         }
         if !self.fbo_attempted {
             self.fbo_attempted = true;
+            #[cfg(target_os = "emscripten")]
+            {
+                unsafe extern "C" {
+                    fn glGenFramebuffers(n: c_int, framebuffers: *mut u32);
+                    fn glDeleteFramebuffers(n: c_int, framebuffers: *const u32);
+                    fn glBindFramebuffer(target: u32, framebuffer: u32);
+                    fn glFramebufferTexture2D(
+                        target: u32,
+                        attachment: u32,
+                        textarget: u32,
+                        texture: u32,
+                        level: c_int,
+                    );
+                    fn glGenRenderbuffers(n: c_int, renderbuffers: *mut u32);
+                    fn glDeleteRenderbuffers(n: c_int, renderbuffers: *const u32);
+                    fn glBindRenderbuffer(target: u32, renderbuffer: u32);
+                    fn glRenderbufferStorage(
+                        target: u32,
+                        internalformat: u32,
+                        width: c_int,
+                        height: c_int,
+                    );
+                    fn glFramebufferRenderbuffer(
+                        target: u32,
+                        attachment: u32,
+                        renderbuffertarget: u32,
+                        renderbuffer: u32,
+                    );
+                    fn glCheckFramebufferStatus(target: u32) -> u32;
+                }
+                self.fbo_procs = Some(FboProcs {
+                    gen_framebuffers: glGenFramebuffers,
+                    delete_framebuffers: glDeleteFramebuffers,
+                    bind_framebuffer: glBindFramebuffer,
+                    framebuffer_texture_2d: glFramebufferTexture2D,
+                    gen_renderbuffers: glGenRenderbuffers,
+                    delete_renderbuffers: glDeleteRenderbuffers,
+                    bind_renderbuffer: glBindRenderbuffer,
+                    renderbuffer_storage: glRenderbufferStorage,
+                    framebuffer_renderbuffer: glFramebufferRenderbuffer,
+                    check_framebuffer_status: glCheckFramebufferStatus,
+                });
+            }
+            #[cfg(not(target_os = "emscripten"))]
             if let (
                 Some(gen_framebuffers),
                 Some(delete_framebuffers),
@@ -1339,6 +1403,11 @@ impl GammaPostProcess {
         if self.fbo_ready && self.fbo_w == vp_w && self.fbo_h == vp_h {
             return true;
         }
+        let (fbo_internal_fmt, fbo_pixel_fmt) = if crate::frontend::gl_backend::is_modern() {
+            (GL_RGBA8, GL_RGBA)
+        } else {
+            (GL_RGB8, GL_RGB)
+        };
         unsafe {
             if self.fbo == 0 {
                 (fp.gen_framebuffers)(1, &mut self.fbo);
@@ -1350,11 +1419,11 @@ impl GammaPostProcess {
             glTexImage2D(
                 GL_TEXTURE_2D,
                 0,
-                GL_RGB8,
+                fbo_internal_fmt,
                 vp_w,
                 vp_h,
                 0,
-                GL_RGB,
+                fbo_pixel_fmt,
                 GL_UNSIGNED_BYTE,
                 std::ptr::null(),
             );
@@ -1404,6 +1473,34 @@ impl GammaPostProcess {
     }
 
     unsafe fn draw_gamma_quad(&self, w: f32, h: f32, gamma: f32) {
+        if crate::frontend::gl_backend::is_modern() {
+            if !self.modern_ready {
+                return;
+            }
+            unsafe {
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, self.tex_id);
+                glDisable(GL_BLEND);
+                crate::frontend::gl_backend::set_gamma_override(1.0 / gamma);
+
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glBegin(GL_QUADS);
+                glTexCoord2f(0.0, 1.0);
+                glVertex2f(0.0, 0.0);
+                glTexCoord2f(1.0, 1.0);
+                glVertex2f(w, 0.0);
+                glTexCoord2f(1.0, 0.0);
+                glVertex2f(w, h);
+                glTexCoord2f(0.0, 0.0);
+                glVertex2f(0.0, h);
+                glEnd();
+
+                crate::frontend::gl_backend::set_gamma_override(1.0);
+                glEnable(GL_BLEND);
+                glDisable(GL_TEXTURE_2D);
+            }
+            return;
+        }
         let Some(ref procs) = self.procs else { return };
         unsafe {
             glEnable(GL_TEXTURE_2D);
@@ -1442,11 +1539,12 @@ impl GammaPostProcess {
             return false;
         }
 
+        let copy_fmt = if crate::frontend::gl_backend::is_modern() { GL_RGBA8 } else { GL_RGB8 };
         unsafe {
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, self.tex_id);
             if self.tex_w != vp_w || self.tex_h != vp_h {
-                glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, vp_x, vp_y, vp_w, vp_h, 0);
+                glCopyTexImage2D(GL_TEXTURE_2D, 0, copy_fmt, vp_x, vp_y, vp_w, vp_h, 0);
                 self.tex_w = vp_w;
                 self.tex_h = vp_h;
             } else {
@@ -1458,6 +1556,7 @@ impl GammaPostProcess {
     }
 
     pub(super) unsafe fn destroy(&mut self) {
+        self.modern_ready = false;
         if let Some(fp) = self.fbo_procs.take() {
             if self.fbo != 0 {
                 unsafe { (fp.delete_framebuffers)(1, &self.fbo) };
