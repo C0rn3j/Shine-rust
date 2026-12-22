@@ -349,13 +349,17 @@ impl Geometry {
         })
     }
 
-    /// Map `world_detail` (`0` = High, `1` = Medium, `2` = Low) to OG `r_CurveLodBias`.
+    /// Map `world_detail` (`3` = Ultra, `0` = High, `1` = Medium, `2` = Low) to `r_CurveLodBias`.
+    /// Note: OG `VideoSettingsApplyGraphicsQualityPreset` (`0x10031eb0`) mistakenly inverted the
+    /// `200`/`300`/`350` values against `RenderCurvePatchElement` (`0x2002b380`), which keeps
+    /// vertices when `lod_error <= r_CurveLodBias / depth` (higher bias = MORE detail at distance).
+    /// Keep them monotonically increasing with detail here so Ultra/High stay more detailed than Low.
     pub fn world_detail_curve_lod_bias(world_detail: u8) -> f32 {
         match world_detail {
-            3 => 100.0,
-            0 => 200.0,
+            3 => 500.0,
+            0 => 350.0,
             1 => 300.0,
-            _ => 350.0,
+            _ => 200.0,
         }
     }
 
