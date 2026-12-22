@@ -772,9 +772,11 @@ pub fn find_item_fp_factor(
 }
 
 /// Persona-aware `fP` priority multiplier matching:
-/// - `Mario` (`0x1007b350`): outside-BFS drop delta clamped at `1000.0 * 0.006`.
-/// - `Lr300` (`0x10081800`): outside-BFS drop delta slope `0.005` (clamped at `512.0`).
-/// - Others (`0x100b7c90`): outside-BFS drop delta slope `0.006` (clamped at `512.0`).
+/// - `Mario` (`0x1007b350`): outside-BFS drop delta clamped at `1000.0 * 0.006` (slope `0.006`), `urge * 0.7`.
+/// - `Lr300` (`0x10081800`): inside-BFS linear `(52.0 - hops) * urge * 0.03`;
+///   outside-BFS drop delta clamped at `1000.0 * 0.005` (slope `0.005`), `urge * 1.3`.
+/// - Others (`0x100b7c90`): inside-BFS `(10.0 - sqrt(min(hops, 64.0))) * 6.0 * urge * 0.03`;
+///   outside-BFS drop delta clamped at `512.0 * 0.006` (slope `0.006`), `urge * 0.7`.
 pub fn find_item_fp_factor_for_persona(
     persona: BotItemPersona,
     visible_waypoint_count: usize,
@@ -795,19 +797,23 @@ pub fn find_item_fp_factor_for_persona(
         if item_z > high_start {
             fp += ((item_z - high_start) * 0.005).clamp(0.0, 2.56);
         }
-        let h = hops.clamp(0.0, 64.0);
-        fp += (10.0 - h.sqrt()) * 6.0 * urge * 0.03;
+        if persona == BotItemPersona::Lr300 {
+            fp += (52.0 - hops) * urge * 0.03;
+        } else {
+            let h = hops.clamp(0.0, 64.0);
+            fp += (10.0 - h.sqrt()) * 6.0 * urge * 0.03;
+        }
     } else {
         let low_start = bot_z - 100.0;
+        let (slope, max_dz, urge_mult) = match persona {
+            BotItemPersona::Mario => (0.006, 1000.0, 0.7),
+            BotItemPersona::Lr300 => (0.005, 1000.0, 1.3),
+            _ => (0.006, 512.0, 0.7),
+        };
         if item_z < low_start {
-            let (slope, max_dz) = match persona {
-                BotItemPersona::Mario => (0.006, 1000.0),
-                BotItemPersona::Lr300 => (0.005, 512.0),
-                _ => (0.006, 512.0),
-            };
             fp += ((low_start - item_z) * slope).clamp(0.0, max_dz * slope);
         }
-        fp += urge * 0.7;
+        fp += urge * urge_mult;
     }
     fp
 }
@@ -2356,5 +2362,14 @@ mod tests {
             base_org_ctrl_item_score_delta_for_persona(BotItemPersona::Generic, 200.0, false, true, false, false)
                 < -1000.0
         );
+        // `Lr300_FindItem_Think` (`0x10081800`) uses linear `(52 - hops) * urge * 0.03` inside BFS
+        // and `clamp(dz * 0.005, 0, 5.0) + urge * 1.3` outside BFS.
+        let lr_in = find_item_fp_factor_for_persona(BotItemPersona::Lr300, 48, 0.0, 0.0, Some(10.0));
+        assert!((lr_in - (-0.6 + 42.0 * 0.03)).abs() < 1e-5);
+        let lr_out = find_item_fp_factor_for_persona(BotItemPersona::Lr300, 48, 1200.0, 0.0, None);
+        assert!((lr_out - (-0.6 + 5.0 + 1.3)).abs() < 1e-5);
+        // `Mario_FindItem_Think` (`0x1007b350`) clamps outside-BFS drop delta at `1000 * 0.006 = 6.0`.
+        let ma_out = find_item_fp_factor_for_persona(BotItemPersona::Mario, 48, 1200.0, 0.0, None);
+        assert!((ma_out - (-0.6 + 6.0 + 0.7)).abs() < 1e-5);
     }
 }
