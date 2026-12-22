@@ -1966,6 +1966,13 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                     i = end + 1;
                     continue;
                 }
+                if body
+                    .windows(3)
+                    .any(|w| w[0] == "textype" && w[1] == "=" && w[2] == "bump")
+                {
+                    i = end + 1;
+                    continue;
+                }
                 let mut base_name: Option<Vec<u8>> = None;
                 let mut sequence: Option<(Vec<Vec<u8>>, f32)> = None;
                 let mut blend = WallEffectBlend::Opaque;
@@ -2144,6 +2151,16 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
                                 Some("spheremapenvironment") => TexGenMode::SphereMapEnvironment,
                                 _ => TexGenMode::Base,
                             };
+                            j += 3;
+                        }
+                        "textype" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            if body.get(j + 2).map(String::as_str) == Some("environment") {
+                                tex_gen = TexGenMode::Environment;
+                            }
+                            j += 3;
+                        }
+                        "bumpdetect" | "texcolorop" if body.get(j + 1).map(String::as_str) == Some("=") => {
+                            let _ = body.get(j + 2)?;
                             j += 3;
                         }
                         "texcoordmod" | "tcmod" => {
@@ -3534,6 +3551,11 @@ mod tests {
             "LightingN25",
             "MorphN03",
             "MorphN04",
+            "MorphN03_bump",
+            "MorphN04_bump",
+            "MorphN05_bump",
+            "FlagBlue_bump",
+            "FlagPinkDirtHole_bump",
         ];
         for name in expected {
             let tokens = scripts.get(name).unwrap_or_else(|| panic!("missing effector {name}"));
