@@ -1657,13 +1657,15 @@ impl LoadedMap {
                                 } else {
                                     0.0
                                 };
-                                crate::engine::bot_logic::fighting_evas_item_score_delta(
+                                crate::engine::bot_logic::fighting_evas_item_score_delta_for_persona(
+                                    persona,
                                     item_id,
                                     b.health as f32,
                                     has_usable_weapon,
                                     d,
                                     e_dist,
                                     dot,
+                                    fp,
                                 )
                             } else {
                                 0.0

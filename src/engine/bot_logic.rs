@@ -1803,9 +1803,42 @@ pub fn fighting_evas_item_score_delta(
     enemy_dist: f32,
     dot_to_enemy: f32,
 ) -> f32 {
+    fighting_evas_item_score_delta_for_persona(
+        BotItemPersona::Generic,
+        item_id,
+        bot_hp,
+        has_usable_weapon,
+        item_dist,
+        enemy_dist,
+        dot_to_enemy,
+        0.0,
+    )
+}
+
+/// Persona-aware `R_*_FightingEvas` item pickup scoring modifier:
+/// - `Baster` (`0x1007a510`) and `Lr300` (`0x10087110`) additionally add
+///   `(fp + 1.0) * (300.0 - item_dist / 300.0) * 0.5` when `enemy_dist <= item_dist * 0.7`
+///   and `item_dist < 90000.0` (OG compares linear dist against `300.0^2`).
+/// - All three fix medipack `hp < 25` bonus (`+200.0`) and health `25 <= hp < 50`
+///   slope (`(hp - 50.0) * 4.0 + 100.0`).
+pub fn fighting_evas_item_score_delta_for_persona(
+    persona: BotItemPersona,
+    item_id: u32,
+    bot_hp: f32,
+    has_usable_weapon: bool,
+    item_dist: f32,
+    enemy_dist: f32,
+    dot_to_enemy: f32,
+    fp: f32,
+) -> f32 {
     let mut score = -100.0;
     if enemy_dist <= item_dist * 0.7 {
         score -= dot_to_enemy * 100.0;
+        if matches!(persona, BotItemPersona::Baster | BotItemPersona::Lr300)
+            && item_dist < 90_000.0
+        {
+            score += (fp + 1.0) * (300.0 - item_dist * 0.003_333_333_4) * 0.5;
+        }
     }
     match item_id {
         0 => {
@@ -1814,14 +1847,18 @@ pub fn fighting_evas_item_score_delta(
                 score += 50.0;
             }
             if bot_hp < 25.0 {
-                score += 10.0;
+                score += if persona == BotItemPersona::Generic { 10.0 } else { 200.0 };
             }
         }
         1..=4 => {
             if bot_hp < 25.0 {
                 score += 200.0;
             } else if bot_hp < 50.0 {
-                score += 100.0;
+                score += if persona == BotItemPersona::Generic {
+                    100.0
+                } else {
+                    (bot_hp - 50.0) * 4.0 + 100.0
+                };
             }
         }
         0x0e..=0x12 | 0x14 | 0x16 | 0x19 if !has_usable_weapon => {
