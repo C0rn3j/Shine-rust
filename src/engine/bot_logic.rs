@@ -1870,6 +1870,49 @@ pub fn fighting_evas_item_score_delta_for_persona(
     score
 }
 
+/// Exact OG `AICallback_R_FightingPros` (`0x100c3830`) and per-bot overrides
+/// (`Baster` `0x1007a900`, `Mario` `0x10080dc0`, `Lr300` `0x10087500`,
+/// `Ron` `0x1008cb30`, `Gregor` `0x10092550`) item pickup scoring modifier during pursuit.
+pub fn fighting_pros_item_score_delta_for_persona(
+    persona: BotItemPersona,
+    item_score: f32,
+    my_hp: f32,
+    my_armor: i32,
+    enemy_hp: f32,
+    enemy_visible_within_window: bool,
+    item_dist: f32,
+    enemy_dist: f32,
+    dot_to_enemy: f32,
+    fp: f32,
+) -> f32 {
+    let mut score = -1000.0;
+    if persona == BotItemPersona::Mario {
+        if my_hp > 40.0 {
+            score -= (my_armor as f32 + my_hp - 40.0) * 5.0;
+        }
+        if enemy_hp < 70.0 {
+            score -= (100.0 - enemy_hp) * 12.0;
+        }
+        if enemy_visible_within_window {
+            score -= 300.0;
+        } else if enemy_dist <= item_dist * 1.7 {
+            score += dot_to_enemy * item_score * 0.5;
+        }
+        return score;
+    }
+    if enemy_visible_within_window {
+        score -= 300.0;
+    } else if enemy_dist <= item_dist * 1.7 {
+        score += dot_to_enemy * item_score;
+    } else {
+        return score;
+    }
+    if persona != BotItemPersona::Generic && item_dist < 40_000.0 {
+        score += (fp + 1.0) * (200.0 - item_dist * 0.005) * 0.5;
+    }
+    score
+}
+
 /// Exact OG `AICallback_DOM_R_PointsDefender` (`0x1009b8d0`) item pickup scoring modifier.
 pub fn dom_points_defender_item_score_delta(dist_to_defended_point: f32) -> f32 {
     if dist_to_defended_point < 400.0 {
@@ -2520,5 +2563,14 @@ mod tests {
         );
         // power = 50 + 0 + 50 = 100; weight = 3; scale = 0.1; sum = 3 * 512 * 0.1 = 153.6; * 100 * 0.01 = 153.6
         assert!((prox - 153.6).abs() < 1e-3);
+        // `R_Baster_FightingPros` (`0x1007a900`) & `R_Mario_FightingPros` (`0x10080dc0`).
+        let baster_fp = fighting_pros_item_score_delta_for_persona(
+            BotItemPersona::Baster, 200.0, 100.0, 0, 100.0, false, 400.0, 500.0, 0.5, 1.0,
+        );
+        assert!((baster_fp - (-1000.0 + 100.0 + 2.0 * (200.0 - 2.0) * 0.5)).abs() < 1e-3);
+        let mario_fp = fighting_pros_item_score_delta_for_persona(
+            BotItemPersona::Mario, 200.0, 100.0, 20, 50.0, false, 400.0, 500.0, 0.5, 1.0,
+        );
+        assert!((mario_fp - (-1000.0 - 400.0 - 600.0 + 50.0)).abs() < 1e-3);
     }
 }
