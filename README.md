@@ -52,6 +52,18 @@ TODO: [here](./docs/TODO.md)
 
 To get the full game files, grab them off [myabandonware.com](https://www.myabandonware.com/game/hired-team-trial-gold-rdw#downloads).
 
+# Hidden Easter Egg
+
+If you want to look at peak 2001 humor and also where all the budget went, run this in Shine.exe:
+
+```bash
+Developer 3.1415927
+sv_GameType sex
+lev enter Deathmatch
+bot Baster n=ManBot s=0 m=baster
+bot Baster n=WomanBot s=0 m=cat
+```
+
 # AI Notice
 
 This entire pet project is vibe coded.
@@ -59,13 +71,6 @@ This entire pet project is vibe coded.
 Everything below this text is AI-generated information, so is any other documentation.
 
 ---
-
-# Hidden Easter Egg
-
-Reverse-engineering `ShineEng.dll` uncovered a hidden developer Easter egg in the bot AI (`EvaluateBotEasterEggControl` at `0x100a1c00`):
-
-- Triggered when `sv_GameType` is set to `"sex"` (case-insensitive) **and** `Developer` is set to `3.1415927` ($\pi$, within `0.0001`), either in the in-game console (`Developer 3.1415927` / `sv_GameType sex`) or via launch arguments (`+set Developer 3.1415927 +set sv_GameType sex`).
-- Disables normal bot combat objectives, grants full weapons and ammo, and switches bots into `EE_OB_MAN_Control` or `EE_OB_WOMAN_Control` (based on whether the model is female) with objective names like `EE_OB_MAN_Bill`, `EE_OB_WOMAN_MONIKA`, `EE_OB_MAN_Deer`, `EE_OB_WOMAN_DrinkingDeer`, `EE_OB_MAN_Skheta`, and `EE_OB_WOMAN_SKHETA`.
 
 # Experimental Rust Shine.exe
 
