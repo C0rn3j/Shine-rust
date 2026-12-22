@@ -854,6 +854,10 @@ address,rva,name,type,size,xref_count,comment
 101e7e3c,1e7e3c,g_nClient_game_mode,/int,4,6,"Client active game mode read from server context message in ClientParseGameContextAndPrecache: 1 = Arcade, 2 = Tactical. Controls fall damage formula, landing kick, and HUD drawing."
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
+101e9e78,1e9e78,g_apSnapshotTriggerObjects,/ghidra-mcp/CCObject *[256],1024,3,"Snapshot objects with entity_kind in {3,4,5} collected by ClientBuildSnapshotCollisionObjectLists (0x10011ff0). Count is g_nNumSnapshotTriggerObjects (0x101ea278)."
+101ea278,1ea278,g_nNumSnapshotTriggerObjects,/int,4,6,"Count of snapshot objects with entity_kind in {3,4,5} stored in g_apSnapshotTriggerObjects (0x101e9e78) by ClientBuildSnapshotCollisionObjectLists (0x10011ff0)."
+101ea27c,1ea27c,g_apSnapshotSolidObjects,/ghidra-mcp/CCObject *[256],1024,7,Solid snapshot collision objects (field_0xd8 != 0) collected by ClientBuildSnapshotCollisionObjectLists (0x10011ff0) and traced by ClientTraceSnapshotCollisionObjects (0x100120a0). Count is g_nNumSnapshotSolidObjects (0x101ea67c).
+101ea67c,1ea67c,g_nNumSnapshotSolidObjects,/int,4,10,Count of solid snapshot collision objects stored in g_apSnapshotSolidObjects (0x101ea27c) by ClientBuildSnapshotCollisionObjectLists (0x10011ff0).
 101ea758,1ea758,g_aCurved_ribbon_prev_pos_edge,/float[3],12,2,Saved +half_width endpoint from the previous segment in ClientDrawViewFacingSpriteSegment.
 101ea764,1ea764,g_aCurved_ribbon_prev_neg_edge,/float[3],12,2,Saved -half_width endpoint from the previous segment in ClientDrawViewFacingSpriteSegment.
 101ea770,1ea770,g_nCurved_ribbon_has_prev_edge,/int,4,3,"Set to 0 at start of ClientDrawCurvedSpriteSegments, 1 after each segment so consecutive view-facing ribbon segments stitch their shared edge."
@@ -893,6 +897,9 @@ address,rva,name,type,size,xref_count,comment
 1029a260,29a260,g_ppMaterials,/ghidra-mcp/CMaterial * *,4,9,Dynamic array of CMaterial* entries populated by MaterialFindOrCreateByName (0x10025e60).
 1029a264,29a264,g_nMaterial_count,/int,4,6,Number of entries currently in g_ppMaterials.
 1029a268,29a268,g_nMaterial_capacity,/int,4,4,Allocated capacity (in elements) of g_ppMaterials.
+1029a2c0,29a2c0,g_pSkin_definitions,/ghidra-mcp/SkinDefinition *,4,13,"Heap array of 0x6c-byte SkinDefinition records loaded from skins.ini by UILoadSkinDefinitions (0x10036490). Used by UIUpdateSkinEffectorPreview, UIFindConfiguredSkinIndex, SavePlayerSetupSettings, ClearSkinDefinitionArray, and FreeSkinDefinitionArrayAtExit."
+1029a2c4,29a2c4,g_nSkin_definition_count,/int,4,7,"Number of loaded SkinDefinition records in g_pSkin_definitions (0x1029a2c0), populated from skins.ini [TotalSkins] Num by UILoadSkinDefinitions (0x10036490)."
+1029a2c8,29a2c8,g_nSkin_definition_capacity,/int,4,4,"Allocated capacity (in elements) of g_pSkin_definitions (0x1029a2c0), grown by UILoadSkinDefinitions (0x10036490) via (count >> 2) + 0x20 + count."
 1029ca54,29ca54,g_pUI_demo_timedemo_checkbox,/void *,4,2,DMWnd Timedemo checkbox control pointer (+0x44c checked flag).
 1029cb94,29cb94,g_pUI_demo_list,/void *,4,6,DMWnd demo file list control pointer.
 1029cbb0,29cbb0,g_pUI_demo_delete_button,/void *,4,5,DMWnd Delete button control pointer.
@@ -980,7 +987,18 @@ address,rva,name,type,size,xref_count,comment
 1034d840,34d840,g_dEngine_frame_delta_sec,/double,8,51,Current engine frame delta in seconds copied from CRealShineApp::dFrame_delta_sec.
 1034d848,34d848,g_nEnable_rdtsc_profiling,/int,4,59,Enables per-subsystem RDTSC timing measurements and debug log output in RunEngineMainFrame.
 1034d84c,34d84c,g_ppMemory_allocator,/void * *,4,337,
+103a9940,3a9940,g_pSelectedBrushClipPlane,/ghidra-mcp/ShineCollisionPlane *,4,6,Pointer to the best entry ShineCollisionPlane selected during WorldClipBoxTraceToBrush (0x10129c00).
+103a9944,3a9944,g_nPointTestCollisionObjectCount,/int,4,4,Counter of stationary box overlap tests against leaf collision objects in WorldTestLeafBrushesAndCollisionObjects (0x1012a490).
+103a9948,3a9948,g_nPointTestBrushCount,/int,4,6,Counter of stationary box overlap tests against leaf brushes in WorldTestLeafBrushesAndCollisionObjects (0x1012a490).
+103a994c,3a994c,g_nPointTraceCount,/int,4,6,Counter incremented for zero-length/point box traces in TraceWorldAndObjectSweep (0x1012a9b0).
+103a9950,3a9950,g_nTraceCollisionObjectTests,/int,4,4,"Counter of leaf collision-object (e.g., curved patch) trace invocations in WorldTraceLeafBrushesAndCollisionObjects (0x1012a360)."
+103a9954,3a9954,g_nTraceBrushTests,/int,4,6,Counter of brush clip tests in WorldTraceLeafBrushesAndCollisionObjects (0x1012a360).
+103a9958,3a9958,g_nTotalTraceCount,/int,4,6,Total world trace counter incremented in ServerTraceBoxWorldAndObjects (0x10059a80).
+103a995c,3a995c,g_nTraceCheckCount,/int,4,20,Monotonic visit marker incremented per world trace sweep in TraceWorldAndObjectSweep (0x1012a9b0) to avoid re-testing brushes and collision objects.
+103a9960,3a9960,g_flTestBrushBestDepth,/float,4,7,"Shallowest penetration depth (max signed distance <= 0, threshold > -15.0) recorded by ClipTraceAgainstLeafBrushes (0x1012a180) and passed to collision-object overlap vtable +0x44."
+103a9964,3a9964,g_pTestBrushBestPlane,/ghidra-mcp/ShineCollisionPlane *,4,12,Best brush plane corresponding to g_flTestBrushBestDepth in ClipTraceAgainstLeafBrushes (0x1012a180) and passed to collision-object overlap vtable +0x44.
 103a9968,3a9968,g_World_collision_tracer,/undefined4,4,57,
+103a9a60,3a9a60,g_sServerMoveClipWorkspace,/ghidra-mcp/ServerMoveClipWorkspace,236,9,Shared global move-clip workspace (0xec bytes) populated by ServerTraceBoxWorldAndObjects (0x10059a80) and passed to ServerClipBoxTraceToAreaObjects (0x10059840).
 103b1908,3b1908,pmxl_103b1908,/mmsystem.h/LPMIXERLINEA,4,3,pmxl parameter of mixerGetLineInfoA\n
 103b2050,3b2050,g_pSound_mix_out_ptr,/void *,4,3,Destination PCM buffer pointer for ClipAndPackStereoSoundSamples16
 103b2054,3b2054,g_nSound_mix_scale,/int,4,3,Software mixer output volume scale factor (fixed-point)

@@ -235,6 +235,8 @@ address,rva,name,type,size,xref_count,comment
 2008a780,8a780,switchD_20089f52::switchdataD_2008a780,/byte,1,0,
 2008a880,8a880,switchD_2008a35b::switchdataD_2008a880,/pointer,4,1,
 2008a890,8a890,switchD_2008a594::switchdataD_2008a890,/pointer,4,1,
+2008fce4,8fce4,g_flSmd_damage_level2_threshold,/float,4,3,Float threshold (50.0f) for SMD alias-group damage level 2 (Blood/bloodlevel2 or LightningBlue256_02). Used by AddAllSmdBoneGroupValues (0x2001c470) and AddSmdBoneGroupValue (0x2001c3b0).
+2008fce8,8fce8,g_flSmd_damage_level1_threshold,/float,4,2,Float threshold (30.0f) for SMD alias-group damage level 1 (Blood/bloodlevel1 or LightningBlue256_01). Used by AddAllSmdBoneGroupValues (0x2001c470) and AddSmdBoneGroupValue (0x2001c3b0).
 20090658,90658,g_pVtbl_OGLEffector,/void * *,4,2,Virtual function table for OGLEffector (SEffector).
 20090728,90728,g_apCREPolyBlend_vtable,/void *[15],60,4,"CREPolyBlend vtable (0x88-byte instance allocated in CreateClientEffectRenderElement at 0x2004c549, element type 5)."
 200957a8,957a8,type_info::vftable,/pointer,4,3,
@@ -384,6 +386,8 @@ address,rva,name,type,size,xref_count,comment
 2049ec08,49ec08,g_ppEffector_registry_items,/void *,4,27,
 2049ec0c,49ec0c,g_nEffector_registry_count,/int,4,3,
 2049ec14,49ec14,g_pShadow_volume_effector,/ghidra-mcp/OGLEffector *,4,5,
+2049ec18,49ec18,g_pDefault_effector,/ghidra-mcp/OGLEffector *,4,7,"Fallback default OGLEffector pointer initialized by EffectorsInitializeDefaultsAndSystemScripts (0x20037151) and used by EffectorFindOrCreate (media_type 5), LoadSmdDefaultMaterial, and ApplySmdMaterialSelections (0x20014150)."
+2049ec20,49ec20,g_pMissing_effector,/ghidra-mcp/OGLEffector *,4,6,Sentinel/missing OGLEffector pointer returned by EffectorFindOrCreate (0x200391b0) on allocation failure and checked by LoadSmdDefaultMaterial (0x20015b50) to fall back to g_pDefault_effector (0x2049ec18).
 2049ec28,49ec28,g_nEffector_count,/undefined4,4,15,
 2049ec2c,49ec2c,g_nMax_normal_effectors,/undefined4,4,2,
 2049ec30,49ec30,g_nCopy_effector_base,/undefined4,4,3,
