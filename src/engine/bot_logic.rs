@@ -1816,11 +1816,12 @@ pub fn fighting_evas_item_score_delta(
 }
 
 /// Persona-aware `R_*_FightingEvas` item pickup scoring modifier:
-/// - `Baster` (`0x1007a510`) and `Lr300` (`0x10087110`) additionally add
-///   `(fp + 1.0) * (300.0 - item_dist / 300.0) * 0.5` when `enemy_dist <= item_dist * 0.7`
-///   and `item_dist < 90000.0` (OG compares linear dist against `300.0^2`).
-/// - All three fix medipack `hp < 25` bonus (`+200.0`) and health `25 <= hp < 50`
-///   slope (`(hp - 50.0) * 4.0 + 100.0`).
+/// - `Baster` (`0x1007a510`), `Lr300` (`0x10087110`), `Ron` (`0x1008c740`), and
+///   `Gregor` (`0x10092160`) additionally add `(fp + 1.0) * (300.0 - item_dist / 300.0) * 0.5`
+///   when `enemy_dist <= item_dist * 0.7` and `item_dist < 90000.0` (OG compares linear dist
+///   against `300.0^2`).
+/// - All five per-bot overrides fix medipack `hp < 25` bonus (`+200.0`) and health
+///   `25 <= hp < 50` slope (`(hp - 50.0) * 4.0 + 100.0`).
 pub fn fighting_evas_item_score_delta_for_persona(
     persona: BotItemPersona,
     item_id: u32,
@@ -1834,7 +1835,7 @@ pub fn fighting_evas_item_score_delta_for_persona(
     let mut score = -100.0;
     if enemy_dist <= item_dist * 0.7 {
         score -= dot_to_enemy * 100.0;
-        if matches!(persona, BotItemPersona::Baster | BotItemPersona::Lr300)
+        if !matches!(persona, BotItemPersona::Generic | BotItemPersona::Mario)
             && item_dist < 90_000.0
         {
             score += (fp + 1.0) * (300.0 - item_dist * 0.003_333_333_4) * 0.5;
