@@ -141,51 +141,30 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 Start from **Item 1** and work down. Items 1–3 are **already confirmed live** by `scripts/compare-ai.py`!
 
-### Priority 1 (CONFIRMED): CTF `CTF_Carrier_GetWeapon` overrides enemy flag pursuit for too long (`af` CTF)
+### Priority 1 (FIXED in `d9269c7`): CTF `CTF_Carrier_GetWeapon` overrode enemy flag pursuit
 
-- **Reproduce:**
-  ```sh
-  python3 scripts/compare-ai.py --map af --mode ctf --duration 10.0 --keep-dir /tmp/ai-diff-af
-  ```
-- **Observed discrepancy:**
-  - At `t = 1.30s` (frame 3), OG's `LR300` evaluates `OB_FindItem` and scores `weapon_rocketlauncher` (`plus = 4609.4`, with `CTF_R_Carrier` adding `+4000.0`) and `weapon_grenadelauncher` (`plus = 4544.2`). Notice OG did **not** pick `weapon_railgun`.
-  - At `t = 1.40s` (frame 4, one tick later!), OG's `Baster` and `LR300` BOTH switch `main_objective` to `OB_TakeItem:team_ctf_redflag` / `team_ctf_blueflag` and immediately run toward the enemy flag!
-  - Meanwhile, `ShineNative` puts both bots into `CTF_Carrier_GetWeapon` ([sim_bots.rs:1750-1765](../src/frontend/map_view/sim_bots.rs#L1750-L1765)) chasing `weapon_railgun` (and then `weapon_shotgun`) for `4.5s` to `7.5s` before ever heading toward the enemy flag!
-- **Where to investigate:**
-  1. Read `/tmp/ai-diff-af/Data/Cache/Baster*.log` and `LR300*.log` across frames `3, 4, 5, 6` (`t = 1.30..1.60s`) to see *why* OG picked `weapon_shotgun`/`weapon_rocketlauncher` on frame 3 and switched to `team_ctf_*flag` on frame 4!
-  2. Check Ghidra:
-     - `AICallback_CTF_Carrier_Check` (`0x10094650`) — when does it emit `S_TakeItem(enemy_flag)` (`+1700.0`) vs. let `OB_FindItem` (`+4000.0` weapon) win? Does `OB_TakeItem` fail/re-evaluate when `BTrace` builds a path or when `CTF_R_Carrier` `slot 1` changes?
-     - `AICallback_CTF_R_Carrier` (`0x100967d0`) — check exact conditions for the `+4000.0` weapon bonus and how `carrier_slot1` works.
-     - `AICallback_FindItem_Think` (`0x100b7c90`) & `AICallback_R_BaseOrgCtrl` — why did OG score `weapon_rocketlauncher` (`4609.4`) and `weapon_grenadelauncher` (`4544.2`) above `weapon_railgun` for `LR300`?
-  3. Compare against `src/frontend/map_view/sim_bots.rs` lines `1675-1770` (`CTF_Carrier_GetWeapon` and `find_best_item`).
+- **Fix applied:** Removed the `CTF_Carrier_GetWeapon` override branch in `src/frontend/map_view/sim_bots.rs` (`!i_carry && unarmed && !own_carried && bot.stuck_time < 1.5`).
+- **Verified evidence:**
+  - Ghidra `AICallback_CTF_Carrier_Check` (`0x10094650`): when `!i_carry` and `pMain_objective` is neither `OB_Landing` nor `OB_TakeItem(enemy_flag)`, emits `S_TakeItem(enemy_flag)` (`+1700.0`, `ExRu=3`) every AI tick.
+  - Ghidra `AICallback_FindItem_Think` (`0x100b7c90`): runs on a `4.0s` cooldown (`g_flServer_game_time + 4.0`). Even though `AICallback_CTF_R_Carrier` (`0x100967d0`) adds `+4000.0` for weapons while unarmed, it only fires during `OB_Landing` (frame 3) and is immediately overridden on frame 4 (0.1s later) by `CTF_OB_Carrier`.
+  - `compare-ai.py --map af --mode ctf --duration 10.0`: both `Baster` and `LR300` now immediately pursue `team_ctf_redflag` / `team_ctf_blueflag` from `t=1.30s` onward (matching OG frame 4+). Remaining `dPos` drift on `af` is pathfinding (`Baster` takes lower ground in OG vs. ramp up to `z=279` in `ShineNative`).
 
-### Priority 2 (CONFIRMED): DM item selection diverges on `enter` (`LR300` picks `weapon_machinegun` in Native vs `ammo_grenades` in OG)
+### Priority 2 (DIAGNOSED — partial root cause identified): DM item selection diverges on `enter` (`LR300` picks `weapon_machinegun` in Native vs `ammo_grenades` in OG)
 
-- **Reproduce:**
-  ```sh
-  python3 scripts/compare-ai.py --map enter --mode dm \
-    --bots "Baster s=0 n=Baster;LR300 s=0 n=LR300" \
-    --duration 10.0 --keep-dir /tmp/ai-diff-enter-dm
-  ```
-- **Observed discrepancy:**
-  - At `t = 1.30s`, `LR300` spawns at `(-160, 64, 4)`.
-  - OG's `LR300` picks `ammo_grenades` (`target=(1408,176,-256)`, `fP=-0.3`, `In: 2.6 -> R_BaseOrgCtrl: 54.8 -> R_BaseGetItem: 100.9`). Its rejected alternatives are `item_armor_combat` (`67.8`), `ammo_bullets` (`60.3`), `item_health` (`-45.1`). Notice `weapon_machinegun` at `(-320, 64, 34)` (only 160u away!) is **not** chosen by OG.
-  - `ShineNative`'s `LR300` picks `opportunistic_pickup:weapon_machinegun` at `(-320, 64, 34)`, then `weapon_shotgun`, drifting `2280u` away from OG by `t = 9.0s`.
-- **Where to investigate:**
-  1. Read `/tmp/ai-diff-enter-dm/Data/Cache/LR300*.log` around frames `2..8`! Check EVERY `S_TakeItem` candidate listed under `отброшенные альтернативы` — is `weapon_machinegun` even in `C_Nearst_Items`? Why was `fP = -1.0` for `item_armor_combat` / `ammo_bullets` / `item_health` while `fP = -0.3` for `ammo_grenades`?
-  2. Check Ghidra:
-     - `AICallback_C_NearstItems` (`0x100a57d0`) — how many items does it return, how does it filter by `refpoint` distance/Z/visibility, and does it skip `weapon_machinegun` on `enter` because of `refpoint` linkage (`> 288u` or missing `pCurrent_waypoint`)?
-     - `AICallback_FindItem_Think` (`0x100b7c90`) & `AICallback_R_BaseOrgCtrl` & `AICallback_R_BaseGetItem` (`0x100c1be0`) — check why `R_BaseGetItem` gave `d = 0.0` for `item_armor_combat` (`fP = -1.0`, so `(fP + 1.0) * score == 0.0`!!) and `d = +46.1` for `ammo_grenades` (`fP = -0.3`, so `0.7 * 54 = 37.8`?).
-     - **HUGE CLUE:** Look at that math right in OG's log! When `fP == -1.0`, `(fP + 1.0) * EvaluateBotItemGoalScore` is **`0.0`**! Check `src/frontend/map_view/sim_bots.rs::find_best_item` (`lines 1379-1660`) and `src/engine/bot_logic.rs::find_item_fp` to see if `ShineNative` is computing a different `fP`, missing `R_BaseOrgCtrl`, or including items OG filters out!
+- **New findings from OG `.log` & Ghidra (`AICallback_FindItem_Think` `0x100b7c90`, `AICallback_R_BaseGetItem` `0x100c1be0`, `AICallback_R_BaseOrgCtrl` `0x100c2e60`, `RefreshBotVisibleWaypoints` `0x100e2610`):**
+  1. **Airborne spawn `fP = -1.0` artifact:** At frame 3 (`t=1.30s`), both `Baster` (`z=-224`) and `LR300` (`z=40`) are still falling from spawn, so `pCurrent_waypoint == NULL` → `nVisible_waypoint_count == 0` → `flUrge == 0` → `fP = -1.0` for same-floor items (`(fP + 1.0) * raw = 0.0`), while items strictly below `bot.z - 100.0` (`ammo_grenades`, `ammo_shells`) get `fP = -0.3` and positive `R_BaseGetItem` delta! Once grounded on frame 5, `Baster` immediately picks `weapon_grenadelauncher` — matching `ShineNative`!
+  2. **NEW DISCREPANCY (needs investigation in Ghidra):** In OG `R_BaseGetItem` logs, the `d:` delta divided by `(fP + 1.0)` does NOT match `EvaluateBotItemGoalScore` (`0x100c0d20`) constants:
+     - `Baster` (`enter` DM frame 5): `weapon_grenadelauncher` `d = 9990.3` (`fP = 2.8`, ratio `2629.0` vs `280.0` in `0x100c0d20`), `weapon_machinegun` `d = 2471.5` (`fP = 2.4`, ratio `726.9` vs `310.0`), `item_health_mega` `d = 1782.9` (`fP = 4.1`, ratio `349.6` vs `500.0`).
+     - `Ron` (`Baster` script, `af` 2v2 CTF frame 3): `weapon_grenadelauncher` `d = 1949.9` (`fP = -0.2`, ratio `2437.4`).
+     - `LR300` (`enter` DM frame 73 → 75): `item_health_mega` `d = 4762.4 → 4783.8` (`+0.45%` in `0.2s`), `ammo_grenades` `274.3 → 275.5` (`+0.44%`), `ammo_bullets` `136.7 → 137.3` (`+0.44%`).
+     - Investigate `CIdealWorld`'s rule evaluation / bot personality (`Baster.scr` / `LR300.scr`) scaling of `R_BaseGetItem` in Ghidra!
 
-### Priority 3 (CONFIRMED): Item pickup height / touch-box reachability (`enter` DM `Baster` at `t = 4.5s..9.0s`)
+### Priority 3 (CLOSED — false alarm): Item pickup height / touch-box reachability (`enter` DM `Baster`)
 
-- **Reproduce:** Same `enter` DM run (`/tmp/ai-diff-enter-dm`).
-- **Observed discrepancy:**
-  - Both OG and `ShineNative` send `Baster` to `weapon_grenadelauncher` at `(1408, 640, -33)` and reach `(1382, 840, -64)` vs `(1408, 834, -65)` at `t = 5.00s` (only `26.9u` apart!).
-  - `ShineNative` picks up the Grenade Launcher at `t = 4.50s` while walking on the `z = -64` walkway, whereas OG's `Baster` reaches `(1408, 626, -64)` and hovers underneath it through `t = 9.00s` without picking it up (or takes longer because the item sits at `z = -33` vs bot feet at `-64`).
-- **Where to investigate:**
-  - Compare OG's item entity drop-to-floor (`DropItemToFloorAndLink` `0x10118e50`) and touch-box collision (`aMins`/`aMaxs` of `weapon_grenadelauncher`) vs. `ShineNative`'s `step_pickups` radius/Z-check in `src/frontend/map_view/sim.rs`.
+- **Verified in `/tmp/ai-diff-enter-dm/Bin/og-trace.log` and Ghidra (`DropItemToFloorAndLink` `0x10118e50`, `TouchItemEntityByPlayer` `0x10118c30`):**
+  - OG's `Baster` **did** pick up `weapon_grenadelauncher` at `t=5.00s..5.50s` (`own_w` changed from `0x0001` to `0x0009`).
+  - OG's `Baster` only hovered at `(1408, 640, -64)` until `t=10.40s` because `OB_TakeItem` didn't clear until `TAKEITEM_END_ITEMRESPAWN_TOO_FAR` fired (an OG quirk we intentionally do not reproduce).
+  - Both OG (`DropItemToFloorAndLink`: `aMins=(-15,-15,-15)`, `aMaxs=(15,15,15)`) and `ShineNative` (`step_pickups_with_ammo`) already use inclusive 3D AABB overlap.
 
 ### Priority 4: Multi-bot CTF roles & Commander behavior (2v2 / 3v3)
 
