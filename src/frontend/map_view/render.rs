@@ -1115,8 +1115,8 @@ impl LoadedMap {
 
             // FogN52's static world geometry receives a white fog overlay.
             // Detail microtextures matching RendOGL RenderDynamicLightPassesForCurrentMesh (0x20073628)
-            // + SetTextureEnvironmentModeCached(5, 0) (0x20080c80) + packed state 0x100033:
-            // GL_ADD(Detail, Lens/dot_r) with 2D XY radius, 2x modulate (GL_DST_COLOR, GL_SRC_COLOR).
+            // + SetTextureEnvironmentModeCached(5, 0) (0x20080c80, GL_COMBINE4_NV 0x8503):
+            // Detail * dot_r + 0.5 * (1 - dot_r) with 2D XY radius, 2x modulate (GL_DST_COLOR, GL_SRC_COLOR).
             // Each layer scales radius by 0.25x and UV scale by 4.0x.
             if opts.detail_textures && opts.detail_nums > 0 && opts.detail_distance > 0.0 {
                 glEnable(GL_TEXTURE_2D);
@@ -1126,12 +1126,16 @@ impl LoadedMap {
                 glDepthMask(0);
                 #[cfg(not(target_os = "emscripten"))]
                 {
+                    let neutral = [0.5f32, 0.5, 0.5, 1.0];
                     glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_ADD);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_INTERPOLATE);
+                    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, neutral.as_ptr());
                     glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
                     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR as i32);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_PRIMARY_COLOR);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_CONSTANT);
                     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB, GL_SRC_COLOR as i32);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE2_RGB, GL_PRIMARY_COLOR);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND2_RGB, GL_SRC_ALPHA as i32);
                 }
                 glColor4f(1.0, 1.0, 1.0, 1.0);
                 let mut layer_dist = opts.detail_distance;
@@ -1200,7 +1204,7 @@ impl LoadedMap {
                                 let dy = local_cam[1] - pos[1];
                                 // Linear radial falloff approximating Lens/dot_r (251/255 at center -> 0 at edge).
                                 let dot_r = (1.0 - 2.0 * (dx * dx + dy * dy).sqrt() * inv_dist).clamp(0.0, 1.0) * (251.0 / 255.0);
-                                glColor4f(dot_r, dot_r, dot_r, 1.0);
+                                glColor4f(1.0, 1.0, 1.0, dot_r);
                                 glTexCoord2f(v.texture_uv[0] * layer_scale, v.texture_uv[1] * layer_scale);
                                 glVertex3f(pos[0], pos[1], pos[2]);
                             }

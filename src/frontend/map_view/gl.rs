@@ -32,15 +32,19 @@ pub(super) const GL_ZERO: u32 = 0;
 pub(super) const GL_ONE: u32 = 1;
 pub(super) const GL_TEXTURE_ENV: u32 = 0x2300;
 pub(super) const GL_TEXTURE_ENV_MODE: u32 = 0x2200;
+pub(super) const GL_TEXTURE_ENV_COLOR: u32 = 0x2201;
 pub(super) const GL_MODULATE: i32 = 0x2100;
 pub(super) const GL_COMBINE: i32 = 0x8570;
 pub(super) const GL_COMBINE_RGB: u32 = 0x8571;
-pub(super) const GL_ADD: i32 = 0x0104;
+pub(super) const GL_INTERPOLATE: i32 = 0x8575;
 pub(super) const GL_SOURCE0_RGB: u32 = 0x8580;
 pub(super) const GL_SOURCE1_RGB: u32 = 0x8581;
+pub(super) const GL_SOURCE2_RGB: u32 = 0x8582;
 pub(super) const GL_OPERAND0_RGB: u32 = 0x8590;
 pub(super) const GL_OPERAND1_RGB: u32 = 0x8591;
+pub(super) const GL_OPERAND2_RGB: u32 = 0x8592;
 pub(super) const GL_TEXTURE: i32 = 0x1702;
+pub(super) const GL_CONSTANT: i32 = 0x8576;
 pub(super) const GL_PRIMARY_COLOR: i32 = 0x8577;
 pub(super) const GL_SRC_COLOR: u32 = 0x0300;
 pub(super) const GL_ONE_MINUS_SRC_COLOR: u32 = 0x0301;
@@ -91,6 +95,8 @@ unsafe extern "system" {
     pub(super) fn glGetTexLevelParameteriv(target: u32, level: c_int, pname: u32, params: *mut c_int);
     #[cfg(not(target_os = "emscripten"))]
     pub(super) fn glTexEnvi(target: u32, pname: u32, param: c_int);
+    #[cfg(not(target_os = "emscripten"))]
+    pub(super) fn glTexEnvfv(target: u32, pname: u32, params: *const f32);
     #[cfg(not(target_os = "emscripten"))]
     pub(super) fn glTexGeni(coord: u32, pname: u32, param: c_int);
     pub(super) fn glTexImage2D(
