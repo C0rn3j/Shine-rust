@@ -1507,20 +1507,10 @@ impl LoadedMap {
                                 enemy_unseen_time: 0.0,
                                 hurt_damage: hurt_damage.unwrap_or(0) as f32,
                             };
-                            let (raw, base_score) = match persona {
-                                crate::engine::bot_logic::BotItemPersona::Baster => {
-                                    match crate::engine::bot_logic::evaluate_bot_item_goal_baster(item_id, &eval_input) {
-                                        Some(v) => (v, (fp + 1.0) * v),
-                                        None => return None,
-                                    }
-                                }
-                                crate::engine::bot_logic::BotItemPersona::Lr300 => {
-                                    match crate::engine::bot_logic::evaluate_bot_item_goal_lr300(item_id, &eval_input) {
-                                        Some(v) => (v, (fp + 1.0) * v),
-                                        None => return None,
-                                    }
-                                }
-                                crate::engine::bot_logic::BotItemPersona::Generic => {
+                            let (raw, base_score) = match persona.evaluate_item_goal(item_id, &eval_input) {
+                                Some(Some(v)) => (v, (fp + 1.0) * v),
+                                Some(None) => return None,
+                                None => {
                                     let v = evaluate_bot_item_goal_score(b, item_id);
                                     if v <= 0.0 { return None; }
                                     (v, (fp + 1.0) * v)
@@ -1595,7 +1585,8 @@ impl LoadedMap {
                                 let has_breakaway = item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].has_breakaway);
                                 let bot_rp = nearest_rp(b.feet);
                                 let same_rp = item_rp.is_some() && item_rp == bot_rp;
-                                crate::engine::bot_logic::base_org_ctrl_item_score_delta(
+                                crate::engine::bot_logic::base_org_ctrl_item_score_delta_for_persona(
+                                    persona,
                                     d,
                                     bad_pos_near,
                                     has_breakaway,

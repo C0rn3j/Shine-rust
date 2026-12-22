@@ -794,23 +794,49 @@ pub fn find_item_fp_factor(
 
 /// Character-specific `R_*_BaseGetItem` personality from `Data/Scripts/*.map` and `ShineEng.dll`:
 /// - `Baster`: `R_Baster_BaseGetItem` (`0x100790a0`) → `ScoreBotItemGoalVariantA` (`0x100786e0`).
+/// - `Mario`: `R_Mario_BaseGetItem` (`0x1007f4e0`) → `ScoreBotItemGoalVariantB` (`0x1007ec00`).
 /// - `Lr300`: `R_Lr300_BaseGetItem` (`0x10085e60`) → `EvaluateBotItemPickupScore` (`0x10085450`).
+/// - `Ron`: `R_Ron_BaseGetItem` (`0x1008b4d0`) → `ScoreBotItemGoalVariantC` (`0x1008ab50`).
+/// - `Gregor`: `R_Gregor_BaseGetItem` (`0x10091190`) → `ScoreBotItemGoalVariantD` (`0x10090640`).
 /// - `Generic`: fallback `AICallback_R_BaseGetItem` (`0x100c1be0`) → `EvaluateBotItemGoalScore` (`0x100c0d20`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BotItemPersona {
     Generic,
     Baster,
+    Mario,
     Lr300,
+    Ron,
+    Gregor,
 }
 
 impl BotItemPersona {
     pub fn from_script_name(script: &[u8]) -> Self {
         if script.eq_ignore_ascii_case(b"baster") {
             Self::Baster
+        } else if script.eq_ignore_ascii_case(b"mario") {
+            Self::Mario
         } else if script.eq_ignore_ascii_case(b"lr300") {
             Self::Lr300
+        } else if script.eq_ignore_ascii_case(b"ron") {
+            Self::Ron
+        } else if script.eq_ignore_ascii_case(b"gregor") {
+            Self::Gregor
         } else {
             Self::Generic
+        }
+    }
+
+    /// Evaluates the character-specific `R_*_BaseGetItem` score.
+    /// Returns `Some(None)` when `CheckEntityNeedsItemOrAmmo` returns `false` (`-100.0` penalty),
+    /// or `None` for `Generic` (caller falls back to `EvaluateBotItemGoalScore`).
+    pub fn evaluate_item_goal(self, item_id: u32, s: &BotItemEvalInput) -> Option<Option<f32>> {
+        match self {
+            Self::Baster => Some(evaluate_bot_item_goal_baster(item_id, s)),
+            Self::Mario => Some(evaluate_bot_item_goal_mario(item_id, s)),
+            Self::Lr300 => Some(evaluate_bot_item_goal_lr300(item_id, s)),
+            Self::Ron => Some(evaluate_bot_item_goal_ron(item_id, s)),
+            Self::Gregor => Some(evaluate_bot_item_goal_gregor(item_id, s)),
+            Self::Generic => None,
         }
     }
 }
@@ -1100,6 +1126,396 @@ pub fn evaluate_bot_item_goal_lr300(item_id: u32, s: &BotItemEvalInput) -> Optio
         score *= s.item_staleness.clamp(0.0, 150.0) * 0.025 + 0.9;
     }
     Some(score)
+}
+
+/// Exact OG `ScoreBotItemGoalVariantB` (`0x1007ec00`, used by `R_Mario_BaseGetItem` `0x1007f4e0`).
+/// Returns `None` when `!check_entity_needs_item_or_ammo` (caller applies `-100.0`).
+/// Note: preserves OG's `uVar5` (`usable_mask`) checks in SG/GL/Rifle and operator precedence in armor.
+pub fn evaluate_bot_item_goal_mario(item_id: u32, s: &BotItemEvalInput) -> Option<f32> {
+    if !check_entity_needs_item_or_ammo(item_id, s) {
+        return None;
+    }
+    let hp = s.health;
+    let unarmed = !s.has_usable_weapon;
+    let ow = &s.owned_weapons;
+    let a = &s.ammo;
+    let usable = |i: usize| ow[i] && a[i] > 0;
+    let mut score = match item_id {
+        0 => {
+            if !s.has_medipack {
+                if hp < 75.0 { (80.0 - hp) * 15.0 + 1500.0 } else { 1500.0 }
+            } else if hp >= 84.0 {
+                -100.0
+            } else {
+                (85.0 - hp) * 15.0 + 700.0
+            }
+        }
+        1..=3 => {
+            let mut v = if hp < 25.0 { 200.0 } else { 0.0 };
+            if hp < 85.0 { v += (100.0 - hp) * 1.5; } else { v -= 100.0; }
+            v
+        }
+        4 => {
+            let mut v = if hp < 25.0 { 400.0 } else { 0.0 };
+            if hp < 180.0 { v += (250.0 - hp) * 1.5; } else { v -= 100.0; }
+            v
+        }
+        5 => {
+            let mut v = (200 - a[1]) as f32 * 0.25;
+            if ow[1] {
+                v *= 4.0;
+                if unarmed { v += 100.0; }
+            }
+            v
+        }
+        6 => {
+            let base = ((50 - a[2]) * 3) as f32;
+            if ow[2] { base * 2.0 + if unarmed { 200.0 } else { 0.0 } } else { base * 0.5 }
+        }
+        7 => {
+            let base = if a[5] < 30 { (66 - a[5]) * 10 } else { (60 - a[5]) * 4 } as f32;
+            if ow[5] {
+                base * 2.0 + if unarmed { 300.0 } else { 0.0 } + if a[5] < 20 { 200.0 } else { 0.0 }
+            } else {
+                base * 0.6
+            }
+        }
+        8 => {
+            let base = if a[3] < 10 { (15 - a[3]) * 2 } else { 54 - a[3] } as f32;
+            if ow[3] { base * 1.5 + if unarmed { 150.0 } else { 0.0 } } else { base * 0.5 }
+        }
+        9 => {
+            let base = (200 - a[6]) as f32;
+            if ow[6] || ow[8] { base * 1.2 + if unarmed { 100.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        10 => {
+            let base = ((40 - a[4]) * 4) as f32;
+            if ow[4] { base * 1.2 + if unarmed { 50.0 } else { 0.0 } } else { base * 0.25 }
+        }
+        11 => {
+            let mut v = (200 - a[7]) as f32 * 1.4;
+            if ow[7] {
+                v *= 1.5;
+                if unarmed { v += 400.0; }
+            }
+            v
+        }
+        0x0e => (if unarmed { 650.0 } else { 0.0 }) + if !ow[6] { 115.0 } else { (160 - a[6]) as f32 },
+        0x0f => (if unarmed { 420.0 } else { 0.0 }) + if !ow[8] { 150.0 } else { (200 - a[6]) as f32 },
+        0x10 => (if unarmed { 950.0 } else { 0.0 }) + if !ow[7] { 115.0 } else { (200 - a[7]) as f32 },
+        0x11 => {
+            let mut v = if unarmed { 500.0 } else { 0.0 };
+            if (ow[6] && a[6] >= 40) || (ow[5] && a[5] > 4) { v -= 10.0; }
+            if !ow[1] { v += 110.0; }
+            v += (100 - a[1]) as f32;
+            if !usable(4) { v += 30.0; }
+            v
+        }
+        0x12 => {
+            let mut v = if unarmed { 800.0 } else if ow[5] && a[5] > 4 { -10.0 } else { 0.0 };
+            if !usable(2) { v += 260.0; } else { v += ((30 - a[2]) * 3) as f32; }
+            v
+        }
+        0x14 => (if unarmed { 720.0 } else { 0.0 }) + if !usable(3) { 50.0 } else { ((50 - a[3]) * 4) as f32 },
+        0x16 => {
+            let mut v = if unarmed { 2800.0 } else { 0.0 };
+            if !usable(5) { v += 200.0; }
+            if !ow[5] {
+                v += s.enemy_unseen_time.clamp(0.0, 70.0) * 100.0 + 480.0;
+            } else if a[5] < 30 {
+                v += 750.0;
+            } else {
+                v += ((50 - a[5]) * 35) as f32;
+            }
+            v
+        }
+        0x19 => (if unarmed { 500.0 } else { 0.0 }) + if !usable(4) { 230.0 } else { (50 - a[4]) as f32 },
+        0x1d | 0x1e => {
+            let mut v = if hp < 70.0 && s.armor < 100 { (90.0 - hp) * 2.5 } else { 0.0 };
+            if s.armor < 200 { v += (200 - s.armor) as f32 * 1.5; }
+            if (s.armor < 10 && ow[5]) || a[5] > 0 { v += 900.0; }
+            v
+        }
+        0x1f | 0x20 | 0x21 | 0x24 => 500.0,
+        _ => 0.0,
+    };
+    if s.hurt_damage > 0.0 {
+        score -= s.hurt_damage * 800.0;
+    } else {
+        score *= s.item_staleness.clamp(0.0, 150.0) * 0.02 + 0.5;
+    }
+    Some(score)
+}
+
+/// Exact OG `ScoreBotItemGoalVariantC` (`0x1008ab50`, used by `R_Ron_BaseGetItem` `0x1008b4d0`).
+/// Returns `None` when `!check_entity_needs_item_or_ammo` (caller applies `-100.0`).
+pub fn evaluate_bot_item_goal_ron(item_id: u32, s: &BotItemEvalInput) -> Option<f32> {
+    if !check_entity_needs_item_or_ammo(item_id, s) {
+        return None;
+    }
+    let hp = s.health;
+    let unarmed = !s.has_usable_weapon;
+    let ow = &s.owned_weapons;
+    let a = &s.ammo;
+    let mut score = match item_id {
+        0 => {
+            if !s.has_medipack {
+                if hp < 75.0 { (80.0 - hp) * 15.0 + 1500.0 } else { 1500.0 }
+            } else if hp >= 75.0 {
+                -100.0
+            } else {
+                (80.0 - hp) * 15.0 + 700.0
+            }
+        }
+        1..=3 => {
+            let mut v = if hp < 25.0 { 500.0 } else { 0.0 };
+            if hp < 100.0 { v += (100.0 - hp) * 7.0 + 100.0; } else { v -= 100.0; }
+            v
+        }
+        4 => {
+            let mut v = if hp < 25.0 { 700.0 } else { 0.0 };
+            if hp < 200.0 { v += (250.0 - hp) * 7.0; } else { v -= 100.0; }
+            v
+        }
+        5 => {
+            let mut v = (200 - a[1]) as f32 * 0.5;
+            if ow[1] {
+                v *= 4.0;
+                if unarmed { v += 320.0; }
+            }
+            v
+        }
+        6 => {
+            let base = (50 - a[2]) as f32;
+            if ow[2] { base * 1.2 + if unarmed { 120.0 } else { 0.0 } } else { base * 0.3 }
+        }
+        7 => {
+            let base = if a[5] < 20 { (45 - a[5]) * 2 } else { 60 - a[5] } as f32;
+            if ow[5] { base * 1.5 + if unarmed { 320.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        8 => {
+            let base = if a[3] < 20 { (35 - a[3]) * 2 } else { 54 - a[3] } as f32;
+            if ow[3] { base * 1.5 + if unarmed { 120.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        9 => {
+            let base = (200 - a[6]) as f32;
+            if ow[6] || ow[8] { base * 3.2 + if unarmed { 420.0 } else { 0.0 } } else { base * 0.6 }
+        }
+        10 => {
+            let base = ((40 - a[4]) * 8) as f32;
+            if ow[4] { base * 1.5 + if unarmed { 120.0 } else { 0.0 } } else { base * 0.3 }
+        }
+        11 => {
+            let mut v = ((200 - a[7]) * 2) as f32;
+            if ow[7] {
+                v *= 1.5;
+                if unarmed { v += 300.0; }
+            }
+            v
+        }
+        0x0e => {
+            let mut v = if unarmed { 1350.0 } else { 0.0 };
+            if !ow[6] {
+                v += s.enemy_unseen_time.clamp(0.0, 50.0) * 150.0 + 115.0;
+            } else {
+                v += (160 - a[6]) as f32;
+            }
+            v
+        }
+        0x0f => (if unarmed { 320.0 } else { 0.0 }) + if !ow[8] { 150.0 } else { (200 - a[6]) as f32 },
+        0x10 => (if unarmed { 620.0 } else { 0.0 }) + if !ow[7] { 750.0 } else { ((200 - a[7]) * 4) as f32 },
+        0x11 => {
+            let mut v = if unarmed { 1580.0 } else { 0.0 };
+            if !ow[1] {
+                v += s.enemy_unseen_time.clamp(0.0, 45.0) * 40.0 + 210.0;
+            }
+            v + (200 - a[1]) as f32
+        }
+        0x12 => (if unarmed { 350.0 } else { 0.0 }) + if !ow[2] { 60.0 } else { (40 - a[2]) as f32 },
+        0x14 => (if unarmed { 420.0 } else { 0.0 }) + if !ow[3] { 150.0 } else { (50 - a[3]) as f32 },
+        0x16 => (if unarmed { 800.0 } else { 0.0 }) + if !ow[5] { 180.0 } else { (60 - a[5]) as f32 },
+        0x19 => (if unarmed { 500.0 } else { 0.0 }) + if !ow[4] { 230.0 } else { ((50 - a[4]) * 6) as f32 },
+        0x1d | 0x1e => {
+            let mut v = if hp < 100.0 && s.armor < 180 { (100.0 - hp) * 4.0 } else { 0.0 };
+            if s.armor < 200 { v += ((200 - s.armor) * 5) as f32; }
+            if (s.armor < 10 && ow[5]) || a[5] > 0 { v += 1000.0; }
+            v
+        }
+        0x1f => 2500.0,
+        0x20 | 0x21 | 0x24 => 500.0,
+        _ => 0.0,
+    };
+    if s.hurt_damage > 0.0 {
+        score -= s.hurt_damage * 800.0;
+    } else {
+        score *= s.item_staleness.clamp(0.0, 150.0) * 0.025 + 0.9;
+    }
+    Some(score)
+}
+
+/// Exact OG `ScoreBotItemGoalVariantD` (`0x10090640`, used by `R_Gregor_BaseGetItem` `0x10091190`).
+/// Returns `None` when `!check_entity_needs_item_or_ammo` (caller applies `-100.0`).
+pub fn evaluate_bot_item_goal_gregor(item_id: u32, s: &BotItemEvalInput) -> Option<f32> {
+    if !check_entity_needs_item_or_ammo(item_id, s) {
+        return None;
+    }
+    let hp = s.health;
+    let unarmed = !s.has_usable_weapon;
+    let ow = &s.owned_weapons;
+    let a = &s.ammo;
+    let usable = |i: usize| ow[i] && a[i] > 0;
+    let mut score = match item_id {
+        0 => {
+            if !s.has_medipack {
+                if hp < 75.0 { (80.0 - hp) * 15.0 + 1500.0 } else { 1500.0 }
+            } else if hp >= 75.0 {
+                -100.0
+            } else {
+                (80.0 - hp) * 15.0 + 700.0
+            }
+        }
+        1..=3 => {
+            let mut v = if hp < 25.0 { 200.0 } else { 0.0 };
+            if hp < 100.0 { v += (100.0 - hp) * 2.5 + 100.0; } else { v -= 100.0; }
+            v
+        }
+        4 => {
+            let mut v = if hp < 25.0 { 400.0 } else { 0.0 };
+            if hp < 200.0 { v += (250.0 - hp) * 2.5; } else { v -= 100.0; }
+            v
+        }
+        5 => {
+            let mut v = (200 - a[1]) as f32 * 0.25;
+            if ow[1] {
+                v *= 4.0;
+                if unarmed { v += 320.0; }
+            }
+            v
+        }
+        6 => {
+            let base = (50 - a[2]) as f32;
+            if ow[2] { base * 1.5 + if unarmed { 120.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        7 => {
+            let base = if a[5] < 20 { (71 - a[5]) * 10 } else { (50 - a[5]) * 5 } as f32;
+            if ow[5] { base * 1.5 + if unarmed { 320.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        8 => {
+            let base = if a[3] < 20 { a[3] * -3 + 170 } else { 54 - a[3] } as f32;
+            if ow[3] { base * 1.5 + if unarmed { 120.0 } else { 0.0 } } else { base * 0.4 }
+        }
+        9 => {
+            let base = if a[6] < 1 { 500.0 } else { ((200 - a[6]) * 6) as f32 };
+            if ow[6] || ow[8] { base * 5.2 + if unarmed { 720.0 } else { 0.0 } } else { base * 0.65 }
+        }
+        10 => {
+            let base = ((40 - a[4]) * 4) as f32;
+            if ow[4] { base * 1.5 + if unarmed { 120.0 } else { 0.0 } } else { base * 0.3 }
+        }
+        11 => {
+            let mut v = (200 - a[7]) as f32 * 1.4;
+            if ow[7] {
+                v *= 1.5;
+                if unarmed { v += 300.0; }
+            }
+            v
+        }
+        0x0e => {
+            let mut v = if unarmed { 2000.0 } else { 0.0 };
+            if usable(6) { v += 400.0; }
+            if ow[6] {
+                v + ((200 - a[6]) * 2) as f32
+            } else {
+                v + 580.0 + s.enemy_unseen_time.clamp(0.0, 70.0) * 100.0
+            }
+        }
+        0x0f => {
+            let mut v = if unarmed { 2600.0 } else { 0.0 };
+            if usable(8) { v += 400.0; }
+            if ow[8] {
+                v + if a[6] < 1 { 800.0 } else { ((200 - a[6]) * 2) as f32 }
+            } else {
+                v + 780.0 + s.enemy_unseen_time.clamp(0.0, 70.0) * 100.0
+            }
+        }
+        0x10 => (if unarmed { 900.0 } else { 0.0 }) + if !ow[7] { 230.0 } else { (200 - a[7]) as f32 * 1.4 },
+        0x11 => {
+            let mut v = if unarmed { 480.0 } else { 0.0 };
+            if (ow[6] && a[6] >= 40) || (ow[5] && a[5] > 4) { v -= 10.0; }
+            else if ow[3] && a[3] >= 10 { v -= 20.0; }
+            if !ow[1] { v += 110.0; }
+            v += (100 - a[1]) as f32;
+            if !ow[4] { v += 30.0; }
+            v
+        }
+        0x12 => {
+            let v = if unarmed { 300.0 } else { 0.0 };
+            if (ow[6] && a[6] >= 40) || (ow[3] && a[3] >= 5) || (ow[5] && a[5] >= 5) {
+                v + 10.0
+            } else if !ow[2] {
+                v + 60.0
+            } else {
+                v + (40 - a[2]) as f32
+            }
+        }
+        0x14 => {
+            let mut v = if unarmed { 220.0 } else { 0.0 };
+            if !ow[3] {
+                v += s.enemy_unseen_time.clamp(0.0, 25.0) * 40.0 + 150.0;
+            } else {
+                v += ((50 - a[3]) * 4) as f32;
+            }
+            v
+        }
+        0x16 => {
+            let mut v = if unarmed { 1200.0 } else { 0.0 };
+            if usable(5) { v += 200.0; }
+            if ow[5] {
+                v + ((50 - a[5]) * 4) as f32
+            } else {
+                v + 480.0 + s.enemy_unseen_time.clamp(0.0, 70.0) * 100.0
+            }
+        }
+        0x19 => (if unarmed { 700.0 } else { 0.0 }) + if !ow[4] { 230.0 } else { (50 - a[4]) as f32 },
+        0x1d | 0x1e => {
+            let mut v = if hp < 100.0 && s.armor < 180 { (100.0 - hp) * 10.0 } else { 0.0 };
+            if s.armor < 200 {
+                v += ((200 - s.armor) * 10) as f32;
+                if ow[5] || a[5] > 0 { v += ((200 - s.armor) * 10) as f32; }
+            }
+            v
+        }
+        0x1f | 0x20 | 0x21 | 0x24 => 500.0,
+        _ => 0.0,
+    };
+    if s.hurt_damage > 0.0 {
+        score -= s.hurt_damage * 800.0;
+    } else {
+        score *= s.item_staleness.clamp(0.0, 150.0) * 0.025 + 0.9;
+    }
+    Some(score)
+}
+
+/// Per-bot `R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`,
+/// `Lr300`/`Ron`/`Gregor` shared `0x1008c500`). Unlike generic `AICallback_R_BaseOrgCtrl`
+/// (`0x100c2e60`), none of the 5 shipped bot overrides apply the breakaway/ledge penalty.
+pub fn base_org_ctrl_item_score_delta_for_persona(
+    persona: BotItemPersona,
+    dist: f32,
+    bad_pos_near: bool,
+    has_breakaway: bool,
+    in_water: bool,
+    same_rp: bool,
+) -> f32 {
+    if persona == BotItemPersona::Generic {
+        base_org_ctrl_item_score_delta(dist, bad_pos_near, has_breakaway, in_water, same_rp)
+    } else {
+        let mut score = 100.0 - dist * 0.03;
+        if bad_pos_near {
+            score -= 400.0;
+        }
+        score
+    }
 }
 
 /// Active CTF role passed to [`ctf_take_item_score_delta`].
@@ -1903,5 +2319,22 @@ mod tests {
         assert!((evaluate_bot_item_goal_lr300(10, &s).unwrap() - 177.2).abs() < 1e-3);
         assert!((evaluate_bot_item_goal_lr300(4, &s).unwrap() - 941.375).abs() < 1e-3);
         assert!((evaluate_bot_item_goal_lr300(8, &s).unwrap() - 84.17).abs() < 1e-3);
+        // Mario (`0x1007ec00`, staleness=0 -> mult=0.5): RL = (2800 + 200 + 480) * 0.5 = 1740.0
+        s.item_staleness = 0.0;
+        assert!((evaluate_bot_item_goal_mario(0x16, &s).unwrap() - 1740.0).abs() < 1e-3);
+        // Ron (`0x1008ab50`, staleness=0 -> mult=0.9): MG = (1580 + 210 + 200) * 0.9 = 1791.0; powerup = 2250.0
+        assert!((evaluate_bot_item_goal_ron(0x11, &s).unwrap() - 1791.0).abs() < 1e-3);
+        assert!((evaluate_bot_item_goal_ron(0x1f, &s).unwrap() - 2250.0).abs() < 1e-3);
+        // Gregor (`0x10090640`, staleness=0 -> mult=0.9): Sonic = (2600 + 780) * 0.9 = 3042.0
+        assert!((evaluate_bot_item_goal_gregor(0x0f, &s).unwrap() - 3042.0).abs() < 1e-3);
+        // Per-bot `R_*_BaseOrgCtrl` (`0x1007a100`/`0x10080620`/`0x1008c500`) skips breakaway penalty.
+        assert_eq!(
+            base_org_ctrl_item_score_delta_for_persona(BotItemPersona::Baster, 200.0, false, true, false, false),
+            100.0 - 200.0 * 0.03
+        );
+        assert!(
+            base_org_ctrl_item_score_delta_for_persona(BotItemPersona::Generic, 200.0, false, true, false, false)
+                < -1000.0
+        );
     }
 }
