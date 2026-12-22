@@ -357,7 +357,7 @@ impl Default for RenderOptions {
             draw_world: true,
             no_draw: false,
             wave_scale: 1.0,
-            detail_textures: true,
+            detail_textures: false,
             detail_distance: 200.0,
             detail_scale: 8.0,
             detail_nums: 2,

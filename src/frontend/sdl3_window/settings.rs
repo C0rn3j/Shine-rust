@@ -552,7 +552,7 @@ impl Default for AdvancedGraphicsSettings {
             light_styles: true,
             tex_procedures: true,
             show_fog: true,
-            detail_textures: true,
+            detail_textures: false,
             dynamic_lights: true,
             model_lighting: true,
             mip_mapping: true,
