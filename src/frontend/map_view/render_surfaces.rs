@@ -201,6 +201,7 @@ pub(super) unsafe fn draw_surface_base(surf: &LoadedSurface, indices: &[u32]) { 
     for &idx in indices {
         let v = &surf.vertices[idx as usize];
         glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+        glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
         glVertex3f(v.position[0], v.position[1], v.position[2]);
     }
     glEnd();
@@ -354,6 +355,7 @@ pub(super) unsafe fn draw_surface_animated_base(
             }
             let pos = wave_deformed_position_scaled(v, surf.wave_deform, time, wave_scale);
             glTexCoord2f(uv[0], uv[1]);
+            glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
             glVertex3f(pos[0], pos[1], pos[2]);
         }
         glEnd();

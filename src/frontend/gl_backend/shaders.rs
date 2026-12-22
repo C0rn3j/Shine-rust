@@ -19,6 +19,7 @@ layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec2 a_uv;
 layout(location = 2) in vec4 a_color;
 layout(location = 3) in vec3 a_normal;
+layout(location = 4) in vec2 a_lm_uv;
 
 uniform mat4 u_modelview;
 uniform mat4 u_projection;
@@ -30,6 +31,7 @@ uniform vec4 u_clip_plane_eye;
 uniform float u_point_size;
 
 out vec2 v_uv;
+out vec2 v_lm_uv;
 out vec4 v_color;
 out float v_clip_dist;
 
@@ -50,6 +52,7 @@ void main() {
     }
 
     v_uv = uv;
+    v_lm_uv = a_lm_uv;
     v_color = a_color;
     v_clip_dist = (u_clip_enabled != 0) ? dot(eye_pos, u_clip_plane_eye) : 1.0;
 }
@@ -57,7 +60,9 @@ void main() {
 
 const FRAGMENT_BODY: &str = r#"
 uniform sampler2D u_tex;
+uniform sampler2D u_lightmap;
 uniform int u_tex_enabled;
+uniform int u_lm_enabled;
 uniform int u_tex_env_mode;     // 0 = MODULATE, 1 = DOT3_RGB, 2 = INTERPOLATE
 uniform vec4 u_tex_env_color;
 uniform int u_alpha_test;
@@ -68,6 +73,7 @@ uniform int u_point_smooth;
 uniform float u_inv_gamma;      // 1.0 normally; 1.0/gamma during GammaPostProcess quad
 
 in vec2 v_uv;
+in vec2 v_lm_uv;
 in vec4 v_color;
 in float v_clip_dist;
 
@@ -118,6 +124,10 @@ void main() {
         discard;
     }
 
+    if (u_lm_enabled != 0) {
+        color.rgb *= texture(u_lightmap, v_lm_uv).rgb;
+    }
+
     if (abs(u_inv_gamma - 1.0) > 1e-4) {
         color.rgb = pow(max(color.rgb, vec3(0.0)), vec3(u_inv_gamma));
     }
@@ -136,7 +146,9 @@ pub(crate) struct ShimUniforms {
     pub clip_plane_eye: c_int,
     pub point_size: c_int,
     pub tex: c_int,
+    pub lightmap: c_int,
     pub tex_enabled: c_int,
+    pub lm_enabled: c_int,
     pub tex_env_mode: c_int,
     pub tex_env_color: c_int,
     pub alpha_test: c_int,
@@ -232,7 +244,9 @@ pub(crate) unsafe fn build_shim_program(procs: &ModernProcs) -> Result<ShimProgr
         clip_plane_eye: loc(c"u_clip_plane_eye"),
         point_size: loc(c"u_point_size"),
         tex: loc(c"u_tex"),
+        lightmap: loc(c"u_lightmap"),
         tex_enabled: loc(c"u_tex_enabled"),
+        lm_enabled: loc(c"u_lm_enabled"),
         tex_env_mode: loc(c"u_tex_env_mode"),
         tex_env_color: loc(c"u_tex_env_color"),
         alpha_test: loc(c"u_alpha_test"),
@@ -246,6 +260,9 @@ pub(crate) unsafe fn build_shim_program(procs: &ModernProcs) -> Result<ShimProgr
         (procs.use_program)(program);
         if uniforms.tex >= 0 {
             (procs.uniform_1i)(uniforms.tex, 0);
+        }
+        if uniforms.lightmap >= 0 {
+            (procs.uniform_1i)(uniforms.lightmap, 1);
         }
     }
 

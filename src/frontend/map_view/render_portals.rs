@@ -343,10 +343,29 @@ impl LoadedMap {
                 }
             }
 
+            let modern_single_pass_lm = crate::frontend::gl_backend::is_modern();
+            let mut portal_batched_opaque: Vec<(u8, u32, u32, usize)> = if modern_single_pass_lm {
+                Vec::with_capacity(opaque_visible.len())
+            } else {
+                Vec::new()
+            };
             for &s_idx in &opaque_visible {
                 let surf = &self.surfaces[s_idx];
-                apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
+                let use_inline_lm = modern_single_pass_lm
+                    && lightmaps
+                    && surf.lightmap_id != 0
+                    && texture_id != 0
+                    && !opts.no_bind_textures;
+                if use_inline_lm
+                    && matches!(surf.blend, SurfaceBlend::Opaque)
+                    && surf.mover.is_none()
+                    && surf.rotator.is_none()
+                {
+                    portal_batched_opaque.push((surf.cull_mode, texture_id, surf.lightmap_id, s_idx));
+                    continue;
+                }
+                apply_cull_mode(surf.cull_mode);
                 if matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0 {
                     glEnable(GL_ALPHA_TEST);
                     glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
@@ -361,6 +380,9 @@ impl LoadedMap {
                     glDisable(GL_TEXTURE_2D);
                     glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
                 }
+                if modern_single_pass_lm {
+                    set_lightmap_texture(if use_inline_lm { surf.lightmap_id } else { 0 });
+                }
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     let t = lift.translation();
@@ -372,7 +394,7 @@ impl LoadedMap {
                 }
                 let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
                 draw_surface_animated_base(surf, &lod_indices, child_cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
-                if lightmaps && surf.lightmap_id != 0 {
+                if !use_inline_lm && lightmaps && surf.lightmap_id != 0 {
                     // Modulate static lightmap immediately per surface so coplanar
                     // overlapping BSP faces never double-darken the framebuffer.
                     glEnable(GL_BLEND);
@@ -395,6 +417,23 @@ impl LoadedMap {
                     glDisable(GL_BLEND);
                 }
                 glPopMatrix();
+            }
+            if !portal_batched_opaque.is_empty() {
+                portal_batched_opaque.sort_by_key(|&(cull, tex, lm, _)| (cull, tex, lm));
+                glDisable(GL_ALPHA_TEST);
+                glEnable(GL_TEXTURE_2D);
+                for &(cull, texture_id, lightmap_id, s_idx) in &portal_batched_opaque {
+                    let surf = &self.surfaces[s_idx];
+                    apply_cull_mode(cull);
+                    glBindTexture(GL_TEXTURE_2D, texture_id);
+                    set_lightmap_texture(lightmap_id);
+                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+                    let lod_indices = surface_lod_indices(surf, child_cam_pos, child_cam_fwd, curve_lod_bias);
+                    draw_surface_animated_base(surf, &lod_indices, child_cam_pos, None, time_sec, opts.wave_scale);
+                }
+            }
+            if modern_single_pass_lm {
+                set_lightmap_texture(0);
             }
             glDisable(GL_ALPHA_TEST);
             if lightmaps {

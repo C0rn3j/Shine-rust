@@ -8,6 +8,8 @@ pub(super) const SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK: u32 = 0xFFFF_FFFF;
 pub(super) const SDL_WINDOW_FULLSCREEN: u64 = 0x0000_0000_0000_0001;
 pub(super) const SDL_WINDOW_OPENGL: u64 = 0x0000_0000_0000_0002;
 
+#[allow(dead_code)]
+pub(super) const SDL_GL_ALPHA_SIZE: c_int = 3;
 pub(super) const SDL_GL_DOUBLEBUFFER: c_int = 5;
 pub(super) const SDL_GL_DEPTH_SIZE: c_int = 6;
 pub(super) const SDL_GL_STENCIL_SIZE: c_int = 7;

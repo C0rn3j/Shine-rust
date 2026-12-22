@@ -1163,7 +1163,7 @@ impl Sdl3Window {
                 }
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
-                crate::frontend::gl_backend::flush();
+                crate::frontend::gl_backend::flush_frame();
                 SDL_GL_SwapWindow(self.window);
             }
             return;
@@ -1277,7 +1277,7 @@ impl Sdl3Window {
             self.draw_console_overlay(w);
 
             glDisable(GL_BLEND);
-            crate::frontend::gl_backend::flush();
+            crate::frontend::gl_backend::flush_frame();
             SDL_GL_SwapWindow(self.window);
         }
     }

@@ -1058,7 +1058,30 @@ impl LoadedMap {
             // coplanar overlapping BSP faces (e.g. dem.slv surfaces 3447 & 3482 on
             // y=-1344) overwrite each other as base*lm rather than double-multiplying
             // the framebuffer lightmap into black moire artifacts.
-            for surf in &self.surfaces {
+            let modern_single_pass_lm = crate::frontend::gl_backend::is_modern();
+            let mut batched_opaque: Vec<(u8, u32, u32, usize)> = if modern_single_pass_lm {
+                Vec::with_capacity(self.surfaces.len())
+            } else {
+                Vec::new()
+            };
+            let mut batched_cutout: Vec<(u8, u32, u32, usize)> = if modern_single_pass_lm {
+                Vec::with_capacity(128)
+            } else {
+                Vec::new()
+            };
+            // (cull_mode, env_tex_id, lightmap_id, surf_idx, layer_idx)
+            let mut batched_env: Vec<(u8, u32, u32, usize, usize)> = if modern_single_pass_lm {
+                Vec::with_capacity(self.surfaces.len())
+            } else {
+                Vec::new()
+            };
+            // (cull_mode, blend_kind, wall_tex_id, lightmap_id, surf_idx, layer_idx)
+            let mut batched_add_wall: Vec<(u8, u8, u32, u32, usize, usize)> = if modern_single_pass_lm {
+                Vec::with_capacity(256)
+            } else {
+                Vec::new()
+            };
+            for (surf_idx, surf) in self.surfaces.iter().enumerate() {
                 if surf.is_portal_surface()
                     || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
                 {
@@ -1074,8 +1097,58 @@ impl LoadedMap {
                 {
                     continue;
                 }
-                apply_cull_mode(surf.cull_mode);
                 let texture_id = surf.texture_at(time_sec);
+                let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
+                let has_bump = opts.bump_mapping && surf.bump_normal_id != 0;
+                let has_decal = surf.decal_texture_id != 0;
+                let has_lightmap = lightmaps && surf.lightmap_id != 0;
+                let extra_batchable = !has_extra || !(opts.show_fog && surf.fog.is_some());
+                let use_inline_lm = modern_single_pass_lm
+                    && has_lightmap
+                    && !has_bump
+                    && !has_decal
+                    && texture_id != 0
+                    && !opts.no_bind_textures;
+                if use_inline_lm
+                    && extra_batchable
+                    && surf.mover.is_none()
+                    && surf.rotator.is_none()
+                {
+                    let lm_id = surf.lightmap_id;
+                    if matches!(surf.blend, SurfaceBlend::Opaque) {
+                        batched_opaque.push((surf.cull_mode, texture_id, lm_id, surf_idx));
+                    } else {
+                        batched_cutout.push((surf.cull_mode, texture_id, lm_id, surf_idx));
+                    }
+                    for (li, layer) in surf.additive_env_layers.iter().enumerate() {
+                        if layer.texture_id != 0 {
+                            batched_env.push((surf.cull_mode, layer.texture_id, lm_id, surf_idx, li));
+                        }
+                    }
+                    for (li, layer) in surf.extra_wall_layers.iter().enumerate() {
+                        let tex_id = if let Some((ref frames, sec)) = layer.animation
+                            && !frames.is_empty()
+                            && sec > 0.0
+                        {
+                            frames[((time_sec.max(0.0) / sec) as usize) % frames.len()]
+                        } else {
+                            layer.texture_id
+                        };
+                        if tex_id != 0 {
+                            use crate::renderer::formats::resource::WallEffectBlend;
+                            let bk = match layer.blend {
+                                WallEffectBlend::Additive => 0,
+                                WallEffectBlend::AdditiveAlpha => 1,
+                                WallEffectBlend::Alpha(_) | WallEffectBlend::VertDecay(_) => 2,
+                                WallEffectBlend::Opaque => 3,
+                            };
+                            batched_add_wall.push((surf.cull_mode, bk, tex_id, lm_id, surf_idx, li));
+                        }
+                    }
+                    continue;
+                }
+                let use_inline_lm = use_inline_lm && !has_extra;
+                apply_cull_mode(surf.cull_mode);
                 let is_cutout = matches!(surf.blend, SurfaceBlend::Cutout) && texture_id != 0;
                 if is_cutout {
                     glEnable(GL_ALPHA_TEST);
@@ -1091,6 +1164,9 @@ impl LoadedMap {
                     glDisable(GL_TEXTURE_2D);
                     glColor4f(0.45, 0.45, 0.50, 1.0);
                 }
+                if modern_single_pass_lm {
+                    set_lightmap_texture(if use_inline_lm { surf.lightmap_id } else { 0 });
+                }
                 glPushMatrix();
                 if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     let t = lift.translation();
@@ -1103,11 +1179,7 @@ impl LoadedMap {
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                 draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
 
-                let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
-                let has_bump = opts.bump_mapping && surf.bump_normal_id != 0;
-                let has_decal = surf.decal_texture_id != 0;
-                let has_lightmap = lightmaps && surf.lightmap_id != 0;
-                if has_extra || has_bump || has_decal || has_lightmap {
+                if !use_inline_lm && (has_extra || has_bump || has_decal || has_lightmap) {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     glDepthFunc(GL_EQUAL);
@@ -1177,6 +1249,194 @@ impl LoadedMap {
                     glDisable(GL_BLEND);
                 }
                 glPopMatrix();
+            }
+            if !batched_opaque.is_empty() {
+                // Sort static single-pass opaque surfaces by (cull_mode, texture, lightmap) so
+                // the modern backend merges them into tens of draw calls instead of thousands.
+                batched_opaque.sort_by_key(|&(cull, tex, lm, _)| (cull, tex, lm));
+                glDisable(GL_ALPHA_TEST);
+                glEnable(GL_TEXTURE_2D);
+                for &(cull, texture_id, lightmap_id, surf_idx) in &batched_opaque {
+                    let surf = &self.surfaces[surf_idx];
+                    apply_cull_mode(cull);
+                    glBindTexture(GL_TEXTURE_2D, texture_id);
+                    set_lightmap_texture(lightmap_id);
+                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, opts.wave_scale);
+                }
+            }
+            if !batched_cutout.is_empty() {
+                batched_cutout.sort_by_key(|&(cull, tex, lm, _)| (cull, tex, lm));
+                glEnable(GL_ALPHA_TEST);
+                glAlphaFunc(GL_GEQUAL, 128.0 / 255.0);
+                glEnable(GL_TEXTURE_2D);
+                for &(cull, texture_id, lightmap_id, surf_idx) in &batched_cutout {
+                    let surf = &self.surfaces[surf_idx];
+                    apply_cull_mode(cull);
+                    glBindTexture(GL_TEXTURE_2D, texture_id);
+                    set_lightmap_texture(lightmap_id);
+                    glColor4f(surf.tint[0], surf.tint[1], surf.tint[2], 1.0);
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    draw_surface_animated_base(surf, &lod_indices, cam_pos, None, time_sec, opts.wave_scale);
+                }
+                glDisable(GL_ALPHA_TEST);
+            }
+            if !batched_env.is_empty() {
+                // Distributive additive env layers: (D + E) * L = D * L + E * L.
+                batched_env.sort_by_key(|&(cull, tex, lm, _, _)| (cull, tex, lm));
+                glDisable(GL_ALPHA_TEST);
+                glEnable(GL_TEXTURE_2D);
+                glEnable(GL_BLEND);
+                glBlendFunc(GL_ONE, GL_ONE);
+                glDepthMask(0);
+                glDepthFunc(GL_EQUAL);
+                for &(cull, env_tex, lm_id, surf_idx, li) in &batched_env {
+                    let surf = &self.surfaces[surf_idx];
+                    let layer = &surf.additive_env_layers[li];
+                    apply_cull_mode(cull);
+                    glBindTexture(GL_TEXTURE_2D, env_tex);
+                    set_lightmap_texture(lm_id);
+                    let su = layer.scroll[0] * time_sec;
+                    let sv = layer.scroll[1] * time_sec;
+                    let du = su - su.ceil();
+                    let dv = sv - sv.ceil();
+                    glColor4f(layer.alpha, layer.alpha, layer.alpha, 1.0);
+                    glBegin(GL_TRIANGLES);
+                    for triangle in surf.indices.chunks_exact(3) {
+                        let vertices = [
+                            &surf.vertices[triangle[0] as usize],
+                            &surf.vertices[triangle[1] as usize],
+                            &surf.vertices[triangle[2] as usize],
+                        ];
+                        let coords = vertices.map(|v| {
+                            let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
+                                v.position, v.normal, cam_pos, layer.scale)?;
+                            let uv = crate::renderer::formats::slv_geometry::rotate_uv(
+                                uv, layer.rotate_deg_per_sec, time_sec);
+                            Some([uv[0] + du, uv[1] + dv])
+                        });
+                        if let [Some(a), Some(b), Some(c)] = coords {
+                            for (v, uv) in vertices.into_iter().zip([a, b, c]) {
+                                glTexCoord2f(uv[0], uv[1]);
+                                glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
+                                glVertex3f(v.position[0], v.position[1], v.position[2]);
+                            }
+                        }
+                    }
+                    glEnd();
+                }
+                glDepthFunc(GL_LEQUAL);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+            }
+            if !batched_add_wall.is_empty() {
+                use crate::renderer::formats::resource::{ShaderColorMode, TexGenMode, WallEffectBlend};
+                batched_add_wall.sort_by_key(|&(cull, bk, tex, lm, _, li)| (li, cull, bk, tex, lm));
+                glDisable(GL_ALPHA_TEST);
+                glEnable(GL_TEXTURE_2D);
+                glDepthMask(0);
+                glDepthFunc(GL_EQUAL);
+                let mut mv = [0.0f32; 16];
+                glGetFloatv(GL_MODELVIEW_MATRIX, mv.as_mut_ptr());
+                for &(cull, bk, tex_id, lm_id, surf_idx, li) in &batched_add_wall {
+                    let surf = &self.surfaces[surf_idx];
+                    let layer = &surf.extra_wall_layers[li];
+                    apply_cull_mode(cull);
+                    match bk {
+                        0 => {
+                            glEnable(GL_BLEND);
+                            glBlendFunc(GL_ONE, GL_ONE);
+                        }
+                        1 => {
+                            glEnable(GL_BLEND);
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                        }
+                        2 => {
+                            glEnable(GL_BLEND);
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                        }
+                        _ => {
+                            glDisable(GL_BLEND);
+                        }
+                    }
+                    glBindTexture(GL_TEXTURE_2D, tex_id);
+                    set_lightmap_texture(lm_id);
+                    let base_rgb = match layer.rgb_mode {
+                        ShaderColorMode::Wave(w) => {
+                            let c = w.eval(time_sec).clamp(0.0, 1.0);
+                            [c, c, c]
+                        }
+                        ShaderColorMode::Fixed | ShaderColorMode::Entity => {
+                            [layer.tint[0], layer.tint[1], layer.tint[2]]
+                        }
+                        ShaderColorMode::OneMinusEntity => {
+                            [1.0 - layer.tint[0], 1.0 - layer.tint[1], 1.0 - layer.tint[2]]
+                        }
+                        _ => [1.0, 1.0, 1.0],
+                    };
+                    let base_alpha = match layer.alpha_mode {
+                        ShaderColorMode::Wave(w) => w.eval(time_sec).clamp(0.0, 1.0),
+                        ShaderColorMode::Fixed | ShaderColorMode::Entity => layer.tint[3],
+                        ShaderColorMode::OneMinusEntity => 1.0 - layer.tint[3],
+                        _ => layer.tint[3],
+                    };
+                    let vert_decay = match layer.blend {
+                        WallEffectBlend::VertDecay(decay) => Some(decay),
+                        _ => None,
+                    };
+                    let decay_max_z = if vert_decay.is_some() {
+                        surf.indices
+                            .iter()
+                            .map(|&idx| surf.vertices[idx as usize].position[2])
+                            .fold(-99999.0f32, f32::max)
+                    } else {
+                        0.0
+                    };
+                    glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
+                    glBegin(GL_TRIANGLES);
+                    for &idx in &surf.indices {
+                        let v = &surf.vertices[idx as usize];
+                        let mut uv = match layer.tex_gen {
+                            TexGenMode::Base => v.texture_uv,
+                            TexGenMode::Environment => {
+                                crate::renderer::formats::slv_geometry::environment_texture_uv(
+                                    v.position,
+                                    v.normal,
+                                    cam_pos,
+                                    [1.0, 1.0],
+                                )
+                                .unwrap_or(v.texture_uv)
+                            }
+                            TexGenMode::SphereMap => [
+                                (v.normal[0] * mv[0] + v.normal[1] * mv[4] + v.normal[2] * mv[8] + 1.0) * 0.5,
+                                (1.0 - (v.normal[0] * mv[1] + v.normal[1] * mv[5] + v.normal[2] * mv[9])) * 0.5,
+                            ],
+                            TexGenMode::SphereMapEnvironment => {
+                                [(v.normal[0] + 1.0) * 0.5, (v.normal[1] + 1.0) * 0.5]
+                            }
+                        };
+                        if !layer.tc_mods.is_empty() {
+                            uv = apply_texcoord_mods(uv, v.position, time_sec, &layer.tc_mods);
+                        }
+                        let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
+                        if let Some(decay) = vert_decay {
+                            let a = crate::renderer::formats::resource::vert_decay_alpha(decay, decay_max_z, pos[2])
+                                .map_or(base_alpha, |u| f32::from(u) / 255.0);
+                            glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], a);
+                        }
+                        glTexCoord2f(uv[0], uv[1]);
+                        glTexCoord2fLightmap(v.lightmap_uv[0], v.lightmap_uv[1]);
+                        glVertex3f(pos[0], pos[1], pos[2]);
+                    }
+                    glEnd();
+                }
+                glDepthFunc(GL_LEQUAL);
+                glDepthMask(1);
+                glDisable(GL_BLEND);
+            }
+            if modern_single_pass_lm {
+                set_lightmap_texture(0);
             }
             glDisable(GL_CULL_FACE);
             glDisable(GL_ALPHA_TEST);
@@ -1401,9 +1661,11 @@ impl LoadedMap {
                 glColor4f(1.0, 1.0, 1.0, 1.0);
                 let mut layer_dist = opts.detail_distance;
                 let mut layer_scale = opts.detail_scale;
+                let mut detail_batch: Vec<(u32, usize)> = Vec::new();
                 for _layer in 0..opts.detail_nums.min(8) {
                     let inv_dist = 1.0 / layer_dist;
-                    for surf in &self.surfaces {
+                    detail_batch.clear();
+                    for (surf_idx, surf) in self.surfaces.iter().enumerate() {
                         if surf.detail_texture_id == 0
                             || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
                             || surf.breakable.is_some_and(|i| self.breakables.get(i).is_some_and(|b| b.broken))
@@ -1412,6 +1674,22 @@ impl LoadedMap {
                         }
                         let lift = surf.mover.and_then(|i| self.lifts.get(i));
                         let rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                        if lift.is_none() && rot.is_none() {
+                            if !opts.no_cull
+                                && aabb_outside_frustum(&frustum_planes, surf.bounds_min, surf.bounds_max)
+                            {
+                                continue;
+                            }
+                            if surf.bounds_max[0] < cam_pos[0] - layer_dist * 0.5
+                                || surf.bounds_min[0] > cam_pos[0] + layer_dist * 0.5
+                                || surf.bounds_max[1] < cam_pos[1] - layer_dist * 0.5
+                                || surf.bounds_min[1] > cam_pos[1] + layer_dist * 0.5
+                            {
+                                continue;
+                            }
+                            detail_batch.push((surf.detail_texture_id, surf_idx));
+                            continue;
+                        }
                         let mut local_cam = cam_pos;
                         if let Some(lift) = lift {
                             for i in 0..3 { local_cam[i] -= lift.direction[i] * lift.offset; }
@@ -1472,6 +1750,55 @@ impl LoadedMap {
                         }
                         glEnd();
                         glPopMatrix();
+                    }
+                    if !detail_batch.is_empty() {
+                        detail_batch.sort_by_key(|&(tex, _)| tex);
+                        let outcode = |p: [f32; 3]| -> u8 {
+                            let s = (cam_pos[0] - p[0]) * inv_dist + 0.5;
+                            let t = (cam_pos[1] - p[1]) * inv_dist + 0.5;
+                            let mut code = 0u8;
+                            if s < 0.0 { code |= 1; } else if s > 1.0 { code |= 2; }
+                            if t < 0.0 { code |= 4; } else if t > 1.0 { code |= 8; }
+                            code
+                        };
+                        for &(detail_tex, surf_idx) in &detail_batch {
+                            let surf = &self.surfaces[surf_idx];
+                            let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                            let any_visible = lod_indices.chunks_exact(3).any(|tri| {
+                                let c0 = outcode(surf.vertices[tri[0] as usize].position);
+                                let c1 = outcode(surf.vertices[tri[1] as usize].position);
+                                let c2 = outcode(surf.vertices[tri[2] as usize].position);
+                                (c0 & c1 & c2) == 0
+                            });
+                            if !any_visible {
+                                continue;
+                            }
+                            glBindTexture(GL_TEXTURE_2D, detail_tex);
+                            glBegin(GL_TRIANGLES);
+                            for tri in lod_indices.chunks_exact(3) {
+                                let verts = [
+                                    &surf.vertices[tri[0] as usize],
+                                    &surf.vertices[tri[1] as usize],
+                                    &surf.vertices[tri[2] as usize],
+                                ];
+                                let c0 = outcode(verts[0].position);
+                                let c1 = outcode(verts[1].position);
+                                let c2 = outcode(verts[2].position);
+                                if (c0 & c1 & c2) != 0 {
+                                    continue;
+                                }
+                                for v in verts {
+                                    let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
+                                    let dx = cam_pos[0] - pos[0];
+                                    let dy = cam_pos[1] - pos[1];
+                                    let dot_r = (1.0 - 2.0 * (dx * dx + dy * dy).sqrt() * inv_dist).clamp(0.0, 1.0) * (251.0 / 255.0);
+                                    glColor4f(1.0, 1.0, 1.0, dot_r);
+                                    glTexCoord2f(v.texture_uv[0] * layer_scale, v.texture_uv[1] * layer_scale);
+                                    glVertex3f(pos[0], pos[1], pos[2]);
+                                }
+                            }
+                            glEnd();
+                        }
                     }
                     layer_dist *= 0.25;
                     layer_scale *= 4.0;

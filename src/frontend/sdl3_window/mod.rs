@@ -214,6 +214,9 @@ impl Sdl3Window {
             if gl_backend_kind == crate::frontend::gl_backend::GlBackendKind::Modern {
                 #[cfg(target_os = "emscripten")]
                 {
+                    // Disable WebGL canvas alpha so subtractive decals (GL_ZERO, GL_ONE_MINUS_SRC_COLOR)
+                    // cannot punch transparent holes into the HTML page background.
+                    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
                     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
                     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
                     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
@@ -1336,7 +1339,7 @@ impl Sdl3Window {
                 glTexCoord2f(0.0, 1.0);
                 glVertex2f(x0, y0 + dh);
                 glEnd();
-                crate::frontend::gl_backend::flush();
+                crate::frontend::gl_backend::flush_frame();
                 SDL_GL_SwapWindow(self.window);
             }
             std::thread::sleep(std::time::Duration::from_millis(2));
@@ -1488,7 +1491,7 @@ impl Sdl3Window {
                 glTexCoord2f(0.0, 1.0);
                 glVertex2f(x0, y0 + dh);
                 glEnd();
-                crate::frontend::gl_backend::flush();
+                crate::frontend::gl_backend::flush_frame();
                 SDL_GL_SwapWindow(self.window);
             }
             std::thread::sleep(std::time::Duration::from_millis(2));

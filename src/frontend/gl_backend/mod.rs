@@ -225,12 +225,43 @@ pub unsafe fn shutdown() {
     });
 }
 
-/// Flushes any queued vertices in the modern batching shim.
+/// Executes all queued deferred draws/state changes on the GPU.
 /// Must be called before buffer swaps (`SDL_GL_SwapWindow`) or raw FBO switches.
 pub fn flush() {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
-            unsafe { state.flush() };
+            unsafe { state.execute_queue(false) };
+        }
+    });
+}
+
+/// Executes all queued draws and marks a frame boundary for optional `SHINE_GL_STATS=1` logging.
+pub fn flush_frame() {
+    ACTIVE_BACKEND.with(|cell| {
+        if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
+            unsafe { state.execute_queue(true) };
+        }
+    });
+}
+
+/// Binds a secondary lightmap texture on unit 1 for single-pass diffuse*lightmap rendering
+/// in Modern mode (`0` disables the secondary lightmap sampler). No-op in Legacy mode.
+pub fn set_lightmap_texture(texture: u32) {
+    ACTIVE_BACKEND.with(|cell| {
+        if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
+            state.set_lightmap_texture(texture);
+        }
+    });
+}
+
+/// Sets the secondary lightmap UV coordinate for the next `glVertex*` in Modern mode.
+/// No-op in Legacy mode.
+#[inline]
+#[allow(non_snake_case)]
+pub fn glTexCoord2fLightmap(s_coord: f32, t_coord: f32) {
+    ACTIVE_BACKEND.with(|cell| {
+        if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
+            state.texcoord2f_lm(s_coord, t_coord);
         }
     });
 }
@@ -304,7 +335,7 @@ pub unsafe fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32) {
 pub unsafe fn glClear(mask: u32) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
         }
     });
     unsafe { raw::glClear(mask) };
@@ -340,7 +371,7 @@ pub unsafe fn glBindTexture(target: u32, texture: u32) {
 pub unsafe fn glTexParameteri(target: u32, pname: u32, param: c_int) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
         }
     });
     unsafe { raw::glTexParameteri(target, pname, param) };
@@ -350,7 +381,7 @@ pub unsafe fn glTexParameteri(target: u32, pname: u32, param: c_int) {
 pub unsafe fn glTexParameterf(target: u32, pname: u32, param: f32) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
         }
     });
     unsafe { raw::glTexParameterf(target, pname, param) };
@@ -375,7 +406,7 @@ pub unsafe fn glTexImage2D(
 ) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
             s.note_bound_texture_level(target, level, width, height);
         }
     });
@@ -396,7 +427,7 @@ pub unsafe fn glTexSubImage2D(
 ) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
         }
     });
     unsafe { raw::glTexSubImage2D(target, level, xoffset, yoffset, width, height, format, r#type, pixels) };
@@ -415,7 +446,7 @@ pub unsafe fn glCopyTexImage2D(
 ) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
         }
     });
     unsafe { raw::glCopyTexImage2D(target, level, internalformat, x, y, width, height, border) };
@@ -434,7 +465,7 @@ pub unsafe fn glCopyTexSubImage2D(
 ) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
         }
     });
     unsafe { raw::glCopyTexSubImage2D(target, level, xoffset, yoffset, x, y, width, height) };
@@ -564,7 +595,7 @@ pub unsafe fn glReadPixels(
 ) {
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut s) = *cell.borrow_mut() {
-            unsafe { s.flush() };
+            unsafe { s.execute_queue(false) };
         }
     });
     unsafe { raw::glReadPixels(x, y, width, height, format, r#type, pixels) };
@@ -828,7 +859,7 @@ pub unsafe fn glBegin(mode: u32) {
 #[allow(non_snake_case)]
 pub unsafe fn glEnd() {
     ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
-        ActiveBackend::Modern(ref mut s) => unsafe { s.end() },
+        ActiveBackend::Modern(ref mut s) => s.end(),
         ActiveBackend::Legacy => {
             #[cfg(not(target_os = "emscripten"))]
             unsafe {

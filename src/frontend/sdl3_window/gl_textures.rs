@@ -199,6 +199,7 @@ fn upload_rgba_texture_to_id(
                     if offset + size > comp.mip_data.len() {
                         break;
                     }
+                    crate::frontend::gl_backend::flush();
                     gl_compressed_tex_image_2d(
                         GL_TEXTURE_2D,
                         level,
