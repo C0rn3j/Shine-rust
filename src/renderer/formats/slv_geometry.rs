@@ -499,7 +499,9 @@ impl Geometry {
                     row.splice(x..x, [mid, right]);
                 }
                 row_lod_errors[x - 1] = lod_val;
-                row_lod_errors.splice(x..x, [lod_val, lod_val]);
+                // Keep the t=0.5 curve midpoint unculled (0.0) so higher World Detail
+                // can never collapse flatter than an unsubdivided Low patch at distance.
+                row_lod_errors.splice(x..x, [0.0, lod_val]);
             } else {
                 x += 2;
             }
@@ -528,7 +530,7 @@ impl Geometry {
                 grid[y - 1] = row_left;
                 grid.splice(y..y, [row_mid, row_right]);
                 col_lod_errors[y - 1] = lod_val;
-                col_lod_errors.splice(y..y, [lod_val, lod_val]);
+                col_lod_errors.splice(y..y, [0.0, lod_val]);
             } else {
                 y += 2;
             }
@@ -760,6 +762,13 @@ mod tests {
         assert!(far.len() < high.indices.len());
         assert!(far.contains(&0));
         assert!(far.contains(&((high.grid_width * high.grid_height - 1) as u32)));
+        let low = geometry.tessellate_patch_adaptive(0, Geometry::world_detail_curve_subdivisions(2)).unwrap();
+        let low_far = Geometry::filter_patch_lod_indices(
+            low.grid_width, low.grid_height, &low.row_lod_errors, &low.col_lod_errors,
+            Geometry::world_detail_curve_lod_bias(2), 5000.0,
+        );
+        let low_count = low_far.as_ref().map_or(low.indices.len(), Vec::len);
+        assert!(far.len() >= low_count, "High at distance ({}) must not be simpler than Low ({low_count})", far.len());
     }
 
     #[test]
