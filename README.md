@@ -15,7 +15,7 @@ the current [movement and collision findings](docs/PHYSICS-RE.md).
 
 This repo does two separate things:
  * It completely rebuilds the game in 64-bit via SDL3, OpenGL and Rust, for Windows and Linux
-   * This is very WIP at this point and currently far from the authentic experience
+   * This is WIP at this point, not yet an authentic experience
  * It modifies the existing game by means of replacing `Shine.exe` in a 2.20 copy (latest patch) of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust
    * There's also debug modes for replacing `RendOGL.dll` and optionally even `ShineEng.dll` fully in Rust, which is only useful for development
    * This is highly inadvisable to use for multiplayer due to severe security issues(*some* of which are patched out by this project), but it *does* work with it
@@ -34,6 +34,10 @@ The modified `Shine.exe`:
 * Fixes security vulnerabilities related to chat formatting
 * Fixes the `status` command - correctly shows active-player count and player-row output
 * Overrides some functions to use our reimplemented Rust ones - this is an artefact of early RE and isn't really needed
+
+The new `ShineNative`:
+* Adds support for .webm Videos instead of .avi - the `convert-avi-to-webm.py` script saves 88MiB(36% of OG file size) total while visuals are practically the same
+* Adds support for .7z(with .png inside) over the custom proprietary .stx format - the `convert-stx-to-7z.py` script saves 125MiB(26.5% of OG file size) losslessly
 
 Liberties taken:
 * Main menu background and fog were made more high res
