@@ -567,6 +567,9 @@ pub(super) struct ImpactAnimSet {
     pub(super) mark_wake: u32,
     /// OG `Player.ses` Layer `1` damage overlay textures: `[Blood/bloodlevel1, Blood/bloodlevel2]`.
     pub(super) blood_overlay: [u32; 2],
+    /// OG `Player.ses` robot (`lr300`) damage overlay procedures:
+    /// `[Sparks::LightningBlue256_01, Sparks::LightningBlue256_02]`.
+    pub(super) robot_damage_overlay: [u32; 2],
     pub(super) water_bubble: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) shock_wave: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) tele_out: Option<(PolyBlendSpec, Vec<u32>)>,
@@ -1999,7 +2002,7 @@ pub(super) fn player_alias_groups(data: &Path, model: &[u8], bones: &[Vec<u8>]) 
 
 /// Map a hit position on a player/bot bounding box to the OG bone alias group index
 /// (`0`=RLeg, `1`=LLeg, `2`=Pelvis, `3`=Chest, `4`=Head, `5`=RHand, `6`=LHand).
-pub(super) fn hit_group_for_bot_hit(
+pub fn hit_group_for_bot_hit(
     hit_pos: [f32; 3],
     feet: [f32; 3],
     yaw_deg: f32,
@@ -2784,29 +2787,7 @@ impl BotActor {
     /// `< 30.0 -> 0`, `30.0..50.0 -> 1`, `>= 50.0 -> 2`.
     /// Passing `group = None` updates all alias groups (OG `hitgroup == -2`).
     pub(super) fn add_body_damage(&mut self, delta: f32, group: Option<usize>) {
-        if delta <= 0.0 || !delta.is_finite() {
-            return;
-        }
-        let apply = |dmg: &mut f32, lvl: &mut u8| {
-            *dmg = (*dmg + delta).clamp(0.0, 100.0);
-            *lvl = if *dmg >= 50.0 {
-                2
-            } else if *dmg >= 30.0 {
-                1
-            } else {
-                0
-            };
-        };
-        match group {
-            Some(i) if i < self.body_group_damage.len() => {
-                apply(&mut self.body_group_damage[i], &mut self.body_group_levels[i]);
-            }
-            _ => {
-                for i in 0..self.body_group_damage.len() {
-                    apply(&mut self.body_group_damage[i], &mut self.body_group_levels[i]);
-                }
-            }
-        }
+        apply_body_group_damage(&mut self.body_group_damage, &mut self.body_group_levels, delta, group);
     }
 
     /// Mirrors `RespawnClientEntity` (`0x10117a80`) clearing `CEntity + 0x208..` and `aMod_group_efs`.
@@ -2814,6 +2795,43 @@ impl BotActor {
         self.body_group_damage = [0.0; 8];
         self.body_group_levels = [0; 8];
     }
+}
+
+/// Mirrors `OGLSmdModel::AddAllSmdBoneGroupValues` (`0x2001c470`) and
+/// `OGLSmdModel::AddSmdBoneGroupValue` (`0x2001c3b0`):
+/// accumulates damage per alias group in `[0.0, 100.0]` and maps
+/// `< 30.0 -> 0`, `30.0..50.0 -> 1`, `>= 50.0 -> 2`.
+/// Passing `group = None` updates all alias groups (OG `hitgroup == -2`).
+pub fn apply_body_group_damage(
+    damage_accum: &mut [f32; 8],
+    levels: &mut [u8; 8],
+    delta: f32,
+    group: Option<usize>,
+) {
+    if delta <= 0.0 || !delta.is_finite() {
+        return;
+    }
+    let apply = |dmg: &mut f32, lvl: &mut u8| {
+        *dmg = (*dmg + delta).clamp(0.0, 100.0);
+        *lvl = if *dmg >= 50.0 {
+            2
+        } else if *dmg >= 30.0 {
+            1
+        } else {
+            0
+        };
+    };
+    match group {
+        Some(i) if i < damage_accum.len() => apply(&mut damage_accum[i], &mut levels[i]),
+        _ => {
+            for i in 0..damage_accum.len() {
+                apply(&mut damage_accum[i], &mut levels[i]);
+            }
+        }
+    }
+}
+
+impl BotActor {
 
     pub(super) fn queue_damage_voice(&mut self, previous_health: i32) {
         if previous_health <= 0 || self.health >= previous_health { return; }

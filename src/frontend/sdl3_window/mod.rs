@@ -780,6 +780,8 @@ impl Sdl3Window {
                     v_gun_offset: [0.0; 3],
                     tactical_bleed: [0; 4],
                     tactical_bleed_accum: 0.0,
+                    body_group_damage: [0.0; 8],
+                    body_group_levels: [0; 8],
                     tactical_bleed_drop_timer: 0.0,
                     tactical_organ_damage: [0; 4],
                     view_weapon_spring: ViewWeaponSpring::default(),

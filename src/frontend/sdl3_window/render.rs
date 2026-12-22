@@ -361,6 +361,7 @@ impl Sdl3Window {
                     third_person_player_death: self.game_session.as_ref().and_then(|s| {
                         s.death_cam.map(|(rem, _)| ((2.0 - rem).max(0.0), (s.deaths as usize) % 6, s.death_gibbed))
                     }),
+                    third_person_player_damage_levels: self.game_session.as_ref().map_or([0; 8], |s| s.body_group_levels),
                     mirror_player: self.game_session.as_ref().map(|s| {
                         if let Some((_, kyaw)) = s.death_cam {
                             (s.feet_pos, kyaw, [0.0; 3], s.active_weapon)

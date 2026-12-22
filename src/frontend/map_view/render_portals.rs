@@ -466,8 +466,9 @@ impl LoadedMap {
                 glDisable(GL_CULL_FACE);
                 if let Some((pfeet, pyaw, pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player)
                     && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
-                    && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
+                    && let Some(bot_model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
                 {
+                    let model = bot_model;
                     let tp_params = BotAnimParams {
                         velocity: pvel,
                         yaw_deg: pyaw,
@@ -512,6 +513,9 @@ impl LoadedMap {
                     glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
                     glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
                     draw_smd_triangles(vertices, &model.mesh);
+                    if !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, vertices, &opts.third_person_player_damage_levels, opts.show_blood);
+                    }
                     if let Some(matrix) = weapon_matrix {
                         let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
                         self.draw_held_weapon(pweapon, matrix, show_flash);
@@ -553,8 +557,8 @@ impl LoadedMap {
                     glTranslatef(corpse.feet[0], corpse.feet[1], corpse.feet[2]);
                     glRotatef(corpse.yaw, 0.0, 0.0, 1.0);
                     draw_smd_triangles(&vertices, &m.mesh);
-                    if opts.show_blood && !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels);
+                    if !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels, opts.show_blood);
                     }
                     glPopMatrix();
                 }
@@ -618,8 +622,8 @@ impl LoadedMap {
                     glTranslatef(bot.feet[0], bot.feet[1], bot.feet[2]);
                     glRotatef(bot.yaw, 0.0, 0.0, 1.0);
                     draw_smd_triangles(vertices, &model.mesh);
-                    if opts.show_blood && !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels);
+                    if !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels, opts.show_blood);
                     }
                     if let Some(matrix) = weapon_matrix {
                         self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0);

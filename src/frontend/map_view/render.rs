@@ -158,27 +158,36 @@ pub(super) fn pose_bot_model(
 }
 
 impl LoadedMap {
-    /// Draw OG `Player.ses` Layer `1` progressive body-damage blood overlays
-    /// (`Blood/bloodlevel1` for group level 1, `Blood/bloodlevel2` for group level 2)
-    /// over an already-drawn player/bot SMD mesh in its local matrix space.
+    /// Draw OG `Player.ses` progressive body-damage overlays over an already-drawn
+    /// player/bot SMD mesh in its local matrix space:
+    /// - Organic models: `Blood/bloodlevel1` / `Blood/bloodlevel2` (`SRC_ALPHA ONE_MINUS_SRC_ALPHA`).
+    /// - Robotic (`lr300`) models: `LightningBlue256_01` / `LightningBlue256_02` (additive `ONE ONE`).
     pub(super) unsafe fn draw_bot_blood_overlays(
         &self,
         bot_model: &LoadedBotModel,
         vertices: &[[f32; 3]],
         levels: &[u8; 8],
+        show_blood: bool,
     ) { unsafe {
-        if bot_model.is_robotic || !levels.iter().any(|&l| l > 0) {
+        if (!bot_model.is_robotic && !show_blood) || !levels.iter().any(|&l| l > 0) {
             return;
         }
-        let tex1 = self.impact_anims.blood_overlay[0];
-        let tex2 = self.impact_anims.blood_overlay[1];
+        let [tex1, tex2] = if bot_model.is_robotic {
+            self.impact_anims.robot_damage_overlay
+        } else {
+            self.impact_anims.blood_overlay
+        };
         if tex1 == 0 && tex2 == 0 {
             return;
         }
         let mesh = &bot_model.model.mesh;
         glEnable(GL_TEXTURE_2D);
         glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        if bot_model.is_robotic {
+            glBlendFunc(GL_ONE, GL_ONE);
+        } else {
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        }
         glDepthMask(0);
         glDepthFunc(GL_EQUAL);
         glColor4f(1.0, 1.0, 1.0, 1.0);
@@ -1698,8 +1707,9 @@ impl LoadedMap {
             }
             if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
                 && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
-                && let Some(model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
+                && let Some(bot_model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
             {
+                let model = bot_model;
                 let tp_params = BotAnimParams {
                     velocity: pvel,
                     yaw_deg: pyaw,
@@ -1759,6 +1769,9 @@ impl LoadedMap {
                     glColor4f(0.55 * light[0], 0.58 * light[1], 0.62 * light[2], 1.0);
                 }
                 draw_smd_triangles(vertices, &model.mesh);
+                if !opts.no_bind_textures {
+                    self.draw_bot_blood_overlays(bot_model, vertices, &opts.third_person_player_damage_levels, opts.show_blood);
+                }
                 if let Some(matrix) = weapon_matrix {
                     self.draw_held_weapon(pweapon, matrix, false);
                 }
@@ -1842,8 +1855,8 @@ impl LoadedMap {
                         }
                     }
                     glEnd();
-                    if opts.show_blood && !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels);
+                    if !opts.no_bind_textures {
+                        self.draw_bot_blood_overlays(bot_model, &vertices, &corpse.body_group_levels, opts.show_blood);
                     }
                     glPopMatrix();
             }
@@ -1954,8 +1967,8 @@ impl LoadedMap {
                     }
                 }
                 glEnd();
-                if opts.show_blood && !opts.no_bind_textures {
-                    self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels);
+                if !opts.no_bind_textures {
+                    self.draw_bot_blood_overlays(bot_model, vertices, &bot.body_group_levels, opts.show_blood);
                 }
                 if opts.enhanced_shadows
                     && bot.health > 0

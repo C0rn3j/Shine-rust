@@ -557,6 +557,10 @@ pub(super) struct ActiveGameSession {
     pub(super) tactical_bleed_accum: f32,
     pub(super) tactical_bleed_drop_timer: f32,
     pub(super) tactical_organ_damage: [i16; 4],
+    /// Per-alias-group accumulated damage (`CEntity + 0x208`, clamped to `[0.0, 100.0]`).
+    pub(super) body_group_damage: [f32; 8],
+    /// Per-alias-group progressive damage level (`CEntity + 0x334`: `0`, `1`, or `2`).
+    pub(super) body_group_levels: [u8; 8],
     pub(super) view_weapon_spring: ViewWeaponSpring,
     pub(super) medipacks: i32,
     pub(super) boomer_timer: f32,
@@ -842,6 +846,8 @@ impl ActiveGameSession {
         self.tactical_bleed_accum = 0.0;
         self.tactical_bleed_drop_timer = 0.0;
         self.tactical_organ_damage = [0; 4];
+        self.body_group_damage = [0.0; 8];
+        self.body_group_levels = [0; 8];
         self.view_weapon_spring = ViewWeaponSpring::default();
         self.medipacks = 0;
         self.boomer_timer = 0.0;

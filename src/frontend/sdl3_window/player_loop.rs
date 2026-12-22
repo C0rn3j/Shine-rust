@@ -286,6 +286,12 @@ impl Sdl3Window {
                         };
                         let apply_dmg = take.round() as i32;
                         if apply_dmg > 0 {
+                            crate::frontend::map_view::apply_body_group_damage(
+                                &mut sess.body_group_damage,
+                                &mut sess.body_group_levels,
+                                apply_dmg as f32,
+                                None,
+                            );
                             if self.game_options.show_blood {
                                 map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
                             }
@@ -462,6 +468,14 @@ impl Sdl3Window {
                     0,
                 );
                 let take = (rotator_damage - absorbed).max(0);
+                if take > 0 {
+                    crate::frontend::map_view::apply_body_group_damage(
+                        &mut sess.body_group_damage,
+                        &mut sess.body_group_levels,
+                        take as f32,
+                        None,
+                    );
+                }
                 if sess.weapon_rules.tactical_mode && take > 0 {
                     let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
                     sess.tactical_organ_damage[0] =
@@ -611,6 +625,20 @@ impl Sdl3Window {
                 sess.health -= final_dmg;
                 if final_dmg > 0 {
                     let hit_pos = exact_hit.unwrap_or([sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 32.0]);
+                    let body_group = crate::frontend::map_view::hit_group_for_bot_hit(
+                        hit_pos,
+                        sess.feet_pos,
+                        self.cam_yaw + 90.0,
+                        view_height,
+                    );
+                    if take > 0 {
+                        crate::frontend::map_view::apply_body_group_damage(
+                            &mut sess.body_group_damage,
+                            &mut sess.body_group_levels,
+                            take as f32,
+                            Some(body_group),
+                        );
+                    }
                     let dir_from_bot = [
                         sess.feet_pos[0] - map.bots[attacker].feet[0],
                         sess.feet_pos[1] - map.bots[attacker].feet[1],
@@ -691,6 +719,12 @@ impl Sdl3Window {
                     let whole = sess.tactical_bleed_accum.floor() as i32;
                     if whole > 0 {
                         sess.tactical_bleed_accum -= whole as f32;
+                        crate::frontend::map_view::apply_body_group_damage(
+                            &mut sess.body_group_damage,
+                            &mut sess.body_group_levels,
+                            whole as f32,
+                            None,
+                        );
                         sess.health -= whole;
                         if sess.health <= 0 {
                             let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
@@ -732,6 +766,14 @@ impl Sdl3Window {
                             sess.tactical_organ_damage[2] =
                                 (f32::from(sess.tactical_organ_damage[2]) + dmg as f32).min(max_dmg) as i16;
                         }
+                        if dmg > 0 {
+                            crate::frontend::map_view::apply_body_group_damage(
+                                &mut sess.body_group_damage,
+                                &mut sess.body_group_levels,
+                                dmg as f32,
+                                None,
+                            );
+                        }
                         sess.health -= dmg;
                         sess.hurt_cooldown = interval;
                         if sess.health <= 0 {
@@ -771,6 +813,12 @@ impl Sdl3Window {
                         // by +2 (from 2.0, capped at 15.0) before applying: 4, 6, 8, 10, 12, 14, 15.
                         sess.drown_damage = (sess.drown_damage + 2).min(15);
                         let dmg = sess.drown_damage;
+                        crate::frontend::map_view::apply_body_group_damage(
+                            &mut sess.body_group_damage,
+                            &mut sess.body_group_levels,
+                            dmg as f32,
+                            None,
+                        );
                         sess.health -= dmg;
                         if sess.health <= 0 {
                             map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
@@ -1557,6 +1605,20 @@ impl Sdl3Window {
                             loc,
                         );
                         let take = (dmg - absorbed).max(0);
+                        if take > 0 {
+                            let body_group = crate::frontend::map_view::hit_group_for_bot_hit(
+                                proj.pos,
+                                sess.feet_pos,
+                                self.cam_yaw + 90.0,
+                                view_height,
+                            );
+                            crate::frontend::map_view::apply_body_group_damage(
+                                &mut sess.body_group_damage,
+                                &mut sess.body_group_levels,
+                                take as f32,
+                                Some(body_group),
+                            );
+                        }
                         let final_dmg = if sess.weapon_rules.tactical_mode && take > 0 {
                             ((take as f32) * mult).round().max(1.0) as i32
                         } else {
@@ -1810,6 +1872,14 @@ impl Sdl3Window {
                                     (f32::from(sess.tactical_organ_damage[loc]) + splash_dmg as f32).min(max_dmg) as i16;
                             }
                             sess.health -= splash_dmg;
+                            if splash_dmg > 0 {
+                                crate::frontend::map_view::apply_body_group_damage(
+                                    &mut sess.body_group_damage,
+                                    &mut sess.body_group_levels,
+                                    splash_dmg as f32,
+                                    None,
+                                );
+                            }
                             if sess.health <= 0 {
                                 let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
                                 map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);

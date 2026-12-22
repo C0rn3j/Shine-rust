@@ -2170,6 +2170,22 @@ where
             };
             impact_anims.blood_overlay[slot] = id;
         }
+        // OG Player.ses robot (lr300) progressive damage overlays (Sparks::LightningBlue256_01/02).
+        if let Some(d) = data_dir {
+            for (slot, (tex, proc_name)) in [
+                (&b"test/bluegradientrobo256_01"[..], "Sparks::LightningBlue256_01"),
+                (&b"test/bluegradientrobo256_02"[..], "Sparks::LightningBlue256_02"),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if let Some((id, fire)) = upload_spark_procedure(d, tex, proc_name) {
+                    owned_textures.push(id);
+                    spark_procedures.push((id, fire));
+                    impact_anims.robot_damage_overlay[slot] = id;
+                }
+            }
+        }
     }
 
     let mut hand_models = std::array::from_fn(|_| None);
