@@ -1283,6 +1283,8 @@ pub(super) const CONTENTS_SLIME: u32 = 0x10;
 pub(super) const CONTENTS_WATER: u32 = 0x20;
 pub(super) const CONTENTS_LIQUID_MASK: u32 = CONTENTS_LAVA | CONTENTS_SLIME | CONTENTS_WATER;
 pub(super) const CONTENTS_LADDER: u32 = 0x2000_0000;
+/// Skip ground friction when standing on this surface (OG PlayerApplyMovementFriction 0x1011f9f0).
+pub(super) const SURF_SLICK: u32 = 0x02;
 pub(super) const SURF_NODRAW: u32 = 0x80;
 
 // ServerObjectGetCollisionModel builds a six-plane hull for non-BSP

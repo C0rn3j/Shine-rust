@@ -4411,6 +4411,42 @@ fn enter_mirror_rotator_crush_logic_matches_og() {
 }
 
 #[test]
+fn surf_slick_skips_ground_friction() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let mut feet = map.spawn_pos;
+    let mut vel = [0.0f32, 0.0, -50.0];
+    let mut on_ground = false;
+    for _ in 0..30 {
+        map.step_player(&mut feet, &mut vel, &mut on_ground, [0.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+    }
+    assert!(on_ground, "expected player to settle on Enter floor");
+
+    // Verify normal floor applies friction.
+    let mut vel_normal = [200.0f32, 0.0, 0.0];
+    let mut feet_normal = feet;
+    let mut g_normal = true;
+    map.step_player(&mut feet_normal, &mut vel_normal, &mut g_normal, [0.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+    assert!(vel_normal[0] < 195.0, "expected normal floor friction to slow player, got {}", vel_normal[0]);
+
+    // Mark all surface flags on Enter with SURF_SLICK (0x02) and verify friction is skipped.
+    for f in &mut map.surface_flags {
+        *f |= SURF_SLICK;
+    }
+    let mut vel_slick = [200.0f32, 0.0, 0.0];
+    let mut feet_slick = feet;
+    let mut g_slick = true;
+    map.step_player(&mut feet_slick, &mut vel_slick, &mut g_slick, [0.0, 0.0], false, false, 0.0, 1.0 / 60.0);
+    assert!(
+        vel_slick[0] > vel_normal[0],
+        "expected SURF_SLICK to preserve horizontal speed (slick={} vs normal={})",
+        vel_slick[0],
+        vel_normal[0]
+    );
+}
+
+#[test]
 fn cross_candle_surface_mark_has_no_facet_edge_gaps() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }

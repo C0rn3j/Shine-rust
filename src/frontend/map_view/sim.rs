@@ -2928,11 +2928,15 @@ impl LoadedMap {
                 *on_ground = false;
             }
             if *on_ground {
-                let below = [feet[0], feet[1], feet[2] - 0.25];
-                let normal = self.trace_player_box(*feet, below, actors).ok()
-                    .filter(|hit| !hit.all_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
-                    .map_or([0.0, 0.0, 1.0], |hit| hit.normal);
-                apply_ground_friction(velocity, normal, self.movement, dt);
+                // OG PlayerApplyMovementFriction (0x1011f9f0): skip ground friction on SURF_SLICK (0x02).
+                let (_, ground_flags, _) = self.ground_surface_info(*feet);
+                if (ground_flags & SURF_SLICK) == 0 {
+                    let below = [feet[0], feet[1], feet[2] - 0.25];
+                    let normal = self.trace_player_box(*feet, below, actors).ok()
+                        .filter(|hit| !hit.all_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
+                        .map_or([0.0, 0.0, 1.0], |hit| hit.normal);
+                    apply_ground_friction(velocity, normal, self.movement, dt);
+                }
             }
             let wade_scale = if water_level == 1 { OG_WADE_SCALE } else { 1.0 };
             let (speed, acceleration) = if *on_ground {
@@ -3047,11 +3051,14 @@ impl LoadedMap {
                 (0..3).map(|i| swept_velocity[i] * ground.normal[i]).sum::<f32>() > 10.0;
             *on_ground = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
             if !was_on_ground && *on_ground && wish_xy == [0.0, 0.0] {
-                if velocity[0].hypot(velocity[1]) <= 20.0 {
-                    velocity[0] = 0.0;
-                    velocity[1] = 0.0;
-                } else {
-                    apply_ground_friction(velocity, ground.normal, self.movement, dt);
+                let (_, ground_flags, _) = self.ground_surface_info(*feet);
+                if (ground_flags & SURF_SLICK) == 0 {
+                    if velocity[0].hypot(velocity[1]) <= 20.0 {
+                        velocity[0] = 0.0;
+                        velocity[1] = 0.0;
+                    } else {
+                        apply_ground_friction(velocity, ground.normal, self.movement, dt);
+                    }
                 }
             }
             velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
