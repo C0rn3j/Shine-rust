@@ -1567,6 +1567,20 @@ impl Sdl3Window {
                                             }
                                         } else {
                                             let on_off = |value| if value { "On" } else { "Off" };
+                                            let renderer_label = {
+                                                #[cfg(target_os = "emscripten")]
+                                                {
+                                                    "Renderer: WebGL 2.0".to_string()
+                                                }
+                                                #[cfg(not(target_os = "emscripten"))]
+                                                {
+                                                    let name = match self.display_settings.gl_backend {
+                                                        crate::frontend::gl_backend::GlBackendKind::Legacy => "OpenGL 1.1",
+                                                        crate::frontend::gl_backend::GlBackendKind::Modern => "OpenGL 3.3 Core",
+                                                    };
+                                                    format!("Renderer: {name}")
+                                                }
+                                            };
                                             let rows = [
                                                 format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen)),
                                                 format!("<  {}x{}  >", self.width, self.height),
@@ -1575,6 +1589,7 @@ impl Sdl3Window {
                                                 format!("Lightmaps: {}", on_off(self.display_settings.lightmaps)),
                                                 format!("FOV: <  {}  >", self.display_settings.fov),
                                                 format!("Brightness: <  {}%  >", self.display_settings.brightness),
+                                                renderer_label,
                                             ];
                                             for (i, label) in rows.iter().enumerate() {
                                                 let y = py + 32.0 + i as f32 * 28.0;
@@ -1583,10 +1598,10 @@ impl Sdl3Window {
                                             }
                                             let adv_hovered = !self.console_open
                                                 && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 248.0
-                                                && self.mouse_vy >= py + 234.0 && self.mouse_vy <= py + 258.0;
+                                                && self.mouse_vy >= py + 262.0 && self.mouse_vy <= py + 286.0;
                                             draw_og_button(
                                                 px + 12.0,
-                                                py + 234.0,
+                                                py + 262.0,
                                                 236.0,
                                                 24.0,
                                                 self.sub_menu.localization.get_or("VCustom", b"Advanced..."),

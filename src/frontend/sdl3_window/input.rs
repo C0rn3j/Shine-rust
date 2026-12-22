@@ -702,7 +702,7 @@ impl Sdl3Window {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
                     let panel_h = if cat == 2 && self.advanced_graphics_open { 372.0 }
-                        else if cat == 2 { 316.0 }
+                        else if cat == 2 { 344.0 }
                         else if cat == 3 { 332.0 }
                         else if cat == 0 { if self.bindings_open { 260.0 } else { 240.0 } }
                         else { win.h };
@@ -853,7 +853,7 @@ impl Sdl3Window {
                         }
                         return;
                     }
-                    if cat == 2 && vx >= px + 12.0 && vx <= px + 248.0 && vy >= py + 234.0 && vy <= py + 258.0 {
+                    if cat == 2 && vx >= px + 12.0 && vx <= px + 248.0 && vy >= py + 262.0 && vy <= py + 286.0 {
                         self.advanced_graphics_open = true;
                         self.sub_menu.status_line.clear();
                         return;
@@ -1041,9 +1041,33 @@ impl Sdl3Window {
                             4 => self.display_settings.lightmaps = !self.display_settings.lightmaps,
                             5 => self.display_settings.fov = (self.display_settings.fov + if next { 5 } else { -5 }).clamp(50, 120),
                             6 => self.display_settings.brightness = (self.display_settings.brightness + if next { 10 } else { -10 }).clamp(50, 150),
+                            7 => {
+                                #[cfg(target_os = "emscripten")]
+                                {
+                                    self.sub_menu.status_line = "WebGL 2.0 is required in browser".into();
+                                }
+                                #[cfg(not(target_os = "emscripten"))]
+                                {
+                                    use crate::frontend::gl_backend::GlBackendKind;
+                                    self.display_settings.gl_backend = match self.display_settings.gl_backend {
+                                        GlBackendKind::Legacy => GlBackendKind::Modern,
+                                        GlBackendKind::Modern => GlBackendKind::Legacy,
+                                    };
+                                    let save_result = native_display_settings_path()
+                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                        .and_then(|path| save_display_settings(&path, self.display_settings));
+                                    if save_result.is_err() {
+                                        self.sub_menu.status_line = "Could not save display settings".into();
+                                    } else if self.display_settings.gl_backend != crate::frontend::gl_backend::active_backend() {
+                                        self.sub_menu.status_line = "Restart required to apply renderer".into();
+                                    } else {
+                                        self.sub_menu.status_line = "Matches active renderer".into();
+                                    }
+                                }
+                            }
                             _ => unreachable!(),
                         }
-                        if row >= 2 && self.sub_menu.status_line.is_empty() {
+                        if (2..=6).contains(&row) && self.sub_menu.status_line.is_empty() {
                             let result = native_display_settings_path()
                                 .ok_or_else(|| std::io::Error::other("no user data directory"))
                                 .and_then(|path| save_display_settings(&path, self.display_settings));

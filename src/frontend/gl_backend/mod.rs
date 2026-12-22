@@ -105,6 +105,34 @@ pub enum GlBackendKind {
     Modern,
 }
 
+impl GlBackendKind {
+    pub fn default_for_platform() -> Self {
+        #[cfg(any(target_os = "emscripten", target_os = "macos"))]
+        {
+            Self::Modern
+        }
+        #[cfg(not(any(target_os = "emscripten", target_os = "macos")))]
+        {
+            Self::Legacy
+        }
+    }
+
+    pub fn parse_config(value: &str) -> Option<Self> {
+        match value.trim().to_ascii_lowercase().as_str() {
+            "modern" | "gl3" | "gl33" | "core" | "gles3" | "webgl2" | "1" => Some(Self::Modern),
+            "legacy" | "gl11" | "compat" | "0" => Some(Self::Legacy),
+            _ => None,
+        }
+    }
+
+    pub fn as_config_str(self) -> &'static str {
+        match self {
+            Self::Legacy => "gl11",
+            Self::Modern => "gl33",
+        }
+    }
+}
+
 enum ActiveBackend {
     Legacy,
     Modern(Box<ModernGlState>),
@@ -115,35 +143,34 @@ thread_local! {
 }
 
 /// Resolves which backend should be requested for SDL3 GL context creation.
-pub fn requested_backend() -> GlBackendKind {
+/// Precedence: `SHINE_GL_BACKEND` env var > saved `DisplaySettings` > platform default
+/// (always `Modern` on Emscripten).
+pub fn requested_backend_with_setting(saved: GlBackendKind) -> GlBackendKind {
     #[cfg(target_os = "emscripten")]
     {
+        let _ = saved;
         return GlBackendKind::Modern;
     }
     #[cfg(not(target_os = "emscripten"))]
     {
-        if let Ok(val) = std::env::var("SHINE_GL_BACKEND") {
-            match val.trim().to_ascii_lowercase().as_str() {
-                "modern" | "gl3" | "gl33" | "core" | "gles3" | "webgl2" => {
-                    return GlBackendKind::Modern;
-                }
-                "legacy" | "gl11" | "compat" => return GlBackendKind::Legacy,
-                _ => {}
-            }
-        }
-        #[cfg(target_os = "macos")]
+        if let Ok(val) = std::env::var("SHINE_GL_BACKEND")
+            && let Some(kind) = GlBackendKind::parse_config(&val)
         {
-            GlBackendKind::Modern
+            return kind;
         }
-        #[cfg(not(target_os = "macos"))]
-        {
-            GlBackendKind::Legacy
-        }
+        saved
     }
 }
 
+pub fn active_backend() -> GlBackendKind {
+    ACTIVE_BACKEND.with(|cell| match *cell.borrow() {
+        ActiveBackend::Legacy => GlBackendKind::Legacy,
+        ActiveBackend::Modern(_) => GlBackendKind::Modern,
+    })
+}
+
 pub fn is_modern() -> bool {
-    ACTIVE_BACKEND.with(|cell| matches!(*cell.borrow(), ActiveBackend::Modern(_)))
+    active_backend() == GlBackendKind::Modern
 }
 
 /// Initializes the active GL backend immediately after `SDL_GL_CreateContext`.

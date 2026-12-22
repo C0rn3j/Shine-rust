@@ -200,7 +200,14 @@ impl Sdl3Window {
             if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) && !SDL_Init(SDL_INIT_VIDEO) {
                 return Err(format!("SDL_Init failed: {}", sdl_error_string()));
             }
-            let gl_backend_kind = crate::frontend::gl_backend::requested_backend();
+            let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
+            let display_default = DisplaySettings::from_shine_ini(&shine_ini);
+            let display_settings = native_display_settings_path()
+                .and_then(|path| std::fs::read(path).ok())
+                .map(|bytes| DisplaySettings::parse_with_default(&bytes, display_default))
+                .unwrap_or(display_default);
+            let gl_backend_kind =
+                crate::frontend::gl_backend::requested_backend_with_setting(display_settings.gl_backend);
             SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
             SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depth_bits.max(16));
             SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, stencil_bits.max(8));
@@ -243,12 +250,6 @@ impl Sdl3Window {
                 SDL_Quit();
                 return Err(format!("gl_backend::init failed: {err}"));
             }
-            let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
-            let display_default = DisplaySettings::from_shine_ini(&shine_ini);
-            let display_settings = native_display_settings_path()
-                .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| DisplaySettings::parse_with_default(&bytes, display_default))
-                .unwrap_or(display_default);
             let adv_default = AdvancedGraphicsSettings::from_shine_ini(&shine_ini);
             let advanced_graphics = native_advanced_graphics_path()
                 .and_then(|path| std::fs::read(path).ok())

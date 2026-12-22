@@ -253,7 +253,7 @@ fn sound_rows_match_controls_and_exclude_gaps() {
 
 #[test]
 fn display_rows_match_visible_controls_and_exclude_gaps() {
-    for row in 0..7 {
+    for row in 0..8 {
         let y = 32.0 + row as f32 * 28.0;
         assert_eq!(super::display_row(12.0, y), Some((row, false)));
         assert_eq!(super::display_row(248.0, y + 24.0), Some((row, true)));
@@ -261,13 +261,19 @@ fn display_rows_match_visible_controls_and_exclude_gaps() {
     }
     assert_eq!(super::display_row(11.0, 32.0), None);
     assert_eq!(super::display_row(249.0, 32.0), None);
-    assert_eq!(super::display_row(20.0, 228.0), None);
+    assert_eq!(super::display_row(20.0, 256.0), None);
 }
 
 #[test]
 fn display_settings_round_trip_and_reject_invalid_values() {
+    use crate::frontend::gl_backend::GlBackendKind;
     let settings = super::DisplaySettings {
-        vsync: false, linear_filter: false, lightmaps: false, fov: 110, brightness: 130,
+        vsync: false,
+        linear_filter: false,
+        lightmaps: false,
+        fov: 110,
+        brightness: 130,
+        gl_backend: GlBackendKind::Modern,
     };
     let restored = super::DisplaySettings::parse(settings.serialize().as_bytes());
     assert!(!restored.vsync);
@@ -275,11 +281,15 @@ fn display_settings_round_trip_and_reject_invalid_values() {
     assert!(!restored.lightmaps);
     assert_eq!(restored.fov, 110);
     assert_eq!(restored.brightness, 130);
-    let invalid = super::DisplaySettings::parse(b"[Display]\nVSync=2\nLinearFilter=no\nFOV=900\nBrightness=-1\n");
+    assert_eq!(restored.gl_backend, GlBackendKind::Modern);
+    let invalid = super::DisplaySettings::parse(
+        b"[Display]\nVSync=2\nLinearFilter=no\nFOV=900\nBrightness=-1\nRenderer=dx9\n",
+    );
     assert!(invalid.vsync);
     assert!(invalid.linear_filter);
     assert_eq!(invalid.fov, 75);
     assert_eq!(invalid.brightness, 100);
+    assert_eq!(invalid.gl_backend, GlBackendKind::default_for_platform());
 }
 
 #[test]

@@ -208,7 +208,7 @@ impl MenuLayout {
         let ph = if idx == 2 && settings_sub == Some(2) && advanced_graphics_open {
             372.0
         } else if idx == 2 && settings_sub == Some(2) {
-            316.0
+            344.0
         } else if idx == 2 && settings_sub == Some(3) {
             332.0
         } else if idx == 2 && settings_sub == Some(0) {
@@ -421,11 +421,19 @@ pub(super) struct DisplaySettings {
     pub(super) lightmaps: bool,
     pub(super) fov: i32,
     pub(super) brightness: i32,
+    pub(super) gl_backend: crate::frontend::gl_backend::GlBackendKind,
 }
 
 impl Default for DisplaySettings {
     fn default() -> Self {
-        Self { vsync: true, linear_filter: true, lightmaps: true, fov: 75, brightness: 100 }
+        Self {
+            vsync: true,
+            linear_filter: true,
+            lightmaps: true,
+            fov: 75,
+            brightness: 100,
+            gl_backend: crate::frontend::gl_backend::GlBackendKind::default_for_platform(),
+        }
     }
 }
 
@@ -492,13 +500,25 @@ impl DisplaySettings {
         settings.lightmaps = bool_value(b"Lightmaps", settings.lightmaps);
         settings.fov = bounded(b"FOV", settings.fov, 50, 120);
         settings.brightness = bounded(b"Brightness", settings.brightness, 50, 150);
+        if let Some(renderer) = cfg.get(b"Display", b"Renderer")
+            && let Ok(s) = std::str::from_utf8(renderer)
+            && let Some(kind) = crate::frontend::gl_backend::GlBackendKind::parse_config(s)
+        {
+            settings.gl_backend = kind;
+        }
         settings
     }
 
     pub(super) fn serialize(self) -> String {
-        format!("[Display]\nVSync={}\nLinearFilter={}\nLightmaps={}\nFOV={}\nBrightness={}\n",
-            u8::from(self.vsync), u8::from(self.linear_filter), u8::from(self.lightmaps),
-            self.fov, self.brightness)
+        format!(
+            "[Display]\nVSync={}\nLinearFilter={}\nLightmaps={}\nFOV={}\nBrightness={}\nRenderer={}\n",
+            u8::from(self.vsync),
+            u8::from(self.linear_filter),
+            u8::from(self.lightmaps),
+            self.fov,
+            self.brightness,
+            self.gl_backend.as_config_str(),
+        )
     }
 }
 
@@ -1079,7 +1099,7 @@ pub(super) fn save_controls_settings(path: &Path, settings: ControlsSettings) ->
 pub(super) fn display_row(x: f32, y: f32) -> Option<(usize, bool)> {
     if !(12.0..=248.0).contains(&x) || y < 32.0 { return None; }
     let row = ((y - 32.0) / 28.0) as usize;
-    if row >= 7 || (y - 32.0) % 28.0 > 24.0 { return None; }
+    if row >= 8 || (y - 32.0) % 28.0 > 24.0 { return None; }
     Some((row, x >= 130.0))
 }
 
