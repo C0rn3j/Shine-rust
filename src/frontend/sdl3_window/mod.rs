@@ -1120,13 +1120,12 @@ impl Drop for Sdl3Window {
 }
 
 /// Runs the native SDL3 + OpenGL main loop (`CRealShineApp::Run`, `0x130fc0`) until quit.
-pub(super) fn resolve_video_path(filename: &str) -> Option<PathBuf> {
-    let dir = find_data_subdir("Video")?;
+fn find_file_case_insensitive(dir: &Path, filename: &str) -> Option<PathBuf> {
     let direct = dir.join(filename);
     if direct.is_file() {
         return Some(direct);
     }
-    let entries = std::fs::read_dir(&dir).ok()?;
+    let entries = std::fs::read_dir(dir).ok()?;
     for entry in entries.flatten() {
         let name = entry.file_name();
         if name.to_string_lossy().eq_ignore_ascii_case(filename) && entry.path().is_file() {
@@ -1136,9 +1135,31 @@ pub(super) fn resolve_video_path(filename: &str) -> Option<PathBuf> {
     None
 }
 
+pub(crate) fn resolve_video_path_in_dir(dir: &Path, filename: &str) -> Option<PathBuf> {
+    let path = Path::new(filename);
+    let is_webm = path
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("webm"));
+    if !is_webm {
+        if let Some(stem) = path.file_stem().and_then(|s| s.to_str()) {
+            let webm_name = format!("{stem}.webm");
+            if let Some(found) = find_file_case_insensitive(dir, &webm_name) {
+                return Some(found);
+            }
+        }
+    }
+    find_file_case_insensitive(dir, filename)
+}
+
+pub(super) fn resolve_video_path(filename: &str) -> Option<PathBuf> {
+    let dir = find_data_subdir("Video")?;
+    resolve_video_path_in_dir(&dir, filename)
+}
+
 impl Sdl3Window {
-    /// Plays an AVI movie file fullscreen (aspect-preserved), returning `Ok(false)` if the user
-    /// closed the window or `Ok(true)` when finished or skipped via `ESC`.
+    /// Plays a WebM (AV1+Opus, preferred) or AVI movie file fullscreen (aspect-preserved),
+    /// returning `Ok(false)` if the user closed the window or `Ok(true)` when finished or
+    /// skipped via `ESC`.
     pub fn play_avi_movie(&self, command_or_file: &str) -> Result<bool, String> {
         let mut parts = command_or_file.split_whitespace();
         let first = parts.next().unwrap_or("");
@@ -1153,6 +1174,10 @@ impl Sdl3Window {
         let Some(path) = resolve_video_path(filename) else {
             return Err(format!("video file not found: {filename}"));
         };
+        #[cfg(all(unix, not(target_os = "emscripten")))]
+        if path.extension().is_some_and(|e| e.eq_ignore_ascii_case("webm")) {
+            return self.play_webm_movie(&path);
+        }
         let mut movie = crate::engine::avi::AviMovie::open(&path)?;
         let vw = movie.video.width as i32;
         let vh = movie.video.height as i32;
@@ -1306,6 +1331,157 @@ impl Sdl3Window {
         }
         Ok(keep_running)
     }
+
+    #[cfg(all(unix, not(target_os = "emscripten")))]
+    fn play_webm_movie(&self, path: &Path) -> Result<bool, String> {
+        let mut movie = crate::engine::webm::native::WebmMovie::open(path)?;
+        let vw = movie.width as i32;
+        let vh = movie.height as i32;
+
+        let mut tex_id: u32 = 0;
+        unsafe {
+            glGenTextures(1, &mut tex_id);
+            glBindTexture(GL_TEXTURE_2D, tex_id);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        }
+
+        let audio_stream = if !movie.audio_pcm_bytes.is_empty() {
+            let spec = SdlAudioSpec {
+                format: SDL_AUDIO_S16,
+                channels: i32::from(movie.audio_channels),
+                freq: movie.audio_sample_rate as i32,
+            };
+            unsafe {
+                let stream = SDL_OpenAudioDeviceStream(
+                    SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+                    &spec,
+                    std::ptr::null(),
+                    std::ptr::null_mut(),
+                );
+                if !stream.is_null() {
+                    for chunk in movie.audio_pcm_bytes.chunks(1024 * 1024) {
+                        SDL_PutAudioStreamData(
+                            stream,
+                            chunk.as_ptr().cast(),
+                            chunk.len() as c_int,
+                        );
+                    }
+                    SDL_ResumeAudioStreamDevice(stream);
+                }
+                stream
+            }
+        } else {
+            std::ptr::null_mut()
+        };
+
+        let start = Instant::now();
+        let mut keep_running = true;
+        let mut have_frame = movie.decode_next_frame()?;
+        let mut uploaded_pts = u64::MAX;
+
+        loop {
+            unsafe {
+                let mut event = std::mem::zeroed::<RawSdlEvent>();
+                while SDL_PollEvent(&mut event) {
+                    match event.r#type {
+                        SDL_EVENT_QUIT | SDL_EVENT_WINDOW_CLOSE_REQUESTED => {
+                            keep_running = false;
+                            break;
+                        }
+                        SDL_EVENT_KEY_DOWN if event.key.key == SDLK_ESCAPE => {
+                            if !audio_stream.is_null() {
+                                SDL_DestroyAudioStream(audio_stream);
+                            }
+                            if tex_id != 0 {
+                                glDeleteTextures(1, &tex_id);
+                            }
+                            return Ok(true);
+                        }
+                        _ => {}
+                    }
+                }
+            }
+            if !keep_running || !have_frame {
+                break;
+            }
+
+            let elapsed_ns = start.elapsed().as_nanos() as u64;
+            while have_frame && movie.frame_pts_ns + 20_000_000 < elapsed_ns {
+                have_frame = movie.decode_next_frame()?;
+            }
+            if !have_frame {
+                break;
+            }
+            if movie.frame_pts_ns <= elapsed_ns && movie.frame_pts_ns != uploaded_pts {
+                uploaded_pts = movie.frame_pts_ns;
+                unsafe {
+                    glBindTexture(GL_TEXTURE_2D, tex_id);
+                    glTexImage2D(
+                        GL_TEXTURE_2D,
+                        0,
+                        GL_RGBA as c_int,
+                        vw,
+                        vh,
+                        0,
+                        GL_RGBA,
+                        GL_UNSIGNED_BYTE,
+                        movie.rgba.as_ptr().cast(),
+                    );
+                }
+            }
+
+            let ww = self.width as f32;
+            let wh = self.height as f32;
+            let vid_aspect = vw as f32 / vh.max(1) as f32;
+            let win_aspect = ww / wh.max(1.0);
+            let (dw, dh) = if win_aspect > vid_aspect {
+                (wh * vid_aspect, wh)
+            } else {
+                (ww, ww / vid_aspect)
+            };
+            let x0 = (ww - dw) * 0.5;
+            let y0 = (wh - dh) * 0.5;
+
+            unsafe {
+                self.set_game_viewport();
+                glClearColor(0.0, 0.0, 0.0, 1.0);
+                glClear(GL_COLOR_BUFFER_BIT);
+                glDisable(GL_DEPTH_TEST);
+                glDisable(GL_BLEND);
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, tex_id);
+                glMatrixMode(GL_PROJECTION);
+                glLoadIdentity();
+                glOrtho(0.0, ww as f64, wh as f64, 0.0, -1.0, 1.0);
+                glMatrixMode(GL_MODELVIEW);
+                glLoadIdentity();
+                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glBegin(GL_QUADS);
+                glTexCoord2f(0.0, 0.0);
+                glVertex2f(x0, y0);
+                glTexCoord2f(1.0, 0.0);
+                glVertex2f(x0 + dw, y0);
+                glTexCoord2f(1.0, 1.0);
+                glVertex2f(x0 + dw, y0 + dh);
+                glTexCoord2f(0.0, 1.0);
+                glVertex2f(x0, y0 + dh);
+                glEnd();
+                SDL_GL_SwapWindow(self.window);
+            }
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+
+        unsafe {
+            if !audio_stream.is_null() {
+                SDL_DestroyAudioStream(audio_stream);
+            }
+            if tex_id != 0 {
+                glDeleteTextures(1, &tex_id);
+            }
+        }
+        Ok(keep_running)
+    }
 }
 
 pub fn run_native_sdl3_window(
@@ -1358,97 +1534,42 @@ pub fn run_native_sdl3_window(
 }
 
 #[cfg(target_os = "emscripten")]
-pub(super) struct BrowserMovie {
-    pub(super) movie: crate::engine::avi::AviMovie,
-    pub(super) texture: u32,
-    pub(super) audio: *mut c_void,
-    pub(super) start: Instant,
-    pub(super) decoded: isize,
-}
+pub(super) struct BrowserMovie;
 
 #[cfg(target_os = "emscripten")]
 impl BrowserMovie {
     pub(super) fn open(filename: &str) -> Result<Self, String> {
-        let path = resolve_video_path(filename).ok_or_else(|| format!("video file not found: {filename}"))?;
-        let movie = crate::engine::avi::AviMovie::open(&path)?;
-        let mut texture = 0;
-        unsafe {
-            glGenTextures(1, &mut texture);
-            glBindTexture(GL_TEXTURE_2D, texture);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        unsafe extern "C" {
+            fn shine_web_video_open(path: *const std::ffi::c_char) -> c_int;
         }
-        let audio = if let Some(ref audio) = movie.audio {
-            let spec = SdlAudioSpec { format: SDL_AUDIO_S16, channels: i32::from(audio.channels), freq: audio.sample_rate as i32 };
-            unsafe {
-                let stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, std::ptr::null(), std::ptr::null_mut());
-                if !stream.is_null() {
-                    for chunk in audio.pcm_bytes.chunks(1024 * 1024) {
-                        SDL_PutAudioStreamData(stream, chunk.as_ptr().cast(), chunk.len() as c_int);
-                    }
-                    SDL_ResumeAudioStreamDevice(stream);
-                }
-                stream
-            }
-        } else { std::ptr::null_mut() };
-        Ok(Self { movie, texture, audio, start: Instant::now(), decoded: -1 })
+        let path = resolve_video_path(filename).ok_or_else(|| format!("video file not found: {filename}"))?;
+        if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("webm")) {
+            return Err(format!("AVI is disabled in WASM build; expected .webm for `{filename}`"));
+        }
+        let c_path = std::ffi::CString::new(path.to_string_lossy().as_bytes())
+            .map_err(|_| "invalid video path".to_string())?;
+        let ok = unsafe { shine_web_video_open(c_path.as_ptr()) };
+        if ok == 0 {
+            return Err(format!("failed to start WebM playback for `{}`", path.display()));
+        }
+        Ok(Self)
     }
 
-    pub(super) fn frame(&mut self, window: &Sdl3Window) -> Result<bool, String> {
-        let target = (self.start.elapsed().as_secs_f64() / self.movie.frame_duration_secs()).floor() as usize;
-        if target >= self.movie.video.frame_count { return Ok(false); }
-        let vw = self.movie.video.width as i32;
-        let vh = self.movie.video.height as i32;
-        while self.decoded < target as isize {
-            let next = (self.decoded + 1) as usize;
-            let rgba = self.movie.decode_frame_rgba(next)?;
-            self.decoded = next as isize;
-            if next == target {
-                unsafe {
-                    glBindTexture(GL_TEXTURE_2D, self.texture);
-                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, vw, vh, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.as_ptr().cast());
-                }
-            }
+    pub(super) fn frame(&mut self, _window: &Sdl3Window) -> Result<bool, String> {
+        unsafe extern "C" {
+            fn shine_web_video_poll() -> c_int;
         }
-        let ww = window.width as f32;
-        let wh = window.height as f32;
-        let aspect = vw as f32 / vh.max(1) as f32;
-        let (dw, dh) = if ww / wh.max(1.0) > aspect { (wh * aspect, wh) } else { (ww, ww / aspect) };
-        let x = (ww - dw) * 0.5;
-        let y = (wh - dh) * 0.5;
-        unsafe {
-            window.set_game_viewport();
-            glClearColor(0.0, 0.0, 0.0, 1.0);
-            glClear(GL_COLOR_BUFFER_BIT);
-            glDisable(GL_DEPTH_TEST);
-            glDisable(GL_BLEND);
-            glEnable(GL_TEXTURE_2D);
-            glBindTexture(GL_TEXTURE_2D, self.texture);
-            glMatrixMode(GL_PROJECTION);
-            glLoadIdentity();
-            glOrtho(0.0, ww as f64, wh as f64, 0.0, -1.0, 1.0);
-            glMatrixMode(GL_MODELVIEW);
-            glLoadIdentity();
-            glColor4f(1.0, 1.0, 1.0, 1.0);
-            glBegin(GL_QUADS);
-            glTexCoord2f(0.0, 0.0); glVertex2f(x, y);
-            glTexCoord2f(1.0, 0.0); glVertex2f(x + dw, y);
-            glTexCoord2f(1.0, 1.0); glVertex2f(x + dw, y + dh);
-            glTexCoord2f(0.0, 1.0); glVertex2f(x, y + dh);
-            glEnd();
-            SDL_GL_SwapWindow(window.window);
-        }
-        Ok(true)
+        Ok(unsafe { shine_web_video_poll() } != 0)
     }
 }
 
 #[cfg(target_os = "emscripten")]
 impl Drop for BrowserMovie {
     fn drop(&mut self) {
-        unsafe {
-            if !self.audio.is_null() { SDL_DestroyAudioStream(self.audio); }
-            if self.texture != 0 { glDeleteTextures(1, &self.texture); }
+        unsafe extern "C" {
+            fn shine_web_video_close();
         }
+        unsafe { shine_web_video_close() };
     }
 }
 

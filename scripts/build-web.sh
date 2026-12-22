@@ -64,6 +64,10 @@ for dir in Textures System models Effectors Maps Sounds Music Video Scripts BotM
             mkdir -p "$stage/Data/Textures"
             find "$SHINE_GAME_DIR/Data/Textures" -maxdepth 1 -type f ! -iname '*.stx' -exec cp -t "$stage/Data/Textures" -- {} +
             flags="$flags -C link-arg=--preload-file -C link-arg=$stage/Data/Textures@/Data/Textures"
+        elif [ "$dir" = "Video" ]; then
+            mkdir -p "$stage/Data/Video"
+            find "$SHINE_GAME_DIR/Data/Video" -maxdepth 1 -type f ! -iname '*.avi' -exec cp -t "$stage/Data/Video" -- {} +
+            flags="$flags -C link-arg=--preload-file -C link-arg=$stage/Data/Video@/Data/Video"
         else
             flags="$flags -C link-arg=--preload-file -C link-arg=$SHINE_GAME_DIR/Data/$dir@/Data/$dir"
         fi
