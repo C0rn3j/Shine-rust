@@ -377,6 +377,7 @@ address,rva,name,type,size,xref_count,comment
 203c06d8,3c06d8,g_queued_2d_fan_count,/undefined4,4,5,
 203c0770,3c0770,g_aRender_key_queue,/uint[131072],524288,32,
 20440770,440770,g_render_key_queue_count,/int,4,56,
+2049c780,49c780,g_sPatchBestContactPlane,/ghidra-mcp/OGLPlane,20,2,Static 20-byte OGLPlane populated by TestBoxAgainstPatchCollision (0x20035520) when recording the shallowest contact plane (depth > -15.0) for ShineEng's g_pTestBrushBestPlane / g_flTestBrushBestDepth overlap handshake.
 2049cbec,49cbec,g_nSystem_flare_count,/int,4,7,Number of registered OGLSystemFlare* entries in DAT_2049cbe8.
 2049cbf8,49cbf8,g_Effector_manager,/ghidra-mcp/OGLEffectorManagerHeader,12,16,Global OGLEffectorManagerHeader instance passed in ECX to EffectorsInitialize.
 2049deb8,49deb8,g_pActive_sky_zone_element,/ghidra-mcp/OGLSkyZoneRenderElement *,4,5,Active sky zone render element used for secondary skybox camera rendering.
