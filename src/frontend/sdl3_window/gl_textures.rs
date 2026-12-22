@@ -1451,6 +1451,7 @@ impl GammaPostProcess {
         if !unsafe { self.ensure_fbo(vp_w, vp_h) } {
             return false;
         }
+        crate::frontend::gl_backend::flush();
         let Some(ref fp) = self.fbo_procs else { return false };
         unsafe {
             (fp.bind_framebuffer)(GL_FRAMEBUFFER, self.fbo);
@@ -1463,6 +1464,7 @@ impl GammaPostProcess {
     /// `pow(rgb, 1.0 / gamma)` (call with 2D ortho projection already configured).
     pub(super) unsafe fn end_scene_and_apply(&mut self, vp: (i32, i32, i32, i32), w: f32, h: f32, gamma: f32) {
         let (vp_x, vp_y, vp_w, vp_h) = vp;
+        crate::frontend::gl_backend::flush();
         if let Some(ref fp) = self.fbo_procs {
             unsafe {
                 (fp.bind_framebuffer)(GL_FRAMEBUFFER, 0);

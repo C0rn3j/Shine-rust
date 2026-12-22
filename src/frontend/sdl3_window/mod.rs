@@ -1336,6 +1336,7 @@ impl Sdl3Window {
                 glTexCoord2f(0.0, 1.0);
                 glVertex2f(x0, y0 + dh);
                 glEnd();
+                crate::frontend::gl_backend::flush();
                 SDL_GL_SwapWindow(self.window);
             }
             std::thread::sleep(std::time::Duration::from_millis(2));
@@ -1487,6 +1488,7 @@ impl Sdl3Window {
                 glTexCoord2f(0.0, 1.0);
                 glVertex2f(x0, y0 + dh);
                 glEnd();
+                crate::frontend::gl_backend::flush();
                 SDL_GL_SwapWindow(self.window);
             }
             std::thread::sleep(std::time::Duration::from_millis(2));
