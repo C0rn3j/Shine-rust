@@ -5171,3 +5171,73 @@ fn requiem_morph_n04_fixture_loads_wave_deform() {
         "expected Requiem MorphN04 ceiling fixture surfaces near (1184, 736, 592) to have WaveDeformSpec"
     );
 }
+
+#[test]
+fn requiem_cremation_doors_start_open_and_conveyor_is_opaque() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+
+    // Doors *18 and *19 (spawnflags=1, angle=270/90) start at their open position (pos2)
+    // and close back toward the doorway around y=1152..1248.
+    let start_open_doors: Vec<_> = map.lifts.iter().filter(|l| {
+        (l.spawnflags & 1 != 0) && l.waypoints.is_empty() && l.trigger_min[0] >= 800.0 && l.trigger_max[0] <= 1000.0
+    }).collect();
+    assert_eq!(start_open_doors.len(), 2, "expected Requiem cremation doors *18 and *19");
+    for door in start_open_doors {
+        assert!(door.portal_open);
+        let t = door.translation();
+        let moved_y = t[1].abs();
+        assert!(moved_y > 20.0, "expected START_OPEN door to start shifted open, got translation={t:?}");
+        // Travel direction points back toward the original doorway (opposite initial shift).
+        assert!(t[1] * door.direction[1] < 0.0, "expected START_OPEN direction to close toward doorway");
+    }
+
+    // Conveyor ScrollN01 near (1491, 1200, -512) must render in the opaque pass (writes depth)
+    // so LavaRed01 below it at z=-544 cannot overwrite it.
+    let conveyor_surfs: Vec<_> = map.surfaces.iter().filter(|s| {
+        s.tc_mods.iter().any(|m| matches!(m, crate::renderer::formats::resource::TexCoordMod::Scroll(uv) if (uv[1] - 0.6).abs() < 1e-4))
+            && s.vertices.iter().any(|v| (v.position[2] - (-512.0)).abs() < 1.0 && v.position[1] >= 1160.0)
+    }).collect();
+    assert!(!conveyor_surfs.is_empty(), "expected Requiem ScrollN01 conveyor surfaces");
+    for surf in conveyor_surfs {
+        assert_eq!(surf.blend, SurfaceBlend::Opaque, "ScrollN01 conveyor must be Opaque to write depth over LavaRed01");
+    }
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    let scroll_tokens = scripts.get("ScrollN01").expect("ScrollN01 effector");
+    assert_eq!(recognized_wall_uses_lightmap(scroll_tokens), Some(true));
+}
+
+#[test]
+fn requiem_cremation_doors_start_open_and_conveyor_is_opaque() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+
+    // Doors *18 and *19 (spawnflags=1, angle=270/90) start at their open position (pos2)
+    // and close back toward the doorway around y=1152..1248.
+    let start_open_doors: Vec<_> = map.lifts.iter().filter(|l| {
+        (l.spawnflags & 1 != 0) && l.waypoints.is_empty() && l.trigger_min[0] >= 800.0 && l.trigger_max[0] <= 1000.0
+    }).collect();
+    assert_eq!(start_open_doors.len(), 2, "expected Requiem cremation doors *18 and *19");
+    for door in start_open_doors {
+        assert!(door.portal_open);
+        let t = door.translation();
+        let moved_y = t[1].abs();
+        assert!(moved_y > 20.0, "expected START_OPEN door to start shifted open, got translation={t:?}");
+        // Travel direction points back toward the original doorway (opposite initial shift).
+        assert!(t[1] * door.direction[1] < 0.0, "expected START_OPEN direction to close toward doorway");
+    }
+
+    // Conveyor ScrollN01 near (1491, 1200, -512) must render in the opaque pass (writes depth)
+    // so LavaRed01 below it at z=-544 cannot overwrite it.
+    let conveyor_surfs: Vec<_> = map.surfaces.iter().filter(|s| {
+        s.tc_mods.iter().any(|m| matches!(m, crate::renderer::formats::resource::TexCoordMod::Scroll(uv) if (uv[1] - 0.6).abs() < 1e-4))
+            && s.vertices.iter().any(|v| (v.position[2] - (-512.0)).abs() < 1.0 && v.position[1] >= 1160.0)
+    }).collect();
+    assert!(!conveyor_surfs.is_empty(), "expected Requiem ScrollN01 conveyor surfaces");
+    for surf in conveyor_surfs {
+        assert_eq!(surf.blend, SurfaceBlend::Opaque, "ScrollN01 conveyor must be Opaque to write depth over LavaRed01");
+        assert_ne!(surf.lightmap_id, 0, "ScrollN01 conveyor must keep its lightmap");
+    }
+}

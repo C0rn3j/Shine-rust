@@ -2207,12 +2207,20 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     let mut it = layers.into_iter();
     let first = it.next()?;
     let extra_layers: Vec<WallEffectLayer> = it.collect();
-    let use_lightmap = !no_lightmap && (has_lightmap_layer || matches!(first.blend, WallEffectBlend::Opaque));
+    // Lightmapped walls with `Blend 'SRC_ALPHA ONE_MINUS_SRC_ALPHA'` and no alpha reduction
+    // (e.g. Requiem's `ScrollN01` conveyor using opaque RGB `T08/ROLL04E7`) must render in the
+    // opaque pass with depth writes enabled so `Sort = Water` lava beneath them cannot draw over them.
+    let blend = if has_lightmap_layer && matches!(first.blend, WallEffectBlend::Alpha(a) if a >= 1.0) {
+        WallEffectBlend::Opaque
+    } else {
+        first.blend
+    };
+    let use_lightmap = !no_lightmap && (has_lightmap_layer || matches!(blend, WallEffectBlend::Opaque));
     Some(WallEffectSpec {
         base_name: first.base_name,
         sequence: first.sequence,
         use_lightmap,
-        blend: first.blend,
+        blend,
         tint: first.tint,
         tc_mods: first.tc_mods,
         tex_gen: first.tex_gen,

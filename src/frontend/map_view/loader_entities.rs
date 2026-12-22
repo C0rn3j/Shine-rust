@@ -458,6 +458,20 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         });
         if !distance.is_finite() || distance <= 0.0 { continue; }
         let spawnflags = ent_u32(door, "spawnflags");
+        // InitializeDoorEntityOnSpawn (0x1006f970): func_door START_OPEN (spawnflags & 1)
+        // opens the area portal, moves origin to aPos2 (bounds + direction * distance), and
+        // swaps aPos1/aPos2 so travel proceeds in -direction back to the closed doorway.
+        let start_open = is_door && (spawnflags & 1 != 0);
+        let (bounds_min, bounds_max, direction) = if start_open {
+            let shift: [f32; 3] = std::array::from_fn(|i| direction[i] * distance);
+            (
+                std::array::from_fn(|i| bounds_min[i] + shift[i]),
+                std::array::from_fn(|i| bounds_max[i] + shift[i]),
+                std::array::from_fn(|i| -direction[i]),
+            )
+        } else {
+            (bounds_min, bounds_max, direction)
+        };
         lifts.push((model, Lift {
             targetname: (!is_button).then(|| door.get("targetname").map(|s| s.to_ascii_lowercase())).flatten(),
             target: ent_lower_nonempty(door, "target"),
@@ -470,7 +484,7 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             waypoint_idx: 0,
             waypoint_wait: 0.0,
             portal_areas: None,
-            portal_open: is_door && (spawnflags & 1 != 0),
+            portal_open: start_open,
         }));
     }
     lifts
