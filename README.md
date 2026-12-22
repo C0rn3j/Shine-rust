@@ -38,6 +38,7 @@ The modified `Shine.exe`:
 The new `ShineNative`:
 * Adds support for .webm Videos instead of .avi - the `convert-avi-to-webm.py` script saves 88MiB(36% of OG file size) total while visuals are practically the same
 * Adds support for .7z(with .png inside) over the custom proprietary .stx format - the `convert-stx-to-7z.py` script saves 125MiB(26.5% of OG file size) losslessly
+* Adds support for .7z over the .map files, - the `convert-map-to-7z.py` script saves 55MiB(9.3% of OG file size) losslessly
 
 Liberties taken:
 * Main menu background and fog were made more high res
