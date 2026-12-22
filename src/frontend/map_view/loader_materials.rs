@@ -134,6 +134,140 @@ pub(super) fn upload_spark_procedure(
     Some((id, fire))
 }
 
+/// Resolve the heightmap texture name from a `<name>_bump` effector script (`TexType = Bump`).
+/// When `Map = $AutoPic` (e.g. `BumpDetect = Intensity`), returns `name` so the normal map is
+/// generated from the base diffuse texture's intensity.
+pub(super) fn bump_layer_texture_name(name: &str, scripts: &EffectorScriptIndex) -> Option<Vec<u8>> {
+    let bump_key = format!("{name}_bump");
+    let tokens = scripts.get(&bump_key)?;
+    let mut i = 0;
+    while i < tokens.len() {
+        if tokens[i].eq_ignore_ascii_case("layer") {
+            let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
+            if open >= tokens.len() || tokens[open] != "(" {
+                i += 1;
+                continue;
+            }
+            let mut depth = 0usize;
+            let mut end = None;
+            for (idx, tok) in tokens.iter().enumerate().skip(open) {
+                if tok == "(" { depth += 1; }
+                else if tok == ")" {
+                    depth -= 1;
+                    if depth == 0 { end = Some(idx); break; }
+                }
+            }
+            let Some(end) = end else { break };
+            let body = &tokens[open + 1..end];
+            let is_bump = body.windows(3).any(|w| {
+                w[0].eq_ignore_ascii_case("textype")
+                    && w[1] == "="
+                    && w[2].eq_ignore_ascii_case("bump")
+            });
+            if is_bump {
+                let map_val = body.windows(3).find_map(|w| {
+                    (w[0].eq_ignore_ascii_case("map") && w[1] == "=").then(|| w[2].as_str())
+                });
+                return match map_val {
+                    Some(m) if m.eq_ignore_ascii_case("$autopic") => Some(name.as_bytes().to_vec()),
+                    Some(m) if m.eq_ignore_ascii_case("$autoproc") || m.eq_ignore_ascii_case("none") => None,
+                    Some(m) => Some(m.replace('\\', "/").to_ascii_lowercase().into_bytes()),
+                    None => body.windows(3).any(|w| {
+                        w[0].eq_ignore_ascii_case("bumpdetect")
+                            && w[1] == "="
+                            && w[2].eq_ignore_ascii_case("intensity")
+                    }).then(|| name.as_bytes().to_vec()),
+                };
+            }
+            i = end + 1;
+        } else {
+            i += 1;
+        }
+    }
+    None
+}
+
+/// Convert RGBA heightmap pixels into tangent-space unsigned normal map RGBA8 bytes, matching
+/// OG `RendOGL.dll` `BuildHeightmapNormalVectorMipChain` (0x2006cd80) and
+/// `BuildAndUploadHeightmapNormalTexture` (0x2006d6f0, `GL_RGB8` path).
+pub(super) fn build_heightmap_normal_rgba(width: usize, height: usize, rgba: &[u8]) -> Option<Vec<u8>> {
+    if width < 2 || height < 2 || rgba.len() < width * height * 4 {
+        return None;
+    }
+    let h_at = |x: usize, y: usize| -> f32 {
+        let idx = (y * width + x) * 4;
+        ((rgba[idx] as u32 + rgba[idx + 1] as u32 + rgba[idx + 2] as u32) / 3) as f32
+    };
+    let aspect = (width as f32) / (height as f32);
+    let (sx, sy, sz) = if aspect >= 1.0 {
+        (aspect, 1.0, 1.0)
+    } else {
+        (1.0, 1.0 / aspect, 1.0)
+    };
+    let mut normals = vec![[0.0f32, 0.0, 1.0]; width * height];
+    if width > 2 && height > 2 {
+        for y in 1..height - 1 {
+            for x in 1..width - 1 {
+                let dx = (h_at(x + 1, y) - h_at(x - 1, y)) * (1.0 / 255.0) * -2.0 * sx;
+                let dy = (h_at(x, y + 1) - h_at(x, y - 1)) * (1.0 / 255.0) * -2.0 * sy;
+                let dz = 4.0 * sz;
+                let len = (dx * dx + dy * dy + dz * dz).sqrt();
+                normals[y * width + x] = if len > 1e-5 {
+                    [dx / len, dy / len, dz / len]
+                } else {
+                    [dx, dy, dz]
+                };
+            }
+        }
+    }
+    // Edge copy matching 0x2006cd80.
+    for x in 0..width {
+        normals[x] = normals[width + x];
+        normals[(height - 1) * width + x] = normals[(height - 2) * width + x];
+    }
+    for y in 0..height {
+        normals[y * width] = normals[y * width + 1];
+        normals[y * width + width - 1] = normals[y * width + width - 2];
+    }
+    let mut out = Vec::with_capacity(width * height * 4);
+    for n in normals {
+        out.push((n[0] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
+        out.push((n[1] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
+        out.push((n[2] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
+        out.push(255);
+    }
+    Some(out)
+}
+
+pub(super) fn upload_bump_normal_texture(data_dir: &Path, tex_name: &[u8]) -> Option<u32> {
+    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
+        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
+            .then(|| entry.path())
+    })?;
+    let source = crate::renderer::formats::resource::load_named_texture_source(
+        &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024,
+    ).ok()?;
+    let w = source.width as usize;
+    let h = source.height as usize;
+    let normal_rgba = build_heightmap_normal_rgba(w, h, source.pixels.as_flattened())?;
+    let mut id = 0;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 { return None; }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexImage2D(
+            GL_TEXTURE_2D, 0, GL_RGBA as c_int,
+            w as c_int, h as c_int, 0,
+            GL_RGBA, GL_UNSIGNED_BYTE, normal_rgba.as_ptr().cast(),
+        );
+    }
+    Some(id)
+}
+
 pub(super) fn upload_water_procedure(
     data_dir: &Path,
     tex_name: &[u8],

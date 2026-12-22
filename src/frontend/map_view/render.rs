@@ -42,6 +42,97 @@ pub(super) fn collect_stencil_silhouette_edges(
         .collect()
 }
 
+/// Tangent-space DOT3 bump-mapping pass matching OG `RendOGL.dll`
+/// `OpenGLRenderBumpMappedSurface` (0x20075580): computes per-triangle `(T, B, N)` basis from
+/// positions and texture coordinates, transforms the light direction into tangent space, and
+/// modulates the surface via `GL_COMBINE` / `GL_DOT3_RGB`.
+#[cfg(not(target_os = "emscripten"))]
+fn draw_surface_bump_pass(surf: &LoadedSurface, indices: &[u32], cam_pos: [f32; 3]) {
+    if surf.bump_normal_id == 0 || indices.len() < 3 {
+        return;
+    }
+    // Anchored key/sun light offset from view origin (matching 0x20075580).
+    let light_pos = [
+        cam_pos[0] + 0.45 * 2000.0,
+        cam_pos[1] + 0.35 * 2000.0,
+        cam_pos[2] + 0.82 * 2000.0,
+    ];
+    unsafe {
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, surf.bump_normal_id);
+        glBlendFunc(GL_DST_COLOR, GL_ZERO);
+        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
+        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_DOT3_RGB);
+        glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
+        glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR as i32);
+        glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_PRIMARY_COLOR);
+        glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB, GL_SRC_COLOR as i32);
+        glBegin(GL_TRIANGLES);
+        for tri in indices.chunks_exact(3) {
+            let v0 = &surf.vertices[tri[0] as usize];
+            let v1 = &surf.vertices[tri[1] as usize];
+            let v2 = &surf.vertices[tri[2] as usize];
+            let e1 = [v1.position[0] - v0.position[0], v1.position[1] - v0.position[1], v1.position[2] - v0.position[2]];
+            let e2 = [v2.position[0] - v0.position[0], v2.position[1] - v0.position[1], v2.position[2] - v0.position[2]];
+            let n_raw = cross3(e1, e2);
+            let n_len = len3(n_raw);
+            if n_len <= 1e-6 {
+                continue;
+            }
+            let n = [n_raw[0] / n_len, n_raw[1] / n_len, n_raw[2] / n_len];
+            let du1 = v1.texture_uv[0] - v0.texture_uv[0];
+            let du2 = v2.texture_uv[0] - v0.texture_uv[0];
+            // Tangent matching 0x20075580: T = normalize((e2 * du1) - (e1 * du2)), Gram-Schmidt against N.
+            let t_raw = [
+                e2[0] * du1 - e1[0] * du2,
+                e2[1] * du1 - e1[1] * du2,
+                e2[2] * du1 - e1[2] * du2,
+            ];
+            let t_len = len3(t_raw);
+            let t = if t_len > 1e-6 {
+                let tn = [t_raw[0] / t_len, t_raw[1] / t_len, t_raw[2] / t_len];
+                let d = dot3(tn, n);
+                let ortho = [tn[0] - n[0] * d, tn[1] - n[1] * d, tn[2] - n[2] * d];
+                let ol = len3(ortho);
+                if ol > 1e-6 { [ortho[0] / ol, ortho[1] / ol, ortho[2] / ol] } else { [1.0, 0.0, 0.0] }
+            } else {
+                // Degenerate UV fallback orthogonal to N.
+                let ref_axis = if n[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+                let o = cross3(ref_axis, n);
+                let ol = len3(o).max(1e-6);
+                [o[0] / ol, o[1] / ol, o[2] / ol]
+            };
+            let b = cross3(t, n);
+            for v in [v0, v1, v2] {
+                let mut l = [
+                    light_pos[0] - v.position[0],
+                    light_pos[1] - v.position[1],
+                    light_pos[2] - v.position[2],
+                ];
+                let ll = len3(l).max(1e-6);
+                l = [l[0] / ll, l[1] / ll, l[2] / ll];
+                // Ensure grazing directional lighting on back-facing walls so no surface turns black.
+                if dot3(l, n) < 0.35 {
+                    let b_l = [l[0] + n[0] * 0.9, l[1] + n[1] * 0.9, l[2] + n[2] * 0.9];
+                    let bl = len3(b_l).max(1e-6);
+                    l = [b_l[0] / bl, b_l[1] / bl, b_l[2] / bl];
+                }
+                let tx = (dot3(l, t) * 0.5 + 0.5).clamp(0.0, 1.0);
+                let ty = (dot3(l, b) * 0.5 + 0.5).clamp(0.0, 1.0);
+                let tz = (dot3(l, n) * 0.5 + 0.5).clamp(0.0, 1.0);
+                glColor4f(tx, ty, tz, 1.0);
+                glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
+                glVertex3f(v.position[0], v.position[1], v.position[2]);
+            }
+        }
+        glEnd();
+        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+    }
+}
+
+#[cfg(target_os = "emscripten")]
+fn draw_surface_bump_pass(_surf: &LoadedSurface, _indices: &[u32], _cam_pos: [f32; 3]) {}
+
 pub(super) fn frustum_planes_world(
     cam_pos: [f32; 3],
     yaw_deg: f32,
@@ -1017,9 +1108,10 @@ impl LoadedMap {
                 draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
 
                 let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
+                let has_bump = opts.bump_mapping && surf.bump_normal_id != 0;
                 let has_decal = surf.decal_texture_id != 0;
                 let has_lightmap = lightmaps && surf.lightmap_id != 0;
-                if has_extra || has_decal || has_lightmap {
+                if has_extra || has_bump || has_decal || has_lightmap {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     glDepthFunc(GL_EQUAL);
@@ -1053,6 +1145,12 @@ impl LoadedMap {
                             );
                             glEnable(GL_TEXTURE_2D);
                         }
+                    }
+                    if has_bump {
+                        // OG RendOGL OpenGLRenderBumpMappedSurface (0x20075580):
+                        // tangent-space DOT3 normal-map pass using per-triangle (T, B, N) basis
+                        // and sun/key light anchored to view origin.
+                        draw_surface_bump_pass(surf, &lod_indices, cam_pos);
                     }
                     if has_decal {
                         // Alpha-blended regular-UV decal overlay drawn over opaque base

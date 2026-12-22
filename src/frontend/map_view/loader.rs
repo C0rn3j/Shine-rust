@@ -676,6 +676,8 @@ where
     let mut extra_wall_layers_list: Vec<Vec<WallExtraLayer>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut decal_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut bump_textures = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut bump_texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -1145,6 +1147,24 @@ where
             }).unwrap_or(0)
         } else { 0 };
         detail_textures.push(detail_id);
+        let bump_id = if matches!(materials.last().and_then(|m| *m), Some((_, SurfaceBlend::Opaque | SurfaceBlend::Cutout)))
+            && let Some(dir) = data_dir
+            && let Some(index) = scripts.as_ref()
+            && let Ok(name) = std::str::from_utf8(&info.name)
+            && let Some(bname) = bump_layer_texture_name(name, index)
+        {
+            if let Some(&id) = bump_texture_cache.get(&bname) {
+                id
+            } else {
+                let id = upload_bump_normal_texture(dir, &bname).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                bump_texture_cache.insert(bname, id);
+                id
+            }
+        } else {
+            0
+        };
+        bump_textures.push(bump_id);
     }
 
     let corona_textures: Vec<u32> = corona_colors.iter().map(|spec| {
@@ -1620,6 +1640,7 @@ where
             animation: animations.get(mesh.texture_info).cloned().flatten(),
             lightmap_id,
             detail_texture_id: detail_textures.get(mesh.texture_info).copied().unwrap_or(0),
+            bump_normal_id: bump_textures.get(mesh.texture_info).copied().unwrap_or(0),
             blend,
             flare,
             decay_material,

@@ -36,6 +36,7 @@ pub(super) const GL_TEXTURE_ENV_COLOR: u32 = 0x2201;
 pub(super) const GL_MODULATE: i32 = 0x2100;
 pub(super) const GL_COMBINE: i32 = 0x8570;
 pub(super) const GL_COMBINE_RGB: u32 = 0x8571;
+pub(super) const GL_DOT3_RGB: i32 = 0x86AE;
 pub(super) const GL_INTERPOLATE: i32 = 0x8575;
 pub(super) const GL_SOURCE0_RGB: u32 = 0x8580;
 pub(super) const GL_SOURCE1_RGB: u32 = 0x8581;

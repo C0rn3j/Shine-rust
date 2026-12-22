@@ -5468,6 +5468,45 @@ fn guards_d1_elevator_blocked_damages_and_reverses_up() {
 }
 
 #[test]
+fn bump_normal_map_builder_and_effector_resolution_match_og() {
+    // Constant heightmap yields flat tangent-space normal (0, 0, 1) -> (128, 128, 255, 255).
+    let flat = vec![120u8; 4 * 4 * 4];
+    let normal_flat = build_heightmap_normal_rgba(4, 4, &flat).unwrap();
+    assert_eq!(normal_flat.len(), 4 * 4 * 4);
+    assert_eq!(&normal_flat[0..4], &[128, 128, 255, 255]);
+
+    // Step edge increasing in +X yields negative nx (matching -2.0 * dx in 0x2006cd80).
+    let mut step = vec![0u8; 4 * 4 * 4];
+    for y in 0..4 {
+        for x in 2..4 {
+            let i = (y * 4 + x) * 4;
+            step[i] = 255;
+            step[i + 1] = 255;
+            step[i + 2] = 255;
+            step[i + 3] = 255;
+        }
+    }
+    let normal_step = build_heightmap_normal_rgba(4, 4, &step).unwrap();
+    let idx = (1 * 4 + 1) * 4;
+    assert!(normal_step[idx] < 120, "expected nx < 0 at +X step edge, got r={}", normal_step[idx]);
+    assert_eq!(normal_step[idx + 1], 128, "expected ny == 0 at pure X step edge");
+    assert!(normal_step[idx + 2] > 200, "expected positive nz, got b={}", normal_step[idx + 2]);
+
+    // Shipped _bump effector resolution when test data is available.
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    assert_eq!(
+        bump_layer_texture_name("T08/DANG01EK", &scripts).as_deref(),
+        Some(b"t08/dang01ek_bump".as_slice())
+    );
+    assert_eq!(
+        bump_layer_texture_name("T10/WATR02C0", &scripts).as_deref(),
+        Some(b"T10/WATR02C0".as_slice())
+    );
+}
+
+#[test]
 fn bot_progressive_body_blood_thresholds_and_reset() {
     let mut bot = BotActor {
         roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Test m=baster s=3").unwrap(),
