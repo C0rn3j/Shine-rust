@@ -5147,3 +5147,27 @@ fn requiem_lift1_applies_entity_origin_offset() {
     assert!((lift1.bounds_min[1] - 335.0).abs() < 1.0 && (lift1.bounds_max[1] - 449.0).abs() < 1.0, "got y={:?}..{:?}", lift1.bounds_min[1], lift1.bounds_max[1]);
     assert!((lift1.bounds_min[2] - (-9.0)).abs() < 1.0 && (lift1.bounds_max[2] - 5.0).abs() < 1.0, "got z={:?}..{:?}", lift1.bounds_min[2], lift1.bounds_max[2]);
 }
+
+#[test]
+fn requiem_morph_n04_fixture_loads_wave_deform() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("Requiem", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let morph_surfs: Vec<_> = map.surfaces.iter().filter(|s| {
+        s.wave_deform.is_some_and(|w| {
+            w.kind == crate::renderer::formats::resource::DeformKind::Wave
+                && (w.div - 150.0).abs() < 1e-4
+                && (w.amp - 1.2).abs() < 1e-4
+                && (w.freq - 0.6).abs() < 1e-4
+        }) && s.vertices.iter().any(|v| {
+            let [x, y, z] = v.position;
+            (1110.0..=1260.0).contains(&x)
+                && (660.0..=815.0).contains(&y)
+                && (500.0..=690.0).contains(&z)
+        })
+    }).collect();
+    assert!(
+        !morph_surfs.is_empty(),
+        "expected Requiem MorphN04 ceiling fixture surfaces near (1184, 736, 592) to have WaveDeformSpec"
+    );
+}

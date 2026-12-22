@@ -1864,9 +1864,59 @@ pub struct WallEffectSpec {
     pub wave_deform: Option<WaveDeformSpec>,
 }
 
+fn parse_deform_vertexes(tokens: &[String], start: usize) -> Option<(WaveDeformSpec, usize)> {
+    let kind = match tokens.get(start + 1).map(String::as_str) {
+        Some("bulge") => DeformKind::Bulge,
+        Some("squeeze") => DeformKind::Squeeze,
+        Some("fromcenter") => DeformKind::FromCenter,
+        _ => DeformKind::Wave,
+    };
+    let open = if tokens.get(start + 1).map(String::as_str) == Some("(") {
+        start + 1
+    } else {
+        start + 2
+    };
+    let end = find_matching_paren(tokens, open)?;
+    let body = &tokens[open + 1..end];
+    let mut div = 150.0f32;
+    let mut wave = ShaderWave { kind: ShaderWaveKind::Sin, base: 0.0, amp: 0.0, phase: 0.0, freq: 0.5 };
+    let mut j = 0usize;
+    while j < body.len() {
+        if body[j] == "div" && body.get(j + 1).map(String::as_str) == Some("=") {
+            if let Some(v) = body.get(j + 2).and_then(|s| s.parse::<f32>().ok()) {
+                // OG ParseEffectorVertexDeform (0x20039bf0): illegal div=0 falls back to spatial_scale=100.0 (1/0.01).
+                div = if v == 0.0 { 0.01 } else { v };
+            }
+            j += 3;
+        } else if (body[j] == "deformgen" || body[j] == "wave")
+            && body.get(j + 1).map(String::as_str) == Some("(")
+        {
+            let w_end = find_matching_paren(body, j + 1)?;
+            if let Some(w) = parse_shader_wave(&body[j + 2..w_end]) {
+                wave = w;
+            }
+            j = w_end + 1;
+        } else {
+            j += 1;
+        }
+    }
+    Some((
+        WaveDeformSpec {
+            kind,
+            div,
+            level: wave.base,
+            amp: wave.amp,
+            phase: wave.phase,
+            freq: wave.freq,
+        },
+        end + 1,
+    ))
+}
+
 /// General wall effector parser (with optional `$lightmap` pass, multi-layer
 /// `Layer` blocks, and `DeformVertexes`). Handles `Vicont/Fire.ses`
-/// (`FireN01..N09`, `FireBlue`, `HotMetalN01`) and multi-layer wall shaders.
+/// (`FireN01..N09`, `FireBlue`, `HotMetalN01`), `Vicont/Morphanim.ses`
+/// (`MorphN01..N10`), and multi-layer wall shaders.
 pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
     let mut i = 0;
     let mut no_lightmap = false;
@@ -1886,48 +1936,22 @@ pub fn wall_effect_spec(tokens: &[String]) -> Option<WallEffectSpec> {
             }
             "params" => {
                 let end = find_matching_paren(tokens, i + 1)?;
+                let mut p = i + 2;
+                while p < end {
+                    if tokens[p] == "deformvertexes" {
+                        let (spec, next_p) = parse_deform_vertexes(&tokens[..end], p)?;
+                        wave_deform = Some(spec);
+                        p = next_p;
+                    } else {
+                        p += 1;
+                    }
+                }
                 i = end + 1;
             }
             "deformvertexes" => {
-                let kind = match tokens.get(i + 1).map(String::as_str) {
-                    Some("bulge") => DeformKind::Bulge,
-                    Some("squeeze") => DeformKind::Squeeze,
-                    Some("fromcenter") => DeformKind::FromCenter,
-                    _ => DeformKind::Wave,
-                };
-                let open = if tokens.get(i + 1).map(String::as_str) == Some("(") { i + 1 } else { i + 2 };
-                let end = find_matching_paren(tokens, open)?;
-                let body = &tokens[open + 1..end];
-                let mut div = 150.0f32;
-                let mut wave = ShaderWave { kind: ShaderWaveKind::Sin, base: 0.0, amp: 0.0, phase: 0.0, freq: 0.5 };
-                let mut j = 0usize;
-                while j < body.len() {
-                    if body[j] == "div" && body.get(j + 1).map(String::as_str) == Some("=") {
-                        if let Some(v) = body.get(j + 2).and_then(|s| s.parse::<f32>().ok())
-                            && v != 0.0
-                        {
-                            div = v;
-                        }
-                        j += 3;
-                    } else if body[j] == "wave" && body.get(j + 1).map(String::as_str) == Some("(") {
-                        let w_end = find_matching_paren(body, j + 1)?;
-                        if let Some(w) = parse_shader_wave(&body[j + 2..w_end]) {
-                            wave = w;
-                        }
-                        j = w_end + 1;
-                    } else {
-                        j += 1;
-                    }
-                }
-                wave_deform = Some(WaveDeformSpec {
-                    kind,
-                    div,
-                    level: wave.base,
-                    amp: wave.amp,
-                    phase: wave.phase,
-                    freq: wave.freq,
-                });
-                i = end + 1;
+                let (spec, next_i) = parse_deform_vertexes(tokens, i)?;
+                wave_deform = Some(spec);
+                i = next_i;
             }
             "clienteffect" => return None,
             "layer" => {
@@ -3435,5 +3459,56 @@ mod tests {
         let px5 = decode_dxt_to_rgba(DxtFormat::Dxt5, 4, 4, &dxt5).unwrap();
         assert_eq!(px5[0], [0, 0, 255, 200]);
         assert_eq!(px5[1], [0, 0, 255, 100]);
+    }
+
+    #[test]
+    fn wall_effect_spec_parses_params_deform_vertexes_morph_n04() {
+        let script = br#"
+.StartScript
+.Effector 'MorphN04'
+(
+  Params
+  (
+    Material             = Soft
+    NoSpots
+    TessSize             = 64
+    NoDeformEdges
+    DeformVertexes       'Wave'
+    (
+      Div                = 150
+      DeformGen
+      (
+        Type             = Sin
+        Level            = 0
+        Amp              = 1.2
+        Phase            = 0
+        Freq             = 0.6
+      )
+    )
+  )
+  Layer '0'
+  (
+    Map                  = $lightmap
+  )
+  Layer '1'
+  (
+    Map                  = T10/WATR02C8
+    Blend                'DST_COLOR ZERO'
+  )
+)
+.EndScript
+"#;
+        let mut index = crate::renderer::formats::effector::EffectorScriptIndex::default();
+        index.add_script_bytes(script).unwrap();
+        let spec = wall_effect_spec(index.get("MorphN04").unwrap()).expect("MorphN04 spec");
+        assert_eq!(spec.base_name, b"t10/watr02c8");
+        assert!(spec.use_lightmap);
+        let wave = spec.wave_deform.expect("MorphN04 wave_deform");
+        assert_eq!(wave.kind, DeformKind::Wave);
+        assert_eq!(wave.div, 150.0);
+        assert_eq!(wave.level, 0.0);
+        assert_eq!(wave.amp, 1.2);
+        assert_eq!(wave.phase, 0.0);
+        assert_eq!(wave.freq, 0.6);
     }
 }
