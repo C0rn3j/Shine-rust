@@ -1,5 +1,6 @@
 //! Cross-platform SDL3 + OpenGL frontend.
 
+pub(crate) mod gl_backend;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", target_os = "emscripten"))]
 pub mod map_view;
 pub mod sdl3_window;
