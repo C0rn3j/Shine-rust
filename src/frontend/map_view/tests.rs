@@ -4323,6 +4323,94 @@ fn enter_mirror_pvs_culls_occluded_views() {
 }
 
 #[test]
+fn enter_mirror_rotator_crush_logic_matches_og() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let mirror = &map.rotators[0];
+    assert_eq!(mirror.origin, [224.0, -1664.0, 64.0]);
+    assert_eq!(mirror.speed, 35.0);
+    assert!(mirror.active);
+    assert!(mirror.door_target_angle.is_none(), "Enter mirror is a func_rotating, not func_door_rotating");
+    assert!(mirror.damage > 0, "Enter mirror must have positive crush damage (default 2), got {}", mirror.damage);
+    let dmg = mirror.damage;
+    let bmin = mirror.bounds_min;
+    let bmax = mirror.bounds_max;
+    let origin = mirror.origin;
+
+    // Place player just outside the rotating mirror blade face at angle=0 so rotation hits them.
+    let mid_x = origin[0] + (bmin[0] + bmax[0]) * 0.5 + 32.0;
+    let mid_z = origin[2] + (bmin[2] + bmax[2]) * 0.5 - PLAYER_HEIGHT * 0.5;
+    let mut feet = [mid_x, origin[1] + bmax[1] + PLAYER_RADIUS + 0.5, mid_z];
+    let mut blocked_hits = 0usize;
+    let mut pushed_moves = 0usize;
+    let dt = 1.0 / 60.0;
+    let mut t = 0.0f32;
+    for _ in 0..60 {
+        let before = feet;
+        t += dt;
+        map.set_rotator_time(t);
+        let d = map.step_rotators(&mut feet, dt);
+        if d > 0 {
+            assert_eq!(d, dmg);
+            blocked_hits += 1;
+        }
+        if (feet[0] - before[0]).abs() > 1e-4 || (feet[1] - before[1]).abs() > 1e-4 {
+            pushed_moves += 1;
+        }
+    }
+    assert!(
+        pushed_moves > 0 || blocked_hits > 0,
+        "expected Enter mirror (origin={origin:?}, bmin={bmin:?}, bmax={bmax:?}, dmg={dmg}) to push or crush player"
+    );
+
+    // Pin the mirror in a solid world leaf so pushing cannot clear the player:
+    // OG HandleRotatingBrushBlocked (0x10071a20) must roll back angle and deal dmg every frame (no cooldown).
+    let mut pinned = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    pinned.rotators[0].base_angle = 0.0;
+    pinned.rotators[0].changed_at = 0.0;
+    let rot_ref = &pinned.rotators[0];
+    let mut p_feet = [mid_x, origin[1] + bmax[1] + PLAYER_RADIUS - 0.5, mid_z];
+    let mut found_solid = false;
+    'search: for dx in (-20..=20).step_by(4) {
+        for dy in (-20..=20).step_by(4) {
+            let cand = [mid_x + dx as f32, origin[1] + dy as f32, mid_z];
+            let min = [cand[0] - PLAYER_RADIUS, cand[1] - PLAYER_RADIUS, cand[2] + 1.0];
+            let max = [cand[0] + PLAYER_RADIUS, cand[1] + PLAYER_RADIUS, cand[2] + PLAYER_HEIGHT - 1.0];
+            if rotator_box_contents(&pinned.collision, rot_ref, min, max, dt) & CONTENTS_SOLID_MASK != 0 {
+                p_feet = cand;
+                found_solid = true;
+                break 'search;
+            }
+        }
+    }
+    assert!(found_solid, "expected to find a solid sample point overlapping Enter mirror brush");
+    // Pin the mirror in a solid world leaf so pushing cannot clear the player:
+    // OG HandleRotatingBrushBlocked (0x10071a20) must roll back angle and deal dmg every frame (no cooldown).
+    for sample in [
+        p_feet,
+        [p_feet[0], p_feet[1], p_feet[2] + 10.0],
+        pinned.rotators[0].rotate_point_by_delta(p_feet, 35.0 * dt),
+    ] {
+        if let Ok(leaf) = pinned.collision.find_point_leaf(sample, pinned.first_node) {
+            pinned.collision.leaves[leaf].cluster = -1;
+            pinned.collision.leaves[leaf].source_2c = 1;
+        }
+    }
+    pinned.set_rotator_time(dt);
+    let d1 = pinned.step_rotators(&mut p_feet, dt);
+    assert_eq!(d1, dmg, "expected frame 1 crush damage={dmg}, got {d1}");
+    assert!(
+        (pinned.rotators[0].angle(dt) - 0.0).abs() < 1e-3,
+        "expected blocked mirror to roll back angle to 0.0, got {}",
+        pinned.rotators[0].angle(dt)
+    );
+    pinned.set_rotator_time(dt * 2.0);
+    let d2 = pinned.step_rotators(&mut p_feet, dt);
+    assert_eq!(d2, dmg, "expected frame 2 crush damage={dmg} with no cooldown, got {d2}");
+}
+
+#[test]
 fn cross_candle_surface_mark_has_no_facet_edge_gaps() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }
