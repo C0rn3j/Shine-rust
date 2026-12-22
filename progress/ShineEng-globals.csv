@@ -530,6 +530,7 @@ address,rva,name,type,size,xref_count,comment
 1017b8a8,17b8a8,_SubStr_1017b8a8,/char *,4,1,_SubStr parameter of strstr\n
 1017bb5c,17bb5c,_Str2_1017bb5c,/char *,4,1,_Str2 parameter of _stricmp\n
 1017d088,17d088,g_cvar_ai_trace_stats,/pointer,4,1,
+1017d098,17d098,g_nTrace_record_enabled,/int,4,105,"When nonzero, enables RecordStringAndValueOccurrence(source_file, line) diagnostic calls (105 xrefs, e.g. CheckBotEvasionStrafePosClear 0x100bda90)."
 1017d0b0,17d0b0,g_cvar_ai_write_bot_log,/pointer,4,1,
 1017d0d8,17d0d8,g_cvar_ai_accuracy_correct,/pointer,4,1,
 1017d100,17d100,g_cvar_ai_create_debug_markers,/pointer,4,1,
@@ -846,7 +847,7 @@ address,rva,name,type,size,xref_count,comment
 101e7de8,1e7de8,g_dwClient_match_flags,/uint,4,7,"Client match/intermission flags: 0x01=show intermission scoreboard, 0x40=TimeLimitHit, 0x80=FragLimitHit, 0x100=ServLoad."
 101e7df4,1e7df4,g_flClient_pending_fall_speed,/float,4,5,Pending local player landing impact speed for view/weapon spring dip and tactical kick. Written by ClientDispatchSnapshotEvent case 0x35 (param * 10.0f); consumed and cleared by ClientApplyInputRecoilJitter.
 101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
-101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,32,
+101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,33,
 101e7e2c,1e7e2c,g_nGame_paused,/int,4,8,Game paused flag logged in RunEngineMainFrame (0x1013d710) and checked by ClientRenderFrameLayers (0x100466a0) to draw the pause overlay.
 101e7e30,1e7e30,g_nScoreboard_max_clients,/int,4,19,Max human client slots in scoreboard array (slots 0..g_nScoreboard_max_clients-1).
 101e7e34,1e7e34,g_nScoreboard_max_bots,/int,4,13,Max bot slots in scoreboard array following human client slots.
@@ -956,6 +957,7 @@ address,rva,name,type,size,xref_count,comment
 1033cce0,33cce0,g_nObject_frame_line,/int,4,6,Source line marker updated throughout ServerRunObjectFrame (0x10056d80) for crash diagnostics.
 10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
+10346ec0,346ec0,g_nBotNav_debug_line,/int,4,52,"Debug source-line tracker written during StepBotNavigationPath (0x100d2a20) (e.g. 0x110d, 0x1141, 0x14dc, 0x1508)."
 10348b48,348b48,g_nMeans_of_death,/int,4,33,
 10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CSBodyQueObject *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
