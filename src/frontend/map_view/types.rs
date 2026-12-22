@@ -691,8 +691,40 @@ pub fn lcg_next(seed: &mut u32) -> u32 {
     *seed
 }
 
+/// Optional deterministic RNG override via `SHINE_AI_DETERMINISTIC`:
+/// - `1` or `const` => returns `16383.0 / 32767.0` (`~0.499985`), matching
+///   `Shine.exe` under `SHINE_DETERMINISTIC_RNG=const:16383`.
+/// - `const:<N>` => returns `((N & 0x7fff) as f32) / 32767.0`.
+pub(crate) fn deterministic_rng_override() -> Option<f32> {
+    static OVERRIDE: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
+    *OVERRIDE.get_or_init(|| {
+        let raw = std::env::var("SHINE_AI_DETERMINISTIC").ok()?;
+        let trimmed = raw.trim();
+        if trimmed.is_empty() || trimmed == "0" || trimmed.eq_ignore_ascii_case("false") {
+            return None;
+        }
+        if trimmed == "1"
+            || trimmed.eq_ignore_ascii_case("true")
+            || trimmed.eq_ignore_ascii_case("const")
+        {
+            return Some(16383.0 / 32767.0);
+        }
+        if let Some(rest) = trimmed
+            .strip_prefix("const:")
+            .or_else(|| trimmed.strip_prefix("CONST:"))
+        {
+            let val: i32 = rest.trim().parse().ok()?;
+            return Some(((val & 0x7fff) as f32) / 32767.0);
+        }
+        None
+    })
+}
+
 #[inline]
 pub fn lcg_unit_f32(seed: &mut u32) -> f32 {
+    if let Some(fixed) = deterministic_rng_override() {
+        return fixed;
+    }
     ((lcg_next(seed) >> 16) & 0x7fff) as f32 / 32767.0
 }
 
@@ -1701,6 +1733,57 @@ impl PickupKind {
             PickupKind::Weapon { weapon_idx: 8, .. } => 90.0,
             PickupKind::Weapon { .. } => 30.0,
             PickupKind::Powerup(_) => 120.0,
+        }
+    }
+
+    /// Original `ShineEng.dll` entity classname corresponding to this pickup kind.
+    pub fn og_classname(&self) -> &'static str {
+        match self {
+            PickupKind::Medipack => "item_medipack",
+            PickupKind::Health { amount, overheal } => {
+                if *overheal || *amount >= 100 {
+                    "item_health_mega"
+                } else if *amount >= 25 {
+                    "item_health_large"
+                } else if *amount >= 10 {
+                    "item_health"
+                } else {
+                    "item_health_small"
+                }
+            }
+            PickupKind::Armor { max_armor, .. } => {
+                if *max_armor >= 200 {
+                    "item_armor_body"
+                } else if *max_armor >= 100 {
+                    "item_armor_combat"
+                } else {
+                    "item_armor_jacket"
+                }
+            }
+            PickupKind::Weapon { weapon_idx, .. } => match weapon_idx {
+                1 => "weapon_machinegun",
+                2 => "weapon_shotgun",
+                3 => "weapon_grenadelauncher",
+                4 => "weapon_railgun",
+                5 => "weapon_rocketlauncher",
+                6 => "weapon_hyperblaster",
+                7 => "weapon_elektra",
+                8 => "weapon_supersonic",
+                _ => "weapon_pistol",
+            },
+            PickupKind::Ammo { weapon_idx, .. } => match weapon_idx {
+                1 | 7 => "ammo_bullets",
+                2 => "ammo_shells",
+                3 => "ammo_grenades",
+                4 => "ammo_slugs",
+                5 => "ammo_rockets",
+                6 | 8 => "ammo_cells",
+                _ => "ammo_other",
+            },
+            PickupKind::Powerup(PowerupKind::Protector) => "item_protector",
+            PickupKind::Powerup(PowerupKind::Boomer) => "item_boomer",
+            PickupKind::Powerup(PowerupKind::Fatality) => "item_fatality",
+            PickupKind::Powerup(PowerupKind::Pack) => "item_pack",
         }
     }
 

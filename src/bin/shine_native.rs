@@ -11,8 +11,195 @@ fn main() {
         }
         return;
     }
+    if args.get(1).is_some_and(|arg| arg == "--ai-trace") {
+        let str_args: Vec<String> = args[2..]
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        if let Err(error) = run_headless_ai_trace(&str_args) {
+            eprintln!("Cannot run headless AI trace: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     println!("ShineNative {} ({})", env!("CARGO_PKG_VERSION"), env!("SHINE_GIT_VERSION"));
     shine_launcher::engine::runtime::run();
+}
+
+fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
+    use shine_launcher::engine::bot_logic::BotRosterEntry;
+    use shine_launcher::engine::ctf::{Actor, CtfMatch, Team};
+    use shine_launcher::frontend::map_view::{load_slv_map, WeaponRulesOverrides};
+    use std::path::PathBuf;
+
+    let mut data_dir = PathBuf::from("../NMG/HTT/Data");
+    let mut map_name = String::from("af");
+    let mut mode = String::from("ctf");
+    let mut bots_spec = String::from("Baster t=1 s=0 n=Baster;LR300 t=2 s=0 n=LR300");
+    let mut duration: f32 = 10.0;
+    let mut dt: f32 = 0.05;
+    let mut start_time: f32 = 1.0;
+    let mut pin_spawns: Option<String> = None;
+
+    let mut i = 0usize;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        let next = |idx: usize| -> Result<&str, String> {
+            args.get(idx + 1)
+                .map(String::as_str)
+                .ok_or_else(|| format!("missing value for {flag}"))
+        };
+        match flag {
+            "--data" => {
+                data_dir = PathBuf::from(next(i)?);
+                i += 2;
+            }
+            "--map" => {
+                map_name = next(i)?.to_string();
+                i += 2;
+            }
+            "--mode" => {
+                mode = next(i)?.to_ascii_lowercase();
+                i += 2;
+            }
+            "--bots" => {
+                bots_spec = next(i)?.to_string();
+                i += 2;
+            }
+            "--duration" => {
+                duration = next(i)?
+                    .parse::<f32>()
+                    .map_err(|_| "invalid --duration".to_string())?;
+                i += 2;
+            }
+            "--dt" => {
+                dt = next(i)?
+                    .parse::<f32>()
+                    .map_err(|_| "invalid --dt".to_string())?;
+                i += 2;
+            }
+            "--start-time" => {
+                start_time = next(i)?
+                    .parse::<f32>()
+                    .map_err(|_| "invalid --start-time".to_string())?;
+                i += 2;
+            }
+            "--pin-spawns" => {
+                pin_spawns = Some(next(i)?.to_string());
+                i += 2;
+            }
+            "--help" | "-h" => {
+                eprintln!(
+                    "Usage: ShineNative --ai-trace [--data <dir>] [--map <name>] [--mode dm|tdm|ctf|dom]\n\
+                     \x20 [--bots \"Baster t=1 s=0 n=Baster;LR300 t=2 s=0 n=LR300\"]\n\
+                     \x20 [--duration 10.0] [--dt 0.05] [--start-time 1.0] [--pin-spawns \"x,y,z,yaw;...\"]\n\
+                     Env: SHINE_AI_DETERMINISTIC=1 SHINE_AI_TRACE=1 SHINE_AI_TRACE_STEP=0.1 SHINE_AI_TRACE_OUT=<path>"
+                );
+                return Ok(());
+            }
+            other => return Err(format!("unknown --ai-trace flag: {other}")),
+        }
+    }
+
+    if !dt.is_finite() || dt <= 0.0 || !duration.is_finite() || duration <= 0.0 {
+        return Err("dt and duration must be positive finite floats".into());
+    }
+
+    let maps_dir = data_dir.join("Maps");
+    let mut map = load_slv_map(&map_name, &maps_dir, Some(&data_dir), |_| None)
+        .map_err(|e| format!("failed to load map '{map_name}': {e}"))?;
+
+    let roster: Vec<BotRosterEntry> = bots_spec
+        .split(';')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| {
+            BotRosterEntry::parse(s.as_bytes())
+                .ok_or_else(|| format!("invalid bot roster entry: {s:?}"))
+        })
+        .collect::<Result<_, _>>()?;
+
+    let mut ctf = if mode == "ctf" {
+        map.ctf_bases.map(|[b, r]| CtfMatch::new(b, r))
+    } else {
+        None
+    };
+    let team_game = matches!(mode.as_str(), "tdm" | "team" | "ctf" | "dom" | "domination");
+
+    map.spawn_bot_previews(&data_dir, &roster, team_game, |_| None);
+    if map.bots.is_empty() {
+        return Err(format!("no bots spawned on map '{map_name}'"));
+    }
+
+    if let Some(ref pins) = pin_spawns {
+        for (idx, entry) in pins.split(';').map(str::trim).filter(|s| !s.is_empty()).enumerate() {
+            let parts: Vec<f32> = entry
+                .split(',')
+                .map(|p| p.trim().parse::<f32>())
+                .collect::<Result<_, _>>()
+                .map_err(|_| format!("invalid --pin-spawns entry: {entry:?}"))?;
+            if parts.len() != 4 {
+                return Err(format!("--pin-spawns entry needs 4 floats (x,y,z,yaw): {entry:?}"));
+            }
+            if let Some(bot) = map.bots.get_mut(idx) {
+                bot.feet = [parts[0], parts[1], parts[2]];
+                bot.yaw = parts[3];
+                bot.velocity = [0.0; 3];
+                bot.on_ground = false;
+            }
+        }
+    }
+
+    let mut dummy_feet = [99999.0f32, 99999.0, 99999.0];
+    let mut dummy_vel = [0.0f32; 3];
+    let rules = WeaponRulesOverrides::default();
+    let ticks = (duration / dt).round() as usize;
+    let mut sim_time = start_time;
+    map.set_sim_time(sim_time);
+
+    for _ in 0..ticks {
+        sim_time += dt;
+        map.set_sim_time(sim_time);
+        map.step_lifts(&mut dummy_feet, &mut dummy_vel, dt);
+        map.step_rotators(&mut dummy_feet, dt);
+        let _ = map.step_bots_with_rules_and_projectiles(
+            dummy_feet,
+            0.0,
+            team_game,
+            false,
+            dt,
+            ctf.as_ref(),
+            &rules,
+            &[],
+        );
+        map.step_pickups(dummy_feet, 0, 0, dt);
+        if let Some(ref mut ctf_match) = ctf {
+            let actors: Vec<Actor> = map
+                .bots
+                .iter()
+                .enumerate()
+                .filter_map(|(index, bot)| {
+                    let team = match bot.roster.option(b"t") {
+                        Some(b"1") => Team::Blue,
+                        Some(b"2") => Team::Red,
+                        _ => return None,
+                    };
+                    Some(Actor {
+                        id: index + 1,
+                        team,
+                        position: bot.feet,
+                        alive: bot.health > 0,
+                        deaths: bot.deaths,
+                    })
+                })
+                .collect();
+            let _ = ctf_match.step(&actors, dt);
+        }
+        if matches!(mode.as_str(), "dom" | "domination") && !map.dom_points.is_empty() {
+            map.step_domination(dummy_feet, false, dt);
+        }
+    }
+    Ok(())
 }
 
 fn inspect_demo(path: &std::ffi::OsStr) -> std::io::Result<()> {

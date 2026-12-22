@@ -7,15 +7,63 @@ use super::sim::{
 use super::types::*;
 use super::*;
 
-/// Returns `true` when `SHINE_AI_TRACE` is set to `1`, `true`, or `yes`.
+/// Returns `true` when `SHINE_AI_TRACE` is set to `1`/`true`/`yes` or `SHINE_AI_TRACE_OUT` is set.
 /// Checked once per process so tracing has zero overhead when disabled.
 fn ai_trace_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| {
+        if std::env::var("SHINE_AI_TRACE_OUT")
+            .ok()
+            .is_some_and(|v| !v.trim().is_empty())
+        {
+            return true;
+        }
         std::env::var("SHINE_AI_TRACE")
             .ok()
             .is_some_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
     })
+}
+
+fn ai_trace_step_sec() -> f32 {
+    static STEP: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
+    *STEP.get_or_init(|| {
+        std::env::var("SHINE_AI_TRACE_STEP")
+            .ok()
+            .and_then(|v| v.trim().parse::<f32>().ok())
+            .filter(|&v| v.is_finite() && v > 0.0)
+            .unwrap_or(0.0)
+    })
+}
+
+fn write_ai_trace_line(line: &str) {
+    #[cfg(not(target_os = "emscripten"))]
+    {
+        use std::io::Write;
+        static OUT_FILE: std::sync::OnceLock<Option<std::sync::Mutex<std::fs::File>>> =
+            std::sync::OnceLock::new();
+        let out = OUT_FILE.get_or_init(|| {
+            let path = std::env::var("SHINE_AI_TRACE_OUT").ok()?;
+            let trimmed = path.trim();
+            if trimmed.is_empty() {
+                return None;
+            }
+            let file = std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(trimmed)
+                .ok()?;
+            Some(std::sync::Mutex::new(file))
+        });
+        if let Some(lock) = out {
+            if let Ok(mut file) = lock.lock() {
+                let _ = writeln!(file, "{line}");
+                let _ = file.flush();
+            }
+            return;
+        }
+    }
+    crate::frontend::log_line(line);
 }
 
 /// Computes the next bot fire cooldown matching OG `ShineEng.dll` `AICallback_*_Fire_Check*`
@@ -368,6 +416,10 @@ impl LoadedMap {
 
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
     /// Team mode currently assumes the local player belongs to team 1.
+    pub fn set_sim_time(&self, t: f32) {
+        self.last_time.set(t);
+    }
+
     pub fn step_bots(&mut self, player_feet: [f32; 3], team_game: bool, impossible: bool, dt: f32, ctf: Option<&crate::engine::ctf::CtfMatch>) -> BotStepResult {
         self.step_bots_with_rules(player_feet, team_game, impossible, dt, ctf, &WeaponRulesOverrides::default())
     }
@@ -2387,25 +2439,71 @@ impl LoadedMap {
             }
             if trace_on {
                 let t_now = self.last_time.get();
-                let team_s = own_team.and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("?");
-                let own_w = bot.owned_weapons[1..].iter().filter(|&&w| w).count();
-                let fmt_pt = |p: Option<[f32; 3]>| match p {
-                    Some(v) => format!("({:.0},{:.0},{:.0})", v[0], v[1], v[2]),
-                    None => "none".to_string(),
-                };
-                let items_suffix = if trace_top_items.is_empty() {
-                    String::new()
+                let step_sec = ai_trace_step_sec();
+                let emit_this_tick = if step_sec > 0.0 {
+                    // Emit on ticks aligned with `step_sec` (e.g. 0.10s = 10 Hz matching OG ThinkBotObject).
+                    let prev_bucket = ((t_now - dt) / step_sec + 1e-4).floor();
+                    let cur_bucket = (t_now / step_sec + 1e-4).floor();
+                    cur_bucket > prev_bucket
                 } else {
-                    format!(" top={trace_top_items}")
+                    true
                 };
-                crate::frontend::log_line(&format!(
-                    "[AI_TRACE] t={t_now:.2} bot={index} team={team_s} pos=({:.0},{:.0},{:.0}) yaw={:.1} hp={} arm={} weap={} own_w={own_w} stuck={:.2} role={trace_role} ret={} timer={:.2} obj={trace_branch} target={} wp={} wish=({:.2},{:.2}){items_suffix}",
-                    bot.feet[0], bot.feet[1], bot.feet[2],
-                    bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
-                    bot.ctf_defend_returning, bot.ctf_defend_timer,
-                    fmt_pt(trace_target), fmt_pt(trace_wp),
-                    wish[0], wish[1],
-                ));
+                if emit_this_tick {
+                    let bot_name_bytes = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);
+                    let bot_name = String::from_utf8_lossy(bot_name_bytes).replace(' ', "_");
+                    let team_s = match own_team {
+                        Some(b"1") => "B",
+                        Some(b"2") => "R",
+                        _ => "N",
+                    };
+                    let mut own_w: u16 = 0;
+                    for (w_idx, &owned) in bot.owned_weapons.iter().enumerate() {
+                        if owned && w_idx < 16 {
+                            own_w |= 1u16 << w_idx;
+                        }
+                    }
+                    let fmt_pt = |p: Option<[f32; 3]>| match p {
+                        Some(v) => format!("({:.1},{:.1},{:.1})", v[0], v[1], v[2]),
+                        None => "none".to_string(),
+                    };
+                    let target_cls = trace_target.and_then(|tp| {
+                        if let Some(c) = ctf {
+                            for (fi, &base) in c.bases.iter().enumerate() {
+                                let fp = match c.flags[fi] {
+                                    crate::engine::ctf::FlagState::Home => base,
+                                    crate::engine::ctf::FlagState::Dropped { position, .. } => position,
+                                    crate::engine::ctf::FlagState::Carried { .. } => continue,
+                                };
+                                if (tp[0] - fp[0]).hypot(tp[1] - fp[1]).hypot(tp[2] - fp[2]) < 32.0 {
+                                    return Some(if fi == 0 { "team_ctf_blueflag" } else { "team_ctf_redflag" });
+                                }
+                            }
+                        }
+                        self.pickups
+                            .iter()
+                            .find(|p| (tp[0] - p.origin[0]).hypot(tp[1] - p.origin[1]).hypot(tp[2] - p.origin[2]) < 16.0)
+                            .map(|p| p.kind.og_classname())
+                    });
+                    let cls_suffix = match target_cls {
+                        Some(cls) => format!(" target_cls={cls}"),
+                        None => String::new(),
+                    };
+                    let items_suffix = if trace_top_items.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" top={trace_top_items}")
+                    };
+                    let nav_cur = bot.nav_path_cursor;
+                    let nav_len = bot.active_nav_path.len();
+                    write_ai_trace_line(&format!(
+                        "[AI_TRACE] t={t_now:.2} bot={bot_name} idx={index} team={team_s} pos=({:.1},{:.1},{:.1}) vel=({:.1},{:.1},{:.1}) yaw={:.1} hp={} arm={} weap={} own_w={own_w:#06x} stuck={:.2} role={trace_role} nav={nav_cur}/{nav_len} obj={trace_branch} target={} wp={} wish=({:.2},{:.2}){cls_suffix}{items_suffix}",
+                        bot.feet[0], bot.feet[1], bot.feet[2],
+                        bot.velocity[0], bot.velocity[1], bot.velocity[2],
+                        bot.yaw, bot.health, bot.armor, bot.active_weapon, bot.stuck_time,
+                        fmt_pt(trace_target), fmt_pt(trace_wp),
+                        wish[0], wish[1],
+                    ));
+                }
             }
                 if let Some(yaw) = combat_yaw {
                     bot.yaw = yaw;

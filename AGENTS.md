@@ -94,6 +94,14 @@ safe failure path, and test the behavior and installation separately. A hook at
 selected sites is not a full replacement. Do not silently overwrite binaries
 on disk. Document switches, prerequisites, coverage, and limitations.
 
+### Headless dedicated server & deterministic AI comparison (`Shine.exe -dedicated`)
+
+- `ShineEng.dll` has a built-in headless dedicated server mode (`-dedicated`, `g_nIs_dedicated_server` at `0x10460ad4`, `g_bClient_enabled = 0`) that skips OpenGL, sound, HUD, and menus. Under Wine it runs with `DISPLAY` and `WAYLAND_DISPLAY` completely unset (no Xvfb needed).
+- In `-dedicated`, always specify a multiplayer gametype with both `sv_GameType <DM|Team|CTF|Dom|Assault>` and `lev <map> <Deathmatch|Team|CTF|Domination|Assault>` (a bare `lev <map>` starts SinglePlayer frozen at `g_nLevel_freeze_players = 1` waiting for a human briefing). Spawn bots with `bot <Script> t=<1|2> s=<0..9> n=<Name>`.
+- OG's developer AI logging is still live in `ShineEng.dll`: `ai_write_bot_log 1` and `ai_ophistory 1` write full CP1251-encoded `CIdealWorld` state + per-rule (`In/Out/d`, `fP`, `plus`, `ExRu`) scoring logs to `Data/Cache/<BotName><Id>.log` (and `ai_write_bot_output 1`, `ai_write_bot_errors 1`, `ai_botsdump` write `.out`/`.err`/`.aidump`).
+- `Shine.exe` supports opt-in deterministic & AI-trace hooks (`src/win32_bridge/deterministic.rs`): `SHINE_DETERMINISTIC=1` (shorthand for `SHINE_DETERMINISTIC_RNG=const:16383` patching MSVCRT `rand`/`srand` IAT slots and `SHINE_FIXED_DT=0.05` hooking `AdvanceEngineFrameClock`), `SHINE_STARTUP_CMDS`, `SHINE_STOP_AT_TIME`, `SHINE_MAX_FRAMES`, and `SHINE_AI_TRACE_OG=<path>` (hooking 10 Hz `ThinkIdealWorldFrame`).
+- `ShineNative` has matching `SHINE_AI_DETERMINISTIC=1` and a headless CLI runner (`ShineNative --ai-trace ...`). Use `python3 scripts/compare-ai.py --map <map> --mode <dm|tdm|ctf|dom>` to run both deterministically in a disposable staged copy and inspect side-by-side diffs with decoded OG `CIdealWorld` rule logs. See `docs/AI-DEBUGGING.md`.
+
 ### Isolated headless game display
 
 - Use a staged `NMG/HTT` copy with the selected `Bin/` DLLs and built
@@ -131,6 +139,7 @@ current changes; portable long-list tests alone do not validate the bridge.
 ## Further references
 
 - `shine-rust/docs/TODO_AI.md`: live `ShineNative` runtime parity checklist.
+- `shine-rust/docs/AI-DEBUGGING.md`: `Shine.exe -dedicated` headless mode, deterministic RNG/dt hooks, OG `ai_write_bot_log`/`ai_ophistory` logging, and `scripts/compare-ai.py` OG vs. `ShineNative` diff workflow.
 - `shine-rust/docs/PROFILING.md`: rendering profiler (`SHINE_GL_STATS=1`), safe headless Xvfb benchmarking (`timeout -s KILL`), `enter.SLV` baselines, and GL 3.3 Core / WebGL 2.0 optimization notes.
 - `shine-rust/README.md`: launcher behavior, current switches and testing.
 - `shine-rust/docs/STARTUP-RE.md`, `docs/AVI-RE.md`, `docs/NETWORK-RE.md`: subsystem findings
