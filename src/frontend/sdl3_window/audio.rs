@@ -402,6 +402,8 @@ pub(super) fn bot_voice_filename(voice: crate::frontend::map_view::BotVoice) -> 
     match voice {
         crate::frontend::map_view::BotVoice::Pain(value) => player_pain_filename(value),
         crate::frontend::map_view::BotVoice::Death => "death1.wav",
+        crate::frontend::map_view::BotVoice::Drown => "drown.wav",
+        crate::frontend::map_view::BotVoice::Gurp => "gurp1.wav",
     }
 }
 
@@ -658,7 +660,17 @@ impl SfxPlayer {
         let max_lr = l.max(r);
         if max_lr <= 0.001 { return; }
         let pan = ((l - r).abs() >= 0.02).then_some((l / max_lr, r / max_lr));
-        self.play_player_model_sound_panned(model, bot_voice_filename(voice), max_lr, pan);
+        let filename = match voice {
+            crate::frontend::map_view::BotVoice::Death => {
+                // Media 0x3b (0x1016b2f0): death1..3.wav
+                let variants = ["death1.wav", "death2.wav", "death3.wav"];
+                let idx = (self.variant_seq as usize) % variants.len();
+                self.variant_seq = self.variant_seq.wrapping_add(1);
+                variants[idx]
+            }
+            other => bot_voice_filename(other),
+        };
+        self.play_player_model_sound_panned(model, filename, max_lr, pan);
     }
 
     pub(super) fn play_at(&mut self, rel: &str, pos: [f32; 3], gain: f32) {

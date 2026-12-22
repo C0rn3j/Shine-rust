@@ -2649,7 +2649,7 @@ pub struct BotStepResult {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BotVoice { Pain(i32), Death }
+pub enum BotVoice { Pain(i32), Death, Drown, Gurp }
 
 impl BotActor {
     /// Whether this bot can perform a rocket jump (`CheckBotCanRocketJump` `0x100e1a30`).

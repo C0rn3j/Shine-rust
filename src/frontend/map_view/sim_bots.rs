@@ -308,12 +308,14 @@ pub(super) fn bot_apply_og_aim_and_spread(
 
 impl LoadedMap {
     /// Apply the same approximate trigger rules used by the local player.
-    pub(super) fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32) {
+    pub(super) fn step_bot_triggers(&self, bot: &mut BotActor, dt: f32) -> Vec<(&'static str, [f32; 3])> {
+        let mut sounds = Vec::new();
         bot.teleport_cooldown = (bot.teleport_cooldown - dt).max(0.0);
         bot.jumppad_cooldown = (bot.jumppad_cooldown - dt).max(0.0);
         bot.hurt_cooldown = (bot.hurt_cooldown - dt).max(0.0);
         if bot.teleport_cooldown <= 0.0 {
             if let Some(tp) = self.check_teleport(bot.feet) {
+                let old_pos = bot.feet;
                 bot.feet = tp.dest_origin;
                 bot.yaw = tp.dest_yaw;
                 bot.on_ground = false;
@@ -325,6 +327,8 @@ impl LoadedMap {
                 bot.teleport_cooldown = 0.25;
                 bot.patrol_target = None;
                 bot.patrol_previous = None;
+                sounds.push(("misc/tele_in.wav", old_pos));
+                sounds.push(("misc/tele_out.wav", tp.dest_origin));
             }
         }
         if let Some(jp) = self.check_jumppad(bot.feet) {
@@ -338,6 +342,7 @@ impl LoadedMap {
                 bot.velocity = jp.velocity;
                 bot.on_ground = false;
                 bot.jumppad_cooldown = 0.15;
+                sounds.push(("misc/jumppad_1.wav", bot.feet));
             }
         }
         if bot.hurt_cooldown <= 0.0 {
@@ -358,6 +363,7 @@ impl LoadedMap {
                 }
             }
         }
+        sounds
     }
 
     /// Basic fallback behavior, not an interpreter for the loaded AI records.
@@ -702,6 +708,7 @@ impl LoadedMap {
                     bot.underwater_sound_timer = 0.0;
                     bot.step_sound_cooldown = 0.0;
                     bot.bob_cycle = 0.0;
+                    surface_sounds.push(("misc/spawn.wav", bot.feet));
                 }
                 continue;
             }
@@ -2523,7 +2530,9 @@ impl LoadedMap {
                         };
                         let apply_dmg = take.round() as i32;
                         if apply_dmg > 0 {
+                            let prev_hp = bot.health;
                             bot.apply_raw_health_damage(apply_dmg);
+                            bot.queue_damage_voice(prev_hp);
                             if bot.health == 0 {
                                 bot.respawn_timer = BOT_RESPAWN_DELAY;
                                 bot.deaths = bot.deaths.saturating_add(1);
@@ -2536,7 +2545,7 @@ impl LoadedMap {
                 }
             }
             if bot.health > 0 {
-                self.step_bot_triggers(bot, dt);
+                surface_sounds.extend(self.step_bot_triggers(bot, dt));
             }
             let new_wl = self.player_water_level(bot.feet);
             let old_wl = bot.water_level;
@@ -2559,10 +2568,13 @@ impl LoadedMap {
                         bot.drown_tick_timer = 1.0;
                         bot.apply_raw_health_damage(2);
                         if bot.health == 0 {
+                            bot.pending_voice = Some(BotVoice::Drown);
                             bot.respawn_timer = BOT_RESPAWN_DELAY;
                             bot.deaths = bot.deaths.saturating_add(1);
                             death_splatters.push((bot.feet, bot.is_robotic()));
                             bot_env_deaths.push(index);
+                        } else {
+                            bot.pending_voice = Some(BotVoice::Gurp);
                         }
                     }
                 }
