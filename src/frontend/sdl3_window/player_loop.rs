@@ -201,6 +201,7 @@ impl Sdl3Window {
             map.step_surface_flares(self.start_time.elapsed().as_secs_f32());
             self.sfx.update_door_sounds(door_sounds);
             let was_on_ground = sess.on_ground;
+            let pre_step_water_level = map.player_water_level(sess.feet_pos);
             let pre_step_feet = sess.feet_pos;
             let pre_step_vel = sess.velocity;
             let mut fall_death_msg: Option<Vec<u8>> = None;
@@ -222,7 +223,11 @@ impl Sdl3Window {
                         &sess.weapon_rules,
                     );
                 }
-                self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
+                // OG CheckPlayerJumpInput (0x10120580) handles waterlevel >= 2 and does not
+                // emit move event 0x44 (jump.wav), unlike PlayerTryGroundJump (0x101204d0).
+                if pre_step_water_level < 2 {
+                    self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
+                }
             }
             if !was_on_ground && sess.on_ground {
                 let ducked = self.keys_held.contains(&SDLK_C);

@@ -2903,24 +2903,47 @@ impl LoadedMap {
             velocity[0] = wish_xy[0] * 50.0;
             velocity[1] = wish_xy[1] * 50.0;
         } else if swimming {
-            let damp = (1.0 - OG_WATER_FRICTION * dt).max(0.0);
-            velocity[0] *= damp;
-            velocity[1] *= damp;
-            velocity[2] *= damp;
-            let swim_speed = self.movement.player_speed.min(self.movement.max_speed) * OG_SWIM_SCALE;
-            if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
-                accelerate_horizontal(velocity, wish_xy, swim_speed, OG_WATER_ACCELERATE, dt);
-            }
-            if jump {
-                // Swimming upward gently — cannot rocket-jump out of deep water.
-                let target_vz = swim_speed;
-                if velocity[2] < target_vz {
-                    velocity[2] = (velocity[2] + swim_speed * OG_WATER_ACCELERATE * dt).min(target_vz);
+            if jump && *on_ground {
+                // OG CheckPlayerJumpInput (0x10120580): jumping from the floor in waterlevel >= 2
+                // adds half pl_jump_speed, clears ground, and skips water friction/swim accel for
+                // this tick (PlayerFlyOrWaterMove calls StepPlayerSlideAndGravityDecay and returns).
+                velocity[2] += self.movement.jump_speed * 0.5;
+                *on_ground = false;
+            } else {
+                if jump {
+                    // OG CheckPlayerJumpInput (0x10120580) when off the floor (nGround_object_num == 0x3ff):
+                    // ps->aVelocity[2] += pl_waterjump_factor * dt * pl_jump_speed * waterlevel * waterlevel.
+                    let wl = water_level as f32;
+                    velocity[2] += OG_WATERJUMP_FACTOR * dt * self.movement.jump_speed * wl * wl;
                 }
-            } else if velocity[2] > -60.0 {
-                velocity[2] = (velocity[2] - 60.0 * dt).max(-60.0);
+                *on_ground = false;
+                // OG PlayerApplyMovementFriction (0x1011f9f0): water friction scales by waterlevel.
+                let speed = (velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2]).sqrt();
+                if speed < 1.0 {
+                    *velocity = [0.0; 3];
+                } else {
+                    let drop = (water_level as f32) * dt * OG_WATER_FRICTION * speed;
+                    let scale = (speed - drop).max(0.0) / speed;
+                    velocity[0] *= scale;
+                    velocity[1] *= scale;
+                    velocity[2] *= scale;
+                }
+                // OG PlayerFlyOrWaterMove (0x101207f0) + PlayerAccelerateWishVelocity (0x1011fc40).
+                let swim_speed = self.movement.player_speed.min(self.movement.max_speed) * OG_SWIM_SCALE;
+                if wish_xy[0] != 0.0 || wish_xy[1] != 0.0 {
+                    accelerate_horizontal(velocity, wish_xy, swim_speed, OG_WATER_ACCELERATE, dt);
+                } else {
+                    let sink_speed = (self.gravity * 0.075).min(swim_speed);
+                    if sink_speed > 0.0 {
+                        let current = -velocity[2];
+                        let add_speed = sink_speed - current;
+                        if add_speed > 0.0 {
+                            let accel_speed = (sink_speed * dt * OG_WATER_ACCELERATE).min(add_speed);
+                            velocity[2] -= accel_speed;
+                        }
+                    }
+                }
             }
-            *on_ground = false;
         } else {
             if jump && *on_ground {
                 let jump_scale = if water_level == 1 { OG_WATERJUMP_FACTOR } else { 1.0 };
