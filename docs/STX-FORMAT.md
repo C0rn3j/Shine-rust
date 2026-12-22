@@ -191,7 +191,41 @@ Tested across all 77 shipped files in `NMG/HTT/Data/Textures/` (OG tools run via
 
 All RGB24 and RGBA32 pixel data round-trips identically with `stxtool` (excluding the two duplicate-name overwrites). The only `pix` differences are the 3 archives with `alpha = 0` palette slots dropped by `.pcx` (`liquids.stx`, `t50.stx`, `T98.stx`) and the 2 shared-`Palette` archives promoted to embedded palettes (`Common.stx`, `interface.stx`).
 
-## 7. Notes on Replacement Formats
+## 7. `.7z` PNG Archives (`ShineNative` / `ShineWeb`)
+
+`ShineNative` and `ShineWeb` support **`.7z` archives containing PNGs** via pure-Rust `sevenz-rust2` (LZMA/LZMA2 only, `default-features = false`) and `png` crates:
+
+- `load_named_texture_source` (and `load_startup_texture_sources`) in [src/renderer/formats/resource.rs](../src/renderer/formats/resource.rs) prefers `<archive>.7z` (case-insensitive) over `<archive>.stx` and caches decompressed `.7z` entries in RAM so each solid archive is decompressed once.
+- [scripts/build-web.sh](../scripts/build-web.sh) excludes `*.stx` when staging `Data/Textures/` for the WASM preload bundle.
+
+### Reproducible conversion script
+
+[scripts/convert-stx-to-7z.py](../scripts/convert-stx-to-7z.py) converts `Data/Textures/*.stx` → `*.7z` PNG archives (leaving original `.stx` files untouched):
+
+```sh
+python3 scripts/convert-stx-to-7z.py
+python3 scripts/convert-stx-to-7z.py --dir ../NMG/HTT/Data/Textures --out /some/dir --level 5
+```
+
+- Writes stored-zlib PNGs (`level 0`) so 7z LZMA2 compresses directly across raw pixels.
+- Bakes in and drops the 2 shared `Palette` entries (`Common.stx`, `interface.stx`).
+- Removes the 3 unused/duplicate entries:
+  - `interface2.stx/hired_menu_tc` (unused DXT5)
+  - `T00.stx/WHITE` index `15` (`32×32` RGB24; keeps engine-picked `WHITE.GIF` `64×64`)
+  - `T98.stx/flor05d3` index `0` (indexed PCX; keeps cleaner `FLOR05D3.TGA` `128×128` RGB24)
+- Output: **77 `.7z` archives**, **`3,610` PNGs**, **`44.76 MiB`** (vs `170.26 MiB` `.stx`, **~73.7% smaller**).
+
+### Benchmarks (all 77 archives / 3,610 textures)
+
+| Format | Total Size | % of `.stx` | Cold Load / Decompress | Warm (RAM-cached) |
+| --- | ---: | ---: | ---: | ---: |
+| `.stx` (current uncached loader) | `170.26 MiB` | `100.0%` | `459.0 ms` | — |
+| `.7z` (`-mx=5` LZMA2, `ShineNative` Rust) | **`44.76 MiB`** | **`26.3%`** | `1,794.2 ms` (`1,311 ms` CLI) | **`68.2 ms`** |
+| `.tar.zst` (`-3` default) | `59.04 MiB` | `34.7%` | `186 ms` (CLI) | `~68.2 ms` |
+| `.tar.zst` (`-19` max) | `50.21 MiB` | `29.5%` | `206 ms` (CLI) | `~68.2 ms` |
+| `.tar.zst` (`-22 --ultra`) | `50.16 MiB` | `29.5%` | `210 ms` (CLI) | `~68.2 ms` |
+
+## 8. Notes on Replacement Formats
 
 For `ShineNative` going forward:
 - Keep `.stx` read support so the runtime works directly off an unmodified `NMG/HTT/Data/` installation.
