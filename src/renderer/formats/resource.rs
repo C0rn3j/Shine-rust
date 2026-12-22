@@ -1022,37 +1022,149 @@ pub struct StartupTextureSources {
 pub fn load_startup_texture_sources(directory: &std::path::Path)
     -> Result<StartupTextureSources, String>
 {
-    use std::io::Read;
     const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
     const TEXTURE_LIMIT: usize = 4 * 1024 * 1024;
-    fn archive_bytes(directory: &std::path::Path, archive: &str) -> Result<Vec<u8>, String> {
-        let file = std::fs::File::open(directory.join(archive))
-            .map_err(|error| format!("{archive}: open failed: {error}"))?;
-        let mut bytes = Vec::new();
-        file.take(ARCHIVE_LIMIT + 1).read_to_end(&mut bytes)
-            .map_err(|error| format!("{archive}: read failed: {error}"))?;
-        if bytes.len() as u64 > ARCHIVE_LIMIT {
-            return Err(format!("{archive}: archive exceeds size limit"));
-        }
-        Ok(bytes)
-    }
-    fn texture(archive: &ResourceArchive<'_>, name: &[u8]) -> Result<ArchivedTexture, String> {
-        let (_, entry) = split_startup_texture_name(name).ok_or("invalid startup texture name")?;
-        archive.load_texture_source(entry, TEXTURE_LIMIT)
-            .map_err(|error| format!("{}: {error:?}", String::from_utf8_lossy(name)))?
-            .ok_or_else(|| format!("{}: missing entry", String::from_utf8_lossy(name)))
-    }
-    let t00_bytes = archive_bytes(directory, "T00.stx")?;
-    let t00 = ResourceArchive::parse(&t00_bytes).map_err(|error| format!("T00.stx: {error:?}"))?;
-    let notex = texture(&t00, b"T00/notex")?;
-    let white = texture(&t00, b"T00/white")?;
-    let lens_bytes = archive_bytes(directory, "Lens.stx")?;
-    let lens = ResourceArchive::parse(&lens_bytes).map_err(|error| format!("Lens.stx: {error:?}"))?;
-    let dot_r = texture(&lens, b"Lens/dot_r")?;
+    let notex = load_named_texture_source(directory, b"T00/notex", ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
+    let white = load_named_texture_source(directory, b"T00/white", ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
+    let dot_r = load_named_texture_source(directory, b"Lens/dot_r", ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
     Ok(StartupTextureSources { notex, white, dot_r })
 }
 
+fn find_file_case_insensitive(directory: &std::path::Path, filename: &str) -> Option<std::path::PathBuf> {
+    let direct_path = directory.join(filename);
+    if direct_path.is_file() {
+        return Some(direct_path);
+    }
+    std::fs::read_dir(directory)
+        .ok()
+        .and_then(|entries| {
+            entries.flatten().find_map(|entry| {
+                let name = entry.file_name();
+                if name.to_string_lossy().eq_ignore_ascii_case(filename) && entry.path().is_file() {
+                    Some(entry.path())
+                } else {
+                    None
+                }
+            })
+        })
+}
+
+fn load_7z_archive_entries(path: &std::path::Path)
+    -> Result<std::sync::Arc<std::collections::HashMap<String, Vec<u8>>>, String>
+{
+    use std::collections::HashMap;
+    use std::path::PathBuf;
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    static CACHE: OnceLock<Mutex<HashMap<PathBuf, Arc<HashMap<String, Vec<u8>>>>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    let key = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    if let Ok(guard) = cache.lock() {
+        if let Some(entries) = guard.get(&key) {
+            return Ok(Arc::clone(entries));
+        }
+    }
+
+    let mut archive = sevenz_rust2::ArchiveReader::open(path, sevenz_rust2::Password::empty())
+        .map_err(|error| format!("{}: open 7z failed: {error}", path.display()))?;
+    let mut map = HashMap::new();
+    archive
+        .for_each_entries(|entry, reader| {
+            if !entry.is_directory() {
+                let entry_name = entry.name().replace('\\', "/");
+                if let Some(filename) = entry_name.rsplit('/').next() {
+                    let stem = filename
+                        .strip_suffix(".png")
+                        .or_else(|| filename.strip_suffix(".PNG"))
+                        .unwrap_or_else(|| {
+                            if let Some(dot) = filename.rfind('.') {
+                                &filename[..dot]
+                            } else {
+                                filename
+                            }
+                        });
+                    if filename.to_ascii_lowercase().ends_with(".png") {
+                        let mut data = Vec::new();
+                        reader.read_to_end(&mut data)?;
+                        map.insert(stem.to_ascii_lowercase(), data);
+                    }
+                }
+            }
+            Ok(true)
+        })
+        .map_err(|error| format!("{}: read 7z failed: {error}", path.display()))?;
+
+    let arc = Arc::new(map);
+    if let Ok(mut guard) = cache.lock() {
+        guard.insert(key, Arc::clone(&arc));
+    }
+    Ok(arc)
+}
+
+fn decode_png_archived_texture(bytes: &[u8], limit: usize) -> Result<ArchivedTexture, String> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder
+        .read_info()
+        .map_err(|error| format!("png header error: {error}"))?;
+    let info = reader.info();
+    let width = info.width;
+    let height = info.height;
+    let rgba_size = (width as usize)
+        .checked_mul(height as usize)
+        .and_then(|n| n.checked_mul(4))
+        .ok_or_else(|| "png dimensions overflow".to_string())?;
+    if rgba_size > limit {
+        return Err("png decoded size exceeds limit".to_string());
+    }
+    let output_size = reader
+        .output_buffer_size()
+        .ok_or_else(|| "png output buffer size overflow".to_string())?;
+    let mut buf = vec![0u8; output_size];
+    let frame = reader
+        .next_frame(&mut buf)
+        .map_err(|error| format!("png decode error: {error}"))?;
+    let slice = &buf[..frame.buffer_size()];
+    let mut pixels = Vec::with_capacity((width as usize) * (height as usize));
+    let payload_format = match frame.color_type {
+        png::ColorType::Rgba => {
+            for p in slice.chunks_exact(4) {
+                pixels.push([p[0], p[1], p[2], p[3]]);
+            }
+            3
+        }
+        png::ColorType::Rgb => {
+            for p in slice.chunks_exact(3) {
+                pixels.push([p[0], p[1], p[2], 255]);
+            }
+            2
+        }
+        png::ColorType::GrayscaleAlpha => {
+            for p in slice.chunks_exact(2) {
+                pixels.push([p[0], p[0], p[0], p[1]]);
+            }
+            3
+        }
+        png::ColorType::Grayscale => {
+            for &g in slice {
+                pixels.push([g, g, g, 255]);
+            }
+            2
+        }
+        other => return Err(format!("unsupported png color type: {other:?}")),
+    };
+    Ok(ArchivedTexture {
+        width,
+        height,
+        payload_format,
+        pixels,
+        indexed: None,
+        compressed: None,
+    })
+}
+
 /// Load a simple `archive/entry` texture source from a supplied directory.
+/// Prefers `<archive>.7z` containing PNGs when present, falling back to `<archive>.stx`.
 /// This implements neither the engine filesystem callback nor image-file
 /// fallback. In particular it must not be used as evidence that a GL texture
 /// or renderer registry record exists. Paths are deliberately restricted to
@@ -1065,24 +1177,27 @@ pub fn load_named_texture_source(
     let (archive_name, entry) = split_startup_texture_name(&normalized)
         .ok_or("unsupported texture name")?;
     let archive_name = std::str::from_utf8(&archive_name).map_err(|_| "invalid archive name")?;
-    let direct_path = directory.join(archive_name);
-    let path = if direct_path.is_file() {
-        direct_path
-    } else {
-        std::fs::read_dir(directory)
-            .ok()
-            .and_then(|entries| {
-                entries.flatten().find_map(|entry| {
-                    let name = entry.file_name();
-                    if name.to_string_lossy().eq_ignore_ascii_case(archive_name) && entry.path().is_file() {
-                        Some(entry.path())
-                    } else {
-                        None
-                    }
-                })
-            })
-            .unwrap_or(direct_path)
-    };
+    let archive_stem = archive_name.strip_suffix(".stx").unwrap_or(archive_name);
+    let sevenz_name = format!("{archive_stem}.7z");
+
+    if let Some(sevenz_path) = find_file_case_insensitive(directory, &sevenz_name) {
+        let meta = std::fs::metadata(&sevenz_path)
+            .map_err(|error| format!("{sevenz_name}: stat failed: {error}"))?;
+        if meta.len() > archive_limit {
+            return Err(format!("{sevenz_name}: archive exceeds size limit"));
+        }
+        let entries = load_7z_archive_entries(&sevenz_path)?;
+        let entry_key = std::str::from_utf8(entry)
+            .map_err(|_| "invalid entry name")?
+            .to_ascii_lowercase();
+        let png_bytes = entries
+            .get(&entry_key)
+            .ok_or_else(|| format!("{sevenz_name}: texture entry missing: {}", String::from_utf8_lossy(entry)))?;
+        return decode_png_archived_texture(png_bytes, texture_limit);
+    }
+
+    let path = find_file_case_insensitive(directory, archive_name)
+        .unwrap_or_else(|| directory.join(archive_name));
     let file = std::fs::File::open(&path)
         .map_err(|error| format!("{archive_name}: open failed: {error}"))?;
     let mut bytes = Vec::new();
