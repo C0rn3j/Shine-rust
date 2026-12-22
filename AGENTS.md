@@ -131,6 +131,7 @@ current changes; portable long-list tests alone do not validate the bridge.
 ## Further references
 
 - `shine-rust/docs/TODO_AI.md`: live `ShineNative` runtime parity checklist.
+- `shine-rust/docs/PROFILING.md`: rendering profiler (`SHINE_GL_STATS=1`), safe headless Xvfb benchmarking (`timeout -s KILL`), `enter.SLV` baselines, and GL 3.3 Core / WebGL 2.0 optimization notes.
 - `shine-rust/README.md`: launcher behavior, current switches and testing.
 - `shine-rust/docs/STARTUP-RE.md`, `docs/AVI-RE.md`, `docs/NETWORK-RE.md`: subsystem findings
   and limitations; paths are relative to `shine-rust/`.
