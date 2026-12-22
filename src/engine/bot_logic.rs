@@ -759,9 +759,24 @@ impl VisibleWaypointsCache {
 }
 
 /// Computes the exact `fP` priority multiplier from OG `ShineEng.dll`
-/// `AICallback_FindItem_Think` (`0x100b7c90`) and `RefreshBotVisibleWaypoints` (`0x100e2610`).
-/// `AICallback_R_BaseGetItem` (`0x100c1be0`) multiplies `EvaluateBotItemGoalScore` by `(fP + 1.0)`.
+/// `AICallback_FindItem_Think` (`0x100b7c90`), `AICallback_Mario_FindItem_Think` (`0x1007b350`),
+/// `AICallback_Lr300_FindItem_Think` (`0x10081800`), and `RefreshBotVisibleWaypoints` (`0x100e2610`).
+/// `AICallback_R_*_BaseGetItem` multiplies the item score by `(fP + 1.0)`.
 pub fn find_item_fp_factor(
+    visible_waypoint_count: usize,
+    bot_z: f32,
+    item_z: f32,
+    hops_if_reachable: Option<f32>,
+) -> f32 {
+    find_item_fp_factor_for_persona(BotItemPersona::Generic, visible_waypoint_count, bot_z, item_z, hops_if_reachable)
+}
+
+/// Persona-aware `fP` priority multiplier matching:
+/// - `Mario` (`0x1007b350`): outside-BFS drop delta clamped at `1000.0 * 0.006`.
+/// - `Lr300` (`0x10081800`): outside-BFS drop delta slope `0.005` (clamped at `512.0`).
+/// - Others (`0x100b7c90`): outside-BFS drop delta slope `0.006` (clamped at `512.0`).
+pub fn find_item_fp_factor_for_persona(
+    persona: BotItemPersona,
     visible_waypoint_count: usize,
     bot_z: f32,
     item_z: f32,
@@ -785,7 +800,12 @@ pub fn find_item_fp_factor(
     } else {
         let low_start = bot_z - 100.0;
         if item_z < low_start {
-            fp += ((low_start - item_z) * 0.006).clamp(0.0, 3.072);
+            let (slope, max_dz) = match persona {
+                BotItemPersona::Mario => (0.006, 1000.0),
+                BotItemPersona::Lr300 => (0.005, 512.0),
+                _ => (0.006, 512.0),
+            };
+            fp += ((low_start - item_z) * slope).clamp(0.0, max_dz * slope);
         }
         fp += urge * 0.7;
     }

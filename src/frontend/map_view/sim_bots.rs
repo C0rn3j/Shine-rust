@@ -1456,7 +1456,9 @@ impl LoadedMap {
                             {
                                 return None;
                             }
-                            let mut fp = crate::engine::bot_logic::find_item_fp_factor(
+                            let persona = crate::engine::bot_logic::BotItemPersona::from_script_name(&b.roster.logic);
+                            let mut fp = crate::engine::bot_logic::find_item_fp_factor_for_persona(
+                                persona,
                                 visible_wp_count,
                                 b.feet[2],
                                 p.origin[2],
@@ -1493,9 +1495,9 @@ impl LoadedMap {
                                 fp *= 5.0;
                             }
                             // Per-bot `R_*_BaseGetItem` dispatch (`Data/Scripts/*.map` → `ShineEng.dll`):
-                            // `Baster` (`0x100790a0`/`0x100786e0`), `Lr300` (`0x10085e60`/`0x10085450`),
-                            // fallback `AICallback_R_BaseGetItem` (`0x100c1be0`/`0x100c0d20`).
-                            let persona = crate::engine::bot_logic::BotItemPersona::from_script_name(&b.roster.logic);
+                            // `Baster` (`0x100790a0`/`0x100786e0`), `Mario` (`0x1007f4e0`/`0x1007ec00`),
+                            // `Lr300` (`0x10085e60`/`0x10085450`), `Ron` (`0x1008b4d0`/`0x1008ab50`),
+                            // `Gregor` (`0x10091190`/`0x10090640`), fallback `AICallback_R_BaseGetItem`.
                             let eval_input = crate::engine::bot_logic::BotItemEvalInput {
                                 health: b.health as f32,
                                 armor: b.armor,

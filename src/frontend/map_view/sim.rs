@@ -680,14 +680,26 @@ impl LoadedMap {
                 continue;
             };
             let model = entry.option(b"m").unwrap_or(&entry.logic);
-            let Some((loaded_model, texture_id)) = load_player_model_for_team(
+            let loaded = load_player_model_for_team(
                 data,
                 model,
                 team_game,
                 entry.option(b"t"),
                 scripts.as_ref(),
                 &mut upload_texture,
-            ) else {
+            ).or_else(|| {
+                // OG still spawns bots whose script name (e.g. `Mario`, `Gregor`) has no matching
+                // `models/players/<name>.smd` when `m=` is omitted, falling back to `soldier`.
+                load_player_model_for_team(
+                    data,
+                    b"soldier",
+                    team_game,
+                    entry.option(b"t"),
+                    scripts.as_ref(),
+                    &mut upload_texture,
+                )
+            });
+            let Some((loaded_model, texture_id)) = loaded else {
                 warnings.push(format!("Cannot load bot model {}", String::from_utf8_lossy(model)));
                 continue;
             };
