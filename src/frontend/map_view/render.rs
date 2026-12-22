@@ -1114,8 +1114,10 @@ impl LoadedMap {
             glEnable(GL_TEXTURE_2D);
 
             // FogN52's static world geometry receives a white fog overlay.
-            // Detail microtextures (r_DetailScale, r_DetailDistance, r_DetailNums,
-            // 2x modulate via GL_DST_COLOR, GL_SRC_COLOR; each layer scales distance by 0.25x and UV scale by 4.0x).
+            // Detail microtextures matching RendOGL RenderDynamicLightPassesForCurrentMesh (0x20073628)
+            // + SetTextureEnvironmentModeCached(5, 0) (0x20080c80) + packed state 0x100033:
+            // GL_ADD(Detail, Lens/dot_r) with 2D XY radius, 2x modulate (GL_DST_COLOR, GL_SRC_COLOR).
+            // Each layer scales radius by 0.25x and UV scale by 4.0x.
             if opts.detail_textures && opts.detail_nums > 0 && opts.detail_distance > 0.0 {
                 glEnable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
@@ -1124,22 +1126,18 @@ impl LoadedMap {
                 glDepthMask(0);
                 #[cfg(not(target_os = "emscripten"))]
                 {
-                    let neutral = [0.5f32, 0.5, 0.5, 1.0];
                     glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_INTERPOLATE);
-                    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, neutral.as_ptr());
+                    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_ADD);
                     glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
                     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR as i32);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_CONSTANT);
+                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_PRIMARY_COLOR);
                     glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB, GL_SRC_COLOR as i32);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE2_RGB, GL_PRIMARY_COLOR);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND2_RGB, GL_SRC_ALPHA as i32);
                 }
                 glColor4f(1.0, 1.0, 1.0, 1.0);
                 let mut layer_dist = opts.detail_distance;
                 let mut layer_scale = opts.detail_scale;
                 for _layer in 0..opts.detail_nums.min(8) {
-                    let layer_dist_sq = layer_dist * layer_dist;
+                    let inv_dist = 1.0 / layer_dist;
                     for surf in &self.surfaces {
                         if surf.detail_texture_id == 0
                             || !matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout)
@@ -1156,17 +1154,21 @@ impl LoadedMap {
                         if let Some(rot) = rot {
                             local_cam = rot.local_point(local_cam, time_sec);
                         }
-                        let mut any_visible = false;
-                        for &idx in &surf.indices {
-                            let p = surf.vertices[idx as usize].position;
-                            let dx = p[0] - local_cam[0];
-                            let dy = p[1] - local_cam[1];
-                            let dz = p[2] - local_cam[2];
-                            if dx * dx + dy * dy + dz * dz < layer_dist_sq {
-                                any_visible = true;
-                                break;
-                            }
-                        }
+                        let outcode = |p: [f32; 3]| -> u8 {
+                            let s = (local_cam[0] - p[0]) * inv_dist + 0.5;
+                            let t = (local_cam[1] - p[1]) * inv_dist + 0.5;
+                            let mut code = 0u8;
+                            if s < 0.0 { code |= 1; } else if s > 1.0 { code |= 2; }
+                            if t < 0.0 { code |= 4; } else if t > 1.0 { code |= 8; }
+                            code
+                        };
+                        let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                        let any_visible = lod_indices.chunks_exact(3).any(|tri| {
+                            let c0 = outcode(surf.vertices[tri[0] as usize].position);
+                            let c1 = outcode(surf.vertices[tri[1] as usize].position);
+                            let c2 = outcode(surf.vertices[tri[2] as usize].position);
+                            (c0 & c1 & c2) == 0
+                        });
                         if !any_visible {
                             continue;
                         }
@@ -1179,7 +1181,6 @@ impl LoadedMap {
                             glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                             glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                         }
-                        let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                         glBegin(GL_TRIANGLES);
                         for tri in lod_indices.chunks_exact(3) {
                             let verts = [
@@ -1187,20 +1188,19 @@ impl LoadedMap {
                                 &surf.vertices[tri[1] as usize],
                                 &surf.vertices[tri[2] as usize],
                             ];
-                            let fades = verts.map(|v| {
-                                let p = v.position;
-                                let dx = p[0] - local_cam[0];
-                                let dy = p[1] - local_cam[1];
-                                let dz = p[2] - local_cam[2];
-                                let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-                                (1.0 - dist / layer_dist).clamp(0.0, 1.0)
-                            });
-                            if fades[0] <= 0.0 && fades[1] <= 0.0 && fades[2] <= 0.0 {
+                            let c0 = outcode(verts[0].position);
+                            let c1 = outcode(verts[1].position);
+                            let c2 = outcode(verts[2].position);
+                            if (c0 & c1 & c2) != 0 {
                                 continue;
                             }
-                            for (v, fade) in verts.into_iter().zip(fades) {
+                            for v in verts {
                                 let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
-                                glColor4f(1.0, 1.0, 1.0, fade);
+                                let dx = local_cam[0] - pos[0];
+                                let dy = local_cam[1] - pos[1];
+                                // Linear radial falloff approximating Lens/dot_r (251/255 at center -> 0 at edge).
+                                let dot_r = (1.0 - 2.0 * (dx * dx + dy * dy).sqrt() * inv_dist).clamp(0.0, 1.0) * (251.0 / 255.0);
+                                glColor4f(dot_r, dot_r, dot_r, 1.0);
                                 glTexCoord2f(v.texture_uv[0] * layer_scale, v.texture_uv[1] * layer_scale);
                                 glVertex3f(pos[0], pos[1], pos[2]);
                             }
