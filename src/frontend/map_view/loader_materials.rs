@@ -493,6 +493,35 @@ pub(super) fn find_relative_file_ci(root: &Path, rel_parts: &[&str]) -> Option<P
     cur.is_file().then_some(cur)
 }
 
+/// Reads `<subdir>/<stem>.7z` when present (preferring it over `<stem>.map`),
+/// falling back to `<subdir>/<stem>.map`. Paths are matched case-insensitively.
+pub(super) fn read_map_or_7z_ci(root: &Path, subdir: &str, stem: &str) -> Option<Vec<u8>> {
+    let archive_name = format!("{stem}.7z");
+    if let Some(archive_path) = find_relative_file_ci(root, &[subdir, &archive_name]) {
+        let file = std::fs::File::open(&archive_path).ok()?;
+        let mut archive = sevenz_turbo::ArchiveReader::new(file, sevenz_turbo::Password::empty()).ok()?;
+        let mut extracted = None;
+        let _ = archive.for_each_entries(|entry, reader| {
+            if !entry.is_directory() && extracted.is_none() {
+                let entry_name = entry.name().replace('\\', "/");
+                let filename = entry_name.rsplit('/').next().unwrap_or(&entry_name);
+                if filename.to_ascii_lowercase().ends_with(".map") {
+                    let mut buf = Vec::new();
+                    reader.read_to_end(&mut buf)?;
+                    extracted = Some(buf);
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        });
+        if extracted.is_some() {
+            return extracted;
+        }
+    }
+    let map_name = format!("{stem}.map");
+    find_relative_file_ci(root, &[subdir, &map_name]).and_then(|path| std::fs::read(path).ok())
+}
+
 pub(super) fn resolve_smd_texture_name(
     effector_name: &[u8],
     scripts: Option<&EffectorScriptIndex>,
@@ -840,5 +869,43 @@ pub(super) fn corona_geometry(vertices: &[Vertex]) -> Option<([f32; 3], [f32; 3]
         [0.0, 0.0, 1.0]
     };
     Some((center, normal, (extent * 0.75).clamp(8.0, 96.0)))
+}
+
+#[cfg(test)]
+mod map_7z_tests {
+    use super::read_map_or_7z_ci;
+    use std::path::Path;
+
+    #[test]
+    fn prefers_7z_and_matches_original_map_bytes() {
+        let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
+            return;
+        };
+        let data = Path::new(&data);
+        let orig_script = std::fs::read(data.join("Scripts/mario.map")).unwrap();
+        let loaded_script = read_map_or_7z_ci(data, "Scripts", "mario").unwrap();
+        assert_eq!(loaded_script, orig_script);
+
+        let orig_nav = std::fs::read(data.join("BotMaps/af_rmp.map")).unwrap();
+        let loaded_nav = read_map_or_7z_ci(data, "BotMaps", "af_rmp").unwrap();
+        assert_eq!(loaded_nav, orig_nav);
+
+        // Verify .7z wins over a differing .map in an isolated temp dir.
+        let tmp = std::env::temp_dir().join(format!("shine_map_7z_test_{}", std::process::id()));
+        let sub = tmp.join("Scripts");
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::copy(data.join("Scripts/mario.7z"), sub.join("mario.7z")).unwrap();
+        std::fs::write(sub.join("mario.map"), b"dummy-map-should-not-win").unwrap();
+        assert_eq!(read_map_or_7z_ci(&tmp, "Scripts", "mario").unwrap(), orig_script);
+
+        // Verify fallback to .map when .7z does not exist.
+        std::fs::remove_file(sub.join("mario.7z")).unwrap();
+        assert_eq!(
+            read_map_or_7z_ci(&tmp, "Scripts", "mario").unwrap(),
+            b"dummy-map-should-not-win"
+        );
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
 }
 

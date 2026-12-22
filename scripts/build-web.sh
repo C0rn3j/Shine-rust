@@ -68,6 +68,10 @@ for dir in Textures System models Effectors Maps Sounds Music Video Scripts BotM
             mkdir -p "$stage/Data/Video"
             find "$SHINE_GAME_DIR/Data/Video" -maxdepth 1 -type f ! -iname '*.avi' -exec cp -t "$stage/Data/Video" -- {} +
             flags="$flags -C link-arg=--preload-file -C link-arg=$stage/Data/Video@/Data/Video"
+        elif [ "$dir" = "BotMaps" ] || [ "$dir" = "Scripts" ]; then
+            mkdir -p "$stage/Data/$dir"
+            find "$SHINE_GAME_DIR/Data/$dir" -maxdepth 1 -type f ! -iname '*.map' -exec cp -t "$stage/Data/$dir" -- {} +
+            flags="$flags -C link-arg=--preload-file -C link-arg=$stage/Data/$dir@/Data/$dir"
         else
             flags="$flags -C link-arg=--preload-file -C link-arg=$SHINE_GAME_DIR/Data/$dir@/Data/$dir"
         fi

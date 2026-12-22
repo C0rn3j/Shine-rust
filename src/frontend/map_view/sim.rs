@@ -558,9 +558,8 @@ impl LoadedMap {
     where F: FnMut(&[u8]) -> Option<u32> {
         self.bots.clear();
         self.bot_models.clear();
-        let nav_name = format!("{}_rmp.map", self.name);
-        let nav_bytes = find_relative_file_ci(data, &["BotMaps", &nav_name])
-            .and_then(|path| std::fs::read(path).ok());
+        let nav_stem = format!("{}_rmp", self.name);
+        let nav_bytes = read_map_or_7z_ci(data, "BotMaps", &nav_stem);
         self.bot_patrol_graph = nav_bytes
             .as_deref()
             .and_then(crate::engine::bot_logic::patrol_graph)
@@ -680,9 +679,9 @@ impl LoadedMap {
                 warnings.push("Invalid bot logic name".to_string());
                 continue;
             }
-            let logic_name = format!("{}.map", String::from_utf8_lossy(&entry.logic));
-            let logic = find_relative_file_ci(data, &["Scripts", &logic_name])
-                .and_then(|path| std::fs::read(path).ok())
+            let logic_stem = String::from_utf8_lossy(&entry.logic);
+            let logic_name = format!("{logic_stem}.map");
+            let logic = read_map_or_7z_ci(data, "Scripts", &logic_stem)
                 .and_then(|bytes| crate::engine::bot_logic::parse(&bytes).ok());
             let Some(logic) = logic else {
                 warnings.push(format!("Cannot load bot logic {logic_name}"));
