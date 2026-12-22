@@ -8,7 +8,7 @@ autobins = false
 [dependencies]
 lewton = "0.10"
 png = "0.18"
-sevenz-rust2 = { version = "0.29", default-features = false }
+sevenz-turbo = { version = "0.31", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 sha2 = "0.10"
