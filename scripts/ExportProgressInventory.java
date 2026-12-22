@@ -91,6 +91,25 @@ public class ExportProgressInventory extends GhidraScript {
             structs.add(row);
         }
         root.add("structs", structs);
+        JsonArray enums = new JsonArray();
+        java.util.Iterator<DataType> enumTypes = currentProgram.getDataTypeManager().getAllDataTypes();
+        while (enumTypes.hasNext()) {
+            monitor.checkCancelled();
+            DataType type = enumTypes.next();
+            if (!(type instanceof ghidra.program.model.data.Enum)) continue;
+            ghidra.program.model.data.Enum e = (ghidra.program.model.data.Enum) type;
+            JsonObject row = new JsonObject();
+            string(row, "path", e.getPathName());
+            row.addProperty("size", e.getLength());
+            string(row, "description", e.getDescription());
+            JsonObject values = new JsonObject();
+            for (String memberName : e.getNames()) {
+                values.addProperty(memberName, e.getValue(memberName));
+            }
+            row.add("values", values);
+            enums.add(row);
+        }
+        root.add("enums", enums);
         JsonArray globals = new JsonArray();
         DataIterator dataIt = currentProgram.getListing().getDefinedData(true);
         while (dataIt.hasNext()) {
@@ -119,6 +138,6 @@ public class ExportProgressInventory extends GhidraScript {
         try (Writer writer = new OutputStreamWriter(new FileOutputStream(out), StandardCharsets.UTF_8)) {
             new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(root, writer);
         }
-        println("Exported " + functions.size() + " functions, " + structs.size() + " structs, and " + globals.size() + " globals to " + out);
+        println("Exported " + functions.size() + " functions, " + structs.size() + " structs, " + enums.size() + " enums, and " + globals.size() + " globals to " + out);
     }
 }

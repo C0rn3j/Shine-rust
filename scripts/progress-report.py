@@ -116,7 +116,7 @@ def generate(inventory, manifest, dll):
     struct_rows = [{**s, "progress": structs.get(s["path"], {"status": "unknown"})}
                    for s in inventory["structs"]]
     return {"schema": 1, "program": program, "functions": rows, "structs": struct_rows,
-            "globals": inventory.get("globals", [])}
+            "enums": inventory.get("enums", []), "globals": inventory.get("globals", [])}
 
 
 def main():
@@ -127,6 +127,7 @@ def main():
     parser.add_argument("--json", type=Path, help="write joined full inventory as JSON")
     parser.add_argument("--csv", type=Path, help="write function summary as CSV")
     parser.add_argument("--structs-csv", type=Path, help="write struct inventory as CSV")
+    parser.add_argument("--enums-csv", type=Path, help="write enum inventory as CSV")
     parser.add_argument("--globals-csv", type=Path, help="write globals inventory as CSV")
     args = parser.parse_args()
     try:
@@ -178,6 +179,19 @@ def main():
                         "fields": json.dumps(row.get("fields", []), ensure_ascii=False),
                         "status": p.get("status", "unknown"), "rust": "; ".join(p.get("rust", [])),
                         "evidence": "; ".join(p.get("evidence", [])), "notes": p.get("notes", "")})
+        if args.enums_csv:
+            with args.enums_csv.open("w", encoding="utf-8", newline="") as file:
+                writer = csv.DictWriter(file, lineterminator="\n", fieldnames=[
+                    "path", "size", "description", "values"
+                ])
+                writer.writeheader()
+                for row in sorted(result.get("enums", []), key=lambda item: item["path"]):
+                    writer.writerow({
+                        "path": row.get("path", ""),
+                        "size": row.get("size", ""),
+                        "description": row.get("description", "") or "",
+                        "values": json.dumps(row.get("values", {}), ensure_ascii=False),
+                    })
         if args.globals_csv:
             with args.globals_csv.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.DictWriter(file, lineterminator="\n", fieldnames=[
@@ -196,7 +210,7 @@ def main():
                         "comment": comment,
                     })
         print(f"Program: {result['program']['name']} SHA-256 {result['program']['sha256']}")
-        print(f"Functions: {len(result['functions'])}; structs: {len(result['structs'])}")
+        print(f"Functions: {len(result['functions'])}; structs: {len(result['structs'])}; enums: {len(result.get('enums', []))}")
         for axis in ("implementation", "verification", "deployment"):
             counts = Counter(f["progress"][axis] for f in result["functions"])
             print(f"{axis}: " + ", ".join(f"{key}={value}" for key, value in sorted(counts.items())))

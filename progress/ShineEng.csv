@@ -3414,7 +3414,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 100c6b10,c6b10,FindIdealXDataAssTeamInfoByRole,/void,/void * this,,unknown,unknown,unknown,,,
 100c6bb0,c6bb0,ValidateIdealXDataEntitySlot,/void,"/void * this, /int nSlotIndex",,unknown,unknown,unknown,,,
 100c6c10,c6c10,WriteIdealXDataAssTeamInfoSlot,/void,/void * this,,unknown,unknown,unknown,,,
-100c6c70,c6c70,DumpIdealXDataAssTeamInfoToFile,/void,"/void * this, /mbstring.h/FILE * stream",,unknown,unknown,unknown,,,
+100c6c70,c6c70,CIdealXData_ASS_TeamInfo::DumpIdealXDataAssTeamInfoToFile,/void,"/ghidra-mcp/CIdealXData_ASS_TeamInfo * this, /mbstring.h/FILE * stream",,unknown,unknown,unknown,,,
 100c6d60,c6d60,FindIdealXDataAssTeamInfoByWeapon,/void,/void * this,,unknown,unknown,unknown,,,
 100c6e00,c6e00,SaveIdealXDataAssTeamInfoToFile,/void,"/void * this, /char * filename",,unknown,unknown,unknown,,,
 100c6ee0,c6ee0,LoadIdealXDataAssTeamInfoFromFile,/void,"/void * this, /char * filename",,unknown,unknown,unknown,,,

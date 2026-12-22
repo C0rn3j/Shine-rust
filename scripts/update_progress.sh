@@ -30,6 +30,7 @@ python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/ShineEng-inventory.json" \
   --json "$JSON_DIR/ShineEng-progress.json" \
   --csv "$OUTPUT_DIR/ShineEng.csv" \
   --structs-csv "$OUTPUT_DIR/ShineEng-structs.csv" \
+  --enums-csv "$OUTPUT_DIR/ShineEng-enums.csv" \
   --globals-csv "$OUTPUT_DIR/ShineEng-globals.csv"
 
 python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/RendOGL-inventory.json" \
@@ -37,6 +38,7 @@ python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/RendOGL-inventory.json" \
   --json "$JSON_DIR/RendOGL-progress.json" \
   --csv "$OUTPUT_DIR/RendOGL.csv" \
   --structs-csv "$OUTPUT_DIR/RendOGL-structs.csv" \
+  --enums-csv "$OUTPUT_DIR/RendOGL-enums.csv" \
   --globals-csv "$OUTPUT_DIR/RendOGL-globals.csv"
 
 if grep -nE -- '-BAD-|was deleted' \
