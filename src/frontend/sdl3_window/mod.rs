@@ -1444,7 +1444,7 @@ impl BrowserMovie {
 
 #[cfg(target_os = "emscripten")]
 impl Drop for BrowserMovie {
-    pub(super) fn drop(&mut self) {
+    fn drop(&mut self) {
         unsafe {
             if !self.audio.is_null() { SDL_DestroyAudioStream(self.audio); }
             if self.texture != 0 { glDeleteTextures(1, &self.texture); }
@@ -1457,7 +1457,7 @@ impl Drop for BrowserMovie {
 #[cfg(target_os = "emscripten")]
 pub fn run_browser_window() -> Result<(), String> {
     use crate::engine::runtime::{
-        ClientFrameState, FrameTimer, MciPlaybackState, ServerFrameState,
+        ClientFrameState, FrameTimer, InputEventQueue, MciPlaybackState, ServerFrameState,
         VideoDisplayModeState, run_engine_frame,
     };
     unsafe extern "C" {
