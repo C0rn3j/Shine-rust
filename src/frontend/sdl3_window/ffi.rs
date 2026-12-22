@@ -11,6 +11,14 @@ pub(super) const SDL_WINDOW_OPENGL: u64 = 0x0000_0000_0000_0002;
 pub(super) const SDL_GL_DOUBLEBUFFER: c_int = 5;
 pub(super) const SDL_GL_DEPTH_SIZE: c_int = 6;
 pub(super) const SDL_GL_STENCIL_SIZE: c_int = 7;
+pub(super) const SDL_GL_CONTEXT_MAJOR_VERSION: c_int = 17;
+pub(super) const SDL_GL_CONTEXT_MINOR_VERSION: c_int = 18;
+pub(super) const SDL_GL_CONTEXT_PROFILE_MASK: c_int = 20;
+pub(super) const SDL_GL_CONTEXT_PROFILE_CORE: c_int = 0x0001;
+#[allow(dead_code)]
+pub(super) const SDL_GL_CONTEXT_PROFILE_COMPATIBILITY: c_int = 0x0002;
+#[allow(dead_code)]
+pub(super) const SDL_GL_CONTEXT_PROFILE_ES: c_int = 0x0004;
 
 pub(super) const SDL_EVENT_QUIT: u32 = 0x100;
 pub(super) const SDL_EVENT_WINDOW_MINIMIZED: u32 = 0x20a;
@@ -50,31 +58,7 @@ pub(super) const SDLK_DOWN: u32 = 0x4000_0051;
 pub(super) const SDLK_UP: u32 = 0x4000_0052;
 pub(super) const SDLK_LSHIFT: u32 = 0x4000_00e1;
 pub(super) const SDLK_RSHIFT: u32 = 0x4000_00e5;
-pub(super) const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
-pub(super) const GL_DEPTH_BUFFER_BIT: u32 = 0x0000_0100;
-pub(super) const GL_TRIANGLES: u32 = 0x0004;
-pub(super) const GL_QUADS: u32 = 0x0007;
-pub(super) const GL_TEXTURE_2D: u32 = 0x0DE1;
-pub(super) const GL_DEPTH_TEST: u32 = 0x0B71;
-pub(super) const GL_LEQUAL: u32 = 0x0203;
-pub(super) const GL_LESS: u32 = 0x0201;
-pub(super) const GL_BLEND: u32 = 0x0BE2;
-pub(super) const GL_ONE: u32 = 1;
-pub(super) const GL_SRC_ALPHA: u32 = 0x0302;
-pub(super) const GL_ONE_MINUS_SRC_ALPHA: u32 = 0x0303;
-pub(super) const GL_RGBA: u32 = 0x1908;
-pub(super) const GL_UNSIGNED_BYTE: u32 = 0x1401;
-pub(super) const GL_TEXTURE_MIN_FILTER: u32 = 0x2801;
-pub(super) const GL_TEXTURE_MAG_FILTER: u32 = 0x2800;
-pub(super) const GL_TEXTURE_WRAP_S: u32 = 0x2802;
-pub(super) const GL_TEXTURE_WRAP_T: u32 = 0x2803;
-pub(super) const GL_REPEAT: i32 = 0x2901;
-pub(super) const GL_CLAMP_TO_EDGE: i32 = 0x812F;
-pub(super) const GL_NEAREST: i32 = 0x2600;
-pub(super) const GL_LINEAR: i32 = 0x2601;
-pub(super) const GL_RGB8: c_int = 0x8051;
-pub(super) const GL_MODELVIEW: u32 = 0x1700;
-pub(super) const GL_PROJECTION: u32 = 0x1701;
+pub(super) use crate::frontend::gl_backend::*;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -459,66 +443,7 @@ pub(super) unsafe fn SDL_GL_GetProcAddress(proc_name: *const c_char) -> *mut c_v
     win_sdl3::api().map(|a| (a.gl_get_proc_address)(proc_name)).unwrap_or(std::ptr::null_mut())
 }
 
-#[cfg_attr(target_os = "linux", link(name = "GL"))]
-#[cfg_attr(target_os = "macos", link(name = "OpenGL", kind = "framework"))]
-#[cfg_attr(target_os = "windows", link(name = "opengl32"))]
-unsafe extern "system" {
-    pub(super) fn glViewport(x: c_int, y: c_int, width: c_int, height: c_int);
-    pub(super) fn glClearColor(red: f32, green: f32, blue: f32, alpha: f32);
-    pub(super) fn glClear(mask: u32);
-    pub(super) fn glGenTextures(n: c_int, textures: *mut u32);
-    pub(super) fn glDeleteTextures(n: c_int, textures: *const u32);
-    pub(super) fn glBindTexture(target: u32, texture: u32);
-    pub(super) fn glTexParameteri(target: u32, pname: u32, param: c_int);
-    pub(super) fn glTexImage2D(
-        target: u32,
-        level: c_int,
-        internalformat: c_int,
-        width: c_int,
-        height: c_int,
-        border: c_int,
-        format: u32,
-        r#type: u32,
-        pixels: *const c_void,
-    );
-    pub(super) fn glCopyTexImage2D(
-        target: u32,
-        level: c_int,
-        internalformat: c_int,
-        x: c_int,
-        y: c_int,
-        width: c_int,
-        height: c_int,
-        border: c_int,
-    );
-    pub(super) fn glCopyTexSubImage2D(
-        target: u32,
-        level: c_int,
-        xoffset: c_int,
-        yoffset: c_int,
-        x: c_int,
-        y: c_int,
-        width: c_int,
-        height: c_int,
-    );
-    pub(super) fn glEnable(cap: u32);
-    pub(super) fn glDisable(cap: u32);
-    pub(super) fn glDepthFunc(func: u32);
-    pub(super) fn glBlendFunc(sfactor: u32, dfactor: u32);
-    pub(super) fn glMatrixMode(mode: u32);
-    pub(super) fn glLoadIdentity();
-    pub(super) fn glOrtho(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
-    pub(super) fn glFrustum(left: f64, right: f64, bottom: f64, top: f64, near_val: f64, far_val: f64);
-    pub(super) fn glTranslatef(x: f32, y: f32, z: f32);
-    pub(super) fn glRotatef(angle: f32, x: f32, y: f32, z: f32);
-    pub(super) fn glBegin(mode: u32);
-    pub(super) fn glEnd();
-    pub(super) fn glTexCoord2f(s: f32, t: f32);
-    pub(super) fn glVertex2f(x: f32, y: f32);
-    pub(super) fn glVertex3f(x: f32, y: f32, z: f32);
-    pub(super) fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
-    pub(super) fn glGetString(name: u32) -> *const u8;
-}
+
 
 pub(super) fn sdl_error_string() -> String {
     unsafe {

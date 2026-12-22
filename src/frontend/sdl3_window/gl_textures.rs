@@ -1,4 +1,4 @@
-use std::ffi::{c_int, c_void, CStr};
+use std::ffi::{c_int, c_void};
 use std::path::Path;
 use crate::renderer::fire::DeskFire;
 use crate::renderer::formats::font::{FontGlyph32, FontMetrics};
@@ -87,12 +87,7 @@ pub(super) type GlCompressedTexImage2DFn = unsafe extern "system" fn(
 );
 
 pub(super) unsafe fn compressed_tex_image_2d_fn() -> Option<GlCompressedTexImage2DFn> {
-    let ext_ptr = unsafe { glGetString(0x1F03) }; // GL_EXTENSIONS
-    if ext_ptr.is_null() {
-        return None;
-    }
-    let exts = unsafe { CStr::from_ptr(ext_ptr.cast()) }.to_string_lossy();
-    if !exts.split_whitespace().any(|e| e == "GL_EXT_texture_compression_s3tc") {
+    if !unsafe { crate::frontend::gl_backend::has_extension("GL_EXT_texture_compression_s3tc") } {
         return None;
     }
     for name in [b"glCompressedTexImage2D\0".as_slice(), b"glCompressedTexImage2DARB\0".as_slice()] {

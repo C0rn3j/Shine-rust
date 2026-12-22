@@ -54,12 +54,7 @@ impl LoadedMap {
         let mag_filter = if linear || trilinear { GL_LINEAR } else { GL_NEAREST };
         let aniso = if anisotropic { 2.0f32 } else { 1.0f32 };
         let supports_aniso = unsafe {
-            let ext_ptr = glGetString(0x1F03); // GL_EXTENSIONS
-            !ext_ptr.is_null()
-                && std::ffi::CStr::from_ptr(ext_ptr.cast())
-                    .to_string_lossy()
-                    .split_whitespace()
-                    .any(|e| e == "GL_EXT_texture_filter_anisotropic")
+            crate::frontend::gl_backend::has_extension("GL_EXT_texture_filter_anisotropic")
         };
         let lava_id = self.lava.as_ref().map(|c| c.borrow().0);
         let purple_id = self.purple_fire.as_ref().map(|c| c.borrow().0);
