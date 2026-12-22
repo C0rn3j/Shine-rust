@@ -651,6 +651,15 @@ pub struct BotIdealProfile {
     pub enemy_predict_min_pause: f32,
     pub base_skill_override: Option<u8>,
     pub fighting_pros: FightingProsParams,
+    /// Per-rule/objective procedure bindings parsed directly from `Data/Scripts/*.map`
+    /// (`evaluation_procedure` / `think_procedure`), matching OG `ShineEng.dll` binding
+    /// against `0x1017d280..0x1017d9a0`.
+    pub base_get_item_proc: BotItemPersona,
+    pub base_org_ctrl_proc: BotItemPersona,
+    pub find_item_think_proc: BotItemPersona,
+    pub fighting_control_proc: BotItemPersona,
+    pub fighting_evas_proc: BotItemPersona,
+    pub fighting_pros_proc: BotItemPersona,
 }
 
 impl Default for BotIdealProfile {
@@ -670,7 +679,30 @@ impl Default for BotIdealProfile {
             enemy_predict_min_pause: 2.5,
             base_skill_override: None,
             fighting_pros: FightingProsParams::default(),
+            base_get_item_proc: BotItemPersona::Generic,
+            base_org_ctrl_proc: BotItemPersona::Generic,
+            find_item_think_proc: BotItemPersona::Generic,
+            fighting_control_proc: BotItemPersona::Generic,
+            fighting_evas_proc: BotItemPersona::Generic,
+            fighting_pros_proc: BotItemPersona::Generic,
         }
+    }
+}
+
+fn proc_name_to_persona(proc_name: &[u8]) -> BotItemPersona {
+    let lower = proc_name.to_ascii_lowercase();
+    if lower.starts_with(b"r_baster_") || lower.starts_with(b"baster_") {
+        BotItemPersona::Baster
+    } else if lower.starts_with(b"r_mario_") || lower.starts_with(b"mario_") {
+        BotItemPersona::Mario
+    } else if lower.starts_with(b"r_lr300_") || lower.starts_with(b"lr300_") {
+        BotItemPersona::Lr300
+    } else if lower.starts_with(b"r_ron_") || lower.starts_with(b"ron_") {
+        BotItemPersona::Ron
+    } else if lower.starts_with(b"r_gregor_") || lower.starts_with(b"gregor_") {
+        BotItemPersona::Gregor
+    } else {
+        BotItemPersona::Generic
     }
 }
 
@@ -708,6 +740,28 @@ impl BotIdealProfile {
                 && ent.get(b"template") != Some(b"0")
             {
                 if let Some(v) = parse_f32(ent, b"min_pause") { p.enemy_predict_min_pause = v.max(0.0); }
+            }
+            if class.eq_ignore_ascii_case(b"AI_Ideal_Rule") {
+                if let Some(eval_proc) = ent.get(b"evaluation_procedure") {
+                    let persona = proc_name_to_persona(eval_proc);
+                    if name.eq_ignore_ascii_case(b"R_BaseGetItem") {
+                        p.base_get_item_proc = persona;
+                    } else if name.eq_ignore_ascii_case(b"R_BaseOrgCtrl") {
+                        p.base_org_ctrl_proc = persona;
+                    } else if name.eq_ignore_ascii_case(b"R_Fighting_Control") {
+                        p.fighting_control_proc = persona;
+                    } else if name.eq_ignore_ascii_case(b"R_FightingEvas") {
+                        p.fighting_evas_proc = persona;
+                    } else if name.eq_ignore_ascii_case(b"R_FightingPros") {
+                        p.fighting_pros_proc = persona;
+                    }
+                }
+            } else if class.eq_ignore_ascii_case(b"AI_Ideal_Objective")
+                && name.eq_ignore_ascii_case(b"OB_FindItem")
+            {
+                if let Some(think_proc) = ent.get(b"think_procedure") {
+                    p.find_item_think_proc = proc_name_to_persona(think_proc);
+                }
             }
         }
         p

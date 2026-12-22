@@ -932,9 +932,8 @@ impl LoadedMap {
                             }
                             None => (false, player_health, 0, true),
                         };
-                        let fc_persona = crate::engine::bot_logic::BotItemPersona::from_script_name(&bot.roster.logic);
                         s += crate::engine::bot_logic::fighting_control_enemy_score_delta_for_persona(
-                            fc_persona,
+                            bot.ideal_profile.fighting_control_proc,
                             targeting_me,
                             bot.health as f32,
                             enemy_hp,
@@ -1459,9 +1458,8 @@ impl LoadedMap {
                             {
                                 return None;
                             }
-                            let persona = crate::engine::bot_logic::BotItemPersona::from_script_name(&b.roster.logic);
                             let mut fp = crate::engine::bot_logic::find_item_fp_factor_for_persona(
-                                persona,
+                                b.ideal_profile.find_item_think_proc,
                                 visible_wp_count,
                                 b.feet[2],
                                 p.origin[2],
@@ -1484,7 +1482,7 @@ impl LoadedMap {
                             } else {
                                 let fail_count = item_state.map_or(0, |st| st.fail_count);
                                 let freshness = (now_time - last_visited).clamp(0.0, 300.0) * 2.0;
-                                let fail_pen = match persona {
+                                let fail_pen = match b.ideal_profile.find_item_think_proc {
                                     crate::engine::bot_logic::BotItemPersona::Mario
                                     | crate::engine::bot_logic::BotItemPersona::Lr300 => -30.0,
                                     _ => -50.0,
@@ -1492,7 +1490,7 @@ impl LoadedMap {
                                 f32::from(fail_count) * fail_pen + freshness
                             };
                             if matches!(
-                                persona,
+                                b.ideal_profile.find_item_think_proc,
                                 crate::engine::bot_logic::BotItemPersona::Mario
                                     | crate::engine::bot_logic::BotItemPersona::Lr300
                             ) && hurt_damage.is_none()
@@ -1516,7 +1514,7 @@ impl LoadedMap {
                                     })
                                     .collect();
                                 score_init += crate::engine::bot_logic::find_item_enemy_proximity_score(
-                                    persona,
+                                    b.ideal_profile.find_item_think_proc,
                                     b.health as f32,
                                     b.armor,
                                     has_usable_weapon,
@@ -1552,7 +1550,7 @@ impl LoadedMap {
                                 enemy_unseen_time: 0.0,
                                 hurt_damage: hurt_damage.unwrap_or(0) as f32,
                             };
-                            let (raw, base_score) = match persona.evaluate_item_goal(item_id, &eval_input) {
+                            let (raw, base_score) = match b.ideal_profile.base_get_item_proc.evaluate_item_goal(item_id, &eval_input) {
                                 Some(Some(v)) => (v, (fp + 1.0) * v),
                                 Some(None) => return None,
                                 None => {
@@ -1631,7 +1629,7 @@ impl LoadedMap {
                                 let bot_rp = nearest_rp(b.feet);
                                 let same_rp = item_rp.is_some() && item_rp == bot_rp;
                                 crate::engine::bot_logic::base_org_ctrl_item_score_delta_for_persona(
-                                    persona,
+                                    b.ideal_profile.base_org_ctrl_proc,
                                     d,
                                     bad_pos_near,
                                     has_breakaway,
@@ -1658,7 +1656,7 @@ impl LoadedMap {
                                     0.0
                                 };
                                 crate::engine::bot_logic::fighting_evas_item_score_delta_for_persona(
-                                    persona,
+                                    b.ideal_profile.fighting_evas_proc,
                                     item_id,
                                     b.health as f32,
                                     has_usable_weapon,
