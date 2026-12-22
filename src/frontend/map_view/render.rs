@@ -1394,13 +1394,11 @@ impl LoadedMap {
             }
 
             // Moving models and exact original fog coordinates remain separate.
-            glDisable(GL_TEXTURE_2D);
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
             // BSP SFog volume overlay pass (FogN52, FogN02, FogLavaGreen01, etc.).
             if opts.show_fog {
                 glDisable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
+                glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
                 for surf in &self.surfaces {
