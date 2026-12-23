@@ -194,9 +194,9 @@ When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure`
   - When `(pWorld->field_0x56c & 8) != 0` and `pMain_objective` has a `pGettargetsfild_procedure` or non-empty `pScript_name`, subtract `-20000.0` from item evaluations (`iVar10 == 6`), and for `Baster` subtract `-10000.0` from combat/movement rules (`iVar10 == 1`/`2`).
 - Wire when `pMain_objective` is active.
 
-#### Priority 3: `R_*_Fighting` enemy-target scoring (`iVar5 == 1`)
-- `R_*_Fighting` item scoring (`iVar5 == 6`) is ported (`9bf20c1`), and `R_*_TakeItem` category-6 competing-item scoring is ported (`c9332f1`).
-- Remaining: port the `R_*_Fighting` enemy-target scoring branch (`iVar5 == 1`, including distance ratio, frag-delta, and threat-power terms).
+#### Priority 3: ~~`R_*_TakeItem` & `R_*_Fighting` enemy-target scoring (`iVar5 == 1`)~~ (core formulas ported!)
+- `R_*_Fighting` item scoring (`iVar5 == 6`) ported (`9bf20c1`), `R_*_TakeItem` category-6 competing-item scoring ported (`c9332f1`), and `R_*_Fighting` enemy-target scoring (`iVar5 == 1`: distance ratio/numerator, visibility bonus, `targeting_me`, frag-delta) ported.
+- Optional remaining sub-term: `EvaluateEnemyThreatPower` (`0x100c11e0`) relative threat power delta when both enemies have remembered weapon/ammo state.
 
 #### Priority 4: ~~Multi-bot CTF roles & Commander behavior (2v2 / 3v3)~~ (`af` 2v2 verified!)
 - Verified in `/tmp/ai-diff-af-2v2` (`KC`, `LR300` Blue; `Ron`, `Paul` Red):
