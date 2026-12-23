@@ -2439,6 +2439,14 @@ impl LoadedMap {
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
+                } else if bot.stuck_time >= 0.75 {
+                    let dir = if bot.strafe_side { [1.0, 0.0] } else { [-1.0, 0.0] };
+                    if self.bot_strafe_clear(bot.feet, dir) {
+                        wish = dir;
+                    } else {
+                        bot.strafe_side = !bot.strafe_side;
+                        wish = [-dir[0], -dir[1]];
+                    }
                 }
                 }
             }
