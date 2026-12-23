@@ -79,6 +79,7 @@ Run commands from `shine-rust/`:
 SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib
 cargo test --test native_launch
 python3 scripts/test-progress-report.py
+python3 scripts/test-gl-parity.py
 cargo build --release --bin ShineNative
 cargo build --release --bin Shine --target i686-pc-windows-gnu
 cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
@@ -107,6 +108,19 @@ on disk. Document switches, prerequisites, coverage, and limitations.
 - OG's developer AI logging is still live in `ShineEng.dll`: `ai_write_bot_log 1` and `ai_ophistory 1` write full CP1251-encoded `CIdealWorld` state + per-rule (`In/Out/d`, `fP`, `plus`, `ExRu`) scoring logs to `Data/Cache/<BotName><Id>.log` (and `ai_write_bot_output 1`, `ai_write_bot_errors 1`, `ai_botsdump` write `.out`/`.err`/`.aidump`).
 - `Shine.exe` supports opt-in deterministic & AI-trace hooks (`src/win32_bridge/deterministic.rs`): `SHINE_DETERMINISTIC=1` (shorthand for `SHINE_DETERMINISTIC_RNG=const:16383` patching MSVCRT `rand`/`srand` IAT slots and `SHINE_FIXED_DT=0.05` hooking `AdvanceEngineFrameClock`), `SHINE_STARTUP_CMDS`, `SHINE_STOP_AT_TIME`, `SHINE_MAX_FRAMES`, and `SHINE_AI_TRACE_OG=<path>` (hooking 10 Hz `ThinkIdealWorldFrame`).
 - `ShineNative` has matching `SHINE_AI_DETERMINISTIC=1` and a headless CLI runner (`ShineNative --ai-trace ...`). Use `python3 scripts/compare-ai.py --map <map> --mode <dm|tdm|ctf|dom>` to run both deterministically in a disposable staged copy and inspect side-by-side diffs with decoded OG `CIdealWorld` rule logs. See `docs/AI-DEBUGGING.md`.
+
+### Headless GL snapshotting & Legacy vs. Modern parity (`ShineNative --render-snapshot`)
+
+- `ShineNative --render-snapshot` renders deterministic RGBA PNG snapshots of any map at arbitrary camera poses and timestamps (stepping procedural textures at 25 Hz and asserting `glGetError() == 0`) on either `--backend legacy` (OpenGL 1.1) or `--backend modern` (GL 3.3 Core / WebGL 2.0 shader & command-queue shim):
+  ```sh
+  DISPLAY=:99 SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1 timeout -s KILL 45 \
+    ./target/release/ShineNative --render-snapshot --data ../NMG/HTT/Data \
+    --map enter --backend modern --gamma 1.8 --bump 1 \
+    --shots "spawn:-32,-128,60,180,0,1.0;hell11:-240,-304,128,90,0,1.5" \
+    --out-dir /tmp/shots
+  ```
+  Shot syntax is `name:x,y,z,yaw,pitch,time_sec` (semicolon-separated); graphics toggles (`--portals`, `--detail`, `--fog`, `--coronas`, `--sky`, `--lightmaps`, `--mipmaps`, `--bump`, `--show-weapon`, `--width`, `--height`, `--gamma`) are all configurable via CLI flags.
+- `python3 scripts/test-gl-parity.py` (stdlib-only; supports `--quick`, `--suite <id>`, `--keep-diffs <dir>`) spawns an isolated `Xvfb -nolisten tcp` display, runs both `legacy` and `modern` passes across 6 maps (including FBO/direct gamma paths and `--bump 1`), and asserts zero GL errors, opaque framebuffer alpha (`minA == 255`), tight RGB parity, and non-blank procedural screens / lit bump floors.
 
 ### Isolated headless game display
 
