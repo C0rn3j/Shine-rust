@@ -1704,6 +1704,59 @@ pub fn base_org_ctrl_item_score_delta_for_persona(
     }
 }
 
+/// Per-bot `R_*_Fighting` (`Baster` `0x10079850`, `Mario` `0x1007fd30`,
+/// `Lr300` `0x100866c0`, `Ron` `0x1008bc90`, `Gregor` `0x10091900`,
+/// generic `0x100c26d0`) enemy-target scoring branch (`iVar5 == 1`).
+#[allow(clippy::too_many_arguments)]
+pub fn fighting_enemy_score_delta_for_persona(
+    persona: BotItemPersona,
+    curr_d2: f32,
+    cand_d2: f32,
+    curr_visible: bool,
+    cand_visible: bool,
+    curr_targeting_me: bool,
+    cand_targeting_me: bool,
+    curr_frags: i32,
+    cand_frags: i32,
+) -> f32 {
+    let (ratio_thresh, dist_num, vis_bonus, vis_slope, tgt_mult, tgt_bonus, frag_scale) =
+        match persona {
+            BotItemPersona::Baster => (1.4, 50.0, 150.0, 0.003, 20.0, 50.0, 12.0),
+            BotItemPersona::Mario => (1.4, 40.0, 550.0, 0.008, 150.0, 150.0, 0.0),
+            BotItemPersona::Lr300 => (1.5, 0.2, 550.0, 0.006, 20.0, 50.0, 0.0),
+            BotItemPersona::Ron => (1.5, 0.2, 350.0, 0.004, 20.0, 50.0, 12.0),
+            BotItemPersona::Gregor => (1.5, 0.2, 250.0, 0.004, 20.0, 50.0, 12.0),
+            BotItemPersona::Generic => (1.5, 0.2, 250.0, 0.003, 20.0, 50.0, 0.0),
+        };
+    let mut score = 0.0;
+    if curr_d2 > cand_d2 * ratio_thresh {
+        score += (curr_d2 * dist_num) / (cand_d2 + 1000.0) + 100.0;
+    } else if cand_d2 > curr_d2 * ratio_thresh {
+        score -= (cand_d2 * dist_num) / (curr_d2 + 1000.0) + 100.0;
+    }
+    if !curr_visible && cand_visible {
+        score += vis_bonus;
+        if cand_d2 < 200_000.0 {
+            score += (200_000.0 - cand_d2) * vis_slope;
+        }
+    }
+    let d_ratio = if curr_d2 > 1e-3 {
+        (cand_d2 / curr_d2).clamp(0.1, 10.0)
+    } else {
+        1.0
+    };
+    if cand_targeting_me {
+        score += d_ratio * tgt_mult;
+        if !curr_targeting_me {
+            score += tgt_bonus;
+        }
+    }
+    if !curr_targeting_me && frag_scale != 0.0 {
+        score += (cand_frags - curr_frags) as f32 * frag_scale;
+    }
+    score
+}
+
 /// Per-bot `R_*_TakeItem` (`Baster` `0x10079460`, `Mario` `0x1007f990`,
 /// `Lr300` `0x10086230`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`,
 /// generic `0x100c23e0`) category-6 (`S_TakeItem`, subtype 0) competing-item
@@ -2940,5 +2993,18 @@ mod tests {
                 .abs()
                 < 1e-3
         );
+        // `R_*_Fighting` (`0x10079850`..`0x10091900` / `0x100c26d0`) enemy-target branch (`iVar5 == 1`).
+        let b_en = fighting_enemy_score_delta_for_persona(
+            BotItemPersona::Baster, 10_000.0, 10_000.0, false, true, false, false, 1, 4,
+        );
+        assert!((b_en - (150.0 + 190_000.0 * 0.003 + 36.0)).abs() < 1e-3);
+        let m_en = fighting_enemy_score_delta_for_persona(
+            BotItemPersona::Mario, 10_000.0, 10_000.0, true, true, false, true, 1, 4,
+        );
+        assert!((m_en - (150.0 + 150.0)).abs() < 1e-3);
+        let l_en = fighting_enemy_score_delta_for_persona(
+            BotItemPersona::Lr300, 10_000.0, 10_000.0, false, true, false, false, 1, 4,
+        );
+        assert!((l_en - (550.0 + 190_000.0 * 0.006)).abs() < 1e-3);
     }
 }

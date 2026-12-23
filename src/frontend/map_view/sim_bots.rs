@@ -902,6 +902,15 @@ impl LoadedMap {
                         } else if bot.combat_target.is_some() && bot.combat_target_elapsed < 2.0 {
                             s -= (2.0 - bot.combat_target_elapsed) * 2600.0;
                         }
+                        // Per-bot `R_*_Fighting_Control`: `Baster`/`Lr300`/`Ron`/`Gregor` shared
+                        // (`0x1007a380`), `Mario` (`0x10080850`), fallback generic (`0x100c3170`).
+                        let (targeting_me, enemy_hp, enemy_frags, is_human) = match cand.0 {
+                            Some(oidx) => {
+                                let (ehp, etgt, efrags) = snapshot_combat[oidx];
+                                (etgt == Some(Some(index)), ehp as f32, efrags as i32, false)
+                            }
+                            None => (false, player_health, 0, true),
+                        };
                         if let Some((curr_id, _, curr_d)) = curr_entry
                             && cand.0 != curr_id
                         {
@@ -915,23 +924,25 @@ impl LoadedMap {
                                     .min(9) as f32;
                                 s += skill_d1 * 150.0 - 200.0;
                             }
-                            let curr_d2 = curr_d * curr_d;
-                            let cand_d2 = cand.2 * cand.2;
-                            if curr_d2 > cand_d2 * 1.5 {
-                                s += (curr_d2 * 0.2) / (cand_d2 + 1000.0) + 100.0;
-                            } else if cand_d2 > curr_d2 * 1.5 {
-                                s -= (cand_d2 * 0.2) / (curr_d2 + 1000.0) + 100.0;
-                            }
+                            let (curr_targeting_me, curr_frags) = match curr_id {
+                                Some(oidx) => {
+                                    let (_, etgt, efrags) = snapshot_combat[oidx];
+                                    (etgt == Some(Some(index)), efrags as i32)
+                                }
+                                None => (false, 0),
+                            };
+                            s += crate::engine::bot_logic::fighting_enemy_score_delta_for_persona(
+                                bot.ideal_profile.fighting_proc,
+                                curr_d * curr_d,
+                                cand.2 * cand.2,
+                                true,
+                                true,
+                                curr_targeting_me,
+                                targeting_me,
+                                curr_frags,
+                                enemy_frags,
+                            );
                         }
-                        // Per-bot `R_*_Fighting_Control`: `Baster`/`Lr300`/`Ron`/`Gregor` shared
-                        // (`0x1007a380`), `Mario` (`0x10080850`), fallback generic (`0x100c3170`).
-                        let (targeting_me, enemy_hp, enemy_frags, is_human) = match cand.0 {
-                            Some(oidx) => {
-                                let (ehp, etgt, efrags) = snapshot_combat[oidx];
-                                (etgt == Some(Some(index)), ehp as f32, efrags as i32, false)
-                            }
-                            None => (false, player_health, 0, true),
-                        };
                         s += crate::engine::bot_logic::fighting_control_enemy_score_delta_for_persona(
                             bot.ideal_profile.fighting_control_proc,
                             targeting_me,
