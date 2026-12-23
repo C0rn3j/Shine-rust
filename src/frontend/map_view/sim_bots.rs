@@ -2109,7 +2109,8 @@ impl LoadedMap {
                         Some(p) => Some(p),
                         None => {
                             let d_xy = (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]);
-                            if d_xy <= 288.0 {
+                            let d_z = (target_point[2] - bot.feet[2]).abs();
+                            if d_xy <= 288.0 && d_z <= 96.0 {
                                 Some(target_point)
                             } else {
                                 if let Some(prev_pickup) = bot.active_pickup_target.take() {
@@ -2374,7 +2375,8 @@ impl LoadedMap {
                             // when no path exists to a distant DOM point, mark it recent so
                             // the bot rotates to another reachable point instead of stalling.
                             if pt_idx != usize::MAX
-                                && (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]) > 288.0
+                                && ((target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]) > 288.0
+                                    || (target_point[2] - bot.feet[2]).abs() > 96.0)
                                 && !bot.dom_recent_points.contains(&Some(pt_idx))
                             {
                                 let slot = bot.dom_recent_cursor % 3;
