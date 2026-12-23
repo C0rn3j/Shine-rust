@@ -347,12 +347,16 @@ address,rva,name,type,size,xref_count,comment
 200a5ee8,a5ee8,g_nGl_square_textures,/int,4,2,"Integer value (+0x10) of renderer cvar ""gl_SquareTextures"" (base 0x200a5ed8). When nonzero, forces non-square textures to be resampled square in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
 200a5f88,a5f88,g_nGl_round_down,/int,4,2,"Integer value (+0x10) of renderer cvar ""gl_Round_Down"" (base 0x200a5f78). Controls power-of-two rounding direction and square-texture clamping (min vs max) in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
 200a6000,a6000,g_nGl_mip_procedures,/int,4,5,"Integer value (+0x10) of renderer cvar ""gl_MipProcedures"" (base 0x200a5ff0). Enables mipmap generation for procedural/paletted textures in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
+200a60b8,a60b8,g_szCvar_gl_Primitives,/char *,4,1,"Renderer console variable descriptor for gl_Primitives (name ptr at +0x00, int value at 0x200a60c8)."
+200a60c8,a60c8,g_nGl_Primitives_value,/int,4,10,"Integer value field of gl_Primitives cvar (0x200a60b8), controlling indexed draw mode in EffectorDrawCb_20072800."
 200a6118,a6118,g_nCvar_gl_NoHWfog,/int,4,1,Value of gl_NoHWfog cvar.
 200a61d0,a61d0,g_szCvar_gl_BumpMode,/char *,4,1,"Renderer console variable descriptor for gl_BumpMode (name ptr at +0x00, default string at +0x04, integer value g_nGl_BumpMode_value at +0x10 = 0x200a61e0). Registered in OpenGLRegisterConfigurationVariables."
 200a61e0,a61e0,g_nGl_BumpMode_value,/int,4,1,"Integer value field of gl_BumpMode cvar (0x200a61d0), read by OpenGLRenderBumpMappedSurface (0x20075580). Value 1 enables per-dlight additive bump passes when renderer+0x18 != 0."
 200a61f8,a61f8,g_szCvar_gl_BumpShadowing,/char *,4,1,Renderer console variable descriptor for gl_BumpShadowing (name ptr at +0x00).
+200a6208,a6208,g_nGl_BumpShadowing_value,/int,4,1,"Integer value field of gl_BumpShadowing cvar (0x200a61f8), read by OpenGLRenderBumpMappedSurface (0x20075580)."
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
 200a6670,a6670,g_nGl_cull_face_mode,/int,4,10,
+200ab2b4,ab2b4,g_aflBump_ambient_color0,/float[4],16,1,"Constant ambient RGBA color (0.5, 0.5, 0.5, 1.0) loaded into GL_CONSTANT_COLOR0_NV by OpenGLConfigureBumpCombinerPass."
 200ab358,ab358,g_flDefault_sun_dir,/float[3],12,1,"Default normalized sun direction (0.441835, 0.56807, 0.694313) copied to g_aGlobal_sun_dir at frame start in BeginSceneAndResetRenderQueues (0x20056880)."
 200ac968,ac968,g_anMipmap_filter_kernel,/int[9],36,2,"3x3 mipmap downsample shift kernel [0,1,0, 1,2,1, 0,1,0] (weights [1,2,1;2,4,2;1,2,1]/16) used when r_SimpleMipmaps == 0."
 200ae6d0,ae6d0,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
@@ -428,11 +432,11 @@ address,rva,name,type,size,xref_count,comment
 204bdfa8,4bdfa8,g_OGLSavedViewState,/ghidra-mcp/OGLViewState,420,4,Saved primary OGLViewState copy preserved when rendering secondary views.
 204be150,4be150,g_OGLViewState,/ghidra-mcp/OGLViewState,420,51,"Global OGLViewState instance holding active camera origin, orientation, viewport, and frustum planes."
 204be2f8,4be2f8,g_OGLRenderFrameInput,/ghidra-mcp/OGLRenderFrameInput,192,12,Global OGLRenderFrameInput copy populated per frame in RenderWorldFrame.
-204be4c4,4be4c4,pglFinalCombinerInputNV,/undefined4,4,32,
-204be4c8,4be4c8,pglCombinerOutputNV,/undefined4,4,20,
-204be4cc,4be4cc,pglCombinerInputNV,/undefined4,4,37,
-204be4d0,4be4d0,pglCombinerParameteriNV,/undefined4,4,15,
-204be4dc,4be4dc,pglCombinerParameterfvNV,/undefined4,4,14,
+204be4c4,4be4c4,pglFinalCombinerInputNV,/ghidra-mcp/PFN_glFinalCombinerInputNV *,4,32,Resolved GL_NV_register_combiners function pointer for glFinalCombinerInputNV.
+204be4c8,4be4c8,pglCombinerOutputNV,/ghidra-mcp/PFN_glCombinerOutputNV *,4,20,Resolved GL_NV_register_combiners function pointer for glCombinerOutputNV.
+204be4cc,4be4cc,pglCombinerInputNV,/ghidra-mcp/PFN_glCombinerInputNV *,4,37,Resolved GL_NV_register_combiners function pointer for glCombinerInputNV.
+204be4d0,4be4d0,pglCombinerParameteriNV,/ghidra-mcp/PFN_glCombinerParameteriNV *,4,15,Resolved GL_NV_register_combiners function pointer for glCombinerParameteriNV.
+204be4dc,4be4dc,pglCombinerParameterfvNV,/ghidra-mcp/PFN_glCombinerParameterfvNV *,4,14,Resolved GL_NV_register_combiners function pointer for glCombinerParameterfvNV.
 204be5e8,4be5e8,g_pfnGlUnlockArraysEXT,/void *,4,11,OpenGL glUnlockArraysEXT extension function pointer.
 204be604,4be604,g_pGlCompressedTexImage2DARB,/void *,4,8,Resolved function pointer for glCompressedTexImage2DARB. Used only for pre-compressed DXT1/DXT3/DXT5 textures (0x83f1/0x83f2/0x83f3) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
 204be620,4be620,g_pGlColorTableEXT,/void *,4,6,Resolved function pointer for glColorTableEXT. Called for paletted/indexed textures (EXT_paletted_texture) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
@@ -441,8 +445,8 @@ address,rva,name,type,size,xref_count,comment
 204be6e0,4be6e0,g_pGlTexSubImage2D,/void *,4,16,Resolved function pointer for glTexSubImage2D. Used by UploadIndexedTextureWithMipmaps (0x2007cfe0) when update_existing != 0.
 204be6ec,4be6ec,g_pGlTexParameteri,/void *,4,18,Resolved function pointer for glTexParameteri.
 204be6f4,4be6f4,g_pGlTexParameterf,/void *,4,39,Resolved function pointer for glTexParameterf.
-204be6f8,4be6f8,g_pGlTexImage2D,/void *,4,27,Resolved function pointer for glTexImage2D.
-204be724,4be724,g_pfnGlTexCoordPointer,/void *,4,25,OpenGL glTexCoordPointer function pointer.
+204be6f8,4be6f8,g_pGlTexImage2D,/ghidra-mcp/PFN_glTexImage2D_stdcall *,4,27,Resolved OpenGL function pointer for glTexImage2D.
+204be724,4be724,g_pfnGlTexCoordPointer,/ghidra-mcp/PFN_glArrayPointer_stdcall *,4,25,"Resolved OpenGL function pointer for glTexCoordPointer(size, type, stride, pointer)."
 204be7a8,4be7a8,g_pfnGlStencilOp,/void *,4,9,OpenGL glStencilOp function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d290).
 204be7ac,4be7ac,g_pfnGlStencilMask,/void *,4,6,OpenGL glStencilMask function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d274).
 204be7b0,4be7b0,g_pfnGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
@@ -451,21 +455,25 @@ address,rva,name,type,size,xref_count,comment
 204bea1c,4bea1c,g_pGlGenTextures,/void *,4,6,Resolved function pointer for glGenTextures.
 204bea20,4bea20,g_pfnGlGenLists,/void *,4,9,OpenGL glGenLists function pointer.
 204bea78,4bea78,g_pfnGlEndList,/void *,4,9,OpenGL glEndList function pointer.
-204bea80,4bea80,g_pfnGlEnableClientState,/void *,4,38,OpenGL glEnableClientState function pointer.
+204bea80,4bea80,g_pfnGlEnableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,38,Resolved OpenGL function pointer for glEnableClientState(GLenum array).
 204bea94,4bea94,g_pfnGlDrawBuffer,/void *,4,6,OpenGL glDrawBuffer function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bdc8).
+204beaa4,4beaa4,g_pfnGlDepthFunc,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,10,Resolved OpenGL function pointer for glDepthFunc(GLenum func).
 204beaa8,4beaa8,g_pGlDeleteTextures,/void *,4,8,Resolved function pointer for glDeleteTextures.
+204beac8,4beac8,g_pfnGlColorPointer,/ghidra-mcp/PFN_glArrayPointer_stdcall *,4,14,"Resolved OpenGL function pointer for glColorPointer(size, type, stride, pointer)."
 204beb58,4beb58,g_pfnGlClearStencil,/void *,4,6,OpenGL glClearStencil function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b834).
 204beb68,4beb68,g_pfnGlClearAccum,/void *,4,5,OpenGL glClearAccum function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7c4).
 204beb6c,4beb6c,g_pfnGlClear,/void *,4,8,OpenGL glClear function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7a8).
 204beb74,4beb74,g_pfnGlCallList,/void *,4,10,OpenGL glCallList function pointer.
-204beb98,4beb98,g_pfnGlDisableClientState,/void *,4,33,OpenGL glDisableClientState function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd90).
-204beb9c,4beb9c,g_pGlClientActiveTextureARB,/void *,4,37,Resolved function pointer for glClientActiveTextureARB. Used by SelectOpenGLTextureUnitCached (0x20073030).
-204beba0,4beba0,g_pGlActiveTextureARB,/void *,4,73,Resolved function pointer for glActiveTextureARB. Used by SelectOpenGLTextureUnitCached (0x20073030).
-204beba4,4beba4,g_pGlBindTexture,/void *,4,46,Resolved function pointer for glBindTexture.
-204bebac,4bebac,g_pfnGlDrawElements,/void *,4,23,OpenGL glDrawElements function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bde4).
+204beb78,4beb78,g_pfnGlBlendFunc,/ghidra-mcp/PFN_glTwoUint_stdcall *,4,9,"Resolved OpenGL function pointer for glBlendFunc(GLenum sfactor, GLenum dfactor)."
+204beb98,4beb98,g_pfnGlDisableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,33,Resolved OpenGL function pointer for glDisableClientState(GLenum array).
+204beb9c,4beb9c,g_pGlClientActiveTextureARB,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,37,Resolved OpenGL ARB_multitexture function pointer for glClientActiveTextureARB(GLenum texture).
+204beba0,4beba0,g_pGlActiveTextureARB,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,73,Resolved OpenGL ARB_multitexture function pointer for glActiveTextureARB(GLenum texture).
+204beba4,4beba4,g_pGlBindTexture,/ghidra-mcp/PFN_glTwoUint_stdcall *,4,46,"Resolved OpenGL function pointer for glBindTexture(GLenum target, GLuint texture)."
+204beba8,4beba8,g_pfnGlArrayElement,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,19,Resolved OpenGL function pointer for glArrayElement(GLint index).
+204bebac,4bebac,g_pfnGlDrawElements,/ghidra-mcp/PFN_glDrawElements_stdcall *,4,23,"Resolved OpenGL function pointer for glDrawElements(mode, count, type, indices)."
 204bebb0,4bebb0,g_pfnGlLockArraysEXT,/void *,4,22,OpenGL glLockArraysEXT extension function pointer.
-204bebbc,4bebbc,g_pfnGlDisable,/void *,4,62,OpenGL glDisable function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bd74).
-204bebc0,4bebc0,g_pfnGlEnable,/void *,4,58,OpenGL glEnable function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005be70).
+204bebbc,4bebbc,g_pfnGlDisable,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,62,Resolved OpenGL function pointer for glDisable(GLenum cap).
+204bebc0,4bebc0,g_pfnGlEnable,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,58,Resolved OpenGL function pointer for glEnable(GLenum cap).
 204bebdc,4bebdc,g_aLightmap_rgba_scratch,/uchar[65536],65536,2,
 204cebdc,4cebdc,g_aLightmap_float_scratch,/float[49152],196608,8,
 204febdc,4febdc,g_pLightmap_pbuffer,/ghidra-mcp/OGLWindowsPbuffer *,4,6,
@@ -481,18 +489,21 @@ address,rva,name,type,size,xref_count,comment
 204ff474,4ff474,g_pfnDeform_from_center,/void *,4,1,Function pointer for DeformVertexes mode 4 (FromCenter / DeformVerticesFromCenter).
 204ff488,4ff488,g_pCurrent_batch_effector,/ghidra-mcp/OGLEffector *,4,41,
 204ff48c,4ff48c,g_nCurrent_batch_layer_count,/int,4,16,
+204ff490,4ff490,g_dwActive_dlight_mask,/uint,4,10,Bitmask of active dynamic lights illuminating the current render batch.
 204ff494,4ff494,g_batch_vertex_stride,/int,4,215,
 204ff498,4ff498,g_batch_uv_field_offset,/int,4,38,
 204ff49c,4ff49c,g_batch_color_field_offset,/int,4,53,
 204ff4a0,4ff4a0,g_pBatch_vertex_buffer,/void *,4,94,
 204ff4a4,4ff4a4,g_batch_vertex_write_ptr,/void *,4,52,
-204ff4a8,4ff4a8,g_render_batch_indices,/undefined4,4,26,
+204ff4a8,4ff4a8,g_render_batch_indices,/uint *,4,26,Pointer to the current render batch triangle index buffer (uint indices).
 204ff4ac,4ff4ac,g_render_batch_index_count,/int,4,73,
 204ff4b0,4ff4b0,g_render_batch_vertex_count,/int,4,195,
+204ff4b4,4ff4b4,g_bBatch_single_pass_arrays_bound,/int,4,10,Nonzero when EndEffectorRenderBuffers pre-bound color and UV arrays for single-pass effector drawing.
 204ff4bc,4ff4bc,g_nNvidia_var_fence_count,/int,4,16,
 204ff4c0,4ff4c0,g_nCurrent_var_fence_slot,/int,4,9,
 204ff4c4,4ff4c4,g_nTotal_var_fences_issued,/uint,4,7,
 204ff4cc,4ff4cc,g_pDefault_var_vertex_buffer,/void *,4,5,
+204ff550,4ff550,g_bStage_vertex_alpha_zero,/int,4,10,Nonzero when GenerateShaderStageVertexColors produced all-zero alpha for the current effector layer.
 204ff554,4ff554,g_nCurrent_batch_fog_volume_index,/int,4,17,1-based BSP fog volume index for current effector batch (0 = none).
 204ff558,4ff558,g_pCurrent_batch_fog_volume,/ghidra-mcp/OGLBspFogVolume *,4,10,Active OGLBspFogVolume pointer for current effector batch.
 204ff55c,4ff55c,g_pBatch_vertex_buffer_base,/void *,4,83,
