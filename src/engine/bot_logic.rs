@@ -1704,6 +1704,91 @@ pub fn base_org_ctrl_item_score_delta_for_persona(
     }
 }
 
+/// Exact OG `EvaluateEnemyThreatPower` (`0x100c11e0`) distance- and elevation-weighted
+/// enemy threat power score (base `100.0`).
+///
+/// Intentional fixes relative to OG typos noted in Ghidra:
+/// - Hyperblaster active-weapon bonus checks mask bit `0x40` (not RL bit `0x20`).
+/// - Elektra uses its own ammo slot (`ammo[7]`, index matching `weapon_idx == 7`).
+pub fn evaluate_enemy_threat_power(
+    delta: [f32; 3],
+    active_weapon: usize,
+    owned_weapons: &[bool; 9],
+    ammo: &[i32; 9],
+) -> f32 {
+    let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+    let has = |idx: usize| idx < 9 && owned_weapons[idx] && ammo[idx] > 0;
+    let mut power = 100.0;
+    // MG (1, mask 0x02)
+    if has(1) {
+        power += (ammo[1].min(25) * 2) as f32;
+    }
+    // SG (2, mask 0x04)
+    if has(2) {
+        power += (128.0 / (dist + 128.0)) * (ammo[2].min(10) * 3) as f32;
+    }
+    // GL (3, mask 0x08)
+    if has(3) {
+        let elev = if delta[2] <= 0.0 { 1.2 } else { 0.5 };
+        power += (200.0 / (dist + 200.0)) * elev * (ammo[3].min(10) * 6) as f32;
+    }
+    // Sonic/Rifle (4, mask 0x10)
+    if has(4) {
+        power += if ammo[4] < 3 {
+            (ammo[4] * 30) as f32
+        } else {
+            100.0
+        };
+    }
+    // RL (5, mask 0x20)
+    if has(5) {
+        power += (512.0 / (dist + 512.0)) * (ammo[5].min(12) * 8) as f32;
+    }
+    // HB (6, mask 0x40)
+    if has(6) {
+        power += (512.0 / (dist + 512.0)) * ammo[6].min(100) as f32;
+    }
+    // Elektra / Rail (7, mask 0x80)
+    if has(7) {
+        power += (ammo[7].min(30) * 4) as f32;
+    }
+    // Extra (8, mask 0x100)
+    if owned_weapons[8] {
+        power += 100.0;
+    }
+    // Active-weapon bonus matching `0x100c11e0`.
+    let active_bonus = match active_weapon {
+        1 if has(1) => 50.0,
+        2 if has(2) => 50.0,
+        3 if has(3) => 80.0,
+        4 if has(4) => 120.0,
+        5 if has(5) => 120.0,
+        6 if has(6) => 100.0,
+        7 if has(7) => 250.0,
+        8 if owned_weapons[8] => 100.0,
+        _ => 0.0,
+    };
+    power + active_bonus
+}
+
+/// Relative enemy threat-power delta from `R_*_Fighting` (`0x100c2d22`..`0x100c2d6b`).
+pub fn fighting_enemy_threat_power_delta(
+    curr_power: f32,
+    cand_power: f32,
+    d_ratio: f32,
+) -> f32 {
+    if curr_power <= 1e-3 || cand_power <= 1e-3 {
+        return 0.0;
+    }
+    if cand_power > curr_power * 1.2 {
+        ((cand_power * d_ratio) / curr_power).min(6.0) * 30.0
+    } else if curr_power > cand_power * 1.2 {
+        -((curr_power * d_ratio) / cand_power).min(6.0) * 30.0
+    } else {
+        0.0
+    }
+}
+
 /// Per-bot `R_*_Fighting` (`Baster` `0x10079850`, `Mario` `0x1007fd30`,
 /// `Lr300` `0x100866c0`, `Ron` `0x1008bc90`, `Gregor` `0x10091900`,
 /// generic `0x100c26d0`) enemy-target scoring branch (`iVar5 == 1`).
@@ -3006,5 +3091,16 @@ mod tests {
             BotItemPersona::Lr300, 10_000.0, 10_000.0, false, true, false, false, 1, 4,
         );
         assert!((l_en - (550.0 + 190_000.0 * 0.006)).abs() < 1e-3);
+        // `EvaluateEnemyThreatPower` (`0x100c11e0`) & relative delta (`0x100c2d22`).
+        let mut ow = [false; 9];
+        let mut am = [0i32; 9];
+        let p_base = evaluate_enemy_threat_power([0.0, 0.0, 0.0], 0, &ow, &am);
+        assert!((p_base - 100.0).abs() < 1e-3);
+        ow[5] = true;
+        am[5] = 12;
+        let p_rl = evaluate_enemy_threat_power([0.0, 0.0, 0.0], 5, &ow, &am);
+        assert!((p_rl - (100.0 + 96.0 + 120.0)).abs() < 1e-3);
+        let td = fighting_enemy_threat_power_delta(100.0, 200.0, 1.0);
+        assert!((td - 60.0).abs() < 1e-3);
     }
 }

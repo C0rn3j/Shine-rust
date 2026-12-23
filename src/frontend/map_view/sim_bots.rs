@@ -546,6 +546,7 @@ impl LoadedMap {
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let snapshot_vel: Vec<_> = bots.iter().map(|b| (b.velocity, b.on_ground)).collect();
         let snapshot_combat: Vec<_> = bots.iter().map(|b| (b.health, b.combat_target, b.frags)).collect();
+        let snapshot_weapons: Vec<_> = bots.iter().map(|b| (b.active_weapon, b.owned_weapons, b.ammo)).collect();
         let lift_ground_vel = |feet: [f32; 3]| -> [f32; 3] {
             for lift in &self.lifts {
                 let on_top = feet[0] >= lift.bounds_min[0] - PLAYER_RADIUS
@@ -911,7 +912,7 @@ impl LoadedMap {
                             }
                             None => (false, player_health, 0, true),
                         };
-                        if let Some((curr_id, _, curr_d)) = curr_entry
+                        if let Some((curr_id, curr_delta, curr_d)) = curr_entry
                             && cand.0 != curr_id
                         {
                             if curr_id.is_none() && cand.0.is_some() {
@@ -931,10 +932,12 @@ impl LoadedMap {
                                 }
                                 None => (false, 0),
                             };
+                            let curr_d2 = curr_d * curr_d;
+                            let cand_d2 = cand.2 * cand.2;
                             s += crate::engine::bot_logic::fighting_enemy_score_delta_for_persona(
                                 bot.ideal_profile.fighting_proc,
-                                curr_d * curr_d,
-                                cand.2 * cand.2,
+                                curr_d2,
+                                cand_d2,
                                 true,
                                 true,
                                 curr_targeting_me,
@@ -942,6 +945,24 @@ impl LoadedMap {
                                 curr_frags,
                                 enemy_frags,
                             );
+                            if let (Some(curr_idx), Some(cand_idx)) = (curr_id, cand.0) {
+                                let (cw, cow, cam) = &snapshot_weapons[curr_idx];
+                                let (aw, aow, aam) = &snapshot_weapons[cand_idx];
+                                let curr_pwr = crate::engine::bot_logic::evaluate_enemy_threat_power(
+                                    curr_delta, *cw, cow, cam,
+                                );
+                                let cand_pwr = crate::engine::bot_logic::evaluate_enemy_threat_power(
+                                    cand.1, *aw, aow, aam,
+                                );
+                                let d_ratio = if curr_d2 > 1e-3 {
+                                    (cand_d2 / curr_d2).clamp(0.1, 10.0)
+                                } else {
+                                    1.0
+                                };
+                                s += crate::engine::bot_logic::fighting_enemy_threat_power_delta(
+                                    curr_pwr, cand_pwr, d_ratio,
+                                );
+                            }
                         }
                         s += crate::engine::bot_logic::fighting_control_enemy_score_delta_for_persona(
                             bot.ideal_profile.fighting_control_proc,
