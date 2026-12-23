@@ -3176,9 +3176,15 @@ impl LoadedMap {
             } else {
                 moved
             };
+            // Treat vertical motion only on a lift (`on_ground`), ladder (`on_ladder`), or
+            // jumppad (`|vz| > 320`) as progress; jumping repeatedly in place against a wall
+            // or railing (`!on_ground`, `|vz| <= 300`) must accumulate `stuck_time` instead of
+            // resetting it to 0.00 forever.
+            let vertical_ride = (bot.on_ground || self.player_on_ladder(bot.feet) || bot.velocity[2].abs() > 320.0)
+                && moved_z >= dt * 20.0;
             if (wish != [0.0, 0.0] || overhead_pickup_stall)
                 && progress < dt * 20.0
-                && moved_z < dt * 20.0
+                && !vertical_ride
             {
                 bot.stuck_time += dt;
                 if bot.stuck_time >= 1.0 {
