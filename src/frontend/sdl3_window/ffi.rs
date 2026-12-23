@@ -216,6 +216,49 @@ pub(super) const WINDOW_RESOLUTIONS: &[(i32, i32)] = &[
     (2560, 1440), (3840, 2160),
 ];
 
+fn gcd_i32(mut a: i32, mut b: i32) -> i32 {
+    while b != 0 {
+        let t = a % b;
+        a = b;
+        b = t;
+    }
+    a.abs().max(1)
+}
+
+/// Formats a resolution's display aspect ratio using common marketing aliases
+/// (e.g. `2560x1600` -> `16:10`, `1366x768` -> `16:9`, `3440x1440` -> `21:9`).
+pub(super) fn format_aspect_ratio(width: i32, height: i32) -> String {
+    if width <= 0 || height <= 0 {
+        return String::from("?");
+    }
+    let g = gcd_i32(width, height);
+    let rw = width / g;
+    let rh = height / g;
+    let ratio = width as f64 / height as f64;
+    if (rw, rh) == (8, 5) || (ratio - 1.6).abs() < 0.015 {
+        return String::from("16:10");
+    }
+    if (rw, rh) == (16, 9) || (ratio - 16.0 / 9.0).abs() < 0.02 {
+        return String::from("16:9");
+    }
+    if (rw, rh) == (4, 3) || (ratio - 4.0 / 3.0).abs() < 0.015 {
+        return String::from("4:3");
+    }
+    if (rw, rh) == (5, 4) || (ratio - 1.25).abs() < 0.015 {
+        return String::from("5:4");
+    }
+    if (ratio - 21.0 / 9.0).abs() < 0.07 {
+        return String::from("21:9");
+    }
+    if (rw, rh) == (32, 9) || (ratio - 32.0 / 9.0).abs() < 0.05 {
+        return String::from("32:9");
+    }
+    if (rw, rh) == (3, 2) || (ratio - 1.5).abs() < 0.015 {
+        return String::from("3:2");
+    }
+    format!("{rw}:{rh}")
+}
+
 pub(super) fn dedup_and_sort_resolutions(mut modes: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
     modes.retain(|&(w, h)| w >= 512 && h >= 384);
     modes.sort_by_key(|&(w, h)| (i64::from(w) * i64::from(h), w, h));

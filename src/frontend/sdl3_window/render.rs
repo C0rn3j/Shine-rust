@@ -1556,7 +1556,12 @@ impl Sdl3Window {
                                             draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
                                         }
 
-                                        let res_label = format!("{}x{}", self.width, self.height);
+                                        let res_label = format!(
+                                            "{}x{} ({})",
+                                            self.width,
+                                            self.height,
+                                            format_aspect_ratio(self.width, self.height),
+                                        );
                                         let res_hovered = !self.console_open
                                             && self.active_slider.is_none()
                                             && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 1);
@@ -1738,8 +1743,20 @@ impl Sdl3Window {
                                                     draw_solid_rect(dx + 1.0, iy + 1.0, item_w, RES_DROPDOWN_ITEM_H - 1.0, 0.74, 0.80, 0.90, 0.98);
                                                 }
                                                 let label = format!("{rw}x{rh}");
+                                                let ratio_label = format!("({})", format_aspect_ratio(rw, rh));
                                                 let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { black };
+                                                let rc = if selected { [0.85, 0.90, 0.98, 1.0] } else { [0.34, 0.37, 0.42, 1.0] };
                                                 draw_bitmap_text_colored(font, label.as_bytes(), dx + 8.0, iy + 3.0, 1.0, 1.0, tc);
+                                                let rw_px = measure_bitmap_text_width(font, ratio_label.as_bytes(), 1.0);
+                                                draw_bitmap_text_colored(
+                                                    font,
+                                                    ratio_label.as_bytes(),
+                                                    dx + item_w - 6.0 - rw_px,
+                                                    iy + 3.0,
+                                                    1.0,
+                                                    1.0,
+                                                    rc,
+                                                );
                                             }
                                             if let Some((sb_x, sb_y, sb_w, sb_h, thumb_y, thumb_h)) =
                                                 resolution_dropdown_scrollbar_rect(px, py, total, scroll)

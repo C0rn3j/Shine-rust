@@ -753,10 +753,12 @@ impl AdvancedGraphicsSettings {
     }
 }
 
+#[cfg(test)]
 pub(super) fn native_advanced_graphics_path() -> Option<PathBuf> {
     native_progress_dir()?.parent().map(|dir| dir.join("advanced_graphics.ini"))
 }
 
+#[cfg(test)]
 pub(super) fn save_advanced_graphics_settings(path: &Path, settings: AdvancedGraphicsSettings) -> std::io::Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     std::fs::write(path, settings.serialize())
@@ -862,15 +864,18 @@ impl GameOptionsSettings {
     }
 }
 
+#[cfg(test)]
 pub(super) fn native_game_options_path() -> Option<PathBuf> {
     native_progress_dir()?.parent().map(|dir| dir.join("game_options.ini"))
 }
 
+#[cfg(test)]
 pub(super) fn save_game_options_settings(path: &Path, settings: GameOptionsSettings) -> std::io::Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     std::fs::write(path, settings.serialize())
 }
 
+#[cfg(test)]
 pub(super) fn native_display_settings_path() -> Option<PathBuf> {
     native_progress_dir()?.parent().map(|dir| dir.join("display.ini"))
 }
@@ -999,15 +1004,18 @@ impl PlayerSetupSettings {
     }
 }
 
+#[cfg(test)]
 pub(super) fn native_player_setup_path() -> Option<PathBuf> {
     native_progress_dir()?.parent().map(|dir| dir.join("player.ini"))
 }
 
+#[cfg(test)]
 pub(super) fn save_player_setup_settings(path: &Path, settings: &PlayerSetupSettings) -> std::io::Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     std::fs::write(path, settings.serialize())
 }
 
+#[cfg(test)]
 pub(super) fn save_display_settings(path: &Path, settings: DisplaySettings) -> std::io::Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     std::fs::write(path, settings.serialize())
@@ -1100,10 +1108,12 @@ pub(super) fn sound_settings_row(x: f32, y: f32) -> Option<(usize, bool)> {
     Some((row, x >= SOUND_ROW_X + SOUND_ROW_W * 0.5))
 }
 
+#[cfg(test)]
 pub(super) fn native_audio_settings_path() -> Option<PathBuf> {
     native_progress_dir()?.parent().map(|dir| dir.join("audio.ini"))
 }
 
+#[cfg(test)]
 pub(super) fn save_audio_settings(path: &Path, settings: AudioSettings) -> std::io::Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     std::fs::write(path, settings.serialize())
@@ -1198,10 +1208,12 @@ impl ControlsSettings {
     }
 }
 
+#[cfg(test)]
 pub(super) fn native_controls_settings_path() -> Option<PathBuf> {
     native_progress_dir()?.parent().map(|dir| dir.join("controls.ini"))
 }
 
+#[cfg(test)]
 pub(super) fn save_controls_settings(path: &Path, settings: ControlsSettings) -> std::io::Result<()> {
     if let Some(parent) = path.parent() { std::fs::create_dir_all(parent)?; }
     std::fs::write(path, settings.serialize())
@@ -1541,7 +1553,7 @@ pub(super) fn scan_extension(dir: Option<PathBuf>, ext: &str) -> Vec<String> {
     items
 }
 
-pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
+pub(super) fn load_sub_menu_data(fullscreen: bool, language: &str) -> SubMenuData {
     let maps = scan_extension(find_data_subdir("Maps"), ".slv");
     let demos = scan_extension(find_data_subdir("Demos"), ".sdm");
     let bots_bytes = std::fs::read("bots.ini").ok();
@@ -1565,15 +1577,11 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
         profiles.push(active_profile.clone());
     }
 
-    let profile_file = format!("{active_profile}.ini");
-    let shine_bytes = std::fs::read(&profile_file)
-        .or_else(|_| std::fs::read("Shine.ini"))
-        .unwrap_or_default();
-    let shine_cfg = Config::parse_text(&shine_bytes).unwrap_or_else(|_| Config::parse_text(b"").unwrap());
-    let language = shine_cfg
-        .get(b"Engine", b"Language")
-        .map(|v| String::from_utf8_lossy(v).into_owned())
-        .unwrap_or_else(|| "English".to_string());
+    let mut language = if language.trim().is_empty() {
+        "English".to_string()
+    } else {
+        language.trim().to_string()
+    };
     let mut available_languages: Vec<String> = Vec::new();
     for path in ["Strings.ini", "Bin/Strings.ini", "../Bin/Strings.ini"] {
         if let Ok(text) = std::fs::read_to_string(path) {
@@ -1594,6 +1602,9 @@ pub(super) fn load_sub_menu_data(fullscreen: bool) -> SubMenuData {
     }
     if !available_languages.iter().any(|x| x.eq_ignore_ascii_case(&language)) {
         available_languages.push(language.clone());
+    }
+    if let Some(canon) = available_languages.iter().find(|x| x.eq_ignore_ascii_case(&language)) {
+        language = canon.clone();
     }
 
     let scripts_dir = find_data_subdir("Scripts");
@@ -1918,6 +1929,7 @@ pub(super) fn read_bin_file(name: &str) -> Vec<u8> {
     Vec::new()
 }
 
+#[cfg(test)]
 pub(super) fn resolve_shine_ini_path() -> PathBuf {
     for candidate in [
         PathBuf::from("Shine.ini"),

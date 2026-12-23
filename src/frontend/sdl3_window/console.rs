@@ -92,7 +92,7 @@ type BoolRenderCvar = (
     fn(&mut Sdl3Window) -> &mut bool,
 );
 
-const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
+pub(super) const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
     ("r_nodraw", "NoDraw", |s| s.no_draw, |s| &mut s.no_draw),
     ("r_drawworld", "DrawWorld", |s| s.draw_world, |s| &mut s.draw_world),
     ("r_nocull", "NoCull", |s| s.no_cull, |s| &mut s.no_cull),
@@ -110,34 +110,16 @@ const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
 
 impl Sdl3Window {
     pub(super) fn persist_player_setup(&self) {
-        let _ = native_player_setup_path()
-            .ok_or_else(|| std::io::Error::other("no user data directory"))
-            .and_then(|path| save_player_setup_settings(&path, &self.player_setup));
+        let _ = self.persist_config();
     }
 
-    pub(super) fn save_render_cvars_to_shine_ini(&self) -> std::io::Result<PathBuf> {
-        let path = PathBuf::from("Shine.ini");
-        let mut out = std::fs::read_to_string(&path).unwrap_or_default();
-        if !out.contains("[Render]") {
-            if !out.is_empty() && !out.ends_with('\n') {
-                out.push('\n');
-            }
-            out.push_str("[Render]\n");
-        }
-        for &(_, ini_key, get, _) in BOOL_RENDER_CVARS {
-            let line = format!("{ini_key}={}", i32::from(get(self)));
-            if let Some(pos) = out.find(&format!("{ini_key}=")) {
-                let end = out[pos..].find('\n').map_or(out.len(), |i| pos + i);
-                out.replace_range(pos..end, &line);
-            } else {
-                if !out.ends_with('\n') {
-                    out.push('\n');
-                }
-                out.push_str(&line);
-                out.push('\n');
-            }
-        }
-        std::fs::write(&path, out)?;
+    pub(super) fn save_render_cvars_to_shine_toml(&self) -> std::io::Result<PathBuf> {
+        let path = self
+            .config_path
+            .clone()
+            .or_else(native_shine_toml_path)
+            .ok_or_else(|| std::io::Error::other("no user data directory"))?;
+        save_shine_toml(&path, &self.to_shine_config())?;
         Ok(path)
     }
 
@@ -581,9 +563,7 @@ impl Sdl3Window {
                     "cl_identitytarget" => self.game_options.target_id = on,
                     _ => {}
                 }
-                let _ = native_game_options_path()
-                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                    .and_then(|path| save_game_options_settings(&path, self.game_options));
+                let _ = self.persist_config();
                 self.push_console_line(format!("{cvar} set to {v}"));
             } else {
                 self.push_console_line(format!("Usage: {cvar} <0|1>"));
@@ -640,18 +620,16 @@ impl Sdl3Window {
                 let vol = if vol.is_finite() { vol.clamp(0.0, 1.0) } else { 0.0 };
                 self.audio_settings.music = (vol * 100.0).round() as u8;
                 self.music.set_volume(self.audio_settings.effective_music());
-                let saved = native_audio_settings_path()
-                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                    .and_then(|path| save_audio_settings(&path, self.audio_settings));
+                let saved = self.persist_config();
                 self.push_console_line(format!("CD volume set to {:.2}.{}", vol,
                     if saved.is_err() { " Could not save audio settings." } else { "" }));
             } else {
                 self.push_console_line("Usage: cd volume <0.0-1.0>".to_string());
             }
         } else if lower == "writeconfig" {
-            let saved = self.save_render_cvars_to_shine_ini();
+            let saved = self.save_render_cvars_to_shine_toml();
             self.push_console_line(match saved {
-                Ok(path) => format!("Wrote renderer config to '{}'.", path.display()),
+                Ok(path) => format!("Wrote config to '{}'.", path.display()),
                 Err(e) => format!("writeconfig failed: {e}"),
             });
         } else if let Some(val) = self.query_renderer_cvar(&lower) {

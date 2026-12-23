@@ -1557,6 +1557,7 @@ fn trim_ascii_whitespace(mut bytes: &[u8]) -> &[u8] {
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+#[allow(dead_code)]
 fn mark_intro_played_in_ini(profile_name: &[u8]) {
     let Ok(path_str) = std::str::from_utf8(profile_name) else {
         return;
@@ -3302,31 +3303,23 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
     let _ui_state = update_ui_state_after_movie(!dedicated, 0, false, 0);
     let _sqrt_tables = build_fast_sqrt_tables();
     #[cfg_attr(not(any(target_os = "linux", target_os = "macos", target_os = "windows")), allow(unused_variables))]
-    let intro_movies = select_intro_movies(&selected_profile, dedicated);
+    let _intro_movies = select_intro_movies(&selected_profile, dedicated);
     #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     {
         let has_data = std::path::Path::new("Data").is_dir() || std::path::Path::new("../Data").is_dir();
         let wants_window = args.iter().any(|arg| arg == b"--window" || arg == b"--sdl3")
             || (!dedicated && has_data);
         if wants_window && !dedicated {
-            let read_video_int_opt = |key: &[u8]| -> Option<i32> {
-                selected_profile
-                    .get(b"Video", key)
-                    .or_else(|| selected_profile.get(b"Screen", key))
-                    .map(parse_c_atoi_prefix)
-            };
-            let display_mode = VideoDisplayModeState {
-                width: read_video_int_opt(b"Width").map_or(0, |v| v.max(512)),
-                height: read_video_int_opt(b"Height").map_or(0, |v| v.max(384)),
-                bpp: read_video_int_opt(b"ColorDepth").unwrap_or(16),
-                fullscreen: read_video_int_opt(b"FullScreen").unwrap_or(0) != 0,
-                ..VideoDisplayModeState::default()
+            let native_intro_movies: &[&str] = if dedicated {
+                &[]
+            } else {
+                &["aviplay intronmg.avi full", "aviplay introhtt.avi full"]
             };
             let mut engine_state = EngineFrameState {
                 timer: FrameTimer::new(),
                 input_queue: InputEventQueue::default(),
                 command_buffer: Vec::new(),
-                display_mode,
+                display_mode: VideoDisplayModeState::default(),
                 net_callbacks: Vec::new(),
                 server: ServerFrameState::default(),
                 client: ClientFrameState::default(),
@@ -3341,11 +3334,8 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
                 server_active: false,
                 dedicated: false,
             };
-            match crate::frontend::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state, intro_movies) {
+            match crate::frontend::sdl3_window::run_native_sdl3_window("Shine 2", &mut engine_state, native_intro_movies) {
                 Ok(frames) => {
-                    if !intro_movies.is_empty() {
-                        mark_intro_played_in_ini(&name);
-                    }
                     eprintln!("Shine: SDL3 window closed after {frames} frames");
                     return Ok(());
                 }

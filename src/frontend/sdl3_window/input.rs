@@ -96,9 +96,7 @@ impl Sdl3Window {
                         } else if bindable_key(key) {
                             self.controls_settings.rebind(action, key);
                             self.binding_wait = None;
-                            let result = native_controls_settings_path()
-                                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                .and_then(|path| save_controls_settings(&path, self.controls_settings));
+                            let result = self.persist_config();
                             self.sub_menu.status_line = if result.is_err() { "Could not save controls".into() } else { String::new() };
                         } else {
                             self.sub_menu.status_line = "Use A-Z or Space; Esc cancels".into();
@@ -451,23 +449,14 @@ impl Sdl3Window {
                         self.ui_drag = None;
                         self.res_scrollbar_drag = None;
                         if let Some(slider) = self.active_slider.take() {
-                            let result = if slider.is_display() {
-                                native_display_settings_path()
-                                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                    .and_then(|path| save_display_settings(&path, self.display_settings))
-                            } else if slider.is_audio() {
-                                native_audio_settings_path()
-                                    .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                    .and_then(|path| save_audio_settings(&path, self.audio_settings))
-                            } else {
-                                self.persist_player_setup();
-                                Ok(())
-                            };
+                            let result = self.persist_config();
                             if result.is_err() {
                                 self.sub_menu.status_line = if slider.is_display() {
                                     "Could not save display settings".into()
-                                } else {
+                                } else if slider.is_audio() {
                                     "Could not save audio settings".into()
+                                } else {
+                                    "Could not save player settings".into()
                                 };
                             }
                         }
@@ -549,11 +538,9 @@ impl Sdl3Window {
                         let wel = &self.layout.welcome;
                         if vx >= wel.cb_x && vx <= wel.cb_x + wel.cb_w && vy >= wel.cb_y && vy <= wel.cb_y + wel.cb_h {
                             self.welcome_show_next = !self.welcome_show_next;
-                            let ini_path = resolve_shine_ini_path();
-                            if let Err(err) = save_welcome_win_preference(&ini_path, self.welcome_show_next) {
+                            if let Err(err) = self.persist_config() {
                                 crate::frontend::log_line(&format!(
-                                    "ShineNative: failed to save WelcomeWin to {}: {err}",
-                                    ini_path.display()
+                                    "ShineNative: failed to save Shine.toml: {err}"
                                 ));
                             }
                             continue;
@@ -681,12 +668,14 @@ impl Sdl3Window {
             engine_state.display_mode.width = width;
             engine_state.display_mode.height = height;
             self.layout.console_button.y = (height - 51).max(0) as f32;
+            let _ = self.persist_config();
         } else if unsafe { SDL_SetWindowSize(self.window, width, height) } {
             self.width = width;
             self.height = height;
             engine_state.display_mode.width = width;
             engine_state.display_mode.height = height;
             self.layout.console_button.y = (height - 51).max(0) as f32;
+            let _ = self.persist_config();
         } else {
             self.sub_menu.status_line = "Could not change resolution".into();
         }
@@ -900,9 +889,7 @@ impl Sdl3Window {
                                 }
                                 if changed {
                                     self.sub_menu.status_line.clear();
-                                    let result = native_advanced_graphics_path()
-                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
+                                    let result = self.persist_config();
                                     if result.is_err() {
                                         self.sub_menu.status_line = "Could not save advanced graphics".into();
                                     }
@@ -965,9 +952,7 @@ impl Sdl3Window {
                                 }
                                 if saved {
                                     self.sub_menu.status_line.clear();
-                                    let result = native_advanced_graphics_path()
-                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                        .and_then(|path| save_advanced_graphics_settings(&path, self.advanced_graphics));
+                                    let result = self.persist_config();
                                     if result.is_err() {
                                         self.sub_menu.status_line = "Could not save advanced graphics".into();
                                     }
@@ -1004,9 +989,7 @@ impl Sdl3Window {
                                 };
                                 if changed {
                                     self.sub_menu.status_line.clear();
-                                    let result = native_game_options_path()
-                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                        .and_then(|path| save_game_options_settings(&path, self.game_options));
+                                    let result = self.persist_config();
                                     if result.is_err() {
                                         self.sub_menu.status_line = "Could not save game options".into();
                                     }
@@ -1027,21 +1010,7 @@ impl Sdl3Window {
                                 let cur = langs.iter().position(|l| l.eq_ignore_ascii_case(&self.sub_menu.language)).unwrap_or(0);
                                 let next = (cur + 1) % langs.len();
                                 self.sub_menu.language = langs[next].clone();
-                                let ini_path = std::path::PathBuf::from("Shine.ini");
-                                let mut out = std::fs::read_to_string(&ini_path).unwrap_or_default();
-                                let line = format!("Language={}", self.sub_menu.language);
-                                if let Some(pos) = out.find("Language=") {
-                                    let end = out[pos..].find('\n').map_or(out.len(), |i| pos + i);
-                                    out.replace_range(pos..end, &line);
-                                } else {
-                                    if !out.is_empty() && !out.ends_with('\n') {
-                                        out.push('\n');
-                                    }
-                                    out.push_str("[Engine]\n");
-                                    out.push_str(&line);
-                                    out.push('\n');
-                                }
-                                let _ = std::fs::write(&ini_path, out);
+                                let _ = self.persist_config();
                                 self.sub_menu.localization = super::settings::LocalizationTable::load(&self.sub_menu.language);
                                 self.sub_menu.credits = super::settings::parse_credits_ini(
                                     &super::settings::read_localized_bin_file("credits.ini", &self.sub_menu.language),
@@ -1140,6 +1109,7 @@ impl Sdl3Window {
                                     }
                                     self.sub_menu.fullscreen = fullscreen;
                                     engine_state.display_mode.fullscreen = fullscreen;
+                                    let _ = self.persist_config();
                                 } else {
                                     self.sub_menu.status_line = "Could not change fullscreen".into();
                                 }
@@ -1194,9 +1164,7 @@ impl Sdl3Window {
                                         GlBackendKind::Legacy => GlBackendKind::Modern,
                                         GlBackendKind::Modern => GlBackendKind::Legacy,
                                     };
-                                    let save_result = native_display_settings_path()
-                                        .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                        .and_then(|path| save_display_settings(&path, self.display_settings));
+                                    let save_result = self.persist_config();
                                     if save_result.is_err() {
                                         self.sub_menu.status_line = "Could not save display settings".into();
                                     } else if self.display_settings.gl_backend != crate::frontend::gl_backend::active_backend() {
@@ -1209,10 +1177,7 @@ impl Sdl3Window {
                             _ => unreachable!(),
                         }
                         if (2..=4).contains(&row) && self.sub_menu.status_line.is_empty() {
-                            let result = native_display_settings_path()
-                                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                .and_then(|path| save_display_settings(&path, self.display_settings));
-                            if result.is_err() {
+                            if self.persist_config().is_err() {
                                 self.sub_menu.status_line = "Could not save display settings".into();
                             }
                         }
@@ -1233,9 +1198,7 @@ impl Sdl3Window {
                             _ => unreachable!(),
                         }
                         self.sub_menu.status_line.clear();
-                        let result = native_controls_settings_path()
-                            .ok_or_else(|| std::io::Error::other("no user data directory"))
-                            .and_then(|path| save_controls_settings(&path, self.controls_settings));
+                        let result = self.persist_config();
                         if result.is_err() { self.sub_menu.status_line = "Could not save controls".into(); }
                     } else if cat == 1 && let Some((row, _next)) = sound_settings_row(vx - px, vy - py) {
                         self.sub_menu.status_line.clear();
@@ -1259,10 +1222,7 @@ impl Sdl3Window {
                         self.sfx.sound_3d = self.audio_settings.sound_3d;
                         self.sfx.reverse_stereo = self.audio_settings.reverse_stereo;
                         if row >= 2 {
-                            let result = native_audio_settings_path()
-                                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                .and_then(|path| save_audio_settings(&path, self.audio_settings));
-                            if result.is_err() { self.sub_menu.status_line = "Could not save audio settings".into(); }
+                            if self.persist_config().is_err() { self.sub_menu.status_line = "Could not save audio settings".into(); }
                         }
                     } else if vx >= px + SETTINGS_BACK_BTN_X && vx <= px + SETTINGS_BACK_BTN_X + SETTINGS_BACK_BTN_W && vy >= py + panel_h - SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM && vy <= py + panel_h - SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM + SETTINGS_BACK_BTN_H {
                         if cat == 0 && self.bindings_open {

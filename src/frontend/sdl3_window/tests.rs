@@ -1,4 +1,5 @@
 use crate::engine::runtime::{InputEventQueue, QueuedInputEvent};
+use crate::engine::startup::Config;
 use super::*;
 use super::audio::*;
 use super::ffi::*;
@@ -314,7 +315,7 @@ fn brightness_to_gamma_matches_shine_ini_scale() {
     assert!((super::brightness_to_gamma(0) - 0.5).abs() < 1e-6);
     assert!((super::brightness_to_gamma(200) - 3.0).abs() < 1e-6);
 
-    let cfg = super::Config::parse_text(b"[Video]\ngamma = 1.800000\n").unwrap();
+    let cfg = Config::parse_text(b"[Video]\ngamma = 1.800000\n").unwrap();
     let ds = super::DisplaySettings::from_shine_ini(&cfg);
     assert_eq!(ds.brightness, 120);
     assert!((super::brightness_to_gamma(ds.brightness) - 1.8).abs() < 1e-6);
@@ -885,6 +886,87 @@ fn player_settings_controls_fit_inside_window_without_overlap() {
     assert_eq!(super::unique_player_models(&skins), vec![b"baster".to_vec(), b"cat".to_vec()]);
     assert_eq!(super::skin_colors_for_model(&skins, b"baster"), vec![0, 2]);
     assert_eq!(super::find_skin_effector(&skins, b"baster", 2).as_deref(), Some(b"BasterSkin2".as_slice()));
+}
+
+#[test]
+fn aspect_ratio_labels_handle_common_and_ultrawide_modes() {
+    assert_eq!(super::format_aspect_ratio(640, 480), "4:3");
+    assert_eq!(super::format_aspect_ratio(1024, 768), "4:3");
+    assert_eq!(super::format_aspect_ratio(1600, 1200), "4:3");
+    assert_eq!(super::format_aspect_ratio(1280, 1024), "5:4");
+    assert_eq!(super::format_aspect_ratio(1280, 720), "16:9");
+    assert_eq!(super::format_aspect_ratio(1366, 768), "16:9");
+    assert_eq!(super::format_aspect_ratio(1920, 1080), "16:9");
+    assert_eq!(super::format_aspect_ratio(2560, 1440), "16:9");
+    assert_eq!(super::format_aspect_ratio(3840, 2160), "16:9");
+    assert_eq!(super::format_aspect_ratio(1280, 800), "16:10");
+    assert_eq!(super::format_aspect_ratio(2560, 1600), "16:10");
+    assert_eq!(super::format_aspect_ratio(2560, 1080), "21:9");
+    assert_eq!(super::format_aspect_ratio(3440, 1440), "21:9");
+    assert_eq!(super::format_aspect_ratio(5120, 1440), "32:9");
+    assert_eq!(super::format_aspect_ratio(1920, 1280), "3:2");
+}
+
+#[test]
+fn shine_toml_round_trips_all_sections_atomically() {
+    let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("shine-toml-{}-{unique}", std::process::id()));
+    let path = dir.join("Shine.toml");
+
+    let mut cfg = super::ShineConfig::default();
+    cfg.width = 2560;
+    cfg.height = 1600;
+    cfg.fullscreen = true;
+    cfg.language = "Czech".to_string();
+    cfg.intro_played = true;
+    cfg.welcome_win = false;
+    cfg.display.fov = 95;
+    cfg.display.brightness = 125;
+    cfg.display.vsync = false;
+    cfg.display.gl_backend = crate::frontend::gl_backend::GlBackendKind::Modern;
+    cfg.advanced_graphics.bump_mapping = true;
+    cfg.advanced_graphics.world_detail = 3;
+    cfg.game_options.show_fps = true;
+    cfg.audio.music = 40;
+    cfg.audio.effects = 80;
+    cfg.audio.muted = true;
+    cfg.controls.sensitivity = 175;
+    cfg.controls.invert_y = true;
+    cfg.player.name = "Hero \"One\"".to_string();
+    cfg.player.model = b"fatman".to_vec();
+    cfg.player.color = 4;
+    cfg.player.crosshair_type = 9;
+    cfg.render_flags.insert("FullBright".to_string(), true);
+
+    super::save_shine_toml(&path, &cfg).unwrap();
+    let loaded = super::load_shine_toml(&path);
+
+    assert_eq!((loaded.width, loaded.height, loaded.fullscreen), (2560, 1600, true));
+    assert_eq!(loaded.language, "Czech");
+    assert!(loaded.intro_played);
+    assert!(!loaded.welcome_win);
+    assert_eq!(loaded.display.fov, 95);
+    assert_eq!(loaded.display.brightness, 125);
+    assert!(!loaded.display.vsync);
+    assert_eq!(loaded.display.gl_backend, crate::frontend::gl_backend::GlBackendKind::Modern);
+    assert!(loaded.advanced_graphics.bump_mapping);
+    assert_eq!(loaded.advanced_graphics.world_detail, 3);
+    assert!(loaded.game_options.show_fps);
+    assert_eq!((loaded.audio.music, loaded.audio.effects, loaded.audio.muted), (40, 80, true));
+    assert_eq!((loaded.controls.sensitivity, loaded.controls.invert_y), (175, true));
+    assert_eq!(loaded.player.name, "Hero \"One\"");
+    assert_eq!(loaded.player.model, b"fatman");
+    assert_eq!((loaded.player.color, loaded.player.crosshair_type), (4, 9));
+    assert_eq!(loaded.render_flags.get("FullBright"), Some(&true));
+
+    // Invalid / out-of-range values fall back safely to defaults
+    let bad = super::ShineConfig::parse("[display]\nfov = 999\nbrightness = -5\n[player]\ncrosshair_type = 42\n");
+    assert_eq!(bad.display.fov, 75);
+    assert_eq!(bad.display.brightness, 100);
+    assert_eq!(bad.player.crosshair_type, 3);
+
+    std::fs::remove_file(&path).unwrap();
+    std::fs::remove_dir(&dir).unwrap();
 }
 
 #[test]

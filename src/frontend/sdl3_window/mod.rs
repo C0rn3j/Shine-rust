@@ -1,6 +1,7 @@
 //! Linux SDL3 window, OpenGL context, and event pump for `ShineNative`.
 
 mod audio;
+mod config_toml;
 mod console;
 mod ffi;
 mod gl_textures;
@@ -17,9 +18,9 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use crate::engine::runtime::{EngineFrameState, MainLoopState, run_main_loop};
-use crate::engine::startup::Config;
 
 use audio::*;
+use config_toml::*;
 #[cfg(target_os = "windows")]
 use ffi::win_sdl3::*;
 use ffi::*;
@@ -168,6 +169,8 @@ pub struct Sdl3Window {
     last_mouse_x: f32,
     last_mouse_y: f32,
     gamma_post: GammaPostProcess,
+    intro_played: bool,
+    config_path: Option<PathBuf>,
 }
 
 impl Sdl3Window {
@@ -220,12 +223,12 @@ impl Sdl3Window {
             } else {
                 (width.max(512), height.max(384))
             };
-            let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
-            let display_default = DisplaySettings::from_shine_ini(&shine_ini);
-            let display_settings = native_display_settings_path()
-                .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| DisplaySettings::parse_with_default(&bytes, display_default))
-                .unwrap_or(display_default);
+            let config_path = native_shine_toml_path();
+            let toml_cfg = config_path
+                .as_deref()
+                .map(load_shine_toml)
+                .unwrap_or_default();
+            let display_settings = toml_cfg.display;
             let gl_backend_kind =
                 crate::frontend::gl_backend::requested_backend_with_setting(display_settings.gl_backend);
             // Request an opaque framebuffer (no destination alpha channel) so textures with
@@ -279,78 +282,43 @@ impl Sdl3Window {
                 SDL_Quit();
                 return Err(format!("gl_backend::init failed: {err}"));
             }
-            #[cfg(target_os = "emscripten")]
-            let adv_default = AdvancedGraphicsSettings::high_preset();
-            #[cfg(not(target_os = "emscripten"))]
-            let adv_default = AdvancedGraphicsSettings::from_shine_ini(&shine_ini);
-            let advanced_graphics = native_advanced_graphics_path()
-                .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| AdvancedGraphicsSettings::parse_with_default(&bytes, adv_default))
-                .unwrap_or(adv_default);
-            let render_flag = |key: &[u8], default: bool| -> bool {
-                shine_ini.get(b"Render", key).map_or(default, |v| parse_ini_flag(v, default))
+            let advanced_graphics = toml_cfg.advanced_graphics;
+            let render_flag = |key: &str, default: bool| -> bool {
+                toml_cfg.render_flags.get(key).copied().unwrap_or(default)
             };
-            let render_str = |key: &[u8]| -> Option<&str> {
-                shine_ini.get(b"Render", key).and_then(|v| std::str::from_utf8(v).ok()).map(str::trim)
-            };
-            let render_f32 = |key: &[u8], default: f32, valid: fn(&f32) -> bool| -> f32 {
-                render_str(key).and_then(|s| s.parse::<f32>().ok()).filter(valid).unwrap_or(default)
-            };
-            let sky_rend_type = render_flag(b"SkyRendType", true);
-            let sky_color = render_str(b"SkyColor")
-                .and_then(crate::renderer::formats::resource::parse_named_or_numeric_color)
-                .map(|c| [c[0], c[1], c[2]])
-                .unwrap_or([0.0, 0.0, 0.0]);
-            let sky_always = render_flag(b"SkyAlways", false);
-            let two_part_fog = render_flag(b"TwoPartFog", false);
-            let map_overbright_bits = render_str(b"MapOverbrightBits")
-                .and_then(|s| s.parse::<i32>().ok())
-                .unwrap_or(2);
+            let sky_rend_type = render_flag("SkyRendType", true);
+            let sky_color = [0.0, 0.0, 0.0];
+            let sky_always = render_flag("SkyAlways", false);
+            let two_part_fog = render_flag("TwoPartFog", false);
             // ShineNative does not install a Win32 hardware gamma ramp (overbright_bits = 0).
-            let lightmap_shift = map_overbright_bits.clamp(0, 15) as u32;
-            let ambient_light_scale = render_f32(b"AmbientLightScale", 0.5, |v| v.is_finite() && *v >= 0.0);
-            let direct_light_scale = render_f32(b"DirectLightScale", 1.0, |v| v.is_finite() && *v >= 0.0);
-            let corona_fade = render_f32(b"CoronaFade", 8.0, |v| v.is_finite() && *v >= 0.0);
-            let z_near = render_f32(b"ZNear", 4.0, |v| v.is_finite() && *v >= 0.1);
-            let z_far = render_str(b"ZFar")
-                .and_then(|s| s.parse::<f32>().ok())
-                .filter(|v| v.is_finite() && *v > z_near)
-                .unwrap_or(8192.0);
-            let wave_scale = render_f32(b"WaveScale", 1.0, |v| v.is_finite() && *v >= 0.0);
-            let smooth_dlights = render_flag(b"SmoothDlights", false);
-            let full_bright = render_flag(b"FullBright", false);
-            let portals_recursive = render_flag(b"PortalsRecursive", false);
-            let no_bind_textures = render_flag(b"NoBindTextures", false);
-            let show_lines = render_flag(b"ShowLines", false);
-            let show_normals = render_flag(b"ShowNormals", false);
-            let no_vis = render_flag(b"NoVis", false);
-            let lock_pvs = render_flag(b"LockPVS", false);
-            let mesh_model_lod_bias = render_f32(b"MeshModelLodBias", 250.0, |v| v.is_finite() && *v > 0.0);
-            let no_mesh_model = render_flag(b"NoMeshModel", false);
-            let no_cull = render_flag(b"NoCull", false);
-            let draw_world = render_flag(b"DrawWorld", true);
-            let no_draw = render_flag(b"NoDraw", false);
-            let detail_distance = render_f32(b"DetailDistance", 200.0, |v| v.is_finite() && *v > 0.0);
-            let detail_scale = render_f32(b"DetailScale", 8.0, |v| v.is_finite() && *v > 0.0);
-            let detail_nums = render_str(b"DetailNums")
-                .and_then(|s| s.parse::<u32>().ok())
-                .unwrap_or(2);
-            let game_default = GameOptionsSettings::from_shine_ini(&shine_ini);
-            let game_options = native_game_options_path()
-                .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| GameOptionsSettings::parse_with_default(&bytes, game_default))
-                .unwrap_or(game_default);
+            let lightmap_shift = 2u32;
+            let ambient_light_scale = 0.5f32;
+            let direct_light_scale = 1.0f32;
+            let corona_fade = 8.0f32;
+            let z_near = 4.0f32;
+            let z_far = 8192.0f32;
+            let wave_scale = 1.0f32;
+            let smooth_dlights = render_flag("SmoothDlights", false);
+            let full_bright = render_flag("FullBright", false);
+            let portals_recursive = render_flag("PortalsRecursive", false);
+            let no_bind_textures = render_flag("NoBindTextures", false);
+            let show_lines = render_flag("ShowLines", false);
+            let show_normals = render_flag("ShowNormals", false);
+            let no_vis = render_flag("NoVis", false);
+            let lock_pvs = render_flag("LockPVS", false);
+            let mesh_model_lod_bias = 250.0f32;
+            let no_mesh_model = render_flag("NoMeshModel", false);
+            let no_cull = render_flag("NoCull", false);
+            let draw_world = render_flag("DrawWorld", true);
+            let no_draw = render_flag("NoDraw", false);
+            let detail_distance = 200.0f32;
+            let detail_scale = 8.0f32;
+            let detail_nums = 2u32;
+            let game_options = toml_cfg.game_options;
             let skins = parse_skins_ini(&read_bin_file("skins.ini"));
-            let player_default = PlayerSetupSettings::from_shine_ini(&shine_ini);
-            let player_setup = native_player_setup_path()
-                .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| PlayerSetupSettings::parse_with_default(&bytes, player_default.clone()))
-                .unwrap_or(player_default);
+            let player_setup = toml_cfg.player.clone();
             let preferred_player_model = player_setup.model.clone();
-            let controls_settings = native_controls_settings_path()
-                .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| ControlsSettings::parse(&bytes))
-                .unwrap_or_default();
+            let controls_settings = toml_cfg.controls;
             if !SDL_GL_SetSwapInterval(i32::from(display_settings.vsync)) {
                 crate::frontend::log_line("ShineNative: requested VSync setting is not supported");
             }
@@ -419,25 +387,20 @@ impl Sdl3Window {
                 _ => [None, None, None, None],
             };
             let font = fonts[2].take().or_else(|| fonts[0].clone());
-            let welcome_show_next = parse_ini_i32(&shine_ini, b"Player", b"WelcomeWin", 1) != 0;
+            let welcome_show_next = toml_cfg.welcome_win;
             let no_cd_arg = std::env::args_os().any(|arg| {
                 let s = arg.to_string_lossy();
                 s.eq_ignore_ascii_case("-nocdaudio") || s.eq_ignore_ascii_case("-nosound")
             });
-            let no_sound_ini = parse_ini_i32(&shine_ini, b"Sound", b"NoSound", 0) != 0;
-            let cd_volume = parse_ini_f32(&shine_ini, b"Sound", b"cdvolume", 1.0);
-            let default_music = if cd_volume.is_finite() { (cd_volume.clamp(0.0, 1.0) * 100.0).round() as u8 } else { 100 };
-            let audio_settings = native_audio_settings_path()
-                .and_then(|path| std::fs::read(path).ok())
-                .map(|bytes| AudioSettings::parse(&bytes, AudioSettings { music: default_music, effects: 65, muted: false, sound_3d: true, reverse_stereo: false, cd_audio: true }))
-                .unwrap_or(AudioSettings { music: default_music, effects: 65, muted: false, sound_3d: true, reverse_stereo: false, cd_audio: true });
+            let audio_settings = toml_cfg.audio;
             let music = MenuMusicPlayer::new(
                 find_data_subdir("Music"),
-                !no_cd_arg && !no_sound_ini,
+                !no_cd_arg,
                 audio_settings.effective_music(),
             );
-            let sub_menu = load_sub_menu_data(fullscreen);
+            let sub_menu = load_sub_menu_data(fullscreen, &toml_cfg.language);
             let language = sub_menu.language.clone();
+            let intro_played = toml_cfg.intro_played;
             let layout = load_menu_layout_for_language(height, &language, &sub_menu.localization);
             Ok(Self {
                 window,
@@ -573,8 +536,41 @@ impl Sdl3Window {
                 quit_confirm_pos: None,
                 last_mouse_x: 0.0,
                 last_mouse_y: 0.0,
+                intro_played,
+                config_path,
             })
         }
+    }
+
+    fn to_shine_config(&self) -> ShineConfig {
+        let mut render_flags = std::collections::BTreeMap::new();
+        for &(_, key, get, _) in console::BOOL_RENDER_CVARS {
+            render_flags.insert(key.to_string(), get(self));
+        }
+        ShineConfig {
+            width: self.width,
+            height: self.height,
+            fullscreen: self.sub_menu.fullscreen,
+            display: self.display_settings,
+            advanced_graphics: self.advanced_graphics,
+            game_options: self.game_options,
+            audio: self.audio_settings,
+            controls: self.controls_settings,
+            player: self.player_setup.clone(),
+            language: self.sub_menu.language.clone(),
+            welcome_win: self.welcome_show_next,
+            intro_played: self.intro_played,
+            render_flags,
+        }
+    }
+
+    pub(super) fn persist_config(&self) -> std::io::Result<()> {
+        let path = self
+            .config_path
+            .clone()
+            .or_else(native_shine_toml_path)
+            .ok_or_else(|| std::io::Error::other("no user data directory"))?;
+        save_shine_toml(&path, &self.to_shine_config())
     }
 
     fn adv_graphics_layout(&self) -> AdvancedGraphicsLayout {
@@ -1634,22 +1630,29 @@ pub fn run_native_sdl3_window(
     engine_state: &mut EngineFrameState,
     intro_movies: &[&str],
 ) -> Result<u32, String> {
-    let mut window = Sdl3Window::open(
-        title,
-        engine_state.display_mode.width,
-        engine_state.display_mode.height,
-        engine_state.display_mode.fullscreen,
-        16,
-        4,
-    )?;
+    let toml_cfg = native_shine_toml_path()
+        .as_deref()
+        .map(load_shine_toml)
+        .unwrap_or_default();
+    let req_w = toml_cfg.width;
+    let req_h = toml_cfg.height;
+    let req_fs = toml_cfg.fullscreen;
+    let mut window = Sdl3Window::open(title, req_w, req_h, req_fs, 16, 4)?;
     engine_state.display_mode.width = window.width;
     engine_state.display_mode.height = window.height;
-    for &cmd in intro_movies {
-        match window.play_avi_movie(cmd) {
-            Ok(true) => {}
-            Ok(false) => return Ok(0),
-            Err(err) => crate::frontend::log_line(&format!("Shine: intro movie `{cmd}` skipped: {err}")),
+    engine_state.display_mode.fullscreen = req_fs;
+    if !window.intro_played && !intro_movies.is_empty() {
+        for &cmd in intro_movies {
+            match window.play_avi_movie(cmd) {
+                Ok(true) => {}
+                Ok(false) => return Ok(0),
+                Err(err) => crate::frontend::log_line(&format!("Shine: intro movie `{cmd}` skipped: {err}")),
+            }
         }
+        window.intro_played = true;
+    }
+    if let Err(err) = window.persist_config() {
+        crate::frontend::log_line(&format!("ShineNative: failed to write Shine.toml: {err}"));
     }
     window.start_menu_music();
     crate::frontend::log_line(&format!(
