@@ -249,19 +249,38 @@ def check_monitor_screen(rgba: bytes, width: int, height: int) -> str | None:
     return None
 
 
+def check_bump_floor_not_black(rgba: bytes, width: int, height: int) -> str | None:
+    """Enter spawn lobby floor with bump mapping enabled must stay lit (never pitch black)."""
+    x0, x1 = int(width * 0.05), int(width * 0.45)
+    y0, y1 = int(height * 0.68), int(height * 0.95)
+    luma_sum = 0
+    total = (x1 - x0) * (y1 - y0)
+    for y in range(y0, y1):
+        row = y * width * 4
+        for x in range(x0, x1):
+            off = row + x * 4
+            luma_sum += rgba[off] + rgba[off + 1] + rgba[off + 2]
+    mean_luma = luma_sum / max(1, total * 3)
+    if mean_luma < 70.0:
+        return f"Enter bump-mapped lobby floor too dark/black (mean luma={mean_luma:.1f} < 70.0)"
+    return None
+
+
 CONTENT_CHECKS = {
     "lobby_hell11": check_hell11_screen,
     "lobby_hell13": check_hell13_screen,
     "lobby_monitor": check_monitor_screen,
+    "spawn_bump": check_bump_floor_not_black,
 }
 
 
-# Suite definitions: (suite_id, map_name, gamma, shots_spec)
+# Suite definitions: (suite_id, map_name, gamma, bump_mapping, shots_spec)
 SUITES = [
     (
         "enter_fbo",
         "enter",
         1.8,
+        False,
         "spawn:-32,-128,60,180,0,1.0;"
         "lobby_screens:-80,-128,80,150,0,1.0;"
         "lobby_hell11:-240,-304,128,90,0,1.5;"
@@ -271,39 +290,61 @@ SUITES = [
         "purple_floor:-100,-550,90,270,-35,1.5",
     ),
     (
+        "enter_bump",
+        "enter",
+        1.8,
+        True,
+        "spawn_bump:-32,-128,60,180,0,1.0;"
+        "lobby_screens:-80,-128,80,150,0,1.0;"
+        "main_hall:-250,-800,120,270,0,1.0",
+    ),
+    (
         "enter_direct",
         "enter",
         1.0,
+        False,
         "lobby_screens:-80,-128,80,150,0,1.0",
     ),
     (
         "af",
         "af",
         1.8,
+        False,
         "sky:0,0,200,0,15,1.0;spawn:0,0,100,90,-5,1.0",
+    ),
+    (
+        "af_bump",
+        "af",
+        1.8,
+        True,
+        "spawn:0,0,100,90,-5,1.0",
     ),
     (
         "dem",
         "dem",
         1.8,
+        False,
         "hall:0,0,120,0,0,1.0;view2:0,0,120,180,0,1.0",
     ),
     (
         "halls",
         "halls",
         1.8,
+        False,
         "center:0,0,120,45,-10,1.0",
     ),
     (
         "requiem",
         "requiem",
         1.8,
+        False,
         "room:0,0,120,0,0,1.0",
     ),
     (
         "prayer",
         "prayer",
         1.8,
+        False,
         "pool:0,0,120,0,-20,1.0",
     ),
 ]
@@ -336,6 +377,7 @@ def run_snapshot_pass(
     backend: str,
     map_name: str,
     gamma: float,
+    bump_mapping: bool,
     shots: str,
     out_dir: Path,
     width: int,
@@ -375,7 +417,7 @@ def run_snapshot_pass(
         "--coronas",
         "1",
         "--bump",
-        "0",
+        "1" if bump_mapping else "0",
         "--shots",
         shots,
         "--out-dir",
@@ -447,15 +489,15 @@ def main() -> int:
     try:
         with tempfile.TemporaryDirectory(prefix="shine_gl_parity_") as tmp:
             tmp_root = Path(tmp)
-            for suite_id, map_name, gamma, shots_spec in selected:
+            for suite_id, map_name, gamma, bump_mapping, shots_spec in selected:
                 leg_dir = tmp_root / suite_id / "legacy"
                 mod_dir = tmp_root / suite_id / "modern"
                 run_snapshot_pass(
-                    args.bin, args.data, display, "legacy", map_name, gamma,
+                    args.bin, args.data, display, "legacy", map_name, gamma, bump_mapping,
                     shots_spec, leg_dir, args.width, args.height, args.timeout,
                 )
                 run_snapshot_pass(
-                    args.bin, args.data, display, "modern", map_name, gamma,
+                    args.bin, args.data, display, "modern", map_name, gamma, bump_mapping,
                     shots_spec, mod_dir, args.width, args.height, args.timeout,
                 )
 

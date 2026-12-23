@@ -5617,6 +5617,27 @@ fn bump_normal_map_builder_and_effector_resolution_match_og() {
     assert_eq!(normal_step[idx + 1], 128, "expected ny == 0 at pure X step edge");
     assert!(normal_step[idx + 2] > 200, "expected positive nz, got b={}", normal_step[idx + 2]);
 
+    // Power-of-two heightmap produces full renormalized mip chain down to 1x1.
+    let mips = build_heightmap_normal_mip_chain(4, 4, &step).unwrap();
+    assert_eq!(mips.len(), 3);
+    assert_eq!((mips[0].0, mips[0].1), (4, 4));
+    assert_eq!((mips[1].0, mips[1].1), (2, 2));
+    assert_eq!((mips[2].0, mips[2].1), (1, 1));
+    assert!(mips[2].2[2] > 200, "1x1 mip normal must remain unit-length positive Z");
+
+    // Tangent-space DOT3 vertex color preserves 0.5 ambient bias on back-facing surfaces
+    // and modulates flat sun-facing floors near 1.0 without darkening to black.
+    let sun = [0.441835f32, 0.56807, 0.694313];
+    let back_col = super::render::bump_dot3_vertex_color(sun, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]);
+    assert_eq!(back_col, [0.5, 0.5, 0.5, 0.5]);
+    let floor_col = super::render::bump_dot3_vertex_color(sun, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]);
+    // Flat normal (0, 0, 1) -> dot3 = 4 * (0.5 * (floor_col[2] - 0.5)) = 2 * (floor_col[2] - 0.5).
+    let flat_floor_factor = (2.0 * (floor_col[2] - 0.5)).clamp(0.0, 1.0) + floor_col[3];
+    assert!(
+        (flat_floor_factor - 0.986).abs() < 0.05,
+        "expected flat floor bump factor near 1.0, got {flat_floor_factor}"
+    );
+
     // Shipped _bump effector resolution when test data is available.
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
@@ -5627,7 +5648,12 @@ fn bump_normal_map_builder_and_effector_resolution_match_og() {
     );
     assert_eq!(
         bump_layer_texture_name("T10/WATR02C0", &scripts).as_deref(),
-        Some(b"T10/WATR02C0".as_slice())
+        Some(b"t10/watr02c0".as_slice())
+    );
+    // $AutoPic in EnvN01_bump must resolve to Layer 0's Map (t22/gold01y1), not the effector name.
+    assert_eq!(
+        bump_layer_texture_name("EnvN01", &scripts).as_deref(),
+        Some(b"t22/gold01y1".as_slice())
     );
 }
 

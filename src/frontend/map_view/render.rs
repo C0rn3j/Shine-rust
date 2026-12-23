@@ -42,24 +42,78 @@ pub(super) fn collect_stencil_silhouette_edges(
         .collect()
 }
 
+/// Helper for computing per-vertex tangent-space light color `(r, g, b, a)` for the
+/// `GL_DOT3_RGB` + `glBlendFunc(GL_DST_COLOR, GL_SRC_ALPHA)` bump-mapping pass, matching
+/// OG `RendOGL.dll` `OpenGLRenderBumpMappedSurface` (`0x20075580`) and
+/// `OpenGLConfigureBumpCombinerPass` (`0x2006ea10`, default `gl_BumpShadowing == 0`):
+/// - `shadow = clamp(8.0 * L_z, 0.0, 1.0)` (horizon self-shadowing mask)
+/// - `ambient = 0.5` (`GL_CONSTANT_COLOR0_NV = (0.5, 0.5, 0.5)` so back-facing surfaces
+///   drop to 50% instead of pitch black)
+/// - `C_out = C_dst * (0.5 + 0.70 * shadow * max(0, dot(N_ts, L_ts)))`
+pub(super) fn bump_dot3_vertex_color(
+    light_dir: [f32; 3],
+    tangent: [f32; 3],
+    bitangent: [f32; 3],
+    normal: [f32; 3],
+) -> [f32; 4] {
+    let lx = dot3(light_dir, tangent);
+    let ly = dot3(light_dir, bitangent);
+    let lz = dot3(light_dir, normal);
+    let shadow = (8.0 * lz).clamp(0.0, 1.0);
+    let scale = 0.70 * shadow;
+    [
+        (lx * scale * 0.5 + 0.5).clamp(0.0, 1.0),
+        (ly * scale * 0.5 + 0.5).clamp(0.0, 1.0),
+        (lz * scale * 0.5 + 0.5).clamp(0.0, 1.0),
+        0.5,
+    ]
+}
+
 /// Tangent-space DOT3 bump-mapping pass matching OG `RendOGL.dll`
-/// `OpenGLRenderBumpMappedSurface` (0x20075580): computes per-triangle `(T, B, N)` basis from
-/// positions and texture coordinates, transforms the light direction into tangent space, and
-/// modulates the surface via `GL_COMBINE` / `GL_DOT3_RGB`.
-fn draw_surface_bump_pass(surf: &LoadedSurface, indices: &[u32], cam_pos: [f32; 3]) {
+/// `OpenGLRenderBumpMappedSurface` (`0x20075580`) and
+/// `OpenGLConfigureBumpCombinerPass` (`0x2006ea10`).
+fn draw_surface_bump_pass(
+    surf: &LoadedSurface,
+    indices: &[u32],
+    cam_pos: [f32; 3],
+    sun_dir: [f32; 3],
+    lift_offset: Option<[f32; 3]>,
+    rot: Option<&RotatingBrush>,
+    time_sec: f32,
+    wave_scale: f32,
+) {
     if surf.bump_normal_id == 0 || indices.len() < 3 {
         return;
     }
-    // Anchored key/sun light offset from view origin (matching 0x20075580).
-    let light_pos = [
-        cam_pos[0] + 0.45 * 2000.0,
-        cam_pos[1] + 0.35 * 2000.0,
-        cam_pos[2] + 0.82 * 2000.0,
+    // World-space sun/key light offset from view origin (matching 0x20075580),
+    // transformed into object space for moving/rotating brushes.
+    let mut light_pos = [
+        cam_pos[0] + sun_dir[0] * 2000.0,
+        cam_pos[1] + sun_dir[1] * 2000.0,
+        cam_pos[2] + sun_dir[2] * 2000.0,
     ];
+    if let Some(t) = lift_offset {
+        light_pos = [light_pos[0] - t[0], light_pos[1] - t[1], light_pos[2] - t[2]];
+    }
+    if let Some(r) = rot {
+        light_pos = r.local_point(light_pos, time_sec);
+    }
+    let uv_for = |v: &crate::renderer::formats::slv_geometry::Vertex| -> [f32; 2] {
+        let mut uv = v.texture_uv;
+        if let Some((scale, rotate_deg_per_sec)) = surf.base_tc_mod {
+            let r = crate::renderer::formats::slv_geometry::rotate_uv(uv, rotate_deg_per_sec, time_sec);
+            uv = [(r[0] - 0.5) * scale[0] + 0.5, (r[1] - 0.5) * scale[1] + 0.5];
+        }
+        if !surf.tc_mods.is_empty() {
+            uv = apply_texcoord_mods(uv, v.position, time_sec, &surf.tc_mods);
+        }
+        uv
+    };
     unsafe {
         glEnable(GL_TEXTURE_2D);
         glBindTexture(GL_TEXTURE_2D, surf.bump_normal_id);
-        glBlendFunc(GL_DST_COLOR, GL_ZERO);
+        // C_out = C_dst * C_src + C_dst * A_src = C_dst * (DOT3 + 0.5).
+        glBlendFunc(GL_DST_COLOR, GL_SRC_ALPHA);
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
         glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_DOT3_RGB);
         glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
@@ -71,61 +125,93 @@ fn draw_surface_bump_pass(surf: &LoadedSurface, indices: &[u32], cam_pos: [f32; 
             let v0 = &surf.vertices[tri[0] as usize];
             let v1 = &surf.vertices[tri[1] as usize];
             let v2 = &surf.vertices[tri[2] as usize];
-            let e1 = [v1.position[0] - v0.position[0], v1.position[1] - v0.position[1], v1.position[2] - v0.position[2]];
-            let e2 = [v2.position[0] - v0.position[0], v2.position[1] - v0.position[1], v2.position[2] - v0.position[2]];
-            let n_raw = cross3(e1, e2);
-            let n_len = len3(n_raw);
-            if n_len <= 1e-6 {
+            let p0 = wave_deformed_position_scaled(v0, surf.wave_deform, time_sec, wave_scale);
+            let p1 = wave_deformed_position_scaled(v1, surf.wave_deform, time_sec, wave_scale);
+            let p2 = wave_deformed_position_scaled(v2, surf.wave_deform, time_sec, wave_scale);
+            let uv0 = uv_for(v0);
+            let uv1 = uv_for(v1);
+            let uv2 = uv_for(v2);
+            let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+            let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+            // SLV triangles are clockwise (GL_FRONT culled), so outward fallback normal is e2 x e1.
+            let face_n_raw = cross3(e2, e1);
+            let face_n_len = len3(face_n_raw);
+            if face_n_len <= 1e-6 {
                 continue;
             }
-            let n = [n_raw[0] / n_len, n_raw[1] / n_len, n_raw[2] / n_len];
-            let du1 = v1.texture_uv[0] - v0.texture_uv[0];
-            let du2 = v2.texture_uv[0] - v0.texture_uv[0];
-            // Tangent matching 0x20075580: T = normalize((e2 * du1) - (e1 * du2)), Gram-Schmidt against N.
-            let t_raw = [
-                e2[0] * du1 - e1[0] * du2,
-                e2[1] * du1 - e1[1] * du2,
-                e2[2] * du1 - e1[2] * du2,
+            let face_n = [
+                face_n_raw[0] / face_n_len,
+                face_n_raw[1] / face_n_len,
+                face_n_raw[2] / face_n_len,
             ];
-            let t_len = len3(t_raw);
-            let t = if t_len > 1e-6 {
-                let tn = [t_raw[0] / t_len, t_raw[1] / t_len, t_raw[2] / t_len];
-                let d = dot3(tn, n);
-                let ortho = [tn[0] - n[0] * d, tn[1] - n[1] * d, tn[2] - n[2] * d];
-                let ol = len3(ortho);
-                if ol > 1e-6 { [ortho[0] / ol, ortho[1] / ol, ortho[2] / ol] } else { [1.0, 0.0, 0.0] }
+            let du1 = uv1[0] - uv0[0];
+            let dv1 = uv1[1] - uv0[1];
+            let du2 = uv2[0] - uv0[0];
+            let dv2 = uv2[1] - uv0[1];
+            let det = du1 * dv2 - du2 * dv1;
+            let (t_tri, b_tri) = if det.abs() > 1e-8 {
+                let inv = 1.0 / det;
+                (
+                    [
+                        (e1[0] * dv2 - e2[0] * dv1) * inv,
+                        (e1[1] * dv2 - e2[1] * dv1) * inv,
+                        (e1[2] * dv2 - e2[2] * dv1) * inv,
+                    ],
+                    [
+                        (e2[0] * du1 - e1[0] * du2) * inv,
+                        (e2[1] * du1 - e1[1] * du2) * inv,
+                        (e2[2] * du1 - e1[2] * du2) * inv,
+                    ],
+                )
             } else {
-                // Degenerate UV fallback orthogonal to N.
-                let ref_axis = if n[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
-                let o = cross3(ref_axis, n);
-                let ol = len3(o).max(1e-6);
-                [o[0] / ol, o[1] / ol, o[2] / ol]
+                let ref_axis = if face_n[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+                let t0 = cross3(ref_axis, face_n);
+                let tl = len3(t0).max(1e-6);
+                let t = [t0[0] / tl, t0[1] / tl, t0[2] / tl];
+                (t, cross3(face_n, t))
             };
-            let b = cross3(t, n);
-            for v in [v0, v1, v2] {
-                let mut l = [
-                    light_pos[0] - v.position[0],
-                    light_pos[1] - v.position[1],
-                    light_pos[2] - v.position[2],
+            for (v, pos, uv) in [(v0, p0, uv0), (v1, p1, uv1), (v2, p2, uv2)] {
+                // Match OG 0x20075580: use per-vertex outward normal from SLV buffer.
+                let vn_len = len3(v.normal);
+                let n = if vn_len > 1e-5 {
+                    [v.normal[0] / vn_len, v.normal[1] / vn_len, v.normal[2] / vn_len]
+                } else {
+                    face_n
+                };
+                // Gram-Schmidt orthogonalize T and B against N while preserving UV handedness.
+                let td = dot3(t_tri, n);
+                let t_ortho = [t_tri[0] - n[0] * td, t_tri[1] - n[1] * td, t_tri[2] - n[2] * td];
+                let tl = len3(t_ortho);
+                let t = if tl > 1e-6 {
+                    [t_ortho[0] / tl, t_ortho[1] / tl, t_ortho[2] / tl]
+                } else {
+                    let ref_axis = if n[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+                    let o = cross3(ref_axis, n);
+                    let ol = len3(o).max(1e-6);
+                    [o[0] / ol, o[1] / ol, o[2] / ol]
+                };
+                let b_cross = cross3(n, t);
+                let b = if dot3(b_cross, b_tri) < 0.0 {
+                    [-b_cross[0], -b_cross[1], -b_cross[2]]
+                } else {
+                    b_cross
+                };
+                let l_raw = [
+                    light_pos[0] - pos[0],
+                    light_pos[1] - pos[1],
+                    light_pos[2] - pos[2],
                 ];
-                let ll = len3(l).max(1e-6);
-                l = [l[0] / ll, l[1] / ll, l[2] / ll];
-                // Ensure grazing directional lighting on back-facing walls so no surface turns black.
-                if dot3(l, n) < 0.35 {
-                    let b_l = [l[0] + n[0] * 0.9, l[1] + n[1] * 0.9, l[2] + n[2] * 0.9];
-                    let bl = len3(b_l).max(1e-6);
-                    l = [b_l[0] / bl, b_l[1] / bl, b_l[2] / bl];
-                }
-                let tx = (dot3(l, t) * 0.5 + 0.5).clamp(0.0, 1.0);
-                let ty = (dot3(l, b) * 0.5 + 0.5).clamp(0.0, 1.0);
-                let tz = (dot3(l, n) * 0.5 + 0.5).clamp(0.0, 1.0);
-                glColor4f(tx, ty, tz, 1.0);
-                glTexCoord2f(v.texture_uv[0], v.texture_uv[1]);
-                glVertex3f(v.position[0], v.position[1], v.position[2]);
+                let ll = len3(l_raw).max(1e-6);
+                let l = [l_raw[0] / ll, l_raw[1] / ll, l_raw[2] / ll];
+                let col = bump_dot3_vertex_color(l, t, b, n);
+                glColor4f(col[0], col[1], col[2], col[3]);
+                glTexCoord2f(uv[0], uv[1]);
+                glVertex3f(pos[0], pos[1], pos[2]);
             }
         }
         glEnd();
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+        glColor4f(1.0, 1.0, 1.0, 1.0);
     }
 }
 
@@ -1199,21 +1285,45 @@ impl LoadedMap {
                     set_lightmap_texture(if use_inline_lm { surf.lightmap_id } else { 0 });
                 }
                 glPushMatrix();
-                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
+                let lift_offset = surf.mover.and_then(|i| self.lifts.get(i)).map(|lift| {
                     let t = lift.translation();
                     glTranslatef(t[0], t[1], t[2]);
-                }
-                if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
+                    t
+                });
+                let surf_rot = surf.rotator.and_then(|i| self.rotators.get(i));
+                if let Some(rot) = surf_rot {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
                     glRotatef(rot.angle(time_sec), rot.axis[0], rot.axis[1], rot.axis[2]);
                 }
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
-                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, opts.wave_scale);
 
                 if !use_inline_lm && (has_extra || has_bump || has_decal || has_lightmap) {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     glDepthFunc(GL_EQUAL);
+                    if has_bump {
+                        // OG RendOGL OpenGLRenderBumpMappedSurface (0x20075580):
+                        // runs on Layer 0 immediately after base diffuse, before extra layers,
+                        // decals, fog, and lightmap. Disable alpha test because cutout pixels
+                        // are already masked by GL_EQUAL depth and bump uses v_color.a = 0.5.
+                        if is_cutout {
+                            glDisable(GL_ALPHA_TEST);
+                        }
+                        draw_surface_bump_pass(
+                            surf,
+                            &lod_indices,
+                            cam_pos,
+                            self.sun_dir,
+                            lift_offset,
+                            surf_rot,
+                            time_sec,
+                            opts.wave_scale,
+                        );
+                        if is_cutout {
+                            glEnable(GL_ALPHA_TEST);
+                        }
+                    }
                     if has_extra {
                         if !surf.additive_env_layers.is_empty() {
                             self.draw_additive_env_layers(surf, cam_pos, time_sec);
@@ -1222,7 +1332,7 @@ impl LoadedMap {
                             draw_extra_wall_layers(
                                 surf,
                                 cam_pos,
-                                surf.rotator.and_then(|i| self.rotators.get(i)),
+                                surf_rot,
                                 time_sec,
                                 opts.wave_scale,
                             );
@@ -1245,12 +1355,6 @@ impl LoadedMap {
                             glEnable(GL_TEXTURE_2D);
                         }
                     }
-                    if has_bump {
-                        // OG RendOGL OpenGLRenderBumpMappedSurface (0x20075580):
-                        // tangent-space DOT3 normal-map pass using per-triangle (T, B, N) basis
-                        // and sun/key light anchored to view origin.
-                        draw_surface_bump_pass(surf, &lod_indices, cam_pos);
-                    }
                     if has_decal {
                         // Alpha-blended regular-UV decal overlay drawn over opaque base
                         // + additive environment layers before lightmap modulation.
@@ -1258,7 +1362,7 @@ impl LoadedMap {
                         glEnable(GL_TEXTURE_2D);
                         glColor4f(1.0, 1.0, 1.0, 1.0);
                         glBindTexture(GL_TEXTURE_2D, surf.decal_texture_id);
-                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
+                        draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, opts.wave_scale);
                     }
                     if has_lightmap {
                         // Static lightmap modulated over this surface's base pass only.

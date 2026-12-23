@@ -135,11 +135,12 @@ pub(super) fn upload_spark_procedure(
 }
 
 /// Resolve the heightmap texture name from a `<name>_bump` effector script (`TexType = Bump`).
-/// When `Map = $AutoPic` (e.g. `BumpDetect = Intensity`), returns `name` so the normal map is
-/// generated from the base diffuse texture's intensity.
+/// When `Map = $AutoPic` (e.g. `BumpDetect = Intensity`), uses the preceding layer's diffuse
+/// `Map` texture (matching OG `EffectorCompileLayer` `0x2003ced0`), falling back to `name`.
 pub(super) fn bump_layer_texture_name(name: &str, scripts: &EffectorScriptIndex) -> Option<Vec<u8>> {
     let bump_key = format!("{name}_bump");
     let tokens = scripts.get(&bump_key)?;
+    let mut prev_layer_map: Option<Vec<u8>> = None;
     let mut i = 0;
     while i < tokens.len() {
         if tokens[i].eq_ignore_ascii_case("layer") {
@@ -159,25 +160,36 @@ pub(super) fn bump_layer_texture_name(name: &str, scripts: &EffectorScriptIndex)
             }
             let Some(end) = end else { break };
             let body = &tokens[open + 1..end];
+            let map_val = body.windows(3).find_map(|w| {
+                (w[0].eq_ignore_ascii_case("map") && w[1] == "=").then(|| w[2].as_str())
+            });
             let is_bump = body.windows(3).any(|w| {
                 w[0].eq_ignore_ascii_case("textype")
                     && w[1] == "="
                     && w[2].eq_ignore_ascii_case("bump")
             });
             if is_bump {
-                let map_val = body.windows(3).find_map(|w| {
-                    (w[0].eq_ignore_ascii_case("map") && w[1] == "=").then(|| w[2].as_str())
-                });
+                let fallback = || {
+                    prev_layer_map
+                        .clone()
+                        .unwrap_or_else(|| name.replace('\\', "/").to_ascii_lowercase().into_bytes())
+                };
                 return match map_val {
-                    Some(m) if m.eq_ignore_ascii_case("$autopic") => Some(name.as_bytes().to_vec()),
+                    Some(m) if m.eq_ignore_ascii_case("$autopic") => Some(fallback()),
                     Some(m) if m.eq_ignore_ascii_case("$autoproc") || m.eq_ignore_ascii_case("none") => None,
                     Some(m) => Some(m.replace('\\', "/").to_ascii_lowercase().into_bytes()),
                     None => body.windows(3).any(|w| {
                         w[0].eq_ignore_ascii_case("bumpdetect")
                             && w[1] == "="
                             && w[2].eq_ignore_ascii_case("intensity")
-                    }).then(|| name.as_bytes().to_vec()),
+                    }).then(fallback),
                 };
+            }
+            if let Some(m) = map_val
+                && !m.starts_with('$')
+                && !m.eq_ignore_ascii_case("none")
+            {
+                prev_layer_map = Some(m.replace('\\', "/").to_ascii_lowercase().into_bytes());
             }
             i = end + 1;
         } else {
@@ -187,10 +199,14 @@ pub(super) fn bump_layer_texture_name(name: &str, scripts: &EffectorScriptIndex)
     None
 }
 
-/// Convert RGBA heightmap pixels into tangent-space unsigned normal map RGBA8 bytes, matching
-/// OG `RendOGL.dll` `BuildHeightmapNormalVectorMipChain` (0x2006cd80) and
-/// `BuildAndUploadHeightmapNormalTexture` (0x2006d6f0, `GL_RGB8` path).
-pub(super) fn build_heightmap_normal_rgba(width: usize, height: usize, rgba: &[u8]) -> Option<Vec<u8>> {
+/// Convert RGBA heightmap pixels into a renormalized tangent-space normal map mip chain,
+/// matching OG `RendOGL.dll` `BuildHeightmapNormalVectorMipChain` (`0x2006cd80`) and
+/// `BuildAndUploadHeightmapNormalTexture` (`0x2006d6f0`, `GL_RGB8` encoding).
+pub(super) fn build_heightmap_normal_mip_chain(
+    width: usize,
+    height: usize,
+    rgba: &[u8],
+) -> Option<Vec<(usize, usize, Vec<u8>)>> {
     if width < 2 || height < 2 || rgba.len() < width * height * 4 {
         return None;
     }
@@ -229,14 +245,66 @@ pub(super) fn build_heightmap_normal_rgba(width: usize, height: usize, rgba: &[u
         normals[y * width] = normals[y * width + 1];
         normals[y * width + width - 1] = normals[y * width + width - 2];
     }
-    let mut out = Vec::with_capacity(width * height * 4);
-    for n in normals {
-        out.push((n[0] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
-        out.push((n[1] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
-        out.push((n[2] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
-        out.push(255);
+
+    let encode_level = |vecs: &[[f32; 3]]| -> Vec<u8> {
+        let mut out = Vec::with_capacity(vecs.len() * 4);
+        for n in vecs {
+            out.push((n[0] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
+            out.push((n[1] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
+            out.push((n[2] * 127.0 + 128.0).clamp(0.0, 255.0) as u8);
+            out.push(255);
+        }
+        out
+    };
+
+    let mut levels = vec![(width, height, encode_level(&normals))];
+    if width.is_power_of_two() && height.is_power_of_two() {
+        let mut cur_w = width;
+        let mut cur_h = height;
+        let mut cur = normals;
+        while cur_w > 1 || cur_h > 1 {
+            let next_w = (cur_w / 2).max(1);
+            let next_h = (cur_h / 2).max(1);
+            let mut next = vec![[0.0f32, 0.0, 1.0]; next_w * next_h];
+            for y in 0..next_h {
+                let sy0 = (y * 2).min(cur_h - 1);
+                let sy1 = (sy0 + 1).min(cur_h - 1);
+                for x in 0..next_w {
+                    let sx0 = (x * 2).min(cur_w - 1);
+                    let sx1 = (sx0 + 1).min(cur_w - 1);
+                    let n00 = cur[sy0 * cur_w + sx0];
+                    let n10 = cur[sy0 * cur_w + sx1];
+                    let n01 = cur[sy1 * cur_w + sx0];
+                    let n11 = cur[sy1 * cur_w + sx1];
+                    let sum = [
+                        n00[0] + n10[0] + n01[0] + n11[0],
+                        n00[1] + n10[1] + n01[1] + n11[1],
+                        n00[2] + n10[2] + n01[2] + n11[2],
+                    ];
+                    let len = (sum[0] * sum[0] + sum[1] * sum[1] + sum[2] * sum[2]).sqrt();
+                    next[y * next_w + x] = if len > 1e-5 {
+                        [sum[0] / len, sum[1] / len, sum[2] / len]
+                    } else {
+                        [0.0, 0.0, 1.0]
+                    };
+                }
+            }
+            levels.push((next_w, next_h, encode_level(&next)));
+            cur_w = next_w;
+            cur_h = next_h;
+            cur = next;
+        }
     }
-    Some(out)
+    Some(levels)
+}
+
+/// Convert RGBA heightmap pixels into tangent-space unsigned normal map RGBA8 bytes, matching
+/// OG `RendOGL.dll` `BuildHeightmapNormalVectorMipChain` (0x2006cd80) and
+/// `BuildAndUploadHeightmapNormalTexture` (0x2006d6f0, `GL_RGB8` path).
+#[cfg(test)]
+pub(super) fn build_heightmap_normal_rgba(width: usize, height: usize, rgba: &[u8]) -> Option<Vec<u8>> {
+    build_heightmap_normal_mip_chain(width, height, rgba)
+        .and_then(|mut levels| levels.drain(..1).next().map(|(_, _, data)| data))
 }
 
 pub(super) fn upload_bump_normal_texture(data_dir: &Path, tex_name: &[u8]) -> Option<u32> {
@@ -249,21 +317,24 @@ pub(super) fn upload_bump_normal_texture(data_dir: &Path, tex_name: &[u8]) -> Op
     ).ok()?;
     let w = source.width as usize;
     let h = source.height as usize;
-    let normal_rgba = build_heightmap_normal_rgba(w, h, source.pixels.as_flattened())?;
+    let mip_levels = build_heightmap_normal_mip_chain(w, h, source.pixels.as_flattened())?;
     let mut id = 0;
     unsafe {
         glGenTextures(1, &mut id);
         if id == 0 { return None; }
         glBindTexture(GL_TEXTURE_2D, id);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        let min_filter = if mip_levels.len() > 1 { 0x2703 } else { GL_LINEAR };
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-        glTexImage2D(
-            GL_TEXTURE_2D, 0, GL_RGBA as c_int,
-            w as c_int, h as c_int, 0,
-            GL_RGBA, GL_UNSIGNED_BYTE, normal_rgba.as_ptr().cast(),
-        );
+        for (level, (mw, mh, normal_rgba)) in mip_levels.into_iter().enumerate() {
+            glTexImage2D(
+                GL_TEXTURE_2D, level as c_int, GL_RGBA as c_int,
+                mw as c_int, mh as c_int, 0,
+                GL_RGBA, GL_UNSIGNED_BYTE, normal_rgba.as_ptr().cast(),
+            );
+        }
     }
     Some(id)
 }
