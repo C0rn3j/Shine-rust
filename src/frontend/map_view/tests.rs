@@ -5625,17 +5625,23 @@ fn bump_normal_map_builder_and_effector_resolution_match_og() {
     assert_eq!((mips[2].0, mips[2].1), (1, 1));
     assert!(mips[2].2[2] > 200, "1x1 mip normal must remain unit-length positive Z");
 
-    // Tangent-space DOT3 vertex color preserves 0.5 ambient bias on back-facing surfaces
-    // and modulates flat sun-facing floors near 1.0 without darkening to black.
+    // Tangent-space DOT3 vertex color matches OG OpenGLConfigureBumpCombinerPass (0x2006ea10):
+    // 0.50 on back-facing ceilings, 0.50 + L_z (~0.942) on +X sun walls, and 1.00 on flat sun floors.
     let sun = [0.441835f32, 0.56807, 0.694313];
     let back_col = super::render::bump_dot3_vertex_color(sun, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]);
     assert_eq!(back_col, [0.5, 0.5, 0.5, 0.5]);
+    let wall_col = super::render::bump_dot3_vertex_color(sun, [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
+    let wall_factor = (2.0 * (wall_col[2] - 0.5)).clamp(0.0, 1.0) + wall_col[3];
+    assert!(
+        (wall_factor - (0.5 + sun[0])).abs() < 1e-4,
+        "expected +X wall bump factor = 0.5 + sun.x ({}), got {wall_factor}",
+        0.5 + sun[0]
+    );
     let floor_col = super::render::bump_dot3_vertex_color(sun, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]);
-    // Flat normal (0, 0, 1) -> dot3 = 4 * (0.5 * (floor_col[2] - 0.5)) = 2 * (floor_col[2] - 0.5).
     let flat_floor_factor = (2.0 * (floor_col[2] - 0.5)).clamp(0.0, 1.0) + floor_col[3];
     assert!(
-        (flat_floor_factor - 0.986).abs() < 0.05,
-        "expected flat floor bump factor near 1.0, got {flat_floor_factor}"
+        (flat_floor_factor - 1.0).abs() < 1e-4,
+        "expected flat floor bump factor == 1.0, got {flat_floor_factor}"
     );
 
     // Shipped _bump effector resolution when test data is available.

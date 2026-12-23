@@ -47,9 +47,10 @@ pub(super) fn collect_stencil_silhouette_edges(
 /// OG `RendOGL.dll` `OpenGLRenderBumpMappedSurface` (`0x20075580`) and
 /// `OpenGLConfigureBumpCombinerPass` (`0x2006ea10`, default `gl_BumpShadowing == 0`):
 /// - `shadow = clamp(8.0 * L_z, 0.0, 1.0)` (horizon self-shadowing mask)
-/// - `ambient = 0.5` (`GL_CONSTANT_COLOR0_NV = (0.5, 0.5, 0.5)` so back-facing surfaces
-///   drop to 50% instead of pitch black)
-/// - `C_out = C_dst * (0.5 + 0.70 * shadow * max(0, dot(N_ts, L_ts)))`
+/// - `OG factor = clamp(0.5 + shadow * max(0, dot(N_ts, L_ts)), 0.0, 1.0)`
+/// - Blended as `C_dst * (DOT3 + ambient)` with `ambient = min(0.5, max(0.0, 1.0 - shadow * max(0, L_z)))`,
+///   giving exact OG brightness across all orientations (`0.50` back-facing, `0.50 + L_z` for
+///   `0 < L_z <= 0.5`, and `1.00` for flat `L_z > 0.5` surfaces without >1.0 flat overbrightening).
 pub(super) fn bump_dot3_vertex_color(
     light_dir: [f32; 3],
     tangent: [f32; 3],
@@ -60,12 +61,12 @@ pub(super) fn bump_dot3_vertex_color(
     let ly = dot3(light_dir, bitangent);
     let lz = dot3(light_dir, normal);
     let shadow = (8.0 * lz).clamp(0.0, 1.0);
-    let scale = 0.70 * shadow;
+    let ambient = (1.0 - shadow * lz.max(0.0)).clamp(0.0, 0.5);
     [
-        (lx * scale * 0.5 + 0.5).clamp(0.0, 1.0),
-        (ly * scale * 0.5 + 0.5).clamp(0.0, 1.0),
-        (lz * scale * 0.5 + 0.5).clamp(0.0, 1.0),
-        0.5,
+        (lx * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
+        (ly * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
+        (lz * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
+        ambient,
     ]
 }
 
