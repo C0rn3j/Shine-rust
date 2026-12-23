@@ -258,6 +258,7 @@ impl Sdl3Window {
             let next = (1..9).rev().find(|&i| sess.owned_weapons[i]).unwrap_or(0);
             sess.active_weapon = next;
             sess.weapon_fire_animation = None;
+            sess.pending_weapon_switch = None;
             sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.0 });
             sess.weapon_bar_highlight_timer = 1.5;
         }

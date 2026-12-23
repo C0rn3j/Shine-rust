@@ -28,7 +28,7 @@ pub const WEAPONS: [WeaponDef; 9] = [
     // does not yet load rules/config overrides or Tactical weapon damage.
     WeaponDef { name: "HyperBlaster", hand_smd: "hands/hyperblaster.smd", fire_interval: 0.099, damage: 17, is_projectile: true, projectile_speed: 1400.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.25, 0.65, 1.0] },
     WeaponDef { name: "Elektra", hand_smd: "hands/elektra.smd", fire_interval: 0.033, damage: 7, is_projectile: false, projectile_speed: 0.0, projectile_gravity: 0.0, ammo_per_shot: 1, color: [0.65, 0.85, 1.0] },
-    WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 2.640, damage: 140, is_projectile: true, projectile_speed: 500.0, projectile_gravity: 0.0, ammo_per_shot: 100, color: [0.95, 0.35, 1.0] },
+    WeaponDef { name: "Sonic", hand_smd: "hands/supersonic.smd", fire_interval: 2.607, damage: 140, is_projectile: true, projectile_speed: 500.0, projectile_gravity: 0.0, ammo_per_shot: 100, color: [0.95, 0.35, 1.0] },
 ];
 
 #[derive(Clone, Debug)]

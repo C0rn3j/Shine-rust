@@ -90,11 +90,24 @@ pub(crate) fn hyperblaster_startup_duration(frame_time: f32) -> f32 {
 
 // Approximate the original 59..61 post-fire action: the callback scales the
 // frame duration after dispatch, leaving the first scheduled frame unchanged.
-pub(crate) fn rifle_cycle_times(frame_time: f32) -> (f32, f32, f32) {
+pub(crate) fn rifle_cycle_times_with_delay(frame_time: f32, rifle_delay: f32) -> (f32, f32, f32) {
     let frame_time = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    let delay = if rifle_delay.is_finite() && rifle_delay > 0.0 { rifle_delay } else { 2.12 };
     let fire_end = 5.0 * frame_time;
     let slow_frame_start = fire_end + frame_time;
-    (fire_end, slow_frame_start, slow_frame_start + frame_time * 30.0 * 2.12)
+    (fire_end, slow_frame_start, slow_frame_start + frame_time * 30.0 * delay)
+}
+
+pub(crate) fn rifle_cycle_times(frame_time: f32) -> (f32, f32, f32) {
+    rifle_cycle_times_with_delay(frame_time, 2.12)
+}
+
+/// `(fire_event_time, fly_sound_time, cycle_end)` for `ThinkWeaponSupersonic` (`0x1011daa0`):
+/// dispatches `20..60` (40 steps) then doubles `flFrame_time` after dispatch, so the first step
+/// (`20 -> 21`) uses `1 * ft` and the remaining 39 steps (`21 -> 60`) use `2 * ft`.
+pub(crate) fn sonic_cycle_times(frame_time: f32) -> (f32, f32, f32) {
+    let ft = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    (23.0 * ft, 29.0 * ft, 79.0 * ft)
 }
 
 pub(super) fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_time: f32, shotgun_reload: bool) -> Option<(u16, u16, f32)> {
@@ -188,8 +201,13 @@ pub(super) fn view_weapon_frame(weapon: usize, fire_elapsed: Option<f32>, frame_
                 return Some((current, next, loop_pos.fract()));
             }
             if weapon == 8 {
-                // Sonic doubles `flFrame_time` on dispatch (20..60 at 2 * frame_time).
-                let frame = 20.0 + elapsed / (frame_time * 2.0);
+                // ThinkWeaponSupersonic (0x1011daa0) doubles flFrame_time after dispatch:
+                // step 20->21 takes 1 * frame_time, steps 21..60 take 2 * frame_time each.
+                let frame = if elapsed < frame_time {
+                    20.0 + elapsed / frame_time
+                } else {
+                    21.0 + (elapsed - frame_time) / (frame_time * 2.0)
+                };
                 if frame < 60.0 {
                     let current = frame.floor() as u16;
                     return Some((current, current + 1, frame - current as f32));
@@ -335,7 +353,7 @@ pub(super) fn weapon_cadences_follow_descriptor_event_estimates() {
     let expected = [
         10.0 * frame, 3.0 * frame * 1.5, 15.0 * frame,
         (10.0 + 17.0) * frame, (5.0 + 1.0) * frame + frame * 30.0 * 2.12,
-        20.0 * frame, 3.0 * frame, frame, 80.0 * frame,
+        20.0 * frame, 3.0 * frame, frame, 79.0 * frame,
     ];
     for (weapon, expected) in WEAPONS.iter().zip(expected) {
         assert!((weapon.fire_interval - expected).abs() < 0.0001, "{}: {}", weapon.name, weapon.fire_interval);
@@ -460,19 +478,41 @@ pub(super) fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32)
     Some((current, current + 1, frame - current as f32))
 }
 
-/// `(holster_first, holster_last, draw_first, draw_last)` from `ShineEng.dll` descriptors.
+/// `(holster_first, holster_last, draw_first, draw_last)` from `ShineEng.dll` viewmodel
+/// descriptors (`0x10190808..0x10191058`), clamped to each weapon `.sms` track's max keyframe.
+/// Note: MachineGun (`1`) plays both holster (`100..88`) and draw (`88..58`) in reverse
+/// (`0x20000000` flag in `StartSmdAnimationActionWithFrameRanges`), and scales draw
+/// `flFrame_time *= 1.5` after dispatch.
 pub fn weapon_switch_frames(weapon: usize) -> (u16, u16, u16, u16) {
     match weapon {
-        0 => (60, 70, 70, 80),
-        1 => (24, 30, 20, 23),
+        0 => (230, 255, 255, 340),
+        1 => (100, 88, 88, 58),
         2 => (120, 130, 140, 150),
         3 => (30, 50, 50, 101),
-        4 => (30, 42, 42, 60),
-        5 => (75, 100, 100, 126),
-        6 => (200, 230, 230, 261),
+        4 => (30, 40, 42, 60),
+        5 => (75, 100, 100, 125),
+        6 => (200, 230, 230, 260),
         7 => (60, 80, 80, 100),
-        8 => (60, 80, 80, 101),
+        8 => (60, 80, 80, 100),
         _ => (50, 50, 50, 50),
+    }
+}
+
+/// Total duration in seconds for a weapon's holster (`is_draw = false`) or draw (`is_draw = true`)
+/// animation, matching `ShineEng.dll` (`ThinkWeapon*`) + `RendOGL.dll` reverse/post-dispatch scaling.
+pub fn weapon_switch_duration(weapon: usize, is_draw: bool, frame_time: f32) -> f32 {
+    let ft = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    let (hf, hl, df, dl) = weapon_switch_frames(weapon);
+    let (first, last) = if is_draw { (df, dl) } else { (hf, hl) };
+    let steps = first.abs_diff(last) as f32;
+    if steps <= 0.0 {
+        return 0.0;
+    }
+    if weapon == 1 && is_draw {
+        // ThinkWeaponMachineGun (0x1011c0e0) multiplies flFrame_time by 1.5 after dispatch.
+        ft + (steps - 1.0) * (ft * 1.5)
+    } else {
+        steps * ft
     }
 }
 
@@ -482,15 +522,98 @@ pub(super) fn switch_weapon_frame(weapon: usize, is_draw: bool, elapsed: f32, fr
     }
     let (hf, hl, df, dl) = weapon_switch_frames(weapon);
     let (first, last) = if is_draw { (df, dl) } else { (hf, hl) };
-    if last <= first {
+    if first == last {
         return Some((first, first, 0.0));
     }
-    let frame = first as f32 + elapsed / frame_time;
-    if frame >= last as f32 {
+    let steps = first.abs_diff(last) as f32;
+    let progress = if weapon == 1 && is_draw {
+        if elapsed < frame_time {
+            elapsed / frame_time
+        } else {
+            1.0 + (elapsed - frame_time) / (frame_time * 1.5)
+        }
+    } else {
+        elapsed / frame_time
+    };
+    if progress >= steps {
         return Some((last, last, 0.0));
     }
-    let current = frame.floor() as u16;
-    Some((current, current + 1, frame - current as f32))
+    let whole = progress.floor() as u16;
+    let frac = progress - whole as f32;
+    if first < last {
+        let current = first + whole;
+        Some((current, (current + 1).min(last), frac))
+    } else {
+        let current = first.saturating_sub(whole);
+        Some((current, current.saturating_sub(1).max(last), frac))
+    }
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn weapon_switch_descriptors_match_selected_engine_when_available() {
+    let Ok(dll) = std::fs::read("../Bin/ShineEng.dll") else { return };
+    // (holster_rva, draw_rva, max_keyframe_in_sms)
+    let descriptors = [
+        (0x190d78usize, 0x190d50usize, 340u16), // 0 Pistol
+        (0x190830, 0x190808, 100),              // 1 MachineGun (reversed)
+        (0x190ad8, 0x190ab0, 150),              // 2 Shotgun
+        (0x1909f0, 0x1909c8, 180),              // 3 GrenadeLauncher
+        (0x190bc0, 0x190b98, 100),              // 4 Rifle
+        (0x190ca8, 0x190c80, 125),              // 5 RocketLauncher
+        (0x190e38, 0x190e10, 260),              // 6 HyperBlaster
+        (0x191058, 0x191030, 100),              // 7 Elektra
+        (0x190f88, 0x190f60, 100),              // 8 Sonic
+    ];
+    let word = |offset: usize| u32::from_le_bytes(dll[offset..offset + 4].try_into().unwrap()) as u16;
+    for (idx, (h_off, d_off, max_kf)) in descriptors.into_iter().enumerate() {
+        let expected = (
+            word(h_off + 4).min(max_kf),
+            word(h_off + 8).min(max_kf),
+            word(d_off + 4).min(max_kf),
+            word(d_off + 8).min(max_kf),
+        );
+        assert_eq!(weapon_switch_frames(idx), expected, "weapon {idx}");
+    }
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn switch_weapon_frame_handles_reversed_machinegun_and_draw_scaling() {
+    let ft = 0.033;
+    // MachineGun holster: 100 -> 88 reversed (12 * 0.033 = 0.396s)
+    assert!((weapon_switch_duration(1, false, ft) - 12.0 * ft).abs() < 1e-5);
+    assert_eq!(switch_weapon_frame(1, false, 0.0, ft), Some((100, 99, 0.0)));
+    let (cur, next, frac) = switch_weapon_frame(1, false, 1.5 * ft, ft).unwrap();
+    assert_eq!((cur, next), (99, 98));
+    assert!((frac - 0.5).abs() < 1e-4);
+    assert_eq!(switch_weapon_frame(1, false, 12.0 * ft + 0.001, ft), Some((88, 88, 0.0)));
+    // MachineGun draw: 88 -> 58 reversed, first step at ft, remaining 29 at 1.5 * ft
+    assert!((weapon_switch_duration(1, true, ft) - (ft + 29.0 * ft * 1.5)).abs() < 1e-5);
+    assert_eq!(switch_weapon_frame(1, true, 0.0, ft), Some((88, 87, 0.0)));
+    let (cur, next, frac) = switch_weapon_frame(1, true, ft + 0.5 * (ft * 1.5), ft).unwrap();
+    assert_eq!((cur, next), (87, 86));
+    assert!((frac - 0.5).abs() < 1e-4);
+    assert_eq!(switch_weapon_frame(1, true, ft + 29.0 * ft * 1.5 + 0.001, ft), Some((58, 58, 0.0)));
+    // Pistol holster/draw forward
+    assert!((weapon_switch_duration(0, false, ft) - 25.0 * ft).abs() < 1e-5);
+    assert!((weapon_switch_duration(0, true, ft) - 85.0 * ft).abs() < 1e-5);
+    assert_eq!(switch_weapon_frame(0, false, 0.0, ft), Some((230, 231, 0.0)));
+    assert_eq!(switch_weapon_frame(0, true, 0.0, ft), Some((255, 256, 0.0)));
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn sonic_fire_uses_first_frame_unscaled_then_doubled() {
+    let ft = 0.033;
+    let (fire_t, fly_t, end_t) = sonic_cycle_times(ft);
+    assert!((fire_t - 23.0 * ft).abs() < 1e-5);
+    assert!((fly_t - 29.0 * ft).abs() < 1e-5);
+    assert!((end_t - 79.0 * ft).abs() < 1e-5);
+    assert_eq!(view_weapon_frame(8, Some(0.0), ft, false), Some((20, 21, 0.0)));
+    assert_eq!(view_weapon_frame(8, Some(ft), ft, false), Some((21, 22, 0.0)));
+    assert_eq!(view_weapon_frame(8, Some(fire_t), ft, false), Some((32, 33, 0.0)));
+    assert_eq!(view_weapon_frame(8, Some(end_t + 0.001), ft, false), Some((101, 101, 0.0)));
 }
 
 pub(super) fn switch_weapon_pose(model: &ViewWeaponModel, weapon: usize, is_draw: bool, elapsed: f32) -> Option<Vec<[f32; 3]>> {

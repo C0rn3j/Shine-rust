@@ -295,9 +295,9 @@ impl Sdl3Window {
                         if let Some(ref mut sess) = self.game_session {
                             if (b'1' as u32..=b'9' as u32).contains(&key) {
                                 let idx = (key - b'1' as u32) as usize;
-                                if sess.owned_weapons[idx] && sess.active_weapon != idx {
-                                    sess.weapon_fire_animation = None;
-                                    sess.weapon_switch = Some(WeaponSwitchState::Holster { target: idx, elapsed: 0.0 });
+                                let ft = self.active_map.as_ref()
+                                    .map_or(0.033, |m| m.view_weapon_frame_time(sess.active_weapon));
+                                if request_weapon_switch(sess, idx, ft) {
                                     sess.weapon_bar_highlight_timer = 1.5;
                                 }
                             } else if key == b'h' as u32 && sess.medipacks > 0 && sess.health > 0 {
@@ -384,18 +384,18 @@ impl Sdl3Window {
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
                     if let Some(ref mut sess) = self.game_session {
-                        let len = HUD_WEAPONS.len();
-                        let step = if raw.wheel.y > 0.0 { 1 } else if raw.wheel.y < 0.0 { len - 1 } else { 0 };
-                        if step != 0 {
-                            for off in 1..=len {
-                                let cand = (sess.active_weapon + off * step) % len;
-                                if sess.owned_weapons[cand] {
-                                    if sess.active_weapon != cand {
-                                        sess.weapon_fire_animation = None;
-                                        sess.weapon_switch = Some(WeaponSwitchState::Holster { target: cand, elapsed: 0.0 });
-                                        sess.weapon_bar_highlight_timer = 1.5;
-                                    }
-                                    break;
+                        if raw.wheel.y != 0.0 {
+                            if let Some(cand) = cycle_owned_weapon_with_ammo(
+                                &sess.owned_weapons,
+                                &sess.ammo,
+                                sess.active_weapon,
+                                raw.wheel.y > 0.0,
+                                &sess.weapon_rules,
+                            ) {
+                                let ft = self.active_map.as_ref()
+                                    .map_or(0.033, |m| m.view_weapon_frame_time(sess.active_weapon));
+                                if request_weapon_switch(sess, cand, ft) {
+                                    sess.weapon_bar_highlight_timer = 1.5;
                                 }
                             }
                         }

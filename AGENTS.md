@@ -58,6 +58,12 @@ Always build the project when you make a change.
   supports dry runs and direct creation without stopping the server. Verify
   the resulting entry and body, review the decompilation, and save the correct
   program. Do not create speculative functions just to satisfy an inventory.
+- Start RE sessions by searching the up-to-date `progress/*.csv` exports (`ShineEng*.csv`, `RendOGL*.csv`) locally to map functions, structs, and globals before making MCP calls. After verifying the baseline binary SHA-256 matches Ghidra, you can decode large static tables (item tables, animation descriptors, frame-event arrays, cvars) directly from `Bin/*.dll` with Python — this also surfaces callback pointers inside untyped tables that `get_xrefs_to` will miss until the structs are applied in Ghidra.
+- Avoid `ghidra-mcp` naming-gate rejections and warning noise:
+  - Name new functions in verb-first `PascalCase` (`Handle*`, `Start*`, `Stop*`, `Get*`, `Set*`, `Update*`, `Check*`, `Calculate*`, `Reset*`, etc.) and avoid non-verb prefixes like `Cmd*`.
+  - Use `g_` + Hungarian prefixes for globals (`n`, `dw`, `fl`, `b`, `p`, `pfn`, `sz`, `ab`); note that `ghidra-mcp` warns on `g_s*` / `g_a*` / `g_cvar_*` for struct/array globals (requiring `strict_mode="warn"` if matching existing repo conventions).
+  - After `set_function_prototype` on `__thiscall` / `__fastcall` methods, call `set_function_this_type` (`this_type: "Type *"`) so `this` accesses are typed.
+  - When `set_global` / `apply_data_type` reports `type_would_evict`, run `audit_global` on the inner offset before clearing: clear `source: "DEFAULT"` `PTR_*` units with `clear_data`, but preserve `USER_DEFINED` inner globals unless intentionally subsuming them.
 - MCP can run Ghidra scripts only when the server permits script execution
   (`GHIDRA_MCP_ALLOW_SCRIPTS=1`). If disabled, do not claim scripts ran or
   silently change the server configuration; use supported direct tools where

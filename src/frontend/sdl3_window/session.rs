@@ -10,10 +10,100 @@ pub(super) fn handed_right_sign(weapon_hand: u8) -> f32 {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum WeaponSwitchState {
     Holster { target: usize, elapsed: f32 },
     Draw { elapsed: f32 },
+}
+
+/// Returns whether the active weapon is in `WEAPON_STATE_BUSY (3)` (`ShineEng.dll` `ThinkWeapon*`),
+/// during which a weapon switch request is queued in `pending_weapon_switch` rather than
+/// immediately starting the holster animation.
+pub(super) fn is_weapon_busy(sess: &ActiveGameSession, frame_time: f32) -> bool {
+    let ft = if frame_time.is_finite() && frame_time > 0.0 { frame_time } else { 0.033 };
+    if matches!(sess.weapon_switch, Some(WeaponSwitchState::Holster { .. })) {
+        return true;
+    }
+    match sess.active_weapon {
+        1 => {
+            // MachineGun: BUSY during 20..22 startup (until OnMachineGunReadyEvent sets state=2)
+            // and during 24..30 StopMachineGunFireAnim (sets state=3).
+            sess.machinegun_release_elapsed.is_some()
+                || sess.weapon_fire_animation.is_some_and(|(w, e)| w == 1 && e < 2.0 * ft)
+        }
+        6 => {
+            // HyperBlaster: BUSY during 23..33 spin-up; READY during 170..200 spin-down.
+            sess.weapon_fire_animation.is_some_and(|(w, e)| w == 6 && e < 10.0 * ft)
+        }
+        7 => {
+            // Elektra: BUSY during 20..30 startup; READY during 50..60 stop.
+            sess.weapon_fire_animation.is_some_and(|(w, e)| w == 7 && e < 10.0 * ft)
+        }
+        _ => sess.fire_cooldown > 0.0,
+    }
+}
+
+/// Mirrors `SelectEntityNextWeapon` (`0x1011ab90`) + `ThinkWeapon*` holster trigger:
+/// - Ignores unowned/invalid/already-active targets.
+/// - If already holstering, dedupes identical target (never restarts holster) and updates target
+///   in place when switching to a different weapon.
+/// - If busy (`WEAPON_STATE_BUSY`), queues `pending_weapon_switch` until the current action ends.
+/// - Otherwise immediately cancels draw/loop/spindown animations and begins holstering.
+pub(super) fn request_weapon_switch(
+    sess: &mut ActiveGameSession,
+    target: usize,
+    frame_time: f32,
+) -> bool {
+    if target >= 9 || !sess.owned_weapons[target] || sess.active_weapon == target {
+        return false;
+    }
+    if let Some(WeaponSwitchState::Holster { target: cur_target, elapsed }) = sess.weapon_switch {
+        if cur_target == target {
+            return false;
+        }
+        sess.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed });
+        return true;
+    }
+    if is_weapon_busy(sess, frame_time) {
+        if sess.pending_weapon_switch == Some(target) {
+            return false;
+        }
+        sess.pending_weapon_switch = Some(target);
+        return true;
+    }
+    sess.pending_weapon_switch = None;
+    sess.weapon_fire_animation = None;
+    sess.elektra_release_elapsed = None;
+    sess.machinegun_release_elapsed = None;
+    sess.hyperblaster_release_elapsed = None;
+    sess.hyperblaster_events = None;
+    sess.machinegun_events = None;
+    sess.elektra_events = None;
+    sess.weapon_switch = Some(WeaponSwitchState::Holster { target, elapsed: 0.0 });
+    true
+}
+
+/// Cycles owned weapons with usable ammo, matching `HandleSelectNextWeaponCommand` (`0x10141560`)
+/// and `HandleSelectPreviousWeaponCommand` (`0x10141420`).
+pub(super) fn cycle_owned_weapon_with_ammo(
+    owned: &[bool; 9],
+    ammo: &[i32; 9],
+    current: usize,
+    forward: bool,
+    rules: &crate::frontend::map_view::WeaponRulesOverrides,
+) -> Option<usize> {
+    let step = if forward { 1 } else { 8 };
+    for off in 1..9 {
+        let cand = (current + off * step) % 9;
+        if !owned[cand] {
+            continue;
+        }
+        let cost = weapon_ammo_cost(cand, rules);
+        if cost == 0 || ammo[weapon_ammo_slot(cand)] >= cost {
+            return Some(cand);
+        }
+    }
+    None
 }
 
 pub(super) fn weapon_ammo_slot(widx: usize) -> usize {
@@ -101,7 +191,9 @@ pub(super) fn advance_elektra_release(fire: &mut Option<(usize, f32)>, release: 
         *elapsed += dt;
         if *elapsed >= 10.0 * frame_time { *release = None; }
     }
-    if fire.is_some_and(|(weapon, _)| weapon == 7) && (!held || active != 7 || ammo <= 0) {
+    // ThinkWeaponElektra (0x1011df00) only stops on release once OnElektraStartLoopAnim
+    // (frame 30 = 10 * ft) has transitioned state from BUSY (3) to FIRING_LOOP (2).
+    if fire.is_some_and(|(weapon, elapsed)| weapon == 7 && (active != 7 || (elapsed >= 10.0 * frame_time && (!held || ammo <= 0)))) {
         *fire = None;
         if active == 7 { *release = Some(0.0); }
     }
@@ -115,7 +207,9 @@ pub(super) fn advance_machinegun_release(fire: &mut Option<(usize, f32)>, releas
         *elapsed += dt;
         if *elapsed >= 6.0 * frame_time { *release = None; }
     }
-    if fire.is_some_and(|(weapon, _)| weapon == 1) && (!held || active != 1 || ammo <= 0) {
+    // ThinkWeaponMachineGun (0x1011c0e0) only stops on release once OnMachineGunReadyEvent
+    // (frame 22 = 2 * ft) has transitioned state from BUSY (3) to FIRING_LOOP (2).
+    if fire.is_some_and(|(weapon, elapsed)| weapon == 1 && (active != 1 || ammo <= 0 || (!held && elapsed >= 2.0 * frame_time))) {
         *fire = None;
         if active == 1 { *release = Some(0.0); }
     }
@@ -551,6 +645,7 @@ pub(super) struct ActiveGameSession {
     pub(super) weapon_rules: crate::frontend::map_view::WeaponRulesOverrides,
     pub(super) sonic_clouds: Vec<([f32; 3], f32)>,
     pub(super) weapon_switch: Option<WeaponSwitchState>,
+    pub(super) pending_weapon_switch: Option<usize>,
     pub(super) weapon_hand: u8,
     pub(super) v_gun_offset: [f32; 3],
     pub(super) tactical_bleed: [i8; 4],
@@ -829,10 +924,14 @@ impl ActiveGameSession {
         self.fire_cooldown = 0.0;
         self.recoil_kick = 0.0;
         self.weapon_fire_animation = None;
+        self.weapon_switch = None;
+        self.pending_weapon_switch = None;
         self.elektra_release_elapsed = None;
         self.machinegun_release_elapsed = None;
         self.hyperblaster_release_elapsed = None;
         self.hyperblaster_events = None;
+        self.machinegun_events = None;
+        self.elektra_events = None;
         self.muzzle_flash_timer = 0.0;
         self.water_level = 0;
         self.underwater_sound_timer = 0.0;
@@ -964,4 +1063,166 @@ pub(super) fn game_viewport(game: (i32, i32), window: (i32, i32), pixels: (i32, 
     let width = (game.0.max(1) as f64 * scale_x).round() as i32;
     let height = (game.1.max(1) as f64 * scale_y).round() as i32;
     (0, pixels.1 - height, width, height)
+}
+
+#[cfg(test)]
+#[test]
+fn weapon_cycle_skips_empty_weapons_matching_og_weapnext_weapprev() {
+    let rules = crate::frontend::map_view::WeaponRulesOverrides::default();
+    let owned = [true, true, true, false, false, false, true, false, true];
+    let mut ammo = [999, 0, 5, 0, 0, 0, 50, 0, 0];
+    // From Pistol (0) forward: skip empty MG (1) -> Shotgun (2)
+    assert_eq!(cycle_owned_weapon_with_ammo(&owned, &ammo, 0, true, &rules), Some(2));
+    // From HyperBlaster (6) forward: skip Sonic (8) since cells 50 < 100 -> wrap to Pistol (0)
+    assert_eq!(cycle_owned_weapon_with_ammo(&owned, &ammo, 6, true, &rules), Some(0));
+    // From Pistol (0) backward: skip Sonic (8) -> HyperBlaster (6)
+    assert_eq!(cycle_owned_weapon_with_ammo(&owned, &ammo, 0, false, &rules), Some(6));
+    // With 100 cells, Sonic (8) becomes eligible
+    ammo[6] = 100;
+    assert_eq!(cycle_owned_weapon_with_ammo(&owned, &ammo, 6, true, &rules), Some(8));
+    assert_eq!(cycle_owned_weapon_with_ammo(&owned, &ammo, 0, false, &rules), Some(8));
+}
+
+#[cfg(test)]
+#[test]
+fn machinegun_and_elektra_release_wait_for_startup_completion() {
+    let ft = 0.033;
+    // MachineGun stays in startup until 2 * ft (frame 22 OnMachineGunReadyEvent)
+    let mut fire = Some((1, 0.5 * ft));
+    let mut release = None;
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 10, 0.01, ft);
+    assert_eq!((fire, release), (Some((1, 0.5 * ft)), None));
+    fire = Some((1, 2.0 * ft));
+    advance_machinegun_release(&mut fire, &mut release, 1, false, 10, 0.01, ft);
+    assert_eq!((fire, release), (None, Some(0.0)));
+
+    // Elektra stays in startup until 10 * ft (frame 30 OnElektraStartLoopAnim)
+    let mut fire = Some((7, 5.0 * ft));
+    let mut release = None;
+    advance_elektra_release(&mut fire, &mut release, 7, false, 10, 0.01, ft);
+    assert_eq!((fire, release), (Some((7, 5.0 * ft)), None));
+    fire = Some((7, 10.0 * ft));
+    advance_elektra_release(&mut fire, &mut release, 7, false, 10, 0.01, ft);
+    assert_eq!((fire, release), (None, Some(0.0)));
+}
+
+#[cfg(test)]
+#[test]
+fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw() {
+    let mut sess = ActiveGameSession {
+        mission_title: String::new(),
+        task_type: String::new(),
+        score_limit: None,
+        time_limit_secs: None,
+        mission_index: None,
+        match_result: None,
+        match_end_reason: None,
+        ctf: None,
+        team_score_audio: crate::engine::ctf::TeamScoreAudio::default(),
+        deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio::default(),
+        bot_skill: 5,
+        feet_pos: [0.0; 3],
+        velocity: [0.0; 3],
+        on_ground: true,
+        noclip: false,
+        health: 100,
+        deaths: 0,
+        frags: 0,
+        armor: 0,
+        active_weapon: 2,
+        owned_weapons: [true, true, true, true, false, false, true, true, false],
+        ammo: [999, 50, 10, 6, 0, 0, 50, 50, 0],
+        fire_cooldown: 0.5,
+        recoil_kick: 0.0,
+        weapon_fire_animation: Some((2, 0.1)),
+        elektra_release_elapsed: None,
+        machinegun_release_elapsed: None,
+        hyperblaster_release_elapsed: None,
+        hyperblaster_events: None,
+        machinegun_events: None,
+        elektra_events: None,
+        muzzle_flash_timer: 0.0,
+        projectiles: Vec::new(),
+        impacts: Vec::new(),
+        hurt_cooldown: 0.0,
+        teleport_cooldown: 0.0,
+        jumppad_cooldown: 0.0,
+        player_model: Vec::new(),
+        water_level: 0,
+        underwater_sound_timer: 0.0,
+        air_timer: 20.0,
+        drown_tick_timer: 0.0,
+        drown_damage: 2,
+        step_sound_cooldown: 0.0,
+        pain_sound_cooldown: 0.0,
+        brass_sound_timer: None,
+        weapon_rules: crate::frontend::map_view::WeaponRulesOverrides::default(),
+        sonic_clouds: Vec::new(),
+        weapon_switch: None,
+        pending_weapon_switch: None,
+        weapon_hand: 0,
+        v_gun_offset: [0.0; 3],
+        tactical_bleed: [0; 4],
+        tactical_bleed_accum: 0.0,
+        tactical_bleed_drop_timer: 0.0,
+        tactical_organ_damage: [0; 4],
+        body_group_damage: [0.0; 8],
+        body_group_levels: [0; 8],
+        view_weapon_spring: ViewWeaponSpring::default(),
+        medipacks: 0,
+        boomer_timer: 0.0,
+        protector_timer: 0.0,
+        protector_regen_timer: 0.0,
+        fatality_timer: 0.0,
+        target_player_hint: None,
+        damage_view_kick: (0.0, 0.0, 0.0),
+        damage_indicator: None,
+        weapon_bar_highlight_timer: 0.0,
+        last_pickup_hud: None,
+        match_elapsed: 0.0,
+        third_person: false,
+        bob_cycle: 0.0,
+        bob_xy_speed: 0.0,
+        view_origin_spring: ViewOriginSpring::default(),
+        view_origin_spring_offset: [0.0; 3],
+        death_cam: None,
+        death_gibbed: false,
+        death_raw_health: 0,
+    };
+    let ft = 0.033;
+    // Shotgun mid-fire/reload (fire_cooldown > 0): switch is queued, does not cancel shot
+    assert!(request_weapon_switch(&mut sess, 1, ft));
+    assert_eq!(sess.pending_weapon_switch, Some(1));
+    assert_eq!(sess.weapon_switch, None);
+    assert_eq!(sess.weapon_fire_animation, Some((2, 0.1)));
+    // Once cooldown finishes, switch starts holster immediately
+    sess.fire_cooldown = 0.0;
+    assert!(request_weapon_switch(&mut sess, 3, ft));
+    assert_eq!(sess.weapon_switch, Some(WeaponSwitchState::Holster { target: 3, elapsed: 0.0 }));
+    // Mid-holster: requesting same target is a no-op (preserves elapsed)
+    sess.weapon_switch = Some(WeaponSwitchState::Holster { target: 3, elapsed: 0.2 });
+    assert!(!request_weapon_switch(&mut sess, 3, ft));
+    assert_eq!(sess.weapon_switch, Some(WeaponSwitchState::Holster { target: 3, elapsed: 0.2 }));
+    // Mid-holster: requesting a new target updates target without resetting elapsed
+    assert!(request_weapon_switch(&mut sess, 0, ft));
+    assert_eq!(sess.weapon_switch, Some(WeaponSwitchState::Holster { target: 0, elapsed: 0.2 }));
+    // Draw animation is immediately interruptible by a switch request
+    sess.weapon_switch = Some(WeaponSwitchState::Draw { elapsed: 0.1 });
+    assert!(request_weapon_switch(&mut sess, 6, ft));
+    assert_eq!(sess.weapon_switch, Some(WeaponSwitchState::Holster { target: 6, elapsed: 0.0 }));
+    // HyperBlaster spin-down is WEAPON_STATE_READY -> immediately interruptible
+    sess.active_weapon = 6;
+    sess.weapon_switch = None;
+    sess.hyperblaster_release_elapsed = Some(0.2);
+    assert!(!is_weapon_busy(&sess, ft));
+    assert!(request_weapon_switch(&mut sess, 1, ft));
+    assert_eq!(sess.weapon_switch, Some(WeaponSwitchState::Holster { target: 1, elapsed: 0.0 }));
+    // MachineGun stop is WEAPON_STATE_BUSY -> queued until stop finishes
+    sess.active_weapon = 1;
+    sess.weapon_switch = None;
+    sess.machinegun_release_elapsed = Some(0.05);
+    assert!(is_weapon_busy(&sess, ft));
+    assert!(request_weapon_switch(&mut sess, 0, ft));
+    assert_eq!(sess.pending_weapon_switch, Some(0));
+    assert_eq!(sess.weapon_switch, None);
 }

@@ -801,6 +801,7 @@ impl Sdl3Window {
                     weapon_rules,
                     sonic_clouds: Vec::new(),
                     weapon_switch: None,
+                    pending_weapon_switch: None,
                     weapon_hand: 0,
                     v_gun_offset: [0.0; 3],
                     tactical_bleed: [0; 4],
