@@ -1760,10 +1760,13 @@ impl LoadedMap {
                     }
                     chosen
                 };
-                // Only run non-CTF opportunistic pickups outside CTF; in CTF, `CTF_R_Carrier`'s
-                // unarmed weapon grab and both-carried stand pickup run ONLY for `CtfRole::Carrier`
-                // (never overriding `BaseDefender` / `CarrierDefender` / `FlagReturn`).
-                let opportunistic_pickup = if ctf.is_none() && (self.dom_points.is_empty() || bot.health < 55 || unarmed) {
+                // Only run non-CTF, non-DOM opportunistic pickups outside CTF/DOM:
+                // - In CTF, `CTF_R_Carrier`'s unarmed weapon grab and both-carried stand pickup
+                //   run ONLY for `CtfRole::Carrier`.
+                // - In DOM, `DOM_R_CHECK_POINT` (`0x1009be30`) applies `-36000.0` to all category-6
+                //   actions (including `S_TakeItem`) and `-6000.0` to movement while
+                //   `DOM_OB_Check_Point` is active, so unarmed/low-HP pickups do not preempt it.
+                let opportunistic_pickup = if ctf.is_none() && self.dom_points.is_empty() {
                     find_best_item(bot, f32::INFINITY, None)
                 } else {
                     None
