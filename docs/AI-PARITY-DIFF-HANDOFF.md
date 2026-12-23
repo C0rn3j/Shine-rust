@@ -137,7 +137,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 ---
 
-## 4. Current State (HEAD `7eca90d`) & Prioritized Discrepancy Backlog
+## 4. Current State (HEAD `9fd6c13`) & Prioritized Discrepancy Backlog
 
 ### Completed & Committed (do not re-do)
 
@@ -168,6 +168,9 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 | `ab42a82` | Port `R_Baster_BaseOrgCtrl` (`0x1007a100`) airborne `-10000.0` penalty on combat/movement rules (`base_org_ctrl_airborne_action_penalty`) and remove unreachable `bot.stuck_time > 1.5` from `BaseDefender` return check (`0x10094ef0`). |
 | `24a38a7` | Require same-floor `|dz| <= 96.0` before straight-line fallback when `compute_og_recursive_path` returns no path (fixes `leonova bot=2` 19.7s `wp=None` freeze and `enter bot=4` 37 oscillations). |
 | `7eca90d` | Fix `LR300` `R_TakeItem` 2x competing-item double-count (`take_item_score_delta_for_persona` was re-adding `(cand_fp + 1.0) * cand_pickup_score` on top of `base_score` only for competing items, causing 30 Hz ping-ponging). `all_maps_bots_do_not_freeze_or_oscillate`: **15 → 14 issues** (fixes `Cross bot=0` 22 flips, `Cross bot=1` 7.9s freeze + 267 flips, `Summoning bot=2` 38 flips; `scf bot=1` 261 → 34 flips). |
+| `4796640` | Match OG `DOM_FREE_WALKER_Think` (`0x100995b0`) `-1000.0` recent-point penalty and reachable-only `wp_bonus`. |
+| `77025dc` | Abort `DOM_OB_Check_Point` with `NO_TRACE` (`None`) on unreachable distant/different-floor DOM point (verified on `tmm_dom` `LR300*.log` frame `00006.0`). |
+| `9fd6c13` | Replace nested `if / else if` navigation chain with `nav_handled` so `DOM_OB_Check_Point` `NO_TRACE` falls through to waypoint-graph-routed `OB_Walk` (`tmm_dom` `LR300 mean_dPos`: `723.6u → 654.2u`). |
 
 ### Ghidra `/ShineEng.dll` State (saved & clean)
 - **156 previously missing functions** created and saved:
