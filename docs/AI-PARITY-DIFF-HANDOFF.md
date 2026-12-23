@@ -44,7 +44,11 @@ cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
 
 | File | Role |
 | --- | --- |
-| `scripts/compare-ai.py` | Runs OG `Shine.exe -dedicated` (Wine) + `ShineNative --ai-trace` deterministically, aligns 10 Hz `[AI_TRACE]` logs, prints side-by-side timeline + decoded OG `CIdealWorld` rule log excerpt. |
+| `scripts/compare-ai.py` | Runs OG `Shine.exe -dedicated` (Wine) + `ShineNative --ai-trace` deterministically, aligns 10 Hz `[AI_TRACE]` logs, caches OG runs (`--cache-og`), validates scripts, warns on stale binaries (`--build`), dumps decoded OG logs (`--dump-og-log`), and emits JSON summaries (`--json-out`). |
+| `scripts/ai-benchmark.py` | Multi-map parity scorecard across 9 scenarios (DM/TDM/CTF/DOM) using cached OG traces (~2–4s warm) with `--save-baseline` / `--diff-baseline` / `--fail-on-regression`. |
+| `scripts/inspect-rmp.py` | Offline `Data/BotMaps/<map>_rmp.map` waypoint graph inspector: BFS vs. OG DFS (`0x100d1f10`), nearest-node reachability, connected components, and `--audit-all` island report. |
+| `scripts/extract-og-rule-tests.py` | Parses decoded CP1251 OG `Data/Cache/*.log` rule evaluations (`История оценивания:`) into per-rule summaries (`--summary`) or JSON (`--json-out`) for golden Rust unit tests. |
+| `scripts/verify-ai.sh` | One-command pre-commit verification (unit tests + `ShineNative` release build + cached `ai-benchmark.py`; `--full` adds Windows cross-builds and release soak sweep). |
 | `src/frontend/map_view/sim_bots.rs` | Main `ShineNative` bot AI stepping (`step_bots_with_rules_and_projectiles`, `find_best_item`, `evaluate_bot_item_goal_score`, CTF/DOM/combat/walk branches, movement, aiming, firing, stuck recovery). |
 | `src/engine/bot_logic.rs` | Waypoint graph parsing, `VisibleWaypointsCache` BFS, `BotIdealProfile` `.map` bindings, OG rule scoring helpers (`find_item_fp`, `take_item_*`, `fighting_*`, `base_org_ctrl_*`, `ctf_take_item_*`, `dom_*`, `og_nav_turn_rate_deg`), and unit tests. |
 | `src/engine/ctf.rs` | CTF match state, flag pickup/drop/return/capture, and `CtfMatch::assign_role_with_ratios` commander logic. |
@@ -70,10 +74,21 @@ python3 scripts/compare-ai.py \
 ```
 
 Useful flags:
+- `--cache-og` — cache deterministic OG Wine traces + `Data/Cache/*.log` in `/tmp/shine-og-ai-cache/` (re-runs take ~1s).
+- `--build` — rebuild `ShineNative` (`--release`) upfront; without it, `compare-ai.py` warns if `src/` is newer than the binary.
+- `--dump-og-log <BOT> <LO:HI>` — print decoded CP1251 `CIdealWorld` log frames directly (e.g. `--dump-og-log Baster 3:6`).
 - `--timeline-every 0.1` — print every 10 Hz tick instead of every 0.5s.
-- `--no-pin-spawns` — compare initial spawn selection as well (default pins `ShineNative` to OG's landed coordinates).
+- `--no-pin-spawns` / `--pin-airborne` — compare unpinned spawns or pin to OG's initial `t=1.10s` airborne pose.
 - `--pathing og` (default) vs `--pathing dijkstra` — isolate pathfinding vs. objective/item selection.
 - `--rng const:16383` (default, neutral midpoint `rand01 ≈ 0.499985`) vs `--rng lcg:1` (statistical non-constant check for OG against itself).
+
+For a full multi-map regression check (after `cargo build --release --bin ShineNative`):
+
+```sh
+python3 scripts/ai-benchmark.py --save-baseline /tmp/ai-base.json
+# ...make changes and rebuild...
+python3 scripts/ai-benchmark.py --build --diff-baseline /tmp/ai-base.json
+```
 
 **Always fix the EARLIEST meaningful divergence in `t`.** Ignore harmless `t=1.10s..1.30s` startup artifacts:
 - OG spawns bots 24–53u airborne (`OB_Respawn` / `OB_Landing`) for 0.1–0.3s, whereas `--pin-spawns` starts `ShineNative` on the ground (~50u head start at `t=1.30s`).
@@ -90,6 +105,10 @@ SHINE_AI_TRACE=1 ./target/release/ShineNative --ai-trace \
   --bots "Mario t=1 s=0 m=Cat n=Cat;LR300 t=1 s=0 m=LR300 n=LR300;Baster t=2 s=0 m=Baster n=Baster;Mario t=2 s=0 m=Cat2 n=Cat2;Gregor t=2 s=0 m=LR300 n=LR300_2" \
   --duration 30.0 --dt 0.033333 --start-time 0.0 > /tmp/trace.log 2>&1
 
+# Filter the soak test to specific maps (<1s in --release) with top oscillation pairs printed:
+SHINE_SOAK_MAPS=Cross,scf SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data \
+  cargo test --release --lib all_maps_bots_do_not_freeze_or_oscillate -- --ignored --nocapture
+
 # Or trace a single failing Rust unit test directly:
 SHINE_AI_TRACE=1 SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data \
   cargo test --lib ctf_base_defender_on_af_does_not_oscillate_for_30s -- --nocapture
@@ -97,9 +116,16 @@ SHINE_AI_TRACE=1 SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data \
 
 Check `stuck=`, `nav=cur/len`, `obj=`, `target=`, `wp=`, `wish=`, and `top=[id=...:tot=...(r=...,fp=...,c=...)]` — that immediately separates scoring bugs (`top=` double-counts), empty-path bugs (`nav=0/0`), overhead/underhead stalls (`d_xy <= 20` with large `|dz|`), and stuck-decay issues.
 
-### C. Offline Python check on `Data/BotMaps/<map>_rmp.map` before editing pathfinding
+### C. Offline waypoint graph & OG rule-log tools
 
-Before changing `compute_og_recursive_path_steps`, test graph connectivity, BFS vs. DFS hop counts, and start-node selection directly against `../NMG/HTT/Data/BotMaps/<map>_rmp.map` (entity keys: `"classname" "refpoint"`, `"num"`, `"origin"`, `"nofneis"`, `"referenceneis"`). This takes <1s and avoids blind Rust edits.
+```sh
+# Compare BFS vs. OG DFS (0x100d1f10) and inspect nearest-node reachability:
+python3 scripts/inspect-rmp.py --map af --from -1921.6,-222.0,255.0 --to -1408.0,-32.0,293.0
+# Audit all Data/BotMaps/*_rmp.map files for disconnected islands and dead-ends:
+python3 scripts/inspect-rmp.py --audit-all
+# Extract per-rule In/Out/d summaries or JSON fixtures from OG Data/Cache/*.log:
+python3 scripts/extract-og-rule-tests.py /tmp/ai-diff-af/Data/Cache --summary
+```
 
 ### D. Inspect full OG `CIdealWorld` `.log` and cross-check in Ghidra
 
@@ -174,7 +200,7 @@ Cross-checking in Ghidra (`ghidra-htt`):
 - **Tests:** `engine::bot_logic` **20/20**, `engine::ctf` **9/9**, `native_launch` **1/1**, `test-progress-report.py` **13/13 OK**; all 3 release builds (`ShineNative`, `Shine.exe`, `ShineNative.exe`) **succeeded** (`ShineNative` at `8219ba1`, Windows builds at `d6f7cbd`).
 - **Known failing tests:**
   1. `ctf_base_defender_on_af_does_not_oscillate_for_30s` (see Priority 1 below).
-  2. `all_maps_bots_do_not_freeze_or_oscillate` (ignored): **14 issues** as of `7eca90d` (not yet re-run after `4796640..8219ba1` which addressed `tmm_dom` and `d_xy <= 20u` waypoint stalls).
+  2. `all_maps_bots_do_not_freeze_or_oscillate` (ignored): **11 issues** (down from 19 → 14 → 11; runs in ~26s under `--release`, `<2s` filtered with `SHINE_SOAK_MAPS=...`). Fixed since `7eca90d`: `tmm_dom bot=4` (23.5s freeze), `enter bot=4` (38 flips), `ruiner bot=3` (262 flips).
 
 ---
 
@@ -191,9 +217,8 @@ Cross-checking in Ghidra (`ghidra-htt`):
 - **Ghidra finding (`0x100dbe50`):** `FindBotPathToTargetList` picks the start refpoint using a 10-hop reverse BFS from the goal node + `(15 - hops) * 40` bonus + `ScanNearbyNavigationTargets` + `CheckWaypointLineOfSightToPoint` + neighbor/cluster weights. (Note: a simplified Euclidean-only Python prototype without `ScanNearbyNavigationTargets` + LOS shifted `LR300` off `#569` to `#574`, so any port must preserve LOS/proximity weighting.)
 - Also note `SearchWaypointPathRecursive` (`0x100d1f10`) has a 1-step lateral tie-break branch (`node.hops == curr.hops && nUnk6 < 1`) not yet in `compute_og_recursive_path_steps` (`sim.rs`).
 
-### Priority 3: Re-run and drive down `all_maps_bots_do_not_freeze_or_oscillate`
-- Re-run after `4796640..8219ba1` to measure the new issue count (was 14 at `7eca90d`).
-- Remaining items from `7eca90d` to inspect via 1s local `SHINE_AI_TRACE=1`: `Refinery bot=3`, `Site667 bot=0/1`, `dem`/`dem_dom bot=2`, `dl bot=1`, `enter bot=4`, `leonova bot=1`, `ruiner bot=3`, `scf bot=1` (34 flips), `tmm_dom bot=4`, `trial bot=0/4`.
+### Priority 3: Drive down remaining 11 `all_maps_bots_do_not_freeze_or_oscillate` issues
+- Remaining 11 issues (measured in `26.5s` via `--release`): `Refinery bot=3` (freeze + 62 flips), `Site667 bot=0/1`, `dem`/`dem_dom bot=2`, `dl bot=1`, `leonova bot=1`, `scf bot=1` (34 flips), `trial bot=0` (21 flips), `trial bot=4` (120 flips). Filter with `SHINE_SOAK_MAPS=Refinery,trial` while iterating.
 
 ### Priority 4: Combat, skill scaling (`s=9`), Assault (`ASS_*`), and 3v3 CTF
 - Test `Cross` at `s=9` and `mining` 2v2/3v3 CTF.
@@ -223,20 +248,12 @@ Cross-checking in Ghidra (`ghidra-htt`):
 Run from `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust`:
 
 ```sh
-# 1. Targeted AI & launch tests
-SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib engine::bot_logic
-cargo test --lib engine::ctf
-cargo test --lib ctf_base_defender
-cargo test --test native_launch
-python3 scripts/test-progress-report.py
+# One-command fast check (unit tests + ShineNative build + cached multi-map benchmark):
+./scripts/verify-ai.sh
 
-# 2. Required release builds
-cargo build --release --bin ShineNative
-cargo build --release --bin Shine --target i686-pc-windows-gnu
-cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
+# Full check (+ Windows cross-builds + release all-maps soak sweep):
+./scripts/verify-ai.sh --full
 ./scripts/build-web.sh   # if you touched shared src/engine/ or src/frontend/map_view/ code
-
-# 3. Re-run compare-ai.py on every map/mode you changed and record before/after metrics
 ```
 
 - Commit each verified fix with a clear message citing the `ShineEng.dll` function/address and before/after metrics.

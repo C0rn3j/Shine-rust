@@ -4776,6 +4776,21 @@ fn all_maps_bots_do_not_freeze_or_oscillate() {
         })
         .collect();
     map_names.sort();
+    if let Ok(filter) = std::env::var("SHINE_SOAK_MAPS") {
+        let wanted: Vec<String> = filter
+            .split(',')
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if !wanted.is_empty() {
+            map_names.retain(|m| wanted.iter().any(|w| m.eq_ignore_ascii_case(w)));
+            assert!(
+                !map_names.is_empty(),
+                "SHINE_SOAK_MAPS={filter:?} matched 0 maps in {}",
+                maps_dir.display()
+            );
+        }
+    }
 
     let roster = [
         crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=Cat n=Cat").unwrap(),
@@ -4820,6 +4835,8 @@ fn all_maps_bots_do_not_freeze_or_oscillate() {
         let mut max_still_info: Vec<String> = vec![String::new(); n];
         let mut last_target: Vec<Option<[f32; 3]>> = vec![None; n];
         let mut target_flips: Vec<usize> = vec![0; n];
+        let mut flip_pairs: Vec<std::collections::HashMap<([i32; 3], [i32; 3]), usize>> =
+            vec![std::collections::HashMap::new(); n];
         let mut dummy_feet = [9999.0f32, 9999.0, 9999.0];
         let mut dummy_vel = [0.0f32; 3];
 
@@ -4871,25 +4888,59 @@ fn all_maps_bots_do_not_freeze_or_oscillate() {
                     anchor_pos[i] = b.feet;
                 }
                 if b.nav_path_target != last_target[i] {
-                    if last_target[i].is_some() && b.nav_path_target.is_some() {
+                    if let (Some(prev), Some(curr)) = (last_target[i], b.nav_path_target) {
                         target_flips[i] += 1;
+                        let q = |p: [f32; 3]| [p[0].round() as i32, p[1].round() as i32, p[2].round() as i32];
+                        let (a, c) = (q(prev), q(curr));
+                        let key = if a <= c { (a, c) } else { (c, a) };
+                        *flip_pairs[i].entry(key).or_insert(0) += 1;
                     }
                     last_target[i] = b.nav_path_target;
                 }
             }
         }
 
+        let describe_target = |q: [i32; 3]| -> String {
+            let pt = [q[0] as f32, q[1] as f32, q[2] as f32];
+            if let Some(p) = map.pickups.iter().find(|p| {
+                (p.origin[0] - pt[0]).abs() <= 4.0
+                    && (p.origin[1] - pt[1]).abs() <= 4.0
+                    && (p.origin[2] - pt[2]).abs() <= 4.0
+            }) {
+                return format!("{:?}@({},{},{})", p.kind, q[0], q[1], q[2]);
+            }
+            if let Some([b, r]) = map.ctf_bases {
+                if (b[0] - pt[0]).hypot(b[1] - pt[1]) <= 16.0 {
+                    return format!("blue_flag@({},{},{})", q[0], q[1], q[2]);
+                }
+                if (r[0] - pt[0]).hypot(r[1] - pt[1]) <= 16.0 {
+                    return format!("red_flag@({},{},{})", q[0], q[1], q[2]);
+                }
+            }
+            format!("({},{},{})", q[0], q[1], q[2])
+        };
+
         for i in 0..n {
+            let bot_label = format!(
+                "{}/{}",
+                String::from_utf8_lossy(map.bots[i].roster.option(b"n").unwrap_or(&map.bots[i].roster.logic)),
+                String::from_utf8_lossy(&map.bots[i].roster.logic),
+            );
             if max_still_ticks[i] >= 120 {
                 failures.push(format!(
-                    "{map_name} ({mode}) bot={i} froze for {:.1}s: {}",
+                    "{map_name} ({mode}) bot={i} ({bot_label}) froze for {:.1}s: {}",
                     max_still_ticks[i] as f32 * dt,
                     max_still_info[i]
                 ));
             }
             if target_flips[i] > 20 {
+                let top_pair = flip_pairs[i]
+                    .iter()
+                    .max_by_key(|(_, cnt)| **cnt)
+                    .map(|(&(a, c), &cnt)| format!(" [top: {} <-> {} ({cnt}x)]", describe_target(a), describe_target(c)))
+                    .unwrap_or_default();
                 failures.push(format!(
-                    "{map_name} ({mode}) bot={i} oscillated nav target {} times in 30s",
+                    "{map_name} ({mode}) bot={i} ({bot_label}) oscillated nav target {} times in 30s{top_pair}",
                     target_flips[i]
                 ));
             }
