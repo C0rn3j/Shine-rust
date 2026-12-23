@@ -137,7 +137,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 ---
 
-## 4. Current State (HEAD `24a38a7`) & Prioritized Discrepancy Backlog
+## 4. Current State (HEAD `7eca90d`) & Prioritized Discrepancy Backlog
 
 ### Completed & Committed (do not re-do)
 
@@ -167,6 +167,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 | `f2c2947` | Port OG `R_*_BaseOrgCtrl` airborne category-6 item suppression (`-20000.0`, `0x1007a100`/`0x10080620`/`0x1008c500`). Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) sets `CIdealWorld+0x56c` bit 3 via `CheckBotStuckAndJump` (`0x100e2820`). Annotated both functions in `/ShineEng.dll`. |
 | `ab42a82` | Port `R_Baster_BaseOrgCtrl` (`0x1007a100`) airborne `-10000.0` penalty on combat/movement rules (`base_org_ctrl_airborne_action_penalty`) and remove unreachable `bot.stuck_time > 1.5` from `BaseDefender` return check (`0x10094ef0`). |
 | `24a38a7` | Require same-floor `|dz| <= 96.0` before straight-line fallback when `compute_og_recursive_path` returns no path (fixes `leonova bot=2` 19.7s `wp=None` freeze and `enter bot=4` 37 oscillations). |
+| `7eca90d` | Fix `LR300` `R_TakeItem` 2x competing-item double-count (`take_item_score_delta_for_persona` was re-adding `(cand_fp + 1.0) * cand_pickup_score` on top of `base_score` only for competing items, causing 30 Hz ping-ponging). `all_maps_bots_do_not_freeze_or_oscillate`: **15 → 14 issues** (fixes `Cross bot=0` 22 flips, `Cross bot=1` 7.9s freeze + 267 flips, `Summoning bot=2` 38 flips; `scf bot=1` 261 → 34 flips). |
 
 ### Ghidra `/ShineEng.dll` State (saved & clean)
 - **156 previously missing functions** created and saved:
@@ -183,7 +184,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 - `Orcstone` DM (`Baster`, `LR300`): `Samples: OG=239, Native=240`.
 - `af` CTF (`Baster`, `LR300`): `Baster` `mean_dPos=607.9u` (`max=944.4u`), `LR300` `mean_dPos=766.4u` (`max=1415.6u`).
 - `dem_dom` DOM (`Baster`, `LR300`): `Samples: OG=239, Native=240`; `Baster` `mean_dPos=402.9u` (`max=941.6u`, `120` ticks), `LR300` `mean_dPos=450.3u` (`max=1231.5u`, `110` ticks).
-- Soak test (`all_maps_bots_do_not_freeze_or_oscillate`, ignored): **14 issues** (down from 19 after `dce4ae4`; remaining: `Site667`, `blade`, `dem`, `dem_dom`, `dl`, `enter`, `leonova`, `scf` target flip, `tmm_dom`, `towers`).
+- Soak test (`all_maps_bots_do_not_freeze_or_oscillate`, ignored): **14 issues** (down from 19 after `dce4ae4` and 15 after `7eca90d`; remaining: `Refinery bot=3`, `Site667`, `dem`, `dem_dom`, `dl`, `enter bot=4`, `leonova bot=1`, `ruiner bot=3`, `scf bot=1` 34 flips, `tmm_dom bot=4`, `trial`).
 - Last test status: `engine::bot_logic` **20/20 passed**, `engine::ctf` **9/9 passed**, `native_launch` **1/1 passed**, `test-progress-report.py` **13/13 OK**, all 3 release builds (`ShineNative`, `Shine.exe`, `ShineNative.exe`) **succeeded**.
 
 ### Key Rule: `.map`-Driven Binding
