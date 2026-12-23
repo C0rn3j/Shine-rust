@@ -1667,6 +1667,9 @@ impl LoadedMap {
                                 let has_breakaway = item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].has_breakaway);
                                 let bot_rp = nearest_rp(b.feet);
                                 let same_rp = item_rp.is_some() && item_rp == bot_rp;
+                                let airborne_with_main_obj = !b.on_ground
+                                    && b.water_level == 0
+                                    && (b.active_pickup_target.is_some() || b.ctf_defend_returning);
                                 crate::engine::bot_logic::base_org_ctrl_item_score_delta_for_persona(
                                     b.ideal_profile.base_org_ctrl_proc,
                                     d,
@@ -1674,6 +1677,9 @@ impl LoadedMap {
                                     has_breakaway,
                                     b.water_level > 0,
                                     same_rp,
+                                ) + crate::engine::bot_logic::base_org_ctrl_airborne_item_penalty(
+                                    b.ideal_profile.base_org_ctrl_proc,
+                                    airborne_with_main_obj,
                                 )
                             };
                             let evas_delta = if let Some((target_id, enemy_delta, _)) = selected {
