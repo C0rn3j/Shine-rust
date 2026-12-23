@@ -1909,7 +1909,12 @@ pub fn take_item_score_delta_for_persona(
     remaining_nav_hops: i32,
 ) -> f32 {
     if persona == BotItemPersona::Lr300 {
-        // `AICallback_R_Lr300_TakeItem` (`0x10086230`) re-scores competing items directly.
+        // `AICallback_R_Lr300_TakeItem` (`0x10086230`) applies the `-2000.0` unneeded
+        // and respawn penalties on top of `R_Lr300_BaseGetItem` (`0x10085e60`).
+        // Do NOT re-add `(cand_fp + 1.0) * cand_pickup_score` here: `sim_bots.rs`
+        // already includes it in `base_score`, and adding it a second time only to
+        // competing items (`p.origin != prev`) causes 30 Hz ping-ponging (267 flips/30s
+        // on Cross, 262 on ruiner, 261 on scf, 120 on trial).
         if !cand_needed {
             return -2000.0;
         }
@@ -1919,7 +1924,7 @@ pub fn take_item_score_delta_for_persona(
         } else if cand_respawn_remaining > 0.0 {
             delta -= (cand_respawn_remaining + 5.0) * 100.0;
         }
-        delta += (cand_fp + 1.0) * cand_pickup_score;
+        let _ = (cand_fp, cand_pickup_score);
         return delta;
     }
 
@@ -3121,7 +3126,7 @@ mod tests {
         assert!(
             (take_item_score_delta_for_persona(
                 BotItemPersona::Lr300, 500.0, 100.0, false, 100.0, 800.0, true, 50.0, 0.5, 2.0, true, 0
-            ) - (-700.0 + 75.0))
+            ) - (-700.0))
                 .abs()
                 < 1e-3
         );
