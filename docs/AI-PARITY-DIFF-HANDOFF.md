@@ -161,7 +161,8 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 | `c9332f1` | Bind and port OG `R_*_TakeItem` category-6 competing-item scoring (`0x10079460`..`0x10091550` / `0x100c23e0`, `take_item_proc` in `BotIdealProfile`). Label DOM `trace_branch`/`trace_role` as `DOM_OB_Check_Point` / `DOM_OB_OWNER_DEFENDER`. |
 | `d3cc179` | Port OG `R_*_Fighting` enemy-target scoring branch (`iVar5 == 1`, `0x10079850`..`0x10091900` / `0x100c26d0`). |
 | `9ae7a81` | Port OG `EvaluateEnemyThreatPower` (`0x100c11e0`) and relative delta (`0x100c2d22`..`0x100c2d6b`) into `R_*_Fighting` (with HB `0x40` and Elektra `ammo[7]` bugfixes). |
-| `9873f8a` | Move `if trace_on` outside `if wish == [0.0, 0.0]` in `sim_bots.rs` and label active evasion ticks `OB_Fighting`. Restores full 240/240 10 Hz samples on `Orcstone` (was `64`) and `Requiem` (was `97`). |
+| `9873f8a` | Move `if trace_on` outside `if wish == [0.0, 0.0]` in `sim_bots.rs` and label active evasion ticks `OB_Fighting`. Restores full 240/240 10 Hz samples on `Orcstone` (was `64`), `Requiem` (was `97`), and `dem_dom` (was `158`). |
+| `dce4ae4` | Use `moved_toward_wp` during navigation without a combat target and decay `stuck_time` at `dt * 0.5` (was `dt * 2.0`) so micro-oscillation cannot keep `stuck_time` pinned at `0.00`. `all_maps_bots_do_not_freeze_or_oscillate`: **19 → 14 issues** (fixes `Cross bot=3`, `Refinery bot=3`, `blade bot=4`, `rng bot=1`, `tmm_dom bot=1`). |
 
 ### Ghidra `/ShineEng.dll` State (saved & clean)
 - **156 previously missing functions** created and saved:
@@ -177,8 +178,8 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 - `Requiem` TDM (`Baster`, `LR300`): `Samples: OG=239, Native=240`; `Baster` `mean_dPos=298.0u` (`120` ticks), `LR300` `mean_dPos=602.5u` (`110` ticks).
 - `Orcstone` DM (`Baster`, `LR300`): `Samples: OG=239, Native=240`.
 - `af` CTF (`Baster`, `LR300`): `Baster` `mean_dPos=607.9u` (`max=944.4u`), `LR300` `mean_dPos=766.4u` (`max=1415.6u`).
-- `dem_dom` DOM (`Baster`, `LR300`): `Baster` `mean_dPos=397.9u` (`max=562.9u`), `LR300` `mean_dPos=241.5u` (`max=771.1u`).
-- Soak test (`all_maps_bots_do_not_freeze_or_oscillate`, ignored): **19 issues** (almost all `stuck=0.00` because `moved >= dt * 20.0` during micro-oscillation decays `stuck_time` at `dt * 2.0` instead of accumulating — see Priority 7; `scf (CTF)` bot=1 oscillated nav target 297 times).
+- `dem_dom` DOM (`Baster`, `LR300`): `Samples: OG=239, Native=240`; `Baster` `mean_dPos=402.9u` (`max=941.6u`, `120` ticks), `LR300` `mean_dPos=450.3u` (`max=1231.5u`, `110` ticks).
+- Soak test (`all_maps_bots_do_not_freeze_or_oscillate`, ignored): **14 issues** (down from 19 after `dce4ae4`; remaining: `Site667`, `blade`, `dem`, `dem_dom`, `dl`, `enter`, `leonova`, `scf` target flip, `tmm_dom`, `towers`).
 - Last test status: `engine::bot_logic` **20/20 passed**, `engine::ctf` **9/9 passed**, `native_launch` **1/1 passed**, `test-progress-report.py` **13/13 OK**, all 3 release builds (`ShineNative`, `Shine.exe`, `ShineNative.exe`) **succeeded**.
 
 ### Key Rule: `.map`-Driven Binding
