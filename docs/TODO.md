@@ -37,6 +37,7 @@
 - [ ] Sonic does not render the expanding explosion on impact properly
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
+- [ ] Chamber of Black Cross room with +100hp medkit can close the door behind player staying in for too long, locking them there, it won't open again - verify shine.exe behavior
 - [ ] On that 3th map the water animation is a bit off
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
