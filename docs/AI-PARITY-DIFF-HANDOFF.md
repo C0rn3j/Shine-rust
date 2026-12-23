@@ -137,7 +137,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 ---
 
-## 4. Current State (HEAD `7603024`) & Prioritized Discrepancy Backlog
+## 4. Current State (HEAD `c9332f1`) & Prioritized Discrepancy Backlog
 
 ### Completed & Committed (do not re-do)
 
@@ -158,6 +158,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 | `9bf20c1` | Wire `FightingPros` / `FightingDuel` into `sim_bots.rs` (state-selected vs `FightingEvas`); bind and port OG `R_*_Fighting` item scoring (`0x10079850`..`0x10091900`, `fighting_proc` in `BotIdealProfile`). |
 | `44dc7c5` | Fix `compare-ai.py` `sv_GameType` for Domination (`"Domination"`, not `"Dom"`) per `GameRulesSelectGameTypeAndTask` (`0x1004f040`). `dem_dom` now produces full 120-tick OG `[AI_TRACE]` and `CIdealWorld` logs. |
 | `7603024` | Match OG `DOM_R_CHECK_POINT` (`0x1009be30`) item suppression in Domination (`-36000.0` on category-6 actions, `-6000.0` on movement). `dem_dom` `Baster` `mean_dPos`: `579.2u → 397.9u` (`max 884.4u → 562.9u`), `LR300`: `480.8u → 241.5u` (`max 1297.0u → 771.1u`). |
+| `c9332f1` | Bind and port OG `R_*_TakeItem` category-6 competing-item scoring (`0x10079460`..`0x10091550` / `0x100c23e0`, `take_item_proc` in `BotIdealProfile`). Label DOM `trace_branch`/`trace_role` as `DOM_OB_Check_Point` / `DOM_OB_OWNER_DEFENDER`. |
 
 ### Ghidra `/ShineEng.dll` State (saved & clean)
 - **156 previously missing functions** created and saved:
@@ -193,9 +194,9 @@ When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure`
   - When `(pWorld->field_0x56c & 8) != 0` and `pMain_objective` has a `pGettargetsfild_procedure` or non-empty `pScript_name`, subtract `-20000.0` from item evaluations (`iVar10 == 6`), and for `Baster` subtract `-10000.0` from combat/movement rules (`iVar10 == 1`/`2`).
 - Wire when `pMain_objective` is active.
 
-#### Priority 3: `R_*_TakeItem` & `R_*_Fighting` enemy-target scoring (`iVar5 == 1`)
-- `R_*_Fighting` item scoring (`iVar5 == 6`) is ported (`9bf20c1`), but the enemy-target scoring branch (`iVar5 == 1`, including distance ratio, frag-delta, and threat-power terms) is not yet ported.
-- `R_*_TakeItem` (`Mario` `0x1007f990`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`) uses `ScoreBotItemGoalVariant{B,C,D}` with persona-specific multipliers (`0.01`, `0.012`, `0.005`) and unarmed bonuses.
+#### Priority 3: `R_*_Fighting` enemy-target scoring (`iVar5 == 1`)
+- `R_*_Fighting` item scoring (`iVar5 == 6`) is ported (`9bf20c1`), and `R_*_TakeItem` category-6 competing-item scoring is ported (`c9332f1`).
+- Remaining: port the `R_*_Fighting` enemy-target scoring branch (`iVar5 == 1`, including distance ratio, frag-delta, and threat-power terms).
 
 #### Priority 4: ~~Multi-bot CTF roles & Commander behavior (2v2 / 3v3)~~ (`af` 2v2 verified!)
 - Verified in `/tmp/ai-diff-af-2v2` (`KC`, `LR300` Blue; `Ron`, `Paul` Red):
