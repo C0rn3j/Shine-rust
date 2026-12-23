@@ -11,6 +11,12 @@
 ## Bugs/Implementation
 - [ ] Multiplayer
 - [ ] Dedicated headless server mode
+- [ ] Detect OS resolution instead of defaulting to 640x480 via Shine.ini
+- [ ] Reverse map editor and make a FOSS one
+  - [ ] Port de_dust2 for fun
+- [ ] Check visual parity between OG (FOV 60) and Native - maybe implement a screenshotting system in OG too?
+  - [ ] The view camera in first person is slightly off compared to OG by some degrees/positioning
+  - [ ] Light levels (red ceiling light on Enter for example) are off, Native is brighter - open session Light Brightness on JNK - and restore stashed changes
 - [ ] When having a solidly finished implementation, start ignoring `.ini` files and just use a singular `.toml` file for config
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
@@ -21,7 +27,9 @@
 - [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [ ] A lot of ambient sounds are likely missing
-- [ ] AI shooting shotgun does not play reload sounds
+- [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
+- [ ] Bump mapping renders like garbage and I cannot get it working in OG game to compare if it's supposed to look so dark
+- [ ] Touch controls - without it the web version is sucky on mobile
 - [ ] AI behavior isn't perfect - might almost be now, though
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
 - [ ] Fully working demo playback
@@ -38,6 +46,8 @@
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [ ] Chamber of Black Cross room with +100hp medkit can close the door behind player staying in for too long, locking them there, it won't open again - verify shine.exe behavior
+- [ ] One can walk through glass on one of the domination maps hiding the +100 medkit
+- [ ] Acid damage seems to be 5 health instead of 2 health and 2 armor (maybe armor halves it in OG?) on the same domination map
 - [ ] On that 3th map the water animation is a bit off
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
