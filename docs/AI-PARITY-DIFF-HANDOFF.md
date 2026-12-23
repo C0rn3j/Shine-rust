@@ -137,7 +137,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 ---
 
-## 4. Current State (HEAD `9873f8a`) & Prioritized Discrepancy Backlog
+## 4. Current State (HEAD `f2c2947`) & Prioritized Discrepancy Backlog
 
 ### Completed & Committed (do not re-do)
 
@@ -162,7 +162,9 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 | `d3cc179` | Port OG `R_*_Fighting` enemy-target scoring branch (`iVar5 == 1`, `0x10079850`..`0x10091900` / `0x100c26d0`). |
 | `9ae7a81` | Port OG `EvaluateEnemyThreatPower` (`0x100c11e0`) and relative delta (`0x100c2d22`..`0x100c2d6b`) into `R_*_Fighting` (with HB `0x40` and Elektra `ammo[7]` bugfixes). |
 | `9873f8a` | Move `if trace_on` outside `if wish == [0.0, 0.0]` in `sim_bots.rs` and label active evasion ticks `OB_Fighting`. Restores full 240/240 10 Hz samples on `Orcstone` (was `64`), `Requiem` (was `97`), and `dem_dom` (was `158`). |
-| `dce4ae4` | Use `moved_toward_wp` during navigation without a combat target and decay `stuck_time` at `dt * 0.5` (was `dt * 2.0`) so micro-oscillation cannot keep `stuck_time` pinned at `0.00`. `all_maps_bots_do_not_freeze_or_oscillate`: **19 → 14 issues** (fixes `Cross bot=3`, `Refinery bot=3`, `blade bot=4`, `rng bot=1`, `tmm_dom bot=1`). |
+| `dce4ae4` | Measure `moved_toward_wp` during navigation without a combat target and decay `stuck_time` at `dt * 0.5` (was `dt * 2.0`) so micro-oscillation cannot keep `stuck_time` pinned at `0.00`. `all_maps_bots_do_not_freeze_or_oscillate`: **19 → 14 issues** (fixes `Cross bot=3`, `Refinery bot=3`, `blade bot=4`, `rng bot=1`, `tmm_dom bot=1`). |
+| `e18a253` | Match OG non-combat yaw turn rate clamp (`UpdateBotMovementAndAimControls` `0x100ce580`, `((s + 2.0)^2 * 0.5 + 8.0)` deg per 10 Hz tick) in `bot_logic.rs` and the 3 non-combat branches of `sim_bots.rs`. |
+| `f2c2947` | Port OG `R_*_BaseOrgCtrl` airborne category-6 item suppression (`-20000.0`, `0x1007a100`/`0x10080620`/`0x1008c500`). Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) sets `CIdealWorld+0x56c` bit 3 via `CheckBotStuckAndJump` (`0x100e2820`). Annotated both functions in `/ShineEng.dll`. |
 
 ### Ghidra `/ShineEng.dll` State (saved & clean)
 - **156 previously missing functions** created and saved:
@@ -196,10 +198,14 @@ When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure`
   - `Baster`: OG finds a **49-hop** path going north (`-1742,107 -> -1847,196 -> -1929,305`); Native finds a **52-hop** path going east (`-1742,107 -> -1602,58 -> -1488,100 -> -1379,127`).
   - Note: `SearchWaypointPathRecursive` (`0x100d1f10`) includes a 1-step lateral tie-break branch (`node.hops == curr.hops && nUnk6 < 1`) that is not yet in `compute_og_recursive_path_steps` (`src/frontend/map_view/sim.rs`). Also check why `ShineNative` emits fewer ticks than OG (`Native=197` on `af`, `Native=158` on `dem_dom` vs `OG=239`).
 
-#### Priority 2: `R_*_BaseOrgCtrl` main-objective suppression flag (`pWorld->field_0x56c & 8`)
-- Confirmed in Ghidra for ALL three `BaseOrgCtrl` callbacks: `AICallback_R_Baster_BaseOrgCtrl` (`0x1007a100`), `AICallback_R_Mario_BaseOrgCtrl` (`0x10080620`), and shared `AICallback_R_Lr300_BaseOrgCtrl` (`0x1008c500`, aliased by `Ron`/`Gregor`):
-  - When `(pWorld->field_0x56c & 8) != 0` and `pMain_objective` has a `pGettargetsfild_procedure` or non-empty `pScript_name`, subtract `-20000.0` from item evaluations (`iVar10 == 6`), and for `Baster` subtract `-10000.0` from combat/movement rules (`iVar10 == 1`/`2`).
-- Wire when `pMain_objective` is active.
+#### Priority 2: ~~`R_*_BaseOrgCtrl` main-objective suppression flag (`pWorld->field_0x56c & 8`)~~ (IMPLEMENTED in `f2c2947`!)
+- Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) sets `CIdealWorld+0x56c` bit 3 (`0x8`) via `CheckBotStuckAndJump` (`0x100e2820`).
+- Wired `base_org_ctrl_airborne_item_penalty` (`-20000.0` on category-6 items for non-`Generic` personas when `!b.on_ground && b.water_level == 0 && (b.active_pickup_target.is_some() || b.ctf_defend_returning)`).
+- Remaining minor gap: `Baster` also applies `-10000.0` to combat/movement rules (`iVar10 == 1`/`2`) while airborne.
+
+#### Known open test failure: `ctf_base_defender_on_af_does_not_oscillate_for_30s`
+- Verified via `SHINE_AI_TRACE=1`: **not** caused by `dce4ae4` or `e18a253` (`stuck=0.00` the entire time).
+- Root cause: `LR300` releases `BaseDefender` at `dist3 < 250.0` (note OG `AICallback_CTF_BaseDefender_Check` `0x10094ef0` requires `nNav_stuck_flag != 0 && dist3 < 250.0`, and `sim_bots.rs` also has dead `bot.stuck_time > 1.5`), picks `weapon_railgun` (`(-1408, -32, 293)`, 576u straight-line but 11-hop / ~1200u walk via BFS, or 54-hop detour via DFS), then gets pulled back by `CTF_BaseDefender_Think`'s `2.0s` timer before arriving (`reversals=5` with `og`, `reversals=12` with `dijkstra`).
 
 #### Priority 3: ~~`R_*_TakeItem` & `R_*_Fighting` enemy-target scoring (`iVar5 == 1`)~~ (COMPLETE!)
 - `R_*_Fighting` item scoring (`iVar5 == 6`) ported (`9bf20c1`), `R_*_TakeItem` category-6 competing-item scoring ported (`c9332f1`), `R_*_Fighting` enemy-target scoring (`iVar5 == 1`) ported (`d3cc179`), and `EvaluateEnemyThreatPower` (`0x100c11e0`) + relative delta (`0x100c2d22`..`0x100c2d6b`) ported (with HB bit `0x40` and Elektra `ammo[7]` bugfixes).
