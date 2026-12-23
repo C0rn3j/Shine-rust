@@ -2367,31 +2367,34 @@ impl LoadedMap {
                         .copied()
                         .map(|wp| self.live_waypoint_position(wp));
                     match wp {
-                        Some(p) => p,
+                        Some(p) => Some(p),
                         None if !self.bot_refpoint_clusters.is_empty() => {
                             cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point)
-                                .unwrap_or(target_point)
                         }
                         None => {
-                            // Match OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570`):
-                            // when no path exists to a distant DOM point, mark it recent so
-                            // the bot rotates to another reachable point instead of stalling.
-                            if pt_idx != usize::MAX
-                                && ((target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]) > 288.0
-                                    || (target_point[2] - bot.feet[2]).abs() > 96.0)
-                                && !bot.dom_recent_points.contains(&Some(pt_idx))
-                            {
-                                let slot = bot.dom_recent_cursor % 3;
-                                bot.dom_recent_points[slot] = Some(pt_idx);
-                                bot.dom_recent_cursor = (slot + 1) % 3;
+                            // Match OG `DOM_OB_Check_Point` `result = 1 (NO_TRACE)` (verified on
+                            // `tmm_dom` `LR300*.log` frame `00006.0`): when no path exists to a
+                            // distant/different-floor DOM point, mark it recent and abort instead
+                            // of walking blindly into a wall or pit.
+                            let d_xy = (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]);
+                            let d_z = (target_point[2] - bot.feet[2]).abs();
+                            if d_xy > 288.0 || d_z > 96.0 {
+                                if pt_idx != usize::MAX && !bot.dom_recent_points.contains(&Some(pt_idx)) {
+                                    let slot = bot.dom_recent_cursor % 3;
+                                    bot.dom_recent_points[slot] = Some(pt_idx);
+                                    bot.dom_recent_cursor = (slot + 1) % 3;
+                                }
                                 bot.nav_path_target = None;
+                                None
+                            } else {
+                                Some(target_point)
                             }
-                            target_point
                         }
                     }
                 } else {
-                    target_point
+                    Some(target_point)
                 };
+                if let Some(goal) = goal {
                 trace_role = if dom_escort_owner.is_some() {
                     "DOM_OB_OWNER_DEFENDER"
                 } else {
@@ -2424,6 +2427,7 @@ impl LoadedMap {
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
+                }
                 }
             } else if !self.bot_patrol_graph.is_empty() {
                 // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`) +
