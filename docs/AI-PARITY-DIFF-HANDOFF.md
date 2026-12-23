@@ -137,7 +137,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 ---
 
-## 4. Current State (HEAD `c9332f1`) & Prioritized Discrepancy Backlog
+## 4. Current State (HEAD `9873f8a`) & Prioritized Discrepancy Backlog
 
 ### Completed & Committed (do not re-do)
 
@@ -159,6 +159,9 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 | `44dc7c5` | Fix `compare-ai.py` `sv_GameType` for Domination (`"Domination"`, not `"Dom"`) per `GameRulesSelectGameTypeAndTask` (`0x1004f040`). `dem_dom` now produces full 120-tick OG `[AI_TRACE]` and `CIdealWorld` logs. |
 | `7603024` | Match OG `DOM_R_CHECK_POINT` (`0x1009be30`) item suppression in Domination (`-36000.0` on category-6 actions, `-6000.0` on movement). `dem_dom` `Baster` `mean_dPos`: `579.2u → 397.9u` (`max 884.4u → 562.9u`), `LR300`: `480.8u → 241.5u` (`max 1297.0u → 771.1u`). |
 | `c9332f1` | Bind and port OG `R_*_TakeItem` category-6 competing-item scoring (`0x10079460`..`0x10091550` / `0x100c23e0`, `take_item_proc` in `BotIdealProfile`). Label DOM `trace_branch`/`trace_role` as `DOM_OB_Check_Point` / `DOM_OB_OWNER_DEFENDER`. |
+| `d3cc179` | Port OG `R_*_Fighting` enemy-target scoring branch (`iVar5 == 1`, `0x10079850`..`0x10091900` / `0x100c26d0`). |
+| `9ae7a81` | Port OG `EvaluateEnemyThreatPower` (`0x100c11e0`) and relative delta (`0x100c2d22`..`0x100c2d6b`) into `R_*_Fighting` (with HB `0x40` and Elektra `ammo[7]` bugfixes). |
+| `9873f8a` | Move `if trace_on` outside `if wish == [0.0, 0.0]` in `sim_bots.rs` and label active evasion ticks `OB_Fighting`. Restores full 240/240 10 Hz samples on `Orcstone` (was `64`) and `Requiem` (was `97`). |
 
 ### Ghidra `/ShineEng.dll` State (saved & clean)
 - **156 previously missing functions** created and saved:
@@ -168,12 +171,15 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 - **Already decompiled & inspected (no need to re-read):**
   - `AICallback_R_*_BaseGetItem`, `AICallback_R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`), `AICallback_R_*_TakeItem` (`Mario` `0x1007f990`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`), `AICallback_R_*_Fighting` (all 5), `AICallback_R_*_FightingEvas` (all 5), `AICallback_R_*_FightingPros` (all 5), `AICallback_R_*_FightingDuel` (all 5).
 
-### Current `compare-ai.py` Baselines (at `7603024`, `--duration 12.0 --rng const:16383`)
-- `enter` DM (`Baster`, `LR300`): `Baster` `mean_dPos=318.5u` (`max=1742.0u`, teleport/respawn at `t=12.5s`), `LR300` `mean_dPos=236.2u` (`max=459.2u`).
-- `Requiem` TDM (`Baster`, `LR300`): `Baster` `mean_dPos=109.1u` (`max=412.1u`, 49 ticks), `LR300` `mean_dPos=274.5u` (`max=676.1u`, 48 ticks).
+### Current `compare-ai.py` Baselines (at `9873f8a`, `--duration 12.0 --rng const:16383`)
+- `enter` DM (`Baster`, `LR300`): `Baster` `mean_dPos=319.0u`, `LR300` `mean_dPos=237.4u` (`matched_ticks=119/110`).
+- `Cross` DM (`Baster`, `LR300`): `Baster` matched OG target until **`t=9.30s`** (`mean_dPos=273.7u`, `117` ticks), `LR300` `mean_dPos=592.0u` (`107` ticks).
+- `Requiem` TDM (`Baster`, `LR300`): `Samples: OG=239, Native=240`; `Baster` `mean_dPos=298.0u` (`120` ticks), `LR300` `mean_dPos=602.5u` (`110` ticks).
+- `Orcstone` DM (`Baster`, `LR300`): `Samples: OG=239, Native=240`.
 - `af` CTF (`Baster`, `LR300`): `Baster` `mean_dPos=607.9u` (`max=944.4u`), `LR300` `mean_dPos=766.4u` (`max=1415.6u`).
 - `dem_dom` DOM (`Baster`, `LR300`): `Baster` `mean_dPos=397.9u` (`max=562.9u`), `LR300` `mean_dPos=241.5u` (`max=771.1u`).
-- Last test status: `engine::bot_logic` **20/20 passed**, `engine::ctf` **9/9 passed**, `native_launch` **1/1 passed**, `cargo build --release --bin ShineNative` **succeeded**.
+- Soak test (`all_maps_bots_do_not_freeze_or_oscillate`, ignored): **19 issues** (almost all `stuck=0.00` because `moved >= dt * 20.0` during micro-oscillation decays `stuck_time` at `dt * 2.0` instead of accumulating — see Priority 7; `scf (CTF)` bot=1 oscillated nav target 297 times).
+- Last test status: `engine::bot_logic` **20/20 passed**, `engine::ctf` **9/9 passed**, `native_launch` **1/1 passed**, `test-progress-report.py` **13/13 OK**, all 3 release builds (`ShineNative`, `Shine.exe`, `ShineNative.exe`) **succeeded**.
 
 ### Key Rule: `.map`-Driven Binding
 When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure` / `think_procedure`), bind it from the parsed `.map` entities into `BotIdealProfile` in `src/engine/bot_logic.rs` — never hardcode or dispatch on script filename / `b.roster.logic`.
