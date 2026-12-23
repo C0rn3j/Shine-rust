@@ -1969,6 +1969,70 @@ pub fn take_item_score_delta_for_persona(
     }
 }
 
+/// Exact OG `R_*_TakeItem` (`Baster` `0x10079460`, `Mario` `0x1007f990`, `Lr300` `0x10086230`,
+/// `Ron` `0x1008b8b0`, `Gregor` `0x10091550`, generic `0x100c23e0`) category-1 (`S_NewEvas`,
+/// `S_NewPros`, `S_NewDuel`, subtypes `2..=4`) score penalty while `OB_TakeItem` is active.
+/// When this penalty drives `S_NewEvas`/`S_NewPros`/`S_NewDuel` below `S_DuringSooting` (`+100.0`),
+/// the bot continues executing `OB_TakeItem` movement while aiming and shooting at the enemy.
+#[allow(clippy::too_many_arguments)]
+pub fn take_item_combat_movement_penalty_for_persona(
+    persona: BotItemPersona,
+    cur_dist: f32,
+    cur_goal_score: f32,
+    cur_item_id: i32,
+    bot_health: f32,
+    has_usable_weapon: bool,
+    has_valid_nav: bool,
+    direct_path: bool,
+    remaining_nav_hops: i32,
+) -> f32 {
+    let (dist_scale, hp_scale, direct_bonus, hop_scale, unarmed_mult, fav_weapon, low_hp_thresh, low_hp_scale) =
+        match persona {
+            BotItemPersona::Baster => (0.015, 0.03, 500.0, 10.0, 4.0, Some((20, 500.0)), 75.0, 0.04),
+            BotItemPersona::Mario => (0.010, 0.03, 300.0, 5.0, 1.0, Some((22, 200.0)), 40.0, 0.02),
+            BotItemPersona::Lr300 => (0.022, 0.04, 550.0, 9.0, 1.0, Some((25, 100.0)), 75.0, 0.05),
+            BotItemPersona::Ron => (0.012, 0.03, 500.0, 8.0, 1.0, Some((22, 100.0)), 75.0, 0.02),
+            BotItemPersona::Gregor => (0.005, 0.03, 200.0, 10.0, 1.0, Some((20, 100.0)), 0.0, 0.0),
+            BotItemPersona::Generic => (0.005, 0.10, 200.0, 10.0, 1.0, None, 75.0, 0.01),
+        };
+    let is_health = (0..=4).contains(&cur_item_id);
+    let is_weapon = (13..=28).contains(&cur_item_id);
+    let mut base = if cur_dist < 1000.0 {
+        let mut g = (1000.0 - cur_dist) * cur_goal_score * dist_scale;
+        if persona != BotItemPersona::Generic && cur_dist < 300.0 {
+            g += g;
+        }
+        if bot_health < 75.0 && is_health {
+            g *= (100.0 - bot_health) * hp_scale;
+        }
+        g
+    } else {
+        0.0
+    };
+    if has_valid_nav {
+        base += if direct_path {
+            direct_bonus
+        } else {
+            ((64 - remaining_nav_hops).max(0) as f32) * hop_scale
+        };
+    }
+    let mut delta = -base;
+    if !has_usable_weapon {
+        if is_weapon {
+            delta -= base * unarmed_mult;
+        }
+        if let Some((fav_id, fav_pen)) = fav_weapon {
+            if cur_item_id == fav_id {
+                delta -= fav_pen;
+            }
+        }
+    }
+    if is_health && bot_health < low_hp_thresh {
+        delta -= (75.0 - bot_health) * base * low_hp_scale;
+    }
+    delta
+}
+
 /// Active CTF role passed to [`ctf_take_item_score_delta`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CtfItemRole {
@@ -3168,5 +3232,34 @@ mod tests {
         assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Baster, 2, 3, true) - 0.0).abs() < 1e-3);
         assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Baster, 6, 0, true) - (-20_000.0)).abs() < 1e-3);
         assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Lr300, 1, 2, true) - 0.0).abs() < 1e-3);
+        // `R_*_TakeItem` case-1 combat-movement suppression (`0x10079460` / `0x10086230`):
+        // Matches OG `Requiem` TDM `LR300` frame `00049.1` (`d = -342.0` at >1000u from railgun, 50.5 hops).
+        let lr_far = take_item_combat_movement_penalty_for_persona(
+            BotItemPersona::Lr300,
+            1200.0,
+            800.0,
+            25,
+            100.0,
+            false,
+            true,
+            false,
+            51,
+        );
+        // `(64 - 51) * 9 = 117`; unarmed weapon -> `-2 * 117 - 100 = -334`.
+        assert!((lr_far - (-334.0)).abs() < 1e-3);
+        // `Baster` unarmed within 1000u of weapon: `5x` base (`-base - 4*base`).
+        let ba_mid = take_item_combat_movement_penalty_for_persona(
+            BotItemPersona::Baster,
+            500.0,
+            600.0,
+            25,
+            100.0,
+            false,
+            true,
+            false,
+            10,
+        );
+        // `base = 500 * 600 * 0.015 + (64 - 10) * 10 = 4500 + 540 = 5040`; `-5 * 5040 = -25200`.
+        assert!((ba_mid - (-25_200.0)).abs() < 1e-2);
     }
 }

@@ -1063,7 +1063,79 @@ impl LoadedMap {
                     // `UpdateBotMovementAndAimControls` (`0x100ce580`): clamp yaw turn rate (`32 deg` / 30Hz tick).
                     let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
-                    if !dodging_projectile {
+                    // Exact OG `S_DuringSooting` (`+100.0`) vs `S_NewEvas`/`S_NewPros`/`S_NewDuel`
+                    // (`0..30`): when `OB_TakeItem` (`R_*_TakeItem` `0x10079460..0x100c23e0`),
+                    // `DOM_OB_Check_Point` (`DOM_R_CHECK_POINT` `0x1009be30`, `-6000.0`), or
+                    // `CTF_OB_Carrier` (`CTF_R_Carrier` `0x100967d0`, `-700.0`) is active, keep
+                    // executing the objective's movement while aiming and shooting at `selected`.
+                    let mut combat_move_penalty = 0.0f32;
+                    if let Some(prev_pickup) = bot.active_pickup_target {
+                        if let Some(p) = self.pickups.iter().find(|p| p.origin == prev_pickup && p.respawn_timer <= 0.0) {
+                            let cur_item_id = pickup_kind_to_og_item_id(&p.kind);
+                            let cur_dist = (p.origin[0] - bot.feet[0])
+                                .hypot(p.origin[1] - bot.feet[1])
+                                .hypot(p.origin[2] - bot.feet[2]);
+                            let has_usable_weapon = (1..bot.owned_weapons.len())
+                                .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
+                            let eval_input = crate::engine::bot_logic::BotItemEvalInput {
+                                health: bot.health as f32,
+                                armor: bot.armor,
+                                has_medipack: bot.medipacks > 0,
+                                owned_weapons: bot.owned_weapons,
+                                ammo: bot.ammo,
+                                has_usable_weapon,
+                                item_staleness: 0.0,
+                                enemy_unseen_time: 0.0,
+                                hurt_damage: 0.0,
+                            };
+                            let cur_goal_score = bot
+                                .ideal_profile
+                                .base_get_item_proc
+                                .evaluate_item_goal(cur_item_id, &eval_input)
+                                .flatten()
+                                .unwrap_or_else(|| evaluate_bot_item_goal_score(bot, cur_item_id));
+                            let has_valid_nav = !bot.active_nav_path.is_empty()
+                                && bot.nav_path_cursor < bot.active_nav_path.len();
+                            let rem_hops = bot
+                                .active_nav_path
+                                .len()
+                                .saturating_sub(bot.nav_path_cursor) as i32;
+                            combat_move_penalty += crate::engine::bot_logic::take_item_combat_movement_penalty_for_persona(
+                                bot.ideal_profile.take_item_proc,
+                                cur_dist,
+                                cur_goal_score,
+                                cur_item_id as i32,
+                                bot.health as f32,
+                                has_usable_weapon,
+                                has_valid_nav,
+                                bot.active_nav_path.len() <= 1 && has_valid_nav,
+                                rem_hops,
+                            );
+                        }
+                    } else if team_game && !self.dom_points.is_empty() {
+                        let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                        if self.dom_points.iter().any(|p| p.owner_team != bot_team) {
+                            combat_move_penalty -= 6000.0;
+                        }
+                    } else if let Some(ctf_ref) = ctf {
+                        if let Some(team) = match own_team {
+                            Some(b"1") => Some(crate::engine::ctf::Team::Blue),
+                            Some(b"2") => Some(crate::engine::ctf::Team::Red),
+                            _ => None,
+                        } {
+                            let actor = crate::engine::ctf::Actor {
+                                id: index + 1,
+                                team,
+                                position: bot.feet,
+                                alive: true,
+                                deaths: bot.deaths,
+                            };
+                            if ctf_ref.assign_role(&ctf_actors, actor) == crate::engine::ctf::CtfRole::Carrier {
+                                combat_move_penalty -= 700.0;
+                            }
+                        }
+                    }
+                    if !dodging_projectile && combat_move_penalty >= -70.0 {
                         // Low-health escape retreat (`FindBotEscapePath` `0x100dc4b0`):
                         // back away along a clear direction when hp < 25 with no medipack.
                         let prof = &bot.ideal_profile;
