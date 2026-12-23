@@ -1721,6 +1721,28 @@ pub fn base_org_ctrl_airborne_item_penalty(
     }
 }
 
+/// Exact OG `R_Baster_BaseOrgCtrl` (`0x1007a100`) airborne suppression on
+/// combat (`category == 1`, subtypes `2..=4`) and movement (`category == 2`,
+/// subtype `!= 3`) rules: subtracts `10000.0` when `(CIdealWorld::field_0x56c & 8) != 0`
+/// and `pMain_objective` is active. `Mario`/`Lr300`/`Ron`/`Gregor`/`Generic`
+/// do not apply this penalty on categories `1`/`2`.
+pub fn base_org_ctrl_airborne_action_penalty(
+    persona: BotItemPersona,
+    category: u8,
+    subtype: u8,
+    airborne_with_main_objective: bool,
+) -> f32 {
+    if !airborne_with_main_objective || persona != BotItemPersona::Baster {
+        return 0.0;
+    }
+    match category {
+        1 if (2..=4).contains(&subtype) => -10_000.0,
+        2 if subtype != 3 => -10_000.0,
+        6 => -20_000.0,
+        _ => 0.0,
+    }
+}
+
 /// Exact OG `UpdateBotMovementAndAimControls` (`0x100ce580`, line 612 & 1061..1076)
 /// per-10Hz-tick yaw/pitch turn clamp for skill digit 4 (`0..=9`):
 /// `((s + 2.0)^2 * 0.5 + 8.0)` degrees per `0.10s` think tick.
@@ -3135,5 +3157,11 @@ mod tests {
         assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Lr300, true) - (-20_000.0)).abs() < 1e-3);
         assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Baster, false) - 0.0).abs() < 1e-3);
         assert!((base_org_ctrl_airborne_item_penalty(BotItemPersona::Generic, true) - 0.0).abs() < 1e-3);
+        assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Baster, 1, 2, true) - (-10_000.0)).abs() < 1e-3);
+        assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Baster, 1, 1, true) - 0.0).abs() < 1e-3);
+        assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Baster, 2, 0, true) - (-10_000.0)).abs() < 1e-3);
+        assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Baster, 2, 3, true) - 0.0).abs() < 1e-3);
+        assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Baster, 6, 0, true) - (-20_000.0)).abs() < 1e-3);
+        assert!((base_org_ctrl_airborne_action_penalty(BotItemPersona::Lr300, 1, 2, true) - 0.0).abs() < 1e-3);
     }
 }

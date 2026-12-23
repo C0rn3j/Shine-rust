@@ -963,6 +963,17 @@ impl LoadedMap {
                                     curr_pwr, cand_pwr, d_ratio,
                                 );
                             }
+                            let airborne_with_main_obj = !bot.on_ground
+                                && bot.water_level == 0
+                                && (bot.combat_target.is_some()
+                                    || bot.active_pickup_target.is_some()
+                                    || bot.ctf_defend_returning);
+                            s += crate::engine::bot_logic::base_org_ctrl_airborne_action_penalty(
+                                bot.ideal_profile.base_org_ctrl_proc,
+                                1,
+                                2,
+                                airborne_with_main_obj,
+                            );
                         }
                         s += crate::engine::bot_logic::fighting_control_enemy_score_delta_for_persona(
                             bot.ideal_profile.fighting_control_proc,
@@ -1877,7 +1888,9 @@ impl LoadedMap {
                     let dz = goal[2] - bot.feet[2];
                     let dist3 = (dx * dx + dy * dy + dz * dz).sqrt();
                     if bot.ctf_defend_returning {
-                        if dist3 < 250.0 || bot.stuck_time > 1.5 {
+                        // OG `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`) releases back to
+                        // parent when `nNav_stuck_flag != 0 && dist3 < 250.0`.
+                        if dist3 < 250.0 {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
                         } else {
