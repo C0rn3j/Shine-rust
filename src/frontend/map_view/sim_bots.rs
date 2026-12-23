@@ -1367,6 +1367,15 @@ impl LoadedMap {
             // returns without a clear strafe direction (`wish == [0, 0]`), keep executing the
             // underlying movement objective (`OB_FindItem`, `OB_Walk`, CTF, DOM) while still
             // aiming and firing at `selected`.
+            let trace_on = ai_trace_enabled();
+            let mut trace_top_items = String::new();
+            let mut trace_role: &'static str = "none";
+            let mut trace_branch: &'static str = if selected.is_some() && wish != [0.0, 0.0] {
+                "OB_Fighting"
+            } else {
+                "none"
+            };
+            let mut trace_target: Option<[f32; 3]> = None;
             if wish == [0.0, 0.0] {
                 let combat_yaw = selected.map(|_| bot.yaw);
                 // Real OG behavior confirmed from `captures/KC37.log` and `captures/LR30037.log`:
@@ -1395,8 +1404,6 @@ impl LoadedMap {
                 };
                 let now_time = self.rotator_time;
                 bot.find_item_think_timer = (bot.find_item_think_timer - dt).max(0.0);
-                let trace_on = ai_trace_enabled();
-                let mut trace_top_items = String::new();
                 let nearest_rp = |pos: [f32; 3]| -> Option<usize> {
                     self.bot_patrol_graph
                         .iter()
@@ -1844,9 +1851,7 @@ impl LoadedMap {
                 //   own flag stand via the waypoint graph; release at 3D dist < 250u (or stuck > 1.5s).
                 // - `returning = false` (released to `OB_FindItem`): every 2.0s check if 3D dist > 450u
                 //   and re-engage `BaseDefender`.
-                let mut trace_role: &'static str = "none";
-                let mut trace_branch: &'static str = if opportunistic_pickup.is_some() { "opportunistic_pickup" } else { "none" };
-                let mut trace_target: Option<[f32; 3]> = None;
+                trace_branch = if opportunistic_pickup.is_some() { "opportunistic_pickup" } else { "none" };
                 let target_point = opportunistic_pickup.or_else(|| ctf.and_then(|ctf| {
                 let team = match own_team { Some(b"1") => crate::engine::ctf::Team::Blue, Some(b"2") => crate::engine::ctf::Team::Red, _ => return None };
                 let actor = crate::engine::ctf::Actor { id: index + 1, team, position: bot.feet, alive: true, deaths: bot.deaths };
@@ -2612,6 +2617,10 @@ impl LoadedMap {
                     bot.yaw = delta[1].atan2(delta[0]).to_degrees();
                 }
             }
+                if let Some(yaw) = combat_yaw {
+                    bot.yaw = yaw;
+                }
+            }
             if trace_on {
                 let t_now = self.last_time.get();
                 let step_sec = ai_trace_step_sec();
@@ -2678,10 +2687,6 @@ impl LoadedMap {
                         fmt_pt(trace_target), fmt_pt(trace_wp),
                         wish[0], wish[1],
                     ));
-                }
-            }
-                if let Some(yaw) = combat_yaw {
-                    bot.yaw = yaw;
                 }
             }
             let previous = bot.feet;
