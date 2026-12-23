@@ -513,6 +513,99 @@ fn combined_display_panel_clamps_inside_viewport() {
 }
 
 #[test]
+fn sound_settings_controls_fit_inside_window_without_overlap() {
+    let loc = super::LocalizationTable::default();
+    let layout = super::load_menu_layout_for_language(768, "English", &loc);
+    let (pw, ph) = layout.sub_window_size(2, Some(1), false);
+    let title_bar_h = 20.0;
+
+    let mut rects: Vec<(&str, f32, f32, f32, f32)> = Vec::new();
+    // Header label ("System default output")
+    rects.push(("header", 14.0, 32.0, 200.0, 14.0));
+    // 6 sound rows (Music slider, Effects slider, Mute, 3D Sound, Reverse Stereo, CD Audio)
+    for row in 0..super::SOUND_ROW_COUNT {
+        let (rx, ry, rw, rh) = super::sound_settings_row_rect(row);
+        rects.push(("row", rx, ry, rw, rh));
+        assert_eq!(super::sound_settings_row(rx, ry), Some((row, false)));
+        assert_eq!(super::sound_settings_row(rx + rw, ry + rh), Some((row, true)));
+        assert_eq!(super::sound_settings_row(rx + 10.0, ry + rh + 2.0), None);
+    }
+    // Status line and Back button
+    let status_y = ph - super::SOUND_STATUS_OFFSET_FROM_BOTTOM;
+    rects.push(("status", 14.0, status_y, pw - 28.0, 14.0));
+    let back_y = ph - super::SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM;
+    rects.push((
+        "back",
+        super::SETTINGS_BACK_BTN_X,
+        back_y,
+        super::SETTINGS_BACK_BTN_W,
+        super::SETTINGS_BACK_BTN_H,
+    ));
+
+    // Every control stays strictly inside the client area (below title bar, within pw x ph)
+    for &(name, x, y, w, h) in &rects {
+        assert!(x >= 0.0, "{name} starts left of window: x={x}");
+        assert!(y >= title_bar_h, "{name} overlaps title bar: y={y}");
+        assert!(x + w <= pw, "{name} extends past right edge: {} > {pw}", x + w);
+        assert!(y + h <= ph, "{name} extends past bottom edge: {} > {ph}", y + h);
+    }
+
+    // No pair of controls overlaps
+    for i in 0..rects.len() {
+        for j in (i + 1)..rects.len() {
+            let (na, ax, ay, aw, ah) = rects[i];
+            let (nb, bx, by, bw, bh) = rects[j];
+            let overlaps = ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+            assert!(
+                !overlaps,
+                "{na} ({ax},{ay},{aw},{ah}) overlaps {nb} ({bx},{by},{bw},{bh})"
+            );
+        }
+    }
+}
+
+#[test]
+fn resolution_dropdown_fits_in_panel_and_hits_scrolled_items() {
+    let px = 62.0;
+    let py = 32.0;
+    let (dx, dy, dw, dh, visible) = super::resolution_dropdown_rect(px, py, 14);
+    assert_eq!(visible, super::RES_DROPDOWN_MAX_VISIBLE);
+    assert!(dx >= px && dx + dw <= px + super::DISPLAY_PANEL_W);
+    assert!(dy >= py + 84.0 && dy + dh <= py + super::DISPLAY_PANEL_H);
+
+    // Unscrolled hits
+    assert_eq!(super::resolution_dropdown_hit(dx + 10.0, dy + 2.0, px, py, 14, 0), Some(0));
+    assert_eq!(
+        super::resolution_dropdown_hit(dx + 10.0, dy + 9.0 * super::RES_DROPDOWN_ITEM_H + 5.0, px, py, 14, 0),
+        Some(9)
+    );
+    // Scrolled past end clamps cleanly to max_scroll = 4
+    assert_eq!(super::resolution_dropdown_hit(dx + 10.0, dy + 2.0, px, py, 14, 99), Some(4));
+    assert_eq!(
+        super::resolution_dropdown_hit(dx + 10.0, dy + 9.0 * super::RES_DROPDOWN_ITEM_H + 5.0, px, py, 14, 99),
+        Some(13)
+    );
+    // Outside returns None
+    assert_eq!(super::resolution_dropdown_hit(dx - 1.0, dy + 5.0, px, py, 14, 0), None);
+    assert_eq!(super::resolution_dropdown_hit(dx + dw + 1.0, dy + 5.0, px, py, 14, 0), None);
+    assert_eq!(super::resolution_dropdown_hit(dx + 5.0, dy - 1.0, px, py, 14, 0), None);
+    assert_eq!(super::resolution_dropdown_hit(dx + 5.0, dy + dh + 1.0, px, py, 14, 0), None);
+    assert_eq!(super::resolution_dropdown_hit(dx + 5.0, dy + 5.0, px, py, 0, 0), None);
+}
+
+#[test]
+fn audio_sliders_map_full_percentage_range() {
+    assert_eq!(super::ActiveSlider::Music.range(), (0, 100));
+    assert_eq!(super::ActiveSlider::Effects.range(), (0, 100));
+    assert_eq!(super::slider_value_from_x(96.0, 96.0, 102.0, 0, 100), 0);
+    assert_eq!(super::slider_value_from_x(147.0, 96.0, 102.0, 0, 100), 50);
+    assert_eq!(super::slider_value_from_x(198.0, 96.0, 102.0, 0, 100), 100);
+    assert!((super::slider_fraction(0, 0, 100) - 0.0).abs() < 1e-6);
+    assert!((super::slider_fraction(75, 0, 100) - 0.75).abs() < 1e-6);
+    assert!((super::slider_fraction(100, 0, 100) - 1.0).abs() < 1e-6);
+}
+
+#[test]
 fn mission_unlock_marker_is_persistent_and_idempotent() {
     let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("shine-unlock-{}-{unique}", std::process::id()));

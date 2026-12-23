@@ -206,6 +206,8 @@ impl MenuLayout {
         };
         let ph = if idx == 2 && settings_sub == Some(2) {
             DISPLAY_PANEL_H
+        } else if idx == 2 && settings_sub == Some(1) {
+            SOUND_PANEL_H
         } else if idx == 2 && settings_sub == Some(3) {
             332.0
         } else if idx == 2 && settings_sub == Some(0) {
@@ -1027,11 +1029,37 @@ impl AudioSettings {
     }
 }
 
+pub(super) const SOUND_PANEL_H: f32 = 296.0;
+pub(super) const SOUND_ROW_X: f32 = 12.0;
+pub(super) const SOUND_ROW_W: f32 = 236.0;
+pub(super) const SOUND_ROW_H: f32 = 24.0;
+pub(super) const SOUND_ROW_START_Y: f32 = 60.0;
+pub(super) const SOUND_ROW_STEP_Y: f32 = 28.0;
+pub(super) const SOUND_ROW_COUNT: usize = 6;
+pub(super) const SOUND_STATUS_OFFSET_FROM_BOTTOM: f32 = 52.0;
+pub(super) const SETTINGS_BACK_BTN_X: f32 = 12.0;
+pub(super) const SETTINGS_BACK_BTN_W: f32 = 100.0;
+pub(super) const SETTINGS_BACK_BTN_H: f32 = 22.0;
+pub(super) const SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM: f32 = 32.0;
+
+pub(super) fn sound_settings_row_rect(row: usize) -> (f32, f32, f32, f32) {
+    (
+        SOUND_ROW_X,
+        SOUND_ROW_START_Y + row as f32 * SOUND_ROW_STEP_Y,
+        SOUND_ROW_W,
+        SOUND_ROW_H,
+    )
+}
+
 pub(super) fn sound_settings_row(x: f32, y: f32) -> Option<(usize, bool)> {
-    if !(12.0..=248.0).contains(&x) || y < 60.0 { return None; }
-    let row = ((y - 60.0) / 28.0) as usize;
-    if row >= 6 || (y - 60.0) % 28.0 > 24.0 { return None; }
-    Some((row, x >= 130.0))
+    if !(SOUND_ROW_X..=SOUND_ROW_X + SOUND_ROW_W).contains(&x) || y < SOUND_ROW_START_Y {
+        return None;
+    }
+    let row = ((y - SOUND_ROW_START_Y) / SOUND_ROW_STEP_Y) as usize;
+    if row >= SOUND_ROW_COUNT || (y - SOUND_ROW_START_Y) % SOUND_ROW_STEP_Y > SOUND_ROW_H {
+        return None;
+    }
+    Some((row, x >= SOUND_ROW_X + SOUND_ROW_W * 0.5))
 }
 
 pub(super) fn native_audio_settings_path() -> Option<PathBuf> {
@@ -1155,18 +1183,64 @@ pub(super) const FOV_MAX: i32 = 120;
 pub(super) const BRIGHTNESS_MIN: i32 = 50;
 pub(super) const BRIGHTNESS_MAX: i32 = 150;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum DisplaySlider {
-    Fov,
-    Brightness,
+pub(super) const RES_DROPDOWN_X: f32 = 12.0;
+pub(super) const RES_DROPDOWN_Y: f32 = 60.0 + 24.0; // directly beneath display row 1
+pub(super) const RES_DROPDOWN_W: f32 = 236.0;
+pub(super) const RES_DROPDOWN_ITEM_H: f32 = 20.0;
+pub(super) const RES_DROPDOWN_MAX_VISIBLE: usize = 10;
+
+pub(super) fn resolution_dropdown_rect(px: f32, py: f32, total_items: usize) -> (f32, f32, f32, f32, usize) {
+    let visible = total_items.min(RES_DROPDOWN_MAX_VISIBLE).max(1);
+    (
+        px + RES_DROPDOWN_X,
+        py + RES_DROPDOWN_Y,
+        RES_DROPDOWN_W,
+        visible as f32 * RES_DROPDOWN_ITEM_H,
+        visible,
+    )
 }
 
-impl DisplaySlider {
+pub(super) fn resolution_dropdown_hit(
+    vx: f32,
+    vy: f32,
+    px: f32,
+    py: f32,
+    total_items: usize,
+    scroll: usize,
+) -> Option<usize> {
+    if total_items == 0 {
+        return None;
+    }
+    let (dx, dy, dw, dh, visible) = resolution_dropdown_rect(px, py, total_items);
+    if vx < dx || vx > dx + dw || vy < dy || vy >= dy + dh {
+        return None;
+    }
+    let max_scroll = total_items.saturating_sub(visible);
+    let clamped_scroll = scroll.min(max_scroll);
+    let row = ((vy - dy) / RES_DROPDOWN_ITEM_H) as usize;
+    let idx = clamped_scroll + row;
+    (idx < total_items).then_some(idx)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ActiveSlider {
+    Fov,
+    Brightness,
+    Music,
+    Effects,
+}
+
+impl ActiveSlider {
     pub(super) fn range(self) -> (i32, i32) {
         match self {
             Self::Fov => (FOV_MIN, FOV_MAX),
             Self::Brightness => (BRIGHTNESS_MIN, BRIGHTNESS_MAX),
+            Self::Music | Self::Effects => (0, 100),
         }
+    }
+
+    pub(super) fn is_display(self) -> bool {
+        matches!(self, Self::Fov | Self::Brightness)
     }
 }
 

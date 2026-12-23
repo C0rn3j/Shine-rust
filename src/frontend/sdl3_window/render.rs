@@ -1472,18 +1472,59 @@ impl Sdl3Window {
                                     1 => {
                                         let aud: &[u8] = if self.music.enabled { b"System default output" } else { b"Music disabled by startup" };
                                         draw_bitmap_text_colored(font, aud, px + 14.0, py + 32.0, 1.0, 1.0, black);
-                                        let rows = [
-                                            format!("Music: <  {}%  >", self.audio_settings.music),
-                                            format!("Effects: <  {}%  >", self.audio_settings.effects),
-                                            format!("Mute: {}", if self.audio_settings.muted { "On" } else { "Off" }),
-                                            format!("3D Sound: {}", if self.audio_settings.sound_3d { "On" } else { "Off" }),
-                                            format!("Reverse Stereo: {}", if self.audio_settings.reverse_stereo { "On" } else { "Off" }),
-                                            format!("CD Audio: {}", if self.audio_settings.cd_audio { "On" } else { "Off" }),
+
+                                        let (mx, my, mw, mh) = sound_settings_row_rect(0);
+                                        let music_active = self.active_slider == Some(ActiveSlider::Music)
+                                            || (!self.console_open
+                                                && self.active_slider.is_none()
+                                                && sound_settings_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 0));
+                                        let music_val = format!("{}%", self.audio_settings.music);
+                                        draw_og_slider(
+                                            px + mx,
+                                            py + my,
+                                            mw,
+                                            mh,
+                                            b"Music",
+                                            music_val.as_bytes(),
+                                            slider_fraction(i32::from(self.audio_settings.music), 0, 100),
+                                            DISPLAY_SLIDER_TRACK_OFFSET_X,
+                                            DISPLAY_SLIDER_TRACK_W,
+                                            music_active,
+                                            Some(font),
+                                        );
+
+                                        let (ex, ey, ew, eh) = sound_settings_row_rect(1);
+                                        let fx_active = self.active_slider == Some(ActiveSlider::Effects)
+                                            || (!self.console_open
+                                                && self.active_slider.is_none()
+                                                && sound_settings_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 1));
+                                        let fx_val = format!("{}%", self.audio_settings.effects);
+                                        draw_og_slider(
+                                            px + ex,
+                                            py + ey,
+                                            ew,
+                                            eh,
+                                            b"Effects",
+                                            fx_val.as_bytes(),
+                                            slider_fraction(i32::from(self.audio_settings.effects), 0, 100),
+                                            DISPLAY_SLIDER_TRACK_OFFSET_X,
+                                            DISPLAY_SLIDER_TRACK_W,
+                                            fx_active,
+                                            Some(font),
+                                        );
+
+                                        let toggles = [
+                                            (2usize, format!("Mute: {}", if self.audio_settings.muted { "On" } else { "Off" })),
+                                            (3usize, format!("3D Sound: {}", if self.audio_settings.sound_3d { "On" } else { "Off" })),
+                                            (4usize, format!("Reverse Stereo: {}", if self.audio_settings.reverse_stereo { "On" } else { "Off" })),
+                                            (5usize, format!("CD Audio: {}", if self.audio_settings.cd_audio { "On" } else { "Off" })),
                                         ];
-                                        for (i, label) in rows.iter().enumerate() {
-                                            let y = py + 60.0 + i as f32 * 28.0;
-                                            let hovered = !self.console_open && sound_settings_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
-                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        for (i, label) in toggles {
+                                            let (rx, ry, rw, rh) = sound_settings_row_rect(i);
+                                            let hovered = !self.console_open
+                                                && self.active_slider.is_none()
+                                                && sound_settings_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
+                                            draw_og_button(px + rx, py + ry, rw, rh, label.as_bytes(), hovered, Some(font));
                                         }
                                     }
                                     2 => {
@@ -1503,9 +1544,8 @@ impl Sdl3Window {
                                                 format!("Renderer: {name}")
                                             }
                                         };
-                                        let left_buttons: [(usize, String); 6] = [
+                                        let left_buttons: [(usize, String); 5] = [
                                             (0, format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen))),
-                                            (1, format!("<  {}x{}  >", self.width, self.height)),
                                             (2, format!("VSync: {}", on_off(self.display_settings.vsync))),
                                             (3, format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" })),
                                             (4, format!("Lightmaps: {}", on_off(self.display_settings.lightmaps))),
@@ -1514,14 +1554,31 @@ impl Sdl3Window {
                                         for (i, label) in &left_buttons {
                                             let y = py + 32.0 + *i as f32 * 28.0;
                                             let hovered = !self.console_open
+                                                && !self.resolution_dropdown_open
                                                 && self.active_slider.is_none()
                                                 && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == *i);
                                             draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
                                         }
 
+                                        let res_label = format!("{}x{}", self.width, self.height);
+                                        let res_hovered = !self.console_open
+                                            && self.active_slider.is_none()
+                                            && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 1);
+                                        draw_og_dropdown_button(
+                                            px + 12.0,
+                                            py + 32.0 + 28.0,
+                                            236.0,
+                                            24.0,
+                                            res_label.as_bytes(),
+                                            self.resolution_dropdown_open,
+                                            res_hovered,
+                                            Some(font),
+                                        );
+
                                         let fov_y = py + 32.0 + 5.0 * 28.0;
-                                        let fov_active = self.active_slider == Some(DisplaySlider::Fov)
+                                        let fov_active = self.active_slider == Some(ActiveSlider::Fov)
                                             || (!self.console_open
+                                                && !self.resolution_dropdown_open
                                                 && self.active_slider.is_none()
                                                 && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 5));
                                         let fov_val = format!("{}", self.display_settings.fov);
@@ -1540,8 +1597,9 @@ impl Sdl3Window {
                                         );
 
                                         let br_y = py + 32.0 + 6.0 * 28.0;
-                                        let br_active = self.active_slider == Some(DisplaySlider::Brightness)
+                                        let br_active = self.active_slider == Some(ActiveSlider::Brightness)
                                             || (!self.console_open
+                                                && !self.resolution_dropdown_open
                                                 && self.active_slider.is_none()
                                                 && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 6));
                                         let br_val = format!("{}%", self.display_settings.brightness);
@@ -1645,6 +1703,43 @@ impl Sdl3Window {
                                             draw_bitmap_text_colored(font, label, adv_x, y + 1.0, 1.0, 1.0, black);
                                             for (j, (opt_label, selected)) in opts.iter().enumerate() {
                                                 draw_og_checkbox_state(adv_x + 158.0 + j as f32 * 82.0, y, *selected, true, opt_label, Some(font));
+                                            }
+                                        }
+
+                                        if self.resolution_dropdown_open {
+                                            let total = self.available_resolutions.len();
+                                            let (dx, dy, dw, dh, visible) = resolution_dropdown_rect(px, py, total);
+                                            let max_scroll = total.saturating_sub(visible);
+                                            let scroll = self.resolution_dropdown_scroll.min(max_scroll);
+                                            draw_bevel_box(dx, dy, dw, dh, [0.88, 0.90, 0.93, 0.99], false);
+                                            let hovered_idx = if !self.console_open {
+                                                resolution_dropdown_hit(self.mouse_vx, self.mouse_vy, px, py, total, scroll)
+                                            } else {
+                                                None
+                                            };
+                                            let item_w = if total > visible { dw - 10.0 } else { dw - 2.0 };
+                                            for row in 0..visible {
+                                                let idx = scroll + row;
+                                                let Some(&(rw, rh)) = self.available_resolutions.get(idx) else { break };
+                                                let iy = dy + row as f32 * RES_DROPDOWN_ITEM_H;
+                                                let selected = (rw, rh) == (self.width, self.height);
+                                                let hovered = hovered_idx == Some(idx);
+                                                if selected {
+                                                    draw_solid_rect(dx + 1.0, iy + 1.0, item_w, RES_DROPDOWN_ITEM_H - 1.0, 0.32, 0.48, 0.72, 0.98);
+                                                } else if hovered {
+                                                    draw_solid_rect(dx + 1.0, iy + 1.0, item_w, RES_DROPDOWN_ITEM_H - 1.0, 0.74, 0.80, 0.90, 0.98);
+                                                }
+                                                let label = format!("{rw}x{rh}");
+                                                let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { black };
+                                                draw_bitmap_text_colored(font, label.as_bytes(), dx + 8.0, iy + 3.0, 1.0, 1.0, tc);
+                                            }
+                                            if total > visible {
+                                                let sb_x = dx + dw - 8.0;
+                                                draw_solid_rect(sb_x, dy + 1.0, 7.0, dh - 2.0, 0.72, 0.74, 0.78, 0.95);
+                                                let thumb_h = ((visible as f32 / total as f32) * (dh - 4.0)).max(16.0);
+                                                let track = (dh - 4.0 - thumb_h).max(0.0);
+                                                let frac = if max_scroll > 0 { scroll as f32 / max_scroll as f32 } else { 0.0 };
+                                                draw_bevel_box(sb_x + 1.0, dy + 2.0 + track * frac, 5.0, thumb_h, [0.56, 0.59, 0.65, 0.98], false);
                                             }
                                         }
                                     }
@@ -1835,7 +1930,7 @@ impl Sdl3Window {
                         } else if idx == 2 && self.bindings_open {
                             (px + 14.0, py + ph - 50.0)
                         } else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) {
-                            (px + 14.0, py + ph - 52.0)
+                            (px + 14.0, py + ph - SOUND_STATUS_OFFSET_FROM_BOTTOM)
                         } else {
                             (px + 14.0, py + ph - 18.0)
                         };

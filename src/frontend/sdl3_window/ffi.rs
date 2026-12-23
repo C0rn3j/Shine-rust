@@ -239,6 +239,26 @@ pub(super) unsafe fn query_desktop_resolution(window: *mut c_void) -> Option<(i3
     }
 }
 
+pub(super) fn merge_with_standard_resolutions(mut modes: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
+    let max_mode = modes
+        .iter()
+        .copied()
+        .max_by_key(|&(w, h)| i64::from(w) * i64::from(h));
+    if let Some((mw, mh)) = max_mode {
+        for &(sw, sh) in WINDOW_RESOLUTIONS {
+            if sw <= mw && sh <= mh {
+                modes.push((sw, sh));
+            }
+        }
+    }
+    let sorted = dedup_and_sort_resolutions(modes);
+    if sorted.is_empty() {
+        WINDOW_RESOLUTIONS.to_vec()
+    } else {
+        sorted
+    }
+}
+
 pub(super) unsafe fn query_available_resolutions(window: *mut c_void) -> Vec<(i32, i32)> {
     unsafe {
         let mut display = if !window.is_null() { SDL_GetDisplayForWindow(window) } else { 0 };
@@ -263,12 +283,7 @@ pub(super) unsafe fn query_available_resolutions(window: *mut c_void) -> Vec<(i3
                 collected.push(((*desktop).w, (*desktop).h));
             }
         }
-        let sorted = dedup_and_sort_resolutions(collected);
-        if sorted.is_empty() {
-            WINDOW_RESOLUTIONS.to_vec()
-        } else {
-            sorted
-        }
+        merge_with_standard_resolutions(collected)
     }
 }
 
@@ -295,20 +310,7 @@ pub(super) unsafe fn apply_fullscreen_display_mode(window: *mut c_void, width: i
     }
 }
 
-pub(super) fn next_resolution_in(list: &[(i32, i32)], width: i32, height: i32, forward: bool) -> (i32, i32) {
-    if list.is_empty() {
-        return next_window_resolution(width, height, forward);
-    }
-    let current = list.iter().position(|&mode| mode == (width, height));
-    let index = match (current, forward) {
-        (Some(i), true) => (i + 1) % list.len(),
-        (Some(i), false) => (i + list.len() - 1) % list.len(),
-        (None, true) => list.iter().position(|&(w, h)| w * h > width * height).unwrap_or(0),
-        (None, false) => list.iter().rposition(|&(w, h)| w * h < width * height).unwrap_or(list.len() - 1),
-    };
-    list[index]
-}
-
+#[cfg(test)]
 pub(super) fn next_window_resolution(width: i32, height: i32, forward: bool) -> (i32, i32) {
     let current = WINDOW_RESOLUTIONS.iter().position(|&mode| mode == (width, height));
     let index = match (current, forward) {
@@ -318,6 +320,20 @@ pub(super) fn next_window_resolution(width: i32, height: i32, forward: bool) -> 
         (None, false) => WINDOW_RESOLUTIONS.len() - 1,
     };
     WINDOW_RESOLUTIONS[index]
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn merge_with_standard_resolutions_fills_smaller_common_modes() {
+    let merged = merge_with_standard_resolutions(vec![(1280, 1024)]);
+    assert_eq!(merged, vec![
+        (640, 480),
+        (800, 600),
+        (1024, 768),
+        (1280, 720),
+        (1280, 1024),
+    ]);
+    assert_eq!(merge_with_standard_resolutions(Vec::new()), WINDOW_RESOLUTIONS.to_vec());
 }
 
 #[cfg(test)]

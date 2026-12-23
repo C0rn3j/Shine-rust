@@ -93,6 +93,8 @@ impl Sdl3Window {
                     }
                     if key == SDLK_GRAVE || key == SDLK_F1 {
                         self.console_open = !self.console_open;
+                        self.resolution_dropdown_open = false;
+                        self.active_slider = None;
                         self.keys_held.clear();
                         self.mouse_look_dragging = false;
                         self.ui_drag = None;
@@ -141,7 +143,9 @@ impl Sdl3Window {
                             if self.pause_menu_open {
                                 if self.selected_button.is_some() {
                                     if self.settings_sub.is_some() {
-                                        if self.bindings_open {
+                                        if self.resolution_dropdown_open {
+                                            self.resolution_dropdown_open = false;
+                                        } else if self.bindings_open {
                                             self.bindings_open = false;
                                         } else {
                                             self.settings_sub = None;
@@ -164,6 +168,7 @@ impl Sdl3Window {
                                 self.selected_button = None;
                                 self.settings_sub = None;
                                 self.active_slider = None;
+                                self.resolution_dropdown_open = false;
                                 self.bindings_open = false;
                                 self.sub_menu.status_line.clear();
                                 self.keys_held.clear();
@@ -179,7 +184,9 @@ impl Sdl3Window {
                             continue;
                         }
                         if self.settings_sub.is_some() {
-                            if self.bindings_open {
+                            if self.resolution_dropdown_open {
+                                self.resolution_dropdown_open = false;
+                            } else if self.bindings_open {
                                 self.bindings_open = false;
                             } else {
                                 self.settings_sub = None;
@@ -403,6 +410,15 @@ impl Sdl3Window {
                             }
                         }
                     }
+                } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(2) && self.settings_sub == Some(2) && self.resolution_dropdown_open {
+                    let total = self.available_resolutions.len();
+                    let visible = total.min(RES_DROPDOWN_MAX_VISIBLE);
+                    let max_scroll = total.saturating_sub(visible);
+                    if raw.wheel.y < 0.0 {
+                        self.resolution_dropdown_scroll = (self.resolution_dropdown_scroll + 1).min(max_scroll);
+                    } else if raw.wheel.y > 0.0 {
+                        self.resolution_dropdown_scroll = self.resolution_dropdown_scroll.saturating_sub(1);
+                    }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(0) {
                     let count = self.sub_menu.missions.len();
                     if count > 0 {
@@ -416,12 +432,22 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP {
                     if raw.button.button == 1 {
                         self.ui_drag = None;
-                        if self.active_slider.take().is_some() {
-                            let result = native_display_settings_path()
-                                .ok_or_else(|| std::io::Error::other("no user data directory"))
-                                .and_then(|path| save_display_settings(&path, self.display_settings));
+                        if let Some(slider) = self.active_slider.take() {
+                            let result = if slider.is_display() {
+                                native_display_settings_path()
+                                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                    .and_then(|path| save_display_settings(&path, self.display_settings))
+                            } else {
+                                native_audio_settings_path()
+                                    .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                    .and_then(|path| save_audio_settings(&path, self.audio_settings))
+                            };
                             if result.is_err() {
-                                self.sub_menu.status_line = "Could not save display settings".into();
+                                self.sub_menu.status_line = if slider.is_display() {
+                                    "Could not save display settings".into()
+                                } else {
+                                    "Could not save audio settings".into()
+                                };
                             }
                         }
                     }
@@ -461,6 +487,7 @@ impl Sdl3Window {
                                 self.selected_button = Some(2);
                                 self.settings_sub = None;
                                 self.active_slider = None;
+                                self.resolution_dropdown_open = false;
                                 self.bindings_open = false;
                                 self.sub_menu.status_line.clear();
                             }
@@ -631,7 +658,26 @@ impl Sdl3Window {
         }
     }
 
-    pub(super) fn update_display_slider_from_x(&mut self, slider: DisplaySlider, mouse_x: f32) {
+    pub(super) fn apply_resolution(&mut self, width: i32, height: i32, engine_state: &mut EngineFrameState) {
+        if self.sub_menu.fullscreen {
+            unsafe { apply_fullscreen_display_mode(self.window, width, height) };
+            self.width = width;
+            self.height = height;
+            engine_state.display_mode.width = width;
+            engine_state.display_mode.height = height;
+            self.layout.console_button.y = (height - 51).max(0) as f32;
+        } else if unsafe { SDL_SetWindowSize(self.window, width, height) } {
+            self.width = width;
+            self.height = height;
+            engine_state.display_mode.width = width;
+            engine_state.display_mode.height = height;
+            self.layout.console_button.y = (height - 51).max(0) as f32;
+        } else {
+            self.sub_menu.status_line = "Could not change resolution".into();
+        }
+    }
+
+    pub(super) fn update_display_slider_from_x(&mut self, slider: ActiveSlider, mouse_x: f32) {
         let (px, _, _, _) = self.layout.sub_window_rect(
             2,
             self.settings_sub,
@@ -643,8 +689,16 @@ impl Sdl3Window {
         let (min, max) = slider.range();
         let value = slider_value_from_x(mouse_x, track_x, DISPLAY_SLIDER_TRACK_W, min, max);
         match slider {
-            DisplaySlider::Fov => self.display_settings.fov = value,
-            DisplaySlider::Brightness => self.display_settings.brightness = value,
+            ActiveSlider::Fov => self.display_settings.fov = value,
+            ActiveSlider::Brightness => self.display_settings.brightness = value,
+            ActiveSlider::Music => {
+                self.audio_settings.music = value as u8;
+                self.music.set_volume(self.audio_settings.effective_music());
+            }
+            ActiveSlider::Effects => {
+                self.audio_settings.effects = value as u8;
+                self.sfx.set_volume(self.audio_settings.effective(self.audio_settings.effects));
+            }
         }
     }
 
@@ -724,6 +778,18 @@ impl Sdl3Window {
             2 => {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
+                    if cat == 2 && self.resolution_dropdown_open {
+                        let total = self.available_resolutions.len();
+                        let max_scroll = total.saturating_sub(total.min(RES_DROPDOWN_MAX_VISIBLE));
+                        let scroll = self.resolution_dropdown_scroll.min(max_scroll);
+                        if let Some(idx) = resolution_dropdown_hit(vx, vy, px, py, total, scroll) {
+                            let (width, height) = self.available_resolutions[idx];
+                            self.sub_menu.status_line.clear();
+                            self.apply_resolution(width, height, engine_state);
+                        }
+                        self.resolution_dropdown_open = false;
+                        return;
+                    }
                     if cat == 2 {
                         // Right pane: advanced graphics toggles & quality choices (always visible)
                         let rx = vx - (px + DISPLAY_ADV_X);
@@ -1001,7 +1067,7 @@ impl Sdl3Window {
                             return;
                         }
                     }
-                    if cat == 2 && let Some((row, next)) = display_row(vx - px, vy - py) {
+                    if cat == 2 && let Some((row, _next)) = display_row(vx - px, vy - py) {
                         self.sub_menu.status_line.clear();
                         match row {
                             0 => {
@@ -1021,22 +1087,13 @@ impl Sdl3Window {
                                 }
                             }
                             1 => {
-                                let (width, height) = next_resolution_in(&self.available_resolutions, self.width, self.height, next);
-                                if self.sub_menu.fullscreen {
-                                    unsafe { apply_fullscreen_display_mode(self.window, width, height) };
-                                    self.width = width;
-                                    self.height = height;
-                                    engine_state.display_mode.width = width;
-                                    engine_state.display_mode.height = height;
-                                    self.layout.console_button.y = (height - 51).max(0) as f32;
-                                } else if unsafe { SDL_SetWindowSize(self.window, width, height) } {
-                                    self.width = width;
-                                    self.height = height;
-                                    engine_state.display_mode.width = width;
-                                    engine_state.display_mode.height = height;
-                                    self.layout.console_button.y = (height - 51).max(0) as f32;
-                                } else {
-                                    self.sub_menu.status_line = "Could not change resolution".into();
+                                self.resolution_dropdown_open = !self.resolution_dropdown_open;
+                                if self.resolution_dropdown_open {
+                                    let total = self.available_resolutions.len();
+                                    let visible = total.min(RES_DROPDOWN_MAX_VISIBLE);
+                                    let max_scroll = total.saturating_sub(visible);
+                                    let cur = self.available_resolutions.iter().position(|&m| m == (self.width, self.height)).unwrap_or(0);
+                                    self.resolution_dropdown_scroll = cur.saturating_sub(visible / 2).min(max_scroll);
                                 }
                             }
                             2 => {
@@ -1060,12 +1117,12 @@ impl Sdl3Window {
                             }
                             4 => self.display_settings.lightmaps = !self.display_settings.lightmaps,
                             5 => {
-                                self.active_slider = Some(DisplaySlider::Fov);
-                                self.update_display_slider_from_x(DisplaySlider::Fov, vx);
+                                self.active_slider = Some(ActiveSlider::Fov);
+                                self.update_display_slider_from_x(ActiveSlider::Fov, vx);
                             }
                             6 => {
-                                self.active_slider = Some(DisplaySlider::Brightness);
-                                self.update_display_slider_from_x(DisplaySlider::Brightness, vx);
+                                self.active_slider = Some(ActiveSlider::Brightness);
+                                self.update_display_slider_from_x(ActiveSlider::Brightness, vx);
                             }
                             7 => {
                                 #[cfg(target_os = "emscripten")]
@@ -1122,14 +1179,17 @@ impl Sdl3Window {
                             .ok_or_else(|| std::io::Error::other("no user data directory"))
                             .and_then(|path| save_controls_settings(&path, self.controls_settings));
                         if result.is_err() { self.sub_menu.status_line = "Could not save controls".into(); }
-                    } else if cat == 1 && let Some((row, next)) = sound_settings_row(vx - px, vy - py) {
+                    } else if cat == 1 && let Some((row, _next)) = sound_settings_row(vx - px, vy - py) {
+                        self.sub_menu.status_line.clear();
                         match row {
-                            0 => self.audio_settings.music = if next {
-                                self.audio_settings.music.saturating_add(10).min(100)
-                            } else { self.audio_settings.music.saturating_sub(10) },
-                            1 => self.audio_settings.effects = if next {
-                                self.audio_settings.effects.saturating_add(10).min(100)
-                            } else { self.audio_settings.effects.saturating_sub(10) },
+                            0 => {
+                                self.active_slider = Some(ActiveSlider::Music);
+                                self.update_display_slider_from_x(ActiveSlider::Music, vx);
+                            }
+                            1 => {
+                                self.active_slider = Some(ActiveSlider::Effects);
+                                self.update_display_slider_from_x(ActiveSlider::Effects, vx);
+                            }
                             2 => self.audio_settings.muted = !self.audio_settings.muted,
                             3 => self.audio_settings.sound_3d = !self.audio_settings.sound_3d,
                             4 => self.audio_settings.reverse_stereo = !self.audio_settings.reverse_stereo,
@@ -1140,12 +1200,13 @@ impl Sdl3Window {
                         self.sfx.set_volume(self.audio_settings.effective(self.audio_settings.effects));
                         self.sfx.sound_3d = self.audio_settings.sound_3d;
                         self.sfx.reverse_stereo = self.audio_settings.reverse_stereo;
-                        self.sub_menu.status_line.clear();
-                        let result = native_audio_settings_path()
-                            .ok_or_else(|| std::io::Error::other("no user data directory"))
-                            .and_then(|path| save_audio_settings(&path, self.audio_settings));
-                        if result.is_err() { self.sub_menu.status_line = "Could not save audio settings".into(); }
-                    } else if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
+                        if row >= 2 {
+                            let result = native_audio_settings_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_audio_settings(&path, self.audio_settings));
+                            if result.is_err() { self.sub_menu.status_line = "Could not save audio settings".into(); }
+                        }
+                    } else if vx >= px + SETTINGS_BACK_BTN_X && vx <= px + SETTINGS_BACK_BTN_X + SETTINGS_BACK_BTN_W && vy >= py + panel_h - SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM && vy <= py + panel_h - SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM + SETTINGS_BACK_BTN_H {
                         if cat == 0 && self.bindings_open {
                             self.bindings_open = false;
                             self.binding_wait = None;
@@ -1153,6 +1214,7 @@ impl Sdl3Window {
                             self.settings_sub = None;
                         }
                         self.active_slider = None;
+                        self.resolution_dropdown_open = false;
                         self.sub_menu.status_line.clear();
                     }
                 } else if let Some((cat_idx, _)) = self
@@ -1164,6 +1226,7 @@ impl Sdl3Window {
                 {
                     self.settings_sub = Some(cat_idx);
                     self.active_slider = None;
+                    self.resolution_dropdown_open = false;
                     self.sub_menu.status_line.clear();
                 }
             }

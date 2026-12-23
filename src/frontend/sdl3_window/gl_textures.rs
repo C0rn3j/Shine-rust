@@ -611,6 +611,49 @@ pub(super) unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8
     draw_og_checkbox_state(x, y, checked, true, label, font);
 }}
 
+pub(super) unsafe fn draw_og_dropdown_button(
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    label: &[u8],
+    open: bool,
+    hovered: bool,
+    font: Option<&BitmapFont>,
+) { unsafe {
+    let fill = if hovered || open {
+        [0.88, 0.90, 0.94, 0.96]
+    } else {
+        [0.80, 0.82, 0.85, 0.92]
+    };
+    draw_bevel_box(x, y, w, h, fill, open);
+    // Small down/up arrow indicator on the right side
+    let arrow_w = 18.0;
+    let ax = x + w - arrow_w;
+    draw_solid_rect(ax, y + 2.0, 1.0, (h - 4.0).max(0.0), 0.40, 0.42, 0.46, 0.80);
+    let cx = ax + arrow_w * 0.5;
+    let cy = y + h * 0.5;
+    glColor4f(0.08, 0.09, 0.12, 0.95);
+    glBegin(GL_TRIANGLES);
+    if open {
+        glVertex2f(cx, cy - 3.0);
+        glVertex2f(cx + 4.0, cy + 3.0);
+        glVertex2f(cx - 4.0, cy + 3.0);
+    } else {
+        glVertex2f(cx - 4.0, cy - 2.5);
+        glVertex2f(cx + 4.0, cy - 2.5);
+        glVertex2f(cx, cy + 3.5);
+    }
+    glEnd();
+    if let Some(font) = font {
+        let content_w = (w - arrow_w).max(0.0);
+        let tw = measure_bitmap_text_width(font, label, 1.0);
+        let tx = x + ((content_w - tw) * 0.5).max(6.0);
+        let ty = y + ((h - 14.0) * 0.5).max(2.0);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
+    }
+}}
+
 pub(super) unsafe fn draw_og_slider(
     x: f32,
     y: f32,

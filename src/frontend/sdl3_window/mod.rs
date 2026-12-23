@@ -104,7 +104,9 @@ pub struct Sdl3Window {
     audio_settings: AudioSettings,
     controls_settings: ControlsSettings,
     bindings_open: bool,
-    active_slider: Option<DisplaySlider>,
+    active_slider: Option<ActiveSlider>,
+    resolution_dropdown_open: bool,
+    resolution_dropdown_scroll: usize,
     pause_menu_open: bool,
     quit_confirm_open: bool,
     binding_wait: Option<usize>,
@@ -498,6 +500,8 @@ impl Sdl3Window {
                 controls_settings,
                 bindings_open: false,
                 active_slider: None,
+                resolution_dropdown_open: false,
+                resolution_dropdown_scroll: 0,
                 pause_menu_open: false,
                 quit_confirm_open: false,
                 binding_wait: None,
@@ -608,6 +612,7 @@ impl Sdl3Window {
         self.selected_button = None;
         self.settings_sub = None;
         self.active_slider = None;
+        self.resolution_dropdown_open = false;
         self.bindings_open = false;
         self.demo_player = None;
         self.demo_playing_name = None;
