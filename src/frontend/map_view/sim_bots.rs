@@ -2238,15 +2238,17 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
-                            // Visible waypoint distance bonus (`DOM_FREE_WALKER_Think` `0x100995b0`: (64 - wp_dist) * 180).
+                            // Visible waypoint distance bonus (`DOM_FREE_WALKER_Think` `0x100995b0`: (64 - wp_dist) * 180,
+                            // only when the point is reachable / not marked recent).
+                            let is_recent = bot.dom_recent_points.contains(&Some(pt_idx));
                             let wp_dist = (my_dist / 64.0).min(64.0);
-                            let wp_bonus = (64.0 - wp_dist) * 180.0;
+                            let wp_bonus = if is_recent { 0.0 } else { (64.0 - wp_dist) * 180.0 };
                             let hurt_penalty = match self.check_hurt(pt.origin) {
                                 Some((dmg, _)) if dmg > 1 => dmg as f32 * 800.0,
                                 _ => 0.0,
                             };
-                            let recent_penalty = if bot.dom_recent_points.contains(&Some(pt_idx)) {
-                                350.0
+                            let recent_penalty = if is_recent {
+                                1000.0
                             } else {
                                 0.0
                             };
