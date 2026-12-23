@@ -448,9 +448,12 @@ address,rva,name,type,size,xref_count,comment
 10173488,173488,g_cvar_sv_laddercontrol,/pointer,4,1,
 101734b0,1734b0,g_cvar_sv_floor_stopvelocity,/pointer,4,1,
 101735d0,1735d0,g_cvar_sv_Inactivity,/pointer,4,1,
+10173804,173804,g_pszSvGameType,/undefined4,4,7,"Current sv_GameType string pointer (read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think; compared against ""sex"")."
 10173818,173818,g_cvar_sv_RuleProfile,/pointer,4,3,
 10173840,173840,g_cvar_sv_RuleTask,/pointer,4,5,
+10173854,173854,g_szSv_game_task,/char *,4,2,Configured game task name string read by GameRulesSelectGameTypeAndTask (0x1004f040) to choose between GameRulesSelectTaskByIndex and GameRulesSelectTaskByName.
 10173868,173868,g_cvar_sv_RuleTaskNum,/pointer,4,2,
+10173878,173878,g_nSv_default_task_index,/int,4,1,Default game task index passed to GameRulesSelectTaskByIndex by GameRulesSelectGameTypeAndTask (0x1004f040) when g_szSv_game_task is empty.
 10173890,173890,g_cvar_sv_RuleModGame,/pointer,4,3,
 101738b8,1738b8,g_cvar_sv_ScoreBlue,/ghidra-mcp/ShineConsoleVariable,40,7,
 101738e0,1738e0,g_cvar_sv_ScoreRed,/ghidra-mcp/ShineConsoleVariable,40,7,
@@ -767,7 +770,7 @@ address,rva,name,type,size,xref_count,comment
 101972b0,1972b0,g_cvar_Rate,/pointer,4,1,
 101972d8,1972d8,g_cvar_Snaps,/pointer,4,1,
 10197300,197300,g_cvar_NoExit,/pointer,4,1,
-10197328,197328,g_cvar_Developer,/pointer,4,1,
+10197328,197328,g_cvar_Developer,/pointer,4,1,"Console variable ""Developer"" (name string at 0x10197450). Float value at +0x0c (0x10197334) is checked against 3.1415927 (pi) in AICallback_EE_Main_Think."
 10197350,197350,g_cvar_Skill,/pointer,4,1,
 10197378,197378,g_cvar_Pausable,/pointer,4,1,
 101973a0,1973a0,g_cvar_temp1,/pointer,4,1,
@@ -969,6 +972,9 @@ address,rva,name,type,size,xref_count,comment
 102a83e4,2a83e4,g_pServer_game_rules,/undefined4,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
 1032c40c,32c40c,g_Ideal_ai_event_heap,/undefined4,4,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
+1032c870,32c870,g_pBotWaypointGraph,/undefined4,4,72,"Global bot waypoint/refpoint graph manager instance (72 xrefs across map load, mover linking, AI pathfinding, and DOM/CTF target selection)."
+1032c97c,32c97c,g_nNearby_nav_target_count,/int,4,16,"Count of scanned nearby navigation targets populated by ScanNearbyNavigationTargets (0x10103aa9); read by FindBotPathToTargetList, FindBotEscapePath, and deviation scorers."
+10331990,331990,g_flWaypoint_map_load_time,/float,4,4,Server game time stamped immediately after LoadWaypointReferenceMap completes in CmdLoadWaypointMap (0x1014200b).
 103379ec,3379ec,g_pMover_list_head,/void *,4,9,Intrusive linked-list head for active CSMovedGeomModelObject movers.
 103379f0,3379f0,g_pMover_list_tail,/void *,4,15,Intrusive linked-list tail/next pointer for active CSMovedGeomModelObject movers.
 103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
@@ -986,6 +992,7 @@ address,rva,name,type,size,xref_count,comment
 10340150,340150,g_nInputKeyBindingCapacity,/int,4,3,Allocated capacity of g_ppInputKeyBindings (0x10340148).
 10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
+10341a38,341a38,g_nCtf_base_defender_check_line,/int,4,4,Debug source line marker written before SEH-guarded calls inside AICallback_CTF_BaseDefender_Check (0x10094ef0) and read in Catch@100950ae.
 10346ec0,346ec0,g_nBotNav_debug_line,/int,4,52,"Debug source-line tracker written during StepBotNavigationPath (0x100d2a20) (e.g. 0x110d, 0x1141, 0x14dc, 0x1508)."
 10346ec4,346ec4,g_pIdealDumpFile,/mbstring.h/FILE *,4,264,Global FILE* handle opened with fopen in CIdealWorld::DumpIdealWorldStateToLogFile (0x100d7bbe).
 10346ed4,346ed4,g_pIdealMapSaveFile,/mbstring.h/FILE *,4,42,Global FILE* handle opened with fopen in SaveIdealObjectsMapFile (0x100e6491).
