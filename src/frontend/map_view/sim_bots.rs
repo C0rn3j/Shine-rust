@@ -2945,7 +2945,11 @@ impl LoadedMap {
             // so sliding sideways along a wall cannot oscillate `stuck_time` around `0.74 <-> 0.76`.
             // Treat vertical motion (riding an elevator/lift/jump pad) as progress so bots
             // never abort a ride halfway down or up.
-            let progress = if bot.stuck_time >= 0.75 { moved_toward_wp } else { moved };
+            let progress = if bot.stuck_time >= 0.75 || (trace_wp.is_some() && bot.combat_target.is_none()) {
+                moved_toward_wp
+            } else {
+                moved
+            };
             if (wish != [0.0, 0.0] || overhead_pickup_stall)
                 && progress < dt * 20.0
                 && moved_z < dt * 20.0
@@ -2975,7 +2979,9 @@ impl LoadedMap {
                     bot.stuck_time = 0.0;
                 }
             } else {
-                bot.stuck_time = (bot.stuck_time - dt * 2.0).max(0.0);
+                // Decay slower than accumulation so symmetric back-and-forth oscillation
+                // (+d toward wp, -d away) cannot keep `stuck_time` pinned at 0.00 forever.
+                bot.stuck_time = (bot.stuck_time - dt * 0.5).max(0.0);
             }
         }
         for (attacker, target, damage) in bot_damage {
