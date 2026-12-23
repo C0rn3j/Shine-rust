@@ -1704,6 +1704,14 @@ pub fn base_org_ctrl_item_score_delta_for_persona(
     }
 }
 
+/// Exact OG `UpdateBotMovementAndAimControls` (`0x100ce580`, line 612 & 1061..1076)
+/// per-10Hz-tick yaw/pitch turn clamp for skill digit 4 (`0..=9`):
+/// `((s + 2.0)^2 * 0.5 + 8.0)` degrees per `0.10s` think tick.
+pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {
+    let s = skill.min(9) as f32;
+    (s + 2.0) * (s + 2.0) * 0.5 + 8.0
+}
+
 /// Exact OG `EvaluateEnemyThreatPower` (`0x100c11e0`) distance- and elevation-weighted
 /// enemy threat power score (base `100.0`).
 ///
@@ -3102,5 +3110,8 @@ mod tests {
         assert!((p_rl - (100.0 + 96.0 + 120.0)).abs() < 1e-3);
         let td = fighting_enemy_threat_power_delta(100.0, 200.0, 1.0);
         assert!((td - 60.0).abs() < 1e-3);
+        // `UpdateBotMovementAndAimControls` (`0x100ce580`) turn clamp.
+        assert!((og_nav_turn_rate_deg(0) - 10.0).abs() < 1e-3);
+        assert!((og_nav_turn_rate_deg(9) - 68.5).abs() < 1e-3);
     }
 }

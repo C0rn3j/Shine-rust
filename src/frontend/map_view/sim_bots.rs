@@ -2113,7 +2113,13 @@ impl LoadedMap {
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
                     let target_yaw = delta[1].atan2(delta[0]).to_degrees();
-                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    let max_turn = if selected.is_some() {
+                        (32.0 * (dt * 30.0).max(0.5)).min(180.0)
+                    } else {
+                        (crate::engine::bot_logic::og_nav_turn_rate_deg(skill) * (dt * 10.0)).min(180.0)
+                    };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     wish = [delta[0] / distance, delta[1] / distance];
                     if bot.stuck_time >= 0.75 {
@@ -2375,7 +2381,13 @@ impl LoadedMap {
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
                     let target_yaw = delta[1].atan2(delta[0]).to_degrees();
-                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    let max_turn = if selected.is_some() {
+                        (32.0 * (dt * 30.0).max(0.5)).min(180.0)
+                    } else {
+                        (crate::engine::bot_logic::og_nav_turn_rate_deg(skill) * (dt * 10.0)).min(180.0)
+                    };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     wish = [delta[0] / distance, delta[1] / distance];
                     if bot.stuck_time >= 0.75 {
@@ -2586,7 +2598,13 @@ impl LoadedMap {
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 1.0 {
                     let target_yaw = delta[1].atan2(delta[0]).to_degrees();
-                    let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
+                    let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                    let max_turn = if selected.is_some() {
+                        (32.0 * (dt * 30.0).max(0.5)).min(180.0)
+                    } else {
+                        (crate::engine::bot_logic::og_nav_turn_rate_deg(skill) * (dt * 10.0)).min(180.0)
+                    };
                     bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                     wish = [delta[0] / distance, delta[1] / distance];
                     if bot.stuck_time >= 0.75 {
