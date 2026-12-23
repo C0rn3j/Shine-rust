@@ -16,7 +16,7 @@ This guide documents how to run original `ShineEng.dll` (via our 32-bit Rust `Sh
 
 | Command / Cvar | Syntax / Values | Notes |
 | --- | --- | --- |
-| `sv_GameType` | `DM`, `Team`, `CTF`, `Dom`, `Assault` | String cvar (not numeric). Must match the mode passed to `lev`. |
+| `sv_GameType` | `DM`, `Team`, `CTF`, `Domination`, `Assault` | String cvar (not numeric). Must match the mode passed to `lev` (`GameRulesSelectGameTypeAndTask` `0x1004f040` compares against `"Domination"`, not `"Dom"`, otherwise it falls through to Single Player). |
 | `lev` | `lev <map> <Deathmatch\|Team\|CTF\|Domination\|Assault>` | Loads `Data/Maps/<map>.slv`. Note: passing a bare `lev <map>` starts SinglePlayer with `g_nLevel_freeze_players = 1` waiting for a human client briefing; always pass the gametype argument in `-dedicated`. |
 | `bot` | `bot <Script> [t=<1\|2>] [s=<0..9>] [n=<Name>] [m=<Model>]` | Spawns an AI bot (`Baster`, `LR300`, `Mario`, `Gregor`, `Ron`). Team `1` = Blue, `2` = Red. |
 | `ai_write_bot_log` | `0` / `1` (`0x1017d0b0`) | Writes per-bot `CIdealWorld` logs to `Data/Cache/<BotName><Id>.log` (headers, positions, objectives, circumstances, mailbox, events, sentences). Text is CP1251-encoded. |

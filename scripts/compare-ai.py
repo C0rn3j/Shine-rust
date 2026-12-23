@@ -48,8 +48,8 @@ MODE_TO_SV_GAMETYPE = {
     "team": "Team",
     "teamdeathmatch": "Team",
     "ctf": "CTF",
-    "dom": "Dom",
-    "domination": "Dom",
+    "dom": "Domination",
+    "domination": "Domination",
     "assault": "Assault",
 }
 
