@@ -184,6 +184,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 - `Orcstone` DM (`Baster`, `LR300`): `Samples: OG=239, Native=240`.
 - `af` CTF (`Baster`, `LR300`): `Baster` `mean_dPos=607.9u` (`max=944.4u`), `LR300` `mean_dPos=766.4u` (`max=1415.6u`).
 - `dem_dom` DOM (`Baster`, `LR300`): `Samples: OG=239, Native=240`; `Baster` `mean_dPos=402.9u` (`max=941.6u`, `120` ticks), `LR300` `mean_dPos=450.3u` (`max=1231.5u`, `110` ticks).
+- **`tmm_dom (DOM) bot=4` (23.5s `wp=None` freeze):** `tmm_dom_rmp.map` loads normally (1,430 refpoints), but DOM point `(-200, 560, -64)` snaps to `#336`, which lies in a **7-node disconnected island** with zero `referenceneis` / `mgm` / `tele` / `jump` edges to the 739-node main component around `bot=4`'s spawn (`#490`).
 - Soak test (`all_maps_bots_do_not_freeze_or_oscillate`, ignored): **14 issues** (down from 19 after `dce4ae4` and 15 after `7eca90d`; remaining: `Refinery bot=3`, `Site667`, `dem`, `dem_dom`, `dl`, `enter bot=4`, `leonova bot=1`, `ruiner bot=3`, `scf bot=1` 34 flips, `tmm_dom bot=4`, `trial`).
 - Last test status: `engine::bot_logic` **20/20 passed**, `engine::ctf` **9/9 passed**, `native_launch` **1/1 passed**, `test-progress-report.py` **13/13 OK**, all 3 release builds (`ShineNative`, `Shine.exe`, `ShineNative.exe`) **succeeded**.
 
