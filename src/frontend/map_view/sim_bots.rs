@@ -1888,12 +1888,24 @@ impl LoadedMap {
                     let dz = goal[2] - bot.feet[2];
                     let dist3 = (dx * dx + dy * dy + dz * dz).sqrt();
                     if bot.ctf_defend_returning {
-                        // OG `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`) releases back to
-                        // parent when `nNav_stuck_flag != 0 && dist3 < 250.0`.
-                        if dist3 < 250.0 {
+                        // Exact OG `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`):
+                        // only release back to parent (`OB_FindItem`) when `nNav_stuck_flag != 0`
+                        // (path completed / arrived or stuck) AND `dist3 < 250.0`.
+                        let nav_done_or_arrived = dist3 < 96.0
+                            || bot.stuck_time >= 0.5
+                            || (!bot.active_nav_path.is_empty()
+                                && bot.nav_path_target.is_some_and(|t| {
+                                    (t[0] - goal[0]).hypot(t[1] - goal[1]) < 32.0
+                                })
+                                && bot.nav_path_cursor + 1 >= bot.active_nav_path.len());
+                        if dist3 < 250.0 && nav_done_or_arrived {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
                         } else {
+                            // Exact OG `AICallback_TakeItem_Check` (`0x100b7520`): when
+                            // `CTF_OB_BaseDefender` becomes `pMain_objective`, any active
+                            // `OB_TakeItem` ends with `TAKEITEM_END_NOT_MAIN` (result 11).
+                            bot.active_pickup_target = None;
                             trace_branch = "CTF_BaseDefender_Return";
                             return Some(goal);
                         }
@@ -1903,6 +1915,7 @@ impl LoadedMap {
                             bot.ctf_defend_timer = 2.0;
                             if dist3 > 450.0 {
                                 bot.ctf_defend_returning = true;
+                                bot.active_pickup_target = None;
                                 trace_branch = "CTF_BaseDefender_Return";
                                 return Some(goal);
                             }
