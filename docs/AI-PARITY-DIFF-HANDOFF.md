@@ -137,7 +137,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 
 ---
 
-## 4. Current State (HEAD `f2c2947`) & Prioritized Discrepancy Backlog
+## 4. Current State (HEAD `24a38a7`) & Prioritized Discrepancy Backlog
 
 ### Completed & Committed (do not re-do)
 
@@ -165,6 +165,8 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
 | `dce4ae4` | Measure `moved_toward_wp` during navigation without a combat target and decay `stuck_time` at `dt * 0.5` (was `dt * 2.0`) so micro-oscillation cannot keep `stuck_time` pinned at `0.00`. `all_maps_bots_do_not_freeze_or_oscillate`: **19 → 14 issues** (fixes `Cross bot=3`, `Refinery bot=3`, `blade bot=4`, `rng bot=1`, `tmm_dom bot=1`). |
 | `e18a253` | Match OG non-combat yaw turn rate clamp (`UpdateBotMovementAndAimControls` `0x100ce580`, `((s + 2.0)^2 * 0.5 + 8.0)` deg per 10 Hz tick) in `bot_logic.rs` and the 3 non-combat branches of `sim_bots.rs`. |
 | `f2c2947` | Port OG `R_*_BaseOrgCtrl` airborne category-6 item suppression (`-20000.0`, `0x1007a100`/`0x10080620`/`0x1008c500`). Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) sets `CIdealWorld+0x56c` bit 3 via `CheckBotStuckAndJump` (`0x100e2820`). Annotated both functions in `/ShineEng.dll`. |
+| `ab42a82` | Port `R_Baster_BaseOrgCtrl` (`0x1007a100`) airborne `-10000.0` penalty on combat/movement rules (`base_org_ctrl_airborne_action_penalty`) and remove unreachable `bot.stuck_time > 1.5` from `BaseDefender` return check (`0x10094ef0`). |
+| `24a38a7` | Require same-floor `|dz| <= 96.0` before straight-line fallback when `compute_og_recursive_path` returns no path (fixes `leonova bot=2` 19.7s `wp=None` freeze and `enter bot=4` 37 oscillations). |
 
 ### Ghidra `/ShineEng.dll` State (saved & clean)
 - **156 previously missing functions** created and saved:
@@ -201,7 +203,7 @@ When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure`
 #### Priority 2: ~~`R_*_BaseOrgCtrl` main-objective suppression flag (`pWorld->field_0x56c & 8`)~~ (IMPLEMENTED in `f2c2947`!)
 - Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) sets `CIdealWorld+0x56c` bit 3 (`0x8`) via `CheckBotStuckAndJump` (`0x100e2820`).
 - Wired `base_org_ctrl_airborne_item_penalty` (`-20000.0` on category-6 items for non-`Generic` personas when `!b.on_ground && b.water_level == 0 && (b.active_pickup_target.is_some() || b.ctf_defend_returning)`).
-- Remaining minor gap: `Baster` also applies `-10000.0` to combat/movement rules (`iVar10 == 1`/`2`) while airborne.
+- Remaining minor gap: none (`Baster`'s `-10000.0` airborne penalty on combat/movement rules implemented in `ab42a82`).
 
 #### Known open test failure: `ctf_base_defender_on_af_does_not_oscillate_for_30s`
 - Verified via `SHINE_AI_TRACE=1`: **not** caused by `dce4ae4` or `e18a253` (`stuck=0.00` the entire time).
