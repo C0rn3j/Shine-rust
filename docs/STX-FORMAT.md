@@ -63,6 +63,7 @@ For `format = 0` textures, **no alpha channel points to a palette**. It is simpl
 - Sharing one `Palette` entry across several textures in `Common.stx` and `interface.stx` avoided duplicating that 1024-byte table back in 2000.
 
 **Quirks:**
+- **Procedural textures require the 256-entry palette (`IndexedTextureSource`):** Procedural spark, fire, and static-noise effectors (`Sparks::HellFire01..13`, `MonitorNoise`, `Hell05_purple`, `FireCtfBlueN01`/`RedN01`, `DeskFire`, etc.) simulate a 2D scalar `u8` (`0..=255`) heat/noise buffer each tick and map every intensity byte through `palette[intensity]`. Gradient textures such as `test/firegradient11`, `test/firegradient13`, `test/graygradient`, `test/purplegradient05`, and `test/bluegradient1` exist specifically to supply that 256-color palette; flattening them into RGB24/RGBA32 discards the CLUT and causes those procedural surfaces to fall back to static gradient strips (breaking e.g. the `Hell11`, `Hell13`, and `MonitorN01` screens in `enter.SLV`).
 - The original `RendOGL.dll` scans **all 256 palette alpha bytes**—including unused palette slots—to determine whether a texture has non-opaque alpha (`has_nonopaque_palette_entry` in `resource.rs`).
 - **Standard `.pcx` files only store 768-byte RGB palettes (no alpha)**, so converting an embedded-palette texture with `alpha = 0` to `.pcx` resets that alpha byte to `255`.
 - **No engine rework is needed** to drop shared palettes: both `RendOGL.dll` and `ShineNative` only consult the `Palette` entry when `format == 0 && (flags & 1) == 0`. Embedded-palette (`flags = 1`) and RGB24/RGBA32 textures ignore it completely.
@@ -193,9 +194,10 @@ All RGB24 and RGBA32 pixel data round-trips identically with `stxtool` (excludin
 
 ## 7. `.7z` PNG Archives (`ShineNative` / `ShineWeb`)
 
-`ShineNative` and `ShineWeb` support **`.7z` archives containing PNGs** via pure-Rust `sevenz-rust2` (LZMA/LZMA2 only, `default-features = false`) and `png` crates:
+`ShineNative` and `ShineWeb` support **`.7z` archives containing PNGs** via pure-Rust `sevenz-turbo` (LZMA/LZMA2 only, `default-features = false`) and `png` crates:
 
 - `load_named_texture_source` (and `load_startup_texture_sources`) in [src/renderer/formats/resource.rs](../src/renderer/formats/resource.rs) prefers `<archive>.7z` (case-insensitive) over `<archive>.stx` and caches decompressed `.7z` entries in RAM so each solid archive is decompressed once.
+- **Indexed PNG palette preservation (critical caveat):** `decode_png_archived_texture` probes PNG headers before applying `EXPAND` and, for 8-bit `ColorType::Indexed` PNGs (color type `3`), retains the full 256-entry `PLTE` + optional `tRNS` chunk in `ArchivedTexture.indexed` (`IndexedTextureSource`) alongside the expanded RGBA pixels. Converting `format = 0` `.stx` entries into flat RGB24/RGBA32 PNGs strips their palette and breaks every procedural fire/spark/noise texture (`Hell11`, `Hell13`, `MonitorN01`, `Hell05_purple`, `FireCtf*`, `DeskFire`) on all GL backends whenever `.7z` archives are present.
 - [scripts/build-web.sh](../scripts/build-web.sh) excludes `*.stx` when staging `Data/Textures/` for the WASM preload bundle.
 
 ### Reproducible conversion script
@@ -208,12 +210,12 @@ python3 scripts/convert-stx-to-7z.py --dir ../NMG/HTT/Data/Textures --out /some/
 ```
 
 - Writes stored-zlib PNGs (`level 0`) so 7z LZMA2 compresses directly across raw pixels.
-- Bakes in and drops the 2 shared `Palette` entries (`Common.stx`, `interface.stx`).
+- Preserves all `format = 0` textures as **8-bit indexed PNGs** (color type `3`, full 256-entry `PLTE` + `tRNS` when any palette alpha `< 255`) so procedural textures keep their exact palettes while still dropping the 2 standalone shared `Palette` entries (`Common.stx`, `interface.stx`).
 - Removes the 3 unused/duplicate entries:
   - `interface2.stx/hired_menu_tc` (unused DXT5)
   - `T00.stx/WHITE` index `15` (`32×32` RGB24; keeps engine-picked `WHITE.GIF` `64×64`)
   - `T98.stx/flor05d3` index `0` (indexed PCX; keeps cleaner `FLOR05D3.TGA` `128×128` RGB24)
-- Output: **77 `.7z` archives**, **`3,610` PNGs**, **`44.76 MiB`** (vs `170.26 MiB` `.stx`, **~73.7% smaller**).
+- Output: **77 `.7z` archives**, **`3,610` PNGs**, **`44.49 MiB`** (vs `170.26 MiB` `.stx`, **~73.9% smaller**).
 
 ### Benchmarks (all 77 archives / 3,610 textures)
 
