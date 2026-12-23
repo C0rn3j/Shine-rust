@@ -168,7 +168,8 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_
   - `AICallback_R_*_BaseGetItem`, `AICallback_R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`), `AICallback_R_*_TakeItem` (`Mario` `0x1007f990`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`), `AICallback_R_*_Fighting` (all 5), `AICallback_R_*_FightingEvas` (all 5), `AICallback_R_*_FightingPros` (all 5), `AICallback_R_*_FightingDuel` (all 5).
 
 ### Current `compare-ai.py` Baselines (at `7603024`, `--duration 12.0 --rng const:16383`)
-- `enter` DM (`Baster`, `LR300`, 10s baseline): `Baster` `mean_dPos=230.2u` (`max=418.9u`), `LR300` `mean_dPos=239.4u` (`max=459.2u`).
+- `enter` DM (`Baster`, `LR300`): `Baster` `mean_dPos=318.5u` (`max=1742.0u`, teleport/respawn at `t=12.5s`), `LR300` `mean_dPos=236.2u` (`max=459.2u`).
+- `Requiem` TDM (`Baster`, `LR300`): `Baster` `mean_dPos=109.1u` (`max=412.1u`, 49 ticks), `LR300` `mean_dPos=274.5u` (`max=676.1u`, 48 ticks).
 - `af` CTF (`Baster`, `LR300`): `Baster` `mean_dPos=607.9u` (`max=944.4u`), `LR300` `mean_dPos=766.4u` (`max=1415.6u`).
 - `dem_dom` DOM (`Baster`, `LR300`): `Baster` `mean_dPos=397.9u` (`max=562.9u`), `LR300` `mean_dPos=241.5u` (`max=771.1u`).
 - Last test status: `engine::bot_logic` **20/20 passed**, `engine::ctf` **9/9 passed**, `native_launch` **1/1 passed**, `cargo build --release --bin ShineNative` **succeeded**.
@@ -196,15 +197,11 @@ When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure`
 - `R_*_Fighting` item scoring (`iVar5 == 6`) is ported (`9bf20c1`), but the enemy-target scoring branch (`iVar5 == 1`, including distance ratio, frag-delta, and threat-power terms) is not yet ported.
 - `R_*_TakeItem` (`Mario` `0x1007f990`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`) uses `ScoreBotItemGoalVariant{B,C,D}` with persona-specific multipliers (`0.01`, `0.012`, `0.005`) and unarmed bonuses.
 
-#### Priority 4: Multi-bot CTF roles & Commander behavior (2v2 / 3v3)
-- Earlier `af` 2v2 run showed OG assigning `KC` and `Ron` (first spawned on Blue/Red) to `BaseDefender` and `LR300`/`Paul` to `Carrier`, whereas `ShineNative`'s `CtfMatch::assign_role_with_ratios` uses base proximity (swapping `KC`/`LR300` and assigning `Paul` to `BaseDefender`).
-- Test commands:
-  ```sh
-  python3 scripts/compare-ai.py --map af --mode ctf \
-    --bots "LR300 t=1 s=0 n=KC;LR300 t=1 s=0 n=LR300;Baster t=2 s=0 n=Ron;Mario t=2 s=0 n=Paul" \
-    --duration 20.0 --keep-dir /tmp/ai-diff-af-2v2
-  ```
-  Also test `dl`, `Guards`, `mining`.
+#### Priority 4: ~~Multi-bot CTF roles & Commander behavior (2v2 / 3v3)~~ (`af` 2v2 verified!)
+- Verified in `/tmp/ai-diff-af-2v2` (`KC`, `LR300` Blue; `Ron`, `Paul` Red):
+  - **ShineNative** (`src/engine/ctf.rs::assign_role_with_ratios`) matches `g_aCtfRolePriorityTable` `[0, 1, 2, 4]` cleanly: `KC` (`id=1`) = `Carrier`, `LR300` (`id=2`) = `BaseDefender`, `Ron` (`id=3`) = `Carrier`, `Paul` (`id=4`) = `BaseDefender`. (The old note about base-proximity swapping was outdated — base proximity is only used for human `id == 0`.)
+  - **OG** assigned `KC`/`Ron` to `BaseDefender` and `LR300`/`Paul` to `Carrier` strictly because of a transient dual-commander race in `t=1.30s..1.90s`: both bots on each team sent `CTF_SetAmplua IC=1` to their teammate and `IC=0` to themselves, and the last message processed (`339` on Blue, `341` on Red) won. Do **not** copy that race bug into `ctf.rs`.
+  - Still worth testing 3v3+ on `dl`, `Guards`, and `mining`.
 
 #### Priority 5: ~~Investigate `dem_dom` DOM `0` OG `[AI_TRACE]` lines~~ (FIXED in `44dc7c5` / `7603024`)
 - Root cause: `GameRulesSelectGameTypeAndTask` (`0x1004f040`) compares `sv_GameType` against `"Domination"` (not `"Dom"`), so `compare-ai.py` fell through to Single Player and froze bots at frame 0.
