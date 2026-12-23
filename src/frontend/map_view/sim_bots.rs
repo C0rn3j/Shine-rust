@@ -739,6 +739,7 @@ impl LoadedMap {
                     bot.patrol_previous = None;
                     bot.last_enemy_pos = None;
                     bot.ctf_defend_returning = false;
+                    bot.dom_active_point = None;
                     bot.ctf_defend_timer = 0.0;
                     bot.ctf_carrier_defend_target = None;
                     bot.last_enemy_lost_time = 0.0;
@@ -1112,11 +1113,8 @@ impl LoadedMap {
                                 rem_hops,
                             );
                         }
-                    } else if team_game && !self.dom_points.is_empty() {
-                        let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
-                        if self.dom_points.iter().any(|p| p.owner_team != bot_team) {
-                            combat_move_penalty -= 6000.0;
-                        }
+                    } else if team_game && !self.dom_points.is_empty() && bot.dom_active_point.is_some() {
+                        combat_move_penalty -= 6000.0;
                     } else if let Some(ctf_ref) = ctf {
                         if let Some(team) = match own_team {
                             Some(b"1") => Some(crate::engine::ctf::Team::Blue),
@@ -1500,7 +1498,7 @@ impl LoadedMap {
                 };
                 let mut chosen_pickup_target: Option<[f32; 3]> = None;
                 let mut ran_find_item_think = false;
-                let mut find_best_item = |b: &BotActor, max_dist: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
+                let mut find_best_item = |b: &BotActor, max_dist: f32, min_score: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`) `4.0s` cadence:
                     // keep pursuing the committed `active_pickup_target` while it remains
                     // spawned and needed so bots do not ping-pong at 60 Hz across a `64.0u`
@@ -1842,17 +1840,32 @@ impl LoadedMap {
                             };
                             let dom_def_delta = if team_game && !self.dom_points.is_empty() {
                                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
-                                let nearest_owned_dist = self
-                                    .dom_points
+                                // Exact OG `DOM_Commander_Think` (`0x100983e0`): only apply
+                                // `DOM_R_POINTS_DEFENDER` (`0x1009c060`) when a bot is actually
+                                // assigned the defender role (multi-bot team), NEVER to a solo
+                                // `DOM_OB_FREE_WALKER` (which otherwise loses `-8400` on weapons).
+                                let alive_teammates = snapshot
                                     .iter()
-                                    .filter(|pt| pt.owner_team == bot_team)
-                                    .map(|pt| {
-                                        let dx = p.origin[0] - pt.origin[0];
-                                        let dy = p.origin[1] - pt.origin[1];
-                                        let dz = p.origin[2] - pt.origin[2];
-                                        (dx * dx + dy * dy + dz * dz).sqrt()
+                                    .enumerate()
+                                    .filter(|(oi, (_, alive, team))| {
+                                        *oi != index && *alive && team.as_deref() == own_team
                                     })
-                                    .min_by(f32::total_cmp);
+                                    .count();
+                                let is_points_defender = alive_teammates >= 1 && dom_escort_owner.is_none() && (index % 3 == 1);
+                                let nearest_owned_dist = if is_points_defender {
+                                    self.dom_points
+                                        .iter()
+                                        .filter(|pt| pt.owner_team == bot_team)
+                                        .map(|pt| {
+                                            let dx = p.origin[0] - pt.origin[0];
+                                            let dy = p.origin[1] - pt.origin[1];
+                                            let dz = p.origin[2] - pt.origin[2];
+                                            (dx * dx + dy * dy + dz * dz).sqrt()
+                                        })
+                                        .min_by(f32::total_cmp)
+                                } else {
+                                    None
+                                };
                                 nearest_owned_dist
                                     .map(crate::engine::bot_logic::dom_points_defender_item_score_delta)
                                     .unwrap_or(0.0)
@@ -1923,20 +1936,76 @@ impl LoadedMap {
                         }
                         trace_top_items.push(']');
                     }
-                    let chosen = scored.first().filter(|x| x.0 > 0.0).map(|x| x.5);
+                    let chosen = scored.first().filter(|x| x.0 > min_score).map(|x| x.5);
                     if chosen.is_some() {
                         chosen_pickup_target = chosen;
                     }
                     chosen
                 };
-                // Only run non-CTF, non-DOM opportunistic pickups outside CTF/DOM:
-                // - In CTF, `CTF_R_Carrier`'s unarmed weapon grab and both-carried stand pickup
-                //   run ONLY for `CtfRole::Carrier`.
-                // - In DOM, `DOM_R_CHECK_POINT` (`0x1009be30`) applies `-36000.0` to all category-6
-                //   actions (including `S_TakeItem`) and `-6000.0` to movement while
-                //   `DOM_OB_Check_Point` is active, so unarmed/low-HP pickups do not preempt it.
+                // Exact OG Domination arbitration (`AICallback_DOM_FREE_WALKER_Think` `0x100995b0`
+                // + `AICallback_DOM_R_CHECK_POINT` `0x1009be30`):
+                // - While `DOM_OB_Check_Point` is active (`dom_active_point` is still unowned by our
+                //   team), `DOM_R_CHECK_POINT` applies `-36000.0` to all category-6 actions including
+                //   `S_TakeItem`, locking the bot onto capturing that point until done or `NO_TRACE`.
+                // - When `DOM_OB_Check_Point` is NOT active (at spawn, after capture, or after
+                //   `NO_TRACE`), `OB_FindItem` (`S_TakeItem`) competes head-to-head against
+                //   `DOM_S_Check_Point` (e.g. `tmm_dom` Baster grabbing `weapon_rocketlauncher`
+                //   `plus=5011.6` over `DOM_S_Check_Point` `plus=1800..2886`).
+                if team_game && !self.dom_points.is_empty() {
+                    let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                    if let Some(active_idx) = bot.dom_active_point {
+                        if !self.dom_points.get(active_idx).is_some_and(|p| p.owner_team != bot_team) {
+                            bot.dom_active_point = None;
+                        }
+                    }
+                }
                 let opportunistic_pickup = if ctf.is_none() && self.dom_points.is_empty() {
-                    find_best_item(bot, f32::INFINITY, None)
+                    find_best_item(bot, f32::INFINITY, 0.0, None)
+                } else if ctf.is_none() && team_game && !self.dom_points.is_empty() && bot.dom_active_point.is_none() {
+                    let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+                    let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count();
+                    let unowned_count = self.dom_points.len().saturating_sub(own_owned);
+                    let best_dom_score = self
+                        .dom_points
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, pt)| pt.owner_team != bot_team)
+                        .map(|(pt_idx, pt)| {
+                            let d3 = (pt.origin[0] - bot.feet[0])
+                                .hypot(pt.origin[1] - bot.feet[1])
+                                .hypot(pt.origin[2] - bot.feet[2]);
+                            let hops = if !self.bot_patrol_graph.is_empty() {
+                                nearest_rp(pt.origin).and_then(|rp| bot.visible_wp_cache.hops.get(&rp).copied())
+                            } else {
+                                None
+                            };
+                            let is_recent = bot.dom_recent_points.contains(&Some(pt_idx));
+                            let hurt_dmg = self.check_hurt(pt.origin).map_or(0, |(dmg, _)| dmg);
+                            crate::engine::bot_logic::dom_free_walker_point_score(
+                                own_owned,
+                                unowned_count,
+                                pt.owner_team == 0,
+                                d3,
+                                hops,
+                                is_recent,
+                                hurt_dmg,
+                            )
+                        })
+                        .fold(0.0f32, f32::max);
+                    // Exact OG `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`): runs on a `1.5s`
+                    // cadence (`flNext_think_time = now + 1.5`), and while `OB_TakeItem` is active,
+                    // `R_*_TakeItem` (`case 6, subtype 2`) only subtracts `-80..-350`, so a positive
+                    // `DOM_S_Check_Point` preempts `OB_TakeItem` (`TAKEITEM_END_NOT_MAIN`, verified
+                    // on `dem_dom` Baster frame `00020.1` and `tmm_dom` LR300 `t=3.00s`).
+                    let dom_preempts_take_item = bot.active_pickup_target.is_some()
+                        && bot.find_item_think_timer > 0.0
+                        && bot.find_item_think_timer <= 2.5
+                        && best_dom_score > 350.0;
+                    if dom_preempts_take_item {
+                        None
+                    } else {
+                        find_best_item(bot, f32::INFINITY, best_dom_score, None)
+                    }
                 } else {
                     None
                 };
@@ -2010,6 +2079,7 @@ impl LoadedMap {
                     if let Some(p) = find_best_item(
                         bot,
                         f32::INFINITY,
+                        0.0,
                         Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true)),
                     ) {
                         trace_branch = "OB_FindItem";
@@ -2033,6 +2103,7 @@ impl LoadedMap {
                         if let Some(p) = find_best_item(
                             bot,
                             radius,
+                            0.0,
                             Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
                         ) {
                             trace_branch = "CTF_Carrier_Pickup";
@@ -2264,7 +2335,6 @@ impl LoadedMap {
                 // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive
                 // bots, one bot escorts a teammate (> 300u away) while still capturing points within 500u.
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
-                let enemy_team = if bot_team == 1 { 2u8 } else { 1u8 };
                 let teammates: Vec<(usize, [f32; 3])> = snapshot
                     .iter()
                     .enumerate()
@@ -2315,55 +2385,50 @@ impl LoadedMap {
                         bot.ctf_carrier_defend_target = None;
                         None
                     }
+                } else if let Some(active_idx) = bot.dom_active_point.filter(|&i| {
+                    self.dom_points.get(i).is_some_and(|p| p.owner_team != bot_team)
+                }) {
+                    Some((active_idx, self.dom_points[active_idx].origin))
                 } else {
-                // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) / `AICallback_DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`):
-                // prefer unowned/enemy points, give neutral points (+300), outnumbered (+500/+1500), and proximity bonuses
-                // (+1200 within 512u, +5800 within 260u), avoid trigger_hurt (-800*dmg), penalize the 3-slot recent-point
-                // ring buffer (-350), and spread bots across points (+250 closer-teammate cost).
-                let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count() as i32;
-                let enemy_owned = self.dom_points.iter().filter(|p| p.owner_team == enemy_team).count() as i32;
-                let deficit = enemy_owned - own_owned;
-                let outnumbered_bonus = if deficit >= 2 { 1500.0 } else if deficit == 1 { 500.0 } else { 0.0 };
+                // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`): score unowned/enemy points
+                // with `dom_free_walker_point_score` and spread teammates (+250 closer-teammate cost).
+                let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count();
+                let unowned_count = self.dom_points.len().saturating_sub(own_owned);
                 let dist_sq = |a: [f32; 3], b: [f32; 3]| {
                     (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
                 };
                 self.dom_points.iter()
                     .enumerate()
                     .filter(|(_, pt)| pt.owner_team != bot_team)
-                    .min_by(|(ia, a), (ib, b)| {
+                    .max_by(|(ia, a), (ib, b)| {
                         let score = |pt_idx: usize, pt: &DominationPoint| {
                             let my_dist = dist_sq(pt.origin, bot.feet).sqrt();
-                            let neutral_bonus = if pt.owner_team == 0 { 300.0 } else { 0.0 };
-                            let prox_bonus = if my_dist < 260.0 {
-                                5800.0
-                            } else if my_dist < 512.0 {
-                                1200.0
+                            let hops = if !self.bot_patrol_graph.is_empty() {
+                                nearest_rp(pt.origin).and_then(|rp| bot.visible_wp_cache.hops.get(&rp).copied())
                             } else {
-                                0.0
+                                None
                             };
-                            // Visible waypoint distance bonus (`DOM_FREE_WALKER_Think` `0x100995b0`: (64 - wp_dist) * 180,
-                            // only when the point is reachable / not marked recent).
                             let is_recent = bot.dom_recent_points.contains(&Some(pt_idx));
-                            let wp_dist = (my_dist / 64.0).min(64.0);
-                            let wp_bonus = if is_recent { 0.0 } else { (64.0 - wp_dist) * 180.0 };
-                            let hurt_penalty = match self.check_hurt(pt.origin) {
-                                Some((dmg, _)) if dmg > 1 => dmg as f32 * 800.0,
-                                _ => 0.0,
-                            };
-                            let recent_penalty = if is_recent {
-                                1000.0
-                            } else {
-                                0.0
-                            };
+                            let hurt_dmg = self.check_hurt(pt.origin).map_or(0, |(dmg, _)| dmg);
                             let crowded = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
                                 *other_i != index
                                     && *other_alive
                                     && other_team.as_deref() == own_team
                                     && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
                             }).count() as f32 * 250.0;
-                            my_dist - neutral_bonus - outnumbered_bonus - prox_bonus - wp_bonus + hurt_penalty + recent_penalty + crowded
+                            crate::engine::bot_logic::dom_free_walker_point_score(
+                                own_owned,
+                                unowned_count,
+                                pt.owner_team == 0,
+                                my_dist,
+                                hops,
+                                is_recent,
+                                hurt_dmg,
+                            ) - crowded
                         };
-                        score(*ia, a).total_cmp(&score(*ib, b))
+                        score(*ia, a)
+                            .total_cmp(&score(*ib, b))
+                            .then_with(|| dist_sq(b.origin, bot.feet).total_cmp(&dist_sq(a.origin, bot.feet)))
                     })
                     .map(|(i, pt)| (i, pt.origin))
                 }
@@ -2484,6 +2549,7 @@ impl LoadedMap {
                                     bot.dom_recent_points[slot] = Some(pt_idx);
                                     bot.dom_recent_cursor = (slot + 1) % 3;
                                 }
+                                bot.dom_active_point = None;
                                 bot.nav_path_target = None;
                                 None
                             } else {
@@ -2496,6 +2562,9 @@ impl LoadedMap {
                 };
                 if let Some(goal) = goal {
                 nav_handled = true;
+                if pt_idx != usize::MAX {
+                    bot.dom_active_point = Some(pt_idx);
+                }
                 trace_role = if dom_escort_owner.is_some() {
                     "DOM_OB_OWNER_DEFENDER"
                 } else {

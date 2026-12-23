@@ -724,7 +724,7 @@ impl LoadedMap {
                 step_sound_cooldown: 0.0, bob_cycle: 0.0, pain_voice_cooldown: 0.0,
                 patrol_index: index, stuck_time: 0.0,
                 patrol_target: None, patrol_previous: None, patrol_turn: index,
-                dom_recent_points: [None; 3], dom_recent_cursor: 0,
+                dom_recent_points: [None; 3], dom_recent_cursor: 0, dom_active_point: None,
                 last_enemy_pos: None, last_enemy_lost_time: 0.0,
                 ctf_defend_returning: false, ctf_defend_timer: 0.0,
                 ctf_carrier_defend_target: None,

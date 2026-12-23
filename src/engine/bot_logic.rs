@@ -2501,6 +2501,46 @@ pub fn fighting_control_enemy_score_delta(
 
 /// Exact OG `AICallback_DOM_R_OWNER_DEFENDER` (`0x1009bee0`) enemy target scoring modifier.
 ///
+/// Exact OG `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`) score for a candidate
+/// unowned/enemy `team_cpoint` (`DOM_S_Check_Point`) competing against `OB_FindItem` (`S_TakeItem`)
+/// when `DOM_OB_Check_Point` is not yet active (`DOM_R_CHECK_POINT` `0x1009be30` suppresses
+/// category-6 actions by `-36000.0` only while `DOM_OB_Check_Point` is active).
+pub fn dom_free_walker_point_score(
+    own_owned: usize,
+    unowned_count: usize,
+    is_neutral: bool,
+    dist3: f32,
+    hops_if_visible: Option<u8>,
+    is_recent: bool,
+    hurt_damage: i32,
+) -> f32 {
+    let mut score = if own_owned < unowned_count { 1500.0 } else { 500.0 };
+    if is_neutral {
+        score += 300.0;
+    }
+    if dist3 <= 1024.0 {
+        score += dist3 * 2.0;
+    }
+    if dist3 <= 512.0 {
+        score += 1200.0;
+    }
+    if dist3 <= 260.0 {
+        score += 5800.0;
+    }
+    if !is_recent {
+        if let Some(hops) = hops_if_visible {
+            score += (64i32 - i32::from(hops)).max(0) as f32 * 180.0;
+        }
+    }
+    if is_recent {
+        score -= 1000.0;
+    }
+    if hurt_damage > 1 {
+        score -= hurt_damage as f32 * 800.0;
+    }
+    score
+}
+
 /// Category 1 (enemy): `+200` if targeting any teammate, `+800` if targeting the escorted
 /// owner else `-300`; optional combat subtype adjustments (`2 => +200` owner, `3 => +300` owner,
 /// `4 => -300`).
@@ -3261,5 +3301,10 @@ mod tests {
         );
         // `base = 500 * 600 * 0.015 + (64 - 10) * 10 = 4500 + 540 = 5040`; `-5 * 5040 = -25200`.
         assert!((ba_mid - (-25_200.0)).abs() < 1e-2);
+        // `DOM_FREE_WALKER_Think` (`0x100995b0`): matches OG `tmm_dom` `LR300` frame `00005.0`:
+        // distant neutral points score `1800.0`, point at `dist=543.1` outside BFS scores `2886.2`.
+        assert!((dom_free_walker_point_score(0, 3, true, 1800.0, None, false, 0) - 1800.0).abs() < 1e-3);
+        assert!((dom_free_walker_point_score(0, 3, true, 543.1, None, false, 0) - 2886.2).abs() < 1e-2);
+        assert!((dom_free_walker_point_score(0, 3, true, 200.0, Some(4), false, 0) - (1800.0 + 400.0 + 1200.0 + 5800.0 + 60.0 * 180.0)).abs() < 1e-2);
     }
 }
