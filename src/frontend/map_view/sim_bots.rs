@@ -1730,12 +1730,47 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
+                            let take_item_delta = if let Some(prev) = b.active_pickup_target {
+                                if p.origin != prev {
+                                    if let Some(cur_p) = self.pickups.iter().find(|cp| cp.origin == prev && cp.respawn_timer <= 0.0) {
+                                        let cur_id = pickup_kind_to_og_item_id(&cur_p.kind);
+                                        let cur_goal = evaluate_bot_item_goal_score(b, cur_id);
+                                        let cur_d = ((prev[0] - b.feet[0]).powi(2)
+                                            + (prev[1] - b.feet[1]).powi(2)
+                                            + (prev[2] - b.feet[2]).powi(2))
+                                            .sqrt();
+                                        let cur_is_health = cur_id <= 4;
+                                        let rem_hops = (64 - (b.active_nav_path.len().saturating_sub(b.nav_path_cursor) as i32)).max(0);
+                                        crate::engine::bot_logic::take_item_score_delta_for_persona(
+                                            b.ideal_profile.take_item_proc,
+                                            cur_d,
+                                            cur_goal,
+                                            cur_is_health,
+                                            b.health as f32,
+                                            d,
+                                            raw > 0.0,
+                                            raw,
+                                            fp,
+                                            p.respawn_timer.max(0.0),
+                                            b.active_nav_path.is_empty(),
+                                            rem_hops,
+                                        )
+                                    } else {
+                                        0.0
+                                    }
+                                } else {
+                                    0.0
+                                }
+                            } else {
+                                0.0
+                            };
                             let weighted = base_score
                                 + score_init
                                 + ctf_delta
                                 + base_org_delta
                                 + evas_delta
-                                + dom_def_delta;
+                                + dom_def_delta
+                                + take_item_delta;
                             Some((weighted, item_id, raw, fp, ctf_delta, p.origin))
                         })
                         .collect();
@@ -2291,6 +2326,12 @@ impl LoadedMap {
                 } else {
                     target_point
                 };
+                trace_role = if dom_escort_owner.is_some() {
+                    "DOM_OB_OWNER_DEFENDER"
+                } else {
+                    "DOM_OB_Check_Point"
+                };
+                trace_branch = trace_role;
                 trace_target = Some(target_point);
                 trace_wp = Some(goal);
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];

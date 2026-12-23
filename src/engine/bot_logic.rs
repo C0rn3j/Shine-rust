@@ -662,6 +662,7 @@ pub struct BotIdealProfile {
     pub fighting_pros_proc: BotItemPersona,
     pub fighting_duel_proc: BotItemPersona,
     pub fighting_proc: BotItemPersona,
+    pub take_item_proc: BotItemPersona,
 }
 
 impl Default for BotIdealProfile {
@@ -689,6 +690,7 @@ impl Default for BotIdealProfile {
             fighting_pros_proc: BotItemPersona::Generic,
             fighting_duel_proc: BotItemPersona::Generic,
             fighting_proc: BotItemPersona::Generic,
+            take_item_proc: BotItemPersona::Generic,
         }
     }
 }
@@ -762,6 +764,8 @@ impl BotIdealProfile {
                         p.fighting_duel_proc = persona;
                     } else if name.eq_ignore_ascii_case(b"R_Fighting") {
                         p.fighting_proc = persona;
+                    } else if name.eq_ignore_ascii_case(b"R_TakeItem") {
+                        p.take_item_proc = persona;
                     }
                 }
             } else if class.eq_ignore_ascii_case(b"AI_Ideal_Objective")
@@ -1697,6 +1701,81 @@ pub fn base_org_ctrl_item_score_delta_for_persona(
             score -= 400.0;
         }
         score
+    }
+}
+
+/// Per-bot `R_*_TakeItem` (`Baster` `0x10079460`, `Mario` `0x1007f990`,
+/// `Lr300` `0x10086230`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`,
+/// generic `0x100c23e0`) category-6 (`S_TakeItem`, subtype 0) competing-item
+/// scoring modifier when an `OB_TakeItem` target is already active.
+#[allow(clippy::too_many_arguments)]
+pub fn take_item_score_delta_for_persona(
+    persona: BotItemPersona,
+    cur_dist: f32,
+    cur_goal_score: f32,
+    cur_is_health: bool,
+    bot_health: f32,
+    cand_dist: f32,
+    cand_needed: bool,
+    cand_pickup_score: f32,
+    cand_fp: f32,
+    cand_respawn_remaining: f32,
+    direct_path: bool,
+    remaining_nav_hops: i32,
+) -> f32 {
+    if persona == BotItemPersona::Lr300 {
+        // `AICallback_R_Lr300_TakeItem` (`0x10086230`) re-scores competing items directly.
+        if !cand_needed {
+            return -2000.0;
+        }
+        let mut delta = 0.0;
+        if cand_respawn_remaining > 5.0 {
+            delta -= 1500.0;
+        } else if cand_respawn_remaining > 0.0 {
+            delta -= (cand_respawn_remaining + 5.0) * 100.0;
+        }
+        delta += (cand_fp + 1.0) * cand_pickup_score;
+        return delta;
+    }
+
+    let (dist_scale, hp_scale, direct_bonus, hop_scale, closer_bonus) = match persona {
+        BotItemPersona::Baster => (0.015, 0.03, 200.0, 10.0, 130.0),
+        BotItemPersona::Mario => (0.01, 0.03, 300.0, 5.0, 130.0),
+        BotItemPersona::Ron => (0.012, 0.03, 200.0, 10.0, 100.0),
+        BotItemPersona::Gregor => (0.005, 0.03, 200.0, 10.0, 150.0),
+        BotItemPersona::Generic => (0.005, 0.1, 200.0, 10.0, 0.0),
+        BotItemPersona::Lr300 => unreachable!(),
+    };
+
+    let mut base = if cur_dist < 1000.0 {
+        let mut g = (1000.0 - cur_dist) * cur_goal_score * dist_scale;
+        if persona != BotItemPersona::Generic && cur_dist < 300.0 {
+            g += g;
+        }
+        if bot_health < 75.0 && cur_is_health {
+            g *= (100.0 - bot_health) * hp_scale;
+        }
+        g
+    } else {
+        0.0
+    };
+    base += if direct_path {
+        direct_bonus
+    } else {
+        (remaining_nav_hops.max(0) as f32) * hop_scale
+    };
+
+    match persona {
+        BotItemPersona::Mario => -130.0,
+        BotItemPersona::Generic => -2000.0 - base,
+        BotItemPersona::Baster | BotItemPersona::Ron | BotItemPersona::Gregor => {
+            if cand_dist < cur_dist {
+                -(cur_goal_score + closer_bonus)
+            } else {
+                -((cand_dist / (cur_dist + 1.0)) * cur_goal_score + 130.0)
+            }
+        }
+        BotItemPersona::Lr300 => unreachable!(),
     }
 }
 
@@ -2818,5 +2897,48 @@ mod tests {
             BotItemPersona::Gregor, 0x16, 75.0, 0, &no_weapons, false, &zero_ammo,
         );
         assert!((gregor_fi - (-40.0 + 250.0)).abs() < 1e-3);
+        // `R_*_TakeItem` (`0x10079460`..`0x10091550` / `0x100c23e0`) category-6 competing items.
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Baster, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, 0
+            ) - (-230.0))
+                .abs()
+                < 1e-3
+        );
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Ron, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, 0
+            ) - (-200.0))
+                .abs()
+                < 1e-3
+        );
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Gregor, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, 0
+            ) - (-250.0))
+                .abs()
+                < 1e-3
+        );
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Mario, 500.0, 100.0, false, 100.0, 800.0, true, 0.0, 0.0, 0.0, true, 0
+            ) - (-130.0))
+                .abs()
+                < 1e-3
+        );
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Lr300, 500.0, 100.0, false, 100.0, 800.0, false, 50.0, 0.5, 0.0, true, 0
+            ) - (-2000.0))
+                .abs()
+                < 1e-3
+        );
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Lr300, 500.0, 100.0, false, 100.0, 800.0, true, 50.0, 0.5, 2.0, true, 0
+            ) - (-700.0 + 75.0))
+                .abs()
+                < 1e-3
+        );
     }
 }
