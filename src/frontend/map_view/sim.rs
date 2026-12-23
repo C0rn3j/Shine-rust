@@ -1549,6 +1549,7 @@ pub(crate) fn domination_next_waypoint_goal_with_los(
 
 /// Hierarchical fallback over `BotMaps/*_rmp.map` `refpointcluster` neighbor links
 /// (`SearchWaypointPathRecursive` `0x100d1f10` cluster traversal).
+#[allow(dead_code)]
 pub(crate) fn cluster_next_waypoint_goal(
     clusters: &[crate::engine::bot_logic::RefPointCluster],
     start: [f32; 3],

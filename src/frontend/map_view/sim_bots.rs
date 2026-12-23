@@ -1,7 +1,7 @@
 //! Bot AI weapon cooldowns, aim spread, triggers, and per-tick stepping.
 
 use super::sim::{
-    NavPathMode, cluster_next_waypoint_goal, compute_og_recursive_path,
+    NavPathMode, compute_og_recursive_path,
     compute_reverse_dijkstra_path,
 };
 use super::types::*;
@@ -1442,6 +1442,12 @@ impl LoadedMap {
                                     return Some(prev);
                                 }
                             }
+                        } else if b.patrol_target.is_some() {
+                            // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): while `OB_Walk`
+                            // is the active main objective, `OB_FindItem` respects its 4.0s think
+                            // cadence instead of re-evaluating at 30 Hz as soon as the bot walks
+                            // 64u past a `C_ItemState` bad_position.
+                            return None;
                         }
                     }
                     ran_find_item_think = true;
@@ -2017,7 +2023,6 @@ impl LoadedMap {
                 }
                 let mut nav_handled = false;
                 if let Some(target_point) = target_point {
-                nav_handled = true;
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
@@ -2109,17 +2114,15 @@ impl LoadedMap {
                         }
                     }
                     self.advance_nav_path_cursor(bot);
-                    let wp = if let Some(wp) = bot.active_nav_path.get(bot.nav_path_cursor).copied() {
-                        Some(self.live_waypoint_position(wp))
-                    } else if !self.bot_refpoint_clusters.is_empty() {
-                        cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point)
-                    } else {
-                        None
-                    };
+                    let wp = bot
+                        .active_nav_path
+                        .get(bot.nav_path_cursor)
+                        .copied()
+                        .map(|wp| self.live_waypoint_position(wp));
                     // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570`): when
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) returns no path, OG sets
                     // `*(short*)(this + 0xe96) = 0xffff` (nav-stuck) and returns 0 instead of
-                    // walking blindly in a straight line across walls or lava pits.
+                    // falling back to cluster centroids or walking blindly across walls/lava.
                     match wp {
                         Some(p) => Some(p),
                         None => {
@@ -2132,8 +2135,11 @@ impl LoadedMap {
                                     let st = bot.item_states.entry(item_state_key(prev_pickup)).or_default();
                                     st.fail_count = st.fail_count.saturating_add(1);
                                     st.record_bad_position(bot.feet);
-                                    // Avoid 0.2s stutter retries on an unreachable item while wandering.
-                                    bot.find_item_think_timer = 4.0;
+                                    // Exact OG `AICallback_FindItem_GetTargetsFild` (`0x100b8560`):
+                                    // immediately re-evaluate `OB_FindItem` after `TAKEITEM_END_BOT_IN_BAD_POI`
+                                    // so the bot picks the next reachable item (e.g. `enter` DM `LR300`
+                                    // frames 00002..00004: mega -> GL -> MG).
+                                    bot.find_item_think_timer = 0.0;
                                 }
                                 bot.nav_path_target = None;
                                 None
@@ -2144,6 +2150,7 @@ impl LoadedMap {
                     Some(target_point)
                 };
                 if let Some(goal) = goal {
+                nav_handled = true;
                 let delta = [goal[0] - bot.feet[0], goal[1] - bot.feet[1]];
                 let distance = delta[0].hypot(delta[1]);
                 if distance > 20.0 {
@@ -2392,9 +2399,6 @@ impl LoadedMap {
                         .map(|wp| self.live_waypoint_position(wp));
                     match wp {
                         Some(p) => Some(p),
-                        None if !self.bot_refpoint_clusters.is_empty() => {
-                            cluster_next_waypoint_goal(&self.bot_refpoint_clusters, bot.feet, target_point)
-                        }
                         None => {
                             // Match OG `DOM_OB_Check_Point` `result = 1 (NO_TRACE)` (verified on
                             // `tmm_dom` `LR300*.log` frame `00006.0`): when no path exists to a
