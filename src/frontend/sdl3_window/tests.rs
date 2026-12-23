@@ -597,12 +597,167 @@ fn resolution_dropdown_fits_in_panel_and_hits_scrolled_items() {
 fn audio_sliders_map_full_percentage_range() {
     assert_eq!(super::ActiveSlider::Music.range(), (0, 100));
     assert_eq!(super::ActiveSlider::Effects.range(), (0, 100));
-    assert_eq!(super::slider_value_from_x(96.0, 96.0, 102.0, 0, 100), 0);
-    assert_eq!(super::slider_value_from_x(147.0, 96.0, 102.0, 0, 100), 50);
-    assert_eq!(super::slider_value_from_x(198.0, 96.0, 102.0, 0, 100), 100);
+    assert_eq!(super::slider_value_from_x(96.0, 96.0, 96.0, 0, 100), 0);
+    assert_eq!(super::slider_value_from_x(144.0, 96.0, 96.0, 0, 100), 50);
+    assert_eq!(super::slider_value_from_x(192.0, 96.0, 96.0, 0, 100), 100);
     assert!((super::slider_fraction(0, 0, 100) - 0.0).abs() < 1e-6);
     assert!((super::slider_fraction(75, 0, 100) - 0.75).abs() < 1e-6);
     assert!((super::slider_fraction(100, 0, 100) - 1.0).abs() < 1e-6);
+}
+
+#[test]
+fn display_and_sound_text_never_overlaps_checkboxes_or_sliders_across_locales() {
+    use crate::renderer::formats::font::{FontGlyph32, FontMetrics};
+
+    // Load real glyph metrics from shipped font_menu.ofs when available (no GL needed),
+    // otherwise synthesize a generous monospace table to still exercise layout invariants.
+    let font = std::env::var_os("SHINE_TEST_DATA_DIRECTORY")
+        .and_then(|d| std::fs::read(std::path::Path::new(&d).join("System/font_menu.ofs")).ok())
+        .and_then(|bytes| FontMetrics::parse(&bytes).ok())
+        .map(|metrics| {
+            let glyphs = metrics
+                .glyphs
+                .iter()
+                .map(|g| FontGlyph32 {
+                    x: i16::from_le_bytes([g[0], g[1]]),
+                    y: i16::from_le_bytes([g[2], g[3]]),
+                    width: i16::from_le_bytes([g[4], g[5]]),
+                    height: i16::from_le_bytes([g[6], g[7]]),
+                })
+                .collect();
+            super::BitmapFont {
+                texture: super::GlTexture { id: 0, width: 1, height: 1 },
+                glyphs,
+            }
+        });
+
+    let measure = |text: &[u8]| -> f32 {
+        font.as_ref().map_or(text.len() as f32 * 7.0, |f| {
+            super::measure_bitmap_text_width(f, text, 1.0)
+        })
+    };
+
+    // Test English defaults, Czech (actual shipped Strings.ini), and a synthetic verbose locale
+    // (simulating German/French/Russian translations that expand labels significantly).
+    let locales: &[(&str, &[u8], &[u8], &[u8], &[u8], &[u8])] = &[
+        ("English", b"Yes", b"No", b"Low", b"Medium", b"High"),
+        ("Czech", b"Ano", b"Ne", b"N\xedzk\xe1", b"St\xf8edn\xed", b"Vysok\xe1"),
+        ("Verbose", b"Confirm", b"Disable", b"VeryLow", b"Standard", b"Maximum"),
+    ];
+
+    for &(locale, yes_lbl, no_lbl, low_lbl, med_lbl, high_lbl) in locales {
+        let layout = super::AdvancedGraphicsLayout::compute(measure, yes_lbl, no_lbl, low_lbl, med_lbl, high_lbl);
+        let right_pane_w = layout.panel_w - super::DISPLAY_ADV_X;
+
+        // Top 9x2 checkbox rows: label -> Yes -> No -> right label -> Yes -> No -> right edge
+        for row in 0..9 {
+            let l_end = measure(super::ADV_LEFT_LABELS[row]);
+            assert!(
+                l_end <= layout.left_yes_x - 4.0,
+                "[{locale}] left row {row} label overlaps Yes: {l_end} > {}",
+                layout.left_yes_x - 4.0
+            );
+            let l_yes_end = layout.left_yes_x + super::ADV_CHECKBOX_TEXT_OFFSET + measure(yes_lbl);
+            assert!(
+                l_yes_end <= layout.left_no_x - 4.0,
+                "[{locale}] left row {row} Yes overlaps No: {l_yes_end} > {}",
+                layout.left_no_x - 4.0
+            );
+            let l_no_end = layout.left_no_x + super::ADV_CHECKBOX_TEXT_OFFSET + measure(no_lbl);
+            assert!(
+                l_no_end <= layout.right_label_x - 8.0,
+                "[{locale}] left row {row} No overlaps right label: {l_no_end} > {}",
+                layout.right_label_x - 8.0
+            );
+            let r_end = layout.right_label_x + measure(super::ADV_RIGHT_LABELS[row]);
+            assert!(
+                r_end <= layout.right_yes_x - 4.0,
+                "[{locale}] right row {row} label overlaps Yes: {r_end} > {}",
+                layout.right_yes_x - 4.0
+            );
+            let r_yes_end = layout.right_yes_x + super::ADV_CHECKBOX_TEXT_OFFSET + measure(yes_lbl);
+            assert!(
+                r_yes_end <= layout.right_no_x - 4.0,
+                "[{locale}] right row {row} Yes overlaps No: {r_yes_end} > {}",
+                layout.right_no_x - 4.0
+            );
+            let r_no_end = layout.right_no_x + super::ADV_CHECKBOX_TEXT_OFFSET + measure(no_lbl);
+            assert!(
+                r_no_end <= right_pane_w - 8.0,
+                "[{locale}] right row {row} No overflows panel: {r_no_end} > {}",
+                right_pane_w - 8.0
+            );
+        }
+
+        // Bottom 6 quality rows (including 4-option World Detail and Trilinear/Bilinear)
+        let quality_rows: [&[&[u8]]; 6] = [
+            &[high_lbl, low_lbl],
+            &[high_lbl, low_lbl],
+            &[b"Trilinear", b"Bilinear"],
+            &[b"Ultra", high_lbl, med_lbl, low_lbl],
+            &[high_lbl, low_lbl],
+            &[high_lbl, low_lbl],
+        ];
+        for (i, opts) in quality_rows.iter().enumerate() {
+            let lbl_end = measure(super::ADV_BOTTOM_LABELS[i]);
+            assert!(
+                lbl_end <= layout.quality_opt_x - 4.0,
+                "[{locale}] quality row {i} label overlaps option 0: {lbl_end} > {}",
+                layout.quality_opt_x - 4.0
+            );
+            for (j, opt) in opts.iter().enumerate() {
+                let ox = layout.quality_opt_x + j as f32 * layout.quality_opt_step;
+                let o_end = ox + super::ADV_CHECKBOX_TEXT_OFFSET + measure(opt);
+                if j + 1 < opts.len() {
+                    let next_ox = layout.quality_opt_x + (j + 1) as f32 * layout.quality_opt_step;
+                    assert!(
+                        o_end <= next_ox - 4.0,
+                        "[{locale}] quality row {i} opt {j} overlaps opt {}: {o_end} > {}",
+                        j + 1,
+                        next_ox - 4.0
+                    );
+                } else {
+                    assert!(
+                        o_end <= right_pane_w - 8.0,
+                        "[{locale}] quality row {i} last opt overflows panel: {o_end} > {}",
+                        right_pane_w - 8.0
+                    );
+                }
+            }
+        }
+    }
+
+    // Display and Sound sliders: label, thumb at 0%/100%, and value readout never collide
+    let half_thumb = super::DISPLAY_SLIDER_THUMB_W * 0.5;
+    let sliders: &[(&[u8], &[u8])] = &[
+        (b"FOV", b"120"),
+        (b"Brightness", b"150%"),
+        (b"Music", b"100%"),
+        (b"Effects", b"100%"),
+    ];
+    for &(label, max_val) in sliders {
+        let lbl_end = 6.0 + measure(label);
+        let track_min_x = super::DISPLAY_SLIDER_TRACK_OFFSET_X - half_thumb;
+        assert!(
+            lbl_end <= track_min_x - 4.0,
+            "slider {:?} label overlaps thumb at 0%: {lbl_end} > {}",
+            String::from_utf8_lossy(label),
+            track_min_x - 4.0
+        );
+        let track_max_x = super::DISPLAY_SLIDER_TRACK_OFFSET_X + super::DISPLAY_SLIDER_TRACK_W + half_thumb;
+        let val_start = super::DISPLAY_SLIDER_ROW_W - 6.0 - measure(max_val);
+        assert!(
+            track_max_x <= val_start - 4.0,
+            "slider {:?} thumb at 100% overlaps value readout: {track_max_x} > {}",
+            String::from_utf8_lossy(label),
+            val_start - 4.0
+        );
+    }
+
+    // Verify slider_track_layout keeps long localized labels clear of the track
+    let (ox, tw) = super::slider_track_layout(super::DISPLAY_SLIDER_ROW_W, 100.0, 32.0);
+    assert!(ox - half_thumb >= 6.0 + 100.0 + 8.0);
+    assert!(tw >= 32.0);
 }
 
 #[test]

@@ -573,6 +573,28 @@ impl Sdl3Window {
         }
     }
 
+    fn adv_graphics_layout(&self) -> AdvancedGraphicsLayout {
+        AdvancedGraphicsLayout::from_font_and_loc(self.font.as_ref(), &self.sub_menu.localization)
+    }
+
+    pub(super) fn active_sub_window_rect(&self, idx: usize) -> (f32, f32, f32, f32) {
+        let (px, py, pw, ph) = self.layout.sub_window_rect(
+            idx,
+            self.settings_sub,
+            self.bindings_open,
+            self.width as f32,
+            self.height as f32,
+        );
+        if idx == 2 && self.settings_sub == Some(2) {
+            let pw = pw.max(self.adv_graphics_layout().panel_w);
+            let win = &self.layout.sub_windows[2];
+            let px = win.x.min((self.width as f32 - pw - 4.0).max(0.0)).max(0.0);
+            (px, py, pw, ph)
+        } else {
+            (px, py, pw, ph)
+        }
+    }
+
     pub(super) fn quit_confirm_rect(&self, w: f32, h: f32) -> (f32, f32, f32, f32) {
         let (qx, qy) = self.quit_confirm_pos.unwrap_or(((w - 440.0) * 0.5, (h - 90.0) * 0.5));
         (qx, qy, 440.0, 90.0)

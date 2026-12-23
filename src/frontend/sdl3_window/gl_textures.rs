@@ -681,7 +681,7 @@ pub(super) unsafe fn draw_og_slider(
     if fill_w > 0.0 {
         draw_solid_rect(track_x + 1.0, track_y + 1.0, fill_w, 6.0, 0.32, 0.48, 0.72, 0.95);
     }
-    let thumb_w = 10.0;
+    let thumb_w = DISPLAY_SLIDER_THUMB_W;
     let thumb_h = 16.0;
     let thumb_x = track_x + frac * track_w - thumb_w * 0.5;
     let thumb_y = y + (h - thumb_h) * 0.5;

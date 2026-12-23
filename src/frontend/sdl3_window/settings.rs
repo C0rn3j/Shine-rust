@@ -1177,7 +1177,141 @@ pub(super) const DISPLAY_ADV_X: f32 = 274.0;
 pub(super) const DISPLAY_SLIDER_ROW_X: f32 = 12.0;
 pub(super) const DISPLAY_SLIDER_ROW_W: f32 = 236.0;
 pub(super) const DISPLAY_SLIDER_TRACK_OFFSET_X: f32 = 84.0; // relative to row left -> px + 96
-pub(super) const DISPLAY_SLIDER_TRACK_W: f32 = 102.0;       // ends at px + 198
+pub(super) const DISPLAY_SLIDER_TRACK_W: f32 = 96.0;        // ends at px + 192 (thumb max +197)
+pub(super) const DISPLAY_SLIDER_THUMB_W: f32 = 10.0;
+pub(super) const ADV_CHECKBOX_TEXT_OFFSET: f32 = 18.0; // 12px box + 6px gap
+pub(super) const ADV_LEFT_LABELS: [&[u8]; 9] = [
+    b"Sky Texture",
+    b"Coronas",
+    b"Portals",
+    b"Texture Procedures",
+    b"Detail Textures",
+    b"Model Lighting",
+    b"Compressed Textures",
+    b"Anisotropic Filter",
+    b"Trees",
+];
+pub(super) const ADV_RIGHT_LABELS: [&[u8]; 9] = [
+    b"Lens Flares",
+    b"Bump-mapping",
+    b"Light Styles",
+    b"Show Fog",
+    b"Dynamic Lights",
+    b"Mip-mapping",
+    b"Enhanced Shadows",
+    b"Particles",
+    b"Hardware Lights",
+];
+pub(super) const ADV_BOTTOM_LABELS: [&[u8]; 6] = [
+    b"Mip-Map Quality",
+    b"Texture Quality",
+    b"Texture Filtering",
+    b"World Detail",
+    b"Fog Quality",
+    b"Sky Quality",
+];
+
+/// Computed column offsets (relative to `adv_x`) for the Advanced Graphics pane,
+/// sized dynamically from bitmap font metrics so localized labels never overlap checkboxes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct AdvancedGraphicsLayout {
+    pub(super) left_yes_x: f32,
+    pub(super) left_no_x: f32,
+    pub(super) right_label_x: f32,
+    pub(super) right_yes_x: f32,
+    pub(super) right_no_x: f32,
+    pub(super) yes_hit_w: f32,
+    pub(super) no_hit_w: f32,
+    pub(super) quality_opt_x: f32,
+    pub(super) quality_opt_step: f32,
+    pub(super) panel_w: f32,
+}
+
+impl AdvancedGraphicsLayout {
+    pub(super) fn compute(
+        measure: impl Fn(&[u8]) -> f32,
+        yes_lbl: &[u8],
+        no_lbl: &[u8],
+        low_lbl: &[u8],
+        med_lbl: &[u8],
+        high_lbl: &[u8],
+    ) -> Self {
+        let label_pad = 14.0;
+        let opt_gap = 10.0;
+        let col_gap = 18.0;
+
+        let max_left_lbl = ADV_LEFT_LABELS.iter().map(|l| measure(l)).fold(0.0f32, f32::max);
+        let max_right_lbl = ADV_RIGHT_LABELS.iter().map(|l| measure(l)).fold(0.0f32, f32::max);
+        let max_bottom_lbl = ADV_BOTTOM_LABELS.iter().map(|l| measure(l)).fold(0.0f32, f32::max);
+
+        let left_yes_x = (max_left_lbl + label_pad).max(158.0);
+        let yes_total_w = ADV_CHECKBOX_TEXT_OFFSET + measure(yes_lbl).max(24.0);
+        let no_total_w = ADV_CHECKBOX_TEXT_OFFSET + measure(no_lbl).max(20.0);
+        let left_no_x = left_yes_x + yes_total_w + opt_gap;
+        let right_label_x = (left_no_x + no_total_w + col_gap).max(268.0);
+        let right_yes_x = (right_label_x + max_right_lbl + label_pad).max(right_label_x + 150.0);
+        let right_no_x = right_yes_x + yes_total_w + opt_gap;
+
+        let quality_opt_x = left_yes_x.max(max_bottom_lbl + label_pad);
+        let max_opt_text = [b"Trilinear".as_slice(), b"Bilinear".as_slice(), b"Ultra".as_slice(), low_lbl, med_lbl, high_lbl]
+            .iter()
+            .map(|l| measure(l))
+            .fold(0.0f32, f32::max);
+        let quality_opt_step = (ADV_CHECKBOX_TEXT_OFFSET + max_opt_text + opt_gap).max(88.0);
+
+        let right_end = right_no_x + no_total_w;
+        let quality_end = quality_opt_x + 3.0 * quality_opt_step + ADV_CHECKBOX_TEXT_OFFSET + max_opt_text;
+        let content_w = right_end.max(quality_end);
+        let panel_w = (DISPLAY_ADV_X + content_w + 16.0).max(DISPLAY_PANEL_W);
+
+        Self {
+            left_yes_x,
+            left_no_x,
+            right_label_x,
+            right_yes_x,
+            right_no_x,
+            yes_hit_w: yes_total_w.max(46.0),
+            no_hit_w: no_total_w.max(46.0),
+            quality_opt_x,
+            quality_opt_step,
+            panel_w,
+        }
+    }
+
+    pub(super) fn from_font_and_loc(
+        font: Option<&BitmapFont>,
+        loc: &LocalizationTable,
+    ) -> Self {
+        let yes_lbl = loc.get_or("Yes", b"Yes");
+        let no_lbl = loc.get_or("No", b"No");
+        let low_lbl = loc.get_or("VSmall", b"Low");
+        let med_lbl = loc.get_or("VMed", b"Medium");
+        let high_lbl = loc.get_or("VHigh", b"High");
+        Self::compute(
+            |text| {
+                font.map_or(text.len() as f32 * 6.5, |f| {
+                    super::gl_textures::measure_bitmap_text_width(f, text, 1.0)
+                })
+            },
+            yes_lbl,
+            no_lbl,
+            low_lbl,
+            med_lbl,
+            high_lbl,
+        )
+    }
+}
+
+/// Computes slider track `(offset_x, track_w)` so the label, thumb, and value readout
+/// never overlap even with longer localized labels.
+#[cfg(test)]
+pub(super) fn slider_track_layout(row_w: f32, label_w: f32, value_w: f32) -> (f32, f32) {
+    let half_thumb = DISPLAY_SLIDER_THUMB_W * 0.5;
+    let min_offset = (6.0 + label_w + 8.0 + half_thumb).max(DISPLAY_SLIDER_TRACK_OFFSET_X);
+    let max_track_end = (row_w - 6.0 - value_w - 8.0 - half_thumb).min(DISPLAY_SLIDER_TRACK_OFFSET_X + DISPLAY_SLIDER_TRACK_W);
+    let track_w = (max_track_end - min_offset).max(32.0);
+    (min_offset, track_w)
+}
 pub(super) const FOV_MIN: i32 = 50;
 pub(super) const FOV_MAX: i32 = 120;
 pub(super) const BRIGHTNESS_MIN: i32 = 50;

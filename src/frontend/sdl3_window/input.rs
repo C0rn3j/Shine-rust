@@ -595,13 +595,7 @@ impl Sdl3Window {
         }
         if let Some(active) = self.selected_button {
             let idx = active.min(4);
-            let (px, py, pw, _) = self.layout.sub_window_rect(
-                idx,
-                self.settings_sub,
-                self.bindings_open,
-                self.width as f32,
-                self.height as f32,
-            );
+            let (px, py, pw, _) = self.active_sub_window_rect(idx);
             let on_close_x = point_in_rect_inclusive(vx, vy, px + pw - 22.0, py + 2.0, 20.0, 16.0);
             if !on_close_x && hit_test_title_bar(vx, vy, px, py, pw) {
                 self.ui_drag = Some(start(UiDragTarget::SubWindow(idx), px, py));
@@ -678,13 +672,7 @@ impl Sdl3Window {
     }
 
     pub(super) fn update_display_slider_from_x(&mut self, slider: ActiveSlider, mouse_x: f32) {
-        let (px, _, _, _) = self.layout.sub_window_rect(
-            2,
-            self.settings_sub,
-            self.bindings_open,
-            self.width as f32,
-            self.height as f32,
-        );
+        let (px, _, _, _) = self.active_sub_window_rect(2);
         let track_x = px + DISPLAY_SLIDER_ROW_X + DISPLAY_SLIDER_TRACK_OFFSET_X;
         let (min, max) = slider.range();
         let value = slider_value_from_x(mouse_x, track_x, DISPLAY_SLIDER_TRACK_W, min, max);
@@ -709,13 +697,7 @@ impl Sdl3Window {
         vy: f32,
         engine_state: &mut EngineFrameState,
     ) {
-        let (px, py, pw, panel_h) = self.layout.sub_window_rect(
-            active,
-            self.settings_sub,
-            self.bindings_open,
-            self.width as f32,
-            self.height as f32,
-        );
+        let (px, py, pw, panel_h) = self.active_sub_window_rect(active);
         // Close [X] button in top-right of sub-menu title bar
         if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
             if active == 2 && self.settings_sub.is_some() {
@@ -792,16 +774,17 @@ impl Sdl3Window {
                     }
                     if cat == 2 {
                         // Right pane: advanced graphics toggles & quality choices (always visible)
+                        let adv_layout = self.adv_graphics_layout();
                         let rx = vx - (px + DISPLAY_ADV_X);
                         let ry = vy - py;
                         if (42.0..222.0).contains(&ry) {
                             let row = ((ry - 42.0) / 20.0) as usize;
                             let row_y = ry - (42.0 + row as f32 * 20.0);
                             if row < 9 && row_y <= 16.0 {
-                                let left_yes = (158.0..=204.0).contains(&rx);
-                                let left_no = (210.0..=256.0).contains(&rx);
-                                let right_yes = (418.0..=464.0).contains(&rx);
-                                let right_no = (470.0..=516.0).contains(&rx);
+                                let left_yes = (adv_layout.left_yes_x..=adv_layout.left_yes_x + adv_layout.yes_hit_w).contains(&rx);
+                                let left_no = (adv_layout.left_no_x..=adv_layout.left_no_x + adv_layout.no_hit_w).contains(&rx);
+                                let right_yes = (adv_layout.right_yes_x..=adv_layout.right_yes_x + adv_layout.yes_hit_w).contains(&rx);
+                                let right_no = (adv_layout.right_no_x..=adv_layout.right_no_x + adv_layout.no_hit_w).contains(&rx);
                                 let mut changed = false;
                                 if left_yes || left_no {
                                     let val = left_yes;
@@ -873,10 +856,13 @@ impl Sdl3Window {
                             let row = ((ry - 230.0) / 20.0) as usize;
                             let row_y = ry - (230.0 + row as f32 * 20.0);
                             if row < 6 && row_y <= 16.0 {
-                                let high = (158.0..=236.0).contains(&rx);
-                                let low = (240.0..=318.0).contains(&rx);
-                                let third = (322.0..=400.0).contains(&rx);
-                                let fourth = (404.0..=482.0).contains(&rx);
+                                let qx = adv_layout.quality_opt_x;
+                                let qs = adv_layout.quality_opt_step;
+                                let hit_w = (qs - 4.0).max(40.0);
+                                let high = (qx..=qx + hit_w).contains(&rx);
+                                let low = (qx + qs..=qx + qs + hit_w).contains(&rx);
+                                let third = (qx + 2.0 * qs..=qx + 2.0 * qs + hit_w).contains(&rx);
+                                let fourth = (qx + 3.0 * qs..=qx + 3.0 * qs + hit_w).contains(&rx);
                                 let mut saved = false;
                                 match row {
                                     0 if high || low => {

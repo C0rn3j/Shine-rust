@@ -1284,13 +1284,7 @@ impl Sdl3Window {
 
     pub(super) unsafe fn draw_sub_window_ui(&self, idx: usize) { unsafe {
         let win = &self.layout.sub_windows[idx.min(4)];
-        let (px, py, pw, ph) = self.layout.sub_window_rect(
-            idx,
-            self.settings_sub,
-            self.bindings_open,
-            self.width as f32,
-            self.height as f32,
-        );
+        let (px, py, pw, ph) = self.active_sub_window_rect(idx);
         let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) {
             self.sub_menu.localization.get_or("Dispset", b"Display Settings")
         } else if idx == 2 && self.settings_sub == Some(3) {
@@ -1624,43 +1618,44 @@ impl Sdl3Window {
 
                                         // Right pane: advanced graphics (always shown side-by-side)
                                         let adv_x = px + DISPLAY_ADV_X;
+                                        let adv_layout = self.adv_graphics_layout();
                                         let adv_title = self.sub_menu.localization.get_or("VCustom", b"Advanced");
                                         draw_bitmap_text_colored(font, adv_title, adv_x, py + 24.0, 1.0, 1.0, [0.16, 0.22, 0.32, 1.0]);
 
                                         let adv = &self.advanced_graphics;
-                                        let left_rows: [(&[u8], bool); 9] = [
-                                            (b"Sky Texture", adv.sky_texture),
-                                            (b"Coronas", adv.coronas),
-                                            (b"Portals", adv.portals),
-                                            (b"Texture Procedures", adv.tex_procedures),
-                                            (b"Detail Textures", adv.detail_textures),
-                                            (b"Model Lighting", adv.model_lighting),
-                                            (b"Compressed Textures", adv.compressed_textures),
-                                            (b"Anisotropic Filter", adv.anisotropic_filtering),
-                                            (b"Trees", adv.trees),
+                                        let left_vals: [bool; 9] = [
+                                            adv.sky_texture,
+                                            adv.coronas,
+                                            adv.portals,
+                                            adv.tex_procedures,
+                                            adv.detail_textures,
+                                            adv.model_lighting,
+                                            adv.compressed_textures,
+                                            adv.anisotropic_filtering,
+                                            adv.trees,
                                         ];
-                                        let right_rows: [(&[u8], bool); 9] = [
-                                            (b"Lens Flares", adv.lens_flares),
-                                            (b"Bump-mapping", adv.bump_mapping),
-                                            (b"Light Styles", adv.light_styles),
-                                            (b"Show Fog", adv.show_fog),
-                                            (b"Dynamic Lights", adv.dynamic_lights),
-                                            (b"Mip-mapping", adv.mip_mapping),
-                                            (b"Enhanced Shadows", adv.enhanced_shadows),
-                                            (b"Particles", adv.particles),
-                                            (b"Hardware Lights", adv.hw_lights),
+                                        let right_vals: [bool; 9] = [
+                                            adv.lens_flares,
+                                            adv.bump_mapping,
+                                            adv.light_styles,
+                                            adv.show_fog,
+                                            adv.dynamic_lights,
+                                            adv.mip_mapping,
+                                            adv.enhanced_shadows,
+                                            adv.particles,
+                                            adv.hw_lights,
                                         ];
                                         let yes_lbl = self.sub_menu.localization.get_or("Yes", b"Yes");
                                         let no_lbl = self.sub_menu.localization.get_or("No", b"No");
-                                        for (row, ((llabel, lval), (rlabel, rval))) in left_rows.iter().zip(right_rows.iter()).enumerate() {
+                                        for row in 0..9 {
                                             let y = py + 42.0 + row as f32 * 20.0;
-                                            draw_bitmap_text_colored(font, llabel, adv_x, y + 1.0, 1.0, 1.0, black);
-                                            draw_og_checkbox_state(adv_x + 158.0, y, *lval, true, yes_lbl, Some(font));
-                                            draw_og_checkbox_state(adv_x + 210.0, y, !*lval, true, no_lbl, Some(font));
+                                            draw_bitmap_text_colored(font, ADV_LEFT_LABELS[row], adv_x, y + 1.0, 1.0, 1.0, black);
+                                            draw_og_checkbox_state(adv_x + adv_layout.left_yes_x, y, left_vals[row], true, yes_lbl, Some(font));
+                                            draw_og_checkbox_state(adv_x + adv_layout.left_no_x, y, !left_vals[row], true, no_lbl, Some(font));
 
-                                            draw_bitmap_text_colored(font, rlabel, adv_x + 268.0, y + 1.0, 1.0, 1.0, black);
-                                            draw_og_checkbox_state(adv_x + 418.0, y, *rval, true, yes_lbl, Some(font));
-                                            draw_og_checkbox_state(adv_x + 470.0, y, !*rval, true, no_lbl, Some(font));
+                                            draw_bitmap_text_colored(font, ADV_RIGHT_LABELS[row], adv_x + adv_layout.right_label_x, y + 1.0, 1.0, 1.0, black);
+                                            draw_og_checkbox_state(adv_x + adv_layout.right_yes_x, y, right_vals[row], true, yes_lbl, Some(font));
+                                            draw_og_checkbox_state(adv_x + adv_layout.right_no_x, y, !right_vals[row], true, no_lbl, Some(font));
                                         }
 
                                         let hdiv_w = (pw - DISPLAY_ADV_X - 12.0).max(0.0);
@@ -1670,39 +1665,46 @@ impl Sdl3Window {
                                         let low_lbl = self.sub_menu.localization.get_or("VSmall", b"Low");
                                         let med_lbl = self.sub_menu.localization.get_or("VMed", b"Medium");
                                         let high_lbl = self.sub_menu.localization.get_or("VHigh", b"High");
-                                        let bottom_rows: [(&[u8], &[(&[u8], bool)]); 6] = [
-                                            (b"Mip-Map Quality", &[
+                                        let bottom_opts: [&[(&[u8], bool)]; 6] = [
+                                            &[
                                                 (high_lbl, adv.mipmap_quality_high),
                                                 (low_lbl, !adv.mipmap_quality_high),
-                                            ]),
-                                            (b"Texture Quality", &[
+                                            ],
+                                            &[
                                                 (high_lbl, adv.texture_quality_high),
                                                 (low_lbl, !adv.texture_quality_high),
-                                            ]),
-                                            (b"Texture Filtering", &[
+                                            ],
+                                            &[
                                                 (b"Trilinear", adv.trilinear_filter),
                                                 (b"Bilinear", !adv.trilinear_filter),
-                                            ]),
-                                            (b"World Detail", &[
+                                            ],
+                                            &[
                                                 (b"Ultra", adv.world_detail == 3),
                                                 (high_lbl, adv.world_detail == 0),
                                                 (med_lbl, adv.world_detail == 1),
                                                 (low_lbl, adv.world_detail == 2),
-                                            ]),
-                                            (b"Fog Quality", &[
+                                            ],
+                                            &[
                                                 (high_lbl, adv.fog_quality_high),
                                                 (low_lbl, !adv.fog_quality_high),
-                                            ]),
-                                            (b"Sky Quality", &[
+                                            ],
+                                            &[
                                                 (high_lbl, adv.sky_quality_high),
                                                 (low_lbl, !adv.sky_quality_high),
-                                            ]),
+                                            ],
                                         ];
-                                        for (i, (label, opts)) in bottom_rows.iter().enumerate() {
+                                        for (i, opts) in bottom_opts.iter().enumerate() {
                                             let y = py + 230.0 + i as f32 * 20.0;
-                                            draw_bitmap_text_colored(font, label, adv_x, y + 1.0, 1.0, 1.0, black);
+                                            draw_bitmap_text_colored(font, ADV_BOTTOM_LABELS[i], adv_x, y + 1.0, 1.0, 1.0, black);
                                             for (j, (opt_label, selected)) in opts.iter().enumerate() {
-                                                draw_og_checkbox_state(adv_x + 158.0 + j as f32 * 82.0, y, *selected, true, opt_label, Some(font));
+                                                draw_og_checkbox_state(
+                                                    adv_x + adv_layout.quality_opt_x + j as f32 * adv_layout.quality_opt_step,
+                                                    y,
+                                                    *selected,
+                                                    true,
+                                                    opt_label,
+                                                    Some(font),
+                                                );
                                             }
                                         }
 
