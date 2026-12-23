@@ -1104,21 +1104,73 @@ fn load_7z_archive_entries(path: &std::path::Path)
 }
 
 fn decode_png_archived_texture(bytes: &[u8], limit: usize) -> Result<ArchivedTexture, String> {
+    let probe = png::Decoder::new(std::io::Cursor::new(bytes))
+        .read_info()
+        .map_err(|error| format!("png header error: {error}"))?;
+    let probe_info = probe.info();
+    let width = probe_info.width;
+    let height = probe_info.height;
+    let count = (width as usize)
+        .checked_mul(height as usize)
+        .ok_or_else(|| "png dimensions overflow".to_string())?;
+    let rgba_size = count
+        .checked_mul(4)
+        .ok_or_else(|| "png dimensions overflow".to_string())?;
+    if rgba_size > limit {
+        return Err("png decoded size exceeds limit".to_string());
+    }
+
+    // Preserve 8-bit indexed PNG palettes (PLTE + optional tRNS) for procedural fire/spark
+    // textures (Sparks::HellFire*, MonitorNoise, DeskFire, ctf_base, etc.).
+    if probe_info.color_type == png::ColorType::Indexed
+        && probe_info.bit_depth == png::BitDepth::Eight
+        && let Some(plte) = probe_info.palette.as_deref()
+    {
+        let mut retained_palette = [[0u8; 4]; 256];
+        for (dst, rgb) in retained_palette.iter_mut().zip(plte.chunks_exact(3)) {
+            *dst = [rgb[0], rgb[1], rgb[2], 255];
+        }
+        if let Some(trns) = probe_info.trns.as_deref() {
+            for (dst, &a) in retained_palette.iter_mut().zip(trns.iter()) {
+                dst[3] = a;
+            }
+        }
+        let mut reader = probe;
+        let output_size = reader
+            .output_buffer_size()
+            .ok_or_else(|| "png output buffer size overflow".to_string())?;
+        let mut buf = vec![0u8; output_size];
+        let frame = reader
+            .next_frame(&mut buf)
+            .map_err(|error| format!("png decode error: {error}"))?;
+        let indices = buf[..frame.buffer_size()].to_vec();
+        if indices.len() != count {
+            return Err("png indexed buffer size mismatch".to_string());
+        }
+        let mut pixels = Vec::with_capacity(count);
+        for &idx in &indices {
+            pixels.push(retained_palette[idx as usize]);
+        }
+        let has_nonopaque_palette_entry = retained_palette.iter().any(|entry| entry[3] != 255);
+        return Ok(ArchivedTexture {
+            width,
+            height,
+            payload_format: 0,
+            pixels,
+            indexed: Some(IndexedTextureSource {
+                palette: retained_palette,
+                indices,
+                has_nonopaque_palette_entry,
+            }),
+            compressed: None,
+        });
+    }
+
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder
         .read_info()
         .map_err(|error| format!("png header error: {error}"))?;
-    let info = reader.info();
-    let width = info.width;
-    let height = info.height;
-    let rgba_size = (width as usize)
-        .checked_mul(height as usize)
-        .and_then(|n| n.checked_mul(4))
-        .ok_or_else(|| "png dimensions overflow".to_string())?;
-    if rgba_size > limit {
-        return Err("png decoded size exceeds limit".to_string());
-    }
     let output_size = reader
         .output_buffer_size()
         .ok_or_else(|| "png output buffer size overflow".to_string())?;
@@ -1127,7 +1179,7 @@ fn decode_png_archived_texture(bytes: &[u8], limit: usize) -> Result<ArchivedTex
         .next_frame(&mut buf)
         .map_err(|error| format!("png decode error: {error}"))?;
     let slice = &buf[..frame.buffer_size()];
-    let mut pixels = Vec::with_capacity((width as usize) * (height as usize));
+    let mut pixels = Vec::with_capacity(count);
     let payload_format = match frame.color_type {
         png::ColorType::Rgba => {
             for p in slice.chunks_exact(4) {
@@ -3689,6 +3741,67 @@ mod tests {
             assert!(
                 spec.wave_deform.is_some(),
                 "expected wave_deform for shipped effector {name}"
+            );
+        }
+    }
+
+    #[test]
+    fn decode_png_archived_texture_preserves_indexed_palette_and_trns() {
+        let mut png_bytes = Vec::new();
+        {
+            let mut encoder = png::Encoder::new(&mut png_bytes, 2, 2);
+            encoder.set_color(png::ColorType::Indexed);
+            encoder.set_depth(png::BitDepth::Eight);
+            encoder.set_palette(vec![
+                10, 20, 30,
+                250, 120, 5,
+                0, 255, 128,
+            ]);
+            encoder.set_trns(vec![255, 128, 0]);
+            let mut writer = encoder.write_header().unwrap();
+            writer.write_image_data(&[0, 1, 2, 1]).unwrap();
+        }
+        let tex = decode_png_archived_texture(&png_bytes, 1024).unwrap();
+        assert_eq!(tex.width, 2);
+        assert_eq!(tex.height, 2);
+        assert_eq!(tex.payload_format, 0);
+        let indexed = tex.indexed.expect("indexed PNG must retain palette");
+        assert!(indexed.has_nonopaque_palette_entry);
+        assert_eq!(indexed.indices, vec![0, 1, 2, 1]);
+        assert_eq!(indexed.palette[0], [10, 20, 30, 255]);
+        assert_eq!(indexed.palette[1], [250, 120, 5, 128]);
+        assert_eq!(indexed.palette[2], [0, 255, 128, 0]);
+        assert_eq!(
+            tex.pixels,
+            vec![
+                [10, 20, 30, 255],
+                [250, 120, 5, 128],
+                [0, 255, 128, 0],
+                [250, 120, 5, 128],
+            ]
+        );
+    }
+
+    #[test]
+    fn shipped_enter_lobby_screen_gradients_keep_indexed_palettes() {
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return; };
+        let textures = std::path::Path::new(&dir).join("Textures");
+        for name in [
+            b"test/firegradient05".as_slice(),
+            b"test/firegradient11".as_slice(),
+            b"test/firegradient13".as_slice(),
+            b"test/graygradient".as_slice(),
+        ] {
+            let tex = load_named_texture_source(&textures, name, 64 * 1024 * 1024, 4 * 1024 * 1024)
+                .unwrap_or_else(|err| panic!("failed to load {}: {err}", String::from_utf8_lossy(name)));
+            let indexed = tex
+                .indexed
+                .as_ref()
+                .unwrap_or_else(|| panic!("{} lost indexed palette (check .7z PNG encoding)", String::from_utf8_lossy(name)));
+            assert!(
+                indexed.palette.iter().any(|c| c[0] > 128 || c[1] > 128 || c[2] > 128),
+                "{} palette unexpectedly all dark",
+                String::from_utf8_lossy(name)
             );
         }
     }

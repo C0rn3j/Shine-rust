@@ -2543,6 +2543,54 @@ fn enter_purple_floor_uses_the_recognized_procedural_script() {
 }
 
 #[test]
+fn enter_lobby_screens_resolve_spark_procedures() {
+    use crate::renderer::formats::effector::tokenize_effector_script;
+    let cases = [
+        (
+            b"Layer '0' ( Map = test/firegradient05 Procedure = HellFire05 )".as_slice(),
+            b"test/firegradient05".as_slice(),
+            "sparks::hellfire05",
+        ),
+        (
+            b"Layer '0' ( Map = test/firegradient11 Procedure = HellFire11 )".as_slice(),
+            b"test/firegradient11".as_slice(),
+            "sparks::hellfire11",
+        ),
+        (
+            b"Layer '0' ( Map = test/firegradient13 Procedure = HellFire13 )".as_slice(),
+            b"test/firegradient13".as_slice(),
+            "sparks::hellfire13",
+        ),
+        (
+            b"Layer '0' ( Map = test/graygradient Procedure = MonitorNoise )".as_slice(),
+            b"test/graygradient".as_slice(),
+            "sparks::monitornoise",
+        ),
+    ];
+    for (script, expected_tex, expected_proc) in cases {
+        let tokens = tokenize_effector_script(script).unwrap();
+        let (tex, proc_name) = super::loader_materials::generic_spark_proc_spec(&tokens)
+            .unwrap_or_else(|| panic!("missing spark spec for {expected_proc}"));
+        assert_eq!(tex.as_slice(), expected_tex);
+        assert_eq!(proc_name, expected_proc);
+    }
+
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let scripts = EffectorScriptIndex::scan_directory(data).unwrap();
+    for (eff, expected_proc) in [
+        ("Hell11", "sparks::hellfire11"),
+        ("Hell13", "sparks::hellfire13"),
+        ("MonitorN01", "sparks::monitornoise"),
+    ] {
+        let tokens = scripts.get(eff).unwrap_or_else(|| panic!("missing effector {eff}"));
+        let (_, proc_name) = super::loader_materials::generic_spark_proc_spec(tokens)
+            .unwrap_or_else(|| panic!("{eff} did not resolve to spark procedure"));
+        assert_eq!(proc_name, expected_proc);
+    }
+}
+
+#[test]
 fn enter_blue_ctf_panels_use_recognized_procedure() {
     let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&data);

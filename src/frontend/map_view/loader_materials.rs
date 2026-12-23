@@ -334,6 +334,7 @@ pub(super) fn generic_spark_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'s
                 "hellfire02" => (b"test/firegradient02", "sparks::hellfire02"),
                 "hellfire03" => (b"test/firegradient03", "sparks::hellfire03"),
                 "hellfire04" => (b"test/firegradient04", "sparks::hellfire04"),
+                "hellfire05" => (b"test/firegradient05", "sparks::hellfire05"),
                 "hellfire06" => (b"test/firegradient06", "sparks::hellfire06"),
                 "hellfire07" => (b"test/firegradient07", "sparks::hellfire07"),
                 "hellfire08" => (b"test/firegradient08", "sparks::hellfire08"),

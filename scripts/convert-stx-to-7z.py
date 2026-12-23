@@ -27,6 +27,15 @@ import tempfile
 import zlib
 
 
+def png_chunk(tag: bytes, data: bytes) -> bytes:
+    body = tag + data
+    return (
+        struct.pack(">I", len(data))
+        + body
+        + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
+    )
+
+
 def write_png(path: str, width: int, height: int, rgba: bytes, with_alpha: bool) -> None:
     raw = bytearray()
     for y in range(height):
@@ -38,21 +47,41 @@ def write_png(path: str, width: int, height: int, rgba: bytes, with_alpha: bool)
             for i in range(0, len(row), 4):
                 raw.extend(row[i : i + 3])
 
-    def chunk(tag: bytes, data: bytes) -> bytes:
-        body = tag + data
-        return (
-            struct.pack(">I", len(data))
-            + body
-            + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
-        )
-
     color_type = 6 if with_alpha else 2
     ihdr = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
     with open(path, "wb") as f:
         f.write(b"\x89PNG\r\n\x1a\n")
-        f.write(chunk(b"IHDR", ihdr))
-        f.write(chunk(b"IDAT", zlib.compress(bytes(raw), 0)))
-        f.write(chunk(b"IEND", b""))
+        f.write(png_chunk(b"IHDR", ihdr))
+        f.write(png_chunk(b"IDAT", zlib.compress(bytes(raw), 0)))
+        f.write(png_chunk(b"IEND", b""))
+
+
+def write_indexed_png(path: str, width: int, height: int, palette_rgba: bytes, indices: bytes) -> None:
+    """Write an 8-bit indexed PNG (color type 3) preserving all 256 palette entries and optional tRNS."""
+    plte = bytearray(256 * 3)
+    trns = bytearray(256)
+    last_non_opaque = -1
+    for i in range(256):
+        plte[i * 3 : i * 3 + 3] = palette_rgba[i * 4 : i * 4 + 3]
+        a = palette_rgba[i * 4 + 3]
+        trns[i] = a
+        if a != 255:
+            last_non_opaque = i
+
+    raw = bytearray()
+    for y in range(height):
+        raw.append(0)  # PNG filter type 0 (None)
+        raw.extend(indices[y * width : (y + 1) * width])
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 3, 0, 0, 0)
+    with open(path, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n")
+        f.write(png_chunk(b"IHDR", ihdr))
+        f.write(png_chunk(b"PLTE", bytes(plte)))
+        if last_non_opaque >= 0:
+            f.write(png_chunk(b"tRNS", bytes(trns[: last_non_opaque + 1])))
+        f.write(png_chunk(b"IDAT", zlib.compress(bytes(raw), 0)))
+        f.write(png_chunk(b"IEND", b""))
 
 
 def convert_archive(stx_path: str, out_dir: str, level: int, tmp_root: str) -> tuple[int, int]:
@@ -102,8 +131,6 @@ def convert_archive(stx_path: str, out_dir: str, level: int, tmp_root: str) -> t
         w, h, start = struct.unpack_from("<III", p, 0x20)
         fmt = struct.unpack_from("<I", p, 0x4C)[0]
         flags = struct.unpack_from("<I", p, 0x54)[0]
-        rgba = bytearray(w * h * 4)
-
         if fmt == 0:
             if flags & 1:
                 pal = p[start : start + 1024]
@@ -113,14 +140,17 @@ def convert_archive(stx_path: str, out_dir: str, level: int, tmp_root: str) -> t
                     raise RuntimeError(f"{base}/{name}: missing shared Palette")
                 pal = shared_pal
                 idxs = p[start : start + w * h]
-            for i, ix in enumerate(idxs):
-                rgba[i * 4 : i * 4 + 4] = pal[ix * 4 : ix * 4 + 4]
+            write_indexed_png(os.path.join(folder, f"{name}.png"), w, h, pal, idxs)
+            png_count += 1
+            continue
         elif fmt == 2:
+            rgba = bytearray(w * h * 4)
             rgb = p[start : start + w * h * 3]
             for i in range(w * h):
                 rgba[i * 4 : i * 4 + 3] = rgb[i * 3 : i * 3 + 3]
                 rgba[i * 4 + 3] = 255
         elif fmt == 3:
+            rgba = bytearray(w * h * 4)
             rgba[:] = p[start : start + w * h * 4]
         else:
             raise RuntimeError(f"{base}/{name}: unsupported texture format {fmt}")
