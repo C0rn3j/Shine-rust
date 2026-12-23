@@ -3309,18 +3309,17 @@ pub fn attempt_with_raw_command_line(args: &[Vec<u8>], raw_command_line: Option<
         let wants_window = args.iter().any(|arg| arg == b"--window" || arg == b"--sdl3")
             || (!dedicated && has_data);
         if wants_window && !dedicated {
-            let read_video_int = |key: &[u8], default: i32| -> i32 {
+            let read_video_int_opt = |key: &[u8]| -> Option<i32> {
                 selected_profile
                     .get(b"Video", key)
                     .or_else(|| selected_profile.get(b"Screen", key))
                     .map(parse_c_atoi_prefix)
-                    .unwrap_or(default)
             };
             let display_mode = VideoDisplayModeState {
-                width: read_video_int(b"Width", 640).max(512),
-                height: read_video_int(b"Height", 480).max(384),
-                bpp: read_video_int(b"ColorDepth", 16),
-                fullscreen: read_video_int(b"FullScreen", 0) != 0,
+                width: read_video_int_opt(b"Width").map_or(0, |v| v.max(512)),
+                height: read_video_int_opt(b"Height").map_or(0, |v| v.max(384)),
+                bpp: read_video_int_opt(b"ColorDepth").unwrap_or(16),
+                fullscreen: read_video_int_opt(b"FullScreen").unwrap_or(0) != 0,
                 ..VideoDisplayModeState::default()
             };
             let mut engine_state = EngineFrameState {

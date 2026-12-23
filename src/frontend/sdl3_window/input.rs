@@ -35,15 +35,18 @@ impl Sdl3Window {
                     continue;
                 }
                 if raw.r#type == SDL_EVENT_MOUSE_MOTION {
+                    let (gx, gy) = self.window_to_game(raw.motion.x, raw.motion.y);
                     if let Some(drag) = self.ui_drag {
-                        let new_x = drag.offset_x + raw.motion.x;
-                        let new_y = drag.offset_y + raw.motion.y;
+                        let new_x = drag.offset_x + gx;
+                        let new_y = drag.offset_y + gy;
                         match drag.target {
                             UiDragTarget::SubWindow(idx) => self.layout.move_sub_window_to(idx, new_x, new_y),
                             UiDragTarget::Welcome => self.layout.move_welcome_to(new_x, new_y),
                             UiDragTarget::PauseMenu => self.layout.move_pause_menu_to(new_x, new_y),
                             UiDragTarget::QuitConfirm => self.quit_confirm_pos = Some((new_x, new_y)),
                         }
+                    } else if let Some(slider) = self.active_slider {
+                        self.update_display_slider_from_x(slider, gx);
                     } else if self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
                         let (dx, dy) = if self.relative_mouse {
                             (raw.motion.xrel, raw.motion.yrel)
@@ -58,8 +61,8 @@ impl Sdl3Window {
                     }
                     self.last_mouse_x = raw.motion.x;
                     self.last_mouse_y = raw.motion.y;
-                    self.mouse_vx = raw.motion.x;
-                    self.mouse_vy = raw.motion.y;
+                    self.mouse_vx = gx;
+                    self.mouse_vy = gy;
                 } else if raw.r#type == SDL_EVENT_KEY_UP {
                     self.keys_held.remove(&raw.key.key);
                 } else if raw.r#type == SDL_EVENT_KEY_DOWN {
@@ -140,11 +143,10 @@ impl Sdl3Window {
                                     if self.settings_sub.is_some() {
                                         if self.bindings_open {
                                             self.bindings_open = false;
-                                        } else if self.advanced_graphics_open {
-                                            self.advanced_graphics_open = false;
                                         } else {
                                             self.settings_sub = None;
                                         }
+                                        self.active_slider = None;
                                         self.sub_menu.status_line.clear();
                                     } else {
                                         self.selected_button = None;
@@ -161,7 +163,7 @@ impl Sdl3Window {
                                 self.pause_menu_open = true;
                                 self.selected_button = None;
                                 self.settings_sub = None;
-                                self.advanced_graphics_open = false;
+                                self.active_slider = None;
                                 self.bindings_open = false;
                                 self.sub_menu.status_line.clear();
                                 self.keys_held.clear();
@@ -182,6 +184,7 @@ impl Sdl3Window {
                             } else {
                                 self.settings_sub = None;
                             }
+                            self.active_slider = None;
                             self.sub_menu.status_line.clear();
                             continue;
                         }
@@ -413,6 +416,14 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP {
                     if raw.button.button == 1 {
                         self.ui_drag = None;
+                        if self.active_slider.take().is_some() {
+                            let result = native_display_settings_path()
+                                .ok_or_else(|| std::io::Error::other("no user data directory"))
+                                .and_then(|path| save_display_settings(&path, self.display_settings));
+                            if result.is_err() {
+                                self.sub_menu.status_line = "Could not save display settings".into();
+                            }
+                        }
                     }
                     if self.active_map.is_some() && !self.pause_menu_open {
                         self.mouse_look_dragging = false;
@@ -421,8 +432,7 @@ impl Sdl3Window {
                         }
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && self.active_map.is_some() && self.pause_menu_open && !self.console_open && raw.button.button == 1 {
-                    let vx = raw.button.x;
-                    let vy = raw.button.y;
+                    let (vx, vy) = self.window_to_game(raw.button.x, raw.button.y);
                     if self.try_start_ui_drag(vx, vy) {
                         continue;
                     }
@@ -450,7 +460,7 @@ impl Sdl3Window {
                             2 => {
                                 self.selected_button = Some(2);
                                 self.settings_sub = None;
-                                self.advanced_graphics_open = false;
+                                self.active_slider = None;
                                 self.bindings_open = false;
                                 self.sub_menu.status_line.clear();
                             }
@@ -468,8 +478,7 @@ impl Sdl3Window {
                     self.last_mouse_x = raw.button.x;
                     self.last_mouse_y = raw.button.y;
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_DOWN && raw.button.button == 1 {
-                    let vx = raw.button.x;
-                    let vy = raw.button.y;
+                    let (vx, vy) = self.window_to_game(raw.button.x, raw.button.y);
                     let cb = &self.layout.console_button;
                     if vx >= cb.x && vx <= cb.x + cb.w && vy >= cb.y && vy <= cb.y + cb.h {
                         self.binding_wait = None;
@@ -520,7 +529,7 @@ impl Sdl3Window {
                         } else {
                             self.selected_button = Some(idx);
                             self.settings_sub = None;
-                            self.advanced_graphics_open = false;
+                            self.active_slider = None;
                             self.sub_menu.status_line.clear();
                             if idx == 0 {
                                 self.refresh_mission_preview();
@@ -559,16 +568,16 @@ impl Sdl3Window {
         }
         if let Some(active) = self.selected_button {
             let idx = active.min(4);
-            let win = &self.layout.sub_windows[idx];
-            let (pw, _) = self.layout.sub_window_size(
+            let (px, py, pw, _) = self.layout.sub_window_rect(
                 idx,
                 self.settings_sub,
-                self.advanced_graphics_open,
                 self.bindings_open,
+                self.width as f32,
+                self.height as f32,
             );
-            let on_close_x = point_in_rect_inclusive(vx, vy, win.x + pw - 22.0, win.y + 2.0, 20.0, 16.0);
-            if !on_close_x && hit_test_title_bar(vx, vy, win.x, win.y, pw) {
-                self.ui_drag = Some(start(UiDragTarget::SubWindow(idx), win.x, win.y));
+            let on_close_x = point_in_rect_inclusive(vx, vy, px + pw - 22.0, py + 2.0, 20.0, 16.0);
+            if !on_close_x && hit_test_title_bar(vx, vy, px, py, pw) {
+                self.ui_drag = Some(start(UiDragTarget::SubWindow(idx), px, py));
                 return true;
             }
             return false;
@@ -622,6 +631,23 @@ impl Sdl3Window {
         }
     }
 
+    pub(super) fn update_display_slider_from_x(&mut self, slider: DisplaySlider, mouse_x: f32) {
+        let (px, _, _, _) = self.layout.sub_window_rect(
+            2,
+            self.settings_sub,
+            self.bindings_open,
+            self.width as f32,
+            self.height as f32,
+        );
+        let track_x = px + DISPLAY_SLIDER_ROW_X + DISPLAY_SLIDER_TRACK_OFFSET_X;
+        let (min, max) = slider.range();
+        let value = slider_value_from_x(mouse_x, track_x, DISPLAY_SLIDER_TRACK_W, min, max);
+        match slider {
+            DisplaySlider::Fov => self.display_settings.fov = value,
+            DisplaySlider::Brightness => self.display_settings.brightness = value,
+        }
+    }
+
     pub(super) fn handle_sub_menu_click(
         &mut self,
         active: usize,
@@ -629,14 +655,12 @@ impl Sdl3Window {
         vy: f32,
         engine_state: &mut EngineFrameState,
     ) {
-        let win = &self.layout.sub_windows[active.min(4)];
-        let px = win.x;
-        let py = win.y;
-        let (pw, _) = self.layout.sub_window_size(
+        let (px, py, pw, panel_h) = self.layout.sub_window_rect(
             active,
             self.settings_sub,
-            self.advanced_graphics_open,
             self.bindings_open,
+            self.width as f32,
+            self.height as f32,
         );
         // Close [X] button in top-right of sub-menu title bar
         if vx >= px + pw - 22.0 && vx <= px + pw - 2.0 && vy >= py + 2.0 && vy <= py + 18.0 {
@@ -644,11 +668,10 @@ impl Sdl3Window {
                 if self.bindings_open {
                     self.bindings_open = false;
                     self.binding_wait = None;
-                } else if self.advanced_graphics_open {
-                    self.advanced_graphics_open = false;
                 } else {
                     self.settings_sub = None;
                 }
+                self.active_slider = None;
             } else {
                 self.selected_button = None;
             }
@@ -701,22 +724,18 @@ impl Sdl3Window {
             2 => {
                 // Settings ([SetWnd]): 7 OG category buttons or active category panel
                 if let Some(cat) = self.settings_sub {
-                    let panel_h = if cat == 2 && self.advanced_graphics_open { 372.0 }
-                        else if cat == 2 { 344.0 }
-                        else if cat == 3 { 332.0 }
-                        else if cat == 0 { if self.bindings_open { 260.0 } else { 240.0 } }
-                        else { win.h };
-                    if cat == 2 && self.advanced_graphics_open {
-                        let rx = vx - px;
+                    if cat == 2 {
+                        // Right pane: advanced graphics toggles & quality choices (always visible)
+                        let rx = vx - (px + DISPLAY_ADV_X);
                         let ry = vy - py;
-                        if (28.0..208.0).contains(&ry) {
-                            let row = ((ry - 28.0) / 20.0) as usize;
-                            let row_y = ry - (28.0 + row as f32 * 20.0);
+                        if (42.0..222.0).contains(&ry) {
+                            let row = ((ry - 42.0) / 20.0) as usize;
+                            let row_y = ry - (42.0 + row as f32 * 20.0);
                             if row < 9 && row_y <= 16.0 {
-                                let left_yes = (178.0..=230.0).contains(&rx);
-                                let left_no = (236.0..=288.0).contains(&rx);
-                                let right_yes = (464.0..=516.0).contains(&rx);
-                                let right_no = (522.0..=574.0).contains(&rx);
+                                let left_yes = (158.0..=204.0).contains(&rx);
+                                let left_no = (210.0..=256.0).contains(&rx);
+                                let right_yes = (418.0..=464.0).contains(&rx);
+                                let right_no = (470.0..=516.0).contains(&rx);
                                 let mut changed = false;
                                 if left_yes || left_no {
                                     let val = left_yes;
@@ -784,27 +803,27 @@ impl Sdl3Window {
                                     return;
                                 }
                             }
-                        } else if (208.0..328.0).contains(&ry) {
-                            let row = ((ry - 28.0) / 20.0) as usize;
-                            let row_y = ry - (28.0 + row as f32 * 20.0);
-                            if matches!(row, 9..=14) && row_y <= 16.0 {
-                                let high = (178.0..=258.0).contains(&rx);
-                                let low = (266.0..=346.0).contains(&rx);
-                                let third = (354.0..=434.0).contains(&rx);
-                                let fourth = (442.0..=522.0).contains(&rx);
+                        } else if (230.0..350.0).contains(&ry) {
+                            let row = ((ry - 230.0) / 20.0) as usize;
+                            let row_y = ry - (230.0 + row as f32 * 20.0);
+                            if row < 6 && row_y <= 16.0 {
+                                let high = (158.0..=236.0).contains(&rx);
+                                let low = (240.0..=318.0).contains(&rx);
+                                let third = (322.0..=400.0).contains(&rx);
+                                let fourth = (404.0..=482.0).contains(&rx);
                                 let mut saved = false;
                                 match row {
-                                    9 if high || low => {
+                                    0 if high || low => {
                                         self.advanced_graphics.mipmap_quality_high = high;
                                         self.reload_active_map_textures(true, true);
                                         saved = true;
                                     }
-                                    10 if high || low => {
+                                    1 if high || low => {
                                         self.advanced_graphics.texture_quality_high = high;
                                         self.reload_active_map_textures(true, false);
                                         saved = true;
                                     }
-                                    11 if high || low => {
+                                    2 if high || low => {
                                         self.advanced_graphics.trilinear_filter = high;
                                         if let Some(map) = &self.active_map {
                                             map.set_texture_filter_options(
@@ -816,7 +835,7 @@ impl Sdl3Window {
                                         }
                                         saved = true;
                                     }
-                                    12 if high || low || third || fourth => {
+                                    3 if high || low || third || fourth => {
                                         let detail = if high { 3 } else if low { 0 } else if third { 1 } else { 2 };
                                         self.advanced_graphics.world_detail = detail;
                                         if let Some(map) = &mut self.active_map {
@@ -824,11 +843,11 @@ impl Sdl3Window {
                                         }
                                         saved = true;
                                     }
-                                    13 if high || low => {
+                                    4 if high || low => {
                                         self.advanced_graphics.fog_quality_high = high;
                                         saved = true;
                                     }
-                                    14 if high || low => {
+                                    5 if high || low => {
                                         self.advanced_graphics.sky_quality_high = high;
                                         self.reload_active_map_textures(false, true);
                                         saved = true;
@@ -847,16 +866,6 @@ impl Sdl3Window {
                                 }
                             }
                         }
-                        if vx >= px + 12.0 && vx <= px + 112.0 && vy >= py + panel_h - 32.0 && vy <= py + panel_h - 10.0 {
-                            self.advanced_graphics_open = false;
-                            self.sub_menu.status_line.clear();
-                        }
-                        return;
-                    }
-                    if cat == 2 && vx >= px + 12.0 && vx <= px + 248.0 && vy >= py + 262.0 && vy <= py + 286.0 {
-                        self.advanced_graphics_open = true;
-                        self.sub_menu.status_line.clear();
-                        return;
                     }
                     if cat == 3 {
                         let rx = vx - px;
@@ -997,7 +1006,14 @@ impl Sdl3Window {
                         match row {
                             0 => {
                                 let fullscreen = !self.sub_menu.fullscreen;
+                                if fullscreen {
+                                    unsafe { apply_fullscreen_display_mode(self.window, self.width, self.height) };
+                                }
                                 if unsafe { SDL_SetWindowFullscreen(self.window, fullscreen) } {
+                                    unsafe { let _ = SDL_SyncWindow(self.window); }
+                                    if !fullscreen {
+                                        unsafe { let _ = SDL_SetWindowSize(self.window, self.width, self.height); }
+                                    }
                                     self.sub_menu.fullscreen = fullscreen;
                                     engine_state.display_mode.fullscreen = fullscreen;
                                 } else {
@@ -1005,18 +1021,22 @@ impl Sdl3Window {
                                 }
                             }
                             1 => {
+                                let (width, height) = next_resolution_in(&self.available_resolutions, self.width, self.height, next);
                                 if self.sub_menu.fullscreen {
-                                    self.sub_menu.status_line = "Use windowed mode first".into();
+                                    unsafe { apply_fullscreen_display_mode(self.window, width, height) };
+                                    self.width = width;
+                                    self.height = height;
+                                    engine_state.display_mode.width = width;
+                                    engine_state.display_mode.height = height;
+                                    self.layout.console_button.y = (height - 51).max(0) as f32;
+                                } else if unsafe { SDL_SetWindowSize(self.window, width, height) } {
+                                    self.width = width;
+                                    self.height = height;
+                                    engine_state.display_mode.width = width;
+                                    engine_state.display_mode.height = height;
+                                    self.layout.console_button.y = (height - 51).max(0) as f32;
                                 } else {
-                                    let (width, height) = next_window_resolution(self.width, self.height, next);
-                                    if unsafe { SDL_SetWindowSize(self.window, width, height) } {
-                                        self.width = width;
-                                        self.height = height;
-                                        engine_state.display_mode.width = width;
-                                        engine_state.display_mode.height = height;
-                                    } else {
-                                        self.sub_menu.status_line = "Could not change resolution".into();
-                                    }
+                                    self.sub_menu.status_line = "Could not change resolution".into();
                                 }
                             }
                             2 => {
@@ -1039,8 +1059,14 @@ impl Sdl3Window {
                                 }
                             }
                             4 => self.display_settings.lightmaps = !self.display_settings.lightmaps,
-                            5 => self.display_settings.fov = (self.display_settings.fov + if next { 5 } else { -5 }).clamp(50, 120),
-                            6 => self.display_settings.brightness = (self.display_settings.brightness + if next { 10 } else { -10 }).clamp(50, 150),
+                            5 => {
+                                self.active_slider = Some(DisplaySlider::Fov);
+                                self.update_display_slider_from_x(DisplaySlider::Fov, vx);
+                            }
+                            6 => {
+                                self.active_slider = Some(DisplaySlider::Brightness);
+                                self.update_display_slider_from_x(DisplaySlider::Brightness, vx);
+                            }
                             7 => {
                                 #[cfg(target_os = "emscripten")]
                                 {
@@ -1067,7 +1093,7 @@ impl Sdl3Window {
                             }
                             _ => unreachable!(),
                         }
-                        if (2..=6).contains(&row) && self.sub_menu.status_line.is_empty() {
+                        if (2..=4).contains(&row) && self.sub_menu.status_line.is_empty() {
                             let result = native_display_settings_path()
                                 .ok_or_else(|| std::io::Error::other("no user data directory"))
                                 .and_then(|path| save_display_settings(&path, self.display_settings));
@@ -1123,11 +1149,10 @@ impl Sdl3Window {
                         if cat == 0 && self.bindings_open {
                             self.bindings_open = false;
                             self.binding_wait = None;
-                        } else if cat == 2 && self.advanced_graphics_open {
-                            self.advanced_graphics_open = false;
                         } else {
                             self.settings_sub = None;
                         }
+                        self.active_slider = None;
                         self.sub_menu.status_line.clear();
                     }
                 } else if let Some((cat_idx, _)) = self
@@ -1138,7 +1163,7 @@ impl Sdl3Window {
                     .find(|(_, b)| vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h)
                 {
                     self.settings_sub = Some(cat_idx);
-                    self.advanced_graphics_open = false;
+                    self.active_slider = None;
                     self.sub_menu.status_line.clear();
                 }
             }
@@ -1171,7 +1196,7 @@ impl Sdl3Window {
                         return;
                     }
                 }
-                let ph = win.h;
+                let ph = panel_h;
                 let td_y = py + ph - 52.0;
                 if vx >= px + 14.0 && vx <= px + 140.0 && vy >= td_y && vy <= td_y + 18.0 {
                     self.sub_menu.demo_timedemo = !self.sub_menu.demo_timedemo;

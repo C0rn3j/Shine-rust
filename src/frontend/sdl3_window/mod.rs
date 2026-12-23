@@ -48,6 +48,7 @@ pub struct Sdl3Window {
     gl_context: *mut c_void,
     width: i32,
     height: i32,
+    available_resolutions: Vec<(i32, i32)>,
     sky: Option<GlTexture>,
     clouds: Option<GlTexture>,
     backdrop: Option<GlTexture>,
@@ -103,7 +104,7 @@ pub struct Sdl3Window {
     audio_settings: AudioSettings,
     controls_settings: ControlsSettings,
     bindings_open: bool,
-    advanced_graphics_open: bool,
+    active_slider: Option<DisplaySlider>,
     pause_menu_open: bool,
     quit_confirm_open: bool,
     binding_wait: Option<usize>,
@@ -183,6 +184,15 @@ impl Sdl3Window {
         unsafe { glViewport(x, y, width, height) };
     }
 
+    pub(super) unsafe fn window_to_game(&self, x: f32, y: f32) -> (f32, f32) {
+        let (mut w, mut h) = (0, 0);
+        if unsafe { SDL_GetWindowSize(self.window, &mut w, &mut h) } && w > 0 && h > 0 {
+            window_to_game_coords(x, y, (w, h), (self.width, self.height))
+        } else {
+            (x, y)
+        }
+    }
+
     pub fn open(
         title: &str,
         width: i32,
@@ -191,8 +201,6 @@ impl Sdl3Window {
         depth_bits: i32,
         stencil_bits: i32,
     ) -> Result<Self, String> {
-        let width = width.max(512);
-        let height = height.max(384);
         let title_c = CString::new(title).map_err(|_| "invalid window title".to_string())?;
         unsafe {
             #[cfg(target_os = "windows")]
@@ -200,6 +208,14 @@ impl Sdl3Window {
             if !SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) && !SDL_Init(SDL_INIT_VIDEO) {
                 return Err(format!("SDL_Init failed: {}", sdl_error_string()));
             }
+            let available_resolutions = query_available_resolutions(std::ptr::null_mut());
+            let (width, height) = if width <= 0 || height <= 0 {
+                query_desktop_resolution(std::ptr::null_mut())
+                    .or_else(|| available_resolutions.last().copied())
+                    .unwrap_or((640, 480))
+            } else {
+                (width.max(512), height.max(384))
+            };
             let shine_ini = Config::parse_text_lenient(&read_bin_file("Shine.ini"));
             let display_default = DisplaySettings::from_shine_ini(&shine_ini);
             let display_settings = native_display_settings_path()
@@ -240,6 +256,10 @@ impl Sdl3Window {
                 SDL_Quit();
                 return Err(format!("SDL_CreateWindow failed: {err}"));
             }
+            if fullscreen {
+                apply_fullscreen_display_mode(window, width, height);
+            }
+            let available_resolutions = query_available_resolutions(window);
             let gl_context = SDL_GL_CreateContext(window);
             if gl_context.is_null() {
                 let err = sdl_error_string();
@@ -330,7 +350,16 @@ impl Sdl3Window {
             if !SDL_GL_SetSwapInterval(i32::from(display_settings.vsync)) {
                 crate::frontend::log_line("ShineNative: requested VSync setting is not supported");
             }
-            glViewport(0, 0, width, height);
+            let (mut ww, mut wh, mut pw, mut ph) = (0, 0, 0, 0);
+            if SDL_GetWindowSize(window, &mut ww, &mut wh)
+                && SDL_GetWindowSizeInPixels(window, &mut pw, &mut ph)
+                && ww > 0 && wh > 0 && pw > 0 && ph > 0
+            {
+                let (vx, vy, vw, vh) = game_viewport((width, height), (ww, wh), (pw, ph));
+                glViewport(vx, vy, vw, vh);
+            } else {
+                glViewport(0, 0, width, height);
+            }
             let tex_dir = find_data_subdir("Textures");
             let iface_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/iface", false));
             let console_logo_tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, b"Interface/logo", false));
@@ -411,6 +440,7 @@ impl Sdl3Window {
                 gl_context,
                 width,
                 height,
+                available_resolutions,
                 sky,
                 clouds,
                 backdrop,
@@ -467,7 +497,7 @@ impl Sdl3Window {
                 audio_settings,
                 controls_settings,
                 bindings_open: false,
-                advanced_graphics_open: false,
+                active_slider: None,
                 pause_menu_open: false,
                 quit_confirm_open: false,
                 binding_wait: None,
@@ -577,7 +607,7 @@ impl Sdl3Window {
         self.hud_feed.clear();
         self.selected_button = None;
         self.settings_sub = None;
-        self.advanced_graphics_open = false;
+        self.active_slider = None;
         self.bindings_open = false;
         self.demo_player = None;
         self.demo_playing_name = None;
@@ -1528,6 +1558,8 @@ pub fn run_native_sdl3_window(
         16,
         4,
     )?;
+    engine_state.display_mode.width = window.width;
+    engine_state.display_mode.height = window.height;
     for &cmd in intro_movies {
         match window.play_avi_movie(cmd) {
             Ok(true) => {}
@@ -1852,7 +1884,16 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 cur_proc_time = cur_proc_time.max(shot.time_sec);
 
                 let vp = (0, 0, width, height);
+                let (mut ww, mut wh, mut pw, mut ph) = (0, 0, 0, 0);
+            if SDL_GetWindowSize(window, &mut ww, &mut wh)
+                && SDL_GetWindowSizeInPixels(window, &mut pw, &mut ph)
+                && ww > 0 && wh > 0 && pw > 0 && ph > 0
+            {
+                let (vx, vy, vw, vh) = game_viewport((width, height), (ww, wh), (pw, ph));
+                glViewport(vx, vy, vw, vh);
+            } else {
                 glViewport(0, 0, width, height);
+            }
                 let use_gamma = (cfg.gamma - 1.0).abs() > 1e-3;
                 let gamma_fbo_active = use_gamma && gamma_post.begin_scene(vp);
 

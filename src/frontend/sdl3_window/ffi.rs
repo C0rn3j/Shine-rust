@@ -139,6 +139,20 @@ pub struct SdlMouseWheelEvent {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub(super) struct SdlDisplayMode {
+    pub(super) display_id: u32,
+    pub(super) format: u32,
+    pub(super) w: c_int,
+    pub(super) h: c_int,
+    pub(super) pixel_density: f32,
+    pub(super) refresh_rate: f32,
+    pub(super) refresh_rate_numerator: c_int,
+    pub(super) refresh_rate_denominator: c_int,
+    pub(super) internal: *mut c_void,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub(super) struct SdlAudioSpec {
     pub(super) format: u32,
     pub(super) channels: c_int,
@@ -155,6 +169,21 @@ unsafe extern "C" {
     pub(super) fn SDL_GL_SetAttribute(attr: c_int, value: c_int) -> bool;
     pub(super) fn SDL_CreateWindow(title: *const c_char, w: c_int, h: c_int, flags: u64) -> *mut c_void;
     pub(super) fn SDL_DestroyWindow(window: *mut c_void);
+    pub(super) fn SDL_free(mem: *mut c_void);
+    pub(super) fn SDL_GetPrimaryDisplay() -> u32;
+    pub(super) fn SDL_GetDisplayForWindow(window: *mut c_void) -> u32;
+    pub(super) fn SDL_GetDesktopDisplayMode(display_id: u32) -> *const SdlDisplayMode;
+    pub(super) fn SDL_GetFullscreenDisplayModes(display_id: u32, count: *mut c_int) -> *mut *mut SdlDisplayMode;
+    pub(super) fn SDL_GetClosestFullscreenDisplayMode(
+        display_id: u32,
+        w: c_int,
+        h: c_int,
+        refresh_rate: f32,
+        include_high_density_modes: bool,
+        closest: *mut SdlDisplayMode,
+    ) -> bool;
+    pub(super) fn SDL_SetWindowFullscreenMode(window: *mut c_void, mode: *const SdlDisplayMode) -> bool;
+    pub(super) fn SDL_SyncWindow(window: *mut c_void) -> bool;
     pub(super) fn SDL_SetWindowFullscreen(window: *mut c_void, fullscreen: bool) -> bool;
     pub(super) fn SDL_SetWindowSize(window: *mut c_void, w: c_int, h: c_int) -> bool;
     pub(super) fn SDL_GetWindowSize(window: *mut c_void, w: *mut c_int, h: *mut c_int) -> bool;
@@ -187,6 +216,99 @@ pub(super) const WINDOW_RESOLUTIONS: &[(i32, i32)] = &[
     (2560, 1440), (3840, 2160),
 ];
 
+pub(super) fn dedup_and_sort_resolutions(mut modes: Vec<(i32, i32)>) -> Vec<(i32, i32)> {
+    modes.retain(|&(w, h)| w >= 512 && h >= 384);
+    modes.sort_by_key(|&(w, h)| (i64::from(w) * i64::from(h), w, h));
+    modes.dedup();
+    modes
+}
+
+pub(super) unsafe fn query_desktop_resolution(window: *mut c_void) -> Option<(i32, i32)> {
+    unsafe {
+        let mut display = if !window.is_null() { SDL_GetDisplayForWindow(window) } else { 0 };
+        if display == 0 {
+            display = SDL_GetPrimaryDisplay();
+        }
+        if display != 0 {
+            let desktop = SDL_GetDesktopDisplayMode(display);
+            if !desktop.is_null() && (*desktop).w >= 512 && (*desktop).h >= 384 {
+                return Some(((*desktop).w, (*desktop).h));
+            }
+        }
+        None
+    }
+}
+
+pub(super) unsafe fn query_available_resolutions(window: *mut c_void) -> Vec<(i32, i32)> {
+    unsafe {
+        let mut display = if !window.is_null() { SDL_GetDisplayForWindow(window) } else { 0 };
+        if display == 0 {
+            display = SDL_GetPrimaryDisplay();
+        }
+        let mut collected = Vec::new();
+        if display != 0 {
+            let mut count: c_int = 0;
+            let list = SDL_GetFullscreenDisplayModes(display, &mut count);
+            if !list.is_null() {
+                for i in 0..(count.max(0) as usize) {
+                    let mode = *list.add(i);
+                    if !mode.is_null() {
+                        collected.push(((*mode).w, (*mode).h));
+                    }
+                }
+                SDL_free(list.cast());
+            }
+            let desktop = SDL_GetDesktopDisplayMode(display);
+            if !desktop.is_null() {
+                collected.push(((*desktop).w, (*desktop).h));
+            }
+        }
+        let sorted = dedup_and_sort_resolutions(collected);
+        if sorted.is_empty() {
+            WINDOW_RESOLUTIONS.to_vec()
+        } else {
+            sorted
+        }
+    }
+}
+
+pub(super) unsafe fn apply_fullscreen_display_mode(window: *mut c_void, width: i32, height: i32) {
+    unsafe {
+        let mut display = SDL_GetDisplayForWindow(window);
+        if display == 0 {
+            display = SDL_GetPrimaryDisplay();
+        }
+        let mut matched = false;
+        let mut closest = std::mem::zeroed::<SdlDisplayMode>();
+        if display != 0
+            && SDL_GetClosestFullscreenDisplayMode(display, width, height, 0.0, true, &mut closest)
+            && closest.w == width
+            && closest.h == height
+        {
+            matched = SDL_SetWindowFullscreenMode(window, &closest);
+        }
+        if !matched {
+            // Fall back to borderless desktop fullscreen and let game_viewport stretch to fill.
+            let _ = SDL_SetWindowFullscreenMode(window, std::ptr::null());
+        }
+        let _ = SDL_SyncWindow(window);
+    }
+}
+
+pub(super) fn next_resolution_in(list: &[(i32, i32)], width: i32, height: i32, forward: bool) -> (i32, i32) {
+    if list.is_empty() {
+        return next_window_resolution(width, height, forward);
+    }
+    let current = list.iter().position(|&mode| mode == (width, height));
+    let index = match (current, forward) {
+        (Some(i), true) => (i + 1) % list.len(),
+        (Some(i), false) => (i + list.len() - 1) % list.len(),
+        (None, true) => list.iter().position(|&(w, h)| w * h > width * height).unwrap_or(0),
+        (None, false) => list.iter().rposition(|&(w, h)| w * h < width * height).unwrap_or(list.len() - 1),
+    };
+    list[index]
+}
+
 pub(super) fn next_window_resolution(width: i32, height: i32, forward: bool) -> (i32, i32) {
     let current = WINDOW_RESOLUTIONS.iter().position(|&mode| mode == (width, height));
     let index = match (current, forward) {
@@ -196,6 +318,16 @@ pub(super) fn next_window_resolution(width: i32, height: i32, forward: bool) -> 
         (None, false) => WINDOW_RESOLUTIONS.len() - 1,
     };
     WINDOW_RESOLUTIONS[index]
+}
+
+#[cfg(test)]
+#[test]
+pub(super) fn dedup_and_sort_resolutions_orders_ascending_and_filters_tiny() {
+    let res = dedup_and_sort_resolutions(vec![
+        (2560, 1600), (320, 240), (1920, 1080), (2560, 1600), (640, 480), (1280, 720),
+    ]);
+    assert_eq!(res, vec![(640, 480), (1280, 720), (1920, 1080), (2560, 1600)]);
+    assert_eq!(res.last().copied(), Some((2560, 1600)));
 }
 
 #[cfg(test)]
@@ -226,6 +358,16 @@ pub(super) mod win_sdl3 {
         pub gl_set_attribute: unsafe extern "C" fn(c_int, c_int) -> bool,
         pub create_window: unsafe extern "C" fn(*const c_char, c_int, c_int, u64) -> *mut c_void,
         pub destroy_window: unsafe extern "C" fn(*mut c_void),
+        pub free: unsafe extern "C" fn(*mut c_void),
+        pub get_primary_display: unsafe extern "C" fn() -> u32,
+        pub get_display_for_window: unsafe extern "C" fn(*mut c_void) -> u32,
+        pub get_desktop_display_mode: unsafe extern "C" fn(u32) -> *const SdlDisplayMode,
+        pub get_fullscreen_display_modes: unsafe extern "C" fn(u32, *mut c_int) -> *mut *mut SdlDisplayMode,
+        pub get_closest_fullscreen_display_mode: unsafe extern "C" fn(
+            u32, c_int, c_int, f32, bool, *mut SdlDisplayMode,
+        ) -> bool,
+        pub set_window_fullscreen_mode: unsafe extern "C" fn(*mut c_void, *const SdlDisplayMode) -> bool,
+        pub sync_window: unsafe extern "C" fn(*mut c_void) -> bool,
         pub set_window_fullscreen: unsafe extern "C" fn(*mut c_void, bool) -> bool,
         pub set_window_size: unsafe extern "C" fn(*mut c_void, c_int, c_int) -> bool,
         pub get_window_size: unsafe extern "C" fn(*mut c_void, *mut c_int, *mut c_int) -> bool,
@@ -282,6 +424,14 @@ pub(super) mod win_sdl3 {
                     gl_set_attribute: sym(dll, b"SDL_GL_SetAttribute\0")?,
                     create_window: sym(dll, b"SDL_CreateWindow\0")?,
                     destroy_window: sym(dll, b"SDL_DestroyWindow\0")?,
+                    free: sym(dll, b"SDL_free\0")?,
+                    get_primary_display: sym(dll, b"SDL_GetPrimaryDisplay\0")?,
+                    get_display_for_window: sym(dll, b"SDL_GetDisplayForWindow\0")?,
+                    get_desktop_display_mode: sym(dll, b"SDL_GetDesktopDisplayMode\0")?,
+                    get_fullscreen_display_modes: sym(dll, b"SDL_GetFullscreenDisplayModes\0")?,
+                    get_closest_fullscreen_display_mode: sym(dll, b"SDL_GetClosestFullscreenDisplayMode\0")?,
+                    set_window_fullscreen_mode: sym(dll, b"SDL_SetWindowFullscreenMode\0")?,
+                    sync_window: sym(dll, b"SDL_SyncWindow\0")?,
                     set_window_fullscreen: sym(dll, b"SDL_SetWindowFullscreen\0")?,
                     set_window_size: sym(dll, b"SDL_SetWindowSize\0")?,
                     get_window_size: sym(dll, b"SDL_GetWindowSize\0")?,
@@ -340,6 +490,55 @@ pub(super) unsafe fn SDL_CreateWindow(title: *const c_char, w: c_int, h: c_int, 
 #[allow(non_snake_case)]
 pub(super) unsafe fn SDL_DestroyWindow(window: *mut c_void) {
     if let Ok(a) = win_sdl3::api() { (a.destroy_window)(window); }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_free(mem: *mut c_void) {
+    if let Ok(a) = win_sdl3::api() { (a.free)(mem); }
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetPrimaryDisplay() -> u32 {
+    win_sdl3::api().map(|a| (a.get_primary_display)()).unwrap_or(0)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetDisplayForWindow(window: *mut c_void) -> u32 {
+    win_sdl3::api().map(|a| (a.get_display_for_window)(window)).unwrap_or(0)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetDesktopDisplayMode(display_id: u32) -> *const SdlDisplayMode {
+    win_sdl3::api().map(|a| (a.get_desktop_display_mode)(display_id)).unwrap_or(std::ptr::null())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetFullscreenDisplayModes(display_id: u32, count: *mut c_int) -> *mut *mut SdlDisplayMode {
+    win_sdl3::api().map(|a| (a.get_fullscreen_display_modes)(display_id, count)).unwrap_or(std::ptr::null_mut())
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_GetClosestFullscreenDisplayMode(
+    display_id: u32,
+    w: c_int,
+    h: c_int,
+    refresh_rate: f32,
+    include_high_density_modes: bool,
+    closest: *mut SdlDisplayMode,
+) -> bool {
+    win_sdl3::api()
+        .map(|a| (a.get_closest_fullscreen_display_mode)(display_id, w, h, refresh_rate, include_high_density_modes, closest))
+        .unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SetWindowFullscreenMode(window: *mut c_void, mode: *const SdlDisplayMode) -> bool {
+    win_sdl3::api().map(|a| (a.set_window_fullscreen_mode)(window, mode)).unwrap_or(false)
+}
+#[cfg(target_os = "windows")]
+#[allow(non_snake_case)]
+pub(super) unsafe fn SDL_SyncWindow(window: *mut c_void) -> bool {
+    win_sdl3::api().map(|a| (a.sync_window)(window)).unwrap_or(false)
 }
 #[cfg(target_os = "windows")]
 #[allow(non_snake_case)]

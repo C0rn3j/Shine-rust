@@ -1284,23 +1284,22 @@ impl Sdl3Window {
 
     pub(super) unsafe fn draw_sub_window_ui(&self, idx: usize) { unsafe {
         let win = &self.layout.sub_windows[idx.min(4)];
-                let px = win.x;
-                let py = win.y;
-        let (pw, ph) = self.layout.sub_window_size(
+        let (px, py, pw, ph) = self.layout.sub_window_rect(
             idx,
             self.settings_sub,
-            self.advanced_graphics_open,
             self.bindings_open,
+            self.width as f32,
+            self.height as f32,
         );
-                let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) && self.advanced_graphics_open {
-                    b"Advanced Graphics"
-                } else if idx == 2 && self.settings_sub == Some(3) {
-                    self.sub_menu.localization.get_or("GameOpt", b"Game Options")
-                } else {
-                    &win.title
-                };
-                draw_og_window(px, py, pw, ph, title, self.font.as_ref());
-                draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
+        let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) {
+            self.sub_menu.localization.get_or("Dispset", b"Display Settings")
+        } else if idx == 2 && self.settings_sub == Some(3) {
+            self.sub_menu.localization.get_or("GameOpt", b"Game Options")
+        } else {
+            &win.title
+        };
+        draw_og_window(px, py, pw, ph, title, self.font.as_ref());
+        draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
                 if let Some(font) = &self.font {
                     let black = [0.05, 0.05, 0.06, 1.0];
                     match idx {
@@ -1488,128 +1487,165 @@ impl Sdl3Window {
                                         }
                                     }
                                     2 => {
-                                        if self.advanced_graphics_open {
-                                            let disabled_col = [0.45, 0.46, 0.48, 1.0];
-                                            let adv = &self.advanced_graphics;
-                                            let left_rows: [(&[u8], bool, bool); 9] = [
-                                                (b"Sky Texture", adv.sky_texture, true),
-                                                (b"Coronas", adv.coronas, true),
-                                                (b"Portals", adv.portals, true),
-                                                (b"Texture Procedures", adv.tex_procedures, true),
-                                                (b"Detail Textures", adv.detail_textures, true),
-                                                (b"Model Lighting", adv.model_lighting, true),
-                                                (b"Compressed Textures", adv.compressed_textures, true),
-                                                (b"Anisotropic Filter", adv.anisotropic_filtering, true),
-                                                (b"Trees", adv.trees, true),
-                                            ];
-                                            let right_rows: [(&[u8], bool, bool); 9] = [
-                                                (b"Lens Flares", adv.lens_flares, true),
-                                                (b"Bump-mapping", adv.bump_mapping, true),
-                                                (b"Light Styles", adv.light_styles, true),
-                                                (b"Show Fog", adv.show_fog, true),
-                                                (b"Dynamic Lights", adv.dynamic_lights, true),
-                                                (b"Mip-mapping", adv.mip_mapping, true),
-                                                (b"Enhanced Shadows", adv.enhanced_shadows, true),
-                                                (b"Particles", adv.particles, true),
-                                                (b"Hardware Lights", adv.hw_lights, true),
-                                            ];
-                                            let yes_lbl = self.sub_menu.localization.get_or("Yes", b"Yes");
-                                            let no_lbl = self.sub_menu.localization.get_or("No", b"No");
-                                            for (row, ((llabel, lval, lenabled), (rlabel, rval, renabled))) in left_rows.iter().zip(right_rows.iter()).enumerate() {
-                                                let y = py + 28.0 + row as f32 * 20.0;
-                                                let lc = if *lenabled { black } else { disabled_col };
-                                                draw_bitmap_text_colored(font, llabel, px + 12.0, y + 1.0, 1.0, 1.0, lc);
-                                                draw_og_checkbox_state(px + 178.0, y, *lval, *lenabled, yes_lbl, Some(font));
-                                                draw_og_checkbox_state(px + 236.0, y, !*lval, *lenabled, no_lbl, Some(font));
+                                        // Left pane: core display controls + FOV / Brightness sliders
+                                        let on_off = |value| if value { "On" } else { "Off" };
+                                        let renderer_label = {
+                                            #[cfg(target_os = "emscripten")]
+                                            {
+                                                "Renderer: WebGL 2.0".to_string()
+                                            }
+                                            #[cfg(not(target_os = "emscripten"))]
+                                            {
+                                                let name = match self.display_settings.gl_backend {
+                                                    crate::frontend::gl_backend::GlBackendKind::Legacy => "OpenGL 1.1",
+                                                    crate::frontend::gl_backend::GlBackendKind::Modern => "OpenGL 3.3 Core",
+                                                };
+                                                format!("Renderer: {name}")
+                                            }
+                                        };
+                                        let left_buttons: [(usize, String); 6] = [
+                                            (0, format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen))),
+                                            (1, format!("<  {}x{}  >", self.width, self.height)),
+                                            (2, format!("VSync: {}", on_off(self.display_settings.vsync))),
+                                            (3, format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" })),
+                                            (4, format!("Lightmaps: {}", on_off(self.display_settings.lightmaps))),
+                                            (7, renderer_label),
+                                        ];
+                                        for (i, label) in &left_buttons {
+                                            let y = py + 32.0 + *i as f32 * 28.0;
+                                            let hovered = !self.console_open
+                                                && self.active_slider.is_none()
+                                                && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == *i);
+                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                        }
 
-                                                let rc = if *renabled { black } else { disabled_col };
-                                                draw_bitmap_text_colored(font, rlabel, px + 298.0, y + 1.0, 1.0, 1.0, rc);
-                                                draw_og_checkbox_state(px + 464.0, y, *rval, *renabled, yes_lbl, Some(font));
-                                                draw_og_checkbox_state(px + 522.0, y, !*rval, *renabled, no_lbl, Some(font));
+                                        let fov_y = py + 32.0 + 5.0 * 28.0;
+                                        let fov_active = self.active_slider == Some(DisplaySlider::Fov)
+                                            || (!self.console_open
+                                                && self.active_slider.is_none()
+                                                && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 5));
+                                        let fov_val = format!("{}", self.display_settings.fov);
+                                        draw_og_slider(
+                                            px + DISPLAY_SLIDER_ROW_X,
+                                            fov_y,
+                                            DISPLAY_SLIDER_ROW_W,
+                                            24.0,
+                                            b"FOV",
+                                            fov_val.as_bytes(),
+                                            slider_fraction(self.display_settings.fov, FOV_MIN, FOV_MAX),
+                                            DISPLAY_SLIDER_TRACK_OFFSET_X,
+                                            DISPLAY_SLIDER_TRACK_W,
+                                            fov_active,
+                                            Some(font),
+                                        );
+
+                                        let br_y = py + 32.0 + 6.0 * 28.0;
+                                        let br_active = self.active_slider == Some(DisplaySlider::Brightness)
+                                            || (!self.console_open
+                                                && self.active_slider.is_none()
+                                                && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == 6));
+                                        let br_val = format!("{}%", self.display_settings.brightness);
+                                        draw_og_slider(
+                                            px + DISPLAY_SLIDER_ROW_X,
+                                            br_y,
+                                            DISPLAY_SLIDER_ROW_W,
+                                            24.0,
+                                            b"Brightness",
+                                            br_val.as_bytes(),
+                                            slider_fraction(self.display_settings.brightness, BRIGHTNESS_MIN, BRIGHTNESS_MAX),
+                                            DISPLAY_SLIDER_TRACK_OFFSET_X,
+                                            DISPLAY_SLIDER_TRACK_W,
+                                            br_active,
+                                            Some(font),
+                                        );
+
+                                        // Vertical divider between basic and advanced settings
+                                        let div_x = px + DISPLAY_DIVIDER_X;
+                                        draw_solid_rect(div_x, py + 26.0, 1.0, ph - 66.0, 0.34, 0.36, 0.40, 0.85);
+                                        draw_solid_rect(div_x + 1.0, py + 26.0, 1.0, ph - 66.0, 0.92, 0.93, 0.96, 0.85);
+
+                                        // Right pane: advanced graphics (always shown side-by-side)
+                                        let adv_x = px + DISPLAY_ADV_X;
+                                        let adv_title = self.sub_menu.localization.get_or("VCustom", b"Advanced");
+                                        draw_bitmap_text_colored(font, adv_title, adv_x, py + 24.0, 1.0, 1.0, [0.16, 0.22, 0.32, 1.0]);
+
+                                        let adv = &self.advanced_graphics;
+                                        let left_rows: [(&[u8], bool); 9] = [
+                                            (b"Sky Texture", adv.sky_texture),
+                                            (b"Coronas", adv.coronas),
+                                            (b"Portals", adv.portals),
+                                            (b"Texture Procedures", adv.tex_procedures),
+                                            (b"Detail Textures", adv.detail_textures),
+                                            (b"Model Lighting", adv.model_lighting),
+                                            (b"Compressed Textures", adv.compressed_textures),
+                                            (b"Anisotropic Filter", adv.anisotropic_filtering),
+                                            (b"Trees", adv.trees),
+                                        ];
+                                        let right_rows: [(&[u8], bool); 9] = [
+                                            (b"Lens Flares", adv.lens_flares),
+                                            (b"Bump-mapping", adv.bump_mapping),
+                                            (b"Light Styles", adv.light_styles),
+                                            (b"Show Fog", adv.show_fog),
+                                            (b"Dynamic Lights", adv.dynamic_lights),
+                                            (b"Mip-mapping", adv.mip_mapping),
+                                            (b"Enhanced Shadows", adv.enhanced_shadows),
+                                            (b"Particles", adv.particles),
+                                            (b"Hardware Lights", adv.hw_lights),
+                                        ];
+                                        let yes_lbl = self.sub_menu.localization.get_or("Yes", b"Yes");
+                                        let no_lbl = self.sub_menu.localization.get_or("No", b"No");
+                                        for (row, ((llabel, lval), (rlabel, rval))) in left_rows.iter().zip(right_rows.iter()).enumerate() {
+                                            let y = py + 42.0 + row as f32 * 20.0;
+                                            draw_bitmap_text_colored(font, llabel, adv_x, y + 1.0, 1.0, 1.0, black);
+                                            draw_og_checkbox_state(adv_x + 158.0, y, *lval, true, yes_lbl, Some(font));
+                                            draw_og_checkbox_state(adv_x + 210.0, y, !*lval, true, no_lbl, Some(font));
+
+                                            draw_bitmap_text_colored(font, rlabel, adv_x + 268.0, y + 1.0, 1.0, 1.0, black);
+                                            draw_og_checkbox_state(adv_x + 418.0, y, *rval, true, yes_lbl, Some(font));
+                                            draw_og_checkbox_state(adv_x + 470.0, y, !*rval, true, no_lbl, Some(font));
+                                        }
+
+                                        let hdiv_w = (pw - DISPLAY_ADV_X - 12.0).max(0.0);
+                                        draw_solid_rect(adv_x, py + 222.0, hdiv_w, 1.0, 0.34, 0.36, 0.40, 0.70);
+                                        draw_solid_rect(adv_x, py + 223.0, hdiv_w, 1.0, 0.92, 0.93, 0.96, 0.75);
+
+                                        let low_lbl = self.sub_menu.localization.get_or("VSmall", b"Low");
+                                        let med_lbl = self.sub_menu.localization.get_or("VMed", b"Medium");
+                                        let high_lbl = self.sub_menu.localization.get_or("VHigh", b"High");
+                                        let bottom_rows: [(&[u8], &[(&[u8], bool)]); 6] = [
+                                            (b"Mip-Map Quality", &[
+                                                (high_lbl, adv.mipmap_quality_high),
+                                                (low_lbl, !adv.mipmap_quality_high),
+                                            ]),
+                                            (b"Texture Quality", &[
+                                                (high_lbl, adv.texture_quality_high),
+                                                (low_lbl, !adv.texture_quality_high),
+                                            ]),
+                                            (b"Texture Filtering", &[
+                                                (b"Trilinear", adv.trilinear_filter),
+                                                (b"Bilinear", !adv.trilinear_filter),
+                                            ]),
+                                            (b"World Detail", &[
+                                                (b"Ultra", adv.world_detail == 3),
+                                                (high_lbl, adv.world_detail == 0),
+                                                (med_lbl, adv.world_detail == 1),
+                                                (low_lbl, adv.world_detail == 2),
+                                            ]),
+                                            (b"Fog Quality", &[
+                                                (high_lbl, adv.fog_quality_high),
+                                                (low_lbl, !adv.fog_quality_high),
+                                            ]),
+                                            (b"Sky Quality", &[
+                                                (high_lbl, adv.sky_quality_high),
+                                                (low_lbl, !adv.sky_quality_high),
+                                            ]),
+                                        ];
+                                        for (i, (label, opts)) in bottom_rows.iter().enumerate() {
+                                            let y = py + 230.0 + i as f32 * 20.0;
+                                            draw_bitmap_text_colored(font, label, adv_x, y + 1.0, 1.0, 1.0, black);
+                                            for (j, (opt_label, selected)) in opts.iter().enumerate() {
+                                                draw_og_checkbox_state(adv_x + 158.0 + j as f32 * 82.0, y, *selected, true, opt_label, Some(font));
                                             }
-                                            let low_lbl = self.sub_menu.localization.get_or("VSmall", b"Low");
-                                            let med_lbl = self.sub_menu.localization.get_or("VMed", b"Medium");
-                                            let high_lbl = self.sub_menu.localization.get_or("VHigh", b"High");
-                                            let bottom_rows: [(&[u8], &[(&[u8], bool)]); 6] = [
-                                                (b"Mip-Map Quality", &[
-                                                    (high_lbl, adv.mipmap_quality_high),
-                                                    (low_lbl, !adv.mipmap_quality_high),
-                                                ]),
-                                                (b"Texture Quality", &[
-                                                    (high_lbl, adv.texture_quality_high),
-                                                    (low_lbl, !adv.texture_quality_high),
-                                                ]),
-                                                (b"Texture Filtering", &[
-                                                    (b"Trilinear", adv.trilinear_filter),
-                                                    (b"Bilinear", !adv.trilinear_filter),
-                                                ]),
-                                                (b"World Detail", &[
-                                                    (b"Ultra", adv.world_detail == 3),
-                                                    (high_lbl, adv.world_detail == 0),
-                                                    (med_lbl, adv.world_detail == 1),
-                                                    (low_lbl, adv.world_detail == 2),
-                                                ]),
-                                                (b"Fog Quality", &[
-                                                    (high_lbl, adv.fog_quality_high),
-                                                    (low_lbl, !adv.fog_quality_high),
-                                                ]),
-                                                (b"Sky Quality", &[
-                                                    (high_lbl, adv.sky_quality_high),
-                                                    (low_lbl, !adv.sky_quality_high),
-                                                ]),
-                                            ];
-                                            for (i, (label, opts)) in bottom_rows.iter().enumerate() {
-                                                let y = py + 28.0 + (9 + i) as f32 * 20.0;
-                                                let enabled = true;
-                                                let col = black;
-                                                draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, col);
-                                                for (j, (opt_label, selected)) in opts.iter().enumerate() {
-                                                    draw_og_checkbox_state(px + 178.0 + j as f32 * 88.0, y, *selected, enabled, opt_label, Some(font));
-                                                }
-                                            }
-                                        } else {
-                                            let on_off = |value| if value { "On" } else { "Off" };
-                                            let renderer_label = {
-                                                #[cfg(target_os = "emscripten")]
-                                                {
-                                                    "Renderer: WebGL 2.0".to_string()
-                                                }
-                                                #[cfg(not(target_os = "emscripten"))]
-                                                {
-                                                    let name = match self.display_settings.gl_backend {
-                                                        crate::frontend::gl_backend::GlBackendKind::Legacy => "OpenGL 1.1",
-                                                        crate::frontend::gl_backend::GlBackendKind::Modern => "OpenGL 3.3 Core",
-                                                    };
-                                                    format!("Renderer: {name}")
-                                                }
-                                            };
-                                            let rows = [
-                                                format!("Fullscreen: {}", on_off(self.sub_menu.fullscreen)),
-                                                format!("<  {}x{}  >", self.width, self.height),
-                                                format!("VSync: {}", on_off(self.display_settings.vsync)),
-                                                format!("Map filter: {}", if self.display_settings.linear_filter { "Linear" } else { "Nearest" }),
-                                                format!("Lightmaps: {}", on_off(self.display_settings.lightmaps)),
-                                                format!("FOV: <  {}  >", self.display_settings.fov),
-                                                format!("Brightness: <  {}%  >", self.display_settings.brightness),
-                                                renderer_label,
-                                            ];
-                                            for (i, label) in rows.iter().enumerate() {
-                                                let y = py + 32.0 + i as f32 * 28.0;
-                                                let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
-                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
-                                            }
-                                            let adv_hovered = !self.console_open
-                                                && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 248.0
-                                                && self.mouse_vy >= py + 262.0 && self.mouse_vy <= py + 286.0;
-                                            draw_og_button(
-                                                px + 12.0,
-                                                py + 262.0,
-                                                236.0,
-                                                24.0,
-                                                self.sub_menu.localization.get_or("VCustom", b"Advanced..."),
-                                                adv_hovered,
-                                                Some(font),
-                                            );
                                         }
                                     }
                                     3 => {
@@ -1794,12 +1830,20 @@ impl Sdl3Window {
                         _ => {}
                     }
                     if !self.sub_menu.status_line.is_empty() {
+                        let (sx, sy) = if idx == 2 && self.settings_sub == Some(2) {
+                            (px + 126.0, py + ph - 28.0)
+                        } else if idx == 2 && self.bindings_open {
+                            (px + 14.0, py + ph - 50.0)
+                        } else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) {
+                            (px + 14.0, py + ph - 52.0)
+                        } else {
+                            (px + 14.0, py + ph - 18.0)
+                        };
                         draw_bitmap_text_colored(
                             font,
                             self.sub_menu.status_line.as_bytes(),
-                            px + 14.0,
-                            py + ph - if idx == 2 && (self.settings_sub == Some(2) || self.bindings_open) { 50.0 }
-                                else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) { 52.0 } else { 18.0 },
+                            sx,
+                            sy,
                             1.0,
                             1.0,
                             black,

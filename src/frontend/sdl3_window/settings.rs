@@ -194,21 +194,18 @@ impl MenuLayout {
         &self,
         idx: usize,
         settings_sub: Option<usize>,
-        advanced_graphics_open: bool,
         bindings_open: bool,
     ) -> (f32, f32) {
         let win = &self.sub_windows[idx.min(4)];
-        let pw = if idx == 2 && settings_sub == Some(2) && advanced_graphics_open {
-            580.0
+        let pw = if idx == 2 && settings_sub == Some(2) {
+            DISPLAY_PANEL_W
         } else if idx == 2 && settings_sub == Some(3) {
             360.0
         } else {
             win.w
         };
-        let ph = if idx == 2 && settings_sub == Some(2) && advanced_graphics_open {
-            372.0
-        } else if idx == 2 && settings_sub == Some(2) {
-            344.0
+        let ph = if idx == 2 && settings_sub == Some(2) {
+            DISPLAY_PANEL_H
         } else if idx == 2 && settings_sub == Some(3) {
             332.0
         } else if idx == 2 && settings_sub == Some(0) {
@@ -217,6 +214,23 @@ impl MenuLayout {
             win.h
         };
         (pw, ph)
+    }
+
+    /// Returns `(x, y, w, h)` for a sub-window, clamping the origin so wider panels
+    /// (such as the combined Display + Advanced Graphics panel) stay visible on screen.
+    pub(super) fn sub_window_rect(
+        &self,
+        idx: usize,
+        settings_sub: Option<usize>,
+        bindings_open: bool,
+        screen_w: f32,
+        screen_h: f32,
+    ) -> (f32, f32, f32, f32) {
+        let win = &self.sub_windows[idx.min(4)];
+        let (pw, ph) = self.sub_window_size(idx, settings_sub, bindings_open);
+        let px = win.x.min((screen_w - pw - 4.0).max(0.0)).max(0.0);
+        let py = win.y.min((screen_h - ph - 4.0).max(0.0)).max(0.0);
+        (px, py, pw, ph)
     }
 
     pub(super) fn move_sub_window_to(&mut self, idx: usize, new_x: f32, new_y: f32) {
@@ -1127,7 +1141,51 @@ pub(super) fn save_controls_settings(path: &Path, settings: ControlsSettings) ->
     std::fs::write(path, settings.serialize())
 }
 
-// The display panel has seven 24-pixel rows, each with a small gap.
+// Unified Display + Advanced Graphics panel layout constants.
+pub(super) const DISPLAY_PANEL_W: f32 = 816.0;
+pub(super) const DISPLAY_PANEL_H: f32 = 384.0;
+pub(super) const DISPLAY_DIVIDER_X: f32 = 260.0;
+pub(super) const DISPLAY_ADV_X: f32 = 274.0;
+pub(super) const DISPLAY_SLIDER_ROW_X: f32 = 12.0;
+pub(super) const DISPLAY_SLIDER_ROW_W: f32 = 236.0;
+pub(super) const DISPLAY_SLIDER_TRACK_OFFSET_X: f32 = 84.0; // relative to row left -> px + 96
+pub(super) const DISPLAY_SLIDER_TRACK_W: f32 = 102.0;       // ends at px + 198
+pub(super) const FOV_MIN: i32 = 50;
+pub(super) const FOV_MAX: i32 = 120;
+pub(super) const BRIGHTNESS_MIN: i32 = 50;
+pub(super) const BRIGHTNESS_MAX: i32 = 150;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum DisplaySlider {
+    Fov,
+    Brightness,
+}
+
+impl DisplaySlider {
+    pub(super) fn range(self) -> (i32, i32) {
+        match self {
+            Self::Fov => (FOV_MIN, FOV_MAX),
+            Self::Brightness => (BRIGHTNESS_MIN, BRIGHTNESS_MAX),
+        }
+    }
+}
+
+pub(super) fn slider_fraction(value: i32, min: i32, max: i32) -> f32 {
+    if max <= min {
+        return 0.0;
+    }
+    ((value.clamp(min, max) - min) as f32 / (max - min) as f32).clamp(0.0, 1.0)
+}
+
+pub(super) fn slider_value_from_x(mouse_x: f32, track_x: f32, track_w: f32, min: i32, max: i32) -> i32 {
+    if track_w <= 0.0 || max <= min {
+        return min;
+    }
+    let t = ((mouse_x - track_x) / track_w).clamp(0.0, 1.0);
+    (min as f32 + t * (max - min) as f32).round() as i32
+}
+
+// The display panel has eight 24-pixel rows, each with a small gap.
 pub(super) fn display_row(x: f32, y: f32) -> Option<(usize, bool)> {
     if !(12.0..=248.0).contains(&x) || y < 32.0 { return None; }
     let row = ((y - 32.0) / 28.0) as usize;

@@ -478,10 +478,38 @@ fn preview_scores_distinguish_team_kills_and_unknown_teams() {
     assert_eq!(super::preview_team_scores(2, &[(Some(b"1"), 3), (Some(b"2"), 4), (None, 99)]), (5, 4));
 }
 #[test]
-fn viewport_tracks_top_left_and_pixel_scaling() {
-    assert_eq!(super::game_viewport((800, 600), (1920, 1080), (1920, 1080)), (0, 480, 800, 600));
-    assert_eq!(super::game_viewport((800, 600), (1920, 1080), (3840, 2160)), (0, 960, 1600, 1200));
+fn viewport_stretches_to_full_framebuffer_and_scales_mouse_coords() {
+    assert_eq!(super::game_viewport((800, 600), (1920, 1080), (1920, 1080)), (0, 0, 1920, 1080));
+    assert_eq!(super::game_viewport((800, 600), (1920, 1080), (3840, 2160)), (0, 0, 3840, 2160));
     assert_eq!(super::game_viewport((800, 600), (800, 600), (800, 600)), (0, 0, 800, 600));
+    assert_eq!(super::window_to_game_coords(960.0, 540.0, (1920, 1080), (800, 600)), (400.0, 300.0));
+    assert_eq!(super::window_to_game_coords(123.0, 456.0, (800, 600), (800, 600)), (123.0, 456.0));
+}
+
+#[test]
+fn display_slider_math_clamps_and_maps_endpoints() {
+    assert!((super::slider_fraction(50, 50, 120) - 0.0).abs() < 1e-6);
+    assert!((super::slider_fraction(85, 50, 120) - 0.5).abs() < 1e-6);
+    assert!((super::slider_fraction(120, 50, 120) - 1.0).abs() < 1e-6);
+    assert!((super::slider_fraction(10, 50, 120) - 0.0).abs() < 1e-6);
+    assert!((super::slider_fraction(200, 50, 120) - 1.0).abs() < 1e-6);
+
+    assert_eq!(super::slider_value_from_x(0.0, 100.0, 100.0, 50, 120), 50);
+    assert_eq!(super::slider_value_from_x(100.0, 100.0, 100.0, 50, 120), 50);
+    assert_eq!(super::slider_value_from_x(150.0, 100.0, 100.0, 50, 120), 85);
+    assert_eq!(super::slider_value_from_x(200.0, 100.0, 100.0, 50, 120), 120);
+    assert_eq!(super::slider_value_from_x(500.0, 100.0, 100.0, 50, 150), 150);
+}
+
+#[test]
+fn combined_display_panel_clamps_inside_viewport() {
+    let loc = super::LocalizationTable::default();
+    let layout = super::load_menu_layout_for_language(768, "English", &loc);
+    let (x, y, w, h) = layout.sub_window_rect(2, Some(2), false, 1024.0, 768.0);
+    assert_eq!((w, h), (super::DISPLAY_PANEL_W, super::DISPLAY_PANEL_H));
+    assert!(x >= 0.0 && y >= 0.0);
+    assert!(x + w <= 1024.0);
+    assert!(y + h <= 768.0);
 }
 
 #[test]

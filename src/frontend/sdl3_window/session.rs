@@ -1055,14 +1055,24 @@ pub(super) fn play_player_death_and_spawn_sound(sfx: &mut SfxPlayer, sess: &Acti
     sfx.play("misc/spawn.wav");
 }
 
-// SDL mouse coordinates are window-relative, with the origin at the top left.
-// OpenGL viewport coordinates are framebuffer pixels, with the origin at the bottom left.
-pub(super) fn game_viewport(game: (i32, i32), window: (i32, i32), pixels: (i32, i32)) -> (i32, i32, i32, i32) {
-    let scale_x = pixels.0 as f64 / window.0.max(1) as f64;
-    let scale_y = pixels.1 as f64 / window.1.max(1) as f64;
-    let width = (game.0.max(1) as f64 * scale_x).round() as i32;
-    let height = (game.1.max(1) as f64 * scale_y).round() as i32;
-    (0, pixels.1 - height, width, height)
+// Always stretch the rendered game frame to cover the entire OpenGL framebuffer
+// (including fullscreen when the compositor/desktop resolution differs from the
+// selected game resolution) instead of rendering a small box in a corner.
+pub(super) fn game_viewport(_game: (i32, i32), _window: (i32, i32), pixels: (i32, i32)) -> (i32, i32, i32, i32) {
+    (0, 0, pixels.0.max(1), pixels.1.max(1))
+}
+
+// Convert SDL window-relative mouse coordinates into virtual game/UI coordinates
+// matching the stretched framebuffer projection.
+pub(super) fn window_to_game_coords(x: f32, y: f32, window: (i32, i32), game: (i32, i32)) -> (f32, f32) {
+    if window.0 > 0 && window.1 > 0 && game.0 > 0 && game.1 > 0 {
+        (
+            x * game.0 as f32 / window.0 as f32,
+            y * game.1 as f32 / window.1 as f32,
+        )
+    } else {
+        (x, y)
+    }
 }
 
 #[cfg(test)]

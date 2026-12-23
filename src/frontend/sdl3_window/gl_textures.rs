@@ -611,6 +611,53 @@ pub(super) unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8
     draw_og_checkbox_state(x, y, checked, true, label, font);
 }}
 
+pub(super) unsafe fn draw_og_slider(
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    label: &[u8],
+    value_label: &[u8],
+    fraction: f32,
+    track_offset_x: f32,
+    track_w: f32,
+    active_or_hovered: bool,
+    font: Option<&BitmapFont>,
+) { unsafe {
+    let frac = fraction.clamp(0.0, 1.0);
+    let bg = if active_or_hovered {
+        [0.84, 0.86, 0.90, 0.94]
+    } else {
+        [0.78, 0.80, 0.84, 0.90]
+    };
+    draw_bevel_box(x, y, w, h, bg, false);
+    let track_x = x + track_offset_x;
+    let track_y = y + (h - 8.0) * 0.5;
+    draw_bevel_box(track_x, track_y, track_w, 8.0, [0.22, 0.24, 0.28, 0.95], true);
+    let fill_w = ((track_w - 2.0) * frac).max(0.0);
+    if fill_w > 0.0 {
+        draw_solid_rect(track_x + 1.0, track_y + 1.0, fill_w, 6.0, 0.32, 0.48, 0.72, 0.95);
+    }
+    let thumb_w = 10.0;
+    let thumb_h = 16.0;
+    let thumb_x = track_x + frac * track_w - thumb_w * 0.5;
+    let thumb_y = y + (h - thumb_h) * 0.5;
+    let thumb_fill = if active_or_hovered {
+        [0.92, 0.94, 0.98, 1.0]
+    } else {
+        [0.82, 0.84, 0.88, 0.98]
+    };
+    draw_bevel_box(thumb_x, thumb_y, thumb_w, thumb_h, thumb_fill, false);
+    if let Some(font) = font {
+        let text_col = [0.05, 0.05, 0.06, 1.0];
+        let ty = y + ((h - 14.0) * 0.5).max(2.0);
+        draw_bitmap_text_colored(font, label, x + 6.0, ty, 1.0, 1.0, text_col);
+        let vw = measure_bitmap_text_width(font, value_label, 1.0);
+        let vx = (x + w - 6.0 - vw).max(track_x + track_w + 4.0);
+        draw_bitmap_text_colored(font, value_label, vx, ty, 1.0, 1.0, text_col);
+    }
+}}
+
 pub(super) fn format_local_hhmmss() -> String {
     #[repr(C)]
     struct CTm {
