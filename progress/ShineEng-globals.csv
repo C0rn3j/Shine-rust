@@ -873,7 +873,7 @@ address,rva,name,type,size,xref_count,comment
 101993e8,1993e8,_Str2_101993e8,/char *,4,1,_Str2 parameter of _strnicmp\n
 101993f0,1993f0,_Str2_101993f0,/char *,4,1,_Str2 parameter of _strnicmp\n
 10199460,199460,_SubStr_10199460,/char *,4,2,_SubStr parameter of strstr\n
-10199468,199468,g_cvar_vid_Gamma,/pointer,4,1,
+10199468,199468,g_cvar_vid_Gamma,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable vid_gamma (display gamma exponent 0.5..3.0, written by UIVideoGammaSliderChanged and read by RendOGL UpdateRendererGammaTables)."
 10199490,199490,g_cvar_vid_XPos,/pointer,4,1,
 101994b8,1994b8,g_cvar_vid_YPos,/pointer,4,1,
 101994e0,1994e0,g_cvar_vid_Width,/pointer,4,3,

@@ -244,25 +244,25 @@ address,rva,name,type,size,xref_count,comment
 2009c098,9c098,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,152,.PAD RTTI Type Descriptor
 200a4358,a4358,g_cvar_r_Hand,/pointer,4,1,
 200a4368,a4368,g_nRender_hand,/int,4,2,
-200a4380,a4380,g_cvar_r_Intensity,/pointer,4,1,
+200a4380,a4380,g_cvar_r_Intensity,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_Intensity (clamped > 1.0 in UpdateRendererGammaTables).
 200a43a8,a43a8,g_cvar_r_NoVis,/pointer,4,1,
 200a43d0,a43d0,g_cvar_r_NoBindTextures,/pointer,4,1,
 200a43f8,a43f8,g_cvar_r_NoCull,/pointer,4,1,
 200a4420,a4420,g_cvar_r_DrawWorld,/pointer,4,1,
-200a4448,a4448,g_cvar_r_FullBright,/pointer,4,1,
+200a4448,a4448,g_cvar_r_FullBright,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_FullBright (disables lightmaps when non-zero).
 200a4470,a4470,g_cvar_r_DrawObjects,/pointer,4,1,
 200a4480,a4480,g_nDraw_entities_enabled,/int,4,1,
-200a4498,a4498,g_cvar_r_NoHWgamma,/pointer,4,1,
-200a44c0,a44c0,g_cvar_r_VertexLight,/pointer,4,1,
+200a4498,a4498,g_cvar_r_NoHWgamma,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoHWgamma (disables hardware gamma ramp capture and upload when non-zero).
+200a44c0,a44c0,g_cvar_r_VertexLight,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_VertexLight (skips static lightmap conversion when non-zero).
 200a44e8,a44e8,g_cvar_r_AmbientLightScale,/pointer,4,1,
 200a4510,a4510,g_cvar_r_DirectLightScale,/pointer,4,1,
-200a4538,a4538,g_cvar_r_ShowLightInfo,/pointer,4,1,
+200a4538,a4538,g_cvar_r_ShowLightInfo,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_ShowLightInfo (logs sampled ambient and direct lighting levels when non-zero).
 200a4560,a4560,g_cvar_r_SimpleMipmaps,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_SimpleMipmaps (default ""1""; 1=2x2 box filter, 0=3x3 [1,2,1;2,4,2;1,2,1]/16 weighted filter in UploadRgbaTextureWithMipmaps)."
-200a4588,a4588,g_cvar_r_NoLightStyles,/pointer,4,1,
-200a45b0,a45b0,g_cvar_r_NoLightStylesFlare,/pointer,4,1,
+200a4588,a4588,g_cvar_r_NoLightStyles,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoLightStyles (disables lightstyle 0..127 lightmap modulation when non-zero).
+200a45b0,a45b0,g_cvar_r_NoLightStylesFlare,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoLightStylesFlare (disables lightstyle 128..255 flare lightmap modulation when non-zero).
 200a45d8,a45d8,g_cvar_r_UseHWEffectors,/pointer,4,1,
-200a4600,a4600,g_cvar_r_MapOverbrightBits,/pointer,4,1,
-200a4628,a4628,g_cvar_r_OverbrightBits,/pointer,4,1,
+200a4600,a4600,g_cvar_r_MapOverbrightBits,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_MapOverbrightBits (left-shift applied to BSP lightmaps and light grid minus renderer nOverbright_bits).
+200a4628,a4628,g_cvar_r_OverbrightBits,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_OverbrightBits (hardware gamma overbright shift 0..2 in UpdateRendererGammaTables).
 200a4650,a4650,g_cvar_r_BorderTexture,/string,9,1,
 200a4678,a4678,g_cvar_r_ShowLines,/pointer,4,1,
 200a46a0,a46a0,g_cvar_r_ShowNormals,/pointer,4,1,
@@ -294,8 +294,8 @@ address,rva,name,type,size,xref_count,comment
 200a4998,a4998,g_cvar_r_Curves,/pointer,4,1,
 200a49c0,a49c0,g_cvar_r_LogUsedTextures,/pointer,4,1,
 200a49e8,a49e8,g_cvar_r_TexResampleType,/pointer,4,1,
-200a4a10,a4a10,g_cvar_r_LightMap,/pointer,4,1,
-200a4a38,a4a38,g_cvar_r_SmoothDlights,/pointer,4,1,
+200a4a10,a4a10,g_cvar_r_LightMap,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_LightMap (1=lightmap-only debug, 2=false-color lightmap luminance heatmap in LoadAndConvertBspStaticLightmaps)."
+200a4a38,a4a38,g_cvar_r_SmoothDlights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_SmoothDlights (draws additive glow fan markers for dynamic lights when non-zero).
 200a4a60,a4a60,g_cvar_r_DynamicLights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_DynamicLights (controls dynamic light passes).
 200a4a88,a4a88,g_cvar_r_DetailTextures,/pointer,4,1,
 200a4a98,a4a98,g_nEnable_detail_textures,/int,4,1,r_DetailTextures Cvar value (1 enables camera-centered detail microtexture pass)
@@ -315,7 +315,7 @@ address,rva,name,type,size,xref_count,comment
 200a4c18,a4c18,g_cvar_r_SkyColor,/pointer,4,1,
 200a4c40,a4c40,g_cvar_r_SkyAlways,/pointer,4,1,
 200a4c68,a4c68,g_cvar_r_SkyCull,/pointer,4,1,
-200a4c90,a4c90,g_cvar_r_Shininess,/pointer,4,1,
+200a4c90,a4c90,g_cvar_r_Shininess,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_Shininess (exponent for 16384-entry specular power LUT g_aflSpecular_pow_table rebuilt in BeginOpenGLFrame).
 200a4cb8,a4cb8,g_szCvar_r_UseBumpmap,/char *,4,1,"Renderer console variable descriptor for r_UseBumpmap (name ptr at +0x00, default string at +0x04, integer value g_useBumpMapping at +0x10 = 0x200a4cc8). Visited in VisitRendererConsoleVariables."
 200a4cc8,a4cc8,g_useBumpMapping,/undefined4,4,1,
 200a4ce0,a4ce0,g_cvar_r_UseMultitexture,/pointer,4,1,
@@ -370,6 +370,8 @@ address,rva,name,type,size,xref_count,comment
 2012ec9c,12ec9c,g_pCurrent_texture_procedure,/ghidra-mcp/OGLTextureProcedure *,4,1,Active OGLTextureProcedure * currently being updated/applied.
 2012eca0,12eca0,g_nProcedureTablesInitialized,/int,4,2,Non-zero once InitProcedureSharedLookupTables has populated trig and PRNG tables
 2012eca4,12eca4,g_dwProcedureRandomIndex,/uint,4,176,"Current byte offset (mod 256, 4-byte aligned) into g_abProcedureRandomTable"
+2013e6f4,13e6f4,g_abLightmap_atlas_rgba_scratch,/uchar[65536],65536,4,128x128 RGBA8888 scratch buffer used to pack BSP SLStyles rectangles into lightmap atlas pages in LoadBspLightStyles.
+2017e6f4,17e6f4,g_anLightmap_atlas_skyline,/int[128],512,8,128-column skyline height array for AllocateLightmapAtlasRectangle (0x20010c90) and LoadBspLightStyles (0x20010890).
 2017e914,17e914,g_aHand_debug_offset,/float[3],12,5,
 2017eae0,17eae0,g_nSmd_models_updated_count,/int,4,4,
 2017eae4,17eae4,g_nSmd_models_queued_count,/int,4,4,
@@ -400,10 +402,16 @@ address,rva,name,type,size,xref_count,comment
 2049ec2c,49ec2c,g_nMax_normal_effectors,/undefined4,4,2,
 2049ec30,49ec30,g_nCopy_effector_base,/undefined4,4,3,
 2049ec38,49ec38,g_pActive_sun_flare,/ghidra-mcp/OGLSystemFlare *,4,8,Active OGLSystemFlare* selected by CurFlare in EffectorCompileScript (0x2003f230) and passed to RenderGlobalSunFlareElements (0x20071d40).
+2049f044,49f044,g_aflSpecular_pow_table,/float[16384],65536,4,"16384-entry specular power lookup table pow(i / 16384.0, r_Shininess), rebuilt in BeginOpenGLFrame and sampled in ComputeVertexSpecularAlpha/WithPointLights/AccumulatePointLightSpecularAlpha."
 204b5944,4b5944,g_aWave_sin_table,/float[1024],4096,19,"1024-entry sine lookup table used by EvaluateEffectorWaveformAtGlobalTime, ApplyPositionWaveToTexcoords, and RotateVertexTexcoords."
 204b7e84,4b7e84,g_pLightmap_manager,/void *,4,16,
 204b7e88,4b7e88,g_aDirty_lightmap_surface_heads,/void *[512],2048,19,
 204b8688,4b8688,g_aLightmap_texture_records,/void *[512],2048,6,
+204b8e88,4b8e88,g_nLightmap_texture_count,/int,4,15,Number of allocated 128x128 lightmap texture blocks (max 512) uploaded via CLightOGL_mfUploadBlock.
+204b8e90,4b8e90,g_bLight_material_atexit_done,/byte,1,2,Once-guard flag for DestroyLightMaterialArrayAtExit (0x20046410).
+204b8e98,4b8e98,g_pLight_materials,/ghidra-mcp/OGLLightMaterial *,4,9,TArray<OGLLightMaterial> data pointer for named light materials (stride 0xd0).
+204b8e9c,4b8e9c,g_nLight_material_count,/int,4,6,Number of entries in g_pLight_materials TArray.
+204b8ea0,4b8ea0,g_nLight_material_capacity,/int,4,4,Allocated capacity of g_pLight_materials TArray.
 204b8ec0,4b8ec0,g_aTemp_effector_layers,/ghidra-mcp/OGLEffectorLayer[32],1792,24,
 204b95c0,4b95c0,g_nDisable_smd_lod_and_cull,/int,4,4,
 204b95c4,4b95c4,g_nTexture_registry_count,/int,4,30,
@@ -425,7 +433,7 @@ address,rva,name,type,size,xref_count,comment
 204bdec8,4bdec8,g_dwVideo_surface_internal_format,/uint,4,1,"GL internal format chosen for _videoSurf in CreateVideoSurfaceTexture (0x20058770) based on g_nR_texture_bits (GL_RGB5 0x8050 for 16-bit, GL_RGB8 0x8051 for 32-bit, GL_RGB 0x1903 otherwise)."
 204bdecc,4bdecc,g_dwVideo_surface_pixel_format,/uint,4,5,External GL pixel format saved for the _videoSurf texture in CreateVideoSurfaceTexture (0x20058770).
 204bded0,4bded0,g_pVideo_surface_pixels,/void *,4,5,Shared RGBA staging buffer allocated by CreateVideoSurfaceTexture (0x20058770) and freed by DeleteVideoSurfaceTexture (0x200588e0).
-204bded4,4bded4,g_pCvar_vid_gamma,/void *,4,2,"Cached cvar pointer returned by (*g_pfnCvar_find)(""vid_gamma"") in BeginOpenGLFrame (20057200)."
+204bded4,4bded4,g_pCvar_vid_gamma,/ghidra-mcp/ShineConsoleVariable *,4,2,Cached ShineConsoleVariable pointer for vid_gamma looked up in BeginOpenGLFrame (0x20057200).
 204bded8,4bded8,g_nLast_stencil_shadow_frame,/undefined4,4,2,
 204bdef0,4bdef0,g_pActive_renderer,/ghidra-mcp/OGLRenderer *,4,49,
 204bdf08,4bdf08,g_OGLObjectTransformState,/ghidra-mcp/OGLObjectTransformState,160,28,
@@ -437,6 +445,8 @@ address,rva,name,type,size,xref_count,comment
 204be4cc,4be4cc,pglCombinerInputNV,/ghidra-mcp/PFN_glCombinerInputNV *,4,37,Resolved GL_NV_register_combiners function pointer for glCombinerInputNV.
 204be4d0,4be4d0,pglCombinerParameteriNV,/ghidra-mcp/PFN_glCombinerParameteriNV *,4,15,Resolved GL_NV_register_combiners function pointer for glCombinerParameteriNV.
 204be4dc,4be4dc,pglCombinerParameterfvNV,/ghidra-mcp/PFN_glCombinerParameterfvNV *,4,14,Resolved GL_NV_register_combiners function pointer for glCombinerParameterfvNV.
+204be5a0,4be5a0,g_pfnWglSetDeviceGammaRamp3DFX,/ghidra-mcp/PFNWGLSETDEVICEGAMMARAMP3DFX *,4,8,Optional 3DFX WGL hardware gamma ramp setter function pointer (wglSetDeviceGammaRamp3DFX).
+204be5a4,4be5a4,g_pfnWglGetDeviceGammaRamp3DFX,/ghidra-mcp/PFNWGLGETDEVICEGAMMARAMP3DFX *,4,7,Optional 3DFX WGL hardware gamma ramp getter function pointer (wglGetDeviceGammaRamp3DFX).
 204be5e8,4be5e8,g_pfnGlUnlockArraysEXT,/void *,4,11,OpenGL glUnlockArraysEXT extension function pointer.
 204be604,4be604,g_pGlCompressedTexImage2DARB,/void *,4,8,Resolved function pointer for glCompressedTexImage2DARB. Used only for pre-compressed DXT1/DXT3/DXT5 textures (0x83f1/0x83f2/0x83f3) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
 204be620,4be620,g_pGlColorTableEXT,/void *,4,6,Resolved function pointer for glColorTableEXT. Called for paletted/indexed textures (EXT_paletted_texture) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
@@ -452,6 +462,10 @@ address,rva,name,type,size,xref_count,comment
 204be7b0,4be7b0,g_pfnGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
 204be8b8,4be8b8,g_pfnGlNormalPointer,/void *,4,7,OpenGL glNormalPointer function pointer.
 204be8e4,4be8e4,g_pfnGlNewList,/void *,4,9,OpenGL glNewList function pointer.
+204be94c,4be94c,g_pfnGlLightfv,/ghidra-mcp/PFNGLLIGHTFV *,4,8,OpenGL glLightfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be950,4be950,g_pfnGlLightf,/ghidra-mcp/PFNGLLIGHTF *,4,8,OpenGL glLightf function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be958,4be958,g_pfnGlLightModeli,/ghidra-mcp/PFNGLLIGHTMODELI *,4,8,OpenGL glLightModeli function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be95c,4be95c,g_pfnGlLightModelfv,/ghidra-mcp/PFNGLLIGHTMODELFV *,4,6,OpenGL glLightModelfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
 204bea1c,4bea1c,g_pGlGenTextures,/void *,4,6,Resolved function pointer for glGenTextures.
 204bea20,4bea20,g_pfnGlGenLists,/void *,4,9,OpenGL glGenLists function pointer.
 204bea78,4bea78,g_pfnGlEndList,/void *,4,9,OpenGL glEndList function pointer.
@@ -477,6 +491,7 @@ address,rva,name,type,size,xref_count,comment
 204bebdc,4bebdc,g_aLightmap_rgba_scratch,/uchar[65536],65536,2,
 204cebdc,4cebdc,g_aLightmap_float_scratch,/float[49152],196608,8,
 204febdc,4febdc,g_pLightmap_pbuffer,/ghidra-mcp/OGLWindowsPbuffer *,4,6,
+204febe0,4febe0,g_dwLightmap_base_gl_tex_id,/uint,4,3,Base OpenGL texture ID for uploaded lightmap blocks (GL ID = base + g_nLightmap_texture_count).
 204ff3d0,4ff3d0,g_nSun_flare_last_frame,/int,4,2,
 204ff3d4,4ff3d4,g_flSun_flare_intensity,/float,4,4,
 204ff3d8,4ff3d8,g_flSky_lightning_dir,/float[3],12,3,"Normalized random 3D direction vector of the active sky lightning strike, generated in DrawSkyAndCloudLayers."
@@ -514,6 +529,7 @@ address,rva,name,type,size,xref_count,comment
 204ff588,4ff588,g_pBatch_vertex_fog_factors,/float *,4,14,Per-vertex fog factor array [0..1] allocated in InitializeRenderBuffersAndLookupTables.
 204ff58c,4ff58c,g_batch_separate_color_array,/undefined4,4,36,
 204ff590,4ff590,g_batch_vertex_format_flags,/uint,4,18,
+20542598,542598,g_nActive_dlight_count,/int,4,6,Number of active transformed dynamic lights in the current frame/entity pass (written by CopyDynamicLightsToWorldSpace and TransformDynamicLightsToObjectSpace).
 2054259c,54259c,g_render_buffer_vertex_limit,/int,4,27,
 205425a0,5425a0,g_render_buffer_triangle_limit,/int,4,22,
 205427a8,5427a8,g_pCurrent_batch_layers,/ghidra-mcp/OGLEffectorLayer *,4,22,
