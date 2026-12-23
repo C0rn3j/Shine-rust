@@ -761,6 +761,133 @@ fn display_and_sound_text_never_overlaps_checkboxes_or_sliders_across_locales() 
 }
 
 #[test]
+fn resolution_dropdown_scrollbar_drag_and_hit_exclusion() {
+    let px = 62.0;
+    let py = 32.0;
+    let total = 15usize;
+    let visible = super::RES_DROPDOWN_MAX_VISIBLE;
+
+    // Non-scrollable list has no scrollbar
+    assert!(super::resolution_dropdown_scrollbar_rect(px, py, 5, 0).is_none());
+
+    // Scrollable list returns a valid thumb strictly inside the track
+    let (sb_x, sb_y, sb_w, sb_h, thumb_y0, thumb_h) =
+        super::resolution_dropdown_scrollbar_rect(px, py, total, 0).expect("scrollbar present");
+    assert!(thumb_y0 >= sb_y && thumb_y0 + thumb_h <= sb_y + sb_h);
+    assert!(sb_w >= 8.0);
+
+    // Clicking on the scrollbar column does NOT trigger a resolution selection
+    assert_eq!(
+        super::resolution_dropdown_hit(sb_x + sb_w * 0.5, sb_y + 10.0, px, py, total, 0),
+        None
+    );
+
+    // Dragging thumb to top / middle / bottom maps cleanly to 0..=max_scroll
+    let max_scroll = total - visible;
+    assert_eq!(
+        super::resolution_dropdown_scroll_from_y(sb_y + 1.0, sb_y, sb_h, thumb_h, total, visible),
+        0
+    );
+    assert_eq!(
+        super::resolution_dropdown_scroll_from_y(sb_y + sb_h, sb_y, sb_h, thumb_h, total, visible),
+        max_scroll
+    );
+    let mid = super::resolution_dropdown_scroll_from_y(
+        sb_y + (sb_h - thumb_h) * 0.5,
+        sb_y,
+        sb_h,
+        thumb_h,
+        total,
+        visible,
+    );
+    assert!(mid > 0 && mid < max_scroll);
+    let (_, _, _, _, thumb_y_end, _) =
+        super::resolution_dropdown_scrollbar_rect(px, py, total, max_scroll).unwrap();
+    assert!((thumb_y_end + thumb_h - (sb_y + sb_h - 1.0)).abs() < 0.01);
+}
+
+#[test]
+fn player_settings_controls_fit_inside_window_without_overlap() {
+    let loc = super::LocalizationTable::default();
+    let layout = super::load_menu_layout_for_language(768, "English", &loc);
+    let (pw, ph) = layout.sub_window_size(2, Some(4), false);
+    assert_eq!((pw, ph), (super::PLAYER_PANEL_W, super::PLAYER_PANEL_H));
+    let title_bar_h = 20.0;
+
+    let rects: Vec<(&str, f32, f32, f32, f32)> = vec![
+        ("profile", super::PLAYER_LEFT_X, super::PLAYER_PROFILE_Y, super::PLAYER_LEFT_W, 14.0),
+        ("language", super::PLAYER_LANG_RECT.0, super::PLAYER_LANG_RECT.1, super::PLAYER_LANG_RECT.2, super::PLAYER_LANG_RECT.3),
+        ("name_label", super::PLAYER_LEFT_X, super::PLAYER_NAME_LABEL_Y, super::PLAYER_LEFT_W, 14.0),
+        ("name_input", super::PLAYER_NAME_RECT.0, super::PLAYER_NAME_RECT.1, super::PLAYER_NAME_RECT.2, super::PLAYER_NAME_RECT.3),
+        ("model_label", super::PLAYER_LEFT_X, super::PLAYER_MODEL_LABEL_Y, super::PLAYER_LEFT_W, 14.0),
+        ("model_picker", super::PLAYER_MODEL_RECT.0, super::PLAYER_MODEL_RECT.1, super::PLAYER_MODEL_RECT.2, super::PLAYER_MODEL_RECT.3),
+        ("color_label", super::PLAYER_LEFT_X, super::PLAYER_COLOR_LABEL_Y, super::PLAYER_LEFT_W, 14.0),
+        ("color_picker", super::PLAYER_COLOR_RECT.0, super::PLAYER_COLOR_RECT.1, super::PLAYER_COLOR_RECT.2, super::PLAYER_COLOR_RECT.3),
+        ("crosshair_label", super::PLAYER_LEFT_X, super::PLAYER_CROSSHAIR_LABEL_Y, super::PLAYER_LEFT_W, 14.0),
+        (
+            "crosshair_preview",
+            super::PLAYER_CROSSHAIR_PREVIEW_RECT.0,
+            super::PLAYER_CROSSHAIR_PREVIEW_RECT.1,
+            super::PLAYER_CROSSHAIR_PREVIEW_RECT.2,
+            super::PLAYER_CROSSHAIR_PREVIEW_RECT.3,
+        ),
+        (
+            "crosshair_slider",
+            super::PLAYER_CROSSHAIR_SLIDER_RECT.0,
+            super::PLAYER_CROSSHAIR_SLIDER_RECT.1,
+            super::PLAYER_CROSSHAIR_SLIDER_RECT.2,
+            super::PLAYER_CROSSHAIR_SLIDER_RECT.3,
+        ),
+        (
+            "model_preview_3d",
+            super::PLAYER_PREVIEW_RECT.0,
+            super::PLAYER_PREVIEW_RECT.1,
+            super::PLAYER_PREVIEW_RECT.2,
+            super::PLAYER_PREVIEW_RECT.3,
+        ),
+        ("model_caption", super::PLAYER_PREVIEW_RECT.0, super::PLAYER_PREVIEW_CAPTION_Y, super::PLAYER_PREVIEW_RECT.2, 14.0),
+        (
+            "back_btn",
+            super::SETTINGS_BACK_BTN_X,
+            ph - super::SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM,
+            super::SETTINGS_BACK_BTN_W,
+            super::SETTINGS_BACK_BTN_H,
+        ),
+        ("ok_btn", super::PLAYER_OK_BTN_RECT.0, super::PLAYER_OK_BTN_RECT.1, super::PLAYER_OK_BTN_RECT.2, super::PLAYER_OK_BTN_RECT.3),
+        ("status_line", super::PLAYER_STATUS_POS.0, super::PLAYER_STATUS_POS.1, super::PLAYER_OK_BTN_RECT.0 - super::PLAYER_STATUS_POS.0 - 8.0, 14.0),
+    ];
+
+    for &(name, x, y, w, h) in &rects {
+        assert!(x >= 0.0, "{name} starts left of window: x={x}");
+        assert!(y >= title_bar_h, "{name} overlaps title bar: y={y}");
+        assert!(x + w <= pw, "{name} extends past right edge: {} > {pw}", x + w);
+        assert!(y + h <= ph, "{name} extends past bottom edge: {} > {ph}", y + h);
+    }
+
+    for i in 0..rects.len() {
+        for j in (i + 1)..rects.len() {
+            let (na, ax, ay, aw, ah) = rects[i];
+            let (nb, bx, by, bw, bh) = rects[j];
+            let overlaps = ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by;
+            assert!(!overlaps, "{na} ({ax},{ay},{aw},{ah}) overlaps {nb} ({bx},{by},{bw},{bh})");
+        }
+    }
+
+    // Verify crosshair icon fits strictly inside its preview box
+    let icon_sz = 32.0;
+    assert!(icon_sz <= super::PLAYER_CROSSHAIR_PREVIEW_RECT.2);
+    assert!(icon_sz <= super::PLAYER_CROSSHAIR_PREVIEW_RECT.3);
+
+    // Verify skin grouping & effector lookup
+    let skins = super::parse_skins_ini(
+        b"[TotalSkins]\nNum=3\n[Skin0]\nModel=players/baster\nColor=0\nEffector=BasterSkin0\n[Skin1]\nModel=players/baster\nColor=2\nEffector=BasterSkin2\n[Skin2]\nModel=players/cat\nColor=0\nEffector=CatSkin3\n",
+    );
+    assert_eq!(super::unique_player_models(&skins), vec![b"baster".to_vec(), b"cat".to_vec()]);
+    assert_eq!(super::skin_colors_for_model(&skins, b"baster"), vec![0, 2]);
+    assert_eq!(super::find_skin_effector(&skins, b"baster", 2).as_deref(), Some(b"BasterSkin2".as_slice()));
+}
+
+#[test]
 fn mission_unlock_marker_is_persistent_and_idempotent() {
     let unique = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
     let dir = std::env::temp_dir().join(format!("shine-unlock-{}-{unique}", std::process::id()));

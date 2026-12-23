@@ -1097,6 +1097,216 @@ pub(super) fn fire_uv_for_face(
     [project(v0), project(v1), project(v2)]
 }
 
+pub(super) struct PlayerPreview3D {
+    pub(super) model_name: Vec<u8>,
+    pub(super) color: i32,
+    pub(super) mesh: SmdModelData,
+    pub(super) texture: Option<GlTexture>,
+}
+
+/// Resolves the actual 3D UV skin texture in `Player.stx` for a `(model, color)` pair,
+/// translating `Menus.ses` 2D `Interface/*` effector names when needed.
+fn player_skin_texture_candidates(model: &[u8], color: i32, effector_tex: Option<&[u8]>) -> Vec<String> {
+    let mut cands = Vec::new();
+    let lower_model = String::from_utf8_lossy(model).to_ascii_lowercase();
+    let mapped = match (lower_model.as_str(), color) {
+        ("baster", 0) => Some("player/BasterSkin"),
+        ("baster", 1) => Some("player/BasterBLUE"),
+        ("baster", 2) => Some("player/BasterRED"),
+        ("lr300", 0) => Some("player/roboDEFAULT"),
+        ("lr300", 1) => Some("player/roboBLUE"),
+        ("lr300", 2) => Some("player/roboRED"),
+        ("cat", 0) => Some("player/GirlSkin2"),
+        ("cat", 1) => Some("player/GirlBLUE"),
+        ("cat", 2) => Some("player/GirlRED"),
+        ("cat", 3) => Some("player/GirlSkin"),
+        ("ron", 0) => Some("player/MakSkin"),
+        ("ron", 1) => Some("player/MakBLUE"),
+        ("ron", 2) => Some("player/MakRED"),
+        ("ron", 3) => Some("player/MakSkin3"),
+        ("fatman", 0) => Some("player/Fatman_default"),
+        ("fatman", 1) => Some("player/Fatman_blue"),
+        ("fatman", 2) => Some("player/Fatman_red"),
+        ("fatman", 3) => Some("player/Fatman_green"),
+        ("fatman", 4) => Some("player/Fatman_sand"),
+        ("fatman", 5) => Some("player/Fatman_blood"),
+        ("kc_301f", 0) => Some("player/KC_301F_default"),
+        ("kc_301f", 1) => Some("player/KC_301F_blue"),
+        ("kc_301f", 2) => Some("player/KC_301F_red"),
+        ("paul", 0) => Some("player/paul_default"),
+        ("paul", 1) => Some("player/paul_blue"),
+        ("paul", 2) => Some("player/PAUL_RED"),
+        ("rd_600m", 0) => Some("player/RD_600M_default"),
+        ("rd_600m", 1) => Some("player/RD_600M_blue"),
+        ("rd_600m", 2) => Some("player/RD_600M_red"),
+        ("rock_ray", 0) => Some("player/Rock_Ray_default"),
+        ("rock_ray", 1) => Some("player/Rock_Ray_blue"),
+        ("rock_ray", 2) => Some("player/Rock_Ray_red"),
+        _ => None,
+    };
+    if let Some(m) = mapped {
+        cands.push(m.to_string());
+    }
+    if let Some(eff_tex) = effector_tex {
+        let s = String::from_utf8_lossy(eff_tex);
+        if let Some(stem) = s.strip_prefix("Interface/").or_else(|| s.strip_prefix("interface/")) {
+            cands.push(format!("player/{stem}"));
+        } else {
+            cands.push(s.into_owned());
+        }
+    }
+    cands
+}
+
+pub(super) fn load_player_preview_3d(
+    data_dir: Option<&Path>,
+    tex_dir: Option<&Path>,
+    model: &[u8],
+    color: i32,
+    effector_name: Option<&[u8]>,
+) -> Option<PlayerPreview3D> {
+    let data = data_dir?;
+    let safe_name = !model.is_empty() && model.iter().all(|b| b.is_ascii_alphanumeric() || *b == b'_');
+    if !safe_name {
+        return None;
+    }
+    let filename = format!("{}.smd", String::from_utf8_lossy(model));
+    let model_path = find_path_ci(data, &["models", "players", &filename])?;
+    let bytes = std::fs::read(model_path).ok()?;
+    let mut mesh = SmdModelData::parse(&bytes).ok()?;
+    mesh.prepare_rigid_player_preview();
+
+    let scripts = crate::renderer::formats::effector::EffectorScriptIndex::scan_directory(data).ok();
+    let mut eff_tex: Option<Vec<u8>> = None;
+    if let Some(idx) = scripts.as_ref() {
+        let eff_candidates: Vec<String> = {
+            let mut c = Vec::new();
+            if let Some(eff) = effector_name && !eff.is_empty() {
+                c.push(String::from_utf8_lossy(eff).into_owned());
+            }
+            let default_eff = String::from_utf8_lossy(&mesh.default_effector).into_owned();
+            if !default_eff.is_empty() {
+                c.push(default_eff);
+            }
+            c
+        };
+        for cand in &eff_candidates {
+            if let Some(body) = idx.get(cand)
+                && let Ok(parsed) = crate::renderer::formats::effector::parse_ui_effector_body(body)
+                && let Some(tex_name) = parsed.texture_name
+            {
+                eff_tex = Some(tex_name);
+                break;
+            }
+        }
+    }
+    let mut texture = None;
+    if let Some(td) = tex_dir {
+        for tex_name in player_skin_texture_candidates(model, color, eff_tex.as_deref()) {
+            if let Some(t) = upload_rgba_texture(td, tex_name.as_bytes(), false) {
+                texture = Some(t);
+                break;
+            }
+        }
+    }
+    Some(PlayerPreview3D {
+        model_name: model.to_vec(),
+        color,
+        mesh,
+        texture,
+    })
+}
+
+fn find_path_ci(base: &Path, parts: &[&str]) -> Option<std::path::PathBuf> {
+    let mut cur = base.to_path_buf();
+    for part in parts {
+        let direct = cur.join(part);
+        if direct.exists() {
+            cur = direct;
+            continue;
+        }
+        let mut found = None;
+        for entry in std::fs::read_dir(&cur).ok()?.flatten() {
+            if entry.file_name().to_string_lossy().eq_ignore_ascii_case(part) {
+                found = Some(entry.path());
+                break;
+            }
+        }
+        cur = found?;
+    }
+    Some(cur)
+}
+
+pub(super) unsafe fn draw_player_preview_3d(
+    preview: &PlayerPreview3D,
+    vp: (i32, i32, i32, i32),
+    elapsed_s: f32,
+) { unsafe {
+    let (vx, vy, vw, vh) = vp;
+    if vw <= 1 || vh <= 1 {
+        return;
+    }
+    let (bmin, bmax) = (preview.mesh.bounds_min, preview.mesh.bounds_max);
+    let cx = (bmin[0] + bmax[0]) * 0.5;
+    let cy = (bmin[1] + bmax[1]) * 0.5;
+    let cz = (bmin[2] + bmax[2]) * 0.5;
+    let span_x = (bmax[0] - bmin[0]).abs();
+    let span_y = (bmax[1] - bmin[1]).abs();
+    let span_z = (bmax[2] - bmin[2]).abs();
+    let height = span_z.max(1.0);
+    let radius = span_x.max(span_y).max(height * 0.5).max(1.0);
+
+    crate::frontend::gl_backend::flush();
+    glViewport(vx, vy, vw, vh);
+    glClear(GL_DEPTH_BUFFER_BIT);
+
+    let aspect = (vw as f64) / (vh as f64);
+    let near = 1.0f64;
+    let top = near * 0.45;
+    let right = top * aspect;
+    glMatrixMode(GL_PROJECTION);
+    glLoadIdentity();
+    glFrustum(-right, right, -top, top, near, f64::from(radius * 20.0));
+
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    let dist = (height * 0.62 / 0.45).max(radius * 2.1);
+    glTranslatef(0.0, 0.0, -dist);
+    glRotatef(-90.0, 1.0, 0.0, 0.0);
+    glRotatef(180.0 + elapsed_s * 35.0, 0.0, 0.0, 1.0);
+    glTranslatef(-cx, -cy, -cz);
+
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+    glDepthFunc(GL_LEQUAL);
+    glColor4f(1.0, 1.0, 1.0, 1.0);
+
+    if let Some(tex) = preview.texture {
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, tex.id);
+    } else {
+        glDisable(GL_TEXTURE_2D);
+    }
+
+    glBegin(GL_TRIANGLES);
+    for &(vi, ti) in &preview.mesh.faces {
+        for corner in 0..3 {
+            if let Some(tc) = preview.mesh.texcoords.get(usize::from(ti[corner])) {
+                glTexCoord2f(tc[0], tc[1]);
+            }
+            if let Some(v) = preview.mesh.vertices.get(usize::from(vi[corner])) {
+                glVertex3f(v[0], v[1], v[2]);
+            }
+        }
+    }
+    glEnd();
+
+    glDisable(GL_TEXTURE_2D);
+    glDepthFunc(GL_LESS);
+    glDisable(GL_DEPTH_TEST);
+    crate::frontend::gl_backend::flush();
+}}
+
 pub(super) unsafe fn draw_desk_logo_3d(logo: &mut DeskLogo3D, win_w: i32, win_h: i32, elapsed_s: f32) { unsafe {
     let (bmin, bmax) = (logo.model.bounds_min, logo.model.bounds_max);
     let cx = (bmin[0] + bmax[0]) * 0.5;

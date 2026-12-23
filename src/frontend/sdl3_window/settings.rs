@@ -199,6 +199,8 @@ impl MenuLayout {
         let win = &self.sub_windows[idx.min(4)];
         let pw = if idx == 2 && settings_sub == Some(2) {
             DISPLAY_PANEL_W
+        } else if idx == 2 && settings_sub == Some(4) {
+            PLAYER_PANEL_W
         } else if idx == 2 && settings_sub == Some(3) {
             360.0
         } else {
@@ -208,6 +210,8 @@ impl MenuLayout {
             DISPLAY_PANEL_H
         } else if idx == 2 && settings_sub == Some(1) {
             SOUND_PANEL_H
+        } else if idx == 2 && settings_sub == Some(4) {
+            PLAYER_PANEL_H
         } else if idx == 2 && settings_sub == Some(3) {
             332.0
         } else if idx == 2 && settings_sub == Some(0) {
@@ -875,6 +879,7 @@ pub(super) fn native_display_settings_path() -> Option<PathBuf> {
 pub(super) struct SkinDefinition {
     pub(super) model: Vec<u8>,
     pub(super) color: i32,
+    pub(super) effector: Vec<u8>,
 }
 
 pub(super) fn parse_skins_ini(bytes: &[u8]) -> Vec<SkinDefinition> {
@@ -893,9 +898,42 @@ pub(super) fn parse_skins_ini(bytes: &[u8]) -> Vec<SkinDefinition> {
             .and_then(|v| std::str::from_utf8(v).ok())
             .and_then(|v| v.parse::<i32>().ok())
             .unwrap_or(0);
-        skins.push(SkinDefinition { model, color });
+        let effector = cfg.get(sec.as_bytes(), b"Effector")
+            .map(|v| v.trim_ascii().to_vec())
+            .filter(|v| !v.is_empty())
+            .unwrap_or_else(|| format!("{}Skin{color}", String::from_utf8_lossy(&model)).into_bytes());
+        skins.push(SkinDefinition { model, color, effector });
     }
     skins
+}
+
+pub(super) fn unique_player_models(skins: &[SkinDefinition]) -> Vec<Vec<u8>> {
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    for s in skins {
+        if !out.iter().any(|m| m.eq_ignore_ascii_case(&s.model)) {
+            out.push(s.model.clone());
+        }
+    }
+    out
+}
+
+pub(super) fn skin_colors_for_model(skins: &[SkinDefinition], model: &[u8]) -> Vec<i32> {
+    let mut colors: Vec<i32> = skins
+        .iter()
+        .filter(|s| s.model.eq_ignore_ascii_case(model))
+        .map(|s| s.color)
+        .collect();
+    colors.sort_unstable();
+    colors.dedup();
+    colors
+}
+
+pub(super) fn find_skin_effector(skins: &[SkinDefinition], model: &[u8], color: i32) -> Option<Vec<u8>> {
+    skins
+        .iter()
+        .find(|s| s.model.eq_ignore_ascii_case(model) && s.color == color)
+        .or_else(|| skins.iter().find(|s| s.model.eq_ignore_ascii_case(model)))
+        .map(|s| s.effector.clone())
 }
 
 #[derive(Clone, Debug)]
@@ -1322,6 +1360,7 @@ pub(super) const RES_DROPDOWN_Y: f32 = 60.0 + 24.0; // directly beneath display 
 pub(super) const RES_DROPDOWN_W: f32 = 236.0;
 pub(super) const RES_DROPDOWN_ITEM_H: f32 = 20.0;
 pub(super) const RES_DROPDOWN_MAX_VISIBLE: usize = 10;
+pub(super) const RES_DROPDOWN_SCROLLBAR_W: f32 = 12.0;
 
 pub(super) fn resolution_dropdown_rect(px: f32, py: f32, total_items: usize) -> (f32, f32, f32, f32, usize) {
     let visible = total_items.min(RES_DROPDOWN_MAX_VISIBLE).max(1);
@@ -1332,6 +1371,55 @@ pub(super) fn resolution_dropdown_rect(px: f32, py: f32, total_items: usize) -> 
         visible as f32 * RES_DROPDOWN_ITEM_H,
         visible,
     )
+}
+
+/// Returns `(sb_x, sb_y, sb_w, sb_h, thumb_y, thumb_h)` when the dropdown is scrollable.
+pub(super) fn resolution_dropdown_scrollbar_rect(
+    px: f32,
+    py: f32,
+    total_items: usize,
+    scroll: usize,
+) -> Option<(f32, f32, f32, f32, f32, f32)> {
+    let (dx, dy, dw, dh, visible) = resolution_dropdown_rect(px, py, total_items);
+    if total_items <= visible {
+        return None;
+    }
+    let sb_x = dx + dw - RES_DROPDOWN_SCROLLBAR_W;
+    let sb_y = dy + 1.0;
+    let sb_w = RES_DROPDOWN_SCROLLBAR_W - 1.0;
+    let sb_h = (dh - 2.0).max(1.0);
+    let track_h = (sb_h - 2.0).max(1.0);
+    let thumb_h = ((visible as f32 / total_items as f32) * track_h).max(16.0).min(track_h);
+    let travel = (track_h - thumb_h).max(0.0);
+    let max_scroll = total_items - visible;
+    let frac = if max_scroll > 0 {
+        scroll.min(max_scroll) as f32 / max_scroll as f32
+    } else {
+        0.0
+    };
+    let thumb_y = sb_y + 1.0 + travel * frac;
+    Some((sb_x, sb_y, sb_w, sb_h, thumb_y, thumb_h))
+}
+
+pub(super) fn resolution_dropdown_scroll_from_y(
+    thumb_top_y: f32,
+    sb_y: f32,
+    sb_h: f32,
+    thumb_h: f32,
+    total_items: usize,
+    visible: usize,
+) -> usize {
+    if total_items <= visible {
+        return 0;
+    }
+    let track_h = (sb_h - 2.0).max(1.0);
+    let travel = (track_h - thumb_h).max(0.0);
+    if travel <= 0.0 {
+        return 0;
+    }
+    let max_scroll = total_items - visible;
+    let frac = ((thumb_top_y - (sb_y + 1.0)) / travel).clamp(0.0, 1.0);
+    (frac * max_scroll as f32).round() as usize
 }
 
 pub(super) fn resolution_dropdown_hit(
@@ -1346,7 +1434,12 @@ pub(super) fn resolution_dropdown_hit(
         return None;
     }
     let (dx, dy, dw, dh, visible) = resolution_dropdown_rect(px, py, total_items);
-    if vx < dx || vx > dx + dw || vy < dy || vy >= dy + dh {
+    let item_right = if total_items > visible {
+        dx + dw - RES_DROPDOWN_SCROLLBAR_W
+    } else {
+        dx + dw
+    };
+    if vx < dx || vx >= item_right || vy < dy || vy >= dy + dh {
         return None;
     }
     let max_scroll = total_items.saturating_sub(visible);
@@ -1356,12 +1449,36 @@ pub(super) fn resolution_dropdown_hit(
     (idx < total_items).then_some(idx)
 }
 
+// Player Setup panel layout constants (matching & extending OG `UI_PlayerSettings_OG.jpg`).
+pub(super) const PLAYER_PANEL_W: f32 = 460.0;
+pub(super) const PLAYER_PANEL_H: f32 = 336.0;
+pub(super) const PLAYER_LEFT_X: f32 = 12.0;
+pub(super) const PLAYER_LEFT_W: f32 = 184.0;
+pub(super) const PLAYER_PROFILE_Y: f32 = 28.0;
+pub(super) const PLAYER_LANG_RECT: (f32, f32, f32, f32) = (PLAYER_LEFT_X, 46.0, PLAYER_LEFT_W, 22.0);
+pub(super) const PLAYER_NAME_LABEL_Y: f32 = 76.0;
+pub(super) const PLAYER_NAME_RECT: (f32, f32, f32, f32) = (PLAYER_LEFT_X, 92.0, PLAYER_LEFT_W, 22.0);
+pub(super) const PLAYER_MODEL_LABEL_Y: f32 = 122.0;
+pub(super) const PLAYER_MODEL_RECT: (f32, f32, f32, f32) = (PLAYER_LEFT_X, 138.0, PLAYER_LEFT_W, 24.0);
+pub(super) const PLAYER_COLOR_LABEL_Y: f32 = 170.0;
+pub(super) const PLAYER_COLOR_RECT: (f32, f32, f32, f32) = (PLAYER_LEFT_X, 186.0, PLAYER_LEFT_W, 24.0);
+pub(super) const PLAYER_CROSSHAIR_LABEL_Y: f32 = 220.0;
+pub(super) const PLAYER_CROSSHAIR_PREVIEW_RECT: (f32, f32, f32, f32) = (PLAYER_LEFT_X, 238.0, 44.0, 44.0);
+pub(super) const PLAYER_CROSSHAIR_SLIDER_RECT: (f32, f32, f32, f32) = (64.0, 248.0, 132.0, 24.0);
+pub(super) const PLAYER_CROSSHAIR_TRACK_OFFSET_X: f32 = 8.0;
+pub(super) const PLAYER_CROSSHAIR_TRACK_W: f32 = 84.0;
+pub(super) const PLAYER_PREVIEW_RECT: (f32, f32, f32, f32) = (212.0, 30.0, 236.0, 228.0);
+pub(super) const PLAYER_PREVIEW_CAPTION_Y: f32 = 264.0;
+pub(super) const PLAYER_OK_BTN_RECT: (f32, f32, f32, f32) = (PLAYER_PANEL_W - 112.0, PLAYER_PANEL_H - SETTINGS_BACK_BTN_OFFSET_FROM_BOTTOM, 100.0, SETTINGS_BACK_BTN_H);
+pub(super) const PLAYER_STATUS_POS: (f32, f32) = (122.0, PLAYER_PANEL_H - 28.0);
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ActiveSlider {
     Fov,
     Brightness,
     Music,
     Effects,
+    Crosshair,
 }
 
 impl ActiveSlider {
@@ -1370,11 +1487,16 @@ impl ActiveSlider {
             Self::Fov => (FOV_MIN, FOV_MAX),
             Self::Brightness => (BRIGHTNESS_MIN, BRIGHTNESS_MAX),
             Self::Music | Self::Effects => (0, 100),
+            Self::Crosshair => (0, 12),
         }
     }
 
     pub(super) fn is_display(self) -> bool {
         matches!(self, Self::Fov | Self::Brightness)
+    }
+
+    pub(super) fn is_audio(self) -> bool {
+        matches!(self, Self::Music | Self::Effects)
     }
 }
 

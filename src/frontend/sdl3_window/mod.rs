@@ -55,6 +55,7 @@ pub struct Sdl3Window {
     desk_logo_3d: Option<DeskLogo3D>,
     textures_dir: Option<PathBuf>,
     mission_preview: Option<GlTexture>,
+    player_preview_3d: Option<PlayerPreview3D>,
     iface_tex: Option<GlTexture>,
     console_logo_tex: Option<GlTexture>,
     crosshair_tex: Option<GlTexture>,
@@ -107,6 +108,7 @@ pub struct Sdl3Window {
     active_slider: Option<ActiveSlider>,
     resolution_dropdown_open: bool,
     resolution_dropdown_scroll: usize,
+    res_scrollbar_drag: Option<f32>,
     pause_menu_open: bool,
     quit_confirm_open: bool,
     binding_wait: Option<usize>,
@@ -449,6 +451,7 @@ impl Sdl3Window {
                 desk_logo_3d,
                 textures_dir: tex_dir,
                 mission_preview: None,
+                player_preview_3d: None,
                 iface_tex,
                 gamma_post: GammaPostProcess::default(),
                 console_logo_tex,
@@ -502,6 +505,7 @@ impl Sdl3Window {
                 active_slider: None,
                 resolution_dropdown_open: false,
                 resolution_dropdown_scroll: 0,
+                res_scrollbar_drag: None,
                 pause_menu_open: false,
                 quit_confirm_open: false,
                 binding_wait: None,
@@ -592,6 +596,54 @@ impl Sdl3Window {
             (px, py, pw, ph)
         } else {
             (px, py, pw, ph)
+        }
+    }
+
+    pub(super) fn refresh_player_preview(&mut self) {
+        let model = self.player_setup.model.clone();
+        let color = self.player_setup.color;
+        let matches_cached = self.player_preview_3d.as_ref().is_some_and(|p| {
+            p.model_name.eq_ignore_ascii_case(&model) && p.color == color
+        });
+        if matches_cached {
+            return;
+        }
+        if let Some(old) = self.player_preview_3d.take()
+            && let Some(tex) = old.texture
+        {
+            unsafe { glDeleteTextures(1, &tex.id); }
+        }
+        let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
+        let eff = find_skin_effector(&self.skins, &model, color);
+        self.player_preview_3d = load_player_preview_3d(
+            data_dir.as_deref(),
+            self.textures_dir.as_deref(),
+            &model,
+            color,
+            eff.as_deref(),
+        );
+    }
+
+    pub(super) fn apply_player_skin(&mut self, model: Vec<u8>, color: i32) {
+        self.player_setup.model = model.clone();
+        self.player_setup.color = color;
+        self.preferred_player_model = model.clone();
+        self.persist_player_setup();
+        self.refresh_player_preview();
+        if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+            sess.player_model = model.clone();
+            let team_game = is_team_game(&sess.task_type);
+            let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
+            let tex_dir = self.textures_dir.clone();
+            if let Some(data) = data_dir.as_deref() {
+                map.load_local_player_model(
+                    data,
+                    &model,
+                    team_game,
+                    team_game.then_some(b"1"),
+                    |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                );
+            }
         }
     }
 
@@ -1178,6 +1230,11 @@ impl Drop for Sdl3Window {
                 glDeleteTextures(1, &tex.id);
             }
             if let Some(tex) = self.mission_preview {
+                glDeleteTextures(1, &tex.id);
+            }
+            if let Some(preview) = &self.player_preview_3d
+                && let Some(tex) = preview.texture
+            {
                 glDeleteTextures(1, &tex.id);
             }
             if let Some(logo) = &self.desk_logo_3d {

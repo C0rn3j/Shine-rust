@@ -1289,6 +1289,8 @@ impl Sdl3Window {
             self.sub_menu.localization.get_or("Dispset", b"Display Settings")
         } else if idx == 2 && self.settings_sub == Some(3) {
             self.sub_menu.localization.get_or("GameOpt", b"Game Options")
+        } else if idx == 2 && self.settings_sub == Some(4) {
+            self.sub_menu.localization.get_or("PlSet", b"Player Setup")
         } else {
             &win.title
         };
@@ -1437,7 +1439,7 @@ impl Sdl3Window {
                             // Settings ([SetWnd]): 7 OG category buttons or active category
                             if let Some(cat) = self.settings_sub {
                                 let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
-                                if cat != 1 && cat != 2 && cat != 3 && !(cat == 0 && self.bindings_open) {
+                                if cat != 1 && cat != 2 && cat != 3 && cat != 4 && !(cat == 0 && self.bindings_open) {
                                     draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
                                 }
                                 match cat {
@@ -1719,7 +1721,11 @@ impl Sdl3Window {
                                             } else {
                                                 None
                                             };
-                                            let item_w = if total > visible { dw - 10.0 } else { dw - 2.0 };
+                                            let item_w = if total > visible {
+                                                dw - RES_DROPDOWN_SCROLLBAR_W - 1.0
+                                            } else {
+                                                dw - 2.0
+                                            };
                                             for row in 0..visible {
                                                 let idx = scroll + row;
                                                 let Some(&(rw, rh)) = self.available_resolutions.get(idx) else { break };
@@ -1735,13 +1741,19 @@ impl Sdl3Window {
                                                 let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { black };
                                                 draw_bitmap_text_colored(font, label.as_bytes(), dx + 8.0, iy + 3.0, 1.0, 1.0, tc);
                                             }
-                                            if total > visible {
-                                                let sb_x = dx + dw - 8.0;
-                                                draw_solid_rect(sb_x, dy + 1.0, 7.0, dh - 2.0, 0.72, 0.74, 0.78, 0.95);
-                                                let thumb_h = ((visible as f32 / total as f32) * (dh - 4.0)).max(16.0);
-                                                let track = (dh - 4.0 - thumb_h).max(0.0);
-                                                let frac = if max_scroll > 0 { scroll as f32 / max_scroll as f32 } else { 0.0 };
-                                                draw_bevel_box(sb_x + 1.0, dy + 2.0 + track * frac, 5.0, thumb_h, [0.56, 0.59, 0.65, 0.98], false);
+                                            if let Some((sb_x, sb_y, sb_w, sb_h, thumb_y, thumb_h)) =
+                                                resolution_dropdown_scrollbar_rect(px, py, total, scroll)
+                                            {
+                                                draw_bevel_box(sb_x, sb_y, sb_w, sb_h, [0.70, 0.72, 0.76, 0.98], true);
+                                                let thumb_hovered = self.res_scrollbar_drag.is_some()
+                                                    || (self.mouse_vx >= sb_x && self.mouse_vx <= sb_x + sb_w
+                                                        && self.mouse_vy >= thumb_y && self.mouse_vy <= thumb_y + thumb_h);
+                                                let thumb_fill = if thumb_hovered {
+                                                    [0.64, 0.68, 0.75, 1.0]
+                                                } else {
+                                                    [0.52, 0.56, 0.62, 1.0]
+                                                };
+                                                draw_bevel_box(sb_x + 1.0, thumb_y, (sb_w - 2.0).max(2.0), thumb_h, thumb_fill, false);
                                             }
                                         }
                                     }
@@ -1774,51 +1786,204 @@ impl Sdl3Window {
                                         }
                                     }
                                     4 => {
+                                        let in_rect = |r: (f32, f32, f32, f32)| -> bool {
+                                            self.mouse_vx >= px + r.0 && self.mouse_vx <= px + r.0 + r.2
+                                                && self.mouse_vy >= py + r.1 && self.mouse_vy <= py + r.1 + r.3
+                                        };
+                                        // Profile + Language
                                         let prof = format!("Profile: {}", self.sub_menu.active_profile);
+                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + PLAYER_LEFT_X, py + PLAYER_PROFILE_Y, 1.0, 1.0, black);
                                         let lang = format!("Language: {}", self.sub_menu.language);
-                                        let pname = if self.player_name_editing {
-                                            format!("Name: {}_", self.player_setup.name)
-                                        } else {
-                                            format!("Name: {}", self.player_setup.name)
-                                        };
-                                        draw_bitmap_text_colored(font, prof.as_bytes(), px + 14.0, py + 38.0, 1.0, 1.0, black);
-                                        let lang_hovered = !self.console_open
-                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
-                                            && self.mouse_vy >= py + 56.0 && self.mouse_vy <= py + 78.0;
-                                        draw_og_button(px + 12.0, py + 56.0, 248.0, 20.0, lang.as_bytes(), lang_hovered, Some(font));
-                                        let name_hovered = !self.console_open
-                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
-                                            && self.mouse_vy >= py + 80.0 && self.mouse_vy <= py + 104.0;
-                                        draw_og_button(px + 12.0, py + 82.0, 248.0, 22.0, pname.as_bytes(), name_hovered || self.player_name_editing, Some(font));
-                                        let skin_label = format!(
-                                            "Skin: < {} ({}) >",
-                                            String::from_utf8_lossy(&self.player_setup.model),
-                                            self.player_setup.color
+                                        let lang_hov = !self.console_open && in_rect(PLAYER_LANG_RECT);
+                                        draw_og_button(
+                                            px + PLAYER_LANG_RECT.0,
+                                            py + PLAYER_LANG_RECT.1,
+                                            PLAYER_LANG_RECT.2,
+                                            PLAYER_LANG_RECT.3,
+                                            lang.as_bytes(),
+                                            lang_hov,
+                                            Some(font),
                                         );
-                                        let hovered = !self.console_open
-                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
-                                            && self.mouse_vy >= py + 108.0 && self.mouse_vy <= py + 134.0;
-                                        draw_og_button(px + 12.0, py + 108.0, 248.0, 24.0, skin_label.as_bytes(), hovered, Some(font));
-                                        let ch_type = self.player_setup.crosshair_type;
-                                        let ch_label = if ch_type == 0 {
-                                            "Crosshair: < Off >".to_string()
+
+                                        // Player Name (sunken white editable box matching OG)
+                                        let name_lbl = self.sub_menu.localization.get_or("PlName", b"Player Name");
+                                        draw_bitmap_text_colored(font, name_lbl, px + PLAYER_LEFT_X, py + PLAYER_NAME_LABEL_Y, 1.0, 1.0, black);
+                                        let name_bg = if self.player_name_editing {
+                                            [1.0, 1.0, 0.96, 1.0]
                                         } else {
-                                            format!("Crosshair: < {ch_type} >")
+                                            [0.97, 0.97, 0.98, 1.0]
                                         };
-                                        let ch_hovered = !self.console_open
-                                            && self.mouse_vx >= px + 12.0 && self.mouse_vx <= px + 260.0
-                                            && self.mouse_vy >= py + 140.0 && self.mouse_vy <= py + 166.0;
-                                        draw_og_button(px + 12.0, py + 140.0, 248.0, 24.0, ch_label.as_bytes(), ch_hovered, Some(font));
+                                        draw_bevel_box(
+                                            px + PLAYER_NAME_RECT.0,
+                                            py + PLAYER_NAME_RECT.1,
+                                            PLAYER_NAME_RECT.2,
+                                            PLAYER_NAME_RECT.3,
+                                            name_bg,
+                                            true,
+                                        );
+                                        let pname = if self.player_name_editing {
+                                            format!("{}_", self.player_setup.name)
+                                        } else {
+                                            self.player_setup.name.clone()
+                                        };
+                                        draw_bitmap_text_colored(
+                                            font,
+                                            pname.as_bytes(),
+                                            px + PLAYER_NAME_RECT.0 + 6.0,
+                                            py + PLAYER_NAME_RECT.1 + 4.0,
+                                            1.0,
+                                            1.0,
+                                            black,
+                                        );
+
+                                        // Model picker (< model >)
+                                        let model_lbl = self.sub_menu.localization.get_or("PlModel", b"Player Model");
+                                        draw_bitmap_text_colored(font, model_lbl, px + PLAYER_LEFT_X, py + PLAYER_MODEL_LABEL_Y, 1.0, 1.0, black);
+                                        let model_label = format!("<  {}  >", String::from_utf8_lossy(&self.player_setup.model));
+                                        let model_hov = !self.console_open && in_rect(PLAYER_MODEL_RECT);
+                                        draw_og_button(
+                                            px + PLAYER_MODEL_RECT.0,
+                                            py + PLAYER_MODEL_RECT.1,
+                                            PLAYER_MODEL_RECT.2,
+                                            PLAYER_MODEL_RECT.3,
+                                            model_label.as_bytes(),
+                                            model_hov,
+                                            Some(font),
+                                        );
+
+                                        // Skin color selector buttons (all colors for the current model)
+                                        let colors = skin_colors_for_model(&self.skins, &self.player_setup.model);
+                                        draw_bitmap_text_colored(font, b"Skin Color", px + PLAYER_LEFT_X, py + PLAYER_COLOR_LABEL_Y, 1.0, 1.0, black);
+                                        let color_count = colors.len().max(1);
+                                        let gap = 4.0;
+                                        let btn_w = ((PLAYER_COLOR_RECT.2 - gap * (color_count as f32 - 1.0)) / color_count as f32).max(16.0);
+                                        for (ci, &col_val) in colors.iter().enumerate() {
+                                            let bx = px + PLAYER_COLOR_RECT.0 + ci as f32 * (btn_w + gap);
+                                            let by = py + PLAYER_COLOR_RECT.1;
+                                            let selected = col_val == self.player_setup.color;
+                                            let hovered = !self.console_open
+                                                && self.mouse_vx >= bx && self.mouse_vx <= bx + btn_w
+                                                && self.mouse_vy >= by && self.mouse_vy <= by + PLAYER_COLOR_RECT.3;
+                                            let fill = if selected {
+                                                [0.32, 0.48, 0.72, 0.96]
+                                            } else if hovered {
+                                                [0.88, 0.90, 0.94, 0.96]
+                                            } else {
+                                                [0.80, 0.82, 0.85, 0.92]
+                                            };
+                                            draw_bevel_box(bx, by, btn_w, PLAYER_COLOR_RECT.3, fill, selected);
+                                            let lbl = format!("{}", col_val + 1);
+                                            let tw = measure_bitmap_text_width(font, lbl.as_bytes(), 1.0);
+                                            let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { black };
+                                            draw_bitmap_text_colored(
+                                                font,
+                                                lbl.as_bytes(),
+                                                bx + ((btn_w - tw) * 0.5).max(2.0),
+                                                by + 5.0,
+                                                1.0,
+                                                1.0,
+                                                tc,
+                                            );
+                                        }
+
+                                        // Crosshair preview (strictly INSIDE the window!) + slider
+                                        let ch_lbl = self.sub_menu.localization.get_or("Cross", b"Crosshair");
+                                        draw_bitmap_text_colored(font, ch_lbl, px + PLAYER_LEFT_X, py + PLAYER_CROSSHAIR_LABEL_Y, 1.0, 1.0, black);
+                                        let (cx_b, cy_b, cw_b, ch_b) = PLAYER_CROSSHAIR_PREVIEW_RECT;
+                                        draw_bevel_box(px + cx_b, py + cy_b, cw_b, ch_b, [0.02, 0.02, 0.03, 0.98], true);
+                                        let ch_type = self.player_setup.crosshair_type;
                                         if (1..=12).contains(&ch_type)
                                             && let Some(tex) = self.crosshair_tex
                                         {
                                             let tile_w = 32.0 / tex.width.max(1) as f32;
                                             let u0 = f32::from(ch_type - 1) * tile_w;
                                             let u1 = f32::from(ch_type) * tile_w;
+                                            let icon_sz = 32.0;
+                                            let ix = px + cx_b + (cw_b - icon_sz) * 0.5;
+                                            let iy = py + cy_b + (ch_b - icon_sz) * 0.5;
                                             glBlendFunc(GL_SRC_ALPHA, GL_ONE);
-                                            draw_tinted_textured_rect(tex, px + 272.0, py + 136.0, 32.0, 32.0, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                                            draw_tinted_textured_rect(tex, ix, iy, icon_sz, icon_sz, u0, 0.0, u1, 1.0, [1.0, 1.0, 1.0, 1.0]);
                                             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                                         }
+                                        let ch_val = if ch_type == 0 {
+                                            "Off".to_string()
+                                        } else {
+                                            format!("{ch_type}")
+                                        };
+                                        let ch_active = self.active_slider == Some(ActiveSlider::Crosshair)
+                                            || (!self.console_open && self.active_slider.is_none() && in_rect(PLAYER_CROSSHAIR_SLIDER_RECT));
+                                        draw_og_slider(
+                                            px + PLAYER_CROSSHAIR_SLIDER_RECT.0,
+                                            py + PLAYER_CROSSHAIR_SLIDER_RECT.1,
+                                            PLAYER_CROSSHAIR_SLIDER_RECT.2,
+                                            PLAYER_CROSSHAIR_SLIDER_RECT.3,
+                                            b"",
+                                            ch_val.as_bytes(),
+                                            slider_fraction(i32::from(ch_type), 0, 12),
+                                            PLAYER_CROSSHAIR_TRACK_OFFSET_X,
+                                            PLAYER_CROSSHAIR_TRACK_W,
+                                            ch_active,
+                                            Some(font),
+                                        );
+
+                                        // 3D Player Model Preview box (black bevel frame matching OG)
+                                        let (mx_b, my_b, mw_b, mh_b) = PLAYER_PREVIEW_RECT;
+                                        draw_bevel_box(px + mx_b, py + my_b, mw_b, mh_b, [0.02, 0.02, 0.03, 0.99], true);
+                                        if let Some(preview) = &self.player_preview_3d {
+                                            let (_, _, fb_w, fb_h) = self.game_viewport_pixels();
+                                            let game_w = self.width.max(1) as f32;
+                                            let game_h = self.height.max(1) as f32;
+                                            let sx = fb_w as f32 / game_w;
+                                            let sy = fb_h as f32 / game_h;
+                                            let inner_x = px + mx_b + 2.0;
+                                            let inner_y = py + my_b + 2.0;
+                                            let inner_w = (mw_b - 4.0).max(1.0);
+                                            let inner_h = (mh_b - 4.0).max(1.0);
+                                            let vp_x = (inner_x * sx).round() as i32;
+                                            let vp_w = (inner_w * sx).round().max(1.0) as i32;
+                                            let vp_h = (inner_h * sy).round().max(1.0) as i32;
+                                            let vp_y = fb_h - ((inner_y + inner_h) * sy).round() as i32;
+                                            let t = self.start_time.elapsed().as_secs_f32();
+                                            draw_player_preview_3d(preview, (vp_x, vp_y, vp_w, vp_h), t);
+                                            // Restore full viewport & 2D ortho projection
+                                            self.set_game_viewport();
+                                            glMatrixMode(GL_PROJECTION);
+                                            glLoadIdentity();
+                                            glOrtho(0.0, f64::from(game_w), f64::from(game_h), 0.0, -1.0, 1.0);
+                                            glMatrixMode(GL_MODELVIEW);
+                                            glLoadIdentity();
+                                            glEnable(GL_BLEND);
+                                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                                        }
+                                        let color_idx = colors.iter().position(|&c| c == self.player_setup.color).map_or(1, |i| i + 1);
+                                        let caption = format!(
+                                            "{} ({}/{})",
+                                            String::from_utf8_lossy(&self.player_setup.model),
+                                            color_idx,
+                                            colors.len().max(1)
+                                        );
+                                        let cap_w = measure_bitmap_text_width(font, caption.as_bytes(), 1.0);
+                                        draw_bitmap_text_colored(
+                                            font,
+                                            caption.as_bytes(),
+                                            px + mx_b + ((mw_b - cap_w) * 0.5).max(4.0),
+                                            py + PLAYER_PREVIEW_CAPTION_Y,
+                                            1.0,
+                                            1.0,
+                                            black,
+                                        );
+
+                                        // OK button
+                                        let ok_hov = !self.console_open && in_rect(PLAYER_OK_BTN_RECT);
+                                        draw_og_button(
+                                            px + PLAYER_OK_BTN_RECT.0,
+                                            py + PLAYER_OK_BTN_RECT.1,
+                                            PLAYER_OK_BTN_RECT.2,
+                                            PLAYER_OK_BTN_RECT.3,
+                                            self.sub_menu.localization.get_or("OK", b"OK"),
+                                            ok_hov,
+                                            Some(font),
+                                        );
                                     }
                                     _ => {
                                         draw_bitmap_text_colored(font, b"Not implemented yet", px + 14.0, py + 60.0, 1.0, 1.0, black);
@@ -1929,6 +2094,8 @@ impl Sdl3Window {
                     if !self.sub_menu.status_line.is_empty() {
                         let (sx, sy) = if idx == 2 && self.settings_sub == Some(2) {
                             (px + 126.0, py + ph - 28.0)
+                        } else if idx == 2 && self.settings_sub == Some(4) {
+                            (px + PLAYER_STATUS_POS.0, py + PLAYER_STATUS_POS.1)
                         } else if idx == 2 && self.bindings_open {
                             (px + 14.0, py + ph - 50.0)
                         } else if idx == 2 && matches!(self.settings_sub, Some(0 | 1)) {

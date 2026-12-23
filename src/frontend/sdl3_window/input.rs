@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use crate::engine::runtime::{EngineFrameState, MainLoopState};
 
 use super::ffi::*;
@@ -44,6 +42,22 @@ impl Sdl3Window {
                             UiDragTarget::Welcome => self.layout.move_welcome_to(new_x, new_y),
                             UiDragTarget::PauseMenu => self.layout.move_pause_menu_to(new_x, new_y),
                             UiDragTarget::QuitConfirm => self.quit_confirm_pos = Some((new_x, new_y)),
+                        }
+                    } else if let Some(grab_offset) = self.res_scrollbar_drag {
+                        let (px, py, _, _) = self.active_sub_window_rect(2);
+                        let total = self.available_resolutions.len();
+                        let (_, _, _, _, visible) = resolution_dropdown_rect(px, py, total);
+                        if let Some((_, sb_y, _, sb_h, _, thumb_h)) =
+                            resolution_dropdown_scrollbar_rect(px, py, total, self.resolution_dropdown_scroll)
+                        {
+                            self.resolution_dropdown_scroll = resolution_dropdown_scroll_from_y(
+                                gy - grab_offset,
+                                sb_y,
+                                sb_h,
+                                thumb_h,
+                                total,
+                                visible,
+                            );
                         }
                     } else if let Some(slider) = self.active_slider {
                         self.update_display_slider_from_x(slider, gx);
@@ -94,6 +108,7 @@ impl Sdl3Window {
                     if key == SDLK_GRAVE || key == SDLK_F1 {
                         self.console_open = !self.console_open;
                         self.resolution_dropdown_open = false;
+                        self.res_scrollbar_drag = None;
                         self.active_slider = None;
                         self.keys_held.clear();
                         self.mouse_look_dragging = false;
@@ -145,6 +160,7 @@ impl Sdl3Window {
                                     if self.settings_sub.is_some() {
                                         if self.resolution_dropdown_open {
                                             self.resolution_dropdown_open = false;
+                                            self.res_scrollbar_drag = None;
                                         } else if self.bindings_open {
                                             self.bindings_open = false;
                                         } else {
@@ -186,6 +202,7 @@ impl Sdl3Window {
                         if self.settings_sub.is_some() {
                             if self.resolution_dropdown_open {
                                 self.resolution_dropdown_open = false;
+                                self.res_scrollbar_drag = None;
                             } else if self.bindings_open {
                                 self.bindings_open = false;
                             } else {
@@ -432,15 +449,19 @@ impl Sdl3Window {
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP {
                     if raw.button.button == 1 {
                         self.ui_drag = None;
+                        self.res_scrollbar_drag = None;
                         if let Some(slider) = self.active_slider.take() {
                             let result = if slider.is_display() {
                                 native_display_settings_path()
                                     .ok_or_else(|| std::io::Error::other("no user data directory"))
                                     .and_then(|path| save_display_settings(&path, self.display_settings))
-                            } else {
+                            } else if slider.is_audio() {
                                 native_audio_settings_path()
                                     .ok_or_else(|| std::io::Error::other("no user data directory"))
                                     .and_then(|path| save_audio_settings(&path, self.audio_settings))
+                            } else {
+                                self.persist_player_setup();
+                                Ok(())
                             };
                             if result.is_err() {
                                 self.sub_menu.status_line = if slider.is_display() {
@@ -673,9 +694,19 @@ impl Sdl3Window {
 
     pub(super) fn update_display_slider_from_x(&mut self, slider: ActiveSlider, mouse_x: f32) {
         let (px, _, _, _) = self.active_sub_window_rect(2);
-        let track_x = px + DISPLAY_SLIDER_ROW_X + DISPLAY_SLIDER_TRACK_OFFSET_X;
+        let (track_x, track_w) = if slider == ActiveSlider::Crosshair {
+            (
+                px + PLAYER_CROSSHAIR_SLIDER_RECT.0 + PLAYER_CROSSHAIR_TRACK_OFFSET_X,
+                PLAYER_CROSSHAIR_TRACK_W,
+            )
+        } else {
+            (
+                px + DISPLAY_SLIDER_ROW_X + DISPLAY_SLIDER_TRACK_OFFSET_X,
+                DISPLAY_SLIDER_TRACK_W,
+            )
+        };
         let (min, max) = slider.range();
-        let value = slider_value_from_x(mouse_x, track_x, DISPLAY_SLIDER_TRACK_W, min, max);
+        let value = slider_value_from_x(mouse_x, track_x, track_w, min, max);
         match slider {
             ActiveSlider::Fov => self.display_settings.fov = value,
             ActiveSlider::Brightness => self.display_settings.brightness = value,
@@ -686,6 +717,9 @@ impl Sdl3Window {
             ActiveSlider::Effects => {
                 self.audio_settings.effects = value as u8;
                 self.sfx.set_volume(self.audio_settings.effective(self.audio_settings.effects));
+            }
+            ActiveSlider::Crosshair => {
+                self.player_setup.crosshair_type = value as u8;
             }
         }
     }
@@ -762,14 +796,37 @@ impl Sdl3Window {
                 if let Some(cat) = self.settings_sub {
                     if cat == 2 && self.resolution_dropdown_open {
                         let total = self.available_resolutions.len();
-                        let max_scroll = total.saturating_sub(total.min(RES_DROPDOWN_MAX_VISIBLE));
+                        let visible = total.min(RES_DROPDOWN_MAX_VISIBLE);
+                        let max_scroll = total.saturating_sub(visible);
                         let scroll = self.resolution_dropdown_scroll.min(max_scroll);
+                        if let Some((sb_x, sb_y, sb_w, sb_h, thumb_y, thumb_h)) =
+                            resolution_dropdown_scrollbar_rect(px, py, total, scroll)
+                            && vx >= sb_x && vx <= sb_x + sb_w
+                            && vy >= sb_y && vy <= sb_y + sb_h
+                        {
+                            if vy >= thumb_y && vy <= thumb_y + thumb_h {
+                                self.res_scrollbar_drag = Some(vy - thumb_y);
+                            } else {
+                                let grab = thumb_h * 0.5;
+                                self.resolution_dropdown_scroll = resolution_dropdown_scroll_from_y(
+                                    vy - grab,
+                                    sb_y,
+                                    sb_h,
+                                    thumb_h,
+                                    total,
+                                    visible,
+                                );
+                                self.res_scrollbar_drag = Some(grab);
+                            }
+                            return;
+                        }
                         if let Some(idx) = resolution_dropdown_hit(vx, vy, px, py, total, scroll) {
                             let (width, height) = self.available_resolutions[idx];
                             self.sub_menu.status_line.clear();
                             self.apply_resolution(width, height, engine_state);
                         }
                         self.resolution_dropdown_open = false;
+                        self.res_scrollbar_drag = None;
                         return;
                     }
                     if cat == 2 {
@@ -961,7 +1018,10 @@ impl Sdl3Window {
                     if cat == 4 {
                         let rx = vx - px;
                         let ry = vy - py;
-                        if (12.0..=260.0).contains(&rx) && (56.0..=78.0).contains(&ry) {
+                        let in_rect = |r: (f32, f32, f32, f32)| -> bool {
+                            rx >= r.0 && rx <= r.0 + r.2 && ry >= r.1 && ry <= r.1 + r.3
+                        };
+                        if in_rect(PLAYER_LANG_RECT) {
                             let langs = &self.sub_menu.available_languages;
                             if !langs.is_empty() {
                                 let cur = langs.iter().position(|l| l.eq_ignore_ascii_case(&self.sub_menu.language)).unwrap_or(0);
@@ -996,7 +1056,7 @@ impl Sdl3Window {
                             self.sub_menu.status_line = format!("Language: {}", self.sub_menu.language);
                             return;
                         }
-                        if (12.0..=260.0).contains(&rx) && (80.0..=104.0).contains(&ry) {
+                        if in_rect(PLAYER_NAME_RECT) {
                             self.player_name_editing = !self.player_name_editing;
                             if !self.player_name_editing {
                                 if self.player_setup.name.trim().is_empty() {
@@ -1007,48 +1067,60 @@ impl Sdl3Window {
                             self.sub_menu.status_line.clear();
                             return;
                         }
-                        if (12.0..=260.0).contains(&rx) && (140.0..=166.0).contains(&ry) {
-                            let next = rx >= 136.0;
-                            self.player_setup.crosshair_type = if next {
-                                (self.player_setup.crosshair_type + 1) % 13
-                            } else {
-                                (self.player_setup.crosshair_type + 12) % 13
-                            };
-                            self.persist_player_setup();
+                        if in_rect(PLAYER_MODEL_RECT) && !self.skins.is_empty() {
+                            let models = unique_player_models(&self.skins);
+                            if !models.is_empty() {
+                                let next = rx >= PLAYER_MODEL_RECT.0 + PLAYER_MODEL_RECT.2 * 0.5;
+                                let cur = models
+                                    .iter()
+                                    .position(|m| m.eq_ignore_ascii_case(&self.player_setup.model))
+                                    .unwrap_or(0);
+                                let idx = if next {
+                                    (cur + 1) % models.len()
+                                } else {
+                                    (cur + models.len() - 1) % models.len()
+                                };
+                                let model = models[idx].clone();
+                                let colors = skin_colors_for_model(&self.skins, &model);
+                                let color = colors.first().copied().unwrap_or(0);
+                                self.apply_player_skin(model, color);
+                            }
                             self.sub_menu.status_line.clear();
                             return;
                         }
-                    }
-                    if cat == 4 && !self.skins.is_empty() {
-                        let rx = vx - px;
-                        let ry = vy - py;
-                        if (12.0..=260.0).contains(&rx) && (108.0..=134.0).contains(&ry) {
-                            let next = rx >= 136.0;
-                            let cur = self.skins.iter().position(|s| {
-                                s.model.eq_ignore_ascii_case(&self.player_setup.model) && s.color == self.player_setup.color
-                            }).or_else(|| self.skins.iter().position(|s| s.model.eq_ignore_ascii_case(&self.player_setup.model)))
-                            .unwrap_or(0);
-                            let idx = if next { (cur + 1) % self.skins.len() } else { (cur + self.skins.len() - 1) % self.skins.len() };
-                            let skin = self.skins[idx].clone();
-                            self.player_setup.model = skin.model.clone();
-                            self.player_setup.color = skin.color;
-                            self.preferred_player_model = skin.model.clone();
-                            self.persist_player_setup();
-                            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
-                                sess.player_model = skin.model.clone();
-                                let team_game = is_team_game(&sess.task_type);
-                                let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
-                                let tex_dir = self.textures_dir.clone();
-                                if let Some(data) = data_dir.as_deref() {
-                                    map.load_local_player_model(
-                                        data,
-                                        &skin.model,
-                                        team_game,
-                                        team_game.then_some(b"1"),
-                                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
-                                    );
+                        if in_rect(PLAYER_COLOR_RECT) && !self.skins.is_empty() {
+                            let colors = skin_colors_for_model(&self.skins, &self.player_setup.model);
+                            if !colors.is_empty() {
+                                let gap = 4.0;
+                                let btn_w = ((PLAYER_COLOR_RECT.2 - gap * (colors.len() as f32 - 1.0)) / colors.len() as f32).max(16.0);
+                                for (ci, &col_val) in colors.iter().enumerate() {
+                                    let bx = PLAYER_COLOR_RECT.0 + ci as f32 * (btn_w + gap);
+                                    if rx >= bx && rx <= bx + btn_w {
+                                        let model = self.player_setup.model.clone();
+                                        self.apply_player_skin(model, col_val);
+                                        self.sub_menu.status_line.clear();
+                                        return;
+                                    }
                                 }
                             }
+                            return;
+                        }
+                        if in_rect(PLAYER_CROSSHAIR_SLIDER_RECT) {
+                            self.active_slider = Some(ActiveSlider::Crosshair);
+                            self.update_display_slider_from_x(ActiveSlider::Crosshair, vx);
+                            self.sub_menu.status_line.clear();
+                            return;
+                        }
+                        if in_rect(PLAYER_OK_BTN_RECT) {
+                            if self.player_name_editing {
+                                self.player_name_editing = false;
+                            }
+                            if self.player_setup.name.trim().is_empty() {
+                                self.player_setup.name = "Player".to_string();
+                            }
+                            self.persist_player_setup();
+                            self.settings_sub = None;
+                            self.active_slider = None;
                             self.sub_menu.status_line.clear();
                             return;
                         }
@@ -1213,6 +1285,10 @@ impl Sdl3Window {
                     self.settings_sub = Some(cat_idx);
                     self.active_slider = None;
                     self.resolution_dropdown_open = false;
+                    self.res_scrollbar_drag = None;
+                    if cat_idx == 4 {
+                        self.refresh_player_preview();
+                    }
                     self.sub_menu.status_line.clear();
                 }
             }
