@@ -130,6 +130,7 @@ void main() {
 
     if (abs(u_inv_gamma - 1.0) > 1e-4) {
         color.rgb = pow(max(color.rgb, vec3(0.0)), vec3(u_inv_gamma));
+        color.a = 1.0;
     }
 
     frag_color = color;

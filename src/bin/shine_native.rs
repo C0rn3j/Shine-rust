@@ -22,8 +22,130 @@ fn main() {
         }
         return;
     }
+    if args.get(1).is_some_and(|arg| arg == "--render-snapshot") {
+        let str_args: Vec<String> = args[2..]
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        if let Err(error) = run_render_snapshot(&str_args) {
+            eprintln!("Cannot render snapshot: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     println!("ShineNative {} ({})", env!("CARGO_PKG_VERSION"), env!("SHINE_GIT_VERSION"));
     shine_launcher::engine::runtime::run();
+}
+
+fn run_render_snapshot(args: &[String]) -> Result<(), String> {
+    use shine_launcher::frontend::sdl3_window::{
+        render_parity_snapshots, GlBackendKind, RenderSnapshotConfig, RenderSnapshotShot,
+    };
+    use std::path::PathBuf;
+
+    let mut cfg = RenderSnapshotConfig {
+        data_dir: PathBuf::from("../NMG/HTT/Data"),
+        map_name: String::from("enter"),
+        backend: GlBackendKind::Legacy,
+        width: 640,
+        height: 480,
+        out_dir: PathBuf::from("/tmp/shine_parity_shots"),
+        shots: Vec::new(),
+        portals: true,
+        portals_recursive: true,
+        detail_textures: true,
+        show_fog: true,
+        coronas: true,
+        sky_texture: true,
+        lightmaps: true,
+        mip_mapping: true,
+        bump_mapping: false,
+        show_weapon: true,
+        gamma: 1.8,
+    };
+
+    let parse_bool = |s: &str, flag: &str| -> Result<bool, String> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "1" | "true" | "yes" | "on" => Ok(true),
+            "0" | "false" | "no" | "off" => Ok(false),
+            _ => Err(format!("invalid boolean for {flag}: {s:?}")),
+        }
+    };
+
+    let mut i = 0usize;
+    while i < args.len() {
+        let flag = args[i].as_str();
+        let next = |idx: usize| -> Result<&str, String> {
+            args.get(idx + 1)
+                .map(String::as_str)
+                .ok_or_else(|| format!("missing value for {flag}"))
+        };
+        match flag {
+            "--data" => { cfg.data_dir = PathBuf::from(next(i)?); i += 2; }
+            "--map" => { cfg.map_name = next(i)?.to_string(); i += 2; }
+            "--backend" => {
+                let val = next(i)?;
+                cfg.backend = GlBackendKind::parse_config(val)
+                    .ok_or_else(|| format!("invalid --backend: {val:?} (expected legacy|modern)"))?;
+                i += 2;
+            }
+            "--width" => { cfg.width = next(i)?.parse().map_err(|_| "invalid --width")?; i += 2; }
+            "--height" => { cfg.height = next(i)?.parse().map_err(|_| "invalid --height")?; i += 2; }
+            "--out-dir" => { cfg.out_dir = PathBuf::from(next(i)?); i += 2; }
+            "--shots" => {
+                for spec in next(i)?.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+                    let (name, rest) = spec
+                        .split_once(':')
+                        .ok_or_else(|| format!("shot must be name:x,y,z,yaw,pitch,time, got {spec:?}"))?;
+                    let nums: Vec<f32> = rest
+                        .split(',')
+                        .map(|p| p.trim().parse::<f32>())
+                        .collect::<Result<_, _>>()
+                        .map_err(|_| format!("invalid floats in shot {spec:?}"))?;
+                    if nums.len() != 6 || nums.iter().any(|v| !v.is_finite()) {
+                        return Err(format!("shot needs 6 finite floats (x,y,z,yaw,pitch,time): {spec:?}"));
+                    }
+                    cfg.shots.push(RenderSnapshotShot {
+                        name: name.trim().to_string(),
+                        pos: [nums[0], nums[1], nums[2]],
+                        yaw_deg: nums[3],
+                        pitch_deg: nums[4],
+                        time_sec: nums[5],
+                    });
+                }
+                i += 2;
+            }
+            "--portals" => { cfg.portals = parse_bool(next(i)?, flag)?; i += 2; }
+            "--portals-recursive" => { cfg.portals_recursive = parse_bool(next(i)?, flag)?; i += 2; }
+            "--detail" => { cfg.detail_textures = parse_bool(next(i)?, flag)?; i += 2; }
+            "--fog" => { cfg.show_fog = parse_bool(next(i)?, flag)?; i += 2; }
+            "--coronas" => { cfg.coronas = parse_bool(next(i)?, flag)?; i += 2; }
+            "--sky" => { cfg.sky_texture = parse_bool(next(i)?, flag)?; i += 2; }
+            "--lightmaps" => { cfg.lightmaps = parse_bool(next(i)?, flag)?; i += 2; }
+            "--mipmaps" => { cfg.mip_mapping = parse_bool(next(i)?, flag)?; i += 2; }
+            "--bump" => { cfg.bump_mapping = parse_bool(next(i)?, flag)?; i += 2; }
+            "--show-weapon" => { cfg.show_weapon = parse_bool(next(i)?, flag)?; i += 2; }
+            "--gamma" => {
+                cfg.gamma = next(i)?.parse::<f32>().map_err(|_| "invalid --gamma")?;
+                i += 2;
+            }
+            "--help" | "-h" => {
+                eprintln!(
+                    "Usage: ShineNative --render-snapshot --backend legacy|modern --map <name>\n\
+                     \x20 --shots \"name:x,y,z,yaw,pitch,time;...\" --out-dir <dir>\n\
+                     \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\
+                     \x20 [--portals 1] [--portals-recursive 1] [--detail 1] [--fog 1]\n\
+                     \x20 [--coronas 1] [--sky 1] [--lightmaps 1] [--mipmaps 1] [--bump 0] [--show-weapon 1]"
+                );
+                return Ok(());
+            }
+            other => return Err(format!("unknown --render-snapshot flag: {other}")),
+        }
+    }
+    if cfg.shots.is_empty() {
+        return Err("at least one --shots entry is required".to_string());
+    }
+    render_parity_snapshots(cfg)
 }
 
 fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {

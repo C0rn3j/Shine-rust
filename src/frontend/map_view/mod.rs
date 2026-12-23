@@ -251,7 +251,7 @@ pub struct RenderCamera {
 }
 
 /// First-person viewmodel and player-movement state passed to `LoadedMap::render`.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct ViewWeaponFrame {
     pub active_weapon: usize,
     pub recoil_kick: f32,

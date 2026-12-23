@@ -208,15 +208,17 @@ impl Sdl3Window {
                 .unwrap_or(display_default);
             let gl_backend_kind =
                 crate::frontend::gl_backend::requested_backend_with_setting(display_settings.gl_backend);
+            // Request an opaque framebuffer (no destination alpha channel) so textures with
+            // zero/partial alpha (e.g. equ/ammobox_shells, cutouts) and subtractive/2x blend
+            // passes (decals, detail textures) cannot punch transparent holes through X11/Wayland
+            // compositors or the WebGL canvas.
+            SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
             SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
             SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, depth_bits.max(16));
             SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, stencil_bits.max(8));
             if gl_backend_kind == crate::frontend::gl_backend::GlBackendKind::Modern {
                 #[cfg(target_os = "emscripten")]
                 {
-                    // Disable WebGL canvas alpha so subtractive decals (GL_ZERO, GL_ONE_MINUS_SRC_COLOR)
-                    // cannot punch transparent holes into the HTML page background.
-                    SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
                     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
                     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
                     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
@@ -1715,5 +1717,244 @@ pub fn run_browser_window() -> Result<(), String> {
     });
     unsafe { emscripten_set_main_loop_arg(frame, Box::into_raw(state).cast(), 0, 0) };
     Ok(())
+}
+
+#[cfg(not(target_os = "emscripten"))]
+pub use crate::frontend::gl_backend::GlBackendKind;
+
+#[cfg(not(target_os = "emscripten"))]
+pub struct RenderSnapshotShot {
+    pub name: String,
+    pub pos: [f32; 3],
+    pub yaw_deg: f32,
+    pub pitch_deg: f32,
+    pub time_sec: f32,
+}
+
+#[cfg(not(target_os = "emscripten"))]
+pub struct RenderSnapshotConfig {
+    pub data_dir: PathBuf,
+    pub map_name: String,
+    pub backend: crate::frontend::gl_backend::GlBackendKind,
+    pub width: i32,
+    pub height: i32,
+    pub out_dir: PathBuf,
+    pub shots: Vec<RenderSnapshotShot>,
+    pub portals: bool,
+    pub portals_recursive: bool,
+    pub detail_textures: bool,
+    pub show_fog: bool,
+    pub coronas: bool,
+    pub sky_texture: bool,
+    pub lightmaps: bool,
+    pub mip_mapping: bool,
+    pub bump_mapping: bool,
+    pub show_weapon: bool,
+    pub gamma: f32,
+}
+
+/// Renders one or more deterministic camera snapshots of a map using the requested
+/// OpenGL backend (`Legacy` GL 1.1 or `Modern` GL 3.3 Core / WebGL 2.0 shim), saving
+/// RGBA PNGs and asserting zero GL errors. Used for automated Legacy vs Modern/WebGL
+/// visual parity testing.
+#[cfg(not(target_os = "emscripten"))]
+pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> {
+    let width = cfg.width.max(64);
+    let height = cfg.height.max(64);
+    std::fs::create_dir_all(&cfg.out_dir)
+        .map_err(|e| format!("failed to create {}: {e}", cfg.out_dir.display()))?;
+
+    let title_c = CString::new("ShineNative Parity Snapshot").unwrap();
+    unsafe {
+        #[cfg(target_os = "windows")]
+        win_sdl3::api()?;
+        if !SDL_Init(SDL_INIT_VIDEO) {
+            return Err(format!("SDL_Init failed: {}", sdl_error_string()));
+        }
+        SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
+        SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
+        if cfg.backend == crate::frontend::gl_backend::GlBackendKind::Modern {
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+            SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+        }
+        let window = SDL_CreateWindow(title_c.as_ptr(), width, height, SDL_WINDOW_OPENGL);
+        if window.is_null() {
+            let err = sdl_error_string();
+            SDL_Quit();
+            return Err(format!("SDL_CreateWindow failed: {err}"));
+        }
+        let gl_context = SDL_GL_CreateContext(window);
+        if gl_context.is_null() {
+            let err = sdl_error_string();
+            SDL_DestroyWindow(window);
+            SDL_Quit();
+            return Err(format!("SDL_GL_CreateContext failed: {err}"));
+        }
+        if let Err(err) = crate::frontend::gl_backend::init(cfg.backend, |name| {
+            SDL_GL_GetProcAddress(name.as_ptr().cast())
+        }) {
+            SDL_GL_DestroyContext(gl_context);
+            SDL_DestroyWindow(window);
+            SDL_Quit();
+            return Err(format!("gl_backend::init failed: {err}"));
+        }
+
+        let result = (|| -> Result<(), String> {
+            let maps_dir = cfg.data_dir.join("Maps");
+            let tex_dir = cfg.data_dir.join("Textures");
+            let upload_opts = TextureUploadOptions {
+                half_resolution: false,
+                generate_mipmaps: cfg.mip_mapping,
+                simple_mipmaps: false,
+                compressed: false,
+            };
+            let sky_opts = TextureUploadOptions {
+                half_resolution: false,
+                generate_mipmaps: false,
+                simple_mipmaps: false,
+                compressed: false,
+            };
+            let map = crate::frontend::map_view::load_slv_map_with_sky_uploader_and_shift(
+                &cfg.map_name,
+                &maps_dir,
+                Some(&cfg.data_dir),
+                |name| upload_rgba_texture_with_options(&tex_dir, name, true, upload_opts).map(|t| t.id),
+                Some(|name: &[u8]| {
+                    upload_rgba_texture_with_options(&tex_dir, name, true, sky_opts).map(|t| t.id)
+                }),
+                0,
+                0,
+            )?;
+            map.set_texture_filter_options(true, cfg.mip_mapping, false, false);
+
+            // Drain any benign startup query errors before rendering shots.
+            while crate::frontend::gl_backend::glGetError() != 0 {}
+
+            let mut gamma_post = GammaPostProcess::default();
+            let mut cur_proc_time = 0.0f32;
+            let mut rgba_buf = vec![0u8; (width as usize) * (height as usize) * 4];
+            let mut flipped = vec![0u8; rgba_buf.len()];
+            let row_bytes = (width as usize) * 4;
+
+            for shot in &cfg.shots {
+                // Step procedural textures deterministically at 25 Hz up to shot.time_sec.
+                if shot.time_sec > cur_proc_time {
+                    let mut t = cur_proc_time + 0.04;
+                    while t < shot.time_sec - 1e-4 {
+                        map.advance_procedural_textures(t);
+                        t += 0.04;
+                    }
+                }
+                map.advance_procedural_textures(shot.time_sec);
+                cur_proc_time = cur_proc_time.max(shot.time_sec);
+
+                let vp = (0, 0, width, height);
+                glViewport(0, 0, width, height);
+                let use_gamma = (cfg.gamma - 1.0).abs() > 1e-3;
+                let gamma_fbo_active = use_gamma && gamma_post.begin_scene(vp);
+
+                let opts = crate::frontend::map_view::RenderOptions {
+                    lightmaps: cfg.lightmaps,
+                    sky_texture: cfg.sky_texture,
+                    coronas: cfg.coronas,
+                    bump_mapping: cfg.bump_mapping,
+                    portals: cfg.portals,
+                    portals_recursive: cfg.portals_recursive,
+                    detail_textures: cfg.detail_textures,
+                    detail_distance: 300.0,
+                    detail_scale: 12.0,
+                    detail_nums: 2,
+                    show_fog: cfg.show_fog,
+                    show_weapon: cfg.show_weapon,
+                    tex_procedures: true,
+                    ..Default::default()
+                };
+                map.render(
+                    crate::frontend::map_view::RenderCamera {
+                        pos: shot.pos,
+                        yaw_deg: shot.yaw_deg,
+                        pitch_deg: shot.pitch_deg,
+                        width,
+                        height,
+                        fov: 75.0,
+                    },
+                    shot.time_sec,
+                    crate::frontend::map_view::ViewWeaponFrame::default(),
+                    &[],
+                    &[],
+                    None,
+                    opts,
+                );
+
+                if use_gamma {
+                    glDisable(GL_DEPTH_TEST);
+                    glDepthMask(0);
+                    glMatrixMode(GL_PROJECTION);
+                    glLoadIdentity();
+                    glOrtho(0.0, width as f64, height as f64, 0.0, -1.0, 1.0);
+                    glMatrixMode(GL_MODELVIEW);
+                    glLoadIdentity();
+                    if gamma_fbo_active {
+                        gamma_post.end_scene_and_apply(vp, width as f32, height as f32, cfg.gamma);
+                    } else {
+                        gamma_post.apply(vp, width as f32, height as f32, cfg.gamma);
+                    }
+                    glDepthMask(1);
+                    glEnable(GL_DEPTH_TEST);
+                }
+
+                crate::frontend::gl_backend::flush_frame();
+                let gl_err = crate::frontend::gl_backend::glGetError();
+                if gl_err != 0 {
+                    return Err(format!(
+                        "OpenGL error {gl_err:#x} during shot '{}' ({:?})",
+                        shot.name, cfg.backend
+                    ));
+                }
+
+                glReadPixels(
+                    0,
+                    0,
+                    width,
+                    height,
+                    GL_RGBA,
+                    GL_UNSIGNED_BYTE,
+                    rgba_buf.as_mut_ptr().cast(),
+                );
+                for y in 0..(height as usize) {
+                    let src_row = (height as usize - 1 - y) * row_bytes;
+                    let dst_row = y * row_bytes;
+                    flipped[dst_row..dst_row + row_bytes]
+                        .copy_from_slice(&rgba_buf[src_row..src_row + row_bytes]);
+                }
+
+                let out_path = cfg.out_dir.join(format!("{}.png", shot.name));
+                let file = std::fs::File::create(&out_path)
+                    .map_err(|e| format!("failed to create {}: {e}", out_path.display()))?;
+                let mut encoder = png::Encoder::new(std::io::BufWriter::new(file), width as u32, height as u32);
+                encoder.set_color(png::ColorType::Rgba);
+                encoder.set_depth(png::BitDepth::Eight);
+                let mut writer = encoder
+                    .write_header()
+                    .map_err(|e| format!("png header write failed: {e}"))?;
+                writer
+                    .write_image_data(&flipped)
+                    .map_err(|e| format!("png image write failed: {e}"))?;
+            }
+
+            gamma_post.destroy();
+            drop(map);
+            Ok(())
+        })();
+
+        crate::frontend::gl_backend::shutdown();
+        SDL_GL_DestroyContext(gl_context);
+        SDL_DestroyWindow(window);
+        SDL_Quit();
+        result
+    }
 }
 

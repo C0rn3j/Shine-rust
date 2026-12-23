@@ -1248,7 +1248,7 @@ impl GammaPostProcess {
             uniform float inv_gamma;\n\
             void main() {\n\
                 vec4 c = texture2D(tex, gl_TexCoord[0].xy);\n\
-                gl_FragColor = vec4(pow(max(c.rgb, vec3(0.0)), vec3(inv_gamma)), c.a);\n\
+                gl_FragColor = vec4(pow(max(c.rgb, vec3(0.0)), vec3(inv_gamma)), 1.0);\n\
             }\0";
 
         let fs = unsafe { create_shader(GL_FRAGMENT_SHADER) };

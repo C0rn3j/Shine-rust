@@ -827,6 +827,63 @@ impl LoadedMap {
         }
     }}
 
+    /// Advances all procedural fire/spark/water/lava textures to `time_sec` and uploads
+    /// updated texels to their bound OpenGL textures.
+    pub fn advance_procedural_textures(&self, time_sec: f32) {
+        unsafe {
+            if let Some(lava) = &self.lava {
+                let mut lava = lava.borrow_mut();
+                let (id, procedure) = &mut *lava;
+                if let Some(pixels) = procedure.advance(time_sec) {
+                    glBindTexture(GL_TEXTURE_2D, *id);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                }
+            }
+            if let Some(fire) = &self.purple_fire {
+                let mut fire = fire.borrow_mut();
+                let (id, procedure) = &mut *fire;
+                if let Some(pixels) = procedure.advance(time_sec) {
+                    glBindTexture(GL_TEXTURE_2D, *id);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                }
+            }
+            for (id, procedure) in &mut *self.spark_procedures.borrow_mut() {
+                let w = procedure.width() as c_int;
+                let h = procedure.height() as c_int;
+                if let Some(pixels) = procedure.advance(time_sec) {
+                    glBindTexture(GL_TEXTURE_2D, *id);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
+                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                }
+            }
+            for (id, procedure) in &mut *self.water_procedures.borrow_mut() {
+                let w = procedure.width() as c_int;
+                let h = procedure.height() as c_int;
+                if let Some(pixels) = procedure.advance(time_sec) {
+                    glBindTexture(GL_TEXTURE_2D, *id);
+                    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
+                        GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                }
+            }
+            for fire_cell in [&self.blue_fire, &self.red_fire].into_iter().flatten() {
+                let mut fire = fire_cell.borrow_mut();
+                let (id, procedure, last_frame) = &mut *fire;
+                if time_sec.is_finite() && time_sec >= 0.0 {
+                    let frame = (time_sec as f64 * 25.0).floor() as u32;
+                    if frame > *last_frame {
+                        let pixels = procedure.advance(frame);
+                        glBindTexture(GL_TEXTURE_2D, *id);
+                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
+                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+                        *last_frame = frame;
+                    }
+                }
+            }
+        }
+    }
+
     pub fn render(
         &self,
         camera: RenderCamera,
@@ -951,56 +1008,7 @@ impl LoadedMap {
 
         unsafe {
             if opts.tex_procedures {
-                if let Some(lava) = &self.lava {
-                    let mut lava = lava.borrow_mut();
-                    let (id, procedure) = &mut *lava;
-                    if let Some(pixels) = procedure.advance(time_sec) {
-                        glBindTexture(GL_TEXTURE_2D, *id);
-                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
-                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
-                    }
-                }
-                if let Some(fire) = &self.purple_fire {
-                    let mut fire = fire.borrow_mut();
-                    let (id, procedure) = &mut *fire;
-                    if let Some(pixels) = procedure.advance(time_sec) {
-                        glBindTexture(GL_TEXTURE_2D, *id);
-                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
-                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
-                    }
-                }
-                for (id, procedure) in &mut *self.spark_procedures.borrow_mut() {
-                    let w = procedure.width() as c_int;
-                    let h = procedure.height() as c_int;
-                    if let Some(pixels) = procedure.advance(time_sec) {
-                        glBindTexture(GL_TEXTURE_2D, *id);
-                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
-                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
-                    }
-                }
-                for (id, procedure) in &mut *self.water_procedures.borrow_mut() {
-                    let w = procedure.width() as c_int;
-                    let h = procedure.height() as c_int;
-                    if let Some(pixels) = procedure.advance(time_sec) {
-                        glBindTexture(GL_TEXTURE_2D, *id);
-                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h,
-                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
-                    }
-                }
-            for fire_cell in [&self.blue_fire, &self.red_fire].into_iter().flatten() {
-                let mut fire = fire_cell.borrow_mut();
-                let (id, procedure, last_frame) = &mut *fire;
-                if time_sec.is_finite() && time_sec >= 0.0 {
-                    let frame = (time_sec as f64 * 25.0).floor() as u32;
-                    if frame > *last_frame {
-                        let pixels = procedure.advance(frame);
-                        glBindTexture(GL_TEXTURE_2D, *id);
-                        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 128, 128,
-                            GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
-                        *last_frame = frame;
-                    }
-                }
-            }
+                self.advance_procedural_textures(time_sec);
             }
             glClearColor(opts.sky_color[0], opts.sky_color[1], opts.sky_color[2], 1.0);
             let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);

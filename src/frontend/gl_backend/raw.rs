@@ -84,6 +84,8 @@ unsafe extern "system" {
     );
     pub(crate) fn glLineWidth(width: f32);
     #[allow(dead_code)]
+    pub(crate) fn glGetError() -> u32;
+    #[allow(dead_code)]
     pub(crate) fn glDrawArrays(mode: u32, first: c_int, count: c_int);
 }
 

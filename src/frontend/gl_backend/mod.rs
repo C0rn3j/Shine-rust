@@ -945,6 +945,12 @@ pub unsafe fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32) {
 }
 
 #[allow(non_snake_case)]
+#[allow(dead_code)]
+pub unsafe fn glGetError() -> u32 {
+    unsafe { raw::glGetError() }
+}
+
+#[allow(non_snake_case)]
 pub unsafe fn glPointSize(size: f32) {
     ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
         ActiveBackend::Modern(ref mut s) => s.set_point_size(size),
