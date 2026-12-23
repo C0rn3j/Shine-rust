@@ -2645,12 +2645,65 @@ impl LoadedMap {
                         .map(|(i, _)| i);
                     let cur_cluster = bot_rp.and_then(cluster_of);
                     let history_cap = (clusters.len() / 3).min(8);
-                    let cands: Vec<(usize, u8)> = bot
+                    let mut rng = (bot.patrol_turn as u32)
+                        .wrapping_mul(0x9e37_79b9)
+                        ^ (index as u32).wrapping_mul(0x85eb_ca6b)
+                        ^ self.rotator_time.to_bits();
+                    let mut isolated_fallback = false;
+                    let mut cands: Vec<(usize, u8)> = bot
                         .visible_wp_cache
                         .hops
                         .iter()
                         .map(|(&idx, &h)| (idx, h))
                         .collect();
+                    // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`): when the 256-node
+                    // visible BFS finds `< 10` nodes (isolated ledge/island like Site667 #297/#301),
+                    // pick a random non-adjacent cluster (up to 20 tries) and run a 512-node / 18-hop
+                    // BFS from a random refpoint in that cluster.
+                    if cands.len() < 10 && !clusters.is_empty() {
+                        isolated_fallback = true;
+                        let mut picked_cluster = None;
+                        for _ in 0..20 {
+                            let ci = (lcg_unit_f32(&mut rng) * clusters.len() as f32) as usize % clusters.len();
+                            let excluded = cur_cluster.is_some_and(|cc| {
+                                ci == cc || clusters[cc].neighbor_clusters.contains(&ci)
+                            });
+                            if !excluded
+                                && !clusters[ci].neighbor_clusters.is_empty()
+                                && !clusters[ci].points.is_empty()
+                            {
+                                picked_cluster = Some(ci);
+                                break;
+                            }
+                        }
+                        if let Some(ci) = picked_cluster {
+                            let pts = &clusters[ci].points;
+                            let seed_rp = pts[(lcg_unit_f32(&mut rng) * pts.len() as f32) as usize % pts.len()];
+                            if seed_rp < graph.len() {
+                                let mut visited = std::collections::HashSet::with_capacity(512);
+                                let mut q = std::collections::VecDeque::new();
+                                visited.insert(seed_rp);
+                                q.push_back((seed_rp, 0u8));
+                                let mut expanded = Vec::with_capacity(512);
+                                expanded.push((seed_rp, 0u8));
+                                while let Some((u, d)) = q.pop_front() {
+                                    if expanded.len() >= 512 || d >= 18 {
+                                        continue;
+                                    }
+                                    for &nb in &graph[u].neighbors {
+                                        if nb < graph.len() && visited.insert(nb) {
+                                            expanded.push((nb, d + 1));
+                                            q.push_back((nb, d + 1));
+                                            if expanded.len() >= 512 {
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                                cands = expanded;
+                            }
+                        }
+                    }
                     let count = cands.len();
                     let mut urge = count as f32 * 0.015_625;
                     if urge > 1.0 {
@@ -2672,6 +2725,11 @@ impl LoadedMap {
                         let cl = cluster_of(idx);
                         if cl.is_some() && cl == cur_cluster {
                             score -= 1_300.0;
+                        } else if isolated_fallback {
+                            let dx = pt.origin[0] - bot.feet[0];
+                            let dy = pt.origin[1] - bot.feet[1];
+                            let dz = pt.origin[2] - bot.feet[2];
+                            score -= dx.hypot(dy) - dz * dz * 0.1;
                         }
                         if let Some(c) = cl
                             && bot.walk_recent_clusters.contains(&c)
@@ -2679,6 +2737,10 @@ impl LoadedMap {
                             score -= 500.0;
                         }
                         score += (3.0 - urge) * (pt.origin[2] - (bot.feet[2] + 40.0));
+                        if bot.water_level > 0 {
+                            let dz_w = (pt.origin[2] - (bot.feet[2] + 40.0)).clamp(0.0, 256.0);
+                            score += dz_w * 4.0;
+                        }
                         score += (pt.neighbors.len() as f32) * 20.0;
                         for pos in 0..4 {
                             if score > top[pos].1 {
@@ -2698,10 +2760,6 @@ impl LoadedMap {
                                 pool += 1;
                             }
                         }
-                        let mut rng = (bot.patrol_turn as u32)
-                            .wrapping_mul(0x9e37_79b9)
-                            ^ (index as u32).wrapping_mul(0x85eb_ca6b)
-                            ^ self.rotator_time.to_bits();
                         let pick_i = (lcg_unit_f32(&mut rng) * pool as f32) as usize % pool;
                         top[pick_i].0
                     } else {
