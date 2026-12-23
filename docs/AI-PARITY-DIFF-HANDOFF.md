@@ -8,7 +8,7 @@ Read [AGENTS.md](../AGENTS.md), [docs/AI-DEBUGGING.md](AI-DEBUGGING.md), and [do
 
 ## 1. Hard Rules & Guardrails (Read First)
 
-1. **Fix ONE root cause per iteration, then re-run `scripts/compare-ai.py` and commit.** Do not bundle speculative edits together.
+1. **Fix ONE root cause per iteration, then rebuild, verify, and commit.** Do not bundle speculative edits together. If GPG commit signing fails (`No secret key`), use `git -c commit.gpgsign=false commit`.
 2. **Never guess OG behavior.** Every behavioral fix MUST be backed by TWO pieces of evidence:
    - Runtime evidence from OG's `Data/Cache/<BotName><Id>.log` (from `ai_write_bot_log 1; ai_ophistory 1`).
    - Static evidence from Ghidra `/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) or [docs/AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md).
@@ -16,47 +16,50 @@ Read [AGENTS.md](../AGENTS.md), [docs/AI-DEBUGGING.md](AI-DEBUGGING.md), and [do
    - Default pathfinding MUST remain `NavPathMode::OgRecursive` (`SHINE_AI_PATHING=og`, matching `SearchWaypointPathRecursive` `0x100d1f10`). Do NOT switch the default to `ReverseDijkstra`.
    - Do NOT mutate `../NMG/HTT/` or `../Bin/` on disk. Always let `scripts/compare-ai.py` use a disposable staged directory.
 4. **Do NOT "revert" intentional OG bugfixes** listed in [docs/AI-BEHAVIOR-RE.md §13](AI-BEHAVIOR-RE.md#13-shinenative-parity-notes--fixed-og-bugs):
-   - Elektra weapon ID typo (OG writes `6` Hyperblaster instead of `7` Elektra in `EvaluateBotFightingWeaponScores`).
+   - Elektra weapon ID typo (OG writes `6` Hyperblaster instead of `7` Elektra in `EvaluateBotFightingWeaponScores`, and uses the wrong ammo/bit slots in `EvaluateEnemyThreatPower` `0x100c11e0`).
    - Shotgun eye-height subtraction after normalizing `dir.z` (`0x100b0050`).
    - Rocket launcher skill-0 cooldown bypass (`0x100b2da0`).
    - Yaw jitter overwriting pitch jitter (`0x100d03d0`).
-   - CTF Pass 2 human-closest `BaseDefender` tie-breaker (`src/engine/ctf.rs`) — note this only applies when a human player (`id == 0`) is alive, which is not the case in bots-only `--ai-trace` runs.
-5. **Do NOT break existing tests or freeze-sweep guarantees.** After any fix in `sim_bots.rs`, `bot_logic.rs`, `ctf.rs`, or `sim.rs`, verify unit tests and check `all_maps_bots_do_not_freeze_or_oscillate` on affected maps so you don't reintroduce bot freezes or oscillations.
-6. **Leave unrelated local files untouched** (for example, do not overwrite or delete `docs/AI-HANDOFF.md` or unrelated edits in `docs/TODO.md`).
-7. **Always rebuild `ShineNative` (`cargo build --release --bin ShineNative`) BEFORE re-running `scripts/compare-ai.py`**, because `scripts/compare-ai.py` executes `./target/release/ShineNative`!
+   - CTF Pass 2 human-closest `BaseDefender` tie-breaker (`src/engine/ctf.rs`) — only applies when a human player (`id == 0`) is alive.
+   - OG's transient 2v2 CTF dual-commander race (`t=1.30s..1.90s` on `af`/`dl`/`Guards`) — do NOT copy that race bug into `ctf.rs`.
+5. **Bind procedures from parsed `Data/Scripts/*.map` entities (`BotIdealProfile`).** Never dispatch behavior on script filename or `b.roster.logic`.
+6. **Watch out for 30 Hz vs. OG 4.0s-cooldown scoring traps.** In OG, `OB_FindItem` only proposes `S_TakeItem` every `4.0s`, whereas `ShineNative` calls `find_best_item` every 30 Hz physics tick. Never add a positive/duplicated score bonus exclusively to competing items (`p.origin != prev`), or bots will ping-pong at 30 Hz between two close items (see `7eca90d`).
+7. **Always rebuild `ShineNative` (`cargo build --release --bin ShineNative`) BEFORE re-running `scripts/compare-ai.py`**, because `scripts/compare-ai.py` executes `./target/release/ShineNative`. Do NOT run `compare-ai.py` concurrently with `cargo build --release --bin Shine --target i686-pc-windows-gnu` (they share `Shine.exe`).
+8. **Be careful with `edit_file` in `sim_bots.rs`.** The CTF/pickup, DOM, and `OB_Walk` navigation branches share nearly identical movement/turn/strafe blocks — always include unique surrounding context so an edit never matches multiple branches accidentally.
+9. **Persist RE findings to Ghidra.** Whenever you identify a new function, global, struct field, or non-obvious rule behavior in `/ShineEng.dll`, annotate it via `ghidra-htt` (placing new structs in `/ghidra-mcp/`, never `/`) and call `save_all_programs`.
+10. **Leave unrelated local files untouched** (`M docs/TODO.md`, `M progress/ShineEng.csv`, `M progress/ShineEng-globals.csv`, `?? docs/AI-HANDOFF.md`).
 
 ---
 
-## 2. Environment & Tooling Quick Check
+## 2. Environment & Key Files
 
 Working directory for all commands below: `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust`.
 
-Verify binaries exist (rebuild if missing or after code edits):
-
 ```sh
 cargo build --release --bin ShineNative
-# Only needed if you ever touch src/win32_bridge/:
+# Only needed if you touch src/win32_bridge/ (or for final checklist):
 cargo build --release --bin Shine --target i686-pc-windows-gnu
+cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
 ```
-
-Key files you will read and edit:
 
 | File | Role |
 | --- | --- |
 | `scripts/compare-ai.py` | Runs OG `Shine.exe -dedicated` (Wine) + `ShineNative --ai-trace` deterministically, aligns 10 Hz `[AI_TRACE]` logs, prints side-by-side timeline + decoded OG `CIdealWorld` rule log excerpt. |
-| `src/frontend/map_view/sim_bots.rs` | Main `ShineNative` bot AI stepping (`step_bots_with_rules_and_projectiles`, `find_best_item`, `evaluate_bot_item_goal_score`, CTF/DOM/combat branches, movement, aiming, firing). |
-| `src/engine/bot_logic.rs` | Waypoint graph parsing, `VisibleWaypointsCache` BFS, OG rule scoring helpers (`find_item_fp`, `ctf_take_item_score_delta`, `dom_*`, `base_org_ctrl`, etc.), `BotIdealProfile`. |
+| `src/frontend/map_view/sim_bots.rs` | Main `ShineNative` bot AI stepping (`step_bots_with_rules_and_projectiles`, `find_best_item`, `evaluate_bot_item_goal_score`, CTF/DOM/combat/walk branches, movement, aiming, firing, stuck recovery). |
+| `src/engine/bot_logic.rs` | Waypoint graph parsing, `VisibleWaypointsCache` BFS, `BotIdealProfile` `.map` bindings, OG rule scoring helpers (`find_item_fp`, `take_item_*`, `fighting_*`, `base_org_ctrl_*`, `ctf_take_item_*`, `dom_*`, `og_nav_turn_rate_deg`), and unit tests. |
 | `src/engine/ctf.rs` | CTF match state, flag pickup/drop/return/capture, and `CtfMatch::assign_role_with_ratios` commander logic. |
-| `src/frontend/map_view/sim.rs` | `compute_og_recursive_path`, `compute_reverse_dijkstra_path`, `step_pickups`, `step_domination`, collision/physics. |
+| `src/frontend/map_view/sim.rs` | `compute_og_recursive_path`, `compute_reverse_dijkstra_path`, `spawn_bot_previews`, `step_pickups`, `step_domination`, collision/physics. |
 | `src/frontend/map_view/types.rs` | `BotActor`, `PickupItem`, `PickupKind`, `lcg_unit_f32` (`SHINE_AI_DETERMINISTIC`), combat weapon scoring (`select_combat_weapon_with_elevation`). |
 | `src/bin/shine_native.rs` | `--ai-trace` headless runner (mirrors `player_loop.rs` without SDL/OpenGL). |
-| `src/win32_bridge/deterministic.rs` | `Shine.exe` opt-in deterministic RNG/dt/startup/trace hooks (only touch if you need extra fields logged from OG). |
+| `src/win32_bridge/deterministic.rs` | `Shine.exe` opt-in deterministic RNG/dt/startup/trace hooks (only touch if extra OG trace fields are needed). |
 
 ---
 
-## 3. Exact Diagnostic Loop (Follow Every Time)
+## 3. Fast Diagnostic Workflow
 
-### Step 1: Run a deterministic comparison and save the logs
+### A. Side-by-side OG vs. `ShineNative` parity check (`compare-ai.py`)
+
+> **Important bot roster rule:** Only 5 AI logic scripts ship in `Data/Scripts/*.map`: `Baster`, `Gregor`, `LR300`, `Mario`, `Ron`. Always put one of those 5 as the first token and pass player models/names via `m=` and `n=` (e.g. `LR300 t=1 s=0 m=kc_301f n=KC`). Passing `KC` or `Paul` as the script token silently drops the bot in `ShineNative` and misaligns `--pin-spawns`!
 
 ```sh
 python3 scripts/compare-ai.py \
@@ -67,197 +70,155 @@ python3 scripts/compare-ai.py \
 ```
 
 Useful flags:
-- `--timeline-every 0.1` — print every single 10 Hz tick instead of every 0.5s.
-- `--no-pin-spawns` — also compare initial spawn selection (by default, `ShineNative` spawns are pinned to OG's landed positions so spawn order differences don't mask AI decisions).
-- `--pathing og` (default) vs `--pathing dijkstra` — test whether a divergence is caused by pathfinding vs. objective/item selection.
-- `--rng const:16383` (default, neutral midpoint `rand01 ≈ 0.499985`).
+- `--timeline-every 0.1` — print every 10 Hz tick instead of every 0.5s.
+- `--no-pin-spawns` — compare initial spawn selection as well (default pins `ShineNative` to OG's landed coordinates).
+- `--pathing og` (default) vs `--pathing dijkstra` — isolate pathfinding vs. objective/item selection.
+- `--rng const:16383` (default, neutral midpoint `rand01 ≈ 0.499985`) vs `--rng lcg:1` (statistical non-constant check for OG against itself).
 
-### Step 2: Find the EARLIEST meaningful divergence
+**Always fix the EARLIEST meaningful divergence in `t`.** Ignore harmless `t=1.10s..1.30s` startup artifacts:
+- OG spawns bots 24–53u airborne (`OB_Respawn` / `OB_Landing`) for 0.1–0.3s, whereas `--pin-spawns` starts `ShineNative` on the ground (~50u head start at `t=1.30s`).
+- OG's `OB_FindItem` runs lazily on frame `00002..00003` (`fP=-1.0`, `R_BaseGetItem d: 0.0`) before scoring full item lists, and CTF/DOM commanders take 1 tick (`00004.0`) to supersede an initial `S_TakeItem`.
 
-Always fix the **earliest** divergence in time (`t`), because later divergences (`t = 5s..12s`) are usually downstream cascades from an earlier decision or position mismatch!
+### B. Fast 1-second local trace for freezes/oscillations (skip Wine & 2-min soak while iterating)
 
-Ignore these **known harmless startup artifacts** at `t = 1.10s..1.30s`:
-- OG spawns bots ~24–53u above the floor and spends `0.1–0.3s` falling in `OB_Respawn` / `OB_Landing` before picking its first real objective (`t = 1.30s` or `1.40s`).
-- Because `--pin-spawns` starts `ShineNative` already at OG's landed coordinates, `ShineNative` starts moving ~0.2s earlier (`dPos ~ 50u` at `t = 1.30s`). Look at **what objective/target/weapon/waypoint** each engine picked at the same starting state, not a 0.2s landing offset.
-- *(Optional improvement you can make to `src/bin/shine_native.rs` / `scripts/compare-ai.py` if you want even tighter position alignment: pin to OG's `t=1.10` airborne position or delay `ShineNative` bot thinking until OG's first non-`OB_Respawn` tick!)*
-
-### Step 3: Read the FULL OG `CIdealWorld` `.log` around that tick
-
-`compare-ai.py` prints a 35-line excerpt, which may cut off lower-ranked candidates or the next tick. Inspect the full decoded CP1251 log with Python:
+When chasing a freeze, target flip, or unit-test failure reported by `all_maps_bots_do_not_freeze_or_oscillate` or `ctf_base_defender`:
 
 ```sh
-python3 -c '
+# Standalone headless ShineNative trace (~1s):
+SHINE_AI_TRACE=1 ./target/release/ShineNative --ai-trace \
+  --data ../NMG/HTT/Data --map Cross --mode tdm \
+  --bots "Mario t=1 s=0 m=Cat n=Cat;LR300 t=1 s=0 m=LR300 n=LR300;Baster t=2 s=0 m=Baster n=Baster;Mario t=2 s=0 m=Cat2 n=Cat2;Gregor t=2 s=0 m=LR300 n=LR300_2" \
+  --duration 30.0 --dt 0.033333 --start-time 0.0 > /tmp/trace.log 2>&1
+
+# Or trace a single failing Rust unit test directly:
+SHINE_AI_TRACE=1 SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data \
+  cargo test --lib ctf_base_defender_on_af_does_not_oscillate_for_30s -- --nocapture
+```
+
+Check `stuck=`, `nav=cur/len`, `obj=`, `target=`, `wp=`, `wish=`, and `top=[id=...:tot=...(r=...,fp=...,c=...)]` — that immediately separates scoring bugs (`top=` double-counts), empty-path bugs (`nav=0/0`), overhead/underhead stalls (`d_xy <= 20` with large `|dz|`), and stuck-decay issues.
+
+### C. Offline Python check on `Data/BotMaps/<map>_rmp.map` before editing pathfinding
+
+Before changing `compute_og_recursive_path_steps`, test graph connectivity, BFS vs. DFS hop counts, and start-node selection directly against `../NMG/HTT/Data/BotMaps/<map>_rmp.map` (entity keys: `"classname" "refpoint"`, `"num"`, `"origin"`, `"nofneis"`, `"referenceneis"`). This takes <1s and avoids blind Rust edits.
+
+### D. Inspect full OG `CIdealWorld` `.log` and cross-check in Ghidra
+
+```sh
+python3 - <<'EOF'
 from pathlib import Path
 p = next(Path("/tmp/ai-diff-af/Data/Cache").glob("Baster*.log"))
-text = p.read_bytes().decode("cp1251", errors="replace")
-for i, line in enumerate(text.splitlines(), 1):
+for i, line in enumerate(p.read_bytes().decode("cp1251", errors="replace").splitlines(), 1):
     if i <= 220:
         print(f"{i:4d}: {line}")
-'
+EOF
 ```
 
-How to read OG's `<BotName><Id>.log`:
-- `00003.0|...` is AI frame `3` (`hosttime ≈ 1.0 + 0.1 * frame`).
-- `Create objective <Name> (<prio>)` — new objective activated (e.g. `CTF_OB_Carrier`, `OB_Fighting`, `OB_TakeItem`).
-- `Run sentence :<Sentence>; Ty=<type>; ST=<subtype>; fP=<float>; Subj=<entity>; plus=<score>;` — **the winning action** OG executed this tick.
-- `История оценивания:` — **exact rule-by-rule score trace** (`In: X; Out: Y; d: Z; Rule: <RuleName>; Rule->Parent: <ParentObj>`). This tells you *exactly* which rule added or subtracted how many points!
-- `----------- отброшенные альтернативы -----------` — **all losing candidates** and their exact rule-by-rule scores!
-- Periodic header block (`main_objective = ...`, `BTrace.CurTracePos`, `BTrace.TraceLength`, `Objectives:`, `Circumstances:`, `MailBox`) — full snapshot of what the bot knows.
+Reading OG's `<BotName><Id>.log`:
+- `00003.0|...` — AI frame `3` (`hosttime ≈ 1.0 + 0.1 * frame`).
+- `Create objective <Name> (<prio>)` / `Completion of the objective <Name>, result = <N> (<REASON>)` (e.g. `NO_TRACE`, `FIGHTING_END_ENEMY_LOST`).
+- `Run sentence :<Sentence>; Ty=<cat>; ST=<subcat>; fP=<float>; Subj=<ent>; plus=<score>;` — winning action.
+- `История оценивания:` — exact rule-by-rule `In/Out/d` score breakdown; `отброшенные альтернативы` — all losing candidates.
 
-### Step 4: Cross-check the exact OG rule in Ghidra (`ghidra-htt`)
-
-If a rule's `d:` delta in OG's `.log` doesn't match `ShineNative`, verify the exact formula in Ghidra:
-1. Call `connect_instance(project="Hired team trial gold")` and `load_tool_group(group="xref")` (and `"datatype"` if needed).
+Cross-checking in Ghidra (`ghidra-htt`):
+1. `connect_instance(project="Hired team trial gold")` and `load_tool_group` (`"xref"`, `"comment"`, `"datatype"` as needed).
 2. Always pass `program="/ShineEng.dll"`.
-3. Look up the rule/callback by name with `find_functions` (e.g. `AICallback_CTF_Carrier_Check`, `AICallback_R_BaseOrgCtrl`, `AICallback_FindItem_Think`, `AICallback_R_BaseGetItem`) and decompile with `get_functions(functions="...", fields="signature,decompiled_code", include_call_context=false)`.
-4. Compare the decompiled C line-by-line against `src/frontend/map_view/sim_bots.rs`, `src/engine/bot_logic.rs`, and `src/engine/ctf.rs`.
-
-### Step 5: Implement the minimal fix & add a targeted unit test
-
-- Prefer putting pure scoring/decision math in `src/engine/bot_logic.rs` or `src/engine/ctf.rs` with unit tests that assert the exact numeric values observed in OG's `.log`!
-- Keep `src/frontend/map_view/sim_bots.rs` clean and commented with the verified `ShineEng.dll` function name and hex address (e.g. `0x10094650`).
-
-### Step 6: Rebuild, re-diff, test, and commit
-
-```sh
-cargo build --release --bin ShineNative
-python3 scripts/compare-ai.py --map <map> --mode <mode> --bots "<bots>" --duration 12.0
-SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib engine::bot_logic
-cargo test --lib engine::ctf
-cargo test --test native_launch
-```
-
-If you changed navigation, stuck-handling, or CTF/DOM roles, also run the targeted soak/regression tests:
-
-```sh
-SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib ctf_base_defender
-# Full all-maps freeze sweep (takes ~1-2 min; run before finishing a batch of fixes):
-SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib all_maps_bots_do_not_freeze_or_oscillate -- --ignored --nocapture
-```
+3. Decompile with `get_functions(functions="...", fields="signature,decompiled_code", include_call_context=false)`.
+4. Put pure math in `src/engine/bot_logic.rs` or `src/engine/ctf.rs` with unit tests matching the exact OG numbers, and comment `sim_bots.rs` with the verified `ShineEng.dll` function name and address.
 
 ---
 
-## 4. Current State (HEAD `9fd6c13`) & Prioritized Discrepancy Backlog
+## 4. Current State (`HEAD = 8219ba1`)
 
-### Completed & Committed (do not re-do)
+### Completed & Committed Milestones (Do Not Re-Do)
 
-| Commit | Summary |
-| --- | --- |
-| `d9269c7` | Match OG `CTF_OB_Carrier` enemy flag pursuit over unarmed weapon detour (`0x10094650`). |
-| `5bca136` | Update handoff with Priorities 1–3 findings (Priority 3 `enter` DM `weapon_grenadelauncher` touch height closed as false alarm). |
-| `ed82bda` | Port OG `R_Baster_BaseGetItem` (`0x100790a0` → `0x100786e0`), `R_Lr300_BaseGetItem` (`0x10085e60` → `0x10085450`), `CheckEntityNeedsItemOrAmmo` (`0x100b7260`); fix `PickupKind::Armor` mapping (`0x24 → 0x1d`). `LR300` `enter` DM `mean_dPos`: `1252.7u → 233.7u`. |
-| `4f8e4a3` | Document hidden 152-entry AI callback table (`0x1017d280..0x1017d9a0`) and 30-entry spawn table (`0x10173148..0x10173238`) in `docs/AI-BEHAVIOR-RE.md §14`. |
-| `7d8785d` | Port OG `Mario`/`Ron`/`Gregor` `BaseGetItem` (`0x1007ec00`, `0x1008ab50`, `0x10090640`) and per-bot `BaseOrgCtrl` (`0x1007a100`, `0x10080620`, `0x1008c500`). |
-| `2877104` | Fix missing-model bot drop (`Mario`/`Gregor` fallback to `b"soldier"` in `sim.rs`) + per-bot `FindItem_Think` drop slopes. `af` 2v2 spawns 4/4, `enter` 5-bot spawns 5/5. |
-| `469c389` | Match OG `Lr300_FindItem_Think` (`0x10081800`) and `Mario_FindItem_Think` (`0x1007b350`) `fP` formulas. |
-| `c915820` | Port OG per-bot `R_*_Fighting_Control` (`0x1007a380`, `0x10080850`) and `Mario`/`Lr300` 1024u enemy-proximity item scoring; carry `frags` in `snapshot_combat`; switch `Mario`/`Lr300` `fail_count` penalty to `-30.0`. |
-| `b1fda5a` / `d9e5aea` | Port OG per-bot `R_*_FightingEvas` item scoring (`0x1007a510`, `0x100809e0`, `0x10087110`, `0x1008c740`, `0x10092160`). |
-| `c0ffca2` | Port OG per-bot `R_*_FightingPros` item scoring (`0x1007a900`..`0x10092550`). |
-| `e69703e` | Bind per-bot AI rule/think callbacks directly from parsed `Data/Scripts/*.map` entities (`BotIdealProfile` `*_proc` fields via `proc_name_to_persona`). Switched all `sim_bots.rs` call sites off `b.roster.logic`. |
-| `c7893ec` | Bind and port OG per-bot `R_*_FightingDuel` item scoring (`0x1007abe0`..`0x10092830`). |
-| `9bf20c1` | Wire `FightingPros` / `FightingDuel` into `sim_bots.rs` (state-selected vs `FightingEvas`); bind and port OG `R_*_Fighting` item scoring (`0x10079850`..`0x10091900`, `fighting_proc` in `BotIdealProfile`). |
-| `44dc7c5` | Fix `compare-ai.py` `sv_GameType` for Domination (`"Domination"`, not `"Dom"`) per `GameRulesSelectGameTypeAndTask` (`0x1004f040`). `dem_dom` now produces full 120-tick OG `[AI_TRACE]` and `CIdealWorld` logs. |
-| `7603024` | Match OG `DOM_R_CHECK_POINT` (`0x1009be30`) item suppression in Domination (`-36000.0` on category-6 actions, `-6000.0` on movement). `dem_dom` `Baster` `mean_dPos`: `579.2u → 397.9u` (`max 884.4u → 562.9u`), `LR300`: `480.8u → 241.5u` (`max 1297.0u → 771.1u`). |
-| `c9332f1` | Bind and port OG `R_*_TakeItem` category-6 competing-item scoring (`0x10079460`..`0x10091550` / `0x100c23e0`, `take_item_proc` in `BotIdealProfile`). Label DOM `trace_branch`/`trace_role` as `DOM_OB_Check_Point` / `DOM_OB_OWNER_DEFENDER`. |
-| `d3cc179` | Port OG `R_*_Fighting` enemy-target scoring branch (`iVar5 == 1`, `0x10079850`..`0x10091900` / `0x100c26d0`). |
-| `9ae7a81` | Port OG `EvaluateEnemyThreatPower` (`0x100c11e0`) and relative delta (`0x100c2d22`..`0x100c2d6b`) into `R_*_Fighting` (with HB `0x40` and Elektra `ammo[7]` bugfixes). |
-| `9873f8a` | Move `if trace_on` outside `if wish == [0.0, 0.0]` in `sim_bots.rs` and label active evasion ticks `OB_Fighting`. Restores full 240/240 10 Hz samples on `Orcstone` (was `64`), `Requiem` (was `97`), and `dem_dom` (was `158`). |
-| `dce4ae4` | Measure `moved_toward_wp` during navigation without a combat target and decay `stuck_time` at `dt * 0.5` (was `dt * 2.0`) so micro-oscillation cannot keep `stuck_time` pinned at `0.00`. `all_maps_bots_do_not_freeze_or_oscillate`: **19 → 14 issues** (fixes `Cross bot=3`, `Refinery bot=3`, `blade bot=4`, `rng bot=1`, `tmm_dom bot=1`). |
-| `e18a253` | Match OG non-combat yaw turn rate clamp (`UpdateBotMovementAndAimControls` `0x100ce580`, `((s + 2.0)^2 * 0.5 + 8.0)` deg per 10 Hz tick) in `bot_logic.rs` and the 3 non-combat branches of `sim_bots.rs`. |
-| `f2c2947` | Port OG `R_*_BaseOrgCtrl` airborne category-6 item suppression (`-20000.0`, `0x1007a100`/`0x10080620`/`0x1008c500`). Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) sets `CIdealWorld+0x56c` bit 3 via `CheckBotStuckAndJump` (`0x100e2820`). Annotated both functions in `/ShineEng.dll`. |
-| `ab42a82` | Port `R_Baster_BaseOrgCtrl` (`0x1007a100`) airborne `-10000.0` penalty on combat/movement rules (`base_org_ctrl_airborne_action_penalty`) and remove unreachable `bot.stuck_time > 1.5` from `BaseDefender` return check (`0x10094ef0`). |
-| `24a38a7` | Require same-floor `|dz| <= 96.0` before straight-line fallback when `compute_og_recursive_path` returns no path (fixes `leonova bot=2` 19.7s `wp=None` freeze and `enter bot=4` 37 oscillations). |
-| `7eca90d` | Fix `LR300` `R_TakeItem` 2x competing-item double-count (`take_item_score_delta_for_persona` was re-adding `(cand_fp + 1.0) * cand_pickup_score` on top of `base_score` only for competing items, causing 30 Hz ping-ponging). `all_maps_bots_do_not_freeze_or_oscillate`: **15 → 14 issues** (fixes `Cross bot=0` 22 flips, `Cross bot=1` 7.9s freeze + 267 flips, `Summoning bot=2` 38 flips; `scf bot=1` 261 → 34 flips). |
-| `4796640` | Match OG `DOM_FREE_WALKER_Think` (`0x100995b0`) `-1000.0` recent-point penalty and reachable-only `wp_bonus`. |
-| `77025dc` | Abort `DOM_OB_Check_Point` with `NO_TRACE` (`None`) on unreachable distant/different-floor DOM point (verified on `tmm_dom` `LR300*.log` frame `00006.0`). |
-| `9fd6c13` | Replace nested `if / else if` navigation chain with `nav_handled` so `DOM_OB_Check_Point` `NO_TRACE` falls through to waypoint-graph-routed `OB_Walk` (`tmm_dom` `LR300 mean_dPos`: `723.6u → 654.2u`). |
+- **`.map`-driven AI persona binding (`e69703e`, `9bf20c1`, `c9332f1`):** All per-bot rule/think callbacks (`BaseGetItem`, `BaseOrgCtrl`, `FindItem_Think`, `Fighting_Control`, `Fighting`, `FightingEvas`, `FightingPros`, `FightingDuel`, `TakeItem`) are parsed from `Data/Scripts/*.map` into `BotIdealProfile` (`*_proc` fields).
+- **Item & combat rule scoring (`ed82bda`, `7d8785d`, `469c389`, `c915820`, `b1fda5a`, `d9e5aea`, `c0ffca2`, `c7893ec`, `9bf20c1`, `c9332f1`, `d3cc179`, `9ae7a81`, `7eca90d`):**
+  - All 5 personas (`Baster`, `Mario`, `LR300`, `Ron`, `Gregor`) + `Generic` ported for `BaseGetItem`, `BaseOrgCtrl`, `FindItem_Think`, `Fighting_Control`, `Fighting` (cat 6 items + cat 1 enemies + `EvaluateEnemyThreatPower` `0x100c11e0`), `FightingEvas`, `FightingPros`, `FightingDuel`, and `TakeItem`.
+  - Fixed `PickupKind::Armor` (`0x24 → 0x1d`), missing-model fallback (`b"soldier"` in `2877104`), and `LR300` `R_TakeItem` 2x competing-item double-count (`7eca90d`, eliminating 267-flip 30 Hz ping-ponging on `Cross` and cutting `scf` `261 → 34`).
+- **Airborne `R_*_BaseOrgCtrl` suppression (`f2c2947`, `ab42a82`):**
+  - Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) writes `CIdealWorld+0x56c` bit 3 via `CheckBotStuckAndJump` (`0x100e2820`).
+  - Ported `-20000.0` category-6 item suppression (all 5 non-`Generic` personas) and `Baster`'s `-10000.0` combat/movement suppression (`0x1007a100`).
+- **CTF & Domination parity (`d9269c7`, `44dc7c5`, `7603024`, `4796640`, `77025dc`, `9fd6c13`):**
+  - `CTF_OB_Carrier` enemy flag override over unarmed weapon detour (`0x10094650`); removed unreachable `bot.stuck_time > 1.5` from `BaseDefender` (`ab42a82`).
+  - Fixed `compare-ai.py` `sv_GameType` `"Domination"` (`0x1004f040`), `DOM_R_CHECK_POINT` (`0x1009be30`) item suppression, `DOM_FREE_WALKER_Think` (`0x100995b0`) `-1000.0` recent-point penalty & reachable-only `wp_bonus`, and `DOM_OB_Check_Point` `NO_TRACE` abort with `nav_handled` fallthrough into routed `OB_Walk` (`tmm_dom` `LR300` `723.6u → 654.2u`).
+- **Movement, turn rate, tracing, and stuck recovery (`9873f8a`, `dce4ae4`, `e18a253`, `24a38a7`, `5c86dfd`, `8219ba1`):**
+  - Full 240/240 10 Hz `AI_TRACE` coverage including active combat evasion (`OB_Fighting`).
+  - OG non-combat yaw turn rate clamp `((s + 2.0)^2 * 0.5 + 8.0)` deg/tick (`UpdateBotMovementAndAimControls` `0x100ce580`).
+  - `moved_toward_wp` progress + `dt * 0.5` `stuck_time` decay (`dce4ae4`), same-floor `|dz| <= 96u` check on empty nav path (`24a38a7`, fixes `leonova bot=2` 19.7s freeze), and `d_xy <= 20u` overhead/underhead waypoint unstuck nudge in both CTF/pickup and DOM branches (`5c86dfd`, `8219ba1`, fixes `dl` 2v2 `Paul` oscillation).
 
-### Ghidra `/ShineEng.dll` State (saved & clean)
-- **156 previously missing functions** created and saved:
-  - 115 created / 138 named `AICallback_<name>` from the 152-entry `.data` table (`0x1017d280..0x1017d9a0`; skipped shared no-op `0x100041f0` `SPI_jnmInit`).
-  - 25 `.data`/`.rdata` pointer targets (`0x100103a0`, `0x101150f0`, `0x10115110`, `0x10115320`, `0x101191e0`, `0x1011ae50..0x1011d850`).
-  - 16 `E8 CALL` targets (`0x100a6cc0`..`0x1011aeb0`).
-- **Already decompiled & inspected (no need to re-read):**
-  - `AICallback_R_*_BaseGetItem`, `AICallback_R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`), `AICallback_R_*_TakeItem` (`Mario` `0x1007f990`, `Ron` `0x1008b8b0`, `Gregor` `0x10091550`), `AICallback_R_*_Fighting` (all 5), `AICallback_R_*_FightingEvas` (all 5), `AICallback_R_*_FightingPros` (all 5), `AICallback_R_*_FightingDuel` (all 5).
+### Closed / Verified Non-Bugs (Do Not Re-Investigate)
+- **`af` CTF `t=1.30s` `weapon_rocketlauncher` vs. flag:** 1-tick startup artifact; OG frame `00004.0` (`t=1.40s`) spawns `CTF_OB_Commander` and switches both bots to enemy flags immediately.
+- **2v2 CTF role swap on `af`, `dl`, `Guards`:** `ShineNative` (`ctf.rs::assign_role_with_ratios`) cleanly matches `g_aCtfRolePriorityTable` `[0, 1, 2, 4]`. OG flips roles strictly due to a transient dual-commander race in `t=1.30s..1.90s`.
+- **`Requiem` TDM `weapon_railgun` vs. `weapon_hyperblaster` & `Cross` `t=1.30s` `ammo_grenades`:** NOT caused by the Elektra/railgun bugfix; caused by OG's lazy initial `C_Nearst_Items` scan leaving unscored items at `fP=-1.0` (`R_BaseGetItem d: 0.0`).
+- **`tmm_dom` `#336` DOM point `(-200, 560, -64)` `NO_TRACE`:** Verified in `tmm_dom_rmp.map` (1,430 refpoints) — `#336` sits in a 7-node disconnected island (`#336,#335,#340,#427,#430,#332,#424`) with zero `referenceneis`/`mgm`/`tele`/`jump` edges to the 739-node main component. OG also aborts it with `result = 1 (NO_TRACE)` at frame `00006.0`.
+- **`enter` DM `weapon_grenadelauncher` touch height:** Closed as false alarm (`5bca136`).
 
-### Current `compare-ai.py` Baselines (at `9873f8a`, `--duration 12.0 --rng const:16383`)
-- `enter` DM (`Baster`, `LR300`): `Baster` `mean_dPos=319.0u`, `LR300` `mean_dPos=237.4u` (`matched_ticks=119/110`).
-- `Cross` DM (`Baster`, `LR300`): `Baster` matched OG target until **`t=9.30s`** (`mean_dPos=273.7u`, `117` ticks), `LR300` `mean_dPos=592.0u` (`107` ticks).
-- `Requiem` TDM (`Baster`, `LR300`): `Samples: OG=239, Native=240`; `Baster` `mean_dPos=298.0u` (`120` ticks), `LR300` `mean_dPos=602.5u` (`110` ticks).
-- `Orcstone` DM (`Baster`, `LR300`): `Samples: OG=239, Native=240`.
-- `af` CTF (`Baster`, `LR300`): `Baster` `mean_dPos=607.9u` (`max=944.4u`), `LR300` `mean_dPos=766.4u` (`max=1415.6u`).
-- `dem_dom` DOM (`Baster`, `LR300`): `Samples: OG=239, Native=240`; `Baster` `mean_dPos=402.9u` (`max=941.6u`, `120` ticks), `LR300` `mean_dPos=450.3u` (`max=1231.5u`, `110` ticks).
-- **`tmm_dom (DOM) bot=4` (23.5s `wp=None` freeze):** `tmm_dom_rmp.map` loads normally (1,430 refpoints), but DOM point `(-200, 560, -64)` snaps to `#336`, which lies in a **7-node disconnected island** with zero `referenceneis` / `mgm` / `tele` / `jump` edges to the 739-node main component around `bot=4`'s spawn (`#490`).
-- Soak test (`all_maps_bots_do_not_freeze_or_oscillate`, ignored): **14 issues** (down from 19 after `dce4ae4` and 15 after `7eca90d`; remaining: `Refinery bot=3`, `Site667`, `dem`, `dem_dom`, `dl`, `enter bot=4`, `leonova bot=1`, `ruiner bot=3`, `scf bot=1` 34 flips, `tmm_dom bot=4`, `trial`).
-- Last test status: `engine::bot_logic` **20/20 passed**, `engine::ctf` **9/9 passed**, `native_launch` **1/1 passed**, `test-progress-report.py` **13/13 OK**, all 3 release builds (`ShineNative`, `Shine.exe`, `ShineNative.exe`) **succeeded**.
+### Ghidra `/ShineEng.dll` State (Saved & Clean)
+- **162 newly created functions** saved in `/ShineEng.dll`:
+  - 115 created / 138 named `AICallback_<name>` from the 152-entry `.data` table (`0x1017d280..0x1017d9a0`).
+  - 25 `.data`/`.rdata` pointer targets + 16 `E8 CALL` targets.
+  - 6 bot/waypoint console commands: `CmdLoadWaypointMap` (`0x1014200b`), `CmdSaveWaypointMap` (`0x10142130`), `CmdLinkSpecialEntitiesToWaypoints` (`0x101423f0`), `CmdClearAllWaypointNodeLinks` (`0x10142420`), `CmdBuildWaypointMap` (`0x10142553`), `SpawnBotFromConsoleCommand` (`0x10143003`).
+- **Globals named & typed (`set_global`):** `g_pBotWaypointGraph` (`0x1032c870`, needs struct type), `g_nNearby_nav_target_count` (`0x1032c97c`), `g_nCtf_base_defender_check_line` (`0x10341a38`), `g_szSv_game_task` (`0x10173854`), `g_nSv_default_task_index` (`0x10173878`), `g_flWaypoint_map_load_time` (`0x10331990`).
+- **Key plate/pre/eol comments added:** `GameRulesSelectGameTypeAndTask` (`0x1004f040`), `AICallback_R_*_TakeItem`, `AICallback_R_Lr300_BaseOrgCtrl` (`0x1008c500`), `AICallback_R_Fighting` (`0x100c2d4e`), `UpdateBotMovementAndAimControls` (`0x100ce580`), `CheckBotCanJump` (`0x100da6c0`), `CheckBotStuckAndJump` (`0x100e2820`), `g_nUseReachableTargetListSearch` (`0x1017d250`, verified `0`).
 
-### Key Rule: `.map`-Driven Binding
-When OG dispatches a procedure from `Data/Scripts/*.map` (`evaluation_procedure` / `think_procedure`), bind it from the parsed `.map` entities into `BotIdealProfile` in `src/engine/bot_logic.rs` — never hardcode or dispatch on script filename / `b.roster.logic`.
+### Latest Verified Baselines & Test Status (`--duration 12.0 --rng const:16383`)
+- `enter` DM (`Baster`, `LR300`): `Baster mean_dPos=318.5u`, `LR300 mean_dPos=240.8u`; `--no-pin-spawns`: `Baster mean_dPos=458.9u` (converge to `56.2u` by `t=10.50s`).
+- `Cross` DM (`Baster`, `LR300`): `s=0` `Baster` matches OG target until **`t=9.40s`** (`mean_dPos=334.1u`), `LR300 mean_dPos=598.7u`; `s=5` `LR300 mean_dPos=637.8u`.
+- `Requiem` TDM: `Samples 239/240`, `Baster mean_dPos=298.0u`, `LR300 mean_dPos=602.5u`.
+- `Orcstone` DM: `Samples 239/240`.
+- `af` CTF: `Baster mean_dPos=607.9u`, `LR300 mean_dPos=765.9u`.
+- `dl` 2v2 CTF (`KC`/`LR300` vs `Ron`/`Paul`): `Samples 477/480`; `Paul` no longer oscillates (`5c86dfd`).
+- `Guards` 2v2 CTF (`KC`/`LR300` vs `Ron`/`Paul`): `Samples 477/480`; `Paul mean_dPos=957.4u`.
+- `dem_dom` DOM: `Samples 239/240`, `Baster mean_dPos=404.3u`, `LR300 mean_dPos=450.3u`.
+- `tmm_dom` DOM: `Samples 239/240`, `LR300 mean_dPos=654.2u` (down from `723.6u`; no longer falls into `z=-714` pit).
+- **Tests:** `engine::bot_logic` **20/20**, `engine::ctf` **9/9**, `native_launch` **1/1**, `test-progress-report.py` **13/13 OK**; all 3 release builds (`ShineNative`, `Shine.exe`, `ShineNative.exe`) **succeeded** (`ShineNative` at `8219ba1`, Windows builds at `d6f7cbd`).
+- **Known failing tests:**
+  1. `ctf_base_defender_on_af_does_not_oscillate_for_30s` (see Priority 1 below).
+  2. `all_maps_bots_do_not_freeze_or_oscillate` (ignored): **14 issues** as of `7eca90d` (not yet re-run after `4796640..8219ba1` which addressed `tmm_dom` and `d_xy <= 20u` waypoint stalls).
 
 ---
 
-### Next Priorities (Work Top-Down)
+## 5. Open Priorities (Work Top-Down)
 
-#### Priority 1: `af` CTF pathfinding route divergence (`SearchWaypointPathRecursive` `0x100d1f10`)
-- ~~`t=1.30s` `weapon_rocketlauncher` vs `team_ctf_blueflag`~~ — **closed as 1-tick startup artifact:** in OG's `Data/Cache/LR300*.log` and `Baster*.log`, frame `00004.0` (`t=1.40s`) spawns `CTF_OB_Commander` and immediately switches both bots to `team_ctf_blueflag` (`plus=2812.6`) / `team_ctf_redflag` (`plus=2354.0`).
-- Real divergence is waypoint path selection on `af` CTF (`compute_og_recursive_path_steps` vs `0x100d1f10`):
-  - `LR300`: OG finds a **52-hop** path (`#569 -> #563 -> #525 -> #488` ramp down `z=219.5` -> `#487` -> `#462`); Native finds a **54-hop** path (`#563 -> (1964.5,-290.2,286.0) -> (1987.4,-352.3,286.0)` staying on the upper ledge).
-  - `Baster`: OG finds a **49-hop** path going north (`-1742,107 -> -1847,196 -> -1929,305`); Native finds a **52-hop** path going east (`-1742,107 -> -1602,58 -> -1488,100 -> -1379,127`).
-  - Note: `SearchWaypointPathRecursive` (`0x100d1f10`) includes a 1-step lateral tie-break branch (`node.hops == curr.hops && nUnk6 < 1`) that is not yet in `compute_og_recursive_path_steps` (`src/frontend/map_view/sim.rs`). Also check why `ShineNative` emits fewer ticks than OG (`Native=197` on `af`, `Native=158` on `dem_dom` vs `OG=239`).
+### Priority 1: Fix `ctf_base_defender_on_af_does_not_oscillate_for_30s` & `BaseDefender` release parity (`0x10094ef0`)
+- **Verified diagnosis (`SHINE_AI_TRACE=1`):** `stuck=0.00` the entire 30s (not caused by `dce4ae4` or `e18a253`).
+- `LR300` releases `BaseDefender` immediately at `dist3 < 250.0` (whereas OG `AICallback_CTF_BaseDefender_Check` `0x10094ef0` only releases when `nNav_stuck_flag != 0 && dist3 < 250.0`), selects `weapon_railgun` at `(-1408, -32, 293)` (576u straight-line, 11-hop / ~1200u walk via BFS, or 54-hop detour via DFS), then gets pulled back by `CTF_BaseDefender_Think`'s `2.0s` timer before arriving (`reversals=5` with `og`, `reversals=12` with `dijkstra`).
+- Investigate why OG's `BaseDefender` on `af` doesn't yo-yo on `weapon_railgun` (check `CTF_BaseDefender_Check` `nNav_stuck_flag`, `C_ItemState` visited/fail tracking, or `CTF_R_BaseDefender` scoring in OG logs on `af` 2v2).
 
-#### Priority 2: ~~`R_*_BaseOrgCtrl` main-objective suppression flag (`pWorld->field_0x56c & 8`)~~ (IMPLEMENTED in `f2c2947`!)
-- Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) sets `CIdealWorld+0x56c` bit 3 (`0x8`) via `CheckBotStuckAndJump` (`0x100e2820`).
-- Wired `base_org_ctrl_airborne_item_penalty` (`-20000.0` on category-6 items for non-`Generic` personas when `!b.on_ground && b.water_level == 0 && (b.active_pickup_target.is_some() || b.ctf_defend_returning)`).
-- Remaining minor gap: none (`Baster`'s `-10000.0` airborne penalty on combat/movement rules implemented in `ab42a82`).
+### Priority 2: `af` CTF pathfinding route divergence (`SearchWaypointPathRecursive` `0x100d1f10` & `FindBotPathToTargetList` `0x100dbe50`)
+- `LR300`: OG takes a **52-hop** north/ramp route (`#569 -> #563 -> #525 -> #488 -> #487 -> #462`), while `ShineNative` goes south (`54` hops).
+- `Baster`: OG takes a **49-hop** north route; `ShineNative` goes east (`52` hops).
+- **Ghidra finding (`0x100dbe50`):** `FindBotPathToTargetList` picks the start refpoint using a 10-hop reverse BFS from the goal node + `(15 - hops) * 40` bonus + `ScanNearbyNavigationTargets` + `CheckWaypointLineOfSightToPoint` + neighbor/cluster weights. (Note: a simplified Euclidean-only Python prototype without `ScanNearbyNavigationTargets` + LOS shifted `LR300` off `#569` to `#574`, so any port must preserve LOS/proximity weighting.)
+- Also note `SearchWaypointPathRecursive` (`0x100d1f10`) has a 1-step lateral tie-break branch (`node.hops == curr.hops && nUnk6 < 1`) not yet in `compute_og_recursive_path_steps` (`sim.rs`).
 
-#### Known open test failure: `ctf_base_defender_on_af_does_not_oscillate_for_30s`
-- Verified via `SHINE_AI_TRACE=1`: **not** caused by `dce4ae4` or `e18a253` (`stuck=0.00` the entire time).
-- Root cause: `LR300` releases `BaseDefender` at `dist3 < 250.0` (note OG `AICallback_CTF_BaseDefender_Check` `0x10094ef0` requires `nNav_stuck_flag != 0 && dist3 < 250.0`, and `sim_bots.rs` also has dead `bot.stuck_time > 1.5`), picks `weapon_railgun` (`(-1408, -32, 293)`, 576u straight-line but 11-hop / ~1200u walk via BFS, or 54-hop detour via DFS), then gets pulled back by `CTF_BaseDefender_Think`'s `2.0s` timer before arriving (`reversals=5` with `og`, `reversals=12` with `dijkstra`).
+### Priority 3: Re-run and drive down `all_maps_bots_do_not_freeze_or_oscillate`
+- Re-run after `4796640..8219ba1` to measure the new issue count (was 14 at `7eca90d`).
+- Remaining items from `7eca90d` to inspect via 1s local `SHINE_AI_TRACE=1`: `Refinery bot=3`, `Site667 bot=0/1`, `dem`/`dem_dom bot=2`, `dl bot=1`, `enter bot=4`, `leonova bot=1`, `ruiner bot=3`, `scf bot=1` (34 flips), `tmm_dom bot=4`, `trial bot=0/4`.
 
-#### Priority 3: ~~`R_*_TakeItem` & `R_*_Fighting` enemy-target scoring (`iVar5 == 1`)~~ (COMPLETE!)
-- `R_*_Fighting` item scoring (`iVar5 == 6`) ported (`9bf20c1`), `R_*_TakeItem` category-6 competing-item scoring ported (`c9332f1`), `R_*_Fighting` enemy-target scoring (`iVar5 == 1`) ported (`d3cc179`), and `EvaluateEnemyThreatPower` (`0x100c11e0`) + relative delta (`0x100c2d22`..`0x100c2d6b`) ported (with HB bit `0x40` and Elektra `ammo[7]` bugfixes).
+### Priority 4: Combat, skill scaling (`s=9`), Assault (`ASS_*`), and 3v3 CTF
+- Test `Cross` at `s=9` and `mining` 2v2/3v3 CTF.
+- Test `--no-pin-spawns` on `af` CTF and `dem_dom` DOM.
+- Inspect `AICallback_ASS_*` (`0x1009cf00..0x1009fc90`) if Assault bot parity is needed.
 
-#### Priority 4: ~~Multi-bot CTF roles & Commander behavior (2v2 / 3v3)~~ (`af` 2v2 verified!)
-- Verified in `/tmp/ai-diff-af-2v2` (`KC`, `LR300` Blue; `Ron`, `Paul` Red):
-  - **ShineNative** (`src/engine/ctf.rs::assign_role_with_ratios`) matches `g_aCtfRolePriorityTable` `[0, 1, 2, 4]` cleanly: `KC` (`id=1`) = `Carrier`, `LR300` (`id=2`) = `BaseDefender`, `Ron` (`id=3`) = `Carrier`, `Paul` (`id=4`) = `BaseDefender`. (The old note about base-proximity swapping was outdated — base proximity is only used for human `id == 0`.)
-  - **OG** assigned `KC`/`Ron` to `BaseDefender` and `LR300`/`Paul` to `Carrier` strictly because of a transient dual-commander race in `t=1.30s..1.90s`: both bots on each team sent `CTF_SetAmplua IC=1` to their teammate and `IC=0` to themselves, and the last message processed (`339` on Blue, `341` on Red) won. Do **not** copy that race bug into `ctf.rs`.
-  - Still worth testing 3v3+ on `dl`, `Guards`, and `mining`.
-
-#### Priority 5: ~~Investigate `dem_dom` DOM `0` OG `[AI_TRACE]` lines~~ (FIXED in `44dc7c5` / `7603024`)
-- Root cause: `GameRulesSelectGameTypeAndTask` (`0x1004f040`) compares `sv_GameType` against `"Domination"` (not `"Dom"`), so `compare-ai.py` fell through to Single Player and froze bots at frame 0.
-- Also fixed `DOM_R_CHECK_POINT` (`0x1009be30`) item suppression in `sim_bots.rs` (`7603024`).
-- Follow-up: label `trace_branch = "DOM_OB_Check_Point"` in `sim_bots.rs` DOM branch and test `tmm_dom` and `rng`.
-
-#### Priority 6: Combat, weapon choice, skill scaling, and Assault (`ASS_*`)
-- Test `Cross` (`s=0`, `5`, `9`), `Requiem` (`tdm`), `Orcstone` (`dm`).
-- Check `AICallback_ASS_*` (`0x1009cf00..0x1009fc90`) if Assault parity is needed.
-
-#### Priority 7: Movement speed, turn rate, ladders, jump pads, lifts, and pathing
-- Watch for turn rate (`8°/tick` non-combat, `32°/tick` combat per `0x100ce580`), ground speed (`~320 u/s`), waypoint path length (`compute_og_recursive_path` vs `0x100d1f10`), and 10 Hz think cadence (`0x100f6850`).
-
-#### Priority 8: Unpinned spawn comparison (`--no-pin-spawns`)
-- Run `compare-ai.py --no-pin-spawns` on `af` (CTF), `enter` (DM), and `dem_dom` (DOM).
-
-### Working Tree Notes
-- Leave these unrelated local changes untouched: `M docs/TODO.md`, `M progress/ShineEng-globals.csv`, `M progress/ShineEng.csv`, `?? docs/AI-HANDOFF.md`.
-- Pre-existing warnings on `x86_64-pc-windows-gnu` (30 warnings in `src/frontend/sdl3_window/ffi.rs` and 3 unused imports): leave alone unless requested.
-- Save Ghidra programs (`save_all_programs`) after any function creation/rename.
+### Priority 5: Ghidra RE cleanup (`/ShineEng.dll`)
+- Create and apply a struct type for `g_pBotWaypointGraph` (`0x1032c870`, 72 xrefs) under `/ghidra-mcp/` to clear the untyped-global warning.
+- Check remaining physics/movement globals (e.g. `0x10191764` in `UpdateBotMovementAndAimControls` / `PlayerWalkMoveCandidate`).
 
 ---
 
-## 5. Useful Extra Diagnostics You Can Enable If Needed
+## 6. Useful Extra Diagnostics
 
-- **Full OG AI error/output logs:** If you suspect a bot script error or want trace-building logs (`BTrace`), temporarily add `ai_write_bot_output 1` or `ai_write_bot_errors 1` to `cmds` in `scripts/compare-ai.py::run_og` — OG will write `Data/Cache/<BotName><Id>.out` and `.err`.
-- **Full `CIdealWorld` dump at a specific moment:** Add `ai_botsdump` to `SHINE_STARTUP_CMDS` or inject it at a target time in `src/win32_bridge/deterministic.rs` to get `Data/Cache/<BotName><Id>.aidump`.
-- **Test non-constant deterministic RNG (`lcg:1`)** after constant-RNG diffs are fixed:
+- **Full OG AI error/output logs:** Temporarily add `ai_write_bot_output 1` or `ai_write_bot_errors 1` to `cmds` in `scripts/compare-ai.py::run_og` to capture `Data/Cache/<BotName><Id>.out` and `.err` (including `BTrace` path logs).
+- **Full `CIdealWorld` snapshot:** Inject `ai_botsdump` via `SHINE_STARTUP_CMDS` or `src/win32_bridge/deterministic.rs` to write `Data/Cache/<BotName><Id>.aidump`.
+- **Non-constant deterministic RNG (`lcg:1`):**
   ```sh
   python3 scripts/compare-ai.py --map af --mode ctf --rng lcg:1 --duration 20.0
   ```
-  Note: `lcg:1` is only deterministic *for OG against itself* (not aligned with `ShineNative`'s per-site LCG), so use `const:16383` for tick-by-tick diffing and `lcg:<seed>` for realistic statistical behavior checks (e.g., whether OG bots still get stuck or behave similarly across 10 seeds).
+  Use `const:16383` for tick-by-tick diffing and `lcg:<seed>` for realistic statistical behavior checks.
 
 ---
 
-## 6. Final Verification & Commit Checklist (Before Ending Your Session)
+## 7. Final Verification & Commit Checklist
 
 Run from `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust`:
 
@@ -265,6 +226,7 @@ Run from `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust`:
 # 1. Targeted AI & launch tests
 SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib engine::bot_logic
 cargo test --lib engine::ctf
+cargo test --lib ctf_base_defender
 cargo test --test native_launch
 python3 scripts/test-progress-report.py
 
@@ -274,8 +236,9 @@ cargo build --release --bin Shine --target i686-pc-windows-gnu
 cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu
 ./scripts/build-web.sh   # if you touched shared src/engine/ or src/frontend/map_view/ code
 
-# 3. Re-run compare-ai.py on every map/mode you fixed and record before/after metrics
+# 3. Re-run compare-ai.py on every map/mode you changed and record before/after metrics
 ```
 
-- Commit after each verified fix with a clear message citing the `ShineEng.dll` function/address and the `compare-ai.py` before/after behavior (e.g., `"Match OG CTF_OB_Carrier flag override over unarmed weapon detour (0x10094650)"`).
-- Update [docs/AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md) if you uncover any new verified `ShineEng.dll` formulas or quirks, and update [docs/AI-PARITY-DIFF-HANDOFF.md](AI-PARITY-DIFF-HANDOFF.md) (checking off completed items or adding newly discovered ones) so the next run picks up cleanly.
+- Commit each verified fix with a clear message citing the `ShineEng.dll` function/address and before/after metrics.
+- Save Ghidra programs (`save_all_programs`) after any RE annotations.
+- Keep [docs/AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md) and [docs/AI-PARITY-DIFF-HANDOFF.md](AI-PARITY-DIFF-HANDOFF.md) up to date before ending a session.
