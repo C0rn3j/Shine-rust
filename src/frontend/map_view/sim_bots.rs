@@ -2002,7 +2002,9 @@ impl LoadedMap {
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): re-evaluate every 4.0s.
                     bot.find_item_think_timer = 4.0;
                 }
+                let mut nav_handled = false;
                 if let Some(target_point) = target_point {
+                nav_handled = true;
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),
                 // `CTF_CarrierDefender_Check` (`0x10095410`), and `CTF_FlagReturn_Check` (`0x10095880`)
                 // delegate movement to the Ideal World waypoint graph (`SearchWaypointPathRecursive`
@@ -2157,7 +2159,8 @@ impl LoadedMap {
                 trace_target = Some(target_point);
                 trace_wp = Some(goal);
                 }
-            } else if team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
+            }
+            if !nav_handled && team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
                 // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive
                 // bots, one bot escorts a teammate (> 300u away) while still capturing points within 500u.
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
@@ -2395,6 +2398,7 @@ impl LoadedMap {
                     Some(target_point)
                 };
                 if let Some(goal) = goal {
+                nav_handled = true;
                 trace_role = if dom_escort_owner.is_some() {
                     "DOM_OB_OWNER_DEFENDER"
                 } else {
@@ -2429,7 +2433,9 @@ impl LoadedMap {
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
                 }
-            } else if !self.bot_patrol_graph.is_empty() {
+            }
+            if !nav_handled && !self.bot_patrol_graph.is_empty() {
+                nav_handled = true;
                 // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`) +
                 // `AICallback_S_Walk` (`0x100c5be0`, 15.0s timeout).
                 trace_branch = "OB_Walk";
@@ -2646,7 +2652,8 @@ impl LoadedMap {
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
                 }
-            } else if !self.bot_spawns.is_empty() {
+            }
+            if !nav_handled && !self.bot_spawns.is_empty() {
                 trace_branch = "patrol_spawns";
                 // Fallback patrol, not the original navigation graph.
                 bot.patrol_index %= self.bot_spawns.len();
