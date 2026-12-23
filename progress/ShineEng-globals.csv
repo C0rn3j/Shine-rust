@@ -409,6 +409,7 @@ address,rva,name,type,size,xref_count,comment
 1016ef20,16ef20,g_cvar_cl_pitchspeed,/pointer,4,1,
 1016ef48,16ef48,g_cvar_cl_anglespeedkey,/pointer,4,1,
 1016f740,16f740,g_flScoreboard_pulse_alpha,/float,4,5,Scoreboard pulse scalar oscillating between 0.2 and 1.0 by 0.005 per frame.
+1016f988,16f988,g_aDom_radio_orders,/ghidra-mcp/ShineTeamRadioOrder[4],272,1,"Domination order keys 1..4: 11 DOM_COM_DefendPoint, 12 DOM_COM_FreeHunt, 13 DOM_COM_AttackPoints, 14 DOM_COM_CoverMyButt. Label pointer is row +4; 0x1016fa98 starts Assault."
 10170584,170584,_Format_10170584,/char *,4,44,_Format parameter of fscanf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 101707a8,1707a8,_Format_101707a8,/char *,4,14,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 101707c0,1707c0,_Str2_101707c0,/char *,4,13,_Str1 parameter of _strnicmp\n\n_Str1 parameter of _stricmp\n
@@ -464,17 +465,19 @@ address,rva,name,type,size,xref_count,comment
 10173488,173488,g_cvar_sv_laddercontrol,/pointer,4,1,
 101734b0,1734b0,g_cvar_sv_floor_stopvelocity,/pointer,4,1,
 101735d0,1735d0,g_cvar_sv_Inactivity,/pointer,4,1,
-10173804,173804,g_pszSvGameType,/undefined4,4,7,"Current sv_GameType string pointer (read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think; compared against ""sex"")."
+10173804,173804,g_pszSvGameType,/char *,4,7,"Current sv_GameType string pointer (read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think; compared against ""sex"")."
 10173818,173818,g_cvar_sv_RuleProfile,/pointer,4,3,
+1017382c,17382c,g_pszSvRuleProfile,/char *,4,1,
 10173840,173840,g_cvar_sv_RuleTask,/pointer,4,5,
 10173854,173854,g_szSv_game_task,/char *,4,2,Configured game task name string read by GameRulesSelectGameTypeAndTask (0x1004f040) to choose between GameRulesSelectTaskByIndex and GameRulesSelectTaskByName.
 10173868,173868,g_cvar_sv_RuleTaskNum,/pointer,4,2,
 10173878,173878,g_nSv_default_task_index,/int,4,1,Default game task index passed to GameRulesSelectTaskByIndex by GameRulesSelectGameTypeAndTask (0x1004f040) when g_szSv_game_task is empty.
 10173890,173890,g_cvar_sv_RuleModGame,/pointer,4,3,
-101738b8,1738b8,g_cvar_sv_ScoreBlue,/ghidra-mcp/ShineConsoleVariable,40,7,
-101738e0,1738e0,g_cvar_sv_ScoreRed,/ghidra-mcp/ShineConsoleVariable,40,7,
-10173908,173908,g_cvar_sv_DomStat,/ghidra-mcp/ShineConsoleVariable,40,5,"Console variable sv_DomStat; integer_value (0x10173918) holds packed 2-bit-per-point owner mask (1=Blue, 2=Red) in Domination."
-10173930,173930,g_cvar_sv_DomPoints,/ghidra-mcp/ShineConsoleVariable,40,6,Console variable sv_DomPoints; integer_value (0x10173940) holds count of team_cpoint entities (1..16) in Domination.
+101738a4,1738a4,g_pszSvRuleModGame,/char *,4,5,
+101738b8,1738b8,g_cvar_sv_ScoreBlue,/ghidra-mcp/ShineConsoleVariable,40,7,"Blue team score. Reset at 1004f17a, incremented in Domination by 10007910; checked by 100516a0."
+101738e0,1738e0,g_cvar_sv_ScoreRed,/ghidra-mcp/ShineConsoleVariable,40,7,"Red team score. Reset at 1004f17a, incremented in Domination by 10007910; checked by 100516a0."
+10173908,173908,g_cvar_sv_DomStat,/ghidra-mcp/ShineConsoleVariable,40,5,sv_DomStat packs two ownership bits per reverse spawn index. x86 shift wraps after 16; conversion through float may lose low bits. Scoring uses entity owners directly.
+10173930,173930,g_cvar_sv_DomPoints,/ghidra-mcp/ShineConsoleVariable,40,6,sv_DomPoints counts spawns in Domination; DM reuses it for top frags. The scoring loop counts actual list entries.
 10173958,173958,g_cvar_g_friendlyFire,/pointer,4,1,
 10173980,173980,g_cvar_g_forceRespawn,/pointer,4,1,
 1017398c,17398c,g_flAuto_respawn_delay,/float,4,2,
@@ -854,7 +857,7 @@ address,rva,name,type,size,xref_count,comment
 10197244,197244,g_flTime_limit_minutes,/float,4,2,Configured match timelimit cvar value in minutes (0 = no time limit).
 10197260,197260,g_cvar_TeamPlay,/pointer,4,1,
 10197288,197288,g_cvar_PointsOfVictory,/pointer,4,1,
-10197298,197298,g_nPoints_of_victory,/int,4,2,integer_value (+0x10) of console variable PointsOfVictory; target team score in Domination mode.
+10197298,197298,g_nPoints_of_victory,/int,4,2,PointsOfVictory integer value. Zero disables; signed comparison tests Blue before Red at 100528c1.
 101972b0,1972b0,g_cvar_Rate,/pointer,4,1,
 101972d8,1972d8,g_cvar_Snaps,/pointer,4,1,
 10197300,197300,g_cvar_NoExit,/pointer,4,1,
@@ -917,19 +920,21 @@ address,rva,name,type,size,xref_count,comment
 101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,18,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
 101a3364,1a3364,g_pAssault_blue_flag_entity,/ghidra-mcp/CEntity *,4,19,Assault blue flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
 101a3368,1a3368,g_pAssault_dropped_flag_entity,/ghidra-mcp/CEntity *,4,12,Pointer to the currently dropped Assault flag entity on the server (cleared on pickup/return).
+101a336c,1a336c,g_nLocalizationTokenCursor,/uint,4,80,
 101a3380,1a3380,g_nCtf_red_flag_item_index,/int,4,1,CTF red flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3384,1a3384,g_nCtf_blue_flag_item_index,/int,4,1,CTF blue flag item definition index into g_aItem_defs (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3388,1a3388,g_pCtf_red_flag_entity,/ghidra-mcp/CEntity *,4,17,"CTF red flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a338c,1a338c,g_pCtf_blue_flag_entity,/ghidra-mcp/CEntity *,4,22,"CTF blue flag entity pointer (gametype == 3). Set by CSFlagObject::InitializeFlagOnSpawn, CtfRestoreTeamFlagEntities, and CtfHandleDroppedFlagTouch."
 101a3394,1a3394,g_pDom_cpoint_list_head,/ghidra-mcp/CEntity *,4,12,Head of the linked list of team_cpoint Domination control point entities (linked via pTarget_obj).
-101a3398,1a3398,g_flDom_next_blue_score_time,/float,4,5,Server game time when Blue team next scores a Domination point. Interval = (2.0 * total_points) / blue_points (TeamControlPointThink 0x10007910).
-101a339c,1a339c,g_flDom_next_red_score_time,/float,4,5,Server game time when Red team next scores a Domination point. Interval = (2.0 * total_points) / red_points (TeamControlPointThink 0x10007910).
+101a3398,1a3398,g_flDom_next_blue_score_time,/float,4,5,Blue absolute score deadline. Zero arms without award. Retained across loss of all points; strict comparison at 10007910.
+101a339c,1a339c,g_flDom_next_red_score_time,/float,4,5,Red absolute score deadline. Zero arms without award. Retained across loss of all points; strict comparison at 10007910.
 101a33a0,1a33a0,g_abThunder_schedule_volumes,/byte[6],6,1,"Scheduled thunder sound volumes (0..255, 6 slots) paired with g_flThunder_schedule_times."
 101a33a8,1a33a8,g_flThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
 101a33c0,1a33c0,g_flLightning_flash_end_time,/float,4,6,End timestamp for RF_LIGHTNING_FLASH_ACTIVE (0x8) in ClientUpdateScheduledThunderSounds.
 101a33c8,1a33c8,g_abDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
 101a53c8,1a53c8,g_nNext_mark_group_id,/undefined4,4,2,
 101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
+101d0820,1d0820,g_ppClientMoveObjects,/void * *,4,15,
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
 101d08f0,1d08f0,g_aPrev_predicted_origin,/float[3],12,3,
 101d08fc,1d08fc,g_aPrev_predicted_velocity,/float[3],12,3,
@@ -941,6 +946,7 @@ address,rva,name,type,size,xref_count,comment
 101d0958,1d0958,g_pClient_active_snap,/ghidra-mcp/CClientActiveSnapshot *,4,7,Pointer to current client active snapshot (CClientGame::pSnap at 0x101a53d0 + 0x2b588).
 101d095c,1d095c,g_pClient_next_snap,/ghidra-mcp/CClientActiveSnapshot *,4,3,Pointer to next client snapshot used for object trajectory interpolation.
 101e78a6,1e78a6,g_wClient_ready_mask,/ushort,2,1,Per-player-slot ready bitmask shown as Ready/NotReady on intermission scoreboard.
+101e78b8,1e78b8,g_nClient_local_team,/short,2,2,"Inferred from signed HUD loads: 1 blue, 2 red. Determines Domination score order and portrait tint."
 101e78bc,1e78bc,g_nClient_local_frags,/short,2,2,"Local player's frag count (signed 16-bit), written by svc opcode 10 in CClientParse_mfParseServerMessage and read by ClientDrawStatusHud."
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
 101e7dcc,1e7dcc,g_pScoreboard_entries,/ghidra-mcp/ShineScoreboardEntry *,4,16,"Client array of ShineScoreboardEntry (stride 0x11c), length g_nScoreboard_max_clients + g_nScoreboard_max_bots."
@@ -951,6 +957,7 @@ address,rva,name,type,size,xref_count,comment
 101e7e2c,1e7e2c,g_nGame_paused,/int,4,8,Game paused flag logged in RunEngineMainFrame (0x1013d710) and checked by ClientRenderFrameLayers (0x100466a0) to draw the pause overlay.
 101e7e30,1e7e30,g_nScoreboard_max_clients,/int,4,19,Max human client slots in scoreboard array (slots 0..g_nScoreboard_max_clients-1).
 101e7e34,1e7e34,g_nScoreboard_max_bots,/int,4,13,Max bot slots in scoreboard array following human client slots.
+101e7e38,1e7e38,g_nClient_game_type,/int,4,14,Unsigned game-context byte widened to int; HUD masks with 0x7f (5 Domination). Bit 7 selects GameType_Single in context display. Adjacent +4 is the separate Arcade/Tactical mode.
 101e7e3c,1e7e3c,g_nClient_game_mode,/int,4,6,"Client active game mode read from server context message in ClientParseGameContextAndPrecache: 1 = Arcade, 2 = Tactical. Controls fall damage formula, landing kick, and HUD drawing."
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
@@ -1001,17 +1008,24 @@ address,rva,name,type,size,xref_count,comment
 1029a2c0,29a2c0,g_pSkin_definitions,/ghidra-mcp/SkinDefinition *,4,13,"Heap array of 0x6c-byte SkinDefinition records loaded from skins.ini by UILoadSkinDefinitions (0x10036490). Used by UIUpdateSkinEffectorPreview, UIFindConfiguredSkinIndex, SavePlayerSetupSettings, ClearSkinDefinitionArray, and FreeSkinDefinitionArrayAtExit."
 1029a2c4,29a2c4,g_nSkin_definition_count,/int,4,7,"Number of loaded SkinDefinition records in g_pSkin_definitions (0x1029a2c0), populated from skins.ini [TotalSkins] Num by UILoadSkinDefinitions (0x10036490)."
 1029a2c8,29a2c8,g_nSkin_definition_capacity,/int,4,4,"Allocated capacity (in elements) of g_pSkin_definitions (0x1029a2c0), grown by UILoadSkinDefinitions (0x10036490) via (count >> 2) + 0x20 + count."
+1029c934,29c934,g_pNewServerModeSelector,/void *,4,15,
 1029c954,29c954,g_pGameOptionsWindow,/void *,4,32,Singleton UI window pointer allocated and referenced by UIBuildGameOptionsWindow (0x10035fa0).
 1029c95c,29c95c,g_pControlsSettingsWindow,/void *,4,72,Singleton UI window pointer allocated and referenced by UIBuildControlsSettingsWindow (0x1002b5e2).
 1029c960,29c960,g_pMultiplayerBrowserWindow,/void *,4,24,Singleton UI window pointer allocated and referenced by UIBuildMultiplayerBrowserWindow (0x10030eac).
 1029c968,29c968,g_pRendererOptionsWindow,/void *,4,54,Singleton UI window pointer allocated and referenced by UIBuildRendererOptionsWindow (0x100332f0).
 1029c96c,29c96c,g_pVideoSettingsWindow,/void *,4,32,Singleton UI window pointer allocated and referenced by VideoSettingsCreateMenu (0x10034c80).
+1029c994,29c994,g_pNewServerPointsEdit,/ghidra-mcp/UITextEdit *,4,6,
 1029ca54,29ca54,g_pUI_demo_timedemo_checkbox,/void *,4,2,DMWnd Timedemo checkbox control pointer (+0x44c checked flag).
 1029cb1c,29cb1c,g_pNewServerWindow,/void *,4,30,Singleton UI window pointer allocated and referenced by UIBuildNewServerWindow (0x1002efc2).
+1029cb7c,29cb7c,g_pNewServerPointsLabel,/void *,4,4,
 1029cb94,29cb94,g_pUI_demo_list,/void *,4,6,DMWnd demo file list control pointer.
 1029cbb0,29cbb0,g_pUI_demo_delete_button,/void *,4,5,DMWnd Delete button control pointer.
 1029cbb4,29cbb4,g_pUI_demo_play_button,/void *,4,4,DMWnd Play button control pointer.
+1029ccb4,29ccb4,g_nNewServerTeamMode,/int,4,8,
 1029cd2c,29cd2c,_Str1_1029cd2c,/char *,4,8,_Str1 parameter of _stricmp\n
+1029cd68,29cd68,g_ppNewServerMapNames,/char * *,4,12,
+1029cd6c,29cd6c,g_nNewServerMapCount,/int,4,5,
+1029cd70,29cd70,g_nNewServerMapCapacity,/int,4,5,
 1029ebb0,29ebb0,g_nLoadingProgressPercent,/int,4,88,"Loading screen progress percentage passed to ClientSetAndDrawLoadingText across ClientParseGameContextAndPrecache, ClientPrecacheGameMedia, and ClientPrecacheWeaponMedia."
 1029ebc0,29ebc0,_Dest_1029ebc0,/char *,4,3,_Dest parameter of strncpy\n
 1029f3f4,29f3f4,g_pWave_chunk_search_start,/void *,4,3,RIFF/WAVE chunk parser start pointer
@@ -1051,6 +1065,7 @@ address,rva,name,type,size,xref_count,comment
 102a7aa0,2a7aa0,g_flComment_blue_leads_timer,/float,4,8,2-second delay timer before playing coment/blueleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa4,2a7aa4,g_flComment_red_leads_timer,/float,4,8,2-second delay timer before playing coment/redleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa8,2a7aa8,g_flComment_tie_nowin_timer,/float,4,8,2-second delay timer before playing coment/nowin.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
+102a7aac,2a7aac,g_pRulesBeingParsed,/ghidra-mcp/CServerRules *,4,2,
 102a7b5c,2a7b5c,g_flMaster_status_last_time,/float,4,3,"Last g_flServer_sim_time timestamp when NetworkPublishMasterStatus was called from ServerRunFrame (0x10054430), throttled to every 300.0 seconds."
 102a7b88,2a7b88,g_Server_instance,/undefined4,4,326,
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
@@ -1058,7 +1073,8 @@ address,rva,name,type,size,xref_count,comment
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
 102a7bb0,2a7bb0,g_aServer_entity_hash_buckets,/undefined4,4,13,"256-bucket doubly-linked sentinel hash table of live CEntity pointers (hashed by HashDwordByteSum & 0xff). Checked before dereferencing projectile pOwner pointers in DetonateProjectileType28/22, VolumeBuhh*, and AI target validation."
 102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,144,
-102a83e4,2a83e4,g_pServer_game_rules,/undefined4,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
+102a83dc,2a83dc,g_pServerDominationRules,/ghidra-mcp/CServerRules *,4,2,
+102a83e4,2a83e4,g_pServer_game_rules,/ghidra-mcp/CServerRules *,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
 1032c40c,32c40c,g_Ideal_ai_event_heap,/undefined4,4,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
 1032c870,32c870,g_pBotWaypointGraph,/undefined4,4,72,"Global bot waypoint/refpoint graph manager instance (72 xrefs across map load, mover linking, AI pathfinding, and DOM/CTF target selection)."
@@ -1071,6 +1087,9 @@ address,rva,name,type,size,xref_count,comment
 10337a10,337a10,g_flIntermission_time,/float,4,3,
 10337e70,337e70,g_nNum_server_entities,/int,4,30,Number of allocated server entity slots in g_ppServer_entities.
 10337e74,337e74,g_nMax_server_entities,/int,4,22,
+1033bebc,33bebc,g_nServerScoreLimitHit,/int,4,2,
+1033bec0,33bec0,g_nServerTimeLimitHit,/int,4,2,
+1033bec4,33bec4,g_dwServerAnnouncementFlags,/uint,4,0,
 1033ccd8,33ccd8,g_nServer_frame_line,/int,4,11,Source line marker updated throughout ServerRunFrame (0x10054430) for crash diagnostics.
 1033cce0,33cce0,g_nObject_frame_line,/int,4,6,Source line marker updated throughout ServerRunObjectFrame (0x10056d80) for crash diagnostics.
 1033cce4,33cce4,g_pServerDumpFile,/mbstring.h/FILE *,4,103,Global FILE* handle opened with fopen in ServerWriteDiagnosticDumps (0x100575fb).
@@ -1081,7 +1100,47 @@ address,rva,name,type,size,xref_count,comment
 10340150,340150,g_nInputKeyBindingCapacity,/int,4,3,Allocated capacity of g_ppInputKeyBindings (0x10340148).
 10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
+10341300,341300,g_sTeamCpointFactory,/ghidra-mcp/ShineEntityFactory,40,2,
+10341328,341328,g_bTriggerMetadataDestroyed,/byte,1,2,
+10341330,341330,g_cls_CSTriggerObject,/ghidra-mcp/ShineClassHierarchyNode,36,10,
 10341a38,341a38,g_nCtf_base_defender_check_line,/int,4,4,Debug source line marker written before SEH-guarded calls inside AICallback_CTF_BaseDefender_Check (0x10094ef0) and read in Catch@100950ae.
+10341ae8,341ae8,g_sAiRegistration_DOM_C_TeamState_Init,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_C_TeamState_Init: object type 5, procedure 0, callback 10097830 (AICallback_DOM_C_TeamState_Init)."
+10341b00,341b00,g_sAiRegistration_DOM_C_TeamState,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_C_TeamState: object type 5, procedure 10, callback 1009c2f0 (AICallback_ASS_C_TeamState) shared across modes."
+10341b18,341b18,g_sAiRegistration_DOM_ATTACK_ENEMY_POINTS_Think,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_ATTACK_ENEMY_POINTS_Think: object type 3, procedure 1, callback 1009b150 (AICallback_DOM_ATTACK_ENEMY_POINTS_Think)."
+10341b30,341b30,g_sAiRegistration_DOM_ATTACK_ENEMY_POINTS_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_ATTACK_ENEMY_POINTS_Check: object type 3, procedure 31, callback 1009b010 (AICallback_DOM_ATTACK_ENEMY_POINTS_Check)."
+10341b48,341b48,g_sAiRegistration_DOM_OTHER_ATTACKER_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_OTHER_ATTACKER_Check: object type 3, procedure 31, callback 1009af10 (AICallback_DOM_OTHER_ATTACKER_Check)."
+10341b60,341b60,g_sAiRegistration_DOM_OWNER_DEFENDER_GetTargetsFild,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_OWNER_DEFENDER_GetTargetsFild: object type 3, procedure 32, callback 1009ae50 (AICallback_DOM_OWNER_DEFENDER_GetTargetsFild)."
+10341b78,341b78,g_sAiRegistration_DOM_OWNER_DEFENDER_Think,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_OWNER_DEFENDER_Think: object type 3, procedure 1, callback 1009a580 (AICallback_DOM_OWNER_DEFENDER_Think)."
+10341b90,341b90,g_sAiRegistration_DOM_OWNER_DEFENDER_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_OWNER_DEFENDER_Check: object type 3, procedure 31, callback 1009a4b0 (AICallback_DOM_OWNER_DEFENDER_Check)."
+10341ba8,341ba8,g_sAiRegistration_DOM_POINTS_DEFENDER_GetTargetsFild,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_POINTS_DEFENDER_GetTargetsFild: object type 3, procedure 32, callback 1009a370 (AICallback_DOM_POINTS_DEFENDER_GetTargetsFild)."
+10341bc0,341bc0,g_sAiRegistration_DOM_POINTS_DEFENDER_Think,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_POINTS_DEFENDER_Think: object type 3, procedure 1, callback 1009a0c0 (AICallback_DOM_POINTS_DEFENDER_Think)."
+10341bd8,341bd8,g_sAiRegistration_DOM_POINTS_DEFENDER_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_POINTS_DEFENDER_Check: object type 3, procedure 31, callback 10099f60 (AICallback_DOM_POINTS_DEFENDER_Check)."
+10341bf0,341bf0,g_sAiRegistration_DOM_CHECK_POINT_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_CHECK_POINT_Check: object type 3, procedure 31, callback 10099cc0 (AICallback_DOM_CHECK_POINT_Check)."
+10341c08,341c08,g_sAiRegistration_DOM_FREE_WALKER_Think,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_FREE_WALKER_Think: object type 3, procedure 1, callback 100995b0 (AICallback_DOM_FREE_WALKER_Think)."
+10341c20,341c20,g_sAiRegistration_DOM_FREE_WALKER_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_FREE_WALKER_Check: object type 3, procedure 31, callback 10099450 (AICallback_DOM_FREE_WALKER_Check)."
+10341c38,341c38,g_sAiRegistration_DOM_Commander_Init,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_Commander_Init: object type 3, procedure 0, callback 100993e0 (AICallback_DOM_Commander_Init)."
+10341c50,341c50,g_sAiRegistration_DOM_Commander_Think,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_Commander_Think: object type 3, procedure 1, callback 100983e0 (AICallback_DOM_Commander_Think)."
+10341c68,341c68,g_sAiRegistration_DOM_Commander_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_Commander_Check: object type 3, procedure 31, callback 10098220 (AICallback_DOM_Commander_Check)."
+10341c80,341c80,g_sAiRegistration_DOM_Main_event_entry,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_Main_event_entry: object type 3, procedure 34, callback 10098000 (HandleDomMainEvent)."
+10341c98,341c98,g_sAiRegistration_DOM_Main_Check,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_Main_Check: object type 3, procedure 31, callback 1009ca20 (AICallback_ASS_Main_Check) shared across modes."
+10341cb0,341cb0,g_sAiRegistration_DOM_Main_Init,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_Main_Init: object type 3, procedure 0, callback 10097f10 (AICallback_DOM_Main_Init)."
+10341cc8,341cc8,g_sAiRegistration_DOM_Main_Think,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_Main_Think: object type 3, procedure 1, callback 100978b0 (AICallback_DOM_Main_Think)."
+10341ce0,341ce0,g_nDomAiLine_Main_Think,/int,4,15,Source line reported by DOM_Main_Think exception handler; may remain zero when no line store is present.
+10341ce4,341ce4,g_nDomAiLine_Commander_Check,/int,4,8,Source line reported by DOM_Commander_Check exception handler; may remain zero when no line store is present.
+10341ce8,341ce8,g_nDomAiLine_FREE_WALKER_Check,/int,4,1,Source line reported by DOM_FREE_WALKER_Check exception handler; may remain zero when no line store is present.
+10341cec,341cec,g_nDomAiLine_CHECK_POINT_Check,/int,4,1,Source line reported by DOM_CHECK_POINT_Check exception handler; may remain zero when no line store is present.
+10341cf0,341cf0,g_nDomAiLine_POINTS_DEFENDER_Check,/int,4,1,Source line reported by DOM_POINTS_DEFENDER_Check exception handler; may remain zero when no line store is present.
+10341cf4,341cf4,g_nDomAiLine_ATTACK_ENEMY_POINTS_Check,/int,4,1,Source line reported by DOM_ATTACK_ENEMY_POINTS_Check exception handler; may remain zero when no line store is present.
+10341cf8,341cf8,g_sAiRegistration_DOM_R_OTHER_ATTACKER,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_R_OTHER_ATTACKER: object type 4, procedure 40, callback 1009c080 (AICallback_DOM_R_OtherAttacker)."
+10341d10,341d10,g_sAiRegistration_DOM_R_OWNER_DEFENDER,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_R_OWNER_DEFENDER: object type 4, procedure 40, callback 1009bee0 (AICallback_DOM_R_OWNER_DEFENDER)."
+10341d28,341d28,g_sAiRegistration_DOM_R_CHECK_POINT,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_R_CHECK_POINT: object type 4, procedure 40, callback 1009be30 (AICallback_DOM_R_CHECK_POINT)."
+10341d40,341d40,g_sAiRegistration_DOM_R_POINTS_DEFENDER,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_R_POINTS_DEFENDER: object type 4, procedure 40, callback 1009b8d0 (AICallback_DOM_R_PointsDefender)."
+10341d58,341d58,g_sAiRegistration_DOM_S_UpdateSoldier,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_S_UpdateSoldier: object type 2, procedure 50, callback 1009c290 (AICallback_DOM_S_UpdateSoldier)."
+10341d70,341d70,g_sAiRegistration_DOM_S_Check_Point,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_S_Check_Point: object type 2, procedure 50, callback 1009c1f0 (AICallback_DOM_S_Check_Point)."
+103439c0,3439c0,g_bDomTeamInfoExitFlags,/byte,1,2,Bit 0 guards hierarchy teardown.
+103439c8,3439c8,g_sDomTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,"Dual-index factory for DOM_TeamInfo. Reuses factory layout with null class, zero type and parameter."
+103439f0,3439f0,g_sDomTeamInfoClass,/ghidra-mcp/ShineClassHierarchyNode,36,4,CIdealXData_DOM_TeamInfo hierarchy node; parent at 10343880.
+10343a14,343a14,g_pDomTeamInfoDumpFile,/mbstring.h/_iobuf *32,4,8,100c9390 writes 24 DOM slots then flushes and closes this stream.
 10346ec0,346ec0,g_nBotNav_debug_line,/int,4,52,"Debug source-line tracker written during StepBotNavigationPath (0x100d2a20) (e.g. 0x110d, 0x1141, 0x14dc, 0x1508)."
 10346ec4,346ec4,g_pIdealDumpFile,/mbstring.h/FILE *,4,264,Global FILE* handle opened with fopen in CIdealWorld::DumpIdealWorldStateToLogFile (0x100d7bbe).
 10346ed4,346ed4,g_pIdealMapSaveFile,/mbstring.h/FILE *,4,42,Global FILE* handle opened with fopen in SaveIdealObjectsMapFile (0x100e6491).
@@ -1092,6 +1151,7 @@ address,rva,name,type,size,xref_count,comment
 10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CSBodyQueObject *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348ca8,348ca8,g_nShotgun_shots_pending_reload,/int,4,6,Global counter incremented by FireWeaponShotgun and cleared to 0 by OnShotgunFireComplete (when out of ammo) and OnShotgunReloadComplete.
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
+10348ce4,348ce4,g_pCurrentPlayerMove,/ghidra-mcp/CPlayerMove *,4,1,
 10348d98,348d98,g_nNetworkMode,/int,4,434,"Global network/client-server state enum (1 = active client/demo-recordable state; read/written across NetworkSubsystemInitialize, NetworkStatisticsCommand, ClientStopDemoRecording, ServerSpawnClientCommand)."
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
@@ -1112,6 +1172,10 @@ address,rva,name,type,size,xref_count,comment
 1034d840,34d840,g_dEngine_frame_delta_sec,/double,8,51,Current engine frame delta in seconds copied from CRealShineApp::dFrame_delta_sec.
 1034d848,34d848,g_nEnable_rdtsc_profiling,/int,4,59,Enables per-subsystem RDTSC timing measurements and debug log output in RunEngineMainFrame.
 1034d84c,34d84c,g_ppMemory_allocator,/void * *,4,337,
+103a98c8,3a98c8,g_pModifiedCvarListLink0,/void *,4,11,
+103a98cc,3a98cc,g_pModifiedCvarListLink1,/void *,4,10,
+103a98d0,3a98d0,g_pRegisteredCvarListLink0,/void *,4,15,
+103a98d4,3a98d4,g_pRegisteredCvarListLink1,/void *,4,8,
 103a9930,3a9930,g_ppLocalizedNameOverrides,/void * *,4,207,Sparse array of localized string override entries indexed by NameTableFindOrAdd ID; fallback is g_ppNameTableEntries[id]+0xc.
 103a9934,3a9934,g_nLocalizedNameOverrideCount,/int,4,206,Entry count for g_ppLocalizedNameOverrides (0x103a9930).
 103a9940,3a9940,g_pSelectedBrushClipPlane,/ghidra-mcp/ShineCollisionPlane *,4,6,Pointer to the best entry ShineCollisionPlane selected during WorldClipBoxTraceToBrush (0x10129c00).
@@ -1172,6 +1236,7 @@ address,rva,name,type,size,xref_count,comment
 104b4ef0,4b4ef0,g_nNameTableCapacity,/int,4,6,Allocated capacity of g_ppNameTableEntries (0x104b4ee8).
 104b4ef8,4b4ef8,g_pnNameTableFreeList,/int *,4,5,TArray data pointer of recycled name-table indices used by NameTableFindOrAdd (0x1014c9f0).
 104b4efc,4b4efc,g_nNameTableFreeCount,/int,4,9,Count (mnUse) of recycled indices in g_pnNameTableFreeList (0x104b4ef8).
+104d4da0,4d4da0,g_szLocalizationTokenRing,/char[1024],1024,197,
 104d60f0,4d60f0,Rsrc_Version_1_419,/PE/VS_VERSION_INFO,92,0,Rsrc_Version_1_419 Size of resource: 0x374 bytes
 104d6468,4d6468,Rsrc_Icon_1_409,/IconResource,3240,0,Rsrc_Icon_1_409 Size of resource: 0xca8 bytes
 104d7110,4d7110,Rsrc_GroupIcon_65_409,/GroupIconResource,20,2,Rsrc_GroupIcon_65_409 Size of resource: 0x14 bytes
