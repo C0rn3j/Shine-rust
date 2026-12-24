@@ -12,10 +12,10 @@ once in the repository.
 
 The page reads function totals and review milestones from the exported CSVs
 and Rust statuses directly from the manifests. `bash scripts/update_progress.sh`
-also runs the six-frame comparison and refreshes `demo.json` by default.
+leaves `demo.json` unchanged by default. To include the six-frame comparison,
+run `SHINE_CAPTURE_DEMO=1 bash scripts/update_progress.sh`.
 See the [comparison prerequisites](../docs/DEMOS.md#requirements-and-command).
-Set `SHINE_CAPTURE_DEMO=0` for an inventory-only refresh. To refresh just
-the screenshots and page from a clean checkout:
+To refresh just the screenshots and page from a clean checkout:
 
 ```sh
 python3 scripts/progress_page.py --capture
