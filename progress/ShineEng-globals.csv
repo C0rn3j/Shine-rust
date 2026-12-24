@@ -290,6 +290,11 @@ address,rva,name,type,size,xref_count,comment
 1014858c,14858c,switchD_101483ff::switchdataD_1014858c,/byte,1,1,
 10148a60,148a60,switchD_10148678::switchdataD_10148a60,/pointer,4,1,
 10149790,149790,switchD_101495ca::switchdataD_10149790,/pointer,4,1,
+10157870,157870,g_apBaseSellVtable,/undefined *,4,2,
+10157914,157914,g_apBlasterSellVtable,/undefined *,4,2,
+10157b1c,157b1c,g_apSonicSellVtable,/undefined *,4,2,"SSonic_Sell: +7c shared touch, +80 initialize, +84 expiry, +a0 DetonateSonicProjectile."
+10157d08,157d08,g_apBuhhVtable,/undefined *,4,2,
+10157db0,157db0,g_apVolumeBuhhVtable,/undefined *,4,2,"VolumeBuhh: +80 spawn, +84 staged think, +a0 damage and traces, +a4 inherited polyanim setup."
 10158ae0,158ae0,g_pVtbl_CSJumpPadTriggerObject,/undefined *,4,2,
 10158bb8,158bb8,g_pVtbl_CSTeleportTriggerObject,/undefined *,4,2,
 10158d2c,158d2c,g_pVtbl_CSTriggerObject,/undefined *,4,2,
@@ -449,6 +454,7 @@ address,rva,name,type,size,xref_count,comment
 1016e118,16e118,g_cvar_cg_cartridgeCaseTime,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_cartridgeCaseTime (lifetime in seconds for ejected shell casings; 0 disables shell ejection).
 1016e15c,16e15c,g_afShockwave_dir_table,/float[150],600,2,50 spherical 3D direction vectors used by ClientSpawnDirectionalMovingEffectObjects (ShockWave.ses burst).
 1016e3d8,16e3d8,g_afRadial_trail_ring_points,/float[28],112,6,"14-point unit circle table (x, y pairs) used for radial triangle-fan cones in ClientDrawObjectRadialEffect and ClientDrawProjectileRadialEffect."
+1016e61c,16e61c,g_szShockWaveObjectAssert,/string,5,1,
 1016e680,16e680,g_cvar_cl_Name,/pointer,4,1,
 1016e6a8,16e6a8,g_cvar_cl_Color,/pointer,4,1,
 1016e6d0,16e6d0,g_cvar_cl_Model,/pointer,4,1,
@@ -535,6 +541,7 @@ address,rva,name,type,size,xref_count,comment
 101733e8,1733e8,g_cvar_sv_maxvelocity,/pointer,4,1,
 10173410,173410,g_cvar_sv_gravity,/pointer,4,6,
 1017341c,17341c,g_flSv_gravity,/float,4,48,
+10173420,173420,g_nSv_gravity,/int,4,1,
 10173438,173438,g_cvar_sv_Speed,/pointer,4,1,
 10173444,173444,g_flSv_speed,/float,4,1,
 10173460,173460,g_cvar_sv_nostep,/pointer,4,1,
@@ -594,24 +601,25 @@ address,rva,name,type,size,xref_count,comment
 10176ec4,176ec4,g_flW_missile_damage,/undefined4,4,6,
 10176ee0,176ee0,g_cvar_w_missile_damage_radius,/pointer,4,1,
 10176f08,176f08,g_cvar_w_missile_size,/pointer,4,1,
+10176f14,176f14,g_flW_missile_size,/float,4,5,
 10176f30,176f30,g_cvar_w_missile_speed,/pointer,4,1,
 10176f3c,176f3c,g_flW_missile_speed,/float,4,8,w_missile_speed float value used by InitializeRocketProjectile and AI rocket lead checks.
-10177008,177008,g_cvar_w_ssonic_speed,/pointer,4,1,
-101774f0,1774f0,g_cvar_w_sonicmaxdamage,/pointer,4,1,
-10177518,177518,g_cvar_w_sonicinitdamageradius,/pointer,4,1,
+10177008,177008,g_cvar_w_ssonic_speed,/ghidra-mcp/ShineConsoleVariable,40,1,
+10177298,177298,g_afSonicProbeDirections,/float[78],312,2,26 xyz probes; normalized by VolumeBuhhTraceRadialSamples. Only the first 78 floats are consumed.
+101774f0,1774f0,g_cvar_w_sonicmaxdamage,/ghidra-mcp/ShineConsoleVariable,40,1,
+10177518,177518,g_cvar_w_sonicinitdamageradius,/ghidra-mcp/ShineConsoleVariable,40,1,
 10177540,177540,g_cvar_w_sonicmaxquakeamplitude,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable w_sonicmaxquakeamplitude (default ""500""); caps vertical wind/quake impulse in VolumeBuhhApplyNearbyImpulse (0x10061cc0)."
 10177568,177568,g_cvar_w_sonicquakewavelength,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable w_sonicquakewavelength (default ""256""); radial sine wavelength in VolumeBuhhApplyNearbyImpulse (0x10061cc0)."
-10177590,177590,g_cvar_w_sonicquake_h_waveamplitude,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable w_sonicquake_h_waveamplitude (default ""0.8""); horizontal radial wave multiplier in VolumeBuhhApplyNearbyImpulse (0x10061cc0)."
-101775b8,1775b8,g_cvar_w_sonicpreparebuhhhtime,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable w_sonicpreparebuhhhtime (default ""0.7""); integer_value read via FILD at 0x10061c71 for sonic shockwave prepare delay."
-101775e0,1775e0,g_cvar_w_sonic_gamma_of_wind,/pointer,4,1,
-10177608,177608,g_cvar_w_sonic_life_time,/pointer,4,1,
-10177630,177630,g_cvar_w_sonicmaxwindspeed,/pointer,4,1,
-10177658,177658,g_cvar_w_sonicmaxshockwavedamage,/pointer,4,1,
-10177680,177680,g_cvar_w_sonicdamagecloudradius,/pointer,4,1,
-10177690,177690,g_flW_sonicdamagecloudradius,/undefined4,4,1,
-101776a8,1776a8,g_cvar_w_soniccloudmaxdamage,/pointer,4,1,
-101776d0,1776d0,g_cvar_w_volume_buhh_write_debud_tga,/pointer,4,1,
-10177884,177884,_Format_10177884,/char *,4,2,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
+10177590,177590,g_cvar_w_sonicquake_h_waveamplitude,/ghidra-mcp/ShineConsoleVariable,40,1,w_sonicquake_h_waveamplitude: integer multiplier at 10061dd6. Default 0.8 rounds to 1; DM 0.2 and 0.4 round to 0.
+101775b8,1775b8,g_cvar_w_sonicpreparebuhhhtime,/ghidra-mcp/ShineConsoleVariable,40,1,w_sonicpreparebuhhhtime: integer seconds via FILD. DLL default 0.7 rounds to 1; DM script 0.05 rounds to 0.
+101775e0,1775e0,g_cvar_w_sonic_gamma_of_wind,/ghidra-mcp/ShineConsoleVariable,40,1,w_sonic_gamma_of_wind: FILD integer cache then cap at 0.999. Default 0.95 rounds to 1.
+10177608,177608,g_cvar_w_sonic_life_time,/ghidra-mcp/ShineConsoleVariable,40,1,"w_sonic_life_time: floating seconds from DAMAGE, strict greater-than test after wind update."
+10177630,177630,g_cvar_w_sonicmaxwindspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
+10177658,177658,g_cvar_w_sonicmaxshockwavedamage,/ghidra-mcp/ShineConsoleVariable,40,1,
+10177680,177680,g_cvar_w_sonicdamagecloudradius,/ghidra-mcp/ShineConsoleVariable,40,1,
+101776a8,1776a8,g_cvar_w_soniccloudmaxdamage,/ghidra-mcp/ShineConsoleVariable,40,1,
+101776d0,1776d0,g_cvar_w_volume_buhh_write_debud_tga,/ghidra-mcp/ShineConsoleVariable,40,1,
+10177884,177884,g_szDecimalFormat,/string,3,2,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 10177b30,177b30,g_cvar_tct_medipack_power,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_medipack_power (default 100.0f)
 10177b58,177b58,g_cvar_tct_medipack_piersing_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_medipack_piersing_factor (default 0.1f)
 10177b80,177b80,g_cvar_tct_medipack_damage_factor,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable tct_medipack_damage_factor (default 0.2f)
@@ -823,7 +831,7 @@ address,rva,name,type,size,xref_count,comment
 10190724,190724,g_flW_hyperblaster_damage,/undefined4,4,2,
 10190740,190740,g_cvar_w_hyperblaster_kick,/pointer,4,1,
 10190768,190768,g_cvar_w_sonic_shot_size,/pointer,4,1,
-10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer value (default 100); ammo cost and minimum ammo_cells required to fire weapon_supersonic.
+10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer ammo cost and firing threshold. DLL default 20; DMRules.scr sets 100.
 10190790,190790,g_cvar_w_max_lead_dist,/pointer,4,1,
 101907b8,1907b8,g_cvar_w_lead_dist_factor,/pointer,4,1,
 101907e0,1907e0,g_cvar_w_run_spread,/pointer,4,1,
@@ -1122,6 +1130,7 @@ address,rva,name,type,size,xref_count,comment
 101e7dcc,1e7dcc,g_pScoreboard_entries,/ghidra-mcp/ShineScoreboardEntry *,4,16,"Client array of ShineScoreboardEntry (stride 0x11c), length g_nScoreboard_max_clients + g_nScoreboard_max_bots."
 101e7de8,1e7de8,g_dwClient_match_flags,/uint,4,7,"Client match/intermission flags: 0x01=show intermission scoreboard, 0x40=TimeLimitHit, 0x80=FragLimitHit, 0x100=ServLoad."
 101e7df4,1e7df4,g_flClient_pending_fall_speed,/float,4,5,Pending local player landing impact speed for view/weapon spring dip and tactical kick. Written by ClientDispatchSnapshotEvent case 0x35 (param * 10.0f); consumed and cleared by ClientApplyInputRecoilJitter.
+101e7df8,1e7df8,g_nClientRecoilWeapon,/short,2,13,Pending client weapon kick pattern ID (1..8) set by snapshot events 0x4a..0x51; consumed and cleared by ClientApplyInputRecoilJitter (skipped in Arcade mode).
 101e7dfa,1e7dfa,_Dest_101e7dfa,/char *,4,1,_Dest parameter of strncpy\n
 101e7e24,1e7e24,g_nClient_player_entity_num,/int,4,33,
 101e7e2c,1e7e2c,g_nGame_paused,/int,4,8,Game paused flag logged in RunEngineMainFrame (0x1013d710) and checked by ClientRenderFrameLayers (0x100466a0) to draw the pause overlay.
@@ -1245,7 +1254,7 @@ address,rva,name,type,size,xref_count,comment
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
-102a7bb0,2a7bb0,g_aServer_entity_hash_buckets,/undefined4,4,13,"256-bucket doubly-linked sentinel hash table of live CEntity pointers (hashed by HashDwordByteSum & 0xff). Checked before dereferencing projectile pOwner pointers in DetonateProjectileType28/22, VolumeBuhh*, and AI target validation."
+102a7bb0,2a7bb0,g_aServer_entity_hash_buckets,/ghidra-mcp/ShineIntrusiveLink[256],2048,13,"256-bucket doubly-linked sentinel hash table of live CEntity pointers (hashed by HashDwordByteSum & 0xff). Checked before dereferencing projectile pOwner pointers in DetonateProjectileType28/22, VolumeBuhh*, and AI target validation."
 102a83c0,2a83c0,g_ppServer_entities,/ghidra-mcp/CEntity * *,4,144,
 102a83dc,2a83dc,g_pServerDominationRules,/ghidra-mcp/CServerRules *,4,2,
 102a83e4,2a83e4,g_pServer_game_rules,/ghidra-mcp/CServerRules *,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
@@ -1275,7 +1284,21 @@ address,rva,name,type,size,xref_count,comment
 1034014c,34014c,g_nInputKeyBindingCount,/int,4,7,Entry count of g_ppInputKeyBindings (0x10340148).
 10340150,340150,g_nInputKeyBindingCapacity,/int,4,3,Allocated capacity of g_ppInputKeyBindings (0x10340148).
 10340154,340154,g_nDebug_key_pressed,/int,4,7,Debug key pressed flag passed to render DLL via OGLFactoryInterface +0x98; read as g_nDebug_key_pressed in RendOGL.dll BeginOpenGLFrame.
-103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/undefined4,4,3,
+10340158,340158,g_bBaseSellHierarchyDestroyed,/byte,1,2,
+10340160,340160,g_sBaseSellHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,8,
+10340188,340188,g_bBlasterSellHierarchyDestroyed,/byte,1,2,
+10340190,340190,g_sBlasterSellFactory,/ghidra-mcp/ShineEntityFactory,40,2,
+103401b8,3401b8,g_sBlasterSellHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,
+10340320,340320,g_bSonicSellHierarchyDestroyed,/byte,1,2,
+10340328,340328,g_sSonicSellFactory,/ghidra-mcp/ShineEntityFactory,40,2,
+10340350,340350,g_sSonicSellHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,
+10340638,340638,g_bBuhhHierarchyDestroyed,/byte,1,2,
+10340640,340640,g_sBuhhHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,
+10340668,340668,g_sVolumeBuhhFactory,/ghidra-mcp/ShineEntityFactory,40,2,
+10340690,340690,g_bVolumeBuhhHierarchyDestroyed,/byte,1,2,
+10340698,340698,g_sVolumeBuhhHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,
+103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/int,4,3,
+10340e80,340e80,g_sMovedHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,16,
 10341300,341300,g_sTeamCpointFactory,/ghidra-mcp/ShineEntityFactory,40,2,
 10341328,341328,g_bTriggerMetadataDestroyed,/byte,1,2,
 10341330,341330,g_cls_CSTriggerObject,/ghidra-mcp/ShineClassHierarchyNode,36,10,
