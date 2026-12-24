@@ -136,4 +136,5 @@ returns after being absent. A retained token can therefore be counted again
 after a visibility gap. Counts accumulate across all contexts in the file.
 If command decoding fails, the inspector prints partial statistics and exits
 with a nonzero status. Check the exit status before using the counts.
-See [demo research and playback limitations](../DEMOS-HANDOFF.md).
+See [demo playback, recording and screenshot comparison](../DEMOS.md).
+The [research notes](../DEMOS-HANDOFF.md) include additional DLL observations.
