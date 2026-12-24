@@ -1,0 +1,230 @@
+#!/usr/bin/env python3
+"""Baseline-checked client for the local Ghidra HTTP bridge."""
+
+import argparse
+import difflib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS = Path(__file__).resolve().parent
+PROGRAMS = {
+    "ShineEng": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+    "RendOGL": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
+}
+REPORTS = {"audit": "AuditFunctionBoundaries", "validate": "ValidateAnnotations",
+           "inventory": "ExportAnalysis", "stale": "AuditStaleReferences"}
+
+
+def request(base, path, *, query=None, body=None, timeout=15):
+    url = base.rstrip("/") + path
+    if query:
+        url += "?" + urllib.parse.urlencode(query)
+    data = None if body is None else json.dumps(body).encode()
+    headers = {} if body is None else {"Content-Type": "application/json"}
+    with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers),
+                                timeout=timeout) as response:
+        return json.load(response)
+
+
+class Session:
+    def __init__(self, base, program, transport=request):
+        if program not in {f"/{n}.dll" for n in PROGRAMS}:
+            raise ValueError(f"Expected an explicit project path, got {program!r}")
+        self.base, self.program, self.transport = base, program, transport
+        self.digest = PROGRAMS[Path(program).stem]
+        self.binary = (ROOT / "Bin" / program[1:]).resolve()
+        self.identity = None
+
+    def _call(self, path, body=None, timeout=120, **params):
+        result = self.transport(self.base, "/" + path, query={**params, "program": self.program},
+                                body=body, timeout=timeout)
+        if result.get("error") or result.get("success") is False or result.get("failed"):
+            raise RuntimeError(f"{path}: {result}")
+        return result
+
+    def token(self):
+        return self._call("get_change_token")["token"]
+
+    def verify(self):
+        info = self._call("get_metadata")
+        if Path(info.get("executable_path", "")).resolve() != self.binary:
+            raise RuntimeError(f"{self.program}: unexpected executable path: {info}")
+        opts = self._call("get_program_options", group="Program Information")
+        values = {item["name"]: item["value"] for item in opts["options"]}
+        if values.get("Executable SHA256", "").lower() != self.digest:
+            raise RuntimeError(f"{self.program}: unexpected recorded SHA-256")
+        token = self.token()
+        stat = self.binary.stat()
+        key = (self.base, token.split(":")[1], stat.st_dev, stat.st_ino,
+               stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+        if self.identity != key:
+            if hashlib.sha256(self.binary.read_bytes()).hexdigest() != self.digest:
+                raise RuntimeError(f"{self.program}: on-disk SHA-256 mismatch")
+            self.identity = key
+        return token
+
+    def check(self, token):
+        if self.token() != token:
+            raise RuntimeError("Program changed during operation; discard results and retry")
+
+    def script(self, script, output, *args):
+        token = self.verify()
+        output = Path(output).absolute()
+        if output.suffix != ".json" or output.is_symlink():
+            raise ValueError("Expected a .json output file, not a symlink")
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+            fresh = Path(tmp) / "report.json"
+            words = [str(fresh), *args]
+            if any(not w or any(c.isspace() for c in w) for w in words):
+                raise ValueError("MCP script arguments cannot contain whitespace or be empty")
+            # The bridge copies scripts to a shared OSGi bundle for both DLLs.
+            with Path(__file__).open("rb") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                self.check(token)
+                result = self._call("run_ghidra_script", {
+                    "script_name": str(script), "args": " ".join(words), "timeout_seconds": 300,
+                }, timeout=320)
+            if not result.get("success") or not fresh.is_file():
+                raise RuntimeError(f"{self.program}: script failed: {result}")
+            with fresh.open() as stream:
+                report = json.load(stream)
+            if report["program"]["sha256"].lower() != self.digest:
+                raise RuntimeError("Exported inventory SHA-256 mismatch")
+            self.check(token)
+            # Keep the exporter's no-clobber guarantee, including concurrent writers.
+            os.link(fresh, output)
+            return report
+
+    def decompile(self, addresses):
+        """Return a consistent snapshot, keyed by function entry VA."""
+        addresses = list(dict.fromkeys(addresses))
+        if not addresses or any(not re.fullmatch("[0-9a-fA-F]{8}", a) for a in addresses):
+            raise ValueError("Use eight-digit hexadecimal VAs")
+        token = self.verify()
+        rows = {}
+        for i in range(0, len(addresses), 20):
+            batch = addresses[i:i+20]
+            data = self._call("get_functions", functions=",".join(batch),
+                              fields="entry_point,signature,decompiled_code")["functions"]
+            for addr in batch:
+                row = data.get(addr, {})
+                if not row.get("decompiled_code") or row.get("entry_point", "").lower() != addr.lower():
+                    raise RuntimeError(f"{addr} is not a decompilable entry: {row.get('error', '')}")
+                rows[addr.lower()] = row
+        self.check(token)
+        return token, rows
+
+    def edit(self, address, *, prototype=None, variables=None, apply=False, expected=None):
+        """One transaction per request. Never retry a write after a timeout."""
+        if (prototype is None) == (variables is None):
+            raise ValueError("Provide one prototype or one variable batch")
+        token, before = self.decompile([address])
+        if prototype is not None:
+            if not isinstance(prototype, str) or not prototype.strip():
+                raise ValueError("Expected a C declaration")
+            path = "set_function_prototype"
+            body = {"function_address": address, "prototype": prototype}
+        else:
+            if not isinstance(variables, dict) or not variables:
+                raise ValueError("Expected a nonempty variable mapping")
+            path = "set_variables"
+            body = {"function": address, "variables": variables}
+        # Some bridge versions silently ignore dry_run in a POST body.
+        payload = json.dumps([self.base, self.program, token, path, body], sort_keys=True)
+        ticket = hashlib.sha256(payload.encode()).hexdigest()
+        if not apply:
+            return {"current": before[address.lower()]["signature"], "request": body,
+                    "token": ticket}
+        if ticket != expected:
+            raise RuntimeError("Apply requires the current preview token")
+        self.check(token)
+        result = self._call(path, body)
+        _, after = self.decompile([address])
+        def lines(snapshot):
+            return snapshot[address.lower()]["decompiled_code"].splitlines(True)
+        return {"result": result, "diff": "".join(difflib.unified_diff(
+            lines(before), lines(after), "before", "after"))}
+
+
+def assert_layout(inventory, path, size, fields):
+    """Verify a mapping of field name to byte offset from ExportProgressInventory."""
+    row = next((s for s in inventory["structs"] if s["path"] == path), None)
+    if row is None:
+        raise ValueError(f"Missing structure: {path}")
+    offsets = {c["name"]: c["offset"] for c in row["fields"]}
+    if row["size"] != size or any(offsets.get(k) != v for k, v in fields.items()):
+        raise ValueError(f"Layout mismatch: {path} size={row['size']} offsets={offsets}")
+
+
+def diagnostics(code):
+    return sorted(set(re.findall(r"WARNING:[^\n]*|\b(?:unaff|in_stack|extraout)_\w+", code)))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default=os.getenv("GHIDRA_MCP_URL", "http://127.0.0.1:8089"))
+    parser.add_argument("program", choices=[f"/{n}.dll" for n in PROGRAMS])
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in REPORTS:
+        cmd = commands.add_parser(name)
+        cmd.add_argument("output", type=Path)
+        if name == "stale":
+            cmd.add_argument("names", nargs="+")
+    cmd = commands.add_parser("decompile")
+    cmd.add_argument("directory", type=Path)
+    cmd.add_argument("addresses", nargs="+")
+    cmd.add_argument("--compare", type=Path, help="directory with earlier .c snapshots")
+    cmd = commands.add_parser("edit")
+    cmd.add_argument("address")
+    group = cmd.add_mutually_exclusive_group(required=True)
+    group.add_argument("--prototype")
+    group.add_argument("--variables", type=json.loads)
+    cmd.add_argument("--apply", metavar="PREVIEW_TOKEN")
+    args = parser.parse_args()
+    session = Session(args.url, args.program)
+    if args.command == "edit":
+        print(json.dumps(session.edit(args.address, prototype=args.prototype, variables=args.variables,
+                                      apply=args.apply is not None, expected=args.apply), indent=2))
+    elif args.command == "decompile":
+        token, rows = session.decompile(args.addresses)
+        args.directory.mkdir(parents=True, exist_ok=True)
+        print(token)
+        for addr, row in rows.items():
+            code = row["decompiled_code"]
+            hints = set(diagnostics(code))
+            if args.compare:
+                previous = (args.compare / (addr + ".c")).read_text()
+                hints.difference_update(diagnostics(previous))
+                print("".join(difflib.unified_diff(previous.splitlines(True), code.splitlines(True),
+                                                   "before/" + addr, "after/" + addr)), end="")
+            with (args.directory / (addr + ".c")).open("x") as stream:
+                stream.write(code)
+            print(addr, row["signature"], *sorted(hints))
+    else:
+        script = SCRIPTS / "ghidra" / (REPORTS[args.command] + ".java")
+        report = session.script(script, args.output, *getattr(args, "names", []))
+        print(args.output, {k: len(v) for k, v in report.items() if isinstance(v, list)})
+        if args.command == "stale":
+            patterns = [part for name in args.names for part in ("-e", name)]
+            search = subprocess.run(["git", "grep", "-nIF", *patterns, "--", "."],
+                                    cwd=SCRIPTS.parent)
+            if search.returncode not in (0, 1):
+                raise RuntimeError("Repository search failed")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, KeyError) as exc:
+        sys.exit(f"Ghidra MCP: {exc}")
