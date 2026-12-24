@@ -310,7 +310,7 @@
       ],
       "evidence": [
         "src/renderer/formats/sma.rs::clear_action_mask_distinguishes_all_and_selected_slots",
-        "docs/ANIMATION-HANDOFF.md"
+        "docs/handoff-completed/ANIMATION-HANDOFF.md"
       ],
       "notes": "Experimental bridge clears published slots using the recovered mask and differentiates selective clear from -1 clear-all. Removes corresponding bridge clocks. Original model/animation availability checks and internal pointer publication are not modeled; portable tests do not verify ABI, DLL execution or game behavior."
     },
@@ -330,7 +330,7 @@
       "evidence": [
         "src/renderer/formats/sms_animation.rs::named_bone_aliases_are_bounded_and_resolve_unambiguously",
         "src/renderer/formats/sms_animation.rs::shipped_ron_weapon_alias_resolves_when_assets_are_available",
-        "docs/ANIMATION-HANDOFF.md",
+        "docs/handoff-completed/ANIMATION-HANDOFF.md",
         "docs/OPENGL-STRUCT-RE.md"
       ],
       "notes": "Player FileAlias SMS named bone aliases resolve through unambiguous base-name bindings; unknown names return -1. Only a bounded simple SMS subset is parsed, group aliases are not supported, and the original binary alias table and missing/duplicate behavior differ. Win32 ABI and in-game behavior are unverified. This lookup alone does not render attached weapons."
@@ -350,7 +350,7 @@
         "src/renderer/formats/sms_animation.rs::shipped_ron_groups_bind_waist_and_hips_when_available",
         "src/renderer/formats/sms_animation.rs::shipped_player_group_files_bind_when_available",
         "src/renderer/formats/sms_animation.rs::bone_group_parser_bounds_and_last_group_wins",
-        "docs/ANIMATION-HANDOFF.md"
+        "docs/handoff-completed/ANIMATION-HANDOFF.md"
       ],
       "notes": "Returns the last group containing a bone, or -1. Only a bounded multiline FileAlias SMS subset and up to eleven groups are supported. Original script parsing, Win32 ABI, error paths and in-game behavior remain unverified."
     },
@@ -376,7 +376,7 @@
         "src/renderer/formats/skeleton.rs::shipped_gun_actions_sample_interpolated_rigid_vertices_when_available",
         "src/renderer/formats/skeleton.rs::layered_running_transition_blends_only_nonzero_tracks",
         "src/renderer/formats/skeleton.rs::shared_player_running_layer_samples_when_available",
-        "docs/ANIMATION-HANDOFF.md"
+        "docs/handoff-completed/ANIMATION-HANDOFF.md"
       ],
       "notes": "Experimental rigid preview implements default sampling, mode-1 additive layers, mode-5 ordinal-based blending, mode-6 first-frame/time transitions, and bounded mode-7 transitions. Bounded mode-6 weapon starts clear earlier published durations; callback-triggered starts are limited to slot 1; nonfinite mode-6 timing, invalid first frames and zero-length mode-7 ranges fall back. Eight extracted SMA-backed guns have portable asset-to-published-slot pose and synthetic layered pose coverage; actual engine submission, interpolation timing, visibility, weighted joints, visual and DLL-runtime equivalence remain unverified."
     },
@@ -430,7 +430,7 @@
         "src/renderer/formats/sma.rs::incremental_clock_matches_batch_and_can_stop_on_callback",
         "src/renderer/formats/sma.rs::inactive_blended_slots_are_removed_but_base_slots_remain",
         "src/renderer/formats/sma.rs::published_frame_duration_changes_only_future_intervals",
-        "docs/ANIMATION-HANDOFF.md"
+        "docs/handoff-completed/ANIMATION-HANDOFF.md"
       ],
       "notes": "Inactive blended slots are removed, initial dispatch flag is checked on each update, and crossed frames are dispatched individually before a guarded deferred pose save. Completion pointers are published and checked against the registered pointer at dispatch; changed values are skipped and logged after a captured invalid callback crash (0x40400000). This guard may omit legitimate replacements and its underlying slot writer is unknown; event entries are still cached at start. As a bridge safety policy, changed queued slot bytes suppress a stale save, including cross-slot callback edits; this is not established DLL behavior and does not synchronize an existing clock to direct edits. Zero published duration holds before an intermediate key but allows a non-looping terminal key. Non-looping single-frame actions and single-frame modes 6/7 dispatch per update, including an initial duplicate with the marker set between batches; modes 6/7 hold until their factor reaches one and then finish even with a loop flag. Same-state nested updates are conservatively skipped, not deferred; this is not established DLL behavior. Slot-1 ordinary single-frame loops with positive duration and direction-consistent ranges dispatch loop-entry events after range reinitialization; other loop behavior, root-track effects and original track serialization remain incomplete. Direct slot edits may freeze the action; ABI, timing and runtime equivalence remain unverified."
     },

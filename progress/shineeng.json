@@ -1044,7 +1044,7 @@
       ],
       "evidence": [
         "src/frontend/sdl3_window/mod.rs",
-        "docs/TODO_AI.md"
+        "docs/TODO_AI_STALE.md"
       ],
       "notes": "Partial native task parser reads mission metadata and roster strings, not full RuleTaskParse semantics. Static dispatch at 0x1002c9c4 selects the Hard list and sets bot_damage_factor to 1.5 for difficulty index 3. Native AI damage is approximate and no DLL equivalence or runtime behavior is verified."
     },
@@ -1499,7 +1499,7 @@
       ],
       "evidence": [
         "src/frontend/map_view/mod.rs",
-        "docs/TODO_AI.md"
+        "docs/TODO_AI_STALE.md"
       ],
       "notes": "Static Ghidra analysis identifies spawnflags selecting axis, reversal and initial activation, plus the default speed and damage. Native preview adds directly linked trigger_multiple entry toggles and approximate player pushing and blocked damage; collision boxes are conservative and bot interaction, original trigger timing, full swept pushing, and runtime equivalence remain unimplemented."
     },
@@ -1512,7 +1512,7 @@
       ],
       "evidence": [
         "src/frontend/map_view/tests.rs::rotator_trigger_toggles_once_per_entry_and_preserves_angle",
-        "docs/TODO_AI.md"
+        "docs/TODO_AI_STALE.md"
       ],
       "notes": "Original use callback toggles angular velocity and network and sound state. Native preview preserves orientation and toggles only on player entry to directly linked trigger_multiple volumes; trigger repeat timing, sound and full target dispatch are not implemented."
     },
@@ -1525,7 +1525,7 @@
       ],
       "evidence": [
         "src/frontend/map_view/tests.rs::rotator_pushes_or_damages_when_blocked",
-        "docs/TODO_AI.md"
+        "docs/TODO_AI_STALE.md"
       ],
       "notes": "Static original blocked callback applies positive configured damage for most objects and has a special case for object type 0x37. Native player-only approximation attempts tangential displacement and applies damage on failed displacement with an assumed half-second cooldown; no original timing, damage routing or swept collision equivalence is established."
     },
@@ -1783,7 +1783,7 @@
       ],
       "evidence": [
         "src/engine/bot_logic.rs",
-        "docs/TODO_AI.md"
+        "docs/TODO_AI_STALE.md"
       ],
       "notes": "Static Ghidra analysis: instruction setup processes six event types and 16-byte subtype slots terminated by 0xff; FUN_100e8870 registers types 1..40. Native code extracts valid subscriptions safely but does not register events or execute the instruction graph. Runtime equivalence not established."
     },
@@ -1797,7 +1797,7 @@
         "src/engine/bot_logic.rs::consume_attack_command"
       ],
       "evidence": [
-        "docs/TODO_AI.md",
+        "docs/TODO_AI_STALE.md",
         "src/frontend/map_view/mod.rs"
       ],
       "notes": "Static trace: AI flag 0x1000 maps through a button-state record into user-command bit 0 at 0x100f7d50; the server's dead-player branch checks that bit strictly after a death deadline set to host time + 2.0f at 0x10116dc1. Native scaffold models the attack-button state and deadline but assumes the request is held while dead; it does not implement AI event scheduling, force respawn, or original spawn selection. The native local player resets to its initial pistol loadout on death; this is a scaffold behavior, not a verified original loadout. Its sequential bot damage, frag attribution, and environmental death penalties are preview approximations, not original scoring rules. Runtime equivalence is unverified."
@@ -1846,7 +1846,7 @@
       ],
       "evidence": [
         "src/engine/bot_logic.rs",
-        "docs/TODO_AI.md"
+        "docs/TODO_AI_STALE.md"
       ],
       "notes": "Static Ghidra analysis: reference map loader dispatches refpoint and refpointcluster records and runs fixups. Native parser only extracts a safe reference-point subset, and patrol traversal is approximate; clusters and native behavior are not implemented."
     },
@@ -1871,7 +1871,7 @@
       ],
       "evidence": [
         "src/engine/bot_logic.rs",
-        "docs/TODO_AI.md"
+        "docs/TODO_AI_STALE.md"
       ],
       "notes": "Static Ghidra analysis resolves reference-point neighbor IDs after clamping the count byte at +0xfd to 30. Native code preserves mover frame IDs and ground identity but does not implement original mover/entity pointer fixup; traversal and runtime equivalence remain unverified."
     },

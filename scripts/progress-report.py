@@ -47,7 +47,7 @@ def check_ref(ref):
         for owner in parts[:-1]:
             if not re.search(r"\b(?:struct|enum|trait|type|class)\s+" + re.escape(owner) + r"\b", text):
                 fail(f"symbol not found in source: {ref}")
-        if not re.search(r"\b(?:fn|def)\s+" + re.escape(parts[-1]) + r"\b", text):
+        if not re.search(r"\b(?:fn|def|const)\s+" + re.escape(parts[-1]) + r"\b", text):
             fail(f"symbol not found in source: {ref}")
 
 
