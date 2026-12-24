@@ -2706,22 +2706,22 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1007556e,7556e,Catch@1007556e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10075582,75582,Catch@10075582,33,unknown,False,True,decompiler-warning|undefined-return,
 100755b0,755b0,AICallback_Baster_Fighting_Check,1565,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
-10075bd0,75bd0,AICallback_Baster_Fighting_GetTargetsFild,398,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
+10075bd0,75bd0,AICallback_Baster_Fighting_GetTargetsFild,398,__cdecl,False,True,register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 10075d60,75d60,BotSelectCombatWeapons_10075d60,4610,__cdecl,False,True,decompiler-warning|generic-parameter,
-10076f70,76f70,AICallback_Baster_Fighting_CheckChild,811,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
+10076f70,76f70,AICallback_Baster_Fighting_CheckChild,811,__cdecl,False,True,register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
 100772a0,772a0,AICallback_Baster_FightingEvas_GetTargetsFild,1550,__cdecl,False,True,decompiler-warning,
 100778b0,778b0,AICallback_Baster_FightingPros_GetTargetsFild,1802,__cdecl,False,True,decompiler-warning,
 10077fc0,77fc0,AICallback_Baster_FightingDuel_GetTargetsFild,1814,__cdecl,False,True,decompiler-warning,
 100786e0,786e0,ScoreBotItemGoalVariantA,2343,__cdecl,False,True,decompiler-warning,
 100790a0,790a0,AICallback_R_Baster_BaseGetItem,958,__cdecl,False,True,decompiler-warning,
 10079460,79460,AICallback_R_Baster_TakeItem,995,__cdecl,False,True,decompiler-warning,
-10079850,79850,AICallback_R_Baster_Fighting,1407,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
-1007a100,7a100,AICallback_R_Baster_BaseOrgCtrl,638,unknown,False,True,decompiler-warning,
-1007a380,7a380,AICallback_R_Baster_Fighting_Control,386,unknown,False,True,decompiler-warning,
-1007a510,7a510,AICallback_R_Baster_FightingEvas,94,unknown,False,True,decompiler-warning,
+10079850,79850,AICallback_R_Baster_Fighting,1407,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+1007a100,7a100,AICallback_R_Baster_BaseOrgCtrl,638,__cdecl,False,True,decompiler-warning,
+1007a380,7a380,AICallback_R_Baster_Fighting_Control,386,__cdecl,False,True,decompiler-warning,
+1007a510,7a510,AICallback_R_Baster_FightingEvas,94,__cdecl,False,True,decompiler-warning,
 1007a900,7a900,AICallback_R_Baster_FightingPros,86,__cdecl,False,True,decompiler-warning,
-1007abe0,7abe0,AICallback_R_Baster_FightingDuel,84,unknown,False,True,decompiler-warning,
-1007aec0,7aec0,AICallback_Mario_Fighting_Control_Think,833,unknown,False,True,decompiler-warning,
+1007abe0,7abe0,AICallback_R_Baster_FightingDuel,84,__cdecl,False,True,decompiler-warning,
+1007aec0,7aec0,AICallback_Mario_Fighting_Control_Think,833,__cdecl,False,True,decompiler-warning,
 1007b1f0,7b1f0,Catch@1007b1f0,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1007b204,7b204,Catch@1007b204,33,unknown,False,True,decompiler-warning|undefined-return,
 1007b240,7b240,AICallback_Mario_Fighting_Control_event_entry,216,__cdecl,False,True,decompiler-warning,
@@ -2731,22 +2731,22 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1007bee3,7bee3,Catch@1007bee3,23,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1007befa,7befa,Catch@1007befa,33,unknown,False,True,decompiler-warning|undefined-return,
 1007bf20,7bf20,AICallback_Mario_Fighting_Check,1722,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
-1007c6e0,7c6e0,AICallback_Mario_Fighting_GetTargetsFild,400,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
+1007c6e0,7c6e0,AICallback_Mario_Fighting_GetTargetsFild,400,__cdecl,False,True,register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 1007c870,7c870,BotSelectCombatWeapons_1007c870,4659,__cdecl,False,True,decompiler-warning|generic-parameter,
-1007dab0,7dab0,AICallback_Mario_Fighting_CheckChild,811,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
+1007dab0,7dab0,AICallback_Mario_Fighting_CheckChild,811,__cdecl,False,True,register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
 1007dde0,7dde0,AICallback_Mario_FightingEvas_GetTargetsFild,1219,__cdecl,False,True,decompiler-warning,
 1007e2b0,7e2b0,AICallback_Mario_FightingPros_GetTargetsFild,1109,__cdecl,False,True,decompiler-warning,
 1007e710,7e710,AICallback_Mario_FightingDuel_GetTargetsFild,1260,__cdecl,False,True,decompiler-warning,
 1007ec00,7ec00,ScoreBotItemGoalVariantB,2109,__cdecl,False,True,decompiler-warning,
-1007f4e0,7f4e0,AICallback_R_Mario_BaseGetItem,1196,unknown,False,True,decompiler-warning,
+1007f4e0,7f4e0,AICallback_R_Mario_BaseGetItem,1196,__cdecl,False,True,decompiler-warning,
 1007f990,7f990,AICallback_R_Mario_TakeItem,913,__cdecl,False,True,decompiler-warning,
-1007fd30,7fd30,AICallback_R_Mario_Fighting,1593,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
-10080620,80620,AICallback_R_Mario_BaseOrgCtrl,557,unknown,False,True,decompiler-warning,
-10080850,80850,AICallback_R_Mario_Fighting_Control,386,unknown,False,True,decompiler-warning,
-100809e0,809e0,AICallback_R_Mario_FightingEvas,94,unknown,False,True,decompiler-warning,
+1007fd30,7fd30,AICallback_R_Mario_Fighting,1593,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+10080620,80620,AICallback_R_Mario_BaseOrgCtrl,557,__cdecl,False,True,decompiler-warning,
+10080850,80850,AICallback_R_Mario_Fighting_Control,386,__cdecl,False,True,decompiler-warning,
+100809e0,809e0,AICallback_R_Mario_FightingEvas,94,__cdecl,False,True,decompiler-warning,
 10080dc0,80dc0,AICallback_R_Mario_FightingPros,86,__cdecl,False,True,decompiler-warning,
-100810c0,810c0,AICallback_R_Mario_FightingDuel,84,unknown,False,True,decompiler-warning,
-10081360,81360,AICallback_Lr300_Fighting_Control_Think,830,unknown,False,True,decompiler-warning,
+100810c0,810c0,AICallback_R_Mario_FightingDuel,84,__cdecl,False,True,decompiler-warning,
+10081360,81360,AICallback_Lr300_Fighting_Control_Think,830,__cdecl,False,True,decompiler-warning,
 1008168d,8168d,Catch@1008168d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100816a1,816a1,Catch@100816a1,33,unknown,False,True,decompiler-warning|undefined-return,
 100816e0,816e0,AICallback_Lr300_Fighting_Control_event_entry,222,__cdecl,False,True,decompiler-warning,
@@ -2756,60 +2756,60 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100822ce,822ce,Catch@100822ce,23,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100822e5,822e5,Catch@100822e5,33,unknown,False,True,decompiler-warning|undefined-return,
 10082310,82310,AICallback_Lr300_Fighting_Check,1698,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028
-10082ab0,82ab0,AICallback_Lr300_Fighting_GetTargetsFild,392,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
+10082ab0,82ab0,AICallback_Lr300_Fighting_GetTargetsFild,392,__cdecl,False,True,register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 10082c40,82c40,BotSelectCombatWeapons_10082c40,4541,__cdecl,False,True,decompiler-warning|generic-parameter,
-10083e00,83e00,AICallback_Lr300_Fighting_CheckChild,811,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
+10083e00,83e00,AICallback_Lr300_Fighting_CheckChild,811,__cdecl,False,True,register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
 10084130,84130,AICallback_Lr300_FightingEvas_GetTargetsFild,2038,__cdecl,False,True,decompiler-warning,
 10084930,84930,AICallback_Lr300_FightingPros_GetTargetsFild,1362,__cdecl,False,True,decompiler-warning,
 10084e90,84e90,AICallback_Lr300_FightingDuel_GetTargetsFild,1468,__cdecl,False,True,decompiler-warning,
 10085450,85450,EvaluateBotItemPickupScore,2425,__cdecl,False,True,decompiler-warning,
-10085e60,85e60,AICallback_R_Lr300_BaseGetItem,970,unknown,False,True,decompiler-warning,
-10086230,86230,AICallback_R_Lr300_TakeItem,509,unknown,False,True,decompiler-warning,
-100866c0,866c0,AICallback_R_Lr300_Fighting,1909,unknown,False,True,decompiler-warning,
-10087110,87110,AICallback_R_Lr300_FightingEvas,94,unknown,False,True,decompiler-warning,
+10085e60,85e60,AICallback_R_Lr300_BaseGetItem,970,__cdecl,False,True,decompiler-warning,
+10086230,86230,AICallback_R_Lr300_TakeItem,509,__cdecl,False,True,decompiler-warning,
+100866c0,866c0,AICallback_R_Lr300_Fighting,1909,__cdecl,False,True,decompiler-warning,
+10087110,87110,AICallback_R_Lr300_FightingEvas,94,__cdecl,False,True,decompiler-warning,
 10087500,87500,AICallback_R_Lr300_FightingPros,86,__cdecl,False,True,decompiler-warning,
-100877e0,877e0,AICallback_R_Lr300_FightingDuel,84,unknown,False,True,decompiler-warning,
-10087ac0,87ac0,AICallback_Ron_Fighting_Control_Think,824,unknown,False,True,decompiler-warning,
+100877e0,877e0,AICallback_R_Lr300_FightingDuel,84,__cdecl,False,True,decompiler-warning,
+10087ac0,87ac0,AICallback_Ron_Fighting_Control_Think,824,__cdecl,False,True,decompiler-warning,
 10087de7,87de7,Catch@10087de7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10087dfb,87dfb,Catch@10087dfb,33,unknown,False,True,decompiler-warning|undefined-return,
 10087e30,87e30,AICallback_Ron_Fighting_Control_event_entry,222,__cdecl,False,True,decompiler-warning,
 10087f0e,87f0e,Catch@10087f0e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10087f22,87f22,Catch@10087f22,33,unknown,False,True,decompiler-warning|undefined-return,
 10087f50,87f50,AICallback_Ron_Fighting_Check,1552,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
-10088560,88560,AICallback_Ron_Fighting_GetTargetsFild,392,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
+10088560,88560,AICallback_Ron_Fighting_GetTargetsFild,392,__cdecl,False,True,register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 100886f0,886f0,BotSelectCombatWeapons_100886f0,4402,__cdecl,False,True,decompiler-warning|generic-parameter,
-10089830,89830,AICallback_Ron_Fighting_CheckChild,811,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
+10089830,89830,AICallback_Ron_Fighting_CheckChild,811,__cdecl,False,True,register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
 10089b60,89b60,AICallback_Ron_FightingEvas_GetTargetsFild,1223,__cdecl,False,True,decompiler-warning,
 1008a030,8a030,AICallback_Ron_FightingPros_GetTargetsFild,1365,__cdecl,False,True,decompiler-warning,
 1008a590,8a590,AICallback_Ron_FightingDuel_GetTargetsFild,1472,__cdecl,False,True,decompiler-warning,
 1008ab50,8ab50,ScoreBotItemGoalVariantC,2282,__cdecl,False,True,decompiler-warning,
-1008b4d0,8b4d0,AICallback_R_Ron_BaseGetItem,992,unknown,False,True,decompiler-warning,
+1008b4d0,8b4d0,AICallback_R_Ron_BaseGetItem,992,__cdecl,False,True,decompiler-warning,
 1008b8b0,8b8b0,AICallback_R_Ron_TakeItem,988,__cdecl,False,True,decompiler-warning,
-1008bc90,8bc90,AICallback_R_Ron_Fighting,1398,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
-1008c500,8c500,AICallback_R_Lr300_BaseOrgCtrl,576,unknown,False,True,decompiler-warning,
-1008c740,8c740,AICallback_R_Ron_FightingEvas,94,unknown,False,True,decompiler-warning,
+1008bc90,8bc90,AICallback_R_Ron_Fighting,1398,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+1008c500,8c500,AICallback_R_Lr300_BaseOrgCtrl,576,__cdecl,False,True,decompiler-warning,
+1008c740,8c740,AICallback_R_Ron_FightingEvas,94,__cdecl,False,True,decompiler-warning,
 1008cb30,8cb30,AICallback_R_Ron_FightingPros,86,__cdecl,False,True,decompiler-warning,
-1008ce10,8ce10,AICallback_R_Ron_FightingDuel,84,unknown,False,True,decompiler-warning,
-1008d0f0,8d0f0,AICallback_Gregor_Fighting_Control_Think,830,unknown,False,True,decompiler-warning,
+1008ce10,8ce10,AICallback_R_Ron_FightingDuel,84,__cdecl,False,True,decompiler-warning,
+1008d0f0,8d0f0,AICallback_Gregor_Fighting_Control_Think,830,__cdecl,False,True,decompiler-warning,
 1008d41d,8d41d,Catch@1008d41d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1008d431,8d431,Catch@1008d431,33,unknown,False,True,decompiler-warning|undefined-return,
 1008d470,8d470,AICallback_Gregor_Fighting_Control_event_entry,222,__cdecl,False,True,decompiler-warning,
 1008d54e,8d54e,Catch@1008d54e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1008d562,8d562,Catch@1008d562,33,unknown,False,True,decompiler-warning|undefined-return,
 1008d590,8d590,AICallback_Gregor_Fighting_Check,1565,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000010 in_stack_00000014 in_stack_00000020 in_stack_00000028 unaff_retaddr
-1008dbb0,8dbb0,AICallback_Gregor_Fighting_GetTargetsFild,398,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
+1008dbb0,8dbb0,AICallback_Gregor_Fighting_GetTargetsFild,398,__cdecl,False,True,register-or-stack,in_stack_00000008 in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000020
 1008dd40,8dd40,BotSelectCombatWeapons_1008dd40,4545,__cdecl,False,True,decompiler-warning|generic-parameter,
-1008ef10,8ef10,AICallback_Gregor_Fighting_CheckChild,811,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
+1008ef10,8ef10,AICallback_Gregor_Fighting_CheckChild,811,__cdecl,False,True,register-or-stack,extraout_EAX in_stack_0000000c in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_00000024
 1008f240,8f240,AICallback_Gregor_FightingEvas_GetTargetsFild,1533,__cdecl,False,True,decompiler-warning,
 1008f840,8f840,AICallback_Gregor_FightingPros_GetTargetsFild,1741,__cdecl,False,True,decompiler-warning,
 1008ff10,8ff10,AICallback_Gregor_FightingDuel_GetTargetsFild,1836,__cdecl,False,True,decompiler-warning,
 10090640,90640,ScoreBotItemGoalVariantD,2736,__cdecl,False,True,decompiler-warning,
 10091190,91190,AICallback_R_Gregor_BaseGetItem,958,__cdecl,False,True,decompiler-warning,
 10091550,91550,AICallback_R_Gregor_TakeItem,935,__cdecl,False,True,decompiler-warning,
-10091900,91900,AICallback_R_Gregor_Fighting,1392,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
-10092160,92160,AICallback_R_Gregor_FightingEvas,94,unknown,False,True,decompiler-warning,
+10091900,91900,AICallback_R_Gregor_Fighting,1392,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
+10092160,92160,AICallback_R_Gregor_FightingEvas,94,__cdecl,False,True,decompiler-warning,
 10092550,92550,AICallback_R_Gregor_FightingPros,86,__cdecl,False,True,decompiler-warning,
-10092830,92830,AICallback_R_Gregor_FightingDuel,84,unknown,False,True,decompiler-warning,
+10092830,92830,AICallback_R_Gregor_FightingDuel,84,__cdecl,False,True,decompiler-warning,
 10092b10,92b10,FindNearestTeamItemEntity,548,__cdecl,False,True,,
 10092d40,92d40,FUN_10092d40,10,__cdecl,False,True,,
 10092d50,92d50,AIRegister_C_MyTeam,30,__cdecl,False,True,,
@@ -2832,7 +2832,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10093050,93050,AIRegister_CTF_Main_Think,30,__cdecl,False,True,,
 10093070,93070,RegisterExitCallback_10093080,12,__cdecl,False,True,,
 10093080,93080,ExitCallback_10093080,10,__cdecl,False,True,,
-10093090,93090,AICallback_CTF_Main_Think,1817,__cdecl,False,True,decompiler-warning|generic-parameter|register-or-stack,extraout_var extraout_var_00 extraout_var_01
+10093090,93090,AICallback_CTF_Main_Think,1817,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00 extraout_var_01
 100937a9,937a9,Catch@100937a9,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100937bd,937bd,Catch@100937bd,40,unknown,False,True,decompiler-warning|undefined-return,
 10093800,93800,FUN_10093800,10,__cdecl,False,True,,
@@ -2853,14 +2853,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10093ca0,93ca0,AIRegister_CTF_Commander_Check,30,__cdecl,False,True,,
 10093cc0,93cc0,RegisterExitCallback_10093cd0,12,__cdecl,False,True,,
 10093cd0,93cd0,ExitCallback_10093cd0,10,__cdecl,False,True,,
-10093ce0,93ce0,AICallback_CTF_Commander_Check,301,__cdecl,False,True,generic-parameter,
+10093ce0,93ce0,AICallback_CTF_Commander_Check,301,__cdecl,False,True,,
 10093e0d,93e0d,Catch@10093e0d,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10093e21,93e21,Catch@10093e21,40,unknown,False,True,decompiler-warning|undefined-return,
 10093e50,93e50,FUN_10093e50,10,__cdecl,False,True,,
 10093e60,93e60,AIRegister_CTF_Commander_Think,30,__cdecl,False,True,,
 10093e80,93e80,RegisterExitCallback_10093e90,12,__cdecl,False,True,,
 10093e90,93e90,ExitCallback_10093e90,10,__cdecl,False,True,,
-10093ea0,93ea0,AICallback_CTF_Commander_Think,1563,__cdecl,False,True,decompiler-warning|generic-parameter|register-or-stack|structure-access,extraout_var extraout_var_00
+10093ea0,93ea0,AICallback_CTF_Commander_Think,1563,__cdecl,False,True,decompiler-warning|register-or-stack|structure-access,extraout_var extraout_var_00
 10094590,94590,FUN_10094590,10,__cdecl,False,True,,
 100945a0,945a0,AIRegister_CTF_Commander_Init,30,__cdecl,False,True,,
 100945c0,945c0,RegisterExitCallback_100945d0,12,__cdecl,False,True,,
@@ -2870,7 +2870,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10094610,94610,AIRegister_CTF_Carrier_Check,30,__cdecl,False,True,,
 10094630,94630,RegisterExitCallback_10094640,12,__cdecl,False,True,,
 10094640,94640,ExitCallback_10094640,10,__cdecl,False,True,,
-10094650,94650,AICallback_CTF_Carrier_Check,1441,__cdecl,False,True,decompiler-warning|generic-parameter|register-or-stack,extraout_var extraout_var_00
+10094650,94650,AICallback_CTF_Carrier_Check,1441,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00
 10094bf1,94bf1,Catch@10094bf1,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10094c05,94c05,Catch@10094c05,40,unknown,False,True,decompiler-warning|undefined-return,
 10094c30,94c30,FUN_10094c30,10,__cdecl,False,True,,
@@ -2887,7 +2887,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10094eb0,94eb0,AIRegister_CTF_BaseDefender_Check,30,__cdecl,False,True,,
 10094ed0,94ed0,RegisterExitCallback_10094ee0,12,__cdecl,False,True,,
 10094ee0,94ee0,ExitCallback_10094ee0,10,__cdecl,False,True,,
-10094ef0,94ef0,AICallback_CTF_BaseDefender_Check,426,__cdecl,False,True,decompiler-warning|generic-parameter,
+10094ef0,94ef0,AICallback_CTF_BaseDefender_Check,426,__cdecl,False,True,decompiler-warning,
 1009509a,9509a,Catch@1009509a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100950ae,950ae,Catch@100950ae,40,unknown,False,True,decompiler-warning|undefined-return,
 100950e0,950e0,FUN_100950e0,10,__cdecl,False,True,,
@@ -2904,7 +2904,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100953d0,953d0,AIRegister_CTF_CarrierDefender_Check,30,__cdecl,False,True,,
 100953f0,953f0,RegisterExitCallback_10095400,12,__cdecl,False,True,,
 10095400,95400,ExitCallback_10095400,10,__cdecl,False,True,,
-10095410,95410,AICallback_CTF_CarrierDefender_Check,127,__cdecl,False,True,generic-parameter,
+10095410,95410,AICallback_CTF_CarrierDefender_Check,127,__cdecl,False,True,,
 10095490,95490,FUN_10095490,10,__cdecl,False,True,,
 100954a0,954a0,AIRegister_CTF_CarrierDefender_Think,30,__cdecl,False,True,,
 100954c0,954c0,RegisterExitCallback_100954d0,12,__cdecl,False,True,,
@@ -2919,7 +2919,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10095840,95840,AIRegister_CTF_FlagReturn_Check,30,__cdecl,False,True,,
 10095860,95860,RegisterExitCallback_10095870,12,__cdecl,False,True,,
 10095870,95870,ExitCallback_10095870,10,__cdecl,False,True,,
-10095880,95880,AICallback_CTF_FlagReturn_Check,127,__cdecl,False,True,generic-parameter,
+10095880,95880,AICallback_CTF_FlagReturn_Check,127,__cdecl,False,True,,
 10095900,95900,FUN_10095900,10,__cdecl,False,True,,
 10095910,95910,AIRegister_CTF_FlagReturn_Think,30,__cdecl,False,True,,
 10095930,95930,RegisterExitCallback_10095940,12,__cdecl,False,True,,
@@ -3137,23 +3137,23 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1009dd3f,9dd3f,Catch@1009dd3f,40,unknown,False,True,decompiler-warning|undefined-return,
 1009dd70,9dd70,AICallback_ASS_BaseDefender_GetTargetsFild,422,__cdecl,False,True,decompiler-warning,
 1009df20,9df20,AICallback_ASS_CarrierDefender_Check,131,__cdecl,False,True,,
-1009dfb0,9dfb0,AICallback_ASS_CarrierDefender_Think,696,unknown,False,True,decompiler-warning|register-or-stack,extraout_var unaff_retaddr
+1009dfb0,9dfb0,AICallback_ASS_CarrierDefender_Think,696,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_var unaff_retaddr
 1009e270,9e270,AICallback_ASS_CarrierDefender_GetTargetsFild,433,__cdecl,False,True,register-or-stack,extraout_var
 1009e430,9e430,AICallback_ASS_FlagReturn_Check,127,__cdecl,False,True,,
-1009e4b0,9e4b0,AICallback_ASS_FlagReturn_Think,702,unknown,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00 extraout_var_01
+1009e4b0,9e4b0,AICallback_ASS_FlagReturn_Think,702,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00 extraout_var_01
 1009e770,9e770,AICallback_ASS_FlagReturn_GetTargetsFild,222,__cdecl,False,True,,
 1009e850,9e850,AICallback_ASS_R_Main,1778,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00
-1009ef50,9ef50,AICallback_ASS_R_Carrier,235,unknown,False,True,decompiler-warning,
-1009f040,9f040,AICallback_ASS_R_BaseDefender,1435,unknown,False,True,decompiler-warning,
+1009ef50,9ef50,AICallback_ASS_R_Carrier,235,__cdecl,False,True,decompiler-warning,
+1009f040,9f040,AICallback_ASS_R_BaseDefender,1435,__cdecl,False,True,decompiler-warning,
 1009f6d0,9f6d0,AICallback_ASS_R_CarrierDefender,392,__cdecl,False,True,decompiler-warning,
-1009f860,9f860,AICallback_ASS_R_FlagReturn,817,unknown,False,True,decompiler-warning|register-or-stack,extraout_var
+1009f860,9f860,AICallback_ASS_R_FlagReturn,817,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_var
 1009fba0,9fba0,AICallback_ASS_S_Carrier,234,__cdecl,False,True,,
 1009fc90,9fc90,AICallback_ASS_S_UpdateSoldier,83,__cdecl,False,True,,
 1009fcf0,9fcf0,AICallback_EE_MAN_Control_Think,194,__cdecl,False,True,decompiler-warning,
 1009fdb2,9fdb2,Catch@1009fdb2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1009fdc6,9fdc6,Catch@1009fdc6,40,unknown,False,True,decompiler-warning|undefined-return,
 1009fdf0,9fdf0,AICallback_EE_MAN_Control_EventEntry,415,__cdecl,False,True,decompiler-warning,
-1009ff90,9ff90,AICallback_EE_MAN_Control_CheckChild,255,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX
+1009ff90,9ff90,AICallback_EE_MAN_Control_CheckChild,255,__cdecl,False,True,register-or-stack,extraout_EAX
 100a0090,a0090,AICallback_EE_MAN_Process_EventEntry,163,__cdecl,False,True,decompiler-warning,
 100a03e0,a03e0,AICallback_EE_MAN_Process_Check,375,__cdecl,False,True,decompiler-warning,
 100a0560,a0560,AICallback_EE_MAN_Go_Think,98,__cdecl,False,True,decompiler-warning,
@@ -3186,7 +3186,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100a2750,a2750,AICallback_EE_WOMAN_Process_Check,87,__cdecl,False,True,decompiler-warning,
 100a27b0,a27b0,AICallback_EE_WOMAN_Go_Check,185,__cdecl,False,True,decompiler-warning,
 100a2870,a2870,AICallback_EE_WOMAN_Go_GetTargetsFild,673,__cdecl,False,True,decompiler-warning,
-100a2b20,a2b20,AICallback_EE_WOMAN_Wait_Check,596,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX
+100a2b20,a2b20,AICallback_EE_WOMAN_Wait_Check,596,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX
 100a2d80,a2d80,AICallback_EE_WOMAN_Play_Init,61,__cdecl,False,True,,
 100a2dc0,a2dc0,AICallback_EE_WOMAN_Play_Check,254,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX
 100a2ef0,a2ef0,AICallback_EE_WOMAN_Play_CheckChild,84,__cdecl,False,True,register-or-stack,extraout_EAX
@@ -3459,14 +3459,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100b6960,b6960,AIRegister_Respawn_Check,30,__cdecl,False,True,,
 100b6980,b6980,RegisterExitCallback_100b6990,12,__cdecl,False,True,,
 100b6990,b6990,ExitCallback_100b6990,10,__cdecl,False,True,,
-100b69a0,b69a0,AICallback_Respawn_Check,130,__cdecl,False,True,decompiler-warning|generic-parameter,
+100b69a0,b69a0,AICallback_Respawn_Check,130,__cdecl,False,True,decompiler-warning,
 100b6a22,b6a22,Catch@100b6a22,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100b6a36,b6a36,Catch@100b6a36,33,unknown,False,True,decompiler-warning|undefined-return,
 100b6a60,b6a60,FUN_100b6a60,10,__cdecl,False,True,,
 100b6a70,b6a70,AIRegister_GetItems_Check,30,__cdecl,False,True,,
 100b6a90,b6a90,RegisterExitCallback_100b6aa0,12,__cdecl,False,True,,
 100b6aa0,b6aa0,ExitCallback_100b6aa0,10,__cdecl,False,True,,
-100b6ab0,b6ab0,AICallback_GetItems_Check,296,__cdecl,False,True,decompiler-warning|generic-parameter,
+100b6ab0,b6ab0,AICallback_GetItems_Check,296,__cdecl,False,True,decompiler-warning,
 100b6bd8,b6bd8,Catch@100b6bd8,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100b6bec,b6bec,Catch@100b6bec,33,unknown,False,True,decompiler-warning|undefined-return,
 100b6c10,b6c10,FUN_100b6c10,10,__cdecl,False,True,,
@@ -3481,7 +3481,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100b74e0,b74e0,AIRegister_TakeItem_Check,30,__cdecl,False,True,,
 100b7500,b7500,RegisterExitCallback_100b7510,12,__cdecl,False,True,,
 100b7510,b7510,ExitCallback_100b7510,10,__cdecl,False,True,,
-100b7520,b7520,AICallback_TakeItem_Check,1306,__cdecl,False,True,decompiler-warning|generic-parameter,
+100b7520,b7520,AICallback_TakeItem_Check,1306,__cdecl,False,True,decompiler-warning,
 100b7a3a,b7a3a,Catch@100b7a3a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100b7a4e,b7a4e,Catch@100b7a4e,33,unknown,False,True,decompiler-warning|undefined-return,
 100b7a70,b7a70,GetBotItemSlotStorageDword,34,__cdecl,False,True,,
@@ -3535,7 +3535,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100b8ee0,b8ee0,AIRegister_Fighting_Check,30,__cdecl,False,True,,
 100b8f00,b8f00,RegisterExitCallback_100b8f10,12,__cdecl,False,True,,
 100b8f10,b8f10,ExitCallback_100b8f10,10,__cdecl,False,True,,
-100b8f20,b8f20,AICallback_Fighting_Check,1486,__cdecl,False,True,decompiler-warning|generic-parameter,
+100b8f20,b8f20,AICallback_Fighting_Check,1486,__cdecl,False,True,decompiler-warning,
 100b94cc,b94cc,Catch@100b94cc,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100b94e0,b94e0,Catch@100b94e0,33,unknown,False,True,decompiler-warning|undefined-return,
 100b9530,b9530,FUN_100b9530,10,__cdecl,False,True,,
@@ -3895,7 +3895,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c6390,c6390,DeletingDestructIdealXDataBase,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 100c63b0,c63b0,DestructIdealXDataBase,11,__thiscall,False,True,untyped-this,
 100c63c0,c63c0,ResetIdealXDataActiveFlagAndReturnNegOne,10,__thiscall,False,True,untyped-this,
-100c63d0,c63d0,CreateRegisteredIdealXDataASSTeamInfo,101,__cdecl,False,True,generic-parameter,
+100c63d0,c63d0,CreateRegisteredIdealXDataASSTeamInfo,101,__cdecl,False,True,,
 100c6440,c6440,FUN_100c6440,10,__cdecl,False,True,,
 100c6450,c6450,RegisterIdealXDataFactory_ASSTeamInfo,32,__cdecl,False,True,,
 100c6470,c6470,RegisterExitCallback_100c6480,12,__cdecl,False,True,,
@@ -3904,11 +3904,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c64a0,c64a0,RegisterCIdealXDataASSTeamInfoMetadata,21,__cdecl,False,True,,
 100c64c0,c64c0,RegisterExitCallback_100c64d0,12,__cdecl,False,True,,
 100c64d0,c64d0,ExitCallback_100c64d0,31,__cdecl,False,True,,
-100c64f0,c64f0,CIdealXDataASSTeamInfoConstruct,72,__fastcall,False,True,generic-parameter,
+100c64f0,c64f0,CIdealXDataASSTeamInfoConstruct,72,__fastcall,False,True,,
 100c6540,c6540,GetIdealXDataNode103438d8,6,__cdecl,False,True,,
 100c6550,c6550,CIdealXData_ASS_TeamInfo::PrintIdealXDataHierarchyTree100c6550,23,__thiscall,False,True,,
-100c6570,c6570,CIdealXData_ASS_TeamInfo::CIdealXDataASSTeamInfoScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-100c6590,c6590,CIdealXDataASSTeamInfoDestruct,11,unknown,False,True,undefined-return,
+100c6570,c6570,CIdealXData_ASS_TeamInfo::CIdealXDataASSTeamInfoScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
+100c6590,c6590,CIdealXDataASSTeamInfoDestruct,11,__fastcall,False,True,,
 100c65a0,c65a0,CIdealXData_ASS_TeamInfo::DispatchIdealXDataAssTeamInfoCommand,96,__thiscall,False,True,,
 100c6620,c6620,UpdateIdealXDataAssTeamInfoEvent,1007,__fastcall,False,True,,
 100c6a80,c6a80,ReadIdealXDataAssTeamInfoSlot,143,__fastcall,False,True,,
@@ -3919,7 +3919,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c6d60,c6d60,FindIdealXDataAssTeamInfoByWeapon,151,__fastcall,False,True,,
 100c6e00,c6e00,CIdealXData_ASS_TeamInfo::SaveIdealXDataAssTeamInfoToFile,212,__thiscall,False,True,,
 100c6ee0,c6ee0,CIdealXData_ASS_TeamInfo::LoadIdealXDataAssTeamInfoFromFile,379,__thiscall,False,True,,
-100c7060,c7060,CreateRegisteredIdealXDataBotSay,101,__cdecl,False,True,generic-parameter,
+100c7060,c7060,CreateRegisteredIdealXDataBotSay,101,__cdecl,False,True,,
 100c70d0,c70d0,FUN_100c70d0,10,__cdecl,False,True,,
 100c70e0,c70e0,RegisterIdealXDataFactory_BotSay,32,__cdecl,False,True,,
 100c7100,c7100,RegisterExitCallback_100c7110,12,__cdecl,False,True,,
@@ -3928,11 +3928,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c7130,c7130,RegisterCIdealXDataBotSayMetadata,21,__cdecl,False,True,,
 100c7150,c7150,RegisterExitCallback_100c7160,12,__cdecl,False,True,,
 100c7160,c7160,ExitCallback_100c7160,31,__cdecl,False,True,,
-100c7180,c7180,CIdealXDataBotSayConstruct,139,__fastcall,False,True,generic-parameter,
+100c7180,c7180,CIdealXDataBotSayConstruct,139,__fastcall,False,True,,
 100c7210,c7210,GetIdealXDataNode10343938,6,__cdecl,False,True,,
 100c7220,c7220,PrintIdealXDataHierarchyTree100c7220,23,__thiscall,False,True,untyped-this,
-100c7240,c7240,CIdealXDataBotSayScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
-100c7260,c7260,CIdealXDataBotSayDestruct,122,__fastcall,False,True,generic-parameter,
+100c7240,c7240,CIdealXDataBotSayScalarDeletingDestructor,30,__thiscall,False,True,untyped-this,
+100c7260,c7260,CIdealXDataBotSayDestruct,122,__fastcall,False,True,,
 100c72e0,c72e0,GetIdealXDataBotSayEntryCount,30,__fastcall,False,True,,
 100c7300,c7300,LoadIdealXDataBotSayTable,438,__fastcall,False,True,register-or-stack,in_stack_00000105
 100c74c0,c74c0,ReadEscapedLineFromFile,117,__cdecl,False,True,,
@@ -3942,7 +3942,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c7760,c7760,SelectIdealXDataBotSayMessage,510,__fastcall,False,True,decompiler-warning,
 100c7960,c7960,SaveIdealXDataBotSayTable,294,__thiscall,False,True,untyped-this,
 100c7a90,c7a90,LoadIdealXDataBotSayFromFile,463,__thiscall,False,True,register-or-stack|untyped-this,in_stack_0000100c
-100c7c60,c7c60,CreateRegisteredIdealXDataCTFTeamInfo,101,__cdecl,False,True,generic-parameter,
+100c7c60,c7c60,CreateRegisteredIdealXDataCTFTeamInfo,101,__cdecl,False,True,,
 100c7cd0,c7cd0,FUN_100c7cd0,10,__cdecl,False,True,,
 100c7ce0,c7ce0,RegisterIdealXDataFactory_CTFTeamInfo,32,__cdecl,False,True,,
 100c7d00,c7d00,RegisterExitCallback_100c7d10,12,__cdecl,False,True,,
@@ -3951,11 +3951,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c7d30,c7d30,RegisterCIdealXDataCTFTeamInfoMetadata,21,__cdecl,False,True,,
 100c7d50,c7d50,RegisterExitCallback_100c7d60,12,__cdecl,False,True,,
 100c7d60,c7d60,ExitCallback_100c7d60,31,__cdecl,False,True,,
-100c7d80,c7d80,CIdealXDataCTFTeamInfoConstruct,91,__fastcall,False,True,generic-parameter,
+100c7d80,c7d80,CIdealXDataCTFTeamInfoConstruct,91,__fastcall,False,True,,
 100c7de0,c7de0,GetIdealXDataNode10343998,6,__cdecl,False,True,,
 100c7df0,c7df0,CIdealXData_CTF_TeamInfo::PrintIdealXDataHierarchyTree100c7df0,23,__thiscall,False,True,,
-100c7e10,c7e10,CIdealXData_CTF_TeamInfo::CIdealXDataCTFTeamInfoScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-100c7e30,c7e30,CIdealXDataCTFTeamInfoDestruct,11,unknown,False,True,undefined-return,
+100c7e10,c7e10,CIdealXData_CTF_TeamInfo::CIdealXDataCTFTeamInfoScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
+100c7e30,c7e30,CIdealXDataCTFTeamInfoDestruct,11,__fastcall,False,True,,
 100c7e40,c7e40,GetIdealXDataCtfTeamInfoClassSize,6,__cdecl,False,True,,
 100c7e50,c7e50,CIdealXData_CTF_TeamInfo::DispatchIdealXDataCtfTeamInfoCommand,96,__thiscall,False,True,,
 100c7ed0,c7ed0,UpdateIdealXDataCtfTeamInfoEvent,1001,__fastcall,False,True,,
@@ -3991,7 +3991,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c9220,c9220,CIdealXData_DOM_TeamInfo::SetIdealXDataEntitySlotFallback,206,__thiscall,False,True,,
 100c92f0,c92f0,CIdealXData_DOM_TeamInfo::FindIdealXDataDomTeamInfoByOrderCode,149,__thiscall,False,True,,
 100c9390,c9390,CIdealXData_DOM_TeamInfo::SaveIdealXDataDomTeamInfoToFile,308,__thiscall,False,True,,
-100c94d0,c94d0,CreateRegisteredIdealXDataEnemyPredict,101,__cdecl,False,True,generic-parameter,
+100c94d0,c94d0,CreateRegisteredIdealXDataEnemyPredict,101,__cdecl,False,True,,
 100c9540,c9540,FUN_100c9540,10,__cdecl,False,True,,
 100c9550,c9550,RegisterIdealXDataFactory_EnemyPredict,32,__cdecl,False,True,,
 100c9570,c9570,RegisterExitCallback_100c9580,12,__cdecl,False,True,,
@@ -4000,10 +4000,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c95a0,c95a0,RegisterCIdealXDataEnemyPredictMetadata,21,__cdecl,False,True,,
 100c95c0,c95c0,RegisterExitCallback_100c95d0,12,__cdecl,False,True,,
 100c95d0,c95d0,ExitCallback_100c95d0,31,__cdecl,False,True,,
-100c95f0,c95f0,CIdealXDataEnemyPredictConstruct,75,__fastcall,False,True,generic-parameter,
+100c95f0,c95f0,CIdealXDataEnemyPredictConstruct,75,__fastcall,False,True,,
 100c9640,c9640,GetIdealXDataNode10343a48,6,__cdecl,False,True,,
 100c9650,c9650,CIdealXData_EnemyPredict::PrintIdealXDataHierarchyTree100c9650,23,__thiscall,False,True,,
-100c9670,c9670,CIdealXData_EnemyPredict::CIdealXDataEnemyPredictScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
+100c9670,c9670,CIdealXData_EnemyPredict::CIdealXDataEnemyPredictScalarDeletingDestructor,30,__thiscall,False,True,,
 100c9690,c9690,CIdealXDataEnemyPredictDestruct,11,unknown,False,True,undefined-return,
 100c96a0,c96a0,CIdealXData_EnemyPredict::CallIdealXDataEnemyPredictProc,103,__thiscall,False,True,,
 100c9707,c9707,Catch@100c9707,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP

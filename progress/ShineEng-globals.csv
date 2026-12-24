@@ -1489,7 +1489,7 @@ address,rva,name,type,size,xref_count,comment
 102a83dc,2a83dc,g_pServerDominationRules,/ghidra-mcp/CServerRules *,4,2,
 102a83e4,2a83e4,g_pServer_game_rules,/ghidra-mcp/CServerRules *,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/ghidra-mcp/EServerTaskState,4,5,"Alias for g_Server_instance.nTaskState (0x102a7b88 + 0x870 = 0x102a83f8). 0=active gameplay, 1=pending task briefing, 2=briefing shown / players frozen in PM_SPECTATOR waiting for BUTTON_ATTACK|BUTTON_JUMP in PlayerThink (0x10118760)."
-1032c40c,32c40c,g_Ideal_ai_event_heap,/undefined4,4,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
+1032c40c,32c40c,g_Ideal_ai_event_heap,/ghidra-mcp/CWorldEventHeap,56,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
 1032c44c,32c44c,g_sServerCollisionWorld,/ghidra-mcp/CWorld,1060,232,
 1032c870,32c870,g_sBotWaypointGraph,/ghidra-mcp/CReferenceMap,45388,72,"Global bot waypoint/refpoint graph manager instance (72 xrefs across map load, mover linking, AI pathfinding, and DOM/CTF target selection)."
 103379e4,3379e4,g_pBotListSentinel,/void *,4,34,

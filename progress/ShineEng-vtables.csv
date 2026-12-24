@@ -2532,7 +2532,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,68,1015a4e4,15a4e4,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,72,1015a4e8,15a4e8,101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(CIdealWorld * this, void * node, void * alt_value)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,76,1015a4ec,15a4ec,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015a4a0,g_sCIdealXDataASSTeamInfoVtable,80,1015a4f0,15a4f0,100c6570,CIdealXData_ASS_TeamInfo::CIdealXDataASSTeamInfoScalarDeletingDestructor,"void * __thiscall CIdealXDataASSTeamInfoScalarDeletingDestructor(CIdealXData_ASS_TeamInfo * this, byte param_1)",False
+1015a4a0,g_sCIdealXDataASSTeamInfoVtable,80,1015a4f0,15a4f0,100c6570,CIdealXData_ASS_TeamInfo::CIdealXDataASSTeamInfoScalarDeletingDestructor,"void * __thiscall CIdealXDataASSTeamInfoScalarDeletingDestructor(CIdealXData_ASS_TeamInfo * this, byte flags)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,84,1015a4f4,15a4f4,100c6540,GetIdealXDataNode103438d8,ShineClassHierarchyNode * __cdecl GetIdealXDataNode103438d8(void),False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,88,1015a4f8,15a4f8,100c6550,CIdealXData_ASS_TeamInfo::PrintIdealXDataHierarchyTree100c6550,"void __thiscall PrintIdealXDataHierarchyTree100c6550(CIdealXData_ASS_TeamInfo * this, _iobuf * file)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,92,1015a4fc,15a4fc,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -2559,7 +2559,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a50c,g_sCIdealXDataBotSayVtable,68,1015a550,15a550,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a50c,g_sCIdealXDataBotSayVtable,72,1015a554,15a554,101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(CIdealWorld * this, void * node, void * alt_value)",False
 1015a50c,g_sCIdealXDataBotSayVtable,76,1015a558,15a558,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015a50c,g_sCIdealXDataBotSayVtable,80,1015a55c,15a55c,100c7240,CIdealXDataBotSayScalarDeletingDestructor,"void * __thiscall CIdealXDataBotSayScalarDeletingDestructor(void * this, byte param_1)",False
+1015a50c,g_sCIdealXDataBotSayVtable,80,1015a55c,15a55c,100c7240,CIdealXDataBotSayScalarDeletingDestructor,"void * __thiscall CIdealXDataBotSayScalarDeletingDestructor(void * this, byte flags)",False
 1015a50c,g_sCIdealXDataBotSayVtable,84,1015a560,15a560,100c7210,GetIdealXDataNode10343938,ShineClassHierarchyNode * __cdecl GetIdealXDataNode10343938(void),False
 1015a50c,g_sCIdealXDataBotSayVtable,88,1015a564,15a564,100c7220,PrintIdealXDataHierarchyTree100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)",False
 1015a50c,g_sCIdealXDataBotSayVtable,92,1015a568,15a568,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -2586,7 +2586,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,68,1015a5bc,15a5bc,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,72,1015a5c0,15a5c0,101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(CIdealWorld * this, void * node, void * alt_value)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,76,1015a5c4,15a5c4,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015a578,g_sCIdealXDataCTFTeamInfoVtable,80,1015a5c8,15a5c8,100c7e10,CIdealXData_CTF_TeamInfo::CIdealXDataCTFTeamInfoScalarDeletingDestructor,"void * __thiscall CIdealXDataCTFTeamInfoScalarDeletingDestructor(CIdealXData_CTF_TeamInfo * this, byte param_1)",False
+1015a578,g_sCIdealXDataCTFTeamInfoVtable,80,1015a5c8,15a5c8,100c7e10,CIdealXData_CTF_TeamInfo::CIdealXDataCTFTeamInfoScalarDeletingDestructor,"void * __thiscall CIdealXDataCTFTeamInfoScalarDeletingDestructor(CIdealXData_CTF_TeamInfo * this, byte flags)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,84,1015a5cc,15a5cc,100c7de0,GetIdealXDataNode10343998,ShineClassHierarchyNode * __cdecl GetIdealXDataNode10343998(void),False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,88,1015a5d0,15a5d0,100c7df0,CIdealXData_CTF_TeamInfo::PrintIdealXDataHierarchyTree100c7df0,"void __thiscall PrintIdealXDataHierarchyTree100c7df0(CIdealXData_CTF_TeamInfo * this, _iobuf * file)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,92,1015a5d4,15a5d4,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -2640,7 +2640,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a67c,g_sCIdealXDataEnemyPredictVtable,68,1015a6c0,15a6c0,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,72,1015a6c4,15a6c4,101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(CIdealWorld * this, void * node, void * alt_value)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,76,1015a6c8,15a6c8,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015a67c,g_sCIdealXDataEnemyPredictVtable,80,1015a6cc,15a6cc,100c9670,CIdealXData_EnemyPredict::CIdealXDataEnemyPredictScalarDeletingDestructor,"void * __thiscall CIdealXDataEnemyPredictScalarDeletingDestructor(CIdealXData_EnemyPredict * this, byte param_1)",False
+1015a67c,g_sCIdealXDataEnemyPredictVtable,80,1015a6cc,15a6cc,100c9670,CIdealXData_EnemyPredict::CIdealXDataEnemyPredictScalarDeletingDestructor,"void * __thiscall CIdealXDataEnemyPredictScalarDeletingDestructor(CIdealXData_EnemyPredict * this, byte flags)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,84,1015a6d0,15a6d0,100c9640,GetIdealXDataNode10343a48,ShineClassHierarchyNode * __cdecl GetIdealXDataNode10343a48(void),False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,88,1015a6d4,15a6d4,100c9650,CIdealXData_EnemyPredict::PrintIdealXDataHierarchyTree100c9650,"void __thiscall PrintIdealXDataHierarchyTree100c9650(CIdealXData_EnemyPredict * this, _iobuf * file)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,92,1015a6d8,15a6d8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
