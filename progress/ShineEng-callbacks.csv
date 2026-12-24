@@ -5704,7 +5704,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a550,15a550,aligned-word,,1015a50c,68,10126a00,WriteNonDefaultTypedFieldText,False
 1015a554,15a554,aligned-word,,1015a50c,72,101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,False
 1015a558,15a558,aligned-word,,1015a50c,76,10126990,IterateAndInvokeLinkedList10126990,False
-1015a55c,15a55c,aligned-word,,1015a50c,80,100c7240,CIdealXDataBotSayScalarDeletingDestructor,False
+1015a55c,15a55c,aligned-word,,1015a50c,80,100c7240,CIdealXData_BotSay::CIdealXDataBotSayScalarDeletingDestructor,False
 1015a560,15a560,aligned-word,,1015a50c,84,100c7210,GetIdealXDataNode10343938,False
 1015a564,15a564,aligned-word,,1015a50c,88,100c7220,PrintIdealXDataHierarchyTree100c7220,False
 1015a568,15a568,aligned-word,,1015a50c,92,100041f0,SPI_jnmInit,False

@@ -2517,9 +2517,7 @@ generic-parameter,10066d90,param_1
 generic-parameter,10066e20,param_1
 generic-parameter,10066e20,param_2
 generic-parameter,10066e20,param_3
-generic-parameter,10066f80,param_1
 generic-parameter,10067090,param_1
-generic-parameter,10067390,param_1
 generic-parameter,10067780,param_1
 generic-parameter,10067a80,param_1
 generic-parameter,100680b0,param_1
@@ -2639,53 +2637,19 @@ generic-parameter,1008dd40,param_4
 generic-parameter,1008dd40,param_5
 generic-parameter,1008dd40,param_6
 generic-parameter,1008dd40,param_7
-generic-parameter,10092f00,param_1
-generic-parameter,10092ff0,param_1
 generic-parameter,100af3b0,param_1
 generic-parameter,100af3b0,param_2
 generic-parameter,100af3b0,param_3
 generic-parameter,100af3b0,param_4
-generic-parameter,100c9cd0,param_2
-generic-parameter,100d2730,param_1
-generic-parameter,100d2730,param_2
-generic-parameter,100de350,param_1
-generic-parameter,100de350,param_2
-generic-parameter,100de350,param_3
-generic-parameter,100ec460,param_1
-generic-parameter,100ec4c0,param_1
-generic-parameter,100ec5b0,param_1
-generic-parameter,100ec5b0,param_2
-generic-parameter,100ec5e0,param_1
 generic-parameter,100ecdb0,param_1
 generic-parameter,100ecdf0,param_1
 generic-parameter,100ece10,param_1
 generic-parameter,100ece20,param_1
 generic-parameter,100ece20,param_2
 generic-parameter,100ece70,param_1
-generic-parameter,100ed060,param_1
-generic-parameter,100ed060,param_2
 generic-parameter,100ed090,param_1
-generic-parameter,100ed390,param_1
-generic-parameter,100ed4d0,param_1
-generic-parameter,100ed4f0,param_1
-generic-parameter,100ed8e0,param_1
-generic-parameter,100ed8e0,param_2
-generic-parameter,100ed900,param_1
-generic-parameter,100ed930,param_1
-generic-parameter,100edce0,param_1
-generic-parameter,100eec60,param_1
-generic-parameter,100eefa0,param_1
-generic-parameter,100eeff0,param_1
-generic-parameter,100ef020,param_1
-generic-parameter,100ef320,param_1
 generic-parameter,100ef3d0,param_1
 generic-parameter,100ef3d0,param_2
-generic-parameter,100ef780,param_1
-generic-parameter,100ef780,param_2
-generic-parameter,100eff10,param_1
-generic-parameter,100eff10,param_2
-generic-parameter,100f0080,param_1
-generic-parameter,100f0260,param_1
 generic-parameter,100f7b10,param_3
 generic-parameter,100fabe0,param_1
 generic-parameter,100fae80,param_1
@@ -3075,12 +3039,10 @@ placeholder-field,/ghidra-mcp/CIdealCircumstance+212:<unnamed>,"8 sites; example
 placeholder-field,/ghidra-mcp/CIdealCircumstance+268:nField_10c,"5 sites; examples [100aeee6, 100e7ef3, 100e7ef9, 100e816a, 100e8463]"
 placeholder-field,/ghidra-mcp/CIdealObject+108:<unnamed>,"48 sites; examples [1007a291, 1007b9f5, 100807a0, 10081ed6, 1008c68f]"
 placeholder-field,/ghidra-mcp/CIdealObject+109:<unnamed>,"8 sites; examples [100a5990, 100b7930, 100b793a, 100b7941, 100b7948]"
-placeholder-field,/ghidra-mcp/CIdealObject+12:<unnamed>,"7 sites; examples [100dd9de, 100eb216, 100eb816, 100f01bd, 100f01d7]"
-placeholder-field,/ghidra-mcp/CIdealObject+16:<unnamed>,"5 sites; examples [100eb20d, 100eb80d, 100f01b6, 100f01c6, 100f04fa]"
-placeholder-field,/ghidra-mcp/CIdealObject+20:<unnamed>,"5 sites; examples [100eb21e, 100eb81e, 100f01de, 100f05b7, 100f05c9]"
-placeholder-field,/ghidra-mcp/CIdealObject+88:<unnamed>,"11 sites; examples [100ce232, 100e8148, 100ea22d, 100eb90d, 100ec69d]"
-placeholder-field,/ghidra-mcp/CIdealObject+8:<unnamed>,"14 sites; examples [100d99d9, 100d9a53, 100d9b33, 100d9b4d, 100d9cb4]"
-placeholder-field,/ghidra-mcp/CIdealObject+92:<unnamed>,"17 sites; examples [100bbd24, 100ce22d, 100ce237, 100e814a, 100e8150]"
+placeholder-field,/ghidra-mcp/CIdealObject+12:<unnamed>,"8 sites; examples [100dd9de, 100eb216, 100eb816, 100ed3fb, 100f01bd]"
+placeholder-field,/ghidra-mcp/CIdealObject+16:<unnamed>,"7 sites; examples [100eb20d, 100eb80d, 100ed3f8, 100ed553, 100f01b6]"
+placeholder-field,/ghidra-mcp/CIdealObject+20:<unnamed>,"7 sites; examples [100eb21e, 100eb81e, 100ed3fe, 100ed535, 100f01de]"
+placeholder-field,/ghidra-mcp/CIdealObject+8:<unnamed>,"16 sites; examples [100d99d9, 100d9a53, 100d9b33, 100d9b4d, 100d9cb4]"
 placeholder-field,/ghidra-mcp/CIdealProcedure+56:<unnamed>,"7 sites; examples [100e8ecd, 100e8ed9, 100e8ede, 100e8f12, 100e8f22]"
 placeholder-field,/ghidra-mcp/CIdealRule+116:<unnamed>,"11 sites; examples [10097290, 1009b8e3, 1009be38, 1009beef, 1009c08f]"
 placeholder-field,/ghidra-mcp/CIdealRule+24:<unnamed>,"6 sites; examples [10097349, 1009b907, 1009b9c3, 1009bf89, 1009c10c]"
@@ -3095,7 +3057,6 @@ placeholder-field,/ghidra-mcp/CIdealXData_CTF_TeamInfo+4:<unnamed>,"6 sites; exa
 placeholder-field,/ghidra-mcp/CNavPathState+32:<unnamed>,"13 sites; examples [100cbb25, 100cc2da, 100cc47d, 100cc5a8, 100cc6f8]"
 placeholder-field,/ghidra-mcp/CPlayerMoveLocals+60:nPad_3c,"9 sites; examples [1011fb56, 10120832, 10120d23, 10120e1a, 10120f66]"
 placeholder-field,/ghidra-mcp/CReferenceMap+28972:<unnamed>,"11 sites; examples [100fb513, 100fe1c6, 100fe1db, 100fe1e3, 100fe1f5]"
-placeholder-field,/ghidra-mcp/CSBotObject+1128:aPad_468,"11 sites; examples [100670e0, 100670e6, 100670fc, 100670fe, 10067106]"
 placeholder-field,/ghidra-mcp/CSMovedObject+1128:dwField_468,"5 sites; examples [1004d43a, 1006801c, 1006a69b, 1006a6ae, 1006a880]"
 placeholder-field,/ghidra-mcp/CSMovedObject+1140:dwField_474,"17 sites; examples [1004c983, 1004cb81, 1004cb8f, 1004cba0, 1004cc52]"
 placeholder-field,/ghidra-mcp/CSMovedObject+1144:dwField_478,"7 sites; examples [1004d3a7, 1004d3d5, 1004d3e4, 1004d42c, 1006802e]"
@@ -6144,7 +6105,6 @@ untyped-this,10064810,"void __thiscall WriteEntityItemCountFields(void * this, v
 untyped-this,10064840,"void __thiscall ReadBaseItemFields(void * this, void * pArchive, void * pContext)"
 untyped-this,10064b10,"void * __thiscall FlagItemObjectDeletingDestructor(void * this, byte param_1)"
 untyped-this,10065110,"bool __thiscall CheckItemEntityPickupAllowed(void * this, CEntity * picker)"
-untyped-this,10067390,"uint __thiscall BotTraceVisibilityToObject(void * this, void * param_1)"
 untyped-this,10067d40,void * __thiscall ConstructBotObjectBase10158554(void * this)
 untyped-this,10067d90,"void * __thiscall DeletingDestructBotObjectBase10158554(void * this, uint flags)"
 untyped-this,10067db0,void __thiscall DestructBotObjectBase10158554(void * this)
@@ -6222,26 +6182,27 @@ untyped-this,100c6340,void * __thiscall ConstructIdealXDataBase(void * this)
 untyped-this,100c6390,"void * __thiscall DeletingDestructIdealXDataBase(void * this, uint flags)"
 untyped-this,100c63b0,void __thiscall DestructIdealXDataBase(void * this)
 untyped-this,100c63c0,"int __thiscall ResetIdealXDataActiveFlagAndReturnNegOne(void * this, int arg1)"
+untyped-this,100c6590,void __thiscall CIdealXDataASSTeamInfoDestruct(void * this)
 untyped-this,100c6bb0,"void __thiscall ValidateIdealXDataEntitySlot(void * this, int nSlotIndex)"
 untyped-this,100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)"
-untyped-this,100c7240,"void * __thiscall CIdealXDataBotSayScalarDeletingDestructor(void * this, byte flags)"
 untyped-this,100c75c0,"int __thiscall DispatchIdealXDataBotSayCommand(void * this, int command)"
 untyped-this,100c7600,"int * __thiscall AddIdealStringTableEntry(void * this, char * pszKey, char * pszValue, char * pszComment)"
 untyped-this,100c7960,"void __thiscall SaveIdealXDataBotSayTable(void * this, char * filePath)"
 untyped-this,100c7a90,"void __thiscall LoadIdealXDataBotSayFromFile(void * this, char * filename)"
+untyped-this,100c7e30,void __thiscall CIdealXDataCTFTeamInfoDestruct(void * this)
 untyped-this,100c9c50,void __thiscall ResetIdealNamedFloatEntry(void * this)
 untyped-this,100c9c70,void __thiscall ConstructIdealBucketTableBase(void * this)
 untyped-this,100c9c80,"void * __thiscall DeletingDestructIdealXDataEnemyPredict(void * this, uint flags)"
 untyped-this,100c9ca0,void __thiscall DestructIdealBucketTableBase(void * this)
 untyped-this,100c9cb0,void __thiscall InitIdealObjectSubstruct100c9cb0(void * this)
-untyped-this,100c9cd0,"void __thiscall ResizeIdealTArray24(void * this, int nCount, int param_2)"
+untyped-this,100c9cd0,"void __thiscall ResizeIdealTArray24(void * this, int nCount, int nElementSize)"
 untyped-this,100c9da0,void __thiscall RelinkIdealTArrayListNodes(void * this)
 untyped-this,100caac0,"void __thiscall LoadBotIdealScriptFile(void * this, char * pszFileName)"
 untyped-this,100cac70,"void __thiscall ParseIdealScriptBlock(void * this, int pText, char bFlag)"
 untyped-this,100ccd10,"float __thiscall EvaluateIdealPerceptionScore(void * this, int pEntry)"
 untyped-this,100cd220,void * __thiscall AllocateIdealOperationSlot(void * this)
 untyped-this,100cd6b0,void __thiscall ResetIdealOperationPool(void * this)
-untyped-this,100d2730,"CIdealObject * __thiscall FindOrCreateNamedAIProcedure(void * this, byte * param_1, CIdealObject * param_2)"
+untyped-this,100d2730,"CIdealObject * __thiscall FindOrCreateNamedAIProcedure(void * this, byte * name, CIdealObject * parent)"
 untyped-this,100dd350,void __thiscall WriteBotIdealDebugLogHeader(void * this)
 untyped-this,100de0d0,"void __thiscall FindReachableWaypointsForTargetList(void * this, CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath, int unused6)"
 untyped-this,100de8a0,"void __thiscall LogIdealBotDebugMessage(void * this, int pszMsg)"
@@ -6293,27 +6254,27 @@ untyped-this,100ece20,"int __thiscall IdealBucketFindEntryByTypeAndKey(void * th
 untyped-this,100ece70,"int __thiscall IdealBucketInsertSortedEntries(void * this, int param_1)"
 untyped-this,100ecfe0,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)"
 untyped-this,100ed030,"void * __thiscall DeletingDestructIdealObjectType9(void * this, uint flags)"
-untyped-this,100ed060,"void __thiscall IdealObjectParseIncludeKey(void * this, uint param_1, uint param_2)"
+untyped-this,100ed060,"void __thiscall IdealObjectParseIncludeKey(void * this, uint key, uint value)"
 untyped-this,100ed800,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)"
-untyped-this,100ed8e0,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint param_1, uint param_2)"
+untyped-this,100ed8e0,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint key, uint value)"
 untyped-this,100ed980,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)"
 untyped-this,100eead0,"void __thiscall LinkIdealObjectType5ToHashBucket(void * this, void * obj)"
-untyped-this,100eec60,"void __thiscall CIdealObjectBuildIndexedFloatTable(void * this, int * param_1)"
+untyped-this,100eec60,"void __thiscall CIdealObjectBuildIndexedFloatTable(void * this, int * out_table)"
 untyped-this,100eed40,"float __thiscall CIdealObjectGetIndexedFloatValue(void * this, int index)"
-untyped-this,100eefa0,"int __thiscall CIdealObjectFindNamedFloat(void * this, char * param_1)"
-untyped-this,100eeff0,"int __thiscall CIdealObjectFindFloatByIndex(void * this, int param_1)"
-untyped-this,100ef020,"uint __thiscall CIdealObjectFormatDebugDescription(void * this, char * param_1)"
+untyped-this,100eefa0,"int __thiscall CIdealObjectFindNamedFloat(void * this, char * name)"
+untyped-this,100eeff0,"int __thiscall CIdealObjectFindFloatByIndex(void * this, int index)"
+untyped-this,100ef020,"uint __thiscall CIdealObjectFormatDebugDescription(void * this, char * buf)"
 untyped-this,100ef2d0,"bool __thiscall DetachAndDestroyOwnedIdealObject(void * this, void * * ppObj)"
-untyped-this,100ef320,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int param_1)"
+untyped-this,100ef320,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int target)"
 untyped-this,100ef360,int __thiscall CIdealObjectEstimateMemorySize(void * this)
-untyped-this,100ef780,"void __thiscall CIdealObjectSetIndexedFloatValue(void * this, int param_1, uint param_2)"
+untyped-this,100ef780,"void __thiscall CIdealObjectSetIndexedFloatValue(void * this, int index, uint value)"
 untyped-this,100ef7b0,int __thiscall CalculateIdealObjectSerializedSize(void * this)
 untyped-this,100efc30,"void __thiscall SerializeIdealObjectNonDefaultFields(void * this, FILE * stream, void * base, void * field_desc)"
 untyped-this,100efec0,"void __thiscall DispatchIdealObjectEntries(void * this, void * pEntryList)"
-untyped-this,100eff10,"bool __thiscall CIdealObjectParseSerializedClassname(void * this, uint param_1, uint param_2)"
+untyped-this,100eff10,"bool __thiscall CIdealObjectParseSerializedClassname(void * this, uint key, uint value)"
 untyped-this,100eff40,"void __thiscall LinkIdealObjectAndLoadXFile(void * this, void * pContext)"
 untyped-this,100f0010,"int __thiscall FormatIdealObjectSummaryString(void * this, char * out_buf)"
-untyped-this,100f0260,"int __thiscall CIdealObjectResolveSerializedReferenceFields(void * this, int * param_1)"
+untyped-this,100f0260,"int __thiscall CIdealObjectResolveSerializedReferenceFields(void * this, int * table)"
 untyped-this,100f2c50,"uint __thiscall GetIdealBucket24Packed5BitField(void * this, int index)"
 untyped-this,100f3410,void * __thiscall ConstructIdealBucket32Table(void * this)
 untyped-this,100f34b0,"void * __thiscall DeletingDestructIdealBucketTable32(void * this, uint flags)"

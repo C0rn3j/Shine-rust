@@ -2559,7 +2559,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a50c,g_sCIdealXDataBotSayVtable,68,1015a550,15a550,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a50c,g_sCIdealXDataBotSayVtable,72,1015a554,15a554,101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(CIdealWorld * this, void * node, void * alt_value)",False
 1015a50c,g_sCIdealXDataBotSayVtable,76,1015a558,15a558,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015a50c,g_sCIdealXDataBotSayVtable,80,1015a55c,15a55c,100c7240,CIdealXDataBotSayScalarDeletingDestructor,"void * __thiscall CIdealXDataBotSayScalarDeletingDestructor(void * this, byte flags)",False
+1015a50c,g_sCIdealXDataBotSayVtable,80,1015a55c,15a55c,100c7240,CIdealXData_BotSay::CIdealXDataBotSayScalarDeletingDestructor,"void * __thiscall CIdealXDataBotSayScalarDeletingDestructor(CIdealXData_BotSay * this, byte flags)",False
 1015a50c,g_sCIdealXDataBotSayVtable,84,1015a560,15a560,100c7210,GetIdealXDataNode10343938,ShineClassHierarchyNode * __cdecl GetIdealXDataNode10343938(void),False
 1015a50c,g_sCIdealXDataBotSayVtable,88,1015a564,15a564,100c7220,PrintIdealXDataHierarchyTree100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)",False
 1015a50c,g_sCIdealXDataBotSayVtable,92,1015a568,15a568,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -2691,7 +2691,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ac44,g_sCIdealCircumstanceObjectVtable,36,1015ac68,15ac68,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,40,1015ac6c,15ac6c,100f0350,CIdealCircumstance::DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(CIdealCircumstance * this),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,44,1015ac70,15ac70,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015ac44,g_sCIdealCircumstanceObjectVtable,48,1015ac74,15ac74,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
+1015ac44,g_sCIdealCircumstanceObjectVtable,48,1015ac74,15ac74,100f0080,CIdealObjectBuildSerializationScratch,CIdealObject * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * self),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,52,1015ac78,15ac78,100e77b0,CIdealCircumstance::SerializeIdealObjectNOfPointsFields,"void __thiscall SerializeIdealObjectNOfPointsFields(CIdealCircumstance * this, void * archive)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,56,1015ac7c,15ac7c,100e7f10,CIdealCircumstance::ParseIdealObjectRecalcFlagsKey,"void __thiscall ParseIdealObjectRecalcFlagsKey(CIdealCircumstance * this, void * key, void * value)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,60,1015ac80,15ac80,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2725,7 +2725,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015acfc,g_sCIdealInstructionObjectVtable,36,1015ad20,15ad20,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015acfc,g_sCIdealInstructionObjectVtable,40,1015ad24,15ad24,100f0350,CIdealCircumstance::DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(CIdealCircumstance * this),False
 1015acfc,g_sCIdealInstructionObjectVtable,44,1015ad28,15ad28,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015acfc,g_sCIdealInstructionObjectVtable,48,1015ad2c,15ad2c,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
+1015acfc,g_sCIdealInstructionObjectVtable,48,1015ad2c,15ad2c,100f0080,CIdealObjectBuildSerializationScratch,CIdealObject * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * self),False
 1015acfc,g_sCIdealInstructionObjectVtable,52,1015ad30,15ad30,100e8950,SerializeIdealObjectEventTypesFields,"void __thiscall SerializeIdealObjectEventTypesFields(void * this, void * archive)",False
 1015acfc,g_sCIdealInstructionObjectVtable,56,1015ad34,15ad34,100e8e40,ParseIdealObjectEventTypesKey,"void __thiscall ParseIdealObjectEventTypesKey(void * this, void * key, void * value)",False
 1015acfc,g_sCIdealInstructionObjectVtable,60,1015ad38,15ad38,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2792,9 +2792,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015aee4,g_sCIdealProcedureObjectVtable,36,1015af08,15af08,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015aee4,g_sCIdealProcedureObjectVtable,40,1015af0c,15af0c,100f0350,CIdealCircumstance::DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(CIdealCircumstance * this),False
 1015aee4,g_sCIdealProcedureObjectVtable,44,1015af10,15af10,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015aee4,g_sCIdealProcedureObjectVtable,48,1015af14,15af14,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
+1015aee4,g_sCIdealProcedureObjectVtable,48,1015af14,15af14,100f0080,CIdealObjectBuildSerializationScratch,CIdealObject * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * self),False
 1015aee4,g_sCIdealProcedureObjectVtable,52,1015af18,15af18,100eb4a0,CIdealProcedure::SerializeIdealObjectProcedureTypeFields,"void __thiscall SerializeIdealObjectProcedureTypeFields(CIdealProcedure * this, void * archive)",False
-1015aee4,g_sCIdealProcedureObjectVtable,56,1015af1c,15af1c,100ed8e0,CIdealObjectParseClassnameKey,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint param_1, uint param_2)",False
+1015aee4,g_sCIdealProcedureObjectVtable,56,1015af1c,15af1c,100ed8e0,CIdealObjectParseClassnameKey,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint key, uint value)",False
 1015aee4,g_sCIdealProcedureObjectVtable,60,1015af20,15af20,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
 1015aee4,g_sCIdealProcedureObjectVtable,64,1015af24,15af24,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015aee4,g_sCIdealProcedureObjectVtable,68,1015af28,15af28,100efc30,SerializeIdealObjectNonDefaultFields,"void __thiscall SerializeIdealObjectNonDefaultFields(void * this, FILE * stream, void * base, void * field_desc)",False
@@ -2805,7 +2805,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015aee4,g_sCIdealProcedureObjectVtable,88,1015af3c,15af3c,100eb580,CIdealProcedure::PrintIdealObjectHierarchyTree100eb580,"void __thiscall PrintIdealObjectHierarchyTree100eb580(CIdealProcedure * this, _iobuf * file)",False
 1015aee4,g_sCIdealProcedureObjectVtable,92,1015af40,15af40,100eb520,ResolveIdealObjectProcedureTypeRefs,void __cdecl ResolveIdealObjectProcedureTypeRefs(void),False
 1015aee4,g_sCIdealProcedureObjectVtable,96,1015af44,15af44,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
-1015aee4,g_sCIdealProcedureObjectVtable,100,1015af48,15af48,100ef320,CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int param_1)",False
+1015aee4,g_sCIdealProcedureObjectVtable,100,1015af48,15af48,100ef320,CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int target)",False
 1015aee4,g_sCIdealProcedureObjectVtable,104,1015af4c,15af4c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015aee4,g_sCIdealProcedureObjectVtable,108,1015af50,15af50,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015aee4,g_sCIdealProcedureObjectVtable,112,1015af54,15af54,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -2825,7 +2825,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015afc0,g_sCIdealRuleObjectVtable,36,1015afe4,15afe4,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015afc0,g_sCIdealRuleObjectVtable,40,1015afe8,15afe8,100f0350,CIdealCircumstance::DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(CIdealCircumstance * this),False
 1015afc0,g_sCIdealRuleObjectVtable,44,1015afec,15afec,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015afc0,g_sCIdealRuleObjectVtable,48,1015aff0,15aff0,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
+1015afc0,g_sCIdealRuleObjectVtable,48,1015aff0,15aff0,100f0080,CIdealObjectBuildSerializationScratch,CIdealObject * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * self),False
 1015afc0,g_sCIdealRuleObjectVtable,52,1015aff4,15aff4,100eba00,CIdealRule::SerializeIdealObjectEvalProcFields,"void __thiscall SerializeIdealObjectEvalProcFields(CIdealRule * this, void * archive)",False
 1015afc0,g_sCIdealRuleObjectVtable,56,1015aff8,15aff8,100ebe90,CIdealRule::ParseIdealObjectSentTypesKey,"void __thiscall ParseIdealObjectSentTypesKey(CIdealRule * this, void * key, void * value)",False
 1015afc0,g_sCIdealRuleObjectVtable,60,1015affc,15affc,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2858,15 +2858,15 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b0e8,g_sCIdealSentenceObjectVtable,36,1015b10c,15b10c,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015b0e8,g_sCIdealSentenceObjectVtable,40,1015b110,15b110,100f0350,CIdealCircumstance::DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(CIdealCircumstance * this),False
 1015b0e8,g_sCIdealSentenceObjectVtable,44,1015b114,15b114,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015b0e8,g_sCIdealSentenceObjectVtable,48,1015b118,15b118,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
+1015b0e8,g_sCIdealSentenceObjectVtable,48,1015b118,15b118,100f0080,CIdealObjectBuildSerializationScratch,CIdealObject * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * self),False
 1015b0e8,g_sCIdealSentenceObjectVtable,52,1015b11c,15b11c,100ec360,CIdealSentence::SerializeIdealObjectSentFlagsFields,"void __thiscall SerializeIdealObjectSentFlagsFields(CIdealSentence * this, void * archive)",False
-1015b0e8,g_sCIdealSentenceObjectVtable,56,1015b120,15b120,100ec5b0,CIdealSentence::CIdealSentenceObjectParseSentenceProcedureKey,"void __thiscall CIdealSentenceObjectParseSentenceProcedureKey(CIdealSentence * this, uint param_1, uint param_2)",False
+1015b0e8,g_sCIdealSentenceObjectVtable,56,1015b120,15b120,100ec5b0,CIdealSentence::CIdealSentenceObjectParseSentenceProcedureKey,"void __thiscall CIdealSentenceObjectParseSentenceProcedureKey(CIdealSentence * this, uint key, uint value)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,60,1015b124,15b124,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,64,1015b128,15b128,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,68,1015b12c,15b12c,100efc30,SerializeIdealObjectNonDefaultFields,"void __thiscall SerializeIdealObjectNonDefaultFields(void * this, FILE * stream, void * base, void * field_desc)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,72,1015b130,15b130,100edcb0,CIdealObject::CheckIdealObjectFlagOrSlotMatch,"uint __thiscall CheckIdealObjectFlagOrSlotMatch(CIdealObject * this, uint flags, void * slot)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,76,1015b134,15b134,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015b0e8,g_sCIdealSentenceObjectVtable,80,1015b138,15b138,100ec4c0,CIdealSentence::CIdealSentenceObjectScalarDeletingDestructor,"void * __thiscall CIdealSentenceObjectScalarDeletingDestructor(CIdealSentence * this, byte param_1)",False
+1015b0e8,g_sCIdealSentenceObjectVtable,80,1015b138,15b138,100ec4c0,CIdealSentence::CIdealSentenceObjectScalarDeletingDestructor,"void * __thiscall CIdealSentenceObjectScalarDeletingDestructor(CIdealSentence * this, byte flags)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,84,1015b13c,15b13c,100ec490,GetIdealObjectNode10347018,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10347018(void),False
 1015b0e8,g_sCIdealSentenceObjectVtable,88,1015b140,15b140,100ec4a0,CIdealSentence::PrintIdealObjectHierarchyTree100ec4a0,"void __thiscall PrintIdealObjectHierarchyTree100ec4a0(CIdealSentence * this, _iobuf * file)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,92,1015b144,15b144,100ec3e0,ResolveIdealObjectSentFlagsRefs,void __cdecl ResolveIdealObjectSentFlagsRefs(void),False
@@ -2876,7 +2876,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b0e8,g_sCIdealSentenceObjectVtable,108,1015b154,15b154,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,112,1015b158,15b158,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015b0e8,g_sCIdealSentenceObjectVtable,116,1015b15c,15b15c,100ed800,ApplyIdealObjectNamedFloatsFromList,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)",False
-1015b0e8,g_sCIdealSentenceObjectVtable,120,1015b160,15b160,100ec5e0,CIdealSentenceObjectSetup,void __fastcall CIdealSentenceObjectSetup(CIdealObject * param_1),False
+1015b0e8,g_sCIdealSentenceObjectVtable,120,1015b160,15b160,100ec5e0,CIdealSentenceObjectSetup,void __fastcall CIdealSentenceObjectSetup(CIdealObject * self),False
 1015b0e8,g_sCIdealSentenceObjectVtable,124,1015b164,15b164,100ec4f0,DestroyIdealType6Object,void __fastcall DestroyIdealType6Object(void * this),False
 1015b0e8,g_sCIdealSentenceObjectVtable,128,1015b168,15b168,100ef7b0,CalculateIdealObjectSerializedSize,int __thiscall CalculateIdealObjectSerializedSize(void * this),False
 1015b16c,g_apIdealBucketTableVtable,0,1015b16c,15b16c,100ecdf0,IdealBucketTableScalarDeletingDestructor,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte param_1)",False
@@ -2887,14 +2887,14 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b17c,g_sCIdealWorldSpawnObjectVtable,16,1015b18c,15b18c,100ef360,CIdealObjectEstimateMemorySize,int __thiscall CIdealObjectEstimateMemorySize(void * this),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,20,1015b190,15b190,100efec0,DispatchIdealObjectEntries,"void __thiscall DispatchIdealObjectEntries(void * this, void * pEntryList)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,24,1015b194,15b194,100eff40,LinkIdealObjectAndLoadXFile,"void __thiscall LinkIdealObjectAndLoadXFile(void * this, void * pContext)",False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,28,1015b198,15b198,100eff10,CIdealObjectParseSerializedClassname,"bool __thiscall CIdealObjectParseSerializedClassname(void * this, uint param_1, uint param_2)",False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,28,1015b198,15b198,100eff10,CIdealObjectParseSerializedClassname,"bool __thiscall CIdealObjectParseSerializedClassname(void * this, uint key, uint value)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,32,1015b19c,15b19c,100f0010,FormatIdealObjectSummaryString,"int __thiscall FormatIdealObjectSummaryString(void * this, char * out_buf)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,36,1015b1a0,15b1a0,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,40,1015b1a4,15b1a4,100f0350,CIdealCircumstance::DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(CIdealCircumstance * this),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,44,1015b1a8,15b1a8,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,48,1015b1ac,15b1ac,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,48,1015b1ac,15b1ac,100f0080,CIdealObjectBuildSerializationScratch,CIdealObject * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * self),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,52,1015b1b0,15b1b0,100ecfe0,SerializeIdealObjectClassname,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)",False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,56,1015b1b4,15b1b4,100ed060,IdealObjectParseIncludeKey,"void __thiscall IdealObjectParseIncludeKey(void * this, uint param_1, uint param_2)",False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,56,1015b1b4,15b1b4,100ed060,IdealObjectParseIncludeKey,"void __thiscall IdealObjectParseIncludeKey(void * this, uint key, uint value)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,60,1015b1b8,15b1b8,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,64,1015b1bc,15b1bc,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,68,1015b1c0,15b1c0,100efc30,SerializeIdealObjectNonDefaultFields,"void __thiscall SerializeIdealObjectNonDefaultFields(void * this, FILE * stream, void * base, void * field_desc)",False
@@ -2905,7 +2905,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b17c,g_sCIdealWorldSpawnObjectVtable,88,1015b1d4,15b1d4,100ed010,CIdealObject::PrintIdealObjectHierarchyTree100ed010,"void __thiscall PrintIdealObjectHierarchyTree100ed010(CIdealObject * this, _iobuf * file)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,92,1015b1d8,15b1d8,100f0340,CIdealObjectResolveSerializedClassnameFields,void __cdecl CIdealObjectResolveSerializedClassnameFields(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,96,1015b1dc,15b1dc,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,100,1015b1e0,15b1e0,100ef320,CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int param_1)",False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,100,1015b1e0,15b1e0,100ef320,CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int target)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,104,1015b1e4,15b1e4,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,108,1015b1e8,15b1e8,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,112,1015b1ec,15b1ec,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -2920,25 +2920,25 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b274,g_sCIdealObjectVtable,16,1015b284,15b284,100ef360,CIdealObjectEstimateMemorySize,int __thiscall CIdealObjectEstimateMemorySize(void * this),False
 1015b274,g_sCIdealObjectVtable,20,1015b288,15b288,100efec0,DispatchIdealObjectEntries,"void __thiscall DispatchIdealObjectEntries(void * this, void * pEntryList)",False
 1015b274,g_sCIdealObjectVtable,24,1015b28c,15b28c,100eff40,LinkIdealObjectAndLoadXFile,"void __thiscall LinkIdealObjectAndLoadXFile(void * this, void * pContext)",False
-1015b274,g_sCIdealObjectVtable,28,1015b290,15b290,100eff10,CIdealObjectParseSerializedClassname,"bool __thiscall CIdealObjectParseSerializedClassname(void * this, uint param_1, uint param_2)",False
+1015b274,g_sCIdealObjectVtable,28,1015b290,15b290,100eff10,CIdealObjectParseSerializedClassname,"bool __thiscall CIdealObjectParseSerializedClassname(void * this, uint key, uint value)",False
 1015b274,g_sCIdealObjectVtable,32,1015b294,15b294,100f0010,FormatIdealObjectSummaryString,"int __thiscall FormatIdealObjectSummaryString(void * this, char * out_buf)",False
 1015b274,g_sCIdealObjectVtable,36,1015b298,15b298,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015b274,g_sCIdealObjectVtable,40,1015b29c,15b29c,100f0350,CIdealCircumstance::DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(CIdealCircumstance * this),False
 1015b274,g_sCIdealObjectVtable,44,1015b2a0,15b2a0,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015b274,g_sCIdealObjectVtable,48,1015b2a4,15b2a4,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
+1015b274,g_sCIdealObjectVtable,48,1015b2a4,15b2a4,100f0080,CIdealObjectBuildSerializationScratch,CIdealObject * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * self),False
 1015b274,g_sCIdealObjectVtable,52,1015b2a8,15b2a8,100ecfe0,SerializeIdealObjectClassname,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)",False
-1015b274,g_sCIdealObjectVtable,56,1015b2ac,15b2ac,100ed8e0,CIdealObjectParseClassnameKey,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint param_1, uint param_2)",False
+1015b274,g_sCIdealObjectVtable,56,1015b2ac,15b2ac,100ed8e0,CIdealObjectParseClassnameKey,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint key, uint value)",False
 1015b274,g_sCIdealObjectVtable,60,1015b2b0,15b2b0,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
 1015b274,g_sCIdealObjectVtable,64,1015b2b4,15b2b4,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015b274,g_sCIdealObjectVtable,68,1015b2b8,15b2b8,100efc30,SerializeIdealObjectNonDefaultFields,"void __thiscall SerializeIdealObjectNonDefaultFields(void * this, FILE * stream, void * base, void * field_desc)",False
 1015b274,g_sCIdealObjectVtable,72,1015b2bc,15b2bc,100edcb0,CIdealObject::CheckIdealObjectFlagOrSlotMatch,"uint __thiscall CheckIdealObjectFlagOrSlotMatch(CIdealObject * this, uint flags, void * slot)",False
 1015b274,g_sCIdealObjectVtable,76,1015b2c0,15b2c0,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015b274,g_sCIdealObjectVtable,80,1015b2c4,15b2c4,100ed4d0,CIdealObject::CIdealObjectScalarDeletingDestructor,"void * __thiscall CIdealObjectScalarDeletingDestructor(CIdealObject * this, byte param_1)",False
+1015b274,g_sCIdealObjectVtable,80,1015b2c4,15b2c4,100ed4d0,CIdealObject::CIdealObjectScalarDeletingDestructor,"void * __thiscall CIdealObjectScalarDeletingDestructor(CIdealObject * this, byte flags)",False
 1015b274,g_sCIdealObjectVtable,84,1015b2c8,15b2c8,100ed4a0,GetIdealObjectNode103482f0,ShineClassHierarchyNode * __cdecl GetIdealObjectNode103482f0(void),False
 1015b274,g_sCIdealObjectVtable,88,1015b2cc,15b2cc,100ed4b0,CIdealObject::PrintIdealObjectHierarchyTree100ed4b0,"void __thiscall PrintIdealObjectHierarchyTree100ed4b0(CIdealObject * this, _iobuf * file)",False
 1015b274,g_sCIdealObjectVtable,92,1015b2d0,15b2d0,100f0340,CIdealObjectResolveSerializedClassnameFields,void __cdecl CIdealObjectResolveSerializedClassnameFields(void),False
 1015b274,g_sCIdealObjectVtable,96,1015b2d4,15b2d4,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
-1015b274,g_sCIdealObjectVtable,100,1015b2d8,15b2d8,100ef320,CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int param_1)",False
+1015b274,g_sCIdealObjectVtable,100,1015b2d8,15b2d8,100ef320,CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(void * this, int target)",False
 1015b274,g_sCIdealObjectVtable,104,1015b2dc,15b2dc,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b274,g_sCIdealObjectVtable,108,1015b2e0,15b2e0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b274,g_sCIdealObjectVtable,112,1015b2e4,15b2e4,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
