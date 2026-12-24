@@ -1,0 +1,197 @@
+# Reverse-engineering improvement checklist
+
+Use this as the implementation backlog for `ShineEng.dll` and `RendOGL.dll`.
+Checked items describe work already verified at the stated scope. Unchecked
+items are proposals. When completing one, link the script, test, export or
+worked example and update [AGENTS.md](../AGENTS.md) with the tested workflow.
+The current agent instructions remain in force until edited.
+
+## Suggested order
+
+| Priority | Work | Speed benefit | Quality benefit |
+|---|---|---|---|
+| 1 | Audit function boundaries and missing entries | High | Very high |
+| 2 | Recover C++ inheritance and typed vtables | Very high | Very high |
+| 3 | Share batch analysis tools | Very high | High |
+| 4 | Compare gameplay with the original at runtime | Medium | Very high |
+| 5 | Automate annotation checks | High | High |
+| 6 | Recover shared engine infrastructure | Very high | High |
+| 7 | Export searchable analysis inventories | High | Medium |
+
+**First milestone:** build the reusable MCP helper, run read-only boundary
+and callback audits, and validate signatures, layouts and renames. Use the
+[Sonic explosion](SONIC-EXPLOSION.md) as a regression case.
+
+**Second milestone:** recover class relationships and vtables, type verified
+slots and export the results. Start with server entities, then expand to both
+DLLs. Commit between milestones.
+
+## 1. Function boundaries and missing entries
+
+- [x] Require inspection of entry bytes, references, surrounding instructions,
+  expected end and resulting decompilation before accepting a new function.
+- [x] Recover selected startup, network and renderer callbacks with the
+  existing `scripts/Recover*.java` scripts. Several support preview and rollback.
+- [x] Repair two false splits in ShineEng: `1005fa60` belongs to the rounding
+  loop in `InitializeSonicSellProjectile` (`1005f970`); `1011db50` consumes
+  flags from the preceding `DEC` in `ThinkWeaponSupersonic` (`1011daa0`).
+  Define nine related static initializers and three factory exception handlers
+  (inventory commit `8775d8a`).
+- [ ] Add `scripts/ghidra/AuditFunctionBoundaries.java`. Flag fallthrough into
+  entries, branches using incoming flags, unexplained register dependencies,
+  missing incoming references, inconsistent stack cleanup and executable gaps.
+- [ ] Add `FindMissingCallbacks.java` and `FindUnregisteredFunctions.java`.
+  Walk initializers, vtables, factory records, frame events, callback arrays
+  and exception metadata. Check raw pointers as well as Ghidra references.
+- [ ] Include the DLL, RVA, evidence, candidate extent and reason in each
+  finding. Separate padding, embedded data, thunks, tail calls and unwind
+  handlers from ordinary function candidates. Review ambiguous cases manually.
+- [ ] Test that the two repaired splits stay merged, all twelve recovered
+  entries remain defined, and a second pass creates no duplicates.
+
+## 2. C++ hierarchy and virtual dispatch
+
+- [x] Recover `ShineClassHierarchyNode`, `ShineEntityFactory` and selected
+  vtable layouts (including `ShineSystemVtable` and `CIdealWorldVtable`).
+- [x] Identify the Sonic and VolumeBuhh vtable globals, shared projectile
+  layout, typed receivers and key overrides. The table below uses byte offsets.
+
+| Slot | Sonic projectile (`10157b1c`) | VolumeBuhh (`10157db0`) |
+|---|---|---|
+| `+0x80` | `InitializeSonicSellProjectile` | `SonicWaveSpawnOrPrepare` |
+| `+0x84` | `DetonateExpiredBlasterOrSonicProjectile` | `VolumeBuhhAdvanceEffectStages` |
+| `+0xa0` | `DetonateSonicProjectile` | `UpdateVolumeBuhhDamageAndTraces` |
+
+- [ ] Add `ExportClassHierarchy.java` and `ExportVtables.java`. Cross-check
+  registration metadata, RTTI where available, constructor/destructor vtable
+  writes, allocation sizes and class-size methods.
+- [ ] Map inherited slots, overrides, shared implementations and adjusting
+  thunks. Record evidence for each parent relationship and unresolved slot.
+- [ ] Define base and derived vtable structures with function-pointer types,
+  calling conventions, receiver types, parameter names and return types.
+  Keep slot names generic where overrides serve different purposes.
+- [ ] Verify representative indirect calls in the decompiler. Aim for named
+  methods with the correct arguments instead of `(*ppVtable[0x28])()`.
+  Check other classes using the same base before propagating a type.
+
+## 3. Shared batch tools
+
+- [x] [MCP export](../scripts/export_progress_mcp.py) checks executable paths
+  and recorded SHA-256 values for both programs. The
+  [refresh script](../scripts/update_progress.sh) also supports offline export.
+- [x] Exercise bulk decompilation, transactional edits and adjusted pointers
+  during Sonic analysis. The temporary investigation helpers were local.
+- [ ] Extract the shared HTTP client into `scripts/ghidra_mcp.py`. Reuse it
+  from the exporter. Require explicit program paths, verify the on-disk hash
+  against Ghidra and the selected baseline, and cache verification per session
+  and program identity. Revalidate on reconnect, reopen or file change.
+- [ ] Support bulk decompilation to temporary files, compact summaries,
+  before/after diffs, layout assertions and atomic signature/variable edits.
+  Preview by default, require explicit apply, and report rollback or failures.
+- [ ] Add tests for a wrong DLL, unavailable scripting, stale change tokens,
+  partial failures, idempotent reruns and preservation of user-defined data.
+  Keep the existing GUI/offline workflow available.
+
+## 4. Runtime comparisons
+
+- [x] Establish deterministic AI comparison with
+  [compare-ai.py](../scripts/compare-ai.py) and the
+  [AI debugging guide](AI-DEBUGGING.md). Renderer parity tests also exist
+  in [test-gl-parity.py](../scripts/test-gl-parity.py).
+- [ ] Extend the staged original-versus-native runner to weapons, physics
+  and client effects. Record DLL and asset identity, map, rules, inputs,
+  seed, frame delta, clock and tolerance for every fixture.
+- [ ] For Sonic, capture spawn and think times, stage transitions, all 26
+  probes, effective radius and damage, target damage and velocities before
+  and after each stage, and client wave positions and bounces.
+- [ ] Cover open space, enclosed rooms, sky, occlusion, direct hits, grounded
+  and airborne targets, cloud center and edge, and multiple frame deltas.
+  Compare the DLL defaults with both DM rules profiles.
+- [ ] Test the static predictions: integer preparation delay, rounded
+  horizontal amplitude and gamma, quake based on effective damage, and cloud
+  damage increasing with distance inside the radius. Preserve original traces
+  as regression fixtures and report the first divergent tick.
+
+## 5. Annotation quality and rename consistency
+
+- [x] Keep Ghidra authoritative and track implementation, deployment and
+  verification separately in the [progress manifests](../progress/README.md).
+- [x] Reject `-BAD-` and deleted structure references during progress refresh.
+- [x] Apply adjusted pointers to Sonic trace and reflection cursors. For
+  example, `10060e30` now shows `ADJ(directionZ)->flEnergy` for the store
+  formerly displayed as `pfVar4[-5]`.
+- [ ] Add `AuditFunctionSignatures.java`: flag undefined returns, generic
+  parameters, untyped `this`, mismatched `RET n`, contradictory comments and
+  new decompiler warnings. Track `unaff_*`, `in_stack_*` and `extraout_*`
+  as review hints; account for stack-slot reuse and compiler helpers.
+- [ ] Add structure checks for size and offset drift, out-of-bounds accesses,
+  frequently used placeholder fields, array strides and interior pointers.
+  Compare dependent structures and prototypes after each edit.
+- [ ] Add `AuditGlobalTypes.java`: detect undefined globals, raw cvar pointers,
+  shadowed labels, misleading type prefixes and undefined callback targets.
+- [ ] Add `AuditStaleReferences.java` plus a repository search for old names.
+  Check symbols, comments, field descriptions, bookmarks, manifests, Rust,
+  scripts and documentation. Review historical quotations and shared names
+  by address before replacing them.
+- [ ] Combine checks in `ValidateAnnotations.java`. Report new regressions
+  separately from the backlog. Use neutral names and mark inferred meanings
+  explicitly when evidence is incomplete.
+- [ ] Track independent RE milestones per function: identified, boundary
+  verified, ABI verified, parameters typed, return verified, locals annotated,
+  behavior understood and runtime verified. A name alone satisfies only the
+  first milestone. Keep these out of implementation completion statistics.
+
+## 6. Shared infrastructure recovery order
+
+These are subsystem-wide reviews. Existing partial layouts and annotations
+are starting points. For each pass, check a representative set of callers,
+update shared types, validate downstream decompilation and export the results.
+
+- [ ] Entity hierarchy, virtual methods and overrides.
+- [ ] Registration, factory tables and numeric class IDs.
+- [ ] Collision traces, masks, surfaces and result structures.
+- [ ] Movement modes, entity physics and time integration.
+- [ ] Damage, knockback, hit locations and means of death.
+- [ ] Network event packing and client dispatch.
+- [ ] Console variable registration, parsing and numeric caches.
+- [ ] Client effect allocation, update, rendering and retirement.
+- [ ] Animation descriptors, frame events and completion callbacks.
+- [ ] Renderer interfaces, vertex formats and submission paths.
+
+## 7. Searchable inventories and concurrent work
+
+- [x] Export functions, structures, enums and globals for both DLLs using
+  [ExportProgressInventory.java](../scripts/ExportProgressInventory.java).
+- [ ] Add `ExportCallGraph.java` and generate per-DLL `-vtables.csv`,
+  `-classes.csv`, `-callbacks.csv`, `-typedefs.csv`, `-function-quality.csv`
+  and `-callgraph.json` under `progress/`. Distinguish direct calls, verified
+  virtual targets and unresolved indirect calls.
+- [ ] Add a gitignored `.cache/ghidra/<program>/<address>.c` for fast
+  searches across decompiled functions. Key it by binary identity and the
+  complete Ghidra change token. Invalidate stale results after edits or
+  reopening. Keep decompiled source out of Git.
+- [ ] Add a scoped export-diff helper that selects addresses, types and enums
+  by stable key. Preview dependent rows, preserve unrelated work and detect
+  concurrent changes before staging. Test with two investigations touching
+  the same CSV.
+
+## 8. AGENTS.md changes to make as tooling lands
+
+- [ ] Document commands, prerequisites, preview/apply behavior, evidence
+  requirements, rollback, save and verification for each tested tool.
+- [ ] Document adjusted pointers: use the cursor's byte displacement from
+  the containing object, verify the stride, then check `ADJ()` field accesses.
+  Include the Sonic example above.
+- [ ] Document session-level identity checks, cache invalidation, scoped
+  commits, rename checks and the distinction between static and runtime evidence.
+- [ ] Review the current **always build** instruction with the project owner.
+  If approved, replace it with a change-specific validation matrix:
+
+| Change | Proposed minimum validation |
+|---|---|
+| Ghidra annotations | Re-decompile, refresh inventories, audit signatures and layouts |
+| Documentation | Check links, symbol names and addresses |
+| Progress tools | Run exporter and progress-report tests |
+| Portable gameplay | Native build and relevant tests or replay fixtures |
+| Windows bridge | Matching Windows build and staged runtime tests |
+| Shared ABI structures | All affected builds plus layout and calling-convention checks |
