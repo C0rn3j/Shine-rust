@@ -1238,6 +1238,17 @@ generic-parameter,2008e780,param_1
 generic-parameter,2008e780,param_2
 generic-parameter,2008e8e0,param_1
 generic-parameter,2008e8e0,param_2
+global-prefix,2008f568,g_apOGLTextureProcedureVtable /ghidra-mcp/OGLTextureProcedure14Vtable
+global-prefix,2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8 /ghidra-mcp/OGLTextureProcedure14Vtable
+global-prefix,2008fde4,g_apProceduralBranchObjectVtable /ghidra-mcp/OGLProceduralBranchVtable
+global-prefix,2008ff1c,g_apTerrainObjectVtable /ghidra-mcp/OGLTerrainVtable
+global-prefix,20090728,g_apCREPolyBlend_vtable /ghidra-mcp/OGLRenderElementBase15Vtable
+global-prefix,200953a4,g_apPixelShaderVtable /ghidra-mcp/OGLPixelShaderVtable
+global-prefix,200953b4,g_apPixelShaderInterfaceBaseVtable /ghidra-mcp/OGLPixelShaderVtable
+global-prefix,20095650,g_apCLightOGL_mfUploadBlockVtable /ghidra-mcp/OGLLightBlockVtable
+global-prefix,200956b4,g_apVertexProgramVtable /ghidra-mcp/OGLVertexProgramVtable
+global-prefix,200956c4,g_apVertexProgramInterfaceBaseVtable /ghidra-mcp/OGLVertexProgramVtable
+global-prefix,200956d4,g_apVertexProgramBaseVtable /ghidra-mcp/OGLVertexProgramVtable
 global-prefix,200ab358,g_flDefault_sun_dir /float[3]
 global-prefix,204ff3d8,g_flSky_lightning_dir /float[3]
 placeholder-field,/ghidra-mcp/OGLCurveRenderElement+24:aUnknown_18,"6 sites; examples [2000c495, 2000c49d, 2002b9b3, 2002b9b6, 2002b9b9]"
@@ -1352,6 +1363,7 @@ register-or-stack,20022090,unaff_FS_OFFSET
 register-or-stack,20022690,unaff_EDI
 register-or-stack,20022980,unaff_FS_OFFSET
 register-or-stack,20022ad0,extraout_EAX unaff_FS_OFFSET
+register-or-stack,200233a0,in_stack_ffffff64 unaff_EBX unaff_EDI unaff_ESI
 register-or-stack,200237c9,unaff_EBP
 register-or-stack,20023920,in_stack_00000008
 register-or-stack,20023e60,unaff_EDI unaff_retaddr
@@ -1367,7 +1379,7 @@ register-or-stack,20025c10,unaff_FS_OFFSET
 register-or-stack,20025d6c,unaff_EBP
 register-or-stack,20025dc0,extraout_EAX
 register-or-stack,20025ea8,unaff_EBP
-register-or-stack,20025ee0,unaff_EDI unaff_ESI unaff_FS_OFFSET
+register-or-stack,20025ee0,unaff_FS_OFFSET
 register-or-stack,20026456,unaff_EBP
 register-or-stack,200265a0,unaff_EBP
 register-or-stack,200269b0,extraout_var extraout_var_00 extraout_var_01 extraout_var_02
@@ -1920,7 +1932,19 @@ structure-access,20019bb0,20019be1 /ghidra-mcp/OGLModelBase offset=332 width=4 s
 structure-access,20019bb0,20019c31 /ghidra-mcp/OGLModelBase offset=308 width=4 size=308
 structure-access,20019bb0,20019c3c /ghidra-mcp/OGLModelBase offset=320 width=4 size=308
 structure-access,2001e860,2001ea8b /ghidra-mcp/OGLSmdActionFrameEvent offset=16 width=4 size=16
-structure-access,20025ee0,2002643b /ghidra-mcp/OGLRenderElementVtable offset=72 width=4 size=64
+structure-access,200233a0,2002343b /ghidra-mcp/OGLRenderElementVtable offset=68 width=4 size=64
+structure-access,200233a0,20023456 /ghidra-mcp/OGLRenderElementVtable offset=72 width=4 size=64
+structure-access,200233a0,200234a7 /ghidra-mcp/OGLRenderElementVtable offset=76 width=4 size=64
+structure-access,200233a0,200234f8 /ghidra-mcp/OGLRenderElementVtable offset=80 width=4 size=64
+structure-access,200233a0,20023549 /ghidra-mcp/OGLRenderElementVtable offset=84 width=4 size=64
+structure-access,200233a0,2002359a /ghidra-mcp/OGLRenderElementVtable offset=88 width=4 size=64
+structure-access,200233a0,200235f0 /ghidra-mcp/OGLRenderElementVtable offset=108 width=4 size=64
+structure-access,200233a0,20023641 /ghidra-mcp/OGLRenderElementVtable offset=92 width=4 size=64
+structure-access,200233a0,20023692 /ghidra-mcp/OGLRenderElementVtable offset=96 width=4 size=64
+structure-access,200233a0,200236e3 /ghidra-mcp/OGLRenderElementVtable offset=100 width=4 size=64
+structure-access,200233a0,20023751 /ghidra-mcp/OGLRenderElementVtable offset=112 width=4 size=64
+structure-access,200233a0,200237a2 /ghidra-mcp/OGLRenderElementVtable offset=104 width=4 size=64
+structure-access,200233a0,200237ae /ghidra-mcp/OGLRenderElementVtable offset=64 width=4 size=64
 structure-access,2002d380,2002d3a2 /ghidra-mcp/OGLEffectorWaveform offset=-4 width=4 size=24
 structure-access,200371c0,2003751c /ghidra-mcp/OGLEffectorLayer offset=92 width=4 size=56
 structure-access,200371c0,20037523 /ghidra-mcp/OGLEffectorLayer offset=92 width=4 size=56
@@ -1969,20 +1993,10 @@ structure-access,200371c0,20038101 /ghidra-mcp/OGLTexCoordModHeader offset=4 wid
 structure-access,200371c0,20038104 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
 structure-access,200371c0,20038107 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
 structure-access,200371c0,2003810a /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,2003ca40,2003caec /ghidra-mcp/OGLTextureLayer offset=116 width=4 size=32
-structure-access,2003ca40,2003cb61 /ghidra-mcp/OGLTextureLayer offset=116 width=4 size=32
-structure-access,2003ca40,2003cbb2 /ghidra-mcp/OGLTextureLayer offset=116 width=4 size=32
 structure-access,2004a040,2004a1c1 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,2004c510,2004c764 /ghidra-mcp/OGLRenderElementBase offset=76 width=4 size=24
 structure-access,2004c860,2004c9a5 /ghidra-mcp/OGLRenderKeyPointerPair offset=8 width=4 size=8
 structure-access,20058de0,20058eac /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,2006d6f0,2006dc7c /ghidra-mcp/OGLStride12Grid offset=-4 width=4 size=12
-structure-access,20070250,2007075b /ghidra-mcp/OGLRenderer offset=-8 width=4 size=19652
-structure-access,20070250,2007075e /ghidra-mcp/OGLRenderer offset=-4 width=4 size=19652
-structure-access,20070250,20070775 /ghidra-mcp/OGLFontGlyphMetricRaw offset=96 width=4 size=8
-structure-access,20070250,20070782 /ghidra-mcp/OGLFontGlyphMetricRaw offset=104 width=4 size=8
-structure-access,20070250,2007078f /ghidra-mcp/OGLFontGlyphMetricRaw offset=100 width=4 size=8
-structure-access,20070250,200707b0 /ghidra-mcp/OGLFontGlyphMetricRaw offset=108 width=4 size=8
 structure-access,20076f50,20077044 /ghidra-mcp/OGLParticleMotionConfig offset=312 width=4 size=288
 structure-access,2007c2d0,2007c2fe /ghidra-mcp/OGLAllocatorVtable offset=16 width=4 size=12
 structure-access,20083750,200837b0 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
@@ -2726,7 +2740,6 @@ untyped-this,20003790,"void __thiscall IgnoreTextureProcedureUpdateStub(void * t
 untyped-this,20005aa0,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)"
 untyped-this,20006e80,"void __thiscall HandleSparkInput(void * this, int param_1, int param_2, uint param_3)"
 untyped-this,2000c090,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)"
-untyped-this,2000c130,"void * __thiscall DeleteInlineBrushModel(void * this, byte param_1)"
 untyped-this,2000c5d0,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)"
 untyped-this,2000c5e0,"int __thiscall ReturnZeroEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)"
 untyped-this,2000c5f0,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)"
@@ -2736,16 +2749,11 @@ untyped-this,2000c620,"float __thiscall ReturnOneFloatEffectorSlot(void * this, 
 untyped-this,2000c630,"int __thiscall ReturnNegOneEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5)"
 untyped-this,2000c640,"int __thiscall ReturnNegOneEffectorSlotB(void * this, int arg1, int arg2, int arg3, int arg4)"
 untyped-this,2000d2c0,"bool __thiscall CullMeshModelAgainstFrustum(void * this, int param_1, int param_2)"
-untyped-this,20013690,"void * __thiscall DeleteSmdModel(void * this, byte param_1)"
 untyped-this,20013eb0,"int __thiscall FindBoneMaterialIndexByName(void * this, char * material_name)"
 untyped-this,20013fa0,"int __thiscall FindSmdBoneByBaseName(void * this, char * base_name)"
 untyped-this,20015c20,"void __thiscall LoadTemporarySmdAnimationResource(void * this, char * param_1)"
 untyped-this,200186e0,"void __thiscall UpdateSmdBoneHierarchyTransforms(void * this, OGLSmdBoneLink * bone_link, float * param_2)"
 untyped-this,20018e30,"void __thiscall CullSmdBonesAndAssignFog(void * this, int param_1)"
-untyped-this,2001b8c0,"int __thiscall LookupSmdNamedBoneAliasIndex(void * this, char * alias_name)"
-untyped-this,2001b9c0,"void __thiscall GetSmdBoneWorldPosition(void * this, int param_1, char * param_2, undefined4 * param_3)"
-untyped-this,2001c320,"int __thiscall ReturnOneSmdModelSlot(void * this, int arg1, int arg2, int arg3, int arg4)"
-untyped-this,2001c380,"int __thiscall GetSmdBoneGroupIndex(void * this, int bone_index)"
 untyped-this,2001c740,"void __thiscall AppendTArrayStride8TwoWords(void * this, uint param_1, uint param_2)"
 untyped-this,2001c840,"void __thiscall GrowTArrayStride4Count(void * this, int additional_count)"
 untyped-this,2001c9d0,"void __thiscall GrowTArrayStride14Count(void * this, int additional_count)"
@@ -2770,15 +2778,7 @@ untyped-this,20022800,"void __thiscall GrowTArrayStride8Count(void * this, int a
 untyped-this,20022850,"void __thiscall CopyThreeWordsProcedural(void * this, float * src)"
 untyped-this,20022870,"void __thiscall TransformPointMatrix4x4Procedural(void * this, float * param_1, float * param_2)"
 untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)"
-untyped-this,20022a80,"void * __thiscall DeleteProceduralBranchObject(void * this, byte param_1)"
-untyped-this,20023140,"void __thiscall SetProceduralBranchCharacter(void * this, undefined4 * param_1)"
-untyped-this,200231c0,"void __thiscall InvokeSlot8WithOffset2c(void * this, void * context)"
-untyped-this,200231e0,"int __thiscall RenderTreeElement(void * this, int param_1, SmdEntityWeaponFields * param_2)"
-untyped-this,200233a0,"int __thiscall ParseProceduralBranchParameters(void * this, undefined4 param_1, char * param_2)"
-untyped-this,20023d40,"OGLTerrain * __thiscall DeleteTerrainObject(void * this, byte param_1)"
-untyped-this,20023f30,"void __thiscall InvokeSlot8WithOffset2cAnd8(void * this, void * context)"
 untyped-this,20023f50,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)"
-untyped-this,20023f60,"int __thiscall CullAndQueueTerrainElement(void * this, SmdEntityWeaponFields * param_1, int param_2)"
 untyped-this,20025ac0,void __thiscall DestroyByteArrayWithRangeClear(void * this)
 untyped-this,20026530,"void __thiscall ReallocateTArrayByStride(void * this, int element_stride)"
 untyped-this,20026560,"void * __thiscall InitializeTArraySizedByStride(void * this, undefined4 element_count, undefined4 param_2)"
@@ -2796,7 +2796,6 @@ untyped-this,2002f4b0,"void __thiscall DivideFourFloatComponents(void * this, fl
 untyped-this,2002f530,"void __thiscall AddAndCopyFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f580,"void __thiscall ClampFourFloatComponentsInPlace(void * this, float minimum, float maximum)"
 untyped-this,20030540,"bool __thiscall CheckElementSphereOutsideFrustum(void * this, void * element)"
-untyped-this,20030580,"int __thiscall CheckElementDistanceCutoff(void * this, void * arg1, void * context, float distance)"
 untyped-this,20033740,"void __thiscall SetPatchFacetBorderOrientation(void * this, int param_1, int param_2, undefined4 param_3, int param_4, int param_5, int * param_6)"
 untyped-this,20033b10,"void __thiscall AddPatchFacetBevelPlanes(void * this, OGLPatchCollisionFacet * facet)"
 untyped-this,20034460,"int __thiscall ValidatePatchFacetWinding(void * this, OGLPatchCollisionFacet * facet)"
@@ -2814,7 +2813,7 @@ untyped-this,20039dc0,"int __thiscall EffectorCompileLightStyle(void * this, OGL
 untyped-this,2003a0d0,"int __thiscall EffectorCompileDeclaredLightMaterial(void * this, OGLEffector * effector, int mat_arg, int extra_arg)"
 untyped-this,2003a3a0,"int __thiscall EffectorCompileMaterial(void * this, OGLEffector * effector, int mat_arg, int extra_arg)"
 untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
-untyped-this,2003ca40,"int __thiscall ParseEffectorTextureSequence(void * this, OGLTextureLayer * param_1, OGLTextureLayer * * param_2, char * param_3)"
+untyped-this,2003ca40,"int __thiscall ParseEffectorTextureSequence(void * this, OGLEffector * param_1, OGLEffectorLayer * * param_2, char * param_3)"
 untyped-this,200406b0,"int __thiscall SunFlaresUpdateStageFrames(void * this, void * pRenderState, float flTime)"
 untyped-this,20040c90,"void __thiscall AppendNewTextureLayers(void * this, int count)"
 untyped-this,20040d80,void __thiscall InitializeTextureLayerModifiers(void * this)
@@ -2861,7 +2860,6 @@ untyped-this,20058c00,int __thiscall GetSelectedRendererFontSlot(void * this)
 untyped-this,20058c20,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)"
 untyped-this,20058c70,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)"
 untyped-this,20058ca0,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)"
-untyped-this,20058dc0,"void * __thiscall DeleteRendererCoreBase(void * this, byte param_1)"
 untyped-this,200592e0,"OGLTextureLayer * __thiscall DeleteTextureLayer(void * this, byte param_1)"
 untyped-this,2005f9a0,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)"
 untyped-this,2005fbe0,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)"
