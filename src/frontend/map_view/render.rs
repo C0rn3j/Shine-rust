@@ -405,6 +405,17 @@ pub(super) fn pose_bot_model_stateful(
 }
 
 impl LoadedMap {
+    #[cfg(test)]
+    pub(crate) fn demo_player_pose(&self) -> Option<(u16, Vec<[f32; 3]>, bool)> {
+        self.demo_entities.iter().find_map(|ent| {
+            let DemoModel::Player(player) = self.demo_smd_models.get(&ent.model_name.to_ascii_lowercase())?.as_ref()? else {
+                return None;
+            };
+            let (vertices, matrices) = pose_bot_model_stateful(player, ent.animation.as_deref()?)?;
+            Some((ent.number, vertices, player.weapon_bone.is_some_and(|i| i < matrices.len())))
+        })
+    }
+
     /// Advance the local third-person / mirror player's stateful animation controller once per frame.
     pub(super) fn step_local_player_anim(&self, time_sec: f32, opts: &RenderOptions) {
         let Some((pfeet, pyaw, pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player) else {
@@ -4608,7 +4619,15 @@ impl LoadedMap {
                     glPushMatrix();
                     glTranslatef(ent.origin[0], ent.origin[1], ent.origin[2]);
                     glRotatef(ent.yaw, 0.0, 0.0, 1.0);
-                    if let Some(Some(model)) = self.demo_smd_models.get(&key) {
+                    if let Some(Some(cached)) = self.demo_smd_models.get(&key) {
+                        let (model, pose, weapon_bone) = match cached {
+                            DemoModel::Rigid(mesh) => (mesh, None, None),
+                            DemoModel::Player(player) => (
+                                &player.model,
+                                ent.animation.as_deref().and_then(|anim| pose_bot_model_stateful(player, anim)),
+                                player.weapon_bone,
+                            ),
+                        };
                         if model.texture_id != 0 {
                             glEnable(GL_TEXTURE_2D);
                             glBindTexture(GL_TEXTURE_2D, model.texture_id);
@@ -4617,7 +4636,14 @@ impl LoadedMap {
                             glDisable(GL_TEXTURE_2D);
                             glColor4f(0.75 * lit[0], 0.78 * lit[1], 0.82 * lit[2], 1.0);
                         }
-                        draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                        let vertices = pose.as_ref().map_or(model.mesh.vertices.as_slice(), |(v, _)| v.as_slice());
+                        draw_smd_triangles(vertices, &model.mesh);
+                        if let Some((_, matrices)) = &pose
+                            && let Some(matrix) = weapon_bone.and_then(|i| matrices.get(i))
+                            && ent.weapon < self.hand_models.len()
+                        {
+                            self.draw_held_weapon(ent.weapon, matrix, false);
+                        }
                     } else {
                         let (hx, hy, z_min, z_max, col) = if key.starts_with("players/") {
                             (16.0f32, 16.0f32, -24.0f32, 32.0f32, [0.25, 0.85, 0.35])

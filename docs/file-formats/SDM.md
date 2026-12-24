@@ -54,6 +54,12 @@ and 14–16 give base position and angles; 40 is the primary model index.
 Field 48 is a separate 10-bit event ID. In the sample, type 2 objects
 reference models 49 (`players/ron.smd`) and 50 (`players/baster.smd`).
 The same type has event IDs up to 840, well beyond the 73 model entries.
+Field 44 is the weapon byte. Field 51 maps to byte 152, named
+`bSpawn_count` in the current `CEntityNetState` layout. Native playback
+uses a change of this byte to break motion interpolation and reset the
+actor's animation, even if the entity number and model stay the same.
+Animation clips come from the player model's [SMA](SMA.md) or
+[SMS](SMS.md) assets. The locomotion choice is inferred from motion.
 
 For native playback, consume all snapshots through the clock time `t`,
 including ties. Between the latest due time `a` and the next time `b`,

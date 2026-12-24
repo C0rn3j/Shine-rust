@@ -5435,6 +5435,39 @@ fn shipped_models_walkback_and_strafe_animate_properly() {
 }
 
 #[test]
+fn demo_animation_tracks_each_actor_and_resets_on_respawn() {
+    use crate::engine::demo::object_state::ObjectState;
+    let mut actor = ObjectState { number: 17, fields: [0; 54] };
+    actor.fields[0] = 2;
+    actor.fields[44] = 2;
+    let mut other = actor.clone();
+    other.number = 18;
+    let mut previous = Vec::new();
+    for frame in 0..=8 {
+        let time = frame as f32 * 0.05;
+        let moving = DemoRenderEntity::from_snapshot(
+            &actor, "players/ron.smd", [time * 200.0, 0.0, 0.0], 0.0, time, &mut previous,
+        );
+        let idle = DemoRenderEntity::from_snapshot(
+            &other, "players/ron.smd", [0.0; 3], 0.0, time, &mut previous,
+        );
+        previous = vec![moving, idle];
+    }
+    assert_eq!(previous[0].animation.as_ref().unwrap().leg_state(), LegAnimState::Running);
+    assert_eq!(previous[1].animation.as_ref().unwrap().leg_state(), LegAnimState::Staying);
+    actor.fields[51] = 1;
+    let respawn = DemoRenderEntity::from_snapshot(
+        &actor, "players/ron.smd", [90.0, 0.0, 0.0], 0.0, 0.45, &mut previous,
+    );
+    assert_eq!(respawn.animation.unwrap().leg_frame(), 0.0);
+    other.fields[0] = 0;
+    let rigid = DemoRenderEntity::from_snapshot(
+        &other, "players/ron.smd", [0.0; 3], 0.0, 0.45, &mut previous,
+    );
+    assert!(rigid.animation.is_none());
+}
+
+#[test]
 fn player_anim_state_resists_knockback_flicker_and_crossfades_smoothly() {
     let mut anim = PlayerAnimState::new(2, 0.0);
     let dt = 1.0 / 30.0;

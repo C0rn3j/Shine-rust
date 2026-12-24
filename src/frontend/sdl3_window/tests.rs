@@ -67,6 +67,27 @@ fn staged_demo_playback() {
     assert!(!map.demo_entities.is_empty());
     render(&mut window);
 
+    // The sample's first type-2 models appear at 33.624 server seconds.
+    // At 51 seconds actor 465 has switched from pistol to shotgun.
+    window.update_demo(45.0, &mut engine);
+    let mut previous = None;
+    let mut animated = false;
+    for _ in 0..20 {
+        window.update_demo(0.05, &mut engine);
+        let pose = window.active_map.as_ref().unwrap().demo_player_pose();
+        if let (Some((old_num, old, _)), Some((num, vertices, has_weapon))) = (&previous, &pose)
+            && old_num == num && old != vertices
+        {
+            assert!(vertices.iter().flatten().all(|v| v.is_finite()));
+            assert!(*has_weapon);
+            render(&mut window);
+            animated = true;
+            break;
+        }
+        previous = pose;
+    }
+    assert!(animated, "expected a changing skeletal pose with a weapon bone");
+
     let mut escape = RawSdlEvent { padding: [0; 128] };
     escape.r#type = SDL_EVENT_KEY_DOWN;
     escape.key.key = SDLK_ESCAPE;

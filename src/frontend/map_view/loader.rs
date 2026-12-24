@@ -2802,6 +2802,17 @@ impl LoadedMap {
             return false;
         }
         let scripts = EffectorScriptIndex::scan_directory(data_dir).ok();
+        if let ["models", dir, file] = parts.as_slice()
+            && dir.eq_ignore_ascii_case("players")
+            && let Some(stem) = file.get(..file.len().saturating_sub(4))
+            && let Some((player, texture)) = super::sim::load_player_model_for_team(
+                data_dir, stem.as_bytes(), false, None, scripts.as_ref(), &mut upload_texture,
+            )
+        {
+            if texture != 0 { self.owned_textures.push(texture); }
+            self.demo_smd_models.insert(key, Some(super::DemoModel::Player(player)));
+            return true;
+        }
         let loaded = find_relative_file_ci(data_dir, &parts)
             .and_then(|p| std::fs::read(p).ok())
             .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
@@ -2816,7 +2827,7 @@ impl LoadedMap {
                 LoadedPickupModel { mesh, texture_id, lighting_diffuse: true }
             });
         let ok = loaded.is_some();
-        self.demo_smd_models.insert(key, loaded);
+        self.demo_smd_models.insert(key, loaded.map(super::DemoModel::Rigid));
         ok
     }
 }

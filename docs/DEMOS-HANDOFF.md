@@ -34,7 +34,9 @@ assets from `../NMG/HTT/Data` (override with `SHINE_TEST_DATA_DIRECTORY`)
 and the local `demos/enter-sp-2bots.sdm` into a temporary directory.
 The test exercises both legacy and modern GL with dummy audio. It calls menu
 and console handlers, swaps frames, checks GL errors and sends Escape through
-SDL. Synthetic recordings cover a single pose, three timedemo frames with
+SDL. Near server time 51 s it checks for changing finite skinned vertices
+on the same actor and a valid weapon bone index. Synthetic recordings cover
+a single pose, three timedemo frames with
 an interpolated midpoint, and a truncated stop record after map loading.
 It does not compare pixels or sound with the original client.
 
@@ -52,8 +54,22 @@ loading a demo map. Recorded snapshot entities are rendered in `LoadedMap`'s
 Pass 5b (before the weapon viewmodel depth clear) using cached `.smd` meshes
 and skin textures loaded on demand from `Data/models/` (with map lightgrid
 lighting and color-coded oriented boxes as fallback if a model is missing).
-Entities are currently rendered in their rigid preview pose without skeletal
-animation. The HUD displays recorded health (`aStats[0]`), armor (`aStats[4]`),
+Type 2 entities using `players/*.smd` now use the native player skeleton
+and action controller, with a held weapon attached to the `Weapon` bone
+when available. Each actor has its own animation state even when meshes
+are shared. Other models and failed poses use rigid previews.
+
+The sample first shows nonzero type 2 models at server time 33.623978:
+465 uses `ron` (49) and 462 uses `baster` (50). Actor 465 changes weapon
+from 0 to 2 at 50.941257. The staged test samples motion near 51 seconds.
+The controller infers grounded locomotion from consecutive rendered positions
+and uses recorded yaw and weapon. It resets on disappearance, model or spawn
+count changes, jumps of at least 256 units, and gaps over 250 ms. These
+thresholds are native heuristics. Frame cadence can affect the poses.
+Fire, aim, crouch, jump, swimming, death and team skin selection still need
+recorded-state mapping.
+
+The HUD displays recorded health (`aStats[0]`), armor (`aStats[4]`),
 active weapon (`aStats[2]`), ammo, and entity count; recorded player names,
 scores, teams, and text messages are tracked. Weapon viewmodel shows the
 recorded active weapon without fire/reload animations. Named and indexed
@@ -191,8 +207,8 @@ prediction and smoothing, so this is not yet a final camera implementation.
    timedemo frame and stop handling across multiple recordings.
 2. Compare captured frames at fixed timestamps. Check map animation phase
    for recordings that start well into a match.
-3. Extend rigid models with animated entity and weapon poses. Investigate
-   event handling, spatialized audio and sound controls.
+3. Check actor poses and weapon attachment against the original. Investigate
+   fire and death events, viewmodel animation, spatialized audio and sound controls.
 
 ## Verified `CEntityNetState` wire field indices (static, `0x10168838` / `0x10169238`)
 

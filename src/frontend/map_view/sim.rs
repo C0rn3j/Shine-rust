@@ -448,7 +448,7 @@ impl LoadedMap {
     }
 }
 
-fn load_player_model_for_team<F>(
+pub(super) fn load_player_model_for_team<F>(
     data: &Path,
     model: &[u8],
     team_game: bool,

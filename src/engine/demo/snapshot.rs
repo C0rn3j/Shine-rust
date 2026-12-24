@@ -117,6 +117,7 @@ impl<'a> PlaybackFrame<'a> {
         if let Some(next) = self.next.and_then(|s| s.objects.get(&obj.number))
             && next.model_index() == obj.model_index()
             && next.entity_type() == obj.entity_type()
+            && next.spawn_count() == obj.spawn_count()
             && continuous(origin, next.origin())
             && next.angles()[1].is_finite()
         {

@@ -52,6 +52,8 @@ impl ObjectState {
     pub fn model_index2(&self) -> u8 { self.fields[41] as u8 }
     /// Original field 44 (`weapon`).
     pub fn weapon(&self) -> u8 { self.fields[44] as u8 }
+    /// Field 51, byte 152 (`CEntityNetState::bSpawn_count`).
+    pub fn spawn_count(&self) -> u8 { self.fields[51] as u8 }
     /// Original field 28 (`renderfx`).
     pub fn render_fx(&self) -> u32 { self.fields[28] }
     /// Original field 30 (`loopSound`, sound-table index).

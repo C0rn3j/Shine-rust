@@ -1200,7 +1200,9 @@ impl Sdl3Window {
                     compressed: self.advanced_graphics.compressed_textures,
                 };
                 let local_ent = last.player.client_entity_index();
-                map.demo_entities.clear();
+                let mut previous = std::mem::take(&mut map.demo_entities);
+                let time = player.scene_time(last);
+                map.demo_entities.reserve(previous.len());
                 for (&num, obj) in &last.objects {
                     if num == local_ent {
                         continue;
@@ -1226,11 +1228,9 @@ impl Sdl3Window {
                                 .map(|t| t.id)
                         });
                     }
-                    map.demo_entities.push(crate::frontend::map_view::DemoRenderEntity {
-                        model_name: model_name.to_string(),
-                        origin,
-                        yaw,
-                    });
+                    map.demo_entities.push(crate::frontend::map_view::DemoRenderEntity::from_snapshot(
+                        obj, model_name, origin, yaw, time, &mut previous,
+                    ));
                 }
             }
         }

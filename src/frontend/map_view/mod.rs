@@ -150,8 +150,13 @@ pub struct LoadedMap {
     surface_marks: std::cell::RefCell<Vec<SurfaceMark>>,
     hb_waves: std::cell::RefCell<Vec<ExpandingSurfaceWave>>,
     last_time: std::cell::Cell<f32>,
-    demo_smd_models: std::collections::HashMap<String, Option<LoadedPickupModel>>,
+    demo_smd_models: std::collections::HashMap<String, Option<DemoModel>>,
     pub demo_entities: Vec<DemoRenderEntity>,
+}
+
+enum DemoModel {
+    Rigid(LoadedPickupModel),
+    Player(LoadedBotModel),
 }
 
 #[derive(Clone, Debug)]
@@ -159,6 +164,55 @@ pub struct DemoRenderEntity {
     pub model_name: String,
     pub origin: [f32; 3],
     pub yaw: f32,
+    number: u16,
+    spawn_count: u8,
+    time: f32,
+    weapon: usize,
+    animation: Option<Box<PlayerAnimState>>,
+}
+
+impl DemoRenderEntity {
+    /// The snapshot iterator supplies entities in ascending number order.
+    /// Keep a controller per visible actor, independent of the shared mesh.
+    pub(super) fn from_snapshot(
+        obj: &crate::engine::demo::object_state::ObjectState,
+        model_name: &str,
+        origin: [f32; 3],
+        yaw: f32,
+        time: f32,
+        previous: &mut [Self],
+    ) -> Self {
+        let weapon = usize::from(obj.weapon());
+        let mut entity = Self {
+            model_name: model_name.to_owned(), origin, yaw, number: obj.number,
+            spawn_count: obj.spawn_count(), time, weapon, animation: None,
+        };
+        // Type 2 is the observed live player kind in enter-sp-2bots.
+        if obj.entity_type() != 2 { return entity; }
+        if let Ok(index) = previous.binary_search_by_key(&obj.number, |e| e.number) {
+            let old = &mut previous[index];
+            let dt = time - old.time;
+            let delta: [f32; 3] = std::array::from_fn(|i| origin[i] - old.origin[i]);
+            if old.spawn_count == entity.spawn_count && old.model_name == model_name
+                && (0.0..=0.25).contains(&dt)
+                && delta.iter().map(|d| d * d).sum::<f32>() < 256.0 * 256.0
+                && let Some(mut prior) = old.animation.take()
+            {
+                if dt > 0.0 {
+                    prior.step(PlayerAnimInput {
+                        velocity: delta.map(|d| d / dt),
+                        yaw_deg: yaw, aim_pitch_deg: 0.0, active_weapon: weapon,
+                        aiming: false, fired: false, switching: false, switch_progress: None,
+                        on_ground: true, jumped: false, crouching: false, water_level: 0,
+                    }, dt);
+                }
+                entity.animation = Some(prior);
+                return entity;
+            }
+        }
+        entity.animation = Some(Box::new(PlayerAnimState::new(weapon, yaw)));
+        entity
+    }
 }
 
 #[derive(Clone, Debug)]
