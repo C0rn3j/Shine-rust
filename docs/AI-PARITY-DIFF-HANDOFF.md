@@ -200,7 +200,7 @@ Cross-checking in Ghidra (`ghidra-htt`):
   - Waypoint commands registered at `0x10144d4c..0x10144db5`: `BuildAllWaypointMaps` (`0x10141e70`), `CmdWriteWaypointMap` (`0x10141b40`), `CmdLoadWaypointMap` (`0x10141fe0`), `CmdSaveWaypointMap` (`0x10142130`), `CmdLinkSpecialEntitiesToWaypoints` (`0x101423f0`), `CmdClearAllWaypointNodeLinks` (`0x10142420`).
   - Bot commands: `SpawnBotFromConsoleCommand` (`bot`, `0x101424a0`), `SpawnBornBotFromConsoleCommand` (`bornbot`, `0x10142f50`), `RemoveBotFromConsoleCommand` (`0x10143a90`), `DumpBotStateFromConsoleCommand` (`0x10143d80`).
 - **Globals:** `g_sBotWaypointGraph` (`CReferenceMap` at `0x1032c870`), including `nTrajectorySamples` (`0x1032c97c`) and `flMapLoadTime` (`0x10331990`); `g_nCtf_base_defender_check_line` (`0x10341a38`), `g_szSv_game_task` (`0x10173854`), `g_nSv_default_task_index` (`0x10173878`).
-- **Key plate/pre/eol comments added:** `GameRulesSelectGameTypeAndTask` (`0x1004f040`), `AICallback_R_*_TakeItem`, `AICallback_R_Lr300_BaseOrgCtrl` (`0x1008c500`), `AICallback_R_Fighting` (`0x100c2d4e`), `UpdateBotMovementAndAimControls` (`0x100ce580`), `IsBotAirborneOrFalling` (`0x100da6c0`), `CheckBotStuckAndJump` (`0x100e2820`), `g_nUseReachableTargetListSearch` (`0x1017d250`, verified `0`).
+- **Key plate/pre/eol comments added:** `GameRulesSelectGameTypeAndTask` (`0x1004f040`), `AICallback_R_*_TakeItem`, `AICallback_R_Lr300_BaseOrgCtrl` (`0x1008c500`), `AICallback_R_Fighting` (`0x100c2d4e`), `UpdateBotMovementAndAimControls` (`0x100ce580`), `IsBotAirborneOrFalling` (`0x100da6c0`), `CheckBotStuckAndJump` (`0x100e2820`), `g_nUseReachableTargetListSearch` (`0x1017d250`, verified `0`), `g_flW_sonic_shot_size` (`0x10190774`, named & typed `float`, 23 read xrefs), plus plate comments on physics/movement/AI globals `g_flPl_AirAccelerate` (`0x10191764`), `g_flPlayerMaxAirSpeed` (`0x10191494`), `g_flPlayerJumpSpeed` (`0x1019146c`), `g_flSv_gravity` (`0x1017341c`), `g_flW_missile_damage` (`0x10176ec4`), `g_flW_missile_size` (`0x10176f14`), `g_nAiAccuracyCorrect` (`0x1017d0e8`), `g_nBotControlsDebugLine` (`0x10346ebc`), `g_flPlayerHullMinX..MaxZ` (`0x10191820..0x10191834`), and `g_nBotHullRadius`/`g_nBotHullMinZ` (`0x1034839c`, `0x103483a0`).
 
 ### Latest Verified Baselines & Test Status (`--duration 12.0 --rng const:16383`, 9/9 0 errors, overall `mean_dPos = 705.0u`)
 - `enter` DM (`Baster`, `LR300`): `Baster mean_dPos=309.8u`, `LR300 mean_dPos=195.8u`.
@@ -243,8 +243,11 @@ Cross-checking in Ghidra (`ghidra-htt`):
 - Test `--no-pin-spawns` on `af` CTF and `dem_dom` DOM.
 - Inspect `AICallback_ASS_*` (`0x1009cf00..0x1009fc90`) if Assault bot parity is needed.
 
-### Priority 4: Ghidra RE cleanup (`/ShineEng.dll`)
-- Check remaining physics/movement globals (e.g. `0x10191764` in `UpdateBotMovementAndAimControls` / `PlayerWalkMoveCandidate`).
+### Priority 4: Ghidra RE cleanup (`/ShineEng.dll`) — Done
+- Audited and documented remaining physics/movement/AI globals in `UpdateBotMovementAndAimControls` (`0x100ce580`), `PlayerWalkMoveCandidate` (`0x10121200`), `PlayerAccelerateAirVelocity` (`0x10123a90`), `PlayerTryGroundJump` (`0x101204d0`), and `SetPlayerMovementBounds` (`0x101221a0`):
+  - Named & typed `0x10190774` as `g_flW_sonic_shot_size` (`float`, `w_sonic_shot_size.numeric_value`, default `"20"`, 23 read xrefs).
+  - Documented `g_flPl_AirAccelerate` (`0x10191764`), `g_flPlayerMaxAirSpeed` (`0x10191494`), `g_flPlayerJumpSpeed` (`0x1019146c`), `g_flSv_gravity` (`0x1017341c`), `g_flW_missile_damage` (`0x10176ec4`), `g_flW_missile_size` (`0x10176f14`), `g_nAiAccuracyCorrect` (`0x1017d0e8`), `g_nBotControlsDebugLine` (`0x10346ebc`), `g_flPlayerHullMinX..MaxZ` (`0x10191820..0x10191834`), and `g_nBotHullRadius`/`g_nBotHullMinZ` (`0x1034839c`, `0x103483a0`).
+  - Saved `/ShineEng.dll` and updated stale `DAT_` names in `docs/AI-BEHAVIOR-RE.md`.
 
 ---
 

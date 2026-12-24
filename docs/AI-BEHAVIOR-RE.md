@@ -82,8 +82,8 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 
 - **`PredictBotProjectileTargetPos` (`0x100af1b0`)**:
   - Uses Quake III fast inverse square root (`0x5f3759df`).
-  - Airborne target (`(flags & 0x200) == 0`): applies gravity drop `vel.z -= g_flSv_gravity * t * 0.5` and lateral jitter proportional to `DAT_10191494 * t * (rand01 - 0.5) * 0.1`.
-  - Grounded target (`(flags & 0x200) != 0`): adds ground entity velocity (`ground + 0x28..0x30`) for moving platforms and lateral jitter proportional to `DAT_101914bc * t * (rand01 - 0.5) * 0.1`.
+  - Airborne target (`(flags & 0x200) == 0`): applies gravity drop `vel.z -= g_flSv_gravity * t * 0.5` and lateral jitter proportional to `g_flPlayerMaxAirSpeed * t * (rand01 - 0.5) * 0.1`.
+  - Grounded target (`(flags & 0x200) != 0`): adds ground entity velocity (`ground + 0x28..0x30`) for moving platforms and lateral jitter proportional to `g_flPlayerMaxGroundSpeed * t * (rand01 - 0.5) * 0.1`.
 - **`BotGenerateRandomAimOffset` (`0x10066d90`)**:
   - Uniform world-space box jitter: `x ∈ [-13.0, +13.0]`, `y ∈ [-13.0, +13.0]`, `z ∈ [-29.0, +29.0]`.
 - **`UpdateBotMovementAndAimControls` (`0x100ce580`)**:
@@ -136,7 +136,7 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 - **`AICallback_R_TakeItem` (`0x100c23e0`, `OB_TakeItem`)**: within `1000.0u` of target item, computes `(1000.0 - dist) * EvaluateBotItemGoalScore * 0.005` (`× (100.0 - hp) * 0.1` for health when `hp < 75.0`). Unarmed bots (`aStats[7] == 0`) apply a `2×` item bonus for weapons (`13..28`) against competing combat. Penalizes competing `S_Walk` (`-200.0 - base`) and `S_TakeItem` (`-2000.0 - base`).
 - **`AICallback_R_Fighting` (`0x100c26d0`, `OB_Fighting`)**: penalizes `S_Walk` by `-400.0`; boosts ammo pickups for the active weapon when low (`MG < 80`, `SG < 10 ×4`, `GL < 7 ×10`, `Rifle < 5 ×10`, `RL < 17 ×10`, `HB < 120 ×2`, `Elektra < 75 ×10`); boosts weapons by `+250.0` if unarmed or `+(120 - weighted_ammo)` if `< 120`. For target selection (`senttype 1`), applies `2.0s` anti-switch hysteresis (`-(2.0 - t) * 2600.0`), `1.5×` distance ratio, attacker priority, and human-player weighting (`digit_1 * 150 - 200`).
 - **`AICallback_R_FightingPros` (`0x100c3830`, `OB_FightingPros`)**: penalizes `senttypes 1,2,3,5,9` by `-1000.0`; for `S_TakeItem`, `-1000.0` (`-300.0` if enemy not visible within `3.0s`), else adds `dot(dir(bot→item), dir(bot→enemy)) * EvaluateBotItemGoalScore` when `dist(bot, enemy) <= dist(bot, item) * 1.7`.
-- **`GetEntityUsableWeaponsMask` (`0x100c0c80`)**: returns the bitmask of non-pistol owned weapons (`aStats[7] & ~1`) that currently have usable ammo (`>= 1`, and `cells > _DAT_10190774` for Sonic).
+- **`GetEntityUsableWeaponsMask` (`0x100c0c80`)**: returns the bitmask of non-pistol owned weapons (`aStats[7] & ~1`) that currently have usable ammo (`>= 1`, and `cells > g_flW_sonic_shot_size` for Sonic).
 - **Sentence debug output (`FormatIdealXDataShortDebugLine`, `0x100de3d0`)**: `pXData[0xf]` (`+0x3c`) holds `plus=` (accumulated float score), `pXData[7]` holds `fP=`, and `(pXData[1] >> 2) & 0x3f` holds `ExRu=` (executed rule count).
 
 ## 8. Rocket Jumping (`CheckBotCanRocketJump`, `0x100e1a30`)
