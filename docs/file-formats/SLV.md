@@ -3,7 +3,25 @@
 `Maps/<level>.SLV` is a [SPCK v1 archive](README.md#spck-v1). `SHeader`
 contains four bytes `SBSP` and a `u32` version. Of 31 local levels, 29 use
 50 and two use 51. Thus `53 42 53 50 32 00 00 00` means version **50**.
-In `enter.SLV` only the header is uncompressed. Decode each lump separately.
+`PONR.slv` and `halls.slv` are the v51 examples. `LoadSlvBspModel`
+(`RendOGL.dll:20012d40`) checks the eight-byte header and selects the
+`STexInfo` layout. All offsets below are decimal within a decoded record;
+integers and IEEE floats are little-endian. Indices are zero-based.
+
+The 31 archives in `NMG/HTT/Data/Maps` contain 20 distinct entry names.
+All have the following 16, in this directory order:
+
+```
+SHeader SPlanes SLeafs SVertexes SIndexes SNodes STexInfo SSurfaces
+SBrushes SBrushSides SLeafFaces SLeafBrushes SModels SLighting SObjects SGridPoints
+```
+
+The other entries are `SVisibility`, `SLStyleData`, `SLStyles` and `SFog`.
+Look up entries by name. Only `SHeader` uses compression 0; decode each
+other entry separately with SPCK compression 2 before interpreting it.
+These are observations from the extracted maps and static analysis of the
+[selected DLLs](../RE-IMPROVEMENT.md), without runtime testing. Addresses
+beginning with `20` refer to RendOGL and `10` to ShineEng.
 
 ## Geometry
 
@@ -13,20 +31,100 @@ its stride and that referenced ranges fit the target arrays.
 
 | Entry | Stride | Fields at byte offsets |
 |---|---:|---|
-| `STexInfo` | 76 (v50), 104 (v51) | `+0` two `f32[4]` projection vectors, `+32` flags, `+36` unknown word, `+40` NUL-terminated name in 36 or 64 bytes |
+| `STexInfo` | 76 (v50), 104 (v51) | `+0` two `f32[4]` projection vectors, `+32` flags, `+36` value (see below), `+40` NUL-terminated material name |
 | `SVertexes` | 44 | `+0` XYZ, `+12` texture UV, `+20` lightmap UV, `+28` normal XYZ (all `f32`), `+40` four color bytes |
 | `SIndexes` | 4 | Surface-local vertex index |
-| `SSurfaces` | 136 | `+0` texture info index, `+4` fog, `+8` kind, `+12/+16` first vertex/count, `+20/+24` first index/count, `+44` lightmap, `+128/+132` patch width/height |
+| `SSurfaces` | 136 | See [Surfaces](#surfaces) |
 | `SLeafFaces` | 4 | Index into `SSurfaces` |
-| `SModels` | 56 | `+0/+12/+24` min, max and origin (`f32[3]` each), `+36` head node, `+40/+44` first surface/count |
+| `SModels` | 56 | `+0/+12/+24` min, max and origin (`f32[3]` each), `+36` head node, `+40/+44` first surface/count, `+48/+52` inferred first brush/count |
 
-For faces (kind 1) and triangle soups (3), add the surface's first vertex to
-each index. For a patch (2), read a rectangular grid of control points.
-Other kinds can reuse the geometry fields. Resolve texture names through
+`20010150` expands v50 to v51 records and uses the vectors, flags and
+name. In **all 158,860 v50 records** the final word at `+72` is `-1`.
+Treat the preceding 32 bytes as the observed name slot and preserve the
+trailing word; its purpose is unknown. The v51 name region spans 64 bytes.
+The value at `+36` looks like a lighting parameter: all 3,132 records with
+flag `0x1` have a nonzero value, and the other 204 nonzero values are on
+sky materials with flags `0x4`. `CorLamp` has value 100, matching
+`SurfLight = 100` in `Effectors/Landa/MyFlare.ses`. `flare5` has both
+100 and 3000 in maps, so preserve the compiled value. Its units are
+unresolved.
+Resolve texture names through
 [SES](SES.md) or an archive/entry in [STX](STX.md). Flag `0x80` means
-`SURF_NODRAW`. `SObjects` contains brace-delimited entities with quoted
-key/value pairs. An entity's `model` value such as `*1` selects an inline
-model by index; model zero is the world.
+`SURF_NODRAW`. Other flags used by the native reader and simulation
+include slick `0x2`, sky `0x4` and no fall damage `0x01000000`. Preserve
+unknown bits.
+
+### Models
+
+`SObjects` is ASCII in all samples, with LF line endings and one final NUL.
+Each entity has braces on separate lines surrounding quoted `"key" "value"`
+pairs. Locate `classname` by key; it can come last. `worldspawn` holds
+map settings. An entity's `model` value such as `*1` selects an inline
+model by index; model zero is the world. The surface range directly indexes
+`SSurfaces` and the model ranges cover that array in order without gaps.
+`200123b0` expands bounds by one unit on each side and skips
+the last two words. Interpreted as brush ranges, these words partition
+`SBrushes` exactly in model order on every map, including two empty ranges.
+All world heads are 0; all 451 inline heads are negative leaf references
+(same encoding as node children; see `10127d50`).
+
+### Surfaces
+
+`20010d30` dispatches on `+8`. Every record occupies 136 bytes.
+
+| Offset | Meaning |
+|---|---|
+| `+0/+4/+8` | `STexInfo` index, `SFog` index (`-1` absent), kind |
+| `+12/+16/+20/+24` | First vertex, vertex count, first index, index count |
+| `+28/+32/+36/+40` | Alternate geometry, same four fields; `+40 == 0` disables it |
+| `+44` | `SLighting` page; `-1` for no page in these files |
+| `+48/+52/+56/+60` | Inferred page rectangle X, Y, width, height in texels; all zero on unlit records without a page |
+| `+64/+76/+88/+100` | Four `f32[3]` vectors, interpreted by kind below |
+| `+112/+116` | Count, then first record in `SLStyles`; ignore first when count ≤ 0 |
+| `+120` | Nonzero sets bit 0 at runtime surface offset 20. Observed 1 for kinds 1–3, 0 for 4; purpose unresolved |
+| `+124` | `SPlanes` index for faces; zero on the other kinds observed |
+| `+128/+132` | Kind-specific pair below |
+
+For either indexed range, take consecutive triples from `SIndexes`.
+Each index must be less than the selected vertex count; add the selected
+first vertex to address `SVertexes`. Both ranges passed these checks
+throughout the corpus. In surface order, primary then alternate, the
+nonempty spans partition both arrays exactly. Vertex byte `+43` is 255
+on all 603,000 primary vertices and 0 on all 40,242 alternate vertices.
+Do not discard the alternate mesh based on that byte.
+
+1. **Face** (119,535). `+100` matches the indexed plane normal on every
+   face. `+128` is zero or an effect link (all 1,098 nonzero links point
+   to kind 4); `+132` is zero. 3,197 faces include alternate tessellation.
+   With an alternate, the loader uses it for unfogged faces. For fogged
+   faces it uses the primary if `r_FogNoTess` is set and the material
+   lacks an explicit tessellation size, otherwise the alternate. Disabling
+   fog can suppress fog-only faces or select primary geometry.
+2. **Quadratic Bézier patch** (2,222). `+128/+132` give width and height;
+   their product equals the vertex count. Read rows of control points,
+   advancing by two points between adjacent 3×3 spans. Index count is
+   zero. `+76/+88` give bounds used for midpoint and radius; the other
+   vectors are zero in these files.
+3. **World model / triangle mesh** (199). `+64` center, `+76/+88` bounds,
+   `+100` scalar copied to the runtime radius. Its stored value matches
+   the **full diagonal** of the box in all 199 examples. `+104/+108`
+   and `+128/+132` are zero. These meshes have no lightmap page.
+4. **Material effect** (1,233). Both geometry counts are zero. See below
+   for the Flare interpretation.
+
+For lightmapped faces, `+64/+76/+88` fit a world origin `O` and world
+steps `U,V` per texel. With stored lightmap UV `(u,v)` and rectangle
+origin `(x,y)`, the inferred relation is:
+
+```
+position ≈ O + (128*u - x - 0.5)*U + (128*v - y - 0.5)*V
+```
+
+The maximum vertex error per face is below 0.1 world units for 114,203
+of 114,615 lightmapped faces and below 1 for all. Use the actual vertices
+for geometry. Example: `enter.SLV` vertex 482 has UV `(0.98046875,
+0.84765625)` in rectangle `(124,108,2,2)`, giving `O + U` =
+`(-312,-432,528)`.
 
 ### Lamp coronas
 
@@ -68,26 +166,79 @@ distance × absolute scale × 0.1 (`2002f950`).
 | `SBrushes` | 12 | First side, side count (trace uses low byte), contents mask |
 | `SBrushSides` | 8 | Plane index, texture info index (may be negative) |
 
-Follow nonnegative children into `SNodes`; negative child `c` selects leaf
+Plane types 0–2 are axial X/Y/Z (either sign); types 3–5 indicate a
+largest absolute normal component X/Y/Z in the samples. For
+`dot(normal, point) - distance >= 0` take child 0, otherwise child 1
+(`10128660`). Follow nonnegative children into `SNodes`; negative child `c` selects leaf
 `-1-c`. Leaf face and brush ranges address the two **indirection arrays**.
-The solid mask is `0x10003`; lava, slime and ladder bits are `0x8`, `0x10`
-and `0x20000000`. See [patch collision](../PATCH-COLLISION-RE.md).
+`20011ba0` and `1012a37f` use signed 16-bit leaf brush fields. Cluster
+`-1` returns leaf contents directly in `101298c0`. The basic solid bits
+are `0x10003`; [player movement](../PHYSICS-RE.md) tests `0x02010103`.
+Lava, slime, water and ladder bits are `0x8`, `0x10`, `0x20` and
+`0x20000000`. See [patch collision](../PATCH-COLLISION-RE.md).
+
+### Visibility
+
+Areas and clusters are separate. Area count is one plus the highest leaf
+area. The engine builds area connections at runtime (`10128080`,
+`10128200`); area `-1` gives an all-ones area mask (`10127f20`).
 
 `SVisibility` occurs in 30 levels. An `i32` cluster count N precedes N pairs
-of `i32` offsets. The first offset in each pair locates the potentially
-visible set relative to this lump. Expand to `ceil(N/8)` bytes: nonzero
+of `i32` offsets. At `4 + 8*c` and `8 + 8*c` are the potentially visible
+and hearable sets (PVS/PHS) for cluster `c`, relative to the start of
+the decoded lump. Expand each row to `ceil(N/8)` bytes: nonzero
 bytes are literals, zero followed by a count emits that many zero bytes.
+Reject truncated pairs, zero counts and overruns. Test target `t` with
+`row[t >> 3] & (1 << (t & 7))`. All 28,186 cluster pairs decode to the
+expected lengths, include themselves and have PVS contained in PHS.
+For cluster `-1` or missing visibility (`leonova.slv`), use all ones
+(`200130a0`, `20013120`, `20013190`); derive N from maximum leaf cluster
+plus one.
 
 ## Lighting and fog
 
-- `SLighting`: consecutive 128 × 128 images, three bytes per texel.
-- `SLStyles` and `SLStyleData` occur together in 29 levels. Each 24-byte
-  style record holds six `i32`s: style index, destination X/Y, width,
-  height and byte offset into the three-byte texels of `SLStyleData`.
-- `SGridPoints`: eight bytes per sample, spaced 64, 64, 128 world units
-  along X, Y, Z. The reader derives dimensions from world bounds.
-- `SFog` occurs in 19 levels. Each 72-byte record begins with a 64-byte
-  effector name and an `i32` brush index. The last word is unresolved here.
+### Lightmaps
+
+`SLighting` contains consecutive 128 × 128 RGB pages (49,152 bytes each).
+Texel `(x,y)` on page `p` starts at `3*((p*128+y)*128+x)`.
+`SLStyles` and `SLStyleData` occur together except in `ruiner.slv` and
+`prayer.slv`. Each 24-byte style record holds six `i32`s: style ID,
+destination X/Y, width, height and **byte** offset into `SLStyleData`.
+Read `3*width*height` tightly packed RGB bytes there. The destination
+page comes from the referring surface. The loader allocates separate
+source atlas coordinates and can swap red/blue (`20010890`, `2005fbe0`).
+
+Across all maps, surface ranges consume `SLStyles` in order, and the
+style data spans consume `SLStyleData` in order without gaps or padding.
+All 111,137 referenced style rectangles fit their surface rectangles;
+42,929 cover only part of one. IDs range from 1 to 223. `blade.slv`
+surface 3015 references 98 records. `200460b0` iterates the count at
+`+112` to check for style changes.
+
+### Light grid
+
+`SGridPoints` has no dimension header. For each axis with spacing `s`
+from `(64,64,128)`, compute `lo = ceil((worldMin-1)/s)` and
+`hi = floor((worldMax+1)/s)` using model zero's disk bounds. The first
+coordinate is `lo*s`, count `hi-lo+1` (`200123b0`, `2000fca0`). X varies
+fastest: byte offset `8*(x + nx*(y + ny*z))` for zero-based grid indices.
+`enter.SLV` has `30 × 56 × 10` samples (134,400 bytes). The Rust reader
+uses unexpanded bounds. Both calculations give the same dimensions for
+all 31 maps; they can differ near a grid boundary.
+
+Each sample has ambient RGB at `+0`, direct RGB at `+3`, polar angle at
+`+6` and azimuth at `+7`, all bytes. `20049420` skips black ambient
+samples. Convert both angles by `2π/256` radians per unit; direction is
+`(cos(azimuth)*sin(polar), sin(azimuth)*sin(polar), cos(polar))`.
+
+### Fog
+
+`SFog` has 45 records over 19 maps. Each 72-byte record has a 64-byte
+effector name, `i32` brush index at `+64` and apparent visible side at
+`+68` (4 or 5; no use confirmed in `2000f870`). For distances `d0..d5`
+from the brush's first six side planes, bounds are `(-d0,-d2,-d4)` to
+`(d1,d3,d5)`. The effector supplies color and density. `20010d30` adds
+one to the disk fog index so runtime zero means no fog.
 
 Readers: [BSP and entities](../../src/renderer/formats/slv.rs),
 [geometry](../../src/renderer/formats/slv_geometry.rs),
