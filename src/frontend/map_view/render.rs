@@ -611,7 +611,7 @@ impl LoadedMap {
         glDisable(GL_BLEND);
     }}
 
-    pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, cam_pos: [f32; 3], time_sec: f32) { unsafe {
+    pub(super) unsafe fn draw_additive_env_layers(&self, surf: &LoadedSurface, lod_indices: &[u32], cam_pos: [f32; 3], time_sec: f32) { unsafe {
         let mut eye = cam_pos;
         if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
             let t = lift.translation();
@@ -630,7 +630,7 @@ impl LoadedMap {
             glBindTexture(GL_TEXTURE_2D, layer.texture_id);
             glColor4f(layer.alpha, layer.alpha, layer.alpha, 1.0);
             glBegin(GL_TRIANGLES);
-            for triangle in surf.indices.chunks_exact(3) {
+            for triangle in lod_indices.chunks_exact(3) {
                 let vertices = [
                     &surf.vertices[triangle[0] as usize],
                     &surf.vertices[triangle[1] as usize],
@@ -1462,11 +1462,12 @@ impl LoadedMap {
                     }
                     if has_extra {
                         if !surf.additive_env_layers.is_empty() {
-                            self.draw_additive_env_layers(surf, cam_pos, time_sec);
+                            self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec);
                         }
                         if !surf.extra_wall_layers.is_empty() {
                             draw_extra_wall_layers(
                                 surf,
+                                &lod_indices,
                                 cam_pos,
                                 surf_rot,
                                 time_sec,
@@ -1573,8 +1574,9 @@ impl LoadedMap {
                     let du = su - su.ceil();
                     let dv = sv - sv.ceil();
                     glColor4f(layer.alpha, layer.alpha, layer.alpha, 1.0);
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     glBegin(GL_TRIANGLES);
-                    for triangle in surf.indices.chunks_exact(3) {
+                    for triangle in lod_indices.chunks_exact(3) {
                         let vertices = [
                             &surf.vertices[triangle[0] as usize],
                             &surf.vertices[triangle[1] as usize],
@@ -1656,8 +1658,9 @@ impl LoadedMap {
                         WallEffectBlend::VertDecay(decay) => Some(decay),
                         _ => None,
                     };
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     let decay_max_z = if vert_decay.is_some() {
-                        surf.indices
+                        lod_indices
                             .iter()
                             .map(|&idx| surf.vertices[idx as usize].position[2])
                             .fold(-99999.0f32, f32::max)
@@ -1666,7 +1669,7 @@ impl LoadedMap {
                     };
                     glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
                     glBegin(GL_TRIANGLES);
-                    for &idx in &surf.indices {
+                    for &idx in lod_indices.iter() {
                         let v = &surf.vertices[idx as usize];
                         let mut uv = match layer.tex_gen {
                             TexGenMode::Base => v.texture_uv,
@@ -3181,14 +3184,17 @@ impl LoadedMap {
                     }
                     glEnd();
                 } else if !surf.additive_env_layers.is_empty() {
-                    self.draw_additive_env_layers(surf, cam_pos, time_sec);
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
+                    self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec);
                 } else {
                     let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                 draw_surface_animated_base(surf, &lod_indices, cam_pos, surf.rotator.and_then(|i| self.rotators.get(i)), time_sec, opts.wave_scale);
                 }
                 if !surf.extra_wall_layers.is_empty() {
+                    let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                     draw_extra_wall_layers(
                         surf,
+                        &lod_indices,
                         cam_pos,
                         surf.rotator.and_then(|i| self.rotators.get(i)),
                         time_sec,

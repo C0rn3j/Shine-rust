@@ -364,6 +364,7 @@ pub(super) unsafe fn draw_surface_animated_base(
 
 pub(super) unsafe fn draw_extra_wall_layers(
     surf: &LoadedSurface,
+    lod_indices: &[u32],
     cam_pos: [f32; 3],
     rot: Option<&RotatingBrush>,
     time: f32,
@@ -431,7 +432,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
                 _ => None,
             };
             let decay_max_z = if vert_decay.is_some() {
-                surf.indices
+                lod_indices
                     .iter()
                     .map(|&idx| surf.vertices[idx as usize].position[2])
                     .fold(-99999.0f32, f32::max)
@@ -440,7 +441,7 @@ pub(super) unsafe fn draw_extra_wall_layers(
             };
             glColor4f(base_rgb[0], base_rgb[1], base_rgb[2], base_alpha);
             glBegin(GL_TRIANGLES);
-            for &idx in &surf.indices {
+            for &idx in lod_indices {
                 let v = &surf.vertices[idx as usize];
                 let mut uv = match layer.tex_gen {
                     TexGenMode::Base => v.texture_uv,
