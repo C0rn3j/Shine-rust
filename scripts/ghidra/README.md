@@ -18,7 +18,18 @@ python3 scripts/ghidra_mcp.py /ShineEng.dll layout /ghidra-mcp/CSVolumeBuhhObjec
 python3 scripts/ghidra_mcp.py /ShineEng.dll stale "$out/hits.json" OldFunction OldGlobal
 python3 scripts/ghidra_mcp.py /ShineEng.dll decompile "$out/before" 1005fb90 10061ae0
 python3 scripts/ghidra_mcp.py /ShineEng.dll decompile "$out/after" 1005fb90 10061ae0 --compare "$out/before"
+python3 scripts/ghidra_mcp.py /ShineEng.dll export-cache
+python3 scripts/ghidra_mcp.py /ShineEng.dll check-cache
+python3 scripts/ghidra_mcp.py /ShineEng.dll create-struct ExampleObj 0x10 '[{"name":"base","type":"int"},{"name":"value","type":"float"}]' --dry-run
 ```
+
+`export-cache` writes every non-external decompiled function to the gitignored
+`.cache/ghidra/<DLL>/<va>.c` directory along with `manifest.json` keyed by
+`sha256` and `change_token` (so `rg` works across the full DLL in milliseconds).
+`check-cache` exits nonzero when missing or stale; `SHINE_UPDATE_DECOMPILE_CACHE=1
+bash scripts/update_progress.sh` refreshes both DLL caches after exporting.
+`create-struct` creates the struct, immediately moves it to `/ghidra-mcp`
+(#721), and asserts its exact byte size.
 
 Use fresh paths without spaces. Keep snapshots outside Git. Add the entire
 `scripts/ghidra` directory to Script Manager (category **Shine**) for the
@@ -61,6 +72,7 @@ scope directly from the shared implementation.
 | `classes` | `ExportClassHierarchy.java` | Typed records and observed registration edges |
 | `vtables` | `ExportVtables.java` | Candidate slots, targets and signatures |
 | `calls` | `ExportCallGraph.java` | Call sites keyed by caller, direct destinations and indirect operands |
+| `export-cache` | `ExportDecompileCache.java` | Full-program decompiled `.c` cache in `.cache/ghidra/<DLL>/` with `manifest.json` |
 
 `registrations` decodes the selected ShineEng DLL's immediate parent/name
 pushes and ECX assignment before the call to `1014c1c0`. Verify `site` before

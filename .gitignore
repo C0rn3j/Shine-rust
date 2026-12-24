@@ -9,3 +9,4 @@ captures/hosting*.pcapng.zst
 screenshots/*_OG*
 screenshots/*_Native*
 screenshots/WIP*
+/.cache/

@@ -99,6 +99,77 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(diagnostics("// WARNING: foo\nunaff_EBP + unaff_EBP + extraout_EAX"),
                          ["WARNING: foo", "extraout_EAX", "unaff_EBP"])
 
+    def test_decompile_cache_export_and_invalidation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.s.verify = Mock(return_value="1:epoch:10")
+            self.s.check = Mock()
+            def fake_script(_script, output, *args):
+                payload = {
+                    "program": {"name": "ShineEng.dll", "sha256": self.s.digest},
+                    "functions": {
+                        "10001000": {"name": "Foo", "signature": "void Foo(void)", "code": "void Foo(void) {}\n"},
+                        "10002000": {"name": "Bar", "signature": "int Bar(void)", "code": "int Bar(void) { return 0; }\n"},
+                    },
+                    "failed": [],
+                }
+                Path(output).write_text(json.dumps(payload), encoding="utf-8")
+                return payload
+            self.s.script = Mock(side_effect=fake_script)
+            r1 = self.s.export_cache(root)
+            self.assertTrue(r1["exported"])
+            self.assertEqual(r1["function_count"], 2)
+            self.assertTrue((root / "ShineEng" / "10001000.c").is_file())
+            self.assertTrue((root / "ShineEng" / "10002000.c").is_file())
+            self.assertIn("// 10001000 Foo", (root / "ShineEng" / "10001000.c").read_text(encoding="utf-8"))
+            # Same token: no-op
+            r2 = self.s.export_cache(root)
+            self.assertFalse(r2["exported"])
+            self.assertEqual(self.s.script.call_count, 1)
+            # Token changed: invalidates and removes stale file on re-export
+            self.s.verify = Mock(return_value="1:epoch:11")
+            st = self.s.check_cache(root)
+            self.assertFalse(st["fresh"])
+            self.assertEqual(st["reason"], "token-mismatch")
+            def fake_script2(_script, output, *args):
+                payload = {
+                    "program": {"name": "ShineEng.dll", "sha256": self.s.digest},
+                    "functions": {
+                        "10001000": {"name": "Foo", "signature": "void Foo(void)", "code": "void Foo(void) { /* updated */ }\n"},
+                    },
+                    "failed": [],
+                }
+                Path(output).write_text(json.dumps(payload), encoding="utf-8")
+                return payload
+            self.s.script = Mock(side_effect=fake_script2)
+            r3 = self.s.export_cache(root)
+            self.assertTrue(r3["exported"])
+            self.assertEqual(r3["function_count"], 1)
+            self.assertFalse((root / "ShineEng" / "10002000.c").exists())
+
+    def test_create_struct_moves_category_and_verifies_size(self):
+        self.s.verify = Mock(return_value="1:epoch:1")
+        fields = [{"name": "base", "type": "int"}, {"name": "value", "type": "float"}]
+        dry = self.s.create_struct("DemoStruct", 8, fields, dry_run=True)
+        self.assertTrue(dry["dry_run"])
+        self.api.assert_not_called()
+        self.api.side_effect = [
+            {"status": "success"},
+            {"status": "success"},
+            {"name": "DemoStruct", "size": 8, "fields": fields},
+        ]
+        res = self.s.create_struct("DemoStruct", 8, fields)
+        self.assertEqual(res["size"], 8)
+        self.assertEqual([c.args[1] for c in self.api.call_args_list],
+                         ["/create_struct", "/move_data_type_to_category", "/get_struct_layout"])
+        self.api.side_effect = [
+            {"status": "success"},
+            {"status": "success"},
+            {"name": "BadStruct", "size": 12, "fields": fields},
+        ]
+        with self.assertRaisesRegex(RuntimeError, "expected 8B, got 12B"):
+            self.s.create_struct("BadStruct", 8, fields)
+
 
 @unittest.skipUnless(os.getenv("SHINE_TEST_GHIDRA") == "1", "requires live Ghidra MCP")
 class SonicTests(unittest.TestCase):

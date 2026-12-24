@@ -28,6 +28,10 @@ Always build the project at the end if you made a change that resulted in the co
 - The Ghidra project is the canonical source for analysis, names, comments,
   prototypes, and structures. Use its available annotation tools to record
   supported findings, marking inferred names and unresolved behavior.
+- Check [docs/RE-IMPROVEMENT.md](docs/RE-IMPROVEMENT.md) first for the current
+  RE database snapshot, known non-issues (`CUserCmd::aAngles`,
+  `OGLRenderStateFlags`, `CWaypointNode` type-prop warnings), and prioritized
+  backlog.
 - The `ghidra-htt` server can open and access both `ShineEng.dll` and
   `RendOGL.dll` in the same project. List project files/open programs, and pass
   the explicit `program` path on tool calls; open a project program on demand.
@@ -53,6 +57,12 @@ Always build the project at the end if you made a change that resulted in the co
   `edit` previews locally; give both `--prototype` and `--variables` for one
   transaction. Use post-prototype variable names. Apply only reviewed changes,
   then verify the diff and save.
+  Use `export-cache` / `check-cache` to maintain the gitignored local decompile
+  cache at `.cache/ghidra/{ShineEng,RendOGL}/<va>.c` (with `manifest.json` keyed
+  by `sha256` and `change_token`), so you can `rg` across all decompiled
+  functions locally in milliseconds. Use `create-struct NAME SIZE FIELDS_JSON`
+  to create structs under `/ghidra-mcp/`, move them out of `/` (#721), and
+  assert their exact byte size in one command.
 - **Check function boundaries before trusting signatures.** Start with
   `progress/<DLL>-function-quality.csv`. For full evidence run
   `python3 scripts/ghidra_mcp.py /ShineEng.dll audit /tmp/shine-audit.json`
@@ -117,8 +127,12 @@ Always build the project at the end if you made a change that resulted in the co
 - Avoid `ghidra-mcp` naming-gate rejections and warning noise:
   - Name new functions in verb-first `PascalCase` (`Handle*`, `Start*`, `Stop*`, `Get*`, `Set*`, `Update*`, `Check*`, `Calculate*`, `Reset*`, etc.) and avoid non-verb prefixes like `Cmd*`.
   - Use `g_` + Hungarian prefixes for globals (`n`, `dw`, `fl`, `b`, `p`, `pfn`, `sz`, `ab`); note that `ghidra-mcp` warns on `g_s*` / `g_a*` / `g_cvar_*` for struct/array globals (requiring `strict_mode="warn"` if matching existing repo conventions).
-  - After `set_function_prototype` on `__thiscall` / `__fastcall` methods, call `set_function_this_type` (`this_type: "Type *"`) so `this` accesses are typed.
+  - After `set_function_prototype` on `__thiscall` / `__fastcall` methods, call `set_function_this_type` (`this_type: "Type *"`) so `this` accesses are typed. **Warning:** `set_function_this_type` moves a Global-namespace function into a Class namespace and MCP has no tool to move it back to `globalNamespace` (nor does `set_function_prototype` with `void * this` override auto-`this`). Before binding a base struct (`CEntity *`, `CIdealObject *`, `OGLModelBase *`, `OGLRenderElementBase *`), verify the function does not access offsets past `sizeof(Base)`.
+  - Omit `new_name` in `modify_struct_field` when only changing a field's type (avoids field-rename quirks and `stale` noise).
+  - `set_global` expects `type_name`, `plate_comment`, and `array_length` (not `data_type` or `comment`). Never delete and recreate a referenced enum via `delete_data_type` + `create_enum` (no in-place enum edit tool exists, and deletion risks `-BAD-` references).
+  - `run_script_inline` can fail with `ClassNotFoundException` if `~/ghidra_scripts/` contains an unrelated script with compile errors; prefer direct HTTP MCP endpoints (after `ghidra_mcp.Session.verify()`) or `scripts/ghidra_mcp.py`.
   - When `set_global` / `apply_data_type` reports `type_would_evict`, run `audit_global` on the inner offset before clearing: clear `source: "DEFAULT"` `PTR_*` units with `clear_data`, but preserve `USER_DEFINED` inner globals unless intentionally subsuming them.
+  - Because parallel sessions may edit `src/` and `progress/shineeng.json` in the same working tree, never run `git add -A`; stage only the specific files you modified.
 - MCP can run Ghidra scripts only when the server permits script execution
   (`GHIDRA_MCP_ALLOW_SCRIPTS=1`). If disabled, do not claim scripts ran or
   silently change the server configuration; use supported direct tools where
@@ -138,6 +152,8 @@ python3 scripts/test-analysis-report.py
 python3 scripts/test-annotation-quality.py
 python3 scripts/test-re-tracking.py
 python3 scripts/test-boundary-audit.py
+python3 scripts/test-ghidra-mcp.py
+SHINE_TEST_GHIDRA=1 python3 scripts/test-ghidra-mcp.py
 python3 scripts/test-gl-parity.py
 cargo build --release --bin ShineNative
 cargo build --release --bin Shine --target i686-pc-windows-gnu
@@ -217,6 +233,7 @@ current changes; portable long-list tests alone do not validate the bridge.
 
 ## Further references
 
+- `shine-rust/docs/RE-IMPROVEMENT.md`: current RE database snapshot, known non-issues, MCP guardrails, and prioritized backlog.
 - `shine-rust/docs/TODO_AI.md`: live `ShineNative` runtime parity checklist.
 - `shine-rust/docs/AI-DEBUGGING.md`: `Shine.exe -dedicated` headless mode, deterministic RNG/dt hooks, OG `ai_write_bot_log`/`ai_ophistory` logging, and `scripts/compare-ai.py` OG vs. `ShineNative` diff workflow.
 - `shine-rust/docs/PROFILING.md`: rendering profiler (`SHINE_GL_STATS=1`), safe headless Xvfb benchmarking (`timeout -s KILL`), `enter.SLV` baselines, and GL 3.3 Core / WebGL 2.0 optimization notes.

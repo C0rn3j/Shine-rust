@@ -63,6 +63,14 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   [test-progress-report.py](../scripts/test-progress-report.py),
   [test-ghidra-mcp.py](../scripts/test-ghidra-mcp.py), and
   [test-ghidra-edits.py](../scripts/test-ghidra-edits.py).
+- **Decompile cache & struct helper:**
+  [ExportDecompileCache.java](../scripts/ghidra/ExportDecompileCache.java) and
+  `ghidra_mcp.py export-cache` / `check-cache` maintain the gitignored
+  `.cache/ghidra/{ShineEng,RendOGL}/<va>.c` cache with `manifest.json` keyed by
+  `sha256` and `change_token` (opt-in refresh via
+  `SHINE_UPDATE_DECOMPILE_CACHE=1` in `update_progress.sh`). `ghidra_mcp.py
+  create-struct` wraps `create_struct`, `move_data_type_to_category` (#721),
+  and exact-size layout assertion.
 
 ### Hierarchy, Vtables & ABIs
 - **Runtime class metadata:** All 100 `ShineClassHierarchyNode` and 106
@@ -188,8 +196,6 @@ Do not spend turns trying to "fix" these:
 - [ ] Verify static Sonic predictions: integer preparation delay, rounded
   horizontal amplitude and gamma, quake from effective damage, and cloud damage
   increasing with distance inside the radius.
-- [ ] Add a gitignored `.cache/ghidra/<program>/<address>.c` decompile cache
-  keyed by binary identity and full Ghidra change token.
 - [ ] Add a scoped export-diff helper that selects addresses, types and enums by
   stable key, previews dependent rows, preserves unrelated work and detects
   concurrent changes before staging.

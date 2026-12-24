@@ -59,3 +59,9 @@ fi
 
 python3 "$SCRIPTS/analysis_report.py" "$WORK_DIR" "$OUTPUT_DIR"
 python3 "$SCRIPTS/annotation_quality.py" "$WORK_DIR" "$OUTPUT_DIR" "$JSON_DIR" "$@"
+
+if [[ "${SHINE_UPDATE_DECOMPILE_CACHE:-0}" == "1" ]]; then
+  for name in ShineEng RendOGL; do
+    python3 "$SCRIPTS/ghidra_mcp.py" "/$name.dll" export-cache
+  done
+fi

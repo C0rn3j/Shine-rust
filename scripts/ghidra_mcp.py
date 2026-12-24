@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -18,6 +19,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = Path(__file__).resolve().parent
+CACHE_DIR = SCRIPTS.parent / ".cache" / "ghidra"
 PROGRAMS = {
     "ShineEng": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
     "RendOGL": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
@@ -30,6 +32,10 @@ SCOPES = {"signatures": "validate", "globals": "validate", "structures": "valida
           "quick": "audit", "callbacks": "audit",
           "unregistered": "audit", "classes": "inventory", "calls": "inventory",
           "vtables": "inventory"}
+
+
+def cache_path(program, base_dir=None):
+    return (Path(base_dir) if base_dir is not None else CACHE_DIR) / Path(program).stem
 
 
 def request(base, path, *, query=None, body=None, timeout=15):
@@ -144,6 +150,104 @@ class Session:
         self.check(token)
         return token, rows
 
+    def check_cache(self, directory=None):
+        """Check whether the local decompile cache matches the verified live program."""
+        token = self.verify()
+        target = cache_path(self.program, directory)
+        manifest_path = target / "manifest.json"
+        if not manifest_path.is_file():
+            return {"fresh": False, "path": str(target), "program": self.program,
+                    "sha256": self.digest, "live_token": token, "cached_token": None,
+                    "function_count": 0, "reason": "missing"}
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"fresh": False, "path": str(target), "program": self.program,
+                    "sha256": self.digest, "live_token": token, "cached_token": None,
+                    "function_count": 0, "reason": "invalid"}
+        if manifest.get("sha256", "").lower() != self.digest:
+            reason = "sha256-mismatch"
+        elif manifest.get("change_token") != token:
+            reason = "token-mismatch"
+        else:
+            reason = "ok"
+        return {"fresh": reason == "ok", "path": str(target), "program": self.program,
+                "sha256": self.digest, "live_token": token,
+                "cached_token": manifest.get("change_token"),
+                "function_count": manifest.get("function_count", 0), "reason": reason}
+
+    def export_cache(self, directory=None, *, force=False):
+        """Export every decompiled function to .cache/ghidra/<DLL>/<va>.c with manifest.json."""
+        status = self.check_cache(directory)
+        if status["fresh"] and not force:
+            return dict(status, exported=False)
+        token = status["live_token"]
+        target = Path(status["path"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+            tmp_dir = Path(tmp)
+            dump = tmp_dir / "cache.json"
+            report = self.script(SCRIPTS / "ghidra" / "ExportDecompileCache.java", dump)
+            self.check(token)
+            functions = report["functions"]
+            failed = report.get("failed", [])
+            stage = tmp_dir / "stage"
+            stage.mkdir()
+            for va, entry in functions.items():
+                if not re.fullmatch("[0-9a-fA-F]+", va):
+                    raise ValueError(f"Unexpected function address in cache export: {va!r}")
+                header = f"// {va.lower()} {entry['name']}\n// {entry['signature']}\n\n"
+                (stage / f"{va.lower()}.c").write_text(header + entry["code"], encoding="utf-8")
+            manifest = {
+                "program": self.program,
+                "sha256": self.digest,
+                "change_token": token,
+                "function_count": len(functions),
+                "failed_count": len(failed),
+            }
+            (stage / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            backup = target.parent / (target.name + ".old")
+            if backup.exists():
+                shutil.rmtree(backup)
+            moved_old = False
+            if target.exists():
+                os.replace(target, backup)
+                moved_old = True
+            try:
+                os.replace(stage, target)
+            except Exception:
+                if moved_old and not target.exists():
+                    os.replace(backup, target)
+                raise
+            if moved_old:
+                shutil.rmtree(backup)
+        return {"fresh": True, "exported": True, "path": str(target), "program": self.program,
+                "sha256": self.digest, "change_token": token,
+                "function_count": len(functions), "failed_count": len(failed)}
+
+    def create_struct(self, name, expected_size, fields, *, category="/ghidra-mcp", dry_run=False):
+        """Create a struct, move it to category (#721), and assert its exact byte size."""
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Expected a non-empty struct name")
+        if not isinstance(expected_size, int) or expected_size <= 0:
+            raise ValueError("Expected a positive integer byte size")
+        if (not isinstance(fields, list) or not fields
+                or any(not isinstance(f, dict) or not str(f.get("name", "")).strip()
+                       or not str(f.get("type", "")).strip() for f in fields)):
+            raise ValueError("Expected a non-empty list of {name, type} field objects")
+        token = self.verify()
+        if dry_run:
+            return {"dry_run": True, "program": self.program, "token": token,
+                    "name": name, "category": category, "expected_size": expected_size,
+                    "fields": fields}
+        self._call("create_struct", {"name": name, "category_path": category, "fields": fields})
+        self._call("move_data_type_to_category", {"type_name": name, "category_path": category})
+        layout = self._call("get_struct_layout", struct_name=name)
+        if layout.get("size") != expected_size:
+            raise RuntimeError(f"{name}: expected {expected_size}B, got {layout.get('size')}B")
+        return {"status": "success", "program": self.program, "name": name,
+                "category": category, "size": layout["size"], "fields": layout.get("fields", [])}
+
     def edit(self, address, *, prototype=None, variables=None, apply=False, expected=None):
         """One transaction per request. Never retry a write after a timeout."""
         if prototype is None and variables is None:
@@ -237,6 +341,17 @@ def main():
     cmd.add_argument("--prototype")
     cmd.add_argument("--variables", type=json.loads)
     cmd.add_argument("--apply", metavar="PREVIEW_TOKEN")
+    cmd = commands.add_parser("export-cache")
+    cmd.add_argument("--dir", type=Path, help="cache root directory (default: .cache/ghidra)")
+    cmd.add_argument("--force", action="store_true", help="re-export even if manifest is fresh")
+    cmd = commands.add_parser("check-cache")
+    cmd.add_argument("--dir", type=Path, help="cache root directory (default: .cache/ghidra)")
+    cmd = commands.add_parser("create-struct")
+    cmd.add_argument("name")
+    cmd.add_argument("size", type=lambda s: int(s, 0))
+    cmd.add_argument("fields", type=json.loads, help="JSON list of {name, type} field objects")
+    cmd.add_argument("--category", default="/ghidra-mcp")
+    cmd.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     session = Session(args.url, args.program)
     if args.command == "layout":
@@ -244,6 +359,16 @@ def main():
             parser.error("Expected a JSON field mapping")
         session.layout(args.path, args.size, args.fields)
         print(args.path, "layout OK")
+    elif args.command == "create-struct":
+        print(json.dumps(session.create_struct(args.name, args.size, args.fields,
+                                               category=args.category, dry_run=args.dry_run), indent=2))
+    elif args.command == "export-cache":
+        print(json.dumps(session.export_cache(args.dir, force=args.force), indent=2))
+    elif args.command == "check-cache":
+        status = session.check_cache(args.dir)
+        print(json.dumps(status, indent=2))
+        if not status["fresh"]:
+            sys.exit(1)
     elif args.command == "edit":
         print(json.dumps(session.edit(args.address, prototype=args.prototype, variables=args.variables,
                                       apply=args.apply is not None, expected=args.apply), indent=2))
