@@ -409,6 +409,8 @@ impl LoadedMap {
         const PLAYER_CORPSE_LIFETIME_SEC: f32 = 10.0;
         let slot = self.player_corpse_cursor % PLAYER_BODYQUE_SIZE;
         let corpse = PlayerCorpse {
+            // Local deaths already start the pool in the death camera.
+            flow_pending: bot_model_index.is_some(),
             feet,
             velocity,
             on_ground,
@@ -686,6 +688,21 @@ impl LoadedMap {
         self.break_seed.set(seed);
     }
 
+    /// CorpseThink (0x10117240) emits one flow event on grounded contact.
+    pub(crate) fn emit_corpse_flows(&mut self, enabled: bool) {
+        for i in 0..self.player_corpses.len() {
+            let corpse = &mut self.player_corpses[i];
+            if !corpse.flow_pending || !corpse.on_ground || corpse.health <= 0 {
+                continue;
+            }
+            corpse.flow_pending = false;
+            let (feet, oil) = (corpse.feet, corpse.is_robot);
+            if enabled {
+                self.spawn_blood_flow(feet, oil);
+            }
+        }
+    }
+
     /// Spawn a corpse `BloodFlow` (`0x12`, `markBloodFlow0.ses`) or `OilFlow` (`0x63`, `markOilFlow0.ses`)
     /// pool on the floor under `feet` (`CorpseThink` `0x10117240`, `ClientSpawnVectorSpriteEffect` `0x10011860`).
     pub fn spawn_blood_flow(&self, feet: [f32; 3], is_oil: bool) {
@@ -697,7 +714,7 @@ impl LoadedMap {
             && !hit.start_solid
         {
             let pos = std::array::from_fn(|i| start[i] + (end[i] - start[i]) * hit.fraction);
-            self.project_surface_mark(pos, hit.normal, 18.0, kind, [1.0; 4]);
+            self.project_surface_mark(pos, hit.normal, PoolGrowth::radius(0.0), kind, [1.0; 4]);
         }
     }
 
@@ -1118,6 +1135,8 @@ impl LoadedMap {
         if tex_id == 0 {
             return;
         }
+        let flow = matches!(kind, SurfaceMarkKind::BloodFlow | SurfaceMarkKind::OilFlow)
+            .then_some(PoolGrowth { normal, angle: rot_angle });
         let polygons = self.clip_surface_mark_polys(origin, normal, radius, rot_angle);
         if polygons.is_empty() {
             return;
@@ -1133,14 +1152,27 @@ impl LoadedMap {
         );
         let mut marks = self.surface_marks.borrow_mut();
         push_capped(&mut marks, 200, SurfaceMark {
+            flow,
             origin,
             polygons,
             tex_id,
-            color,
+            color: if flow.is_some() { [0.988235, 0.988235, 0.988235, 1.0] } else { color },
             spawn_time,
-            lifetime: 200.0,
+            lifetime: 200.0 + if flow.is_some() { PoolGrowth::DURATION } else { 0.0 },
             fade_alpha_only,
         });
+    }
+
+    pub(super) fn update_pool_geometry(&self, mark: &mut SurfaceMark, now: f32) {
+        let Some(flow) = mark.flow else { return };
+        let age = now - mark.spawn_time;
+        mark.polygons = self.clip_surface_mark_polys(
+            mark.origin, flow.normal, PoolGrowth::radius(age), flow.angle,
+        );
+        if age >= PoolGrowth::DURATION {
+            // Keep the last clipped geometry as the persistent decal.
+            mark.flow = None;
+        }
     }
 
 }

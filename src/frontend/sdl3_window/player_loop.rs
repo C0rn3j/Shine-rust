@@ -2085,6 +2085,7 @@ impl Sdl3Window {
                     gib_positions.push((pos, is_robot));
                 }
             }
+            map.emit_corpse_flows(self.game_options.show_blood && self.game_options.bullet_marks);
             for (pos, is_robot) in gib_positions {
                 map.spawn_player_gibs_ex(pos, is_robot);
             }

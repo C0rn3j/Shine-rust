@@ -43,6 +43,7 @@ pub enum Kind {
     SonicCloud,
     SonicBurst,
     Splatter { oil: bool },
+    Flow { oil: bool },
     Spray { oil: bool },
 }
 
@@ -85,6 +86,7 @@ pub fn impacts<'a>(
             44 | 88 if param != u32::from(current.player.client_entity_index()) =>
                 Kind::Spray { oil: event == 88 || oil(param as u16) },
             45 | 89 => Kind::Splatter { oil: event == 89 || oil(obj.fields[46] as u16) },
+            46 => Kind::Flow { oil: is_oil_model(obj.model_index()) },
             _ => return None,
         };
         let origin = obj.position_at(current.server_time)?;
@@ -189,6 +191,17 @@ mod tests {
         repeated.objects.get_mut(&7).unwrap().fields[48] = 0x223;
         assert_eq!(impacts(Some(&actor), &actor, |_| false).count(), 0);
         assert_eq!(impacts(Some(&actor), &repeated, |_| false).next().unwrap().kind, Kind::Rocket);
+    }
+
+    #[test]
+    fn corpse_flow_uses_own_model_and_normal_once() {
+        let mut corpse = snapshot(1, 5);
+        corpse.objects.get_mut(&7).unwrap().fields[48] = 46;
+        let hit = impacts(None, &corpse, |_| true).next().unwrap();
+        assert_eq!(hit.kind, Kind::Flow { oil: true });
+        assert_eq!(hit.normal, [0.0, 0.0, 1.0]);
+        assert_eq!(impacts(Some(&corpse), &corpse, |_| false).count(), 0);
+        assert_eq!(impacts(None, &corpse, |_| false).next().unwrap().kind, Kind::Flow { oil: false });
     }
 
     #[test]

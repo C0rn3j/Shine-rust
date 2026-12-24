@@ -589,6 +589,7 @@ pub(super) struct SurfaceMarkPoly {
 
 #[derive(Clone, Debug)]
 pub(super) struct SurfaceMark {
+    pub(super) flow: Option<PoolGrowth>,
     pub(super) origin: [f32; 3],
     pub(super) polygons: Vec<SurfaceMarkPoly>,
     pub(super) tex_id: u32,
@@ -596,6 +597,22 @@ pub(super) struct SurfaceMark {
     pub(super) spawn_time: f32,
     pub(super) lifetime: f32,
     pub(super) fade_alpha_only: bool,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PoolGrowth {
+    pub(super) normal: [f32; 3],
+    pub(super) angle: f32,
+}
+
+impl PoolGrowth {
+    pub(super) const DURATION: f32 = 1.5;
+
+    // ClientSpawnVectorSpriteEffect / ClientUpdateAndQueueSpriteEffects:
+    // flags 0x2012, +1 per frame. Use the same 60 Hz reference as air blood.
+    pub(super) fn radius(age: f32) -> f32 {
+        4.0 + 60.0 * age.clamp(0.0, Self::DURATION)
+    }
 }
 
 /// Surface-oriented expanding ring spawned by HyperBlaster impact (`HBExpWave.ses`,

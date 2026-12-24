@@ -1170,6 +1170,9 @@ impl Sdl3Window {
                     }
                     continue;
                 }
+                Kind::Flow { oil } if self.game_options.show_blood => {
+                    (Some(if oil { Mark::OilFlow } else { Mark::BloodFlow }), 4.0, None)
+                }
                 Kind::Splatter { oil } if self.game_options.show_blood => {
                     let size = 10 + (snap.sequence ^ hit.origin[0].to_bits()) % 20;
                     (Some(if oil { Mark::Oil } else { Mark::Blood }), size as f32, None)

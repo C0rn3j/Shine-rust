@@ -2300,6 +2300,15 @@ where
         impact_anims.mark_hb = load_mark("HB_Mark");
         impact_anims.mark_shadow = load_mark("ShadowMark");
         impact_anims.mark_wake = load_mark("WakeMark");
+        // Blood.ses omits markOilFlow0 in the shipped data, but blood.stx has the pool.
+        if impact_anims.mark_oil_flow == 0 {
+            let key = b"blood/blood_7oil";
+            impact_anims.mark_oil_flow = *texture_cache.entry(key.to_vec()).or_insert_with(|| {
+                let id = upload_texture(key).unwrap_or(0);
+                if id != 0 { owned_textures.push(id); }
+                id
+            });
+        }
         // OG Player.ses Layer 1 progressive body-damage overlays (Blood/bloodlevel1, Blood/bloodlevel2).
         for (slot, tex_name) in ["Blood/bloodlevel1", "Blood/bloodlevel2"].into_iter().enumerate() {
             let key = tex_name.as_bytes().to_ascii_lowercase();

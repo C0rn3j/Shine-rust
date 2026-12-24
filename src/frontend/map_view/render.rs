@@ -3773,10 +3773,12 @@ impl LoadedMap {
                         glPolygonOffset(-1.0, -1.0);
                         let mut last_tex = 0u32;
                         let mut last_alpha_blend = true;
-                        for mark in marks.iter() {
+                        for mark in marks.iter_mut() {
+                        if mark.fade_alpha_only && !opts.show_blood { continue; }
                         if mark.tex_id == 0 || (!opts.no_vis && !self.clusters_visible_with_portals(pvs_cam_pos, mark.origin, opts.portals)) {
                             continue;
                         }
+                        self.update_pool_geometry(mark, time_sec);
                         if mark.fade_alpha_only != last_alpha_blend {
                             if mark.fade_alpha_only {
                                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

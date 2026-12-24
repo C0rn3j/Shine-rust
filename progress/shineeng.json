@@ -368,6 +368,32 @@
       ],
       "notes": "Local persistent[5] transitions trigger a player_spawn burst at the new origin. Only the spawn signal is covered here; snapshot transition behavior remains incomplete."
     },
+    "0x11860": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::spawn_blood_flow",
+        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts"
+      ],
+      "evidence": [
+        "src/engine/demo/impact.rs::corpse_flow_uses_own_model_and_normal_once"
+      ],
+      "notes": "Projected blood and oil pools including demo event 46. Fall back to blood_7oil when markOilFlow0 is absent."
+    },
+    "0x14010": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::update_pool_geometry",
+        "src/frontend/map_view/types.rs::evaluate_air_blood_sprite"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::corpse_flow_growth_stops_after_one_and_a_half_seconds"
+      ],
+      "notes": "Blood and oil subset. Growth uses a fixed 60 Hz reference for the original per-frame increment; pools retain the final projection."
+    },
     "0x14590": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -1887,6 +1913,18 @@
         "src/engine/bot_logic.rs::reads_shipped_patrol_graphs_when_assets_are_available"
       ],
       "notes": "Preserves selected serialized mover identity, frame values, grouped target IDs, and secondary link frame indices. This is a safe parser subset, not the original general-purpose field parser or runtime mover behavior."
+    },
+    "0x117240": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::emit_corpse_flows"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::corpse_flow_expands_once_on_landing_and_bakes_in_place"
+      ],
+      "notes": "First grounded contact of queued bot corpses. Local death camera handles its own pool; corpse angle alignment and exact think timing are outside this subset."
     },
     "0x11e730": {
       "implementation": "candidate",

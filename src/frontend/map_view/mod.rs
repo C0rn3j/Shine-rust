@@ -236,6 +236,7 @@ impl DemoRenderEntity {
 
 #[derive(Clone, Debug)]
 pub(super) struct PlayerCorpse {
+    pub(super) flow_pending: bool,
     pub(super) feet: [f32; 3],
     pub(super) velocity: [f32; 3],
     pub(super) on_ground: bool,

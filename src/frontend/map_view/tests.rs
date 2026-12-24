@@ -4192,6 +4192,46 @@ fn enter_walk_down_ramp_from_392_neg360_51_does_not_stick_at_high_fps() {
 }
 
 #[test]
+fn corpse_flow_growth_stops_after_one_and_a_half_seconds() {
+    assert_eq!(PoolGrowth::radius(0.0), 4.0);
+    assert_eq!(PoolGrowth::radius(0.75), 49.0);
+    assert_eq!(PoolGrowth::radius(1.5), 94.0);
+    assert_eq!(PoolGrowth::radius(20.0), 94.0);
+}
+
+#[test]
+fn corpse_flow_expands_once_on_landing_and_bakes_in_place() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |name| {
+        Some(if name.eq_ignore_ascii_case(b"blood/blood_7oil") { 2 } else { 1 })
+    }).unwrap();
+    for (oil, texture) in [(false, 1), (true, 2)] {
+        // Drop onto the solid ramp; the spawn platform is a cutout grate.
+        let feet = [430.0, -360.0, 60.0];
+        map.push_bodyque_corpse(feet, [0.; 3], false, 0., 0., 0., 0, -1, oil, Some(0), [0; 8]);
+        map.emit_corpse_flows(true);
+        assert!(map.surface_marks.borrow().is_empty());
+        for _ in 0..60 {
+            map.step_player_corpses(1.0 / 60.0);
+            map.emit_corpse_flows(true);
+        }
+        let mut marks = map.surface_marks.borrow_mut();
+        assert_eq!(marks.len(), 1, "{:?}", map.player_corpses);
+        let mut mark = marks.pop().unwrap();
+        assert_eq!(mark.tex_id, texture);
+        let extent = |m: &SurfaceMark| m.polygons.iter().flat_map(|p| &p.verts)
+            .map(|(p, _)| (p[0] - m.origin[0]).hypot(p[1] - m.origin[1])).fold(0.0, f32::max);
+        let start = extent(&mark);
+        map.update_pool_geometry(&mut mark, 0.4);
+        let mid = extent(&mark);
+        assert!(start > 0.0 && mid > start && mark.flow.is_some(), "{start} -> {mid} at {:?}", mark.origin);
+        map.update_pool_geometry(&mut mark, 1.6);
+        assert!(extent(&mark) > mid && mark.flow.is_none());
+    }
+}
+
+#[test]
 fn blood_decal_on_enter_slope_clips_to_sloped_triangle() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }
