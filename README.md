@@ -41,6 +41,7 @@ The new `ShineNative`:
 * Adds support for .7z over the .map files, - the `convert-map-to-7z.py` script saves 55MiB(9.3% of OG file size) losslessly
 
 Liberties taken:
+* Press `F3` in any game mode to toggle the map information and WASD controls panel. It starts hidden.
 * Main menu background and fog were made more high res
 * Main menu spinning logo was fixed to render the fire correctly on all of its edges
 * `give all` command sets 200/200 not 100/100 for health/armor

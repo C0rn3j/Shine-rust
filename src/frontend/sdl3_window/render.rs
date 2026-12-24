@@ -437,11 +437,7 @@ impl Sdl3Window {
                 }
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-                // Top-left mission info
                 let domination = self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination"));
-                if !domination {
-                    draw_solid_rect(8.0, 8.0, (w - 16.0).min(640.0), 42.0, 0.03, 0.05, 0.09, 0.68);
-                }
                 if let Some(font) = &self.font {
                     let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt, flash) = if let Some(ref sess) = self.game_session {
                         let widx = sess.active_weapon.min(HUD_WEAPONS.len() - 1);
@@ -478,16 +474,19 @@ impl Sdl3Window {
                     if flash {
                         draw_solid_rect(cx - 10.0, cy - 10.0, 20.0, 20.0, 1.0, 0.85, 0.35, 0.25);
                     }
-                    // Keep the countdown and three score slots clear of preview text.
-                    if !domination {
+                    // Leave room for the FPS counter, score row and debug speed readout.
+                    const INFO_Y: f32 = 96.0;
+                    const INFO_HEIGHT: f32 = 42.0;
+                    if self.show_map_info {
+                        draw_solid_rect(8.0, INFO_Y, (w - 16.0).min(640.0), INFO_HEIGHT, 0.03, 0.05, 0.09, 0.68);
                         let line1 = format!(
                             "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
                             if noclip { "NOCLIP" } else { "WALK" },
                             self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
                         );
                         let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  Tab: Roster  |  ~/F1: Console  |  ESC: Menu";
-                        draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
-                        draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
+                        draw_bitmap_text(font, line1.as_bytes(), 16.0, INFO_Y + 6.0, 1.0, 1.0);
+                        draw_bitmap_text(font, line2.as_bytes(), 16.0, INFO_Y + 24.0, 1.0, 1.0);
                     }
                     if self.game_options.show_fps {
                         let fps_val = self.fps_smoothed.round();
@@ -669,7 +668,7 @@ impl Sdl3Window {
                         let mut row = 0usize;
                         for (line, ts) in &self.console_notify {
                             if time_sec < *ts + 3.0 {
-                                let top = if domination { 84.0 } else { 5.0 };
+                                let top = if self.show_map_info { INFO_Y + INFO_HEIGHT + 6.0 } else if domination { 84.0 } else { 5.0 };
                                 draw_bitmap_text(notify_font, line, 12.0, top + row as f32 * 18.0, 1.0, 1.0);
                                 row += 1;
                             }

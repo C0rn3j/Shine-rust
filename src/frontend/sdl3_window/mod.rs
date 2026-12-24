@@ -142,6 +142,7 @@ pub struct Sdl3Window {
     start_time: Instant,
     last_frame_time: Instant,
     fps_smoothed: f32,
+    show_map_info: bool,
     music: MenuMusicPlayer,
     sfx: SfxPlayer,
     active_map: Option<crate::frontend::map_view::LoadedMap>,
@@ -504,6 +505,7 @@ impl Sdl3Window {
                 start_time: Instant::now(),
                 last_frame_time: Instant::now(),
                 fps_smoothed: 0.0,
+                show_map_info: false,
                 music,
                 sfx: {
                     let mut s = SfxPlayer::new(find_data_subdir("Sounds"), audio_settings.effective(audio_settings.effects));

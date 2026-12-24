@@ -638,7 +638,7 @@
       "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/render.rs::clear_and_swap", "src/frontend/sdl3_window/session.rs::hud_clock"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_domination_campaign"],
-      "notes": "Domination team scores, profile target, reverse ownership indicators and countdown. Original runtime comparison pending."
+      "notes": "Domination team scores, profile target, reverse ownership indicators and countdown. ShineNative's optional F3 panel sits below the HUD in all modes. Original runtime comparison pending."
     },
     "0x239d0": {
       "implementation": "candidate",

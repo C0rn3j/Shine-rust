@@ -49,6 +49,7 @@ pub(super) const SDLK_G: u32 = b'g' as u32;
 pub(super) const SDLK_S: u32 = b's' as u32;
 pub(super) const SDLK_W: u32 = b'w' as u32;
 pub(super) const SDLK_F1: u32 = 0x4000_003a;
+pub(super) const SDLK_F3: u32 = 0x4000_003c;
 pub(super) const SDLK_F6: u32 = 0x4000_003f;
 pub(super) const SDLK_HOME: u32 = 0x4000_004a;
 pub(super) const SDLK_PAGEUP: u32 = 0x4000_004b;

@@ -116,6 +116,12 @@ impl Sdl3Window {
                         }
                         continue;
                     }
+                    if key == SDLK_F3 && self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
+                        if !raw.key.repeat {
+                            self.show_map_info = !self.show_map_info;
+                        }
+                        continue;
+                    }
                     if key == SDLK_F6 && !self.console_open && !self.pause_menu_open
                         && let Some(sess) = &mut self.game_session
                     {
