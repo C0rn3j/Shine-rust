@@ -134,7 +134,7 @@ for every pack. It makes no backup.
 
 Static analysis of Ghidra `/PakOptimize.exe` matches the ShineTools binary
 (SHA-256 `4dae3915f239dcca7ba14f5508a1e1d764c7073241a96d5168124a22c26277fb`).
-The copy in `NMG/HTT/Data/Textures` has a different hash and was not analyzed.
+The copy in `NMG/HTT/Data/Textures` is a later build (comparison below).
 Names below describe the recovered behavior.
 
 - `RunPakOptimizer` (`004019f0`) starts `OptimizeDirectoryTree` (`004017b0`)
@@ -174,6 +174,35 @@ packs (3,615 entries) produced 71 byte-identical files. Exactly the six
 their original byte lengths. Neither executable was run. The correlation
 supports interpreting `1` as an optimized-layout marker; it does not establish
 how every reader treats the field or which tool produced the installed files.
+
+#### Installed build: `Shine Paks Optimize v1.0`
+
+`NMG/HTT/Data/Textures/PakOptimize.exe` (SHA-256
+`8ef66c759e1c835c814b5b32641505b3aabc3ab168b38061a52f2423772c4c73`)
+has a PE timestamp of 2001-02-01 UTC versus 2000-09-16 for ShineTools.
+Both are 45,056 bytes. These VAs are from static disassembly of the installed
+build, separate from the Ghidra addresses above.
+
+- `00401360` accepts a case-insensitive `-out <directory>`. It appends `/`,
+  creates the requested directory path (`004010b0`), and still scans from
+  the working directory. Unknown leading switches produce an error and exit
+  code 1. A positional argument stops option parsing without selecting an input.
+- `004010f0` skips recursion when the relative directory prefix matches
+  the output prefix case-insensitively. This is a string comparison, so do
+  not rely on it to recognize equivalent spellings of a path.
+- `004018c0` prefixes the **entire relative input path** with the output
+  directory. For example, `-out converted` sends `T00.stx` to
+  `converted/T00.stx` and `sub/Test.stx` to `converted/sub/Test.stx`.
+  The latter needs `converted/sub` to exist; the scan does not create it.
+  Without `-out`, the prefix is empty and the rewrite remains in place.
+- The later build explicitly flushes the resource stream and `_Temp` before
+  closing (`00401894`, `00401b1e`). It tries to open the destination in `wb`
+  up to 100,000 times without a delay (`00401b47`). On exhaustion it prints
+  `Can't open for write file` and returns 1, still counted as optimized.
+- The SPCK reader (`00401550`) and directory/payload rewrite use the same
+  layout and copying logic as ShineTools. Neither build checks `field8` to
+  skip packs. Both still use `_Temp` in the working directory even with a
+  separate destination. Runtime behavior on older Windows versions is untested.
 
 The two converters below are PE32 i386 console executables from 2000 (accompanied by `Png.dll`, `Jpeg.dll`, `Zlib.dll`).
 
