@@ -1029,7 +1029,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157f50,g_sCSAmmoItemObjectVtable,148,10157fe4,157fe4,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 10157f50,g_sCSAmmoItemObjectVtable,152,10157fe8,157fe8,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 10157f50,g_sCSAmmoItemObjectVtable,156,10157fec,157fec,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-10157f50,g_sCSAmmoItemObjectVtable,160,10157ff0,157ff0,10064880,CEntity::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CEntity * this),False
+10157f50,g_sCSAmmoItemObjectVtable,160,10157ff0,157ff0,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CSMedicalPackObject * this),False
 10157f50,g_sCSAmmoItemObjectVtable,164,10157ff4,157ff4,100646a0,CEntity::ItemDropToWorld,void __thiscall ItemDropToWorld(CEntity * this),False
 10157f50,g_sCSAmmoItemObjectVtable,168,10157ff8,157ff8,10064650,GetItemRespawnDelay,undefined GetItemRespawnDelay(),False
 10157f50,g_sCSAmmoItemObjectVtable,172,10157ffc,157ffc,10064300,ItemRespawnThink,void __thiscall ItemRespawnThink(void * this),False
@@ -1075,7 +1075,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158008,g_sCSArmorItemObjectVtable,148,1015809c,15809c,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 10158008,g_sCSArmorItemObjectVtable,152,101580a0,1580a0,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 10158008,g_sCSArmorItemObjectVtable,156,101580a4,1580a4,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-10158008,g_sCSArmorItemObjectVtable,160,101580a8,1580a8,10064880,CEntity::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CEntity * this),False
+10158008,g_sCSArmorItemObjectVtable,160,101580a8,1580a8,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CSMedicalPackObject * this),False
 10158008,g_sCSArmorItemObjectVtable,164,101580ac,1580ac,100646a0,CEntity::ItemDropToWorld,void __thiscall ItemDropToWorld(CEntity * this),False
 10158008,g_sCSArmorItemObjectVtable,168,101580b0,1580b0,10064650,GetItemRespawnDelay,undefined GetItemRespawnDelay(),False
 10158008,g_sCSArmorItemObjectVtable,172,101580b4,1580b4,10064300,ItemRespawnThink,void __thiscall ItemRespawnThink(void * this),False
@@ -1121,7 +1121,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101580c0,g_sCSBaseItemObjectVtable,148,10158154,158154,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 101580c0,g_sCSBaseItemObjectVtable,152,10158158,158158,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 101580c0,g_sCSBaseItemObjectVtable,156,1015815c,15815c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-101580c0,g_sCSBaseItemObjectVtable,160,10158160,158160,10064880,CEntity::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CEntity * this),False
+101580c0,g_sCSBaseItemObjectVtable,160,10158160,158160,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CSMedicalPackObject * this),False
 101580c0,g_sCSBaseItemObjectVtable,164,10158164,158164,100646a0,CEntity::ItemDropToWorld,void __thiscall ItemDropToWorld(CEntity * this),False
 101580c0,g_sCSBaseItemObjectVtable,168,10158168,158168,10064650,GetItemRespawnDelay,undefined GetItemRespawnDelay(),False
 101580c0,g_sCSBaseItemObjectVtable,172,1015816c,15816c,10064300,ItemRespawnThink,void __thiscall ItemRespawnThink(void * this),False
@@ -1187,7 +1187,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158230,g_sCSHealthItemObjectVtable,148,101582c4,1582c4,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 10158230,g_sCSHealthItemObjectVtable,152,101582c8,1582c8,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 10158230,g_sCSHealthItemObjectVtable,156,101582cc,1582cc,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-10158230,g_sCSHealthItemObjectVtable,160,101582d0,1582d0,10064880,CEntity::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CEntity * this),False
+10158230,g_sCSHealthItemObjectVtable,160,101582d0,1582d0,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CSMedicalPackObject * this),False
 10158230,g_sCSHealthItemObjectVtable,164,101582d4,1582d4,100646a0,CEntity::ItemDropToWorld,void __thiscall ItemDropToWorld(CEntity * this),False
 10158230,g_sCSHealthItemObjectVtable,168,101582d8,1582d8,10064650,GetItemRespawnDelay,undefined GetItemRespawnDelay(),False
 10158230,g_sCSHealthItemObjectVtable,172,101582dc,1582dc,10064300,ItemRespawnThink,void __thiscall ItemRespawnThink(void * this),False
@@ -1233,7 +1233,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101582e8,g_sCSMedicalPackObjectVtable,148,1015837c,15837c,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 101582e8,g_sCSMedicalPackObjectVtable,152,10158380,158380,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 101582e8,g_sCSMedicalPackObjectVtable,156,10158384,158384,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-101582e8,g_sCSMedicalPackObjectVtable,160,10158388,158388,10064880,CEntity::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CEntity * this),False
+101582e8,g_sCSMedicalPackObjectVtable,160,10158388,158388,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CSMedicalPackObject * this),False
 101582e8,g_sCSMedicalPackObjectVtable,164,1015838c,15838c,100646a0,CEntity::ItemDropToWorld,void __thiscall ItemDropToWorld(CEntity * this),False
 101582e8,g_sCSMedicalPackObjectVtable,168,10158390,158390,10064650,GetItemRespawnDelay,undefined GetItemRespawnDelay(),False
 101582e8,g_sCSMedicalPackObjectVtable,172,10158394,158394,10064300,ItemRespawnThink,void __thiscall ItemRespawnThink(void * this),False
@@ -1279,7 +1279,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101583a0,g_sCSWeaponItemObjectVtable,148,10158434,158434,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 101583a0,g_sCSWeaponItemObjectVtable,152,10158438,158438,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 101583a0,g_sCSWeaponItemObjectVtable,156,1015843c,15843c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-101583a0,g_sCSWeaponItemObjectVtable,160,10158440,158440,10064880,CEntity::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CEntity * this),False
+101583a0,g_sCSWeaponItemObjectVtable,160,10158440,158440,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,void __thiscall InitializeBaseItemWorldPlacement(CSMedicalPackObject * this),False
 101583a0,g_sCSWeaponItemObjectVtable,164,10158444,158444,100646a0,CEntity::ItemDropToWorld,void __thiscall ItemDropToWorld(CEntity * this),False
 101583a0,g_sCSWeaponItemObjectVtable,168,10158448,158448,10064650,GetItemRespawnDelay,undefined GetItemRespawnDelay(),False
 101583a0,g_sCSWeaponItemObjectVtable,172,1015844c,15844c,10064300,ItemRespawnThink,void __thiscall ItemRespawnThink(void * this),False
@@ -1524,7 +1524,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101587d4,g_sCSAirCarBirthObjectVtable,116,10158848,158848,10069ad0,ResolveEntityModelDonorTarget,void __thiscall ResolveEntityModelDonorTarget(void * this),False
 101587d4,g_sCSAirCarBirthObjectVtable,120,1015884c,15884c,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 101587d4,g_sCSAirCarBirthObjectVtable,124,10158850,158850,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-101587d4,g_sCSAirCarBirthObjectVtable,128,10158854,158854,10069990,InitializeAirCarBirthEntity,void __fastcall InitializeAirCarBirthEntity(CEntity * entity),False
+101587d4,g_sCSAirCarBirthObjectVtable,128,10158854,158854,10069990,InitializeAirCarBirthEntity,void __fastcall InitializeAirCarBirthEntity(CSAirCarBirthObject * entity),False
 101587d4,g_sCSAirCarBirthObjectVtable,132,10158858,158858,10069a90,SpawnDonorLinkedEntityDelayed,void __fastcall SpawnDonorLinkedEntityDelayed(CEntity * entity),False
 101587d4,g_sCSAirCarBirthObjectVtable,136,1015885c,15885c,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 101587d4,g_sCSAirCarBirthObjectVtable,140,10158860,158860,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -1641,7 +1641,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101589a8,g_sCSPathCornerObjectVtable,116,10158a1c,158a1c,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 101589a8,g_sCSPathCornerObjectVtable,120,10158a20,158a20,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 101589a8,g_sCSPathCornerObjectVtable,124,10158a24,158a24,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-101589a8,g_sCSPathCornerObjectVtable,128,10158a28,158a28,1006a630,InitializePathCornerEntity,void __fastcall InitializePathCornerEntity(CEntity * entity),False
+101589a8,g_sCSPathCornerObjectVtable,128,10158a28,158a28,1006a630,InitializePathCornerEntity,void __fastcall InitializePathCornerEntity(CSMovedObject * entity),False
 101589a8,g_sCSPathCornerObjectVtable,132,10158a2c,158a2c,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
 101589a8,g_sCSPathCornerObjectVtable,136,10158a30,158a30,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 101589a8,g_sCSPathCornerObjectVtable,140,10158a34,158a34,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -2709,7 +2709,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ac44,g_sCIdealCircumstanceObjectVtable,108,1015acb0,15acb0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,112,1015acb4,15acb4,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,116,1015acb8,15acb8,100ed800,ApplyIdealObjectNamedFloatsFromList,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)",False
-1015ac44,g_sCIdealCircumstanceObjectVtable,120,1015acbc,15acbc,100e8080,InitializeIdealObjectAIProcedure100e8080,void __fastcall InitializeIdealObjectAIProcedure100e8080(CIdealObject * obj),False
+1015ac44,g_sCIdealCircumstanceObjectVtable,120,1015acbc,15acbc,100e8080,InitializeIdealObjectAIProcedure100e8080,void __fastcall InitializeIdealObjectAIProcedure100e8080(CIdealCircumstance * obj),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,124,1015acc0,15acc0,100e7f40,DestroyOwnedIdealObjectAndUnlink,void __fastcall DestroyOwnedIdealObjectAndUnlink(void * this),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,128,1015acc4,15acc4,100e85f0,FindIdealObjectMatchingPointIndex,int __fastcall FindIdealObjectMatchingPointIndex(void * this),False
 1015acc8,g_apIdealWorldBucketsVtable,0,1015acc8,15acc8,100e87f0,DeletingDestructIdealWorldBuckets,"void * __thiscall DeletingDestructIdealWorldBuckets(void * this, uint flags)",False

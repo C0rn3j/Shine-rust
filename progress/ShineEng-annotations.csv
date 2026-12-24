@@ -3382,6 +3382,7 @@ placeholder-field,/ghidra-mcp/CCObject+896:<unnamed>,"5 sites; examples [10008dd
 placeholder-field,/ghidra-mcp/CClientGame+0:nField_0000,"5 sites; examples [1000ce6f, 1000e545, 1000e56f, 1000e59b, 1000e5a6]"
 placeholder-field,/ghidra-mcp/CClientGame+272868:<unnamed>,"6 sites; examples [1000bf00, 1000bf1b, 1000cab6, 1000cad8, 1000cae4]"
 placeholder-field,/ghidra-mcp/CEntity+696:<unnamed>,"6 sites; examples [100a13ec, 100a3114, 100a377b, 100a3c95, 100a4495]"
+placeholder-field,/ghidra-mcp/CIdealCircumstance+212:<unnamed>,"5 sites; examples [100e7e9d, 100e8116, 100e837f, 100e839b, 100e83b2]"
 placeholder-field,/ghidra-mcp/CIdealObject+108:<unnamed>,"46 sites; examples [1007a291, 1007b9f5, 100807a0, 10081ed6, 1008c68f]"
 placeholder-field,/ghidra-mcp/CIdealObject+109:<unnamed>,"8 sites; examples [100a5990, 100b7930, 100b793a, 100b7941, 100b7948]"
 placeholder-field,/ghidra-mcp/CIdealObject+12:<unnamed>,"5 sites; examples [100dd9de, 100eb216, 100eb816, 100f01bd, 100f01d7]"
@@ -3389,7 +3390,8 @@ placeholder-field,/ghidra-mcp/CIdealObject+88:<unnamed>,"11 sites; examples [100
 placeholder-field,/ghidra-mcp/CIdealObject+8:<unnamed>,"14 sites; examples [100d99d9, 100d9a53, 100d9b33, 100d9b4d, 100d9cb4]"
 placeholder-field,/ghidra-mcp/CIdealObject+92:<unnamed>,"17 sites; examples [100bbd24, 100ce22d, 100ce237, 100e814a, 100e8150]"
 placeholder-field,/ghidra-mcp/CIdealProcedure+56:<unnamed>,"7 sites; examples [100e8ecd, 100e8ed9, 100e8ede, 100e8f12, 100e8f22]"
-placeholder-field,/ghidra-mcp/CIdealRule+116:<unnamed>,"9 sites; examples [1009b8e3, 1009be38, 1009beef, 1009c08f, 100c2e73]"
+placeholder-field,/ghidra-mcp/CIdealRule+116:<unnamed>,"11 sites; examples [10097290, 1009b8e3, 1009be38, 1009beef, 1009c08f]"
+placeholder-field,/ghidra-mcp/CIdealRule+24:<unnamed>,"6 sites; examples [10097349, 1009b907, 1009b9c3, 1009bf89, 1009c10c]"
 placeholder-field,/ghidra-mcp/CIdealWorld+1400:<unnamed>,"5 sites; examples [100c9f4b, 100ca5d3, 100ca5ed, 100ca666, 100ca687]"
 placeholder-field,/ghidra-mcp/CIdealWorld+5372:<unnamed>,"11 sites; examples [100ca2cc, 100ce206, 100d9f52, 100e8145, 100e814d]"
 placeholder-field,/ghidra-mcp/CIdealWorld+6772:<unnamed>,"5 sites; examples [100ca034, 100ca51c, 100ca537, 100ca749, 100ca778]"
@@ -3398,11 +3400,13 @@ placeholder-field,/ghidra-mcp/CIdealWorld+6816:<unnamed>,"5 sites; examples [100
 placeholder-field,/ghidra-mcp/CNavPathState+32:<unnamed>,"13 sites; examples [100cbb25, 100cc2da, 100cc47d, 100cc5a8, 100cc6f8]"
 placeholder-field,/ghidra-mcp/CPlayerMoveLocals+60:nPad_3c,"9 sites; examples [1011fb56, 10120832, 10120d23, 10120e1a, 10120f66]"
 placeholder-field,/ghidra-mcp/CReferenceMap+28972:<unnamed>,"11 sites; examples [100fb513, 100fe1c6, 100fe1db, 100fe1e3, 100fe1f5]"
-placeholder-field,/ghidra-mcp/CSMovedObject+1140:dwField_474,"10 sites; examples [1004c983, 1004cb81, 1004cb8f, 1004cba0, 1004cc52]"
+placeholder-field,/ghidra-mcp/CSMovedObject+1140:dwField_474,"13 sites; examples [1004c983, 1004cb81, 1004cb8f, 1004cba0, 1004cc52]"
 placeholder-field,/ghidra-mcp/CSMovedObject+1144:dwField_478,"7 sites; examples [1004d3a7, 1004d3d5, 1004d3e4, 1004d42c, 1006802e]"
 placeholder-field,/ghidra-mcp/CSMovedObject+1148:dwField_47c,"7 sites; examples [1004d39d, 1004d3ec, 1004d400, 1004d426, 10068028]"
 placeholder-field,/ghidra-mcp/CSMovedObject+1152:dwField_480,"7 sites; examples [1004d393, 1004d406, 1004d41a, 1004d420, 10068022]"
+placeholder-field,/ghidra-mcp/CSMovedObject+1156:dwField_484,"5 sites; examples [1004c373, 1004c487, 1004d456, 1004d506, 1006803a]"
 placeholder-field,/ghidra-mcp/CSMovedObject+1160:dwField_488,"12 sites; examples [1004c65f, 1004c6ab, 1004c7c8, 1004c7df, 1004c8a9]"
+placeholder-field,/ghidra-mcp/CSMovedObject+1256:dwField_4e8,"5 sites; examples [1005e294, 1005fb7a, 10068004, 1006a665, 1006a68a]"
 placeholder-field,/ghidra-mcp/CServerRules+4:<unnamed>,"5 sites; examples [1004ea4f, 1004eb29, 1004ebeb, 1004eca6, 1004ef58]"
 placeholder-field,/ghidra-mcp/CUserCmd+13:bPadding_0d,"8 sites; examples [1001c366, 1001c753, 1004db08, 1004df57, 1004df5a]"
 placeholder-field,/ghidra-mcp/CWaypointCluster+0:<unnamed>,"5 sites; examples [100fb593, 10100453, 1010f8a8, 1010f940, 101104bd]"
@@ -4688,10 +4692,6 @@ structure-access,1004aec0,1004b373 /ghidra-mcp/CPushedEntityState offset=-32 wid
 structure-access,1004aec0,1004b375 /ghidra-mcp/CPushedEntityState offset=-8 width=4 size=32
 structure-access,1004aec0,1004b37b /ghidra-mcp/CPushedEntityState offset=-32 width=4 size=32
 structure-access,1004aec0,1004b39b /ghidra-mcp/CPushedEntityState offset=-32 width=4 size=32
-structure-access,1004d4f0,1004d506 /ghidra-mcp/CEntity offset=1156 width=4 size=1128
-structure-access,1004d4f0,1004d512 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
-structure-access,1004d4f0,1004d520 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
-structure-access,1004d4f0,1004d52c /ghidra-mcp/CEntity offset=1140 width=4 size=1128
 structure-access,10050a40,10050c45 /ghidra-mcp/RuleCvarList offset=76 width=4 size=12
 structure-access,10050a40,10050c48 /ghidra-mcp/RuleCvarList offset=84 width=4 size=12
 structure-access,10050a40,10050c4b /ghidra-mcp/RuleCvarList offset=80 width=4 size=12
@@ -4738,11 +4738,6 @@ structure-access,10064270,10064276 /ghidra-mcp/CEntity offset=1264 width=4 size=
 structure-access,10064270,1006427c /ghidra-mcp/CEntity offset=1260 width=4 size=1128
 structure-access,10064270,10064284 /ghidra-mcp/CEntity offset=1260 width=4 size=1128
 structure-access,10064270,1006428a /ghidra-mcp/CEntity offset=1264 width=4 size=1128
-structure-access,10064880,100648a2 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
-structure-access,10064880,100648ba /ghidra-mcp/CEntity offset=1268 width=4 size=1128
-structure-access,10064880,100648d2 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
-structure-access,10064880,100648d5 /ghidra-mcp/CEntity offset=1260 width=4 size=1128
-structure-access,10064880,100648e0 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
 structure-access,10067120,100671c5 /ghidra-mcp/CEntity offset=1284 width=4 size=1128
 structure-access,100675c0,100676a9 /ghidra-mcp/CEntity offset=1280 width=4 size=1128
 structure-access,100675c0,100676af /ghidra-mcp/CEntity offset=1276 width=4 size=1128
@@ -4754,20 +4749,11 @@ structure-access,100694f0,1006955c /ghidra-mcp/CEntity offset=1128 width=4 size=
 structure-access,100694f0,1006956f /ghidra-mcp/CEntity offset=1128 width=4 size=1128
 structure-access,100694f0,10069579 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
 structure-access,100694f0,1006958c /ghidra-mcp/CEntity offset=1264 width=4 size=1128
-structure-access,10069990,100699f4 /ghidra-mcp/CEntity offset=1168 width=4 size=1128
-structure-access,10069990,10069a00 /ghidra-mcp/CEntity offset=1172 width=4 size=1128
-structure-access,10069990,10069a12 /ghidra-mcp/CEntity offset=1168 width=4 size=1128
-structure-access,10069990,10069a18 /ghidra-mcp/CEntity offset=1164 width=4 size=1128
-structure-access,10069990,10069a2b /ghidra-mcp/CEntity offset=1164 width=4 size=1128
 structure-access,10069a90,10069a99 /ghidra-mcp/CEntity offset=1168 width=4 size=1128
 structure-access,10069ad0,10069b14 /ghidra-mcp/CEntity offset=1952 width=4 size=1128
 structure-access,10069ec0,10069f92 /ghidra-mcp/CEntity offset=1260 width=4 size=1128
 structure-access,10069ec0,10069f9f /ghidra-mcp/CEntity offset=1260 width=4 size=1128
 structure-access,10069ec0,10069fa6 /ghidra-mcp/CEntity offset=1260 width=4 size=1128
-structure-access,1006a630,1006a665 /ghidra-mcp/CEntity offset=1256 width=4 size=1128
-structure-access,1006a630,1006a68a /ghidra-mcp/CEntity offset=1256 width=4 size=1128
-structure-access,1006a630,1006a69b /ghidra-mcp/CEntity offset=1128 width=4 size=1128
-structure-access,1006a630,1006a6ae /ghidra-mcp/CEntity offset=1128 width=4 size=1128
 structure-access,1006a870,1006a880 /ghidra-mcp/CEntity offset=1128 width=4 size=1128
 structure-access,1006a870,1006a886 /ghidra-mcp/CEntity offset=1132 width=4 size=1128
 structure-access,1006dd30,1006dd33 /ghidra-mcp/CEntity offset=1192 width=4 size=1128
@@ -4799,20 +4785,10 @@ structure-access,10093ea0,10093ebc /ghidra-mcp/CIdealObject offset=164 width=4 s
 structure-access,10093ea0,10093f97 /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,10093ea0,10094088 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10094c80,10094cdc /ghidra-mcp/CEntity offset=1268 width=4 size=1128
-structure-access,10097280,1009735a /ghidra-mcp/CIdealObject offset=916 width=4 size=124
-structure-access,10097280,10097376 /ghidra-mcp/CIdealObject offset=856 width=4 size=124
-structure-access,10097280,100973a4 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
-structure-access,10097280,100973d6 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
-structure-access,10097280,100973ef /ghidra-mcp/CIdealObject offset=148 width=4 size=124
 structure-access,10097460,10097526 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,10097460,1009757a /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,1009cf00,1009cf1c /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,1009cf00,1009cfd0 /ghidra-mcp/CIdealObject offset=164 width=4 size=124
-structure-access,1009f6d0,1009f7aa /ghidra-mcp/CIdealObject offset=916 width=4 size=124
-structure-access,1009f6d0,1009f7c6 /ghidra-mcp/CIdealObject offset=856 width=4 size=124
-structure-access,1009f6d0,1009f7f4 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
-structure-access,1009f6d0,1009f826 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
-structure-access,1009f6d0,1009f83f /ghidra-mcp/CIdealObject offset=148 width=4 size=124
 structure-access,1009fcf0,1009fd8d /ghidra-mcp/CEntity offset=1288 width=4 size=1128
 structure-access,1009fcf0,1009fd98 /ghidra-mcp/CEntity offset=1292 width=4 size=1128
 structure-access,100a0090,100a00d0 /ghidra-mcp/CIdealObject offset=156 width=4 size=124
@@ -4898,10 +4874,6 @@ structure-access,100e33a0,100e345e /ghidra-mcp/BuiltInAIProcedureEntry offset=12
 structure-access,100e5e60,100e5ff5 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100e7210,100e72dc /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100e7210,100e7333 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
-structure-access,100e8080,100e80f4 /ghidra-mcp/CIdealObject offset=208 width=4 size=124
-structure-access,100e8080,100e8116 /ghidra-mcp/CIdealObject offset=212 width=4 size=124
-structure-access,100e8080,100e816a /ghidra-mcp/CIdealObject offset=268 width=4 size=124
-structure-access,100e8080,100e8181 /ghidra-mcp/CIdealObject offset=264 width=4 size=124
 structure-access,100eaff0,100eaff4 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100eaff0,100eb02a /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100eaff0,100eb040 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
@@ -4955,15 +4927,6 @@ structure-access,101285c0,10128622 /ghidra-mcp/ShineCollisionPlane offset=172 wi
 structure-access,101285c0,10128631 /ghidra-mcp/ShineCollisionPlane offset=192 width=4 size=20
 structure-access,101285c0,1012863d /ghidra-mcp/ShineCollisionPlane offset=212 width=4 size=20
 structure-access,101285c0,1012864c /ghidra-mcp/ShineCollisionPlane offset=232 width=4 size=20
-structure-access,101424a0,10142946 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
-structure-access,101424a0,1014296c /ghidra-mcp/CEntity offset=1296 width=4 size=1128
-structure-access,101424a0,10142986 /ghidra-mcp/CEntity offset=1296 width=4 size=1128
-structure-access,101424a0,10142c17 /ghidra-mcp/CEntity offset=12208 width=4 size=1128
-structure-access,101424a0,10142c31 /ghidra-mcp/CEntity offset=12208 width=4 size=1128
-structure-access,10142f50,101433f6 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
-structure-access,10142f50,1014341c /ghidra-mcp/CEntity offset=1296 width=4 size=1128
-structure-access,10142f50,10143436 /ghidra-mcp/CEntity offset=1296 width=4 size=1128
-structure-access,10142f50,101436aa /ghidra-mcp/CEntity offset=12208 width=4 size=1128
 structure-access,1014bb10,1014bb3f /ghidra-mcp/CEntity offset=1960 width=4 size=1128
 structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1960 width=1 size=1128
 structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1961 width=1 size=1128

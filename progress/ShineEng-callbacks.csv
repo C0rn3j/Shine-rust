@@ -4102,7 +4102,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157f2c,157f2c,aligned-word,,,,1005bde0,SpawnEntityDebrisOrProjectile,False
 10157f30,157f30,aligned-word,,,,1005b170,CEntity::EntityLinkToWorld,False
 10157f34,157f34,aligned-word,,,,10150920,NoOpCallback_10150920,False
-10157f38,157f38,aligned-word,,,,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+10157f38,157f38,aligned-word,,,,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 10157f3c,157f3c,aligned-word,,,,100646a0,CEntity::ItemDropToWorld,False
 10157f40,157f40,aligned-word,,,,10064650,GetItemRespawnDelay,False
 10157f44,157f44,aligned-word,,,,10064300,ItemRespawnThink,False
@@ -4148,7 +4148,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157fe4,157fe4,aligned-word,,10157f50,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 10157fe8,157fe8,aligned-word,,10157f50,152,1005b170,CEntity::EntityLinkToWorld,False
 10157fec,157fec,aligned-word,,10157f50,156,10150920,NoOpCallback_10150920,False
-10157ff0,157ff0,aligned-word,,10157f50,160,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+10157ff0,157ff0,aligned-word,,10157f50,160,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 10157ff4,157ff4,aligned-word,,10157f50,164,100646a0,CEntity::ItemDropToWorld,False
 10157ff8,157ff8,aligned-word,,10157f50,168,10064650,GetItemRespawnDelay,False
 10157ffc,157ffc,aligned-word,,10157f50,172,10064300,ItemRespawnThink,False
@@ -4194,7 +4194,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015809c,15809c,aligned-word,,10158008,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 101580a0,1580a0,aligned-word,,10158008,152,1005b170,CEntity::EntityLinkToWorld,False
 101580a4,1580a4,aligned-word,,10158008,156,10150920,NoOpCallback_10150920,False
-101580a8,1580a8,aligned-word,,10158008,160,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+101580a8,1580a8,aligned-word,,10158008,160,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 101580ac,1580ac,aligned-word,,10158008,164,100646a0,CEntity::ItemDropToWorld,False
 101580b0,1580b0,aligned-word,,10158008,168,10064650,GetItemRespawnDelay,False
 101580b4,1580b4,aligned-word,,10158008,172,10064300,ItemRespawnThink,False
@@ -4240,7 +4240,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10158154,158154,aligned-word,,101580c0,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 10158158,158158,aligned-word,,101580c0,152,1005b170,CEntity::EntityLinkToWorld,False
 1015815c,15815c,aligned-word,,101580c0,156,10150920,NoOpCallback_10150920,False
-10158160,158160,aligned-word,,101580c0,160,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+10158160,158160,aligned-word,,101580c0,160,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 10158164,158164,aligned-word,,101580c0,164,100646a0,CEntity::ItemDropToWorld,False
 10158168,158168,aligned-word,,101580c0,168,10064650,GetItemRespawnDelay,False
 1015816c,15816c,aligned-word,,101580c0,172,10064300,ItemRespawnThink,False
@@ -4286,7 +4286,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015820c,15820c,aligned-word,,,,1005bde0,SpawnEntityDebrisOrProjectile,False
 10158210,158210,aligned-word,,,,1005b170,CEntity::EntityLinkToWorld,False
 10158214,158214,aligned-word,,,,10150920,NoOpCallback_10150920,False
-10158218,158218,aligned-word,,,,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+10158218,158218,aligned-word,,,,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 1015821c,15821c,aligned-word,,,,100646a0,CEntity::ItemDropToWorld,False
 10158220,158220,aligned-word,,,,10064650,GetItemRespawnDelay,False
 10158224,158224,aligned-word,,,,10064300,ItemRespawnThink,False
@@ -4332,7 +4332,7 @@ va,rva,source,label,table,offset,target,function,thunk
 101582c4,1582c4,aligned-word,,10158230,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 101582c8,1582c8,aligned-word,,10158230,152,1005b170,CEntity::EntityLinkToWorld,False
 101582cc,1582cc,aligned-word,,10158230,156,10150920,NoOpCallback_10150920,False
-101582d0,1582d0,aligned-word,,10158230,160,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+101582d0,1582d0,aligned-word,,10158230,160,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 101582d4,1582d4,aligned-word,,10158230,164,100646a0,CEntity::ItemDropToWorld,False
 101582d8,1582d8,aligned-word,,10158230,168,10064650,GetItemRespawnDelay,False
 101582dc,1582dc,aligned-word,,10158230,172,10064300,ItemRespawnThink,False
@@ -4378,7 +4378,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015837c,15837c,aligned-word,,101582e8,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 10158380,158380,aligned-word,,101582e8,152,1005b170,CEntity::EntityLinkToWorld,False
 10158384,158384,aligned-word,,101582e8,156,10150920,NoOpCallback_10150920,False
-10158388,158388,aligned-word,,101582e8,160,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+10158388,158388,aligned-word,,101582e8,160,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 1015838c,15838c,aligned-word,,101582e8,164,100646a0,CEntity::ItemDropToWorld,False
 10158390,158390,aligned-word,,101582e8,168,10064650,GetItemRespawnDelay,False
 10158394,158394,aligned-word,,101582e8,172,10064300,ItemRespawnThink,False
@@ -4424,7 +4424,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10158434,158434,aligned-word,,101583a0,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 10158438,158438,aligned-word,,101583a0,152,1005b170,CEntity::EntityLinkToWorld,False
 1015843c,15843c,aligned-word,,101583a0,156,10150920,NoOpCallback_10150920,False
-10158440,158440,aligned-word,,101583a0,160,10064880,CEntity::InitializeBaseItemWorldPlacement,False
+10158440,158440,aligned-word,,101583a0,160,10064880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,False
 10158444,158444,aligned-word,,101583a0,164,100646a0,CEntity::ItemDropToWorld,False
 10158448,158448,aligned-word,,101583a0,168,10064650,GetItemRespawnDelay,False
 1015844c,15844c,aligned-word,,101583a0,172,10064300,ItemRespawnThink,False

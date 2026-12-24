@@ -1262,7 +1262,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004bee0,4bee0,EntityMoveAttachedChildren,911,__stdcall,False,True,register-or-stack,extraout_EAX
 1004c270,4c270,EntityMovePhysicsIterative,873,__stdcall,False,True,decompiler-warning,
 1004c5e0,4c5e0,EntityStepPushAndRotatePhysics,3845,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|untyped-this,in_stack_00000024 in_stack_00000028 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000068 in_stack_0000006c in_stack_00000070 in_stack_00000074 in_stack_00000078 in_stack_0000007c in_stack_00000080 in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_0000009c in_stack_000000a0 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000dc in_stack_000000e0 in_stack_000000e8 in_stack_00001c6c in_stack_00001c70 in_stack_00001c74 in_stack_00001c78 in_stack_00001c7c
-1004d4f0,4d4f0,EntityRunRotatingMovement,91,__stdcall,False,True,register-or-stack|structure-access,extraout_var
+1004d4f0,4d4f0,EntityRunRotatingMovement,91,__stdcall,False,True,register-or-stack,extraout_var
 1004d550,4d550,EntityApplyScaledGravityToPhysicsVelocity,35,__stdcall,False,True,generic-parameter,
 1004d580,4d580,ServerUpdateClientButtonState,83,__stdcall,False,True,,
 1004d5e0,4d5e0,ServerProcessRecentPlayerEvents,390,__stdcall,False,True,decompiler-warning|generic-parameter,
@@ -1866,7 +1866,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10064760,64760,GetItemRespawnDurationById,87,__cdecl,False,True,decompiler-warning,
 10064810,64810,WriteEntityItemCountFields,34,__thiscall,False,True,untyped-this,
 10064840,64840,ReadBaseItemFields,52,__thiscall,False,True,untyped-this,
-10064880,64880,CEntity::InitializeBaseItemWorldPlacement,233,__thiscall,False,True,decompiler-warning|structure-access,
+10064880,64880,CSMedicalPackObject::InitializeBaseItemWorldPlacement,233,__thiscall,False,True,decompiler-warning,
 10064980,64980,RegisterCSDraggedItemObjectMetadata,21,__cdecl,False,True,,
 100649a0,649a0,RegisterExitCallback_100649b0,12,__cdecl,False,True,,
 100649b0,649b0,ExitCallback_100649b0,31,__cdecl,False,True,,
@@ -2099,7 +2099,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100698b0,698b0,CSAirCarBirthObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 100698d0,698d0,CSAirCarBirthObjectDestruct,11,unknown,False,True,undefined-return,
 100698e0,698e0,SpawnDonorLinkedEntityType2E,163,__thiscall,False,True,untyped-this,
-10069990,69990,InitializeAirCarBirthEntity,242,__fastcall,False,True,decompiler-warning|structure-access,
+10069990,69990,InitializeAirCarBirthEntity,242,__fastcall,False,True,decompiler-warning,
 10069a90,69a90,SpawnDonorLinkedEntityDelayed,49,__fastcall,False,True,decompiler-warning|structure-access,
 10069ad0,69ad0,ResolveEntityModelDonorTarget,102,__thiscall,False,True,structure-access|untyped-this,
 10069b40,69b40,GetEntityClassSize4e8,6,__cdecl,False,True,,
@@ -2155,7 +2155,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006a5e0,6a5e0,PrintEntityHierarchyTree1006a5e0,23,__stdcall,False,True,,
 1006a600,6a600,DeletingDestructCSCranPathCornerObject,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 1006a620,6a620,DestructCSCranPathCornerObject,11,__thiscall,False,True,untyped-this,
-1006a630,6a630,InitializePathCornerEntity,288,__fastcall,False,True,decompiler-warning|structure-access,
+1006a630,6a630,InitializePathCornerEntity,288,__fastcall,False,True,decompiler-warning,
 1006a760,6a760,RegisterCSPlayerStartObjectMetadata,21,__cdecl,False,True,,
 1006a780,6a780,RegisterExitCallback_1006a790,12,__cdecl,False,True,,
 1006a790,6a790,ExitCallback_1006a790,31,__cdecl,False,True,,
@@ -2748,7 +2748,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10097240,97240,AIRegister_CTF_R_CarrierDefender,30,__cdecl,False,True,,
 10097260,97260,RegisterExitCallback_10097270,12,__cdecl,False,True,,
 10097270,97270,ExitCallback_10097270,10,__cdecl,False,True,,
-10097280,97280,AICallback_CTF_R_CarrierDefender,392,__cdecl,False,True,decompiler-warning|structure-access,
+10097280,97280,AICallback_CTF_R_CarrierDefender,392,__cdecl,False,True,decompiler-warning,
 10097420,97420,AIRegister_CTF_R_FlagReturn,30,__cdecl,False,True,,
 10097440,97440,RegisterExitCallback_10097450,12,__cdecl,False,True,,
 10097450,97450,ExitCallback_10097450,10,__cdecl,False,True,,
@@ -2941,7 +2941,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1009e850,9e850,AICallback_ASS_R_Main,1778,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00
 1009ef50,9ef50,AICallback_ASS_R_Carrier,235,unknown,False,True,decompiler-warning,
 1009f040,9f040,AICallback_ASS_R_BaseDefender,1435,unknown,False,True,decompiler-warning,
-1009f6d0,9f6d0,AICallback_ASS_R_CarrierDefender,392,__cdecl,False,True,decompiler-warning|structure-access,
+1009f6d0,9f6d0,AICallback_ASS_R_CarrierDefender,392,__cdecl,False,True,decompiler-warning,
 1009f860,9f860,AICallback_ASS_R_FlagReturn,817,unknown,False,True,decompiler-warning|register-or-stack,extraout_var
 1009fba0,9fba0,AICallback_ASS_S_Carrier,234,__cdecl,False,True,,
 1009fc90,9fc90,AICallback_ASS_S_UpdateSoldier,83,__cdecl,False,True,,
@@ -3908,7 +3908,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100e7fb0,e7fb0,Catch@100e7fb0,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100e7fc4,e7fc4,Catch@100e7fc4,33,unknown,False,True,decompiler-warning|undefined-return,
 100e7ff0,e7ff0,InvokeIdealObjectSlotCallbackChecked,141,__fastcall,False,True,,
-100e8080,e8080,InitializeIdealObjectAIProcedure100e8080,439,__fastcall,False,True,decompiler-warning|structure-access,
+100e8080,e8080,InitializeIdealObjectAIProcedure100e8080,439,__fastcall,False,True,decompiler-warning,
 100e8240,e8240,CIdealObject::CIdealObjectGetStorageFloatWrapper,13,__thiscall,False,True,,
 100e8250,e8250,CIdealObject::CIdealObjectGetStorageDwordWrapper,13,__thiscall,False,True,,
 100e8260,e8260,CIdealObject::CIdealObjectSetStorageFloatBitsAndSucceed,20,__thiscall,False,True,register-or-stack,extraout_EAX
@@ -5388,8 +5388,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101423f0,1423f0,CmdLinkSpecialEntitiesToWaypoints,41,__cdecl,False,True,,
 10142420,142420,CmdClearAllWaypointNodeLinks,41,__cdecl,False,True,,
 10142450,142450,PrintBotCreationBanner,67,__cdecl,False,True,,
-101424a0,1424a0,SpawnBotFromConsoleCommand,2729,__cdecl,False,True,decompiler-warning|register-or-stack|structure-access,unaff_EDI
-10142f50,142f50,SpawnBornBotFromConsoleCommand,2879,__cdecl,False,True,decompiler-warning|register-or-stack|structure-access,unaff_EDI
+101424a0,1424a0,SpawnBotFromConsoleCommand,2729,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
+10142f50,142f50,SpawnBornBotFromConsoleCommand,2879,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
 10143a90,143a90,RemoveBotFromConsoleCommand,752,__cdecl,False,True,,
 10143d80,143d80,DumpBotStateFromConsoleCommand,702,__cdecl,False,True,,
 10144040,144040,HandleObserverCommand,82,__cdecl,False,True,,
