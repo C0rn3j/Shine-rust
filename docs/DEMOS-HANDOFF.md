@@ -72,7 +72,8 @@ cargo run --release --bin ShineNative -- --inspect-demo demos/enter-sp-2bots.sdm
 The inspector reads a file incrementally, preserves empty records, rejects
 truncation and message lengths above 8192, and reports framing counts, context
 metadata, model list, player names, snapshot count/time range, max simultaneous
-objects, `(eCLOBType, eEvent)` pairs, and player stat ranges. It does not verify
+objects, separate `(eCLOBType, ModIndex)` and `(eCLOBType, eEvent)` pairs,
+and player stat ranges. It does not verify
 message contents against an original runtime oracle or render anything. The
 supplied file ends with a one-byte record, so short records must be preserved
 despite the original reader's ten-byte network-header reads.

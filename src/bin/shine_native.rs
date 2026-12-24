@@ -348,7 +348,8 @@ fn inspect_demo(path: &std::ffi::OsStr) -> std::io::Result<()> {
     let mut first_time: Option<f32> = None;
     let mut last_time: Option<f32> = None;
     let mut max_objects = 0usize;
-    let mut kinds_and_models: BTreeSet<(u32, u32)> = BTreeSet::new();
+    let mut kinds_and_models = BTreeSet::new();
+    let mut kinds_and_events = BTreeSet::new();
     let mut stat_ranges: [(i16, i16); 16] = [(i16::MAX, i16::MIN); 16];
     let mut decode_err: Option<std::io::Error> = None;
 
@@ -382,7 +383,8 @@ fn inspect_demo(path: &std::ffi::OsStr) -> std::io::Result<()> {
                 last_time = Some(snap.server_time);
                 max_objects = max_objects.max(snap.objects.len());
                 for obj in snap.objects.values() {
-                    kinds_and_models.insert((obj.fields[0], obj.fields[48]));
+                    kinds_and_models.insert((obj.entity_type(), obj.model_index()));
+                    kinds_and_events.insert((obj.entity_type(), obj.event_id()));
                 }
                 for (i, &v) in snap.player.stats.iter().enumerate() {
                     let s = v as i16;
@@ -408,6 +410,7 @@ fn inspect_demo(path: &std::ffi::OsStr) -> std::io::Result<()> {
     }
     println!("Players ({}): {:?}", player_names.len(), player_names);
     println!("Object (kind, model_index) pairs seen ({}): {:?}", kinds_and_models.len(), kinds_and_models);
+    println!("Object (kind, event_id) pairs seen ({}): {:?}", kinds_and_events.len(), kinds_and_events);
     print!("Player stats ranges:");
     for (i, &(lo, hi)) in stat_ranges.iter().enumerate() {
         if lo != 0 || hi != 0 {

@@ -3,6 +3,20 @@
 use std::process::Command;
 
 #[test]
+fn supplied_demo_inspector_distinguishes_models_from_events() {
+    let path = std::path::Path::new("demos/enter-sp-2bots.sdm");
+    if !path.is_file() { return; }
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
+        .arg("--inspect-demo").arg(path).output().unwrap();
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let text = String::from_utf8(output.stdout).unwrap();
+    let models = text.lines().find(|line| line.starts_with("Object (kind, model_index)")).unwrap();
+    let events = text.lines().find(|line| line.starts_with("Object (kind, event_id)")).unwrap();
+    assert!(models.contains("(2, 49)") && !models.contains("(2, 840)"));
+    assert!(events.contains("(2, 840)"));
+}
+
+#[test]
 fn starts_without_game_files_and_reports_first_missing_operation() {
     let dir = std::env::temp_dir().join(format!("shine-native-test-{}", std::process::id()));
     std::fs::create_dir(&dir).expect("create empty test directory");

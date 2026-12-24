@@ -51,6 +51,9 @@ origin, 24–26 give view angles in degrees, and 27 gives view height (the
 reader retains the unsigned byte). Add height to Z for the native eye
 position. Player field 5 identifies the local entity. Object fields 5–7
 and 14–16 give base position and angles; 40 is the primary model index.
+Field 48 is a separate 10-bit event ID. In the sample, type 2 objects
+reference models 49 (`players/ron.smd`) and 50 (`players/baster.smd`).
+The same type has event IDs up to 840, well beyond the 73 model entries.
 
 For native playback, consume all snapshots through the clock time `t`,
 including ties. Between the latest due time `a` and the next time `b`,
