@@ -2327,13 +2327,11 @@ impl LoadedMap {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
                         } else {
-                            // Exact OG `AICallback_TakeItem_Check` (`0x100b7520`) +
-                            // `AICallback_FindItem_CheckChild` (`0x100b85c0`): ending child
-                            // `OB_TakeItem` reschedules `OB_FindItem` in `0.2s` (not `4.0s`),
-                            // while `CTF_R_BaseDefender` (`0x10096c60`) applies `-1200.0`.
-                            if bot.active_pickup_target.take().is_some() {
-                                bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
-                            }
+                            // Exact OG `AICallback_CTF_R_BaseDefender` (`0x10096c60`) +
+                            // `AICallback_FindItem_CheckChild` (`0x100b85c0`): evaluate
+                            // `OB_FindItem` with the `-1200.0` main-objective penalty before
+                            // canceling an active `OB_TakeItem`, so high-value pickups do not
+                            // trigger a 0.2s blind 180-degree turnaround toward base every 2.0s.
                             if let Some(p) = find_best_item(
                                 bot,
                                 f32::INFINITY,
@@ -2345,6 +2343,9 @@ impl LoadedMap {
                                 trace_branch = "OB_FindItem";
                                 return Some(p);
                             }
+                            if bot.active_pickup_target.take().is_some() {
+                                bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                            }
                             trace_branch = "CTF_BaseDefender_Return";
                             return Some(goal);
                         }
@@ -2354,8 +2355,11 @@ impl LoadedMap {
                             bot.ctf_defend_timer = 2.0;
                             if dist3 > 450.0 && !chasing_flag_within_800 {
                                 bot.ctf_defend_returning = true;
-                                if bot.active_pickup_target.take().is_some() {
-                                    bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                                if bot.active_pickup_target.is_some() {
+                                    // Force immediate re-score under `base_def_is_main = true`
+                                    // (`-1200.0`) below instead of blindly dropping the target
+                                    // for 0.2s.
+                                    bot.find_item_think_timer = 0.0;
                                 }
                             }
                         }
@@ -2375,6 +2379,9 @@ impl LoadedMap {
                         return Some(p);
                     }
                     if is_main {
+                        if bot.active_pickup_target.take().is_some() {
+                            bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
+                        }
                         trace_branch = "CTF_BaseDefender_Return";
                         return Some(goal);
                     }
