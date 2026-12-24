@@ -363,7 +363,7 @@ address,rva,name,type,size,xref_count,comment
 200a61f8,a61f8,g_szCvar_gl_BumpShadowing,/char *,4,1,Renderer console variable descriptor for gl_BumpShadowing (name ptr at +0x00).
 200a6208,a6208,g_nGl_BumpShadowing_value,/int,4,1,"Integer value field of gl_BumpShadowing cvar (0x200a61f8), read by OpenGLRenderBumpMappedSurface (0x20075580)."
 200a6630,a6630,g_aEngine_to_gl_matrix,/float[16],64,2,
-200a6670,a6670,g_nGl_cull_face_mode,/int,4,10,
+200a6670,a6670,g_nGl_cull_face_mode,/ghidra-mcp/OGLEffectorCullMode,4,10,"Cached active OGLEffectorCullMode (0=CULL_FRONT, 1=CULL_BACK, 2=CULL_NONE) updated by SetCullModeCached (0x20055a10)."
 200ab2b4,ab2b4,g_aflBump_ambient_color0,/float[4],16,1,"Constant ambient RGBA color (0.5, 0.5, 0.5, 1.0) loaded into GL_CONSTANT_COLOR0_NV by OpenGLConfigureBumpCombinerPass."
 200ab358,ab358,g_flDefault_sun_dir,/float[3],12,1,"Default normalized sun direction (0.441835, 0.56807, 0.694313) copied to g_aGlobal_sun_dir at frame start in BeginSceneAndResetRenderQueues (0x20056880)."
 200ac968,ac968,g_anMipmap_filter_kernel,/int[9],36,2,"3x3 mipmap downsample shift kernel [0,1,0, 1,2,1, 0,1,0] (weights [1,2,1;2,4,2;1,2,1]/16) used when r_SimpleMipmaps == 0."
@@ -391,6 +391,7 @@ address,rva,name,type,size,xref_count,comment
 20214490,214490,g_nApply_entity_world_matrix,/int,4,6,
 20214494,214494,g_nRendering_attached_weapon,/int,4,4,
 20214498,214498,g_pSmd_anim_debug_log,/mbstring.h/FILE *,4,9,"Optional FILE* stream for SMD animation action debug logging in OpenSmdAnimationAction, StartSmdAnimationActionSlot, UpdateSmdAnimationActionSlots, AdvanceSmdActionForward/Reverse, and DispatchSmdActionFrameEvents."
+2021449c,21449c,g_eSmd_parse_keyframe_flags,/ghidra-mcp/EOglSmdKeyFrameFlags,4,15,Scratch EOglSmdKeyFrameFlags accumulator populated during ParseSmdBoneKeyFrame (0x2001d000).
 202144b8,2144b8,g_bAnimation_resource_registry_destroyed,/uchar,1,2,One-shot bitmask guard (bit 0) checked by CleanupAnimationResourceRegistryAtExit (0x2001cc30) to free g_Animation_resource_registry only once.
 202144c0,2144c0,g_sAnimation_resource_registry,/ghidra-mcp/OGLTArrayHeader,12,14,"Global OGLTArrayHeader registry of loaded OGLSmdAnimationResource pointers, initialized by InitializeAnimationResourceRegistryStatic (0x2001cc10) and cleaned up by CleanupAnimationResourceRegistryAtExit (0x2001cc30) and DestroyAnimationResourceRegistry (0x200139f0)."
 202144cc,2144cc,g_nSmd_bone_pose_generation,/int,4,4,Monotonically incremented generation counter stamped on OGLSmdBone+0x1dc by ApplySmdActionTracksAndClearUnanimatedBones so bones untouched by slot 0 have their animated translation/rotation cleared.

@@ -301,6 +301,8 @@ address,rva,name,type,size,xref_count,comment
 101593fc,1593fc,g_pVtbl_CSMGMRotDoorObject,/undefined *,4,2,
 101595b0,1595b0,g_pVtbl_CSMGMWallObject,/undefined *,4,2,
 10159688,159688,g_pVtbl_CSMovedGeomModelObject,/undefined *,4,2,
+1015aab8,15aab8,g_sIdealWorldVtable,/undefined *,4,2,
+1015b3d8,15b3d8,g_sIdealBotObjectVtable,/undefined *,4,2,
 1015bcc8,15bcc8,g_winsockLanDriverVtable,/undefined *,4,1,
 1015bd94,15bd94,g_memory_pool_vtable,/undefined *,4,1,
 1015c108,15c108,rclsid_1015c108,/guiddef.h/IID *,4,2,rclsid parameter of CoCreateInstance\n
@@ -468,14 +470,20 @@ address,rva,name,type,size,xref_count,comment
 1016e9e8,16e9e8,_Str2_1016e9e8,/char *,4,2,_Str2 parameter of _stricmp\n
 1016ec94,16ec94,_Mode_1016ec94,/char *,4,5,_Mode parameter of fopen\n
 1016ee08,16ee08,g_cvar_cl_upspeed,/pointer,4,1,
+1016ee14,16ee14,g_flClUpSpeed,/float,4,4,
 1016ee30,16ee30,g_cvar_cl_forwardspeed,/pointer,4,1,
+1016ee3c,16ee3c,g_flClForwardSpeed,/float,4,4,
 1016ee58,16ee58,g_cvar_cl_backspeed,/pointer,4,1,
+1016ee64,16ee64,g_flClBackSpeed,/float,4,2,
 1016ee80,16ee80,g_cvar_cl_sidespeed,/pointer,4,1,
+1016ee8c,16ee8c,g_flClSideSpeed,/float,4,10,
 1016eea8,16eea8,g_cvar_cl_alwaysrun,/pointer,4,1,
 1016eed0,16eed0,g_cvar_cl_movespeedkey,/pointer,4,1,
+1016eedc,16eedc,g_flClMoveSpeedKey,/float,4,8,
 1016eef8,16eef8,g_cvar_cl_yawspeed,/pointer,4,1,
 1016ef20,16ef20,g_cvar_cl_pitchspeed,/pointer,4,1,
 1016ef48,16ef48,g_cvar_cl_anglespeedkey,/pointer,4,1,
+1016ef54,16ef54,g_flClAngleSpeedKey,/float,4,3,
 1016f740,16f740,g_flScoreboard_pulse_alpha,/float,4,5,Scoreboard pulse scalar oscillating between 0.2 and 1.0 by 0.005 per frame.
 1016f988,16f988,g_aDom_radio_orders,/ghidra-mcp/ShineTeamRadioOrder[4],272,1,"Domination order keys 1..4: 11 DOM_COM_DefendPoint, 12 DOM_COM_FreeHunt, 13 DOM_COM_AttackPoints, 14 DOM_COM_CoverMyButt. Label pointer is row +4; 0x1016fa98 starts Assault."
 10170584,170584,_Format_10170584,/char *,4,44,_Format parameter of fscanf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
@@ -575,6 +583,7 @@ address,rva,name,type,size,xref_count,comment
 101756a0,1756a0,_Format_101756a0,/char *,4,55,_Format parameter of fscanf\n\n_Format parameter of fprintf\n
 101767f0,1767f0,_Format_101767f0,/char *,4,11,_Format parameter of fprintf\n
 101767f4,1767f4,_Format_101767f4,/char *,4,9,_Format parameter of fprintf\n
+10176be4,176be4,g_eKey_dest,/ghidra-mcp/EKeyDest,4,36,"Active input/UI destination mode (EKeyDest: 0=GAME, 1=CONSOLE, 3=MENU, 4=MOVIE, 5=COMMAND_MENU)."
 10176cc0,176cc0,g_cvar_w_blaster_speed,/pointer,4,1,
 10176d28,176d28,g_cvar_w_grenade_damage,/pointer,4,1,
 10176d50,176d50,g_cvar_w_grenade_damage_radius,/pointer,4,1,
@@ -624,7 +633,9 @@ address,rva,name,type,size,xref_count,comment
 1017d0b0,17d0b0,g_cvar_ai_write_bot_log,/pointer,4,1,
 1017d0c0,17d0c0,g_nIdealDebugLogEnabled,/int,4,73,Enables formatted AI debug log output when nonzero in WriteIdealDebugLogFormatted (0x100dd2b0) and related AI debug helpers.
 1017d0d8,17d0d8,g_cvar_ai_accuracy_correct,/pointer,4,1,
+1017d0e8,17d0e8,g_nAiAccuracyCorrect,/int,4,1,
 1017d100,17d100,g_cvar_ai_create_debug_markers,/pointer,4,1,
+1017d110,17d110,g_nAiCreateDebugMarkers,/int,4,1,
 1017d128,17d128,g_cvar_ai_event_logout,/pointer,4,1,
 1017d150,17d150,g_cvar_ai_sentence_logout,/pointer,4,1,
 1017d178,17d178,g_cvar_ai_objective_logout,/pointer,4,1,
@@ -668,12 +679,14 @@ address,rva,name,type,size,xref_count,comment
 10183d40,183d40,_Format_10183d40,/char *,4,1,_Format parameter of fprintf\n
 10183dd0,183dd0,_Format_10183dd0,/char *,4,1,_Format parameter of fprintf\n
 10183eac,183eac,_Format_10183eac,/char *,4,18,_Format parameter of fprintf\n
-101859f8,1859f8,g_nWaypoint_search_gen,/undefined4,4,173,
+101859f8,1859f8,g_nWaypoint_search_gen,/int,4,173,
+101859fc,1859fc,g_nMarkedWaypointGeneration,/int,4,7,
 10185cf4,185cf4,_Format_10185cf4,/char *,4,2,_Format parameter of fprintf\n
 10185d24,185d24,_Format_10185d24,/char *,4,3,_Format parameter of fprintf\n
 10185d2c,185d2c,_Format_10185d2c,/char *,4,3,_Format parameter of fprintf\n
 10185d30,185d30,_Format_10185d30,/char *,4,4,_Format parameter of fprintf\n
 10185db4,185db4,_Format_10185db4,/char *,4,1,_Format parameter of fprintf\n
+10186134,186134,g_flWaypointCostSearchMode,/float,4,10,
 10187788,187788,_Format_10187788,/char *,4,1,_Format parameter of fprintf\n
 10187790,187790,_Format_10187790,/char *,4,2,_Format parameter of fprintf\n
 101877fc,1877fc,_Format_101877fc,/char *,4,1,_Format parameter of fprintf\n
@@ -872,7 +885,9 @@ address,rva,name,type,size,xref_count,comment
 101913b4,1913b4,s_LightStyleOff_0_101913b4,/char[4],4,4,"Lightstyle off string ""|0|"" broadcast by CSLightObject when toggled off or spawned with spawnflags & 1"
 101913b8,1913b8,s_LightStyleOn_1_101913b8,/char[4],4,4,"Lightstyle on string ""|1|"" broadcast by CSLightObject when toggled on or spawned without spawnflags & 1"
 10191460,191460,g_cvar_pl_jump_speed,/pointer,4,1,
+1019146c,19146c,g_flPlayerJumpSpeed,/float,4,6,
 10191488,191488,g_cvar_pl_maxairspeed,/pointer,4,4,
+10191494,191494,g_flPlayerMaxAirSpeed,/float,4,18,
 101914b0,1914b0,g_cvar_pl_maxspeed,/pointer,4,1,
 101914bc,1914bc,g_flPlayerMaxGroundSpeed,/float,4,29,"Runtime horizontal max ground/run speed (units/sec) used by player acceleration, walk move, jump height/arc clearance, rocket-jump scoring, projectile lead prediction, and bot navigation (29 read xrefs)."
 10191528,191528,g_cvar_VirtuSphere,/pointer,4,1,
@@ -896,12 +911,19 @@ address,rva,name,type,size,xref_count,comment
 10191730,191730,g_cvar_pl_Accelerate,/pointer,4,1,
 1019173c,19173c,g_flPl_Accelerate,/float,4,5,pl_Accelerate cvar numeric_value float used in ground movement acceleration and bot step/aim routines.
 10191758,191758,g_cvar_pl_AirAccelerate,/pointer,4,3,
+10191764,191764,g_flPl_AirAccelerate,/float,4,9,
 10191780,191780,g_cvar_pl_WaterAccelerate,/pointer,4,1,
 1019178c,19178c,g_flPl_WaterAccelerate,/float,4,1,pl_WaterAccelerate cvar numeric_value float used in PlayerFlyOrWaterMove (0x101207f0).
 101917a8,1917a8,g_cvar_pl_FlyAccelerate,/pointer,4,1,
 101917b4,1917b4,g_flPl_FlyAccelerate,/float,4,1,pl_FlyAccelerate cvar numeric_value float used in PlayerSpectatorOrNoclipMove (0x10120ac0).
 101917d0,1917d0,g_cvar_pl_smooth_move,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable pl_smooth_move: when non-zero (numeric_value at +0x0c, 0x101917dc), UpdatePlayerLegAnimDirection (0x1011fef0) smooths 8-way leg direction over a 24-sample history buffer in CPlayerState+0x498..0x67b."
 101917f8,1917f8,g_cvar_pl_waterjump_factor,/pointer,4,1,
+10191820,191820,g_flPlayerHullMinX,/float,4,3,
+10191824,191824,g_flPlayerHullMinY,/float,4,2,
+10191828,191828,g_flPlayerHullMinZ,/float,4,2,
+1019182c,19182c,g_flPlayerHullMaxX,/float,4,3,
+10191830,191830,g_flPlayerHullMaxY,/float,4,2,
+10191834,191834,g_flPlayerHullMaxZ,/float,4,4,
 10191be0,191be0,g_cvar_registered,/pointer,4,1,
 10191edc,191edc,_Str2_10191edc,/char *,4,3,_Str2 parameter of _stricmp\n
 10191ee8,191ee8,_Str2_10191ee8,/char *,4,2,_Str2 parameter of _stricmp\n
@@ -1134,7 +1156,7 @@ address,rva,name,type,size,xref_count,comment
 101ec5a0,1ec5a0,g_nDemo_timedemo,/undefined4,4,3,
 101ec5a4,1ec5a4,_DstBuf_101ec5a4,/void *,4,5,_DstBuf parameter of fread\n
 101ec5ac,1ec5ac,g_nTimedemo_frame_count,/undefined4,4,3,
-101ec5e4,1ec5e4,g_nClient_conn_state,/int,4,20,
+101ec5e4,1ec5e4,g_nClient_conn_state,/ghidra-mcp/EClientConnState,4,20,"Client signon/connection state (EClientConnState: 0=CA_DISCONNECTED, 1=CA_PRESPAWN, 2=CA_SPAWN, 3=CA_BEGIN, 4=CA_ACTIVE)."
 101ec5e8,1ec5e8,g_pClientConnection,/ghidra-mcp/ShineNetworkSocket *,4,71,Active client network socket (ShineNetworkSocket *)
 101ec618,1ec618,g_nClient_snapshot_num,/int,4,2,
 101ec628,1ec628,g_nClient_latest_snapshot_num,/int,4,1,Latest snapshot sequence number received by CClientEngineState.
@@ -1229,9 +1251,10 @@ address,rva,name,type,size,xref_count,comment
 102a83e4,2a83e4,g_pServer_game_rules,/ghidra-mcp/CServerRules *,4,42,Pointer to active server game rules context. Dereferenced at *(*(g_pServer_game_rules + 0x48) + 0x50) to check Tactical mode (non-zero = hitgroup/organ damage and tactical knockback).
 102a83f8,2a83f8,g_nLevel_freeze_players,/int,4,5,
 1032c40c,32c40c,g_Ideal_ai_event_heap,/undefined4,4,36,"Global Ideal AI event heap/dispatcher (36 xrefs). Used by AllocateEventHeapChannelBit in InitializeBotIdealWorldSession, DestructIdealWorld, and passed to entity vtable[0x19] (0x64) to emit world/sound/damage events to AI bots."
-1032c870,32c870,g_pBotWaypointGraph,/undefined4,4,72,"Global bot waypoint/refpoint graph manager instance (72 xrefs across map load, mover linking, AI pathfinding, and DOM/CTF target selection)."
-1032c97c,32c97c,g_nNearby_nav_target_count,/int,4,16,"Count of scanned nearby navigation targets populated by ScanNearbyNavigationTargets (0x10103aa9); read by FindBotPathToTargetList, FindBotEscapePath, and deviation scorers."
-10331990,331990,g_flWaypoint_map_load_time,/float,4,4,Server game time stamped immediately after LoadWaypointReferenceMap completes in CmdLoadWaypointMap (0x1014200b).
+1032c44c,32c44c,g_sServerCollisionWorld,/ghidra-mcp/CWorld,1060,232,
+1032c870,32c870,g_sBotWaypointGraph,/ghidra-mcp/CReferenceMap,45388,72,"Global bot waypoint/refpoint graph manager instance (72 xrefs across map load, mover linking, AI pathfinding, and DOM/CTF target selection)."
+103379e4,3379e4,g_pBotListSentinel,/void *,4,34,
+103379e8,3379e8,g_pBotListFirst,/void *,4,21,
 103379ec,3379ec,g_pMover_list_head,/void *,4,9,Intrusive linked-list head for active CSMovedGeomModelObject movers.
 103379f0,3379f0,g_pMover_list_tail,/void *,4,15,Intrusive linked-list tail/next pointer for active CSMovedGeomModelObject movers.
 103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
@@ -1294,13 +1317,33 @@ address,rva,name,type,size,xref_count,comment
 103439c8,3439c8,g_sDomTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,"Dual-index factory for DOM_TeamInfo. Reuses factory layout with null class, zero type and parameter."
 103439f0,3439f0,g_sDomTeamInfoClass,/ghidra-mcp/ShineClassHierarchyNode,36,4,CIdealXData_DOM_TeamInfo hierarchy node; parent at 10343880.
 10343a14,343a14,g_pDomTeamInfoDumpFile,/mbstring.h/_iobuf *32,4,8,100c9390 writes 24 DOM slots then flushes and closes this stream.
+10346eac,346eac,g_pBotSessionLog,/mbstring.h/FILE *,4,6,
+10346eb8,346eb8,g_nBotThinkDebugLine,/int,4,27,
+10346ebc,346ebc,g_nBotControlsDebugLine,/int,4,23,
 10346ec0,346ec0,g_nBotNav_debug_line,/int,4,52,"Debug source-line tracker written during StepBotNavigationPath (0x100d2a20) (e.g. 0x110d, 0x1141, 0x14dc, 0x1508)."
 10346ec4,346ec4,g_pIdealDumpFile,/mbstring.h/FILE *,4,264,Global FILE* handle opened with fopen in CIdealWorld::DumpIdealWorldStateToLogFile (0x100d7bbe).
+10346ecc,346ecc,g_nBotStuckDebugLine,/int,4,5,
+10346ed0,346ed0,g_nBotAimDebugLine,/int,4,6,
 10346ed4,346ed4,g_pIdealMapSaveFile,/mbstring.h/FILE *,4,42,Global FILE* handle opened with fopen in SaveIdealObjectsMapFile (0x100e6491).
 10346ed8,346ed8,g_pIdealMapLoadFile,/mbstring.h/FILE *,4,29,Global FILE* handle opened with fopen in LoadIdealObjectsMapFile (0x100e6a61).
+1034839c,34839c,g_nBotHullRadius,/int,4,3,
+103483a0,3483a0,g_nBotHullMinZ,/int,4,3,
+10348410,348410,g_flWaypointMaxCandidateZ,/float,4,8,
+10348414,348414,g_flWaypointInvBucketHeight,/float,4,2,
+10348418,348418,g_flWaypointBucketHeight,/float,4,3,
+1034841c,34841c,g_flWaypointBucketMinZ,/float,4,3,
+10348420,348420,g_flWaypointBucketMaxZ,/float,4,1,
+10348424,348424,g_apWaypointHeightBuckets,/ghidra-mcp/CWaypointNode *[256],1024,5,
 10348828,348828,g_dwWaypointDebugDumpFlags,/uint,4,25,Flags controlling light/targetname/debug_ref_marker output in WriteWaypointNodeDebugToFile (0x10108740).
 1034882c,34882c,g_pWaypointGraphDumpFile,/mbstring.h/FILE *,4,37,Global FILE* handle opened with fopen in DumpWaypointGraphToFile (0x100fe8d6).
-10348b48,348b48,g_nMeans_of_death,/int,4,34,
+10348830,348830,g_nWaypointParseDebugLine,/int,4,7,
+10348834,348834,g_pPrimaryWaypointCandidates,/ghidra-mcp/CWaypointNode *,4,4,
+10348838,348838,g_pSecondaryWaypointCandidates,/ghidra-mcp/CWaypointNode *,4,4,
+1034883c,34883c,g_pFallbackWaypointCandidate,/ghidra-mcp/CWaypointNode *,4,6,
+10348840,348840,g_bFoundGenerationMatch,/uchar,1,4,
+10348874,348874,g_nWaypointFixupDebugLine,/int,4,6,
+103488a4,3488a4,g_nClusterFixupDebugLine,/int,4,3,
+10348b48,348b48,g_nMeans_of_death,/ghidra-mcp/ShineMeansOfDeath,4,34,"Current ShineMeansOfDeath value used by PlayerDie, FormatAndBroadcastPlayerDeathMessage, and damage handlers."
 10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CSBodyQueObject *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348bb8,348bb8,g_nServer_steparound_anim_slot,/int,4,3,"1-based SMD action slot index returned by ServerDispatchModelAnimationDescriptor for steparoundleft3_legs / steparoundright3_legs, read by UpdatePlayerTorsoYawAndBoneHooks (0x10115320) to compute remaining frame span."
 10348ca8,348ca8,g_nShotgun_shots_pending_reload,/int,4,6,Global counter incremented by FireWeaponShotgun and cleared to 0 by OnShotgunFireComplete (when out of ammo) and OnShotgunReloadComplete.
