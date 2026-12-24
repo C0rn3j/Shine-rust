@@ -99,6 +99,21 @@ class SonicTests(unittest.TestCase):
             slots = {(r["table"], r["offset"]): r["target"] for r in report["vtable_candidates"]}
             self.assertEqual(slots["10157b1c", 160], "1005fb90")
             self.assertEqual(slots["10157db0", 160], "10060bf0")
+            parents = {r["va"]: r["parent"] for r in report["registrations"]}
+            self.assertEqual(parents["10340350"], "103401b8")
+            for scope, key in [("calls", "calls"), ("classes", "registrations"),
+                               ("vtables", "vtable_candidates")]:
+                subset = s.report(scope, root / f"{scope}.json")
+                self.assertEqual(subset[key], report[key])
+            for scope, kinds in {
+                "callbacks": {"possible-callback", "interior-pointer", "nonentry-reference"},
+                "unregistered": {"unowned-code", "executable-gap"},
+                "signatures": {"undefined-return", "generic-parameter", "untyped-this", "stack-cleanup"},
+                "globals": {"undefined-global", "shadowed-global", "pointer-cvar", "float-prefix"},
+            }.items():
+                findings = s.report(scope, root / f"{scope}.json")["findings"]
+                self.assertTrue(findings)
+                self.assertLessEqual({r.get("reason", r.get("kind")) for r in findings}, kinds)
             self.assertEqual(report, s.script(script, root / "second.json"))
             s.check(token)
 

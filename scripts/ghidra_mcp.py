@@ -23,6 +23,11 @@ PROGRAMS = {
 }
 REPORTS = {"audit": "AuditFunctionBoundaries", "validate": "ValidateAnnotations",
            "inventory": "ExportAnalysis", "stale": "AuditStaleReferences"}
+# MCP copies only one Java file into its script bundle. Use the same scoped
+# implementation as the corresponding Script Manager subclasses.
+SCOPES = {"signatures": "validate", "globals": "validate", "callbacks": "audit",
+          "unregistered": "audit", "classes": "inventory", "calls": "inventory",
+          "vtables": "inventory"}
 
 
 def request(base, path, *, query=None, body=None, timeout=15):
@@ -106,6 +111,18 @@ class Session:
             os.link(fresh, output)
             return report
 
+    def report(self, name, output, *args):
+        source = REPORTS[SCOPES.get(name, name)]
+        if name in SCOPES:
+            args = (name,)
+        return self.script(SCRIPTS / "ghidra" / (source + ".java"), output, *args)
+
+    def layout(self, path, size, fields):
+        with tempfile.TemporaryDirectory() as tmp:
+            inventory = self.script(SCRIPTS / "ExportProgressInventory.java",
+                                    Path(tmp) / "inventory.json")
+            assert_layout(inventory, path, size, fields)
+
     def decompile(self, addresses):
         """Return a consistent snapshot, keyed by function entry VA."""
         addresses = list(dict.fromkeys(addresses))
@@ -176,11 +193,15 @@ def main():
     parser.add_argument("--url", default=os.getenv("GHIDRA_MCP_URL", "http://127.0.0.1:8089"))
     parser.add_argument("program", choices=[f"/{n}.dll" for n in PROGRAMS])
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in REPORTS:
+    for name in (*REPORTS, *SCOPES):
         cmd = commands.add_parser(name)
         cmd.add_argument("output", type=Path)
         if name == "stale":
             cmd.add_argument("names", nargs="+")
+    cmd = commands.add_parser("layout")
+    cmd.add_argument("path")
+    cmd.add_argument("size", type=lambda s: int(s, 0))
+    cmd.add_argument("fields", type=json.loads, help="JSON field name to byte offset mapping")
     cmd = commands.add_parser("decompile")
     cmd.add_argument("directory", type=Path)
     cmd.add_argument("addresses", nargs="+")
@@ -193,7 +214,12 @@ def main():
     cmd.add_argument("--apply", metavar="PREVIEW_TOKEN")
     args = parser.parse_args()
     session = Session(args.url, args.program)
-    if args.command == "edit":
+    if args.command == "layout":
+        if not isinstance(args.fields, dict):
+            parser.error("Expected a JSON field mapping")
+        session.layout(args.path, args.size, args.fields)
+        print(args.path, "layout OK")
+    elif args.command == "edit":
         print(json.dumps(session.edit(args.address, prototype=args.prototype, variables=args.variables,
                                       apply=args.apply is not None, expected=args.apply), indent=2))
     elif args.command == "decompile":
@@ -212,8 +238,7 @@ def main():
                 stream.write(code)
             print(addr, row["signature"], *sorted(hints))
     else:
-        script = SCRIPTS / "ghidra" / (REPORTS[args.command] + ".java")
-        report = session.script(script, args.output, *getattr(args, "names", []))
+        report = session.report(args.command, args.output, *getattr(args, "names", []))
         print(args.output, {k: len(v) for k, v in report.items() if isinstance(v, list)})
         if args.command == "stale":
             patterns = [part for name in args.names for part in ("-e", name)]

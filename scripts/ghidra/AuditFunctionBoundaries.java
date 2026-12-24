@@ -8,6 +8,10 @@ import java.nio.file.*;
 import java.util.*;
 
 public class AuditFunctionBoundaries extends GhidraScript {
+    protected String scope() {
+        return getScriptArgs().length > 1 ? getScriptArgs()[1] : "all";
+    }
+
     private final JsonArray findings = new JsonArray();
 
     private void flag(String reason, Address start, Address end, String evidence) {
@@ -20,7 +24,7 @@ public class AuditFunctionBoundaries extends GhidraScript {
         findings.add(row);
     }
 
-    public void run() throws Exception {
+    private void boundaries(boolean gapsOnly) throws Exception {
         var ls = currentProgram.getListing();
         var mem = currentProgram.getMemory();
         var exec = mem.getExecuteSet();
@@ -28,6 +32,7 @@ public class AuditFunctionBoundaries extends GhidraScript {
         for (Function f : ls.getFunctions(true)) {
             monitor.checkCancelled();
             unassigned.delete(f.getBody());
+            if (gapsOnly) continue;
             Address a = f.getEntryPoint();
             Instruction i = ls.getInstructionAt(a);
             if (i == null) {
@@ -74,6 +79,11 @@ public class AuditFunctionBoundaries extends GhidraScript {
                 }
             }
         }
+    }
+
+    private void callbacks() throws Exception {
+        var mem = currentProgram.getMemory();
+        var exec = mem.getExecuteSet();
         // Include untyped tables; an aligned word alone is weak evidence.
         Set<String> seen = new HashSet<>();
         for (var block : mem.getBlocks()) {
@@ -101,6 +111,15 @@ public class AuditFunctionBoundaries extends GhidraScript {
                         !seen.contains(src + ":" + dest))
                     flag("nonentry-reference", dest, dest, src + " " + ref.getReferenceType());
             }
+        }
+    }
+
+    public void run() throws Exception {
+        switch (scope()) {
+            case "all" -> { boundaries(false); callbacks(); }
+            case "callbacks" -> callbacks();
+            case "unregistered" -> boundaries(true);
+            default -> throw new IllegalArgumentException(scope());
         }
         JsonObject root = new JsonObject(), program = new JsonObject();
         program.addProperty("name", currentProgram.getName());

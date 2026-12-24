@@ -8,6 +8,10 @@ import ghidra.program.model.symbol.*;
 import java.nio.file.*;
 
 public class ValidateAnnotations extends GhidraScript {
+    protected String scope() {
+        return getScriptArgs().length > 1 ? getScriptArgs()[1] : "all";
+    }
+
     private final JsonArray findings = new JsonArray();
 
     private void flag(String kind, Object key, String detail) {
@@ -18,7 +22,7 @@ public class ValidateAnnotations extends GhidraScript {
         findings.add(row);
     }
 
-    public void run() throws Exception {
+    private void signatures() throws Exception {
         var ls = currentProgram.getListing();
         for (Function f : ls.getFunctions(true)) {
             monitor.checkCancelled();
@@ -47,6 +51,9 @@ public class ValidateAnnotations extends GhidraScript {
                     flag("stack-cleanup", a, sig + " expected " + expected + " at " + i.getAddress() + ": " + i);
             }
         }
+    }
+
+    private void structures() throws Exception {
         var types = currentProgram.getDataTypeManager().getAllStructures();
         while (types.hasNext()) {
             monitor.checkCancelled();
@@ -58,6 +65,10 @@ public class ValidateAnnotations extends GhidraScript {
                     flag("structure-field", s.getPathName(), c.getOffset() + " " + text);
             }
         }
+    }
+
+    private void globals() throws Exception {
+        var ls = currentProgram.getListing();
         for (Symbol sym : currentProgram.getSymbolTable().getAllSymbols(false)) {
             monitor.checkCancelled();
             if (sym.getSymbolType() != SymbolType.LABEL || sym.getSource() == SourceType.DEFAULT ||
@@ -71,6 +82,15 @@ public class ValidateAnnotations extends GhidraScript {
             else if (name.startsWith("g_cvar_") && d.isPointer()) flag("pointer-cvar", a, name);
             else if (name.startsWith("g_fl") && !(d.getBaseDataType() instanceof AbstractFloatDataType))
                 flag("float-prefix", a, name + " " + d.getDataType());
+        }
+    }
+
+    public void run() throws Exception {
+        switch (scope()) {
+            case "all" -> { signatures(); structures(); globals(); }
+            case "signatures" -> signatures();
+            case "globals" -> globals();
+            default -> throw new IllegalArgumentException(scope());
         }
         JsonObject root = new JsonObject(), program = new JsonObject();
         program.addProperty("name", currentProgram.getName());

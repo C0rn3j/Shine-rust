@@ -10,6 +10,39 @@ import java.nio.file.*;
 import java.util.*;
 
 public class ExportAnalysis extends GhidraScript {
+    protected String scope() {
+        return getScriptArgs().length > 1 ? getScriptArgs()[1] : "all";
+    }
+
+    // Verified ShineEng x86 registration stubs use push parent; push name;
+    // mov ecx, node; call ShineClassHierarchyNode constructor.
+    private JsonArray registrations() throws Exception {
+        JsonArray edges = new JsonArray();
+        if (!"0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70"
+                .equalsIgnoreCase(currentProgram.getExecutableSHA256())) return edges;
+        for (var ref : getReferencesTo(toAddr(0x1014c1c0L))) {
+            monitor.checkCancelled();
+            if (!ref.getReferenceType().isCall()) continue;
+            Address site = ref.getFromAddress();
+            Address start = site.subtract(15);
+            if (getByte(start) != 0x68 || getByte(start.add(5)) != 0x68 ||
+                    (getByte(start.add(10)) & 255) != 0xb9 || getInstructionAt(start) == null)
+                continue;
+            var child = pointer(start.add(11));
+            var parent = pointer(start.add(1));
+            var name = pointer(start.add(6));
+            var mem = currentProgram.getMemory();
+            if (!mem.contains(child) || !mem.contains(parent) || !mem.contains(name)) continue;
+            JsonObject r = row(edges, child);
+            r.addProperty("parent", parent.toString());
+            r.addProperty("site", site.toString());
+            r.addProperty("name_address", name.toString());
+            Data text = getDataAt(name);
+            if (text != null && text.getValue() instanceof String s) r.addProperty("name", s);
+        }
+        return edges;
+    }
+
     private JsonObject row(JsonArray rows, Address a) {
         JsonObject r = new JsonObject();
         r.addProperty("va", a.toString());
@@ -39,7 +72,12 @@ public class ExportAnalysis extends GhidraScript {
         var st = currentProgram.getSymbolTable();
         JsonArray calls = new JsonArray(), slots = new JsonArray(), classes = new JsonArray();
         JsonArray callbacks = new JsonArray(), typedefs = new JsonArray();
-        for (Function f : ls.getFunctions(true)) {
+        boolean all = scope().equals("all");
+        boolean graph = all || scope().equals("calls");
+        boolean hierarchy = all || scope().equals("classes");
+        boolean vtables = all || scope().equals("vtables");
+        if (!graph && !hierarchy && !vtables) throw new IllegalArgumentException(scope());
+        if (graph) for (Function f : ls.getFunctions(true)) {
             monitor.checkCancelled();
             for (Instruction i : ls.getInstructions(f.getBody(), true)) {
                 if (!i.getFlowType().isCall()) continue;
@@ -56,7 +94,7 @@ public class ExportAnalysis extends GhidraScript {
             }
         }
         Set<Address> tables = new TreeSet<>();
-        for (Symbol s : st.getAllSymbols(false)) {
+        if (vtables) for (Symbol s : st.getAllSymbols(false)) {
             monitor.checkCancelled();
             if (s.getSymbolType() == SymbolType.LABEL && mem.contains(s.getAddress()) &&
                     s.getName().matches("(?i).*(vftable|vtable).*")) tables.add(s.getAddress());
@@ -76,7 +114,7 @@ public class ExportAnalysis extends GhidraScript {
                 target(r, dest);
             }
         }
-        for (Data d : ls.getDefinedData(true)) {
+        if (hierarchy) for (Data d : ls.getDefinedData(true)) {
             monitor.checkCancelled();
             Address a = d.getAddress();
             String type = d.getBaseDataType().getName();
@@ -97,14 +135,14 @@ public class ExportAnalysis extends GhidraScript {
                     else r.addProperty("static_creator_word", pointer(a.add(8)).toString());
                 }
             }
-            if (d.isPointer() && d.getValue() instanceof Address dest && exec.contains(dest)) {
+            if (all && d.isPointer() && d.getValue() instanceof Address dest && exec.contains(dest)) {
                 var r = row(callbacks, a);
                 r.addProperty("label", d.getLabel());
                 target(r, dest);
             }
         }
         var types = currentProgram.getDataTypeManager().getAllDataTypes();
-        while (types.hasNext()) {
+        while (all && types.hasNext()) {
             monitor.checkCancelled();
             var t = types.next();
             if (t instanceof TypeDef alias) {
@@ -119,11 +157,16 @@ public class ExportAnalysis extends GhidraScript {
         program.addProperty("name", currentProgram.getName());
         program.addProperty("sha256", currentProgram.getExecutableSHA256());
         root.add("program", program);
-        root.add("calls", calls);
-        root.add("vtable_candidates", slots);
-        root.add("class_records", classes);
-        root.add("code_pointers", callbacks);
-        root.add("typedefs", typedefs);
+        if (graph) root.add("calls", calls);
+        if (vtables) root.add("vtable_candidates", slots);
+        if (hierarchy) {
+            root.add("class_records", classes);
+            root.add("registrations", registrations());
+        }
+        if (all) {
+            root.add("code_pointers", callbacks);
+            root.add("typedefs", typedefs);
+        }
         Path out = getScriptArgs().length == 0 ? askFile("New analysis inventory", "Save").toPath()
                                                : Path.of(getScriptArgs()[0]);
         Files.writeString(out, root.toString(), StandardOpenOption.CREATE_NEW);
