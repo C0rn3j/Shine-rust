@@ -3717,6 +3717,25 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
 }
 
 #[test]
+fn camera_pitch_matches_original_forward_and_frustum() {
+    // enter-sp-2bots, first presented DLL frame and frame 50.
+    for (yaw, pitch, expected) in [
+        (175.1001, -5.322918, [-0.08504689, -0.99204886, 0.09276886]),
+        (10.691, 14.187272, [-0.17984957, 0.95267206, -0.24509203]),
+    ] {
+        let (forward, right, up) = camera_axes(yaw, pitch);
+        for i in 0..3 {
+            assert!((forward[i] - expected[i]).abs() < 0.0001);
+            assert!((cross3(right, forward)[i] - up[i]).abs() < 0.0001);
+        }
+        let planes = frustum_planes_world([0.0; 3], yaw, pitch, 0.0, 15.0, 1.0);
+        assert!(!aabb_outside_frustum(&planes, expected, expected));
+        let opposite = [expected[0], expected[1], -expected[2]];
+        assert!(aabb_outside_frustum(&planes, opposite, opposite));
+    }
+}
+
+#[test]
 fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
     let planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 0.0, 0.0, 90.0, 1.0);
     // Directly in front (+Y) should be visible
@@ -3731,7 +3750,7 @@ fn frustum_aabb_culling_rejects_behind_and_outside_bounds() {
     let top_edge_min = [-5.0, 99.0, 102.0];
     let top_edge_max = [5.0, 101.0, 106.0];
     assert!(aabb_outside_frustum(&planes, top_edge_min, top_edge_max));
-    let pitched_planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, 5.0, 0.0, 90.0, 1.0);
+    let pitched_planes = frustum_planes_world([0.0, 0.0, 0.0], 0.0, -5.0, 0.0, 90.0, 1.0);
     assert!(!aabb_outside_frustum(&pitched_planes, top_edge_min, top_edge_max));
     let bobbed_planes = frustum_planes_world([0.0, 0.0, 6.0], 0.0, 0.0, 0.0, 90.0, 1.0);
     assert!(!aabb_outside_frustum(&bobbed_planes, top_edge_min, top_edge_max));

@@ -1,5 +1,6 @@
 use super::session::*;
 use super::*;
+use crate::frontend::map_view::camera_axes;
 
 /// Applies respawn telefrag kills and emits localized `MOD16` HUD feed entries.
 fn apply_player_respawn_telefrags(
@@ -90,10 +91,10 @@ impl Sdl3Window {
             self.cam_yaw = (self.cam_yaw - turn_speed) % 360.0;
         }
         if self.keys_held.contains(&SDLK_UP) {
-            self.cam_pitch = (self.cam_pitch + turn_speed).clamp(-89.0, 89.0);
+            self.cam_pitch = (self.cam_pitch - turn_speed).clamp(-89.0, 89.0);
         }
         if self.keys_held.contains(&SDLK_DOWN) {
-            self.cam_pitch = (self.cam_pitch - turn_speed).clamp(-89.0, 89.0);
+            self.cam_pitch = (self.cam_pitch + turn_speed).clamp(-89.0, 89.0);
         }
 
         let shift_held = self.keys_held.contains(&SDLK_LSHIFT) || self.keys_held.contains(&SDLK_RSHIFT);
@@ -130,13 +131,7 @@ impl Sdl3Window {
                 }
                 // `PM_SPECTATOR` free-fly (`PlayerSpectatorOrNoclipMove` 0x10120ac0).
                 let speed = if sprint { 900.0 } else { 360.0 } * dt;
-                let pitch_rad = self.cam_pitch.to_radians();
-                let fwd = [
-                    -yaw_rad.sin() * pitch_rad.cos(),
-                    yaw_rad.cos() * pitch_rad.cos(),
-                    pitch_rad.sin(),
-                ];
-                let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                let (fwd, right, _) = camera_axes(self.cam_yaw, self.cam_pitch);
                 if self.keys_held.contains(&self.controls_settings.keys[0]) {
                     for i in 0..3 { self.cam_pos[i] += fwd[i] * speed; }
                 }
@@ -165,13 +160,7 @@ impl Sdl3Window {
             if sess.noclip {
                 self.sfx.stop_door_loop();
                 let speed = if sprint { 900.0 } else { 360.0 } * dt;
-                let pitch_rad = self.cam_pitch.to_radians();
-                let fwd = [
-                    -yaw_rad.sin() * pitch_rad.cos(),
-                    yaw_rad.cos() * pitch_rad.cos(),
-                    pitch_rad.sin(),
-                ];
-                let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                let (fwd, right, _) = camera_axes(self.cam_yaw, self.cam_pitch);
                 if self.keys_held.contains(&self.controls_settings.keys[0]) {
                     for i in 0..3 { self.cam_pos[i] += fwd[i] * speed; }
                 }
@@ -599,11 +588,10 @@ impl Sdl3Window {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
-            let (sy, cy) = (self.cam_yaw + 90.0).to_radians().sin_cos();
-            let (sp, cp) = self.cam_pitch.to_radians().sin_cos();
+            let (aim, _, _) = camera_axes(self.cam_yaw, self.cam_pitch);
             let mut eye = sess.feet_pos;
             eye[2] += crate::frontend::map_view::PLAYER_EYE_HEIGHT;
-            let aimed_bot = map.target_bot_under_crosshair(eye, [cy * cp, sy * cp, sp], 1600.0);
+            let aimed_bot = map.target_bot_under_crosshair(eye, aim, 1600.0);
             let bot_attacks = map.step_bots_with_player_aim(
                 sess.feet_pos,
                 sess.health.max(0) as f32,
@@ -1293,30 +1281,22 @@ impl Sdl3Window {
                         sess.brass_sound_timer = Some(0.32);
                     }
 
-                    let pitch_rad = self.cam_pitch.to_radians();
-                    let dir = [
-                        -yaw_rad.sin() * pitch_rad.cos(),
-                        yaw_rad.cos() * pitch_rad.cos(),
-                        pitch_rad.sin(),
-                    ];
+                    let (dir, right, up) = camera_axes(self.cam_yaw, self.cam_pitch);
                     let hand_sign = handed_right_sign(sess.weapon_hand);
                     if wdef.is_projectile {
                         let is_grenade = widx == 3;
                         let now_sec = self.start_time.elapsed().as_secs_f32();
                         let spawn_pos = if widx == 6 {
-                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                             std::array::from_fn(|i| {
                                 (eye_pos[i] + right[i] * (6.0 * hand_sign) - if i == 2 { 8.0 } else { 0.0 }).round()
                             })
                         } else if widx == 8 {
-                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                             [
                                 eye_pos[0] + right[0] * (7.0 * hand_sign),
                                 eye_pos[1] + right[1] * (7.0 * hand_sign),
                                 eye_pos[2] - 8.0,
                             ]
                         } else if widx == 3 {
-                            let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
                             [
                                 eye_pos[0] + dir[0] * 2.0 + right[0] * (7.0 * hand_sign),
                                 eye_pos[1] + dir[1] * 2.0 + right[1] * (7.0 * hand_sign),
@@ -1326,20 +1306,15 @@ impl Sdl3Window {
                             // Rocket Launcher (5) spawns at `(0, 0, viewheight)` (`FireWeaponRocketLauncher`).
                             eye_pos
                         };
-                        let up_vec = [
-                            yaw_rad.sin() * pitch_rad.sin(),
-                            -yaw_rad.cos() * pitch_rad.sin(),
-                            pitch_rad.cos(),
-                        ];
                         // InitializeGrenadeProjectile (0x1005e9e0): forward * w_grenade_speed + up * 100.
                         let loft = if is_grenade { 100.0 } else { 0.0 };
                         sess.projectiles.push(crate::frontend::map_view::Projectile {
                             weapon_idx: widx,
                             pos: spawn_pos,
                             vel: [
-                                dir[0] * wdef.projectile_speed + up_vec[0] * loft,
-                                dir[1] * wdef.projectile_speed + up_vec[1] * loft,
-                                dir[2] * wdef.projectile_speed + up_vec[2] * loft,
+                                dir[0] * wdef.projectile_speed + up[0] * loft,
+                                dir[1] * wdef.projectile_speed + up[1] * loft,
+                                dir[2] * wdef.projectile_speed + up[2] * loft,
                             ],
                             gravity: wdef.projectile_gravity,
                             bounce: is_grenade,
@@ -1352,12 +1327,7 @@ impl Sdl3Window {
                         });
                     } else if widx == 2 {
                         // Shotgun: `w_shotgun_nlead` pellets with `w_shotgun_hspread` / `w_shotgun_vspread`.
-                        let right = [yaw_rad.cos() * hand_sign, yaw_rad.sin() * hand_sign, 0.0];
-                        let up = [
-                            yaw_rad.sin() * pitch_rad.sin(),
-                            -yaw_rad.cos() * pitch_rad.sin(),
-                            pitch_rad.cos(),
-                        ];
+                        let right = right.map(|v| v * hand_sign);
                         if self.game_options.shell_ejection {
                             map.spawn_shell_casing(eye_pos, dir, right, up, true);
                         }
@@ -1417,12 +1387,7 @@ impl Sdl3Window {
                             }
                         }
                     } else {
-                        let right = [yaw_rad.cos() * hand_sign, yaw_rad.sin() * hand_sign, 0.0];
-                        let up = [
-                            yaw_rad.sin() * pitch_rad.sin(),
-                            -yaw_rad.cos() * pitch_rad.sin(),
-                            pitch_rad.cos(),
-                        ];
+                        let right = right.map(|v| v * hand_sign);
                         if self.game_options.shell_ejection && matches!(widx, 0 | 1 | 4) {
                             map.spawn_shell_casing(eye_pos, dir, right, up, false);
                         }
@@ -1479,11 +1444,6 @@ impl Sdl3Window {
                         }
                         let beam_start = if matches!(widx, 1 | 7) {
                             let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
-                            let up = [
-                                yaw_rad.sin() * pitch_rad.sin(),
-                                -yaw_rad.cos() * pitch_rad.sin(),
-                                pitch_rad.cos(),
-                            ];
                             let fire_elapsed = sess.weapon_fire_animation
                                 .and_then(|(weapon, elapsed)| (weapon == widx).then(|| {
                                     if weapon == 6 {
@@ -1534,11 +1494,6 @@ impl Sdl3Window {
                         });
                         } else if widx == 7 {
                             let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
-                            let up = [
-                                yaw_rad.sin() * pitch_rad.sin(),
-                                -yaw_rad.cos() * pitch_rad.sin(),
-                                pitch_rad.cos(),
-                            ];
                             let fire_elapsed = sess.weapon_fire_animation
                                 .and_then(|(weapon, elapsed)| (weapon == 7).then_some(elapsed));
                             let barrel = map.view_weapon_barrel_world_pos(

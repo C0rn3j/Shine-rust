@@ -3019,9 +3019,9 @@ impl LoadedMap {
                     // waypoint whose Z is already reached — complete/advance the path instead.
                     if dz > 16.0 {
                         bot_jump = true;
-                        bot_pitch = 45.0;
-                    } else if dz < -16.0 {
                         bot_pitch = -45.0;
+                    } else if dz < -16.0 {
+                        bot_pitch = 45.0;
                     } else if d_xy <= 32.0 {
                         if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                             bot.nav_path_cursor += 1;
@@ -3032,7 +3032,7 @@ impl LoadedMap {
                             bot.nav_path_cursor = 0;
                             bot.nav_path_target = None;
                             bot.patrol_target = None;
-                            bot_pitch = -45.0;
+                            bot_pitch = 45.0;
                         }
                     }
                     if wish == [0.0, 0.0] {
@@ -3055,9 +3055,9 @@ impl LoadedMap {
                     }
                     if dz > 8.0 {
                         bot_jump = true;
-                        bot_pitch = 45.0;
-                    } else if dz < -8.0 {
                         bot_pitch = -45.0;
+                    } else if dz < -8.0 {
+                        bot_pitch = 45.0;
                     }
                 }
             }

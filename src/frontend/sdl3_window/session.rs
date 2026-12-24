@@ -759,7 +759,7 @@ impl ViewWeaponSpring {
 
         self.offset[1] = (self.offset[1] + dyaw * 0.12).clamp(-8.0, 8.0);
         let z_limit = if tactical_mode { 4.0 } else { 16.0 };
-        self.offset[2] = (self.offset[2] - dpitch * 0.12 - vel_z * 0.002 * dt).clamp(-z_limit, z_limit);
+        self.offset[2] = (self.offset[2] + dpitch * 0.12 - vel_z * 0.002 * dt).clamp(-z_limit, z_limit);
         self.offset[0] = self.offset[0].clamp(-8.0, 8.0);
 
         let mut remaining = dt.clamp(0.001, 0.25);

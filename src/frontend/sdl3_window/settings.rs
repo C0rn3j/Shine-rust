@@ -1208,7 +1208,7 @@ impl ControlsSettings {
     pub(super) fn look(self, yaw: f32, pitch: f32, dx: f32, dy: f32) -> (f32, f32) {
         let scale = 0.22 * f32::from(self.sensitivity) / 100.0;
         let vertical = if self.invert_y { -dy } else { dy };
-        ((yaw - dx * scale) % 360.0, (pitch - vertical * scale).clamp(-89.0, 89.0))
+        ((yaw - dx * scale) % 360.0, (pitch + vertical * scale).clamp(-89.0, 89.0))
     }
 }
 

@@ -202,9 +202,7 @@ impl Sdl3Window {
         if let Some(ref mut sess) = self.game_session {
             let now_hud = self.start_time.elapsed().as_secs_f32();
             if self.game_options.target_id && let Some(ref map) = self.active_map && sess.health > 0 {
-                let yr = self.cam_yaw.to_radians();
-                let pr = self.cam_pitch.to_radians();
-                let cam_fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                let (cam_fwd, _, _) = crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch);
                 if let Some((_, name_bytes, team, health)) = map.aimed_bot_index(self.cam_pos, cam_fwd) {
                     let name = String::from_utf8_lossy(name_bytes).into_owned();
                     sess.target_player_hint = Some((format!("{health} | {name}"), team, now_hud));
@@ -268,7 +266,7 @@ impl Sdl3Window {
             } else {
                 (0, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
             };
-            let base_pitch = (self.cam_pitch + recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0);
+            let base_pitch = (self.cam_pitch - recoil * 0.4 + dmg_pitch).clamp(-89.0, 89.0);
             let base_eye = [
                 self.cam_pos[0] + origin_spring[0],
                 self.cam_pos[1] + origin_spring[1],
@@ -711,9 +709,7 @@ impl Sdl3Window {
                     // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
                     if !self.console_open && !(domination && self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())) {
                         if self.game_options.target_id && self.game_session.as_ref().is_some_and(|s| s.health > 0) {
-                            let (sy, cy) = (self.cam_yaw + 90.0).to_radians().sin_cos();
-                            let (sp, cp) = self.cam_pitch.to_radians().sin_cos();
-                            let fwd = [cy * cp, sy * cp, sp];
+                            let (fwd, _, _) = crate::frontend::map_view::camera_axes(self.cam_yaw, self.cam_pitch);
                             if let Some(tid) = map.target_bot_under_crosshair(self.cam_pos, fwd, 2048.0) {
                                 let bot = &map.bots[tid];
                                 let bname = bot.roster.option(b"n").unwrap_or(&bot.roster.logic);

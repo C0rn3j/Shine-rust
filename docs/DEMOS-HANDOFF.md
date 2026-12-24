@@ -83,8 +83,11 @@ captures.
 
 `original-trace.json` records every sampled DLL frame. `camera` is
 `[x,y,z,native yaw,pitch,roll,vertical FOV]` in world units and degrees.
-Pitch here is positive looking up, matching the native world modelview's
-`glRotatef(-pitch, X)`. The SDM raw pitch has the opposite convention.
+ShineNative, SDM view angles and comparison traces use negative pitch
+looking up and positive looking down (`forward.z = -sin(pitch)`). Pass
+SDM pitch through unchanged. The native world view uses `glRotatef(pitch, X)`.
+For `--render-snapshot --shots` or original-camera traces saved with
+`a442d8e`, negate the old pitch once to preserve the same view.
 Angles come from `OGLViewState` forward/up and projection scales; the
 original vectors and scales are retained. The original staged sequence
 counter can include lookahead; compare `snapshot_time` from the active

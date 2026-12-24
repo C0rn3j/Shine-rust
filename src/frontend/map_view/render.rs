@@ -264,12 +264,8 @@ pub(super) fn frustum_planes_world(
     fov_deg: f32,
     aspect: f32,
 ) -> [[f32; 4]; 4] {
-    let yr = yaw_deg.to_radians();
-    let pr = pitch_deg.to_radians();
     let (rr_sin, rr_cos) = roll_deg.to_radians().sin_cos();
-    let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-    let right0 = [yr.cos(), yr.sin(), 0.0];
-    let up0 = cross3(right0, forward);
+    let (forward, right0, up0) = camera_axes(yaw_deg, pitch_deg);
     // Match glRotatef(roll_deg, 0, 0, 1) applied after pitch and yaw.
     let right = [
         right0[0] * rr_cos - up0[0] * rr_sin,
@@ -689,21 +685,13 @@ impl LoadedMap {
         angle_deg: f32,
     ) -> ([f32; 3], f32, f32) {
         let clamped_pitch = pitch_deg.min(45.0);
-        let dir_from_angles = |p_deg: f32, y_deg: f32| -> ([f32; 3], [f32; 3]) {
-            let (sp, cp) = p_deg.to_radians().sin_cos();
-            let (sy, cy) = y_deg.to_radians().sin_cos();
-            // Sdl3Window forward = [-sin(yaw)*cos(pitch), cos(yaw)*cos(pitch), -sin(pitch)]
-            let fwd = [-sy * cp, cy * cp, -sp];
-            let right = [cy, sy, 0.0];
-            (fwd, right)
-        };
-        let (focus_fwd, _) = dir_from_angles(clamped_pitch, yaw_deg);
+        let (focus_fwd, _, _) = camera_axes(yaw_deg, clamped_pitch);
         let focus = [
             eye_pos[0] + focus_fwd[0] * 512.0,
             eye_pos[1] + focus_fwd[1] * 512.0,
             eye_pos[2] + focus_fwd[2] * 512.0,
         ];
-        let (half_fwd, half_right) = dir_from_angles(pitch_deg * 0.5, yaw_deg);
+        let (half_fwd, half_right, _) = camera_axes(yaw_deg, pitch_deg * 0.5);
         let (sa, ca) = angle_deg.to_radians().sin_cos();
         let raw_cam = [
             eye_pos[0] - half_fwd[0] * (range * ca) - half_right[0] * (range * sa),
@@ -1257,9 +1245,7 @@ impl LoadedMap {
             }
             glClearColor(opts.sky_color[0], opts.sky_color[1], opts.sky_color[2], 1.0);
             let curve_lod_bias = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_lod_bias(self.world_detail);
-            let (cam_sp, cam_cp) = pitch_deg.to_radians().sin_cos();
-            let (cam_sy, cam_cy) = yaw_deg.to_radians().sin_cos();
-            let cam_forward = [-cam_sy * cam_cp, cam_cy * cam_cp, -cam_sp];
+            let (cam_forward, cam_right, cam_up) = camera_axes(yaw_deg, pitch_deg);
             if opts.enhanced_shadows {
                 glClearStencil(0);
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
@@ -1276,7 +1262,7 @@ impl LoadedMap {
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
             glRotatef(eff_roll_deg, 0.0, 0.0, 1.0);
-            glRotatef(-eff_pitch_deg, 1.0, 0.0, 0.0);
+            glRotatef(eff_pitch_deg, 1.0, 0.0, 0.0);
             glRotatef(-yaw_deg, 0.0, 1.0, 0.0);
             // SLV world coordinates are Z-up; rotate -90 deg around X to map +Z -> +Y and +Y -> -Z.
             glRotatef(-90.0, 1.0, 0.0, 0.0);
@@ -1296,15 +1282,6 @@ impl LoadedMap {
                 draw_sky_preview(sky, time_sec, opts.sky_rend_type);
                 glPopMatrix();
                 if !self.sky_planets.is_empty() {
-                    let yr = yaw_deg.to_radians();
-                    let pr = pitch_deg.to_radians();
-                    let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-                    let cam_right = [yr.cos(), yr.sin(), 0.0];
-                    let cam_up = [
-                        cam_right[1] * forward[2] - cam_right[2] * forward[1],
-                        cam_right[2] * forward[0] - cam_right[0] * forward[2],
-                        cam_right[0] * forward[1] - cam_right[1] * forward[0],
-                    ];
                     glEnable(GL_BLEND);
                     for planet in &self.sky_planets {
                         draw_poly_blend_instance(planet, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
@@ -2208,11 +2185,7 @@ impl LoadedMap {
                 };
                 if opts.show_weapon && (muzzle_flash || weapon_fire_elapsed.is_some_and(|e| e <= 0.02)) {
                     let muzzle_col = muzzle_flash_color(active_weapon);
-                    let yaw_r = yaw_deg.to_radians();
-                    let pitch_r = pitch_deg.to_radians();
-                    let fwd = [-yaw_r.sin() * pitch_r.cos(), yaw_r.cos() * pitch_r.cos(), pitch_r.sin()];
-                    let right = [yaw_r.cos(), yaw_r.sin(), 0.0];
-                    let up = [yaw_r.sin() * pitch_r.sin(), -yaw_r.cos() * pitch_r.sin(), pitch_r.cos()];
+                    let (fwd, right, up) = (cam_forward, cam_right, cam_up);
                     let hand_sign = match weapon_hand { 1 => -1.0, 2 => 0.0, _ => 1.0 };
                     let mpos = [
                         cam_pos[0] + fwd[0] * 16.0 + right[0] * (6.0 * hand_sign) + up[0] * -4.0,
@@ -2913,9 +2886,6 @@ impl LoadedMap {
                         frames.clone(),
                         0.0,
                     );
-                    let (yr, pr) = (yaw_deg.to_radians(), pitch_deg.to_radians());
-                    let cam_right = [yr.cos(), yr.sin(), 0.0];
-                    let cam_up = [yr.sin() * pr.sin(), -yr.cos() * pr.sin(), pr.cos()];
                     glEnable(GL_BLEND);
                     draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     glDisable(GL_BLEND);
@@ -3018,15 +2988,7 @@ impl LoadedMap {
             if opts.smooth_dlights && opts.dynamic_lights && !dlights.is_empty() {
                 // DrawDynamicLightDebugMarker (0x20056280) / RenderViewAndCollectVisibleScene (0x20057135):
                 // 16-segment additive GL_TRIANGLE_FAN glow facing camera.
-                let yr = yaw_deg.to_radians();
-                let pr = pitch_deg.to_radians();
-                let fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-                let right = [yr.cos(), yr.sin(), 0.0];
-                let up = [
-                    right[1] * fwd[2] - right[2] * fwd[1],
-                    right[2] * fwd[0] - right[0] * fwd[2],
-                    right[0] * fwd[1] - right[1] * fwd[0],
-                ];
+                let (fwd, right, up) = (cam_forward, cam_right, cam_up);
                 glDisable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_ONE, GL_ONE);
@@ -3449,15 +3411,6 @@ impl LoadedMap {
 
             // PolyBlend & AnimPolyBlend client_effect / map_effect sprites
             if !self.poly_blends.is_empty() {
-                let yr = yaw_deg.to_radians();
-                let pr = pitch_deg.to_radians();
-                let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-                let cam_right = [yr.cos(), yr.sin(), 0.0];
-                let cam_up = [
-                    cam_right[1] * forward[2] - cam_right[2] * forward[1],
-                    cam_right[2] * forward[0] - cam_right[0] * forward[2],
-                    cam_right[0] * forward[1] - cam_right[1] * forward[0],
-                ];
                 glEnable(GL_BLEND);
                 glDepthMask(0);
                 for pb in &self.poly_blends {
@@ -3500,15 +3453,7 @@ impl LoadedMap {
             // Global SunFlares lens-flare chain (RendOGL.dll RenderGlobalSunFlareElements 0x20071d40)
             let mut sun_flare_dot = 0.0f32;
             if opts.lens_flares && !self.sun_flare.is_empty() {
-                let yr = yaw_deg.to_radians();
-                let pr = pitch_deg.to_radians();
-                let forward = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-                let cam_right = [yr.cos(), yr.sin(), 0.0];
-                let cam_up = [
-                    cam_right[1] * forward[2] - cam_right[2] * forward[1],
-                    cam_right[2] * forward[0] - cam_right[0] * forward[2],
-                    cam_right[0] * forward[1] - cam_right[1] * forward[0],
-                ];
+                let forward = cam_forward;
                 let dot = self.sun_dir[0] * forward[0]
                     + self.sun_dir[1] * forward[1]
                     + self.sun_dir[2] * forward[2];
@@ -4737,15 +4682,7 @@ impl LoadedMap {
                     };
                     // Transform world light direction into Z-up camera/viewmodel coordinates
                     // where viewmodel vertices are emitted as (-y * x_scale, x, z).
-                    let yr = yaw_deg.to_radians();
-                    let pr = pitch_deg.to_radians();
-                    let cam_fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-                    let cam_right = [yr.cos(), yr.sin(), 0.0];
-                    let cam_up = [
-                        cam_right[1] * cam_fwd[2] - cam_right[2] * cam_fwd[1],
-                        cam_right[2] * cam_fwd[0] - cam_right[0] * cam_fwd[2],
-                        cam_right[0] * cam_fwd[1] - cam_right[1] * cam_fwd[0],
-                    ];
+                    let cam_fwd = cam_forward;
                     let local_ldir = [
                         vm_ldir[0] * cam_right[0] + vm_ldir[1] * cam_right[1] + vm_ldir[2] * cam_right[2],
                         vm_ldir[0] * cam_fwd[0] + vm_ldir[1] * cam_fwd[1] + vm_ldir[2] * cam_fwd[2],

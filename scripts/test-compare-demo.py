@@ -19,7 +19,9 @@ class Comparison(unittest.TestCase):
         self.assertAlmostEqual(row["camera"][6], math.degrees(2*math.atan(.75)), places=5)
         self.assertEqual(row["camera"][:3], [-160, 64, 88])
         tilted = line.replace("0 -1 0 0 0 1", "0 -0.8 0.6 0 0.6 0.8")
-        self.assertAlmostEqual(tool["og_metadata"](tilted, (800, 600))["camera"][4], 36.86989765)
+        self.assertAlmostEqual(tool["og_metadata"](tilted, (800, 600))["camera"][4], -36.86989765)
+        down = line.replace("0 -1 0 0 0 1", "0 -0.8 -0.6 0 -0.6 0.8")
+        self.assertAlmostEqual(tool["og_metadata"](down, (800, 600))["camera"][4], 36.86989765)
         with self.assertRaises(ValueError):
             tool["og_metadata"](line, (600, 800))
         with self.assertRaises(ValueError):

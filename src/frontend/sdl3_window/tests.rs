@@ -436,10 +436,13 @@ fn mouse_controls_round_trip_and_transform_both_axes() {
     assert_eq!((loaded.sensitivity, loaded.invert_y, loaded.capture_mouse), (200, true, false));
     let (yaw, pitch) = loaded.look(0.0, 0.0, 10.0, 10.0);
     assert!((yaw + 4.4).abs() < 0.0001);
-    assert!((pitch - 4.4).abs() < 0.0001);
-    assert_eq!(loaded.look(0.0, 88.0, 0.0, 100.0).1, 89.0);
+    assert!((pitch + 4.4).abs() < 0.0001);
+    assert_eq!(loaded.look(0.0, -88.0, 0.0, 100.0).1, -89.0);
     let defaults = super::ControlsSettings::parse(b"[Controls]\nSensitivity=0\nInvertY=2\nCaptureMouse=no\n");
     assert_eq!((defaults.sensitivity, defaults.invert_y, defaults.capture_mouse), (100, false, true));
+    assert_eq!(defaults.look(0.0, 88.0, 0.0, 100.0).1, 89.0);
+    let (_, up) = defaults.look(0.0, 0.0, 0.0, -10.0);
+    assert!(up < 0.0 && crate::frontend::map_view::camera_axes(0.0, up).0[2] > 0.0);
 }
 
 #[test]

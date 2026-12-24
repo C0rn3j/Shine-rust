@@ -310,11 +310,20 @@ pub struct ViewWeaponPose {
     pub shotgun_reload: bool,
 }
 
+/// Unrolled world axes (forward, right, up). Native yaw zero faces +Y.
+/// Shine's recorded pitch is positive down, so forward.z = -sin(pitch).
+pub(crate) fn camera_axes(yaw_deg: f32, pitch_deg: f32) -> ([f32; 3], [f32; 3], [f32; 3]) {
+    let (sy, cy) = yaw_deg.to_radians().sin_cos();
+    let (sp, cp) = pitch_deg.to_radians().sin_cos();
+    ([-sy * cp, cy * cp, -sp], [cy, sy, 0.0], [-sy * sp, cy * sp, cp])
+}
+
 /// Camera and viewport parameters passed to `LoadedMap::render`.
 #[derive(Clone, Copy, Debug)]
 pub struct RenderCamera {
     pub pos: [f32; 3],
     pub yaw_deg: f32,
+    /// Negative looks up, positive looks down (same as SDM view angles).
     pub pitch_deg: f32,
     pub width: i32,
     pub height: i32,

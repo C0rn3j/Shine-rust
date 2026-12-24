@@ -3015,9 +3015,9 @@ impl LoadedMap {
         if on_ladder {
             // OG `pl_maxladderspeed` (`0x101918f0`) = 250 u/s.
             let moving = wish_xy[0].abs() > 0.05 || wish_xy[1].abs() > 0.05;
-            if jump || (moving && pitch_deg >= -25.0) {
+            if jump || (moving && pitch_deg <= 25.0) {
                 velocity[2] = 250.0;
-            } else if moving && pitch_deg < -25.0 {
+            } else if moving && pitch_deg > 25.0 {
                 velocity[2] = -250.0;
             } else {
                 velocity[2] = 0.0;

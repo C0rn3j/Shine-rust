@@ -283,10 +283,7 @@ pub fn compute_directional_damage_kick(
         return (-dmg, 0.0);
     }
     let dir = [dx / len, dy / len, dz / len];
-    let yr = yaw_deg.to_radians();
-    let pr = pitch_deg.to_radians();
-    let fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
-    let right = [yr.cos(), yr.sin(), 0.0];
+    let (fwd, right, _) = super::camera_axes(yaw_deg, pitch_deg);
     let f_dot = super::types::dot3(fwd, dir);
     let r_dot = super::types::dot3(right, dir);
     (-(f_dot * dmg), r_dot * dmg)

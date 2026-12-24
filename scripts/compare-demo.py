@@ -85,9 +85,8 @@ def og_metadata(line, size):
             or abs(fx*ux + fy*uy + fz*uz) > .001 or px <= 0 or py <= 0):
         raise ValueError(f"Missing OG world view: {values}")
     yaw = math.atan2(-fx, fy)
-    # Match the actual world modelview glRotatef(-pitch, X), which looks
-    # upward for positive input. The SDM's raw pitch uses the opposite sign.
-    pitch = math.atan2(fz, math.hypot(fx, fy))
+    # Both the SDM and native camera use positive pitch looking down.
+    pitch = math.atan2(-fz, math.hypot(fx, fy))
     roll = math.atan2(ux*math.cos(yaw) + uy*math.sin(yaw), uz / math.cos(pitch))
     camera = [x, y, z, *map(math.degrees, (yaw, pitch, roll, 2*math.atan(1/py)))]
     # Restore the DLL float before comparing with native's f64 presentation time.
