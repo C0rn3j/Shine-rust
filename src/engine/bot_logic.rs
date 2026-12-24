@@ -2696,8 +2696,113 @@ pub fn slim_polish_trigger_hurt_detour(
     false
 }
 
+/// Evaluates `AICallback_CTF_R_CarrierDefender` (`0x10097280`) for `sent_type == 1` operations.
+///
+/// Rewards escorting teammates (`+200`), opposing-flag carriers (`+200`), and the assigned
+/// friendly flag carrier (`+600` matching, `-300` otherwise), with subtype bonuses (`+200` for
+/// subtype 2 when non-matching, `+200` for subtype 3 when matching).
+pub fn ctf_carrier_defender_enemy_score_delta(
+    sent_subtype: i32,
+    is_teammate: bool,
+    carrying_enemy_flag: bool,
+    matches_assigned_carrier: bool,
+) -> f32 {
+    let mut delta = 0.0;
+    if is_teammate {
+        delta += 200.0;
+    }
+    if carrying_enemy_flag {
+        delta += 200.0;
+    }
+    if matches_assigned_carrier {
+        delta += 600.0;
+    } else {
+        delta -= 300.0;
+    }
+    if sent_subtype == 2 && !matches_assigned_carrier {
+        delta += 200.0;
+    } else if sent_subtype == 3 && matches_assigned_carrier {
+        delta += 200.0;
+    }
+    delta
+}
+
+/// Evaluates `AICallback_DOM_R_OtherAttacker` (`0x1009c080`).
+///
+/// Boosts the assigned enemy (`+500` vs `-150` for subtype 1), subtypes 2 (`+200`) and 3
+/// (`+300`), and penalizes subtype 4 (`-300`), `sent_type == 2` (`-300`), and `sent_type == 6`
+/// (`-500`).
+pub fn dom_other_attacker_score_delta(
+    sent_type: i32,
+    sent_subtype: i32,
+    is_assigned_enemy: bool,
+) -> f32 {
+    match sent_type {
+        1 => match sent_subtype {
+            1 => {
+                if is_assigned_enemy {
+                    500.0
+                } else {
+                    -150.0
+                }
+            }
+            2 => 200.0,
+            3 => 300.0,
+            4 => -300.0,
+            _ => 0.0,
+        },
+        2 => -300.0,
+        6 => -500.0,
+        _ => 0.0,
+    }
+}
+
+/// Evaluates `AICallback_R_Landing` (`0x100c3370`).
+///
+/// Penalizes enemy objectives subtype 1 (`-100`), subtypes 2..=4 (`-13000`), and non-enemy
+/// sentence types 2..=6 (`-16000`).
+pub fn r_landing_score_delta(sent_type: i32, sent_subtype: i32) -> f32 {
+    match sent_type {
+        1 => match sent_subtype {
+            1 => -100.0,
+            2..=4 => -13000.0,
+            _ => 0.0,
+        },
+        2..=6 => -16000.0,
+        _ => 0.0,
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn ctf_carrier_defender_dom_other_attacker_and_r_landing_match_og() {
+        // AICallback_CTF_R_CarrierDefender (0x10097280)
+        assert_eq!(super::ctf_carrier_defender_enemy_score_delta(1, true, true, true), 1000.0);
+        assert_eq!(super::ctf_carrier_defender_enemy_score_delta(3, true, false, true), 1000.0);
+        assert_eq!(super::ctf_carrier_defender_enemy_score_delta(2, true, false, false), 100.0);
+        assert_eq!(super::ctf_carrier_defender_enemy_score_delta(1, false, false, false), -300.0);
+
+        // AICallback_DOM_R_OtherAttacker (0x1009c080)
+        assert_eq!(super::dom_other_attacker_score_delta(1, 1, true), 500.0);
+        assert_eq!(super::dom_other_attacker_score_delta(1, 1, false), -150.0);
+        assert_eq!(super::dom_other_attacker_score_delta(1, 2, false), 200.0);
+        assert_eq!(super::dom_other_attacker_score_delta(1, 3, false), 300.0);
+        assert_eq!(super::dom_other_attacker_score_delta(1, 4, false), -300.0);
+        assert_eq!(super::dom_other_attacker_score_delta(2, 0, false), -300.0);
+        assert_eq!(super::dom_other_attacker_score_delta(6, 0, false), -500.0);
+        assert_eq!(super::dom_other_attacker_score_delta(3, 0, false), 0.0);
+
+        // AICallback_R_Landing (0x100c3370)
+        assert_eq!(super::r_landing_score_delta(1, 1), -100.0);
+        assert_eq!(super::r_landing_score_delta(1, 2), -13000.0);
+        assert_eq!(super::r_landing_score_delta(1, 4), -13000.0);
+        assert_eq!(super::r_landing_score_delta(1, 5), 0.0);
+        assert_eq!(super::r_landing_score_delta(2, 0), -16000.0);
+        assert_eq!(super::r_landing_score_delta(6, 0), -16000.0);
+        assert_eq!(super::r_landing_score_delta(7, 0), 0.0);
+    }
+
     #[test]
     fn mining_mover_frames_keep_floor_links_separate() {
         let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };

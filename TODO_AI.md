@@ -48,12 +48,12 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 
 - [x] `0x100af630` `MACHINEGUN_Fire_Check` — `mv/sim_bots.rs, mv/tests.rs`
 - [x] `0x100afa60` `MACHINEGUN_Fire_Check_1` — `mv/sim_bots.rs, mv/tests.rs`
-- [ ] `0x100b0050` `SHOTGUN_Fire_Check`
-- [ ] `0x100b0410` `SHOTGUN_Fire_Check_1`
-- [ ] `0x100b07c0` `RIFLE_Fire_Check`
-- [ ] `0x100b0aa0` `RIFLE_Fire_Check_1`
+- [x] `0x100b0050` `SHOTGUN_Fire_Check` — `mv/sim_bots.rs::bot_weapon_fire_cooldown`
+- [x] `0x100b0410` `SHOTGUN_Fire_Check_1` — `mv/sim_bots.rs::bot_weapon_aim_dot_threshold`
+- [x] `0x100b07c0` `RIFLE_Fire_Check` — `mv/sim_bots.rs::bot_weapon_fire_cooldown`
+- [x] `0x100b0aa0` `RIFLE_Fire_Check_1` — `mv/sim_bots.rs::bot_weapon_aim_dot_threshold`
 - [x] `0x100b0e60` `HYPERBLASTER_Fire_Check` — `mv/sim_bots.rs`
-- [ ] `0x100b1370` `HYPERBLASTER_Fire_Check_1`
+- [ ] *(partial)* `0x100b1370` `HYPERBLASTER_Fire_Check_1` — `mv/sim_bots.rs` (continuous fire implemented; multi-ray suppressive box trace pending)
 - [ ] `0x100b1b40` `HYPERBLASTER_Fire_Check_2`
 - [x] `0x100b2440` `GLAUNCHER_Fire_Check` — `mv/sim_bots.rs`
 - [x] `0x100b2720` `GLAUNCHER_Fire_Check_1` — `mv/sim_bots.rs`
@@ -61,8 +61,8 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x100b30a0` `RLAUNCHER_Fire_Check_1` — `mv/sim_bots.rs, mv/types.rs`
 - [ ] `0x100b3840` `RLAUNCHER_Fire_Check_2`
 - [ ] `0x100b40c0` `RLAUNCHER_Fire_Check_3`
-- [ ] `0x100b5840` `SUPERSONIC_Fire_Check`
-- [ ] `0x100b5b60` `PISTOL_Fire_Check`
+- [x] `0x100b5840` `SUPERSONIC_Fire_Check` — `mv/sim_bots.rs::bot_weapon_fire_cooldown`
+- [x] `0x100b5b60` `PISTOL_Fire_Check` — `mv/sim_bots.rs::bot_weapon_fire_cooldown`
 - [x] `0x100b5f30` `ELEKTRA_Fire_Check` — `mv/sim_bots.rs, mv/tests.rs`
 - [x] `0x100b6360` `ELEKTRA_Fire_Check_1` — `mv/sim_bots.rs, mv/tests.rs`
 
@@ -150,7 +150,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x100c26d0` `R_Fighting` — `mv/sim_bots.rs, mv/types.rs, eng/bot_logic.rs`
 - [x] `0x100c2e60` `R_BaseOrgCtrl` — `eng/bot_logic.rs`
 - [x] `0x100c3170` `R_Fighting_Control` — `eng/bot_logic.rs`
-- [ ] `0x100c3370` `R_Landing`
+- [x] `0x100c3370` `R_Landing` — `eng/bot_logic.rs::r_landing_score_delta`
 - [x] `0x100c3430` `R_FightingEvas` — `eng/bot_logic.rs`
 - [x] `0x100c3830` `R_FightingPros` — `eng/bot_logic.rs`
 - [x] `0x100c3b10` `R_FightingDuel` — `eng/bot_logic.rs`
@@ -285,7 +285,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x10095f20` `CTF_R_Main` — `eng/bot_logic.rs`
 - [x] `0x100967d0` `CTF_R_Carrier` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [x] `0x10096c60` `CTF_R_BaseDefender` — `mv/sim_bots.rs, eng/bot_logic.rs`
-- [ ] `0x10097280` `CTF_R_CarrierDefender`
+- [x] `0x10097280` `CTF_R_CarrierDefender` — `eng/bot_logic.rs::ctf_carrier_defender_enemy_score_delta`
 - [x] `0x10097460` `CTF_R_FlagReturn` — `eng/bot_logic.rs`
 - [x] `0x10097600` `CTF_S_Carrier` — `eng/ctf.rs`
 - [ ] `0x10097740` `CTF_S_UpdateSoldier`
@@ -313,7 +313,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x1009b8d0` `DOM_R_PointsDefender` — `eng/bot_logic.rs`
 - [x] `0x1009be30` `DOM_R_CHECK_POINT` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [x] `0x1009bee0` `DOM_R_OWNER_DEFENDER` — `mv/sim_bots.rs, eng/bot_logic.rs`
-- [ ] `0x1009c080` `DOM_R_OtherAttacker`
+- [x] `0x1009c080` `DOM_R_OtherAttacker` — `eng/bot_logic.rs::dom_other_attacker_score_delta`
 - [x] `0x1009c1f0` `DOM_S_Check_Point` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [ ] `0x1009c290` `DOM_S_UpdateSoldier`
 
