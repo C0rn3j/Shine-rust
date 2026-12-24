@@ -13,13 +13,16 @@ out=$(mktemp -d)
 python3 scripts/ghidra_mcp.py /ShineEng.dll audit "$out/boundaries.json"
 python3 scripts/ghidra_mcp.py /ShineEng.dll validate "$out/annotations.json"
 python3 scripts/ghidra_mcp.py /ShineEng.dll inventory "$out/analysis.json"
+python3 scripts/ghidra_mcp.py /ShineEng.dll classes "$out/classes.json"
+python3 scripts/ghidra_mcp.py /ShineEng.dll layout /ghidra-mcp/CSVolumeBuhhObject 0xfb8 '{"stage":4012}'
 python3 scripts/ghidra_mcp.py /ShineEng.dll stale "$out/hits.json" OldFunction OldGlobal
 python3 scripts/ghidra_mcp.py /ShineEng.dll decompile "$out/before" 1005fb90 10061ae0
 python3 scripts/ghidra_mcp.py /ShineEng.dll decompile "$out/after" 1005fb90 10061ae0 --compare "$out/before"
 ```
 
-Use fresh paths without spaces. Keep snapshots outside Git. The Java scripts
-also run from Script Manager (category **Shine**) with file prompts. Verify
+Use fresh paths without spaces. Keep snapshots outside Git. Add the entire
+`scripts/ghidra` directory to Script Manager (category **Shine**) for the
+read-only report scripts and their shared classes. Verify
 the program manually there. Headless arguments are a new JSON path followed
 by any old names for `AuditStaleReferences`. Only the Python CLI runs Git grep.
 
@@ -29,6 +32,29 @@ by any old names for `AuditStaleReferences`. Only the Python CLI runs Git grep.
 | `validate` | Group `findings` by `kind`. Review named functions, x86 stack cleanup, global types, overlapping labels and broken fields. Unknown calling conventions, varargs and custom storage skip the cleanup comparison. |
 | `inventory` | Inspect `calls`, `class_records`, `code_pointers`, `vtable_candidates` and `typedefs`. Indirect calls retain their operands. Named tables stop at a code reference to another slot, another table label, a non-code pointer or 1024 slots. Verify extent and inheritance independently. Runtime-initialized records may lack static parent values. |
 | `stale` | Review literal case-sensitive `hits` in Ghidra and tracked-file matches on stdout. One annotation can appear as both a function comment and a plate. Check addresses before renaming. |
+
+### Focused reports
+
+Each command takes a fresh output JSON path. For headless use, set
+`-scriptPath` to this directory and pass `-postScript NAME.java OUTPUT.json`.
+The MCP bridge copies one Java file at a time, so the helper requests the same
+scope directly from the shared implementation.
+
+| CLI | Script Manager / headless | Contents |
+|---|---|---|
+| `signatures` | `AuditFunctionSignatures.java` | Named function prototype and stack checks |
+| `globals` | `AuditGlobalTypes.java` | Types, shadowing and naming |
+| `callbacks` | `FindMissingCallbacks.java` | Raw pointers and references without entry functions |
+| `unregistered` | `FindUnregisteredFunctions.java` | Executable gaps and instructions outside functions |
+| `classes` | `ExportClassHierarchy.java` | Typed records and observed registration edges |
+| `vtables` | `ExportVtables.java` | Candidate slots, targets and signatures |
+| `calls` | `ExportCallGraph.java` | Call sites keyed by caller, direct destinations and indirect operands |
+
+`registrations` decodes the selected ShineEng DLL's immediate parent/name
+pushes and ECX assignment before the call to `1014c1c0`. Verify `site` before
+typing a parent. Other calling sequences and roots with null parents are
+omitted. RendOGL has no decoder for that pattern. An empty table does not
+establish that a class lacks a parent.
 
 `decompile` batches up to 20 entries per request. It prints signatures and
 compiler warnings/register hints; `--compare` prints diffs and new hints.
@@ -43,8 +69,24 @@ the current signature, proposed request and a token. The preview is local:
 Ghidra validates names and types on apply. Repeat the same command with
 `--apply TOKEN` only after review. The token binds the request to the
 program revision. Coordinate with other editors: the final revision check
-and write are separate HTTP requests. Each apply submits one prototype or
-one transactional variable batch. A prototype's function name is ignored.
+and write are separate HTTP requests. A prototype's function name is ignored.
+
+Supply **both** options for a single transaction on one function. For example,
+the following preview proposes a more specific name for `ownerHash`:
+
+```sh
+python3 scripts/ghidra_mcp.py /ShineEng.dll edit 1005fb90 \
+  --prototype 'void __thiscall DetonateSonicProjectile(void)' \
+  --variables '{"ownerHash":{"name":"ownerPointerHash","type":"uint"}}'
+```
+
+Replace the example with verified names and types. `ApplyFunctionEdits.java`
+checks the hash and modification number inside the transaction, applies the
+prototype, decompiles again, then resolves variable keys **after** the
+prototype change. Failed edits roll back the transaction. Combined requests
+support `name` and `type` for existing named locals and explicit parameters
+on ordinary dynamic-storage functions. Use the separate variable endpoint
+for stack creation. Avoid renaming a variable to another key in the batch.
 
 Review the returned decompilation diff, callers and affected layouts before
 saving through Ghidra and refreshing progress. If a timeout or subsequent
@@ -55,9 +97,12 @@ The helper never saves or rolls back another editor's changes.
 ```sh
 python3 scripts/test-ghidra-mcp.py
 SHINE_TEST_GHIDRA=1 python3 scripts/test-ghidra-mcp.py
+python3 scripts/test-ghidra-edits.py
 python3 scripts/test-export-progress-mcp.py
 python3 scripts/test-progress-report.py
 ```
 
-The opt-in test checks the Sonic entries, layout, vtable slots, stable repeated
-exports and unchanged program token. Editing tests use a mock transport.
+The opt-in test checks the Sonic entries, layout, registration, focused reports,
+stable repeated exports and unchanged program token. The edit test imports a
+synthetic x86 fixture into a temporary project and reopens it after success
+and forced failure. Set `GHIDRA_HEADLESS` to override the `analyzeHeadless` path.

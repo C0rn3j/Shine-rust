@@ -7,7 +7,7 @@ worked example and update [AGENTS.md](../AGENTS.md) with the tested workflow.
 The current agent instructions remain in force until edited.
 
 See [Ghidra helper usage](../scripts/ghidra/README.md) for the implemented
-commands. Related checks share four Java scripts to avoid repeated scans.
+commands. Focused Java entry points share implementations with combined reports.
 
 ## Suggested order
 
@@ -68,6 +68,8 @@ DLLs. Commit between milestones.
 
 - [x] [ExportAnalysis.java](../scripts/ghidra/ExportAnalysis.java) collects
   typed class and factory records, references and candidate vtable slots.
+- [x] Export observed parent edges from the selected ShineEng constructor
+  sequence via `ExportClassHierarchy.java` and verify the Sonic parent.
 - [ ] Cross-check
   registration metadata, RTTI where available, constructor/destructor vtable
   writes, allocation sizes and class-size methods.
@@ -92,9 +94,10 @@ DLLs. Commit between milestones.
   against Ghidra and the selected baseline, and cache verification per session
   and program identity. Revalidate on reconnect, reopen or file change.
 - [x] Support bulk decompilation, compact summaries, diffs, layout assertions,
-  local preview and explicit apply of one prototype or variable batch.
-- [ ] Verify applied changes and rollback on a disposable project.
-- [ ] Add tests for a wrong DLL, unavailable scripting, stale change tokens,
+  local preview and atomic prototype plus variable edits for one function.
+- [x] Verify persistence and rollback on a disposable project with
+  [test-ghidra-edits.py](../scripts/test-ghidra-edits.py).
+- [x] Add tests for a wrong DLL, unavailable scripting, stale change tokens,
   partial failures, idempotent reruns and preservation of user-defined data.
   Keep the existing GUI/offline workflow available.
 

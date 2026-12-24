@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Offline tests; set SHINE_TEST_GHIDRA=1 for read-only live regressions."""
+import base64
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -73,6 +75,25 @@ class HelperTests(unittest.TestCase):
         assert_layout(data, "/s", 8, {"x": 4})
         with self.assertRaises(ValueError):
             assert_layout(data, "/s", 8, {"x": 0})
+
+    def test_combined_edit_is_one_revision_bound_script(self):
+        a = "1005fb90"
+        def snapshot(rev, text):
+            return (f"1:epoch:{rev}", {a: {"signature": text, "decompiled_code": text}})
+        old = snapshot(5, "old\n")
+        self.s.decompile = Mock(side_effect=[old, old, snapshot(6, "new\n")])
+        edits = {"prototype": "int __cdecl F(int count)", "variables": {"count": {"name": "length"}}}
+        ticket = self.s.edit(a, **edits)["token"]
+        self.api.assert_not_called()
+        self.api.side_effect = [{"token": old[0]}, {"success": True,
+                                "console_output": "SHINE_FUNCTION_EDITS_APPLIED"}]
+        result = self.s.edit(a, apply=True, expected=ticket, **edits)
+        self.assertIn("+new", result["diff"])
+        self.assertEqual(self.api.call_count, 2)
+        call = self.api.call_args
+        self.assertEqual(call.args[1], "/run_ghidra_script")
+        payload = json.loads(base64.b64decode(call.kwargs["body"]["args"].split()[1]))
+        self.assertEqual(payload, dict(edits, revision=5, function=a, sha256=self.s.digest))
 
     def test_diagnostics(self):
         self.assertEqual(diagnostics("// WARNING: foo\nunaff_EBP + unaff_EBP + extraout_EAX"),

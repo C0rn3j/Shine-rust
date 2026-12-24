@@ -48,7 +48,11 @@ Always build the project when you make a change.
   for calls and vtable candidates, and `stale` for old symbols in Ghidra
   and Git. Review candidates manually. Use fresh temporary output paths.
   `decompile` takes eight-digit VAs; `--compare` checks earlier snapshots.
-  `edit` previews locally; apply only reviewed changes, then verify and save.
+  Use `signatures`, `globals`, `callbacks`, `unregistered`, `classes`, `vtables`
+  or `calls` for focused reports. `layout` checks size and field offsets.
+  `edit` previews locally; give both `--prototype` and `--variables` for one
+  transaction. Use post-prototype variable names. Apply only reviewed changes,
+  then verify the diff and save.
 - For implementation changes, maintain the matching
   `shine-rust/progress/shineeng.json` or `shine-rust/progress/opengl.json` as described in
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;

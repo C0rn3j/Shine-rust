@@ -2,6 +2,7 @@
 """Baseline-checked client for the local Ghidra HTTP bridge."""
 
 import argparse
+import base64
 import difflib
 import fcntl
 import hashlib
@@ -144,19 +145,29 @@ class Session:
 
     def edit(self, address, *, prototype=None, variables=None, apply=False, expected=None):
         """One transaction per request. Never retry a write after a timeout."""
-        if (prototype is None) == (variables is None):
-            raise ValueError("Provide one prototype or one variable batch")
+        if prototype is None and variables is None:
+            raise ValueError("Provide a prototype, variables or both")
         token, before = self.decompile([address])
         if prototype is not None:
             if not isinstance(prototype, str) or not prototype.strip():
                 raise ValueError("Expected a C declaration")
             path = "set_function_prototype"
             body = {"function_address": address, "prototype": prototype}
-        else:
+        if variables is not None:
             if not isinstance(variables, dict) or not variables:
                 raise ValueError("Expected a nonempty variable mapping")
             path = "set_variables"
             body = {"function": address, "variables": variables}
+            if prototype is not None:
+                for key, change in variables.items():
+                    if (key.startswith("Stack[") or not isinstance(change, dict) or not change
+                            or change.keys() - {"name", "type"}
+                            or any(not isinstance(v, str) or not v.strip() for v in change.values())):
+                        raise ValueError("Combined edits require named variables with name/type fields")
+                    if change.get("name") != key and change.get("name") in variables:
+                        raise ValueError("A rename would collide with another variable in this batch")
+                path = "run_ghidra_script"
+                body["prototype"] = prototype
         # Some bridge versions silently ignore dry_run in a POST body.
         payload = json.dumps([self.base, self.program, token, path, body], sort_keys=True)
         ticket = hashlib.sha256(payload.encode()).hexdigest()
@@ -165,8 +176,22 @@ class Session:
                     "token": ticket}
         if ticket != expected:
             raise RuntimeError("Apply requires the current preview token")
-        self.check(token)
-        result = self._call(path, body)
+        if path == "run_ghidra_script":
+            packet = dict(body, sha256=self.digest, revision=int(token.rsplit(":", 1)[1]))
+            encoded = base64.b64encode(json.dumps(packet, sort_keys=True).encode()).decode()
+            with Path(__file__).open("rb") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                self.check(token)
+                result = self._call(path, {
+                    "script_name": str(SCRIPTS / "ghidra/ApplyFunctionEdits.java"),
+                    "args": "apply " + encoded, "timeout_seconds": 120,
+                }, timeout=140)
+            if not result.get("success") or "SHINE_FUNCTION_EDITS_APPLIED" not in result.get("console_output", ""):
+                raise RuntimeError("Unconfirmed combined edit; inspect the function before retrying")
+            result = {"success": True, "function": address}
+        else:
+            self.check(token)
+            result = self._call(path, body)
         _, after = self.decompile([address])
         def lines(snapshot):
             return snapshot[address.lower()]["decompiled_code"].splitlines(True)
@@ -208,9 +233,8 @@ def main():
     cmd.add_argument("--compare", type=Path, help="directory with earlier .c snapshots")
     cmd = commands.add_parser("edit")
     cmd.add_argument("address")
-    group = cmd.add_mutually_exclusive_group(required=True)
-    group.add_argument("--prototype")
-    group.add_argument("--variables", type=json.loads)
+    cmd.add_argument("--prototype")
+    cmd.add_argument("--variables", type=json.loads)
     cmd.add_argument("--apply", metavar="PREVIEW_TOKEN")
     args = parser.parse_args()
     session = Session(args.url, args.program)
