@@ -28,6 +28,10 @@ fn staged_domination_campaign() {
         total_time: 0.0, frame_count: 0, server_active: false, dedicated: false,
     };
     let mut window = Sdl3Window::open("Domination", 800, 600, false, 24, 8).unwrap();
+    window.console_input = "NoSuchCommand 42".into();
+    window.execute_console_line(&mut MainLoopState::default(), &mut engine);
+    assert_eq!(window.console_lines.last().unwrap(), b"Command 'NoSuchCommand' does not exist.");
+    assert!(engine.command_buffer.is_empty());
     for (name, win) in [("tmm_dom", true), ("rng", false)] {
         let i = window.sub_menu.missions.iter().position(|m| m.map.eq_ignore_ascii_case(name.as_bytes())).unwrap();
         let mission = &window.sub_menu.missions[i];

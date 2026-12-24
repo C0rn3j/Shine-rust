@@ -644,9 +644,8 @@ impl Sdl3Window {
         } else if let Some(val) = self.query_renderer_cvar(&lower) {
             self.push_console_line(format!("\"{lower}\" is \"{val}\""));
         } else {
-            engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
-            engine_state.command_buffer.push(b'\n');
-            self.push_console_line(format!("Queued: {cmd}"));
+            let name = cmd.split_whitespace().next().unwrap_or(&cmd);
+            self.push_console_line(format!("Command '{name}' does not exist."));
         }
     }
 

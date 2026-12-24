@@ -1616,7 +1616,7 @@
       "evidence": [
         "src/engine/runtime.rs::command_buffer_executes_unquoted_semicolons_and_newlines"
       ],
-      "notes": "Models CommandBufferExecutePending splitting at unquoted semicolons or newlines and stopping on abort flag."
+      "notes": "Models CommandBufferExecutePending splitting at unquoted semicolons or newlines and stopping on abort flag. ShineNative reports unknown console commands immediately and leaves the buffer untouched."
     },
     "0x124270": {
       "implementation": "candidate",
