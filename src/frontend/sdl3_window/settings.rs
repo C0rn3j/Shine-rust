@@ -318,8 +318,10 @@ impl LocalizationTable {
     pub(super) fn demo_text(&self, bytes: &[u8]) -> Vec<u8> {
         let text = bytes.split(|&b| b == 0xfe).next().unwrap_or_default();
         let mut out = Vec::new();
-        for (i, piece) in text.split(|&b| b == b'$').enumerate() {
-            let value = if i % 2 == 1 && piece.is_ascii() {
+        let mut pieces = text.split(|&b| b == b'$').enumerate().peekable();
+        while let Some((i, piece)) = pieces.next() {
+            // An unmatched opening '$' leaves the trailing bytes untranslated.
+            let value = if i % 2 == 1 && pieces.peek().is_some() && piece.is_ascii() {
                 self.get_or(&String::from_utf8_lossy(piece), piece)
             } else { piece };
             // Bound expanded text even for a long sequence of repeated tokens.

@@ -1490,6 +1490,7 @@ fn demo_text_expands_localized_tokens_without_recoding_names() {
         b"[English]\nNMOD2 = Trophy:\nNMODC3 = Machine gun\n", "English");
     assert_eq!(table.demo_text(b"$nmod2$ \xe8en $NMODC3$\xfeignored"), b"Trophy: \xe8en Machine gun");
     assert_eq!(table.demo_text(b"$unknown$"), b"unknown");
+    assert_eq!(table.demo_text(b"$NMOD2$ $NMODC3\xfe"), b"Trophy: NMODC3");
     assert_eq!(table.demo_text(&b"$NMODC3$".repeat(300)).len(), 2047);
 }
 
