@@ -6,7 +6,7 @@ Reference for Hired Team: Trial Gold's `.stx` texture archives, the original NMG
 
 `.stx` is a **custom proprietary container format** created for the Shine engine (`CResFile` / `SPCK` v1), not a standard archive format. It bundles textures (and occasionally a shared `Palette` entry) into a single file.
 
-Canonical Rust reader/decoder: [src/renderer/formats/resource.rs](../src/renderer/formats/resource.rs).
+Canonical Rust reader/decoder: [src/renderer/formats/resource.rs](../../src/renderer/formats/resource.rs).
 
 ### 1.1 Archive header (20 bytes, little-endian)
 
@@ -141,7 +141,7 @@ Both are PE32 i386 console executables from 2000 (accompanied by `Png.dll`, `Jpe
 
 ## 5. Our Rust Tool (`stxtool`)
 
-Source: [src/bin/stxtool.rs](../src/bin/stxtool.rs) (binary target in [Cargo.toml](../Cargo.toml), zero extra crate dependencies).
+Source: [src/bin/stxtool.rs](../../src/bin/stxtool.rs) (binary target in [Cargo.toml](../../Cargo.toml), zero extra crate dependencies).
 
 Build:
 ```sh
@@ -196,13 +196,13 @@ All RGB24 and RGBA32 pixel data round-trips identically with `stxtool` (excludin
 
 `ShineNative` and `ShineWeb` support **`.7z` archives containing PNGs** via pure-Rust `sevenz-turbo` (LZMA/LZMA2 only, `default-features = false`) and `png` crates:
 
-- `load_named_texture_source` (and `load_startup_texture_sources`) in [src/renderer/formats/resource.rs](../src/renderer/formats/resource.rs) prefers `<archive>.7z` (case-insensitive) over `<archive>.stx` and caches decompressed `.7z` entries in RAM so each solid archive is decompressed once.
+- `load_named_texture_source` (and `load_startup_texture_sources`) in [src/renderer/formats/resource.rs](../../src/renderer/formats/resource.rs) prefers `<archive>.7z` (case-insensitive) over `<archive>.stx` and caches decompressed `.7z` entries in RAM so each solid archive is decompressed once.
 - **Indexed PNG palette preservation (critical caveat):** `decode_png_archived_texture` probes PNG headers before applying `EXPAND` and, for 8-bit `ColorType::Indexed` PNGs (color type `3`), retains the full 256-entry `PLTE` + optional `tRNS` chunk in `ArchivedTexture.indexed` (`IndexedTextureSource`) alongside the expanded RGBA pixels. Converting `format = 0` `.stx` entries into flat RGB24/RGBA32 PNGs strips their palette and breaks every procedural fire/spark/noise texture (`Hell11`, `Hell13`, `MonitorN01`, `Hell05_purple`, `FireCtf*`, `DeskFire`) on all GL backends whenever `.7z` archives are present.
-- [scripts/build-web.sh](../scripts/build-web.sh) excludes `*.stx` when staging `Data/Textures/` for the WASM preload bundle.
+- [scripts/build-web.sh](../../scripts/build-web.sh) excludes `*.stx` when staging `Data/Textures/` for the WASM preload bundle.
 
 ### Reproducible conversion script
 
-[scripts/convert-stx-to-7z.py](../scripts/convert-stx-to-7z.py) converts `Data/Textures/*.stx` → `*.7z` PNG archives (leaving original `.stx` files untouched):
+[scripts/convert-stx-to-7z.py](../../scripts/convert-stx-to-7z.py) converts `Data/Textures/*.stx` → `*.7z` PNG archives (leaving original `.stx` files untouched):
 
 ```sh
 python3 scripts/convert-stx-to-7z.py
