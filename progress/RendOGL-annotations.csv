@@ -692,13 +692,52 @@ decompiler-warning,2008ba82,Could not recover jumptable at 0x2008ba82. Too many 
 decompiler-warning,2008ba82,Treating indirect jump as call
 decompiler-warning,2008e780,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2008e8e0,Globals starting with '_' overlap smaller symbols at the same address
+generic-parameter,20001a20,param_1
+generic-parameter,20001e50,param_1
+generic-parameter,20001e50,param_2
+generic-parameter,20001e50,param_3
+generic-parameter,20002200,param_1
+generic-parameter,20003940,param_1
+generic-parameter,20004810,param_1
+generic-parameter,200059f0,param_1
+generic-parameter,20006e80,param_1
+generic-parameter,20006e80,param_2
+generic-parameter,20006e80,param_3
+generic-parameter,20007250,param_1
+generic-parameter,2000afe0,param_1
+generic-parameter,2000c130,param_1
+generic-parameter,2000d510,param_1
+generic-parameter,2000d510,param_2
+generic-parameter,2000d510,param_3
+generic-parameter,2000d510,param_4
+generic-parameter,2000d510,param_5
+generic-parameter,2000d510,param_6
+generic-parameter,2000d510,param_7
+generic-parameter,2000d510,param_8
+generic-parameter,20013690,param_1
+generic-parameter,20015c20,param_1
 generic-parameter,200186e0,param_2
+generic-parameter,20018e30,param_1
+generic-parameter,2001c740,param_1
+generic-parameter,2001c740,param_2
+generic-parameter,2001ca50,param_1
 generic-parameter,2001d000,param_2
 generic-parameter,2001d420,param_2
+generic-parameter,2001fec0,param_1
 generic-parameter,200200c0,param_2
 generic-parameter,20020260,param_2
 generic-parameter,20021bf0,param_1
+generic-parameter,20021cf0,param_1
 generic-parameter,20021d10,param_2
+generic-parameter,200226f0,param_1
+generic-parameter,200226f0,param_2
+generic-parameter,200226f0,param_3
+generic-parameter,20022750,param_1
+generic-parameter,20022750,param_2
+generic-parameter,20022870,param_1
+generic-parameter,20022870,param_2
+generic-parameter,20022a80,param_1
+generic-parameter,20023d40,param_1
 generic-parameter,20025920,param_2
 generic-parameter,20025ee0,param_1
 generic-parameter,20025ee0,param_2
@@ -707,49 +746,224 @@ generic-parameter,200269b0,param_2
 generic-parameter,20028e90,param_2
 generic-parameter,20028f60,param_1
 generic-parameter,200295c0,param_1
+generic-parameter,20029d00,param_1
 generic-parameter,20029ec0,param_2
 generic-parameter,20032290,param_1
 generic-parameter,20032290,param_2
+generic-parameter,200322d0,param_1
 generic-parameter,20035bd0,param_2
+generic-parameter,20036770,param_1
+generic-parameter,20038750,param_1
+generic-parameter,20038750,param_2
+generic-parameter,20039bf0,param_2
+generic-parameter,20039bf0,param_3
 generic-parameter,20039eb0,param_2
 generic-parameter,20039eb0,param_4
 generic-parameter,2003a820,param_2
 generic-parameter,2003ee00,param_2
 generic-parameter,2003fe70,param_2
 generic-parameter,200410a0,param_2
+generic-parameter,200412d0,param_1
+generic-parameter,20041470,param_1
+generic-parameter,20041470,param_2
 generic-parameter,20041600,param_2
 generic-parameter,20041a20,param_2
+generic-parameter,20041b00,param_1
 generic-parameter,20041b80,param_2
+generic-parameter,20041d50,param_1
+generic-parameter,20041d50,param_2
+generic-parameter,20043800,param_1
 generic-parameter,200491c0,param_2
+generic-parameter,20049d90,param_1
+generic-parameter,20049d90,param_2
+generic-parameter,20049e20,param_1
+generic-parameter,20049e20,param_2
+generic-parameter,20049e20,param_3
+generic-parameter,20049e20,param_4
+generic-parameter,20049e80,param_1
+generic-parameter,2004b2f0,param_1
+generic-parameter,2004b2f0,param_2
+generic-parameter,2004b2f0,param_3
+generic-parameter,2004c220,param_1
+generic-parameter,2004c450,param_1
 generic-parameter,2004c490,param_2
 generic-parameter,2004c490,param_3
+generic-parameter,2004c4f0,param_1
+generic-parameter,2004c4f0,param_2
+generic-parameter,200521a0,param_1
+generic-parameter,20053360,param_1
+generic-parameter,20053360,param_2
+generic-parameter,20053360,param_3
+generic-parameter,200533d0,param_1
+generic-parameter,200533d0,param_2
+generic-parameter,200533d0,param_3
+generic-parameter,200534c0,param_1
+generic-parameter,20053520,param_1
+generic-parameter,20053520,param_2
+generic-parameter,20053520,param_3
+generic-parameter,20053520,param_4
+generic-parameter,20053520,param_5
+generic-parameter,20053520,param_6
+generic-parameter,200535b0,param_1
+generic-parameter,200535b0,param_10
+generic-parameter,200535b0,param_2
+generic-parameter,200535b0,param_3
+generic-parameter,200535b0,param_4
+generic-parameter,200535b0,param_5
+generic-parameter,200535b0,param_6
+generic-parameter,200535b0,param_7
+generic-parameter,200535b0,param_8
+generic-parameter,200535b0,param_9
+generic-parameter,200536e0,param_1
+generic-parameter,200536e0,param_2
+generic-parameter,20053750,param_1
+generic-parameter,20053750,param_2
+generic-parameter,20053750,param_3
+generic-parameter,20053750,param_4
+generic-parameter,20053850,param_1
+generic-parameter,200538b0,param_1
 generic-parameter,20053e10,param_2
 generic-parameter,200542b0,param_1
+generic-parameter,200547a0,param_1
+generic-parameter,200548d0,param_1
+generic-parameter,200548d0,param_2
+generic-parameter,20054b50,param_1
+generic-parameter,20054b50,param_2
+generic-parameter,20055590,param_1
 generic-parameter,20055a80,param_1
+generic-parameter,20058050,param_1
+generic-parameter,20058050,param_2
+generic-parameter,20058050,param_3
+generic-parameter,20058050,param_4
+generic-parameter,20058050,param_5
+generic-parameter,20058080,param_1
+generic-parameter,20058080,param_2
+generic-parameter,20058080,param_3
+generic-parameter,20058080,param_4
+generic-parameter,20058080,param_5
+generic-parameter,20058080,param_6
+generic-parameter,20058c20,param_1
+generic-parameter,20058c20,param_2
+generic-parameter,20058c20,param_3
+generic-parameter,20058c70,param_1
+generic-parameter,20058ca0,param_1
+generic-parameter,20058dc0,param_1
+generic-parameter,200592e0,param_1
 generic-parameter,2005ac90,param_1
 generic-parameter,2005aea0,param_1
 generic-parameter,2005f020,param_1
+generic-parameter,20060d60,param_1
+generic-parameter,20060d60,param_2
+generic-parameter,200617e0,param_1
+generic-parameter,200617e0,param_2
+generic-parameter,200617e0,param_3
+generic-parameter,200617e0,param_4
+generic-parameter,20061c40,param_1
+generic-parameter,20061c40,param_2
+generic-parameter,20061c40,param_3
+generic-parameter,20061c40,param_4
+generic-parameter,200637c0,param_1
+generic-parameter,200637c0,param_2
+generic-parameter,20063a40,param_1
+generic-parameter,20063a40,param_2
+generic-parameter,20063a40,param_3
+generic-parameter,200647f0,param_1
+generic-parameter,200647f0,param_2
+generic-parameter,200647f0,param_3
+generic-parameter,200647f0,param_4
+generic-parameter,20064980,param_1
+generic-parameter,20064980,param_2
+generic-parameter,20064980,param_3
+generic-parameter,20065120,param_1
+generic-parameter,20065120,param_2
+generic-parameter,20065120,param_3
+generic-parameter,20065120,param_4
+generic-parameter,20065b30,param_1
+generic-parameter,20065b30,param_2
+generic-parameter,20065b30,param_3
+generic-parameter,20065b30,param_4
+generic-parameter,20065bf0,param_1
+generic-parameter,20065bf0,param_2
+generic-parameter,20065bf0,param_3
+generic-parameter,20065bf0,param_4
+generic-parameter,20066910,param_1
+generic-parameter,20066910,param_2
 generic-parameter,2006bf10,param_1
+generic-parameter,2006e350,param_1
+generic-parameter,2006e9a0,param_1
 generic-parameter,2006f5f0,param_1
+generic-parameter,20072ba0,param_1
+generic-parameter,200747d0,param_1
+generic-parameter,200747d0,param_2
+generic-parameter,20074ca0,param_1
+generic-parameter,20074ca0,param_2
+generic-parameter,20075f00,param_1
+generic-parameter,20075f00,param_2
+generic-parameter,20075f00,param_3
+generic-parameter,200817d0,param_1
+generic-parameter,20081a30,param_1
 generic-parameter,20081ab0,param_4
 generic-parameter,20081ab0,param_5
+generic-parameter,200822c0,param_1
+generic-parameter,200822c0,param_2
+generic-parameter,20082490,param_1
+generic-parameter,20082490,param_2
+generic-parameter,20082490,param_3
+generic-parameter,20082da0,param_1
+generic-parameter,20082da0,param_2
+generic-parameter,20082da0,param_3
+generic-parameter,20083630,param_1
+generic-parameter,200839a0,param_1
+generic-parameter,20085b50,param_1
+generic-parameter,20085b50,param_2
 generic-parameter,20085b70,param_2
+generic-parameter,20085ce0,param_1
+generic-parameter,20085ce0,param_2
+generic-parameter,20085d70,param_1
+generic-parameter,20085dd0,param_1
 generic-parameter,20085f70,param_3
+generic-parameter,20086130,param_1
+generic-parameter,20086130,param_2
+generic-parameter,20086530,param_1
+generic-parameter,200865a0,param_1
+generic-parameter,200865a0,param_2
 generic-parameter,20086a80,param_2
 generic-parameter,20086a80,param_3
 generic-parameter,20087840,param_1
 generic-parameter,200878b0,param_1
+generic-parameter,20088290,param_1
+generic-parameter,20088290,param_2
+generic-parameter,20088290,param_3
+generic-parameter,20088290,param_4
+generic-parameter,20088290,param_5
+generic-parameter,20088290,param_6
+generic-parameter,20088290,param_7
+generic-parameter,20088810,param_1
+generic-parameter,20088880,param_1
+generic-parameter,20089080,param_1
+generic-parameter,20089360,param_1
 generic-parameter,20089380,param_2
+generic-parameter,200895f0,param_1
+generic-parameter,200895f0,param_2
+generic-parameter,20089ae0,param_1
 generic-parameter,20089b10,param_2
+generic-parameter,20089cd0,param_1
 generic-parameter,2008a8d0,param_2
+generic-parameter,2008abf0,param_1
 generic-parameter,2008ac70,param_3
 generic-parameter,2008ac70,param_4
 generic-parameter,2008ac70,param_5
 generic-parameter,2008ac70,param_6
 generic-parameter,2008ac70,param_7
+generic-parameter,2008b150,param_1
+generic-parameter,2008b420,param_1
 generic-parameter,2008b5e0,param_2
 generic-parameter,2008b5e0,param_3
 generic-parameter,2008b5e0,param_4
+generic-parameter,2008b600,param_1
+generic-parameter,2008b8e3,param_1
+generic-parameter,2008b8e3,param_2
+generic-parameter,2008b8e3,param_3
 global-prefix,200ab358,g_flDefault_sun_dir /float[3]
 global-prefix,204ff3d8,g_flSky_lightning_dir /float[3]
 missing-callback,2009c004,PTR_LAB_2009c004 -> 20002940
@@ -864,7 +1078,7 @@ register-or-stack,2000b120,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout
 register-or-stack,2000b61b,unaff_EBP unaff_EBX unaff_EDI unaff_ESI
 register-or-stack,2000b692,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,2000be87,unaff_EBP
-register-or-stack,2000c910,extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048
+register-or-stack,2000c910,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048
 register-or-stack,2000e1b7,unaff_EBP
 register-or-stack,2000e97c,unaff_EBP
 register-or-stack,2000e9c0,extraout_EAX extraout_EAX_00 extraout_EAX_01 unaff_FS_OFFSET
@@ -875,7 +1089,7 @@ register-or-stack,2000eff0,unaff_FS_OFFSET
 register-or-stack,2000f07b,unaff_EBP
 register-or-stack,2000f0d0,extraout_EAX unaff_FS_OFFSET
 register-or-stack,2000f80b,unaff_EBP
-register-or-stack,2000f870,unaff_EBP
+register-or-stack,2000f870,extraout_EAX extraout_EAX_00 unaff_EBP
 register-or-stack,20010150,unaff_EBP
 register-or-stack,200103c0,unaff_FS_OFFSET
 register-or-stack,2001045a,unaff_EBP
@@ -889,7 +1103,7 @@ register-or-stack,20012600,extraout_ECX unaff_FS_OFFSET
 register-or-stack,20012be6,unaff_EBP
 register-or-stack,20012cb0,unaff_FS_OFFSET
 register-or-stack,20012d00,unaff_EBP
-register-or-stack,20012d40,unaff_FS_OFFSET
+register-or-stack,20012d40,extraout_EAX unaff_FS_OFFSET
 register-or-stack,20012ff5,unaff_EBP
 register-or-stack,20014150,in_stack_00000008
 register-or-stack,20015bde,unaff_EBP
@@ -972,10 +1186,9 @@ register-or-stack,20036610,in_stack_00000004
 register-or-stack,20036640,unaff_FS_OFFSET
 register-or-stack,20036733,unaff_EBP
 register-or-stack,200367a0,unaff_FS_OFFSET
-register-or-stack,200371c0,unaff_FS_OFFSET
+register-or-stack,200371c0,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 unaff_FS_OFFSET
 register-or-stack,20038780,unaff_FS_OFFSET
 register-or-stack,20038987,unaff_EBP
-register-or-stack,200389d0,unaff_EDI
 register-or-stack,20038d40,unaff_EBP unaff_FS_OFFSET
 register-or-stack,200391b0,unaff_retaddr
 register-or-stack,200396b5,unaff_EBP
@@ -1028,20 +1241,19 @@ register-or-stack,20041147,unaff_EBP
 register-or-stack,200411a0,unaff_FS_OFFSET
 register-or-stack,20041200,unaff_FS_OFFSET
 register-or-stack,20041278,unaff_EBP
-register-or-stack,200412f0,unaff_FS_OFFSET
+register-or-stack,200412f0,extraout_EAX unaff_FS_OFFSET
 register-or-stack,2004142d,unaff_EBP
 register-or-stack,200414d0,unaff_EBP
 register-or-stack,20041600,unaff_FS_OFFSET
 register-or-stack,2004173e,unaff_EBP
 register-or-stack,20041830,unaff_FS_OFFSET
 register-or-stack,200418f1,unaff_EBP
-register-or-stack,20041a70,unaff_FS_OFFSET
+register-or-stack,20041a70,extraout_EAX unaff_FS_OFFSET
 register-or-stack,20041abd,unaff_EBP
 register-or-stack,20041b46,unaff_EBP
 register-or-stack,20041c7a,unaff_EBP
 register-or-stack,200432f0,extraout_ST0
 register-or-stack,20045990,unaff_ESI unaff_retaddr
-register-or-stack,200464c0,unaff_EDI
 register-or-stack,20046739,unaff_EBP
 register-or-stack,20046770,unaff_FS_OFFSET
 register-or-stack,20046825,unaff_EBP
@@ -1160,7 +1372,8 @@ register-or-stack,2007c427,unaff_EBP
 register-or-stack,2007c460,unaff_FS_OFFSET
 register-or-stack,2007c531,unaff_EBP
 register-or-stack,2007c570,unaff_ESI unaff_retaddr
-register-or-stack,2007ee90,unaff_FS_OFFSET
+register-or-stack,2007e450,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06
+register-or-stack,2007ee90,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 unaff_FS_OFFSET
 register-or-stack,200802f0,unaff_retaddr
 register-or-stack,20080740,unaff_FS_OFFSET
 register-or-stack,20080a89,unaff_EBP
@@ -1168,10 +1381,12 @@ register-or-stack,20080ad0,extraout_ECX
 register-or-stack,20081d74,unaff_EBP
 register-or-stack,20081db0,unaff_FS_OFFSET
 register-or-stack,2008215b,unaff_EBP
+register-or-stack,20082600,extraout_EAX extraout_EAX_00
+register-or-stack,20083750,extraout_EAX
 register-or-stack,200856a0,unaff_retaddr
 register-or-stack,20085930,unaff_retaddr
-register-or-stack,20086b60,unaff_FS_OFFSET
-register-or-stack,200890a0,extraout_ECX in_stack_00004e6c
+register-or-stack,20086b60,extraout_var extraout_var_00 extraout_var_01 extraout_var_02 extraout_var_03 extraout_var_04 extraout_var_05 extraout_var_06 unaff_FS_OFFSET
+register-or-stack,200890a0,in_stack_00004e6c
 register-or-stack,2008b668,extraout_EAX
 register-or-stack,2008b680,unaff_retaddr
 register-or-stack,2008b719,unaff_EBP
@@ -1267,6 +1482,11 @@ register-or-stack,2008c440,unaff_EBP
 register-or-stack,2008c448,unaff_EBP
 register-or-stack,2008c453,unaff_EBP
 register-or-stack,2008c461,unaff_EBP
+register-or-stack,2008c46f,unaff_EBP
+register-or-stack,2008c47d,unaff_EBP
+register-or-stack,2008c48b,unaff_EBP
+register-or-stack,2008c499,unaff_EBP
+register-or-stack,2008c4a7,unaff_EBP
 register-or-stack,2008c4b5,unaff_EBP
 register-or-stack,2008c4bd,unaff_EBP
 register-or-stack,2008c4c5,unaff_EBP
@@ -1280,13 +1500,18 @@ register-or-stack,2008c54b,unaff_EBP
 register-or-stack,2008c560,unaff_EBP
 register-or-stack,2008c568,unaff_EBP
 register-or-stack,2008c5b0,unaff_EBP
+register-or-stack,2008c5b8,unaff_EBP
 register-or-stack,2008c5c0,unaff_EBP
 register-or-stack,2008c5c8,unaff_EBP
+register-or-stack,2008c5d0,unaff_EBP
 register-or-stack,2008c5d8,unaff_EBP
 register-or-stack,2008c5e0,unaff_EBP
+register-or-stack,2008c5e8,unaff_EBP
 register-or-stack,2008c5f0,unaff_EBP
 register-or-stack,2008c5f8,unaff_EBP
+register-or-stack,2008c600,unaff_EBP
 register-or-stack,2008c608,unaff_EBP
+register-or-stack,2008c610,unaff_EBP
 register-or-stack,2008c618,unaff_EBP
 register-or-stack,2008c630,unaff_EBP
 register-or-stack,2008c650,unaff_EBP
@@ -1330,6 +1555,7 @@ register-or-stack,2008cb7b,unaff_EBP
 register-or-stack,2008cb83,unaff_EBP
 register-or-stack,2008cba0,unaff_EBP
 register-or-stack,2008cbc0,unaff_EBP
+register-or-stack,2008cbe0,unaff_EBP
 register-or-stack,2008cc10,unaff_EBP
 register-or-stack,2008cc70,unaff_EBP
 register-or-stack,2008cd40,unaff_EBP
@@ -1388,6 +1614,7 @@ register-or-stack,2008d110,unaff_EBP
 register-or-stack,2008d118,unaff_EBP
 register-or-stack,2008d180,unaff_EBP
 register-or-stack,2008d1a0,unaff_EBP
+register-or-stack,2008d1ab,unaff_EBP
 register-or-stack,2008d1b3,unaff_EBP
 register-or-stack,2008d1be,unaff_EBP
 register-or-stack,2008d1c9,unaff_EBP
@@ -1407,6 +1634,7 @@ register-or-stack,2008d2f3,unaff_EBP
 register-or-stack,2008d2fe,unaff_EBP
 register-or-stack,2008d309,unaff_EBP
 register-or-stack,2008d314,unaff_EBP
+register-or-stack,2008d3e0,unaff_EBP
 register-or-stack,2008d400,unaff_EBP
 register-or-stack,2008d420,unaff_EBP
 register-or-stack,2008d458,unaff_EBP
@@ -1438,7 +1666,7 @@ register-or-stack,20590ac3,unaff_EBP
 shadowed-global,200a44f4,g_flAmbient_light_scale inside 200a44e8
 shadowed-global,200a451c,g_flDirect_light_scale inside 200a4510
 shadowed-global,200a4728,g_nCvar_r_HWLights inside 200a4718
-shared-stack-slot,2000c910,stack[-28] local iVar33:/int@2000ce60; local pvVar32:/void *@2000cbdc
+shared-stack-slot,2000c910,stack[-28] local iVar34:/int@2000ce60; local pvVar33:/void *@2000cbdc; local uVar32:/undefined4@2000c970
 shared-stack-slot,2003ced0,stack[-52] local OVar24:/ghidra-mcp/OGLBlendDstFactor@2003d0c0; local uVar25:/uint@2003e74f
 shared-stack-slot,20070250,stack[-816] local fVar20:/float@20070507; local pfVar21:/float *@200710e1
 shared-stack-slot,20070250,stack[-860] local uVar15:/undefined8@20070f29; local uVar16:/ulonglong@20071703
@@ -1448,30 +1676,18 @@ shared-stack-slot,200772e0,stack[-128] local fVar7:/float@20077557; local fVar8:
 shared-stack-slot,200782c0,stack[-128] local fVar14:/float@200785a3; local fVar15:/float@20078a24; local fVar16:/float@2007912c
 shared-stack-slot,20080f50,stack[-12] local uVar5:/uint@20080f89; local uVar6:/undefined4@200810a9
 stack-cleanup,20014150,"void __thiscall ApplySmdMaterialSelections(OGLSmdModel * this, OGLSceneRenderEntry * entry) expected 4 at 200143aa: RET 0x8"
-stack-cleanup,20018e30,void __fastcall CullSmdBonesAndAssignFog(OGLSmdModel * model) expected 0 at 20018e9b: RET 0x4
-stack-cleanup,20018e30,void __fastcall CullSmdBonesAndAssignFog(OGLSmdModel * model) expected 0 at 200192cb: RET 0x4
 stack-cleanup,2001dd60,"void __thiscall InterpolateSmdRootTranslation(OGLSmdAnimationResource * this, OGLSmdBoneTrack * track, float current_time) expected 8 at 2001dde0: RET 0xc"
 stack-cleanup,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2) expected 8 at 2002019a: RET 0xc"
 stack-cleanup,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2) expected 8 at 20020252: RET 0xc"
-stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f83c: RET 0xc"
-stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f863: RET 0xc"
-stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f8aa: RET 0xc"
-stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f94a: RET 0xc"
-stack-cleanup,2002f950,"void __thiscall EmitSpriteQuadVertices(OGLPolyBlendRenderElement * this, undefined entity, float * position, uint packed_color, float * orient_basis) expected 0 at 20030311: RET 0x10"
 stack-cleanup,20038780,"int __cdecl EffectorIndexScriptDeclarations(void * script_index, char * text, int file_index) expected 0 at 20038844: RET 0x8"
-stack-cleanup,200389d0,"int __cdecl EffectorScanAndReadScriptFiles(void * script_index, char * directory, int is_hardware) expected 0 at 200389fc: RET 0x8"
-stack-cleanup,200389d0,"int __cdecl EffectorScanAndReadScriptFiles(void * script_index, char * directory, int is_hardware) expected 0 at 20038d3d: RET 0x8"
 stack-cleanup,20039570,"int __cdecl ParseEffectorScriptNameList(void * out_list, char * script_text) expected 0 at 20039633: RET 0x4"
 stack-cleanup,20039570,"int __cdecl ParseEffectorScriptNameList(void * out_list, char * script_text) expected 0 at 200396b2: RET 0x4"
-stack-cleanup,20039bf0,"void __stdcall ParseEffectorVertexDeform(OGLEffector * effector, char * deform_type) expected 8 at 20039d8d: RET 0xc"
-stack-cleanup,20039bf0,"void __stdcall ParseEffectorVertexDeform(OGLEffector * effector, char * deform_type) expected 8 at 20039db5: RET 0xc"
 stack-cleanup,20039dc0,int __cdecl EffectorCompileLightStyle(OGLEffector * effector) expected 0 at 20039e70: RET 0xc
 stack-cleanup,2003a0d0,int __cdecl EffectorCompileDeclaredLightMaterial(OGLEffector * effector) expected 0 at 2003a358: RET 0xc
 stack-cleanup,2003a3a0,int __cdecl EffectorCompileMaterial(OGLEffector * effector) expected 0 at 2003a78d: RET 0xc
 stack-cleanup,2003a3a0,int __cdecl EffectorCompileMaterial(OGLEffector * effector) expected 0 at 2003a7ca: RET 0xc
 stack-cleanup,2003ab10,int __cdecl EffectorCompileParams(OGLEffector * effector) expected 0 at 2003bbbc: RET 0x8
 stack-cleanup,2003ab10,int __cdecl EffectorCompileParams(OGLEffector * effector) expected 0 at 2003bbd4: RET 0x8
-stack-cleanup,200463a0,"void __thiscall InitializeLightMaterialColors(void * this, float * pMaterialColors) expected 4 at 200463e5: RET"
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4260 width=1 size=1228
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4261 width=1 size=1228
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4262 width=1 size=1228
@@ -1661,13 +1877,10 @@ undefined-return,20001075,undefined Catch@20001075()
 undefined-return,200010ec,undefined Catch@200010ec()
 undefined-return,20001100,undefined Catch@20001100()
 undefined-return,20001970,undefined ExtractMatrixTransformComponents()
-undefined-return,20001a20,undefined FindBestNormalTableIndex()
 undefined-return,20001a80,undefined RotateVectorAroundAxis()
 undefined-return,20001cf0,undefined SubtractScaledAxisComponent()
 undefined-return,20001d80,undefined BuildPerpendicularVectorCandidate()
-undefined-return,20001e50,undefined MultiplyMatrix3x3()
 undefined-return,20002170,undefined FindPositiveUnitNormalAxis()
-undefined-return,20002200,undefined RoundUpPowerOfTwoPositive()
 undefined-return,20002230,undefined InvertMatrix4x4()
 undefined-return,20002850,undefined AnglesToDirectionVectors()
 undefined-return,200029b0,undefined DestroyProcedurePointerArray()
@@ -1688,10 +1901,8 @@ undefined-return,20003559,undefined Catch@20003559()
 undefined-return,200036e0,undefined ConstructWaterProcedureBase()
 undefined-return,200037b0,undefined InitProcedureSharedLookupTables()
 undefined-return,20003880,undefined ConstructWaterBaseProcedure()
-undefined-return,20003940,undefined DeleteWaterBaseProcedure()
 undefined-return,20003960,undefined DestructWaterBaseProcedure()
 undefined-return,20003c40,undefined HandleWaterDropInputFloat()
-undefined-return,20004810,undefined DeleteWaterProcedure()
 undefined-return,20004830,undefined DestructWaterProcedure()
 undefined-return,2000490c,undefined Catch@2000490c()
 undefined-return,20004920,undefined Catch@20004920()
@@ -1705,7 +1916,6 @@ undefined-return,20005868,undefined Catch@20005868()
 undefined-return,2000587c,undefined Catch@2000587c()
 undefined-return,20005955,undefined Catch@20005955()
 undefined-return,20005969,undefined Catch@20005969()
-undefined-return,200059f0,undefined DeleteWaterPhongProcedure()
 undefined-return,20005a10,undefined DestructWaterPhongProcedure()
 undefined-return,200061f0,undefined Catch@200061f0()
 undefined-return,20006204,undefined Catch@20006204()
@@ -1714,8 +1924,6 @@ undefined-return,2000645c,undefined Catch@2000645c()
 undefined-return,2000653f,undefined Catch@2000653f()
 undefined-return,20006553,undefined Catch@20006553()
 undefined-return,20006d70,undefined AppendSparksAlongLine()
-undefined-return,20006e80,undefined HandleSparkInput()
-undefined-return,20007250,undefined DeleteSparksProcedure()
 undefined-return,20007350,undefined ParseAndAppendSparkDefinition()
 undefined-return,200077b8,undefined Catch@200077b8()
 undefined-return,200077cc,undefined Catch@200077cc()
@@ -1726,20 +1934,15 @@ undefined-return,20007f82,undefined Catch@20007f82()
 undefined-return,2000af41,undefined Catch@2000af41()
 undefined-return,2000af55,undefined Catch@2000af55()
 undefined-return,2000af80,undefined DestructGlassProcedure()
-undefined-return,2000afe0,undefined DeleteGlassProcedure()
 undefined-return,2000b61b,undefined WarpGlassRowSegmentInternal()
 undefined-return,2000b692,undefined WarpGlassRowWrap8Internal()
 undefined-return,2000be87,undefined Catch@2000be87()
 undefined-return,2000be9b,undefined Catch@2000be9b()
-undefined-return,2000c130,undefined DeleteInlineBrushModel()
 undefined-return,2000c150,undefined DestructInlineBrushModel()
 undefined-return,2000d2c0,undefined CullMeshModelAgainstFrustum()
-undefined-return,2000d510,undefined BlendCompressedMeshVertexPositions()
-undefined-return,2000e070,undefined SelectCullAndQueueMeshModel()
 undefined-return,2000e1b7,undefined Catch@2000e1b7()
 undefined-return,2000e1cb,undefined Catch@2000e1cb()
 undefined-return,2000e1f0,undefined ResetModelBaseVtable()
-undefined-return,2000e210,undefined CloneRenderElementBase()
 undefined-return,2000e2d0,undefined RenderElementReturnOnePop8()
 undefined-return,2000e97c,undefined Catch@2000e97c()
 undefined-return,2000e990,undefined Catch@2000e990()
@@ -1763,18 +1966,14 @@ undefined-return,20012d00,undefined Catch@20012d00()
 undefined-return,20012d14,undefined Catch@20012d14()
 undefined-return,20012ff5,undefined Catch@20012ff5()
 undefined-return,20013009,undefined Catch@20013009()
-undefined-return,20013690,undefined DeleteSmdModel()
 undefined-return,200136b0,undefined DestructSmdModel()
 undefined-return,20013a70,undefined __stdcall FindOrCreateAnimationResource(undefined4 name)
-undefined-return,20013b60,undefined __fastcall DestructSmdBone(OGLSmdBone * bone)
 undefined-return,20013eb0,"undefined __thiscall FindBoneMaterialIndexByName(void * this, undefined4 material_name)"
-undefined-return,20013f10,undefined __fastcall DestructSmdJoint(OGLSmdJoint * joint)
 undefined-return,20013fa0,"undefined __thiscall FindSmdBoneByBaseName(void * this, undefined4 base_name)"
 undefined-return,20015a90,undefined __fastcall LinkSmdBoneHierarchy(undefined4 model)
 undefined-return,20015b50,undefined __fastcall LoadSmdDefaultMaterial(undefined4 model)
 undefined-return,20015bde,undefined Catch@20015bde()
 undefined-return,20015bf2,undefined Catch@20015bf2()
-undefined-return,20015c20,undefined LoadTemporarySmdAnimationResource()
 undefined-return,2001617d,undefined Catch@2001617d()
 undefined-return,20016191,undefined Catch@20016191()
 undefined-return,200161b2,undefined Catch@200161b2()
@@ -1797,11 +1996,7 @@ undefined-return,2001b231,undefined Catch@2001b231()
 undefined-return,2001b354,undefined Catch@2001b354()
 undefined-return,2001b368,undefined Catch@2001b368()
 undefined-return,2001b9c0,undefined GetSmdBoneWorldPosition()
-undefined-return,2001c570,undefined __fastcall TrimTArrayStride4(OGLTArrayHeader * array)
-undefined-return,2001c5d0,undefined __fastcall TrimTArrayStride16(OGLTArrayHeader * array)
-undefined-return,2001c630,undefined __fastcall TrimTArrayStride32(OGLTArrayHeader * array)
 undefined-return,2001c690,undefined AppendTArrayStride32SevenWords()
-undefined-return,2001c740,undefined AppendTArrayStride8TwoWords()
 undefined-return,2001c7c0,undefined __fastcall ReallocateTArrayStride44(undefined4 array)
 undefined-return,2001c7f0,undefined __fastcall ReallocateTArrayStride12(undefined4 array)
 undefined-return,2001c820,undefined __fastcall InitializeSmdRenderElementBase(undefined4 element)
@@ -1813,7 +2008,6 @@ undefined-return,2001c970,undefined __fastcall ReallocateTArrayStride4(undefined
 undefined-return,2001c9a0,undefined __fastcall ReallocateTArrayStride14(undefined4 array)
 undefined-return,2001c9d0,"undefined __thiscall GrowTArrayStride14Count(void * this, undefined4 additional_count)"
 undefined-return,2001ca20,undefined __fastcall ReallocateTArrayStride68(undefined4 array)
-undefined-return,2001ca50,undefined DeleteSmdRenderElementBase()
 undefined-return,2001ca70,undefined MsvcConstructArrayUnchecked()
 undefined-return,2001cc80,undefined __fastcall DestroySmdAnimationActions(undefined4 actions)
 undefined-return,2001d000,"undefined __thiscall ParseSmdBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 track, undefined4 param_2, undefined1 frame_index)"
@@ -1823,7 +2017,6 @@ undefined-return,2001d800,undefined ParseSmdBoneAliasGroup()
 undefined-return,2001db40,undefined ParseSmdAnimationText()
 undefined-return,2001dd16,undefined Catch@2001dd16()
 undefined-return,2001dd2a,undefined Catch@2001dd2a()
-undefined-return,2001fec0,undefined DeleteSmdAnimationBoneTrack()
 undefined-return,2001fee0,undefined __fastcall DestructSmdAnimationBoneTrack(OGLSmdBoneTrack * track)
 undefined-return,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2)"
 undefined-return,20020260,"undefined __thiscall LoadSmaActionBoneTrack(OGLSmdAnimationResource * this, undefined4 bone_record_index, undefined4 param_2)"
@@ -1838,24 +2031,18 @@ undefined-return,20021ac0,undefined __fastcall Vector3LengthProcedural(undefined
 undefined-return,20021af0,undefined SetMatrix4x4Words()
 undefined-return,20021b70,"undefined __cdecl MultiplyMatrix4x4Procedural(undefined4 result, undefined4 left, undefined4 right)"
 undefined-return,20021bf0,"undefined __thiscall InitializeProceduralCircularMesh(void * this, undefined4 param_1, undefined4 segments)"
-undefined-return,20021cf0,undefined DeleteProceduralCircularMesh()
 undefined-return,20021d10,"undefined __thiscall AppendProceduralMeshVertex(void * this, undefined4 normal, undefined4 param_2, undefined4 texcoord, undefined4 position)"
 undefined-return,20021ea0,"undefined __thiscall AppendProceduralMeshIndex(void * this, undefined4 index)"
 undefined-return,20021f90,undefined __fastcall InitializeProceduralRandomTreeNode(undefined4 node)
-undefined-return,20021fb0,undefined __fastcall DestroyProceduralRandomTree(OGLProceduralRandomTreeNode * node)
 undefined-return,20021ff0,undefined __fastcall GetProceduralRandomTreeChild0(undefined4 node)
 undefined-return,20022090,undefined __fastcall GetProceduralRandomTreeChild1(undefined4 node)
 undefined-return,200221c0,undefined AppendProceduralBranchTipGeometry()
 undefined-return,20022690,undefined AppendTArrayStride4Word()
-undefined-return,200226f0,undefined AppendTArrayStride12ThreeWords()
-undefined-return,20022750,undefined AppendTArrayStride8TwoWordsProcedural()
 undefined-return,200227b0,"undefined __thiscall GrowTArrayStride12Count(void * this, undefined4 additional_count)"
 undefined-return,20022800,"undefined __thiscall GrowTArrayStride8Count(void * this, undefined4 additional_count)"
-undefined-return,20022870,undefined TransformPointMatrix4x4Procedural()
 undefined-return,20022900,undefined __fastcall NextProceduralRandomFraction(undefined4 state)
 undefined-return,20022980,undefined InitializeProceduralBranchObject()
 undefined-return,20022a70,undefined VirtualForwardSlot14()
-undefined-return,20022a80,undefined DeleteProceduralBranchObject()
 undefined-return,20022fc0,undefined __fastcall DestructProceduralBranchObject(undefined4 branch_object)
 undefined-return,20023140,undefined SetProceduralBranchCharacter()
 undefined-return,200231e0,undefined RenderTreeElement()
@@ -1864,7 +2051,6 @@ undefined-return,200237c9,undefined Catch@200237c9()
 undefined-return,200237e6,undefined Catch@200237e6()
 undefined-return,20023840,undefined AcquireProceduralTrigTables()
 undefined-return,20023920,"undefined __stdcall InterpolateProceduralSinCos(undefined4 sincos_out, undefined8 angle)"
-undefined-return,20023d40,undefined DeleteTerrainObject()
 undefined-return,20023e60,undefined AllocateRenderObjectWithEffector()
 undefined-return,20023f60,undefined CullAndQueueTerrainElement()
 undefined-return,20024681,undefined Catch@20024681()
@@ -1877,7 +2063,6 @@ undefined-return,200256d0,undefined4 __fastcall BuildTerrainSectors(OGLTerrain *
 undefined-return,200258e2,undefined Catch@200258e2()
 undefined-return,200258f6,undefined Catch@200258f6()
 undefined-return,20025920,"undefined __thiscall BuildTerrainSpatialNodesRecursive(OGLTerrain * this, undefined4 depth, undefined4 param_2, undefined4 bounds_min)"
-undefined-return,20025ac0,undefined DestroyByteArrayWithRangeClear()
 undefined-return,20025bd3,undefined Catch@20025bd3()
 undefined-return,20025be7,undefined Catch@20025be7()
 undefined-return,20025d6c,undefined Catch@20025d6c()
@@ -1887,7 +2072,6 @@ undefined-return,20025ebc,undefined Catch@20025ebc()
 undefined-return,20025ee0,"undefined4 __thiscall ParseTerrainParameters(OGLTerrain * this, undefined4 param_1, undefined1 param_2)"
 undefined-return,20026456,undefined Catch@20026456()
 undefined-return,2002646a,undefined Catch@2002646a()
-undefined-return,200264d0,undefined __fastcall GetTArrayCheckedCount(OGLTArrayHeader * array)
 undefined-return,20026530,"undefined __thiscall ReallocateTArrayByStride(void * this, undefined4 element_stride)"
 undefined-return,200265a0,"undefined __thiscall InitializeByteArrayFromCString(void * this, undefined4 string)"
 undefined-return,20026770,undefined __fastcall GetByteArrayDataOrEmpty(undefined4 array)
@@ -1911,13 +2095,9 @@ undefined-return,20028df0,undefined ClearTArrayAndReserveByStride()
 undefined-return,20028e56,undefined Catch@20028e56()
 undefined-return,20028e6a,undefined Catch@20028e6a()
 undefined-return,20028e90,"undefined __thiscall RemoveByteArrayRange(void * this, undefined4 offset, undefined4 param_2)"
-undefined-return,20028ed0,undefined __fastcall ReallocateTArrayStride24(OGLTArrayHeader * array)
-undefined-return,20028f60,undefined __fastcall AppendQueued3DFanToRenderBatch(OGLQueuedFan3D * param_1)
 undefined-return,20029480,undefined ConstructQueued3DFan()
-undefined-return,200295c0,undefined __fastcall AppendQueued2DFanToRenderBatch(OGLQueuedFan2D * param_1)
 undefined-return,20029940,undefined ConstructQueued2DFan()
 undefined-return,20029b40,undefined __fastcall TestCurveBoundsVisibility(undefined4 curve)
-undefined-return,20029d00,undefined QueueCurveRenderElement()
 undefined-return,2002b380,undefined RenderCurvePatchElement()
 undefined-return,2002c4ec,undefined Catch@2002c4ec()
 undefined-return,2002c500,undefined Catch@2002c500()
@@ -1941,8 +2121,6 @@ undefined-return,20030f79,undefined Catch@20030f79()
 undefined-return,20030f8d,undefined Catch@20030f8d()
 undefined-return,20030fd0,undefined ComputeFaceRenderElementCenter()
 undefined-return,200322c0,undefined ReturnTrueStub()
-undefined-return,200322d0,undefined CullAndQueueWorldModelRenderElement()
-undefined-return,20032350,undefined EmitWorldModelRenderElementBatch()
 undefined-return,20032d10,undefined __stdcall SubdividePatchCollisionGridRows(OGLPatchGrid * grid)
 undefined-return,20032fa0,undefined __stdcall RemoveCoincidentPatchGridRows(OGLPatchGrid * grid)
 undefined-return,20033190,undefined BuildPatchCollisionFacets()
@@ -1962,10 +2140,6 @@ undefined-return,20035f70,undefined ResizeFourChannelImageWithIPL()
 undefined-return,20036640,undefined ClearEffectorRegistry()
 undefined-return,20036733,undefined Catch@20036733()
 undefined-return,20036747,undefined Catch@20036747()
-undefined-return,20036770,undefined CloneEffectorPreservingRegistryIndex()
-undefined-return,20036960,undefined ConstructSixteenStride120Entries()
-undefined-return,200369c0,undefined DestructStride120Entry()
-undefined-return,20038750,undefined RendererAllocTaggedIfNonzero()
 undefined-return,20038770,undefined InitializeThreeWordHeader()
 undefined-return,20038987,undefined Catch@20038987()
 undefined-return,2003899b,undefined Catch@2003899b()
@@ -2026,11 +2200,9 @@ undefined-return,20040470,undefined Catch@20040470()
 undefined-return,20040484,undefined Catch@20040484()
 undefined-return,20040670,undefined Catch@20040670()
 undefined-return,20040684,undefined Catch@20040684()
-undefined-return,20040860,undefined __fastcall DestructTextureLayer(OGLTextureLayer * layer)
 undefined-return,200409a0,"undefined __thiscall CopyTextureLayerDeep(OGLTextureLayer * this, undefined4 destination)"
 undefined-return,20040b40,"undefined __thiscall AssignTextureLayerAnimationData(OGLEffectorTextureSequence * this, undefined4 source)"
 undefined-return,20040c90,"undefined __thiscall AppendNewTextureLayers(void * this, undefined4 count)"
-undefined-return,20040d80,undefined InitializeTextureLayerModifiers()
 undefined-return,20040d90,undefined InitializePointerArraySized()
 undefined-return,20040ef0,"undefined __thiscall InitializeArrayStride60Sized(void * this, undefined4 count)"
 undefined-return,20040fe0,undefined ReallocateTArrayStride56()
@@ -2043,17 +2215,14 @@ undefined-return,2004115b,undefined Catch@2004115b()
 undefined-return,20041200,"undefined __thiscall FindWordKeyHashMapValue(void * this, undefined4 key)"
 undefined-return,20041278,undefined Catch@20041278()
 undefined-return,2004128c,undefined Catch@2004128c()
-undefined-return,200412d0,undefined DeleteRenderElementBase()
 undefined-return,200412f0,undefined __fastcall RebuildWordKeyHashBuckets(OGLWordHashMap * map)
 undefined-return,2004142d,undefined Catch@2004142d()
 undefined-return,20041441,undefined Catch@20041441()
-undefined-return,20041470,undefined RendererAllocTaggedWithExceptionFrame()
 undefined-return,200414d0,undefined Catch@200414d0()
 undefined-return,200414e4,undefined Catch@200414e4()
 undefined-return,20041600,"undefined __thiscall InsertWordKeyHashMapEntry(void * this, undefined4 key, undefined4 param_2)"
 undefined-return,2004173e,undefined Catch@2004173e()
 undefined-return,20041752,undefined Catch@20041752()
-undefined-return,20041780,undefined DestroyArrayStride12Checked()
 undefined-return,20041830,"undefined __thiscall GetArrayStride12OffsetChecked(void * this, undefined4 index)"
 undefined-return,200418f1,undefined Catch@200418f1()
 undefined-return,20041905,undefined Catch@20041905()
@@ -2061,16 +2230,13 @@ undefined-return,20041a20,"undefined __thiscall RemoveArrayStride12Range(void * 
 undefined-return,20041a70,undefined AppendArrayStride12AndGetPointer()
 undefined-return,20041abd,undefined Catch@20041abd()
 undefined-return,20041ad1,undefined Catch@20041ad1()
-undefined-return,20041b00,undefined AppendArrayStride12Count()
 undefined-return,20041b46,undefined Catch@20041b46()
 undefined-return,20041b5a,undefined Catch@20041b5a()
 undefined-return,20041b80,"undefined __thiscall AppendUninitializedArrayByStride(void * this, undefined4 count, undefined4 param_2)"
 undefined-return,20041c7a,undefined Catch@20041c7a()
 undefined-return,20041c8e,undefined Catch@20041c8e()
 undefined-return,20041d00,undefined FormatIntoSharedStringBuffer()
-undefined-return,20041d50,undefined CopyPathBeforeExtensionLikeDot()
 undefined-return,20041df0,undefined __cdecl GetFileLengthPreservePosition(undefined4 file)
-undefined-return,20043800,undefined ApplyVertexWaveDeformPosition()
 undefined-return,20043a70,undefined DeformVerticesFromCenter()
 undefined-return,20043bc0,undefined ComputeEnvironmentMapTexcoords()
 undefined-return,200440f0,undefined RotateVertexTexcoords()
@@ -2078,7 +2244,6 @@ undefined-return,20044410,undefined ComputeBatchVertexFogFactors()
 undefined-return,20044900,undefined LookupFogFactor()
 undefined-return,20044f90,undefined LoadRendererFontsAndGlyphMetrics()
 undefined-return,20045250,undefined WrapFontTextFromCurrentCursor()
-undefined-return,20045550,undefined MeasureAndWrapFontText()
 undefined-return,20045880,undefined DrawScaledFontGlyph()
 undefined-return,20045990,undefined DrawFormattedFontText()
 undefined-return,20046460,undefined __fastcall SetCachedRendererEffectOverride(undefined4 override_value)
@@ -2089,23 +2254,16 @@ undefined-return,20046839,undefined Catch@20046839()
 undefined-return,20047ca0,undefined OccludeAndQueueSceneObjects()
 undefined-return,200480c6,undefined Catch@200480c6()
 undefined-return,200480da,undefined Catch@200480da()
-undefined-return,20048720,undefined UpdateBspPotentialVisibility()
-undefined-return,200489f0,undefined OccludeBspWorld()
 undefined-return,20048c40,undefined CollectVisibleWorldAndSceneItems()
 undefined-return,20048dd0,undefined BuildViewFrustumSidePlanes()
 undefined-return,20049d80,undefined GetWindowsGLInitializedFlag()
-undefined-return,20049d90,undefined LoadModelByNameWithInvertedFlag()
 undefined-return,20049de5,undefined Catch@20049de5()
 undefined-return,20049df9,undefined Catch@20049df9()
-undefined-return,20049e20,undefined LoadWildcardTextureSequenceVirtual()
-undefined-return,20049e80,undefined CloneEffectorVirtual()
 undefined-return,20049ea0,undefined UnregisterAndDeleteEffectorVirtual()
-undefined-return,20049eb0,undefined ResetSceneRenderQueues()
 undefined-return,2004a2b0,undefined DispatchConditionalDefaultEffectorCallback()
 undefined-return,2004aa00,undefined BuildPortalOrMirrorCoordinateFrames()
 undefined-return,2004aed0,undefined BuildPortalViewState()
 undefined-return,2004b250,undefined TransformPointBetweenFrames()
-undefined-return,2004b2f0,undefined GroupRenderSurfacesByKeyAndEntity()
 undefined-return,2004b3a0,undefined ProcessLeadingPortalSurfaces()
 undefined-return,2004b5cb,undefined Catch@2004b5cb()
 undefined-return,2004b5df,undefined Catch@2004b5df()
@@ -2117,10 +2275,7 @@ undefined-return,2004b85e,undefined Catch@2004b85e()
 undefined-return,2004bc30,undefined ResolveMaterialAndDispatchDraw8c()
 undefined-return,2004bd10,undefined ResolveMaterialAndDispatchDraw98()
 undefined-return,2004bd50,undefined DrawRendererStatusOverlay()
-undefined-return,2004c220,undefined DrawEchoReplyOverlay()
 undefined-return,2004c2b0,"undefined __stdcall ParseNamedEffectorScriptFromRegistry(undefined4 name, undefined4 category)"
-undefined-return,2004c450,undefined FinalizeEffectorRenderLayersVirtual()
-undefined-return,2004c4f0,undefined FindOrCreateNamedTextureProcedureVirtual()
 undefined-return,2004ca00,undefined InitializeRenderElementBase()
 undefined-return,2004ca70,"undefined __stdcall AverageCurveVertexComponents(undefined4 left, undefined4 right, undefined4 result)"
 undefined-return,2004d2f4,undefined Catch@2004d2f4()
@@ -2133,46 +2288,23 @@ undefined-return,2004f330,undefined ParseNvRegisterCombinerScript()
 undefined-return,20050fd0,undefined TextureShaderLexerNextToken()
 undefined-return,20051be0,undefined TextureShaderLexerRefillBuffer()
 undefined-return,20052060,"undefined __cdecl TextureShaderLexerCreateBuffer(undefined4 input_stream, undefined4 buffer_size)"
-undefined-return,200521a0,undefined SetTextureShaderLexerInput()
 undefined-return,200521b0,undefined ParseNvTextureShaderScript()
-undefined-return,20053360,undefined NvShaderScriptCb_20053360()
-undefined-return,200533d0,undefined NvShaderScriptCb_200533d0()
 undefined-return,20053440,undefined NvShaderScriptCb_20053440()
-undefined-return,200534c0,undefined NvShaderScriptCb_200534c0()
-undefined-return,20053520,undefined NvShaderScriptCb_20053520()
-undefined-return,200535b0,undefined NvShaderScriptCb_200535b0()
 undefined-return,20053660,undefined NvShaderScriptCb_20053660()
-undefined-return,200536e0,undefined NvShaderScriptCb_200536e0()
-undefined-return,20053750,undefined NvShaderScriptCb_20053750()
 undefined-return,200537d0,undefined NvShaderScriptCb_200537d0()
-undefined-return,20053850,undefined NvShaderScriptCb_20053850()
-undefined-return,200538b0,undefined NvShaderScriptCb_200538b0()
 undefined-return,20053d00,undefined InitializeCombinerErrorList()
-undefined-return,20053d90,undefined ClearCombinerErrorList()
 undefined-return,20053e10,"undefined __thiscall AppendCombinerLineError(void * this, undefined4 message, undefined4 param_2)"
 undefined-return,20053e60,undefined GetCombinerErrorListStorage()
-undefined-return,20053e70,undefined ValidateCombinerProgram()
-undefined-return,20053ed0,undefined ApplyNvCombinerProgram()
 undefined-return,20053f20,undefined InitializeFourCombinerInputs()
 undefined-return,20053f50,undefined InitializeCombinerInput()
 undefined-return,20053f60,undefined InitializeTwoCombinerInputs()
-undefined-return,20053f80,undefined ValidateAndNormalizeFinalCombiner()
-undefined-return,200542b0,undefined __fastcall OpenGLApplyFinalCombinerInputs(OGLFinalCombiner * param_1)
 undefined-return,20054460,undefined ValidateGeneralCombinerProgram()
-undefined-return,200546b0,undefined ApplyNvGeneralCombinerStages()
-undefined-return,200547a0,undefined ValidateGeneralCombinerStage()
 undefined-return,20054870,undefined InitializeGeneralCombinerPortion()
-undefined-return,200548d0,undefined ValidateGeneralCombinerPortion()
 undefined-return,200549e0,undefined OpenGLApplyGeneralCombinerStage()
-undefined-return,20054b50,undefined ValidateGeneralCombinerOperation()
 undefined-return,20054c70,undefined InitializeTextureShaderInstruction()
 undefined-return,200551d0,undefined InitializeTextureShaderInstructionArray()
 undefined-return,20055200,undefined FreeTextureShaderInstructionArray()
-undefined-return,20055260,undefined ApplyTextureShaderInstructions()
-undefined-return,200552b0,undefined __fastcall ValidateAndPadTextureShaderInstructions(OGLTextureShaderInstructionArray * array)
 undefined-return,20055490,undefined DestructRendererCore()
-undefined-return,20055580,undefined GetRendererBuffer458c()
-undefined-return,20055590,undefined DeleteRendererCore()
 undefined-return,200555b0,undefined InitializeRendererCore()
 undefined-return,20055a80,undefined __fastcall InitializeOpenGLRenderState(OGLRenderer * param_1)
 undefined-return,20055d00,undefined VisitRendererConfigurationWithLocalCallbacks()
@@ -2186,7 +2318,6 @@ undefined-return,20056150,undefined Catch@20056150()
 undefined-return,20056180,undefined SetOrthographic2DViewport()
 undefined-return,200563b0,undefined BeginViewDepthAndClear()
 undefined-return,20056660,undefined SetPerspectiveProjectionAndViewport()
-undefined-return,20056880,undefined BeginSceneAndResetRenderQueues()
 undefined-return,2005691f,undefined Catch@2005691f()
 undefined-return,20056933,undefined Catch@20056933()
 undefined-return,20056960,undefined AccumulateOverdrawAndFinishScene()
@@ -2214,8 +2345,6 @@ undefined-return,20057dde,undefined Catch@20057dde()
 undefined-return,20057e00,"undefined __thiscall DrawTextureSubrect2D(void * this, OGLTextureInfo * texture, OGLRectXYWH * screen_rect, OGLRectXYWH * texture_source_rect, float * rgba_color, undefined4 draw_flags)"
 undefined-return,2005800c,undefined Catch@2005800c()
 undefined-return,20058020,undefined Catch@20058020()
-undefined-return,20058050,undefined DrawTextureSubrectByRegistryIndex()
-undefined-return,20058080,undefined DrawTextureQuadByRegistryIndex()
 undefined-return,200580b0,undefined LoadTextureAndGetRegistryIndex()
 undefined-return,200580e0,undefined DrawImmediatePoints3D()
 undefined-return,20058140,undefined DrawImmediateLineStrip3D()
@@ -2227,23 +2356,15 @@ undefined-return,200585c3,undefined Catch@200585c3()
 undefined-return,200585d7,undefined Catch@200585d7()
 undefined-return,20058600,undefined GetEffectorDrawRoutineByMode()
 undefined-return,20058770,undefined CreateVideoSurfaceTexture()
-undefined-return,20058930,undefined UploadVideoSurfacePixels()
-undefined-return,20058bd0,undefined SelectRendererFontIndex()
 undefined-return,20058bf0,undefined GetRendererFontIndex()
-undefined-return,20058c00,undefined GetSelectedRendererFontSlot()
-undefined-return,20058c20,undefined GetFontGlyphSizeByCharacterCode()
-undefined-return,20058c70,undefined GetFontGlyphWidthByCharacterCode()
-undefined-return,20058ca0,undefined GetFontGlyphHeightByCharacterCode()
 undefined-return,20058cd0,undefined DestructRendererCoreBase()
 undefined-return,20058d90,undefined GetFactoryInitializedValue()
-undefined-return,20058dc0,undefined DeleteRendererCoreBase()
 undefined-return,20058de0,undefined ParseHardwareEffectorLayer()
 undefined-return,20058f45,undefined Catch@20058f45()
 undefined-return,20058f59,undefined Catch@20058f59()
 undefined-return,20058f80,undefined ParseHardwareEffectorSection()
 undefined-return,2005928c,undefined Catch@2005928c()
 undefined-return,200592a0,undefined Catch@200592a0()
-undefined-return,200592e0,undefined DeleteTextureLayer()
 undefined-return,20059d20,undefined __cdecl GenerateNormalizationCubeMap(undefined4 face_size)
 undefined-return,20059fc0,undefined UnloadOpenGLLibrariesAndClearFunctions()
 undefined-return,2005ac90,undefined __fastcall LoadOpenGLDriverLibraries(OGLRenderer * param_1)
@@ -2260,29 +2381,15 @@ undefined-return,2005b640,undefined OpenGLResolveCoreAndExtensionFunctions()
 undefined-return,2005efde,undefined Catch@2005efde()
 undefined-return,2005eff2,undefined Catch@2005eff2()
 undefined-return,2005f020,undefined __fastcall OpenGLDetectExtensionsAndHardwareEffectorModes(OGLRenderer * param_1)
-undefined-return,20060d60,undefined GlLogCb_20060d60()
-undefined-return,200617e0,undefined LogGlColorMask()
-undefined-return,20061c40,undefined LogGlDepthRange()
-undefined-return,200637c0,undefined GlLogCb_200637c0()
-undefined-return,20063a40,undefined GlLogCb_20063a40()
-undefined-return,200647f0,undefined LogGlScissor()
-undefined-return,20064980,undefined LogGlStencilOp()
-undefined-return,20065120,undefined LogGlTexCoordPointer()
-undefined-return,20065b30,undefined LogGlVertexPointer()
-undefined-return,20065bf0,undefined LogGlViewport()
-undefined-return,20066910,undefined GlLogCb_20066910()
 undefined-return,2006bf10,"undefined __cdecl GenerateOpaqueRgbaTexturePixels(undefined4 param_1, undefined4 width, undefined4 height)"
 undefined-return,2006c0a0,undefined DownsampleRgbaTextureAndFreeSource()
 undefined-return,2006c470,undefined UploadGeneratedRgbaTextureWithMipmaps()
 undefined-return,2006dca0,undefined CopyThreeDwords()
-undefined-return,2006dd40,undefined DestructStride12Grid()
 undefined-return,2006dd50,"undefined __thiscall ResizeStride12Grid(void * this, undefined4 width, undefined4 height)"
 undefined-return,2006ddc0,"undefined __thiscall FillStride12Grid(void * this, undefined4 value)"
 undefined-return,2006de00,"undefined __thiscall ConstructWindowsPbuffer(void * this, undefined4 width, undefined4 height, undefined4 flags)"
 undefined-return,2006de30,undefined DestroyWindowsPbufferResources()
-undefined-return,2006de60,undefined RecreateLostWindowsPbuffer()
 undefined-return,2006e180,undefined __fastcall MakeWindowsPbufferCurrent(OGLWindowsPbuffer * pbuffer)
-undefined-return,2006e350,undefined DeletePixelShader()
 undefined-return,2006e370,undefined __fastcall DestructPixelShader(undefined shader)
 undefined-return,2006e607,undefined Catch@2006e607()
 undefined-return,2006e61b,undefined Catch@2006e61b()
@@ -2290,7 +2397,6 @@ undefined-return,2006e650,undefined CompileAndUploadPixelShader()
 undefined-return,2006e820,undefined BindOrDisablePixelShader()
 undefined-return,2006e940,undefined InitializePixelShaderBaseVtable()
 undefined-return,2006e980,undefined DeletePixelShaderInterfaceBase()
-undefined-return,2006e9a0,undefined ResetMultitextureStateToBaseLayer()
 undefined-return,2006f230,undefined AllocateNvidiaRenderBuffers()
 undefined-return,2006f5f0,undefined __fastcall InitializeRenderBuffersAndLookupTables(OGLRenderer * param_1)
 undefined-return,200700d0,"undefined __stdcall BuildSkyboxFaceVertex(undefined4 face_s, undefined4 face_t, undefined4 face_index, undefined4 vertex_out)"
@@ -2299,7 +2405,6 @@ undefined-return,20071cf0,"undefined __cdecl TransformSkyLocalPointToWorld(undef
 undefined-return,200723b0,undefined DrawMeshUntexturedWhite()
 undefined-return,20072510,undefined DrawMeshNormalLines()
 undefined-return,20072930,undefined EffectorDrawCb_20072930()
-undefined-return,20072ba0,undefined EffectorDrawCb_20072ba0()
 undefined-return,20072c20,"undefined __cdecl EmitTriangleIndicesAsStrips(undefined4 indices, undefined4 emit_index)"
 undefined-return,20072cf0,undefined DrawEffectorStripsDualTexture()
 undefined-return,20072e90,undefined DrawEffectorTrianglesDualTexture()
@@ -2309,8 +2414,6 @@ undefined-return,20074226,undefined Catch@20074226()
 undefined-return,2007423a,undefined Catch@2007423a()
 undefined-return,2007477b,undefined Catch@2007477b()
 undefined-return,2007478f,undefined Catch@2007478f()
-undefined-return,200747d0,undefined RenderSortedSurfaceRange()
-undefined-return,20074ca0,undefined RenderSortedSurfaceRangeWithTimingLog()
 undefined-return,200751d2,undefined Catch@200751d2()
 undefined-return,200751e6,undefined Catch@200751e6()
 undefined-return,200752ea,undefined Catch@200752ea()
@@ -2319,7 +2422,6 @@ undefined-return,20075320,undefined __cdecl NormalizeVector3ReturnLength(undefin
 undefined-return,20075380,undefined RenderPortalViewAndSurfaces()
 undefined-return,20075534,undefined Catch@20075534()
 undefined-return,20075548,undefined Catch@20075548()
-undefined-return,20075f00,undefined TransformPointHomogeneous()
 undefined-return,200760b0,undefined FastInverseSquareRoot()
 undefined-return,200760e0,undefined DrawStencilShadowSilhouetteQuads()
 undefined-return,200762a0,undefined BuildAndRenderStencilShadowVolume()
@@ -2327,12 +2429,10 @@ undefined-return,200767b0,undefined DestructProceduralCircularMesh()
 undefined-return,200768c0,undefined __fastcall CompileStripMeshDisplayList(OGLStripMesh * mesh)
 undefined-return,20077100,undefined DrawTerrainChunkFullDetailDisplayList()
 undefined-return,200772e0,undefined DrawTerrainChunkLodWithStitchedEdges()
-undefined-return,20078280,undefined __fastcall DeleteTerrainSectorDisplayLists(OGLTerrainSector * sector)
 undefined-return,200782c0,undefined DrawTerrainChunkLodHeightAlphaStitched()
 undefined-return,20079f90,undefined DestroyWindowsRendererWindowAndContext()
 undefined-return,2007a091,undefined Catch@2007a091()
 undefined-return,2007a0a5,undefined Catch@2007a0a5()
-undefined-return,2007a0d0,undefined MakeWindowsRendererContextCurrent()
 undefined-return,2007a0f0,undefined LogWindowsPixelFormat()
 undefined-return,2007a48b,undefined Catch@2007a48b()
 undefined-return,2007a49f,undefined Catch@2007a49f()
@@ -2368,13 +2468,9 @@ undefined-return,2007f9e0,undefined CreateTextureFromImageObject()
 undefined-return,20080740,undefined ReloadTextureRegistryAfterContextReset()
 undefined-return,20080a89,undefined Catch@20080a89()
 undefined-return,20080a9d,undefined Catch@20080a9d()
-undefined-return,20080c10,undefined BindActiveRegistryTexturesSequentially()
 undefined-return,20080ea0,undefined DisableTextureLayerTexgen()
 undefined-return,20081520,undefined BindTextureHandleCachedVirtual()
-undefined-return,200817d0,undefined DeleteVertexProgram()
-undefined-return,200817f0,undefined __fastcall DestructVertexProgram(OGLVertexProgram * program)
 undefined-return,200819d0,undefined DestructVertexProgramBase()
-undefined-return,20081a30,undefined DeleteVertexProgramBase()
 undefined-return,20081ab0,"undefined __stdcall ParseVertexProgramParameterComponent(undefined4 component_index, undefined4 parameter_vector, undefined4 component_type, undefined4 param_4, undefined4 param_5)"
 undefined-return,20081bb0,undefined ParseVertexProgramParameterVector()
 undefined-return,20081d74,undefined Catch@20081d74()
@@ -2383,84 +2479,47 @@ undefined-return,20081db0,undefined ParseVertexProgramScript()
 undefined-return,2008215b,undefined Catch@2008215b()
 undefined-return,2008216f,undefined Catch@2008216f()
 undefined-return,200821a0,undefined CompileAndUploadVertexProgram()
-undefined-return,200822c0,undefined UploadNvVertexProgram()
 undefined-return,20082380,undefined BindOrDisableVertexProgram()
 undefined-return,20082460,undefined InitializeVertexProgramBaseVtable()
 undefined-return,20082470,undefined DeleteVertexProgramInterfaceBase()
-undefined-return,20082490,undefined ReadDdsFromSharedMemory()
 undefined-return,200824b0,undefined DecodeDdsFromSharedMemory()
 undefined-return,200825b0,undefined AllocateDdsDecodedImage()
 undefined-return,20082600,undefined DecodeDdsMipLevels()
-undefined-return,20082da0,undefined ComputeDxtBlockDataSize()
 undefined-return,200833c0,"undefined __cdecl BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out)"
-undefined-return,20083630,undefined SkipScriptComments()
-undefined-return,200839a0,undefined ExtractScriptAssignmentValue()
 undefined-return,20084e10,undefined ResourceFileFallbackOpenStub()
-undefined-return,20084ea0,undefined DestructResourceCacheEntry()
 undefined-return,20084ee0,undefined ConstructResourceFileHandle()
-undefined-return,20085180,undefined GetResourceFileError()
-undefined-return,20085190,undefined GetResourceFileCacheEntry()
 undefined-return,200851b0,"undefined __thiscall OpenResourceFile(OGLResourceFileHandle * this, undefined4 access_mode)"
 undefined-return,20085510,undefined CloseResourceFileCacheEntry()
 undefined-return,20085630,"undefined __thiscall FindResourceEntry(void * this, undefined4 entry_name)"
 undefined-return,20085930,undefined ReadResourceEntryIntoBuffer()
-undefined-return,20085b50,undefined ReadResourceEntryByNameIntoBuffer()
 undefined-return,20085b70,"undefined __thiscall ReadResourceEntryChunkAllocated(OGLResourceFileHandle * this, undefined4 entry_index, undefined4 param_2)"
-undefined-return,20085ce0,undefined ReadResourceEntryChunkByName()
-undefined-return,20085d70,undefined GetResourceEntryLength()
-undefined-return,20085dd0,undefined GetResourceEntryLengthByName()
 undefined-return,20086040,undefined InitializeNameInternTableStorage()
 undefined-return,200860c0,undefined AllocateInternedNameEntry()
-undefined-return,20086130,undefined FindOrInternName()
 undefined-return,200863f0,undefined RegisterInternedNameEntry()
 undefined-return,20086500,undefined ConstructImageBase()
-undefined-return,20086530,undefined DeleteImageBase()
-undefined-return,200865a0,undefined AllocateImagePixelBuffers()
-undefined-return,20086620,undefined FreeImageColorHashTable()
 undefined-return,200866d0,undefined __cdecl LoadImageFromFilePath(undefined4 path)
 undefined-return,20086730,undefined __cdecl LoadImageFromFileStream(undefined4 file)
 undefined-return,20086790,"undefined __cdecl LoadImageFromMemoryByFormatProbe(undefined4 data, undefined4 data_length)"
 undefined-return,20086b60,"undefined __cdecl BuildPaletteByHistogramBoxSplitting(undefined4 palette_out, undefined4 palette_count_inout, undefined4 reserve_transparent_index)"
-undefined-return,20087840,undefined __fastcall ComputeQuantizationBoxWeightedExtent(OGLQuantizationBox * param_1)
-undefined-return,200878b0,undefined __fastcall CountQuantizationBoxHistogram(OGLQuantizationBox * param_1)
-undefined-return,20087970,undefined TrimQuantizationBoxRedMinimum()
-undefined-return,20087a40,undefined TrimQuantizationBoxRedMaximum()
-undefined-return,20087b20,undefined TrimQuantizationBoxGreenMinimum()
-undefined-return,20087c00,undefined TrimQuantizationBoxGreenMaximum()
-undefined-return,20087ce0,undefined TrimQuantizationBoxBlueMinimum()
-undefined-return,20087dc0,undefined TrimQuantizationBoxBlueMaximum()
 undefined-return,20087ea0,undefined ComputeQuantizationBoxAverageColor()
-undefined-return,20088290,undefined DitherPixelsToQuantizedPalette()
 undefined-return,20088630,undefined QuantizeImagePixels()
 undefined-return,200886c0,undefined SetRgbColorOpaque()
 undefined-return,200886e0,undefined ConstructTiffImageFromCurrentPath()
-undefined-return,20088810,undefined DeleteTiffImage()
 undefined-return,20088830,undefined DestructTiffImage()
 undefined-return,20088870,undefined DestructTargaImage()
-undefined-return,20088880,undefined DeleteTargaImage()
 undefined-return,200888a0,undefined ConstructTargaImageFromMemory()
 undefined-return,20088e70,undefined ReadTargaPixel()
 undefined-return,20089070,undefined DestructJpegImage()
-undefined-return,20089080,undefined DeleteJpegImage()
 undefined-return,200890a0,undefined ConstructJpegImageWithIntelLibrary()
 undefined-return,20089350,undefined DestructPcxImage()
-undefined-return,20089360,undefined DeletePcxImage()
 undefined-return,20089380,"undefined __thiscall ConstructPcxImageFromMemory(OGLImage * this, undefined4 data, undefined4 param_2)"
-undefined-return,200895f0,undefined DecodeBmpImageData()
 undefined-return,20089a40,undefined ConstructBmpImageFromMemory()
-undefined-return,20089ae0,undefined DeleteBmpImage()
 undefined-return,20089b00,undefined DestructBmpImage()
 undefined-return,20089b10,"undefined __thiscall ConstructDdsImageFromMemory(OGLImage * this, undefined4 data, undefined4 param_2)"
-undefined-return,20089cd0,undefined DeleteDdsImage()
 undefined-return,20089cf0,undefined DestructDdsImage()
 undefined-return,2008a8c0,undefined DestructGifImage()
 undefined-return,2008a8d0,"undefined __thiscall ConstructPngImageFromMemory(OGLImage * this, undefined4 data, undefined4 param_2)"
-undefined-return,2008abf0,undefined DeletePngImage()
 undefined-return,2008ac10,undefined DestructPngImage()
-undefined-return,2008af80,undefined UpdateNearestPaletteLookupRedAxis()
-undefined-return,2008b150,undefined UpdateNearestPaletteLookupGreenAxis()
-undefined-return,2008b420,undefined UpdateNearestPaletteLookupBlueAxis()
-undefined-return,2008b600,undefined DeleteMsvcTypeInfo()
 undefined-return,2008b668,undefined MsvcAtExit()
 undefined-return,2008b680,undefined MsvcStackProbeAlloca()
 undefined-return,2008b6af,undefined MsvcConstructArrayWithUnwind()
@@ -2469,7 +2528,6 @@ undefined-return,2008b731,undefined MsvcDestructArrayWithUnwind()
 undefined-return,2008b799,undefined MsvcArrayDestructionUnwindHandler()
 undefined-return,2008b7b1,undefined MsvcDestructArrayReverse()
 undefined-return,2008b838,undefined MsvcDllCrtAttachDetach()
-undefined-return,2008b8e3,undefined entry()
 undefined-return,2008bad0,undefined Unwind@2008bad0()
 undefined-return,2008badb,undefined Unwind@2008badb()
 undefined-return,2008bae6,undefined Unwind@2008bae6()
@@ -2760,7 +2818,6 @@ undefined-return,2008d600,undefined Unwind@2008d600()
 undefined-return,2008d620,undefined Unwind@2008d620()
 undefined-return,2008d640,undefined Unwind@2008d640()
 undefined-return,2008e35f,undefined RunPatchedWaterKernelEvenFrame()
-undefined-return,2008e3b4,undefined PatchWaterKernelOddFrameOperands()
 undefined-return,2008e708,undefined RunPatchedWaterKernelOddFrame()
 undefined-return,2008e780,undefined SparksRunPatchedFilterVariantB()
 undefined-return,2008e8e0,undefined SparksRunPatchedFilterVariantA()
@@ -2773,8 +2830,15 @@ undefined-return,20590ac3,undefined SparksWritableFilterLoopVariantA()
 untyped-this,20002830,"void __thiscall SetThreeWordComponents(void * this, float x, float y, float z)"
 untyped-this,200036d0,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)"
 untyped-this,20003790,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)"
+untyped-this,20003940,"void * __thiscall DeleteWaterBaseProcedure(void * this, byte param_1)"
+untyped-this,20004810,"void * __thiscall DeleteWaterProcedure(void * this, byte param_1)"
+untyped-this,200059f0,"void * __thiscall DeleteWaterPhongProcedure(void * this, byte param_1)"
 untyped-this,20005aa0,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)"
+untyped-this,20006e80,"void __thiscall HandleSparkInput(void * this, int param_1, int param_2, uint param_3)"
+untyped-this,20007250,"OGLSparksProcedure * __thiscall DeleteSparksProcedure(void * this, byte param_1)"
+untyped-this,2000afe0,"void * __thiscall DeleteGlassProcedure(void * this, byte param_1)"
 untyped-this,2000c090,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)"
+untyped-this,2000c130,"void * __thiscall DeleteInlineBrushModel(void * this, byte param_1)"
 untyped-this,2000c5d0,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)"
 untyped-this,2000c5e0,"int __thiscall ReturnZeroEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)"
 untyped-this,2000c5f0,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)"
@@ -2783,28 +2847,43 @@ untyped-this,2000c610,"int __thiscall ReturnOneEffectorSlot(void * this, int arg
 untyped-this,2000c620,"float __thiscall ReturnOneFloatEffectorSlot(void * this, int arg1)"
 untyped-this,2000c630,"int __thiscall ReturnNegOneEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5)"
 untyped-this,2000c640,"int __thiscall ReturnNegOneEffectorSlotB(void * this, int arg1, int arg2, int arg3, int arg4)"
+untyped-this,2000e070,void __thiscall SelectCullAndQueueMeshModel(void * this)
+untyped-this,2000e210,void __thiscall CloneRenderElementBase(void * this)
 untyped-this,2000e2a0,"int __thiscall RenderElementReturnZeroPop20(void * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)"
 untyped-this,2000e2b0,"int __thiscall RenderElementReturnOnePop12(void * this, uint arg1, uint arg2, uint arg3)"
 untyped-this,2000e2c0,"void __thiscall RenderElementNoOpPop8(void * this, uint unused_arg1, uint unused_arg2)"
+untyped-this,20013690,"void * __thiscall DeleteSmdModel(void * this, byte param_1)"
 untyped-this,20013eb0,"undefined __thiscall FindBoneMaterialIndexByName(void * this, undefined4 material_name)"
 untyped-this,20013fa0,"undefined __thiscall FindSmdBoneByBaseName(void * this, undefined4 base_name)"
+untyped-this,20015c20,"void __thiscall LoadTemporarySmdAnimationResource(void * this, char * param_1)"
 untyped-this,200186e0,"undefined __thiscall UpdateSmdBoneHierarchyTransforms(void * this, OGLSmdBoneLink * bone_link, undefined4 param_2)"
+untyped-this,20018e30,"void __thiscall CullSmdBonesAndAssignFog(void * this, int param_1)"
 untyped-this,2001b8c0,"int __thiscall LookupSmdNamedBoneAliasIndex(void * this, char * alias_name)"
 untyped-this,2001c320,"int __thiscall ReturnOneSmdModelSlot(void * this, int arg1, int arg2, int arg3, int arg4)"
 untyped-this,2001c380,"int __thiscall GetSmdBoneGroupIndex(void * this, int bone_index)"
+untyped-this,2001c740,"void __thiscall AppendTArrayStride8TwoWords(void * this, uint param_1, uint param_2)"
 untyped-this,2001c840,"undefined __thiscall GrowTArrayStride4Count(void * this, undefined4 additional_count)"
 untyped-this,2001c9d0,"undefined __thiscall GrowTArrayStride14Count(void * this, undefined4 additional_count)"
+untyped-this,2001ca50,"void * __thiscall DeleteSmdRenderElementBase(void * this, byte param_1)"
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
+untyped-this,2001fec0,"OGLSmdBoneTrack * __thiscall DeleteSmdAnimationBoneTrack(void * this, byte param_1)"
 untyped-this,20020450,"undefined __thiscall LoadSmaAnimationAction(void * this, undefined4 action_index)"
 untyped-this,20021bf0,"undefined __thiscall InitializeProceduralCircularMesh(void * this, undefined4 param_1, undefined4 segments)"
+untyped-this,20021cf0,"void * __thiscall DeleteProceduralCircularMesh(void * this, byte param_1)"
 untyped-this,20021d10,"undefined __thiscall AppendProceduralMeshVertex(void * this, undefined4 normal, undefined4 param_2, undefined4 texcoord, undefined4 position)"
 untyped-this,20021ea0,"undefined __thiscall AppendProceduralMeshIndex(void * this, undefined4 index)"
+untyped-this,200226f0,"void __thiscall AppendTArrayStride12ThreeWords(void * this, uint param_1, uint param_2, uint param_3)"
+untyped-this,20022750,"void __thiscall AppendTArrayStride8TwoWordsProcedural(void * this, uint param_1, uint param_2)"
 untyped-this,200227b0,"undefined __thiscall GrowTArrayStride12Count(void * this, undefined4 additional_count)"
 untyped-this,20022800,"undefined __thiscall GrowTArrayStride8Count(void * this, undefined4 additional_count)"
 untyped-this,20022850,"void __thiscall CopyThreeWordsProcedural(void * this, float * src)"
+untyped-this,20022870,"void __thiscall TransformPointMatrix4x4Procedural(void * this, float * param_1, float * param_2)"
+untyped-this,20022a80,"void * __thiscall DeleteProceduralBranchObject(void * this, byte param_1)"
 untyped-this,200231c0,"void __thiscall InvokeSlot8WithOffset2c(void * this, void * context)"
+untyped-this,20023d40,"OGLTerrain * __thiscall DeleteTerrainObject(void * this, byte param_1)"
 untyped-this,20023f30,"void __thiscall InvokeSlot8WithOffset2cAnd8(void * this, void * context)"
 untyped-this,20023f50,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)"
+untyped-this,20025ac0,void __thiscall DestroyByteArrayWithRangeClear(void * this)
 untyped-this,20026530,"undefined __thiscall ReallocateTArrayByStride(void * this, undefined4 element_stride)"
 untyped-this,20026560,"void * __thiscall InitializeTArraySizedByStride(void * this, undefined4 element_count, undefined4 param_2)"
 untyped-this,200265a0,"undefined __thiscall InitializeByteArrayFromCString(void * this, undefined4 string)"
@@ -2814,6 +2893,7 @@ untyped-this,20028c70,"undefined __thiscall GetByteArrayOffsetCheckedConst(void 
 untyped-this,20028e90,"undefined __thiscall RemoveByteArrayRange(void * this, undefined4 offset, undefined4 param_2)"
 untyped-this,20029ae0,"void __thiscall TracePatchCollisionWrapper(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)"
 untyped-this,20029b10,"void __thiscall TestBoxAgainstPatchWrapper(void * this, void * arg1, void * arg2, void * arg3, void * arg4)"
+untyped-this,20029d00,"void __thiscall QueueCurveRenderElement(void * this, OGLBspSurfaceLightmap * param_1)"
 untyped-this,2002f450,"void __thiscall AddFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f480,"void __thiscall SubtractFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f4b0,"void __thiscall DivideFourFloatComponents(void * this, float * out, float divisor)"
@@ -2823,47 +2903,120 @@ untyped-this,20030540,"bool __thiscall CheckElementSphereOutsideFrustum(void * t
 untyped-this,20030580,"int __thiscall CheckElementDistanceCutoff(void * this, void * arg1, void * context, float distance)"
 untyped-this,20031430,"int __thiscall TransformElementMatrixRows(void * this, float * matrix_a, float * matrix_b, float * out_a, float * out_b, int max_count)"
 untyped-this,20032290,"int __thiscall ActivateSkyZoneRenderElement(void * this, int param_1, int param_2, void * pSurface)"
+untyped-this,200322d0,"void __thiscall CullAndQueueWorldModelRenderElement(void * this, int param_1)"
+untyped-this,20032350,void __thiscall EmitWorldModelRenderElementBatch(void * this)
 untyped-this,20033b10,"undefined __thiscall AddPatchFacetBevelPlanes(void * this, OGLPatchCollisionFacet * facet)"
 untyped-this,20034460,"undefined __thiscall ValidatePatchFacetWinding(void * this, OGLPatchCollisionFacet * facet)"
+untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
+untyped-this,200369c0,void __thiscall DestructStride120Entry(void * this)
+untyped-this,200389d0,"int __thiscall EffectorScanAndReadScriptFiles(void * this, char * directory, int is_hardware)"
 untyped-this,200391b0,"OGLEffector * __thiscall EffectorFindOrCreate(void * this, char * name, int lightmap_index, int media_type, uint flags)"
 untyped-this,20039700,"char * __thiscall EffectorFindScriptText(void * this, byte * name)"
+untyped-this,20039bf0,"void __thiscall ParseEffectorVertexDeform(void * this, char * deform_type, int param_2, int param_3)"
 untyped-this,200406b0,"int __thiscall SunFlaresUpdateStageFrames(void * this, void * pRenderState, float flTime)"
 untyped-this,20040c90,"undefined __thiscall AppendNewTextureLayers(void * this, undefined4 count)"
+untyped-this,20040d80,void __thiscall InitializeTextureLayerModifiers(void * this)
 untyped-this,20040ef0,"undefined __thiscall InitializeArrayStride60Sized(void * this, undefined4 count)"
 untyped-this,200410a0,"undefined __thiscall SetWordKeyHashMapValue(void * this, undefined4 key, undefined4 param_2)"
 untyped-this,20041200,"undefined __thiscall FindWordKeyHashMapValue(void * this, undefined4 key)"
+untyped-this,200412d0,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(void * this, byte param_1)"
 untyped-this,20041600,"undefined __thiscall InsertWordKeyHashMapEntry(void * this, undefined4 key, undefined4 param_2)"
+untyped-this,20041780,void __thiscall DestroyArrayStride12Checked(void * this)
 untyped-this,20041830,"undefined __thiscall GetArrayStride12OffsetChecked(void * this, undefined4 index)"
 untyped-this,20041a20,"undefined __thiscall RemoveArrayStride12Range(void * this, undefined4 index, undefined4 param_2)"
+untyped-this,20041b00,"void __thiscall AppendArrayStride12Count(void * this, uint param_1)"
 untyped-this,20041b80,"undefined __thiscall AppendUninitializedArrayByStride(void * this, undefined4 count, undefined4 param_2)"
+untyped-this,20045550,"int * __thiscall MeasureAndWrapFontText(void * this, int * out_width, int max_width, int * out_height, int * out_lines)"
 untyped-this,20045ed0,"OGLTextureInfo * __thiscall FindOrCreateLightTextureImage(void * this, char * pszName, int nWidth, int nHeight, uint dwGlTexId)"
-untyped-this,200463a0,"void __thiscall InitializeLightMaterialColors(void * this, float * pMaterialColors)"
+untyped-this,200463a0,void __thiscall InitializeLightMaterialColors(void * this)
+untyped-this,20048720,void __thiscall UpdateBspPotentialVisibility(void * this)
+untyped-this,200489f0,void __thiscall OccludeBspWorld(void * this)
 untyped-this,20049e50,"OGLEffector * __thiscall FindOrCreateEffectorVirtual(void * this, char * name, int lightmap_index, int media_type, uint flags)"
+untyped-this,20049eb0,void __thiscall ResetSceneRenderQueues(void * this)
+untyped-this,2004c220,"void __thiscall DrawEchoReplyOverlay(void * this, int param_1)"
 untyped-this,2004c2a0,"char * __thiscall GetStringSlotByIndex400(void * this, int index)"
 untyped-this,2004c510,"OGLRenderElementBase * __thiscall CreateRenderElementByType(void * this, int type)"
+untyped-this,20053d90,void __thiscall ClearCombinerErrorList(void * this)
 untyped-this,20053e10,"undefined __thiscall AppendCombinerLineError(void * this, undefined4 message, undefined4 param_2)"
+untyped-this,20053e70,void __thiscall ValidateCombinerProgram(void * this)
+untyped-this,20053ed0,void __thiscall ApplyNvCombinerProgram(void * this)
+untyped-this,20053f80,void __thiscall ValidateAndNormalizeFinalCombiner(void * this)
+untyped-this,200546b0,void __thiscall ApplyNvGeneralCombinerStages(void * this)
+untyped-this,200547a0,"void __thiscall ValidateGeneralCombinerStage(void * this, uint param_1)"
+untyped-this,200548d0,"void __thiscall ValidateGeneralCombinerPortion(void * this, uint param_1, uint param_2)"
+untyped-this,20054b50,"void __thiscall ValidateGeneralCombinerOperation(void * this, uint param_1, uint param_2)"
 untyped-this,20055210,"void * __thiscall AppendTextureShaderInstruction(void * this, undefined4 instruction)"
+untyped-this,20055260,void __thiscall ApplyTextureShaderInstructions(void * this)
+untyped-this,20055580,int __thiscall GetRendererBuffer458c(void * this)
+untyped-this,20055590,"void * __thiscall DeleteRendererCore(void * this, byte param_1)"
+untyped-this,20056880,void __thiscall BeginSceneAndResetRenderQueues(void * this)
 untyped-this,20057a50,"undefined __thiscall ReadFramebufferRgbaFlipped(void * this, undefined4 pixels_out)"
 untyped-this,20057d00,"uint __thiscall DrawBoundTextureQuad2D(void * this, int x, int y, int width, int height, uint flags)"
 untyped-this,20057e00,"undefined __thiscall DrawTextureSubrect2D(void * this, OGLTextureInfo * texture, OGLRectXYWH * screen_rect, OGLRectXYWH * texture_source_rect, float * rgba_color, undefined4 draw_flags)"
+untyped-this,20058050,"void __thiscall DrawTextureSubrectByRegistryIndex(void * this, int param_1, uint param_2, uint param_3, uint param_4, uint param_5)"
+untyped-this,20058080,"void __thiscall DrawTextureQuadByRegistryIndex(void * this, int param_1, uint param_2, uint param_3, uint param_4, uint param_5, uint param_6)"
 untyped-this,200581a0,"undefined __thiscall ReadTextureImageAndMetadata(void * this, undefined4 texture_index, undefined4 rgba_pixels_out, undefined4 width_out_actual, undefined4 height_out_actual, undefined4 gl_handle_out)"
 untyped-this,200588e0,"void __thiscall DeleteVideoSurfaceTexture(void * this, int texture_index)"
+untyped-this,20058930,"void __thiscall UploadVideoSurfacePixels(void * this, OGLTextureInfo * tex_a, OGLTextureInfo * tex_b, OGLTextureInfo * tex_c)"
+untyped-this,20058bd0,"void __thiscall SelectRendererFontIndex(void * this, int font_index)"
+untyped-this,20058c00,int __thiscall GetSelectedRendererFontSlot(void * this)
+untyped-this,20058c20,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)"
+untyped-this,20058c70,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)"
+untyped-this,20058ca0,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)"
+untyped-this,20058dc0,"void * __thiscall DeleteRendererCoreBase(void * this, byte param_1)"
+untyped-this,200592e0,"OGLTextureLayer * __thiscall DeleteTextureLayer(void * this, byte param_1)"
 untyped-this,2005ae70,"void __thiscall CopyRendererSelectionString(void * this, char * src)"
 untyped-this,2005f9a0,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)"
 untyped-this,2005fbe0,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)"
 untyped-this,20060750,"void __thiscall ConfigureOpenGLStateTable(void * this, void * state, int enable)"
+untyped-this,2006dd40,void __thiscall DestructStride12Grid(void * this)
 untyped-this,2006dd50,"undefined __thiscall ResizeStride12Grid(void * this, undefined4 width, undefined4 height)"
 untyped-this,2006ddc0,"undefined __thiscall FillStride12Grid(void * this, undefined4 value)"
 untyped-this,2006de00,"undefined __thiscall ConstructWindowsPbuffer(void * this, undefined4 width, undefined4 height, undefined4 flags)"
+untyped-this,2006de60,void __thiscall RecreateLostWindowsPbuffer(void * this)
+untyped-this,2006e350,"void * __thiscall DeletePixelShader(void * this, byte param_1)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
 untyped-this,20072350,"void __thiscall SubtractVector3ToOutput(void * this, float * out, float * rhs)"
 untyped-this,20072380,"void __thiscall AddVector3ToOutput(void * this, float * out, float * rhs)"
+untyped-this,200747d0,"void __thiscall RenderSortedSurfaceRange(void * this, OGLEffector * param_1, int param_2)"
+untyped-this,20074ca0,"void __thiscall RenderSortedSurfaceRangeWithTimingLog(void * this, OGLEffector * param_1, int param_2)"
 untyped-this,20076d10,"void __thiscall DrawQuadMeshWithLayer(void * this, void * unused, void * * layer_desc)"
+untyped-this,2007a0d0,bool __thiscall MakeWindowsRendererContextCurrent(void * this)
 untyped-this,2007e3d0,"bool __thiscall UpdateTextureRecordFromPixelsVirtual(void * this, uint existing_gl_handle, int width, uint height, OGLTextureInfo * texture_info, byte * pixels, uint compressed_payload_size)"
+untyped-this,20080c10,void __thiscall BindActiveRegistryTexturesSequentially(void * this)
 untyped-this,20081240,"void __thiscall CreateTextureFromPixelsVirtual(void * this, char * texture_name, int width, uint height, uint flags, byte * pixels, undefined4 unused_param)"
 untyped-this,20081270,"void __thiscall LoadIndexedTextureArchiveVirtual(void * this, char * texture_name, uint flags, uint existing_gl_handle, undefined4 unused_param, int variant_key)"
 untyped-this,200812a0,"void __thiscall LoadTextureArchiveOrImageVirtual(void * this, char * texture_name, uint flags, uint extra_flags, int variant_key)"
+untyped-this,200817d0,"OGLVertexProgram * __thiscall DeleteVertexProgram(void * this, byte param_1)"
+untyped-this,20081a30,"void * __thiscall DeleteVertexProgramBase(void * this, byte param_1)"
+untyped-this,200822c0,"void __thiscall UploadNvVertexProgram(void * this, int param_1, int param_2)"
+untyped-this,20084ea0,void __thiscall DestructResourceCacheEntry(void * this)
+untyped-this,20085180,uint __thiscall GetResourceFileError(void * this)
+untyped-this,20085190,OGLResourceCacheEntry * __thiscall GetResourceFileCacheEntry(void * this)
 untyped-this,20085630,"undefined __thiscall FindResourceEntry(void * this, undefined4 entry_name)"
+untyped-this,20085b50,"void __thiscall ReadResourceEntryByNameIntoBuffer(void * this, char * param_1, uint param_2)"
+untyped-this,20085ce0,"void __thiscall ReadResourceEntryChunkByName(void * this, char * param_1, uint param_2)"
+untyped-this,20085d70,"uint __thiscall GetResourceEntryLength(void * this, int param_1)"
+untyped-this,20085dd0,"void __thiscall GetResourceEntryLengthByName(void * this, char * param_1)"
+untyped-this,20086130,"int * __thiscall FindOrInternName(void * this, char * param_1, int param_2)"
+untyped-this,20086530,"void * __thiscall DeleteImageBase(void * this, byte param_1)"
 untyped-this,20086550,void __thiscall DestructImageBase(void * this)
+untyped-this,200865a0,"void __thiscall AllocateImagePixelBuffers(void * this, int param_1, int param_2)"
+untyped-this,20086620,void __thiscall FreeImageColorHashTable(void * this)
+untyped-this,20087970,bool __thiscall TrimQuantizationBoxRedMinimum(void * this)
+untyped-this,20087a40,bool __thiscall TrimQuantizationBoxRedMaximum(void * this)
+untyped-this,20087b20,bool __thiscall TrimQuantizationBoxGreenMinimum(void * this)
+untyped-this,20087c00,bool __thiscall TrimQuantizationBoxGreenMaximum(void * this)
+untyped-this,20087ce0,bool __thiscall TrimQuantizationBoxBlueMinimum(void * this)
+untyped-this,20087dc0,bool __thiscall TrimQuantizationBoxBlueMaximum(void * this)
+untyped-this,20088810,"void * __thiscall DeleteTiffImage(void * this, byte param_1)"
+untyped-this,20088880,"void * __thiscall DeleteTargaImage(void * this, byte param_1)"
+untyped-this,20089080,"void * __thiscall DeleteJpegImage(void * this, byte param_1)"
+untyped-this,20089360,"void * __thiscall DeletePcxImage(void * this, byte param_1)"
+untyped-this,200895f0,"void __thiscall DecodeBmpImageData(void * this, int param_1, int param_2)"
+untyped-this,20089ae0,"void * __thiscall DeleteBmpImage(void * this, byte param_1)"
+untyped-this,20089cd0,"void * __thiscall DeleteDdsImage(void * this, byte param_1)"
 untyped-this,2008a8a0,"void * __thiscall DestroyGifImage(void * this, byte flags)"
+untyped-this,2008abf0,"void * __thiscall DeletePngImage(void * this, byte param_1)"
+untyped-this,2008b600,"type_info * __thiscall DeleteMsvcTypeInfo(void * this, byte param_1)"
