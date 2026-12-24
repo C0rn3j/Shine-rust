@@ -316,10 +316,11 @@ address,rva,name,type,size,xref_count,comment
 101696a8,1696a8,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,206,.PAD RTTI Type Descriptor
 101696b8,1696b8,_Format_101696b8,/char *,4,203,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 10169e08,169e08,g_szBot_classname,/char *,4,8,"String literal ""bot"" classname/entity-type marker (CEntity::nEntity_type == 0x29 in RespawnClientEntity 0x10117a80). Used to halve fall damage for AI bots in ServerProcessRecentPlayerEvents (0x1004d5e0)."
-10169e98,169e98,g_cvar_cg_BrassTrail,/pointer,4,1,
-10169ec0,169ec0,g_cvar_cg_SmokeTrail,/pointer,4,1,
+10169e98,169e98,g_cvar_cg_BrassTrail,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_BrassTrail (enables smoke trail on ejected brass casings).
+10169ec0,169ec0,g_cvar_cg_SmokeTrail,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_SmokeTrail (enables projectile and casing smoke trail sprites).
 10169fd8,169fd8,g_cvar_cg_ShowEvents,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_ShowEvents (logs snapshot temp events when non-zero).
-1016a5a0,16a5a0,g_cvar_cg_IconItems,/pointer,4,1,
+1016a000,16a000,g_apszSnapshot_event_names,/char *[58],232,0,Authentic OG snapshot event name table for EClientSnapshotEvent values 0x20..0x59 (FirstEvent..None).
+1016a5a0,16a5a0,g_cvar_cg_IconItems,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_IconItems (renders 2D effector icons instead of 3D SMD pickup models when non-zero).
 1016a5d8,16a5d8,_Format_1016a5d8,/char *,4,47,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sprintf\n
 1016a690,16a690,g_cvar_cg_MarkTime,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_MarkTime (lifetime in seconds of persistent surface marks; fades over final 4.0s).
 1016a6b8,16a6b8,g_cvar_cg_NoMarks,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_NoMarks (disables surface decal marks when non-zero).
@@ -329,7 +330,7 @@ address,rva,name,type,size,xref_count,comment
 1016c3a8,16c3a8,g_cvar_cg_NoSound,/pointer,4,1,
 1016c56c,16c56c,_Mode_1016c56c,/char *,4,31,_Mode parameter of fopen\n
 1016c798,16c798,g_cvar_cg_NoSplash,/pointer,4,1,
-1016c7c0,16c7c0,g_cvar_cg_NoShadows,/pointer,4,2,
+1016c7c0,16c7c0,g_cvar_cg_NoShadows,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable cg_NoShadows (disables ground ShadowMark projection when non-zero).
 1016c878,16c878,g_sAnimDesc_CL3P_Switch_Pistol_Holster,/ghidra-mcp/CClientAnimDescriptor,36,1,"Client 3P switching_pistol holster descriptor: frames 0..9 (0.297s), flags 0x21, slot 2, completion ClientOnWeaponHolsterAnimComplete."
 1016c8a0,16c8a0,g_sAnimDesc_CL3P_Switch_Pistol_Draw,/ghidra-mcp/CClientAnimDescriptor,36,1,"Client 3P switching_pistol draw descriptor: frames 9..20 (0.363s), flags 0x21, slot 2, completion ClientOnWeaponDrawAnimComplete."
 1016c8c8,16c8c8,g_sAnimDesc_CL3P_Switch_MachineGun_Holster,/ghidra-mcp/CClientAnimDescriptor,36,1,"Client 3P switching_machinegun holster descriptor: frames 0..30 (0.990s), flags 0x21, slot 2, completion ClientOnWeaponHolsterAnimComplete."
@@ -378,7 +379,8 @@ address,rva,name,type,size,xref_count,comment
 1016df98,16df98,g_afThird_person_trace_mins,/float[3],12,2,"Minimum bounds [-4, -4, -4] used by ClientCalculateThirdPersonCamera for camera collision trace."
 1016dfa4,16dfa4,g_afThird_person_trace_maxs,/float[3],12,2,"Maximum bounds [4, 4, 4] used by ClientCalculateThirdPersonCamera for camera collision trace."
 1016e118,16e118,g_cvar_cg_cartridgeCaseTime,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_cartridgeCaseTime (lifetime in seconds for ejected shell casings; 0 disables shell ejection).
-1016e3d8,16e3d8,g_afRadial_trail_ring_points,/undefined4,4,6,
+1016e15c,16e15c,g_afShockwave_dir_table,/float[150],600,2,50 spherical 3D direction vectors used by ClientSpawnDirectionalMovingEffectObjects (ShockWave.ses burst).
+1016e3d8,16e3d8,g_afRadial_trail_ring_points,/float[28],112,6,"14-point unit circle table (x, y pairs) used for radial triangle-fan cones in ClientDrawObjectRadialEffect and ClientDrawProjectileRadialEffect."
 1016e680,16e680,g_cvar_cl_Name,/pointer,4,1,
 1016e6a8,16e6a8,g_cvar_cl_Color,/pointer,4,1,
 1016e6d0,16e6d0,g_cvar_cl_Model,/pointer,4,1,
@@ -949,6 +951,8 @@ address,rva,name,type,size,xref_count,comment
 101e78b8,1e78b8,g_nClient_local_team,/short,2,2,"Inferred from signed HUD loads: 1 blue, 2 red. Determines Domination score order and portrait tint."
 101e78bc,1e78bc,g_nClient_local_frags,/short,2,2,"Local player's frag count (signed 16-bit), written by svc opcode 10 in CClientParse_mfParseServerMessage and read by ClientDrawStatusHud."
 101e7db0,1e7db0,g_pClient_predicted_player,/ghidra-mcp/CCObject *,4,3,Pointer to client predicted local player CCObject (CClientGame::pPredicted_player_entity at 0x101a53d0 + 0x429e0).
+101e7db4,1e7db4,g_ppClient_queued_objects,/ghidra-mcp/CCObject * *,4,4,Pointer to per-frame array of up to 1024 queued CCObject* pointers for rendering.
+101e7db8,1e7db8,g_nClient_queued_object_count,/int,4,3,Count of queued CCObject* pointers (max 1024) in g_ppClient_queued_objects.
 101e7dcc,1e7dcc,g_pScoreboard_entries,/ghidra-mcp/ShineScoreboardEntry *,4,16,"Client array of ShineScoreboardEntry (stride 0x11c), length g_nScoreboard_max_clients + g_nScoreboard_max_bots."
 101e7de8,1e7de8,g_dwClient_match_flags,/uint,4,7,"Client match/intermission flags: 0x01=show intermission scoreboard, 0x40=TimeLimitHit, 0x80=FragLimitHit, 0x100=ServLoad."
 101e7df4,1e7df4,g_flClient_pending_fall_speed,/float,4,5,Pending local player landing impact speed for view/weapon spring dip and tactical kick. Written by ClientDispatchSnapshotEvent case 0x35 (param * 10.0f); consumed and cleared by ClientApplyInputRecoilJitter.
@@ -961,6 +965,8 @@ address,rva,name,type,size,xref_count,comment
 101e7e3c,1e7e3c,g_nClient_game_mode,/int,4,6,"Client active game mode read from server context message in ClientParseGameContextAndPrecache: 1 = Arcade, 2 = Tactical. Controls fall damage formula, landing kick, and HUD drawing."
 101e7e58,1e7e58,g_nClient_frame_media_pool_frame,/int,4,2,Frame number of the last reset for the 8-entry per-frame CCObject pool (g_aClient_frame_media_objects). Used by CCObject::QueueClientFrameMediaObject.
 101e7e5c,1e7e5c,g_nClient_frame_media_pool_count,/int,4,4,Number of entries used (0..8) in g_aClient_frame_media_objects for the current frame. Used by CCObject::QueueClientFrameMediaObject.
+101e9e60,1e9e60,g_pCvar_r_shadows,/ghidra-mcp/ShineConsoleVariable *,4,2,Cached pointer to renderer console variable r_shadows checked by ClientProjectObjectShadowMark.
+101e9e64,1e9e64,g_nCached_renderer_id_for_shadows,/int,4,2,Cached renderer ID used to invalidate g_pCvar_r_shadows lookup in ClientProjectObjectShadowMark.
 101e9e78,1e9e78,g_apSnapshotTriggerObjects,/ghidra-mcp/CCObject *[256],1024,3,"Snapshot objects with entity_kind in {3,4,5} collected by ClientBuildSnapshotCollisionObjectLists (0x10011ff0). Count is g_nNumSnapshotTriggerObjects (0x101ea278)."
 101ea278,1ea278,g_nNumSnapshotTriggerObjects,/int,4,6,"Count of snapshot objects with entity_kind in {3,4,5} stored in g_apSnapshotTriggerObjects (0x101e9e78) by ClientBuildSnapshotCollisionObjectLists (0x10011ff0)."
 101ea27c,1ea27c,g_apSnapshotSolidObjects,/ghidra-mcp/CCObject *[256],1024,7,Solid snapshot collision objects (field_0xd8 != 0) collected by ClientBuildSnapshotCollisionObjectLists (0x10011ff0) and traced by ClientTraceSnapshotCollisionObjects (0x100120a0). Count is g_nNumSnapshotSolidObjects (0x101ea67c).

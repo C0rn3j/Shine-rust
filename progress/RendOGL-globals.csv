@@ -242,12 +242,21 @@ address,rva,name,type,size,xref_count,comment
 200957a8,957a8,type_info::vftable,/pointer,4,3,
 2009c088,9c088,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 2009c098,9c098,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,152,.PAD RTTI Type Descriptor
+2009fce0,9fce0,g_aLight_flare_param_tokens,/ghidra-mcp/OGLScriptToken[8],64,1,"Script token table for LightFlare blocks: Flare, RgbStyle, ColorScale, EmitType, Offset, NoBreakable, NoLStyle."
+2009ff48,9ff48,g_anParticle_quad_indices,/int[6],24,3,"Static quad triangle index pattern {3, 0, 2, 2, 0, 1} used by RenderParticleSpray."
+2009ffb0,9ffb0,g_aParticle_collide_tokens,/ghidra-mcp/OGLScriptToken[5],40,1,"Script token table for ParticleSpray Collide blocks: PlaneAxis, PlaneOffs, Sparks, NumSparks."
+2009ffd8,9ffd8,g_aParticle_stage_param_tokens,/ghidra-mcp/OGLScriptToken[29],232,1,"Script token table for ParticleSpray stage parameter blocks (Yaw, Pitch, Speed, Life, Size, Mode, Color, Force, Move, StackSize, Squeeze)."
+200a00c0,a00c0,g_aParticle_spray_tokens,/ghidra-mcp/OGLScriptToken[10],80,1,"Script token table for ParticleSpray top-level blocks (TotalParticles, AllowMerge, Emits, VarEmits, Particle, StartPos, VarStartPos, Collide, Life)."
+200a0530,a0530,g_anPoly_blend_quad_indices,/int[6],24,2,"Static quad triangle index pattern {3, 0, 2, 2, 0, 1} used by EmitSpriteQuadVertices."
+200a0548,a0548,g_anPoly_blend_quad_uvs,/int[8],32,5,"Static quad UV coordinates {0,0, 1,0, 1,1, 0,1} used by EmitSpriteQuadVertices."
+200a0568,a0568,g_aPoly_blend_param_tokens,/ghidra-mcp/OGLScriptToken[9],72,1,"Script token table for PolyBlend/AnimPolyBlend effector blocks (Trace, Type, Scale, ScalX, ScalY, Orients, RGBStyle, AlphaStyle)."
+200a1208,a1208,g_aSystem_flare_entry_tokens,/ghidra-mcp/OGLScriptToken[5],40,1,"Script token table for SystemFlare entry blocks: Name, Location, Scale, Color."
 200a4358,a4358,g_cvar_r_Hand,/pointer,4,1,
 200a4368,a4368,g_nRender_hand,/int,4,2,
 200a4380,a4380,g_cvar_r_Intensity,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_Intensity (clamped > 1.0 in UpdateRendererGammaTables).
 200a43a8,a43a8,g_cvar_r_NoVis,/pointer,4,1,
 200a43d0,a43d0,g_cvar_r_NoBindTextures,/pointer,4,1,
-200a43f8,a43f8,g_cvar_r_NoCull,/pointer,4,1,
+200a43f8,a43f8,g_cvar_r_NoCull,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoCull (disables view frustum culling when non-zero).
 200a4420,a4420,g_cvar_r_DrawWorld,/pointer,4,1,
 200a4448,a4448,g_cvar_r_FullBright,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_FullBright (disables lightmaps when non-zero).
 200a4470,a4470,g_cvar_r_DrawObjects,/pointer,4,1,
@@ -286,7 +295,7 @@ address,rva,name,type,size,xref_count,comment
 200a48a8,a48a8,g_cvar_r_NoLightCalc,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoLightCalc (1 clears dynamic/entity rgb/alpha lighting modes in FinalizeEffectorRenderLayers).
 200a48d0,a48d0,g_cvar_r_FogNoTess,/pointer,4,1,
 200a48e0,a48e0,g_nCvar_r_FogNoTess,/int,4,10,Value of r_FogNoTess cvar.
-200a48f8,a48f8,g_cvar_r_NoParticles,/pointer,4,1,
+200a48f8,a48f8,g_cvar_r_NoParticles,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoParticles (disables rendering of OGLParticleSpray effects when non-zero).
 200a4920,a4920,g_cvar_r_TexResolution,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_TexResolution (default ""1""; 0=Low half-res textures unless flags & 0x4084000, 1=High full-res)."
 200a4948,a4948,g_cvar_r_TexProcedures,/pointer,4,1,
 200a4970,a4970,g_cvar_r_TextureBits,/pointer,4,1,
@@ -382,8 +391,22 @@ address,rva,name,type,size,xref_count,comment
 20214490,214490,g_nApply_entity_world_matrix,/int,4,6,
 20214494,214494,g_nRendering_attached_weapon,/int,4,4,
 20214698,214698,g_nReserved_texture_handle_count,/int,4,5,"Count of reserved OpenGL texture handles allocated starting at GL ID 0x1180, deleted and reset by DeleteReservedTextureHandles (0x20079b10)."
-202fa6b8,2fa6b8,g_queued_3d_fan_count,/undefined4,4,6,
-203c06d8,3c06d8,g_queued_2d_fan_count,/undefined4,4,5,
+202146b8,2146b8,g_aQueued_3d_fans,/ghidra-mcp/OGLQueuedFan3D[2048],942080,6,Queue of up to 2048 OGLQueuedFan3D records (0x1cc stride) submitted by QueueIndexedEffectorTriangleFan (IRender3D+0x108).
+202fa6b8,2fa6b8,g_nQueued_3d_fan_count,/int,4,6,Number of active entries in g_aQueued_3d_fans (max 2048).
+202fa6d8,2fa6d8,g_aQueued_2d_fans,/ghidra-mcp/OGLQueuedFan2D[2048],811008,5,Queue of up to 2048 OGLQueuedFan2D records (0x18c stride) submitted by QueueTriangleFanFromVertices.
+203c06d8,3c06d8,g_nQueued_2d_fan_count,/int,4,5,Number of active entries in g_aQueued_2d_fans (max 2048).
+203c0708,3c0708,g_afParticle_collision_pos,/float[3],12,3,Last particle collision world-relative position written by UpdateParticleAndHandleCollision.
+203c0718,3c0718,g_nParticle_sprays_added_count,/int,4,4,Per-frame count of particle sprays added to the render queue.
+203c071c,3c071c,g_nParticle_sprays_rendered_count,/int,4,4,Per-frame count of particle sprays rendered by RenderParticleSpray.
+203c0720,3c0720,g_nParticles_rendered_count,/int,4,4,Per-frame count of individual particles rendered by RenderParticleSpray.
+203c0724,3c0724,g_nParticle_verts_rendered_count,/int,4,4,Per-frame count of vertices emitted by RenderParticleSpray.
+203c0728,3c0728,g_nParticle_indices_rendered_count,/int,4,4,Per-frame count of indices emitted by RenderParticleSpray.
+203c0730,3c0730,g_nPoly_blend_occluding_count,/int,4,5,Per-frame count of PolyBlend elements rejected/occluded by IncrementCounterAndReturnZero.
+203c0734,3c0734,g_nPoly_blend_rendered_count,/int,4,4,Per-frame count of PolyBlend elements rendered by PrepareBlendedPolygonRenderElement.
+203c0738,3c0738,g_nAnim_poly_blend_occluding_count,/int,4,3,Per-frame count of AnimPolyBlend elements tested for frustum culling in CheckElementSphereOutsideFrustum.
+203c073c,3c073c,g_nAnim_poly_blend_rendered_count,/int,4,3,Per-frame count of AnimPolyBlend elements rendered by PrepareAnimatedBlendedPolygonRenderElement.
+203c0740,3c0740,g_nPoly_blend_verts_rendered_count,/int,4,5,Per-frame count of vertices emitted by PolyBlend and AnimPolyBlend elements.
+203c0744,3c0744,g_nPoly_blend_indices_rendered_count,/int,4,5,Per-frame count of indices emitted by PolyBlend and AnimPolyBlend elements.
 203c0770,3c0770,g_aRender_key_queue,/uint[131072],524288,32,
 20440770,440770,g_render_key_queue_count,/int,4,56,
 2049c780,49c780,g_sPatchBestContactPlane,/ghidra-mcp/OGLPlane,20,2,Static 20-byte OGLPlane populated by TestBoxAgainstPatchCollision (0x20035520) when recording the shallowest contact plane (depth > -15.0) for ShineEng's g_pTestBrushBestPlane / g_flTestBrushBestDepth overlap handshake.
@@ -532,6 +555,7 @@ address,rva,name,type,size,xref_count,comment
 20542598,542598,g_nActive_dlight_count,/int,4,6,Number of active transformed dynamic lights in the current frame/entity pass (written by CopyDynamicLightsToWorldSpace and TransformDynamicLightsToObjectSpace).
 2054259c,54259c,g_render_buffer_vertex_limit,/int,4,27,
 205425a0,5425a0,g_render_buffer_triangle_limit,/int,4,22,
+205425a4,5425a4,g_apAnim_poly_blend_texture_buckets,/ghidra-mcp/OGLTextureInfo *[128],512,7,4x32 per-layer texture bucket array used by PrepareAnimatedBlendedPolygonRenderElement to batch animated sprite quads by texture.
 205427a8,5427a8,g_pCurrent_batch_layers,/ghidra-mcp/OGLEffectorLayer *,4,22,
 205427ac,5427ac,g_flSampled_ambient_r,/float,4,19,Sampled world + dynamic ambient red component (0..255) written by SampleWorldAndDynamicLightingAtPoint and read by ComputeDirectionalVertexColor.
 205427b0,5427b0,g_flSampled_ambient_g,/float,4,17,Sampled world + dynamic ambient green component (0..255).
