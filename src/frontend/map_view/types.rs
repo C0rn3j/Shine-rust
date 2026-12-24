@@ -3391,8 +3391,10 @@ pub struct BotActor {
     pub(super) combat_target: Option<Option<usize>>,
     pub(super) combat_target_elapsed: f32,
     /// OG `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`) cached tactical waypoint and
-    /// remaining hold time so 30 Hz stepping does not oscillate across a Voronoi midpoint.
-    pub(super) fighting_pros_target: Option<([f32; 3], f32)>,
+    /// remaining hold time so 30 Hz stepping does not oscillate across a Voronoi midpoint
+    /// (`konst`) or a `24u` arrival ring (`leonova`). `Some((None, rem))` marks arrival while
+    /// advancing toward the enemy for the remainder of the hold.
+    pub(super) fighting_pros_target: Option<(Option<[f32; 3]>, f32)>,
     pub(super) strafe_side: bool,
     pub(super) deviation: super::deviation::DeviationState,
     pub(super) teleport_cooldown: f32,

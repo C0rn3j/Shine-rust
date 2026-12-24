@@ -557,9 +557,21 @@ impl LoadedMap {
             let hold_for_lift = wp_on_lift && !next_floor_reached;
             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
             let lift_exit_ready = wp_on_lift && next_floor_reached && d_xy <= 96.0;
-            if ((d_xy <= 48.0 && (wp[2] - bot.feet[2]).abs() < 64.0) || lift_exit_ready)
-                && !hold_for_lift
-            {
+            // Long-range jump-pad / teleporter edges (e.g. `blade` `#460 -> #505`,
+            // `d_xy = 1373u, dz = +222u`): do not mark the launch node reached while
+            // still 48u away or 50u below it, which otherwise advances to the landing
+            // node and immediately wipes the path on `|dz| > 160u`.
+            let edge_xy = (next_wp[0] - wp[0]).hypot(next_wp[1] - wp[1]);
+            let edge_dz = (next_wp[2] - wp[2]).abs();
+            let is_transit_edge = !wp_on_lift && (edge_xy > 400.0 || edge_dz > 160.0);
+            let next_d_xy = (next_wp[0] - bot.feet[0]).hypot(next_wp[1] - bot.feet[1]);
+            let reached_wp = if is_transit_edge {
+                (d_xy <= 16.0 && (wp[2] - bot.feet[2]).abs() < 32.0)
+                    || next_d_xy < edge_xy * 0.5
+            } else {
+                d_xy <= 48.0 && (wp[2] - bot.feet[2]).abs() < 64.0
+            };
+            if (reached_wp || lift_exit_ready) && !hold_for_lift {
                 bot.nav_path_cursor += 1;
             } else {
                 break;
@@ -1360,7 +1372,7 @@ impl LoadedMap {
                             // dual 12-hop BFS at 30 Hz, which otherwise oscillates across the
                             // Voronoi midpoint of two neighbors due to the `-200.0` current-node
                             // penalty (`konst` `LR300_2`).
-                            let cached = bot.fighting_pros_target.and_then(|(wp, rem)| {
+                            let cached = bot.fighting_pros_target.map(|(wp, rem)| {
                                 let rem = rem - dt;
                                 if rem > 0.0 {
                                     bot.fighting_pros_target = Some((wp, rem));
@@ -1369,27 +1381,30 @@ impl LoadedMap {
                                     bot.fighting_pros_target = None;
                                     None
                                 }
-                            });
-                            let tactical = cached.or_else(|| {
-                                if !self.bot_patrol_graph.is_empty() && target_dist > 1e-4 {
-                                    let enemy_pos = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
-                                    let enemy_fwd = [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist];
-                                    let picked = crate::engine::bot_logic::select_fighting_pros_waypoint(
-                                        &self.bot_patrol_graph,
-                                        bot.feet,
-                                        bot.water_level > 0,
-                                        enemy_pos,
-                                        enemy_fwd,
-                                        &prof.fighting_pros,
-                                    );
-                                    if let Some(wp) = picked {
-                                        bot.fighting_pros_target = Some((wp, 1.0));
+                            }).flatten();
+                            let tactical = match cached {
+                                Some(wp_opt) => wp_opt,
+                                None => {
+                                    if !self.bot_patrol_graph.is_empty() && target_dist > 1e-4 {
+                                        let enemy_pos = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
+                                        let enemy_fwd = [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist];
+                                        let picked = crate::engine::bot_logic::select_fighting_pros_waypoint(
+                                            &self.bot_patrol_graph,
+                                            bot.feet,
+                                            bot.water_level > 0,
+                                            enemy_pos,
+                                            enemy_fwd,
+                                            &prof.fighting_pros,
+                                        );
+                                        if let Some(wp) = picked {
+                                            bot.fighting_pros_target = Some((Some(wp), 1.0));
+                                        }
+                                        picked
+                                    } else {
+                                        None
                                     }
-                                    picked
-                                } else {
-                                    None
                                 }
-                            });
+                            };
                             if let Some(wp) = tactical {
                                 let wx = wp[0] - bot.feet[0];
                                 let wy = wp[1] - bot.feet[1];
@@ -1397,6 +1412,11 @@ impl LoadedMap {
                                 if wd > 24.0 {
                                     wish = [wx / wd, wy / wd];
                                 } else {
+                                    // Mark arrived so we advance smoothly instead of bouncing
+                                    // back and forth across the `24u` circle around `wp` (`leonova`).
+                                    if let Some((_, rem)) = bot.fighting_pros_target {
+                                        bot.fighting_pros_target = Some((None, rem));
+                                    }
                                     wish = [delta[0] / horizontal, delta[1] / horizontal];
                                 }
                             } else {
@@ -2700,10 +2720,12 @@ impl LoadedMap {
                             (pt.origin[0] - owner_feet[0]).hypot(pt.origin[1] - owner_feet[1]) < 500.0
                         })
                         .map(|(i, pt)| (i, pt.origin));
+                    let owner_dist_xy = (owner_feet[0] - bot.feet[0]).hypot(owner_feet[1] - bot.feet[1]);
+                    let keep_escort = bot.ctf_carrier_defend_target.is_some() && owner_dist_xy > 180.0;
                     if near_point.is_some() {
                         bot.ctf_carrier_defend_target = None;
                         near_point
-                    } else if (owner_feet[0] - bot.feet[0]).hypot(owner_feet[1] - bot.feet[1]) > 300.0 {
+                    } else if owner_dist_xy > 300.0 || keep_escort {
                         // Exact OG `AICallback_DOM_OWNER_DEFENDER_GetTargetsFild` (`0x1009ae50`):
                         // refresh every 1.0s and target the escorted teammate's refpoint origin
                         // (`move_to = 2 RPOINT`) rather than exact live world coordinates.
