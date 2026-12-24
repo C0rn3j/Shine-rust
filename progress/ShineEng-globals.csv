@@ -310,7 +310,7 @@ address,rva,name,type,size,xref_count,comment
 10156ea0,156ea0,g_sUITextImageControlVtable_10156ea0,/ghidra-mcp/CUIControlVtable,76,1,"UI vtable for UITextImageControl (19 slots, 0x4c bytes). Slot 0: DeletingDestructUITextImageControl (0x1003f5e0)."
 10156eec,156eec,g_sUITextImageControlVtable_10156eec,/ghidra-mcp/CUIControlVtable,76,1,"UI vtable for UITextImageControl (19 slots, 0x4c bytes). Slot 0: DeletingDestructUITextImageControl (0x1003f5e0)."
 10156f38,156f38,g_sUITextEditVtable,/ghidra-mcp/CUIControlVtable,76,1,"UI vtable for UITextEdit (19 slots, 0x4c bytes). Slot 0: UITextEditScalarDeletingDestructor_1003fe50 (0x1003fe50)."
-10156f84,156f84,g_apUIWrappedTextListScrollbarVtable,/ghidra-mcp/CUIScrollbarVtable,84,1,"Vtable (23 slots, 0x5c bytes). Slot 0: UIWrappedTextListScrollbarScalarDeletingDestructor (0x100448a0)."
+10156f84,156f84,g_sUIWrappedTextListScrollbarVtable,/ghidra-mcp/CUIScrollbarVtable,84,1,"Vtable (23 slots, 0x5c bytes). Slot 0: UIWrappedTextListScrollbarScalarDeletingDestructor (0x100448a0)."
 10156fe0,156fe0,g_sUIKeyBindingControlVtable,/ghidra-mcp/CUIControlVtable,76,2,"UI vtable for UIKeyBindingControl (19 slots, 0x4c bytes). Slot 0: UIKeyBindingControlScalarDeletingDestructor (0x10040bc0)."
 1015702c,15702c,g_sUIChoiceControlVtable,/ghidra-mcp/CUIControlVtable,76,2,"UI vtable for UIChoiceControl (19 slots, 0x4c bytes). Slot 0: UIChoiceControlScalarDeletingDestructor (0x10041c80)."
 10157078,157078,g_sUIWrappedTextListScrollbarVtable,/ghidra-mcp/CUIScrollbarVtable,84,1,"UI vtable for UIWrappedTextListScrollbar (21 slots, 0x54 bytes). Slot 0: UIWrappedTextListScrollbarScalarDeletingDestructor (0x100448a0)."
@@ -319,15 +319,15 @@ address,rva,name,type,size,xref_count,comment
 10157174,157174,g_sUIMultiColumnListVtable,/ghidra-mcp/CUIScrollbarVtable,84,2,"UI vtable for UIMultiColumnList (21 slots, 0x54 bytes). Slot 0: UIMultiColumnListScalarDeletingDestructor (0x100438a0)."
 101571c8,1571c8,g_apOwnedListVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: OwnedListScalarDeletingDestructor_100446f0 (0x100446f0)."
 101571cc,1571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,/ghidra-mcp/CUIScrollbarVtable,84,1,"UI vtable for UIWrappedTextListScrollbar (21 slots, 0x54 bytes). Slot 0: UIWrappedTextListScrollbarScalarDeletingDestructor (0x100448a0)."
-10157220,157220,g_apUIWrappedTextListVtable,/ghidra-mcp/CUIWrappedTextListVtable,80,2,"Vtable (20 slots, 0x50 bytes). Slot 0: UIWrappedTextListScalarDeletingDestructor (0x10045050)."
+10157220,157220,g_sUIWrappedTextListVtable,/ghidra-mcp/CUIWrappedTextListVtable,80,2,"Vtable (20 slots, 0x50 bytes). Slot 0: UIWrappedTextListScalarDeletingDestructor (0x10045050)."
 10157688,157688,g_sCServerVtable,/ghidra-mcp/CShineObjectVtable,92,1,"CServer vtable (23 slots, 0x5c bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 10157728,157728,g_sCSObjectVtable,/ghidra-mcp/CSObjectVtable,156,2,"CSObject vtable (39 slots, 0x9c bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750)."
 1015780c,15780c,g_apEngineObjectBaseVtable,/void *[1],4,1,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructEngineObjectBase (0x1005c8a0)."
 10157810,157810,g_apEntityBase1005db10Vtable,/void *[1],4,6,"Vtable (1 slots, 0x4 bytes). Slot 0: DestroyEntityBase1005db10 (0x1005db10)."
 10157814,157814,g_apInputObjectVtable,/void *[4],16,2,"Vtable (4 slots, 0x10 bytes). Slot 0: DeletingDestructInputObject (0x1005db50)."
 10157824,157824,g_sSystemServiceBaseVtable,/ghidra-mcp/CSystemServiceVtable,36,2,"System service base vtable (9 slots, 0x24 bytes)."
-10157848,157848,g_apWin32JoystickBaseVtable,/ghidra-mcp/CWin32Device5Vtable,20,2,"Vtable (5 slots, 0x14 bytes). Slot 0: DeletingDestructWin32JoystickBase (0x1005df70)."
-1015785c,15785c,g_apWin32TrackerBaseVtable,/ghidra-mcp/CWin32Device5Vtable,20,2,"Vtable (5 slots, 0x14 bytes). Slot 0: DeletingDestructWin32TrackerBase (0x1005dfb0)."
+10157848,157848,g_sWin32JoystickBaseVtable,/ghidra-mcp/CWin32Device5Vtable,20,2,"Vtable (5 slots, 0x14 bytes). Slot 0: DeletingDestructWin32JoystickBase (0x1005df70)."
+1015785c,15785c,g_sWin32TrackerBaseVtable,/ghidra-mcp/CWin32Device5Vtable,20,2,"Vtable (5 slots, 0x14 bytes). Slot 0: DeletingDestructWin32TrackerBase (0x1005dfb0)."
 10157870,157870,g_sCSBaseSellObjectVtable,/ghidra-mcp/CSBaseSellObjectVtable,164,2,"CSBaseSellObject vtable (41 slots, 0xa4 bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750)."
 10157914,157914,g_sCSBlasterSellObjectVtable,/ghidra-mcp/CSBaseSellObjectVtable,164,2,"CSBlasterSellObject vtable (41 slots, 0xa4 bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750)."
 101579b8,1579b8,g_sCSGrenadeObjectVtable,/ghidra-mcp/CSMissileObjectVtable,168,2,"CSGrenadeObject vtable (42 slots, 0xa8 bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750)."
@@ -415,8 +415,8 @@ address,rva,name,type,size,xref_count,comment
 1015bd94,15bd94,g_memory_pool_vtable,/ghidra-mcp/CMemoryPoolVtable,32,1,"CMemoryPool vtable (8 slots, 0x20 bytes)."
 1015be84,15be84,g_sEngineSystemBaseVtable,/ghidra-mcp/CShineObjectVtable,92,2,"Engine system base vtable (23 slots, 0x5c bytes)."
 1015bee0,15bee0,g_sWin32SystemServicesVtable,/ghidra-mcp/CSystemServiceVtable,36,2,"Win32 system services vtable (9 slots, 0x24 bytes)."
-1015bf04,15bf04,g_apWin32JoystickDeviceVtable,/ghidra-mcp/CWin32Device7Vtable,28,2,"Vtable (7 slots, 0x1c bytes). Slot 0: DeletingDestructWin32JoystickDevice (0x10132040)."
-1015bf40,15bf40,g_apWin32TrackerDriverVtable,/ghidra-mcp/CWin32Device7Vtable,28,2,"Vtable (7 slots, 0x1c bytes). Slot 0: DeletingDestructWin32TrackerDriver (0x10132a90)."
+1015bf04,15bf04,g_sWin32JoystickDeviceVtable,/ghidra-mcp/CWin32Device7Vtable,28,2,"Vtable (7 slots, 0x1c bytes). Slot 0: DeletingDestructWin32JoystickDevice (0x10132040)."
+1015bf40,15bf40,g_sWin32TrackerDriverVtable,/ghidra-mcp/CWin32Device7Vtable,28,2,"Vtable (7 slots, 0x1c bytes). Slot 0: DeletingDestructWin32TrackerDriver (0x10132a90)."
 1015bf5c,15bf5c,g_apDirectInputBaseVtable,/void *[3],12,2,"Vtable (3 slots, 0xc bytes). Slot 0: DeletingDestructDirectInputBase (0x10132f70)."
 1015bf68,15bf68,g_apInputDeviceBaseVtable,/void *[1],4,11,"Vtable (1 slots, 0x4 bytes). Slot 0: DestroyInputDeviceBase (0x10132ff0)."
 1015bf6c,15bf6c,g_apDirectInputDeviceVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectInputDevice (0x101331b0)."
@@ -701,7 +701,7 @@ address,rva,name,type,size,xref_count,comment
 101733e8,1733e8,g_cvar_sv_maxvelocity,/pointer,4,1,
 101733f4,1733f4,g_flSv_maxvelocity,/float,4,2,
 10173410,173410,g_cvar_sv_gravity,/pointer,4,6,
-1017341c,17341c,g_flSv_gravity,/float,4,48,
+1017341c,17341c,g_flSv_gravity,/float,4,48,"sv_gravity cvar float numeric_value (+0x0c of 0x10173410, default ""800"").\nWorld gravity (units/s^2) used by entity/projectile physics and bot AI planning (48 read xrefs).\nKey consumers: ServerProcessClientMoveCommand, InitializeGrenadeProjectile, PredictBotProjectileTargetPos,\nUpdateBotMovementAndAimControls, CheckBotJumpArcClearance, CalculateBotRocketJumpScore,\nPredictBotDescentAtHeight, and deviation trajectory scoring."
 10173420,173420,g_nSv_gravity,/int,4,1,
 10173438,173438,g_cvar_sv_Speed,/pointer,4,1,
 10173444,173444,g_flSv_speed,/float,4,1,
@@ -769,11 +769,11 @@ address,rva,name,type,size,xref_count,comment
 10176dc8,176dc8,g_cvar_w_grenade_delay,/pointer,4,1,
 10176dd4,176dd4,g_flW_grenade_delay,/float,4,2,
 10176eb8,176eb8,g_cvar_w_missile_damage,/pointer,4,1,
-10176ec4,176ec4,g_flW_missile_damage,/float,4,6,
+10176ec4,176ec4,g_flW_missile_damage,/float,4,6,"w_missile_damage cvar float numeric_value (+0x0c of 0x10176eb8, default ""90"").\nRocket damage used by splash/knockback physics and bot rocket-jump checks (6 read xrefs):\n- ExplodeProjectileWithRadiusDamage, HandleProjectileDamageAndKnockback\n- FindBotRocketJumpPathToTarget, CheckBotCanRocketJump, CalculateBotRocketJumpScore\n- UpdateBotMovementAndAimControls (0x100cf7a4)"
 10176ee0,176ee0,g_cvar_w_missile_damage_radius,/pointer,4,1,
 10176eec,176eec,g_flW_missile_damage_radius,/float,4,2,
 10176f08,176f08,g_cvar_w_missile_size,/pointer,4,1,
-10176f14,176f14,g_flW_missile_size,/float,4,5,
+10176f14,176f14,g_flW_missile_size,/float,4,5,"w_missile_size cvar float numeric_value (+0x0c of 0x10176f08, default ""4"").\nProjectile bounding extent used in spawn sizing and rocket-launcher safety checks (5 read xrefs):\n- InitializeBlasterProjectile, InitializeRocketProjectile, InitializeSonicSellProjectile\n- AICallback_RLAUNCHER_Fire_Check_3 (0x100b41dd)\n- UpdateBotMovementAndAimControls (0x100cf8ad)"
 10176f30,176f30,g_cvar_w_missile_speed,/pointer,4,1,
 10176f3c,176f3c,g_flW_missile_speed,/float,4,8,w_missile_speed float value used by InitializeRocketProjectile and AI rocket lead checks.
 10177008,177008,g_cvar_w_ssonic_speed,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -814,7 +814,7 @@ address,rva,name,type,size,xref_count,comment
 1017d0b0,17d0b0,g_cvar_ai_write_bot_log,/pointer,4,1,
 1017d0c0,17d0c0,g_nIdealDebugLogEnabled,/int,4,73,Enables formatted AI debug log output when nonzero in WriteIdealDebugLogFormatted (0x100dd2b0) and related AI debug helpers.
 1017d0d8,17d0d8,g_cvar_ai_accuracy_correct,/pointer,4,1,
-1017d0e8,17d0e8,g_nAiAccuracyCorrect,/int,4,1,
+1017d0e8,17d0e8,g_nAiAccuracyCorrect,/int,4,1,"ai_accuracy_correct cvar integer_value (+0x10 of 0x1017d0d8, default ""0"").\nWhen non-zero, UpdateBotMovementAndAimControls (0x100d04c5) applies skill-scaled\nproportional gain error and additive angular wobble to bot pitch/yaw deltas."
 1017d100,17d100,g_cvar_ai_create_debug_markers,/pointer,4,1,
 1017d110,17d110,g_nAiCreateDebugMarkers,/int,4,1,
 1017d128,17d128,g_cvar_ai_event_logout,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -1025,6 +1025,7 @@ address,rva,name,type,size,xref_count,comment
 10190724,190724,g_flW_hyperblaster_damage,/float,4,2,
 10190740,190740,g_cvar_w_hyperblaster_kick,/ghidra-mcp/ShineConsoleVariable,40,1,
 10190768,190768,g_cvar_w_sonic_shot_size,/pointer,4,1,
+10190774,190774,g_flW_sonic_shot_size,/float,4,23,"w_sonic_shot_size cvar float numeric_value (+0x0c of 0x10190768, default ""20"").\nUsed by weapon-ammo checks and scoring (23 read xrefs):\n- GetEntityUsableWeaponsMask (0x100c0c80): clears Sonic bit 8 if cells <= value.\n- HasEntityActiveWeaponAmmo (0x100c0c00): returns true if value <= cells.\n- EvaluateBotFightingWeaponScores, BotSelectCombatWeapons_*, ScoreBotItemGoalVariantD."
 10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer ammo cost and firing threshold. DLL default 20; DMRules.scr sets 100.
 10190790,190790,g_cvar_w_max_lead_dist,/ghidra-mcp/ShineConsoleVariable,40,1,
 101907b8,1907b8,g_cvar_w_lead_dist_factor,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -1087,9 +1088,9 @@ address,rva,name,type,size,xref_count,comment
 101913b4,1913b4,s_LightStyleOff_0_101913b4,/char[4],4,4,"Lightstyle off string ""|0|"" broadcast by CSLightObject when toggled off or spawned with spawnflags & 1"
 101913b8,1913b8,s_LightStyleOn_1_101913b8,/char[4],4,4,"Lightstyle on string ""|1|"" broadcast by CSLightObject when toggled on or spawned without spawnflags & 1"
 10191460,191460,g_cvar_pl_jump_speed,/pointer,4,1,
-1019146c,19146c,g_flPlayerJumpSpeed,/float,4,6,
+1019146c,19146c,g_flPlayerJumpSpeed,/float,4,6,"pl_jump_speed cvar float numeric_value (+0x0c of 0x10191460, default ""300"").\nVertical jump impulse speed and bot vertical-velocity threshold.\nUsed by (6 read xrefs):\n- CheckPlayerJumpInput (x3)\n- PlayerTryGroundJump (0x10120531)\n- AdvanceBotWaypointIndex (0x100def84)\n- UpdateBotMovementAndAimControls (0x100ce910)"
 10191488,191488,g_cvar_pl_maxairspeed,/pointer,4,4,
-10191494,191494,g_flPlayerMaxAirSpeed,/float,4,18,
+10191494,191494,g_flPlayerMaxAirSpeed,/float,4,18,"pl_maxairspeed cvar float numeric_value (+0x0c of 0x10191488, default ""320"").\nCaps airborne wishspeed and sizes bot air navigation, landing, and lead-jitter envelopes.\nUsed by (18 read xrefs):\n- PlayerAccelerateAirVelocity (x2)\n- UpdateBotMovementAndAimControls, StepBotNavigationPath, ComputeBotAvoidanceSteering\n- PredictBotProjectileTargetPos (airborne lateral jitter scale)\n- CheckBotCanLandOnWaypoint (x2), ScanNearbyNavigationTargets (x3), FindBestWaypointAlongDirection (x3)\n- DumpWaypointGraphToFile, RecalculateWaypointsOnVarChange (x2), RebuildWaypointReferenceMap"
 101914b0,1914b0,g_cvar_pl_maxspeed,/pointer,4,1,
 101914bc,1914bc,g_flPlayerMaxGroundSpeed,/float,4,29,"Runtime horizontal max ground/run speed (units/sec) used by player acceleration, walk move, jump height/arc clearance, rocket-jump scoring, projectile lead prediction, and bot navigation (29 read xrefs)."
 10191528,191528,g_cvar_VirtuSphere,/pointer,4,1,
@@ -1115,19 +1116,19 @@ address,rva,name,type,size,xref_count,comment
 10191730,191730,g_cvar_pl_Accelerate,/pointer,4,1,
 1019173c,19173c,g_flPl_Accelerate,/float,4,5,pl_Accelerate cvar numeric_value float used in ground movement acceleration and bot step/aim routines.
 10191758,191758,g_cvar_pl_AirAccelerate,/pointer,4,3,
-10191764,191764,g_flPl_AirAccelerate,/float,4,9,
+10191764,191764,g_flPl_AirAccelerate,/float,4,9,"pl_AirAccelerate cvar float numeric_value (+0x0c of 0x10191758, default ""2"").\nControls air, slick-surface (SURF 0x2), and knockback acceleration and bot air-control envelopes.\nUsed by (9 read xrefs):\n- PlayerWalkMoveCandidate (0x1012152b)\n- PlayerAccelerateAirVelocity (0x10123ae7)\n- UpdateBotMovementAndAimControls (0x100cef5c, 0x100cf38b)\n- CheckBotCanLandOnWaypoint (0x100dd077)\n- ScanNearbyNavigationTargets (0x10103aa9, 0x101041e9)\n- FindBestWaypointAlongDirection (0x10105eb3, 0x10106219)"
 10191780,191780,g_cvar_pl_WaterAccelerate,/pointer,4,1,
 1019178c,19178c,g_flPl_WaterAccelerate,/float,4,1,pl_WaterAccelerate cvar numeric_value float used in PlayerFlyOrWaterMove (0x101207f0).
 101917a8,1917a8,g_cvar_pl_FlyAccelerate,/pointer,4,1,
 101917b4,1917b4,g_flPl_FlyAccelerate,/float,4,1,pl_FlyAccelerate cvar numeric_value float used in PlayerSpectatorOrNoclipMove (0x10120ac0).
 101917d0,1917d0,g_cvar_pl_smooth_move,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable pl_smooth_move: when non-zero (numeric_value at +0x0c, 0x101917dc), UpdatePlayerLegAnimDirection (0x1011fef0) smooths 8-way leg direction over a 24-sample history buffer in CPlayerState+0x498..0x67b."
 101917f8,1917f8,g_cvar_pl_waterjump_factor,/ghidra-mcp/ShineConsoleVariable,40,1,
-10191820,191820,g_flPlayerHullMinX,/float,4,3,
-10191824,191824,g_flPlayerHullMinY,/float,4,2,
-10191828,191828,g_flPlayerHullMinZ,/float,4,2,
-1019182c,19182c,g_flPlayerHullMaxX,/float,4,3,
-10191830,191830,g_flPlayerHullMaxY,/float,4,2,
-10191834,191834,g_flPlayerHullMaxZ,/float,4,4,
+10191820,191820,g_flPlayerHullMinX,/float,4,3,Default player hull mins.x (-16.0f). Read by SetPlayerMovementBounds and ClientUpdateMovementSurfaceSounds.
+10191824,191824,g_flPlayerHullMinY,/float,4,2,Default player hull mins.y (-16.0f). Read by SetPlayerMovementBounds and ClientUpdateMovementSurfaceSounds.
+10191828,191828,g_flPlayerHullMinZ,/float,4,2,Default player hull mins.z (0.0f). Read by SetPlayerMovementBounds and ClientUpdateMovementSurfaceSounds.
+1019182c,19182c,g_flPlayerHullMaxX,/float,4,3,Default player hull maxs.x (+16.0f). Read by SetPlayerMovementBounds and ClientUpdateMovementSurfaceSounds.
+10191830,191830,g_flPlayerHullMaxY,/float,4,2,Default player hull maxs.y (+16.0f). Read by SetPlayerMovementBounds and ClientUpdateMovementSurfaceSounds.
+10191834,191834,g_flPlayerHullMaxZ,/float,4,4,Default standing player hull maxs.z (+64.0f); halved when ducked (PMF_DUCKED).\nRead by SetPlayerMovementBounds (x3) and ClientUpdateMovementSurfaceSounds.
 10191be0,191be0,g_cvar_registered,/ghidra-mcp/ShineConsoleVariable,40,1,
 10191edc,191edc,_Str2_10191edc,/char *,4,3,_Str2 parameter of _stricmp\n
 10191ee8,191ee8,_Str2_10191ee8,/char *,4,2,_Str2 parameter of _stricmp\n
@@ -1286,6 +1287,7 @@ address,rva,name,type,size,xref_count,comment
 1019d188,19d188,g_sNet_loopback_buf_d188,/ghidra-mcp/ShineSizeBuffer,32,3,Loopback ShineSizeBuffer for local connection reply / control messages at 0x1019d188.
 1019d2a8,19d2a8,g_sNet_loopback_buf_d2a8,/ghidra-mcp/ShineSizeBuffer,32,4,Loopback ShineSizeBuffer at 0x1019d2a8.
 1019f2c8,19f2c8,g_sNet_loopback_buf_f2c8,/ghidra-mcp/ShineSizeBuffer,32,4,Loopback ShineSizeBuffer at 0x1019f2c8.
+101a12f0,1a12f0,g_szEmpty_string,/char[1],1,192,"Shared empty C string literal ("""", 0 write xrefs, 192 read/data xrefs). Passed to SetWindowTextA, UITextEditSetText, logging, and key-binding helpers."
 101a3358,1a3358,g_nAssault_red_flag_item_index,/int,4,2,Assault red flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a335c,1a335c,g_nAssault_blue_flag_item_index,/int,4,2,Assault blue flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,18,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
@@ -1300,10 +1302,11 @@ address,rva,name,type,size,xref_count,comment
 101a3398,1a3398,g_flDom_next_blue_score_time,/float,4,5,Blue absolute score deadline. Zero arms without award. Retained across loss of all points; strict comparison at 10007910.
 101a339c,1a339c,g_flDom_next_red_score_time,/float,4,5,Red absolute score deadline. Zero arms without award. Retained across loss of all points; strict comparison at 10007910.
 101a33a0,1a33a0,g_abThunder_schedule_volumes,/byte[6],6,1,"Scheduled thunder sound volumes (0..255, 6 slots) paired with g_flThunder_schedule_times."
-101a33a8,1a33a8,g_flThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
+101a33a8,1a33a8,g_aflThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
 101a33c0,1a33c0,g_flLightning_flash_end_time,/float,4,6,End timestamp for RF_LIGHTNING_FLASH_ACTIVE (0x8) in ClientUpdateScheduledThunderSounds.
-101a33c8,1a33c8,g_abDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
+101a33c8,1a33c8,g_asDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
 101a53c8,1a53c8,g_nNext_mark_group_id,/int,4,2,
+101a53d0,1a53d0,g_ClientGame,/int,4,87,"Base of global CClientGame singleton (0x42a80 bytes, 0x101a53d0..0x101e7e50). Left as 4-byte +0x0 field to preserve 33 named inner globals (g_ppClientMoveObjects, g_flClient_game_time, etc.)."
 101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
 101d0820,1d0820,g_ppClientMoveObjects,/void * *,4,15,
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
@@ -1478,9 +1481,10 @@ address,rva,name,type,size,xref_count,comment
 102a7aa4,2a7aa4,g_flComment_red_leads_timer,/float,4,8,2-second delay timer before playing coment/redleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa8,2a7aa8,g_flComment_tie_nowin_timer,/float,4,8,2-second delay timer before playing coment/nowin.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aac,2a7aac,g_pRulesBeingParsed,/ghidra-mcp/CServerRules *,4,2,
+102a7ab0,2a7ab0,g_szRule_parse_key,/char[128],128,6,Temporary key name buffer populated by RuleParseKeyValue (0x1004e7e0). 0x88 bytes before g_sCServerHierarchy (0x102a7b38).
 102a7b38,2a7b38,g_sCServerHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CServer.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100530af
 102a7b5c,2a7b5c,g_flMaster_status_last_time,/float,4,3,"Last g_flServer_sim_time timestamp when NetworkPublishMasterStatus was called from ServerRunFrame (0x10054430), throttled to every 300.0 seconds."
-102a7b88,2a7b88,g_Server_instance,/undefined4,4,326,
+102a7b88,2a7b88,g_Server_instance,/int,4,326,"Base of global CServer singleton (0x9514c bytes, 0x102a7b88..0x1033ccd4). +0x0 is CServer::nState. Left as 4-byte field to preserve 25 named inner globals (g_nServer_max_clients, g_pServer_clients, etc.)."
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
 102a7b94,2a7b94,g_nServer_allocated_client_slots,/int,4,9,
 102a7b98,2a7b98,g_pServer_clients,/ghidra-mcp/CClient *,4,36,Pointer to CClient array in global CServer instance (g_Server.pClient_array at 0x102a7b88 + 0x10).
@@ -1707,7 +1711,7 @@ address,rva,name,type,size,xref_count,comment
 10346e88,346e88,g_sCIdealAIWorldHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_AI_World.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100c9edf
 10346eac,346eac,g_pBotSessionLog,/mbstring.h/FILE *,4,6,
 10346eb8,346eb8,g_nBotThinkDebugLine,/int,4,27,
-10346ebc,346ebc,g_nBotControlsDebugLine,/int,4,23,
+10346ebc,346ebc,g_nBotControlsDebugLine,/int,4,23,Debug source-line tracker for UpdateBotMovementAndAimControls (0x100ce580).\nWritten at 22 checkpoints across the routine and read by Catch@100d1aab on exception.
 10346ec0,346ec0,g_nBotNav_debug_line,/int,4,52,"Debug source-line tracker written during StepBotNavigationPath (0x100d2a20) (e.g. 0x110d, 0x1141, 0x14dc, 0x1508)."
 10346ec4,346ec4,g_pIdealDumpFile,/mbstring.h/FILE *,4,264,Global FILE* handle opened with fopen in CIdealWorld::DumpIdealWorldStateToLogFile (0x100d7bbe).
 10346ecc,346ecc,g_nBotStuckDebugLine,/int,4,5,
@@ -1726,8 +1730,8 @@ address,rva,name,type,size,xref_count,comment
 10348328,348328,g_sBotFlag2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'bot' (entity registry 0x1033ccf8).\nCreator: 0x100f6180 | ClassId: 41 (0x29) | Flags: 2\nHierarchy node: CS_VP_Ideal_Bot_Object (0x10348378)\nRegistered at: 0x100f624d
 10348350,348350,g_sIBotFlag2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'i_bot' (entity registry 0x1033ccf8).\nCreator: 0x100f6080 | ClassId: 41 (0x29) | Flags: 2\nHierarchy node: CS_VP_Ideal_Bot_Object (0x10348378)\nRegistered at: 0x100f614d
 10348378,348378,g_sCSVPIdealBotObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_VP_Ideal_Bot_Object.\nParent: CS_Bot_Object (0x10340db0)\nRegistered at: 0x100f632f
-1034839c,34839c,g_nBotHullRadius,/int,4,3,
-103483a0,3483a0,g_nBotHullMinZ,/int,4,3,
+1034839c,34839c,g_nBotHullRadius,/int,4,3,"Temporary bot hull XY radius override (0 = default 16, else clamped 4..16).\nWritten/cleared around ServerProcessClientMoveCommand in ProcessBotClientMoveCommand (0x100f67e0);\nconsumed in SetPlayerMovementBounds (0x101221a0)."
+103483a0,3483a0,g_nBotHullMinZ,/int,4,3,Temporary bot hull min Z override (clamped -32..32 when active).\nWritten/cleared around ServerProcessClientMoveCommand in ProcessBotClientMoveCommand (0x100f67e0);\nconsumed in SetPlayerMovementBounds (0x101221a0).
 103483b0,3483b0,g_sCWorldEventHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CWorld_Event.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100f81bf
 103483e0,3483e0,g_sCWorldEventHeapHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CWorld_Event_Heap.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100faaff
 10348410,348410,g_flWaypointMaxCandidateZ,/float,4,8,
@@ -1777,6 +1781,7 @@ address,rva,name,type,size,xref_count,comment
 1034d418,34d418,g_nClient_predict_active,/int,4,12,
 1034d41c,34d41c,g_ppArgv,/char * *,4,9,
 1034d420,34d420,g_nArgc,/int,4,13,
+1034d424,34d424,g_szParsed_text_token,/char[1024],1024,13,Shared token output buffer written by ParseNextTextToken (1024 bytes before g_nScreen_cursor_y at 0x1034d824).
 1034d824,34d824,g_nScreen_cursor_y,/int,4,70,Screen cursor Y coordinate forwarded to render DLL via OGLFactoryInterface +0x4c.
 1034d828,34d828,g_nScreen_cursor_x,/int,4,46,Screen cursor X coordinate forwarded to render DLL via OGLFactoryInterface +0x48.
 1034d82c,34d82c,g_nEngine_frame_counter,/int,4,12,Engine main loop frame counter copied from g_RealShineApp.nFrame_counter each RunEngineMainFrame.
@@ -1848,7 +1853,7 @@ address,rva,name,type,size,xref_count,comment
 1046cbd0,46cbd0,g_Cpu_info,/ghidra-mcp/ShineCpuInfo,16,5,
 1046cbe8,46cbe8,g_pIRender3D,/int *,4,278,Global pointer to the loaded RendOGL.dll IRender3D interface vtable.
 1046cc40,46cc40,g_byFastRandIndex,/byte,1,44,"Wrapping uint8 cursor (0..255) into the precomputed 256-float random table g_aFastRandTable256 (0x1019a3e0). Used across AI combat, evasion, avoidance, and pathing (44 xrefs)."
-1046cc44,46cc44,g_aFastSqrtMantissaTable,/uint,4,160,Precomputed IEEE-754 fast square-root mantissa lookup table indexed by ((uint)x >> 8) & 0xffff.
+1046cc44,46cc44,g_aFastSqrtMantissaTable,/uint[65536],262144,160,"16-bit fast square root mantissa lookup table (65536 uint entries = 262144 bytes, ends at g_afVec3_origin 0x104acc44). Indexed by (bits & 0xffff)."
 104acc44,4acc44,g_afVec3_origin,/float[3],12,147,"Global zero vector {0.0f, 0.0f, 0.0f} (vec3_origin) used for origin/angle comparisons and negation."
 104acd28,4acd28,g_sLightFactory_104acd28,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'light' (entity registry 0x1033ccf8).\nCreator: 0x1014acb0 | ClassId: 4 (0x4) | Flags: 0\nHierarchy node: CS_Light_Object (0x104acd50)\nRegistered at: 0x1014ad7d
 104acd50,4acd50,g_sCSLightObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_Light_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x1014adcf

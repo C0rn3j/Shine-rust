@@ -9,7 +9,7 @@ path,target,size,pointee,component_offset,uses
 /WinDef.h/BYTE,/uchar,1,,,
 /WinDef.h/DWORD,/ulong,4,,,
 /WinDef.h/FARPROC,/WinDef.h/functions/FARPROC *,4,/WinDef.h/functions/FARPROC,,
-/WinDef.h/HBITMAP,/WinDef.h/HBITMAP__ *,4,/WinDef.h/HBITMAP__,,
+/WinDef.h/HBITMAP,/WinDef.h/HBITMAP__ *,4,/WinDef.h/HBITMAP__,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""45d40"",""storage"":""Stack[0x4]:4"",""va"":""10045d40""}]"
 /WinDef.h/HBRUSH,/WinDef.h/HBRUSH__ *,4,/WinDef.h/HBRUSH__,,
 /WinDef.h/HCURSOR,/WinDef.h/HICON,4,/WinDef.h/HICON__,,
 /WinDef.h/HDC,/WinDef.h/HDC__ *,4,/WinDef.h/HDC__,,
@@ -21,8 +21,8 @@ path,target,size,pointee,component_offset,uses
 /WinDef.h/HKEY,/WinDef.h/HKEY__ *,4,/WinDef.h/HKEY__,,
 /WinDef.h/HMENU,/WinDef.h/HMENU__ *,4,/WinDef.h/HMENU__,,
 /WinDef.h/HMODULE,/WinDef.h/HINSTANCE,4,/WinDef.h/HINSTANCE__,,
-/WinDef.h/HPALETTE,/WinDef.h/HPALETTE__ *,4,/WinDef.h/HPALETTE__,,
-/WinDef.h/HWND,/WinDef.h/HWND__ *,4,/WinDef.h/HWND__,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""12dfb0"",""storage"":""Stack[0x4]:4"",""va"":""1012dfb0""}]"
+/WinDef.h/HPALETTE,/WinDef.h/HPALETTE__ *,4,/WinDef.h/HPALETTE__,,"[{""kind"":""parameter"",""name"":""param_2"",""rva"":""45c00"",""storage"":""Stack[0x8]:4"",""va"":""10045c00""}]"
+/WinDef.h/HWND,/WinDef.h/HWND__ *,4,/WinDef.h/HWND__,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""45c00"",""storage"":""Stack[0x4]:4"",""va"":""10045c00""},{""kind"":""parameter"",""name"":""param_1"",""rva"":""12dfb0"",""storage"":""Stack[0x4]:4"",""va"":""1012dfb0""},{""kind"":""parameter"",""name"":""param_1"",""rva"":""131180"",""storage"":""Stack[0x4]:4"",""va"":""10131180""}]"
 /WinDef.h/LPARAM,/basetsd.h/LONG_PTR,4,,,
 /WinDef.h/LPCVOID,/void *,4,/void,,
 /WinDef.h/LPDWORD,/WinDef.h/DWORD *,4,/WinDef.h/DWORD,,
@@ -55,7 +55,7 @@ path,target,size,pointee,component_offset,uses
 /guiddef.h/GUID,/guiddef.h/_GUID,16,,,
 /guiddef.h/IID,/guiddef.h/GUID,16,,,
 /mbstring.h/FILE,/mbstring.h/_iobuf,32,,,
-/mmsystem.h/HMIXER,/mmsystem.h/HMIXER__ *,4,/mmsystem.h/HMIXER__,,
+/mmsystem.h/HMIXER,/mmsystem.h/HMIXER__ *,4,/mmsystem.h/HMIXER__,,"[{""kind"":""parameter"",""name"":""param_2"",""rva"":""12cc60"",""storage"":""Stack[0x8]:4"",""va"":""1012cc60""},{""kind"":""parameter"",""name"":""param_3"",""rva"":""12cc60"",""storage"":""Stack[0xc]:4"",""va"":""1012cc60""}]"
 /mmsystem.h/HMIXEROBJ,/mmsystem.h/HMIXEROBJ__ *,4,/mmsystem.h/HMIXEROBJ__,,
 /mmsystem.h/HWAVEOUT,/mmsystem.h/HWAVEOUT__ *,4,/mmsystem.h/HWAVEOUT__,,
 /mmsystem.h/LPCWAVEFORMATEX,/mmsystem.h/WAVEFORMATEX *,4,/mmsystem.h/WAVEFORMATEX,,

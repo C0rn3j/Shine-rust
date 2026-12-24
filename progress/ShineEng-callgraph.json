@@ -22959,6 +22959,8 @@
 {"caller":"10150930","kind":"indirect","operand":"CALL dword ptr [EAX + 0x4]","va":"1015094e"},
 {"call_references":["EXTERNAL:0000009b"],"caller":"10150930","kind":"indirect","operand":"CALL dword ptr [0x10156168]","va":"1015096a"},
 {"caller":"10150930","kind":"direct","target":"101508c0","va":"10150976"},
+{"caller":"10150996","kind":"direct","target":"10150d38","va":"10150999"},
+{"caller":"10150996","kind":"direct","target":"10001c30","va":"101509a6"},
 {"call_references":["EXTERNAL:000000b1"],"caller":"101509ef","kind":"indirect","operand":"CALL dword ptr [0x101561c0]","va":"101509fc"},
 {"caller":"101509ef","kind":"direct","target":"10150d3e","va":"10150a12"},
 {"caller":"10150a1b","kind":"direct","target":"101509ef","va":"10150a1f"},

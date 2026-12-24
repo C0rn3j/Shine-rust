@@ -42,14 +42,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10002db0,2db0,NetworkScheduleCallback,173,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000008
 10002e60,2e60,NetworkStartServerDiscoveryCommand,196,__cdecl,False,True,decompiler-warning,
 10002f30,2f30,NetworkDiscoverySendScheduled,180,__cdecl,False,True,decompiler-warning,
-10002ff0,2ff0,NetworkDiscoveryPollScheduled,253,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_ESI
-100030f0,30f0,NetworkScheduleConnectionAttempt,183,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EDI
+10002ff0,2ff0,NetworkDiscoveryPollScheduled,253,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_ESI
+100030f0,30f0,NetworkScheduleConnectionAttempt,183,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|untyped-this,unaff_EDI
 100031b0,31b0,NetworkConnectionSendScheduled,292,__cdecl,False,True,register-or-stack,unaff_ESI
-100032e0,32e0,NetworkConnectionPollScheduled,400,unknown,False,True,register-or-stack|undefined-return,extraout_ST0 unaff_ESI
+100032e0,32e0,NetworkConnectionPollScheduled,400,__cdecl,False,True,register-or-stack,extraout_ST0 unaff_ESI
 10003470,3470,NetworkPublishMasterStatus,142,__thiscall,False,True,untyped-this,
 10003500,3500,NetworkPublishMasterShutdownCandidate,142,__thiscall,False,True,untyped-this,
 10003590,3590,NetworkBeginMasterListQuery,242,__thiscall,False,True,register-or-stack|untyped-this,unaff_EDI
-10003690,3690,NetworkMasterListRequestScheduled,54,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_retaddr
+10003690,3690,NetworkMasterListRequestScheduled,54,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_retaddr
 100036d0,36d0,NetworkPollMasterListScheduled,36,__cdecl,False,True,decompiler-warning,
 10003700,3700,NetworkCopyLoopbackConnectRequest,36,__cdecl,False,True,,
 10003730,3730,NetworkCopyToLoopbackBufferD188,36,__cdecl,False,True,,
@@ -68,12 +68,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10003e50,3e50,NetworkSocketHasNoPendingReliableBytes,20,__stdcall,False,True,generic-parameter,
 10003e70,3e70,NetworkHasPendingReliableData,77,__stdcall,False,True,,
 10003ec0,3ec0,NetworkSocketHasQueuedOrPendingData,47,__stdcall,False,True,,
-10003ef0,3ef0,NetworkBuildAndSendGameMessage,505,unknown,False,True,register-or-stack|undefined-return,in_stack_00002028 in_stack_0000202c in_stack_00002030
+10003ef0,3ef0,NetworkBuildAndSendGameMessage,505,unknown,False,True,register-or-stack|undefined-return,in_stack_00002028 in_stack_0000202c in_stack_00002030 unaff_retaddr
 100040f0,40f0,NetworkValidateGameMessageHeader,228,__thiscall,False,True,untyped-this,
 100041e0,41e0,NetworkGetClientPortBase,6,__cdecl,False,True,,
 100041f0,41f0,SPI_jnmInit,1,__cdecl,False,True,,
-10004200,4200,NetworkObfuscateOutgoingGameMessage,260,unknown,False,True,register-or-stack|undefined-return,in_stack_000015e8
-10004310,4310,NetworkDecodeGameMessagePayload,262,unknown,False,True,register-or-stack|undefined-return,in_stack_000015e8
+10004200,4200,NetworkObfuscateOutgoingGameMessage,260,__stdcall,False,True,generic-parameter|register-or-stack|shared-stack-slot,in_stack_000015e8 unaff_retaddr
+10004310,4310,NetworkDecodeGameMessagePayload,262,__stdcall,False,True,generic-parameter|register-or-stack,in_stack_000015e8 unaff_retaddr
 10004420,4420,thunk_FUN_10004430,5,__cdecl,True,True,,
 10004430,4430,FUN_10004430,33,__cdecl,False,True,,
 10004460,4460,DatagramSendGameMessage,87,__thiscall,False,True,generic-parameter|untyped-this,
@@ -88,8 +88,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10004f20,4f20,DatagramPollDiscoveryOnActiveDrivers,75,__cdecl,False,True,,
 10004f70,4f70,DatagramPollLanDiscovery,1202,__stdcall,False,True,,
 10005430,5430,DatagramPollLanDriversDiscovery,82,__stdcall,False,True,generic-parameter,
-10005490,5490,DatagramSendMasterStatus,11,unknown,False,True,decompiler-warning|undefined-return,
-100054a0,54a0,DatagramSendMasterShutdown,11,unknown,False,True,decompiler-warning|undefined-return,
+10005490,5490,DatagramSendMasterStatus,11,__cdecl,False,True,decompiler-warning,
+100054a0,54a0,DatagramSendMasterShutdown,11,__cdecl,False,True,decompiler-warning,
 100054b0,54b0,NetworkRequestMasterList,200,__cdecl,False,True,,
 10005580,5580,NetworkProbeListedServers,231,__cdecl,False,True,,
 10005670,5670,NetworkPollMasterListResponses,860,__cdecl,False,True,,
@@ -166,7 +166,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1000aaa0,aaa0,CClientGame::ClientFreeMarkObject,67,__thiscall,False,True,,
 1000aaf0,aaf0,ClientAllocateMarkObject,97,__fastcall,False,True,,
 1000ab60,ab60,CClientGame::ClientTriggerSurfaceEffectAtPoint,449,__thiscall,False,True,decompiler-warning,
-1000ad30,ad30,CClientGame::ClientProjectSurfaceMark,1178,__thiscall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,unaff_EBP unaff_EBX unaff_EDI unaff_ESI unaff_FS_OFFSET unaff_retaddr
+1000ad30,ad30,CClientGame::ClientProjectSurfaceMark,1178,__thiscall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,unaff_FS_OFFSET
 1000b1ca,b1ca,Catch@1000b1ca,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1000b1de,b1de,Catch@1000b1de,33,unknown,False,True,decompiler-warning|undefined-return,
 1000b200,b200,ClientRenderAndExpireMarks,248,__fastcall,False,True,decompiler-warning|register-or-stack,extraout_var
@@ -181,7 +181,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1000bea0,bea0,ExitCallback_1000bea0,10,__cdecl,False,True,,
 1000beb0,beb0,ClientStateArraysDestruct,369,__fastcall,False,True,,
 1000c030,c030,ClientGameConstruct,266,__thiscall,False,True,untyped-this,
-1000c140,c140,ClientUpdateViewWorldLeafAndAxes,284,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+1000c140,c140,ClientUpdateViewWorldLeafAndAxes,284,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 1000c25c,c25c,Catch@1000c25c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1000c270,c270,Catch@1000c270,33,unknown,False,True,decompiler-warning|undefined-return,
 1000c2a0,c2a0,ClientIsPointInVisibleCluster,55,__stdcall,False,True,generic-parameter,
@@ -368,17 +368,17 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10018940,18940,ClientDrawProjectileRadialEffect,647,__fastcall,False,True,decompiler-warning,
 10018bd0,18bd0,ClientUpdateMovingRadialEffectObject,282,__fastcall,False,True,decompiler-warning,
 10018cf0,18cf0,AviRecorderConstruct,32,__fastcall,False,True,generic-parameter,
-10018d10,18d10,AviRecorderDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
-10018d30,18d30,AviRecorderDestruct,11,unknown,False,True,undefined-return,
+10018d10,18d10,AviRecorderDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,in_stack_00000008
+10018d30,18d30,AviRecorderDestruct,11,__fastcall,False,True,generic-parameter,
 10018d40,18d40,AviRecorderInitializeLibrary,26,__cdecl,False,True,,
-10018d60,18d60,AviRecorderOpenCompressedStream,280,unknown,False,True,register-or-stack|undefined-return,unaff_EBX
+10018d60,18d60,AviRecorderOpenCompressedStream,280,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_EBX
 10018e80,18e80,AviRecorderWriteVideoFrame,71,__thiscall,False,True,generic-parameter|untyped-this,
 10018ed0,18ed0,AviRecorderCloseAndExitLibrary,88,__thiscall,False,True,untyped-this,
 10018f30,18f30,AviPlayerConstruct,49,__fastcall,False,True,generic-parameter,
 10018f70,18f70,AviPlayerDestruct,22,__cdecl,False,True,,
-10018f90,18f90,AviPlayerOpenFile,75,__thiscall,False,True,generic-parameter|untyped-this,
+10018f90,18f90,ShineAviPlayer::AviPlayerOpenFile,75,__thiscall,False,True,generic-parameter,
 10018fe0,18fe0,AviPlayerCloseFile,27,__fastcall,False,True,generic-parameter,
-10019000,19000,AviPlayerOpenStreams,202,unknown,False,True,register-or-stack|undefined-return,unaff_EDI
+10019000,19000,ShineAviPlayer::AviPlayerOpenStreams,202,__thiscall,False,True,generic-parameter|register-or-stack,unaff_EDI
 100190d0,190d0,AviPlayerCloseStreams,66,__fastcall,False,True,generic-parameter,
 10019120,19120,AviPlayerStart,167,__fastcall,False,True,generic-parameter,
 100191d0,191d0,AviPlayerStop,37,__fastcall,False,True,generic-parameter,
@@ -387,18 +387,18 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100193de,193de,Catch@100193de,40,unknown,False,True,decompiler-warning|undefined-return,
 10019410,19410,AviPlayerInvalidateVideoClock,10,__fastcall,False,True,generic-parameter,
 10019420,19420,AviPlayerPrepareVideo,421,__fastcall,False,True,generic-parameter,
-100195d0,195d0,AviPlayerStartVideoClock,88,__thiscall,False,True,generic-parameter|untyped-this,
+100195d0,195d0,ShineAviPlayer::AviPlayerStartVideoClock,88,__thiscall,False,True,generic-parameter,
 10019630,19630,AviPlayerCloseDecoderAndTexture,54,__fastcall,False,True,generic-parameter,
-10019670,19670,AviPlayerPrepareAudio,503,unknown,False,True,undefined-return,
+10019670,19670,ShineAviPlayer::AviPlayerPrepareAudio,503,__thiscall,False,True,generic-parameter,
 10019870,19870,EngineAllocateWrapper_10019870,97,__cdecl,False,True,,
 100198d1,198d1,Catch@100198d1,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100198e5,198e5,Catch@100198e5,33,unknown,False,True,decompiler-warning|undefined-return,
 10019910,19910,AviPlayerCloseAudio,108,__fastcall,False,True,generic-parameter,
-10019980,19980,AviPlayerStartAudio,198,__thiscall,False,True,generic-parameter|untyped-this,
+10019980,19980,ShineAviPlayer::AviPlayerStartAudio,198,__thiscall,False,True,generic-parameter,
 10019a50,19a50,AviPlayerStopAudio,89,__fastcall,False,True,generic-parameter,
 10019ab0,19ab0,AviPlayerResumeAudio,26,__fastcall,False,True,generic-parameter,
-10019ad0,19ad0,AviPlayerReadAudioBlocks,156,__thiscall,False,True,generic-parameter|untyped-this,
-10019b70,19b70,AviPlayerQueueAudioBlocks,108,__thiscall,False,True,untyped-this,
+10019ad0,19ad0,ShineAviPlayer::AviPlayerReadAudioBlocks,156,__thiscall,False,True,generic-parameter,
+10019b70,19b70,ShineAviPlayer::AviPlayerQueueAudioBlocks,108,__thiscall,False,True,,
 10019be0,19be0,AviPlayerOnAudioComplete,51,__fastcall,False,True,generic-parameter,
 10019c20,19c20,AviPlayerDispatchAudioComplete,16,__cdecl,False,True,,
 10019c30,19c30,CommandPlayAvi,630,__cdecl,False,True,decompiler-warning|shared-stack-slot,
@@ -415,7 +415,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1001a2a0,1a2a0,ClientUpdateServerTimeFromSnapshots,365,__fastcall,False,True,decompiler-warning,
 1001a410,1a410,CClientEngineState::ClientAdjustServerTimeDelta,172,__thiscall,False,True,decompiler-warning,
 1001a4c0,1a4c0,CClientEngineState::ClientShouldSendMoveCommands,141,__thiscall,False,True,decompiler-warning,
-1001a550,1a550,ClientBuildAndSendMoveCommands,844,__cdecl,False,True,generic-parameter|shared-stack-slot|structure-access,
+1001a550,1a550,ClientBuildAndSendMoveCommands,844,__cdecl,False,True,generic-parameter|register-or-stack|shared-stack-slot|structure-access,unaff_retaddr
 1001a8a0,1a8a0,ClientRunFrameAndPollServer,782,__fastcall,False,True,decompiler-warning|register-or-stack,extraout_var
 1001abb0,1abb0,ClientDisconnectAndReset,273,__thiscall,False,True,generic-parameter|untyped-this,
 1001acd0,1acd0,ClientDisconnectAndScheduleNetworkRequest,116,__thiscall,False,True,generic-parameter|untyped-this,
@@ -472,18 +472,18 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1001fad0,1fad0,ClientDrawCenterStatusString,83,__cdecl,False,True,,
 1001fb30,1fb30,ClientHudSetField08,10,__thiscall,False,True,generic-parameter|untyped-this,
 1001fb40,1fb40,ClientDrawScoreboardColumnBars,327,__cdecl,False,True,register-or-stack,unaff_retaddr
-1001fc90,1fc90,ClientDrawScoreboardAndRequestScores,4739,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_FS_OFFSET
+1001fc90,1fc90,ClientDrawScoreboardAndRequestScores,4739,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_FS_OFFSET
 10020f20,20f20,CompareScoreboardEntries,47,__cdecl,False,True,generic-parameter,
-10020f50,20f50,ClientDrawHudAndHandleMenus,238,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+10020f50,20f50,ClientDrawHudAndHandleMenus,238,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 1002103e,2103e,Catch@1002103e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10021052,21052,Catch@10021052,33,unknown,False,True,decompiler-warning|undefined-return,
 10021080,21080,ClientDrawDemoAndConnectionStatus,509,__cdecl,False,True,decompiler-warning,
-10021280,21280,DrawDebugTelemetryGraph,899,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00002ffc in_stack_00003000 in_stack_00003004 in_stack_0000300c in_stack_00003014 in_stack_00003050 in_stack_00003060
+10021280,21280,DrawDebugTelemetryGraph,899,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00002ffc in_stack_00003000 in_stack_00003004 in_stack_0000300c in_stack_00003014 in_stack_00003050 in_stack_00003060 unaff_retaddr
 10021610,21610,ClientDrawVelocityGraphs,585,__stdcall,False,True,generic-parameter,
 10021860,21860,ClientDrawFrameTimeGraph,364,__stdcall,False,True,decompiler-warning|generic-parameter,
 100219d0,219d0,ServerDrawClientMessageGraphs,971,__stdcall,False,True,decompiler-warning|generic-parameter,
 10021da0,21da0,ClientDrawCrosshair,886,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
-10022140,22140,ClientDrawTargetPlayerNames,746,unknown,False,True,decompiler-warning|undefined-return,
+10022140,22140,ClientDrawTargetPlayerNames,746,__stdcall,False,True,decompiler-warning|generic-parameter,
 10022430,22430,CommandMenuInput::ClientDrawStatusHud,2979,__thiscall,False,True,decompiler-warning,
 10022ff0,22ff0,ClientDrawHudAtlasIcon,1413,__thiscall,False,True,untyped-this,
 10023580,23580,ClientDrawFormattedLargeHudNumber,508,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
@@ -497,7 +497,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10023b30,23b30,ClientTranslateChatInputKey,51,__cdecl,False,True,generic-parameter,
 10023b70,23b70,ClientDrawAndHandleChatInput,679,__thiscall,False,True,untyped-this,
 10023e20,23e20,CommandMenuInput::ClientDrawTimedHudAndTeamIndicators,2415,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ST0
-10024790,24790,ClientDrawAndHandleTeamJoinMenu,951,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+10024790,24790,ClientDrawAndHandleTeamJoinMenu,951,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 10024b50,24b50,CommandMenuClearKeyState,36,__thiscall,False,True,untyped-this,
 10024b80,24b80,CommandMenuQueueKeyDown,40,__thiscall,False,True,generic-parameter|untyped-this,
 10024bb0,24bb0,CommandMenuQueueKeyUp,46,__thiscall,False,True,generic-parameter|untyped-this,
@@ -506,7 +506,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10024c80,24c80,CommandMenuHandleKeyUp,29,__thiscall,False,True,generic-parameter|untyped-this,
 10024ca0,24ca0,CommandMenuConsumeKeyRelease,51,__thiscall,False,True,generic-parameter|untyped-this,
 10024ce0,24ce0,CommandMenuEnterInputMode,16,__cdecl,False,True,,
-10024cf0,24cf0,CommandMenuLeaveInputMode,23,unknown,False,True,decompiler-warning|undefined-return,
+10024cf0,24cf0,CommandMenuLeaveInputMode,23,__cdecl,False,True,decompiler-warning,
 10024d10,24d10,CommandMenuCloseAndReset,28,__cdecl,False,True,decompiler-warning,
 10024d30,24d30,StringUppercaseAsciiInPlace,48,__cdecl,False,True,generic-parameter,
 10024d60,24d60,CommandMenuFindPlayerIconByModelName,127,__cdecl,False,True,generic-parameter,
@@ -546,15 +546,15 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10026380,26380,UIReadAndSnapshotRendererSelection,101,__cdecl,False,True,,
 100263f0,263f0,ParseRendererSelection,192,__cdecl,False,True,generic-parameter,
 100264b0,264b0,BuildUIImageControlFromConfig,347,__cdecl,False,True,decompiler-warning,
-10026610,26610,UIBuildFramedTextEditFromConfig,235,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBX
-10026700,26700,UIBuildKeyBindingControlFromConfig,266,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBX
+10026610,26610,UIBuildFramedTextEditFromConfig,235,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
+10026700,26700,UIBuildKeyBindingControlFromConfig,266,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
 10026810,26810,BuildUIEditOrLabelControlFromConfig,235,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
-10026900,26900,UIBuildMultiColumnListFromConfig,207,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBX
-100269d0,269d0,UIBuildTextListFromConfig,207,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBX
-10026aa0,26aa0,UIBuildWindowFromConfig,288,unknown,False,True,register-or-stack|structure-access|undefined-return,unaff_EBX
+10026900,26900,UIBuildMultiColumnListFromConfig,207,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
+100269d0,269d0,UIBuildTextListFromConfig,207,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
+10026aa0,26aa0,UIBuildWindowFromConfig,288,__cdecl,False,True,register-or-stack|structure-access,unaff_EBX
 10026bc0,26bc0,UIBuildLabelFromConfig,426,__cdecl,False,True,,
-10026d70,26d70,UIBuildChoiceControlFromConfig,207,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBX
-10026e40,26e40,UIBuildWrappedTextScrollbarFromConfig,208,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBX
+10026d70,26d70,UIBuildChoiceControlFromConfig,207,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
+10026e40,26e40,UIBuildWrappedTextScrollbarFromConfig,208,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
 10026f10,26f10,BuildUIMessageReceiverFromConfig,255,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
 10027010,27010,BuildUIMessageReceiverControlType1,254,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EBX
 10027110,27110,ClearModalMessageDialogState,11,__cdecl,False,True,,
@@ -582,7 +582,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100282c0,282c0,UIEffectsVolumeSliderChanged,143,__cdecl,False,True,decompiler-warning,
 10028350,28350,UICdVolumeSliderChanged,143,__cdecl,False,True,decompiler-warning,
 100283e0,283e0,UIViewSizeSliderChanged,121,__cdecl,False,True,,
-10028460,28460,UpdateCalibrationUiLayout,662,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+10028460,28460,UpdateCalibrationUiLayout,662,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 10028700,28700,UIApplySoundQualityPreset,117,__cdecl,False,True,generic-parameter,
 10028780,28780,UIGetSoundQualityPreset,87,__cdecl,False,True,,
 100287e0,287e0,UISyncSoundQualityChoice,31,__cdecl,False,True,,
@@ -610,12 +610,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1002a150,2a150,ConfirmAxisCalibrationCallback,48,__cdecl,False,True,,
 1002a180,2a180,UIBuildCalibrationWindows,1772,__cdecl,False,True,,
 1002a870,2a870,UIOpenCalibrationWindow,24,__cdecl,False,True,,
-1002a890,2a890,UIShowPrimaryControlBindingsPage,660,unknown,False,True,decompiler-warning|undefined-return,
+1002a890,2a890,UIShowPrimaryControlBindingsPage,660,__cdecl,False,True,decompiler-warning,
 1002ab30,2ab30,SwitchControlsTabOneCallback,660,unknown,False,True,decompiler-warning,
 1002add0,2add0,SwitchControlsTabTwoCallback,660,unknown,False,True,decompiler-warning,
 1002b070,2b070,SwitchControlsTabThreeCallback,660,unknown,False,True,decompiler-warning,
 1002b310,2b310,SwitchControlsTabFourCallback,660,unknown,False,True,decompiler-warning,
-1002b5b0,2b5b0,UIBuildControlsSettingsWindow,4663,__cdecl,False,True,decompiler-warning,
+1002b5b0,2b5b0,UIBuildControlsSettingsWindow,4663,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09 extraout_EAX_10 extraout_EAX_11 extraout_EAX_12 extraout_EAX_13 extraout_EAX_14 extraout_EAX_15 extraout_EAX_16 extraout_EAX_17 extraout_EAX_18 extraout_EAX_19 extraout_EAX_20 extraout_EAX_21 extraout_EAX_22 extraout_EAX_23 extraout_EAX_24 extraout_EAX_25 extraout_EAX_26 extraout_EAX_27 extraout_EAX_28 extraout_EAX_29 extraout_EAX_30 extraout_EAX_31 extraout_EAX_32 extraout_EAX_33 extraout_EAX_34
 1002c7f0,2c7f0,OpenSinglePlayerMissionWindowCallback,52,__cdecl,False,True,,
 1002c830,2c830,OpenConsoleAndGenerateFontOffsetsCallback,43,__cdecl,False,True,,
 1002c860,2c860,OpenLocalServerBrowserCallback,24,__cdecl,False,True,,
@@ -624,7 +624,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1002cb10,2cb10,UIRefreshSinglePlayerMissionSelection,384,__cdecl,False,True,,
 1002cc90,2cc90,SelectNextSinglePlayerMissionCallback,32,unknown,False,True,decompiler-warning,
 1002ccb0,2ccb0,SelectPrevSinglePlayerMissionCallback,28,unknown,False,True,decompiler-warning,
-1002ccd0,2ccd0,UIBuildSinglePlayerMissionWindow,911,__cdecl,False,True,,
+1002ccd0,2ccd0,UIBuildSinglePlayerMissionWindow,911,__cdecl,False,True,register-or-stack,extraout_EAX
 1002d060,2d060,UIServerBrowserConnectLocalEntry,391,__cdecl,False,True,generic-parameter,
 1002d1f0,2d1f0,ApplyServerHostNameCallback,305,unknown,False,True,decompiler-warning,
 1002d330,2d330,ConnectSelectedLocalServerCallback,19,__cdecl,False,True,,
@@ -640,18 +640,18 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1002de60,2de60,RegisterExitCallback_1002de70,12,__cdecl,False,True,,
 1002de70,2de70,FreeGlobalBufferA350AtExit,44,__cdecl,False,True,decompiler-warning,
 1002dea0,2dea0,RefreshAddBotSelectionCallback,776,unknown,False,True,decompiler-warning,
-1002e1c0,2e1c0,UIUpdateServerMapPreview,205,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
+1002e1c0,2e1c0,UIUpdateServerMapPreview,205,__cdecl,False,True,register-or-stack,extraout_EAX
 1002e290,2e290,UIClearServerListAndUpdatePreview,105,__cdecl,False,True,decompiler-warning,
 1002e300,2e300,UIUpdateSelectedBotPreview,150,__cdecl,False,True,,
 1002e3a0,2e3a0,ToggleAddBotTeamColorIndicator,177,__cdecl,False,True,,
 1002e460,2e460,UIConfigureAddBotDialog,191,__cdecl,False,True,,
 1002e520,2e520,UpdateSelectedBotDifficultyCallback,18,__cdecl,False,True,,
-1002e540,2e540,UIBuildAddBotWindow,1142,__cdecl,False,True,,
+1002e540,2e540,UIBuildAddBotWindow,1142,__cdecl,False,True,register-or-stack,extraout_EAX
 1002e9c0,2e9c0,OpenAddBotDialogCallback,24,__cdecl,False,True,,
 1002e9e0,2e9e0,StartNewServerFromDialogCallback,998,__cdecl,False,True,,
 1002ee00,2ee00,ClearNewServerBotListCallback,323,__cdecl,False,True,decompiler-warning,
 1002ef70,2ef70,ToggleNewServerCheckboxCallback,31,unknown,False,True,decompiler-warning,
-1002ef90,2ef90,UIBuildNewServerWindow,2426,__cdecl,False,True,decompiler-warning,
+1002ef90,2ef90,UIBuildNewServerWindow,2426,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05
 1002f910,2f910,OpenNewServerWindowCallback,24,__cdecl,False,True,,
 1002f930,2f930,OpenServerHostWindowCallback,19,__cdecl,False,True,,
 1002f950,2f950,UIBuildServerHostWindow,403,__cdecl,False,True,,
@@ -674,7 +674,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10030c60,30c60,UIOnDemoDeleteClicked,74,__cdecl,False,True,,
 10030cb0,30cb0,UIBuildDemoWindow,424,__cdecl,False,True,,
 10030e60,30e60,PlayIntroCommandCallback,18,__cdecl,False,True,,
-10030e80,30e80,UIBuildMultiplayerBrowserWindow,1113,__cdecl,False,True,,
+10030e80,30e80,UIBuildMultiplayerBrowserWindow,1113,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00
 100312e0,312e0,AddConfiguredBotCallback,297,__cdecl,False,True,,
 10031420,31420,AddRandomBotFromInGameMenuCallback,324,__cdecl,False,True,,
 10031570,31570,RemoveBotCommandCallback,16,__cdecl,False,True,,
@@ -688,11 +688,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10032390,32390,UILoadRendererOptionsIntoControls,663,__cdecl,False,True,decompiler-warning,
 10032630,32630,VideoSettingsDetectGraphicsQualityPreset,2345,__cdecl,False,True,decompiler-warning,
 10032f60,32f60,ApplyRendererOptionsCallback,857,__cdecl,False,True,,
-100332c0,332c0,UIBuildRendererOptionsWindow,2744,__cdecl,False,True,,
+100332c0,332c0,UIBuildRendererOptionsWindow,2744,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03
 10033d80,33d80,ApplyVideoSettingsCallback,2444,unknown,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00
-10034720,34720,VideoSettingsUpdateCustomOpenGlDriverControls,52,unknown,False,True,decompiler-warning|undefined-return,
+10034720,34720,VideoSettingsUpdateCustomOpenGlDriverControls,52,__cdecl,False,True,decompiler-warning,
 10034760,34760,VideoSettingsRefreshRendererControls,1251,__cdecl,False,True,decompiler-warning,
-10034c50,34c50,VideoSettingsCreateMenu,2063,__cdecl,False,True,,
+10034c50,34c50,VideoSettingsCreateMenu,2063,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02
 10035460,35460,UISaveGameOptionsSettings,1076,__cdecl,False,True,shared-stack-slot,
 100358a0,358a0,UILoadGameOptionsIntoControls,801,__cdecl,False,True,decompiler-warning,
 10035bd0,35bd0,UIApplyNetworkRatePreset,86,__cdecl,False,True,generic-parameter,
@@ -712,7 +712,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10036900,36900,UIFindConfiguredSkinIndex,140,__cdecl,False,True,,
 10036990,36990,UpdateSelectedSkinPreviewCallback,24,__cdecl,False,True,,
 100369b0,369b0,RefreshPlayerSetupSkinAndCrosshairCallback,93,__cdecl,False,True,,
-10036a10,36a10,UIBuildPlayerSetupWindow,922,__cdecl,False,True,,
+10036a10,36a10,UIBuildPlayerSetupWindow,922,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01
 10036db0,36db0,OpenNetworkOptionsWindowCallback,24,__cdecl,False,True,,
 10036dd0,36dd0,UIBuildSettingsMenu,626,__cdecl,False,True,,
 10037050,37050,InitializeCreditsStringVectorAndExitHandler,10,unknown,False,True,decompiler-warning,
@@ -721,10 +721,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10037090,37090,FreeCreditsStringVectorAtExit,44,__cdecl,False,True,decompiler-warning,
 100370c0,370c0,UIUpdateCreditsFadeAndEntry,682,__cdecl,False,True,decompiler-warning,
 10037370,37370,OpenCreditsWindowCallback,29,__cdecl,False,True,,
-10037390,37390,UIBuildCreditsWindow,1364,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_ESI
+10037390,37390,UIBuildCreditsWindow,1364,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_ESI
 100378f0,378f0,UIBuildMainMenu,1095,__cdecl,False,True,,
 10037d40,37d40,UIRefreshPlayerSetupPreviews,27,__cdecl,False,True,,
-10037d60,37d60,UIBuildSoundOptionsWindow,1273,__cdecl,False,True,,
+10037d60,37d60,UIBuildSoundOptionsWindow,1273,__cdecl,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01
 10038260,38260,UIBuildMapRulesWindow,327,__cdecl,False,True,,
 100383b0,383b0,UIWriteWelcomeWindowPreference,50,__cdecl,False,True,,
 100383f0,383f0,UIBuildWelcomeWindow,491,__cdecl,False,True,,
@@ -755,8 +755,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10039c20,39c20,UIContainerSetPositionAndResizeHandle,69,__thiscall,False,True,generic-parameter|untyped-this,
 10039c70,39c70,UIWindow::UIContainerSetSizeAndResizeHandle,127,__thiscall,False,True,generic-parameter|structure-access,
 10039cf0,39cf0,UIWindow::UIWindowAddChild,138,__thiscall,False,True,,
-10039d80,39d80,UIWindowDetachChildByIndex,45,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,extraout_EAX
-10039db0,39db0,UIWindowDeleteChildByIndex,46,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,extraout_EAX
+10039d80,39d80,UIWindow::UIWindowDetachChildByIndex,45,__thiscall,False,True,generic-parameter|register-or-stack,extraout_EAX
+10039db0,39db0,UIWindow::UIWindowDeleteChildByIndex,46,__thiscall,False,True,generic-parameter|register-or-stack,extraout_EAX
 10039de0,39de0,UIWindowInitializeBase,387,__fastcall,False,True,generic-parameter,
 10039f70,39f70,UIElementSetVisible,8,__thiscall,False,True,untyped-this,
 10039f80,39f80,UIElementSetHidden,8,__thiscall,False,True,untyped-this,
@@ -764,42 +764,42 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10039fa0,39fa0,UIElementSetFlag11b,13,__thiscall,False,True,generic-parameter|untyped-this,
 10039fb0,39fb0,UIWindowGetFlag130,7,__fastcall,False,True,generic-parameter,
 10039fc0,39fc0,UIWindow::UIWindowDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-10039fe0,39fe0,UIWindowClearChildSlot,18,__thiscall,False,True,generic-parameter|untyped-this,
+10039fe0,39fe0,UIWindow::UIWindowClearChildSlot,18,__thiscall,False,True,generic-parameter,
 1003a000,3a000,ResetUIElementSelectionState,18,__thiscall,False,True,untyped-this,
 1003a020,3a020,ClearUIElementFocusAndInvokeSelected,31,__thiscall,False,True,decompiler-warning|untyped-this,
 1003a040,3a040,InvokeSelectedUIElementAndClearFlag,35,__thiscall,False,True,untyped-this,
-1003a070,3a070,UIWindowStopDragging,8,__thiscall,False,True,untyped-this,
-1003a080,3a080,UIWindowSetFlags,13,__thiscall,False,True,generic-parameter|untyped-this,
-1003a090,3a090,UIWindowDispatchPointerMove,270,__thiscall,False,True,generic-parameter|untyped-this,
-1003a1a0,3a1a0,UIWindowDispatchPointerButton,191,__thiscall,False,True,untyped-this,
+1003a070,3a070,UIWindow::UIWindowStopDragging,8,__thiscall,False,True,,
+1003a080,3a080,UIWindow::UIWindowSetFlags,13,__thiscall,False,True,generic-parameter,
+1003a090,3a090,UIWindow::UIWindowDispatchPointerMove,270,__thiscall,False,True,generic-parameter,
+1003a1a0,3a1a0,UIWindow::UIWindowDispatchPointerButton,191,__thiscall,False,True,,
 1003a260,3a260,UIWindow::UIWindowDispatchChildUpdate,48,__thiscall,False,True,,
-1003a290,3a290,UIWindowDispatchPointerRelease,173,__thiscall,False,True,untyped-this,
+1003a290,3a290,UIWindow::UIWindowDispatchPointerRelease,173,__thiscall,False,True,,
 1003a340,3a340,UIWindowDestruct,107,__fastcall,False,True,generic-parameter,
 1003a3b0,3a3b0,UIWindowSetImageDescriptors,258,__thiscall,False,True,generic-parameter|untyped-this,
 1003a4c0,3a4c0,UIWindow::UIWindowDrawVisibleChildren,58,__thiscall,False,True,,
 1003a500,3a500,DrawUIElementChildText,142,__thiscall,False,True,untyped-this,
-1003a590,3a590,UIWindowMeasureFormattedTextWidth,28,__thiscall,False,True,generic-parameter|untyped-this,
+1003a590,3a590,UIWindow::UIWindowMeasureFormattedTextWidth,28,__thiscall,False,True,generic-parameter,
 1003a5b0,3a5b0,MeasureUIElementTextOrWidth,28,__thiscall,False,True,register-or-stack|untyped-this,extraout_EAX
 1003a5d0,3a5d0,UIWindowCopyString64c,46,__thiscall,False,True,untyped-this,
-1003a600,3a600,UIWindowHitTestExtraRectangles,89,__thiscall,False,True,generic-parameter|untyped-this,
-1003a660,3a660,UIWindowHitTestFlaggedRectangle,42,__thiscall,False,True,generic-parameter|untyped-this,
+1003a600,3a600,UIWindow::UIWindowHitTestExtraRectangles,89,__thiscall,False,True,generic-parameter,
+1003a660,3a660,UIWindow::UIWindowHitTestFlaggedRectangle,42,__thiscall,False,True,generic-parameter,
 1003a690,3a690,UIWindow::UIWindowHitTestBounds,25,__thiscall,False,True,,
-1003a6b0,3a6b0,UIWindowHitTestBoundsOrExtra,56,__thiscall,False,True,generic-parameter|untyped-this,
-1003a6f0,3a6f0,UIWindowDrawChildImageAtOffset,78,__thiscall,False,True,untyped-this,
+1003a6b0,3a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,56,__thiscall,False,True,generic-parameter,
+1003a6f0,3a6f0,UIWindow::UIWindowDrawChildImageAtOffset,78,__thiscall,False,True,,
 1003a740,3a740,DrawUIElementChildRect,112,__thiscall,False,True,untyped-this,
 1003a7b0,3a7b0,UIWindowCopyString854,46,__thiscall,False,True,untyped-this,
-1003a7e0,3a7e0,UIWindowNotifyChildrenAttached,75,__thiscall,False,True,untyped-this,
+1003a7e0,3a7e0,UIWindow::UIWindowNotifyChildrenAttached,75,__thiscall,False,True,,
 1003a830,3a830,UIWindowHandleCloseKey,47,__thiscall,False,True,generic-parameter|untyped-this,
 1003a860,3a860,RemoveUIElementAndNotifyClose,36,__thiscall,False,True,untyped-this,
-1003a890,3a890,UIWindowSetChildAreaRectangle,42,__thiscall,False,True,generic-parameter|untyped-this,
-1003a8c0,3a8c0,UIWindowDispatchCharToFocusedChild,31,__thiscall,False,True,generic-parameter|untyped-this,
+1003a890,3a890,UIWindow::UIWindowSetChildAreaRectangle,42,__thiscall,False,True,generic-parameter,
+1003a8c0,3a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,31,__thiscall,False,True,generic-parameter,
 1003a8e0,3a8e0,UIWindowHandleKeyAndFocus,251,__thiscall,False,True,generic-parameter|untyped-this,
 1003a9e0,3a9e0,UITextEditTranslateKeyChar,28,__thiscall,False,True,untyped-this,
 1003aa00,3aa00,UiComponentContainerInitialize,56,__fastcall,False,True,generic-parameter,
 1003aa40,3aa40,UiComponentContainerDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 1003aa60,3aa60,UiComponentContainerDestruct,44,__fastcall,False,True,generic-parameter,
 1003aa90,3aa90,UiComponentResetCursorManager,106,__thiscall,False,True,untyped-this,
-1003ab00,3ab00,UITextEditLookupCharMapping,28,__thiscall,False,True,untyped-this,
+1003ab00,3ab00,UITextEdit::UITextEditLookupCharMapping,28,__thiscall,False,True,,
 1003ab20,3ab20,UITextEditGetMappedString,22,__fastcall,False,True,,
 1003ab40,3ab40,UIInputToggleCharacterTranslation,20,__thiscall,False,True,untyped-this,
 1003ab60,3ab60,UiComponentContainerDispatchCharacter,31,__thiscall,False,True,generic-parameter|untyped-this,
@@ -818,7 +818,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1003b220,3b220,UpdateUIContainerChildLayouts,45,__thiscall,False,True,untyped-this,
 1003b250,3b250,UiComponentContainerDispatchPointerMove,308,__thiscall,False,True,generic-parameter|untyped-this,
 1003b390,3b390,UiComponentContainerPointerPress,385,__thiscall,False,True,generic-parameter|untyped-this,
-1003b520,3b520,UiComponentContainerPointerRelease,151,unknown,False,True,register-or-stack|undefined-return,unaff_EBX
+1003b520,3b520,UiComponentContainerPointerRelease,151,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_EBX
 1003b5c0,3b5c0,UIFontGenerateGlyphOffsetFile,717,__stdcall,False,True,generic-parameter,
 1003b890,3b890,UIFontMeasureFormattedTextWidth,193,__stdcall,False,True,generic-parameter,
 1003b960,3b960,GetRendererGlyphOrCharWidth,25,__stdcall,False,True,,
@@ -827,9 +827,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1003ba80,3ba80,UIDrawFormattedTextClipped,777,__cdecl,False,True,decompiler-warning|generic-parameter,
 1003bd78,3bd78,Catch@1003bd78,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1003bd8c,3bd8c,Catch@1003bd8c,33,unknown,False,True,decompiler-warning|undefined-return,
-1003bdc0,3bdc0,UIDrawFormattedTextUnclipped,694,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_0000001c
+1003bdc0,3bdc0,UIDrawFormattedTextUnclipped,694,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_0000001c
 1003c080,3c080,UIControlInitializeBase,48,__fastcall,False,True,generic-parameter,
-1003c0b0,3c0b0,UIControlInvokeCallback124,15,unknown,False,True,undefined-return,
+1003c0b0,3c0b0,UIControlInvokeCallback124,15,__thiscall,False,True,generic-parameter|untyped-this,
 1003c0c0,3c0c0,UIControlNoopWithArg,3,__thiscall,False,True,untyped-this,
 1003c0d0,3c0d0,UIControlInvokeCallback128,21,__thiscall,False,True,generic-parameter|untyped-this,
 1003c0f0,3c0f0,UIControlInvokeCallback12c,13,__fastcall,False,True,decompiler-warning|generic-parameter,
@@ -861,7 +861,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1003d010,3d010,UITextImageControlInitialize,157,__thiscall,False,True,generic-parameter|untyped-this,
 1003d0b0,3d0b0,UITextImageControlDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 1003d0d0,3d0d0,ResetUITextImageControlState,15,__thiscall,False,True,untyped-this,
-1003d0e0,3d0e0,UITextImageControlDestruct,11,unknown,False,True,undefined-return,
+1003d0e0,3d0e0,UITextImageControlDestruct,11,__fastcall,False,True,generic-parameter,
 1003d0f0,3d0f0,IgnoreUIElementStub1003d0f0,18,__thiscall,False,True,untyped-this,
 1003d110,3d110,SetUIButtonPressedAndInvokeCallback,30,__thiscall,False,True,untyped-this,
 1003d130,3d130,HandleUITextImageControlRelease,91,__thiscall,False,True,untyped-this,
@@ -888,11 +888,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1003dac0,3dac0,UIScrollbarGetPageStep,7,__fastcall,False,True,generic-parameter,
 1003dad0,3dad0,UIScrollbarHandlePointerMove,212,__thiscall,False,True,generic-parameter|untyped-this,
 1003dbb0,3dbb0,UIScrollbarHandlePointerPress,223,__thiscall,False,True,generic-parameter|untyped-this,
-1003dc90,3dc90,UIScrollbarStopDragging,10,unknown,False,True,undefined-return,
+1003dc90,3dc90,UIScrollbarStopDragging,10,__thiscall,False,True,generic-parameter|untyped-this,
 1003dca0,3dca0,ClearUIControlHoverAndDragFlags,15,__fastcall,False,True,,
 1003dcb0,3dcb0,UIImageControlDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 1003dcd0,3dcd0,UIImageControlInitialize,97,__thiscall,False,True,generic-parameter|untyped-this,
-1003dd40,3dd40,UIImageControlDestruct,11,unknown,False,True,undefined-return,
+1003dd40,3dd40,UIImageControlDestruct,11,__fastcall,False,True,generic-parameter,
 1003dd50,3dd50,UIImageControlDraw,69,__thiscall,False,True,untyped-this,
 1003dda0,3dda0,ResolveUIControlImageDescriptor,14,__fastcall,False,True,,
 1003ddb0,3ddb0,UIImageControlSetDescriptor,137,__thiscall,False,True,generic-parameter|untyped-this,
@@ -928,24 +928,24 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1003ee90,3ee90,UIImageControlSetFirstDescriptor,137,__thiscall,False,True,generic-parameter|untyped-this,
 1003ef20,3ef20,UITextEditDrawTextAndCaret,336,__fastcall,False,True,,
 1003f070,3f070,InvokeUIControlCallbackAt124,15,__thiscall,False,True,untyped-this,
-1003f080,3f080,UITextEditHandleKey,376,__thiscall,False,True,generic-parameter|untyped-this,
+1003f080,3f080,UITextEdit::UITextEditHandleKey,376,__thiscall,False,True,generic-parameter,
 1003f200,3f200,UITextEditSetPosition,18,__stdcall,False,True,generic-parameter,
 1003f220,3f220,UITextEditSetSize,18,__stdcall,False,True,generic-parameter,
-1003f240,3f240,UITextEditFindVisibleEnd,142,unknown,False,True,register-or-stack|undefined-return,unaff_retaddr
-1003f2d0,3f2d0,UITextEditUpdateViewportAndCaret,426,__thiscall,False,True,untyped-this,
-1003f480,3f480,UITextEditSetSupplementalTextUnchecked,60,__thiscall,False,True,generic-parameter|untyped-this,
-1003f4c0,3f4c0,UITextEditSetText,159,__thiscall,False,True,generic-parameter|untyped-this,
-1003f560,3f560,UITextEditResetViewport,59,__thiscall,False,True,untyped-this,
+1003f240,3f240,UITextEdit::UITextEditFindVisibleEnd,142,__thiscall,False,True,generic-parameter|register-or-stack,unaff_retaddr
+1003f2d0,3f2d0,UITextEdit::UITextEditUpdateViewportAndCaret,426,__thiscall,False,True,,
+1003f480,3f480,UITextEdit::UITextEditSetSupplementalTextUnchecked,60,__thiscall,False,True,generic-parameter,
+1003f4c0,3f4c0,UITextEdit::UITextEditSetText,159,__thiscall,False,True,generic-parameter,
+1003f560,3f560,UITextEdit::UITextEditResetViewport,59,__thiscall,False,True,,
 1003f5a0,3f5a0,ConstructUITextImageControlType1,54,__thiscall,False,True,untyped-this,
 1003f5e0,3f5e0,DeletingDestructUITextImageControl,30,__thiscall,False,True,untyped-this,
-1003f600,3f600,UITextImageControlDestruct,5,unknown,True,True,,
+1003f600,3f600,UITextImageControlDestruct,5,__fastcall,True,True,,
 1003f610,3f610,ConstructUITextImageControl,243,__thiscall,False,True,untyped-this,
 1003f710,3f710,UITextImageControlSetTintAndRefresh,47,__thiscall,False,True,generic-parameter|untyped-this,
 1003f740,3f740,UIControlResolveFourImages_1003f740,56,__thiscall,False,True,untyped-this,
 1003f780,3f780,ResetUITextImageControlDescriptors,1174,__fastcall,False,True,,
 1003fc20,3fc20,DrawUIElementRectTextWithPulse,384,__fastcall,False,True,,
 1003fda0,3fda0,UIControlSetMinimumSize_1003fda0,38,__stdcall,False,True,generic-parameter,
-1003fdd0,3fdd0,UIFramedTextEditConstruct,114,__thiscall,False,True,generic-parameter|untyped-this,
+1003fdd0,3fdd0,UIFramedTextEdit::UIFramedTextEditConstruct,114,__thiscall,False,True,generic-parameter,
 1003fe50,3fe50,UITextEdit::UITextEditScalarDeletingDestructor_1003fe50,30,__thiscall,False,True,generic-parameter,
 1003fe70,3fe70,DestructUIImageDerived10156e54,5,__thiscall,True,True,,
 1003fe80,3fe80,UITextEdit::UIFramedTextEditResolveImages,39,__thiscall,False,True,,
@@ -960,7 +960,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10040710,40710,UICursorManagerAddImageAndShadow,424,__thiscall,False,True,generic-parameter|untyped-this,
 100408c0,408c0,HandleUIMultiImageControlMouseEvent,195,__thiscall,False,True,decompiler-warning|no-references|untyped-this,
 10040990,40990,UICursorManagerDrawCurrentImage,112,__thiscall,False,True,untyped-this,
-10040a00,40a00,UIKeyBindingControlConstruct,419,__thiscall,False,True,generic-parameter|untyped-this,
+10040a00,40a00,UIKeyBindingControl::UIKeyBindingControlConstruct,419,__thiscall,False,True,generic-parameter,
 10040bb0,40bb0,ReturnOneUIControlStub,3,__cdecl,False,True,,
 10040bc0,40bc0,UIKeyBindingControl::UIKeyBindingControlScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
 10040be0,40be0,UIKeyBindingControlDestruct,85,__fastcall,False,True,generic-parameter,
@@ -971,14 +971,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10040fc0,40fc0,ClearUIKeyBindingCaptureFlag,8,__fastcall,False,True,,
 10040fd0,40fd0,UIKeyBindingControl::UIKeyBindingControlResolveImages,44,__thiscall,False,True,,
 10041000,41000,InitializeUIKeyBindingControlResources,460,__fastcall,False,True,,
-100411d0,411d0,UIKeyBindingControlLoadBindings,148,__thiscall,False,True,untyped-this,
+100411d0,411d0,UIKeyBindingControl::UIKeyBindingControlLoadBindings,148,__thiscall,False,True,,
 10041270,41270,UIKeyBindingControl::SetUIKeyBindingActiveAndRefreshText,33,__thiscall,False,True,,
-100412a0,412a0,UIKeyBindingControlAddKey,175,__thiscall,False,True,generic-parameter|untyped-this,
+100412a0,412a0,UIKeyBindingControl::UIKeyBindingControlAddKey,175,__thiscall,False,True,generic-parameter,
 10041350,41350,InputKeyCodeToConfigName,372,__cdecl,False,True,generic-parameter,
 10041570,41570,InputKeyCodeToDisplayName,378,__cdecl,False,True,generic-parameter,
-100417a0,417a0,UIKeyBindingControlUpdateDisplayText,525,__thiscall,False,True,untyped-this,
-100419b0,419b0,UIKeyBindingControlWriteConfig,362,__thiscall,False,True,untyped-this,
-10041b20,41b20,UIKeyBindingControlRegisterKey,69,__thiscall,False,True,generic-parameter|untyped-this,
+100417a0,417a0,UIKeyBindingControl::UIKeyBindingControlUpdateDisplayText,525,__thiscall,False,True,,
+100419b0,419b0,UIKeyBindingControl::UIKeyBindingControlWriteConfig,362,__thiscall,False,True,,
+10041b20,41b20,UIKeyBindingControl::UIKeyBindingControlRegisterKey,69,__thiscall,False,True,generic-parameter,
 10041b70,41b70,UIChoiceControlConstruct,257,__thiscall,False,True,generic-parameter|untyped-this,
 10041c80,41c80,UIChoiceControlScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 10041ca0,41ca0,UIChoiceControlDestruct,135,__fastcall,False,True,generic-parameter,
@@ -1033,7 +1033,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100439c0,439c0,UIMultiColumnListSetSizeAndScrollbarLayout,95,__thiscall,False,True,generic-parameter|untyped-this,
 10043a20,43a20,UIMultiColumnListResolveImages,44,__thiscall,False,True,untyped-this,
 10043a50,43a50,InitializeUIMultiColumnListResources,529,__fastcall,False,True,,
-10043c70,43c70,UIMultiColumnListConstruct,353,unknown,False,True,register-or-stack|undefined-return,unaff_EBX unaff_retaddr
+10043c70,43c70,UIMultiColumnListConstruct,353,__thiscall,False,True,register-or-stack|untyped-this,unaff_EBX unaff_retaddr
 10043de0,43de0,DrawUIMultiColumnListRows,717,__fastcall,False,True,,
 100440b0,440b0,UIMultiColumnListAppendColumnValues,130,__cdecl,False,True,generic-parameter,
 10044140,44140,UIMultiColumnListClearRows,345,__thiscall,False,True,untyped-this,
@@ -1054,18 +1054,18 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10044cd0,44cd0,StopUIScrollbarDraggingWrapper,23,__thiscall,False,True,untyped-this,
 10044cf0,44cf0,UITextListControl::UIWrappedTextListSetSizeAndScrollbarLayout,109,__thiscall,False,True,generic-parameter,
 10044d60,44d60,InitializeUIWindowWithScrollbarResources,421,__fastcall,False,True,,
-10044f10,44f10,UIWrappedTextListSetVisibleStart,27,__thiscall,False,True,generic-parameter|untyped-this,
+10044f10,44f10,UIWrappedTextList::UIWrappedTextListSetVisibleStart,27,__thiscall,False,True,generic-parameter,
 10044f30,44f30,UIElementDetachAndDestroy,23,__fastcall,False,True,,
 10044f50,44f50,UIWrappedTextListConstruct,250,unknown,False,True,register-or-stack|undefined-return,unaff_EBX unaff_retaddr
 10045050,45050,UIWrappedTextList::UIWrappedTextListScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
 10045070,45070,UIWrappedTextListDestruct,204,__fastcall,False,True,generic-parameter,
 10045140,45140,DrawUIControlWithUpdateCallback,258,__fastcall,False,True,,
-10045250,45250,UIWrapTextToSharedLineBuffer,695,unknown,False,True,register-or-stack|undefined-return,unaff_EBX unaff_retaddr
-10045510,45510,UIWrappedTextListAppendWrappedSourceLines,273,__thiscall,False,True,generic-parameter|untyped-this,
-10045630,45630,UIWrappedTextListRebuildWrappedLines,125,__thiscall,False,True,untyped-this,
+10045250,45250,UIWrapTextToSharedLineBuffer,695,__cdecl,False,True,register-or-stack,unaff_EBX unaff_retaddr
+10045510,45510,UIWrappedTextList::UIWrappedTextListAppendWrappedSourceLines,273,__thiscall,False,True,generic-parameter,
+10045630,45630,UIWrappedTextList::UIWrappedTextListRebuildWrappedLines,125,__thiscall,False,True,,
 100456b0,456b0,UIWrappedTextList::UIWrappedTextListAppendText,290,__thiscall,False,True,generic-parameter,
-100457e0,457e0,UIWrappedTextListUpdateVisibleRange,163,__thiscall,False,True,untyped-this,
-10045890,45890,UIWrappedTextListClearText,179,__thiscall,False,True,untyped-this,
+100457e0,457e0,UIWrappedTextList::UIWrappedTextListUpdateVisibleRange,163,__thiscall,False,True,,
+10045890,45890,UIWrappedTextList::UIWrappedTextListClearText,179,__thiscall,False,True,,
 10045950,45950,UIWrappedTextList::UIWrappedTextListResolveImages,32,__thiscall,False,True,,
 10045970,45970,Copy40ByteRecord,67,__thiscall,False,True,generic-parameter|untyped-this,
 100459c0,459c0,Copy48ByteRecord,79,__thiscall,False,True,generic-parameter|untyped-this,
@@ -1075,9 +1075,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10045ae0,45ae0,Array4ByteElementsReallocateCapacity,35,__fastcall,False,True,generic-parameter,
 10045b10,45b10,Array48ByteElementsReallocateCapacity,38,__fastcall,False,True,generic-parameter,
 10045b40,45b40,InitializeScreenCommandsAndVariables,178,__fastcall,False,True,generic-parameter,
-10045c00,45c00,CaptureWindowClientBitmap,213,unknown,False,True,undefined-return,
+10045c00,45c00,CaptureWindowClientBitmap,213,__cdecl,False,True,generic-parameter,
 10045ce0,45ce0,AviRecorderCaptureWindowFrame,89,__cdecl,False,True,,
-10045d40,45d40,CreateDIBFromBitmap,261,unknown,False,True,undefined-return,
+10045d40,45d40,CreateDIBFromBitmap,261,__cdecl,False,True,generic-parameter,
 10045e50,45e50,SetSystemOverlayStatusMessage,67,__stdcall,False,True,decompiler-warning,
 10045ea0,45ea0,ClientDrawTimedOverlayText,53,__cdecl,False,True,,
 10045ee0,45ee0,ClientUpdateAndDrawTimedOverlayText,55,__cdecl,False,True,decompiler-warning,
@@ -1090,7 +1090,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100460a0,460a0,RenderGameFrame,1476,__stdcall,False,True,decompiler-warning,
 10046664,46664,Catch@10046664,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10046678,46678,Catch@10046678,40,unknown,False,True,decompiler-warning|undefined-return,
-100466a0,466a0,ClientRenderFrameLayers,1334,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_FS_OFFSET
+100466a0,466a0,ClientRenderFrameLayers,1334,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|untyped-this,unaff_FS_OFFSET
 10046bd6,46bd6,Catch@10046bd6,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10046bea,46bea,Catch@10046bea,33,unknown,False,True,decompiler-warning|undefined-return,
 10046c10,46c10,ClientSetAndDrawLoadingText,962,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,in_stack_ffffff38
@@ -1106,7 +1106,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10047200,47200,SoundInitializeConfiguredBackend,917,__thiscall,False,True,untyped-this,
 10047595,47595,Catch@10047595,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100475a9,475a9,Catch@100475a9,33,unknown,False,True,decompiler-warning|undefined-return,
-100475d0,475d0,SoundShutdownBackend,91,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+100475d0,475d0,SoundShutdownBackend,91,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 1004762b,4762b,Catch@1004762b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1004763f,4763f,Catch@1004763f,33,unknown,False,True,decompiler-warning|undefined-return,
 10047660,47660,SoundGetBackendTypeIfEnabled,23,__fastcall,False,True,generic-parameter,
@@ -1141,7 +1141,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10048460,48460,SoundSetBackendSuppressed,84,__thiscall,False,True,generic-parameter|untyped-this,
 100484b4,484b4,Catch@100484b4,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100484c8,484c8,Catch@100484c8,33,unknown,False,True,decompiler-warning|undefined-return,
-100484f0,484f0,EntityFactory_player_start,155,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+100484f0,484f0,EntityFactory_player_start,155,__cdecl,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 10048590,48590,FUN_10048590,10,__cdecl,False,True,,
 100485a0,485a0,RegisterEntityClass_player_start,35,__cdecl,False,True,,
 100485d0,485d0,RegisterExitCallback_100485e0,12,__cdecl,False,True,,
@@ -1287,7 +1287,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004a1d0,4a1d0,EntityInternStringAndDecodeNewlines,245,__stdcall,False,True,generic-parameter,
 1004a2d0,4a2d0,ServerBroadcastSoundMessage,602,__stdcall,False,True,,
 1004a530,4a530,ServerQueueClientOpcode13String,105,__stdcall,False,True,,
-1004a5a0,4a5a0,EntityLoadAndSpawnMapEntities,404,unknown,False,True,register-or-stack|undefined-return,extraout_EAX unaff_FS_OFFSET
+1004a5a0,4a5a0,EntityLoadAndSpawnMapEntities,404,__stdcall,False,True,generic-parameter|register-or-stack,extraout_EAX unaff_FS_OFFSET
 1004a740,4a740,RegisterGameVariableBatch_1004a740,930,__cdecl,False,True,,
 1004aaf0,4aaf0,EntitySanitizeOriginAndClampVelocity,169,__stdcall,False,True,,
 1004aba0,4aba0,EntityRunScheduledThinkIfDue,87,__stdcall,False,True,decompiler-warning,
@@ -1305,7 +1305,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004bb30,4bb30,EntityMoveTrajectoryWithCollision,929,__cdecl,False,True,decompiler-warning,
 1004bee0,4bee0,EntityMoveAttachedChildren,911,__stdcall,False,True,register-or-stack,extraout_EAX
 1004c270,4c270,EntityMovePhysicsIterative,873,__stdcall,False,True,decompiler-warning,
-1004c5e0,4c5e0,EntityStepPushAndRotatePhysics,3845,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|untyped-this,in_stack_00000024 in_stack_00000028 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000068 in_stack_0000006c in_stack_00000070 in_stack_00000074 in_stack_00000078 in_stack_0000007c in_stack_00000080 in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_0000009c in_stack_000000a0 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000dc in_stack_000000e0 in_stack_000000e8 in_stack_00001c6c in_stack_00001c70 in_stack_00001c74 in_stack_00001c78 in_stack_00001c7c
+1004c5e0,4c5e0,EntityStepPushAndRotatePhysics,3845,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|untyped-this,in_stack_00000024 in_stack_00000028 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000068 in_stack_0000006c in_stack_00000070 in_stack_00000074 in_stack_00000078 in_stack_0000007c in_stack_00000080 in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_0000009c in_stack_000000a0 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000dc in_stack_000000e0 in_stack_000000e8 in_stack_00001c6c in_stack_00001c70 in_stack_00001c74 in_stack_00001c78 in_stack_00001c7c unaff_retaddr
 1004d4f0,4d4f0,EntityRunRotatingMovement,91,__stdcall,False,True,register-or-stack,extraout_var
 1004d550,4d550,EntityApplyScaledGravityToPhysicsVelocity,35,__stdcall,False,True,generic-parameter,
 1004d580,4d580,ServerUpdateClientButtonState,83,__stdcall,False,True,,
@@ -1316,10 +1316,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004d940,4d940,ServerProcessClientMoveCommand,1205,__stdcall,False,True,array-access|decompiler-warning,
 1004de00,4de00,ServerReadDeltaMoveCommands,383,__stdcall,False,True,array-access,
 1004df80,4df80,ServerApplyClientUserInfo,685,__stdcall,False,True,,
-1004e230,4e230,ServerReadClientMessages,826,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_FS_OFFSET
+1004e230,4e230,ServerReadClientMessages,826,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 1004e56a,4e56a,Catch@1004e56a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1004e57e,4e57e,Catch@1004e57e,40,unknown,False,True,decompiler-warning|undefined-return,
-1004e5d0,4e5d0,ServerPollClientMessages,231,unknown,False,True,array-access|register-or-stack|undefined-return,unaff_FS_OFFSET
+1004e5d0,4e5d0,ServerPollClientMessages,231,__cdecl,False,True,array-access|register-or-stack,unaff_FS_OFFSET
 1004e6a6,4e6a6,Catch@1004e6a6,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1004e6ba,4e6ba,Catch@1004e6ba,40,unknown,False,True,decompiler-warning|undefined-return,
 1004e700,4e700,EmitPlayerFootstepOrActionEvent,178,__stdcall,False,True,,
@@ -1364,11 +1364,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100501f0,501f0,CRuleTask::RuleTaskParse,2023,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 100509d7,509d7,Catch@100509d7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100509eb,509eb,Catch@100509eb,33,unknown,False,True,decompiler-warning|undefined-return,
-10050a40,50a40,GameRulesLoadMapsLoopScript,704,__thiscall,False,True,generic-parameter|structure-access|untyped-this,
-10050d00,50d00,GameRulesParseMapsLoopEntry,632,__cdecl,False,True,generic-parameter|structure-access,
+10050a40,50a40,GameRulesLoadMapsLoopScript,704,__thiscall,False,True,generic-parameter|untyped-this,
+10050d00,50d00,GameRulesParseMapsLoopEntry,632,__cdecl,False,True,generic-parameter,
 10050f90,50f90,CServer::GameRulesApplyCurrentMapsLoopEntry,299,__thiscall,False,True,structure-access,
 100510c0,510c0,GameRulesClearMapsLoop,115,__thiscall,False,True,untyped-this,
-10051140,51140,GameRulesFreeMapsLoopEntryContents,331,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+10051140,51140,GameRulesFreeMapsLoopEntryContents,331,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 10051290,51290,CServer::GameRulesFinishIntermission,257,__thiscall,False,True,,
 100513a0,513a0,GameRulesBeginMatchEndAnnouncement,204,__cdecl,False,True,decompiler-warning,
 10051470,51470,CServer::GameRulesUpdateIntermissionReadiness,451,__thiscall,False,True,decompiler-warning,
@@ -1400,7 +1400,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100532b2,532b2,Catch@100532b2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100532c6,532c6,Catch@100532c6,33,unknown,False,True,decompiler-warning|undefined-return,
 100532f0,532f0,ServerFreeGameRulesAndObjectTables,409,__cdecl,False,True,,
-10053490,53490,GameRulesDestroyProfilesAndTasks,447,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+10053490,53490,GameRulesDestroyProfilesAndTasks,447,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 10053650,53650,ServerQueueClientFormattedPrint,125,__cdecl,False,True,,
 100536d0,536d0,ServerQueueCurrentClientFormattedPrint,123,__cdecl,False,True,generic-parameter,
 10053750,53750,ServerQueueCurrentClientFormattedOpcode4,111,__cdecl,False,True,generic-parameter,
@@ -1413,7 +1413,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10053ec0,53ec0,CServer::ServerInitializeConnectedClient,587,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 1005410b,5410b,Catch@1005410b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005411f,5411f,Catch@1005411f,33,unknown,False,True,decompiler-warning|undefined-return,
-10054140,54140,ServerAcceptPendingConnections,175,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+10054140,54140,ServerAcceptPendingConnections,175,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 100541ef,541ef,Catch@100541ef,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10054203,54203,Catch@10054203,33,unknown,False,True,decompiler-warning|undefined-return,
 10054230,54230,CServer::ServerDropCurrentClient,446,__thiscall,False,True,register-or-stack,extraout_EAX
@@ -1425,9 +1425,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10054620,54620,ServerUpdateClientAverageLatency,148,__stdcall,False,True,decompiler-warning|generic-parameter,
 100546c0,546c0,ServerUpdateClientLatencies,77,__thiscall,False,True,generic-parameter|untyped-this,
 10054710,54710,ServerResetFrameDatagram,14,__thiscall,False,True,untyped-this,
-10054720,54720,ServerCollectVisibleSnapshotObjects,969,unknown,False,True,register-or-stack|undefined-return,extraout_ECX extraout_var extraout_var_00 extraout_var_01 extraout_var_02 in_stack_0000fa10 in_stack_0000fa14 unaff_EBP
+10054720,54720,ServerCollectVisibleSnapshotObjects,969,__stdcall,False,True,generic-parameter|register-or-stack|shared-stack-slot,extraout_ECX extraout_var extraout_var_00 extraout_var_01 extraout_var_02 in_stack_0000fa10 in_stack_0000fa14 unaff_EBP unaff_retaddr
 10054af0,54af0,ServerWriteSnapshotObjectDeltas,313,__thiscall,False,True,untyped-this,
-10054c30,54c30,ServerBuildClientSnapshot,1314,__stdcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
+10054c30,54c30,ServerBuildClientSnapshot,1314,__stdcall,False,True,decompiler-warning|register-or-stack,extraout_ECX unaff_FS_OFFSET
 10055152,55152,Catch@10055152,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10055166,55166,Catch@10055166,33,unknown,False,True,decompiler-warning|undefined-return,
 100551f0,551f0,ServerQueueClientSnapshotMessage,471,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
@@ -1435,7 +1435,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100553db,553db,Catch@100553db,33,unknown,False,True,decompiler-warning|undefined-return,
 10055400,55400,ServerDistributeReliableDatagram,97,__thiscall,False,True,untyped-this,
 10055470,55470,ServerQueueClientKeepAlive,109,__stdcall,False,True,,
-100554e0,554e0,ServerSendClientMessages,587,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_EAX unaff_FS_OFFSET
+100554e0,554e0,ServerSendClientMessages,587,__fastcall,False,True,decompiler-warning|generic-parameter|register-or-stack,extraout_EAX unaff_FS_OFFSET
 1005572b,5572b,Catch@1005572b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005573f,5573f,Catch@1005573f,33,unknown,False,True,decompiler-warning|undefined-return,
 10055760,55760,CServer::ServerQueueClientObjectBaselines,352,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
@@ -1461,7 +1461,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10056d80,56d80,CServer::ServerRunObjectFrame,380,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 10056efc,56efc,Catch@10056efc,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10056f10,56f10,Catch@10056f10,40,unknown,False,True,decompiler-warning|undefined-return,
-10056f40,56f40,ResetGameStateTables_10056f40,197,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+10056f40,56f40,ResetGameStateTables_10056f40,197,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 10057005,57005,Catch@10057005,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10057019,57019,Catch@10057019,33,unknown,False,True,decompiler-warning|undefined-return,
 10057040,57040,CServer::ServerAllocateIndexedObjectByType,108,__thiscall,False,True,,
@@ -1481,7 +1481,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10058350,58350,ResolveEntityModelOrInlineName,181,__stdcall,False,True,,
 10058410,58410,ServerWriteSaveGameFiles,788,__thiscall,False,True,generic-parameter|untyped-this,
 10058730,58730,CServer::ServerLoadSaveGameFiles,1258,__thiscall,False,True,,
-10058c20,58c20,ServerLoadSerializedObjects,635,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
+10058c20,58c20,ServerLoadSerializedObjects,635,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,extraout_EAX
 10058ea0,58ea0,ServerRebuildFreeObjectIndexList,110,__thiscall,False,True,untyped-this,
 10058f10,58f10,ServerFindLiveObjectById,79,__thiscall,False,True,generic-parameter|untyped-this,
 10058f60,58f60,ServerObjectHashContainsPointer,64,__thiscall,False,True,generic-parameter|untyped-this,
@@ -1497,7 +1497,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100594a2,594a2,Catch@100594a2,33,unknown,False,True,decompiler-warning|undefined-return,
 100594d0,594d0,CWorld::ServerObjectGetCollisionModel,94,__thiscall,False,True,,
 10059530,59530,ServerTraceBoxAgainstTransformedObject,784,__stdcall,False,True,decompiler-warning,
-10059840,59840,CWorld::ServerClipBoxTraceToAreaObjects,570,__thiscall,False,True,register-or-stack,in_stack_00000014 in_stack_00000018 in_stack_00000044 in_stack_00000048 in_stack_000010c8
+10059840,59840,CWorld::ServerClipBoxTraceToAreaObjects,570,__thiscall,False,True,register-or-stack|shared-stack-slot,in_stack_00000014 in_stack_00000018 in_stack_00000044 in_stack_00000048 in_stack_000010c8 unaff_retaddr
 10059a80,59a80,CWorld::ServerTraceBoxWorldAndObjects,371,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 10059bf3,59bf3,Catch@10059bf3,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10059c07,59c07,Catch@10059c07,52,unknown,False,True,decompiler-warning|undefined-return,
@@ -1505,7 +1505,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005a090,5a090,ServerWorldUnlinkObject,60,__stdcall,False,True,,
 1005a0d0,5a0d0,InitializeSevenListSentinels,78,__thiscall,False,True,untyped-this,
 1005a120,5a120,ServerTraceSphereWorldAndObjects,258,__stdcall,False,True,decompiler-warning,
-1005a230,5a230,CWorld::ServerClipSphereTraceToAreaObjects,412,__thiscall,False,True,register-or-stack,in_stack_00000014 in_stack_00000018 in_stack_00000048 in_stack_000010c8
+1005a230,5a230,CWorld::ServerClipSphereTraceToAreaObjects,412,__thiscall,False,True,register-or-stack|shared-stack-slot,in_stack_00000014 in_stack_00000018 in_stack_00000048 in_stack_000010c8 unaff_retaddr
 1005a3d0,5a3d0,ServerTraceSphereAgainstTransformedObject,776,__stdcall,False,True,decompiler-warning,
 1005a6e0,5a6e0,ServerTraceSphereStartSolidWorldObject,81,__stdcall,False,True,,
 1005a740,5a740,CWorld::ServerTracePointObjectsReturnHit,39,__thiscall,False,True,,
@@ -1516,7 +1516,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005a900,5a900,ExitCallback_1005a900,31,__cdecl,False,True,,
 1005a920,5a920,RecordPlayerItemPickupEvent,55,__thiscall,False,True,untyped-this,
 1005a960,5a960,CEntity::ServerObjectAddNetworkEvent,204,__thiscall,False,True,,
-1005aa30,5aa30,ServerCreatePositionalSoundEvent,73,unknown,False,True,undefined-return,
+1005aa30,5aa30,ServerCreatePositionalSoundEvent,73,__stdcall,False,True,generic-parameter,
 1005aa80,5aa80,CEntity::ServerObjectAddSoundEvent,62,__thiscall,False,True,,
 1005aac0,5aac0,ServerCreateGlobalSoundEvent,81,__cdecl,False,True,,
 1005ab20,5ab20,ServerSpawnTemporaryEvent,18,__cdecl,False,True,decompiler-warning,
@@ -1589,14 +1589,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005c950,5c950,InputRegisterKeyBinding,628,__thiscall,False,True,untyped-this,
 1005cbc4,5cbc4,Catch@1005cbc4,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005cbd8,5cbd8,Catch@1005cbd8,33,unknown,False,True,decompiler-warning|undefined-return,
-1005cc00,5cc00,InputClearKeyBindingChain,123,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+1005cc00,5cc00,InputClearKeyBindingChain,123,__stdcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 1005cc68,5cc68,Catch@1005cc68,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005cc7c,5cc7c,Catch@1005cc7c,33,unknown,False,True,decompiler-warning|undefined-return,
 1005ccb0,5ccb0,ClearObjectFields4And8,9,__thiscall,False,True,untyped-this,
 1005ccc0,5ccc0,InputDispatchQueuedEvents,1031,__fastcall,False,True,generic-parameter,
 1005d0c7,5d0c7,Catch@1005d0c7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005d0db,5d0db,Catch@1005d0db,33,unknown,False,True,decompiler-warning|undefined-return,
-1005d140,5d140,InputUpdateButtonTransitionFlags,41,unknown,False,True,undefined-return,
+1005d140,5d140,InputUpdateButtonTransitionFlags,41,__stdcall,False,True,generic-parameter,
 1005d170,5d170,InputDispatchBindingAction,1027,__stdcall,False,True,generic-parameter,
 1005d630,5d630,InputDispatchAlternateBindingAction,634,__stdcall,False,True,generic-parameter,
 1005d930,5d930,InputAccumulateAxisValue,34,__stdcall,False,True,decompiler-warning|generic-parameter,
@@ -1670,8 +1670,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005e960,5e960,CSGrenadeObjectConstruct,18,__fastcall,False,True,generic-parameter,
 1005e980,5e980,GetEntityHierarchyNode10340210,6,__cdecl,False,True,,
 1005e990,5e990,CEntity::PrintEntityHierarchyTree1005e990,23,__thiscall,False,True,,
-1005e9b0,5e9b0,CSGrenadeObject::CSGrenadeObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-1005e9d0,5e9d0,CSGrenadeObjectDestruct,11,unknown,False,True,undefined-return,
+1005e9b0,5e9b0,CSGrenadeObject::CSGrenadeObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+1005e9d0,5e9d0,CSGrenadeObjectDestruct,11,__fastcall,False,True,generic-parameter,
 1005e9e0,5e9e0,InitializeGrenadeProjectile,650,__fastcall,False,True,decompiler-warning,
 1005ec70,5ec70,GrenadeFuseThink,87,__fastcall,False,True,decompiler-warning,
 1005ecd0,5ecd0,CSGrenadeObject::GrenadeBounceTouchCallback,605,__thiscall,False,True,decompiler-warning,
@@ -1690,11 +1690,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005f190,5f190,RegisterCSMissileObjectMetadata,21,__cdecl,False,True,,
 1005f1b0,5f1b0,RegisterExitCallback_1005f1c0,12,__cdecl,False,True,,
 1005f1c0,5f1c0,ExitCallback_1005f1c0,31,__cdecl,False,True,,
-1005f1e0,5f1e0,CSMissileObjectConstruct,18,__thiscall,False,True,untyped-this,
+1005f1e0,5f1e0,CSMissileObject::CSMissileObjectConstruct,18,__thiscall,False,True,,
 1005f200,5f200,GetEntityHierarchyNode10340298,6,__cdecl,False,True,,
 1005f210,5f210,CEntity::PrintEntityHierarchyTree1005f210,23,__thiscall,False,True,,
-1005f230,5f230,CSMissileObject::CSMissileObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-1005f250,5f250,CSMissileObjectDestruct,11,unknown,False,True,undefined-return,
+1005f230,5f230,CSMissileObject::CSMissileObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+1005f250,5f250,CSMissileObjectDestruct,11,__fastcall,False,True,generic-parameter,
 1005f260,5f260,InitializeRocketProjectile,520,__fastcall,False,True,decompiler-warning,
 1005f470,5f470,ExpireProjectileAfter60Seconds,87,__fastcall,False,True,decompiler-warning,
 1005f4d0,5f4d0,ExplodeProjectileWithRadiusDamage,275,__fastcall,False,True,decompiler-warning,
@@ -1789,8 +1789,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10060320,60320,CSBoxObjectConstruct,48,__fastcall,False,True,generic-parameter,
 10060350,60350,GetEntityHierarchyNode103405e0,6,__cdecl,False,True,,
 10060360,60360,CEntity::PrintEntityHierarchyTree10060360,23,__thiscall,False,True,,
-10060380,60380,CSBoxObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
-100603a0,603a0,CSBoxObjectDestruct,11,unknown,False,True,undefined-return,
+10060380,60380,CSBoxObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,in_stack_00000008
+100603a0,603a0,CSBoxObjectDestruct,11,__fastcall,False,True,generic-parameter,
 100603b0,603b0,CSBoxObjectSpawn,199,__fastcall,False,True,decompiler-warning|generic-parameter,
 10060480,60480,CEntity::UpdateTurretOrProjectileAimAngles,600,__thiscall,False,True,decompiler-warning,
 100606e0,606e0,GetEntityClassSize4f8,6,__cdecl,False,True,,
@@ -1841,7 +1841,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10062940,62940,CSVolumeBuhhObject::VolumeBuhhComputeDistanceTimeFactor,139,__thiscall,False,True,decompiler-warning,
 100629d0,629d0,GetVolumeBuhhClassSize,6,__cdecl,False,True,,
 100629e0,629e0,CreateRegisteredItemFatality,167,__cdecl,False,True,generic-parameter,
-10062a90,62a90,CSBaseItemObjectParseFields,62,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
+10062a90,62a90,CSBaseItemObjectParseFields,62,__thiscall,False,True,untyped-this,
 10062ad0,62ad0,PrintItemCountObjectFieldDescriptors,36,__thiscall,False,True,untyped-this,
 10062b00,62b00,GetEntityHierarchyNode10340748,6,__cdecl,False,True,no-references,
 10062b10,62b10,PrintEntityHierarchyTree10062b10,23,__stdcall,False,True,no-references,
@@ -1909,9 +1909,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100637b0,637b0,CSAmmoItemObjectConstruct,18,__fastcall,False,True,generic-parameter,
 100637d0,637d0,GetEntityHierarchyNode10340890,6,__cdecl,False,True,,
 100637e0,637e0,CEntity::PrintEntityHierarchyTree100637e0,23,__thiscall,False,True,,
-10063800,63800,CSMedicalPackObject::CSAmmoItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-10063820,63820,CSAmmoItemObjectDestruct,11,unknown,False,True,undefined-return,
-10063830,63830,ItemTryPickupAndNotify,172,unknown,False,True,undefined-return,
+10063800,63800,CSMedicalPackObject::CSAmmoItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+10063820,63820,CSAmmoItemObjectDestruct,11,__fastcall,False,True,generic-parameter,
+10063830,63830,ItemTryPickupAndNotify,172,__thiscall,False,True,generic-parameter|untyped-this,
 100638e0,638e0,ItemInvokePickupCallback,52,__thiscall,False,True,generic-parameter|untyped-this,
 10063920,63920,InitializeItemEntityOnSpawnWithSound,554,__fastcall,False,True,decompiler-warning,
 10063b70,63b70,CreateRegisteredItemArmorCombat,155,__cdecl,False,True,generic-parameter,
@@ -1931,8 +1931,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10063dd0,63dd0,CSArmorItemObjectConstruct,18,__fastcall,False,True,generic-parameter,
 10063df0,63df0,GetEntityHierarchyNode10340910,6,__cdecl,False,True,,
 10063e00,63e00,CEntity::PrintEntityHierarchyTree10063e00,23,__thiscall,False,True,,
-10063e20,63e20,CSMedicalPackObject::CSArmorItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-10063e40,63e40,CSArmorItemObjectDestruct,11,unknown,False,True,undefined-return,
+10063e20,63e20,CSMedicalPackObject::CSArmorItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+10063e40,63e40,CSArmorItemObjectDestruct,11,__fastcall,False,True,generic-parameter,
 10063e50,63e50,InitializeItemEntityOnSpawnVariant,473,__fastcall,False,True,decompiler-warning,
 10064030,64030,CSMedicalPackObject::ItemPickupTouch,287,__thiscall,False,True,generic-parameter,
 10064150,64150,FUN_10064150,10,__cdecl,False,True,,
@@ -1950,7 +1950,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10064370,64370,CSMedicalPackObject::ItemHandleTouch,156,__thiscall,False,True,decompiler-warning|generic-parameter,
 10064410,64410,InvokeEntitySlot10064410,48,__fastcall,False,True,decompiler-warning,
 10064440,64440,CSMedicalPackObject::InitializeBaseItemEntityOnSpawn,513,__thiscall,False,True,decompiler-warning,
-10064650,64650,GetItemRespawnDelay,69,unknown,False,True,decompiler-warning|undefined-return,
+10064650,64650,GetItemRespawnDelay,69,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
 100646a0,646a0,CEntity::ItemDropToWorld,144,__thiscall,False,True,decompiler-warning,
 10064730,64730,CSMedicalPackObject::ActivateBaseItemOnSpawn,38,__thiscall,False,True,register-or-stack,unaff_ESI
 10064760,64760,GetItemRespawnDurationById,87,__cdecl,False,True,decompiler-warning,
@@ -2014,8 +2014,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100655e0,655e0,CSHealthItemObjectConstruct,18,__fastcall,False,True,generic-parameter,
 10065600,65600,GetEntityHierarchyNode10340ae8,6,__cdecl,False,True,,
 10065610,65610,CEntity::PrintEntityHierarchyTree10065610,23,__thiscall,False,True,,
-10065630,65630,CSMedicalPackObject::CSHealthItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-10065650,65650,CSHealthItemObjectDestruct,11,unknown,False,True,undefined-return,
+10065630,65630,CSMedicalPackObject::CSHealthItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+10065650,65650,CSHealthItemObjectDestruct,11,__fastcall,False,True,generic-parameter,
 10065660,65660,CSMedicalPackObject::TryPickupTypedItemByEntity,291,__thiscall,False,True,,
 100657a0,657a0,CSMedicalPackObject::InitializeTypedItemEntityOnSpawn,502,__thiscall,False,True,decompiler-warning,
 100659a0,659a0,CreateRegisteredItemMedipack,155,__cdecl,False,True,generic-parameter,
@@ -2035,8 +2035,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10065c00,65c00,CSMedicalPackObjectConstruct,56,__fastcall,False,True,generic-parameter,
 10065c40,65c40,GetEntityHierarchyNode10340b68,6,__cdecl,False,True,,
 10065c50,65c50,CEntity::PrintEntityHierarchyTree10065c50,23,__thiscall,False,True,,
-10065c70,65c70,CSMedicalPackObject::CSMedicalPackObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-10065c90,65c90,CSMedicalPackObjectDestruct,11,unknown,False,True,undefined-return,
+10065c70,65c70,CSMedicalPackObject::CSMedicalPackObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+10065c90,65c90,CSMedicalPackObjectDestruct,11,__fastcall,False,True,generic-parameter,
 10065ca0,65ca0,CSMedicalPackObject::TryPickupDefaultItemByEntity,236,__thiscall,False,True,,
 10065d90,65d90,SpawnMedipackItemEntityWithWaypointLink,494,__fastcall,False,True,decompiler-warning,
 10065f80,65f80,CreateRegisteredWeaponPlasmagun,155,__cdecl,False,True,generic-parameter,
@@ -2101,8 +2101,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10066ae0,66ae0,CSWeaponItemObjectConstruct,18,__fastcall,False,True,generic-parameter,
 10066b00,66b00,GetEntityHierarchyNode10340d50,6,__cdecl,False,True,,
 10066b10,66b10,CEntity::PrintEntityHierarchyTree10066b10,23,__thiscall,False,True,,
-10066b30,66b30,CSMedicalPackObject::CSWeaponItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-10066b50,66b50,CSWeaponItemObjectDestruct,11,unknown,False,True,undefined-return,
+10066b30,66b30,CSMedicalPackObject::CSWeaponItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+10066b50,66b50,CSWeaponItemObjectDestruct,11,__fastcall,False,True,generic-parameter,
 10066b60,66b60,CSMedicalPackObject::WeaponPickupTouch,402,__thiscall,False,True,,
 10066d00,66d00,CSBotObject::BotWritePartialGroundFields,34,__thiscall,False,True,generic-parameter,
 10066d30,66d30,CSBotObject::BotReadPartialGroundFields,52,__thiscall,False,True,generic-parameter,
@@ -2120,7 +2120,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10066f80,66f80,BotObjectConstruct,106,__fastcall,False,True,,
 10066ff0,66ff0,GetEntityHierarchyNode10340db0,6,__cdecl,False,True,,
 10067000,67000,PrintEntityHierarchyTree10067000,23,__stdcall,False,True,,
-10067020,67020,CSBotObject::ParseBotObjectKeyValue,62,__thiscall,False,True,register-or-stack,extraout_EAX
+10067020,67020,CSBotObject::ParseBotObjectKeyValue,62,__thiscall,False,True,,
 10067060,67060,CSBotObject::PrintMangleObjectFieldDescriptors,36,__thiscall,False,True,,
 10067090,67090,CSBotObject::BotObjectDeletingDestructor,30,__thiscall,False,True,generic-parameter,
 100670b0,670b0,BotObjectDestruct,112,__fastcall,False,True,,
@@ -2184,7 +2184,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10069000,69000,CSAirCarLandingObjectConstruct,32,__fastcall,False,True,generic-parameter,
 10069020,69020,GetEntityHierarchyNode10340ed8,6,__cdecl,False,True,,
 10069030,69030,PrintEntityHierarchyTree10069030,23,__stdcall,False,True,,
-10069050,69050,ParseAirCarPathCornerKeyValue,122,__thiscall,False,True,register-or-stack|untyped-this,extraout_EAX
+10069050,69050,ParseAirCarPathCornerKeyValue,122,__thiscall,False,True,untyped-this,
 100690d0,690d0,PrintMangleAndTargetObjectDescriptors,75,__thiscall,False,True,untyped-this,
 10069120,69120,DeletingDestructCSAirCarLandingObject,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 10069140,69140,DestructCSAirCarLandingObject,11,__thiscall,False,True,untyped-this,
@@ -2203,7 +2203,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100693a0,693a0,CSAirCarPathCornerObjectConstruct,62,__fastcall,False,True,generic-parameter,
 100693e0,693e0,GetEntityHierarchyNode10340f30,6,__cdecl,False,True,,
 100693f0,693f0,PrintEntityHierarchyTree100693f0,23,__stdcall,False,True,,
-10069410,69410,CSAirCarPathCornerObject::ParseEntityTargetRadiusKeyValue,102,__thiscall,False,True,register-or-stack,extraout_EAX
+10069410,69410,CSAirCarPathCornerObject::ParseEntityTargetRadiusKeyValue,102,__thiscall,False,True,,
 10069480,69480,CSAirCarPathCornerObject::PrintLightAndAimTargetObjectDescriptors,62,__thiscall,False,True,,
 100694c0,694c0,CSAirCarPathCornerObject::DeletingDestructCSAirCarPathCornerObject,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 100694e0,694e0,DestructCSAirCarPathCornerObject,11,__thiscall,False,True,untyped-this,
@@ -2220,10 +2220,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10069790,69790,CSAirCarBirthObject::CSAirCarBirthObjectConstruct,68,__thiscall,False,True,,
 100697e0,697e0,GetEntityHierarchyNode10340f88,6,__cdecl,False,True,,
 100697f0,697f0,PrintEntityHierarchyTree100697f0,23,__stdcall,False,True,,
-10069810,69810,CSAirCarBirthObject::ParseModelDonorRadiusKeyValue,82,__thiscall,False,True,register-or-stack,extraout_EAX
+10069810,69810,CSAirCarBirthObject::ParseModelDonorRadiusKeyValue,82,__thiscall,False,True,,
 10069870,69870,CSAirCarBirthObject::PrintModelDonorAndRadiusDescriptors,49,__thiscall,False,True,,
-100698b0,698b0,CSAirCarBirthObject::CSAirCarBirthObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-100698d0,698d0,CSAirCarBirthObjectDestruct,11,unknown,False,True,undefined-return,
+100698b0,698b0,CSAirCarBirthObject::CSAirCarBirthObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+100698d0,698d0,CSAirCarBirthObjectDestruct,11,__fastcall,False,True,generic-parameter,
 100698e0,698e0,SpawnDonorLinkedEntityType2E,163,__thiscall,False,True,untyped-this,
 10069990,69990,InitializeAirCarBirthEntity,242,__fastcall,False,True,decompiler-warning,
 10069a90,69a90,SpawnDonorLinkedEntityDelayed,49,__fastcall,False,True,decompiler-warning,
@@ -2241,10 +2241,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10069cb0,69cb0,CSBoxStackObjectConstruct,38,__thiscall,False,True,untyped-this,
 10069ce0,69ce0,GetEntityHierarchyNode10340fe0,6,__cdecl,False,True,,
 10069cf0,69cf0,PrintEntityHierarchyTree10069cf0,23,__stdcall,False,True,,
-10069d10,69d10,ParseTriggerRadiusKeyValue,82,__thiscall,False,True,register-or-stack|untyped-this,extraout_EAX
+10069d10,69d10,ParseTriggerRadiusKeyValue,82,__thiscall,False,True,untyped-this,
 10069d70,69d70,PrintEntityFieldsAndRadiusDescriptors,49,__thiscall,False,True,untyped-this,
-10069db0,69db0,CSBoxStackObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
-10069dd0,69dd0,CSBoxStackObjectDestruct,11,unknown,False,True,undefined-return,
+10069db0,69db0,CSBoxStackObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,in_stack_00000008
+10069dd0,69dd0,CSBoxStackObjectDestruct,11,__fastcall,False,True,generic-parameter,
 10069de0,69de0,InitializeEntitySpawner10069de0,215,__fastcall,False,True,decompiler-warning,
 10069ec0,69ec0,TriggerEntityTargetByName10069ec0,241,__fastcall,False,True,,
 10069fc0,69fc0,GetEntityClassSize4a4,6,__cdecl,False,True,,
@@ -2263,12 +2263,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006a210,6a210,RegisterExitCallback_1006a220,12,__cdecl,False,True,,
 1006a220,6a220,ExitCallback_1006a220,10,__cdecl,False,True,,
 1006a230,6a230,CSCranPathCornerObjectConstruct,18,__fastcall,False,True,generic-parameter,
-1006a250,6a250,ParsePathCornerTargetAndRadiusFields,82,__thiscall,False,True,register-or-stack|undefined-return|untyped-this,extraout_EAX
+1006a250,6a250,ParsePathCornerTargetAndRadiusFields,82,__thiscall,False,True,untyped-this,
 1006a2b0,6a2b0,PrintAimTargetAndRadiusDescriptors,49,__thiscall,False,True,untyped-this,
 1006a2f0,6a2f0,GetEntityHierarchyNode10341060,6,__cdecl,False,True,,
 1006a300,6a300,PrintEntityHierarchyTree1006a300,23,__stdcall,False,True,,
-1006a320,6a320,CSCranPathCornerObject::CSCranPathCornerObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-1006a340,6a340,CSCranPathCornerObjectDestruct,11,unknown,False,True,undefined-return,
+1006a320,6a320,CSCranPathCornerObject::CSCranPathCornerObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+1006a340,6a340,CSCranPathCornerObjectDestruct,11,__fastcall,False,True,generic-parameter,
 1006a350,6a350,CSCranPathCornerObject::KranPathCornerSpawn,123,__thiscall,False,True,,
 1006a3d0,6a3d0,CEntity::AimEntityAtTargetByName1006a3d0,98,__thiscall,False,True,,
 1006a440,6a440,ResolveEntityTargetAndSetMatchingBacklink,5,__thiscall,True,True,,
@@ -2277,7 +2277,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006a470,6a470,RegisterCSEnvironmentPointsMarkerObjectMetadata,21,__cdecl,False,True,,
 1006a490,6a490,RegisterExitCallback_1006a4a0,12,__cdecl,False,True,,
 1006a4a0,6a4a0,ExitCallback_1006a4a0,31,__cdecl,False,True,,
-1006a4c0,6a4c0,ParsePathCornerRadiusField,62,__thiscall,False,True,register-or-stack|undefined-return|untyped-this,extraout_EAX
+1006a4c0,6a4c0,ParsePathCornerRadiusField,62,__thiscall,False,True,untyped-this,
 1006a500,6a500,PrintRadiusObjectFieldDescriptors,36,__thiscall,False,True,untyped-this,
 1006a530,6a530,FUN_1006a530,10,__cdecl,False,True,,
 1006a540,6a540,RegisterCSPathCornerObjectMetadata,21,__cdecl,False,True,,
@@ -2322,7 +2322,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006aab0,6aab0,CSJumpPadTriggerObject::CSJumpPadTriggerObjectConstruct,56,__thiscall,False,True,,
 1006aaf0,6aaf0,GetCSJumpPadTriggerObjectClassDescriptor,6,__cdecl,False,True,,
 1006ab00,6ab00,CSJumpPadTriggerObject::PrintCSJumpPadTriggerObjectHierarchy,23,__thiscall,False,True,,
-1006ab20,6ab20,CEntity::ParseJumpPadKeyValue,102,__thiscall,False,True,register-or-stack,extraout_EAX
+1006ab20,6ab20,CEntity::ParseJumpPadKeyValue,102,__thiscall,False,True,,
 1006ab90,6ab90,CSJumpPadTriggerObject::PrintCSJumpPadTriggerObjectFields,62,__thiscall,False,True,,
 1006abd0,6abd0,CEntity::CSJumpPadTriggerObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 1006abf0,6abf0,CEntity::CSJumpPadTriggerObjectDestruct,11,__thiscall,False,True,,
@@ -2349,7 +2349,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006b280,6b280,RegisterExitCallback_1006b290,12,__cdecl,False,True,,
 1006b290,6b290,ExitCallback_1006b290,31,__cdecl,False,True,,
 1006b2b0,6b2b0,CSMovedGeomModelObject::CSTeleportTriggerObjectConstruct,18,__thiscall,False,True,,
-1006b2d0,6b2d0,CSTriggerObject::ParseMoverObjectTwoKeyFields,82,__thiscall,False,True,register-or-stack|undefined-return,extraout_EAX
+1006b2d0,6b2d0,CSTriggerObject::ParseMoverObjectTwoKeyFields,82,__thiscall,False,True,,
 1006b330,6b330,CSTriggerObject::PrintEntityDescriptors1006b330,49,__thiscall,False,True,,
 1006b370,6b370,GetEntityHierarchyNode10341280,6,__cdecl,False,True,,
 1006b380,6b380,PrintEntityHierarchyTree1006b380,23,__stdcall,False,True,,
@@ -2370,8 +2370,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006b830,6b830,CSTeleporterDestObjectConstruct,18,__thiscall,False,True,untyped-this,
 1006b850,6b850,GetEntityHierarchyNode103412d8,6,__cdecl,False,True,,
 1006b860,6b860,PrintEntityHierarchyTree1006b860,23,__stdcall,False,True,,
-1006b880,6b880,CSTeleporterDestObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
-1006b8a0,6b8a0,CSTeleporterDestObjectDestruct,11,unknown,False,True,undefined-return,
+1006b880,6b880,CSTeleporterDestObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,in_stack_00000008
+1006b8a0,6b8a0,CSTeleporterDestObjectDestruct,11,__fastcall,False,True,generic-parameter,
 1006b8b0,6b8b0,CSTeleporterDestObjectSpawn,134,__fastcall,False,True,decompiler-warning|generic-parameter,
 1006b940,6b940,GetTriggerObjectClassSize470,6,__cdecl,False,True,,
 1006b950,6b950,InitializeTriggerClassMetadata,10,__cdecl,False,True,,
@@ -2407,9 +2407,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006c000,6c000,CSMovedGeomModelObject::CSTriggerPushObjectConstruct,51,__thiscall,False,True,,
 1006c040,6c040,GetEntityHierarchyNode10341388,6,__cdecl,False,True,,
 1006c050,6c050,PrintEntityHierarchyTree1006c050,23,__stdcall,False,True,,
-1006c070,6c070,CSTriggerPushObject::ParseMovedGeomModelKeyValue,102,__thiscall,False,True,register-or-stack,extraout_EAX
+1006c070,6c070,CSTriggerPushObject::ParseMovedGeomModelKeyValue,102,__thiscall,False,True,,
 1006c0e0,6c0e0,CSTriggerPushObject::PrintMangleAndEntityDescriptors1006c0e0,62,__thiscall,False,True,,
-1006c120,6c120,CSTriggerPushObjectScalarDeletingDestructor,30,unknown,False,True,undefined-return,
+1006c120,6c120,CSTriggerPushObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 1006c140,6c140,CSMovedGeomModelObject::CSTriggerPushObjectDestruct,11,__thiscall,False,True,,
 1006c150,6c150,CSTriggerPushObject::ApplyTriggerPushForceToEntity,300,__thiscall,False,True,decompiler-warning,
 1006c280,6c280,SpawnTriggerPushEntity,542,__fastcall,False,True,decompiler-warning,
@@ -2435,10 +2435,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006c770,6c770,CSMGMBreakableObjectConstruct,48,__thiscall,False,True,untyped-this,
 1006c7a0,6c7a0,CSMGMBreakableObjectGetClassDescriptor,6,__cdecl,False,True,,
 1006c7b0,6c7b0,PrintHierarchyNode10341438,23,__stdcall,False,True,,
-1006c7d0,6c7d0,CSMGMBreakableObject::ParseBreakableBrushKeyValue,82,__thiscall,False,True,register-or-stack,extraout_EAX
+1006c7d0,6c7d0,CSMGMBreakableObject::ParseBreakableBrushKeyValue,82,__thiscall,False,True,,
 1006c830,6c830,CSMGMBreakableObject::CSMGMBreakableObjectPrintFields,49,__thiscall,False,True,generic-parameter,
-1006c870,6c870,CSMGMBreakableObject::CSMGMBreakableObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-1006c890,6c890,CSMGMBreakableObjectDestruct,11,unknown,False,True,undefined-return,
+1006c870,6c870,CSMGMBreakableObject::CSMGMBreakableObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+1006c890,6c890,CSMGMBreakableObjectDestruct,11,__fastcall,False,True,generic-parameter,
 1006c8a0,6c8a0,CSMGMBreakableObject::InitializeBreakableOrMoverOnSpawn,236,__thiscall,False,True,decompiler-warning,
 1006c990,6c990,CSMGMBreakableObject::CSMGMBreakableObjectDie,294,__thiscall,False,True,decompiler-warning,
 1006cac0,6cac0,CSMGMBreakableObjectRespawnThink,164,__fastcall,False,True,decompiler-warning,
@@ -2454,7 +2454,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006ccf0,6ccf0,RegisterExitCallback_1006cd00,12,__cdecl,False,True,,
 1006cd00,6cd00,ExitCallback_1006cd00,31,__cdecl,False,True,,
 1006cd20,6cd20,CSMovedGeomModelObject::CSMGMButtonObjectConstruct,18,__thiscall,False,True,,
-1006cd40,6cd40,CSMGMDoorObject::ReadServerMapCvarObjectFields,62,__thiscall,False,True,register-or-stack,extraout_EAX
+1006cd40,6cd40,CSMGMDoorObject::ReadServerMapCvarObjectFields,62,__thiscall,False,True,,
 1006cd80,6cd80,CSMGMDoorObject::PrintCSMGMButtonObjectFields,36,__thiscall,False,True,,
 1006cdb0,6cdb0,GetCSMGMButtonObjectClassDescriptor,6,__cdecl,False,True,,
 1006cdc0,6cdc0,PrintCSMGMButtonObjectHierarchy,23,__thiscall,False,True,untyped-this,
@@ -2501,7 +2501,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006d7f0,6d7f0,CSMovedGeomModelObject::CSMGMCranObjectConstruct,18,__thiscall,False,True,,
 1006d810,6d810,GetEntityHierarchyNode10341540,6,__cdecl,False,True,,
 1006d820,6d820,PrintEntityHierarchyTree1006d820,23,__stdcall,False,True,,
-1006d840,6d840,CSMGMCranObject::ParseKranKeyValue,82,__thiscall,False,True,register-or-stack,extraout_EAX
+1006d840,6d840,CSMGMCranObject::ParseKranKeyValue,82,__thiscall,False,True,,
 1006d8a0,6d8a0,CSMGMCranObject::PrintPausizeObjectFieldDescriptors,49,__thiscall,False,True,,
 1006d8e0,6d8e0,CSMGMCranObject::DeletingDestructCSMGMCranObject,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 1006d900,6d900,CSMovedGeomModelObject::DestructCSMGMCranObject,11,__thiscall,False,True,,
@@ -2513,8 +2513,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006ddb0,6ddb0,KranMoveTowardDestination,552,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
 1006dfe0,6dfe0,CSMGMCranObject::KranStepMovement,161,__thiscall,False,True,decompiler-warning,
 1006e090,6e090,CSMovedGeomModelObject::SetMoverDestinationDelta,206,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_retaddr
-1006e160,6e160,KranSelectPathToOccupiedTarget,940,unknown,False,True,register-or-stack|structure-access|undefined-return,extraout_ECX
-1006e510,6e510,KranSelectPathToAvailableTarget,805,unknown,False,True,register-or-stack|structure-access|undefined-return,extraout_ECX
+1006e160,6e160,KranSelectPathToOccupiedTarget,940,__fastcall,False,True,register-or-stack|shared-stack-slot|structure-access,extraout_ECX unaff_retaddr
+1006e510,6e510,KranSelectPathToAvailableTarget,805,__fastcall,False,True,register-or-stack|shared-stack-slot|structure-access,extraout_ECX unaff_retaddr
 1006e840,6e840,KranStartNextMoveOrWait,255,__thiscall,False,True,decompiler-warning|untyped-this,
 1006e940,6e940,KranPopPathWaypoint,62,__thiscall,False,True,untyped-this,
 1006e980,6e980,KranAdvanceAlongPath,300,__fastcall,False,True,decompiler-warning|generic-parameter,
@@ -2581,9 +2581,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10070d60,70d60,CSMGMDoorObject::CSMGMPlatObjectConstruct,28,__thiscall,False,True,,
 10070d80,70d80,GetEntityHierarchyNode10341630,6,__cdecl,False,True,,
 10070d90,70d90,PrintEntityHierarchyTree10070d90,23,__stdcall,False,True,,
-10070db0,70db0,CSMGMDoorObject::ParseDoorEntityKeyValue,82,__thiscall,False,True,register-or-stack,extraout_EAX
+10070db0,70db0,CSMGMDoorObject::ParseDoorEntityKeyValue,82,__thiscall,False,True,,
 10070e10,70e10,CSMGMPlatObject::PrintHeightObjectFieldDescriptors,49,__thiscall,False,True,,
-10070e50,70e50,CSMGMPlatObjectScalarDeletingDestructor,30,unknown,False,True,undefined-return,
+10070e50,70e50,CSMGMPlatObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 10070e70,70e70,CSMGMDoorObject::CSMGMPlatObjectDestruct,11,__thiscall,False,True,,
 10070e80,70e80,CSMGMDoorObject::InitializePlatEntityOnSpawn,520,__thiscall,False,True,decompiler-warning|register-or-stack,in_stack_00000004 unaff_ESI unaff_retaddr
 100710f0,710f0,CSMGMDoorObject::CreateDoorTriggerVolumeEntity,296,__cdecl,False,True,decompiler-warning|structure-access,
@@ -2608,7 +2608,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100715a0,715a0,CSMovedGeomModelObject::CSMGMRotateObjectConstruct,18,__thiscall,False,True,,
 100715c0,715c0,GetEntityHierarchyNode103416b8,6,__cdecl,False,True,,
 100715d0,715d0,PrintEntityHierarchyTree100715d0,23,__stdcall,False,True,,
-100715f0,715f0,CSMGMRotateObjectScalarDeletingDestructor,30,unknown,False,True,undefined-return,
+100715f0,715f0,CSMGMRotateObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 10071610,71610,CSMovedGeomModelObject::CSMGMRotateObjectDestruct,11,__thiscall,False,True,,
 10071620,71620,CSMovedGeomModelObject::InitializeRotatingBrushOnSpawn,455,__thiscall,False,True,decompiler-warning,
 100717f0,717f0,CSMovedGeomModelObject::ToggleRotatingBrushMotion,418,__thiscall,False,True,decompiler-warning,
@@ -2626,10 +2626,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10071cd0,71cd0,CSMGMRotDoorObject::CSMGMRotDoorObjectConstruct,28,__thiscall,False,True,,
 10071cf0,71cf0,GetRotDoorObjectHierarchyNode,6,__cdecl,False,True,,
 10071d00,71d00,PrintRotDoorObjectHierarchyTree,23,__stdcall,False,True,,
-10071d20,71d20,CSMGMRotDoorObject::ParseRotatingBrushKeyValue,82,__thiscall,False,True,register-or-stack,extraout_EAX
+10071d20,71d20,CSMGMRotDoorObject::ParseRotatingBrushKeyValue,82,__thiscall,False,True,,
 10071d80,71d80,CSMGMRotDoorObject::PrintDistanceObjectFieldDescriptors,49,__thiscall,False,True,,
-10071dc0,71dc0,CSMGMRotDoorObject::CSMGMRotDoorObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-10071de0,71de0,CSMGMRotDoorObjectDestruct,11,unknown,False,True,undefined-return,
+10071dc0,71dc0,CSMGMRotDoorObject::CSMGMRotDoorObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+10071de0,71de0,CSMGMRotDoorObjectDestruct,11,__fastcall,False,True,generic-parameter,
 10071df0,71df0,CSMovedGeomModelObject::InitializeRotDoorEntityOnSpawn,1002,__thiscall,False,True,decompiler-warning,
 100721e0,721e0,CSMGMRotDoorObjectGetSize,6,__cdecl,False,True,,
 100721f0,721f0,CreateRegisteredFuncTrain,155,__cdecl,False,True,generic-parameter,
@@ -2644,7 +2644,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10072350,72350,CSMovedGeomModelObject::CSMGMTrainObjectConstruct,18,__thiscall,False,True,,
 10072370,72370,GetEntityHierarchyNode10341768,6,__cdecl,False,True,,
 10072380,72380,PrintEntityHierarchyTree10072380,23,__stdcall,False,True,,
-100723a0,723a0,CSMGMTrainObjectScalarDeletingDestructor,30,unknown,False,True,undefined-return,
+100723a0,723a0,CSMGMTrainObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 100723c0,723c0,CSMovedGeomModelObject::CSMGMTrainObjectDestruct,11,__thiscall,False,True,,
 100723d0,723d0,InitializeTrainEntityOnSpawn,370,__thiscall,False,True,decompiler-warning|untyped-this,
 10072550,72550,TriggerTrainMovementToCorner,66,__thiscall,False,True,untyped-this,
@@ -2666,7 +2666,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10072c70,72c70,CSMovedGeomModelObject::CSMGMWallObjectConstruct,18,__thiscall,False,True,,
 10072c90,72c90,GetEntityHierarchyNode103417c0,6,__cdecl,False,True,,
 10072ca0,72ca0,PrintEntityHierarchyTree10072ca0,23,__stdcall,False,True,,
-10072cc0,72cc0,CSMGMWallObjectScalarDeletingDestructor,30,unknown,False,True,undefined-return,
+10072cc0,72cc0,CSMGMWallObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 10072ce0,72ce0,CSMovedGeomModelObject::CSMGMWallObjectDestruct,11,__thiscall,False,True,,
 10072cf0,72cf0,InitializeMovedGeomModelOnSpawn,58,__thiscall,False,True,untyped-this,
 10072d30,72d30,WriteMovedGeomModelFields,34,__thiscall,False,True,untyped-this,
@@ -3739,8 +3739,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c0a00,c0a00,RegisterExitCallback_100c0a10,12,__cdecl,False,True,,
 100c0a10,c0a10,ExitCallback_100c0a10,10,__cdecl,False,True,,
 100c0a20,c0a20,AICallback_SlimPolish_Think,370,__cdecl,False,True,decompiler-warning,
-100c0ba0,c0ba0,HasEntityActiveWeaponAmmo,185,__cdecl,False,True,decompiler-warning,
-100c0c80,c0c80,GetEntityUsableWeaponsMask,158,__cdecl,False,True,decompiler-warning,
+100c0ba0,c0ba0,HasEntityActiveWeaponAmmo,185,__cdecl,False,True,,
+100c0c80,c0c80,GetEntityUsableWeaponsMask,158,__cdecl,False,True,,
 100c0d20,c0d20,EvaluateBotItemGoalScore,1090,__cdecl,False,True,decompiler-warning,
 100c11e0,c11e0,EvaluateEnemyThreatPower,841,__cdecl,False,True,decompiler-warning,
 100c1710,c1710,EvaluateBotCombatPower,585,__cdecl,False,True,decompiler-warning,
@@ -3934,14 +3934,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c7240,c7240,CIdealXData_BotSay::CIdealXDataBotSayScalarDeletingDestructor,30,__thiscall,False,True,,
 100c7260,c7260,CIdealXData_BotSay::CIdealXDataBotSayDestruct,122,__thiscall,False,True,,
 100c72e0,c72e0,GetIdealXDataBotSayEntryCount,30,__fastcall,False,True,,
-100c7300,c7300,LoadIdealXDataBotSayTable,438,__fastcall,False,True,register-or-stack,in_stack_00000105
+100c7300,c7300,LoadIdealXDataBotSayTable,438,__fastcall,False,True,register-or-stack,extraout_ECX in_stack_00000105
 100c74c0,c74c0,ReadEscapedLineFromFile,117,__cdecl,False,True,,
 100c7540,c7540,ParseQuotedTokenFromString,122,__cdecl,False,True,,
 100c75c0,c75c0,DispatchIdealXDataBotSayCommand,58,__thiscall,False,True,untyped-this,
 100c7600,c7600,AddIdealStringTableEntry,346,__thiscall,False,True,untyped-this,
 100c7760,c7760,SelectIdealXDataBotSayMessage,510,__fastcall,False,True,decompiler-warning,
 100c7960,c7960,SaveIdealXDataBotSayTable,294,__thiscall,False,True,untyped-this,
-100c7a90,c7a90,LoadIdealXDataBotSayFromFile,463,__thiscall,False,True,register-or-stack|untyped-this,in_stack_0000100c
+100c7a90,c7a90,LoadIdealXDataBotSayFromFile,463,__thiscall,False,True,register-or-stack|shared-stack-slot|untyped-this,extraout_ECX in_stack_0000100c unaff_retaddr
 100c7c60,c7c60,CreateRegisteredIdealXDataCTFTeamInfo,101,__cdecl,False,True,,
 100c7cd0,c7cd0,FUN_100c7cd0,10,__cdecl,False,True,,
 100c7ce0,c7ce0,RegisterIdealXDataFactory_CTFTeamInfo,32,__cdecl,False,True,,
@@ -4003,8 +4003,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c95f0,c95f0,CIdealXDataEnemyPredictConstruct,75,__fastcall,False,True,,
 100c9640,c9640,GetIdealXDataNode10343a48,6,__cdecl,False,True,,
 100c9650,c9650,CIdealXData_EnemyPredict::PrintIdealXDataHierarchyTree100c9650,23,__thiscall,False,True,,
-100c9670,c9670,CIdealXData_EnemyPredict::CIdealXDataEnemyPredictScalarDeletingDestructor,30,__thiscall,False,True,,
-100c9690,c9690,CIdealXDataEnemyPredictDestruct,11,unknown,False,True,undefined-return,
+100c9670,c9670,CIdealXData_EnemyPredict::CIdealXDataEnemyPredictScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
+100c9690,c9690,CIdealXDataEnemyPredictDestruct,11,__fastcall,False,True,generic-parameter,
 100c96a0,c96a0,CIdealXData_EnemyPredict::CallIdealXDataEnemyPredictProc,103,__thiscall,False,True,,
 100c9707,c9707,Catch@100c9707,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100c971b,c971b,Catch@100c971b,56,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -4066,7 +4066,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100cd6b0,cd6b0,ResetIdealOperationPool,88,__thiscall,False,True,untyped-this,
 100cd710,cd710,UpdateIdealXDataEntries,1368,__fastcall,False,True,decompiler-warning,
 100cdc70,cdc70,CountActiveIdealXDataByType,600,__fastcall,False,True,decompiler-warning,
-100cded0,cded0,RunIdealWorldSentences,802,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_EDI
+100cded0,cded0,RunIdealWorldSentences,802,__fastcall,False,True,decompiler-warning|register-or-stack|shared-stack-slot,in_stack_fffffff8 unaff_EDI
 100ce200,ce200,CIdealWorld::InsertIdealObjectThinkNodeSorted,63,__thiscall,False,True,,
 100ce240,ce240,RebuildIdealEventPriorityBuckets,123,__fastcall,False,True,decompiler-warning,
 100ce2c0,ce2c0,CIdealWorld::RunIdealObjectThinkBucket,701,__thiscall,False,True,decompiler-warning,
@@ -4127,7 +4127,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100de940,de940,WriteIdealTraceLogTimestamp,168,__thiscall,False,True,untyped-this,
 100de9f0,de9f0,CIdealWorld::AdvanceBotWaypointIndex,5477,__thiscall,False,True,decompiler-warning,
 100dff60,dff60,CIdealWorld::FindNearestBotRecoveryWaypoint,862,__fastcall,False,True,decompiler-warning,
-100e02c0,e02c0,ValidateIdealXDataPointers,439,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00003e88
+100e02c0,e02c0,ValidateIdealXDataPointers,439,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00003e88 unaff_retaddr
 100e0480,e0480,CIdealWorld::GetIndexedClampedDigitFromAIString,120,__thiscall,False,True,structure-access,
 100e0500,e0500,CIdealWorld::FindBotJumpPathToTarget,1589,__thiscall,False,True,decompiler-warning,
 100e0b35,e0b35,Catch@100e0b35,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -4353,8 +4353,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100ec460,ec460,CIdealSentenceObjectConstruct,36,__fastcall,False,True,,
 100ec490,ec490,GetIdealObjectNode10347018,6,__cdecl,False,True,,
 100ec4a0,ec4a0,CIdealSentence::PrintIdealObjectHierarchyTree100ec4a0,23,__thiscall,False,True,,
-100ec4c0,ec4c0,CIdealSentence::CIdealSentenceObjectScalarDeletingDestructor,30,__thiscall,False,True,,
-100ec4e0,ec4e0,CIdealSentenceObjectDestruct,11,unknown,False,True,undefined-return,
+100ec4c0,ec4c0,CIdealSentence::CIdealSentenceObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
+100ec4e0,ec4e0,CIdealSentenceObjectDestruct,11,__fastcall,False,True,generic-parameter,
 100ec4f0,ec4f0,DestroyIdealType6Object,106,__fastcall,False,True,,
 100ec55a,ec55a,Catch@100ec55a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ec56e,ec56e,Catch@100ec56e,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -4366,7 +4366,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100ec780,ec780,DispatchIdealType6Event,199,__thiscall,False,True,register-or-stack|untyped-this,unaff_FS_OFFSET
 100ec847,ec847,Catch@100ec847,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ec85b,ec85b,Catch@100ec85b,33,unknown,False,True,decompiler-warning|undefined-return,
-100ec880,ec880,CIdealSentenceObjectRunSentence,943,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_FS_OFFSET
+100ec880,ec880,CIdealSentenceObjectRunSentence,943,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 100ecc2f,ecc2f,Catch@100ecc2f,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ecc43,ecc43,Catch@100ecc43,33,unknown,False,True,decompiler-warning|undefined-return,
 100ecc70,ecc70,CIdealSentence::DumpIdealObjectSentFlagsToFile,172,__thiscall,False,True,,
@@ -4400,7 +4400,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100ed4f0,ed4f0,CIdealObjectDestruct,160,__fastcall,False,True,,
 100ed590,ed590,Catch@100ed590,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ed5a4,ed5a4,Catch@100ed5a4,59,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
-100ed5e0,ed5e0,CIdealObjectUnlinkAndDestroyWhenUnprotected,412,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+100ed5e0,ed5e0,CIdealObjectUnlinkAndDestroyWhenUnprotected,412,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 100ed77c,ed77c,Catch@100ed77c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ed790,ed790,Catch@100ed790,40,unknown,False,True,decompiler-warning|undefined-return,
 100ed7c0,ed7c0,NotifyIdealObjectOwnerByTypeMask,49,__fastcall,False,True,,
@@ -4420,13 +4420,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100ee5f0,ee5f0,CIdealObject::DumpIdealObjectDebugInfo,1245,__thiscall,False,True,,
 100eead0,eead0,LinkIdealObjectType5ToHashBucket,135,__thiscall,False,True,untyped-this,
 100eeb60,eeb60,CIdealObject::ScheduleIdealObjectNextThink,61,__thiscall,False,True,decompiler-warning,
-100eeba0,eeba0,CIdealObjectAddIndexedNamedFloat,182,unknown,False,True,register-or-stack|undefined-return,extraout_EAX unaff_FS_OFFSET
+100eeba0,eeba0,CIdealObjectAddIndexedNamedFloat,182,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,extraout_EAX unaff_FS_OFFSET
 100eec60,eec60,CIdealObject::CIdealObjectBuildIndexedFloatTable,209,__thiscall,False,True,,
 100eed40,eed40,CIdealObjectGetIndexedFloatValue,49,__thiscall,False,True,decompiler-warning|untyped-this,
-100eed80,eed80,CIdealObjectInit,195,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+100eed80,eed80,CIdealObjectInit,195,__fastcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 100eee43,eee43,Catch@100eee43,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100eee57,eee57,Catch@100eee57,83,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
-100eeeb0,eeeb0,CIdealObjectSetNamedFloatFromText,233,unknown,False,True,register-or-stack|undefined-return,extraout_EAX unaff_FS_OFFSET
+100eeeb0,eeeb0,CIdealObject::CIdealObjectSetNamedFloatFromText,233,__thiscall,False,True,generic-parameter|register-or-stack,extraout_EAX unaff_FS_OFFSET
 100eefa0,eefa0,CIdealObject::CIdealObjectFindNamedFloat,68,__thiscall,False,True,,
 100eeff0,eeff0,CIdealObject::CIdealObjectFindFloatByIndex,47,__thiscall,False,True,,
 100ef020,ef020,CIdealObject::CIdealObjectFormatDebugDescription,688,__thiscall,False,True,,
@@ -4549,7 +4549,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100f6370,f6370,CSVPIdealBotObject::ConstructBotIdealWorldObject,117,__thiscall,False,True,,
 100f63f0,f63f0,GetIdealWorldNode10348378,6,__cdecl,False,True,,
 100f6400,f6400,CSVPIdealBotObject::PrintIdealWorldHierarchyTree100f6400,23,__thiscall,False,True,,
-100f6420,f6420,CSVPIdealBotObject::ParseBotObjectAIFileKey,82,__thiscall,False,True,register-or-stack,extraout_EAX
+100f6420,f6420,CSVPIdealBotObject::ParseBotObjectAIFileKey,82,__thiscall,False,True,,
 100f6480,f6480,CSVPIdealBotObject::PrintAiFileObjectFieldDescriptors,49,__thiscall,False,True,,
 100f64c0,f64c0,CSVPIdealBotObject::DeletingDestructBotObject,30,__thiscall,False,True,,
 100f64e0,f64e0,CSVPIdealBotObject::DestructBotObject,118,__thiscall,False,True,,
@@ -4683,12 +4683,12 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10102450,102450,CReferenceMap::CreateLadderWaypointsForBounds,957,__thiscall,False,True,decompiler-warning,
 10102820,102820,CReferenceMap::PlaceLadderWaypointColumn,2276,__thiscall,False,True,decompiler-warning,
 10103110,103110,TraceNavigationStepAndSlope,828,__cdecl,False,True,decompiler-warning,
-10103450,103450,QueryAreaAttachedEntitiesChain,214,__stdcall,False,True,,
+10103450,103450,QueryAreaAttachedEntitiesChain,214,__stdcall,False,True,register-or-stack,unaff_retaddr
 10103530,103530,CReferenceMap::CreateTeleportAndJumpPadWaypoints,429,__thiscall,False,True,decompiler-warning,
 101036e0,1036e0,CReferenceMap::ScanNearbyNavigationTargets,4185,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ST0
 10104740,104740,CReferenceMap::LinkSpecialEntitiesToWaypoints,724,__thiscall,False,True,decompiler-warning,
 10104a20,104a20,CReferenceMap::CreateItemPickupWaypoints,395,__thiscall,False,True,decompiler-warning,
-10104bb0,104bb0,CReferenceMap::BuildMoverNavigationLinks,1215,__thiscall,False,True,decompiler-warning,
+10104bb0,104bb0,CReferenceMap::BuildMoverNavigationLinks,1215,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_retaddr
 10105070,105070,CReferenceMap::CheckWaypointLinkTraversable,940,__thiscall,False,True,decompiler-warning,
 10105420,105420,CWaypointNode::GetMoverWaypointZAtEndpoint,64,__thiscall,False,True,,
 10105460,105460,CReferenceMap::CheckMoverWaypointLinkTraversable,927,__thiscall,False,True,,
@@ -4759,7 +4759,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1010f180,10f180,CWaypointNode::CollectReachableWaypointsBFS,1030,__thiscall,False,True,decompiler-warning,
 1010f590,10f590,CWaypointNode::PropagateSpecialWaypointFlags,138,__thiscall,False,True,,
 1010f620,10f620,CWaypointNode::AddSpecialWaypointBacklink,104,__thiscall,False,True,,
-1010f690,10f690,CWaypointNode::PartitionClusterPointsByFlag4,323,__thiscall,False,True,register-or-stack,extraout_ECX
+1010f690,10f690,CWaypointNode::PartitionClusterPointsByFlag4,323,__thiscall,False,True,register-or-stack,extraout_ECX unaff_retaddr
 1010f7e0,10f7e0,GetWaypointNode10348850,6,__cdecl,False,True,,
 1010f7f0,10f7f0,PrintWaypointHierarchyTree1010f7f0,23,__stdcall,False,True,,
 1010f810,10f810,InitializeWaypointClusterMetadata,10,__cdecl,False,True,,
@@ -4827,7 +4827,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10111300,111300,CWorldspawn::ConstructWorldspawn,68,__thiscall,False,True,,
 10111350,111350,GetFogEntityNode103489b8,6,__cdecl,False,True,,
 10111360,111360,CEntity::PrintFogEntityHierarchyTree10111360,23,__thiscall,False,True,,
-10111380,111380,CWorldspawn::ParseWorldspawnKeyValue,62,__thiscall,False,True,register-or-stack,extraout_EAX
+10111380,111380,CWorldspawn::ParseWorldspawnKeyValue,62,__thiscall,False,True,,
 101113c0,1113c0,PrintFogTypeObjectFieldDescriptors,36,__thiscall,False,True,untyped-this,
 101113f0,1113f0,CWorldspawn::DeletingDestructWorldspawn,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 10111410,111410,CWorldspawn::DestructWorldspawn,11,__thiscall,False,True,,
@@ -4846,7 +4846,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10112400,112400,PickRandomEntityByTargetName,135,__cdecl,False,True,,
 10112490,112490,BuildTargetNameEntityChain,98,__cdecl,False,True,generic-parameter,
 10112500,112500,TriggerTargetEntitiesUse,139,__cdecl,False,True,,
-10112590,112590,TriggerEntityAreaTouches,163,__cdecl,False,True,,
+10112590,112590,TriggerEntityAreaTouches,163,__cdecl,False,True,register-or-stack,unaff_retaddr
 10112640,112640,FastAnglesToForwardVector,251,__cdecl,False,True,decompiler-warning,
 10112740,112740,FormatVector3IntToRingBuffer,77,__cdecl,False,True,,
 10112790,112790,PushDebugVector3ToRingBuffer,47,__cdecl,False,True,,
@@ -5202,7 +5202,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10124430,124430,CommandRegister,165,__stdcall,False,True,register-or-stack,unaff_retaddr
 101244e0,1244e0,CommandNameExists,67,__stdcall,False,True,generic-parameter,
 10124530,124530,CommandFindNextPrefixMatch,98,__cdecl,False,True,generic-parameter,
-101245a0,1245a0,CommandExecuteText,431,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+101245a0,1245a0,CommandExecuteText,431,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_FS_OFFSET
 1012474f,12474f,Catch@1012474f,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10124763,124763,Catch@10124763,67,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 101247b0,1247b0,CommandForwardToServer,162,__cdecl,False,True,,
@@ -5228,7 +5228,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10125060,125060,FormatSharedBuffer,30,__cdecl,False,True,,
 10125080,125080,FileOpenReadIntoOutput,41,__cdecl,False,True,generic-parameter,
 101250b0,1250b0,FileOpenReadIntoOutputWrapper,21,__cdecl,False,True,generic-parameter,
-101250d0,1250d0,InfoStringValueForKey,240,unknown,False,True,register-or-stack|undefined-return,in_stack_00002004 in_stack_00002008
+101250d0,1250d0,InfoStringValueForKey,240,__cdecl,False,True,register-or-stack,in_stack_00002004 in_stack_00002008
 101251c0,1251c0,ConsoleVariableFindByName,70,__cdecl,False,True,,
 10125210,125210,ConsoleVariableGetNumericValueByName,288,__cdecl,False,True,decompiler-warning,
 10125330,125330,ConsoleVariableGetStringByName,27,__cdecl,False,True,,
@@ -5301,7 +5301,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10128830,128830,CWorldCollision::WorldCollectBoxLeaves,40,__thiscall,False,True,,
 10128860,128860,CollectBspNodesInBoxRecursive,366,__stdcall,False,True,decompiler-warning|register-or-stack,extraout_var extraout_var_00
 101289d0,1289d0,BuildClippedBrushWinding,758,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
-10128cd0,128cd0,ProjectClippedDecalOntoWorld,2512,__cdecl,False,True,decompiler-warning|register-or-stack|stack-cleanup,extraout_ECX in_stack_00001e5c in_stack_00001e60 in_stack_00001e64 in_stack_00001e68 in_stack_00001e6c in_stack_00001e70 in_stack_00001e74
+10128cd0,128cd0,CWorldCollision::ProjectClippedDecalOntoWorld,2512,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ECX in_stack_00001e5c in_stack_00001e60 in_stack_00001e64 in_stack_00001e68 in_stack_00001e6c in_stack_00001e70 in_stack_00001e74
 101296a0,1296a0,CWorldCollision::GetWorldSoundEnvironmentAtPosition,266,__thiscall,False,True,,
 101297b0,1297b0,CWorldCollision::GetWorldLeafSoundEnvironment,255,__thiscall,False,True,,
 101298b0,1298b0,CWorldCollision::GetObjectSoundEnvironmentStub,5,__thiscall,False,True,,
@@ -5313,7 +5313,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012a360,12a360,CWorldCollision::WorldTraceLeafBrushesAndCollisionObjects,289,__thiscall,False,True,decompiler-warning,
 1012a490,12a490,CWorldCollision::WorldTestLeafBrushesAndCollisionObjects,335,__thiscall,False,True,decompiler-warning,
 1012a5e0,12a5e0,CWorldCollision::TraceBspNodeRecursive,968,__thiscall,False,True,decompiler-warning,
-1012a9b0,12a9b0,CWorldCollision::TraceWorldAndObjectSweep,567,__thiscall,False,True,decompiler-warning|register-or-stack,in_stack_00001028 in_stack_0000102c in_stack_00001030 in_stack_00001034 in_stack_00001038 in_stack_0000103c in_stack_00001040
+1012a9b0,12a9b0,CWorldCollision::TraceWorldAndObjectSweep,567,__thiscall,False,True,decompiler-warning|register-or-stack,in_stack_00001028 in_stack_0000102c in_stack_00001030 in_stack_00001034 in_stack_00001038 in_stack_0000103c in_stack_00001040 unaff_retaddr
 1012abf0,12abf0,TraceTransformedBoxAgainstWorld,810,__stdcall,False,True,decompiler-warning,
 1012af20,12af20,CWorldCollision::PrepareSweptBoxTraceBounds,514,__thiscall,False,True,decompiler-warning,
 1012b130,12b130,CWorldCollision::ComputeSweptBoxBounds,113,__thiscall,False,True,decompiler-warning,
@@ -5321,7 +5321,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012b2f0,12b2f0,CWorldCollision::ClipSphereTraceToBrush,537,__thiscall,False,True,decompiler-warning,
 1012b510,12b510,CWorldCollision::TraceSphereAgainstLeafBrushes,206,__thiscall,False,True,decompiler-warning,
 1012b5e0,12b5e0,CWorldCollision::TraceSphereBspNodeRecursive,776,__thiscall,False,True,decompiler-warning,
-1012b8f0,12b8f0,CWorldCollision::TraceSphereAgainstWorld,545,__thiscall,False,True,decompiler-warning|register-or-stack,in_stack_00001010 in_stack_00001014 in_stack_00001018 in_stack_0000101c in_stack_00001020 in_stack_00001024
+1012b8f0,12b8f0,CWorldCollision::TraceSphereAgainstWorld,545,__thiscall,False,True,decompiler-warning|register-or-stack,in_stack_00001010 in_stack_00001014 in_stack_00001018 in_stack_0000101c in_stack_00001020 in_stack_00001024 unaff_retaddr
 1012bb20,12bb20,CWorldCollision::FindFirstSplitBspNodeForSphere,196,__thiscall,False,True,,
 1012bbf0,12bbf0,CWorldCollision::WorldCollectSphereLeavesFromNode,76,__thiscall,False,True,,
 1012bc40,12bc40,CWorldCollision::TestSphereAgainstBspBrush,163,__thiscall,False,True,,
@@ -5341,7 +5341,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012c940,12c940,MciUpdateVolumeAndPlayback,178,__fastcall,False,True,decompiler-warning|generic-parameter,
 1012ca00,12ca00,MixerSetCdVolume,138,__cdecl,False,True,,
 1012ca90,12ca90,MciInitializeCdAudio,458,__fastcall,False,True,generic-parameter|register-or-stack,extraout_var
-1012cc60,12cc60,MixerOpenDeviceReplacingHandle,87,unknown,False,True,undefined-return,
+1012cc60,12cc60,MixerOpenDeviceReplacingHandle,87,__cdecl,False,True,generic-parameter,
 1012ccc0,12ccc0,MixerFindCdAudioSourceLine,251,__cdecl,False,True,,
 1012cdc0,12cdc0,MixerFindCdVolumeControl,563,__cdecl,False,True,decompiler-warning,
 1012d000,12d000,MixerGetCdVolume,124,__cdecl,False,True,decompiler-warning,
@@ -5359,7 +5359,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012d780,12d780,ShineWinsockLanDriver::WinsockSendMasterStatus,294,__thiscall,False,True,,
 1012d8b0,12d8b0,ShineWinsockLanDriver::WinsockSendMasterShutdownCandidate,138,__thiscall,False,True,,
 1012d940,12d940,ShineWinsockLanDriver::WinsockSetListen,68,__thiscall,False,True,generic-parameter,
-1012d990,12d990,WinsockOpenBoundUdpSocket,137,unknown,False,True,undefined-return,
+1012d990,12d990,WinsockOpenBoundUdpSocket,137,__stdcall,False,True,generic-parameter,
 1012da20,12da20,ShineWinsockLanDriver::WinsockOpenClientPortRange,45,__thiscall,False,True,,
 1012da50,12da50,ShineWinsockLanDriver::WinsockCloseSocket,34,__thiscall,False,True,generic-parameter,
 1012da80,12da80,WinsockPollListenSocket,68,__fastcall,False,True,generic-parameter,
@@ -5370,11 +5370,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012dc40,12dc40,WinsockFormatIpv4Address,61,__stdcall,False,True,generic-parameter,
 1012dc80,12dc80,WinsockParseNumericIpv4Address,122,__stdcall,False,True,generic-parameter,
 1012dd00,12dd00,ShineWinsockLanDriver::WinsockGetLocalSocketAddress,112,__thiscall,False,True,generic-parameter,
-1012dd70,12dd70,WinsockReverseResolveAddress,114,unknown,False,True,register-or-stack|undefined-return,unaff_EDI unaff_ESI
-1012ddf0,12ddf0,WinsockResolveAddressAndPort,305,unknown,False,True,register-or-stack|undefined-return,unaff_retaddr
+1012dd70,12dd70,WinsockReverseResolveAddress,114,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_EDI unaff_ESI
+1012ddf0,12ddf0,WinsockResolveAddressAndPort,305,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_retaddr
 1012df30,12df30,WinsockCompareIpv4Address,58,__stdcall,False,True,generic-parameter,
 1012df70,12df70,WinsockGetAddressPort,23,__stdcall,False,True,generic-parameter,
-1012df90,12df90,WinsockSetAddressPort,24,unknown,False,True,register-or-stack|undefined-return,unaff_retaddr
+1012df90,12df90,WinsockSetAddressPort,24,__stdcall,False,True,generic-parameter|register-or-stack,unaff_retaddr
 1012dfb0,12dfb0,WindowSetPositionWithHorizontalOffset,47,__cdecl,False,True,generic-parameter,
 1012e0d0,12e0d0,lpfn_1012e0d0,66,__stdcall,False,True,generic-parameter,
 1012e120,12e120,CreateShineLogWindow,579,__cdecl,False,True,,
@@ -5414,13 +5414,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012fbe0,12fbe0,FatalOutOfMemoryError,76,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 1012fc2c,12fc2c,Catch@1012fc2c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1012fc40,12fc40,Catch@1012fc40,33,unknown,False,True,decompiler-warning|undefined-return,
-1012fc70,12fc70,MemoryPoolAllocateMetadataPage,94,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+1012fc70,12fc70,MemoryPoolAllocateMetadataPage,94,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 1012fcce,12fcce,Catch@1012fcce,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1012fce2,12fce2,Catch@1012fce2,33,unknown,False,True,decompiler-warning|undefined-return,
-1012fd10,12fd10,MemoryPoolReallocate,483,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+1012fd10,12fd10,MemoryPoolReallocate,483,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_FS_OFFSET
 1012fef3,12fef3,Catch@1012fef3,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1012ff07,12ff07,Catch@1012ff07,64,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
-1012ff50,12ff50,MemoryPoolFree,615,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+1012ff50,12ff50,MemoryPoolFree,615,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,unaff_FS_OFFSET
 101301b7,1301b7,Catch@101301b7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 101301cb,1301cb,Catch@101301cb,33,unknown,False,True,decompiler-warning|undefined-return,
 101301f0,1301f0,DumpMemoryAllocationStatus,695,__thiscall,False,True,decompiler-warning|register-or-stack|untyped-this,unaff_FS_OFFSET
@@ -5433,7 +5433,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101306b0,1306b0,InitializeVirtualMemoryPool,379,__thiscall,False,True,untyped-this,
 1013082b,13082b,Catch@1013082b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1013083f,13083f,Catch@1013083f,33,unknown,False,True,decompiler-warning|undefined-return,
-10130860,130860,ShowFatalErrorAndExit,110,unknown,False,True,decompiler-warning|undefined-return,
+10130860,130860,ShowFatalErrorAndExit,110,__cdecl,False,True,decompiler-warning|generic-parameter,
 101308e0,1308e0,CreateSingleDirectoryChecked,80,__cdecl,False,True,,
 10130930,130930,CreateDirectoryTreeForPath,62,__cdecl,False,True,,
 10130970,130970,ShowFatalErrorDialogAndExit,110,__cdecl,False,True,decompiler-warning,
@@ -5462,7 +5462,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10130fc0,130fc0,PumpWin32WindowMessagesAndFrame,394,__cdecl,False,True,decompiler-warning,
 10131139,131139,Catch@10131139,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1013114d,13114d,Catch@1013114d,33,unknown,False,True,decompiler-warning|undefined-return,
-10131180,131180,Callback_in_initmouse_or_cvar,1102,unknown,False,True,decompiler-warning|undefined-return,
+10131180,131180,Callback_in_initmouse_or_cvar,1102,__stdcall,False,True,decompiler-warning|generic-parameter,
 101315f0,1315f0,DispatchWin32VirtualKeyEvent,1861,__cdecl,False,True,generic-parameter,
 10131ea0,131ea0,SetInputSystemActiveAndSoundSuppression,101,__cdecl,False,True,,
 10131f10,131f10,GetJoystickInputBackendTypeOne,6,__cdecl,False,True,,
@@ -5536,17 +5536,17 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101343f0,1343f0,ReleaseDirectSoundAndComObjects,125,__thiscall,False,True,untyped-this,
 10134470,134470,CDirectSoundBackend::ReinitializeDirectSoundDeviceIfReset,27,__thiscall,False,True,,
 10134490,134490,InitializeDirectSoundDevice,1387,__thiscall,False,True,register-or-stack|shared-stack-slot|untyped-this,unaff_EDI unaff_ESI
-10134a00,134a00,DirectSoundBackendStartup,51,unknown,False,True,register-or-stack|undefined-return,extraout_var
+10134a00,134a00,DirectSoundBackendStartup,51,__fastcall,False,True,register-or-stack,extraout_var
 10134a40,134a40,CDirectSoundBackend::DirectSoundBackendClearBuffer,275,__thiscall,False,True,,
-10134b60,134b60,DirectSoundBackendGetDmaPosition,70,unknown,False,True,register-or-stack|undefined-return,unaff_ESI
+10134b60,134b60,DirectSoundBackendGetDmaPosition,70,__fastcall,False,True,generic-parameter|register-or-stack,unaff_ESI
 10134bb0,134bb0,CDirectSoundBackend::DirectSoundBackendUpdate,188,__thiscall,False,True,,
 10134c70,134c70,TransferDirectSoundStereo16Buffer,356,__thiscall,False,True,untyped-this,
 10134de0,134de0,CDirectSoundBackend::DirectSoundBackendTransferPaintBuffer,542,__thiscall,False,True,generic-parameter,
-10135000,135000,DirectSoundBackendDeletingDestructorThunk,11,unknown,False,True,undefined-return,
+10135000,135000,DirectSoundBackendDeletingDestructorThunk,11,__thiscall,False,True,generic-parameter|untyped-this,
 10135010,135010,ConstructDirectSound3DBackend,182,__fastcall,False,True,,
 101350d0,1350d0,DestructAudioDeviceBase,7,__thiscall,False,True,untyped-this,
 101350e0,1350e0,CDirectSound3DBackend::DeletingDestructDirectSound3DBackend,30,__thiscall,False,True,,
-10135100,135100,DirectSound3DBackendInit,1625,unknown,False,True,register-or-stack|undefined-return,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09
+10135100,135100,DirectSound3DBackendInit,1625,__fastcall,False,True,register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09
 10135760,135760,CDirectSound3DBackend::ClearDirectSound3DChannelSlots,98,__thiscall,False,True,,
 101357d0,1357d0,CDirectSound3DChannel::SyncSoundChannelWithEntity,263,__stdcall,False,True,decompiler-warning,
 101358e0,1358e0,CDirectSound3DBackend::UpdateDirectSound3DListener,307,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_EAX extraout_EAX_00 extraout_EAX_01
@@ -5558,7 +5558,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10135f40,135f40,DestructDirectSound3DBackend,118,__thiscall,False,True,untyped-this,
 10135fc0,135fc0,CreateDirectSoundSecondaryBuffer,255,__thiscall,False,True,register-or-stack|untyped-this,extraout_EAX
 101360c0,1360c0,AllocateDirectSoundChannelSlot,214,__thiscall,False,True,untyped-this,
-101361a0,1361a0,DirectSound3DBackendStop,291,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
+101361a0,1361a0,DirectSound3DBackendStop,291,__thiscall,False,True,register-or-stack|untyped-this,extraout_EAX
 101362d0,1362d0,DirectSound3DBackendPlay,1695,unknown,False,True,decompiler-warning|register-or-stack|shared-stack-slot|undefined-return,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08
 10136970,136970,ResetDirectSoundInterface,25,__thiscall,False,True,untyped-this,
 10136990,136990,InitializeDirectSoundInterface,71,__thiscall,False,True,untyped-this,
@@ -5606,7 +5606,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10138b80,138b80,CA3DSoundBackend::DeletingDestructA3DSoundBackend,30,__thiscall,False,True,,
 10138ba0,138ba0,DestructA3DSoundBackend,93,__thiscall,False,True,untyped-this,
 10138c00,138c00,InitializeA3DGeometryAndChannels,331,__thiscall,False,True,untyped-this,
-10138d50,138d50,A3DSoundBackendInit,912,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
+10138d50,138d50,A3DSoundBackendInit,912,__fastcall,False,True,register-or-stack,unaff_EBP
 101390e0,1390e0,ClearDwordPtr,13,__stdcall,False,True,,
 101390f0,1390f0,ClearA3DSoundChannels,93,__thiscall,False,True,untyped-this,
 10139150,139150,ApplyA3DConsoleVariables,851,__thiscall,False,True,decompiler-warning|untyped-this,
@@ -5620,7 +5620,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10139b70,139b70,AllocateWaveOutBufferAndDoppler,129,__stdcall,False,True,generic-parameter,
 10139c00,139c00,AllocateWaveOutChannelSlot,258,__thiscall,False,True,decompiler-warning|untyped-this,
 10139d10,139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,235,__thiscall,False,True,,
-10139e00,139e00,A3DSoundBackendPlay,1325,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP unaff_EBX unaff_EDI
+10139e00,139e00,A3DSoundBackendPlay,1325,__thiscall,False,True,decompiler-warning|register-or-stack|untyped-this,unaff_EBP unaff_EBX unaff_EDI
 1013a330,13a330,SetA3DInterfacePointer,22,__thiscall,False,True,untyped-this,
 1013a350,13a350,UpdateA3DBspGeometryCache,283,__thiscall,False,True,decompiler-warning|untyped-this,
 1013a470,13a470,CheckA3DListenerMovedSignificantly,99,__thiscall,False,True,untyped-this,
@@ -5666,13 +5666,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1013bbf0,13bbf0,InitializeSelectedRenderer,758,__stdcall,False,True,generic-parameter,
 1013bef0,13bef0,SetLightStyleString,30,__cdecl,False,True,,
 1013bf10,13bf10,CopyLightStyleEntry,38,__cdecl,False,True,,
-1013bf40,13bf40,RendererCvarRegisterThunk,9,unknown,False,True,undefined-return,
+1013bf40,13bf40,RendererCvarRegisterThunk,9,__cdecl,False,True,generic-parameter,
 1013bf50,13bf50,RendererCvarUnregisterThunk,9,__cdecl,False,True,register-or-stack,in_stack_00000004
 1013bf60,13bf60,RendererClientTraceThunk,86,__cdecl,False,True,generic-parameter,
 1013bfc0,13bfc0,RendererWorldSweepTraceThunk,71,__cdecl,False,True,generic-parameter,
 1013c010,13c010,RendererWorldSetBoxHullBoundsThunk,21,__cdecl,False,True,generic-parameter,
 1013c030,13c030,InitializeInputAndAudioDevices,592,__thiscall,False,True,register-or-stack|untyped-this,unaff_FS_OFFSET
-1013c280,13c280,OpenSystemDevicesCandidate,131,unknown,False,True,register-or-stack|undefined-return,extraout_var extraout_var_00
+1013c280,13c280,OpenSystemDevicesCandidate,131,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,extraout_var extraout_var_00
 1013c310,13c310,ShutdownRendererSubsystems,195,__fastcall,False,True,,
 1013c3e0,13c3e0,EndGameAndCleanup,179,__cdecl,False,True,decompiler-warning|generic-parameter,
 1013c4a0,13c4a0,FUN_1013c4a0,10,__cdecl,False,True,,
@@ -5680,10 +5680,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1013c4c0,13c4c0,RegisterExitCallback_1013c4d0,12,__cdecl,False,True,,
 1013c4d0,13c4d0,ExitCallback_1013c4d0,10,__cdecl,False,True,,
 1013c4e0,13c4e0,ConstructEngineRoot,159,__thiscall,False,True,untyped-this,
-1013c580,13c580,ShutdownServerClients,278,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_FS_OFFSET
+1013c580,13c580,ShutdownServerClients,278,__stdcall,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_FS_OFFSET
 1013c696,13c696,Catch@1013c696,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1013c6aa,13c6aa,Catch@1013c6aa,33,unknown,False,True,decompiler-warning|undefined-return,
-1013c6d0,13c6d0,ClearGameMemory,452,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
+1013c6d0,13c6d0,ClearGameMemory,452,__stdcall,False,True,generic-parameter|register-or-stack,unaff_FS_OFFSET
 1013c894,13c894,Catch@1013c894,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1013c8a8,13c8a8,Catch@1013c8a8,33,unknown,False,True,decompiler-warning|undefined-return,
 1013c8d0,13c8d0,InitializeServerClientSlots,336,__cdecl,False,True,,
@@ -5719,7 +5719,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10140840,140840,GameCmdCallback_10140840,427,__cdecl,False,True,,
 101409f0,1409f0,InputIsBoundCommand,245,__cdecl,False,True,,
 10140af0,140af0,InputUnbindCommand,237,__cdecl,False,True,,
-10140d30,140d30,ListMapsCommand,1308,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_EAX extraout_EAX_00 in_stack_00000180 in_stack_000103a0
+10140d30,140d30,ListMapsCommand,1308,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_EAX extraout_EAX_00 in_stack_00000180 in_stack_000103a0
 10141250,141250,ServerScoreCommand,300,__cdecl,False,True,,
 10141380,141380,HandleSelectWeaponByIndexCommand,146,__cdecl,False,True,,
 10141420,141420,HandleSelectPreviousWeaponCommand,319,__cdecl,False,True,,
@@ -5825,7 +5825,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101497b0,1497b0,PlaneComputeNormalSignBits,51,__cdecl,False,True,decompiler-warning,
 101497f0,1497f0,CheckBspPlaneSphereHalfspace,95,unknown,False,True,decompiler-warning,
 10149850,149850,RNIGetCompatibleVersion,6,__cdecl,False,True,,
-10149860,149860,StoreDllInstanceOnAttach,26,unknown,False,True,undefined-return,
+10149860,149860,StoreDllInstanceOnAttach,26,__stdcall,False,True,generic-parameter,
 10149880,149880,SPI_jnmShineRun,47,__cdecl,False,True,decompiler-warning,
 101498b0,1498b0,ShineRun,224,__cdecl,False,True,decompiler-warning,
 101499c0,1499c0,ConstructHashBucket256,38,__thiscall,False,True,untyped-this,
@@ -5884,7 +5884,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014aea0,14aea0,CSLightObject::LightStyleConstruct,28,__thiscall,False,True,,
 1014aec0,14aec0,GetLightEntityNode104acd50,6,__cdecl,False,True,,
 1014aed0,14aed0,CSLightObject::PrintLightEntityHierarchyTree1014aed0,23,__thiscall,False,True,,
-1014aef0,14aef0,CSLightObject::LightStyleParseFields,62,__thiscall,False,True,register-or-stack,extraout_EAX
+1014aef0,14aef0,CSLightObject::LightStyleParseFields,62,__thiscall,False,True,,
 1014af30,14af30,CSLightObject::PrintLightObjectFieldDescriptors,36,__thiscall,False,True,,
 1014af60,14af60,CSLightObject::LightStyleScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 1014af80,14af80,CSLightObject::LightStyleDestruct,11,__thiscall,False,True,,
@@ -5911,10 +5911,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014b310,14b310,SoundEmitterObjectConstruct,73,__fastcall,False,True,,
 1014b360,14b360,GetVolumeEntityNode104ace00,6,__cdecl,False,True,,
 1014b370,14b370,CSSoundEmitter::PrintVolumeEntityHierarchyTree1014b370,23,__thiscall,False,True,,
-1014b390,14b390,SoundEmitterParseVolumeAndRadiusFields,82,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
+1014b390,14b390,SoundEmitterParseVolumeAndRadiusFields,82,__thiscall,False,True,untyped-this,
 1014b3f0,14b3f0,PrintVolumeAndRadiusObjectDescriptors,49,__thiscall,False,True,untyped-this,
-1014b430,14b430,SoundEmitterScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
-1014b450,14b450,SoundEmitterDestruct,11,unknown,False,True,undefined-return,
+1014b430,14b430,SoundEmitterScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,in_stack_00000008
+1014b450,14b450,SoundEmitterDestruct,11,__fastcall,False,True,generic-parameter,
 1014b460,14b460,CSSoundEmitter::SoundEmitterPlayOrToggle,158,__thiscall,False,True,decompiler-warning,
 1014b500,14b500,CSSoundEmitter::SoundEmitterInitOnSpawn,431,__thiscall,False,True,decompiler-warning,
 1014b6b0,14b6b0,CSSoundEmitter::SoundEmitterThink,112,__thiscall,False,True,decompiler-warning,
@@ -5935,13 +5935,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014b9d0,14b9d0,CSMovedGeomModelObject::GravityTriggerConstruct,38,__thiscall,False,True,,
 1014ba00,14ba00,GetGravityEntityNode104ace58,6,__cdecl,False,True,,
 1014ba10,14ba10,CEntity::PrintGravityEntityHierarchyTree1014ba10,23,__thiscall,False,True,,
-1014ba30,14ba30,GravityTriggerParseFields,102,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
+1014ba30,14ba30,GravityTriggerParseFields,102,__thiscall,False,True,untyped-this,
 1014baa0,14baa0,CSTriggerGravityObject::PrintGravityObjectFieldDescriptors,62,__thiscall,False,True,,
-1014bae0,14bae0,GravityTriggerScalarDeletingDestructor,30,unknown,False,True,undefined-return,
+1014bae0,14bae0,GravityTriggerScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 1014bb00,14bb00,CSMovedGeomModelObject::GravityTriggerDestruct,11,__thiscall,False,True,,
 1014bb10,14bb10,GravityTriggerInitializeModelAndDefault,88,__fastcall,False,True,decompiler-warning|generic-parameter,
-1014bb70,14bb70,GravityTriggerTouch,94,unknown,False,True,undefined-return,
-1014bbd0,14bbd0,GravityTriggerToggle,40,unknown,False,True,undefined-return,
+1014bb70,14bb70,GravityTriggerTouch,94,__thiscall,False,True,generic-parameter|untyped-this,
+1014bbd0,14bbd0,GravityTriggerToggle,40,__thiscall,False,True,generic-parameter|untyped-this,
 1014bc00,14bc00,CreateRegisteredViewvoice,155,__cdecl,False,True,generic-parameter,
 1014bca0,14bca0,FUN_1014bca0,10,__cdecl,False,True,,
 1014bcb0,14bcb0,RegisterEntityClass_viewvoice,35,__cdecl,False,True,,
@@ -5957,10 +5957,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014bdf0,14bdf0,VoiceObjectConstruct,66,__thiscall,False,True,untyped-this,
 1014be40,14be40,GetVoiceEntityNode104aceb0,6,__cdecl,False,True,,
 1014be50,14be50,CSViewVoiceObject::PrintVoiceEntityHierarchyTree1014be50,23,__thiscall,False,True,,
-1014be70,14be70,VoiceObjectParseFields,62,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
+1014be70,14be70,VoiceObjectParseFields,62,__thiscall,False,True,untyped-this,
 1014beb0,14beb0,CSViewVoiceObject::PrintVoiceObjectFieldDescriptors,36,__thiscall,False,True,,
-1014bee0,14bee0,CSViewVoiceObject::VoiceObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter,
-1014bf00,14bf00,VoiceObjectDestruct,11,unknown,False,True,undefined-return,
+1014bee0,14bee0,CSViewVoiceObject::VoiceObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
+1014bf00,14bf00,VoiceObjectDestruct,11,__fastcall,False,True,generic-parameter,
 1014bf10,14bf10,CSViewVoiceObject::CheckPlayerFacingVoiceTrigger,595,__thiscall,False,True,decompiler-warning,
 1014c170,14c170,CSViewVoiceObject::VoiceObjectPrecacheSoundAndInitialize,36,__thiscall,False,True,,
 1014c1a0,14c1a0,thunk_FUN_1014c1b0,5,__cdecl,True,True,,
@@ -6027,7 +6027,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014db80,14db80,ResourceFileGetCachedEntryBuffer,80,__thiscall,False,True,generic-parameter|untyped-this,
 1014dbd0,14dbd0,ResourceFileGetNamedCachedEntryBuffer,25,__stdcall,False,True,generic-parameter,
 1014dbf0,14dbf0,DecodeResourceLzssGlobalState,372,__cdecl,False,True,,
-1014dd70,14dd70,DecodeResourceLzss,44,unknown,False,True,undefined-return,
+1014dd70,14dd70,DecodeResourceLzss,44,__cdecl,False,True,generic-parameter,
 1014dda0,14dda0,FreeVariantBufferNode,77,__thiscall,False,True,untyped-this,
 1014ddf0,14ddf0,ConfigFileDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 1014de10,14de10,PointerArrayDerivedDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
@@ -6035,14 +6035,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014de40,14de40,ConfigFileConstructAndLoad,115,__thiscall,False,True,generic-parameter|untyped-this,
 1014dec0,14dec0,ConfigFileDestruct,73,__fastcall,False,True,generic-parameter,
 1014df10,14df10,ConfigFileLoad,106,__thiscall,False,True,generic-parameter|untyped-this,
-1014dfe0,14dfe0,ConfigParseLines,1658,unknown,False,True,undefined-return,
+1014dfe0,14dfe0,ConfigParseLines,1658,__thiscall,False,True,untyped-this,
 1014e660,14e660,ConfigWriteSectionEntryCallback,71,__cdecl,False,True,,
 1014e6b0,14e6b0,ConfigWriteSectionCallback,595,__cdecl,False,True,,
 1014e910,14e910,SaveIniCallback_1014e910,98,__cdecl,False,True,decompiler-warning|generic-parameter,
 1014e980,14e980,SaveIniConfigFile,106,__thiscall,False,True,decompiler-warning|untyped-this,
 1014e9f0,14e9f0,LogIniParseErrorAndReturnZero,47,__thiscall,False,True,untyped-this,
 1014ea20,14ea20,ForEachIniSectionKey,97,__stdcall,False,True,,
-1014ea90,14ea90,ConfigEnumerateSectionKeys,105,unknown,False,True,undefined-return,
+1014ea90,14ea90,ConfigEnumerateSectionKeys,105,__thiscall,False,True,untyped-this,
 1014eb00,14eb00,EnumerateConfigSectionEntries,280,__thiscall,False,True,untyped-this,
 1014ec20,14ec20,ConfigFindSection,107,__thiscall,False,True,generic-parameter|untyped-this,
 1014ec90,14ec90,ConfigFindSectionKey,142,__thiscall,False,True,generic-parameter|untyped-this,
@@ -6075,22 +6075,23 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10150920,150920,NoOpCallback_10150920,3,__thiscall,False,True,untyped-this,
 10150930,150930,PointerArrayRemoveAt,94,__thiscall,False,True,untyped-this,
 10150990,150990,MSVCRT.DLL::ftol,6,__cdecl,True,True,decompiler-warning,
+10150996,150996,TypeInfoScalarDeletingDestructor,28,__thiscall,False,True,untyped-this,
 101509b2,1509b2,MSVCRT.DLL::__CxxFrameHandler,6,unknown,True,True,decompiler-warning,
 101509b8,1509b8,MSVCRT.DLL::_CxxThrowException,6,__stdcall,True,True,decompiler-warning,
-101509c0,1509c0,CrtStackProbe,47,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_retaddr
+101509c0,1509c0,CrtStackProbe,47,__cdecl,False,True,decompiler-warning|generic-parameter|register-or-stack,unaff_retaddr
 101509ef,1509ef,CrtDllAtExit,44,__cdecl,False,True,,
 10150a1b,150a1b,RegisterExitCallback,18,__cdecl,False,True,generic-parameter,
-10150a2d,150a2d,CrtArrayConstructorIterator,106,unknown,False,True,undefined-return,
-10150a97,150a97,CrtArrayConstructorUnwind,24,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10150aaf,150aaf,CrtArrayDestructorIterator,104,unknown,False,True,undefined-return,
-10150b17,150b17,CrtArrayDestructorUnwind,24,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
+10150a2d,150a2d,CrtArrayConstructorIterator,106,__stdcall,False,True,,
+10150a97,150a97,CrtArrayConstructorUnwind,24,__cdecl,False,True,register-or-stack,unaff_EBP
+10150aaf,150aaf,CrtArrayDestructorIterator,104,__stdcall,False,True,,
+10150b17,150b17,CrtArrayDestructorUnwind,24,__cdecl,False,True,register-or-stack,unaff_EBP
 10150b2f,150b2f,CrtArrayDestructorLoop,81,__stdcall,False,True,,
 10150ba4,150ba4,MSVCRT.DLL::_purecall,6,unknown,True,True,decompiler-warning,
 10150baa,150baa,MSVCRT.DLL::_CIpow,6,unknown,True,True,decompiler-warning,
 10150bb0,150bb0,__allmul,52,__stdcall,False,True,generic-parameter,
 10150bea,150bea,MSVCRT.DLL::_CIacos,6,unknown,True,True,decompiler-warning,
-10150bf0,150bf0,CrtDllInitializeAndTerminate,171,unknown,False,True,decompiler-warning|undefined-return,
-10150c9b,150c9b,entry,157,__stdcall,False,True,generic-parameter,
+10150bf0,150bf0,CrtDllInitializeAndTerminate,171,__stdcall,False,True,decompiler-warning,
+10150c9b,150c9b,entry,157,__stdcall,False,True,generic-parameter|register-or-stack,extraout_EAX
 10150d38,150d38,MSVCRT.DLL::type_info::~type_info,6,__thiscall,True,True,decompiler-warning,
 10150d3e,150d3e,MSVCRT.DLL::__dllonexit,6,unknown,True,True,decompiler-warning,
 10150d4a,150d4a,MSVCRT.DLL::initterm,6,__cdecl,True,True,decompiler-warning,
@@ -6175,7 +6176,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10151367,151367,Unwind@10151367,11,unknown,False,True,undefined-return,
 10151380,151380,Unwind@10151380,11,unknown,False,True,undefined-return,
 1015138b,15138b,Unwind@1015138b,11,unknown,False,True,undefined-return,
-10151396,151396,HandleRadioMenuException,10,unknown,False,True,decompiler-warning|undefined-return,
+10151396,151396,HandleRadioMenuException,10,__cdecl,False,True,decompiler-warning,
 101513b0,1513b0,Unwind@101513b0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101513d0,1513d0,Unwind@101513d0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101513f0,1513f0,Unwind@101513f0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
@@ -6248,7 +6249,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101518cb,1518cb,Unwind@101518cb,23,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101518f0,1518f0,Unwind@101518f0,14,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101518fe,1518fe,Unwind@101518fe,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10151909,151909,HandleMapFilterException,10,unknown,False,True,decompiler-warning|undefined-return,
+10151909,151909,HandleMapFilterException,10,__cdecl,False,True,decompiler-warning,
 10151920,151920,Unwind@10151920,14,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10151940,151940,Unwind@10151940,8,unknown,False,True,undefined-return,
 10151948,151948,Unwind@10151948,8,unknown,False,True,undefined-return,
@@ -6274,7 +6275,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10151a43,151a43,Unwind@10151a43,11,unknown,False,True,undefined-return,
 10151a4e,151a4e,Unwind@10151a4e,14,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10151a5c,151a5c,Unwind@10151a5c,29,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10151a79,151a79,HandleNewServerWindowException,10,unknown,False,True,decompiler-warning|undefined-return,
+10151a79,151a79,HandleNewServerWindowException,10,__cdecl,False,True,decompiler-warning,
 10151a90,151a90,Unwind@10151a90,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10151a9b,151a9b,Unwind@10151a9b,23,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10151ac0,151ac0,Unwind@10151ac0,11,unknown,False,True,undefined-return,
@@ -6408,7 +6409,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10152340,152340,Unwind@10152340,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152360,152360,Unwind@10152360,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152380,152380,Unwind@10152380,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-101523a0,1523a0,Unwind@101523a0,11,unknown,False,True,undefined-return,
+101523a0,1523a0,Unwind@101523a0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101523c0,1523c0,Unwind@101523c0,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101523e0,1523e0,Unwind@101523e0,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152400,152400,Unwind@10152400,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
@@ -6502,35 +6503,35 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10152c3d,152c3d,Unwind@10152c3d,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152c48,152c48,Unwind@10152c48,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152c53,152c53,Unwind@10152c53,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10152c5e,152c5e,HandleRuleSetInitException,10,unknown,False,True,decompiler-warning|undefined-return,
+10152c5e,152c5e,HandleRuleSetInitException,10,__cdecl,False,True,decompiler-warning,
 10152c70,152c70,Unwind@10152c70,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10152c78,152c78,HandleRulePairsDestructException,10,unknown,False,True,decompiler-warning|undefined-return,
+10152c78,152c78,HandleRulePairsDestructException,10,__cdecl,False,True,decompiler-warning,
 10152c90,152c90,Unwind@10152c90,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152c9b,152c9b,Unwind@10152c9b,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152ca6,152ca6,Unwind@10152ca6,22,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10152cbc,152cbc,HandleRulesConstructException,10,unknown,False,True,decompiler-warning|undefined-return,
+10152cbc,152cbc,HandleRulesConstructException,10,__cdecl,False,True,decompiler-warning,
 10152cd0,152cd0,Unwind@10152cd0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152cdb,152cdb,Unwind@10152cdb,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10152ce3,152ce3,HandleRulesLoadException,10,unknown,False,True,decompiler-warning|undefined-return,
-10152cf0,152cf0,HandleRulePairsParseException,10,unknown,False,True,decompiler-warning|undefined-return,
-10152d00,152d00,HandleModePairsParseException,10,unknown,False,True,decompiler-warning|undefined-return,
-10152d10,152d10,HandleRuleCvarApplyException,10,unknown,False,True,decompiler-warning|undefined-return,
+10152ce3,152ce3,HandleRulesLoadException,10,__cdecl,False,True,decompiler-warning,
+10152cf0,152cf0,HandleRulePairsParseException,10,__cdecl,False,True,decompiler-warning,
+10152d00,152d00,HandleModePairsParseException,10,__cdecl,False,True,decompiler-warning,
+10152d10,152d10,HandleRuleCvarApplyException,10,__cdecl,False,True,decompiler-warning,
 10152d20,152d20,Unwind@10152d20,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152d2b,152d2b,Unwind@10152d2b,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10152d33,152d33,HandleRulesParseException,10,unknown,False,True,decompiler-warning|undefined-return,
+10152d33,152d33,HandleRulesParseException,10,__cdecl,False,True,decompiler-warning,
 10152d40,152d40,Unwind@10152d40,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152d4b,152d4b,Unwind@10152d4b,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152d56,152d56,Unwind@10152d56,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152d61,152d61,Unwind@10152d61,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10152d6c,152d6c,HandleRulesStringFreeException,10,unknown,False,True,decompiler-warning|undefined-return,
-10152d80,152d80,HandleRuleProfileParseException,10,unknown,False,True,decompiler-warning|undefined-return,
-10152d90,152d90,HandleTaskParseException,10,unknown,False,True,decompiler-warning|undefined-return,
+10152d6c,152d6c,HandleRulesStringFreeException,10,__cdecl,False,True,decompiler-warning,
+10152d80,152d80,HandleRuleProfileParseException,10,__cdecl,False,True,decompiler-warning,
+10152d90,152d90,HandleTaskParseException,10,__cdecl,False,True,decompiler-warning,
 10152da0,152da0,Unwind@10152da0,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152da8,152da8,Unwind@10152da8,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152db3,152db3,Unwind@10152db3,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152dd0,152dd0,Unwind@10152dd0,8,unknown,False,True,undefined-return,
 10152dd8,152dd8,Unwind@10152dd8,8,unknown,False,True,undefined-return,
-10152de0,152de0,HandleMatchLimitsException,10,unknown,False,True,decompiler-warning|undefined-return,
+10152de0,152de0,HandleMatchLimitsException,10,__cdecl,False,True,decompiler-warning,
 10152df0,152df0,Unwind@10152df0,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152df8,152df8,Unwind@10152df8,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10152e03,152e03,Unwind@10152e03,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
@@ -6566,8 +6567,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10153090,153090,Unwind@10153090,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101530e0,1530e0,Unwind@101530e0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153100,153100,Unwind@10153100,14,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10153120,153120,HandleServerPointContentsException,10,unknown,False,True,decompiler-warning|undefined-return,
-10153130,153130,HandleServerBoxTraceException,10,unknown,False,True,decompiler-warning|undefined-return,
+10153120,153120,HandleServerPointContentsException,10,__cdecl,False,True,decompiler-warning,
+10153130,153130,HandleServerBoxTraceException,10,__cdecl,False,True,decompiler-warning,
 10153140,153140,Unwind@10153140,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153190,153190,Unwind@10153190,11,__cdecl,False,True,register-or-stack,unaff_EBP
 1015319b,15319b,HandleBlasterSellFactoryException,10,__cdecl,False,True,decompiler-warning,
@@ -6628,7 +6629,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10153840,153840,Unwind@10153840,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153860,153860,Unwind@10153860,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153880,153880,Unwind@10153880,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-1015388b,15388b,HandleTeamCpointFactoryException,10,unknown,False,True,decompiler-warning|undefined-return,
+1015388b,15388b,HandleTeamCpointFactoryException,10,__cdecl,False,True,decompiler-warning,
 101538a0,1538a0,Unwind@101538a0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101538c0,1538c0,Unwind@101538c0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 101538e0,1538e0,Unwind@101538e0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
@@ -6643,13 +6644,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10153a00,153a00,Unwind@10153a00,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153a20,153a20,Unwind@10153a20,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153a40,153a40,Unwind@10153a40,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
-10153a48,153a48,HandleMovedGeometryDestructException,10,unknown,False,True,decompiler-warning|undefined-return,
-10153b60,153b60,HandleDomMainThinkException,10,unknown,False,True,decompiler-warning|undefined-return,
-10153b70,153b70,HandleDomCommanderCheckException,10,unknown,False,True,decompiler-warning|undefined-return,
-10153b80,153b80,HandleDomFreeWalkerCheckException,10,unknown,False,True,decompiler-warning|undefined-return,
-10153b90,153b90,HandleDomCheckPointException,10,unknown,False,True,decompiler-warning|undefined-return,
-10153ba0,153ba0,HandleDomPointsDefenderCheckException,10,unknown,False,True,decompiler-warning|undefined-return,
-10153bb0,153bb0,HandleDomAttackEnemyPointsCheckException,10,unknown,False,True,decompiler-warning|undefined-return,
+10153a48,153a48,HandleMovedGeometryDestructException,10,__cdecl,False,True,decompiler-warning,
+10153b60,153b60,HandleDomMainThinkException,10,__cdecl,False,True,decompiler-warning,
+10153b70,153b70,HandleDomCommanderCheckException,10,__cdecl,False,True,decompiler-warning,
+10153b80,153b80,HandleDomFreeWalkerCheckException,10,__cdecl,False,True,decompiler-warning,
+10153b90,153b90,HandleDomCheckPointException,10,__cdecl,False,True,decompiler-warning,
+10153ba0,153ba0,HandleDomPointsDefenderCheckException,10,__cdecl,False,True,decompiler-warning,
+10153bb0,153bb0,HandleDomAttackEnemyPointsCheckException,10,__cdecl,False,True,decompiler-warning,
 10153e90,153e90,Unwind@10153e90,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153eb0,153eb0,Unwind@10153eb0,11,unknown,False,True,register-or-stack|undefined-return,unaff_EBP
 10153ed0,153ed0,Unwind@10153ed0,8,unknown,False,True,register-or-stack|undefined-return,unaff_EBP

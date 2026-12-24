@@ -11,7 +11,7 @@ path,target,size,pointee,component_offset,uses
 /WinDef.h/FARPROC,/WinDef.h/functions/FARPROC *,4,/WinDef.h/functions/FARPROC,,
 /WinDef.h/HBRUSH,/WinDef.h/HBRUSH__ *,4,/WinDef.h/HBRUSH__,,
 /WinDef.h/HCURSOR,/WinDef.h/HICON,4,/WinDef.h/HICON__,,
-/WinDef.h/HDC,/WinDef.h/HDC__ *,4,/WinDef.h/HDC__,,
+/WinDef.h/HDC,/WinDef.h/HDC__ *,4,/WinDef.h/HDC__,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""7a0f0"",""storage"":""Stack[0x4]:4"",""va"":""2007a0f0""}]"
 /WinDef.h/HGDIOBJ,/void *,4,/void,,
 /WinDef.h/HICON,/WinDef.h/HICON__ *,4,/WinDef.h/HICON__,,
 /WinDef.h/HINSTANCE,/WinDef.h/HINSTANCE__ *,4,/WinDef.h/HINSTANCE__,,

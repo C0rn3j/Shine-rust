@@ -27,20 +27,20 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f52c,g_sOGLGlassProcedureVtable,48,2008f55c,8f55c,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,"void __thiscall UploadOrBindProcedureTexture(OGLTextureProcedure * this, int texture_unit)",False
 2008f52c,g_sOGLGlassProcedureVtable,52,2008f560,8f560,20003790,IgnoreTextureProcedureUpdateStub,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)",False
 2008f52c,g_sOGLGlassProcedureVtable,56,2008f564,8f564,20003790,IgnoreTextureProcedureUpdateStub,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)",False
-2008f568,g_apOGLTextureProcedureVtable,0,2008f568,8f568,20003580,OGLTextureProcedure::StepTextureProcedureOnSchedule,"void __thiscall StepTextureProcedureOnSchedule(OGLTextureProcedure * this, float delta_time)",False
-2008f568,g_apOGLTextureProcedureVtable,4,2008f56c,8f56c,200036d0,IgnoreTextureProcedureCallbackStub,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)",False
-2008f568,g_apOGLTextureProcedureVtable,8,2008f570,8f570,20002f20,UnregisterAndDeleteTextureProcedure,void __fastcall UnregisterAndDeleteTextureProcedure(OGLTextureProcedure * this),False
-2008f568,g_apOGLTextureProcedureVtable,12,2008f574,8f574,20002b10,OGLTextureProcedure::FormatTextureProcedureLabel,"void __thiscall FormatTextureProcedureLabel(OGLTextureProcedure * this, char * out_buf)",False
-2008f568,g_apOGLTextureProcedureVtable,16,2008f578,8f578,20003760,OGLTextureProcedure::DeleteTextureProcedureBase,"void * __thiscall DeleteTextureProcedureBase(OGLTextureProcedure * this, byte flags)",False
-2008f568,g_apOGLTextureProcedureVtable,20,2008f57c,8f57c,200036d0,IgnoreTextureProcedureCallbackStub,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)",False
-2008f568,g_apOGLTextureProcedureVtable,24,2008f580,8f580,20005aa0,IgnoreTextureProcedureResetStub,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)",False
-2008f568,g_apOGLTextureProcedureVtable,28,2008f584,8f584,200036d0,IgnoreTextureProcedureCallbackStub,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)",False
-2008f568,g_apOGLTextureProcedureVtable,32,2008f588,8f588,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
-2008f568,g_apOGLTextureProcedureVtable,36,2008f58c,8f58c,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
-2008f568,g_apOGLTextureProcedureVtable,40,2008f590,8f590,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
-2008f568,g_apOGLTextureProcedureVtable,44,2008f594,8f594,200037a0,OGLTextureProcedure::InitTextureProcedureDimensionsThunk,void __thiscall InitTextureProcedureDimensionsThunk(OGLTextureProcedure * this),True
-2008f568,g_apOGLTextureProcedureVtable,48,2008f598,8f598,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,"void __thiscall UploadOrBindProcedureTexture(OGLTextureProcedure * this, int texture_unit)",False
-2008f568,g_apOGLTextureProcedureVtable,52,2008f59c,8f59c,20003790,IgnoreTextureProcedureUpdateStub,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)",False
+2008f568,g_sOGLTextureProcedureVtable,0,2008f568,8f568,20003580,OGLTextureProcedure::StepTextureProcedureOnSchedule,"void __thiscall StepTextureProcedureOnSchedule(OGLTextureProcedure * this, float delta_time)",False
+2008f568,g_sOGLTextureProcedureVtable,4,2008f56c,8f56c,200036d0,IgnoreTextureProcedureCallbackStub,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)",False
+2008f568,g_sOGLTextureProcedureVtable,8,2008f570,8f570,20002f20,UnregisterAndDeleteTextureProcedure,void __fastcall UnregisterAndDeleteTextureProcedure(OGLTextureProcedure * this),False
+2008f568,g_sOGLTextureProcedureVtable,12,2008f574,8f574,20002b10,OGLTextureProcedure::FormatTextureProcedureLabel,"void __thiscall FormatTextureProcedureLabel(OGLTextureProcedure * this, char * out_buf)",False
+2008f568,g_sOGLTextureProcedureVtable,16,2008f578,8f578,20003760,OGLTextureProcedure::DeleteTextureProcedureBase,"void * __thiscall DeleteTextureProcedureBase(OGLTextureProcedure * this, byte flags)",False
+2008f568,g_sOGLTextureProcedureVtable,20,2008f57c,8f57c,200036d0,IgnoreTextureProcedureCallbackStub,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)",False
+2008f568,g_sOGLTextureProcedureVtable,24,2008f580,8f580,20005aa0,IgnoreTextureProcedureResetStub,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)",False
+2008f568,g_sOGLTextureProcedureVtable,28,2008f584,8f584,200036d0,IgnoreTextureProcedureCallbackStub,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)",False
+2008f568,g_sOGLTextureProcedureVtable,32,2008f588,8f588,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
+2008f568,g_sOGLTextureProcedureVtable,36,2008f58c,8f58c,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
+2008f568,g_sOGLTextureProcedureVtable,40,2008f590,8f590,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
+2008f568,g_sOGLTextureProcedureVtable,44,2008f594,8f594,200037a0,OGLTextureProcedure::InitTextureProcedureDimensionsThunk,void __thiscall InitTextureProcedureDimensionsThunk(OGLTextureProcedure * this),True
+2008f568,g_sOGLTextureProcedureVtable,48,2008f598,8f598,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,"void __thiscall UploadOrBindProcedureTexture(OGLTextureProcedure * this, int texture_unit)",False
+2008f568,g_sOGLTextureProcedureVtable,52,2008f59c,8f59c,20003790,IgnoreTextureProcedureUpdateStub,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,0,2008f5a0,8f5a0,20003580,OGLTextureProcedure::StepTextureProcedureOnSchedule,"void __thiscall StepTextureProcedureOnSchedule(OGLTextureProcedure * this, float delta_time)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,4,2008f5a4,8f5a4,20005cd0,OGLWaterPhongProcedure::ParseWaterPhongProcedureSettings,"void __thiscall ParseWaterPhongProcedureSettings(OGLWaterPhongProcedure * this, char * script_text)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,8,2008f5a8,8f5a8,20004950,NoopWaterProcedureMethod,void __cdecl NoopWaterProcedureMethod(void),False
@@ -49,7 +49,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,20,2008f5b4,8f5b4,20003c70,OGLWaterProcedure::ResetWaterSimulationState,"void __thiscall ResetWaterSimulationState(OGLWaterProcedure * this, byte flags)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,24,2008f5b8,8f5b8,20005aa0,IgnoreTextureProcedureResetStub,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,28,2008f5bc,8f5bc,20006490,OGLWaterPhongProcedure::StepAndMaybeWarpWaterPhong,"void __thiscall StepAndMaybeWarpWaterPhong(OGLWaterPhongProcedure * this, int skip_step)",False
-2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,32,2008f5c0,8f5c0,20003c40,HandleWaterDropInputFloat,undefined HandleWaterDropInputFloat(),False
+2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,32,2008f5c0,8f5c0,20003c40,OGLWaterProcedure::HandleWaterDropInputFloat,"void __thiscall HandleWaterDropInputFloat(OGLWaterProcedure * this, int param_1, int param_2, float param_3)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,36,2008f5c4,8f5c4,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,40,2008f5c8,8f5c8,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
 2008f5a0,g_sOGLTextureProcedureVtable_2008f5a0,44,2008f5cc,8f5cc,20005ab0,InitWaterPhongBuffers,void __fastcall InitWaterPhongBuffers(OGLWaterPhongProcedure * this),False
@@ -64,7 +64,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,20,2008f5f0,8f5f0,20003c70,OGLWaterProcedure::ResetWaterSimulationState,"void __thiscall ResetWaterSimulationState(OGLWaterProcedure * this, byte flags)",False
 2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,24,2008f5f4,8f5f4,20005aa0,IgnoreTextureProcedureResetStub,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)",False
 2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,28,2008f5f8,8f5f8,200058b0,OGLWaterProcedure::StepAndWarpWaterProcedure,"void __thiscall StepAndWarpWaterProcedure(OGLWaterProcedure * this, int skip_step)",False
-2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,32,2008f5fc,8f5fc,20003c40,HandleWaterDropInputFloat,undefined HandleWaterDropInputFloat(),False
+2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,32,2008f5fc,8f5fc,20003c40,OGLWaterProcedure::HandleWaterDropInputFloat,"void __thiscall HandleWaterDropInputFloat(OGLWaterProcedure * this, int param_1, int param_2, float param_3)",False
 2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,36,2008f600,8f600,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
 2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,40,2008f604,8f604,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
 2008f5dc,g_sOGLTextureProcedureVtable_2008f5dc,44,2008f608,8f608,20004960,InitWaterProcedureBuffers,void __fastcall InitWaterProcedureBuffers(OGLWaterProcedure * this),False
@@ -79,27 +79,27 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f618,g_sOGLTextureProcedureVtable_2008f618,20,2008f62c,8f62c,20003c70,OGLWaterProcedure::ResetWaterSimulationState,"void __thiscall ResetWaterSimulationState(OGLWaterProcedure * this, byte flags)",False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,24,2008f630,8f630,20005aa0,IgnoreTextureProcedureResetStub,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)",False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,28,2008f634,8f634,200036d0,IgnoreTextureProcedureCallbackStub,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)",False
-2008f618,g_sOGLTextureProcedureVtable_2008f618,32,2008f638,8f638,20003c40,HandleWaterDropInputFloat,undefined HandleWaterDropInputFloat(),False
+2008f618,g_sOGLTextureProcedureVtable_2008f618,32,2008f638,8f638,20003c40,OGLWaterProcedure::HandleWaterDropInputFloat,"void __thiscall HandleWaterDropInputFloat(OGLWaterProcedure * this, int param_1, int param_2, float param_3)",False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,36,2008f63c,8f63c,2000c090,ReturnVoidEffectorStub,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)",False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,40,2008f640,8f640,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,44,2008f644,8f644,200039f0,InitWaterProcedureBuffer,void __fastcall InitWaterProcedureBuffer(OGLWaterProcedure * this),False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,48,2008f648,8f648,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,"void __thiscall UploadOrBindProcedureTexture(OGLTextureProcedure * this, int texture_unit)",False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,52,2008f64c,8f64c,200039c0,OGLWaterProcedure::WriteWaterProcedureHeightSample,"void __thiscall WriteWaterProcedureHeightSample(OGLWaterProcedure * this, int x, int y, float value)",False
 2008f618,g_sOGLTextureProcedureVtable_2008f618,56,2008f650,8f650,20003a70,OGLWaterProcedure::ApplyWaterProcedureDropInput,"void __thiscall ApplyWaterProcedureDropInput(OGLWaterProcedure * this, int flags, float x, float y)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,0,2008f6b8,8f6b8,20003580,OGLTextureProcedure::StepTextureProcedureOnSchedule,"void __thiscall StepTextureProcedureOnSchedule(OGLTextureProcedure * this, float delta_time)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,4,2008f6bc,8f6bc,200078a0,OGLSparksProcedure::ParseSparksProcedureSettings,"void __thiscall ParseSparksProcedureSettings(OGLSparksProcedure * this, char * script_text)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,8,2008f6c0,8f6c0,20002f20,UnregisterAndDeleteTextureProcedure,void __fastcall UnregisterAndDeleteTextureProcedure(OGLTextureProcedure * this),False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,12,2008f6c4,8f6c4,20002b10,OGLTextureProcedure::FormatTextureProcedureLabel,"void __thiscall FormatTextureProcedureLabel(OGLTextureProcedure * this, char * out_buf)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,16,2008f6c8,8f6c8,20007250,OGLTextureProcedure::DeleteSparksProcedure,"OGLSparksProcedure * __thiscall DeleteSparksProcedure(OGLTextureProcedure * this, byte param_1)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,20,2008f6cc,8f6cc,200071c0,OGLSparksProcedure::ResetSparkProcedureFlag,"void __thiscall ResetSparkProcedureFlag(OGLSparksProcedure * this, byte flags)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,24,2008f6d0,8f6d0,20005aa0,IgnoreTextureProcedureResetStub,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,28,2008f6d4,8f6d4,2000ae30,OGLSparksProcedure::SparksProcedureUpdateFrame,"void __thiscall SparksProcedureUpdateFrame(OGLSparksProcedure * this, int skip_update)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,32,2008f6d8,8f6d8,200070f0,OGLSparksProcedure::ApplySparkProcedureThreePixelInput,"void __thiscall ApplySparkProcedureThreePixelInput(OGLSparksProcedure * this, int flags, float x, float y)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,36,2008f6dc,8f6dc,200070b0,OGLSparksProcedure::ApplySparkProcedureSinglePixelInput,"void __thiscall ApplySparkProcedureSinglePixelInput(OGLSparksProcedure * this, int flags, float x, float y)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,40,2008f6e0,8f6e0,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,44,2008f6e4,8f6e4,20007d30,InitSparkLimitsAndHeatLookup,void __fastcall InitSparkLimitsAndHeatLookup(OGLSparksProcedure * this),False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,48,2008f6e8,8f6e8,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,"void __thiscall UploadOrBindProcedureTexture(OGLTextureProcedure * this, int texture_unit)",False
-2008f6b8,g_apOGLTextureProcedureVtable_2008f6b8,52,2008f6ec,8f6ec,20007190,OGLSparksProcedure::WriteSparkProcedurePixel,"void __thiscall WriteSparkProcedurePixel(OGLSparksProcedure * this, int x, int y, float value)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,0,2008f6b8,8f6b8,20003580,OGLTextureProcedure::StepTextureProcedureOnSchedule,"void __thiscall StepTextureProcedureOnSchedule(OGLTextureProcedure * this, float delta_time)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,4,2008f6bc,8f6bc,200078a0,OGLSparksProcedure::ParseSparksProcedureSettings,"void __thiscall ParseSparksProcedureSettings(OGLSparksProcedure * this, char * script_text)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,8,2008f6c0,8f6c0,20002f20,UnregisterAndDeleteTextureProcedure,void __fastcall UnregisterAndDeleteTextureProcedure(OGLTextureProcedure * this),False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,12,2008f6c4,8f6c4,20002b10,OGLTextureProcedure::FormatTextureProcedureLabel,"void __thiscall FormatTextureProcedureLabel(OGLTextureProcedure * this, char * out_buf)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,16,2008f6c8,8f6c8,20007250,OGLTextureProcedure::DeleteSparksProcedure,"OGLSparksProcedure * __thiscall DeleteSparksProcedure(OGLTextureProcedure * this, byte param_1)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,20,2008f6cc,8f6cc,200071c0,OGLSparksProcedure::ResetSparkProcedureFlag,"void __thiscall ResetSparkProcedureFlag(OGLSparksProcedure * this, byte flags)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,24,2008f6d0,8f6d0,20005aa0,IgnoreTextureProcedureResetStub,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,28,2008f6d4,8f6d4,2000ae30,OGLSparksProcedure::SparksProcedureUpdateFrame,"void __thiscall SparksProcedureUpdateFrame(OGLSparksProcedure * this, int skip_update)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,32,2008f6d8,8f6d8,200070f0,OGLSparksProcedure::ApplySparkProcedureThreePixelInput,"void __thiscall ApplySparkProcedureThreePixelInput(OGLSparksProcedure * this, int flags, float x, float y)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,36,2008f6dc,8f6dc,200070b0,OGLSparksProcedure::ApplySparkProcedureSinglePixelInput,"void __thiscall ApplySparkProcedureSinglePixelInput(OGLSparksProcedure * this, int flags, float x, float y)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,40,2008f6e0,8f6e0,200034a0,OGLTextureProcedure::UpdateTextureProcedureTime,"void __thiscall UpdateTextureProcedureTime(OGLTextureProcedure * this, double time, float delta_time)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,44,2008f6e4,8f6e4,20007d30,InitSparkLimitsAndHeatLookup,void __fastcall InitSparkLimitsAndHeatLookup(OGLSparksProcedure * this),False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,48,2008f6e8,8f6e8,200031c0,OGLTextureProcedure::UploadOrBindProcedureTexture,"void __thiscall UploadOrBindProcedureTexture(OGLTextureProcedure * this, int texture_unit)",False
+2008f6b8,g_sOGLTextureProcedureVtable_2008f6b8,52,2008f6ec,8f6ec,20007190,OGLSparksProcedure::WriteSparkProcedurePixel,"void __thiscall WriteSparkProcedurePixel(OGLSparksProcedure * this, int x, int y, float value)",False
 2008f71c,g_sInlineBrushModelVtable,0,2008f71c,8f71c,2000c130,OGLModelBase::DeleteInlineBrushModel,"void * __thiscall DeleteInlineBrushModel(OGLModelBase * this, byte param_1)",False
 2008f71c,g_sInlineBrushModelVtable,4,2008f720,8f720,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 2008f71c,g_sInlineBrushModelVtable,8,2008f724,8f724,2000c160,CullAndQueueInlineBrushModel,void __fastcall CullAndQueueInlineBrushModel(OGLInlineBrushModel * model),False
@@ -193,7 +193,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f878,g_sOGLModelBaseVtable,48,2008f8a8,8f8a8,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008f878,g_sOGLModelBaseVtable,52,2008f8ac,8f8ac,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2008f878,g_sOGLModelBaseVtable,56,2008f8b0,8f8b0,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008f878,g_sOGLModelBaseVtable,60,2008f8b4,8f8b4,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2008f878,g_sOGLModelBaseVtable,60,2008f8b4,8f8b4,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,0,2008f8b8,8f8b8,2000e300,OGLSmmMeshRenderElement::DeleteSmmMeshRenderElement,"OGLSmmMeshRenderElement * __thiscall DeleteSmmMeshRenderElement(OGLSmmMeshRenderElement * this, byte flags)",False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,4,2008f8bc,8f8bc,2000d5f0,EmitModelSurfaceToRenderBatch,void __fastcall EmitModelSurfaceToRenderBatch(void * surface),False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,8,2008f8c0,8f8c0,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -209,7 +209,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,48,2008f8e8,8f8e8,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,52,2008f8ec,8f8ec,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2008f8b8,g_sOGLSmmMeshRenderElementVtable,56,2008f8f0,8f8f0,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008f8b8,g_sOGLSmmMeshRenderElementVtable,60,2008f8f4,8f8f4,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2008f8b8,g_sOGLSmmMeshRenderElementVtable,60,2008f8f4,8f8f4,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2008f9c8,g_sOGLBspModelVtable,0,2008f9c8,8f9c8,20013230,OGLBspModel::DeleteBspModel,"OGLBspModel * __thiscall DeleteBspModel(OGLBspModel * this, byte flags)",False
 2008f9c8,g_sOGLBspModelVtable,4,2008f9cc,8f9cc,20012d40,LoadSlvBspModel,void __fastcall LoadSlvBspModel(OGLBspModel * bsp_model),False
 2008f9c8,g_sOGLBspModelVtable,8,2008f9d0,8f9d0,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
@@ -255,7 +255,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fa70,g_sOGLWorldModelRenderElementVtable,48,2008faa0,8faa0,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008fa70,g_sOGLWorldModelRenderElementVtable,52,2008faa4,8faa4,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2008fa70,g_sOGLWorldModelRenderElementVtable,56,2008faa8,8faa8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008fa70,g_sOGLWorldModelRenderElementVtable,60,2008faac,8faac,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2008fa70,g_sOGLWorldModelRenderElementVtable,60,2008faac,8faac,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2008fab0,g_sOGLFaceRenderElementVtable,0,2008fab0,8fab0,20013310,OGLFaceRenderElement::DeleteRenderElementType1,"OGLFaceRenderElement * __thiscall DeleteRenderElementType1(OGLFaceRenderElement * this, byte flags)",False
 2008fab0,g_sOGLFaceRenderElementVtable,4,2008fab4,8fab4,200314f0,EmitFaceRenderElementBatch,void __fastcall EmitFaceRenderElementBatch(OGLFaceRenderElement * face_element),False
 2008fab0,g_sOGLFaceRenderElementVtable,8,2008fab8,8fab8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -271,7 +271,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fab0,g_sOGLFaceRenderElementVtable,48,2008fae0,8fae0,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008fab0,g_sOGLFaceRenderElementVtable,52,2008fae4,8fae4,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2008fab0,g_sOGLFaceRenderElementVtable,56,2008fae8,8fae8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008fab0,g_sOGLFaceRenderElementVtable,60,2008faec,8faec,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2008fab0,g_sOGLFaceRenderElementVtable,60,2008faec,8faec,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2008fbe0,g_sSmdModelVtable,0,2008fbe0,8fbe0,20013690,OGLSmdModel::DeleteSmdModel,"void * __thiscall DeleteSmdModel(OGLSmdModel * this, byte param_1)",False
 2008fbe0,g_sSmdModelVtable,4,2008fbe4,8fbe4,200170e0,LoadSmdSkeletalModel,void __fastcall LoadSmdSkeletalModel(OGLSmdModel * model),False
 2008fbe0,g_sSmdModelVtable,8,2008fbe8,8fbe8,2001b260,SelectSmdLodAndQueueModel,void __fastcall SelectSmdLodAndQueueModel(OGLSmdModel * model),False
@@ -313,7 +313,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fc60,g_sSmdRenderElementBaseVtable,48,2008fc90,8fc90,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008fc60,g_sSmdRenderElementBaseVtable,52,2008fc94,8fc94,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2008fc60,g_sSmdRenderElementBaseVtable,56,2008fc98,8fc98,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008fc60,g_sSmdRenderElementBaseVtable,60,2008fc9c,8fc9c,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2008fc60,g_sSmdRenderElementBaseVtable,60,2008fc9c,8fc9c,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,0,2008fca0,8fca0,2001ca50,DeleteSmdRenderElementBase,"void * __thiscall DeleteSmdRenderElementBase(void * this, byte param_1)",False
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,4,2008fca4,8fca4,20019420,BuildSmdSurfaceShadowBatch,void __fastcall BuildSmdSurfaceShadowBatch(void * element),False
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,8,2008fca8,8fca8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -329,7 +329,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,48,2008fcd0,8fcd0,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,52,2008fcd4,8fcd4,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,56,2008fcd8,8fcd8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,60,2008fcdc,8fcdc,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2008fca0,g_sSmdRenderElementBaseVtable_2008fca0,60,2008fcdc,8fcdc,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2008fd40,g_sProceduralCircularMeshVtable,0,2008fd40,8fd40,20021cf0,DeleteProceduralCircularMesh,"void * __thiscall DeleteProceduralCircularMesh(void * this, byte param_1)",False
 2008fd40,g_sProceduralCircularMeshVtable,4,2008fd44,8fd44,20021f00,SubmitSurfaceBatchCounters,void __fastcall SubmitSurfaceBatchCounters(void * surface),False
 2008fd40,g_sProceduralCircularMeshVtable,8,2008fd48,8fd48,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -344,8 +344,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fd40,g_sProceduralCircularMeshVtable,44,2008fd6c,8fd6c,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
 2008fd40,g_sProceduralCircularMeshVtable,48,2008fd70,8fd70,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008fd40,g_sProceduralCircularMeshVtable,52,2008fd74,8fd74,200769d0,OGLStripMesh::DrawStripMeshOrDisplayList,"void __thiscall DrawStripMeshOrDisplayList(OGLStripMesh * this, void * render_entry, int arg2)",False
-2008fd40,g_sProceduralCircularMeshVtable,56,2008fd78,8fd78,200768c0,CompileStripMeshDisplayList,undefined __fastcall CompileStripMeshDisplayList(OGLStripMesh * mesh),False
-2008fd40,g_sProceduralCircularMeshVtable,60,2008fd7c,8fd7c,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2008fd40,g_sProceduralCircularMeshVtable,56,2008fd78,8fd78,200768c0,CompileStripMeshDisplayList,void __fastcall CompileStripMeshDisplayList(OGLStripMesh * mesh),False
+2008fd40,g_sProceduralCircularMeshVtable,60,2008fd7c,8fd7c,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,0,2008fd80,8fd80,200221a0,OGLProceduralBranchDetailMesh::DeleteProceduralBranchDetailMesh,"OGLProceduralBranchDetailMesh * __thiscall DeleteProceduralBranchDetailMesh(OGLProceduralBranchDetailMesh * this, byte flags)",False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,4,2008fd84,8fd84,20022620,SubmitQuadSurfaceBatchCounters,void __fastcall SubmitQuadSurfaceBatchCounters(void * surface),False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,8,2008fd88,8fd88,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -361,55 +361,55 @@ table,name,offset,va,rva,target,function,signature,thunk
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,48,2008fdb0,8fdb0,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,52,2008fdb4,8fdb4,20076d10,OGLProceduralBranchDetailMesh::DrawQuadMeshWithLayer,"void __thiscall DrawQuadMeshWithLayer(OGLProceduralBranchDetailMesh * this, void * unused, void * * layer_desc)",False
 2008fd80,g_sOGLProceduralBranchDetailMeshVtable,56,2008fdb8,8fdb8,20076c50,CompileQuadMeshDisplayList,void __fastcall CompileQuadMeshDisplayList(void * mesh),False
-2008fd80,g_sOGLProceduralBranchDetailMeshVtable,60,2008fdbc,8fdbc,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
-2008fde4,g_apProceduralBranchObjectVtable,0,2008fde4,8fde4,20022a80,OGLProceduralBranch::DeleteProceduralBranchObject,"void * __thiscall DeleteProceduralBranchObject(OGLProceduralBranch * this, byte param_1)",False
-2008fde4,g_apProceduralBranchObjectVtable,4,2008fde8,8fde8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2008fde4,g_apProceduralBranchObjectVtable,8,2008fdec,8fdec,200231e0,OGLProceduralBranch::RenderTreeElement,"int __thiscall RenderTreeElement(OGLProceduralBranch * this, int param_1, SmdEntityWeaponFields * param_2)",False
-2008fde4,g_apProceduralBranchObjectVtable,12,2008fdf0,8fdf0,20023f50,InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)",False
-2008fde4,g_apProceduralBranchObjectVtable,16,2008fdf4,8fdf4,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
-2008fde4,g_apProceduralBranchObjectVtable,20,2008fdf8,8fdf8,200231c0,OGLProceduralBranch::InvokeSlot8WithOffset2c,"void __thiscall InvokeSlot8WithOffset2c(OGLProceduralBranch * this, void * context)",False
-2008fde4,g_apProceduralBranchObjectVtable,24,2008fdfc,8fdfc,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)",False
-2008fde4,g_apProceduralBranchObjectVtable,28,2008fe00,8fe00,20023e60,AllocateRenderObjectWithEffector,undefined AllocateRenderObjectWithEffector(),False
-2008fde4,g_apProceduralBranchObjectVtable,32,2008fe04,8fe04,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
-2008fde4,g_apProceduralBranchObjectVtable,36,2008fe08,8fe08,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
-2008fde4,g_apProceduralBranchObjectVtable,40,2008fe0c,8fe0c,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
-2008fde4,g_apProceduralBranchObjectVtable,44,2008fe10,8fe10,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
-2008fde4,g_apProceduralBranchObjectVtable,48,2008fe14,8fe14,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
-2008fde4,g_apProceduralBranchObjectVtable,52,2008fe18,8fe18,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
-2008fde4,g_apProceduralBranchObjectVtable,56,2008fe1c,8fe1c,20022aa0,OGLProceduralBranch::UpdateProceduralChildObjects,void __fastcall UpdateProceduralChildObjects(OGLProceduralBranch * this),False
-2008fde4,g_apProceduralBranchObjectVtable,60,2008fe20,8fe20,200233a0,OGLProceduralBranch::ParseProceduralBranchParameters,"int __thiscall ParseProceduralBranchParameters(OGLProceduralBranch * this, undefined4 param_1, char * param_2)",False
-2008fde4,g_apProceduralBranchObjectVtable,64,2008fe24,8fe24,20022ad0,RebuildProceduralBranchGeometry,void __fastcall RebuildProceduralBranchGeometry(OGLProceduralBranch * branch_object),False
-2008fde4,g_apProceduralBranchObjectVtable,68,2008fe28,8fe28,20022940,OGLProceduralBranch::SetProceduralCircularParam,"void __thiscall SetProceduralCircularParam(OGLProceduralBranch * this, int value)",False
-2008fde4,g_apProceduralBranchObjectVtable,72,2008fe2c,8fe2c,20022960,OGLProceduralBranch::SetProceduralDetailParam,"void __thiscall SetProceduralDetailParam(OGLProceduralBranch * this, int value)",False
-2008fde4,g_apProceduralBranchObjectVtable,76,2008fe30,8fe30,20023040,OGLProceduralBranch::SetProceduralDetailSubdivisions,"void __thiscall SetProceduralDetailSubdivisions(OGLProceduralBranch * this, int * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,80,2008fe34,8fe34,200230a0,OGLProceduralBranch::SetProceduralBranchStep,"void __thiscall SetProceduralBranchStep(OGLProceduralBranch * this, float * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,84,2008fe38,8fe38,20023100,OGLProceduralBranch::SetProceduralBranchPitch,"void __thiscall SetProceduralBranchPitch(OGLProceduralBranch * this, float * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,88,2008fe3c,8fe3c,200230c0,OGLProceduralBranch::SetProceduralSmoothness,"void __thiscall SetProceduralSmoothness(OGLProceduralBranch * this, float * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,92,2008fe40,8fe40,20023120,OGLProceduralBranch::SetProceduralBranchScale,"void __thiscall SetProceduralBranchScale(OGLProceduralBranch * this, float * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,96,2008fe44,8fe44,20023160,OGLProceduralBranch::SetProceduralBranchParam38,"void __thiscall SetProceduralBranchParam38(OGLProceduralBranch * this, int * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,100,2008fe48,8fe48,200231a0,OGLProceduralBranch::SetProceduralBranchAngle,"void __thiscall SetProceduralBranchAngle(OGLProceduralBranch * this, float * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,104,2008fe4c,8fe4c,20023180,OGLProceduralBranch::SetProceduralBranchParam48,"void __thiscall SetProceduralBranchParam48(OGLProceduralBranch * this, int * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,108,2008fe50,8fe50,20023060,OGLProceduralBranch::SetProceduralDetailLevel,"void __thiscall SetProceduralDetailLevel(OGLProceduralBranch * this, int * value_ptr)",False
-2008fde4,g_apProceduralBranchObjectVtable,112,2008fe54,8fe54,20023140,OGLProceduralBranch::SetProceduralBranchCharacter,"void __thiscall SetProceduralBranchCharacter(OGLProceduralBranch * this, undefined4 * param_1)",False
-2008ff1c,g_apTerrainObjectVtable,0,2008ff1c,8ff1c,20023d40,OGLTerrain::DeleteTerrainObject,"OGLTerrain * __thiscall DeleteTerrainObject(OGLTerrain * this, byte param_1)",False
-2008ff1c,g_apTerrainObjectVtable,4,2008ff20,8ff20,20026c70,RenderVisibleTerrain,void __fastcall RenderVisibleTerrain(OGLTerrain * terrain),False
-2008ff1c,g_apTerrainObjectVtable,8,2008ff24,8ff24,20023f60,OGLTerrain::CullAndQueueTerrainElement,"int __thiscall CullAndQueueTerrainElement(OGLTerrain * this, SmdEntityWeaponFields * param_1, int param_2)",False
-2008ff1c,g_apTerrainObjectVtable,12,2008ff28,8ff28,20023f50,InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)",False
-2008ff1c,g_apTerrainObjectVtable,16,2008ff2c,8ff2c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
-2008ff1c,g_apTerrainObjectVtable,20,2008ff30,8ff30,20023f30,OGLTerrain::InvokeSlot8WithOffset2cAnd8,"void __thiscall InvokeSlot8WithOffset2cAnd8(OGLTerrain * this, void * context)",False
-2008ff1c,g_apTerrainObjectVtable,24,2008ff34,8ff34,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)",False
-2008ff1c,g_apTerrainObjectVtable,28,2008ff38,8ff38,20023e60,AllocateRenderObjectWithEffector,undefined AllocateRenderObjectWithEffector(),False
-2008ff1c,g_apTerrainObjectVtable,32,2008ff3c,8ff3c,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
-2008ff1c,g_apTerrainObjectVtable,36,2008ff40,8ff40,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
-2008ff1c,g_apTerrainObjectVtable,40,2008ff44,8ff44,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
-2008ff1c,g_apTerrainObjectVtable,44,2008ff48,8ff48,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
-2008ff1c,g_apTerrainObjectVtable,48,2008ff4c,8ff4c,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
-2008ff1c,g_apTerrainObjectVtable,52,2008ff50,8ff50,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
-2008ff1c,g_apTerrainObjectVtable,56,2008ff54,8ff54,20024ff0,RebuildAllTerrainSectorTextures,void __fastcall RebuildAllTerrainSectorTextures(OGLTerrain * terrain),False
-2008ff1c,g_apTerrainObjectVtable,60,2008ff58,8ff58,20025ee0,OGLTerrain::ParseTerrainParameters,"undefined4 __thiscall ParseTerrainParameters(OGLTerrain * this, undefined4 param_1, undefined1 param_2)",False
-2008ff1c,g_apTerrainObjectVtable,64,2008ff5c,8ff5c,20027fb0,OGLTerrain::TraceLineAgainstTerrain,"void __thiscall TraceLineAgainstTerrain(OGLTerrain * this, void * trace_state, float * start, float * end, void * result, int mode)",False
-2008ff1c,g_apTerrainObjectVtable,68,2008ff60,8ff60,20028680,OGLTerrain::TestAgainstTerrainSectors,"int __thiscall TestAgainstTerrainSectors(OGLTerrain * this, void * box, float * point, void * * out_plane, float * out_dist)",False
-2008ff1c,g_apTerrainObjectVtable,72,2008ff64,8ff64,20025dc0,LoadAndBuildTerrain,void __fastcall LoadAndBuildTerrain(OGLTerrain * terrain),False
+2008fd80,g_sOGLProceduralBranchDetailMeshVtable,60,2008fdbc,8fdbc,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
+2008fde4,g_sProceduralBranchObjectVtable,0,2008fde4,8fde4,20022a80,OGLProceduralBranch::DeleteProceduralBranchObject,"void * __thiscall DeleteProceduralBranchObject(OGLProceduralBranch * this, byte param_1)",False
+2008fde4,g_sProceduralBranchObjectVtable,4,2008fde8,8fde8,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
+2008fde4,g_sProceduralBranchObjectVtable,8,2008fdec,8fdec,200231e0,OGLProceduralBranch::RenderTreeElement,"int __thiscall RenderTreeElement(OGLProceduralBranch * this, int param_1, SmdEntityWeaponFields * param_2)",False
+2008fde4,g_sProceduralBranchObjectVtable,12,2008fdf0,8fdf0,20023f50,InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)",False
+2008fde4,g_sProceduralBranchObjectVtable,16,2008fdf4,8fdf4,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
+2008fde4,g_sProceduralBranchObjectVtable,20,2008fdf8,8fdf8,200231c0,OGLProceduralBranch::InvokeSlot8WithOffset2c,"void __thiscall InvokeSlot8WithOffset2c(OGLProceduralBranch * this, void * context)",False
+2008fde4,g_sProceduralBranchObjectVtable,24,2008fdfc,8fdfc,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)",False
+2008fde4,g_sProceduralBranchObjectVtable,28,2008fe00,8fe00,20023e60,AllocateRenderObjectWithEffector,undefined AllocateRenderObjectWithEffector(),False
+2008fde4,g_sProceduralBranchObjectVtable,32,2008fe04,8fe04,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
+2008fde4,g_sProceduralBranchObjectVtable,36,2008fe08,8fe08,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
+2008fde4,g_sProceduralBranchObjectVtable,40,2008fe0c,8fe0c,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
+2008fde4,g_sProceduralBranchObjectVtable,44,2008fe10,8fe10,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
+2008fde4,g_sProceduralBranchObjectVtable,48,2008fe14,8fe14,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
+2008fde4,g_sProceduralBranchObjectVtable,52,2008fe18,8fe18,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
+2008fde4,g_sProceduralBranchObjectVtable,56,2008fe1c,8fe1c,20022aa0,OGLProceduralBranch::UpdateProceduralChildObjects,void __fastcall UpdateProceduralChildObjects(OGLProceduralBranch * this),False
+2008fde4,g_sProceduralBranchObjectVtable,60,2008fe20,8fe20,200233a0,OGLProceduralBranch::ParseProceduralBranchParameters,"int __thiscall ParseProceduralBranchParameters(OGLProceduralBranch * this, undefined4 param_1, char * param_2)",False
+2008fde4,g_sProceduralBranchObjectVtable,64,2008fe24,8fe24,20022ad0,RebuildProceduralBranchGeometry,void __fastcall RebuildProceduralBranchGeometry(OGLProceduralBranch * branch_object),False
+2008fde4,g_sProceduralBranchObjectVtable,68,2008fe28,8fe28,20022940,OGLProceduralBranch::SetProceduralCircularParam,"void __thiscall SetProceduralCircularParam(OGLProceduralBranch * this, int value)",False
+2008fde4,g_sProceduralBranchObjectVtable,72,2008fe2c,8fe2c,20022960,OGLProceduralBranch::SetProceduralDetailParam,"void __thiscall SetProceduralDetailParam(OGLProceduralBranch * this, int value)",False
+2008fde4,g_sProceduralBranchObjectVtable,76,2008fe30,8fe30,20023040,OGLProceduralBranch::SetProceduralDetailSubdivisions,"void __thiscall SetProceduralDetailSubdivisions(OGLProceduralBranch * this, int * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,80,2008fe34,8fe34,200230a0,OGLProceduralBranch::SetProceduralBranchStep,"void __thiscall SetProceduralBranchStep(OGLProceduralBranch * this, float * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,84,2008fe38,8fe38,20023100,OGLProceduralBranch::SetProceduralBranchPitch,"void __thiscall SetProceduralBranchPitch(OGLProceduralBranch * this, float * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,88,2008fe3c,8fe3c,200230c0,OGLProceduralBranch::SetProceduralSmoothness,"void __thiscall SetProceduralSmoothness(OGLProceduralBranch * this, float * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,92,2008fe40,8fe40,20023120,OGLProceduralBranch::SetProceduralBranchScale,"void __thiscall SetProceduralBranchScale(OGLProceduralBranch * this, float * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,96,2008fe44,8fe44,20023160,OGLProceduralBranch::SetProceduralBranchParam38,"void __thiscall SetProceduralBranchParam38(OGLProceduralBranch * this, int * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,100,2008fe48,8fe48,200231a0,OGLProceduralBranch::SetProceduralBranchAngle,"void __thiscall SetProceduralBranchAngle(OGLProceduralBranch * this, float * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,104,2008fe4c,8fe4c,20023180,OGLProceduralBranch::SetProceduralBranchParam48,"void __thiscall SetProceduralBranchParam48(OGLProceduralBranch * this, int * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,108,2008fe50,8fe50,20023060,OGLProceduralBranch::SetProceduralDetailLevel,"void __thiscall SetProceduralDetailLevel(OGLProceduralBranch * this, int * value_ptr)",False
+2008fde4,g_sProceduralBranchObjectVtable,112,2008fe54,8fe54,20023140,OGLProceduralBranch::SetProceduralBranchCharacter,"void __thiscall SetProceduralBranchCharacter(OGLProceduralBranch * this, undefined4 * param_1)",False
+2008ff1c,g_sTerrainObjectVtable,0,2008ff1c,8ff1c,20023d40,OGLTerrain::DeleteTerrainObject,"OGLTerrain * __thiscall DeleteTerrainObject(OGLTerrain * this, byte param_1)",False
+2008ff1c,g_sTerrainObjectVtable,4,2008ff20,8ff20,20026c70,RenderVisibleTerrain,void __fastcall RenderVisibleTerrain(OGLTerrain * terrain),False
+2008ff1c,g_sTerrainObjectVtable,8,2008ff24,8ff24,20023f60,OGLTerrain::CullAndQueueTerrainElement,"int __thiscall CullAndQueueTerrainElement(OGLTerrain * this, SmdEntityWeaponFields * param_1, int param_2)",False
+2008ff1c,g_sTerrainObjectVtable,12,2008ff28,8ff28,20023f50,InvokeSlot8WithZeroFlag,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)",False
+2008ff1c,g_sTerrainObjectVtable,16,2008ff2c,8ff2c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
+2008ff1c,g_sTerrainObjectVtable,20,2008ff30,8ff30,20023f30,OGLTerrain::InvokeSlot8WithOffset2cAnd8,"void __thiscall InvokeSlot8WithOffset2cAnd8(OGLTerrain * this, void * context)",False
+2008ff1c,g_sTerrainObjectVtable,24,2008ff34,8ff34,20022a70,VirtualForwardSlot14,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)",False
+2008ff1c,g_sTerrainObjectVtable,28,2008ff38,8ff38,20023e60,AllocateRenderObjectWithEffector,undefined AllocateRenderObjectWithEffector(),False
+2008ff1c,g_sTerrainObjectVtable,32,2008ff3c,8ff3c,2000e210,OGLSkyZoneRenderElement::CloneRenderElementBase,void __thiscall CloneRenderElementBase(OGLSkyZoneRenderElement * this),False
+2008ff1c,g_sTerrainObjectVtable,36,2008ff40,8ff40,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
+2008ff1c,g_sTerrainObjectVtable,40,2008ff44,8ff44,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
+2008ff1c,g_sTerrainObjectVtable,44,2008ff48,8ff48,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
+2008ff1c,g_sTerrainObjectVtable,48,2008ff4c,8ff4c,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
+2008ff1c,g_sTerrainObjectVtable,52,2008ff50,8ff50,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
+2008ff1c,g_sTerrainObjectVtable,56,2008ff54,8ff54,20024ff0,RebuildAllTerrainSectorTextures,void __fastcall RebuildAllTerrainSectorTextures(OGLTerrain * terrain),False
+2008ff1c,g_sTerrainObjectVtable,60,2008ff58,8ff58,20025ee0,OGLTerrain::ParseTerrainParameters,"int __thiscall ParseTerrainParameters(OGLTerrain * this, undefined4 param_1, undefined1 param_2)",False
+2008ff1c,g_sTerrainObjectVtable,64,2008ff5c,8ff5c,20027fb0,OGLTerrain::TraceLineAgainstTerrain,"void __thiscall TraceLineAgainstTerrain(OGLTerrain * this, void * trace_state, float * start, float * end, void * result, int mode)",False
+2008ff1c,g_sTerrainObjectVtable,68,2008ff60,8ff60,20028680,OGLTerrain::TestAgainstTerrainSectors,"int __thiscall TestAgainstTerrainSectors(OGLTerrain * this, void * box, float * point, void * * out_plane, float * out_dist)",False
+2008ff1c,g_sTerrainObjectVtable,72,2008ff64,8ff64,20025dc0,LoadAndBuildTerrain,void __fastcall LoadAndBuildTerrain(OGLTerrain * terrain),False
 2009000c,g_sRenderElementBaseVtable,0,2009000c,9000c,200412d0,DeleteRenderElementBase,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(void * this, byte param_1)",False
 2009000c,g_sRenderElementBaseVtable,4,20090010,90010,20028f60,AppendQueued3DFanToRenderBatch,void __fastcall AppendQueued3DFanToRenderBatch(OGLQueuedFan3D * param_1),False
 2009000c,g_sRenderElementBaseVtable,8,20090014,90014,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -425,7 +425,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2009000c,g_sRenderElementBaseVtable,48,2009003c,9003c,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2009000c,g_sRenderElementBaseVtable,52,20090040,90040,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2009000c,g_sRenderElementBaseVtable,56,20090044,90044,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2009000c,g_sRenderElementBaseVtable,60,20090048,90048,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2009000c,g_sRenderElementBaseVtable,60,20090048,90048,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2009004c,g_sRenderElementBaseVtable_2009004c,0,2009004c,9004c,200412d0,DeleteRenderElementBase,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(void * this, byte param_1)",False
 2009004c,g_sRenderElementBaseVtable_2009004c,4,20090050,90050,200295c0,AppendQueued2DFanToRenderBatch,void __fastcall AppendQueued2DFanToRenderBatch(OGLQueuedFan2D * param_1),False
 2009004c,g_sRenderElementBaseVtable_2009004c,8,20090054,90054,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -441,7 +441,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2009004c,g_sRenderElementBaseVtable_2009004c,48,2009007c,9007c,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2009004c,g_sRenderElementBaseVtable_2009004c,52,20090080,90080,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2009004c,g_sRenderElementBaseVtable_2009004c,56,20090084,90084,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2009004c,g_sRenderElementBaseVtable_2009004c,60,20090088,90088,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2009004c,g_sRenderElementBaseVtable_2009004c,60,20090088,90088,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2009008c,g_sOGLCurveRenderElementVtable,0,2009008c,9008c,2002ba60,OGLCurveRenderElement::DeleteCurveRenderElement,"OGLCurveRenderElement * __thiscall DeleteCurveRenderElement(OGLCurveRenderElement * this, byte flags)",False
 2009008c,g_sOGLCurveRenderElementVtable,4,20090090,90090,2002b380,RenderCurvePatchElement,void __fastcall RenderCurvePatchElement(OGLCurveRenderElement * param_1),False
 2009008c,g_sOGLCurveRenderElementVtable,8,20090094,90094,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -457,7 +457,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 2009008c,g_sOGLCurveRenderElementVtable,48,200900bc,900bc,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 2009008c,g_sOGLCurveRenderElementVtable,52,200900c0,900c0,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 2009008c,g_sOGLCurveRenderElementVtable,56,200900c4,900c4,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-2009008c,g_sOGLCurveRenderElementVtable,60,200900c8,900c8,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+2009008c,g_sOGLCurveRenderElementVtable,60,200900c8,900c8,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 2009008c,g_sOGLCurveRenderElementVtable,64,200900cc,900cc,20029ae0,OGLCurveRenderElement::TracePatchCollisionWrapper,"void __thiscall TracePatchCollisionWrapper(OGLCurveRenderElement * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
 2009008c,g_sOGLCurveRenderElementVtable,68,200900d0,900d0,20029b10,OGLCurveRenderElement::TestBoxAgainstPatchWrapper,"void __thiscall TestBoxAgainstPatchWrapper(OGLCurveRenderElement * this, void * arg1, void * arg2, void * arg3, void * arg4)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,0,200900ec,900ec,200412d0,DeleteRenderElementBase,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(void * this, byte param_1)",False
@@ -475,7 +475,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 200900ec,g_sRenderElementBaseVtable_200900ec,48,2009011c,9011c,2000e2b0,OGLSkyZoneRenderElement::RenderElementReturnOnePop12,"int __thiscall RenderElementReturnOnePop12(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,52,20090120,90120,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 200900ec,g_sRenderElementBaseVtable_200900ec,56,20090124,90124,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-200900ec,g_sRenderElementBaseVtable_200900ec,60,20090128,90128,2000e2d0,RenderElementReturnOnePop8,undefined RenderElementReturnOnePop8(),False
+200900ec,g_sRenderElementBaseVtable_200900ec,60,20090128,90128,2000e2d0,RenderElementReturnOnePop8,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,0,20090248,90248,2002f6a0,OGLParticleSprayRenderElement::DeleteParticleSpray,"OGLParticleSprayRenderElement * __thiscall DeleteParticleSpray(OGLParticleSprayRenderElement * this, byte flags)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,4,2009024c,9024c,2002dd70,RenderParticleSpray,void __fastcall RenderParticleSpray(OGLParticleSpray * spray),False
 20090248,g_sOGLParticleSprayRenderElementVtable,8,20090250,90250,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -537,21 +537,21 @@ table,name,offset,va,rva,target,function,signature,thunk
 200906e8,g_sRenderElementBaseVtable_200906e8,48,20090718,90718,200305c0,OGLRenderElementBase::ValidateEffectorTextureSequenceLinks,"int __thiscall ValidateEffectorTextureSequenceLinks(OGLRenderElementBase * this, OGLEffector * effector, int arg2, int arg3)",False
 200906e8,g_sRenderElementBaseVtable_200906e8,52,2009071c,9071c,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 200906e8,g_sRenderElementBaseVtable_200906e8,56,20090720,90720,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-20090728,g_apCREPolyBlend_vtable,0,20090728,90728,200412d0,DeleteRenderElementBase,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(void * this, byte param_1)",False
-20090728,g_apCREPolyBlend_vtable,4,2009072c,9072c,20030380,PrepareBlendedPolygonRenderElement,void __fastcall PrepareBlendedPolygonRenderElement(OGLPolyBlendRenderElement * element),False
-20090728,g_apCREPolyBlend_vtable,8,20090730,90730,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
-20090728,g_apCREPolyBlend_vtable,12,20090734,90734,2002f6c0,OGLPolyBlendRenderElement::CountOccludingPolyBlendAndReturnZero,"int __thiscall CountOccludingPolyBlendAndReturnZero(OGLPolyBlendRenderElement * this, void * entity)",False
-20090728,g_apCREPolyBlend_vtable,16,20090738,90738,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
-20090728,g_apCREPolyBlend_vtable,20,2009073c,9073c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
-20090728,g_apCREPolyBlend_vtable,24,20090740,90740,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
-20090728,g_apCREPolyBlend_vtable,28,20090744,90744,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
-20090728,g_apCREPolyBlend_vtable,32,20090748,90748,20041510,CloneBlendedPolygonRenderElement,OGLPolyBlendRenderElement * __fastcall CloneBlendedPolygonRenderElement(OGLPolyBlendRenderElement * source),False
-20090728,g_apCREPolyBlend_vtable,36,2009074c,9074c,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
-20090728,g_apCREPolyBlend_vtable,40,20090750,90750,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
-20090728,g_apCREPolyBlend_vtable,44,20090754,90754,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
-20090728,g_apCREPolyBlend_vtable,48,20090758,90758,20030580,OGLPolyBlendRenderElement::CheckElementDistanceCutoff,"int __thiscall CheckElementDistanceCutoff(OGLPolyBlendRenderElement * this, void * arg1, void * context, float distance)",False
-20090728,g_apCREPolyBlend_vtable,52,2009075c,9075c,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
-20090728,g_apCREPolyBlend_vtable,56,20090760,90760,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
+20090728,g_sCREPolyBlend_vtable,0,20090728,90728,200412d0,DeleteRenderElementBase,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(void * this, byte param_1)",False
+20090728,g_sCREPolyBlend_vtable,4,2009072c,9072c,20030380,PrepareBlendedPolygonRenderElement,void __fastcall PrepareBlendedPolygonRenderElement(OGLPolyBlendRenderElement * element),False
+20090728,g_sCREPolyBlend_vtable,8,20090730,90730,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
+20090728,g_sCREPolyBlend_vtable,12,20090734,90734,2002f6c0,OGLPolyBlendRenderElement::CountOccludingPolyBlendAndReturnZero,"int __thiscall CountOccludingPolyBlendAndReturnZero(OGLPolyBlendRenderElement * this, void * entity)",False
+20090728,g_sCREPolyBlend_vtable,16,20090738,90738,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
+20090728,g_sCREPolyBlend_vtable,20,2009073c,9073c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
+20090728,g_sCREPolyBlend_vtable,24,20090740,90740,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
+20090728,g_sCREPolyBlend_vtable,28,20090744,90744,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
+20090728,g_sCREPolyBlend_vtable,32,20090748,90748,20041510,CloneBlendedPolygonRenderElement,OGLPolyBlendRenderElement * __fastcall CloneBlendedPolygonRenderElement(OGLPolyBlendRenderElement * source),False
+20090728,g_sCREPolyBlend_vtable,36,2009074c,9074c,2000e260,OGLRenderElementBase::RenderElementWriteDefaultFiveWords,"void __thiscall RenderElementWriteDefaultFiveWords(OGLRenderElementBase * this, uint * out_words)",False
+20090728,g_sCREPolyBlend_vtable,40,20090750,90750,2000e280,OGLRenderElementBase::RenderElementZeroThreeWords,"void __thiscall RenderElementZeroThreeWords(OGLRenderElementBase * this, uint * out_words)",False
+20090728,g_sCREPolyBlend_vtable,44,20090754,90754,2000e2a0,OGLSkyZoneRenderElement::RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(OGLSkyZoneRenderElement * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
+20090728,g_sCREPolyBlend_vtable,48,20090758,90758,20030580,OGLPolyBlendRenderElement::CheckElementDistanceCutoff,"int __thiscall CheckElementDistanceCutoff(OGLPolyBlendRenderElement * this, void * arg1, void * context, float distance)",False
+20090728,g_sCREPolyBlend_vtable,52,2009075c,9075c,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
+20090728,g_sCREPolyBlend_vtable,56,20090760,90760,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 20094f74,g_sOGLRendererBaseVtable,0,20094f74,94f74,20045250,WrapFontTextFromCurrentCursor,"int __thiscall WrapFontTextFromCurrentCursor(void * this, char * param_1, int param_2, int * param_3)",False
 20094f74,g_sOGLRendererBaseVtable,4,20094f78,94f78,20045990,DrawFormattedFontText,undefined DrawFormattedFontText(),False
 20094f74,g_sOGLRendererBaseVtable,8,20094f7c,94f7c,20045550,MeasureAndWrapFontText,"int * __thiscall MeasureAndWrapFontText(void * this, int * out_width, int max_width, int * out_height, int * out_lines)",False
@@ -575,7 +575,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,80,20094fc4,94fc4,20049d90,LoadModelByNameWithInvertedFlag,"void __stdcall LoadModelByNameWithInvertedFlag(uint param_1, byte param_2)",False
 20094f74,g_sOGLRendererBaseVtable,84,20094fc8,94fc8,20049d80,GetWindowsGLInitializedFlag,int __fastcall GetWindowsGLInitializedFlag(int param_1),False
 20094f74,g_sOGLRendererBaseVtable,88,20094fcc,94fcc,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
-20094f74,g_sOGLRendererBaseVtable,92,20094fd0,94fd0,2004bd50,DrawRendererStatusOverlay,undefined DrawRendererStatusOverlay(),False
+20094f74,g_sOGLRendererBaseVtable,92,20094fd0,94fd0,2004bd50,DrawRendererStatusOverlay,"void __thiscall DrawRendererStatusOverlay(void * this, int * param_1)",False
 20094f74,g_sOGLRendererBaseVtable,96,20094fd4,94fd4,2004c220,DrawEchoReplyOverlay,"void __thiscall DrawEchoReplyOverlay(void * this, int param_1)",False
 20094f74,g_sOGLRendererBaseVtable,100,20094fd8,94fd8,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,104,20094fdc,94fdc,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
@@ -585,10 +585,10 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,120,20094fec,94fec,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,124,20094ff0,94ff0,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,128,20094ff4,94ff4,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
-20094f74,g_sOGLRendererBaseVtable,132,20094ff8,94ff8,2004bc30,ResolveMaterialAndDispatchDraw8c,undefined ResolveMaterialAndDispatchDraw8c(),False
+20094f74,g_sOGLRendererBaseVtable,132,20094ff8,94ff8,2004bc30,ResolveMaterialAndDispatchDraw8c,"void __thiscall ResolveMaterialAndDispatchDraw8c(void * this, int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)",False
 20094f74,g_sOGLRendererBaseVtable,136,20094ffc,94ffc,2004bc70,OGLRenderer::DrawEffectorQuadByRegistryIndex,"void __thiscall DrawEffectorQuadByRegistryIndex(OGLRenderer * this, int effector_idx, float x, float y, float w, float h, float * rgba)",False
 20094f74,g_sOGLRendererBaseVtable,140,20095000,95000,2004b660,OGLRenderer::QueueEffectQuad,"int __thiscall QueueEffectQuad(OGLRenderer * this, OGLEffector * effect, int x, int y, int width, int height, float * rgba)",False
-20094f74,g_sOGLRendererBaseVtable,144,20095004,95004,2004bd10,ResolveMaterialAndDispatchDraw98,undefined ResolveMaterialAndDispatchDraw98(),False
+20094f74,g_sOGLRendererBaseVtable,144,20095004,95004,2004bd10,ResolveMaterialAndDispatchDraw98,"void __thiscall ResolveMaterialAndDispatchDraw98(void * this, int param_1, int param_2, int param_3, int param_4)",False
 20094f74,g_sOGLRendererBaseVtable,148,20095008,95008,2004bce0,OGLRenderer::QueuePartialEffectorQuadByIndex,"void __thiscall QueuePartialEffectorQuadByIndex(OGLRenderer * this, int effector_idx, float * dst_xywh, float * src_xywh, float * rgba)",False
 20094f74,g_sOGLRendererBaseVtable,152,2009500c,9500c,2004b7f0,QueuePartialEffectQuad,"int __stdcall QueuePartialEffectQuad(OGLEffector * effect, OGLRectXYWH * destination_rect, OGLRectXYWH * source_rect, float * rgba, float scale_u, float scale_v)",False
 20094f74,g_sOGLRendererBaseVtable,156,20095010,95010,2004c450,FinalizeEffectorRenderLayersVirtual,void __stdcall FinalizeEffectorRenderLayersVirtual(OGLEffector * param_1),False
@@ -615,7 +615,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,240,20095064,95064,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,244,20095068,95068,20049e50,FindOrCreateEffectorVirtual,"OGLEffector * __thiscall FindOrCreateEffectorVirtual(void * this, char * name, int lightmap_index, int media_type, uint flags)",False
 20094f74,g_sOGLRendererBaseVtable,248,2009506c,9506c,20049e80,CloneEffectorVirtual,void __stdcall CloneEffectorVirtual(uint param_1),False
-20094f74,g_sOGLRendererBaseVtable,252,20095070,95070,20049ea0,UnregisterAndDeleteEffectorVirtual,undefined UnregisterAndDeleteEffectorVirtual(),False
+20094f74,g_sOGLRendererBaseVtable,252,20095070,95070,20049ea0,UnregisterAndDeleteEffectorVirtual,void __stdcall UnregisterAndDeleteEffectorVirtual(OGLEffector * param_1),False
 20094f74,g_sOGLRendererBaseVtable,256,20095074,95074,2004c4f0,FindOrCreateNamedTextureProcedureVirtual,"void __stdcall FindOrCreateNamedTextureProcedureVirtual(char * param_1, OGLTextureProcedureType param_2)",False
 20094f74,g_sOGLRendererBaseVtable,260,20095078,95078,20049290,ClearQueuedPolygonCounts,void __cdecl ClearQueuedPolygonCounts(void),False
 20094f74,g_sOGLRendererBaseVtable,264,2009507c,9507c,200492a0,QueueIndexedEffectorTriangleFan,"void __stdcall QueueIndexedEffectorTriangleFan(int effector_idx, int vertex_count, OGLFanInputVertex3D * vertices)",False
@@ -652,17 +652,17 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,40,200950f8,950f8,20055590,OGLRenderer::DeleteRendererCore,"void * __thiscall DeleteRendererCore(OGLRenderer * this, byte param_1)",False
 200950d0,g_sOGLRendererVtable,44,200950fc,950fc,2007b0d0,OGLRenderer::InitializeRendererWithDriverFallback,"int __thiscall InitializeRendererWithDriverFallback(OGLRenderer * this, char * param_1)",False
 200950d0,g_sOGLRendererVtable,48,20095100,95100,2007b050,OGLRenderer::HandleFullscreenActivationChange,"int __thiscall HandleFullscreenActivationChange(OGLRenderer * this, int param_1)",False
-200950d0,g_sOGLRendererVtable,52,20095104,95104,2007bf50,ShutdownWindowsOpenGLRenderer,undefined ShutdownWindowsOpenGLRenderer(),False
+200950d0,g_sOGLRendererVtable,52,20095104,95104,2007bf50,ShutdownWindowsOpenGLRenderer,"void __thiscall ShutdownWindowsOpenGLRenderer(void * this, int param_1)",False
 200950d0,g_sOGLRendererVtable,56,20095108,95108,20058d90,GetFactoryInitializedValue,int __cdecl GetFactoryInitializedValue(void),False
 200950d0,g_sOGLRendererVtable,60,2009510c,9510c,20057200,BeginOpenGLFrame,undefined BeginOpenGLFrame(),False
-200950d0,g_sOGLRendererVtable,64,20095110,95110,20057900,EndOpenGLFrameAndSwapBuffers,undefined EndOpenGLFrameAndSwapBuffers(),False
+200950d0,g_sOGLRendererVtable,64,20095110,95110,20057900,EndOpenGLFrameAndSwapBuffers,void __fastcall EndOpenGLFrameAndSwapBuffers(OGLRenderer * param_1),False
 200950d0,g_sOGLRendererVtable,68,20095114,95114,20058670,OGLRenderer::ConfigureWorldFogAndResetLightmaps,"void __thiscall ConfigureWorldFogAndResetLightmaps(OGLRenderer * this, OGLWorldFogConfig * pFogConfig)",False
 200950d0,g_sOGLRendererVtable,72,20095118,95118,2006f5f0,InitializeRenderBuffersAndLookupTables,void __fastcall InitializeRenderBuffersAndLookupTables(OGLRenderer * param_1),False
 200950d0,g_sOGLRendererVtable,76,2009511c,9511c,20058370,OGLRenderer::RenderWorldFrame,"void __thiscall RenderWorldFrame(OGLRenderer * this, OGLRenderFrameInput * frame_input)",False
 200950d0,g_sOGLRendererVtable,80,20095120,95120,20049d90,LoadModelByNameWithInvertedFlag,"void __stdcall LoadModelByNameWithInvertedFlag(uint param_1, byte param_2)",False
 200950d0,g_sOGLRendererVtable,84,20095124,95124,20049d80,GetWindowsGLInitializedFlag,int __fastcall GetWindowsGLInitializedFlag(int param_1),False
 200950d0,g_sOGLRendererVtable,88,20095128,95128,20058330,SetClearColorAndClearBuffers,undefined SetClearColorAndClearBuffers(),False
-200950d0,g_sOGLRendererVtable,92,2009512c,9512c,2004bd50,DrawRendererStatusOverlay,undefined DrawRendererStatusOverlay(),False
+200950d0,g_sOGLRendererVtable,92,2009512c,9512c,2004bd50,DrawRendererStatusOverlay,"void __thiscall DrawRendererStatusOverlay(void * this, int * param_1)",False
 200950d0,g_sOGLRendererVtable,96,20095130,95130,2004c220,DrawEchoReplyOverlay,"void __thiscall DrawEchoReplyOverlay(void * this, int param_1)",False
 200950d0,g_sOGLRendererVtable,100,20095134,95134,200580e0,DrawImmediatePoints3D,undefined DrawImmediatePoints3D(),False
 200950d0,g_sOGLRendererVtable,104,20095138,95138,20058140,DrawImmediateLineStrip3D,undefined DrawImmediateLineStrip3D(),False
@@ -670,21 +670,21 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,112,20095140,95140,20058080,OGLRenderer::DrawTextureQuadByRegistryIndex,"void __thiscall DrawTextureQuadByRegistryIndex(OGLRenderer * this, int param_1, uint param_2, uint param_3, uint param_4, uint param_5, uint param_6)",False
 200950d0,g_sOGLRendererVtable,116,20095144,95144,20057be0,DrawTextureQuad2D,"int __stdcall DrawTextureQuad2D(int texture, int x, int y, int width, int height, OGLRenderStateFlags flags)",False
 200950d0,g_sOGLRendererVtable,120,20095148,95148,20057d00,OGLRenderer::DrawBoundTextureQuad2D,"uint __thiscall DrawBoundTextureQuad2D(OGLRenderer * this, int x, int y, int width, int height, uint flags)",False
-200950d0,g_sOGLRendererVtable,124,2009514c,9514c,20057e00,OGLRenderer::DrawTextureSubrect2D,"undefined __thiscall DrawTextureSubrect2D(OGLRenderer * this, OGLTextureInfo * texture, OGLRectXYWH * screen_rect, OGLRectXYWH * texture_source_rect, float * rgba_color, undefined4 draw_flags)",False
+200950d0,g_sOGLRendererVtable,124,2009514c,9514c,20057e00,OGLRenderer::DrawTextureSubrect2D,"int __thiscall DrawTextureSubrect2D(OGLRenderer * this, OGLTextureInfo * texture, OGLRectXYWH * screen_rect, OGLRectXYWH * texture_source_rect, float * rgba_color, OGLRenderStateFlags draw_flags)",False
 200950d0,g_sOGLRendererVtable,128,20095150,95150,20058050,OGLRenderer::DrawTextureSubrectByRegistryIndex,"void __thiscall DrawTextureSubrectByRegistryIndex(OGLRenderer * this, int param_1, uint param_2, uint param_3, uint param_4, uint param_5)",False
-200950d0,g_sOGLRendererVtable,132,20095154,95154,2004bc30,ResolveMaterialAndDispatchDraw8c,undefined ResolveMaterialAndDispatchDraw8c(),False
+200950d0,g_sOGLRendererVtable,132,20095154,95154,2004bc30,ResolveMaterialAndDispatchDraw8c,"void __thiscall ResolveMaterialAndDispatchDraw8c(void * this, int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)",False
 200950d0,g_sOGLRendererVtable,136,20095158,95158,2004bc70,OGLRenderer::DrawEffectorQuadByRegistryIndex,"void __thiscall DrawEffectorQuadByRegistryIndex(OGLRenderer * this, int effector_idx, float x, float y, float w, float h, float * rgba)",False
 200950d0,g_sOGLRendererVtable,140,2009515c,9515c,2004b660,OGLRenderer::QueueEffectQuad,"int __thiscall QueueEffectQuad(OGLRenderer * this, OGLEffector * effect, int x, int y, int width, int height, float * rgba)",False
-200950d0,g_sOGLRendererVtable,144,20095160,95160,2004bd10,ResolveMaterialAndDispatchDraw98,undefined ResolveMaterialAndDispatchDraw98(),False
+200950d0,g_sOGLRendererVtable,144,20095160,95160,2004bd10,ResolveMaterialAndDispatchDraw98,"void __thiscall ResolveMaterialAndDispatchDraw98(void * this, int param_1, int param_2, int param_3, int param_4)",False
 200950d0,g_sOGLRendererVtable,148,20095164,95164,2004bce0,OGLRenderer::QueuePartialEffectorQuadByIndex,"void __thiscall QueuePartialEffectorQuadByIndex(OGLRenderer * this, int effector_idx, float * dst_xywh, float * src_xywh, float * rgba)",False
 200950d0,g_sOGLRendererVtable,152,20095168,95168,2004b7f0,QueuePartialEffectQuad,"int __stdcall QueuePartialEffectQuad(OGLEffector * effect, OGLRectXYWH * destination_rect, OGLRectXYWH * source_rect, float * rgba, float scale_u, float scale_v)",False
 200950d0,g_sOGLRendererVtable,156,2009516c,9516c,2004c450,FinalizeEffectorRenderLayersVirtual,void __stdcall FinalizeEffectorRenderLayersVirtual(OGLEffector * param_1),False
 200950d0,g_sOGLRendererVtable,160,20095170,95170,2004b640,ResetAndFlushEffectorRenderQueue,void __fastcall ResetAndFlushEffectorRenderQueue(OGLRenderer * renderer),False
 200950d0,g_sOGLRendererVtable,164,20095174,95174,2004bb30,OGLRenderer::SortAndRenderQueuedEffectors,"void __thiscall SortAndRenderQueuedEffectors(OGLRenderer * this, int bSort)",False
 200950d0,g_sOGLRendererVtable,168,20095178,95178,20074260,EndEffectorRenderBuffers,void __fastcall EndEffectorRenderBuffers(OGLRenderer * renderer),False
-200950d0,g_sOGLRendererVtable,172,2009517c,9517c,200580b0,LoadTextureAndGetRegistryIndex,undefined LoadTextureAndGetRegistryIndex(),False
+200950d0,g_sOGLRendererVtable,172,2009517c,9517c,200580b0,LoadTextureAndGetRegistryIndex,"int __stdcall LoadTextureAndGetRegistryIndex(char * param_1, int param_2)",False
 200950d0,g_sOGLRendererVtable,176,20095180,95180,200581a0,OGLRenderer::ReadTextureImageAndMetadata,"int __thiscall ReadTextureImageAndMetadata(OGLRenderer * this, int texture_index, undefined4 * rgba_pixels_out, undefined4 * width_out_actual, undefined4 * height_out_actual, undefined4 * gl_handle_out)",False
-200950d0,g_sOGLRendererVtable,180,20095184,95184,20057a50,OGLRenderer::ReadFramebufferRgbaFlipped,"undefined __thiscall ReadFramebufferRgbaFlipped(OGLRenderer * this, undefined4 pixels_out)",False
+200950d0,g_sOGLRendererVtable,180,20095184,95184,20057a50,OGLRenderer::ReadFramebufferRgbaFlipped,"void __thiscall ReadFramebufferRgbaFlipped(OGLRenderer * this, undefined4 pixels_out)",False
 200950d0,g_sOGLRendererVtable,184,20095188,95188,20049e20,LoadWildcardTextureSequenceVirtual,"void __stdcall LoadWildcardTextureSequenceVirtual(int param_1, uint param_2, OGLTextureInfo * * param_3, char * param_4)",False
 200950d0,g_sOGLRendererVtable,188,2009518c,9518c,200812a0,OGLRenderer::LoadTextureArchiveOrImageVirtual,"void __thiscall LoadTextureArchiveOrImageVirtual(OGLRenderer * this, char * texture_name, uint flags, uint extra_flags, int variant_key)",False
 200950d0,g_sOGLRendererVtable,192,20095190,95190,2007e3d0,OGLRenderer::UpdateTextureRecordFromPixelsVirtual,"bool __thiscall UpdateTextureRecordFromPixelsVirtual(OGLRenderer * this, uint existing_gl_handle, int width, uint height, OGLTextureInfo * texture_info, byte * pixels, uint compressed_payload_size)",False
@@ -702,13 +702,13 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,240,200951c0,951c0,20080c10,OGLRenderer::BindActiveRegistryTexturesSequentially,void __thiscall BindActiveRegistryTexturesSequentially(OGLRenderer * this),False
 200950d0,g_sOGLRendererVtable,244,200951c4,951c4,20049e50,FindOrCreateEffectorVirtual,"OGLEffector * __thiscall FindOrCreateEffectorVirtual(void * this, char * name, int lightmap_index, int media_type, uint flags)",False
 200950d0,g_sOGLRendererVtable,248,200951c8,951c8,20049e80,CloneEffectorVirtual,void __stdcall CloneEffectorVirtual(uint param_1),False
-200950d0,g_sOGLRendererVtable,252,200951cc,951cc,20049ea0,UnregisterAndDeleteEffectorVirtual,undefined UnregisterAndDeleteEffectorVirtual(),False
+200950d0,g_sOGLRendererVtable,252,200951cc,951cc,20049ea0,UnregisterAndDeleteEffectorVirtual,void __stdcall UnregisterAndDeleteEffectorVirtual(OGLEffector * param_1),False
 200950d0,g_sOGLRendererVtable,256,200951d0,951d0,2004c4f0,FindOrCreateNamedTextureProcedureVirtual,"void __stdcall FindOrCreateNamedTextureProcedureVirtual(char * param_1, OGLTextureProcedureType param_2)",False
 200950d0,g_sOGLRendererVtable,260,200951d4,951d4,20049290,ClearQueuedPolygonCounts,void __cdecl ClearQueuedPolygonCounts(void),False
 200950d0,g_sOGLRendererVtable,264,200951d8,951d8,200492a0,QueueIndexedEffectorTriangleFan,"void __stdcall QueueIndexedEffectorTriangleFan(int effector_idx, int vertex_count, OGLFanInputVertex3D * vertices)",False
-200950d0,g_sOGLRendererVtable,268,200951dc,951dc,20058600,GetEffectorDrawRoutineByMode,undefined GetEffectorDrawRoutineByMode(),False
-200950d0,g_sOGLRendererVtable,272,200951e0,951e0,2007c120,ReloadRegisteredTexturesAndEffectors,undefined ReloadRegisteredTexturesAndEffectors(),False
-200950d0,g_sOGLRendererVtable,276,200951e4,951e4,2007c460,ClearRendererResources,undefined ClearRendererResources(),False
+200950d0,g_sOGLRendererVtable,268,200951dc,951dc,20058600,GetEffectorDrawRoutineByMode,void * __stdcall GetEffectorDrawRoutineByMode(undefined4 param_1),False
+200950d0,g_sOGLRendererVtable,272,200951e0,951e0,2007c120,ReloadRegisteredTexturesAndEffectors,void __cdecl ReloadRegisteredTexturesAndEffectors(void),False
+200950d0,g_sOGLRendererVtable,276,200951e4,951e4,2007c460,ClearRendererResources,"void __thiscall ClearRendererResources(void * this, uint param_1)",False
 200950d0,g_sOGLRendererVtable,280,200951e8,951e8,2005ae60,GetRendererSelectionPtr,int __cdecl GetRendererSelectionPtr(void),False
 200950d0,g_sOGLRendererVtable,284,200951ec,951ec,2005ae70,OGLRenderer::CopyRendererSelectionString,"void __thiscall CopyRendererSelectionString(OGLRenderer * this, char * src)",False
 200950d0,g_sOGLRendererVtable,288,200951f0,951f0,200563b0,OGLRenderer::BeginViewDepthAndClear,"void __thiscall BeginViewDepthAndClear(OGLRenderer * this, int param_1)",False
@@ -726,30 +726,30 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,336,20095220,95220,2004c480,GetActiveSunFlareSlotPtr,OGLSystemFlare * * __cdecl GetActiveSunFlareSlotPtr(void),False
 200950d0,g_sOGLRendererVtable,340,20095224,95224,2004c840,GetGlobalValue2012ec88,int __cdecl GetGlobalValue2012ec88(void),False
 200950d0,g_sOGLRendererVtable,344,20095228,95228,2004c850,GetGlobalValue2049ec24,int __cdecl GetGlobalValue2049ec24(void),False
-200953a4,g_apPixelShaderVtable,0,200953a4,953a4,2006e350,DeletePixelShader,"void * __thiscall DeletePixelShader(void * this, byte param_1)",False
-200953a4,g_apPixelShaderVtable,4,200953a8,953a8,2006e460,OGLPixelShader::ParsePixelShaderScripts,"int __thiscall ParsePixelShaderScripts(OGLPixelShader * this, char * script_text, OGLEffector * effector)",False
-200953a4,g_apPixelShaderVtable,8,200953ac,953ac,2006e650,CompileAndUploadPixelShader,undefined CompileAndUploadPixelShader(),False
-200953a4,g_apPixelShaderVtable,12,200953b0,953b0,2006e820,BindOrDisablePixelShader,undefined BindOrDisablePixelShader(),False
-200953b4,g_apPixelShaderInterfaceBaseVtable,0,200953b4,953b4,2006e980,DeletePixelShaderInterfaceBase,"undefined4 * __thiscall DeletePixelShaderInterfaceBase(void * this, byte param_1)",False
-200953b4,g_apPixelShaderInterfaceBaseVtable,4,200953b8,953b8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
-200953b4,g_apPixelShaderInterfaceBaseVtable,8,200953bc,953bc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
-200953b4,g_apPixelShaderInterfaceBaseVtable,12,200953c0,953c0,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
-20095650,g_apCLightOGL_mfUploadBlockVtable,0,20095650,95650,2005f9a0,CLightOGL_mfUploadBlock,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)",False
-20095650,g_apCLightOGL_mfUploadBlockVtable,4,20095654,95654,2005fab0,InitializePbufferAndSecondTextureUnit,void __stdcall InitializePbufferAndSecondTextureUnit(int arg1),False
-20095650,g_apCLightOGL_mfUploadBlockVtable,8,20095658,95658,2005fbc0,DisableSecondTextureUnit,void __cdecl DisableSecondTextureUnit(void),False
-20095650,g_apCLightOGL_mfUploadBlockVtable,12,2009565c,9565c,2005fbe0,UpdateLightmapTextureStyles,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)",False
-200956b4,g_apVertexProgramVtable,0,200956b4,956b4,200817d0,DeleteVertexProgram,"OGLVertexProgram * __thiscall DeleteVertexProgram(void * this, byte param_1)",False
-200956b4,g_apVertexProgramVtable,4,200956b8,956b8,20081db0,ParseVertexProgramScript,undefined ParseVertexProgramScript(),False
-200956b4,g_apVertexProgramVtable,8,200956bc,956bc,200821a0,CompileAndUploadVertexProgram,int __fastcall CompileAndUploadVertexProgram(void * param_1),False
-200956b4,g_apVertexProgramVtable,12,200956c0,956c0,20082380,BindOrDisableVertexProgram,"int __thiscall BindOrDisableVertexProgram(void * this, int param_1)",False
-200956c4,g_apVertexProgramInterfaceBaseVtable,0,200956c4,956c4,20082470,DeleteVertexProgramInterfaceBase,"undefined4 * __thiscall DeleteVertexProgramInterfaceBase(void * this, byte param_1)",False
-200956c4,g_apVertexProgramInterfaceBaseVtable,4,200956c8,956c8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
-200956c4,g_apVertexProgramInterfaceBaseVtable,8,200956cc,956cc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
-200956c4,g_apVertexProgramInterfaceBaseVtable,12,200956d0,956d0,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
-200956d4,g_apVertexProgramBaseVtable,0,200956d4,956d4,20081a30,DeleteVertexProgramBase,"void * __thiscall DeleteVertexProgramBase(void * this, byte param_1)",False
-200956d4,g_apVertexProgramBaseVtable,4,200956d8,956d8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
-200956d4,g_apVertexProgramBaseVtable,8,200956dc,956dc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
-200956d4,g_apVertexProgramBaseVtable,12,200956e0,956e0,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
+200953a4,g_sPixelShaderVtable,0,200953a4,953a4,2006e350,DeletePixelShader,"void * __thiscall DeletePixelShader(void * this, byte param_1)",False
+200953a4,g_sPixelShaderVtable,4,200953a8,953a8,2006e460,OGLPixelShader::ParsePixelShaderScripts,"int __thiscall ParsePixelShaderScripts(OGLPixelShader * this, char * script_text, OGLEffector * effector)",False
+200953a4,g_sPixelShaderVtable,8,200953ac,953ac,2006e650,CompileAndUploadPixelShader,int __fastcall CompileAndUploadPixelShader(int param_1),False
+200953a4,g_sPixelShaderVtable,12,200953b0,953b0,2006e820,BindOrDisablePixelShader,"int __thiscall BindOrDisablePixelShader(void * this, int param_1)",False
+200953b4,g_sPixelShaderInterfaceBaseVtable,0,200953b4,953b4,2006e980,DeletePixelShaderInterfaceBase,"undefined4 * __thiscall DeletePixelShaderInterfaceBase(void * this, byte param_1)",False
+200953b4,g_sPixelShaderInterfaceBaseVtable,4,200953b8,953b8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
+200953b4,g_sPixelShaderInterfaceBaseVtable,8,200953bc,953bc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
+200953b4,g_sPixelShaderInterfaceBaseVtable,12,200953c0,953c0,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
+20095650,g_sCLightOGL_mfUploadBlockVtable,0,20095650,95650,2005f9a0,CLightOGL_mfUploadBlock,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)",False
+20095650,g_sCLightOGL_mfUploadBlockVtable,4,20095654,95654,2005fab0,InitializePbufferAndSecondTextureUnit,void __stdcall InitializePbufferAndSecondTextureUnit(int arg1),False
+20095650,g_sCLightOGL_mfUploadBlockVtable,8,20095658,95658,2005fbc0,DisableSecondTextureUnit,void __cdecl DisableSecondTextureUnit(void),False
+20095650,g_sCLightOGL_mfUploadBlockVtable,12,2009565c,9565c,2005fbe0,UpdateLightmapTextureStyles,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)",False
+200956b4,g_sVertexProgramVtable,0,200956b4,956b4,200817d0,OGLVertexProgram::DeleteVertexProgram,"OGLVertexProgram * __thiscall DeleteVertexProgram(OGLVertexProgram * this, byte param_1)",False
+200956b4,g_sVertexProgramVtable,4,200956b8,956b8,20081db0,ParseVertexProgramScript,"int __thiscall ParseVertexProgramScript(void * this, char * param_1, int param_2)",False
+200956b4,g_sVertexProgramVtable,8,200956bc,956bc,200821a0,CompileAndUploadVertexProgram,int __fastcall CompileAndUploadVertexProgram(void * param_1),False
+200956b4,g_sVertexProgramVtable,12,200956c0,956c0,20082380,BindOrDisableVertexProgram,"int __thiscall BindOrDisableVertexProgram(void * this, int param_1)",False
+200956c4,g_sVertexProgramInterfaceBaseVtable,0,200956c4,956c4,20082470,DeleteVertexProgramInterfaceBase,"undefined4 * __thiscall DeleteVertexProgramInterfaceBase(void * this, byte param_1)",False
+200956c4,g_sVertexProgramInterfaceBaseVtable,4,200956c8,956c8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
+200956c4,g_sVertexProgramInterfaceBaseVtable,8,200956cc,956cc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
+200956c4,g_sVertexProgramInterfaceBaseVtable,12,200956d0,956d0,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
+200956d4,g_sVertexProgramBaseVtable,0,200956d4,956d4,20081a30,DeleteVertexProgramBase,"void * __thiscall DeleteVertexProgramBase(void * this, byte param_1)",False
+200956d4,g_sVertexProgramBaseVtable,4,200956d8,956d8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
+200956d4,g_sVertexProgramBaseVtable,8,200956dc,956dc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
+200956d4,g_sVertexProgramBaseVtable,12,200956e0,956e0,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
 200956e4,g_apGetWaveformCurrentValueVtable,0,200956e4,956e4,20081b90,GetWaveformCurrentValue,float __fastcall GetWaveformCurrentValue(void * object),False
 200956e8,g_apEvaluateWaveformWrapperAtGlobalTimeVtable,0,200956e8,956e8,20081ba0,EvaluateWaveformWrapperAtGlobalTime,float __fastcall EvaluateWaveformWrapperAtGlobalTime(void * object),False
 20095780,g_apImageBaseVtable,0,20095780,95780,20086530,DeleteImageBase,"void * __thiscall DeleteImageBase(void * this, byte param_1)",False
