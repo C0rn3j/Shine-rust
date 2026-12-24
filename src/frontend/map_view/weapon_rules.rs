@@ -46,6 +46,8 @@ pub struct WeaponRulesOverrides {
     pub grenade_radius: f32,
     pub missile_radius: f32,
     pub rifle_delay: f32,
+    pub max_lead_dist: f32,
+    pub lead_dist_factor: i32,
     pub sonic_shot_size: i32,
     pub sonic_speed: f32,
     pub sonic_damage: f32,
@@ -95,6 +97,8 @@ impl Default for WeaponRulesOverrides {
             grenade_radius: 180.0,
             missile_radius: 150.0,
             rifle_delay: 2.12,
+            max_lead_dist: 1800.0,
+            lead_dist_factor: 2,
             sonic_shot_size: WEAPONS[8].ammo_per_shot,
             sonic_speed: WEAPONS[8].projectile_speed,
             sonic_damage: WEAPONS[8].damage as f32,
@@ -403,6 +407,51 @@ pub fn apply_medipack_tactical_healing(
     }
 }
 
+/// Max trace range matching `ServerFireHitscanAndSpawnImpact` (`0x1011b060`):
+/// lead weapons (`param_6 == 5`: Pistol, Shotgun) use `w_max_lead_dist` (`1800.0`),
+/// while MachineGun (`0xf`), Rifle (`0x18`), and Elektra (`4`) use `8192.0`.
+pub fn hitscan_max_distance(weapon_idx: usize, rules: &WeaponRulesOverrides) -> f32 {
+    if matches!(weapon_idx, 0 | 2) {
+        rules.max_lead_dist
+    } else {
+        8192.0
+    }
+}
+
+/// Distance-falloff multiplier matching `ServerFireHitscanAndSpawnImpact` (`0x1011b5c8..0x1011b608`).
+/// Computes `1.0 - f^pow` for `f = dist / max_lead_dist` and `pow = w_lead_dist_factor`
+/// (`<= 1` linear, `2` quadratic, `3` cubic, `>= 4` quartic).
+pub fn hitscan_lead_falloff_factor(dist: f32, max_lead_dist: f32, lead_dist_factor: i32) -> f32 {
+    if !dist.is_finite() || !max_lead_dist.is_finite() || max_lead_dist <= 0.0 {
+        return 0.0;
+    }
+    let f = (dist / max_lead_dist).clamp(0.0, 1.0);
+    match lead_dist_factor {
+        ..=1 => 1.0 - f,
+        2 => 1.0 - f * f,
+        3 => 1.0 - f * f * f,
+        _ => 1.0 - f * f * f * f,
+    }
+}
+
+/// Hitscan damage and knockback after `ServerFireHitscanAndSpawnImpact` (`0x1011b5c3..0x1011b62d`)
+/// distance falloff. For Pistol (`0`) and Shotgun (`2`), MSVC `_ftol` truncates toward zero so any
+/// distance `> 0` reduces `10` -> `<= 9` and `30` -> `<= 29`.
+pub fn hitscan_damage_and_knockback(
+    weapon_idx: usize,
+    dist: f32,
+    damage: i32,
+    knockback: i32,
+    rules: &WeaponRulesOverrides,
+) -> (i32, i32) {
+    if matches!(weapon_idx, 0 | 2) {
+        let factor = hitscan_lead_falloff_factor(dist, rules.max_lead_dist, rules.lead_dist_factor);
+        ((damage as f32 * factor) as i32, (knockback as f32 * factor) as i32)
+    } else {
+        (damage, knockback)
+    }
+}
+
 pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRulesOverrides {
     let mut out = WeaponRulesOverrides {
         tactical_mode: mod_game.eq_ignore_ascii_case("Tactical"),
@@ -461,6 +510,7 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_hyperblaster_kick" => out.kicks[6] = iv,
                     "w_sonicmaxdamage" => out.damages[8] = iv,
                     "w_sonic_shot_size" if iv > 0 => out.sonic_shot_size = iv,
+                    "w_lead_dist_factor" => out.lead_dist_factor = iv,
                     "tct_healthitem_in_tactical" => out.tct_healthitem_in_tactical = iv != 0,
                     _ => {}
                 }
@@ -470,6 +520,8 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_grenade_damage_radius" if fv > 0.0 => out.grenade_radius = fv,
                     "w_missile_damage_radius" if fv > 0.0 => out.missile_radius = fv,
                     "w_rifle_delay" if fv > 0.0 => out.rifle_delay = fv,
+                    "w_max_lead_dist" if fv > 0.0 => out.max_lead_dist = fv,
+                    "w_lead_dist_factor" => out.lead_dist_factor = fv as i32,
                     "w_sonic_life_time" if fv > 0.0 => out.sonic_life_time = fv,
                     "w_ssonic_speed" if fv > 0.0 => out.sonic_speed = fv,
                     "w_sonicmaxdamage" if fv >= 0.0 => out.sonic_damage = fv,

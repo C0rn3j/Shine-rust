@@ -2427,17 +2427,18 @@ impl LoadedMap {
         (self.point_contents(point) & CONTENTS_SOLID_MASK) != 0
     }
 
-    /// Damage an unbroken `func_breakable` along a ray, toggling any targeted `light` styles on break.
-    pub fn damage_breakable_ray(
-        &mut self,
+    /// Trace against unbroken `func_breakable` brushes along a ray, returning `(index, dist, hit_pos)`.
+    pub fn trace_breakable_ray(
+        &self,
         start: [f32; 3],
         dir: [f32; 3],
         max_dist: f32,
-        damage: i32,
-    ) -> Option<([f32; 3], bool)> {
-        if damage <= 0 || !max_dist.is_finite() || max_dist <= 0.0 {
+    ) -> Option<(usize, f32, [f32; 3])> {
+        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
+        if !len.is_finite() || len < 1e-6 || !max_dist.is_finite() || max_dist <= 0.0 {
             return None;
         }
+        let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
         let mut best: Option<(usize, f32)> = None;
         for (idx, brk) in self.breakables.iter().enumerate() {
             if brk.broken { continue; }
@@ -2445,13 +2446,13 @@ impl LoadedMap {
             let mut tmax = max_dist;
             let mut hit = true;
             for axis in 0..3 {
-                if dir[axis].abs() < 1e-6 {
+                if ndir[axis].abs() < 1e-6 {
                     if start[axis] < brk.bounds_min[axis] || start[axis] > brk.bounds_max[axis] {
                         hit = false;
                         break;
                     }
                 } else {
-                    let inv = 1.0 / dir[axis];
+                    let inv = 1.0 / ndir[axis];
                     let mut t1 = (brk.bounds_min[axis] - start[axis]) * inv;
                     let mut t2 = (brk.bounds_max[axis] - start[axis]) * inv;
                     if t1 > t2 { std::mem::swap(&mut t1, &mut t2); }
@@ -2468,12 +2469,29 @@ impl LoadedMap {
             }
         }
         let (idx, t) = best?;
-        if self.trace_ray(start, dir, t).is_some() {
+        if self.trace_ray(start, ndir, t).is_some() {
             return None;
         }
-        let hit_pos = [start[0] + dir[0] * t, start[1] + dir[1] * t, start[2] + dir[2] * t];
+        let hit_pos = [start[0] + ndir[0] * t, start[1] + ndir[1] * t, start[2] + ndir[2] * t];
+        Some((idx, t, hit_pos))
+    }
+
+    fn apply_breakable_damage(
+        &mut self,
+        idx: usize,
+        hit_pos: [f32; 3],
+        dir: [f32; 3],
+        damage: f32,
+    ) -> bool {
+        // ApplyEntityDamageAndKnockback (0x101131e0):
+        // - `damage == 0.0` becomes `0.1` (`0x1011325e`).
+        // - `0.0 < flHealth < 1.0` snaps to `0.0` (`0x101139a6`, `_DAT_10156420 = 1.0`).
+        let dmg = if damage == 0.0 { 0.1 } else { damage };
         let brk = &mut self.breakables[idx];
-        brk.health -= damage as f32;
+        brk.health -= dmg;
+        if brk.health > 0.0 && brk.health < 1.0 {
+            brk.health = 0.0;
+        }
         let broke_now = brk.health <= 0.0;
         let center = [
             (brk.bounds_min[0] + brk.bounds_max[0]) * 0.5,
@@ -2500,7 +2518,99 @@ impl LoadedMap {
         if let Some(target) = break_target {
             self.trigger_targets(&target);
         }
+        broke_now
+    }
+
+    /// Damage an unbroken `func_breakable` along a ray, toggling any targeted `light` styles on break.
+    pub fn damage_breakable_ray(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max_dist: f32,
+        damage: i32,
+    ) -> Option<([f32; 3], bool)> {
+        if damage <= 0 {
+            return None;
+        }
+        let (idx, _t, hit_pos) = self.trace_breakable_ray(start, dir, max_dist)?;
+        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt().max(1e-6);
+        let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
+        let broke_now = self.apply_breakable_damage(idx, hit_pos, ndir, damage as f32);
         Some((hit_pos, broke_now))
+    }
+
+    /// Damage an unbroken `func_breakable` along a hitscan ray using `ServerFireHitscanAndSpawnImpact`
+    /// (`0x1011b060`) distance falloff for lead weapons (`Pistol`, `Shotgun`).
+    pub fn damage_breakable_ray_weapon(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max_dist: f32,
+        base_damage: i32,
+        weapon_idx: usize,
+        rules: &WeaponRulesOverrides,
+    ) -> Option<([f32; 3], bool)> {
+        if base_damage < 0 {
+            return None;
+        }
+        let (idx, dist, hit_pos) = self.trace_breakable_ray(start, dir, max_dist)?;
+        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt().max(1e-6);
+        let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
+        let (dmg, _) = hitscan_damage_and_knockback(weapon_idx, dist, base_damage, 0, rules);
+        let broke_now = self.apply_breakable_damage(idx, hit_pos, ndir, dmg as f32);
+        Some((hit_pos, broke_now))
+    }
+
+    /// Apply explosion radius damage to unbroken `func_breakable` brushes matching
+    /// `ApplyRadiusDamageToEntities` (`0x10113e50`). Returns the centers of broken brushes.
+    pub fn damage_breakables_splash(
+        &mut self,
+        origin: [f32; 3],
+        radius: f32,
+        damage: i32,
+    ) -> Vec<[f32; 3]> {
+        if !radius.is_finite() || radius <= 0.0 || damage <= 0 {
+            return Vec::new();
+        }
+        let rad_sq = radius * radius;
+        let inv_rad_sq = 1.0 / rad_sq;
+        let mut hits = Vec::new();
+        for (idx, brk) in self.breakables.iter().enumerate() {
+            if brk.broken { continue; }
+            let mut center = [0.0f32; 3];
+            let mut dist_sq = 0.0f32;
+            for axis in 0..3 {
+                let sum = brk.bounds_min[axis] + brk.bounds_max[axis];
+                center[axis] = sum * 0.5;
+                let half = (sum - brk.bounds_min[axis]).abs() * 0.5;
+                let d = ((origin[axis] - center[axis]).abs() - half).max(0.0);
+                dist_sq += d * d;
+            }
+            let raw = (rad_sq - dist_sq) * inv_rad_sq * damage as f32;
+            if raw <= 0.0 {
+                continue;
+            }
+            let delta = [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]];
+            let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+            if dist > 1e-4 {
+                let dir = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
+                // CheckDamageTraceToEntity (0x101129d0) traces to AABB center; stop slightly short
+                // of the center so the target's own brush face doesn't occlude it.
+                if self.trace_ray(origin, dir, (dist - 2.0).max(0.0)).is_some() {
+                    continue;
+                }
+                hits.push((idx, center, dir, (raw as i32) as f32));
+            } else {
+                hits.push((idx, center, [0.0, 0.0, 1.0], (raw as i32) as f32));
+            }
+        }
+        let mut broken_positions = Vec::new();
+        for (idx, center, dir, dmg) in hits {
+            if self.apply_breakable_damage(idx, center, dir, dmg) {
+                broken_positions.push(center);
+            }
+        }
+        broken_positions
     }
 
     /// Damage a shootable `func_button` (`health > 0`) along a ray (`ButtonKilledCallback` `0x1006d190`).

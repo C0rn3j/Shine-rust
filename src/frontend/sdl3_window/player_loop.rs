@@ -1261,26 +1261,29 @@ impl Sdl3Window {
                         let v_amp = sess.weapon_rules.shotgun_vspread as f32 / 8192.0;
                         let pellet_kick = sess.weapon_rules.kicks[2];
                         let mut seed = (self.start_time.elapsed().as_nanos() as u32) ^ 0x9e37_79b9;
+                        let max_dist = crate::frontend::map_view::hitscan_max_distance(widx, &sess.weapon_rules);
                         for _ in 0..nlead {
                             let rx = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * h_amp;
                             let ry = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * v_amp;
-                            let pdir = [
+                            let raw_pdir = [
                                 dir[0] + right[0] * rx + up[0] * ry,
                                 dir[1] + right[1] * rx + up[1] * ry,
                                 dir[2] + right[2] * rx + up[2] * ry,
                             ];
+                            let plen = (raw_pdir[0] * raw_pdir[0] + raw_pdir[1] * raw_pdir[1] + raw_pdir[2] * raw_pdir[2]).sqrt().max(1e-6);
+                            let pdir = [raw_pdir[0] / plen, raw_pdir[1] / plen, raw_pdir[2] / plen];
                             let mut broke_now = false;
                             let mut hit_unbroken_breakable = false;
                             let mut hit_actor = false;
-                            if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, pdir, 2048.0, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
+                            if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, pdir, max_dist, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
                                 .map(|res| { hit_actor = true; res })
-                                .or_else(|| map.damage_breakable_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|(hit, broke)| {
+                                .or_else(|| map.damage_breakable_ray_weapon(eye_pos, pdir, max_dist, dmg.max(1), widx, &sess.weapon_rules).map(|(hit, broke)| {
                                     broke_now = broke;
                                     hit_unbroken_breakable = !broke;
                                     (hit, false, false)
                                 }))
-                                .or_else(|| map.damage_button_ray(eye_pos, pdir, 2048.0, dmg.max(1)).map(|hit| (hit, false, false)))
-                                .or_else(|| map.trace_ray(eye_pos, pdir, 2048.0).map(|hit| (hit, false, false))) {
+                                .or_else(|| map.damage_button_ray(eye_pos, pdir, max_dist, dmg.max(1)).map(|hit| (hit, false, false)))
+                                .or_else(|| map.trace_ray(eye_pos, pdir, max_dist).map(|hit| (hit, false, false))) {
                                 if broke_now {
                                     play_breakable_sound(&mut self.sfx, map, hit);
                                 }
@@ -1335,18 +1338,19 @@ impl Sdl3Window {
                         } else {
                             dir
                         };
+                        let max_dist = crate::frontend::map_view::hitscan_max_distance(widx, &sess.weapon_rules);
                         let mut broke_now = false;
                         let mut hit_unbroken_breakable = false;
                         let mut hit_actor = false;
-                        if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, dir, 4096.0, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
+                        if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, dir, max_dist, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
                             .map(|res| { hit_actor = true; res })
-                            .or_else(|| map.damage_breakable_ray(eye_pos, dir, 4096.0, dmg).map(|(hit, broke)| {
+                            .or_else(|| map.damage_breakable_ray_weapon(eye_pos, dir, max_dist, dmg, widx, &sess.weapon_rules).map(|(hit, broke)| {
                                 broke_now = broke;
                                 hit_unbroken_breakable = !broke;
                                 (hit, false, false)
                             }))
-                            .or_else(|| map.damage_button_ray(eye_pos, dir, 4096.0, dmg).map(|hit| (hit, false, false)))
-                            .or_else(|| map.trace_ray(eye_pos, dir, 4096.0).map(|hit| (hit, false, false))) {
+                            .or_else(|| map.damage_button_ray(eye_pos, dir, max_dist, dmg).map(|hit| (hit, false, false)))
+                            .or_else(|| map.trace_ray(eye_pos, dir, max_dist).map(|hit| (hit, false, false))) {
                             if broke_now {
                                 play_breakable_sound(&mut self.sfx, map, hit);
                             }
@@ -1696,8 +1700,17 @@ impl Sdl3Window {
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                     continue;
                 }
-                let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
-                let breakable_hit = map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage);
+                let breakable_hit = if bot_hit.is_none() {
+                    let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
+                    if proj.weapon_idx == 6 {
+                        // DetonateProjectileType28 (0x1005e770) applies HyperBlaster damage via radius splash only.
+                        map.trace_breakable_ray(proj.pos, proj_dir, bot_distance).map(|(_, _, hit)| (hit, false))
+                    } else {
+                        map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage)
+                    }
+                } else {
+                    None
+                };
                 if let Some((hit, robotic)) = bot_hit {
                     sess.impacts.push(crate::frontend::map_view::ImpactEffect {
                         pos: hit,
@@ -1814,6 +1827,9 @@ impl Sdl3Window {
                     };
                     let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, splash_dmg, owner_bot, &sess.weapon_rules);
                     map.damage_player_corpses_splash(exp_pos, splash_r, splash_dmg);
+                    for broken_pos in map.damage_breakables_splash(exp_pos, splash_r, splash_dmg) {
+                        play_breakable_sound(&mut self.sfx, map, broken_pos);
+                    }
                     for (attacker, target) in splash_kills {
                         let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
                         let msg = if attacker == target {
