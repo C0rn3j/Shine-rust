@@ -167,6 +167,12 @@ Without `--preset`, the original inherits its installed graphics settings
 and native uses desktop defaults. In that mode `--coronas 1` (default) or
 `--coronas 0` sets the same lamp glow option in both. Fade is always 8.
 
+The comparison launches each original run with `SHINE_DETERMINISTIC_RNG=lcg:1`
+and `SHINE_RENDERER_RNG=1`. ShineEng and RendOGL share a seeded MSVC sequence
+and ignore time-based reseeding. The launcher checks both DLL hashes and
+import targets; the comparison requires fresh installation messages for both.
+This only controls the original runs. Native particle emitters use local seeds.
+
 `--demo` accepts a file path or a basename in `demos/`. Frame numbers
 count presentations from zero. Every intermediate frame runs, so late
 samples take longer. `--timeout` defaults to 300 seconds per process.

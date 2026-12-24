@@ -26,6 +26,10 @@ def snapshot(report, revision):
     data = {k: report[k] for k in ("sha256", "backend", "width", "height", "coronas")}
     data["demo"] = Path(report["demo"]).stem
     data["revision"] = revision
+    if "original_rng" in report:
+        if report["original_rng"] != "lcg:1":
+            raise ValueError("Unexpected original RNG")
+        data["original_rng"] = report["original_rng"]
     data["frames"] = {
         n: {mode: {k: row[mode]["pixels"][k] for k in ("changed_pixels", "mean_absolute_error", "max_delta")}
             for mode in MODES if mode in row}
@@ -181,7 +185,7 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
 <img src="progress.svg" width="780" style="max-width:100%" alt="Summary of screenshot and naming metrics below">
 <h2>Demo screenshot match</h2>
 <p>{escape(data['demo'])} · {len(data['presets']['high']['frames'])} frames per preset · {data['width']} × {data['height']} ·
-{escape(data['backend'])} OpenGL ·
+{escape(data['backend'])} OpenGL · original RNG: {escape(data.get('original_rng', 'uncontrolled'))} ·
 capture baseline <a href="{REPO}/commit/{revision}">{revision[:7]}</a></p>"""]
 
     def metrics(label, row):
@@ -194,7 +198,7 @@ capture baseline <a href="{REPO}/commit/{revision}">{revision[:7]}</a></p>"""]
     parts.append(f"""<p>Exact pixels have identical red, green and blue values. RGB similarity is
 100 × (1 − MAE / 255), where MAE is the mean absolute channel error. Each frame has equal weight.</p>
 <p>Native playback uses its own clock and camera. Original camera supplies the original view and time
-to ShineNative. Original repeat compares two runs of the original to show natural variation.
+to ShineNative. Original repeat checks reproducibility across two original runs.
 <a href="{REPO}/blob/main/docs/DEMOS.md#what-each-comparison-measures">Capture method</a></p>""")
     def setting(key, value):
         if key == "world_detail":

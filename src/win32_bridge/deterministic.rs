@@ -9,6 +9,7 @@
 //!   `const:16383` returns `0x3fff` (`rand01 ≈ 0.499985`), zeroing symmetric
 //!   `(rand01 - 0.5)` jitter and forcing deterministic forward path/spawn order.
 //!   `lcg:<seed>` runs a pinned MSVC-compatible LCG and ignores `srand()`.
+//! - `SHINE_RENDERER_RNG=1`: include the loaded RendOGL in that same stream.
 //! - `SHINE_FIXED_DT=<sec>`: replaces `AdvanceEngineFrameClock` (`0x13d430`)
 //!   with an exact fixed frame delta so simulation is independent of wall clock.
 //! - `SHINE_STARTUP_CMDS=<cmds>`: injects `;` or `\n`-separated console commands
@@ -423,36 +424,54 @@ unsafe fn install_rng_hook(engine: Handle, spec: &str) -> Result<(), String> {
     RNG_CONST_VALUE.store(const_val, Ordering::Relaxed);
     RNG_LCG_STATE.store(lcg_seed, Ordering::Relaxed);
 
-    let base = engine as usize;
-    let rand_slot = (base + IAT_RAND_RVA) as *mut usize;
-    let srand_slot = (base + IAT_SRAND_RVA) as *mut usize;
+    install_rng_slots(engine, IAT_RAND_RVA, IAT_SRAND_RVA)?;
+    log(&format!(
+        "deterministic RNG installed: mode={spec} (const={const_val}, lcg_seed={lcg_seed})"
+    ));
+    if std::env::var("SHINE_RENDERER_RNG").as_deref() == Ok("1") {
+        let renderer = GetModuleHandleA(b"RendOGL.dll\0".as_ptr().cast());
+        if renderer.is_null() {
+            return Err("RendOGL is not loaded".into());
+        }
+        super::verify_renderer(renderer)?;
+        // Both DLLs normally consume the same thread's MSVCRT sequence.
+        install_rng_slots(renderer, 0x8f0a4, 0x8f108)?;
+        log("RendOGL deterministic RNG installed");
+    }
+    Ok(())
+}
 
-    // Cross-check IAT entries against MSVCRT.dll exports when available.
+unsafe fn install_rng_slots(module: Handle, rand_rva: usize, srand_rva: usize) -> Result<(), String> {
+    let rand_slot = (module as usize + rand_rva) as *mut usize;
+    let srand_slot = (module as usize + srand_rva) as *mut usize;
     let msvcrt = GetModuleHandleA(b"MSVCRT.dll\0".as_ptr().cast());
-    if !msvcrt.is_null() {
+    if msvcrt.is_null() {
+        return Err("MSVCRT is not loaded".into());
+    }
+    {
         let expected_rand = GetProcAddress(msvcrt, b"rand\0".as_ptr().cast()) as usize;
         let expected_srand = GetProcAddress(msvcrt, b"srand\0".as_ptr().cast()) as usize;
         let actual_rand = ptr::read_volatile(rand_slot);
         let actual_srand = ptr::read_volatile(srand_slot);
-        if expected_rand != 0 && actual_rand != expected_rand {
+        if expected_rand == 0 || actual_rand != expected_rand {
             return Err(format!(
                 "rand IAT slot {:#x} holds {:#x}, expected MSVCRT rand {:#x}",
-                IAT_RAND_RVA, actual_rand, expected_rand
+                rand_rva, actual_rand, expected_rand
             ));
         }
-        if expected_srand != 0 && actual_srand != expected_srand {
+        if expected_srand == 0 || actual_srand != expected_srand {
             return Err(format!(
                 "srand IAT slot {:#x} holds {:#x}, expected MSVCRT srand {:#x}",
-                IAT_SRAND_RVA, actual_srand, expected_srand
+                srand_rva, actual_srand, expected_srand
             ));
         }
     }
 
-    patch_iat_slot(rand_slot, deterministic_rand as *const () as usize)?;
-    patch_iat_slot(srand_slot, deterministic_srand as *const () as usize)?;
-    log(&format!(
-        "deterministic RNG installed: mode={spec} (const={const_val}, lcg_seed={lcg_seed})"
-    ));
+    let original = patch_iat_slot(rand_slot, deterministic_rand as *const () as usize)?;
+    if let Err(err) = patch_iat_slot(srand_slot, deterministic_srand as *const () as usize) {
+        patch_iat_slot(rand_slot, original)?;
+        return Err(err);
+    }
     Ok(())
 }
 
@@ -470,7 +489,7 @@ pub unsafe fn install_from_env(engine: Handle) {
 
     if let Some(ref spec) = rng_spec {
         if let Err(err) = install_rng_hook(engine, spec) {
-            log(&format!("deterministic RNG hook not installed: {err}"));
+            log(&format!("deterministic RNG setup incomplete: {err}"));
         }
     }
 

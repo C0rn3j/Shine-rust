@@ -68,10 +68,16 @@ def original(stage, args):
     folder = stage / "Bin"
     trace = folder / "og-trace.txt"
     trace.unlink(missing_ok=True)
+    log = folder / "shine-rust.log"
+    log.unlink(missing_ok=True)
     try:
         run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS="timedemo compare",
+            SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
             SHINE_FIXED_DT="0.05", SHINE_MAX_FRAMES=str(max(args.frames)+300),
             SHINE_CAPTURE_DEMO_FRAMES=",".join(map(str, args.frames)))
+        messages = log.read_text(errors="replace")
+        if "deterministic RNG installed: mode=lcg:1 " not in messages or "RendOGL deterministic RNG installed" not in messages:
+            raise RuntimeError("Missing deterministic engine or renderer RNG; rebuild Shine.exe")
         for n in args.frames:
             if not (folder / f"og-{n}.rgba").exists():
                 raise RuntimeError(f"OG did not present requested frame {n}")
@@ -80,7 +86,6 @@ def original(stage, args):
             raise RuntimeError("Incomplete original trace")
         return rows
     except Exception:
-        log = folder / "shine-rust.log"
         if log.exists():
             print(log.read_text(errors="replace")[-2000:])
         raise
@@ -187,7 +192,7 @@ def report(args, records):
     preset = args.preset
     (args.out / "report.json").write_text(json.dumps(dict(
         demo=args.demo, sha256=args.digest, backend=args.backend, width=args.width, height=args.height,
-        coronas=args.coronas, preset=preset, settings=settings(preset)[0] if preset else {},
+        original_rng="lcg:1", coronas=args.coronas, preset=preset, settings=settings(preset)[0] if preset else {},
         frames=records), indent=2, allow_nan=False))
     print(args.out / "report.html")
     for mode in ("playback", "render"):
