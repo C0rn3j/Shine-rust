@@ -7,6 +7,7 @@ Reference for Hired Team: Trial Gold's `.stx` texture archives, the original NMG
 `.stx` is a **custom proprietary container format** created for the Shine engine (`CResFile` / `SPCK` v1), not a standard archive format. It bundles textures (and occasionally a shared `Palette` entry) into a single file.
 
 Canonical Rust reader/decoder: [src/renderer/formats/resource.rs](../../src/renderer/formats/resource.rs).
+See [SPCK v1](README.md#spck-v1) for the shared directory traversal and LZSS algorithm.
 
 ### 1.1 Archive header (20 bytes, little-endian)
 

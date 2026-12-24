@@ -4,6 +4,8 @@ These notes describe static reverse engineering, implementation status and
 handoffs. Historical findings and proposed designs are not proof of runtime
 equivalence; consult each document's stated limitations.
 
+- [Shine file formats](file-formats/README.md), including [levels](file-formats/SLV.md),
+  [effectors](file-formats/SES.md), [textures](file-formats/STX.md) and [demos](file-formats/SDM.md)
 - [Movement, gravity and collision](PHYSICS-RE.md)
 - [Patch collision](PATCH-COLLISION-RE.md)
 - [Native runtime parity checklist](TODO_AI.md)

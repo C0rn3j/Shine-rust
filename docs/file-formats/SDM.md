@@ -1,0 +1,56 @@
+# SDM — recorded demos
+
+`Data/Demos/*.sdm` stores a stream of client receive records. A recording
+references game assets by name. For model geometry see [SMD](SMD.md).
+
+## Framing
+
+Read one little-endian `u32` at the start. The recorder writes `0xffffffff`;
+the reader preserves this word and does not infer a version from it.
+Then repeat `[u32 byte_count][byte_count bytes]` until EOF at a record
+boundary. The count excludes its own four bytes.
+
+| Byte count | Meaning |
+|---:|---|
+| 0 | Ends a receive batch. Preserve it for playback; elapsed time comes from snapshots. |
+| 1, payload `02` | Disconnect written when recording stops. No transport header. |
+| ≥10 | Ordinary message: two 32-bit words and one 16-bit word of transport header, followed by server commands. |
+
+The [native reader](../../src/engine/demo.rs) rejects lengths above 8192
+and truncated records. Preserve other short records for inspection. The
+last nine bytes of a batch followed by a stop can be
+`00 00 00 00  01 00 00 00  02`.
+
+## Server commands
+
+Read bits least significant first. Commands begin with an 8-bit opcode;
+their fields determine where the next opcode starts. Strings end in NUL.
+For unaligned strings and opcode `0x1b`, the reader skips the remainder of
+the current byte **and another byte**. Selected commands:
+
+- `0x06` game context: `f32` version, `i16` client number, `u8` max clients,
+  `u8` game type, `u32` game mode, level description string. Model and sound
+  name lists each end with an empty string. Next come an `i32` effect count
+  and `(name, u32)` pairs, an `i16` variable count and `(name, value)` string
+  pairs, then a string, `f32[3]` and `f32`.
+- `0x18` and `0x19`: `i16` byte length followed by fragment bytes.
+  Accumulate fragments across messages. On `0x19`, append the assembled
+  commands **after** any remaining commands in the current message.
+- `0x1a` [snapshot](../../src/engine/demo/snapshot.rs): `u32` sequence,
+  `f32` server time, `u8` backward distance to base (zero for no base),
+  `u8` flags, [player delta](../../src/engine/demo/player_state.rs), then
+  increasing 10-bit object IDs with [object deltas](../../src/engine/demo/object_state.rs).
+  ID zero ends the objects. A byte count and that many area bytes follow.
+  Retain earlier snapshots to resolve deltas.
+
+## Check a recording
+
+From the repository root with the local sample available:
+
+```sh
+cargo run --release --bin ShineNative -- --inspect-demo demos/enter-sp-2bots.sdm
+```
+
+The 2,412,970-byte sample contains 27,609 nonempty records and 27,569 empty
+ones. The largest payload is 634 bytes. It ends in `01 00 00 00 02`.
+See [demo research and playback limitations](../DEMOS-HANDOFF.md).
