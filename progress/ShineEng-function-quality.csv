@@ -1461,7 +1461,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005a3d0,5a3d0,ServerTraceSphereAgainstTransformedObject,776,__stdcall,False,True,decompiler-warning,
 1005a6e0,5a6e0,ServerTraceSphereStartSolidWorldObject,81,__stdcall,False,True,,
 1005a740,5a740,CWorld::ServerTracePointObjectsReturnHit,39,__thiscall,False,True,,
-1005a770,5a770,CWorld::ServerTraceBoxAgainstObjectsOnly,331,__thiscall,False,True,decompiler-warning|stack-cleanup,
+1005a770,5a770,CWorld::ServerTraceBoxAgainstObjectsOnly,331,__thiscall,False,True,decompiler-warning,
 1005a8d0,5a8d0,RegisterCSObjectClassMetadata,21,__cdecl,False,True,,
 1005a8f0,5a8f0,RegisterExitCallback_1005a900,12,__cdecl,False,True,,
 1005a900,5a900,ExitCallback_1005a900,31,__cdecl,False,True,,
@@ -3750,7 +3750,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100cb45b,cb45b,Catch@100cb45b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100cb46f,cb46f,Catch@100cb46f,40,unknown,False,True,decompiler-warning|undefined-return,
 100cb4a0,cb4a0,CIdealWorld::AllocateIdealObjectIndexedSlot,120,__thiscall,False,True,,
-100cb520,cb520,CIdealWorld::FindIdealObjectByName,75,__thiscall,False,True,register-or-stack|stack-cleanup,in_stack_00000008 in_stack_0000000c
+100cb520,cb520,CIdealWorld::FindIdealObjectByName,75,__thiscall,False,True,,
 100cb570,cb570,CIdealWorld::UpdateBotIdealNavigationAndCombat,5098,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ST0
 100cc95a,cc95a,Catch@100cc95a,29,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100cc977,cc977,Catch@100cc977,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -3789,7 +3789,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100d69e0,d69e0,CIdealWorld::DebugDrawBotNavigationMarkers,1513,__thiscall,False,True,decompiler-warning|structure-access,
 100d6fd0,d6fd0,CIdealWorld::HasBotReachedPathDescriptor,1893,__thiscall,False,True,decompiler-warning,
 100d7740,d7740,CIdealWorld::PrepareBotPathTransitions,993,__thiscall,False,True,decompiler-warning|register-or-stack|structure-access,extraout_ST1
-100d7b30,d7b30,CIdealWorld::DumpIdealWorldStateToLogFile,10448,__thiscall,False,True,decompiler-warning|register-or-stack|stack-cleanup,in_stack_00000008
+100d7b30,d7b30,CIdealWorld::DumpIdealWorldStateToLogFile,10448,__thiscall,False,True,decompiler-warning,
 100da4a0,da4a0,CIdealWorld::MatchesBotSkillRanges,260,__thiscall,False,True,decompiler-warning,
 100da5b0,da5b0,ResolveIdealOperationTargets,207,__fastcall,False,True,,
 100da66e,da66e,Catch@100da66e,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
@@ -3858,7 +3858,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100e3019,e3019,Catch@100e3019,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100e302d,e302d,Catch@100e302d,33,unknown,False,True,decompiler-warning|undefined-return,
 100e3050,e3050,CIdealWorld::CalculateBotRocketJumpScore,179,__thiscall,False,True,decompiler-warning,
-100e3110,e3110,InitializeIdealDebugLogDirectory,494,__cdecl,False,True,stack-cleanup,
+100e3110,e3110,InitializeIdealDebugLogDirectory,494,__thiscall,False,True,untyped-this,
 100e3300,e3300,AllocateIdealStringPage,150,__thiscall,False,True,untyped-this,
 100e33a0,e33a0,InternIdealStringWithEscapes,295,__stdcall,False,True,structure-access,
 100e34d0,e34d0,AllocateIdealWorldTraceBuffer,118,__fastcall,False,True,decompiler-warning,
@@ -3979,7 +3979,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100ea0aa,ea0aa,Catch@100ea0aa,67,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ea0f0,ea0f0,InitializeIdealObjectAIProcedure100ea0f0,551,__fastcall,False,True,decompiler-warning|structure-access,
 100ea320,ea320,RunIdealObjectActionStep,249,__thiscall,False,True,untyped-this,
-100ea420,ea420,RunIdealObjectEventCallback,203,__thiscall,False,True,stack-cleanup|untyped-this,
+100ea420,ea420,RunIdealObjectEventCallback,203,__thiscall,False,True,untyped-this,
 100ea4eb,ea4eb,Catch@100ea4eb,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ea4ff,ea4ff,Catch@100ea4ff,64,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100ea540,ea540,CIdealObjective::DumpIdealObjectDebugInfoToFile100ea540,1941,__thiscall,False,True,,
@@ -5033,7 +5033,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1012e3a0,12e3a0,AppendTextToConsoleEditControl,60,__cdecl,False,True,,
 1012e3e0,12e3e0,HandleConsoleInputKeyAndAutocomplete,428,__cdecl,False,True,,
 1012e590,12e590,AppendConsoleEditControlText1012e590,283,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00001018
-1012e6b0,12e6b0,SelectBestSoundChannelSlot,105,__thiscall,False,True,stack-cleanup|untyped-this,
+1012e6b0,12e6b0,SelectBestSoundChannelSlot,105,__thiscall,False,True,untyped-this,
 1012e720,12e720,UpdateSoundChannelVolume,324,__stdcall,False,True,decompiler-warning,
 1012e870,12e870,SoftwareSoundMixerPlay,685,unknown,False,True,decompiler-warning|undefined-return,
 1012eb20,12eb20,ClearSoundChannelsByEntityAndChannel,134,__thiscall,False,True,undefined-return|untyped-this,
@@ -5277,9 +5277,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1013a550,13a550,RebuildA3DBspLeafList,228,__thiscall,False,True,decompiler-warning|untyped-this,
 1013a640,13a640,RenderA3DGeometryLeaf,194,__thiscall,False,True,untyped-this,
 1013a710,13a710,SubmitA3DBspLeafTriangles,369,__thiscall,False,True,untyped-this,
-1013a890,13a890,CheckA3DPortalDistanceThreshold,30,__thiscall,False,True,stack-cleanup|untyped-this,
+1013a890,13a890,CheckA3DPortalDistanceThreshold,30,__thiscall,False,True,untyped-this,
 1013a8b0,13a8b0,ComputeTriangleAreaTwice,135,__stdcall,False,True,,
-1013a940,13a940,CheckA3DGeometryDistanceThreshold,30,__thiscall,False,True,stack-cleanup|untyped-this,
+1013a940,13a940,CheckA3DGeometryDistanceThreshold,30,__thiscall,False,True,untyped-this,
 1013a960,13a960,IsTriangleDegenerateSmall,163,__stdcall,False,True,decompiler-warning,
 1013aa10,13aa10,SubmitA3DGeometryTriangle,121,__thiscall,False,True,register-or-stack|untyped-this,unaff_ESI
 1013aa90,13aa90,BeginA3DGeometryList,104,__thiscall,False,True,untyped-this,

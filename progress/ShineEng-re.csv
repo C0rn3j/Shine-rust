@@ -1461,7 +1461,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1005a3d0,ServerTraceSphereAgainstTransformedObject,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005a6e0,ServerTraceSphereStartSolidWorldObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005a740,CWorld::ServerTracePointObjectsReturnHit,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1005a770,CWorld::ServerTraceBoxAgainstObjectsOnly,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1005a770,CWorld::ServerTraceBoxAgainstObjectsOnly,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005a8d0,RegisterCSObjectClassMetadata,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005a8f0,RegisterExitCallback_1005a900,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005a900,ExitCallback_1005a900,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3750,7 +3750,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100cb45b,Catch@100cb45b,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100cb46f,Catch@100cb46f,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100cb4a0,CIdealWorld::AllocateIdealObjectIndexedSlot,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100cb520,CIdealWorld::FindIdealObjectByName,unclassified,False,unknown,review,register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100cb520,CIdealWorld::FindIdealObjectByName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100cb570,CIdealWorld::UpdateBotIdealNavigationAndCombat,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100cc95a,Catch@100cc95a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100cc977,Catch@100cc977,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3789,7 +3789,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100d69e0,CIdealWorld::DebugDrawBotNavigationMarkers,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100d6fd0,CIdealWorld::HasBotReachedPathDescriptor,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100d7740,CIdealWorld::PrepareBotPathTransitions,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100d7b30,CIdealWorld::DumpIdealWorldStateToLogFile,unclassified,False,unknown,review,decompiler-warning|register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100d7b30,CIdealWorld::DumpIdealWorldStateToLogFile,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100da4a0,CIdealWorld::MatchesBotSkillRanges,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100da5b0,ResolveIdealOperationTargets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100da66e,Catch@100da66e,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3858,7 +3858,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100e3019,Catch@100e3019,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e302d,Catch@100e302d,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e3050,CIdealWorld::CalculateBotRocketJumpScore,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100e3110,InitializeIdealDebugLogDirectory,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100e3110,InitializeIdealDebugLogDirectory,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e3300,AllocateIdealStringPage,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e33a0,InternIdealStringWithEscapes,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e34d0,AllocateIdealWorldTraceBuffer,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3979,7 +3979,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100ea0aa,Catch@100ea0aa,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea0f0,InitializeIdealObjectAIProcedure100ea0f0,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea320,RunIdealObjectActionStep,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100ea420,RunIdealObjectEventCallback,unclassified,False,unknown,review,stack-cleanup|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100ea420,RunIdealObjectEventCallback,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea4eb,Catch@100ea4eb,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea4ff,Catch@100ea4ff,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea540,CIdealObjective::DumpIdealObjectDebugInfoToFile100ea540,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5033,7 +5033,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1012e3a0,AppendTextToConsoleEditControl,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012e3e0,HandleConsoleInputKeyAndAutocomplete,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012e590,AppendConsoleEditControlText1012e590,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1012e6b0,SelectBestSoundChannelSlot,unclassified,False,unknown,review,stack-cleanup|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1012e6b0,SelectBestSoundChannelSlot,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012e720,UpdateSoundChannelVolume,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012e870,SoftwareSoundMixerPlay,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1012eb20,ClearSoundChannelsByEntityAndChannel,unclassified,False,unknown,review,undefined-return|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5277,9 +5277,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1013a550,RebuildA3DBspLeafList,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a640,RenderA3DGeometryLeaf,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a710,SubmitA3DBspLeafTriangles,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013a890,CheckA3DPortalDistanceThreshold,unclassified,False,unknown,review,stack-cleanup|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013a890,CheckA3DPortalDistanceThreshold,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a8b0,ComputeTriangleAreaTwice,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013a940,CheckA3DGeometryDistanceThreshold,unclassified,False,unknown,review,stack-cleanup|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013a940,CheckA3DGeometryDistanceThreshold,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a960,IsTriangleDegenerateSmall,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013aa10,SubmitA3DGeometryTriangle,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013aa90,BeginA3DGeometryList,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

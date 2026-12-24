@@ -724,7 +724,6 @@ generic-parameter,2001ca50,param_1
 generic-parameter,2001d000,param_2
 generic-parameter,2001d420,param_2
 generic-parameter,2001fec0,param_1
-generic-parameter,200200c0,param_2
 generic-parameter,20020260,param_2
 generic-parameter,20021bf0,param_1
 generic-parameter,20021cf0,param_1
@@ -1105,7 +1104,6 @@ register-or-stack,20012cb0,unaff_FS_OFFSET
 register-or-stack,20012d00,unaff_EBP
 register-or-stack,20012d40,extraout_EAX unaff_FS_OFFSET
 register-or-stack,20012ff5,unaff_EBP
-register-or-stack,20014150,in_stack_00000008
 register-or-stack,20015bde,unaff_EBP
 register-or-stack,2001617d,unaff_EBP
 register-or-stack,200161b2,unaff_EBP
@@ -1194,11 +1192,9 @@ register-or-stack,200391b0,unaff_retaddr
 register-or-stack,200396b5,unaff_EBP
 register-or-stack,20039700,unaff_FS_OFFSET
 register-or-stack,20039bf0,unaff_ESI
-register-or-stack,20039dc0,in_stack_00000008
 register-or-stack,20039e73,unaff_EBP
 register-or-stack,20039eb0,unaff_FS_OFFSET
 register-or-stack,2003a06c,unaff_EBP
-register-or-stack,2003a0d0,in_stack_00000008
 register-or-stack,2003a35b,unaff_EBP
 register-or-stack,2003a7cd,unaff_EBP
 register-or-stack,2003a820,unaff_FS_OFFSET
@@ -1273,7 +1269,6 @@ register-or-stack,2004b6bb,unaff_EBP
 register-or-stack,2004b84a,unaff_EBP
 register-or-stack,2004bc30,unaff_ESI unaff_retaddr
 register-or-stack,2004bd10,unaff_ESI unaff_retaddr
-register-or-stack,2004c2b0,unaff_EDI
 register-or-stack,2004c510,extraout_EAX unaff_ESI
 register-or-stack,2004d0d0,unaff_FS_OFFSET
 register-or-stack,2004d2f4,unaff_EBP
@@ -1675,19 +1670,6 @@ shared-stack-slot,200772e0,stack[-124] local fVar10:/float@20077939; local fVar9
 shared-stack-slot,200772e0,stack[-128] local fVar7:/float@20077557; local fVar8:/float@20077d34
 shared-stack-slot,200782c0,stack[-128] local fVar14:/float@200785a3; local fVar15:/float@20078a24; local fVar16:/float@2007912c
 shared-stack-slot,20080f50,stack[-12] local uVar5:/uint@20080f89; local uVar6:/undefined4@200810a9
-stack-cleanup,20014150,"void __thiscall ApplySmdMaterialSelections(OGLSmdModel * this, OGLSceneRenderEntry * entry) expected 4 at 200143aa: RET 0x8"
-stack-cleanup,2001dd60,"void __thiscall InterpolateSmdRootTranslation(OGLSmdAnimationResource * this, OGLSmdBoneTrack * track, float current_time) expected 8 at 2001dde0: RET 0xc"
-stack-cleanup,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2) expected 8 at 2002019a: RET 0xc"
-stack-cleanup,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2) expected 8 at 20020252: RET 0xc"
-stack-cleanup,20038780,"int __cdecl EffectorIndexScriptDeclarations(void * script_index, char * text, int file_index) expected 0 at 20038844: RET 0x8"
-stack-cleanup,20039570,"int __cdecl ParseEffectorScriptNameList(void * out_list, char * script_text) expected 0 at 20039633: RET 0x4"
-stack-cleanup,20039570,"int __cdecl ParseEffectorScriptNameList(void * out_list, char * script_text) expected 0 at 200396b2: RET 0x4"
-stack-cleanup,20039dc0,int __cdecl EffectorCompileLightStyle(OGLEffector * effector) expected 0 at 20039e70: RET 0xc
-stack-cleanup,2003a0d0,int __cdecl EffectorCompileDeclaredLightMaterial(OGLEffector * effector) expected 0 at 2003a358: RET 0xc
-stack-cleanup,2003a3a0,int __cdecl EffectorCompileMaterial(OGLEffector * effector) expected 0 at 2003a78d: RET 0xc
-stack-cleanup,2003a3a0,int __cdecl EffectorCompileMaterial(OGLEffector * effector) expected 0 at 2003a7ca: RET 0xc
-stack-cleanup,2003ab10,int __cdecl EffectorCompileParams(OGLEffector * effector) expected 0 at 2003bbbc: RET 0x8
-stack-cleanup,2003ab10,int __cdecl EffectorCompileParams(OGLEffector * effector) expected 0 at 2003bbd4: RET 0x8
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4260 width=1 size=1228
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4261 width=1 size=1228
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4262 width=1 size=1228
@@ -2018,7 +2000,7 @@ undefined-return,2001db40,undefined ParseSmdAnimationText()
 undefined-return,2001dd16,undefined Catch@2001dd16()
 undefined-return,2001dd2a,undefined Catch@2001dd2a()
 undefined-return,2001fee0,undefined __fastcall DestructSmdAnimationBoneTrack(OGLSmdBoneTrack * track)
-undefined-return,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2)"
+undefined-return,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, uint key_index, uint bone_idx, uint out_key)"
 undefined-return,20020260,"undefined __thiscall LoadSmaActionBoneTrack(OGLSmdAnimationResource * this, undefined4 bone_record_index, undefined4 param_2)"
 undefined-return,20020450,"undefined __thiscall LoadSmaAnimationAction(void * this, undefined4 action_index)"
 undefined-return,20020550,"undefined __thiscall LoadSmaBoneAliasGroup(OGLSmdAnimationResource * this, undefined4 group_index)"
@@ -2909,10 +2891,16 @@ untyped-this,20033b10,"undefined __thiscall AddPatchFacetBevelPlanes(void * this
 untyped-this,20034460,"undefined __thiscall ValidatePatchFacetWinding(void * this, OGLPatchCollisionFacet * facet)"
 untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
 untyped-this,200369c0,void __thiscall DestructStride120Entry(void * this)
+untyped-this,20038780,"int __thiscall EffectorIndexScriptDeclarations(void * this, char * text, int file_index)"
 untyped-this,200389d0,"int __thiscall EffectorScanAndReadScriptFiles(void * this, char * directory, int is_hardware)"
 untyped-this,200391b0,"OGLEffector * __thiscall EffectorFindOrCreate(void * this, char * name, int lightmap_index, int media_type, uint flags)"
+untyped-this,20039570,"int __thiscall ParseEffectorScriptNameList(void * this, char * script_text)"
 untyped-this,20039700,"char * __thiscall EffectorFindScriptText(void * this, byte * name)"
 untyped-this,20039bf0,"void __thiscall ParseEffectorVertexDeform(void * this, char * deform_type, int param_2, int param_3)"
+untyped-this,20039dc0,"int __thiscall EffectorCompileLightStyle(void * this, OGLEffector * effector, int style_arg, int extra_arg)"
+untyped-this,2003a0d0,"int __thiscall EffectorCompileDeclaredLightMaterial(void * this, OGLEffector * effector, int mat_arg, int extra_arg)"
+untyped-this,2003a3a0,"int __thiscall EffectorCompileMaterial(void * this, OGLEffector * effector, int mat_arg, int extra_arg)"
+untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
 untyped-this,200406b0,"int __thiscall SunFlaresUpdateStageFrames(void * this, void * pRenderState, float flTime)"
 untyped-this,20040c90,"undefined __thiscall AppendNewTextureLayers(void * this, undefined4 count)"
 untyped-this,20040d80,void __thiscall InitializeTextureLayerModifiers(void * this)

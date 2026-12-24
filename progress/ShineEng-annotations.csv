@@ -3591,7 +3591,6 @@ register-or-stack,100cac2c,unaff_EBP
 register-or-stack,100cac70,extraout_EAX extraout_EAX_00 unaff_FS_OFFSET
 register-or-stack,100cb2a0,unaff_FS_OFFSET
 register-or-stack,100cb45b,unaff_EBP
-register-or-stack,100cb520,in_stack_00000008 in_stack_0000000c
 register-or-stack,100cb570,extraout_ST0
 register-or-stack,100cc95a,unaff_EBP
 register-or-stack,100cd190,unaff_EBP
@@ -3601,7 +3600,6 @@ register-or-stack,100cded0,unaff_EDI
 register-or-stack,100d1a8e,unaff_EBP
 register-or-stack,100d66f6,unaff_EBP
 register-or-stack,100d7740,extraout_ST1
-register-or-stack,100d7b30,in_stack_00000008
 register-or-stack,100da66e,unaff_EBP
 register-or-stack,100dbe03,unaff_EBP
 register-or-stack,100dbe50,unaff_FS_OFFSET
@@ -4296,23 +4294,12 @@ stack-cleanup,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * t
 stack-cleanup,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * this, int nChildIndex, int nX, int nY, undefined4 param_4, undefined4 param_5, int * pOutPos, undefined4 param_7, undefined4 param_8, undefined4 param_9) expected 36 at 1003ac86: RET 0x28"
 stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6) expected 24 at 1004c67b: RET 0x14"
 stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6) expected 24 at 1004d4e2: RET 0x14"
-stack-cleanup,1005a770,"ServerTraceResult * __thiscall ServerTraceBoxAgainstObjectsOnly(CWorld * this, ServerTraceResult * out_trace, float * start, float * mins, float * maxs, float * end, CEntity * pass_ent, EShineContentsFlags content_mask) expected 28 at 1005a8b8: RET 0x20"
-stack-cleanup,100cb520,"CIdealObject * __thiscall FindIdealObjectByName(CIdealWorld * this, char * name) expected 4 at 100cb568: RET 0xc"
-stack-cleanup,100d7b30,"void __thiscall DumpIdealWorldStateToLogFile(CIdealWorld * this, int nMode) expected 4 at 100da3fd: RET 0x8"
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de126: RET 0x1c"
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de168: RET 0x1c"
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de188: RET 0x1c"
-stack-cleanup,100e3110,void __cdecl InitializeIdealDebugLogDirectory(void) expected 0 at 100e32fb: RET 0x4
-stack-cleanup,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg) expected 4 at 100ea4e8: RET 0x8"
 stack-cleanup,10122960,void __cdecl StepPlayerMovementSimulation(int * pMoveParams) expected 0 at 10122a44: RET 0x4
 stack-cleanup,101289d0,"void __cdecl BuildClippedBrushWinding(int param_1, int param_2, int param_3, int param_4, float * param_5, int param_6, int param_7, undefined4 param_8, int param_9, int * param_10, int * param_11) expected 0 at 10128cc3: RET 0x34"
 stack-cleanup,10128cd0,"int __cdecl ProjectClippedDecalOntoWorld(float * origin, float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, int maxPoints, int outPoints, void * p13, void * p14, void * p15, void * p16, void * p17, void * p18, void * p19, int p20, int p21, float p22, byte p23) expected 0 at 1012969d: RET 0x1c"
-stack-cleanup,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority) expected 4 at 1012e6fa: RET 0x8"
-stack-cleanup,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority) expected 4 at 1012e716: RET 0x8"
-stack-cleanup,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist) expected 4 at 1013a8a6: RET 0x10"
-stack-cleanup,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist) expected 4 at 1013a8ab: RET 0x10"
-stack-cleanup,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float dist) expected 4 at 1013a956: RET 0x10"
-stack-cleanup,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float dist) expected 4 at 1013a95b: RET 0x10"
 structure-access,100065c0,10006696 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10007600,1000761f /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10009e90,10009ea4 /ghidra-mcp/CItemDef offset=100 width=4 size=100
@@ -7065,6 +7052,7 @@ untyped-this,100de940,"void __thiscall WriteIdealTraceLogTimestamp(void * this, 
 untyped-this,100e02c0,"bool __thiscall ValidateIdealXDataPointers(void * this, int * pXData)"
 untyped-this,100e21a0,"int __thiscall AllocateIdealEventSlot(void * this, float fExpireTime)"
 untyped-this,100e26e0,"int __thiscall FindIdealOperationByNameAndType(void * this, char * name, int type, uint flags)"
+untyped-this,100e3110,"void __thiscall InitializeIdealDebugLogDirectory(void * this, int reset_flag)"
 untyped-this,100e3300,"int __thiscall AllocateIdealStringPage(void * this, int nRequiredBytes)"
 untyped-this,100e3580,undefined4 * __thiscall AllocateIdealScratchEntry(void * this)
 untyped-this,100e35d0,"int __thiscall FindIdealInternedString(void * this, char * str)"
@@ -7107,7 +7095,7 @@ untyped-this,100e97a0,"void * __thiscall DeletingDestructIdealObjectType3(void *
 untyped-this,100e9850,"void __thiscall CopyIdealObjectType3State(void * this, void * other)"
 untyped-this,100e9fa0,"void __thiscall ParseIdealObjectInstructionsKey(void * this, void * key, void * value)"
 untyped-this,100ea320,"void __thiscall RunIdealObjectActionStep(void * this, int param2, int param3)"
-untyped-this,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg)"
+untyped-this,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg, int extraArg)"
 untyped-this,100eb0c0,"void __thiscall ClearIdealObjectType3Refs(void * this, void * targetObj)"
 untyped-this,100eb330,undefined4 * __thiscall UnpackIdealObjectBitfields(void * this)
 untyped-this,100eb4a0,"void __thiscall SerializeIdealObjectProcedureTypeFields(void * this, void * archive)"
@@ -7273,7 +7261,7 @@ untyped-this,1012d8b0,bool __thiscall WinsockSendMasterShutdownCandidate(void * 
 untyped-this,1012d940,"void __thiscall WinsockSetListen(void * this, int param_1)"
 untyped-this,1012da20,int __thiscall WinsockOpenClientPortRange(void * this)
 untyped-this,1012da50,"void __thiscall WinsockCloseSocket(void * this, int param_1)"
-untyped-this,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority)"
+untyped-this,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority, int channel_flags)"
 untyped-this,1012eb20,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)"
 untyped-this,1012ebe0,void __thiscall SoftwareSoundMixerUpdate(void * this)
 untyped-this,1012ed00,void __thiscall UpdateSoftwareSoundDmaSamplePosition(void * this)
@@ -7409,8 +7397,8 @@ untyped-this,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, int *
 untyped-this,1013a550,void __thiscall RebuildA3DBspLeafList(void * this)
 untyped-this,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, int leaf_ptr)"
 untyped-this,1013a710,"int __thiscall SubmitA3DBspLeafTriangles(void * this, void * leafNode, int * outList)"
-untyped-this,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist)"
-untyped-this,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float dist)"
+untyped-this,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float x, float y, float z, float max_dist)"
+untyped-this,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float x, float y, float z, float max_dist)"
 untyped-this,1013aa10,"uint __thiscall SubmitA3DGeometryTriangle(void * this, uint arg1, uint tag, uint arg3, uint arg4, uint flags)"
 untyped-this,1013aa90,"int __thiscall BeginA3DGeometryList(void * this, void * * outList)"
 untyped-this,1013ab00,"void __thiscall EndAndFlushA3DGeometryList(void * this, int param_1)"
