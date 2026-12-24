@@ -153,7 +153,7 @@ Cross-checking in Ghidra (`ghidra-htt`):
 
 ---
 
-## 4. Current State (`HEAD = 1c1a102`)
+## 4. Current State (`HEAD = 4946fd6`)
 
 ### Completed & Committed Milestones (Do Not Re-Do)
 
@@ -206,7 +206,8 @@ Cross-checking in Ghidra (`ghidra-htt`):
 - `Guards` 2v2 CTF (`KC`/`LR300` vs `Ron`/`Paul`): `Samples 477/480`, `KC=835.1u`, `LR300=711.2u`, `Ron=890.2u`, `Paul=922.9u`.
 - `dem_dom` DOM: `Samples 239/240`, `Baster mean_dPos=353.9u`, `LR300 mean_dPos=427.1u`.
 - `tmm_dom` DOM: `Samples 239/240`, `Baster mean_dPos=841.1u`, `LR300 mean_dPos=968.3u`.
-- **Tests:** `cargo test --lib` **695/695 OK** (4 ignored), including `ctf_base_defender_on_af_does_not_oscillate_for_30s` and `ctf_bots_do_not_freeze_on_ramps_or_oscillate_early`.
+- **Tests:** At `4946fd6`, `cargo test --lib` ran **694/695 passed, 1 failed** (`ctf_base_defender_on_af_does_not_oscillate_for_30s` regressed after `5e15475` with `BaseDefender oscillated 4 times over 30s`, traced in `/tmp/bd-osc4.txt`). `cargo test --test native_launch` was not yet run at `4946fd6`. (At `caf198e` before `5e15475`, all 695/695 lib tests passed.)
+- **Unrelated local file:** `src/win32_bridge/deterministic.rs` has local uncommitted edits from another session — never `git add -A` or revert it.
 - **Known failing ignored soak test:**
   - `all_maps_bots_do_not_freeze_or_oscillate` (ignored): **4 issues** (down from 19 → 14 → 11 → 10 → 6 → **4**):
     - `blade (TDM) bot=4 (LR300_2/Gregor)` (29 flips)
@@ -218,16 +219,27 @@ Cross-checking in Ghidra (`ghidra-htt`):
 
 ## 5. Open Priorities (Work Top-Down)
 
-### Priority 1 (DONE in `59250e4`/`e539228`): `ctf_base_defender_on_af_does_not_oscillate_for_30s` & `BaseDefender` release parity (`0x10094ef0`)
-- **Verified diagnosis (`SHINE_AI_TRACE=1`):** `stuck=0.00` the entire 30s (not caused by `dce4ae4` or `e18a253`).
-- `LR300` releases `BaseDefender` immediately at `dist3 < 250.0` (whereas OG `AICallback_CTF_BaseDefender_Check` `0x10094ef0` only releases when `nNav_stuck_flag != 0 && dist3 < 250.0`), selects `weapon_railgun` at `(-1408, -32, 293)` (576u straight-line, 11-hop / ~1200u walk via BFS, or 54-hop detour via DFS), then gets pulled back by `CTF_BaseDefender_Think`'s `2.0s` timer before arriving (`reversals=5` with `og`, `reversals=12` with `dijkstra`).
-- Investigate why OG's `BaseDefender` on `af` doesn't yo-yo on `weapon_railgun` (check `CTF_BaseDefender_Check` `nNav_stuck_flag`, `C_ItemState` visited/fail tracking, or `CTF_R_BaseDefender` scoring in OG logs on `af` 2v2).
+### Priority 1 (READY TO APPLY): Fix `ctf_base_defender_on_af_does_not_oscillate_for_30s` via OG CTF role persistence across death/respawn (`src/engine/ctf.rs`)
+- **Verified root cause (`/tmp/bd-osc4.txt` + Ghidra `/ShineEng.dll`):**
+  - Commit `5e15475` fixed `find_best_item` committed-item keep-alive to use `base_get_item_proc.evaluate_item_goal` instead of generic `evaluate_bot_item_goal_score` (which returned `0.0` for `item_armor_body` `0x1d` at `sim_bots.rs:347`). That let `LR300` legitimately pick up armor + railgun, shifting timing so all 4 Y-reversals in `ctf_base_defender_on_af_does_not_oscillate_for_30s` exposed a separate OG parity bug in `src/engine/ctf.rs`.
+  - In `/tmp/bd-osc4.txt`, every reversal happened when teammate `KC` (`Carrier`) died in the acid pit (3 times in 30s): `src/engine/ctf.rs:281-293` filters `free_actors` with `.filter(|a| a.alive && a.team == actor.team)`, which drops `KC` while dead, shrinks `free_actors.len()` to `1`, overwrites `LR300` from `BaseDefender` -> `Carrier` (sprinting toward Red Base), and flips `LR300` back to `BaseDefender` 2s later when `KC` respawns.
+  - **Ghidra proof:** OG does NOT remove dead teammates waiting to respawn from the CTF role pool:
+    - `FindNearestTeamItemEntity` (`0x10092b10`): includes all connected same-team bots (`nRemoved_or_invalid == 0 && nEntity_type == 0x29`) and non-observer human clients (`(dwFlags & FL_OBSERVER) == 0`) with **no `health > 0` / `alive` check**.
+    - `AICallback_C_EnemyState_Think` (`0x100a50e0`): keeps `nKey_id != 0` valid while `nRemoved_or_invalid == 0` and `nUnique_id` matches.
+    - `ValidateIdealXDataEntitySlot` (`0x100c6bb0`): preserves `CTF_TeamInfo` role slots across death/respawn.
+- **Exact fix to apply next session:**
+  1. In `src/engine/ctf.rs::CtfMatch::assign_role_with_ratios` (lines 281–293), change `.filter(|a| a.alive && a.team == actor.team)` to `.filter(|a| a.team == actor.team)` so dead teammates keep their team slot and sticky `team_roles` entry.
+  2. In the `FlagState::Dropped` fast-path right below, match the first *alive* free actor (`free_actors.iter().find(|a| a.alive).is_some_and(|a| a.id == actor.id)`).
+  3. Add a unit test in `src/engine/ctf.rs` (`ctf_roles_remain_sticky_while_teammate_respawns`) verifying `b2` stays `BaseDefender` while `b1` (`Carrier`) temporarily has `alive = false`.
+  4. Verify with `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib`, `cargo test --test native_launch`, `cargo build --release --bin ShineNative`, `python3 scripts/ai-benchmark.py --diff-baseline /tmp/ai-base-m2.json`, and `all_maps_bots_do_not_freeze_or_oscillate -- --ignored`.
+- **Verified non-bug (do NOT change):** `evaluate_bot_item_goal_lr300` (`src/engine/bot_logic.rs:1237-1238`) armor precedence `(s.armor < 10 && ow[5]) || a[5] > 0` and `(s.armor < 200 && ow[5]) || a[5] > 0` is **exact OG behavior** confirmed in `.cache/ghidra/ShineEng/10085450.c` lines 315–322 (and Ron `1008ab50.c` lines 295–298).
+- **Also noted:** `sim_bots.rs:347` (`evaluate_bot_item_goal_score`, generic `0x100c0d20` fallback) matches `0x1f | 0x20 | 0x21 | 0x24`, matching `.cache/ghidra/ShineEng/100c0d20.c` lines 173–178 (all 5 named personas now use `base_get_item_proc.evaluate_item_goal`).
 
 ### Priority 2: `af` CTF pathfinding route divergence (`SearchWaypointPathRecursive` `0x100d1f10` & `FindBotPathToTargetList` `0x100dbe50`)
 - `LR300`: OG takes a **52-hop** north/ramp route (`#569 -> #563 -> #525 -> #488 -> #487 -> #462`), while `ShineNative` goes south (`54` hops).
 - `Baster`: OG takes a **49-hop** north route; `ShineNative` goes east (`52` hops).
-- **Ghidra finding (`0x100dbe50`):** `FindBotPathToTargetList` picks the start refpoint using a 10-hop reverse BFS from the goal node + `(15 - hops) * 40` bonus + `ScanNearbyNavigationTargets` + `CheckWaypointLineOfSightToPoint` + neighbor/cluster weights. (Note: a simplified Euclidean-only Python prototype without `ScanNearbyNavigationTargets` + LOS shifted `LR300` off `#569` to `#574`, so any port must preserve LOS/proximity weighting.)
-- Also note `SearchWaypointPathRecursive` (`0x100d1f10`) has a 1-step lateral tie-break branch (`node.hops == curr.hops && nUnk6 < 1`) not yet in `compute_og_recursive_path_steps` (`sim.rs`).
+- **Ghidra finding (`0x100dbe50`):** `FindBotPathToTargetList` picks the start refpoint using a 10-hop reverse BFS from the goal node + `(15 - hops) * 40` bonus + `ScanNearbyNavigationTargets` + `CheckWaypointLineOfSightToPoint` + neighbor/cluster weights. (Top-4 10-hop BFS fallback start-node selection was added in `59250e4`/`e539228`. Note: a simplified Euclidean-only Python prototype without `ScanNearbyNavigationTargets` + LOS shifted `LR300` off `#569` to `#574`, so any port must preserve LOS/proximity weighting.)
+- Also note `SearchWaypointPathRecursive` (`0x100d1f10`) has a 1-step lateral tie-break branch (`node.hops == curr.hops && nUnk6 < 1`); a naive `lateral_run < 1` branch was tried and reverted in `e539228` (it broke `tmm_ctf #974->#1269` by burning 8,193 expansions and mutating shared `pred`).
 
 ### Priority 3: Drive down remaining 4 `all_maps_bots_do_not_freeze_or_oscillate` issues
 - Remaining 4 issues (down from 11): `blade bot=4` (29 flips), `dem_dom bot=2` (23 flips), `konst bot=4` (7.4s freeze), `scf bot=1` (22 flips `Armor <-> blue_flag`).
