@@ -3,7 +3,20 @@
 ## Status
 
 **Experimental camera, HUD, `.smd` entity rendering, weapon viewmodel, and partial audio playback is implemented; full playback is not.**
-Place `.sdm` files in `Data/Demos` and click a filename in the Demos menu (`.sdm` discovery with `^`/`v` scrolling past 9 entries), or enter `playdemo <path>` in the native console. Escape returns to the menu.
+Place `.sdm` files in `Data/Demos`, select a filename in the Demos menu
+(`^`/`v` scroll past nine entries), then press Play. Escape returns to the menu.
+The native console accepts `play <name>` and `timedemo <name>` relative to
+`Data/Demos` with an optional `.sdm` extension, or `playdemo <path>` for
+an explicit file path.
+
+Normal playback uses elapsed time. The Timedemo checkbox and `timedemo`
+command sample at `first_snapshot_time + frame * 0.05` seconds, starting at
+frame zero. Each rendered frame advances 50 ms of recorded time regardless
+of real frame duration. The FPS timer starts after initial map loading,
+before preparing the first pose. It includes rendering and swap time.
+The last pose gets a frame even if the stop record arrives in the same update.
+The choice of time origin and frame count still needs original-client comparison.
+
 The map and camera follow decoded snapshots, paced by snapshot server time with
 linear position and shortest-arc angle interpolation between consecutive
 snapshots. `DemoPlayer::frame` borrows the next queued snapshot without
@@ -138,7 +151,7 @@ an error. `DemoSession` streams batches bounded by empty records;
 it deliberately does not equate an empty record to a fixed time interval or
 pace playback. It treats the recorder's one-byte `02` stop record as termination
 as a native design choice, not verified original playback behavior.
-`DemoPlayer` uses a lookahead snapshot and a wall-clock accumulator; it does not
+`DemoPlayer` uses a lookahead snapshot and either elapsed time or a timedemo frame number; it does not
 assign a duration to empty records. This is a working approximation, not an
 original-client timing verification.
 
@@ -149,21 +162,13 @@ prediction and smoothing, so this is not yet a final camera implementation.
 
 ## Next steps
 
-1. Trace the caller of `ClientReceiveNetworkOrDemoMessage`, its message opcode
-   dispatcher, sign-on/configuration strings, snapshot/delta decoding, and demo
-   pacing. Record verified names and types in the existing Ghidra project.
-2. Port the protocol reader with bounded reads, entity baselines, delta history,
-   server time and malformed-input tests. Capture expected decoded states from
-   the original in a disposable staged installation; compare multiple demos,
-   not only this file.
-3. Extend the native playback session to load recorded `.smd` models and feed
-   animated entity poses, viewmodel, events, and spatialized audio into the
-   existing frontend (static previews are cleared and placeholder boxes +
-   recorded HUD stats are now wired; `.sdm` discovery and scrolling are done).
-   Handle EOF, errors, stop, and return to menu; verify playback rate and visual
-   output against the original.
-4. Add end-to-end staged launch tests and document controls and unsupported
-   protocol/version variants. Do not claim compatibility based on framing alone.
+1. Compare decoded states, camera poses and playback timing with the original
+   in a disposable staged installation. Check duplicate timestamps, the first
+   timedemo frame and stop handling across multiple recordings.
+2. Add staged frontend tests for menu and console playback, Escape, EOF and
+   malformed input. Check one-snapshot recordings and timedemo frame counts.
+3. Extend rigid models with animated entity and weapon poses. Investigate
+   event handling, spatialized audio and sound controls.
 
 ## Verified `CEntityNetState` wire field indices (static, `0x10168838` / `0x10169238`)
 

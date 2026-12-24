@@ -1500,6 +1500,7 @@ shadowed-global,200a44f4,g_flAmbient_light_scale inside 200a44e8
 shadowed-global,200a451c,g_flDirect_light_scale inside 200a4510
 shadowed-global,200a4728,g_nCvar_r_HWLights inside 200a4718
 shared-stack-slot,2000c910,stack[-28] local iVar33:/int@2000ce60; local pvVar32:/void *@2000cbdc
+shared-stack-slot,2003ced0,stack[-52] local OVar23:/ghidra-mcp/OGLBlendDstFactor@2003d0c0; local uVar24:/uint@2003e74f
 shared-stack-slot,20070250,stack[-816] local fVar21:/float@20070507; local pfVar22:/float *@200710e1
 shared-stack-slot,20070250,stack[-860] local uVar16:/undefined8@20070f29; local uVar17:/ulonglong@20071703
 shared-stack-slot,200772e0,stack[-104] local fVar14:/float@2007749f; local fVar15:/float@20077dc5

@@ -1247,7 +1247,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1004a740,RegisterGameVariableBatch_1004a740,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004aaf0,EntitySanitizeOriginAndClampVelocity,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004aba0,EntityRunScheduledThinkIfDue,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004ac00,EntityDispatchCollisionTouchCallbacks,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004ac00,EntityDispatchCollisionTouchCallbacks,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ac90,EntityMoveClientLinked,unclassified,False,unknown,review,register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ad00,ApplyEntityVerticalGravityStep,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ad20,ApplyEntityVerticalBuoyancyStep,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

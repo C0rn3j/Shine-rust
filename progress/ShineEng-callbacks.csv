@@ -3089,7 +3089,7 @@ va,rva,source,label,table,offset,target,function,thunk
 101497a4,1497a4,pointer,,,,101496b8,,
 101497a8,1497a8,pointer,,,,101496ee,,
 101497ac,1497ac,pointer,,,,10149724,,
-101563a0,1563a0,aligned-word,g_apDatagramDriverInitializeVtable,101563a0,0,10004890,DatagramDriverInitialize,False
+101563a0,1563a0,aligned-word,g_sDatagramDriverVtable,101563a0,0,10004890,DatagramDriverInitialize,False
 101563a4,1563a4,aligned-word,,101563a0,4,10004960,DatagramSetListenOnActiveDrivers,False
 101563a8,1563a8,aligned-word,,101563a0,8,10005430,DatagramPollLanDriversDiscovery,False
 101563ac,1563ac,aligned-word,,101563a0,12,10005d50,DatagramConnectOnActiveDrivers,False
@@ -3672,7 +3672,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157818,157818,aligned-word,,10157814,4,1005db80,ReturnTrueStub_1005db80,False
 1015781c,15781c,aligned-word,,10157814,8,100041f0,SPI_jnmInit,False
 10157820,157820,aligned-word,,10157814,12,1005db90,InputClearBindingState,False
-10157824,157824,aligned-word,g_apSystemServiceBaseVtable,10157824,0,1005dce0,DeletingDestructSystemServiceBase,False
+10157824,157824,aligned-word,g_sSystemServiceBaseVtable,10157824,0,1005dce0,DeletingDestructSystemServiceBase,False
 10157828,157828,aligned-word,,10157824,4,1005db80,ReturnTrueStub_1005db80,False
 1015782c,15782c,aligned-word,,10157824,8,100041f0,SPI_jnmInit,False
 10157830,157830,aligned-word,,10157824,12,10006a70,SharedNoOpReturn_10006a70,False
@@ -6417,7 +6417,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bd10,15bd10,aligned-word,,1015bcc8,72,1012da20,WinsockOpenClientPortRange,False
 1015bd14,15bd14,aligned-word,,1015bcc8,76,1012d780,WinsockSendMasterStatus,False
 1015bd18,15bd18,aligned-word,,1015bcc8,80,1012d8b0,WinsockSendMasterShutdownCandidate,False
-1015bd1c,15bd1c,aligned-word,g_apWaveOutAudioDeviceVtable,1015bd1c,0,1012ede0,DeletingDestructWaveOutAudioDevice,False
+1015bd1c,15bd1c,aligned-word,g_sWaveOutAudioDeviceVtable,1015bd1c,0,1012ede0,DeletingDestructWaveOutAudioDevice,False
 1015bd20,15bd20,aligned-word,,1015bd1c,4,1012f1f0,InitializeWaveOutMapperAudioDevice,False
 1015bd24,15bd24,aligned-word,,1015bd1c,8,1012e870,SoftwareSoundMixerPlay,False
 1015bd28,15bd28,aligned-word,,1015bd1c,12,1012eb20,ClearSoundChannelsByEntityAndChannel,False
@@ -6429,7 +6429,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bd40,15bd40,aligned-word,,1015bd1c,36,1012ee50,ResetWaveOutSamplePosition,False
 1015bd44,15bd44,aligned-word,,1015bd1c,40,1012f250,UpdateAndMixSoftwareSoundBuffers,False
 1015bd48,15bd48,aligned-word,,1015bd1c,44,1012f450,CWaveOutSoundBackend::AdvanceWaveOutPlaybackAndMix,False
-1015bd4c,15bd4c,aligned-word,g_apCWaveOutSoundBackendVtable,1015bd4c,0,1012f770,CWaveOutSoundBackend::DestroyWaveOutBackendBase,False
+1015bd4c,15bd4c,aligned-word,g_sCWaveOutSoundBackendVtable,1015bd4c,0,1012f770,CWaveOutSoundBackend::DestroyWaveOutBackendBase,False
 1015bd50,15bd50,aligned-word,,1015bd4c,4,10150ba4,MSVCRT.DLL::_purecall,True
 1015bd54,15bd54,aligned-word,,1015bd4c,8,10150ba4,MSVCRT.DLL::_purecall,True
 1015bd58,15bd58,aligned-word,,1015bd4c,12,10150ba4,MSVCRT.DLL::_purecall,True
@@ -6445,7 +6445,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bda8,15bda8,aligned-word,,1015bd94,20,10130670,GetInputKeySlotByIndex,False
 1015bdac,15bdac,aligned-word,,1015bd94,24,101306b0,InitializeVirtualMemoryPool,False
 1015bdb0,15bdb0,aligned-word,,1015bd94,28,10006a70,SharedNoOpReturn_10006a70,False
-1015be84,15be84,aligned-word,g_apEngineSystemBaseVtable,1015be84,0,10130ad0,DeletingDestructEngineSystemBase,False
+1015be84,15be84,aligned-word,g_sEngineSystemBaseVtable,1015be84,0,10130ad0,DeletingDestructEngineSystemBase,False
 1015be88,15be88,aligned-word,,1015be84,4,10147950,InitializeSystemAndDevices,False
 1015be8c,15be8c,aligned-word,,1015be84,8,101479e0,ReturnOneStub101479e0,False
 1015be90,15be90,aligned-word,,1015be84,12,101479f0,ConstructInputObject,False
@@ -6468,7 +6468,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bed4,15bed4,aligned-word,,1015be84,80,10130b10,SystemArgumentCallbackForwarder,False
 1015bed8,15bed8,aligned-word,,1015be84,84,10130b60,SystemMessageBox2Candidate,False
 1015bedc,15bedc,aligned-word,,1015be84,88,10130b40,SystemMessageBoxCandidate,False
-1015bee0,15bee0,aligned-word,g_apWin32SystemServicesVtable,1015bee0,0,10130c00,DeletingDestructWin32SystemServices,False
+1015bee0,15bee0,aligned-word,g_sWin32SystemServicesVtable,1015bee0,0,10130c00,DeletingDestructWin32SystemServices,False
 1015bee4,15bee4,aligned-word,,1015bee0,4,10130c30,InitializeWin32MouseInputDevice,False
 1015bee8,15bee8,aligned-word,,1015bee0,8,10130c80,ReleaseWin32MouseCaptureAndClip,True
 1015beec,15beec,aligned-word,,1015bee0,12,10130f50,UpdateWin32MouseCaptureState,False
@@ -6496,7 +6496,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bf64,15bf64,aligned-word,,1015bf5c,8,10133030,ReleaseDirectInputBaseInterfaces,False
 1015bf68,15bf68,aligned-word,g_apInputDeviceBaseVtable,1015bf68,0,10132ff0,DestroyInputDeviceBase,False
 1015bf6c,15bf6c,aligned-word,g_apDirectInputDeviceVtable,1015bf6c,0,101331b0,DeletingDestructDirectInputDevice,False
-1015bf70,15bf70,aligned-word,g_apDirectInputManagerVtable,1015bf70,0,101335a0,DeletingDestructDirectInputManager,False
+1015bf70,15bf70,aligned-word,g_sDirectInputManagerVtable,1015bf70,0,101335a0,DeletingDestructDirectInputManager,False
 1015bf74,15bf74,aligned-word,,1015bf70,4,10133620,InitializeDirectInputKeyboardDevice,False
 1015bf78,15bf78,aligned-word,,1015bf70,8,10133810,ShutdownDirectInputMouseDevice,False
 1015bf7c,15bf7c,aligned-word,,1015bf70,12,101339c0,UpdateDirectInputKeyboardAcquireState,False
@@ -6511,7 +6511,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bfa0,15bfa0,aligned-word,g_apSoundSystemBaseThunkVtable,1015bfa0,0,10134290,DeletingDestructSoundSystemBaseThunk,False
 1015bfa4,15bfa4,aligned-word,,1015bfa0,4,10133010,SetDirectInputInterfacePointer,False
 1015bfa8,15bfa8,aligned-word,,1015bfa0,8,10133030,ReleaseDirectInputBaseInterfaces,False
-1015bfac,15bfac,aligned-word,g_apSoundSystemBaseVtable,1015bfac,0,10133a40,DeletingDestructSoundSystemBase,False
+1015bfac,15bfac,aligned-word,g_sSoundSystemBaseVtable,1015bfac,0,10133a40,DeletingDestructSoundSystemBase,False
 1015bfb0,15bfb0,aligned-word,,1015bfac,4,10133b60,InitializeDirectInputMouseAndLightGun,False
 1015bfb4,15bfb4,aligned-word,,1015bfac,8,10134020,ShutdownDirectInputManager,False
 1015bfb8,15bfb8,aligned-word,,1015bfac,12,10134090,UpdateDirectInputDualAcquireState,False
@@ -6521,7 +6521,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bfc8,15bfc8,aligned-word,,1015bfac,28,10133a30,GetDirectInputMouseBackendTypeThree,False
 1015bfcc,15bfcc,aligned-word,,1015bfac,32,10134070,UnacquireDirectInputMouseAndKeyboard,False
 1015bfd0,15bfd0,aligned-word,g_apDirectSoundBackendVtable,1015bfd0,0,10135000,DirectSoundBackendDeletingDestructorThunk,False
-1015bfd4,15bfd4,aligned-word,g_apDirectSoundBackendVtable_1015bfd4,1015bfd4,0,10134360,DeletingDestructDirectSoundBackend,False
+1015bfd4,15bfd4,aligned-word,g_sDirectSoundBackendVtable,1015bfd4,0,10134360,DeletingDestructDirectSoundBackend,False
 1015bfd8,15bfd8,aligned-word,,1015bfd4,4,10134a00,DirectSoundBackendStartup,False
 1015bfdc,15bfdc,aligned-word,,1015bfd4,8,1012e870,SoftwareSoundMixerPlay,False
 1015bfe0,15bfe0,aligned-word,,1015bfd4,12,1012eb20,ClearSoundChannelsByEntityAndChannel,False
@@ -6534,7 +6534,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bffc,15bffc,aligned-word,,1015bfd4,40,10134bb0,DirectSoundBackendUpdate,False
 1015c000,15c000,aligned-word,,1015bfd4,44,10134de0,DirectSoundBackendTransferPaintBuffer,False
 1015c688,15c688,aligned-word,g_apDirectSound3DBackendThunkVtable,1015c688,0,10137460,DeletingDestructDirectSound3DBackendThunk,False
-1015c68c,15c68c,aligned-word,g_apDirectSound3DBackendVtable,1015c68c,0,101350e0,DeletingDestructDirectSound3DBackend,False
+1015c68c,15c68c,aligned-word,g_sDirectSound3DBackendVtable,1015c68c,0,101350e0,DeletingDestructDirectSound3DBackend,False
 1015c690,15c690,aligned-word,,1015c68c,4,10135100,DirectSound3DBackendInit,False
 1015c694,15c694,aligned-word,,1015c68c,8,101362d0,DirectSound3DBackendPlay,False
 1015c698,15c698,aligned-word,,1015c68c,12,101361a0,DirectSound3DBackendStop,False
@@ -6545,7 +6545,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015c6bc,15c6bc,aligned-word,g_apDirectSoundBufferVtable,1015c6bc,0,10136ab0,DeletingDestructDirectSoundBuffer,False
 1015c6c0,15c6c0,aligned-word,g_apDirectSound3DBufferVtable,1015c6c0,0,10136e10,DeletingDestructDirectSound3DBuffer,False
 1015c6c4,15c6c4,aligned-word,g_apDirectSound3DListenerVtable,1015c6c4,0,101370f0,DeletingDestructDirectSound3DListener,False
-1015c778,15c778,aligned-word,g_apA3DSoundBackendVtable,1015c778,0,10138b80,DeletingDestructA3DSoundBackend,False
+1015c778,15c778,aligned-word,g_sA3DSoundBackendVtable,1015c778,0,10138b80,DeletingDestructA3DSoundBackend,False
 1015c77c,15c77c,aligned-word,,1015c778,4,10138d50,A3DSoundBackendInit,False
 1015c780,15c780,aligned-word,,1015c778,8,10139e00,A3DSoundBackendPlay,False
 1015c784,15c784,aligned-word,,1015c778,12,10139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,False
@@ -6561,7 +6561,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015c7c4,15c7c4,aligned-word,,,,1013b6ac,,
 1015c7cc,15c7cc,aligned-word,,,,1013b730,,
 1015c7d0,15c7d0,aligned-word,,,,1013b736,,
-1015c888,15c888,aligned-word,g_apEngineRootVtable,1015c888,0,1013b7b0,DeletingDestructEngineRoot,False
+1015c888,15c888,aligned-word,g_sEngineRootVtable,1015c888,0,1013b7b0,DeletingDestructEngineRoot,False
 1015c88c,15c88c,aligned-word,,1015c888,4,1013cc30,CRealShineApp_mfInitialize,False
 1015c890,15c890,aligned-word,,1015c888,8,101479e0,ReturnOneStub101479e0,False
 1015c894,15c894,aligned-word,,1015c888,12,101478a0,InitializeInputSubsystem,False
@@ -6584,7 +6584,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015c8d8,15c8d8,aligned-word,,1015c888,80,10130b10,SystemArgumentCallbackForwarder,False
 1015c8dc,15c8dc,aligned-word,,1015c888,84,10130b60,SystemMessageBox2Candidate,False
 1015c8e0,15c8e0,aligned-word,,1015c888,88,10130b40,SystemMessageBoxCandidate,False
-1015c930,15c930,aligned-word,g_apCConsoleVtable,1015c930,0,10145370,CConsole::ActivateConsoleInputMode,False
+1015c930,15c930,aligned-word,g_sCConsoleVtable,1015c930,0,10145370,CConsole::ActivateConsoleInputMode,False
 1015c934,15c934,aligned-word,,1015c930,4,101453b0,ClearRenderTargetAndInitState101453b0,False
 1015c938,15c938,aligned-word,,1015c930,8,10144fc0,CConsole::ConsoleInitialize,False
 1015c93c,15c93c,aligned-word,,1015c930,12,10145530,ConsoleAppendFormattedText,False
@@ -6593,7 +6593,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015c948,15c948,aligned-word,,1015c930,24,10144f90,IsObjectStateEqualToOne10144f90,False
 1015c94c,15c94c,aligned-word,,1015c930,28,10145820,ResetCameraOrViewportFields10145820,False
 1015c950,15c950,aligned-word,,1015c930,32,10144fa0,CConsole::DeletingDestructConsoleSystem,False
-1015c958,15c958,aligned-word,g_apSystemInterfaceVtable,1015c958,0,10147920,DeletingDestructSystemInterface,False
+1015c958,15c958,aligned-word,g_sSystemInterfaceVtable,1015c958,0,10147920,DeletingDestructSystemInterface,False
 1015c95c,15c95c,aligned-word,,1015c958,4,10147950,InitializeSystemAndDevices,False
 1015c960,15c960,aligned-word,,1015c958,8,101479e0,ReturnOneStub101479e0,False
 1015c964,15c964,aligned-word,,1015c958,12,101479f0,ConstructInputObject,False

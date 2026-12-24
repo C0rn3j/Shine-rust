@@ -427,7 +427,6 @@ decompiler-warning,100484c8,Subroutine does not return
 decompiler-warning,1004a0f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1004aaf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1004aba0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1004ac00,Exceeded maximum restarts with more pending
 decompiler-warning,1004ad20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1004ad70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1004b3c0,Globals starting with '_' overlap smaller symbols at the same address
@@ -3458,7 +3457,7 @@ register-or-stack,10118e50,extraout_EAX extraout_EAX_00 extraout_EAX_01
 register-or-stack,10119ca0,in_stack_00001044
 register-or-stack,1011c230,in_stack_ffffffc4 in_stack_ffffffc8 in_stack_ffffffcc
 register-or-stack,1011cec0,in_stack_ffffffc4 in_stack_ffffffc8 in_stack_ffffffcc
-register-or-stack,1011d460,in_stack_ffffffd4 in_stack_ffffffd8
+register-or-stack,1011d460,in_stack_ffffffd0 in_stack_ffffffd4 in_stack_ffffffd8
 register-or-stack,1011f300,extraout_var
 register-or-stack,10122960,unaff_FS_OFFSET
 register-or-stack,101229ff,unaff_EBP

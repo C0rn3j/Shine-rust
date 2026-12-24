@@ -113,13 +113,20 @@ DLLs. Commit between milestones.
   `DecompressBspVisibilitySet` recorded in
   `progress/verified-virtual-calls.csv`).
 - [x] Replace `void *` slots in all core vtable structs with verified
-  `__thiscall` `FunctionDefinition` pointers (`119` in `ShineEng.dll` across
-  17 structs + `63` in `RendOGL.dll` across 6 structs = **182** typed virtual
-  method definitions matching verified `RET n` cleanup bytes, zero size drift,
-  zero stale refs). All 8 prior `Type propagation algorithm not settling`
-  warnings in `ShineEng` are resolved; remaining derived-slot wrap warnings
-  in `CS_MGM_*` callers reflect base `CEntity::ppVtable` indexing past
-  `sizeof(CSObjectVtable)`.
+  `__thiscall` / `__cdecl` `FunctionDefinition` pointers matching verified
+  `RET n` cleanup bytes (zero size drift, zero stale refs): **247** slots in
+  `ShineEng.dll` (17 entity/AI/UI vtable structs plus `CIdealObjectCacheVtable`,
+  `CSystemInterfaceVtable` -> `CEngineRootVtable`, `CConsoleVtable`,
+  `CSystemServiceVtable`, `CSoundBackend8Vtable` -> `CSoundBackend12Vtable`,
+  `CDatagramDriverVtable`, `CWinsockLanDriverVtable`, and `CMemoryPoolVtable`,
+  plus `CConsole::ppVtable` -> `CConsoleVtable *`) and **150** slots in
+  `RendOGL.dll` (6 model/element/procedure structs plus all **87** slots of
+  `OGLRendererVtable`). Fixed `EntityDispatchCollisionTouchCallbacks`
+  (`1004ac00`) via `set_call_site_prototype` and annotated the 3
+  class-size mismatches on `1015ca3c`, `1015cb80`, and `1015cc58`. All 8 prior
+  `Type propagation algorithm not settling` warnings in `ShineEng` are resolved;
+  remaining derived-slot wrap warnings in `CS_MGM_*` callers reflect base
+  `CEntity::ppVtable` indexing past `sizeof(CSObjectVtable)`.
 
 ## 3. Shared batch tools
 

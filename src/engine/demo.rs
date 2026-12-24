@@ -414,6 +414,7 @@ pub struct DemoPlayer<R> {
     queued: std::collections::VecDeque<PlaybackEvent>,
     finished: bool,
     clock: Option<f64>,
+    first_time: Option<f32>,
     sounds: DemoSoundCatalog,
     models: DemoModelCatalog,
 }
@@ -485,6 +486,7 @@ impl<R: Read> DemoPlayer<R> {
             queued: Default::default(),
             finished: false,
             clock: None,
+            first_time: None,
             sounds: Default::default(),
             models: Default::default(),
         })
@@ -509,6 +511,15 @@ impl<R: Read> DemoPlayer<R> {
         snapshot::PlaybackFrame::new(current, next, self.clock)
     }
 
+    /// Zero-based sample number. Match the runtime's f32 frame calculation
+    /// so a snapshot exactly on a tick isn't delayed by accumulated roundoff.
+    pub fn advance_timedemo(&mut self, frame: u32) -> io::Result<(Vec<PlaybackEvent>, bool)> {
+        if let Some(base) = self.first_time {
+            self.clock = Some(f64::from(base + frame as f32 * 0.05));
+        }
+        self.advance(0.0)
+    }
+
     /// Returns due events and whether the recording has ended. A bounded scan
     /// prevents a recording with only empty polls from monopolizing a frame.
     pub fn advance(&mut self, dt: f64) -> io::Result<(Vec<PlaybackEvent>, bool)> {
@@ -522,6 +533,7 @@ impl<R: Read> DemoPlayer<R> {
                 if !snapshot.server_time.is_finite() {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "non-finite demo snapshot time"));
                 }
+                self.first_time.get_or_insert(snapshot.server_time);
                 let clock = self.clock.get_or_insert(snapshot.server_time as f64);
                 if snapshot.server_time as f64 > *clock { break; }
             }
@@ -1031,6 +1043,29 @@ mod tests {
     }
 
     #[test]
+    fn timedemo_reaches_supplied_final_pose_when_available() {
+        let Ok(file) = std::fs::File::open("demos/enter-sp-2bots.sdm") else { return };
+        let mut player = DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
+        let mut snapshots = 0;
+        let mut current = None;
+        // First timestamp 1.0, last 398.56296: tick 7952 crosses the end.
+        for frame in 0..=7952 {
+            let (events, done) = player.advance_timedemo(frame).unwrap();
+            for event in events {
+                if let PlaybackEvent::Snapshot(s) = event {
+                    snapshots += 1;
+                    current = Some(s);
+                }
+            }
+            let (eye, angles) = player.frame(current.as_ref().unwrap()).camera();
+            assert!(eye.into_iter().chain(angles).all(f32::is_finite));
+            assert_eq!(done, frame == 7952);
+        }
+        assert_eq!(snapshots, 27533);
+        assert_eq!(current.unwrap().server_time, 398.56296);
+    }
+
+    #[test]
     fn player_holds_future_snapshots_until_their_recorded_time() {
         let session = DemoSession::new(&[0xff, 0xff, 0xff, 0xff][..]).unwrap();
         let snapshot = |time| snapshot::Snapshot {
@@ -1055,7 +1090,7 @@ mod tests {
                 PlaybackEvent::Snapshot(second),
                 PlaybackEvent::Sound { name: "test.wav".into(), volume: 255 },
             ].into(),
-            finished: true, clock: None, sounds: Default::default(), models: Default::default(),
+            finished: true, clock: None, first_time: None, sounds: Default::default(), models: Default::default(),
         };
         let (events, done) = player.advance(0.0).unwrap();
         assert_eq!(events.len(), 1);
@@ -1190,6 +1225,18 @@ mod tests {
         assert!(!finished);
         assert!(events.iter().any(|e| matches!(e, PlaybackEvent::Map(m) if m == "enter.slv")));
         assert!(events.iter().any(|e| matches!(e, PlaybackEvent::Snapshot(s) if s.player.pose().origin == [10.0, 20.0, 30.0])));
+        let mut timed = DemoPlayer::new(std::fs::File::open(&path).unwrap()).unwrap();
+        let (start, done) = timed.advance_timedemo(0).unwrap();
+        assert!(!done);
+        let current = start.iter().find_map(|e| match e {
+            PlaybackEvent::Snapshot(s) => Some(s),
+            _ => None,
+        }).unwrap();
+        assert!(timed.advance_timedemo(1).unwrap().0.is_empty());
+        assert_eq!(timed.frame(current).camera().0[0], 12.5);
+        let (end, done) = timed.advance_timedemo(2).unwrap();
+        assert!(done);
+        assert!(matches!(end.as_slice(), [PlaybackEvent::Snapshot(s)] if s.server_time == 0.2));
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_dir(&dir);
     }

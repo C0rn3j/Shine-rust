@@ -708,7 +708,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2003ca40,ParseEffectorTextureSequence,unclassified,False,unknown,review,structure-access|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003ce8b,Catch@2003ce8b,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003ce9f,Catch@2003ce9f,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2003ced0,EffectorCompileLayer,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2003ced0,EffectorCompileLayer,unclassified,False,candidate,review,decompiler-warning|shared-stack-slot|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-52] local OVar23:/ghidra-mcp/OGLBlendDstFactor@2003d0c0; local uVar24:/uint@2003e74f""]",{}
 2003e7c6,Catch@2003e7c6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003e7dd,Catch@2003e7dd,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2003e870,ParseEffectorBlendFactors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

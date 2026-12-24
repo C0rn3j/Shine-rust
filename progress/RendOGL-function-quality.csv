@@ -708,7 +708,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2003ca40,3ca40,ParseEffectorTextureSequence,1099,unknown,False,True,structure-access|undefined-return,
 2003ce8b,3ce8b,Catch@2003ce8b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003ce9f,3ce9f,Catch@2003ce9f,33,unknown,False,True,decompiler-warning|undefined-return,
-2003ced0,3ced0,EffectorCompileLayer,6390,unknown,False,True,decompiler-warning|undefined-return,
+2003ced0,3ced0,EffectorCompileLayer,6390,unknown,False,True,decompiler-warning|shared-stack-slot|undefined-return,
 2003e7c6,3e7c6,Catch@2003e7c6,23,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2003e7dd,3e7dd,Catch@2003e7dd,33,unknown,False,True,decompiler-warning|undefined-return,
 2003e870,3e870,ParseEffectorBlendFactors,868,__cdecl,False,True,,

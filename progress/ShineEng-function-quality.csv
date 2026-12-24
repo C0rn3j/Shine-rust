@@ -1247,7 +1247,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004a740,4a740,RegisterGameVariableBatch_1004a740,930,unknown,False,True,undefined-return,
 1004aaf0,4aaf0,EntitySanitizeOriginAndClampVelocity,169,__cdecl,False,True,decompiler-warning|stack-cleanup,
 1004aba0,4aba0,EntityRunScheduledThinkIfDue,87,__stdcall,False,True,decompiler-warning,
-1004ac00,4ac00,EntityDispatchCollisionTouchCallbacks,131,__stdcall,False,True,decompiler-warning,
+1004ac00,4ac00,EntityDispatchCollisionTouchCallbacks,131,__stdcall,False,True,,
 1004ac90,4ac90,EntityMoveClientLinked,110,__cdecl,False,True,register-or-stack|stack-cleanup,extraout_var
 1004ad00,4ad00,ApplyEntityVerticalGravityStep,31,__cdecl,False,True,stack-cleanup,
 1004ad20,4ad20,ApplyEntityVerticalBuoyancyStep,77,__cdecl,False,True,decompiler-warning|stack-cleanup,
@@ -4764,7 +4764,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1011d2e0,11d2e0,PlayPistolIdleAndReady,51,__cdecl,False,True,,
 1011d320,11d320,WeaponUse_Pistol,257,__cdecl,False,True,,
 1011d430,11d430,PlayHyperblasterIdleAnim,38,__cdecl,False,True,,
-1011d460,11d460,HandleHyperblasterFireFrameEvent,478,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_ffffffd4 in_stack_ffffffd8
+1011d460,11d460,HandleHyperblasterFireFrameEvent,478,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_ffffffd0 in_stack_ffffffd4 in_stack_ffffffd8
 1011d640,11d640,StartHyperblasterSpinAndLoopSound,69,__cdecl,False,True,,
 1011d690,11d690,StopHyperblasterFireAnimationAndSound,96,__cdecl,False,True,,
 1011d6f0,11d6f0,WeaponUse_Hyperblaster,346,__cdecl,False,True,,

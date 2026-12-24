@@ -1,19 +1,19 @@
 table,name,offset,va,rva,target,function,signature,thunk
-101563a0,g_apDatagramDriverInitializeVtable,0,101563a0,1563a0,10004890,DatagramDriverInitialize,undefined DatagramDriverInitialize(),False
-101563a0,g_apDatagramDriverInitializeVtable,4,101563a4,1563a4,10004960,DatagramSetListenOnActiveDrivers,undefined DatagramSetListenOnActiveDrivers(),False
-101563a0,g_apDatagramDriverInitializeVtable,8,101563a8,1563a8,10005430,DatagramPollLanDriversDiscovery,undefined DatagramPollLanDriversDiscovery(),False
-101563a0,g_apDatagramDriverInitializeVtable,12,101563ac,1563ac,10005d50,DatagramConnectOnActiveDrivers,undefined DatagramConnectOnActiveDrivers(),False
-101563a0,g_apDatagramDriverInitializeVtable,16,101563b0,1563b0,10005cf0,DatagramResolveAndSendConnectRequest,undefined DatagramResolveAndSendConnectRequest(),False
-101563a0,g_apDatagramDriverInitializeVtable,20,101563b4,1563b4,10004f20,DatagramPollDiscoveryOnActiveDrivers,undefined DatagramPollDiscoveryOnActiveDrivers(),False
-101563a0,g_apDatagramDriverInitializeVtable,24,101563b8,1563b8,100044c0,DatagramReceiveGameMessage,int DatagramReceiveGameMessage(ShineNetworkSocket * socket),False
-101563a0,g_apDatagramDriverInitializeVtable,28,101563bc,1563bc,10004460,DatagramSendGameMessage,undefined DatagramSendGameMessage(),False
-101563a0,g_apDatagramDriverInitializeVtable,32,101563c0,1563c0,10004940,DatagramCloseSocket,undefined DatagramCloseSocket(),False
-101563a0,g_apDatagramDriverInitializeVtable,36,101563c4,1563c4,10004900,DatagramShutdownActiveDrivers,undefined DatagramShutdownActiveDrivers(),False
-101563a0,g_apDatagramDriverInitializeVtable,40,101563c8,1563c8,100059d0,DatagramPollConnectReply,undefined DatagramPollConnectReply(),False
-101563a0,g_apDatagramDriverInitializeVtable,44,101563cc,1563cc,10005490,DatagramSendMasterStatus,undefined DatagramSendMasterStatus(),False
-101563a0,g_apDatagramDriverInitializeVtable,48,101563d0,1563d0,100054a0,DatagramSendMasterShutdown,undefined DatagramSendMasterShutdown(),False
-101563a0,g_apDatagramDriverInitializeVtable,52,101563d4,1563d4,100054b0,NetworkRequestMasterList,undefined NetworkRequestMasterList(),False
-101563a0,g_apDatagramDriverInitializeVtable,56,101563d8,1563d8,10005670,NetworkPollMasterListResponses,undefined NetworkPollMasterListResponses(),False
+101563a0,g_sDatagramDriverVtable,0,101563a0,1563a0,10004890,DatagramDriverInitialize,undefined DatagramDriverInitialize(),False
+101563a0,g_sDatagramDriverVtable,4,101563a4,1563a4,10004960,DatagramSetListenOnActiveDrivers,undefined DatagramSetListenOnActiveDrivers(),False
+101563a0,g_sDatagramDriverVtable,8,101563a8,1563a8,10005430,DatagramPollLanDriversDiscovery,undefined DatagramPollLanDriversDiscovery(),False
+101563a0,g_sDatagramDriverVtable,12,101563ac,1563ac,10005d50,DatagramConnectOnActiveDrivers,undefined DatagramConnectOnActiveDrivers(),False
+101563a0,g_sDatagramDriverVtable,16,101563b0,1563b0,10005cf0,DatagramResolveAndSendConnectRequest,undefined DatagramResolveAndSendConnectRequest(),False
+101563a0,g_sDatagramDriverVtable,20,101563b4,1563b4,10004f20,DatagramPollDiscoveryOnActiveDrivers,undefined DatagramPollDiscoveryOnActiveDrivers(),False
+101563a0,g_sDatagramDriverVtable,24,101563b8,1563b8,100044c0,DatagramReceiveGameMessage,int DatagramReceiveGameMessage(ShineNetworkSocket * socket),False
+101563a0,g_sDatagramDriverVtable,28,101563bc,1563bc,10004460,DatagramSendGameMessage,undefined DatagramSendGameMessage(),False
+101563a0,g_sDatagramDriverVtable,32,101563c0,1563c0,10004940,DatagramCloseSocket,undefined DatagramCloseSocket(),False
+101563a0,g_sDatagramDriverVtable,36,101563c4,1563c4,10004900,DatagramShutdownActiveDrivers,undefined DatagramShutdownActiveDrivers(),False
+101563a0,g_sDatagramDriverVtable,40,101563c8,1563c8,100059d0,DatagramPollConnectReply,undefined DatagramPollConnectReply(),False
+101563a0,g_sDatagramDriverVtable,44,101563cc,1563cc,10005490,DatagramSendMasterStatus,undefined DatagramSendMasterStatus(),False
+101563a0,g_sDatagramDriverVtable,48,101563d0,1563d0,100054a0,DatagramSendMasterShutdown,undefined DatagramSendMasterShutdown(),False
+101563a0,g_sDatagramDriverVtable,52,101563d4,1563d4,100054b0,NetworkRequestMasterList,undefined NetworkRequestMasterList(),False
+101563a0,g_sDatagramDriverVtable,56,101563d8,1563d8,10005670,NetworkPollMasterListResponses,undefined NetworkPollMasterListResponses(),False
 10156860,g_apAviRecorderVtable,0,10156860,156860,10018d10,AviRecorderDeletingDestructor,undefined AviRecorderDeletingDestructor(),False
 10156874,g_apRenderLightOrEffectParamsVtable,0,10156874,156874,1001bc20,DeletingDestructRenderLightOrEffectParams,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, void * this_ptr, byte flags)",False
 10156a60,g_apUiCompositeVtable,0,10156a60,156a60,10038da0,UiCompositeDeletingDestructor,undefined UiCompositeDeletingDestructor(),False
@@ -579,15 +579,15 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157814,g_apInputObjectVtable,4,10157818,157818,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
 10157814,g_apInputObjectVtable,8,1015781c,15781c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157814,g_apInputObjectVtable,12,10157820,157820,1005db90,InputClearBindingState,undefined InputClearBindingState(),False
-10157824,g_apSystemServiceBaseVtable,0,10157824,157824,1005dce0,DeletingDestructSystemServiceBase,"void * __thiscall DeletingDestructSystemServiceBase(void * this, void * this_ptr, byte flags)",False
-10157824,g_apSystemServiceBaseVtable,4,10157828,157828,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
-10157824,g_apSystemServiceBaseVtable,8,1015782c,15782c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
-10157824,g_apSystemServiceBaseVtable,12,10157830,157830,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-10157824,g_apSystemServiceBaseVtable,16,10157834,157834,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-10157824,g_apSystemServiceBaseVtable,20,10157838,157838,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-10157824,g_apSystemServiceBaseVtable,24,1015783c,15783c,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-10157824,g_apSystemServiceBaseVtable,28,10157840,157840,1005dfe0,ReturnZeroEntitySlot1005dfe0,int ReturnZeroEntitySlot1005dfe0(void),False
-10157824,g_apSystemServiceBaseVtable,32,10157844,157844,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157824,g_sSystemServiceBaseVtable,0,10157824,157824,1005dce0,DeletingDestructSystemServiceBase,"void * __thiscall DeletingDestructSystemServiceBase(void * this, void * this_ptr, byte flags)",False
+10157824,g_sSystemServiceBaseVtable,4,10157828,157828,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+10157824,g_sSystemServiceBaseVtable,8,1015782c,15782c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157824,g_sSystemServiceBaseVtable,12,10157830,157830,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+10157824,g_sSystemServiceBaseVtable,16,10157834,157834,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+10157824,g_sSystemServiceBaseVtable,20,10157838,157838,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+10157824,g_sSystemServiceBaseVtable,24,1015783c,15783c,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+10157824,g_sSystemServiceBaseVtable,28,10157840,157840,1005dfe0,ReturnZeroEntitySlot1005dfe0,int ReturnZeroEntitySlot1005dfe0(void),False
+10157824,g_sSystemServiceBaseVtable,32,10157844,157844,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157848,g_apWin32JoystickBaseVtable,0,10157848,157848,1005df70,DeletingDestructWin32JoystickBase,"void * __thiscall DeletingDestructWin32JoystickBase(void * this, void * this_ptr, byte flags)",False
 10157848,g_apWin32JoystickBaseVtable,4,1015784c,15784c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
 10157848,g_apWin32JoystickBaseVtable,8,10157850,157850,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -3272,26 +3272,26 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bcc8,g_winsockLanDriverVtable,72,1015bd10,15bd10,1012da20,WinsockOpenClientPortRange,undefined WinsockOpenClientPortRange(),False
 1015bcc8,g_winsockLanDriverVtable,76,1015bd14,15bd14,1012d780,WinsockSendMasterStatus,undefined WinsockSendMasterStatus(),False
 1015bcc8,g_winsockLanDriverVtable,80,1015bd18,15bd18,1012d8b0,WinsockSendMasterShutdownCandidate,undefined WinsockSendMasterShutdownCandidate(),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,0,1015bd1c,15bd1c,1012ede0,DeletingDestructWaveOutAudioDevice,"void * __thiscall DeletingDestructWaveOutAudioDevice(void * this, uint flags)",False
-1015bd1c,g_apWaveOutAudioDeviceVtable,4,1015bd20,15bd20,1012f1f0,InitializeWaveOutMapperAudioDevice,int __fastcall InitializeWaveOutMapperAudioDevice(CWaveOutSoundBackend * backend),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,8,1015bd24,15bd24,1012e870,SoftwareSoundMixerPlay,undefined SoftwareSoundMixerPlay(),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,12,1015bd28,15bd28,1012eb20,ClearSoundChannelsByEntityAndChannel,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
-1015bd1c,g_apWaveOutAudioDeviceVtable,16,1015bd2c,15bd2c,1012ebe0,SoftwareSoundMixerUpdate,undefined SoftwareSoundMixerUpdate(),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,20,1015bd30,15bd30,1012ebb0,SoftwareSoundMixerSetListener,undefined SoftwareSoundMixerSetListener(),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,24,1015bd34,15bd34,1012f370,CWaveOutSoundBackend::UnlockAndResetWaveOutDevice,"void __thiscall UnlockAndResetWaveOutDevice(CWaveOutSoundBackend * this, int lock_flag)",False
-1015bd1c,g_apWaveOutAudioDeviceVtable,28,1015bd38,15bd38,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
-1015bd1c,g_apWaveOutAudioDeviceVtable,32,1015bd3c,15bd3c,1012f230,GetWaveOutMaskedSampleOffset,uint __fastcall GetWaveOutMaskedSampleOffset(CWaveOutSoundBackend * backend),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,36,1015bd40,15bd40,1012ee50,ResetWaveOutSamplePosition,void __fastcall ResetWaveOutSamplePosition(CWaveOutSoundBackend * backend),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,40,1015bd44,15bd44,1012f250,UpdateAndMixSoftwareSoundBuffers,void __fastcall UpdateAndMixSoftwareSoundBuffers(CWaveOutSoundBackend * backend),False
-1015bd1c,g_apWaveOutAudioDeviceVtable,44,1015bd48,15bd48,1012f450,CWaveOutSoundBackend::AdvanceWaveOutPlaybackAndMix,"void __thiscall AdvanceWaveOutPlaybackAndMix(CWaveOutSoundBackend * this, int end_sample_time)",False
-1015bd4c,g_apCWaveOutSoundBackendVtable,0,1015bd4c,15bd4c,1012f770,CWaveOutSoundBackend::DestroyWaveOutBackendBase,"CWaveOutSoundBackend * __thiscall DestroyWaveOutBackendBase(CWaveOutSoundBackend * this, byte flags)",False
-1015bd4c,g_apCWaveOutSoundBackendVtable,4,1015bd50,15bd50,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
-1015bd4c,g_apCWaveOutSoundBackendVtable,8,1015bd54,15bd54,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
-1015bd4c,g_apCWaveOutSoundBackendVtable,12,1015bd58,15bd58,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
-1015bd4c,g_apCWaveOutSoundBackendVtable,16,1015bd5c,15bd5c,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
-1015bd4c,g_apCWaveOutSoundBackendVtable,20,1015bd60,15bd60,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
-1015bd4c,g_apCWaveOutSoundBackendVtable,24,1015bd64,15bd64,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
-1015bd4c,g_apCWaveOutSoundBackendVtable,28,1015bd68,15bd68,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,0,1015bd1c,15bd1c,1012ede0,DeletingDestructWaveOutAudioDevice,"void * __thiscall DeletingDestructWaveOutAudioDevice(void * this, uint flags)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,4,1015bd20,15bd20,1012f1f0,InitializeWaveOutMapperAudioDevice,int __fastcall InitializeWaveOutMapperAudioDevice(CWaveOutSoundBackend * backend),False
+1015bd1c,g_sWaveOutAudioDeviceVtable,8,1015bd24,15bd24,1012e870,SoftwareSoundMixerPlay,undefined SoftwareSoundMixerPlay(),False
+1015bd1c,g_sWaveOutAudioDeviceVtable,12,1015bd28,15bd28,1012eb20,ClearSoundChannelsByEntityAndChannel,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,16,1015bd2c,15bd2c,1012ebe0,SoftwareSoundMixerUpdate,undefined SoftwareSoundMixerUpdate(),False
+1015bd1c,g_sWaveOutAudioDeviceVtable,20,1015bd30,15bd30,1012ebb0,SoftwareSoundMixerSetListener,undefined SoftwareSoundMixerSetListener(),False
+1015bd1c,g_sWaveOutAudioDeviceVtable,24,1015bd34,15bd34,1012f370,CWaveOutSoundBackend::UnlockAndResetWaveOutDevice,"void __thiscall UnlockAndResetWaveOutDevice(CWaveOutSoundBackend * this, int lock_flag)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,28,1015bd38,15bd38,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,32,1015bd3c,15bd3c,1012f230,GetWaveOutMaskedSampleOffset,uint __fastcall GetWaveOutMaskedSampleOffset(CWaveOutSoundBackend * backend),False
+1015bd1c,g_sWaveOutAudioDeviceVtable,36,1015bd40,15bd40,1012ee50,ResetWaveOutSamplePosition,void __fastcall ResetWaveOutSamplePosition(CWaveOutSoundBackend * backend),False
+1015bd1c,g_sWaveOutAudioDeviceVtable,40,1015bd44,15bd44,1012f250,UpdateAndMixSoftwareSoundBuffers,void __fastcall UpdateAndMixSoftwareSoundBuffers(CWaveOutSoundBackend * backend),False
+1015bd1c,g_sWaveOutAudioDeviceVtable,44,1015bd48,15bd48,1012f450,CWaveOutSoundBackend::AdvanceWaveOutPlaybackAndMix,"void __thiscall AdvanceWaveOutPlaybackAndMix(CWaveOutSoundBackend * this, int end_sample_time)",False
+1015bd4c,g_sCWaveOutSoundBackendVtable,0,1015bd4c,15bd4c,1012f770,CWaveOutSoundBackend::DestroyWaveOutBackendBase,"CWaveOutSoundBackend * __thiscall DestroyWaveOutBackendBase(CWaveOutSoundBackend * this, byte flags)",False
+1015bd4c,g_sCWaveOutSoundBackendVtable,4,1015bd50,15bd50,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
+1015bd4c,g_sCWaveOutSoundBackendVtable,8,1015bd54,15bd54,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
+1015bd4c,g_sCWaveOutSoundBackendVtable,12,1015bd58,15bd58,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
+1015bd4c,g_sCWaveOutSoundBackendVtable,16,1015bd5c,15bd5c,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
+1015bd4c,g_sCWaveOutSoundBackendVtable,20,1015bd60,15bd60,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
+1015bd4c,g_sCWaveOutSoundBackendVtable,24,1015bd64,15bd64,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015bd4c,g_sCWaveOutSoundBackendVtable,28,1015bd68,15bd68,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015bd94,g_memory_pool_vtable,0,1015bd94,15bd94,1012f7f0,MemoryPoolAllocate,undefined MemoryPoolAllocate(),False
 1015bd94,g_memory_pool_vtable,4,1015bd98,15bd98,1012fd10,MemoryPoolReallocate,undefined MemoryPoolReallocate(),False
 1015bd94,g_memory_pool_vtable,8,1015bd9c,15bd9c,1012ff50,MemoryPoolFree,undefined MemoryPoolFree(),False
@@ -3300,38 +3300,38 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bd94,g_memory_pool_vtable,20,1015bda8,15bda8,10130670,GetInputKeySlotByIndex,"void * __thiscall GetInputKeySlotByIndex(void * this, uint packed_handle)",False
 1015bd94,g_memory_pool_vtable,24,1015bdac,15bdac,101306b0,InitializeVirtualMemoryPool,void __thiscall InitializeVirtualMemoryPool(void * this),False
 1015bd94,g_memory_pool_vtable,28,1015bdb0,15bdb0,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-1015be84,g_apEngineSystemBaseVtable,0,1015be84,15be84,10130ad0,DeletingDestructEngineSystemBase,"void * __thiscall DeletingDestructEngineSystemBase(void * this, uint flags)",False
-1015be84,g_apEngineSystemBaseVtable,4,1015be88,15be88,10147950,InitializeSystemAndDevices,undefined InitializeSystemAndDevices(),False
-1015be84,g_apEngineSystemBaseVtable,8,1015be8c,15be8c,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
-1015be84,g_apEngineSystemBaseVtable,12,1015be90,15be90,101479f0,ConstructInputObject,undefined ConstructInputObject(),False
-1015be84,g_apEngineSystemBaseVtable,16,1015be94,15be94,10147a50,LoadInputDeviceConfig,undefined LoadInputDeviceConfig(),False
-1015be84,g_apEngineSystemBaseVtable,20,1015be98,15be98,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
-1015be84,g_apEngineSystemBaseVtable,24,1015be9c,15be9c,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
-1015be84,g_apEngineSystemBaseVtable,28,1015bea0,15bea0,10130ab0,ReturnZeroInputStubA,int ReturnZeroInputStubA(void),False
-1015be84,g_apEngineSystemBaseVtable,32,1015bea4,15bea4,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-1015be84,g_apEngineSystemBaseVtable,36,1015bea8,15bea8,10130fc0,PumpWin32WindowMessagesAndFrame,void __cdecl PumpWin32WindowMessagesAndFrame(void),False
-1015be84,g_apEngineSystemBaseVtable,40,1015beac,15beac,10041f90,ReturnVoidStub_10041f90,undefined ReturnVoidStub_10041f90(),False
-1015be84,g_apEngineSystemBaseVtable,44,1015beb0,15beb0,10130b00,SystemStartupConfigCandidate,undefined SystemStartupConfigCandidate(),True
-1015be84,g_apEngineSystemBaseVtable,48,1015beb4,15beb4,10130b30,SystemLogMessageCandidate,undefined SystemLogMessageCandidate(),True
-1015be84,g_apEngineSystemBaseVtable,52,1015beb8,15beb8,101309f0,ReadTimestampAndConvert_101309f0,undefined ReadTimestampAndConvert_101309f0(),False
-1015be84,g_apEngineSystemBaseVtable,56,1015bebc,15bebc,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
-1015be84,g_apEngineSystemBaseVtable,60,1015bec0,15bec0,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
-1015be84,g_apEngineSystemBaseVtable,64,1015bec4,15bec4,10148600,SystemPrintWarningFormatted,undefined SystemPrintWarningFormatted(),False
-1015be84,g_apEngineSystemBaseVtable,68,1015bec8,15bec8,101480e0,FormatVariadicString101480e0,"void FormatVariadicString101480e0(void * unused, char * format, ...)",False
-1015be84,g_apEngineSystemBaseVtable,72,1015becc,15becc,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
-1015be84,g_apEngineSystemBaseVtable,76,1015bed0,15bed0,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
-1015be84,g_apEngineSystemBaseVtable,80,1015bed4,15bed4,10130b10,SystemArgumentCallbackForwarder,undefined SystemArgumentCallbackForwarder(),False
-1015be84,g_apEngineSystemBaseVtable,84,1015bed8,15bed8,10130b60,SystemMessageBox2Candidate,undefined SystemMessageBox2Candidate(),False
-1015be84,g_apEngineSystemBaseVtable,88,1015bedc,15bedc,10130b40,SystemMessageBoxCandidate,undefined SystemMessageBoxCandidate(),False
-1015bee0,g_apWin32SystemServicesVtable,0,1015bee0,15bee0,10130c00,DeletingDestructWin32SystemServices,"void * __thiscall DeletingDestructWin32SystemServices(void * this, uint flags)",False
-1015bee0,g_apWin32SystemServicesVtable,4,1015bee4,15bee4,10130c30,InitializeWin32MouseInputDevice,void __fastcall InitializeWin32MouseInputDevice(CWin32MouseInputDevice * device),False
-1015bee0,g_apWin32SystemServicesVtable,8,1015bee8,15bee8,10130c80,ReleaseWin32MouseCaptureAndClip,void __thiscall ReleaseWin32MouseCaptureAndClip(void * this),True
-1015bee0,g_apWin32SystemServicesVtable,12,1015beec,15beec,10130f50,UpdateWin32MouseCaptureState,void __fastcall UpdateWin32MouseCaptureState(CWin32MouseInputDevice * device),False
-1015bee0,g_apWin32SystemServicesVtable,16,1015bef0,15bef0,10130e10,PollWin32MouseDeltaAndCenterCursor,void __fastcall PollWin32MouseDeltaAndCenterCursor(CWin32MouseInputDevice * device),False
-1015bee0,g_apWin32SystemServicesVtable,20,1015bef4,15bef4,10130ee0,CenterWin32CursorIfActive,void __fastcall CenterWin32CursorIfActive(CWin32MouseInputDevice * device),False
-1015bee0,g_apWin32SystemServicesVtable,24,1015bef8,15bef8,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-1015bee0,g_apWin32SystemServicesVtable,28,1015befc,15befc,10131f10,GetJoystickInputBackendTypeOne,int GetJoystickInputBackendTypeOne(void),False
-1015bee0,g_apWin32SystemServicesVtable,32,1015bf00,15bf00,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+1015be84,g_sEngineSystemBaseVtable,0,1015be84,15be84,10130ad0,DeletingDestructEngineSystemBase,"void * __thiscall DeletingDestructEngineSystemBase(void * this, uint flags)",False
+1015be84,g_sEngineSystemBaseVtable,4,1015be88,15be88,10147950,InitializeSystemAndDevices,undefined InitializeSystemAndDevices(),False
+1015be84,g_sEngineSystemBaseVtable,8,1015be8c,15be8c,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
+1015be84,g_sEngineSystemBaseVtable,12,1015be90,15be90,101479f0,ConstructInputObject,undefined ConstructInputObject(),False
+1015be84,g_sEngineSystemBaseVtable,16,1015be94,15be94,10147a50,LoadInputDeviceConfig,undefined LoadInputDeviceConfig(),False
+1015be84,g_sEngineSystemBaseVtable,20,1015be98,15be98,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+1015be84,g_sEngineSystemBaseVtable,24,1015be9c,15be9c,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
+1015be84,g_sEngineSystemBaseVtable,28,1015bea0,15bea0,10130ab0,ReturnZeroInputStubA,int ReturnZeroInputStubA(void),False
+1015be84,g_sEngineSystemBaseVtable,32,1015bea4,15bea4,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+1015be84,g_sEngineSystemBaseVtable,36,1015bea8,15bea8,10130fc0,PumpWin32WindowMessagesAndFrame,void __cdecl PumpWin32WindowMessagesAndFrame(void),False
+1015be84,g_sEngineSystemBaseVtable,40,1015beac,15beac,10041f90,ReturnVoidStub_10041f90,undefined ReturnVoidStub_10041f90(),False
+1015be84,g_sEngineSystemBaseVtable,44,1015beb0,15beb0,10130b00,SystemStartupConfigCandidate,undefined SystemStartupConfigCandidate(),True
+1015be84,g_sEngineSystemBaseVtable,48,1015beb4,15beb4,10130b30,SystemLogMessageCandidate,undefined SystemLogMessageCandidate(),True
+1015be84,g_sEngineSystemBaseVtable,52,1015beb8,15beb8,101309f0,ReadTimestampAndConvert_101309f0,undefined ReadTimestampAndConvert_101309f0(),False
+1015be84,g_sEngineSystemBaseVtable,56,1015bebc,15bebc,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
+1015be84,g_sEngineSystemBaseVtable,60,1015bec0,15bec0,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
+1015be84,g_sEngineSystemBaseVtable,64,1015bec4,15bec4,10148600,SystemPrintWarningFormatted,undefined SystemPrintWarningFormatted(),False
+1015be84,g_sEngineSystemBaseVtable,68,1015bec8,15bec8,101480e0,FormatVariadicString101480e0,"void FormatVariadicString101480e0(void * unused, char * format, ...)",False
+1015be84,g_sEngineSystemBaseVtable,72,1015becc,15becc,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
+1015be84,g_sEngineSystemBaseVtable,76,1015bed0,15bed0,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
+1015be84,g_sEngineSystemBaseVtable,80,1015bed4,15bed4,10130b10,SystemArgumentCallbackForwarder,undefined SystemArgumentCallbackForwarder(),False
+1015be84,g_sEngineSystemBaseVtable,84,1015bed8,15bed8,10130b60,SystemMessageBox2Candidate,undefined SystemMessageBox2Candidate(),False
+1015be84,g_sEngineSystemBaseVtable,88,1015bedc,15bedc,10130b40,SystemMessageBoxCandidate,undefined SystemMessageBoxCandidate(),False
+1015bee0,g_sWin32SystemServicesVtable,0,1015bee0,15bee0,10130c00,DeletingDestructWin32SystemServices,"void * __thiscall DeletingDestructWin32SystemServices(void * this, uint flags)",False
+1015bee0,g_sWin32SystemServicesVtable,4,1015bee4,15bee4,10130c30,InitializeWin32MouseInputDevice,void __fastcall InitializeWin32MouseInputDevice(CWin32MouseInputDevice * device),False
+1015bee0,g_sWin32SystemServicesVtable,8,1015bee8,15bee8,10130c80,ReleaseWin32MouseCaptureAndClip,void __thiscall ReleaseWin32MouseCaptureAndClip(void * this),True
+1015bee0,g_sWin32SystemServicesVtable,12,1015beec,15beec,10130f50,UpdateWin32MouseCaptureState,void __fastcall UpdateWin32MouseCaptureState(CWin32MouseInputDevice * device),False
+1015bee0,g_sWin32SystemServicesVtable,16,1015bef0,15bef0,10130e10,PollWin32MouseDeltaAndCenterCursor,void __fastcall PollWin32MouseDeltaAndCenterCursor(CWin32MouseInputDevice * device),False
+1015bee0,g_sWin32SystemServicesVtable,20,1015bef4,15bef4,10130ee0,CenterWin32CursorIfActive,void __fastcall CenterWin32CursorIfActive(CWin32MouseInputDevice * device),False
+1015bee0,g_sWin32SystemServicesVtable,24,1015bef8,15bef8,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+1015bee0,g_sWin32SystemServicesVtable,28,1015befc,15befc,10131f10,GetJoystickInputBackendTypeOne,int GetJoystickInputBackendTypeOne(void),False
+1015bee0,g_sWin32SystemServicesVtable,32,1015bf00,15bf00,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 1015bf04,g_apWin32JoystickDeviceVtable,0,1015bf04,15bf04,10132040,DeletingDestructWin32JoystickDevice,"void * __thiscall DeletingDestructWin32JoystickDevice(void * this, uint flags)",False
 1015bf04,g_apWin32JoystickDeviceVtable,4,1015bf08,15bf08,10132160,InitializeWin32JoystickDevice,int __fastcall InitializeWin32JoystickDevice(CWin32JoystickDevice * device),False
 1015bf04,g_apWin32JoystickDeviceVtable,8,1015bf0c,15bf0c,10132310,SPI_jnmInit,void __cdecl SPI_jnmInit(void),True
@@ -3351,117 +3351,117 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bf5c,g_apDirectInputBaseVtable,8,1015bf64,15bf64,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
 1015bf68,g_apInputDeviceBaseVtable,0,1015bf68,15bf68,10132ff0,DestroyInputDeviceBase,"void * __thiscall DestroyInputDeviceBase(void * this, byte flags)",False
 1015bf6c,g_apDirectInputDeviceVtable,0,1015bf6c,15bf6c,101331b0,DeletingDestructDirectInputDevice,"void * __thiscall DeletingDestructDirectInputDevice(void * this, uint flags)",False
-1015bf70,g_apDirectInputManagerVtable,0,1015bf70,15bf70,101335a0,DeletingDestructDirectInputManager,"void * __thiscall DeletingDestructDirectInputManager(void * this, void * this_ptr, byte flags)",False
-1015bf70,g_apDirectInputManagerVtable,4,1015bf74,15bf74,10133620,InitializeDirectInputKeyboardDevice,int __fastcall InitializeDirectInputKeyboardDevice(void * device),False
-1015bf70,g_apDirectInputManagerVtable,8,1015bf78,15bf78,10133810,ShutdownDirectInputMouseDevice,void __fastcall ShutdownDirectInputMouseDevice(void * this_ptr),False
-1015bf70,g_apDirectInputManagerVtable,12,1015bf7c,15bf7c,101339c0,UpdateDirectInputKeyboardAcquireState,void __fastcall UpdateDirectInputKeyboardAcquireState(void * device),False
-1015bf70,g_apDirectInputManagerVtable,16,1015bf80,15bf80,10133840,PollDirectInputMouseEvents,void __fastcall PollDirectInputMouseEvents(void * this_ptr),False
-1015bf70,g_apDirectInputManagerVtable,20,1015bf84,15bf84,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-1015bf70,g_apDirectInputManagerVtable,24,1015bf88,15bf88,101337d0,AcquireDirectInputMouse,void __thiscall AcquireDirectInputMouse(void * this),False
-1015bf70,g_apDirectInputManagerVtable,28,1015bf8c,15bf8c,10133590,GetDirectInputKeyboardBackendTypeTwo,int GetDirectInputKeyboardBackendTypeTwo(void),False
-1015bf70,g_apDirectInputManagerVtable,32,1015bf90,15bf90,101337f0,UnacquireDirectInputMouse,void __thiscall UnacquireDirectInputMouse(void * this),False
+1015bf70,g_sDirectInputManagerVtable,0,1015bf70,15bf70,101335a0,DeletingDestructDirectInputManager,"void * __thiscall DeletingDestructDirectInputManager(void * this, void * this_ptr, byte flags)",False
+1015bf70,g_sDirectInputManagerVtable,4,1015bf74,15bf74,10133620,InitializeDirectInputKeyboardDevice,int __fastcall InitializeDirectInputKeyboardDevice(void * device),False
+1015bf70,g_sDirectInputManagerVtable,8,1015bf78,15bf78,10133810,ShutdownDirectInputMouseDevice,void __fastcall ShutdownDirectInputMouseDevice(void * this_ptr),False
+1015bf70,g_sDirectInputManagerVtable,12,1015bf7c,15bf7c,101339c0,UpdateDirectInputKeyboardAcquireState,void __fastcall UpdateDirectInputKeyboardAcquireState(void * device),False
+1015bf70,g_sDirectInputManagerVtable,16,1015bf80,15bf80,10133840,PollDirectInputMouseEvents,void __fastcall PollDirectInputMouseEvents(void * this_ptr),False
+1015bf70,g_sDirectInputManagerVtable,20,1015bf84,15bf84,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+1015bf70,g_sDirectInputManagerVtable,24,1015bf88,15bf88,101337d0,AcquireDirectInputMouse,void __thiscall AcquireDirectInputMouse(void * this),False
+1015bf70,g_sDirectInputManagerVtable,28,1015bf8c,15bf8c,10133590,GetDirectInputKeyboardBackendTypeTwo,int GetDirectInputKeyboardBackendTypeTwo(void),False
+1015bf70,g_sDirectInputManagerVtable,32,1015bf90,15bf90,101337f0,UnacquireDirectInputMouse,void __thiscall UnacquireDirectInputMouse(void * this),False
 1015bf94,g_apDirectInputManagerThunkVtable,0,1015bf94,15bf94,10134280,DeletingDestructDirectInputManagerThunk,"void __thiscall DeletingDestructDirectInputManagerThunk(void * this, void * arg, byte flags)",False
 1015bf94,g_apDirectInputManagerThunkVtable,4,1015bf98,15bf98,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
 1015bf94,g_apDirectInputManagerThunkVtable,8,1015bf9c,15bf9c,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
 1015bfa0,g_apSoundSystemBaseThunkVtable,0,1015bfa0,15bfa0,10134290,DeletingDestructSoundSystemBaseThunk,"void __thiscall DeletingDestructSoundSystemBaseThunk(void * this, void * arg, byte flags)",False
 1015bfa0,g_apSoundSystemBaseThunkVtable,4,1015bfa4,15bfa4,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
 1015bfa0,g_apSoundSystemBaseThunkVtable,8,1015bfa8,15bfa8,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
-1015bfac,g_apSoundSystemBaseVtable,0,1015bfac,15bfac,10133a40,DeletingDestructSoundSystemBase,"void * __thiscall DeletingDestructSoundSystemBase(void * this, void * this_ptr, byte flags)",False
-1015bfac,g_apSoundSystemBaseVtable,4,1015bfb0,15bfb0,10133b60,InitializeDirectInputMouseAndLightGun,int __fastcall InitializeDirectInputMouseAndLightGun(CDirectInputLightGunDevice * device),False
-1015bfac,g_apSoundSystemBaseVtable,8,1015bfb4,15bfb4,10134020,ShutdownDirectInputManager,void __thiscall ShutdownDirectInputManager(void * this),False
-1015bfac,g_apSoundSystemBaseVtable,12,1015bfb8,15bfb8,10134090,UpdateDirectInputDualAcquireState,void __fastcall UpdateDirectInputDualAcquireState(CDirectInputLightGunDevice * device),False
-1015bfac,g_apSoundSystemBaseVtable,16,1015bfbc,15bfbc,101340e0,PollDirectInputDeviceStateAndQueueEvent,void __fastcall PollDirectInputDeviceStateAndQueueEvent(CDirectInputLightGunDevice * device),False
-1015bfac,g_apSoundSystemBaseVtable,20,1015bfc0,15bfc0,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-1015bfac,g_apSoundSystemBaseVtable,24,1015bfc4,15bfc4,10134050,AcquireDirectInputMouseAndKeyboard,void __thiscall AcquireDirectInputMouseAndKeyboard(void * this),False
-1015bfac,g_apSoundSystemBaseVtable,28,1015bfc8,15bfc8,10133a30,GetDirectInputMouseBackendTypeThree,int GetDirectInputMouseBackendTypeThree(void),False
-1015bfac,g_apSoundSystemBaseVtable,32,1015bfcc,15bfcc,10134070,UnacquireDirectInputMouseAndKeyboard,void __thiscall UnacquireDirectInputMouseAndKeyboard(void * this),False
+1015bfac,g_sSoundSystemBaseVtable,0,1015bfac,15bfac,10133a40,DeletingDestructSoundSystemBase,"void * __thiscall DeletingDestructSoundSystemBase(void * this, void * this_ptr, byte flags)",False
+1015bfac,g_sSoundSystemBaseVtable,4,1015bfb0,15bfb0,10133b60,InitializeDirectInputMouseAndLightGun,int __fastcall InitializeDirectInputMouseAndLightGun(CDirectInputLightGunDevice * device),False
+1015bfac,g_sSoundSystemBaseVtable,8,1015bfb4,15bfb4,10134020,ShutdownDirectInputManager,void __thiscall ShutdownDirectInputManager(void * this),False
+1015bfac,g_sSoundSystemBaseVtable,12,1015bfb8,15bfb8,10134090,UpdateDirectInputDualAcquireState,void __fastcall UpdateDirectInputDualAcquireState(CDirectInputLightGunDevice * device),False
+1015bfac,g_sSoundSystemBaseVtable,16,1015bfbc,15bfbc,101340e0,PollDirectInputDeviceStateAndQueueEvent,void __fastcall PollDirectInputDeviceStateAndQueueEvent(CDirectInputLightGunDevice * device),False
+1015bfac,g_sSoundSystemBaseVtable,20,1015bfc0,15bfc0,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+1015bfac,g_sSoundSystemBaseVtable,24,1015bfc4,15bfc4,10134050,AcquireDirectInputMouseAndKeyboard,void __thiscall AcquireDirectInputMouseAndKeyboard(void * this),False
+1015bfac,g_sSoundSystemBaseVtable,28,1015bfc8,15bfc8,10133a30,GetDirectInputMouseBackendTypeThree,int GetDirectInputMouseBackendTypeThree(void),False
+1015bfac,g_sSoundSystemBaseVtable,32,1015bfcc,15bfcc,10134070,UnacquireDirectInputMouseAndKeyboard,void __thiscall UnacquireDirectInputMouseAndKeyboard(void * this),False
 1015bfd0,g_apDirectSoundBackendVtable,0,1015bfd0,15bfd0,10135000,DirectSoundBackendDeletingDestructorThunk,undefined DirectSoundBackendDeletingDestructorThunk(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,0,1015bfd4,15bfd4,10134360,DeletingDestructDirectSoundBackend,"void * __thiscall DeletingDestructDirectSoundBackend(void * this, void * this_ptr, byte flags)",False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,4,1015bfd8,15bfd8,10134a00,DirectSoundBackendStartup,undefined DirectSoundBackendStartup(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,8,1015bfdc,15bfdc,1012e870,SoftwareSoundMixerPlay,undefined SoftwareSoundMixerPlay(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,12,1015bfe0,15bfe0,1012eb20,ClearSoundChannelsByEntityAndChannel,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,16,1015bfe4,15bfe4,1012ebe0,SoftwareSoundMixerUpdate,undefined SoftwareSoundMixerUpdate(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,20,1015bfe8,15bfe8,1012ebb0,SoftwareSoundMixerSetListener,undefined SoftwareSoundMixerSetListener(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,24,1015bfec,15bfec,10134470,ReinitializeDirectSoundDeviceIfReset,"void __thiscall ReinitializeDirectSoundDeviceIfReset(void * this, int reset_flag)",False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,28,1015bff0,15bff0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,32,1015bff4,15bff4,10134b60,DirectSoundBackendGetDmaPosition,undefined DirectSoundBackendGetDmaPosition(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,36,1015bff8,15bff8,10134a40,DirectSoundBackendClearBuffer,undefined DirectSoundBackendClearBuffer(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,40,1015bffc,15bffc,10134bb0,DirectSoundBackendUpdate,undefined DirectSoundBackendUpdate(),False
-1015bfd4,g_apDirectSoundBackendVtable_1015bfd4,44,1015c000,15c000,10134de0,DirectSoundBackendTransferPaintBuffer,undefined DirectSoundBackendTransferPaintBuffer(),False
+1015bfd4,g_sDirectSoundBackendVtable,0,1015bfd4,15bfd4,10134360,DeletingDestructDirectSoundBackend,"void * __thiscall DeletingDestructDirectSoundBackend(void * this, void * this_ptr, byte flags)",False
+1015bfd4,g_sDirectSoundBackendVtable,4,1015bfd8,15bfd8,10134a00,DirectSoundBackendStartup,undefined DirectSoundBackendStartup(),False
+1015bfd4,g_sDirectSoundBackendVtable,8,1015bfdc,15bfdc,1012e870,SoftwareSoundMixerPlay,undefined SoftwareSoundMixerPlay(),False
+1015bfd4,g_sDirectSoundBackendVtable,12,1015bfe0,15bfe0,1012eb20,ClearSoundChannelsByEntityAndChannel,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
+1015bfd4,g_sDirectSoundBackendVtable,16,1015bfe4,15bfe4,1012ebe0,SoftwareSoundMixerUpdate,undefined SoftwareSoundMixerUpdate(),False
+1015bfd4,g_sDirectSoundBackendVtable,20,1015bfe8,15bfe8,1012ebb0,SoftwareSoundMixerSetListener,undefined SoftwareSoundMixerSetListener(),False
+1015bfd4,g_sDirectSoundBackendVtable,24,1015bfec,15bfec,10134470,ReinitializeDirectSoundDeviceIfReset,"void __thiscall ReinitializeDirectSoundDeviceIfReset(void * this, int reset_flag)",False
+1015bfd4,g_sDirectSoundBackendVtable,28,1015bff0,15bff0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015bfd4,g_sDirectSoundBackendVtable,32,1015bff4,15bff4,10134b60,DirectSoundBackendGetDmaPosition,undefined DirectSoundBackendGetDmaPosition(),False
+1015bfd4,g_sDirectSoundBackendVtable,36,1015bff8,15bff8,10134a40,DirectSoundBackendClearBuffer,undefined DirectSoundBackendClearBuffer(),False
+1015bfd4,g_sDirectSoundBackendVtable,40,1015bffc,15bffc,10134bb0,DirectSoundBackendUpdate,undefined DirectSoundBackendUpdate(),False
+1015bfd4,g_sDirectSoundBackendVtable,44,1015c000,15c000,10134de0,DirectSoundBackendTransferPaintBuffer,undefined DirectSoundBackendTransferPaintBuffer(),False
 1015c688,g_apDirectSound3DBackendThunkVtable,0,1015c688,15c688,10137460,DeletingDestructDirectSound3DBackendThunk,"void __thiscall DeletingDestructDirectSound3DBackendThunk(void * this, void * arg, byte flags)",False
-1015c68c,g_apDirectSound3DBackendVtable,0,1015c68c,15c68c,101350e0,DeletingDestructDirectSound3DBackend,"void * __thiscall DeletingDestructDirectSound3DBackend(void * this, void * this_ptr, byte flags)",False
-1015c68c,g_apDirectSound3DBackendVtable,4,1015c690,15c690,10135100,DirectSound3DBackendInit,undefined DirectSound3DBackendInit(),False
-1015c68c,g_apDirectSound3DBackendVtable,8,1015c694,15c694,101362d0,DirectSound3DBackendPlay,undefined DirectSound3DBackendPlay(),False
-1015c68c,g_apDirectSound3DBackendVtable,12,1015c698,15c698,101361a0,DirectSound3DBackendStop,undefined DirectSound3DBackendStop(),False
-1015c68c,g_apDirectSound3DBackendVtable,16,1015c69c,15c69c,10135bf0,CDirectSound3DBackend::DirectSound3DBackendUpdate,void __thiscall DirectSound3DBackendUpdate(CDirectSound3DBackend * this),False
-1015c68c,g_apDirectSound3DBackendVtable,20,1015c6a0,15c6a0,10135bb0,CDirectSound3DBackend::DirectSound3DBackendSetListener,"void __thiscall DirectSound3DBackendSetListener(CDirectSound3DBackend * this, float * pos, float * vel, float * angles)",False
-1015c68c,g_apDirectSound3DBackendVtable,24,1015c6a4,15c6a4,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
-1015c68c,g_apDirectSound3DBackendVtable,28,1015c6a8,15c6a8,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015c68c,g_sDirectSound3DBackendVtable,0,1015c68c,15c68c,101350e0,DeletingDestructDirectSound3DBackend,"void * __thiscall DeletingDestructDirectSound3DBackend(void * this, void * this_ptr, byte flags)",False
+1015c68c,g_sDirectSound3DBackendVtable,4,1015c690,15c690,10135100,DirectSound3DBackendInit,undefined DirectSound3DBackendInit(),False
+1015c68c,g_sDirectSound3DBackendVtable,8,1015c694,15c694,101362d0,DirectSound3DBackendPlay,undefined DirectSound3DBackendPlay(),False
+1015c68c,g_sDirectSound3DBackendVtable,12,1015c698,15c698,101361a0,DirectSound3DBackendStop,undefined DirectSound3DBackendStop(),False
+1015c68c,g_sDirectSound3DBackendVtable,16,1015c69c,15c69c,10135bf0,CDirectSound3DBackend::DirectSound3DBackendUpdate,void __thiscall DirectSound3DBackendUpdate(CDirectSound3DBackend * this),False
+1015c68c,g_sDirectSound3DBackendVtable,20,1015c6a0,15c6a0,10135bb0,CDirectSound3DBackend::DirectSound3DBackendSetListener,"void __thiscall DirectSound3DBackendSetListener(CDirectSound3DBackend * this, float * pos, float * vel, float * angles)",False
+1015c68c,g_sDirectSound3DBackendVtable,24,1015c6a4,15c6a4,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015c68c,g_sDirectSound3DBackendVtable,28,1015c6a8,15c6a8,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015c6bc,g_apDirectSoundBufferVtable,0,1015c6bc,15c6bc,10136ab0,DeletingDestructDirectSoundBuffer,"void * __thiscall DeletingDestructDirectSoundBuffer(void * this, uint flags)",False
 1015c6c0,g_apDirectSound3DBufferVtable,0,1015c6c0,15c6c0,10136e10,DeletingDestructDirectSound3DBuffer,"void * __thiscall DeletingDestructDirectSound3DBuffer(void * this, uint flags)",False
 1015c6c4,g_apDirectSound3DListenerVtable,0,1015c6c4,15c6c4,101370f0,DeletingDestructDirectSound3DListener,"void * __thiscall DeletingDestructDirectSound3DListener(void * this, uint flags)",False
-1015c778,g_apA3DSoundBackendVtable,0,1015c778,15c778,10138b80,DeletingDestructA3DSoundBackend,"void * __thiscall DeletingDestructA3DSoundBackend(void * this, uint flags)",False
-1015c778,g_apA3DSoundBackendVtable,4,1015c77c,15c77c,10138d50,A3DSoundBackendInit,undefined A3DSoundBackendInit(),False
-1015c778,g_apA3DSoundBackendVtable,8,1015c780,15c780,10139e00,A3DSoundBackendPlay,undefined A3DSoundBackendPlay(),False
-1015c778,g_apA3DSoundBackendVtable,12,1015c784,15c784,10139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,"int __thiscall EnumerateOrClearA3DSoundObjects(CA3DSoundBackend * this, int channel_index, int entity_index, void * unused, uint flags_mask)",False
-1015c778,g_apA3DSoundBackendVtable,16,1015c788,15c788,10139850,UpdateA3DSoundListenerAndCvars,void __fastcall UpdateA3DSoundListenerAndCvars(CA3DSoundBackend * backend),False
-1015c778,g_apA3DSoundBackendVtable,20,1015c78c,15c78c,10139810,CA3DSoundBackend::UpdateA3DListenerTransformWrapper,"void __thiscall UpdateA3DListenerTransformWrapper(CA3DSoundBackend * this, float * position, float * forward, float * up)",False
-1015c778,g_apA3DSoundBackendVtable,24,1015c790,15c790,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
-1015c778,g_apA3DSoundBackendVtable,28,1015c794,15c794,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
-1015c888,g_apEngineRootVtable,0,1015c888,15c888,1013b7b0,DeletingDestructEngineRoot,"void * __thiscall DeletingDestructEngineRoot(void * this, uint flags)",False
-1015c888,g_apEngineRootVtable,4,1015c88c,15c88c,1013cc30,CRealShineApp_mfInitialize,undefined CRealShineApp_mfInitialize(),False
-1015c888,g_apEngineRootVtable,8,1015c890,15c890,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
-1015c888,g_apEngineRootVtable,12,1015c894,15c894,101478a0,InitializeInputSubsystem,undefined InitializeInputSubsystem(),False
-1015c888,g_apEngineRootVtable,16,1015c898,15c898,101478c0,LoadInputDeviceConfigWrapper,int LoadInputDeviceConfigWrapper(void),False
-1015c888,g_apEngineRootVtable,20,1015c89c,15c89c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
-1015c888,g_apEngineRootVtable,24,1015c8a0,15c8a0,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
-1015c888,g_apEngineRootVtable,28,1015c8a4,15c8a4,1013c280,OpenSystemDevicesCandidate,undefined OpenSystemDevicesCandidate(),False
-1015c888,g_apEngineRootVtable,32,1015c8a8,15c8a8,1013c310,ShutdownRendererSubsystems,void __fastcall ShutdownRendererSubsystems(void * this_ptr),False
-1015c888,g_apEngineRootVtable,36,1015c8ac,15c8ac,10130fc0,PumpWin32WindowMessagesAndFrame,void __cdecl PumpWin32WindowMessagesAndFrame(void),False
-1015c888,g_apEngineRootVtable,40,1015c8b0,15c8b0,1013d710,CRealShineApp::RunEngineMainFrame,"void __thiscall RunEngineMainFrame(CRealShineApp * this, uint arg1, float deltaSec)",False
-1015c888,g_apEngineRootVtable,44,1015c8b4,15c8b4,10130b00,SystemStartupConfigCandidate,undefined SystemStartupConfigCandidate(),True
-1015c888,g_apEngineRootVtable,48,1015c8b8,15c8b8,10130b30,SystemLogMessageCandidate,undefined SystemLogMessageCandidate(),True
-1015c888,g_apEngineRootVtable,52,1015c8bc,15c8bc,101309f0,ReadTimestampAndConvert_101309f0,undefined ReadTimestampAndConvert_101309f0(),False
-1015c888,g_apEngineRootVtable,56,1015c8c0,15c8c0,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
-1015c888,g_apEngineRootVtable,60,1015c8c4,15c8c4,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
-1015c888,g_apEngineRootVtable,64,1015c8c8,15c8c8,10148600,SystemPrintWarningFormatted,undefined SystemPrintWarningFormatted(),False
-1015c888,g_apEngineRootVtable,68,1015c8cc,15c8cc,101480e0,FormatVariadicString101480e0,"void FormatVariadicString101480e0(void * unused, char * format, ...)",False
-1015c888,g_apEngineRootVtable,72,1015c8d0,15c8d0,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
-1015c888,g_apEngineRootVtable,76,1015c8d4,15c8d4,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
-1015c888,g_apEngineRootVtable,80,1015c8d8,15c8d8,10130b10,SystemArgumentCallbackForwarder,undefined SystemArgumentCallbackForwarder(),False
-1015c888,g_apEngineRootVtable,84,1015c8dc,15c8dc,10130b60,SystemMessageBox2Candidate,undefined SystemMessageBox2Candidate(),False
-1015c888,g_apEngineRootVtable,88,1015c8e0,15c8e0,10130b40,SystemMessageBoxCandidate,undefined SystemMessageBoxCandidate(),False
-1015c930,g_apCConsoleVtable,0,1015c930,15c930,10145370,CConsole::ActivateConsoleInputMode,void __thiscall ActivateConsoleInputMode(CConsole * this),False
-1015c930,g_apCConsoleVtable,4,1015c934,15c934,101453b0,ClearRenderTargetAndInitState101453b0,void __fastcall ClearRenderTargetAndInitState101453b0(void * obj),False
-1015c930,g_apCConsoleVtable,8,1015c938,15c938,10144fc0,CConsole::ConsoleInitialize,void __thiscall ConsoleInitialize(CConsole * this),False
-1015c930,g_apCConsoleVtable,12,1015c93c,15c93c,10145530,ConsoleAppendFormattedText,"void __cdecl ConsoleAppendFormattedText(CConsole * this, char * fmt, ...)",False
-1015c930,g_apCConsoleVtable,16,1015c940,15c940,101456c0,CConsole::ConsoleExecuteCommandLine,"void __thiscall ConsoleExecuteCommandLine(CConsole * this, char * pszCommand)",False
-1015c930,g_apCConsoleVtable,20,1015c944,15c944,101466b0,RenderConsoleOverlay,void __thiscall RenderConsoleOverlay(void * this),False
-1015c930,g_apCConsoleVtable,24,1015c948,15c948,10144f90,IsObjectStateEqualToOne10144f90,bool __fastcall IsObjectStateEqualToOne10144f90(void * obj),False
-1015c930,g_apCConsoleVtable,28,1015c94c,15c94c,10145820,ResetCameraOrViewportFields10145820,void __fastcall ResetCameraOrViewportFields10145820(void * obj),False
-1015c930,g_apCConsoleVtable,32,1015c950,15c950,10144fa0,CConsole::DeletingDestructConsoleSystem,"CConsole * __thiscall DeletingDestructConsoleSystem(CConsole * this, uint flags)",False
-1015c958,g_apSystemInterfaceVtable,0,1015c958,15c958,10147920,DeletingDestructSystemInterface,"void * __thiscall DeletingDestructSystemInterface(void * this, uint flags)",False
-1015c958,g_apSystemInterfaceVtable,4,1015c95c,15c95c,10147950,InitializeSystemAndDevices,undefined InitializeSystemAndDevices(),False
-1015c958,g_apSystemInterfaceVtable,8,1015c960,15c960,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
-1015c958,g_apSystemInterfaceVtable,12,1015c964,15c964,101479f0,ConstructInputObject,undefined ConstructInputObject(),False
-1015c958,g_apSystemInterfaceVtable,16,1015c968,15c968,10147a50,LoadInputDeviceConfig,undefined LoadInputDeviceConfig(),False
-1015c958,g_apSystemInterfaceVtable,20,1015c96c,15c96c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
-1015c958,g_apSystemInterfaceVtable,24,1015c970,15c970,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
-1015c958,g_apSystemInterfaceVtable,28,1015c974,15c974,10130ab0,ReturnZeroInputStubA,int ReturnZeroInputStubA(void),False
-1015c958,g_apSystemInterfaceVtable,32,1015c978,15c978,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-1015c958,g_apSystemInterfaceVtable,36,1015c97c,15c97c,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
-1015c958,g_apSystemInterfaceVtable,40,1015c980,15c980,10041f90,ReturnVoidStub_10041f90,undefined ReturnVoidStub_10041f90(),False
-1015c958,g_apSystemInterfaceVtable,44,1015c984,15c984,10147b70,SystemStartupConfigCandidate,undefined SystemStartupConfigCandidate(),False
-1015c958,g_apSystemInterfaceVtable,48,1015c988,15c988,10148030,SystemLogMessageCandidate,undefined SystemLogMessageCandidate(),False
-1015c958,g_apSystemInterfaceVtable,52,1015c98c,15c98c,10148b90,GetCurrentTimeMilliseconds,int GetCurrentTimeMilliseconds(void),False
-1015c958,g_apSystemInterfaceVtable,56,1015c990,15c990,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
-1015c958,g_apSystemInterfaceVtable,60,1015c994,15c994,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
-1015c958,g_apSystemInterfaceVtable,64,1015c998,15c998,10148600,SystemPrintWarningFormatted,undefined SystemPrintWarningFormatted(),False
-1015c958,g_apSystemInterfaceVtable,68,1015c99c,15c99c,101480e0,FormatVariadicString101480e0,"void FormatVariadicString101480e0(void * unused, char * format, ...)",False
-1015c958,g_apSystemInterfaceVtable,72,1015c9a0,15c9a0,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
-1015c958,g_apSystemInterfaceVtable,76,1015c9a4,15c9a4,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
-1015c958,g_apSystemInterfaceVtable,80,1015c9a8,15c9a8,10147fe0,HandleHelpCommandLineArg,"void __thiscall HandleHelpCommandLineArg(void * this, int * this_ptr, undefined4 unused, int argv, int * arg_idx)",False
-1015c958,g_apSystemInterfaceVtable,84,1015c9ac,15c9ac,101480b0,SystemMessageCandidate,undefined SystemMessageCandidate(),False
+1015c778,g_sA3DSoundBackendVtable,0,1015c778,15c778,10138b80,DeletingDestructA3DSoundBackend,"void * __thiscall DeletingDestructA3DSoundBackend(void * this, uint flags)",False
+1015c778,g_sA3DSoundBackendVtable,4,1015c77c,15c77c,10138d50,A3DSoundBackendInit,undefined A3DSoundBackendInit(),False
+1015c778,g_sA3DSoundBackendVtable,8,1015c780,15c780,10139e00,A3DSoundBackendPlay,undefined A3DSoundBackendPlay(),False
+1015c778,g_sA3DSoundBackendVtable,12,1015c784,15c784,10139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,"int __thiscall EnumerateOrClearA3DSoundObjects(CA3DSoundBackend * this, int channel_index, int entity_index, void * unused, uint flags_mask)",False
+1015c778,g_sA3DSoundBackendVtable,16,1015c788,15c788,10139850,UpdateA3DSoundListenerAndCvars,void __fastcall UpdateA3DSoundListenerAndCvars(CA3DSoundBackend * backend),False
+1015c778,g_sA3DSoundBackendVtable,20,1015c78c,15c78c,10139810,CA3DSoundBackend::UpdateA3DListenerTransformWrapper,"void __thiscall UpdateA3DListenerTransformWrapper(CA3DSoundBackend * this, float * position, float * forward, float * up)",False
+1015c778,g_sA3DSoundBackendVtable,24,1015c790,15c790,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015c778,g_sA3DSoundBackendVtable,28,1015c794,15c794,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015c888,g_sEngineRootVtable,0,1015c888,15c888,1013b7b0,DeletingDestructEngineRoot,"void * __thiscall DeletingDestructEngineRoot(void * this, uint flags)",False
+1015c888,g_sEngineRootVtable,4,1015c88c,15c88c,1013cc30,CRealShineApp_mfInitialize,undefined CRealShineApp_mfInitialize(),False
+1015c888,g_sEngineRootVtable,8,1015c890,15c890,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
+1015c888,g_sEngineRootVtable,12,1015c894,15c894,101478a0,InitializeInputSubsystem,undefined InitializeInputSubsystem(),False
+1015c888,g_sEngineRootVtable,16,1015c898,15c898,101478c0,LoadInputDeviceConfigWrapper,int LoadInputDeviceConfigWrapper(void),False
+1015c888,g_sEngineRootVtable,20,1015c89c,15c89c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+1015c888,g_sEngineRootVtable,24,1015c8a0,15c8a0,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
+1015c888,g_sEngineRootVtable,28,1015c8a4,15c8a4,1013c280,OpenSystemDevicesCandidate,undefined OpenSystemDevicesCandidate(),False
+1015c888,g_sEngineRootVtable,32,1015c8a8,15c8a8,1013c310,ShutdownRendererSubsystems,void __fastcall ShutdownRendererSubsystems(void * this_ptr),False
+1015c888,g_sEngineRootVtable,36,1015c8ac,15c8ac,10130fc0,PumpWin32WindowMessagesAndFrame,void __cdecl PumpWin32WindowMessagesAndFrame(void),False
+1015c888,g_sEngineRootVtable,40,1015c8b0,15c8b0,1013d710,CRealShineApp::RunEngineMainFrame,"void __thiscall RunEngineMainFrame(CRealShineApp * this, uint arg1, float deltaSec)",False
+1015c888,g_sEngineRootVtable,44,1015c8b4,15c8b4,10130b00,SystemStartupConfigCandidate,undefined SystemStartupConfigCandidate(),True
+1015c888,g_sEngineRootVtable,48,1015c8b8,15c8b8,10130b30,SystemLogMessageCandidate,undefined SystemLogMessageCandidate(),True
+1015c888,g_sEngineRootVtable,52,1015c8bc,15c8bc,101309f0,ReadTimestampAndConvert_101309f0,undefined ReadTimestampAndConvert_101309f0(),False
+1015c888,g_sEngineRootVtable,56,1015c8c0,15c8c0,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
+1015c888,g_sEngineRootVtable,60,1015c8c4,15c8c4,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
+1015c888,g_sEngineRootVtable,64,1015c8c8,15c8c8,10148600,SystemPrintWarningFormatted,undefined SystemPrintWarningFormatted(),False
+1015c888,g_sEngineRootVtable,68,1015c8cc,15c8cc,101480e0,FormatVariadicString101480e0,"void FormatVariadicString101480e0(void * unused, char * format, ...)",False
+1015c888,g_sEngineRootVtable,72,1015c8d0,15c8d0,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
+1015c888,g_sEngineRootVtable,76,1015c8d4,15c8d4,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
+1015c888,g_sEngineRootVtable,80,1015c8d8,15c8d8,10130b10,SystemArgumentCallbackForwarder,undefined SystemArgumentCallbackForwarder(),False
+1015c888,g_sEngineRootVtable,84,1015c8dc,15c8dc,10130b60,SystemMessageBox2Candidate,undefined SystemMessageBox2Candidate(),False
+1015c888,g_sEngineRootVtable,88,1015c8e0,15c8e0,10130b40,SystemMessageBoxCandidate,undefined SystemMessageBoxCandidate(),False
+1015c930,g_sCConsoleVtable,0,1015c930,15c930,10145370,CConsole::ActivateConsoleInputMode,void __thiscall ActivateConsoleInputMode(CConsole * this),False
+1015c930,g_sCConsoleVtable,4,1015c934,15c934,101453b0,ClearRenderTargetAndInitState101453b0,void __fastcall ClearRenderTargetAndInitState101453b0(void * obj),False
+1015c930,g_sCConsoleVtable,8,1015c938,15c938,10144fc0,CConsole::ConsoleInitialize,void __thiscall ConsoleInitialize(CConsole * this),False
+1015c930,g_sCConsoleVtable,12,1015c93c,15c93c,10145530,ConsoleAppendFormattedText,"void __cdecl ConsoleAppendFormattedText(CConsole * this, char * fmt, ...)",False
+1015c930,g_sCConsoleVtable,16,1015c940,15c940,101456c0,CConsole::ConsoleExecuteCommandLine,"void __thiscall ConsoleExecuteCommandLine(CConsole * this, char * pszCommand)",False
+1015c930,g_sCConsoleVtable,20,1015c944,15c944,101466b0,RenderConsoleOverlay,void __thiscall RenderConsoleOverlay(void * this),False
+1015c930,g_sCConsoleVtable,24,1015c948,15c948,10144f90,IsObjectStateEqualToOne10144f90,bool __fastcall IsObjectStateEqualToOne10144f90(void * obj),False
+1015c930,g_sCConsoleVtable,28,1015c94c,15c94c,10145820,ResetCameraOrViewportFields10145820,void __fastcall ResetCameraOrViewportFields10145820(void * obj),False
+1015c930,g_sCConsoleVtable,32,1015c950,15c950,10144fa0,CConsole::DeletingDestructConsoleSystem,"CConsole * __thiscall DeletingDestructConsoleSystem(CConsole * this, uint flags)",False
+1015c958,g_sSystemInterfaceVtable,0,1015c958,15c958,10147920,DeletingDestructSystemInterface,"void * __thiscall DeletingDestructSystemInterface(void * this, uint flags)",False
+1015c958,g_sSystemInterfaceVtable,4,1015c95c,15c95c,10147950,InitializeSystemAndDevices,undefined InitializeSystemAndDevices(),False
+1015c958,g_sSystemInterfaceVtable,8,1015c960,15c960,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
+1015c958,g_sSystemInterfaceVtable,12,1015c964,15c964,101479f0,ConstructInputObject,undefined ConstructInputObject(),False
+1015c958,g_sSystemInterfaceVtable,16,1015c968,15c968,10147a50,LoadInputDeviceConfig,undefined LoadInputDeviceConfig(),False
+1015c958,g_sSystemInterfaceVtable,20,1015c96c,15c96c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+1015c958,g_sSystemInterfaceVtable,24,1015c970,15c970,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
+1015c958,g_sSystemInterfaceVtable,28,1015c974,15c974,10130ab0,ReturnZeroInputStubA,int ReturnZeroInputStubA(void),False
+1015c958,g_sSystemInterfaceVtable,32,1015c978,15c978,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
+1015c958,g_sSystemInterfaceVtable,36,1015c97c,15c97c,10150ba4,MSVCRT.DLL::_purecall,undefined _purecall(),True
+1015c958,g_sSystemInterfaceVtable,40,1015c980,15c980,10041f90,ReturnVoidStub_10041f90,undefined ReturnVoidStub_10041f90(),False
+1015c958,g_sSystemInterfaceVtable,44,1015c984,15c984,10147b70,SystemStartupConfigCandidate,undefined SystemStartupConfigCandidate(),False
+1015c958,g_sSystemInterfaceVtable,48,1015c988,15c988,10148030,SystemLogMessageCandidate,undefined SystemLogMessageCandidate(),False
+1015c958,g_sSystemInterfaceVtable,52,1015c98c,15c98c,10148b90,GetCurrentTimeMilliseconds,int GetCurrentTimeMilliseconds(void),False
+1015c958,g_sSystemInterfaceVtable,56,1015c990,15c990,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
+1015c958,g_sSystemInterfaceVtable,60,1015c994,15c994,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
+1015c958,g_sSystemInterfaceVtable,64,1015c998,15c998,10148600,SystemPrintWarningFormatted,undefined SystemPrintWarningFormatted(),False
+1015c958,g_sSystemInterfaceVtable,68,1015c99c,15c99c,101480e0,FormatVariadicString101480e0,"void FormatVariadicString101480e0(void * unused, char * format, ...)",False
+1015c958,g_sSystemInterfaceVtable,72,1015c9a0,15c9a0,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
+1015c958,g_sSystemInterfaceVtable,76,1015c9a4,15c9a4,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
+1015c958,g_sSystemInterfaceVtable,80,1015c9a8,15c9a8,10147fe0,HandleHelpCommandLineArg,"void __thiscall HandleHelpCommandLineArg(void * this, int * this_ptr, undefined4 unused, int argv, int * arg_idx)",False
+1015c958,g_sSystemInterfaceVtable,84,1015c9ac,15c9ac,101480b0,SystemMessageCandidate,undefined SystemMessageCandidate(),False
 1015c9ec,g_apHashBucket256Vtable,0,1015c9ec,15c9ec,101499f0,DeletingDestructHashBucket256,"void * __thiscall DeletingDestructHashBucket256(void * this, uint flags)",False
 1015c9f0,g_apBucketEntry10149bf0Vtable,0,1015c9f0,15c9f0,10149bf0,DeletingDestructBucketEntry10149bf0,"void * __thiscall DeletingDestructBucketEntry10149bf0(void * this, uint flags)",False
 1015c9f4,g_apRegistryDualIndexVtable,0,1015c9f4,15c9f4,10149ce0,DeletingDestructRegistryDualIndex,"void * __thiscall DeletingDestructRegistryDualIndex(void * this, uint flags)",False

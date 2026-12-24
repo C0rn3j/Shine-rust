@@ -1079,11 +1079,12 @@ impl Sdl3Window {
 
     pub(super) fn update_demo(&mut self, dt: f32, engine_state: &mut EngineFrameState) {
         use crate::engine::demo::PlaybackEvent;
-        if let Some((_, ref mut frames)) = self.demo_timedemo {
-            *frames += 1;
-        }
         let Some(player) = self.demo_player.as_mut() else { return };
-        let (events, finished) = match player.advance(dt as f64) {
+        let result = match self.demo_timedemo {
+            Some((_, frames)) => player.advance_timedemo(frames),
+            None => player.advance(dt as f64),
+        };
+        let (events, finished) = match result {
             Ok(result) => result,
             Err(error) => {
                 self.exit_to_menu();
@@ -1094,10 +1095,12 @@ impl Sdl3Window {
                 return;
             }
         };
+        let mut received_snapshot = false;
         for event in events {
             match event {
                 PlaybackEvent::Map(name) => {
                     self.demo_last_snapshot = None;
+                    received_snapshot = false;
                     // Recorded paths are never used as filesystem paths.
                     let name = name.rsplit(['/', '\\']).next().unwrap_or("");
                     self.load_map(name, None, engine_state);
@@ -1127,6 +1130,7 @@ impl Sdl3Window {
                     }
                 }
                 PlaybackEvent::Snapshot(snapshot) => {
+                    received_snapshot = true;
                     self.demo_last_snapshot = Some(snapshot);
                 }
                 PlaybackEvent::Sound { name, volume } => {
@@ -1155,7 +1159,30 @@ impl Sdl3Window {
                 }
             }
         }
+        // A stop record can arrive with the last snapshot, even in a one-frame demo.
+        // Leave that pose visible for clear_and_swap before returning to the menu.
+        if finished && !received_snapshot {
+            let timedemo_stats = self.demo_timedemo.take();
+            self.exit_to_menu();
+            engine_state.server_active = false;
+            if let Some((start, frames)) = timedemo_stats {
+                let secs = start.elapsed().as_secs_f32().max(0.001);
+                let fps = frames as f32 / secs;
+                let msg = format!("Timedemo: {frames} frames, {secs:.2}s, {fps:.1} fps");
+                self.sub_menu.status_line = msg.clone();
+                self.push_console_line(msg);
+            } else {
+                self.sub_menu.status_line = "Demo finished".into();
+            }
+            return;
+        }
         if let (Some(player), Some(last)) = (self.demo_player.as_ref(), self.demo_last_snapshot.as_ref()) {
+            if let Some((start, frames)) = self.demo_timedemo.as_mut() {
+                if *frames == 0 {
+                    *start = Instant::now();
+                }
+                *frames += 1;
+            }
             let frame = player.frame(last);
             let (origin, view_angles) = frame.camera();
             if origin.iter().chain(view_angles.iter()).all(|v| v.is_finite()) {
@@ -1205,20 +1232,6 @@ impl Sdl3Window {
                         yaw,
                     });
                 }
-            }
-        }
-        if finished {
-            let timedemo_stats = self.demo_timedemo.take();
-            self.exit_to_menu();
-            engine_state.server_active = false;
-            if let Some((start, frames)) = timedemo_stats {
-                let secs = start.elapsed().as_secs_f32().max(0.001);
-                let fps = frames as f32 / secs;
-                let msg = format!("Timedemo: {frames} frames, {secs:.2}s, {fps:.1} fps");
-                self.sub_menu.status_line = msg.clone();
-                self.push_console_line(msg);
-            } else {
-                self.sub_menu.status_line = "Demo finished".into();
             }
         }
     }
