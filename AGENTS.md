@@ -41,6 +41,14 @@ Always build the project when you make a change.
 - Separate static findings, inferred behavior, runtime observations, and
   untested cases. Check calling conventions, register effects, relocations,
   original instructions, and error paths before adding a hook.
+- Use `python3 scripts/ghidra_mcp.py /ShineEng.dll COMMAND ...` (or
+  `/RendOGL.dll`) for baseline-checked bulk work. See
+  [Ghidra helper usage](scripts/ghidra/README.md). Run `audit` for function
+  boundaries and callbacks, `validate` for annotation issues, `inventory`
+  for calls and vtable candidates, and `stale` for old symbols in Ghidra
+  and Git. Review candidates manually. Use fresh temporary output paths.
+  `decompile` takes eight-digit VAs; `--compare` checks earlier snapshots.
+  `edit` previews locally; apply only reviewed changes, then verify and save.
 - For implementation changes, maintain the matching
   `shine-rust/progress/shineeng.json` or `shine-rust/progress/opengl.json` as described in
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;

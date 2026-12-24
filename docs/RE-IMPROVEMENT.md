@@ -6,6 +6,9 @@ items are proposals. When completing one, link the script, test, export or
 worked example and update [AGENTS.md](../AGENTS.md) with the tested workflow.
 The current agent instructions remain in force until edited.
 
+See [Ghidra helper usage](../scripts/ghidra/README.md) for the implemented
+commands. Related checks share four Java scripts to avoid repeated scans.
+
 ## Suggested order
 
 | Priority | Work | Speed benefit | Quality benefit |
@@ -37,17 +40,18 @@ DLLs. Commit between milestones.
   flags from the preceding `DEC` in `ThinkWeaponSupersonic` (`1011daa0`).
   Define nine related static initializers and three factory exception handlers
   (inventory commit `8775d8a`).
-- [ ] Add `scripts/ghidra/AuditFunctionBoundaries.java`. Flag fallthrough into
-  entries, branches using incoming flags, unexplained register dependencies,
-  missing incoming references, inconsistent stack cleanup and executable gaps.
-- [ ] Add `FindMissingCallbacks.java` and `FindUnregisteredFunctions.java`.
+- [x] [AuditFunctionBoundaries.java](../scripts/ghidra/AuditFunctionBoundaries.java)
+  reports fallthrough, incoming flags, missing references, mixed stack cleanup,
+  executable gaps, raw callback candidates and references to non-entries.
+- [ ] Classify callback and unregistered function candidates by table type.
   Walk initializers, vtables, factory records, frame events, callback arrays
   and exception metadata. Check raw pointers as well as Ghidra references.
 - [ ] Include the DLL, RVA, evidence, candidate extent and reason in each
   finding. Separate padding, embedded data, thunks, tail calls and unwind
   handlers from ordinary function candidates. Review ambiguous cases manually.
-- [ ] Test that the two repaired splits stay merged, all twelve recovered
-  entries remain defined, and a second pass creates no duplicates.
+- [x] [Live Sonic regression](../scripts/test-ghidra-mcp.py) checks that the
+  two false entries remain absent, all twelve recovered entries remain defined,
+  and repeated exports agree without changing the program token.
 
 ## 2. C++ hierarchy and virtual dispatch
 
@@ -62,7 +66,9 @@ DLLs. Commit between milestones.
 | `+0x84` | `DetonateExpiredBlasterOrSonicProjectile` | `VolumeBuhhAdvanceEffectStages` |
 | `+0xa0` | `DetonateSonicProjectile` | `UpdateVolumeBuhhDamageAndTraces` |
 
-- [ ] Add `ExportClassHierarchy.java` and `ExportVtables.java`. Cross-check
+- [x] [ExportAnalysis.java](../scripts/ghidra/ExportAnalysis.java) collects
+  typed class and factory records, references and candidate vtable slots.
+- [ ] Cross-check
   registration metadata, RTTI where available, constructor/destructor vtable
   writes, allocation sizes and class-size methods.
 - [ ] Map inherited slots, overrides, shared implementations and adjusting
@@ -81,13 +87,13 @@ DLLs. Commit between milestones.
   [refresh script](../scripts/update_progress.sh) also supports offline export.
 - [x] Exercise bulk decompilation, transactional edits and adjusted pointers
   during Sonic analysis. The temporary investigation helpers were local.
-- [ ] Extract the shared HTTP client into `scripts/ghidra_mcp.py`. Reuse it
+- [x] Extract the shared HTTP client into [ghidra_mcp.py](../scripts/ghidra_mcp.py). Reuse it
   from the exporter. Require explicit program paths, verify the on-disk hash
   against Ghidra and the selected baseline, and cache verification per session
   and program identity. Revalidate on reconnect, reopen or file change.
-- [ ] Support bulk decompilation to temporary files, compact summaries,
-  before/after diffs, layout assertions and atomic signature/variable edits.
-  Preview by default, require explicit apply, and report rollback or failures.
+- [x] Support bulk decompilation, compact summaries, diffs, layout assertions,
+  local preview and explicit apply of one prototype or variable batch.
+- [ ] Verify applied changes and rollback on a disposable project.
 - [ ] Add tests for a wrong DLL, unavailable scripting, stale change tokens,
   partial failures, idempotent reruns and preservation of user-defined data.
   Keep the existing GUI/offline workflow available.
@@ -120,16 +126,18 @@ DLLs. Commit between milestones.
 - [x] Apply adjusted pointers to Sonic trace and reflection cursors. For
   example, `10060e30` now shows `ADJ(directionZ)->flEnergy` for the store
   formerly displayed as `pfVar4[-5]`.
-- [ ] Add `AuditFunctionSignatures.java`: flag undefined returns, generic
-  parameters, untyped `this`, mismatched `RET n`, contradictory comments and
-  new decompiler warnings. Track `unaff_*`, `in_stack_*` and `extraout_*`
-  as review hints; account for stack-slot reuse and compiler helpers.
+- [x] [ValidateAnnotations.java](../scripts/ghidra/ValidateAnnotations.java)
+  flags undefined returns, generic parameters, untyped `this`, mismatched
+  `RET n` and broken fields. `decompile --compare` reports new warnings
+  and `unaff_*`, `in_stack_*` and `extraout_*` hints for selected functions.
+- [ ] Check contradictory comments and classify compiler helpers and reused slots.
 - [ ] Add structure checks for size and offset drift, out-of-bounds accesses,
   frequently used placeholder fields, array strides and interior pointers.
   Compare dependent structures and prototypes after each edit.
-- [ ] Add `AuditGlobalTypes.java`: detect undefined globals, raw cvar pointers,
-  shadowed labels, misleading type prefixes and undefined callback targets.
-- [ ] Add `AuditStaleReferences.java` plus a repository search for old names.
+- [x] `validate` checks undefined globals, raw cvar pointers, shadowed labels
+  and float prefixes. `audit` reports undefined callback candidates.
+- [ ] Extend the prefix checks to remaining naming conventions.
+- [x] Add [AuditStaleReferences.java](../scripts/ghidra/AuditStaleReferences.java) plus a repository search for old names.
   Check symbols, comments, field descriptions, bookmarks, manifests, Rust,
   scripts and documentation. Review historical quotations and shared names
   by address before replacing them.
@@ -162,7 +170,9 @@ update shared types, validate downstream decompilation and export the results.
 
 - [x] Export functions, structures, enums and globals for both DLLs using
   [ExportProgressInventory.java](../scripts/ExportProgressInventory.java).
-- [ ] Add `ExportCallGraph.java` and generate per-DLL `-vtables.csv`,
+- [x] `inventory` exports direct and indirect calls, code pointers, typedefs,
+  class records and candidate vtable slots to local JSON for either DLL.
+- [ ] Generate per-DLL `-vtables.csv`,
   `-classes.csv`, `-callbacks.csv`, `-typedefs.csv`, `-function-quality.csv`
   and `-callgraph.json` under `progress/`. Distinguish direct calls, verified
   virtual targets and unresolved indirect calls.
@@ -177,7 +187,7 @@ update shared types, validate downstream decompilation and export the results.
 
 ## 8. AGENTS.md changes to make as tooling lands
 
-- [ ] Document commands, prerequisites, preview/apply behavior, evidence
+- [x] Document commands, prerequisites, preview/apply behavior, evidence
   requirements, rollback, save and verification for each tested tool.
 - [ ] Document adjusted pointers: use the cursor's byte displacement from
   the containing object, verify the stride, then check `ADJ()` field accesses.
