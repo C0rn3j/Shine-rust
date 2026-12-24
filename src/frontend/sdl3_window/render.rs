@@ -262,7 +262,7 @@ impl Sdl3Window {
                 (sess.active_weapon, sess.recoil_kick, dp, dr, sess.view_origin_spring_offset, bob_pru, rpr, tp, sess.projectiles.as_slice(), sess.impacts.as_slice())
             } else if let Some(snap) = &self.demo_last_snapshot {
                 let demo_widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
-                (demo_widx, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
+                (demo_widx, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], self.demo_impacts.as_slice())
             } else {
                 (0, 0.0, 0.0, 0.0, [0.0; 3], [0.0; 3], [0.0, 0.0], None, &[][..], &[][..])
             };

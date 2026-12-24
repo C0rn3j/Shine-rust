@@ -259,6 +259,8 @@
       "rust": [
         "src/engine/ctf.rs::sound",
         "src/engine/demo/fire.rs::observe",
+        "src/engine/demo/impact.rs::impacts",
+        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts",
         "src/bin/shine_native.rs::inspect_demo",
         "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],
@@ -266,11 +268,13 @@
         "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions",
         "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return",
         "src/engine/demo/fire.rs::inherited_tokens_do_not_restart_fire_but_sequence_bits_do",
+        "src/engine/demo/impact.rs::temporary_impacts_fire_once_per_spawn_and_regular_events_use_sequence_bits",
+        "src/engine/demo/impact.rs::spray_uses_actor_number_instead_of_normal_and_skips_first_person",
         "tests/native_launch.rs::supplied_demo_inspector_distinguishes_models_from_events",
         "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
         "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
       ],
-      "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback also tracks changes to ten-bit player and actor events for 0x48 weapon fire, driving viewmodel, upper-body and flash rendering. Original timing and remaining event dispatch are unverified."
+      "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, blood and oil impacts from temporary objects and changed actor events. Particle behavior, exact timing and remaining events are unverified."
     },
     "0xc460": {
       "implementation": "candidate",

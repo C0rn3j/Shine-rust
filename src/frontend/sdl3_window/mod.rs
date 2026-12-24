@@ -153,6 +153,8 @@ pub struct Sdl3Window {
     demo_playing_name: Option<String>,
     demo_last_snapshot: Option<crate::engine::demo::snapshot::Snapshot>,
     demo_center_print: Option<(Vec<u8>, f64)>,
+    demo_impacts: Vec<crate::frontend::map_view::ImpactEffect>,
+    demo_impact_time: f64,
     demo_player_names: std::collections::BTreeMap<u8, String>,
     demo_player_scores: std::collections::BTreeMap<u8, (i16, f32)>,
     demo_player_teams: std::collections::BTreeMap<u8, u8>,
@@ -535,6 +537,8 @@ impl Sdl3Window {
                 demo_playing_name: None,
                 demo_last_snapshot: None,
                 demo_center_print: None,
+                demo_impacts: Vec::new(),
+                demo_impact_time: 0.0,
                 demo_player_names: std::collections::BTreeMap::new(),
                 demo_player_scores: std::collections::BTreeMap::new(),
                 demo_player_teams: std::collections::BTreeMap::new(),
@@ -721,6 +725,7 @@ impl Sdl3Window {
         self.demo_playing_name = None;
         self.demo_last_snapshot = None;
         self.demo_center_print = None;
+        self.demo_impacts.clear();
         self.demo_player_names.clear();
         self.demo_player_scores.clear();
         self.demo_player_teams.clear();
@@ -1082,6 +1087,52 @@ impl Sdl3Window {
         }
     }
 
+    fn apply_demo_impacts(&mut self, snap: &crate::engine::demo::snapshot::Snapshot) {
+        use crate::engine::demo::impact::{Kind, impacts};
+        use crate::frontend::map_view::{ImpactEffect, SurfaceMarkKind as Mark};
+        let (Some(map), Some(player)) = (&self.active_map, &self.demo_player) else { return };
+        let time = f64::from(snap.server_time);
+        if self.demo_last_snapshot.is_none() { self.demo_impact_time = time; }
+        let now = player.presentation_time(snap);
+        let age = (now - time).max(0.0) as f32;
+        let spawn = (player.scene_time(snap) - age).max(0.0);
+        let oil = |i| player.model_name(i).is_some_and(|name|
+            name.get(..13).is_some_and(|prefix| prefix.eq_ignore_ascii_case("players/lr300")));
+        for hit in impacts(self.demo_last_snapshot.as_ref(), snap, oil) {
+            let (mark, radius, weapon) = match hit.kind {
+                Kind::Bullet => {
+                    if age < 0.1 && self.advanced_graphics.particles && map.can_spawn_demo_sparks() {
+                        map.spawn_bullet_sparks(hit.incident, hit.origin, hit.normal, spawn);
+                    }
+                    (Some(Mark::Bullet), 8.0, None)
+                }
+                Kind::Grenade => (Some(Mark::Burn), 30.0, Some(3)),
+                Kind::Rocket => (Some(Mark::Burn), 50.0, Some(5)),
+                Kind::Blaster => (Some(Mark::HyperBlaster), 16.0, Some(6)),
+                Kind::Splatter { oil } if self.game_options.show_blood => {
+                    let size = 10 + (snap.sequence ^ hit.origin[0].to_bits()) % 20;
+                    (Some(if oil { Mark::Oil } else { Mark::Blood }), size as f32, None)
+                }
+                Kind::Spray { .. } if self.game_options.show_blood => (None, 20.0, None),
+                _ => continue,
+            };
+            if self.game_options.bullet_marks && let Some(kind) = mark {
+                map.project_surface_mark_at(hit.origin, hit.normal, radius, kind, [1.0; 4], spawn);
+            }
+            if weapon.is_none() && mark.is_some() { continue; }
+            let duration = if weapon.is_some() { 0.45 } else { 1.0 };
+            if age >= duration || self.demo_impacts.len() >= 128 { continue; }
+            self.demo_impacts.push(ImpactEffect {
+                pos: hit.origin, beam_start: None, color: [0.988235; 3],
+                // update_demo ages the entire batch from the previous presentation.
+                ttl: duration + (time - self.demo_impact_time) as f32,
+                size: radius, weapon_idx: weapon,
+                oil: matches!(hit.kind, Kind::Spray { oil: true }),
+                blood: matches!(hit.kind, Kind::Spray { oil: false }),
+            });
+        }
+    }
+
     pub(super) fn update_demo(&mut self, dt: f32, engine_state: &mut EngineFrameState) {
         use crate::engine::demo::PlaybackEvent;
         let Some(player) = self.demo_player.as_mut() else { return };
@@ -1112,6 +1163,7 @@ impl Sdl3Window {
                 PlaybackEvent::Map(name) => {
                     self.demo_last_snapshot = None;
                     self.demo_center_print = None;
+                    self.demo_impacts.clear();
                     received_snapshot = false;
                     // Recorded paths are never used as filesystem paths.
                     let name = name.rsplit(['/', '\\']).next().unwrap_or("");
@@ -1143,6 +1195,7 @@ impl Sdl3Window {
                 }
                 PlaybackEvent::Snapshot(snapshot) => {
                     received_snapshot = true;
+                    self.apply_demo_impacts(&snapshot);
                     self.demo_last_snapshot = Some(snapshot);
                 }
                 PlaybackEvent::Sound { name, volume } => {
@@ -1200,6 +1253,16 @@ impl Sdl3Window {
             return;
         }
         if let (Some(player), Some(last)) = (self.demo_player.as_ref(), self.demo_last_snapshot.as_ref()) {
+            let now = player.presentation_time(last);
+            if self.demo_center_print.as_ref().is_some_and(|(_, until)| now >= *until) {
+                self.demo_center_print = None;
+            }
+            let elapsed = (now - self.demo_impact_time).max(0.0) as f32;
+            self.demo_impact_time = now;
+            self.demo_impacts.retain_mut(|impact| {
+                impact.ttl -= elapsed;
+                impact.ttl > 0.0
+            });
             if let Some((start, frames)) = self.demo_timedemo.as_mut() {
                 if *frames == 0 {
                     *start = Instant::now();

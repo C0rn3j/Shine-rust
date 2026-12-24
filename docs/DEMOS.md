@@ -96,6 +96,11 @@ replace map preview bots and pickups.
   locally and 132 ms remotely. Fire events do not generate extra shots,
   sounds or ammo changes. `PM_DEAD` hides the local weapon. Dead actors
   can play a death action; separate bodies hold a final pose.
+- **Impacts:** Recorded bullet and machine-gun hits produce sparks and
+  surface marks. Grenade, rocket and blaster hits use native explosions
+  and decals. Blood and oil sprays and splatters respect the blood setting.
+  Playback checks each delivered snapshot, even when several arrive in
+  one frame. Particle variation and splatter sizes approximate the DLL.
 - **HUD:** The lower-left panel displays health, armor, ammo and slots
   1–9. The owned-weapon mask (`stats[7]`) lights each available slot.
   The active weapon (`stats[2]`) selects an [ammo tag](WEAPONS.md);

@@ -991,6 +991,27 @@ impl LoadedMap {
         kind: SurfaceMarkKind,
         color: [f32; 4],
     ) {
+        self.project_surface_mark_at(origin, normal, radius, kind, color, self.last_time.get());
+    }
+
+    #[cfg(test)]
+    pub(crate) fn demo_mark_count(&self) -> usize {
+        self.surface_marks.borrow().len()
+    }
+
+    pub(crate) fn can_spawn_demo_sparks(&self) -> bool {
+        self.particle_sprays.borrow().len() < 512
+    }
+
+    pub(crate) fn project_surface_mark_at(
+        &self,
+        origin: [f32; 3],
+        normal: [f32; 3],
+        radius: f32,
+        kind: SurfaceMarkKind,
+        color: [f32; 4],
+        spawn_time: f32,
+    ) {
         if radius <= 0.0 {
             return;
         }
@@ -1041,7 +1062,7 @@ impl LoadedMap {
             polygons,
             tex_id,
             color,
-            spawn_time: self.last_time.get(),
+            spawn_time,
             lifetime: 200.0,
             fade_alpha_only,
         });

@@ -42,6 +42,26 @@ impl ObjectState {
     pub fn origin(&self) -> [f32; 3] {
         std::array::from_fn(|i| f32::from_bits(self.fields[5 + i]))
     }
+    /// ClientEvaluateTrajectory (1000d8b0) at a recorded server timestamp.
+    pub fn position_at(&self, time: f32) -> Option<[f32; 3]> {
+        let mut p = self.origin();
+        let dt = time - f32::from_bits(self.fields[3]);
+        let duration = f32::from_bits(self.fields[4]);
+        let scale = match self.fields[2] {
+            0..=2 => return p.iter().all(|x| x.is_finite()).then_some(p),
+            3 | 6 => dt,
+            4 if duration.is_finite() && duration >= 0.0 => dt.clamp(0.0, duration),
+            5 if duration.is_finite() && duration > 0.0 => (dt / duration * std::f32::consts::TAU).sin(),
+            _ => return None,
+        };
+        for (i, v) in p.iter_mut().enumerate() {
+            *v += scale * f32::from_bits(self.fields[8 + i]);
+        }
+        if self.fields[2] == 6 {
+            p[2] -= 0.5 * dt * dt * f32::from_bits(self.fields[50]);
+        }
+        p.iter().all(|x| x.is_finite()).then_some(p)
+    }
     /// Original fields 14..=16 (`tAngles.trBase`).
     pub fn angles(&self) -> [f32; 3] {
         std::array::from_fn(|i| f32::from_bits(self.fields[14 + i]))

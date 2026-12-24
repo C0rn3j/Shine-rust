@@ -5,6 +5,7 @@ use std::io::{self, Read};
 pub mod player_state;
 pub mod object_state;
 pub mod fire;
+pub mod impact;
 pub mod death;
 pub mod snapshot;
 
@@ -769,6 +770,11 @@ impl DemoRecorder {
         let mut rec = Self { file, sequence: 0 };
         rec.write_packet(&w.bytes)?;
         Ok(rec)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn record_test_commands(&mut self, payload: &[u8]) -> io::Result<()> {
+        self.write_packet(payload)
     }
 
     fn write_packet(&mut self, payload: &[u8]) -> io::Result<()> {

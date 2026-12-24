@@ -47,6 +47,8 @@ fn staged_demo_playback() {
         assert!(window.active_map.is_none());
         assert!(window.demo_player.is_none());
         assert!(window.demo_last_snapshot.is_none());
+        assert!(window.demo_impacts.is_empty());
+        assert!(window.demo_center_print.is_none());
         assert!(window.demo_timedemo.is_none());
         assert!(window.demo_player_names.is_empty());
         assert!(window.game_session.is_none());
@@ -97,6 +99,10 @@ fn staged_demo_playback() {
     assert_eq!(window.active_map.as_ref().unwrap().demo_brush_translation(13), Some([0.0, 0.0, 182.0]));
     assert!(window.demo_last_snapshot.as_ref().unwrap().server_time > 37.98);
     assert!(window.demo_player.as_ref().unwrap().actor_death(462, 38.0).is_some());
+    assert!(window.active_map.as_ref().unwrap().demo_mark_count() > 0);
+    let count = window.active_map.as_ref().unwrap().demo_mark_count();
+    window.update_demo(0.0, &mut engine);
+    assert_eq!(window.active_map.as_ref().unwrap().demo_mark_count(), count);
     let (falling, armed) = window.active_map.as_ref().unwrap().demo_player_pose(462).unwrap();
     assert!(!armed);
     render(&mut window);
@@ -166,6 +172,9 @@ fn staged_demo_playback() {
     let path = Path::new("Data/Demos/motion.sdm");
     let mut recorder = DemoRecorder::create(path, "enter").unwrap();
     recorder.record_snapshot(0.0, [-32.0, -128.0, 10.0], [0.0, 270.0, 0.0], 50).unwrap();
+    // Fragmented 0x15 (duration 0.1 s) follows the inline 0x14 on completion.
+    recorder.record_test_commands(b"\x18\x03\0\x15\xcd\xcc").unwrap();
+    recorder.record_test_commands(b"\x19\x06\0\xcc\x3dHUD\0\x14first\0").unwrap();
     recorder.record_snapshot(0.1, [-16.0, -128.0, 10.0], [0.0, 290.0, 0.0], 50).unwrap();
     recorder.finish().unwrap();
     window.console_input = "timedemo motion".into();
@@ -177,6 +186,8 @@ fn staged_demo_playback() {
         assert_eq!(window.cam_yaw, 180.0 + 10.0 * i as f32);
         let player = window.demo_player.as_ref().unwrap();
         assert_eq!(player.scene_time(window.demo_last_snapshot.as_ref().unwrap()), i as f32 * 0.05);
+        assert_eq!(window.demo_center_print.as_ref().map(|(text, _)| text.as_slice()),
+            (i == 1).then_some(&b"HUD"[..]));
     }
     window.update_demo(2.0, &mut engine);
     assert_menu(&window);
