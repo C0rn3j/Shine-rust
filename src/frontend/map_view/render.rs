@@ -11,14 +11,44 @@ use super::loader::*;
 use super::render_portals::PortalRenderCtx;
 use super::render_surfaces::*;
 
+pub(super) fn clamp_shadow_light_dir(ldir: [f32; 3]) -> [f32; 3] {
+    let mut d = if ldir.iter().all(|v| v.is_finite()) { ldir } else { [0.0, 0.0, 1.0] };
+    // Keep shadow projection angled downward so silhouettes land near the actor
+    // instead of blasting sideways across rooms or upward onto ceilings.
+    d[2] = d[2].max(0.55);
+    normalize3_or(d, [0.0, 0.0, 1.0])
+}
+
 pub(super) fn collect_stencil_silhouette_edges(
     vertices: &[[f32; 3]],
     faces: &[([u16; 3], [u16; 3])],
     local_ldir: [f32; 3],
 ) -> Vec<([f32; 3], [f32; 3])> {
-    let mut front_edges: std::collections::HashSet<(u16, u16)> = std::collections::HashSet::with_capacity(faces.len() * 2);
-    let mut ordered_front_edges: Vec<(u16, u16)> = Vec::with_capacity(faces.len() * 2);
+    // Weld coincident vertices across SMD bone/UV seams so internal rigid-bone
+    // boundaries do not generate unclosed silhouette ribbons.
+    const WELD_EPS: f32 = 0.5;
+    let mut welded_ids: HashMap<[i32; 3], u32> = HashMap::with_capacity(vertices.len());
+    let mut vmap: Vec<u32> = Vec::with_capacity(vertices.len());
+    for p in vertices {
+        let key = [
+            (p[0] / WELD_EPS).round() as i32,
+            (p[1] / WELD_EPS).round() as i32,
+            (p[2] / WELD_EPS).round() as i32,
+        ];
+        let next_id = welded_ids.len() as u32;
+        vmap.push(*welded_ids.entry(key).or_insert(next_id));
+    }
+
+    let mut front_edges: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::with_capacity(faces.len() * 2);
+    let mut back_edges: std::collections::HashSet<(u32, u32)> = std::collections::HashSet::with_capacity(faces.len() * 2);
+    let mut ordered_front_edges: Vec<(u32, u32, u16, u16)> = Vec::with_capacity(faces.len() * 2);
     for (verts, _) in faces {
+        let wa = vmap[verts[0] as usize];
+        let wb = vmap[verts[1] as usize];
+        let wc = vmap[verts[2] as usize];
+        if wa == wb || wb == wc || wc == wa {
+            continue;
+        }
         let p0 = vertices[verts[0] as usize];
         let p1 = vertices[verts[1] as usize];
         let p2 = vertices[verts[2] as usize];
@@ -28,17 +58,27 @@ pub(super) fn collect_stencil_silhouette_edges(
         let ny = e1[2] * e2[0] - e1[0] * e2[2];
         let nz = e1[0] * e2[1] - e1[1] * e2[0];
         if nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2] > 0.0 {
-            let tri_edges = [(verts[0], verts[1]), (verts[1], verts[2]), (verts[2], verts[0])];
-            for edge in tri_edges {
-                front_edges.insert(edge);
-                ordered_front_edges.push(edge);
+            let tri_edges = [
+                (wa, wb, verts[0], verts[1]),
+                (wb, wc, verts[1], verts[2]),
+                (wc, wa, verts[2], verts[0]),
+            ];
+            for (u, v, a, b) in tri_edges {
+                front_edges.insert((u, v));
+                ordered_front_edges.push((u, v, a, b));
             }
+        } else {
+            back_edges.insert((wa, wb));
+            back_edges.insert((wb, wc));
+            back_edges.insert((wc, wa));
         }
     }
+    // Emit only true silhouette edges shared between a front-facing and back-facing
+    // welded face, preventing open single-sided flaps from leaking stencil volumes.
     ordered_front_edges
         .into_iter()
-        .filter(|&(a, b)| !front_edges.contains(&(b, a)))
-        .map(|(a, b)| (vertices[a as usize], vertices[b as usize]))
+        .filter(|&(u, v, _, _)| !front_edges.contains(&(v, u)) && back_edges.contains(&(v, u)))
+        .map(|(_, _, a, b)| (vertices[a as usize], vertices[b as usize]))
         .collect()
 }
 
@@ -344,7 +384,65 @@ pub(super) fn pose_bot_model(
     Some((vertices, matrices))
 }
 
+pub(super) fn pose_bot_model_stateful(
+    model: &LoadedBotModel,
+    anim: &PlayerAnimState,
+) -> Option<PosedBotGeometry> {
+    let skeleton = model.model.mesh.skeleton.as_ref()?;
+    let source = model.model.mesh.rigid_source_vertices.as_deref()?;
+    let (legs_cur, legs_prev, upper_cur, upper_prev) = anim.pose_slots(&model.actions)?;
+    let rotations = anim.bone_rotations(&skeleton.bone_names);
+    let matrices = skeleton
+        .crossfaded_pose_matrices(&model.actions, legs_cur, legs_prev, upper_cur, upper_prev, true, &rotations)
+        .ok()
+        .or_else(|| {
+            skeleton
+                .layered_pose_matrices_with_rotations(&model.actions, &[legs_cur], true, &rotations)
+                .ok()
+        })?;
+    let vertices = skeleton.skinned_vertices_from_matrices(source, &matrices).ok()?;
+    Some((vertices, matrices))
+}
+
 impl LoadedMap {
+    /// Advance the local third-person / mirror player's stateful animation controller once per frame.
+    pub(super) fn step_local_player_anim(&self, time_sec: f32, opts: &RenderOptions) {
+        let Some((pfeet, pyaw, pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player) else {
+            return;
+        };
+        let prev_t = self.local_player_anim_time.get();
+        let dt = if prev_t < 0.0 || time_sec < prev_t {
+            0.016
+        } else {
+            (time_sec - prev_t).min(0.1)
+        };
+        if prev_t >= 0.0 && dt <= 0.0 {
+            return;
+        }
+        self.local_player_anim_time.set(time_sec);
+        let prev_fa = self.local_player_prev_fire_age.get();
+        let fired = opts.mirror_player_fire_age.is_some_and(|age| prev_fa.is_none_or(|old| age < old));
+        self.local_player_prev_fire_age.set(opts.mirror_player_fire_age);
+        let model_yaw = pyaw + 90.0;
+        let water_level = self.player_water_level(pfeet);
+        self.local_player_anim.borrow_mut().step(
+            PlayerAnimInput {
+                velocity: pvel,
+                yaw_deg: model_yaw,
+                aim_pitch_deg: opts.local_player_aim_pitch,
+                active_weapon: pweapon,
+                aiming: opts.mirror_player_fire_age.is_some(),
+                fired,
+                switching: opts.local_player_switch_progress.is_some(),
+                switch_progress: opts.local_player_switch_progress,
+                on_ground: opts.local_player_on_ground,
+                jumped: !opts.local_player_on_ground && pvel[2] > 140.0,
+                crouching: opts.local_player_crouching,
+                water_level,
+            },
+            dt,
+        );
+    }
     /// Returns the effective damage overlay level (`0`, `1`, or `2`) for a face of `bot_model`.
     #[inline]
     pub(super) fn face_damage_level(bot_model: &LoadedBotModel, verts: &[u16; 3], levels: &[u8; 8]) -> u8 {
@@ -1144,7 +1242,8 @@ impl LoadedMap {
             } else {
                 glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
             }
-            let mut stencil_shadow_volumes: Vec<([f32; 3], f32, [f32; 3], Vec<([f32; 3], [f32; 3])>)> = Vec::new();
+            let mut stencil_shadow_volumes: Vec<([f32; 3], f32, [f32; 3], f32, Vec<([f32; 3], [f32; 3])>)> = Vec::new();
+            self.step_local_player_anim(time_sec, &opts);
 
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
@@ -2428,40 +2527,17 @@ impl LoadedMap {
                 glEnd();
                 glPopMatrix();
             }
-            if let Some((pfeet, pyaw, pvel, pweapon)) = opts.third_person_player
+            if let Some((pfeet, pyaw, _pvel, pweapon)) = opts.third_person_player
                 && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
                 && let Some(bot_model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
             {
                 let model = bot_model;
-                let tp_params = BotAnimParams {
-                    velocity: pvel,
-                    yaw_deg: pyaw,
-                    aim_pitch_deg: 0.0,
-                    time_sec,
-                    fire_age: None,
-                    aiming: false,
-                    active_weapon: pweapon,
-                    switch_remaining: 0.0,
-                    pain_remaining: 0.0,
-                    on_ground: true,
-                    crouching: false,
-                    water_level: 0,
-                };
-                let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
-                    bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
+                let pose = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
+                    bot_death_slot(&model.actions, death_age, death_variant)
+                        .and_then(|s| pose_bot_model(model, &[s], &[]))
                 } else {
-                    bot_animation_slots_full(&model.actions, &tp_params)
+                    pose_bot_model_stateful(model, &self.local_player_anim.borrow())
                 };
-                let pose = slots.and_then(|slots| {
-                    let rotations = if opts.third_person_player_death.is_none() {
-                        model.model.mesh.skeleton.as_ref()
-                            .map(|s| bot_bone_rotation_overrides(&s.bone_names, &tp_params))
-                            .unwrap_or_default()
-                    } else {
-                        Vec::new()
-                    };
-                    pose_bot_model(model, &slots, &rotations)
-                });
                 let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                 let model = &model.model;
                 let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
@@ -2538,7 +2614,8 @@ impl LoadedMap {
                     self.draw_bot_blood_overlays(bot_model, vertices, tp_levels, opts.show_blood);
                 }
                 if let Some(matrix) = weapon_matrix {
-                    self.draw_held_weapon(pweapon, matrix, false);
+                    let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
+                    self.draw_held_weapon(pweapon, matrix, show_flash);
                 }
                 glPopMatrix();
             }
@@ -2638,45 +2715,19 @@ impl LoadedMap {
                     }
                     glPopMatrix();
             }
-            // Approximate locomotion; fall back to the static pose when the
-            // animation or skeleton is missing or unsupported.
+            // Stateful OG-style animation transitions with crossfaded lower/upper layers.
             for (bot, model) in self.bots.iter().zip(&self.bot_models) {
                 let Some(bot_model) = model else { continue };
                 let model = bot_model;
-                let fire_age = (bot.fire_animation_remaining > 0.0)
-                    .then_some(0.132 - bot.fire_animation_remaining);
-                let anim_params = BotAnimParams {
-                    velocity: bot.velocity,
-                    yaw_deg: bot.yaw,
-                    aim_pitch_deg: bot.aim_pitch,
-                    time_sec,
-                    fire_age,
-                    aiming: bot.aiming,
-                    active_weapon: bot.active_weapon,
-                    switch_remaining: bot.switch_animation_remaining,
-                    pain_remaining: bot.pain_animation_remaining,
-                    on_ground: bot.on_ground,
-                    crouching: bot.crouching,
-                    water_level: bot.water_level,
-                };
-                let slots = if bot.health <= 0 {
-                    bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
-                        .map(|slot| vec![slot])
+                if bot.health <= 0 && bot.gibbed { continue; }
+                let pose = if bot.health <= 0 {
+                    let Some(slot) = bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant) else {
+                        continue;
+                    };
+                    pose_bot_model(model, &[slot], &[])
                 } else {
-                    bot_animation_slots_full(&model.actions, &anim_params)
+                    pose_bot_model_stateful(model, &bot.anim)
                 };
-                // Avoid showing an upright static corpse when no death action exists or when gibbed.
-                if bot.health <= 0 && (bot.gibbed || slots.is_none()) { continue; }
-                let pose = slots
-                    .and_then(|slots| {
-                        let skeleton = model.model.mesh.skeleton.as_ref()?;
-                        let rotations = if bot.health > 0 {
-                            bot_bone_rotation_overrides(&skeleton.bone_names, &anim_params)
-                        } else {
-                            Vec::new()
-                        };
-                        pose_bot_model(model, &slots, &rotations)
-                    });
                 if bot.health <= 0 && pose.is_none() { continue; }
                 let weapon_matrix = if bot.health > 0 {
                     pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)))
@@ -2765,9 +2816,58 @@ impl LoadedMap {
                     && bot.health > 0
                     && (opts.no_vis || self.clusters_visible_with_portals(pvs_cam_pos, bot.feet, opts.portals))
                 {
-                    let edges = collect_stencil_silhouette_edges(vertices, &model.mesh.faces, local_ldir);
-                    if !edges.is_empty() {
-                        stencil_shadow_volumes.push((bot.feet, bot.yaw, local_ldir, edges));
+                    // Use static light-grid direction (no transient muzzle-flash dlights)
+                    // clamped downward so shadows stay grounded near the bot.
+                    let (_, _, static_ldir) = if opts.model_lighting {
+                        self.sample_light_grid_and_dlights_scaled(
+                            [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT * 0.5],
+                            &[],
+                            opts.ambient_light_scale,
+                            opts.direct_light_scale,
+                        )
+                    } else {
+                        ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                    };
+                    let shadow_world_ldir = clamp_shadow_light_dir(static_ldir);
+                    let shadow_local_ldir = [
+                        shadow_world_ldir[0] * cy + shadow_world_ldir[1] * sy,
+                        -shadow_world_ldir[0] * sy + shadow_world_ldir[1] * cy,
+                        shadow_world_ldir[2],
+                    ];
+                    let floor_dist = self
+                        .trace_world_box(
+                            [bot.feet[0], bot.feet[1], bot.feet[2] + 2.0],
+                            [bot.feet[0], bot.feet[1], bot.feet[2] - 128.0],
+                            [-15.0, -15.0, 0.0],
+                            [15.0, 15.0, 2.0],
+                        )
+                        .ok()
+                        .map_or(96.0, |h| h.fraction * 130.0);
+                    let extrude_len = (floor_dist + 48.0).clamp(64.0, 160.0);
+                    let ext_w = [
+                        -shadow_world_ldir[0] * extrude_len,
+                        -shadow_world_ldir[1] * extrude_len,
+                        -shadow_world_ldir[2] * extrude_len,
+                    ];
+                    let pad = 16.0;
+                    let vmin = [
+                        (bot.feet[0] - 24.0).min(bot.feet[0] - 24.0 + ext_w[0]) - pad,
+                        (bot.feet[1] - 24.0).min(bot.feet[1] - 24.0 + ext_w[1]) - pad,
+                        bot.feet[2].min(bot.feet[2] + ext_w[2]) - pad,
+                    ];
+                    let vmax = [
+                        (bot.feet[0] + 24.0).max(bot.feet[0] + 24.0 + ext_w[0]) + pad,
+                        (bot.feet[1] + 24.0).max(bot.feet[1] + 24.0 + ext_w[1]) + pad,
+                        (bot.feet[2] + 72.0).max(bot.feet[2] + 72.0 + ext_w[2]) + pad,
+                    ];
+                    let cam_in_volume = cam_pos[0] >= vmin[0] && cam_pos[0] <= vmax[0]
+                        && cam_pos[1] >= vmin[1] && cam_pos[1] <= vmax[1]
+                        && cam_pos[2] >= vmin[2] && cam_pos[2] <= vmax[2];
+                    if !cam_in_volume {
+                        let edges = collect_stencil_silhouette_edges(vertices, &model.mesh.faces, shadow_local_ldir);
+                        if !edges.is_empty() {
+                            stencil_shadow_volumes.push((bot.feet, bot.yaw, shadow_local_ldir, extrude_len, edges));
+                        }
                     }
                 }
                 if let Some(matrix) = weapon_matrix {
@@ -4048,8 +4148,10 @@ impl LoadedMap {
                             glDisable(GL_POLYGON_OFFSET_FILL);
                         }
                     }
-                    if has_shadow && opts.show_shadows {
+                    if has_shadow && opts.show_shadows && !opts.enhanced_shadows {
                         // Effectors/MARK.ses: ShadowMark uses Blend 'ZERO ONE_MINUS_SRC_COLOR'.
+                        // OG ClientProjectObjectShadowMark (0x1000f5d0) disables ShadowMark when
+                        // stencil shadows (`r_shadows` / `enhanced_shadows`) are active.
                         glBlendFunc(GL_ZERO, GL_ONE_MINUS_SRC_COLOR);
                         glBindTexture(GL_TEXTURE_2D, self.impact_anims.mark_shadow);
                         let draw_shadow = |x: f32, y: f32, z: f32, f: f32, yaw_deg: f32| {
@@ -4072,15 +4174,19 @@ impl LoadedMap {
                             glEnd();
                         };
                         if opts.third_person_player_death.is_none() {
-                            let start = [cam_pos[0], cam_pos[1], cam_pos[2]];
-                            let end = [cam_pos[0], cam_pos[1], cam_pos[2] - 183.0];
+                            let (sx, sy, sz, yaw, trace_dist) = if let Some((pfeet, pyaw, _, _)) = opts.third_person_player {
+                                (pfeet[0], pfeet[1], pfeet[2] + 2.0, pyaw + 90.0, 128.0)
+                            } else {
+                                (cam_pos[0], cam_pos[1], cam_pos[2], 0.0, 183.0)
+                            };
+                            let start = [sx, sy, sz];
+                            let end = [sx, sy, sz - trace_dist];
                             if let Ok(hit) = self.trace_world_box(start, end, [-15.0, -15.0, 0.0], [15.0, 15.0, 2.0])
                                 && hit.fraction < 1.0
                             {
                                 let z = start[2] + (end[2] - start[2]) * hit.fraction + 1.0;
                                 let f = (1.0 - hit.fraction).clamp(0.0, 1.0);
-                                let yaw = opts.third_person_player.map_or(0.0, |(_, y, _, _)| y);
-                                draw_shadow(cam_pos[0], cam_pos[1], z, f, yaw);
+                                draw_shadow(sx, sy, z, f, yaw);
                             }
                         }
                         for bot in &self.bots {
@@ -4416,19 +4522,21 @@ impl LoadedMap {
                         glCullFace(GL_FRONT);
                         glStencilOp(GL_KEEP, GL_KEEP, GL_DECR);
                     }
-                    for (feet, yaw, ldir, edges) in &stencil_shadow_volumes {
-                        let ex = -ldir[0] * 512.0;
-                        let ey = -ldir[1] * 512.0;
-                        let ez = -ldir[2] * 512.0;
+                    for (feet, yaw, ldir, extrude_len, edges) in &stencil_shadow_volumes {
+                        let ex = -ldir[0] * *extrude_len;
+                        let ey = -ldir[1] * *extrude_len;
+                        let ez = -ldir[2] * *extrude_len;
                         glPushMatrix();
                         glTranslatef(feet[0], feet[1], feet[2]);
                         glRotatef(*yaw, 0.0, 0.0, 1.0);
                         glBegin(GL_QUADS);
                         for (a, b) in edges {
+                            // Outward CCW winding matching RendOGL DrawStencilShadowSilhouetteQuads
+                            // (0x200760e0): GL_TRIANGLE_STRIP(a, a+e, b, b+e) -> normal e x (b-a).
                             glVertex3f(a[0], a[1], a[2]);
-                            glVertex3f(b[0], b[1], b[2]);
-                            glVertex3f(b[0] + ex, b[1] + ey, b[2] + ez);
                             glVertex3f(a[0] + ex, a[1] + ey, a[2] + ez);
+                            glVertex3f(b[0] + ex, b[1] + ey, b[2] + ez);
+                            glVertex3f(b[0], b[1], b[2]);
                         }
                         glEnd();
                         glPopMatrix();

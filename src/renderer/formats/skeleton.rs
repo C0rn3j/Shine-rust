@@ -380,6 +380,101 @@ impl Skeleton {
         pose_matrices(bones, &animated)
     }
 
+    /// Evaluate smoothly crossfaded lower-body base and additive upper-body pose
+    /// layers with shortest-angle wrapping so animation transitions never pop or
+    /// clobber root `_pelvis` rotation during upper-body blends.
+    pub fn crossfaded_pose_matrices(
+        &self,
+        actions: &[super::sma::Action],
+        legs_cur: super::sma::PoseSlot,
+        legs_prev: Option<(super::sma::PoseSlot, f32)>,
+        upper_cur: Option<super::sma::PoseSlot>,
+        upper_prev: Option<(super::sma::PoseSlot, f32)>,
+        world: bool,
+        rotations: &[(usize, [f32; 3])],
+    ) -> Result<Vec<[f32; 16]>, &'static str> {
+        let bones = self.pose_bones.as_ref().ok_or("unsupported bind components")?;
+        let bone_count = bones.len();
+        let sample_slot = |slot: super::sma::PoseSlot| -> Result<Vec<([f32; 3], [f32; 3])>, &'static str> {
+            let action = actions.get(slot.action_index).ok_or("invalid action index")?;
+            let mut out = vec![([0.0f32; 3], [0.0f32; 3]); bone_count];
+            for (track, index) in action.tracks.iter().zip(super::sma::bind_tracks(action, &self.bone_names)?) {
+                out[index] = super::sma::sample_track(track, slot.frame, slot.next_frame, slot.fraction, self.scale)
+                    .ok_or("unsupported animation track")?;
+            }
+            Ok(out)
+        };
+        #[inline]
+        fn lerp_angle_shortest(a: f32, b: f32, t: f32) -> f32 {
+            let mut diff = (b - a).rem_euclid(360.0);
+            if diff > 180.0 {
+                diff -= 360.0;
+            }
+            a + diff * t
+        }
+
+        let mut animated = sample_slot(legs_cur)?;
+        if let Some((prev_slot, t)) = legs_prev {
+            let t = t.clamp(0.0, 1.0);
+            if t < 1.0 && let Ok(prev_bones) = sample_slot(prev_slot) {
+                for i in 0..bone_count {
+                    for axis in 0..3 {
+                        animated[i].0[axis] = lerp_angle_shortest(prev_bones[i].0[axis], animated[i].0[axis], t);
+                        animated[i].1[axis] = prev_bones[i].1[axis] + (animated[i].1[axis] - prev_bones[i].1[axis]) * t;
+                    }
+                }
+            }
+        }
+
+        let cur_upper = upper_cur.and_then(|s| sample_slot(s).ok());
+        let prev_upper = upper_prev.and_then(|(s, t)| {
+            let t = t.clamp(0.0, 1.0);
+            (t < 1.0).then(|| sample_slot(s).ok().map(|b| (b, t))).flatten()
+        });
+        match (cur_upper, prev_upper) {
+            (Some(cur), Some((prev, t))) => {
+                for i in 1..bone_count {
+                    for axis in 0..3 {
+                        animated[i].0[axis] += lerp_angle_shortest(prev[i].0[axis], cur[i].0[axis], t);
+                        animated[i].1[axis] += prev[i].1[axis] + (cur[i].1[axis] - prev[i].1[axis]) * t;
+                    }
+                }
+            }
+            (Some(cur), None) => {
+                for i in 1..bone_count {
+                    for axis in 0..3 {
+                        animated[i].0[axis] += cur[i].0[axis];
+                        animated[i].1[axis] += cur[i].1[axis];
+                    }
+                }
+            }
+            (None, Some((prev, t))) => {
+                let rem = 1.0 - t;
+                for i in 1..bone_count {
+                    for axis in 0..3 {
+                        animated[i].0[axis] += prev[i].0[axis] * rem;
+                        animated[i].1[axis] += prev[i].1[axis] * rem;
+                    }
+                }
+            }
+            (None, None) => {}
+        }
+
+        for &(index, rotation) in rotations {
+            let target = animated.get_mut(index).filter(|_| index != 0).ok_or("invalid rotation bone")?;
+            for axis in 0..3 {
+                if !rotation[axis].is_finite() { return Err("invalid bone rotation"); }
+                target.0[axis] += rotation[axis];
+            }
+        }
+        if world {
+            let root = animated.first_mut().ok_or("missing root bone")?;
+            root.1[0] = 0.;
+            root.1[1] = 0.;
+        }
+        pose_matrices(bones, &animated)
+    }
+
     pub fn rigid_vertices_from_matrices(&self, vertices: &[[f32; 3]], matrices: &[[f32; 16]])
         -> Result<Vec<[f32; 3]>, &'static str>
     {

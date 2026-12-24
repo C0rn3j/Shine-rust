@@ -1081,6 +1081,7 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         active_weapon: 5,
         crouching: false,
         pain_animation_remaining: 0.0,
+        anim: PlayerAnimState::default(),
         death_variant: 0,
         death_raw_health: 0,
         pending_voice: None,
@@ -1281,6 +1282,7 @@ fn sonic_shockwave_impulse_matches_og() {
         active_weapon: 0,
         crouching: false,
         pain_animation_remaining: 0.0,
+        anim: PlayerAnimState::default(),
         death_variant: 0,
         death_raw_health: 0,
         pending_voice: None,
@@ -1807,6 +1809,9 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         dom_mark_models: [None, None, None],
         hand_models: Default::default(),
         local_player_model: None,
+        local_player_anim: std::cell::RefCell::new(PlayerAnimState::default()),
+        local_player_anim_time: std::cell::Cell::new(-1.0),
+        local_player_prev_fire_age: std::cell::Cell::new(None),
         player_corpses: Vec::new(),
         player_corpse_cursor: 0,
         bot_models: Vec::new(),
@@ -3562,6 +3567,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         active_weapon: 2,
         crouching: false,
         pain_animation_remaining: 0.0,
+        anim: PlayerAnimState::default(),
         death_variant: 0,
         death_raw_health: 0,
         pending_voice: None,
@@ -5345,17 +5351,17 @@ fn bot_aiming_while_running_and_og_locomotion_match_shineeng() {
     let slots = bot_animation_slots_full(&actions, &back).unwrap();
     assert!(actions[slots[0].action_index].name.eq_ignore_ascii_case(b"walkback_legs"));
 
-    // Strafing left/right applies ±30° hip yaw overrides.
+    // Strafing left/right applies ±30° hip yaw overrides (OG 0x100112b0 / 0x100111f0).
     let mut strafe_left = patrol_run;
     strafe_left.velocity = [0.0, 200.0, 0.0];
     let rots = bot_bone_rotation_overrides(&bones, &strafe_left);
-    assert!(rots.contains(&(2, [0.0, -30.0, 0.0])));
-    assert!(rots.contains(&(3, [0.0, -30.0, 0.0])));
+    assert!(rots.contains(&(2, [0.0, 30.0, 0.0])));
+    assert!(rots.contains(&(3, [0.0, 30.0, 0.0])));
     let mut strafe_right = patrol_run;
     strafe_right.velocity = [0.0, -200.0, 0.0];
     let rots = bot_bone_rotation_overrides(&bones, &strafe_right);
-    assert!(rots.contains(&(2, [0.0, 30.0, 0.0])));
-    assert!(rots.contains(&(3, [0.0, 30.0, 0.0])));
+    assert!(rots.contains(&(2, [0.0, -30.0, 0.0])));
+    assert!(rots.contains(&(3, [0.0, -30.0, 0.0])));
 
     // Jumping selects `jumping_legs`; deep water selects `swim_3_baked_45grade`.
     let mut jumping = patrol_run;
@@ -5426,6 +5432,151 @@ fn shipped_models_walkback_and_strafe_animate_properly() {
         let srots = bot_bone_rotation_overrides(&skeleton.bone_names, &strafe);
         assert_eq!(srots.len(), 2, "{name} should resolve both L_hip and R_hip, got {srots:?}");
     }
+}
+
+#[test]
+fn player_anim_state_resists_knockback_flicker_and_crossfades_smoothly() {
+    let mut anim = PlayerAnimState::new(2, 0.0);
+    let dt = 1.0 / 30.0;
+    let base_in = |vel: [f32; 3], on_ground: bool, jumped: bool, aiming: bool, fired: bool| PlayerAnimInput {
+        velocity: vel,
+        yaw_deg: 0.0,
+        aim_pitch_deg: -12.0,
+        active_weapon: 2,
+        aiming,
+        fired,
+        switching: false,
+        switch_progress: None,
+        on_ground,
+        jumped,
+        crouching: false,
+        water_level: 0,
+    };
+
+    // Accelerate forward -> transitions smoothly from Staying to Running.
+    for _ in 0..6 {
+        anim.step(base_in([240.0, 0.0, 0.0], true, false, true, false), dt);
+    }
+    assert_eq!(anim.leg_state(), LegAnimState::Running);
+    assert!(anim.is_leg_crossfading(), "transition into Running should crossfade");
+    for _ in 0..10 {
+        anim.step(base_in([240.0, 0.0, 0.0], true, false, true, false), dt);
+    }
+    let bones = vec![b"Waist".to_vec(), b"Neck".to_vec(), b"L_hip".to_vec(), b"R_hip".to_vec()];
+    let rots_run = anim.bone_rotations(&bones);
+    let waist_run = rots_run.iter().find(|&&(i, _)| i == 0).unwrap().1;
+    assert!((waist_run[0] - 32.76).abs() < 2.0, "running+aiming should apply Waist +32.76°, got {waist_run:?}");
+
+    // 2-tick bullet knockback (upward bump + brief velocity reversal) must NOT blink to Jumping or WalkBack.
+    for _ in 0..2 {
+        anim.step(base_in([-90.0, 0.0, 75.0], false, false, true, false), dt);
+    }
+    assert_eq!(anim.leg_state(), LegAnimState::Running, "brief knockback must not snap to Jumping/WalkBack");
+
+    // Sustained backward retreat transitions smoothly to WalkBack, animates continuously,
+    // and clears Waist +32.76° (since walkback_legs already rotates _pelvis by +32.76°).
+    for _ in 0..8 {
+        anim.step(base_in([-220.0, 0.0, 0.0], true, false, true, false), dt);
+    }
+    assert_eq!(anim.leg_state(), LegAnimState::WalkBack);
+    let f0 = anim.leg_frame();
+    for _ in 0..12 {
+        anim.step(base_in([-220.0, 0.0, 0.0], true, false, true, false), dt);
+    }
+    let f1 = anim.leg_frame();
+    assert!((f1 - f0).abs() > 1.0, "walkback animation must keep advancing (f0={f0}, f1={f1})");
+    let rots_back = anim.bone_rotations(&bones);
+    let waist_back = rots_back.iter().find(|&&(i, _)| i == 0).map_or([0.0; 3], |&(_, r)| r);
+    assert!(waist_back[0].abs() < 2.0, "walkback must not double-twist Waist +32.76°, got {waist_back:?}");
+
+    // Genuine jump enters Jumping and returns on landing.
+    anim.step(base_in([120.0, 0.0, 260.0], false, true, false, false), dt);
+    assert_eq!(anim.leg_state(), LegAnimState::Jumping);
+    for _ in 0..5 {
+        anim.step(base_in([120.0, 0.0, -50.0], false, false, false, false), dt);
+    }
+    anim.step(base_in([200.0, 0.0, 0.0], true, false, false, false), dt);
+    assert_eq!(anim.leg_state(), LegAnimState::Running);
+
+    // Firing plays full weapon fire cycle then returns smoothly.
+    anim.step(base_in([200.0, 0.0, 0.0], true, false, true, true), dt);
+    assert_eq!(anim.upper_state(), UpperAnimState::Firing);
+    for _ in 0..15 {
+        anim.step(base_in([200.0, 0.0, 0.0], true, false, false, false), dt);
+    }
+    assert_eq!(anim.upper_state(), UpperAnimState::Running);
+
+    // Verify shipped models evaluate crossfaded poses cleanly without NaN or exploded bounds.
+    let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    for name in ["ron", "fatman", "lr300", "cat"] {
+        let filename = format!("{name}.smd");
+        let path = find_relative_file_ci(data, &["models", "players", &filename]).unwrap();
+        let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&std::fs::read(path).unwrap()).unwrap();
+        assert!(mesh.prepare_rigid_player_preview(), "{name}");
+        let actions = player_animation_actions(data, name.as_bytes());
+        let bot_model = LoadedBotModel {
+            model: LoadedPickupModel { mesh, texture_id: 0, lighting_diffuse: true },
+            actions,
+            weapon_bone: None,
+            vertex_group: Vec::new(),
+            is_robotic: name == "lr300",
+        };
+        let mut a = PlayerAnimState::new(2, 0.0);
+        for _ in 0..5 {
+            a.step(base_in([240.0, 0.0, 0.0], true, false, true, true), dt);
+        }
+        let (verts, mats) = pose_bot_model_stateful(&bot_model, &a).expect("stateful pose");
+        assert!(!verts.is_empty() && !mats.is_empty());
+        let max_abs = verts.iter().flatten().fold(0.0f32, |acc, &v| {
+            assert!(v.is_finite(), "{name} nonfinite vertex");
+            acc.max(v.abs())
+        });
+        assert!(max_abs < 85.0, "{name} exploded bounds: {max_abs}");
+    }
+}
+
+#[test]
+fn stencil_shadow_edges_weld_seams_and_orient_quads_outward() {
+    // Clamping keeps horizontal/upward lights projecting downward onto the floor.
+    let horiz = clamp_shadow_light_dir([1.0, 0.0, 0.0]);
+    assert!(horiz[2] >= 0.45 && (len3(horiz) - 1.0).abs() < 1e-4);
+    let upward = clamp_shadow_light_dir([0.0, 0.0, -1.0]);
+    assert!(upward[2] >= 0.99);
+
+    // Closed unit cube centered at origin with CCW outward faces, lit from +Z:
+    // top face (+Z) is front-facing, 4 sides and bottom are back-facing -> 4 silhouette edges.
+    let verts = [
+        [-1.0, -1.0, -1.0], [1.0, -1.0, -1.0], [1.0, 1.0, -1.0], [-1.0, 1.0, -1.0],
+        [-1.0, -1.0,  1.0], [1.0, -1.0,  1.0], [1.0, 1.0,  1.0], [-1.0, 1.0,  1.0],
+    ];
+    let faces: Vec<([u16; 3], [u16; 3])> = vec![
+        ([4, 5, 6], [0; 3]), ([4, 6, 7], [0; 3]), // +Z
+        ([0, 2, 1], [0; 3]), ([0, 3, 2], [0; 3]), // -Z
+        ([0, 1, 5], [0; 3]), ([0, 5, 4], [0; 3]), // -Y
+        ([2, 3, 7], [0; 3]), ([2, 7, 6], [0; 3]), // +Y
+        ([1, 2, 6], [0; 3]), ([1, 6, 5], [0; 3]), // +X
+        ([3, 0, 4], [0; 3]), ([3, 4, 7], [0; 3]), // -X
+    ];
+    let ldir = [0.0, 0.0, 1.0];
+    let edges = collect_stencil_silhouette_edges(&verts, &faces, ldir);
+    assert_eq!(edges.len(), 4);
+    let e = [-ldir[0] * 10.0, -ldir[1] * 10.0, -ldir[2] * 10.0];
+    for (a, b) in edges {
+        // Quad rendered as (a, a+e, b+e, b) has outward normal e x (b - a).
+        let ba = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        let n = cross3(e, ba);
+        let mid = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, 0.0];
+        assert!(dot3(n, mid) > 0.0, "shadow quad normal {n:?} must point outward from cube at {mid:?}");
+    }
+
+    // Shipped player model silhouette edges must be strictly bounded (welded across bone seams).
+    let Ok(data) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let path = find_relative_file_ci(Path::new(&data), &["models", "players", "ron.smd"]).unwrap();
+    let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&std::fs::read(path).unwrap()).unwrap();
+    assert!(mesh.prepare_rigid_player_preview());
+    let edges = collect_stencil_silhouette_edges(&mesh.vertices, &mesh.faces, [0.3, 0.2, 0.93]);
+    assert!(!edges.is_empty() && edges.len() < mesh.faces.len(), "unexpected edge count {}", edges.len());
 }
 
 #[test]
@@ -5760,6 +5911,7 @@ fn bot_progressive_body_blood_thresholds_and_reset() {
         active_weapon: 0,
         crouching: false,
         pain_animation_remaining: 0.0,
+        anim: PlayerAnimState::default(),
         death_variant: 0,
         death_raw_health: 0,
         pending_voice: None,

@@ -138,6 +138,9 @@ pub struct LoadedMap {
     dom_mark_models: [Option<LoadedFlagModel>; 3],
     hand_models: [Option<HeldWeaponModel>; 9],
     local_player_model: Option<LoadedBotModel>,
+    local_player_anim: std::cell::RefCell<PlayerAnimState>,
+    local_player_anim_time: std::cell::Cell<f32>,
+    local_player_prev_fire_age: std::cell::Cell<Option<f32>>,
     player_corpses: Vec<PlayerCorpse>,
     player_corpse_cursor: usize,
     bot_models: Vec<Option<LoadedBotModel>>,
@@ -335,6 +338,10 @@ pub struct RenderOptions {
     pub third_person_player_damage_levels: [u8; 8],
     pub mirror_player: Option<([f32; 3], f32, [f32; 3], usize)>,
     pub mirror_player_fire_age: Option<f32>,
+    pub local_player_on_ground: bool,
+    pub local_player_crouching: bool,
+    pub local_player_aim_pitch: f32,
+    pub local_player_switch_progress: Option<f32>,
 }
 
 impl Default for RenderOptions {
@@ -403,6 +410,10 @@ impl Default for RenderOptions {
             third_person_player_damage_levels: [0; 8],
             mirror_player: None,
             mirror_player_fire_age: None,
+            local_player_on_ground: true,
+            local_player_crouching: false,
+            local_player_aim_pitch: 0.0,
+            local_player_switch_progress: None,
         }
     }
 }

@@ -387,6 +387,15 @@ impl Sdl3Window {
                     }),
                     mirror_player_fire_age: self.game_session.as_ref()
                         .and_then(|s| s.weapon_fire_animation.filter(|(w, _)| *w == s.active_weapon).map(|(_, e)| e)),
+                    local_player_on_ground: self.game_session.as_ref().map_or(true, |s| s.on_ground),
+                    local_player_crouching: self.keys_held.contains(&SDLK_C),
+                    local_player_aim_pitch: base_pitch,
+                    local_player_switch_progress: self.game_session.as_ref().and_then(|s| {
+                        s.weapon_switch.map(|sw| match sw {
+                            WeaponSwitchState::Holster { elapsed, .. } => (elapsed / 0.6).clamp(0.0, 0.5),
+                            WeaponSwitchState::Draw { elapsed } => (0.5 + elapsed / 0.6).clamp(0.5, 1.0),
+                        })
+                    }),
                 },
             );
             unsafe {

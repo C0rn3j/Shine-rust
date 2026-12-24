@@ -2377,6 +2377,7 @@ pub(super) fn bot_animation_sample(actions: &[crate::renderer::formats::sma::Act
     Some((action, current, current + 1, frame.fract() as f32))
 }
 
+#[cfg(test)]
 #[derive(Clone, Copy, Debug)]
 pub(super) struct BotAnimParams {
     pub(super) velocity: [f32; 3],
@@ -2387,6 +2388,7 @@ pub(super) struct BotAnimParams {
     pub(super) aiming: bool,
     pub(super) active_weapon: usize,
     pub(super) switch_remaining: f32,
+    #[allow(dead_code)]
     pub(super) pain_remaining: f32,
     pub(super) on_ground: bool,
     pub(super) crouching: bool,
@@ -2395,26 +2397,577 @@ pub(super) struct BotAnimParams {
 
 /// Returns the OG `ShineEng.dll` `ClientSelectLocomotionAnimation` (`0x10011370`)
 /// direction octant (`0`=fwd, `1..=3`=strafe left, `4`=back, `5..=7`=strafe right)
-/// and hip yaw override (`±30.0°`).
-fn bot_move_direction_and_hip_yaw(velocity: [f32; 3], body_yaw_deg: f32) -> (i32, f32) {
+/// and hip yaw override (`+30.0°` for `1..=3` via `ClientStartRunningWithPositiveHipOffset`
+/// `0x100112b0`, `-30.0°` for `5..=7` via `ClientStartRunningWithNegativeHipOffset` `0x100111f0`).
+pub(super) fn bot_move_direction_and_hip_yaw(velocity: [f32; 3], body_yaw_deg: f32) -> (i32, f32) {
     let vel_yaw = velocity[1].atan2(velocity[0]).to_degrees();
     let rel = (vel_yaw - body_yaw_deg + 22.5).rem_euclid(360.0);
     let octant = (rel / 45.0).floor() as i32;
     let hip_yaw = match octant {
-        1..=3 => -30.0,
-        5..=7 => 30.0,
+        1..=3 => 30.0,
+        5..=7 => -30.0,
         _ => 0.0,
     };
     (octant, hip_yaw)
 }
 
+/// OG `ShineEng.dll` per-weapon 3rd-person firing action name and loop end frame
+/// (`g_sAnimDesc_CL3P_Firing_*_Loop` at `0x1016d3c8..0x1016d4e0`).
+pub(super) fn weapon_fire_anim_spec(weapon: usize) -> (&'static [u8], u16) {
+    match weapon {
+        1 => (b"firing_machinegun", 25),
+        2 => (b"firing_shotgun2", 10),
+        3 => (b"firing_glauncher", 40),
+        4 => (b"firing_rifle", 15),
+        5 => (b"firing_rlauncher", 14),
+        6 => (b"firing_blaster", 3),
+        7 | 8 => (b"firing_sonic", 20),
+        _ => (b"firing_pistol", 5),
+    }
+}
+
+/// OG `ShineEng.dll` per-weapon 3rd-person running action name and loop end frame
+/// (`g_sAnimDesc_CL3P_Running_*_Loop` at `0x1016d120..0x1016d238`).
+pub(super) fn weapon_run_anim_spec(weapon: usize) -> (&'static [u8], u16) {
+    match weapon {
+        1 => (b"running_machinegun", 29),
+        2 => (b"running_shotgun2", 29),
+        3 => (b"running_glauncher", 29),
+        4 => (b"running_rifle", 29),
+        5 => (b"running_rlauncher", 29),
+        6 => (b"running_blaster", 29),
+        7 | 8 => (b"running_sonic", 29),
+        _ => (b"running_pistol2", 20),
+    }
+}
+
+/// OG `ShineEng.dll` per-weapon 3rd-person standing action name (`0x1016cea0..0x1016cfb8`).
+pub(super) fn weapon_stay_anim_name(weapon: usize) -> &'static [u8] {
+    match weapon {
+        1 => b"staying_machinegun3",
+        2 => b"staying_shotgun2",
+        3 => b"staying_glauncher",
+        4 => b"staying_rifle",
+        5 => b"staying_rlauncher",
+        6 => b"staying_blaster",
+        7 | 8 => b"staying_sonic",
+        _ => b"staying_pistol",
+    }
+}
+
+/// OG `ShineEng.dll` per-weapon 3rd-person switching action name and total end frame
+/// (`g_sAnimDesc_CL3P_Switch_*_Holster`/`Draw` at `0x1016c878..0x1016cad0`).
+pub(super) fn weapon_switch_anim_spec(weapon: usize) -> (&'static [u8], u16) {
+    match weapon {
+        1 => (b"switching_machinegun", 60),
+        2 => (b"switching_shotgun2", 35),
+        3 => (b"switching_glauncher", 65),
+        4 => (b"switching_rifle", 70),
+        5 => (b"switching_rlauncher", 39),
+        6 => (b"switching_blaster", 80),
+        7 | 8 => (b"switching_sonic", 60),
+        _ => (b"switching_pistol", 20),
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LegAnimState {
+    Staying,
+    Running,
+    WalkBack,
+    Jumping,
+    Swimming,
+    StepLeft,
+    StepRight,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum UpperAnimState {
+    Staying,
+    Running,
+    Aiming,
+    Firing,
+    Switching,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct LiveClip {
+    action_name: &'static [u8],
+    fallback_name: &'static [u8],
+    start_frame: u16,
+    end_frame: u16,
+    frame_time_scale: f32,
+    looping: bool,
+    frame: f32,
+}
+
+impl LiveClip {
+    fn new(
+        action_name: &'static [u8],
+        fallback_name: &'static [u8],
+        start_frame: u16,
+        end_frame: u16,
+        frame_time_scale: f32,
+        looping: bool,
+    ) -> Self {
+        Self {
+            action_name,
+            fallback_name,
+            start_frame,
+            end_frame,
+            frame_time_scale,
+            looping,
+            frame: f32::from(start_frame),
+        }
+    }
+
+    fn advance(&mut self, dt: f32) -> bool {
+        if !dt.is_finite() || dt <= 0.0 || self.end_frame <= self.start_frame {
+            return !self.looping;
+        }
+        // Shipped player actions use FrameTime = 0.033s (30.303 Hz).
+        let step_time = 0.033 * self.frame_time_scale.max(0.05);
+        self.frame += dt / step_time;
+        let span = f32::from(self.end_frame - self.start_frame);
+        if self.looping {
+            self.frame = f32::from(self.start_frame) + (self.frame - f32::from(self.start_frame)).rem_euclid(span);
+            false
+        } else if self.frame >= f32::from(self.end_frame) {
+            self.frame = f32::from(self.end_frame);
+            true
+        } else {
+            false
+        }
+    }
+
+    fn to_pose_slot(
+        self,
+        actions: &[crate::renderer::formats::sma::Action],
+        blend_mode: u32,
+    ) -> Option<crate::renderer::formats::sma::PoseSlot> {
+        let (action_index, action) = actions.iter().enumerate()
+            .find(|(_, a)| a.name.eq_ignore_ascii_case(self.action_name))
+            .or_else(|| actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(self.fallback_name)))?;
+        let max_key = action.tracks.iter().flat_map(|t| t.keys.iter()).map(|k| k.frame).max().unwrap_or(0);
+        let max_end = self.end_frame.min(max_key);
+        let clamped_start = self.start_frame.min(max_end);
+        let f = self.frame.clamp(f32::from(clamped_start), f32::from(max_end));
+        let cur = f.floor() as u16;
+        let next = if cur >= max_end {
+            if self.looping && max_end > clamped_start { clamped_start } else { max_end }
+        } else {
+            cur + 1
+        };
+        let frac = if cur >= max_end && !self.looping { 0.0 } else { f.fract() };
+        Some(crate::renderer::formats::sma::PoseSlot {
+            action_index,
+            frame: cur,
+            next_frame: next,
+            flags: 8,
+            blend_mode,
+            fraction: frac,
+            first: i32::from(clamped_start),
+            last: i32::from(max_end),
+            mode6_progress: None,
+        })
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct PlayerAnimInput {
+    pub(super) velocity: [f32; 3],
+    pub(super) yaw_deg: f32,
+    pub(super) aim_pitch_deg: f32,
+    pub(super) active_weapon: usize,
+    pub(super) aiming: bool,
+    pub(super) fired: bool,
+    pub(super) switching: bool,
+    pub(super) switch_progress: Option<f32>,
+    pub(super) on_ground: bool,
+    pub(super) jumped: bool,
+    pub(super) crouching: bool,
+    pub(super) water_level: u8,
+}
+
+/// Stateful per-actor third-person animation controller matching OG `ShineEng.dll`
+/// (`0x100104f0..0x10011650`) with smooth crossfade transitions, hysteresis against
+/// knockback/boundary flickers, and smoothed bone rotation overrides.
+#[derive(Clone, Debug)]
+pub(super) struct PlayerAnimState {
+    leg_state: LegAnimState,
+    leg_clip: LiveClip,
+    leg_prev: Option<(LiveClip, f32, f32)>,
+    upper_state: UpperAnimState,
+    upper_weapon: usize,
+    upper_clip: LiveClip,
+    upper_prev: Option<(LiveClip, f32, f32)>,
+    legs_yaw: f32,
+    initialized: bool,
+    off_ground_time: f32,
+    jump_elapsed: f32,
+    pending_leg: Option<(LegAnimState, f32)>,
+    smooth_waist_fire: f32,
+    smooth_waist_pitch: f32,
+    smooth_hip_yaw: f32,
+}
+
+impl Default for PlayerAnimState {
+    fn default() -> Self {
+        Self::new(0, 0.0)
+    }
+}
+
+impl PlayerAnimState {
+    pub(super) fn new(weapon: usize, yaw_deg: f32) -> Self {
+        Self {
+            leg_state: LegAnimState::Staying,
+            leg_clip: Self::clip_for_leg(LegAnimState::Staying),
+            leg_prev: None,
+            upper_state: UpperAnimState::Staying,
+            upper_weapon: weapon,
+            upper_clip: Self::clip_for_upper(UpperAnimState::Staying, weapon),
+            upper_prev: None,
+            legs_yaw: yaw_deg,
+            initialized: false,
+            off_ground_time: 0.0,
+            jump_elapsed: 0.0,
+            pending_leg: None,
+            smooth_waist_fire: 0.0,
+            smooth_waist_pitch: 0.0,
+            smooth_hip_yaw: 0.0,
+        }
+    }
+
+    pub(super) fn reset(&mut self, weapon: usize, yaw_deg: f32) {
+        *self = Self::new(weapon, yaw_deg);
+        self.initialized = true;
+    }
+
+    #[cfg(test)]
+    pub(super) fn leg_state(&self) -> LegAnimState {
+        self.leg_state
+    }
+
+    #[cfg(test)]
+    pub(super) fn upper_state(&self) -> UpperAnimState {
+        self.upper_state
+    }
+
+    #[cfg(test)]
+    pub(super) fn is_leg_crossfading(&self) -> bool {
+        self.leg_prev.is_some()
+    }
+
+    #[cfg(test)]
+    pub(super) fn leg_frame(&self) -> f32 {
+        self.leg_clip.frame
+    }
+
+    fn clip_for_leg(state: LegAnimState) -> LiveClip {
+        match state {
+            LegAnimState::Staying => LiveClip::new(b"staying_legs", b"staying_legs", 0, 40, 2.0, true),
+            LegAnimState::Running => LiveClip::new(b"running_legs", b"running_legs", 0, 29, 0.75, true),
+            LegAnimState::WalkBack => LiveClip::new(b"walkback_legs", b"running_legs", 0, 40, 1.0, true),
+            LegAnimState::Jumping => LiveClip::new(b"jumping_legs", b"staying_legs", 5, 34, 0.8, false),
+            LegAnimState::Swimming => LiveClip::new(b"swim_3_baked_45grade", b"running_legs", 0, 30, 1.0, true),
+            LegAnimState::StepLeft => LiveClip::new(b"steparoundleft3_legs", b"staying_legs", 0, 30, 0.5, false),
+            LegAnimState::StepRight => LiveClip::new(b"steparoundright3_legs", b"staying_legs", 0, 30, 0.5, false),
+        }
+    }
+
+    fn clip_for_upper(state: UpperAnimState, weapon: usize) -> LiveClip {
+        match state {
+            UpperAnimState::Staying => {
+                let name = weapon_stay_anim_name(weapon);
+                LiveClip::new(name, b"staying_pistol", 0, 5, 1.0, true)
+            }
+            UpperAnimState::Running => {
+                let (name, end) = weapon_run_anim_spec(weapon);
+                LiveClip::new(name, b"running_pistol2", 0, end, 0.75, true)
+            }
+            UpperAnimState::Aiming => {
+                let (name, _) = weapon_fire_anim_spec(weapon);
+                LiveClip::new(name, b"firing_pistol", 0, 0, 1.0, true)
+            }
+            UpperAnimState::Firing => {
+                let (name, end) = weapon_fire_anim_spec(weapon);
+                LiveClip::new(name, b"firing_pistol", 0, end, 0.8, false)
+            }
+            UpperAnimState::Switching => {
+                let (name, end) = weapon_switch_anim_spec(weapon);
+                LiveClip::new(name, b"switching_pistol", 0, end, 1.0, false)
+            }
+        }
+    }
+
+    fn transition_leg(&mut self, next: LegAnimState, blend_dur: f32) {
+        if self.leg_state == next {
+            return;
+        }
+        self.leg_prev = Some((self.leg_clip, 0.0, blend_dur.max(0.01)));
+        self.leg_state = next;
+        self.leg_clip = Self::clip_for_leg(next);
+        if next == LegAnimState::Jumping {
+            self.jump_elapsed = 0.0;
+        }
+        self.pending_leg = None;
+    }
+
+    fn transition_upper(&mut self, next: UpperAnimState, weapon: usize, blend_dur: f32, force_restart: bool) {
+        if !force_restart && self.upper_state == next && self.upper_weapon == weapon {
+            return;
+        }
+        if blend_dur > 0.0 {
+            self.upper_prev = Some((self.upper_clip, 0.0, blend_dur));
+        } else {
+            self.upper_prev = None;
+        }
+        self.upper_state = next;
+        self.upper_weapon = weapon;
+        self.upper_clip = Self::clip_for_upper(next, weapon);
+    }
+
+    pub(super) fn step(&mut self, input: PlayerAnimInput, dt: f32) {
+        if !dt.is_finite() || dt <= 0.0 {
+            return;
+        }
+        let dt = dt.min(0.1);
+        if !self.initialized {
+            self.legs_yaw = input.yaw_deg;
+            self.upper_weapon = input.active_weapon;
+            self.upper_clip = Self::clip_for_upper(self.upper_state, input.active_weapon);
+            self.initialized = true;
+        }
+
+        if input.on_ground {
+            self.off_ground_time = 0.0;
+        } else {
+            self.off_ground_time += dt;
+        }
+
+        // Advance active leg clip and crossfade.
+        let leg_done = self.leg_clip.advance(dt);
+        if let Some((ref mut prev, ref mut elapsed, dur)) = self.leg_prev {
+            prev.advance(dt);
+            *elapsed += dt;
+            if *elapsed >= dur {
+                self.leg_prev = None;
+            }
+        }
+        if self.leg_state == LegAnimState::Jumping {
+            self.jump_elapsed += dt;
+        }
+
+        let horiz_speed = input.velocity[0].hypot(input.velocity[1]);
+        let was_moving = matches!(self.leg_state, LegAnimState::Running | LegAnimState::WalkBack);
+        let moving = if was_moving { horiz_speed > 10.0 } else { horiz_speed > 15.0 };
+
+        // Compute desired locomotion state with angular hysteresis around octant 4 (180°).
+        let desired_ground_leg = if moving {
+            let vel_yaw = input.velocity[1].atan2(input.velocity[0]).to_degrees();
+            let rel = (vel_yaw - input.yaw_deg).rem_euclid(360.0);
+            let back_offset = (rel - 180.0).abs();
+            let walk_back = if self.leg_state == LegAnimState::WalkBack {
+                back_offset < 32.0
+            } else {
+                back_offset < 22.5
+            };
+            if walk_back { LegAnimState::WalkBack } else { LegAnimState::Running }
+        } else {
+            LegAnimState::Staying
+        };
+
+        // Determine target leg state (matching OG `ClientUpdatePlayerModelAnimation` 0x10011650):
+        // - Swimming overrides everything when submerged.
+        // - Jumping ONLY triggers on a genuine jump or sustained fall (> 0.22s off ground),
+        //   never from brief bullet knockback bumps.
+        // - Standing/Running/WalkBack changes are debounced (~0.09s) so 1-2 frame knockback
+        //   spikes cannot make the animation blink.
+        if input.water_level >= 3 {
+            self.transition_leg(LegAnimState::Swimming, 0.16);
+            self.legs_yaw = input.yaw_deg;
+        } else if input.jumped
+            || (!input.on_ground
+                && self.leg_state != LegAnimState::Jumping
+                && (input.velocity[2] > 140.0 || self.off_ground_time > 0.22))
+        {
+            self.transition_leg(LegAnimState::Jumping, 0.12);
+            self.legs_yaw = input.yaw_deg;
+        } else if self.leg_state == LegAnimState::Jumping {
+            if (input.on_ground && self.jump_elapsed >= 0.08) || leg_done {
+                self.transition_leg(desired_ground_leg, 0.14);
+            }
+            self.legs_yaw = input.yaw_deg;
+        } else if matches!(self.leg_state, LegAnimState::StepLeft | LegAnimState::StepRight) {
+            if moving {
+                self.transition_leg(desired_ground_leg, 0.14);
+                self.legs_yaw = input.yaw_deg;
+            } else if leg_done {
+                self.transition_leg(LegAnimState::Staying, 0.14);
+            }
+        } else if desired_ground_leg != self.leg_state {
+            // Debounce sudden direction/speed reversals (e.g. bullet knockback).
+            let debounce = if self.leg_state == LegAnimState::Swimming { 0.0 } else { 0.09 };
+            if debounce == 0.0 {
+                self.transition_leg(desired_ground_leg, 0.16);
+            } else {
+                match self.pending_leg {
+                    Some((cand, elapsed)) if cand == desired_ground_leg => {
+                        if elapsed + dt >= debounce {
+                            self.transition_leg(desired_ground_leg, 0.16);
+                        } else {
+                            self.pending_leg = Some((cand, elapsed + dt));
+                        }
+                    }
+                    _ => {
+                        self.pending_leg = Some((desired_ground_leg, dt));
+                    }
+                }
+            }
+        } else {
+            self.pending_leg = None;
+            if self.leg_state == LegAnimState::Staying {
+                let mut dyaw = (input.yaw_deg - self.legs_yaw).rem_euclid(360.0);
+                if dyaw > 180.0 {
+                    dyaw -= 360.0;
+                }
+                if dyaw >= 45.0 {
+                    self.legs_yaw = input.yaw_deg;
+                    self.transition_leg(LegAnimState::StepLeft, 0.12);
+                } else if dyaw <= -45.0 {
+                    self.legs_yaw = input.yaw_deg;
+                    self.transition_leg(LegAnimState::StepRight, 0.12);
+                }
+            } else {
+                self.legs_yaw = input.yaw_deg;
+            }
+        }
+
+        // Advance upper-body clip and crossfade.
+        let upper_done = self.upper_clip.advance(dt);
+        if let Some((ref mut prev, ref mut elapsed, dur)) = self.upper_prev {
+            prev.advance(dt);
+            *elapsed += dt;
+            if *elapsed >= dur {
+                self.upper_prev = None;
+            }
+        }
+
+        if input.switching {
+            self.transition_upper(UpperAnimState::Switching, input.active_weapon, 0.10, false);
+            if let Some(prog) = input.switch_progress {
+                let span = f32::from(self.upper_clip.end_frame.saturating_sub(self.upper_clip.start_frame));
+                self.upper_clip.frame = f32::from(self.upper_clip.start_frame) + prog.clamp(0.0, 1.0) * span;
+            }
+        } else if input.fired {
+            let blend = if matches!(self.upper_state, UpperAnimState::Firing | UpperAnimState::Aiming)
+                && self.upper_weapon == input.active_weapon
+            {
+                0.04
+            } else {
+                0.08
+            };
+            self.transition_upper(UpperAnimState::Firing, input.active_weapon, blend, true);
+        } else if self.upper_state == UpperAnimState::Firing && self.upper_weapon == input.active_weapon && !upper_done {
+            // Let the active weapon's full firing animation play out cleanly.
+        } else if input.aiming {
+            self.transition_upper(UpperAnimState::Aiming, input.active_weapon, 0.12, false);
+        } else if self.leg_state == LegAnimState::Running {
+            self.transition_upper(UpperAnimState::Running, input.active_weapon, 0.16, false);
+        } else {
+            self.transition_upper(UpperAnimState::Staying, input.active_weapon, 0.16, false);
+        }
+
+        // Smooth bone rotation overrides (`Waist`, `Neck`, `L_hip`, `R_hip`).
+        // OG `ClientSelectWeaponAnimationForMovement` (0x100110f0): Waist +32.76° is ONLY
+        // applied during `running_legs` (`AF_TAG_RUNNING`), because `staying_legs`,
+        // `walkback_legs`, and `jumping_legs` already rotate `_pelvis` by +32.76°.
+        let waist_fire_target = if self.leg_state == LegAnimState::Running
+            && (matches!(self.upper_state, UpperAnimState::Firing | UpperAnimState::Aiming) || input.crouching)
+        {
+            32.76
+        } else {
+            0.0
+        };
+        let waist_pitch_target = if input.aim_pitch_deg.is_finite() && input.aim_pitch_deg.abs() > 0.01 {
+            input.aim_pitch_deg.clamp(-75.0, 75.0) * 0.75
+        } else {
+            0.0
+        };
+        let hip_yaw_target = if self.leg_state == LegAnimState::Running
+            && input.on_ground
+            && input.water_level < 3
+            && horiz_speed > 10.0
+        {
+            let (_, hy) = bot_move_direction_and_hip_yaw(input.velocity, input.yaw_deg);
+            hy
+        } else {
+            0.0
+        };
+        let slew = 1.0 - (-dt * 14.0).exp();
+        self.smooth_waist_fire += (waist_fire_target - self.smooth_waist_fire) * slew;
+        self.smooth_waist_pitch += (waist_pitch_target - self.smooth_waist_pitch) * slew;
+        self.smooth_hip_yaw += (hip_yaw_target - self.smooth_hip_yaw) * slew;
+    }
+
+    pub(super) fn bone_rotations(&self, bone_names: &[Vec<u8>]) -> Vec<(usize, [f32; 3])> {
+        let mut rotations = Vec::new();
+        if (self.smooth_waist_fire.abs() > 0.05 || self.smooth_waist_pitch.abs() > 0.05)
+            && let Some(idx) = bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Waist"))
+        {
+            rotations.push((idx, [self.smooth_waist_fire, self.smooth_waist_pitch, 0.0]));
+        }
+        if self.smooth_waist_pitch.abs() > 0.05
+            && let Some(idx) = bone_names.iter().position(|n| n.eq_ignore_ascii_case(b"Neck"))
+        {
+            rotations.push((idx, [0.0, 0.0, self.smooth_waist_pitch]));
+        }
+        if self.smooth_hip_yaw.abs() > 0.05 {
+            for hip_aliases in [
+                [b"LeftHip".as_slice(), b"L_hip".as_slice()],
+                [b"RightHip".as_slice(), b"R_hip".as_slice()],
+            ] {
+                if let Some(idx) = bone_names.iter().position(|n| {
+                    hip_aliases.iter().any(|alias| n.eq_ignore_ascii_case(alias))
+                }) {
+                    rotations.push((idx, [0.0, self.smooth_hip_yaw, 0.0]));
+                }
+            }
+        }
+        rotations
+    }
+
+    pub(super) fn pose_slots(
+        &self,
+        actions: &[crate::renderer::formats::sma::Action],
+    ) -> Option<(
+        crate::renderer::formats::sma::PoseSlot,
+        Option<(crate::renderer::formats::sma::PoseSlot, f32)>,
+        Option<crate::renderer::formats::sma::PoseSlot>,
+        Option<(crate::renderer::formats::sma::PoseSlot, f32)>,
+    )> {
+        let legs_cur = self.leg_clip.to_pose_slot(actions, 0)?;
+        let legs_prev = self.leg_prev.and_then(|(clip, elapsed, dur)| {
+            let t = (elapsed / dur.max(0.001)).clamp(0.0, 1.0);
+            clip.to_pose_slot(actions, 0).map(|slot| (slot, t))
+        });
+        let upper_cur = self.upper_clip.to_pose_slot(actions, 1);
+        let upper_prev = self.upper_prev.and_then(|(clip, elapsed, dur)| {
+            let t = (elapsed / dur.max(0.001)).clamp(0.0, 1.0);
+            clip.to_pose_slot(actions, 1).map(|slot| (slot, t))
+        });
+        Some((legs_cur, legs_prev, upper_cur, upper_prev))
+    }
+}
+
 /// OG `ShineEng.dll` bone rotation overrides matching:
 /// - `ClientSelectWeaponAnimationForMovement` (`0x100110f0`) / `UpdatePlayerUpperBodyWeaponAnim` (`0x101162b0`):
-///   `Waist` `aAngles[0] = 32.76` when moving and firing/aiming/crouching.
+///   `Waist` `aAngles[0] = 32.76` ONLY during `running_legs` (`AF_TAG_RUNNING`) when firing/aiming/crouching.
 /// - `ClientUpdateWaistAndTorsoAim` (`0x10010270`) / `UpdatePlayerTorsoAndWaistAim` (`0x101151f0`):
 ///   `Waist` `aAngles[1]` and `Neck` `aAngles[2]` pitch tracking (`* 0.75`).
 /// - `ClientStartRunningWithPositiveHipOffset` (`0x100112b0`) / `Negative` (`0x100111f0`):
 ///   `LeftHip` / `RightHip` `aAngles[1] = ±30.0` when strafing.
+#[cfg(test)]
 pub(super) fn bot_bone_rotation_overrides(
     bone_names: &[Vec<u8>],
     params: &BotAnimParams,
@@ -2422,13 +2975,22 @@ pub(super) fn bot_bone_rotation_overrides(
     let mut rotations = Vec::new();
     let speed = params.velocity[0].hypot(params.velocity[1]);
     let moving = speed > 5.0;
+    let (octant, hip_yaw) = if moving {
+        bot_move_direction_and_hip_yaw(params.velocity, params.yaw_deg)
+    } else {
+        (0, 0.0)
+    };
+    let is_running_legs = params.water_level < 3
+        && (params.on_ground || params.velocity[2].abs() <= 20.0)
+        && moving
+        && octant != 4;
     let firing_or_aiming = params.fire_age.is_some() || params.aiming;
     let waist_pitch = if params.aim_pitch_deg.is_finite() && params.aim_pitch_deg.abs() > 0.01 {
         params.aim_pitch_deg * 0.75
     } else {
         0.0
     };
-    let waist_fire = if moving && (firing_or_aiming || params.crouching) {
+    let waist_fire = if is_running_legs && (firing_or_aiming || params.crouching) {
         32.76
     } else {
         0.0
@@ -2443,24 +3005,22 @@ pub(super) fn bot_bone_rotation_overrides(
     {
         rotations.push((idx, [0.0, 0.0, waist_pitch]));
     }
-    if params.water_level < 3 && params.on_ground && moving {
-        let (_, hip_yaw) = bot_move_direction_and_hip_yaw(params.velocity, params.yaw_deg);
-        if hip_yaw != 0.0 {
-            for hip_aliases in [
-                [b"LeftHip".as_slice(), b"L_hip".as_slice()],
-                [b"RightHip".as_slice(), b"R_hip".as_slice()],
-            ] {
-                if let Some(idx) = bone_names.iter().position(|n| {
-                    hip_aliases.iter().any(|alias| n.eq_ignore_ascii_case(alias))
-                }) {
-                    rotations.push((idx, [0.0, hip_yaw, 0.0]));
-                }
+    if is_running_legs && params.on_ground && hip_yaw != 0.0 {
+        for hip_aliases in [
+            [b"LeftHip".as_slice(), b"L_hip".as_slice()],
+            [b"RightHip".as_slice(), b"R_hip".as_slice()],
+        ] {
+            if let Some(idx) = bone_names.iter().position(|n| {
+                hip_aliases.iter().any(|alias| n.eq_ignore_ascii_case(alias))
+            }) {
+                rotations.push((idx, [0.0, hip_yaw, 0.0]));
             }
         }
     }
     rotations
 }
 
+#[cfg(test)]
 pub(super) fn bot_animation_slots_full(
     actions: &[crate::renderer::formats::sma::Action],
     params: &BotAnimParams,
@@ -2489,10 +3049,12 @@ pub(super) fn bot_animation_slots_full(
         })?;
     let frame_time = base.frame_time.filter(|v| v.is_finite() && *v > 0.0)?;
     // OG `ShineEng.dll` slot frame-time multipliers:
-    // - `running_legs` (`0x100105a0`) / `jumping_legs` (`0x10010920`): `* 0.5`
-    // - `staying_legs` (`0x10010540` / `0x10115aa0`): `* 2.0`
+    // - `running_legs` loop (`0x100105f0`): `* 0.75`
+    // - `jumping_legs` main (`0x10010970`): `* 0.8`
+    // - `staying_legs` loop (`0x10010540`): `* 2.0`
     let base_scale = match leg_name {
-        b"running_legs" | b"jumping_legs" => 0.5,
+        b"running_legs" => 0.75,
+        b"jumping_legs" => 0.8,
         b"staying_legs" => 2.0,
         _ => 1.0,
     };
@@ -2511,63 +3073,25 @@ pub(super) fn bot_animation_slots_full(
     }];
     let firing = params.fire_age.is_some_and(|age| age.is_finite() && age >= 0.0);
     let switching = params.switch_remaining.is_finite() && params.switch_remaining > 0.0;
-    let switch_name: &[u8] = match params.active_weapon {
-        1 => b"switching_machinegun",
-        2 => b"switching_shotgun2",
-        3 => b"switching_glauncher",
-        4 => b"switching_rifle",
-        5 => b"switching_rlauncher",
-        6 => b"switching_blaster",
-        7 | 8 => b"switching_sonic",
-        _ => b"switching_pistol",
-    };
-    let fire_name: &[u8] = match params.active_weapon {
-        1 => b"firing_machinegun",
-        2 => b"firing_shotgun2",
-        3 => b"firing_glauncher",
-        4 => b"firing_rifle",
-        5 => b"firing_rlauncher",
-        6 => b"firing_blaster",
-        7 | 8 => b"firing_sonic",
-        _ => b"firing_pistol",
-    };
-    let run_name: &[u8] = match params.active_weapon {
-        1 => b"running_machinegun",
-        2 => b"running_shotgun2",
-        3 => b"running_glauncher",
-        4 => b"running_rifle",
-        5 => b"running_rlauncher",
-        6 => b"running_blaster",
-        7 | 8 => b"running_sonic",
-        _ => b"running_pistol2",
-    };
-    let stay_name: &[u8] = match params.active_weapon {
-        1 => b"staying_machinegun3",
-        2 => b"staying_shotgun2",
-        3 => b"staying_glauncher",
-        4 => b"staying_rifle",
-        5 => b"staying_rlauncher",
-        6 => b"staying_blaster",
-        7 | 8 => b"staying_sonic",
-        _ => b"staying_pistol",
-    };
-    let (name, fallback): (&[u8], &[u8]) = if switching {
-        (switch_name, stay_name)
+    let (switch_name, switch_end) = weapon_switch_anim_spec(params.active_weapon);
+    let (fire_name, fire_end) = weapon_fire_anim_spec(params.active_weapon);
+    let (run_name, run_end) = weapon_run_anim_spec(params.active_weapon);
+    let stay_name = weapon_stay_anim_name(params.active_weapon);
+    let (name, fallback, spec_last): (&[u8], &[u8], u16) = if switching {
+        (switch_name, stay_name, switch_end)
     } else if firing || params.aiming {
-        // OG `ClientSelectWeaponAnimationForMovement` (`0x100110f0`) &
-        // `UpdatePlayerUpperBodyWeaponAnim` (`0x101162b0`): keep weapon raised in
-        // `firing_<weapon>` while shooting OR aiming/engaging, even when running.
-        (fire_name, b"firing_pistol")
-    } else if moving {
-        (run_name, b"running_pistol2")
+        (fire_name, b"firing_pistol", fire_end)
+    } else if leg_name == b"running_legs" {
+        (run_name, b"running_pistol2", run_end)
     } else {
-        (stay_name, b"staying_pistol")
+        (stay_name, b"staying_pistol", 5)
     };
     if let Some((action_index, action)) = actions.iter().enumerate()
         .find(|(_, action)| action.name.eq_ignore_ascii_case(name))
         .or_else(|| actions.iter().enumerate().find(|(_, action)| action.name.eq_ignore_ascii_case(fallback)))
     {
-        let last = if switching || (moving && !firing && !params.aiming) { 20u16 } else { 5u16 };
+        let max_key = action.tracks.iter().flat_map(|t| t.keys.iter()).map(|k| k.frame).max().unwrap_or(0);
+        let last = spec_last.min(max_key).max(1);
         if let Some(ft) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0) {
             let frame = if firing {
                 (f64::from(params.fire_age.unwrap()) / (f64::from(ft) * 0.8))
@@ -2578,31 +3102,13 @@ pub(super) fn bot_animation_slots_full(
             } else if params.aiming {
                 0.0
             } else {
-                // OG `ClientStartRunningWeaponAnimation` (`0x10010b60`): `* 0.5`.
-                let upper_scale = if moving { 0.5 } else { 1.0 };
+                let upper_scale = if leg_name == b"running_legs" { 0.75 } else { 1.0 };
                 (f64::from(params.time_sec.max(0.0)) / (f64::from(ft) * upper_scale))
                     .rem_euclid(f64::from(last))
             };
             let current = frame.floor() as u16;
             slots.push(PoseSlot {
-                action_index, frame: current, next_frame: current + 1,
-                fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
-                first: 0, last: i32::from(last), mode6_progress: None,
-            });
-        }
-    }
-    if params.pain_remaining > 0.0 {
-        let pain_age = (0.25 - params.pain_remaining).max(0.0);
-        if let Some((action_index, action)) = [b"pain_chest".as_slice(), b"pain_abdomen", b"pain_head"]
-            .into_iter()
-            .find_map(|pname| actions.iter().enumerate().find(|(_, a)| a.name.eq_ignore_ascii_case(pname)))
-            && let Some(ft) = action.frame_time.filter(|v| v.is_finite() && *v > 0.0)
-        {
-            let last = 5u16;
-            let frame = (f64::from(pain_age) / f64::from(ft)).min(f64::from(last) - 0.000001);
-            let current = frame.floor() as u16;
-            slots.push(PoseSlot {
-                action_index, frame: current, next_frame: current + 1,
+                action_index, frame: current, next_frame: (current + 1).min(max_key),
                 fraction: frame.fract() as f32, flags: 8, blend_mode: 1,
                 first: 0, last: i32::from(last), mode6_progress: None,
             });
@@ -2795,6 +3301,7 @@ pub struct BotActor {
     pub active_weapon: usize,
     pub crouching: bool,
     pub(super) pain_animation_remaining: f32,
+    pub(super) anim: PlayerAnimState,
     pub(super) death_variant: usize,
     pub(super) death_raw_health: i32,
     pub(super) pending_voice: Option<BotVoice>,

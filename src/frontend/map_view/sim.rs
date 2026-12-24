@@ -718,7 +718,7 @@ impl LoadedMap {
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_burst_elapsed: 0.0, fire_pause_remaining: 0.0, fire_animation_remaining: 0.0, aiming: false, aim_pitch: 0.0, switch_animation_remaining: 0.0, reload_sound_timer: None, hyperblaster_stop_timer: None,
-                active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, death_variant: 0, death_raw_health: 0,
+                active_weapon: 0, crouching: false, pain_animation_remaining: 0.0, anim: PlayerAnimState::new(0, yaw), death_variant: 0, death_raw_health: 0,
                 pending_voice: None, gibbed_now: false, gibbed: false, drop_weapon_pending: false,
                 water_level: 0, air_timer: 20.0, drown_tick_timer: 0.0, underwater_sound_timer: 0.0,
                 step_sound_cooldown: 0.0, bob_cycle: 0.0, pain_voice_cooldown: 0.0,

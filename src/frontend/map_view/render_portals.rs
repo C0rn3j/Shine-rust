@@ -5,7 +5,7 @@ use super::types::*;
 use super::*;
 use super::render::{
     aabb_behind_clip_plane, aabb_outside_frustum, draw_smd_triangles, pose_bot_model,
-    reflect_frustum_planes,
+    pose_bot_model_stateful, reflect_frustum_planes,
 };
 use super::render_surfaces::*;
 
@@ -504,40 +504,17 @@ impl LoadedMap {
             }
             if !opts.no_mesh_model {
                 glDisable(GL_CULL_FACE);
-                if let Some((pfeet, pyaw, pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player)
+                if let Some((pfeet, pyaw, _pvel, pweapon)) = opts.mirror_player.or(opts.third_person_player)
                     && !opts.third_person_player_death.is_some_and(|(_, _, gibbed)| gibbed)
                     && let Some(bot_model) = self.local_player_model.as_ref().or_else(|| self.bot_models.iter().flatten().next())
                 {
                     let model = bot_model;
-                    let tp_params = BotAnimParams {
-                        velocity: pvel,
-                        yaw_deg: pyaw,
-                        aim_pitch_deg: 0.0,
-                        time_sec,
-                        fire_age: opts.mirror_player_fire_age,
-                        aiming: opts.mirror_player_fire_age.is_some(),
-                        active_weapon: pweapon,
-                        switch_remaining: 0.0,
-                        pain_remaining: 0.0,
-                        on_ground: true,
-                        crouching: false,
-                        water_level: 0,
-                    };
-                    let slots = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
-                        bot_death_slot(&model.actions, death_age, death_variant).map(|s| vec![s])
+                    let pose = if let Some((death_age, death_variant, _)) = opts.third_person_player_death {
+                        bot_death_slot(&model.actions, death_age, death_variant)
+                            .and_then(|s| pose_bot_model(model, &[s], &[]))
                     } else {
-                        bot_animation_slots_full(&model.actions, &tp_params)
+                        pose_bot_model_stateful(model, &self.local_player_anim.borrow())
                     };
-                    let pose = slots.and_then(|slots| {
-                        let rotations = if opts.third_person_player_death.is_none() {
-                            model.model.mesh.skeleton.as_ref()
-                                .map(|s| bot_bone_rotation_overrides(&s.bone_names, &tp_params))
-                                .unwrap_or_default()
-                        } else {
-                            Vec::new()
-                        };
-                        pose_bot_model(model, &slots, &rotations)
-                    });
                     let weapon_matrix = pose.as_ref().and_then(|(_, matrices)| model.weapon_bone.and_then(|index| matrices.get(index)));
                     let model = &model.model;
                     let vertices = pose.as_ref().map(|(v, _)| v.as_slice()).unwrap_or(&model.mesh.vertices);
@@ -647,38 +624,14 @@ impl LoadedMap {
                         continue;
                     };
                     let model = bot_model;
-                    let fire_age = (bot.fire_animation_remaining > 0.0)
-                        .then_some(0.132 - bot.fire_animation_remaining);
-                    let anim_params = BotAnimParams {
-                        velocity: bot.velocity,
-                        yaw_deg: bot.yaw,
-                        aim_pitch_deg: bot.aim_pitch,
-                        time_sec,
-                        fire_age,
-                        aiming: bot.aiming,
-                        active_weapon: bot.active_weapon,
-                        switch_remaining: bot.switch_animation_remaining,
-                        pain_remaining: bot.pain_animation_remaining,
-                        on_ground: bot.on_ground,
-                        crouching: bot.crouching,
-                        water_level: bot.water_level,
-                    };
-                    let slots = if bot.health <= 0 {
-                        bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant)
-                            .map(|s| vec![s])
-                    } else {
-                        bot_animation_slots_full(&model.actions, &anim_params)
-                    };
-                    let pose = slots.and_then(|slots| {
-                        let rotations = if bot.health > 0 {
-                            model.model.mesh.skeleton.as_ref()
-                                .map(|s| bot_bone_rotation_overrides(&s.bone_names, &anim_params))
-                                .unwrap_or_default()
-                        } else {
-                            Vec::new()
+                    let pose = if bot.health <= 0 {
+                        let Some(slot) = bot_death_slot(&model.actions, (BOT_RESPAWN_DELAY - bot.respawn_timer).max(0.0), bot.death_variant) else {
+                            continue;
                         };
-                        pose_bot_model(model, &slots, &rotations)
-                    });
+                        pose_bot_model(model, &[slot], &[])
+                    } else {
+                        pose_bot_model_stateful(model, &bot.anim)
+                    };
                     if bot.health <= 0 && pose.is_none() {
                         continue;
                     }

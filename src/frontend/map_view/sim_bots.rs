@@ -750,6 +750,7 @@ impl LoadedMap {
                     bot.hyperblaster_stop_timer = None;
                     bot.active_weapon = 0;
                     bot.pain_animation_remaining = 0.0;
+                    bot.anim.reset(0, bot.yaw);
                     bot.pain_voice_cooldown = 0.0;
                     bot.stuck_time = 0.0;
                     bot.patrol_target = None;
@@ -838,6 +839,7 @@ impl LoadedMap {
             }
             bot.fire_cooldown = (bot.fire_cooldown - dt).max(0.0);
             bot.fire_pause_remaining = (bot.fire_pause_remaining - dt).max(0.0);
+            let prev_shots_len = shots.len();
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
             bot.switch_animation_remaining = (bot.switch_animation_remaining - dt).max(0.0);
             bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
@@ -1209,17 +1211,17 @@ impl LoadedMap {
                         weapon_idx = 0;
                     }
                 }
-                let aim_aligned = if horizontal > 1.0 {
+                let facing_dot = if horizontal > 1.0 {
                     let yaw_rad = bot.yaw.to_radians();
-                    let dot = (yaw_rad.cos() * delta[0] + yaw_rad.sin() * delta[1]) / horizontal;
-                    dot > bot_weapon_aim_dot_threshold(weapon_idx)
+                    (yaw_rad.cos() * delta[0] + yaw_rad.sin() * delta[1]) / horizontal
                 } else {
-                    true
+                    1.0
                 };
+                let aim_aligned = facing_dot > bot_weapon_aim_dot_threshold(weapon_idx);
                 // OG `ClientSelectWeaponAnimationForMovement` (`0x100110f0`) &
                 // `ClientUpdateWaistAndTorsoAim` (`0x10010270`): keep aiming stance and
-                // track target pitch on Waist/Neck even while running between shots.
-                bot.aiming = true;
+                // track target pitch on Waist/Neck while facing/engaging target.
+                bot.aiming = facing_dot > 0.25 || bot.fire_animation_remaining > 0.0;
                 bot.aim_pitch = if horizontal > 1.0 {
                     (-delta[2].atan2(horizontal).to_degrees()).clamp(-75.0, 75.0)
                 } else {
@@ -3177,6 +3179,27 @@ impl LoadedMap {
             } else {
                 bot.bob_cycle = 0.0;
             }
+            let fired_this_tick = shots.len() > prev_shots_len;
+            let jumped_this_tick = (bot_jump && was_on_ground)
+                || (was_on_ground && !bot.on_ground && bot.velocity[2] > 140.0);
+            bot.anim.step(
+                PlayerAnimInput {
+                    velocity: bot.velocity,
+                    yaw_deg: bot.yaw,
+                    aim_pitch_deg: bot.aim_pitch,
+                    active_weapon: bot.active_weapon,
+                    aiming: bot.aiming,
+                    fired: fired_this_tick,
+                    switching: bot.switch_animation_remaining > 0.0,
+                    switch_progress: (bot.switch_animation_remaining > 0.0)
+                        .then_some(((0.35 - bot.switch_animation_remaining) / 0.35).clamp(0.0, 1.0)),
+                    on_ground: bot.on_ground,
+                    jumped: jumped_this_tick,
+                    crouching: bot.crouching,
+                    water_level: bot.water_level,
+                },
+                dt,
+            );
             snapshot[index].0 = bot.feet;
             snapshot[index].1 = bot.health > 0;
             let moved_vec = [bot.feet[0] - previous[0], bot.feet[1] - previous[1]];
