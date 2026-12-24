@@ -1,5 +1,5 @@
 table,name,offset,va,rva,target,function,signature,thunk
-101563a0,g_sDatagramDriverVtable,0,101563a0,1563a0,10004890,DatagramDriverInitialize,undefined DatagramDriverInitialize(),False
+101563a0,g_sDatagramDriverVtable,0,101563a0,1563a0,10004890,DatagramDriverInitialize,int __fastcall DatagramDriverInitialize(int param_1),False
 101563a0,g_sDatagramDriverVtable,4,101563a4,1563a4,10004960,DatagramSetListenOnActiveDrivers,void __stdcall DatagramSetListenOnActiveDrivers(uint param_1),False
 101563a0,g_sDatagramDriverVtable,8,101563a8,1563a8,10005430,DatagramPollLanDriversDiscovery,void __stdcall DatagramPollLanDriversDiscovery(uint param_1),False
 101563a0,g_sDatagramDriverVtable,12,101563ac,1563ac,10005d50,DatagramConnectOnActiveDrivers,int __stdcall DatagramConnectOnActiveDrivers(uint param_1),False
@@ -9,7 +9,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101563a0,g_sDatagramDriverVtable,28,101563bc,1563bc,10004460,DatagramSendGameMessage,undefined DatagramSendGameMessage(),False
 101563a0,g_sDatagramDriverVtable,32,101563c0,1563c0,10004940,DatagramCloseSocket,void __stdcall DatagramCloseSocket(int param_1),False
 101563a0,g_sDatagramDriverVtable,36,101563c4,1563c4,10004900,DatagramShutdownActiveDrivers,void __cdecl DatagramShutdownActiveDrivers(void),False
-101563a0,g_sDatagramDriverVtable,40,101563c8,1563c8,100059d0,DatagramPollConnectReply,undefined DatagramPollConnectReply(),False
+101563a0,g_sDatagramDriverVtable,40,101563c8,1563c8,100059d0,DatagramPollConnectReply,int __cdecl DatagramPollConnectReply(void),False
 101563a0,g_sDatagramDriverVtable,44,101563cc,1563cc,10005490,DatagramSendMasterStatus,undefined DatagramSendMasterStatus(),False
 101563a0,g_sDatagramDriverVtable,48,101563d0,1563d0,100054a0,DatagramSendMasterShutdown,undefined DatagramSendMasterShutdown(),False
 101563a0,g_sDatagramDriverVtable,52,101563d4,1563d4,100054b0,NetworkRequestMasterList,bool __cdecl NetworkRequestMasterList(void),False
@@ -64,7 +64,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156b10,g_sUIControlVtable,68,10156b54,156b54,10039f90,UIWindowCanAcceptFocusStub,undefined UIWindowCanAcceptFocusStub(),False
 10156b10,g_sUIControlVtable,72,10156b58,156b58,10039fa0,UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(void * this, byte param_1)",False
 10156b5c,g_sUIWindow10156b5cVtable,0,10156b5c,156b5c,1003c210,UIWindow::DeletingDestructUIWindow10156b5c,"void * __thiscall DeletingDestructUIWindow10156b5c(UIWindow * this, uint flags)",False
-10156b5c,g_sUIWindow10156b5cVtable,4,10156b60,156b60,1003c650,UIDesktopWindowDrawBackdropLogoAndChildren,undefined UIDesktopWindowDrawBackdropLogoAndChildren(),False
+10156b5c,g_sUIWindow10156b5cVtable,4,10156b60,156b60,1003c650,UIDesktopWindowDrawBackdropLogoAndChildren,void __fastcall UIDesktopWindowDrawBackdropLogoAndChildren(void * param_1),False
 10156b5c,g_sUIWindow10156b5cVtable,8,10156b64,156b64,1003a090,UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(void * this, int param_1, int param_2)",False
 10156b5c,g_sUIWindow10156b5cVtable,12,10156b68,156b68,1003a1a0,UIWindowDispatchPointerButton,"void __thiscall UIWindowDispatchPointerButton(void * this, int x, int y, uint button_flags)",False
 10156b5c,g_sUIWindow10156b5cVtable,16,10156b6c,156b6c,1003a290,UIWindowDispatchPointerRelease,"void __thiscall UIWindowDispatchPointerRelease(void * this, int x, int y, uint button_flags)",False
@@ -467,7 +467,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157174,g_sUIMultiColumnListVtable,64,101571b4,1571b4,10043a20,UIMultiColumnListResolveImages,void __thiscall UIMultiColumnListResolveImages(void * this),False
 10157174,g_sUIMultiColumnListVtable,68,101571b8,1571b8,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 10157174,g_sUIMultiColumnListVtable,72,101571bc,1571bc,10039fa0,UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(void * this, byte param_1)",False
-10157174,g_sUIMultiColumnListVtable,76,101571c0,1571c0,10044340,UIMultiColumnListAppendRow,undefined UIMultiColumnListAppendRow(),False
+10157174,g_sUIMultiColumnListVtable,76,101571c0,1571c0,10044340,UIMultiColumnListAppendRow,"void __cdecl UIMultiColumnListAppendRow(undefined4 * param_1, char * param_2)",False
 10157174,g_sUIMultiColumnListVtable,80,101571c4,1571c4,100445a0,DrawUIQuadWithVertexColorsAndUVs,"void __cdecl DrawUIQuadWithVertexColorsAndUVs(void * control, float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1, float r2, float g2, float b2, float a2, ...)",False
 101571c8,g_apOwnedListVtable,0,101571c8,1571c8,100446f0,OwnedListScalarDeletingDestructor_100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte param_1)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,0,101571cc,1571cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)",False
@@ -576,11 +576,11 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015780c,g_apEngineObjectBaseVtable,0,1015780c,15780c,1005c8a0,DeletingDestructEngineObjectBase,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)",False
 10157810,g_apEntityBase1005db10Vtable,0,10157810,157810,1005db10,DestroyEntityBase1005db10,"void * __thiscall DestroyEntityBase1005db10(void * this, byte flags)",False
 10157814,g_apInputObjectVtable,0,10157814,157814,1005db50,DeletingDestructInputObject,"void * __thiscall DeletingDestructInputObject(void * this, uint flags)",False
-10157814,g_apInputObjectVtable,4,10157818,157818,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+10157814,g_apInputObjectVtable,4,10157818,157818,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 10157814,g_apInputObjectVtable,8,1015781c,15781c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157814,g_apInputObjectVtable,12,10157820,157820,1005db90,InputClearBindingState,void __cdecl InputClearBindingState(void),False
 10157824,g_sSystemServiceBaseVtable,0,10157824,157824,1005dce0,DeletingDestructSystemServiceBase,"void * __thiscall DeletingDestructSystemServiceBase(void * this, uint flags)",False
-10157824,g_sSystemServiceBaseVtable,4,10157828,157828,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+10157824,g_sSystemServiceBaseVtable,4,10157828,157828,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 10157824,g_sSystemServiceBaseVtable,8,1015782c,15782c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157824,g_sSystemServiceBaseVtable,12,10157830,157830,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10157824,g_sSystemServiceBaseVtable,16,10157834,157834,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
@@ -589,12 +589,12 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157824,g_sSystemServiceBaseVtable,28,10157840,157840,1005dfe0,ReturnZeroEntitySlot1005dfe0,int __cdecl ReturnZeroEntitySlot1005dfe0(void),False
 10157824,g_sSystemServiceBaseVtable,32,10157844,157844,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157848,g_apWin32JoystickBaseVtable,0,10157848,157848,1005df70,DeletingDestructWin32JoystickBase,"void * __thiscall DeletingDestructWin32JoystickBase(void * this, uint flags)",False
-10157848,g_apWin32JoystickBaseVtable,4,1015784c,15784c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+10157848,g_apWin32JoystickBaseVtable,4,1015784c,15784c,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 10157848,g_apWin32JoystickBaseVtable,8,10157850,157850,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157848,g_apWin32JoystickBaseVtable,12,10157854,157854,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 10157848,g_apWin32JoystickBaseVtable,16,10157858,157858,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 1015785c,g_apWin32TrackerBaseVtable,0,1015785c,15785c,1005dfb0,DeletingDestructWin32TrackerBase,"void * __thiscall DeletingDestructWin32TrackerBase(void * this, uint flags)",False
-1015785c,g_apWin32TrackerBaseVtable,4,10157860,157860,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+1015785c,g_apWin32TrackerBaseVtable,4,10157860,157860,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 1015785c,g_apWin32TrackerBaseVtable,8,10157864,157864,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015785c,g_apWin32TrackerBaseVtable,12,10157868,157868,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015785c,g_apWin32TrackerBaseVtable,16,1015786c,15786c,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
@@ -1946,7 +1946,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158edc,g_sCSMGMBreakableObjectVtable,4,10158ee0,158ee0,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 10158edc,g_sCSMGMBreakableObjectVtable,8,10158ee4,158ee4,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 10158edc,g_sCSMGMBreakableObjectVtable,12,10158ee8,158ee8,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
-10158edc,g_sCSMGMBreakableObjectVtable,16,10158eec,158eec,1006cb70,CSMGMBreakableObjectGetSize,undefined CSMGMBreakableObjectGetSize(),False
+10158edc,g_sCSMGMBreakableObjectVtable,16,10158eec,158eec,1006cb70,CSMGMBreakableObjectGetSize,int __cdecl CSMGMBreakableObjectGetSize(void),False
 10158edc,g_sCSMGMBreakableObjectVtable,20,10158ef0,158ef0,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
 10158edc,g_sCSMGMBreakableObjectVtable,24,10158ef4,158ef4,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 10158edc,g_sCSMGMBreakableObjectVtable,28,10158ef8,158ef8,10072d60,ReadMovedGeomModelFields,"void __thiscall ReadMovedGeomModelFields(void * this, void * pArchive, void * pContext)",False
@@ -2691,7 +2691,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ac44,g_sCIdealCircumstanceObjectVtable,36,1015ac68,15ac68,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,40,1015ac6c,15ac6c,100f0350,DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(void * this),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,44,1015ac70,15ac70,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015ac44,g_sCIdealCircumstanceObjectVtable,48,1015ac74,15ac74,100f0080,CIdealObjectBuildSerializationScratch,undefined CIdealObjectBuildSerializationScratch(),False
+1015ac44,g_sCIdealCircumstanceObjectVtable,48,1015ac74,15ac74,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,52,1015ac78,15ac78,100e77b0,SerializeIdealObjectNOfPointsFields,"void __thiscall SerializeIdealObjectNOfPointsFields(void * this, void * archive)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,56,1015ac7c,15ac7c,100e7f10,ParseIdealObjectRecalcFlagsKey,"void __thiscall ParseIdealObjectRecalcFlagsKey(void * this, void * key, void * value)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,60,1015ac80,15ac80,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2725,7 +2725,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015acfc,g_sCIdealInstructionObjectVtable,36,1015ad20,15ad20,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015acfc,g_sCIdealInstructionObjectVtable,40,1015ad24,15ad24,100f0350,DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(void * this),False
 1015acfc,g_sCIdealInstructionObjectVtable,44,1015ad28,15ad28,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015acfc,g_sCIdealInstructionObjectVtable,48,1015ad2c,15ad2c,100f0080,CIdealObjectBuildSerializationScratch,undefined CIdealObjectBuildSerializationScratch(),False
+1015acfc,g_sCIdealInstructionObjectVtable,48,1015ad2c,15ad2c,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
 1015acfc,g_sCIdealInstructionObjectVtable,52,1015ad30,15ad30,100e8950,SerializeIdealObjectEventTypesFields,"void __thiscall SerializeIdealObjectEventTypesFields(void * this, void * archive)",False
 1015acfc,g_sCIdealInstructionObjectVtable,56,1015ad34,15ad34,100e8e40,ParseIdealObjectEventTypesKey,"void __thiscall ParseIdealObjectEventTypesKey(void * this, void * key, void * value)",False
 1015acfc,g_sCIdealInstructionObjectVtable,60,1015ad38,15ad38,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2792,7 +2792,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015aee4,g_sCIdealProcedureObjectVtable,36,1015af08,15af08,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015aee4,g_sCIdealProcedureObjectVtable,40,1015af0c,15af0c,100f0350,DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(void * this),False
 1015aee4,g_sCIdealProcedureObjectVtable,44,1015af10,15af10,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015aee4,g_sCIdealProcedureObjectVtable,48,1015af14,15af14,100f0080,CIdealObjectBuildSerializationScratch,undefined CIdealObjectBuildSerializationScratch(),False
+1015aee4,g_sCIdealProcedureObjectVtable,48,1015af14,15af14,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
 1015aee4,g_sCIdealProcedureObjectVtable,52,1015af18,15af18,100eb4a0,SerializeIdealObjectProcedureTypeFields,"void __thiscall SerializeIdealObjectProcedureTypeFields(void * this, void * archive)",False
 1015aee4,g_sCIdealProcedureObjectVtable,56,1015af1c,15af1c,100ed8e0,CIdealObjectParseClassnameKey,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint param_1, uint param_2)",False
 1015aee4,g_sCIdealProcedureObjectVtable,60,1015af20,15af20,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2825,7 +2825,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015afc0,g_sCIdealRuleObjectVtable,36,1015afe4,15afe4,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015afc0,g_sCIdealRuleObjectVtable,40,1015afe8,15afe8,100f0350,DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(void * this),False
 1015afc0,g_sCIdealRuleObjectVtable,44,1015afec,15afec,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015afc0,g_sCIdealRuleObjectVtable,48,1015aff0,15aff0,100f0080,CIdealObjectBuildSerializationScratch,undefined CIdealObjectBuildSerializationScratch(),False
+1015afc0,g_sCIdealRuleObjectVtable,48,1015aff0,15aff0,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
 1015afc0,g_sCIdealRuleObjectVtable,52,1015aff4,15aff4,100eba00,SerializeIdealObjectEvalProcFields,"void __thiscall SerializeIdealObjectEvalProcFields(void * this, void * archive)",False
 1015afc0,g_sCIdealRuleObjectVtable,56,1015aff8,15aff8,100ebe90,ParseIdealObjectSentTypesKey,"void __thiscall ParseIdealObjectSentTypesKey(void * this, void * key, void * value)",False
 1015afc0,g_sCIdealRuleObjectVtable,60,1015affc,15affc,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2858,7 +2858,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b0e8,g_sCIdealSentenceObjectVtable,36,1015b10c,15b10c,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015b0e8,g_sCIdealSentenceObjectVtable,40,1015b110,15b110,100f0350,DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(void * this),False
 1015b0e8,g_sCIdealSentenceObjectVtable,44,1015b114,15b114,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015b0e8,g_sCIdealSentenceObjectVtable,48,1015b118,15b118,100f0080,CIdealObjectBuildSerializationScratch,undefined CIdealObjectBuildSerializationScratch(),False
+1015b0e8,g_sCIdealSentenceObjectVtable,48,1015b118,15b118,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
 1015b0e8,g_sCIdealSentenceObjectVtable,52,1015b11c,15b11c,100ec360,SerializeIdealObjectSentFlagsFields,"void __thiscall SerializeIdealObjectSentFlagsFields(void * this, void * archive)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,56,1015b120,15b120,100ec5b0,CIdealSentenceObjectParseSentenceProcedureKey,"void __thiscall CIdealSentenceObjectParseSentenceProcedureKey(void * this, uint param_1, uint param_2)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,60,1015b124,15b124,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2892,7 +2892,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b17c,g_sCIdealWorldSpawnObjectVtable,36,1015b1a0,15b1a0,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,40,1015b1a4,15b1a4,100f0350,DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(void * this),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,44,1015b1a8,15b1a8,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,48,1015b1ac,15b1ac,100f0080,CIdealObjectBuildSerializationScratch,undefined CIdealObjectBuildSerializationScratch(),False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,48,1015b1ac,15b1ac,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,52,1015b1b0,15b1b0,100ecfe0,SerializeIdealObjectClassname,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,56,1015b1b4,15b1b4,100ed060,IdealObjectParseIncludeKey,"void __thiscall IdealObjectParseIncludeKey(void * this, uint param_1, uint param_2)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,60,1015b1b8,15b1b8,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -2925,7 +2925,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b274,g_sCIdealObjectVtable,36,1015b298,15b298,100f0680,ClearIdealObjectDeserializationBuffer,void __cdecl ClearIdealObjectDeserializationBuffer(void),False
 1015b274,g_sCIdealObjectVtable,40,1015b29c,15b29c,100f0350,DeserializeIdealObjectFromGlobals,void * __thiscall DeserializeIdealObjectFromGlobals(void * this),False
 1015b274,g_sCIdealObjectVtable,44,1015b2a0,15b2a0,100e7940,GetIdealObjectGlobalPtr10347080,void * __cdecl GetIdealObjectGlobalPtr10347080(void),False
-1015b274,g_sCIdealObjectVtable,48,1015b2a4,15b2a4,100f0080,CIdealObjectBuildSerializationScratch,undefined CIdealObjectBuildSerializationScratch(),False
+1015b274,g_sCIdealObjectVtable,48,1015b2a4,15b2a4,100f0080,CIdealObjectBuildSerializationScratch,undefined4 * __fastcall CIdealObjectBuildSerializationScratch(CIdealObject * param_1),False
 1015b274,g_sCIdealObjectVtable,52,1015b2a8,15b2a8,100ecfe0,SerializeIdealObjectClassname,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)",False
 1015b274,g_sCIdealObjectVtable,56,1015b2ac,15b2ac,100ed8e0,CIdealObjectParseClassnameKey,"void __thiscall CIdealObjectParseClassnameKey(void * this, uint param_1, uint param_2)",False
 1015b274,g_sCIdealObjectVtable,60,1015b2b0,15b2b0,100ed980,ParseIdealObjectScriptTokens,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)",False
@@ -3191,7 +3191,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bab8,g_sCSWorldSpawnObjectVtable,4,1015babc,15babc,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015bab8,g_sCSWorldSpawnObjectVtable,8,1015bac0,15bac0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015bab8,g_sCSWorldSpawnObjectVtable,12,1015bac4,15bac4,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
-1015bab8,g_sCSWorldSpawnObjectVtable,16,1015bac8,15bac8,10111600,GetWorldspawnSize,undefined GetWorldspawnSize(),False
+1015bab8,g_sCSWorldSpawnObjectVtable,16,1015bac8,15bac8,10111600,GetWorldspawnSize,int __cdecl GetWorldspawnSize(void),False
 1015bab8,g_sCSWorldSpawnObjectVtable,20,1015bacc,15bacc,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
 1015bab8,g_sCSWorldSpawnObjectVtable,24,1015bad0,15bad0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015bab8,g_sCSWorldSpawnObjectVtable,28,1015bad4,15bad4,1005c5f0,CEntity::ServerObjectReadBaseFields,"bool __thiscall ServerObjectReadBaseFields(CEntity * this, void * file, void * field_name)",False
@@ -3257,12 +3257,12 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bcc8,g_winsockLanDriverVtable,12,1015bcd4,15bcd4,1012d990,WinsockOpenBoundUdpSocket,undefined WinsockOpenBoundUdpSocket(),False
 1015bcc8,g_winsockLanDriverVtable,16,1015bcd8,15bcd8,1012da50,WinsockCloseSocket,"void __thiscall WinsockCloseSocket(void * this, int param_1)",False
 1015bcc8,g_winsockLanDriverVtable,20,1015bcdc,15bcdc,10003b00,ShineWinsockLanDriver::ReturnZeroStub_10003b00,"int __thiscall ReturnZeroStub_10003b00(ShineWinsockLanDriver * this, int arg1, int arg2)",False
-1015bcc8,g_winsockLanDriverVtable,24,1015bce0,15bce0,1012da80,WinsockPollListenSocket,undefined WinsockPollListenSocket(),False
+1015bcc8,g_winsockLanDriverVtable,24,1015bce0,15bce0,1012da80,WinsockPollListenSocket,int __fastcall WinsockPollListenSocket(int param_1),False
 1015bcc8,g_winsockLanDriverVtable,28,1015bce4,15bce4,1012dad0,WinsockReceiveDatagram,"int __stdcall WinsockReceiveDatagram(uint param_1, uint param_2, uint param_3, uint param_4)",False
 1015bcc8,g_winsockLanDriverVtable,32,1015bce8,15bce8,1012dc00,WinsockSendDatagram,"int __stdcall WinsockSendDatagram(uint param_1, uint param_2, uint param_3, uint param_4)",False
 1015bcc8,g_winsockLanDriverVtable,36,1015bcec,15bcec,1012db80,WinsockBroadcastDatagram,undefined WinsockBroadcastDatagram(),False
 1015bcc8,g_winsockLanDriverVtable,40,1015bcf0,15bcf0,1012dc40,WinsockFormatIpv4Address,undefined WinsockFormatIpv4Address(),False
-1015bcc8,g_winsockLanDriverVtable,44,1015bcf4,15bcf4,1012dc80,WinsockParseNumericIpv4Address,undefined WinsockParseNumericIpv4Address(),False
+1015bcc8,g_winsockLanDriverVtable,44,1015bcf4,15bcf4,1012dc80,WinsockParseNumericIpv4Address,"int __stdcall WinsockParseNumericIpv4Address(char * param_1, undefined2 * param_2)",False
 1015bcc8,g_winsockLanDriverVtable,48,1015bcf8,15bcf8,1012dd00,WinsockGetLocalSocketAddress,undefined WinsockGetLocalSocketAddress(),False
 1015bcc8,g_winsockLanDriverVtable,52,1015bcfc,15bcfc,1012dd70,WinsockReverseResolveAddress,undefined WinsockReverseResolveAddress(),False
 1015bcc8,g_winsockLanDriverVtable,56,1015bd00,15bd00,1012ddf0,WinsockResolveAddressAndPort,undefined WinsockResolveAddressAndPort(),False
@@ -3304,8 +3304,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015be84,g_sEngineSystemBaseVtable,4,1015be88,15be88,10147950,InitializeSystemAndDevices,"void __thiscall InitializeSystemAndDevices(void * this, uint param_1, uint param_2)",False
 1015be84,g_sEngineSystemBaseVtable,8,1015be8c,15be8c,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
 1015be84,g_sEngineSystemBaseVtable,12,1015be90,15be90,101479f0,ConstructInputObject,bool __thiscall ConstructInputObject(void * this),False
-1015be84,g_sEngineSystemBaseVtable,16,1015be94,15be94,10147a50,LoadInputDeviceConfig,undefined LoadInputDeviceConfig(),False
-1015be84,g_sEngineSystemBaseVtable,20,1015be98,15be98,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+1015be84,g_sEngineSystemBaseVtable,16,1015be94,15be94,10147a50,LoadInputDeviceConfig,int __cdecl LoadInputDeviceConfig(void),False
+1015be84,g_sEngineSystemBaseVtable,20,1015be98,15be98,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 1015be84,g_sEngineSystemBaseVtable,24,1015be9c,15be9c,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
 1015be84,g_sEngineSystemBaseVtable,28,1015bea0,15bea0,10130ab0,ReturnZeroInputStubA,int ReturnZeroInputStubA(void),False
 1015be84,g_sEngineSystemBaseVtable,32,1015bea4,15bea4,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
@@ -3313,7 +3313,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015be84,g_sEngineSystemBaseVtable,40,1015beac,15beac,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 1015be84,g_sEngineSystemBaseVtable,44,1015beb0,15beb0,10130b00,SystemStartupConfigCandidate,void __cdecl SystemStartupConfigCandidate(void),True
 1015be84,g_sEngineSystemBaseVtable,48,1015beb4,15beb4,10130b30,SystemLogMessageCandidate,void __cdecl SystemLogMessageCandidate(void),True
-1015be84,g_sEngineSystemBaseVtable,52,1015beb8,15beb8,101309f0,ReadTimestampAndConvert_101309f0,undefined ReadTimestampAndConvert_101309f0(),False
+1015be84,g_sEngineSystemBaseVtable,52,1015beb8,15beb8,101309f0,ReadTimestampAndConvert_101309f0,void __cdecl ReadTimestampAndConvert_101309f0(void),False
 1015be84,g_sEngineSystemBaseVtable,56,1015bebc,15bebc,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
 1015be84,g_sEngineSystemBaseVtable,60,1015bec0,15bec0,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
 1015be84,g_sEngineSystemBaseVtable,64,1015bec4,15bec4,10148600,SystemPrintWarningFormatted,"void __cdecl SystemPrintWarningFormatted(int * param_1, char * param_2, char param_3)",False
@@ -3321,8 +3321,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015be84,g_sEngineSystemBaseVtable,72,1015becc,15becc,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
 1015be84,g_sEngineSystemBaseVtable,76,1015bed0,15bed0,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
 1015be84,g_sEngineSystemBaseVtable,80,1015bed4,15bed4,10130b10,SystemArgumentCallbackForwarder,"void __thiscall SystemArgumentCallbackForwarder(void * this, int param_1, char * * param_2, int * param_3)",False
-1015be84,g_sEngineSystemBaseVtable,84,1015bed8,15bed8,10130b60,SystemMessageBox2Candidate,undefined SystemMessageBox2Candidate(),False
-1015be84,g_sEngineSystemBaseVtable,88,1015bedc,15bedc,10130b40,SystemMessageBoxCandidate,undefined SystemMessageBoxCandidate(),False
+1015be84,g_sEngineSystemBaseVtable,84,1015bed8,15bed8,10130b60,SystemMessageBox2Candidate,void __stdcall SystemMessageBox2Candidate(LPCSTR param_1),False
+1015be84,g_sEngineSystemBaseVtable,88,1015bedc,15bedc,10130b40,SystemMessageBoxCandidate,void __stdcall SystemMessageBoxCandidate(LPCSTR param_1),False
 1015bee0,g_sWin32SystemServicesVtable,0,1015bee0,15bee0,10130c00,DeletingDestructWin32SystemServices,"void * __thiscall DeletingDestructWin32SystemServices(void * this, uint flags)",False
 1015bee0,g_sWin32SystemServicesVtable,4,1015bee4,15bee4,10130c30,InitializeWin32MouseInputDevice,void __fastcall InitializeWin32MouseInputDevice(CWin32MouseInputDevice * device),False
 1015bee0,g_sWin32SystemServicesVtable,8,1015bee8,15bee8,10130c80,ReleaseWin32MouseCaptureAndClip,void __thiscall ReleaseWin32MouseCaptureAndClip(void * this),True
@@ -3411,9 +3411,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c888,g_sEngineRootVtable,0,1015c888,15c888,1013b7b0,DeletingDestructEngineRoot,"void * __thiscall DeletingDestructEngineRoot(void * this, uint flags)",False
 1015c888,g_sEngineRootVtable,4,1015c88c,15c88c,1013cc30,CRealShineApp_mfInitialize,undefined CRealShineApp_mfInitialize(),False
 1015c888,g_sEngineRootVtable,8,1015c890,15c890,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
-1015c888,g_sEngineRootVtable,12,1015c894,15c894,101478a0,InitializeInputSubsystem,undefined InitializeInputSubsystem(),False
+1015c888,g_sEngineRootVtable,12,1015c894,15c894,101478a0,InitializeInputSubsystem,int __fastcall InitializeInputSubsystem(void * param_1),False
 1015c888,g_sEngineRootVtable,16,1015c898,15c898,101478c0,LoadInputDeviceConfigWrapper,int __cdecl LoadInputDeviceConfigWrapper(void),False
-1015c888,g_sEngineRootVtable,20,1015c89c,15c89c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+1015c888,g_sEngineRootVtable,20,1015c89c,15c89c,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 1015c888,g_sEngineRootVtable,24,1015c8a0,15c8a0,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
 1015c888,g_sEngineRootVtable,28,1015c8a4,15c8a4,1013c280,OpenSystemDevicesCandidate,undefined OpenSystemDevicesCandidate(),False
 1015c888,g_sEngineRootVtable,32,1015c8a8,15c8a8,1013c310,ShutdownRendererSubsystems,void __fastcall ShutdownRendererSubsystems(void * this_ptr),False
@@ -3421,7 +3421,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c888,g_sEngineRootVtable,40,1015c8b0,15c8b0,1013d710,CRealShineApp::RunEngineMainFrame,"void __thiscall RunEngineMainFrame(CRealShineApp * this, uint arg1, float deltaSec)",False
 1015c888,g_sEngineRootVtable,44,1015c8b4,15c8b4,10130b00,SystemStartupConfigCandidate,void __cdecl SystemStartupConfigCandidate(void),True
 1015c888,g_sEngineRootVtable,48,1015c8b8,15c8b8,10130b30,SystemLogMessageCandidate,void __cdecl SystemLogMessageCandidate(void),True
-1015c888,g_sEngineRootVtable,52,1015c8bc,15c8bc,101309f0,ReadTimestampAndConvert_101309f0,undefined ReadTimestampAndConvert_101309f0(),False
+1015c888,g_sEngineRootVtable,52,1015c8bc,15c8bc,101309f0,ReadTimestampAndConvert_101309f0,void __cdecl ReadTimestampAndConvert_101309f0(void),False
 1015c888,g_sEngineRootVtable,56,1015c8c0,15c8c0,1012e590,AppendConsoleEditControlText1012e590,"int AppendConsoleEditControlText1012e590(char * format, ...)",False
 1015c888,g_sEngineRootVtable,60,1015c8c4,15c8c4,10148640,SystemPrintFormatted,"void __cdecl SystemPrintFormatted(void * sys, ESystemPrintLevel level, char * fmt, ...)",False
 1015c888,g_sEngineRootVtable,64,1015c8c8,15c8c8,10148600,SystemPrintWarningFormatted,"void __cdecl SystemPrintWarningFormatted(int * param_1, char * param_2, char param_3)",False
@@ -3429,8 +3429,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c888,g_sEngineRootVtable,72,1015c8d0,15c8d0,10148180,FormatCriticalErrorWithHistory,"void FormatCriticalErrorWithHistory(void * logger, char * format, ...)",False
 1015c888,g_sEngineRootVtable,76,1015c8d4,15c8d4,10130ac0,ReturnZeroInputStubB,int ReturnZeroInputStubB(void),False
 1015c888,g_sEngineRootVtable,80,1015c8d8,15c8d8,10130b10,SystemArgumentCallbackForwarder,"void __thiscall SystemArgumentCallbackForwarder(void * this, int param_1, char * * param_2, int * param_3)",False
-1015c888,g_sEngineRootVtable,84,1015c8dc,15c8dc,10130b60,SystemMessageBox2Candidate,undefined SystemMessageBox2Candidate(),False
-1015c888,g_sEngineRootVtable,88,1015c8e0,15c8e0,10130b40,SystemMessageBoxCandidate,undefined SystemMessageBoxCandidate(),False
+1015c888,g_sEngineRootVtable,84,1015c8dc,15c8dc,10130b60,SystemMessageBox2Candidate,void __stdcall SystemMessageBox2Candidate(LPCSTR param_1),False
+1015c888,g_sEngineRootVtable,88,1015c8e0,15c8e0,10130b40,SystemMessageBoxCandidate,void __stdcall SystemMessageBoxCandidate(LPCSTR param_1),False
 1015c930,g_sCConsoleVtable,0,1015c930,15c930,10145370,CConsole::ActivateConsoleInputMode,void __thiscall ActivateConsoleInputMode(CConsole * this),False
 1015c930,g_sCConsoleVtable,4,1015c934,15c934,101453b0,ClearRenderTargetAndInitState101453b0,void __fastcall ClearRenderTargetAndInitState101453b0(void * obj),False
 1015c930,g_sCConsoleVtable,8,1015c938,15c938,10144fc0,CConsole::ConsoleInitialize,void __thiscall ConsoleInitialize(CConsole * this),False
@@ -3444,8 +3444,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c958,g_sSystemInterfaceVtable,4,1015c95c,15c95c,10147950,InitializeSystemAndDevices,"void __thiscall InitializeSystemAndDevices(void * this, uint param_1, uint param_2)",False
 1015c958,g_sSystemInterfaceVtable,8,1015c960,15c960,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
 1015c958,g_sSystemInterfaceVtable,12,1015c964,15c964,101479f0,ConstructInputObject,bool __thiscall ConstructInputObject(void * this),False
-1015c958,g_sSystemInterfaceVtable,16,1015c968,15c968,10147a50,LoadInputDeviceConfig,undefined LoadInputDeviceConfig(),False
-1015c958,g_sSystemInterfaceVtable,20,1015c96c,15c96c,1005db80,ReturnTrueStub_1005db80,undefined ReturnTrueStub_1005db80(),False
+1015c958,g_sSystemInterfaceVtable,16,1015c968,15c968,10147a50,LoadInputDeviceConfig,int __cdecl LoadInputDeviceConfig(void),False
+1015c958,g_sSystemInterfaceVtable,20,1015c96c,15c96c,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 1015c958,g_sSystemInterfaceVtable,24,1015c970,15c970,10147aa0,CopyOrFormatString10147aa0,"void CopyOrFormatString10147aa0(char * filename, char * dir, char * out_path)",False
 1015c958,g_sSystemInterfaceVtable,28,1015c974,15c974,10130ab0,ReturnZeroInputStubA,int ReturnZeroInputStubA(void),False
 1015c958,g_sSystemInterfaceVtable,32,1015c978,15c978,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False

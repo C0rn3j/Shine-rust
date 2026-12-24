@@ -22,7 +22,7 @@ path,target,size,pointee,component_offset,uses
 /WinDef.h/HMENU,/WinDef.h/HMENU__ *,4,/WinDef.h/HMENU__,,
 /WinDef.h/HMODULE,/WinDef.h/HINSTANCE,4,/WinDef.h/HINSTANCE__,,
 /WinDef.h/HPALETTE,/WinDef.h/HPALETTE__ *,4,/WinDef.h/HPALETTE__,,
-/WinDef.h/HWND,/WinDef.h/HWND__ *,4,/WinDef.h/HWND__,,
+/WinDef.h/HWND,/WinDef.h/HWND__ *,4,/WinDef.h/HWND__,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""12dfb0"",""storage"":""Stack[0x4]:4"",""va"":""1012dfb0""}]"
 /WinDef.h/LPARAM,/basetsd.h/LONG_PTR,4,,,
 /WinDef.h/LPCVOID,/void *,4,/void,,
 /WinDef.h/LPDWORD,/WinDef.h/DWORD *,4,/WinDef.h/DWORD,,
@@ -92,7 +92,7 @@ path,target,size,pointee,component_offset,uses
 /winnt.h/LARGE_INTEGER,/winnt.h/_LARGE_INTEGER,8,,,
 /winnt.h/LONG,/long,4,,,
 /winnt.h/LONGLONG,/double,8,,,
-/winnt.h/LPCSTR,/winnt.h/CHAR *,4,/winnt.h/CHAR,,
+/winnt.h/LPCSTR,/winnt.h/CHAR *,4,/winnt.h/CHAR,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""130b40"",""storage"":""Stack[0x4]:4"",""va"":""10130b40""},{""kind"":""parameter"",""name"":""param_1"",""rva"":""130b60"",""storage"":""Stack[0x4]:4"",""va"":""10130b60""}]"
 /winnt.h/LPSTR,/winnt.h/CHAR *,4,/winnt.h/CHAR,,
 /winnt.h/PVOID,/void *,4,/void,,
 /winnt.h/SHORT,/short,2,,,

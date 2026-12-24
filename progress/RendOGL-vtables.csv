@@ -557,7 +557,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,8,20094f7c,94f7c,20045550,MeasureAndWrapFontText,"int * __thiscall MeasureAndWrapFontText(void * this, int * out_width, int max_width, int * out_height, int * out_lines)",False
 20094f74,g_sOGLRendererBaseVtable,12,20094f80,94f80,20045880,DrawScaledFontGlyph,undefined DrawScaledFontGlyph(),False
 20094f74,g_sOGLRendererBaseVtable,16,20094f84,94f84,20058bd0,SelectRendererFontIndex,"void __thiscall SelectRendererFontIndex(void * this, int font_index)",False
-20094f74,g_sOGLRendererBaseVtable,20,20094f88,94f88,20058bf0,GetRendererFontIndex,undefined GetRendererFontIndex(),False
+20094f74,g_sOGLRendererBaseVtable,20,20094f88,94f88,20058bf0,GetRendererFontIndex,int __fastcall GetRendererFontIndex(int param_1),False
 20094f74,g_sOGLRendererBaseVtable,24,20094f8c,94f8c,20058c00,GetSelectedRendererFontSlot,int __thiscall GetSelectedRendererFontSlot(void * this),False
 20094f74,g_sOGLRendererBaseVtable,28,20094f90,94f90,20058c20,GetFontGlyphSizeByCharacterCode,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)",False
 20094f74,g_sOGLRendererBaseVtable,32,20094f94,94f94,20058c70,GetFontGlyphWidthByCharacterCode,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)",False
@@ -566,14 +566,14 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,44,20094fa0,94fa0,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,48,20094fa4,94fa4,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,52,20094fa8,94fa8,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
-20094f74,g_sOGLRendererBaseVtable,56,20094fac,94fac,20058d90,GetFactoryInitializedValue,undefined GetFactoryInitializedValue(),False
+20094f74,g_sOGLRendererBaseVtable,56,20094fac,94fac,20058d90,GetFactoryInitializedValue,int __cdecl GetFactoryInitializedValue(void),False
 20094f74,g_sOGLRendererBaseVtable,60,20094fb0,94fb0,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,64,20094fb4,94fb4,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,68,20094fb8,94fb8,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,72,20094fbc,94fbc,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,76,20094fc0,94fc0,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,80,20094fc4,94fc4,20049d90,LoadModelByNameWithInvertedFlag,"void __stdcall LoadModelByNameWithInvertedFlag(uint param_1, byte param_2)",False
-20094f74,g_sOGLRendererBaseVtable,84,20094fc8,94fc8,20049d80,GetWindowsGLInitializedFlag,undefined GetWindowsGLInitializedFlag(),False
+20094f74,g_sOGLRendererBaseVtable,84,20094fc8,94fc8,20049d80,GetWindowsGLInitializedFlag,int __fastcall GetWindowsGLInitializedFlag(int param_1),False
 20094f74,g_sOGLRendererBaseVtable,88,20094fcc,94fcc,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,92,20094fd0,94fd0,2004bd50,DrawRendererStatusOverlay,undefined DrawRendererStatusOverlay(),False
 20094f74,g_sOGLRendererBaseVtable,96,20094fd4,94fd4,2004c220,DrawEchoReplyOverlay,"void __thiscall DrawEchoReplyOverlay(void * this, int param_1)",False
@@ -633,7 +633,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,312,200950ac,950ac,20058da0,GetStencilShadowStateForElement,int __fastcall GetStencilShadowStateForElement(void * element),False
 20094f74,g_sOGLRendererBaseVtable,316,200950b0,950b0,2004c510,CreateRenderElementByType,"OGLRenderElementBase * __thiscall CreateRenderElementByType(void * this, int type)",False
 20094f74,g_sOGLRendererBaseVtable,320,200950b4,950b4,2004c2a0,GetStringSlotByIndex400,"char * __thiscall GetStringSlotByIndex400(void * this, int index)",False
-20094f74,g_sOGLRendererBaseVtable,324,200950b8,950b8,2004c2b0,ParseNamedEffectorScriptFromRegistry,"undefined __stdcall ParseNamedEffectorScriptFromRegistry(undefined4 name, undefined4 category)",False
+20094f74,g_sOGLRendererBaseVtable,324,200950b8,950b8,2004c2b0,ParseNamedEffectorScriptFromRegistry,"int __stdcall ParseNamedEffectorScriptFromRegistry(char * name, int category)",False
 20094f74,g_sOGLRendererBaseVtable,328,200950bc,950bc,2004c380,GetRendererSkyParameterPtr,void * __stdcall GetRendererSkyParameterPtr(int param_id),False
 20094f74,g_sOGLRendererBaseVtable,332,200950c0,950c0,2004c470,GetGlobalPtrAt2049cbe8,void * __cdecl GetGlobalPtrAt2049cbe8(void),False
 20094f74,g_sOGLRendererBaseVtable,336,200950c4,950c4,2004c480,GetActiveSunFlareSlotPtr,OGLSystemFlare * * __cdecl GetActiveSunFlareSlotPtr(void),False
@@ -644,7 +644,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,8,200950d8,950d8,20045550,MeasureAndWrapFontText,"int * __thiscall MeasureAndWrapFontText(void * this, int * out_width, int max_width, int * out_height, int * out_lines)",False
 200950d0,g_sOGLRendererVtable,12,200950dc,950dc,20045880,DrawScaledFontGlyph,undefined DrawScaledFontGlyph(),False
 200950d0,g_sOGLRendererVtable,16,200950e0,950e0,20058bd0,SelectRendererFontIndex,"void __thiscall SelectRendererFontIndex(void * this, int font_index)",False
-200950d0,g_sOGLRendererVtable,20,200950e4,950e4,20058bf0,GetRendererFontIndex,undefined GetRendererFontIndex(),False
+200950d0,g_sOGLRendererVtable,20,200950e4,950e4,20058bf0,GetRendererFontIndex,int __fastcall GetRendererFontIndex(int param_1),False
 200950d0,g_sOGLRendererVtable,24,200950e8,950e8,20058c00,GetSelectedRendererFontSlot,int __thiscall GetSelectedRendererFontSlot(void * this),False
 200950d0,g_sOGLRendererVtable,28,200950ec,950ec,20058c20,GetFontGlyphSizeByCharacterCode,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)",False
 200950d0,g_sOGLRendererVtable,32,200950f0,950f0,20058c70,GetFontGlyphWidthByCharacterCode,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)",False
@@ -653,14 +653,14 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,44,200950fc,950fc,2007b0d0,InitializeRendererWithDriverFallback,undefined InitializeRendererWithDriverFallback(),False
 200950d0,g_sOGLRendererVtable,48,20095100,95100,2007b050,HandleFullscreenActivationChange,undefined HandleFullscreenActivationChange(),False
 200950d0,g_sOGLRendererVtable,52,20095104,95104,2007bf50,ShutdownWindowsOpenGLRenderer,undefined ShutdownWindowsOpenGLRenderer(),False
-200950d0,g_sOGLRendererVtable,56,20095108,95108,20058d90,GetFactoryInitializedValue,undefined GetFactoryInitializedValue(),False
+200950d0,g_sOGLRendererVtable,56,20095108,95108,20058d90,GetFactoryInitializedValue,int __cdecl GetFactoryInitializedValue(void),False
 200950d0,g_sOGLRendererVtable,60,2009510c,9510c,20057200,BeginOpenGLFrame,undefined BeginOpenGLFrame(),False
 200950d0,g_sOGLRendererVtable,64,20095110,95110,20057900,EndOpenGLFrameAndSwapBuffers,undefined EndOpenGLFrameAndSwapBuffers(),False
 200950d0,g_sOGLRendererVtable,68,20095114,95114,20058670,OGLRenderer::ConfigureWorldFogAndResetLightmaps,"void __thiscall ConfigureWorldFogAndResetLightmaps(OGLRenderer * this, OGLWorldFogConfig * pFogConfig)",False
 200950d0,g_sOGLRendererVtable,72,20095118,95118,2006f5f0,InitializeRenderBuffersAndLookupTables,undefined __fastcall InitializeRenderBuffersAndLookupTables(OGLRenderer * param_1),False
 200950d0,g_sOGLRendererVtable,76,2009511c,9511c,20058370,OGLRenderer::RenderWorldFrame,"void __thiscall RenderWorldFrame(OGLRenderer * this, OGLRenderFrameInput * frame_input)",False
 200950d0,g_sOGLRendererVtable,80,20095120,95120,20049d90,LoadModelByNameWithInvertedFlag,"void __stdcall LoadModelByNameWithInvertedFlag(uint param_1, byte param_2)",False
-200950d0,g_sOGLRendererVtable,84,20095124,95124,20049d80,GetWindowsGLInitializedFlag,undefined GetWindowsGLInitializedFlag(),False
+200950d0,g_sOGLRendererVtable,84,20095124,95124,20049d80,GetWindowsGLInitializedFlag,int __fastcall GetWindowsGLInitializedFlag(int param_1),False
 200950d0,g_sOGLRendererVtable,88,20095128,95128,20058330,SetClearColorAndClearBuffers,undefined SetClearColorAndClearBuffers(),False
 200950d0,g_sOGLRendererVtable,92,2009512c,9512c,2004bd50,DrawRendererStatusOverlay,undefined DrawRendererStatusOverlay(),False
 200950d0,g_sOGLRendererVtable,96,20095130,95130,2004c220,DrawEchoReplyOverlay,"void __thiscall DrawEchoReplyOverlay(void * this, int param_1)",False
@@ -720,7 +720,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,312,20095208,95208,20058da0,GetStencilShadowStateForElement,int __fastcall GetStencilShadowStateForElement(void * element),False
 200950d0,g_sOGLRendererVtable,316,2009520c,9520c,2004c510,CreateRenderElementByType,"OGLRenderElementBase * __thiscall CreateRenderElementByType(void * this, int type)",False
 200950d0,g_sOGLRendererVtable,320,20095210,95210,2004c2a0,GetStringSlotByIndex400,"char * __thiscall GetStringSlotByIndex400(void * this, int index)",False
-200950d0,g_sOGLRendererVtable,324,20095214,95214,2004c2b0,ParseNamedEffectorScriptFromRegistry,"undefined __stdcall ParseNamedEffectorScriptFromRegistry(undefined4 name, undefined4 category)",False
+200950d0,g_sOGLRendererVtable,324,20095214,95214,2004c2b0,ParseNamedEffectorScriptFromRegistry,"int __stdcall ParseNamedEffectorScriptFromRegistry(char * name, int category)",False
 200950d0,g_sOGLRendererVtable,328,20095218,95218,2004c380,GetRendererSkyParameterPtr,void * __stdcall GetRendererSkyParameterPtr(int param_id),False
 200950d0,g_sOGLRendererVtable,332,2009521c,9521c,2004c470,GetGlobalPtrAt2049cbe8,void * __cdecl GetGlobalPtrAt2049cbe8(void),False
 200950d0,g_sOGLRendererVtable,336,20095220,95220,2004c480,GetActiveSunFlareSlotPtr,OGLSystemFlare * * __cdecl GetActiveSunFlareSlotPtr(void),False
@@ -740,7 +740,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20095650,g_apCLightOGL_mfUploadBlockVtable,12,2009565c,9565c,2005fbe0,UpdateLightmapTextureStyles,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)",False
 200956b4,g_apVertexProgramVtable,0,200956b4,956b4,200817d0,DeleteVertexProgram,"OGLVertexProgram * __thiscall DeleteVertexProgram(void * this, byte param_1)",False
 200956b4,g_apVertexProgramVtable,4,200956b8,956b8,20081db0,ParseVertexProgramScript,undefined ParseVertexProgramScript(),False
-200956b4,g_apVertexProgramVtable,8,200956bc,956bc,200821a0,CompileAndUploadVertexProgram,undefined CompileAndUploadVertexProgram(),False
+200956b4,g_apVertexProgramVtable,8,200956bc,956bc,200821a0,CompileAndUploadVertexProgram,int __fastcall CompileAndUploadVertexProgram(void * param_1),False
 200956b4,g_apVertexProgramVtable,12,200956c0,956c0,20082380,BindOrDisableVertexProgram,undefined BindOrDisableVertexProgram(),False
 200956c4,g_apVertexProgramInterfaceBaseVtable,0,200956c4,956c4,20082470,DeleteVertexProgramInterfaceBase,undefined DeleteVertexProgramInterfaceBase(),False
 200956c4,g_apVertexProgramInterfaceBaseVtable,4,200956c8,956c8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False

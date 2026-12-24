@@ -428,11 +428,19 @@ address,rva,name,type,size,xref_count,comment
 1015bfd4,15bfd4,g_sDirectSoundBackendVtable,/ghidra-mcp/CSoundBackend12Vtable,48,2,"DirectSound backend vtable (12 slots, 0x30 bytes)."
 1015c108,15c108,rclsid_1015c108,/guiddef.h/IID *,4,2,rclsid parameter of CoCreateInstance\n
 1015c128,15c128,riid_1015c128,/guiddef.h/IID *,4,3,riid parameter of CoCreateInstance\n
+1015c158,15c158,IID_IDirectSound3DBuffer,/GUID,16,1,
+1015c198,15c198,IID_IKsPropertySet,/GUID,16,1,
+1015c1d8,15c1d8,CLSID_EAXDirectSound,/GUID,16,1,
+1015c1e8,15c1e8,DSPROPSETID_EAX20_ListenerProperties,/GUID,16,2,
 1015c688,15c688,g_apDirectSound3DBackendThunkVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSound3DBackendThunk (0x10137460)."
 1015c68c,15c68c,g_sDirectSound3DBackendVtable,/ghidra-mcp/CSoundBackend8Vtable,32,2,"DirectSound3D backend vtable (8 slots, 0x20 bytes)."
 1015c6bc,15c6bc,g_apDirectSoundBufferVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSoundBuffer (0x10136ab0)."
 1015c6c0,15c6c0,g_apDirectSound3DBufferVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSound3DBuffer (0x10136e10)."
 1015c6c4,15c6c4,g_apDirectSound3DListenerVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSound3DListener (0x101370f0)."
+1015c6d8,15c6d8,CLSID_A3d,/GUID,16,1,
+1015c718,15c718,IID_IA3d4,/GUID,16,1,
+1015c728,15c728,IID_IA3dGeom,/GUID,16,1,
+1015c748,15c748,IID_IA3dListener,/GUID,16,1,
 1015c778,15c778,g_sA3DSoundBackendVtable,/ghidra-mcp/CSoundBackend8Vtable,32,2,"A3D sound backend vtable (8 slots, 0x20 bytes)."
 1015c888,15c888,g_sEngineRootVtable,/ghidra-mcp/CEngineRootVtable,92,2,"CRealShineApp / engine root vtable (23 slots, 0x5c bytes)."
 1015c930,15c930,g_sCConsoleVtable,/ghidra-mcp/CConsoleVtable,36,2,"CConsole vtable (9 slots, 0x24 bytes)."
@@ -1609,6 +1617,9 @@ address,rva,name,type,size,xref_count,comment
 103413e8,3413e8,g_sFuncExplosiveFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_explosive' (entity registry 0x1033ccf8).\nCreator: 0x1006c610 | ClassId: 88 (0x58) | Flags: 0\nHierarchy node: CS_MGM_Breakable_Object (0x10341438)\nRegistered at: 0x1006c6dd
 10341410,341410,g_sFuncBreakableFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_breakable' (entity registry 0x1033ccf8).\nCreator: 0x1006c510 | ClassId: 88 (0x58) | Flags: 0\nHierarchy node: CS_MGM_Breakable_Object (0x10341438)\nRegistered at: 0x1006c5dd
 10341438,341438,g_sCSMGMBreakableObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_MGM_Breakable_Object.\nParent: CS_MGM_Wall_Object (0x103417c0)\nRegistered at: 0x1006c72f
+10341460,341460,g_cb_button_killed,/ghidra-mcp/ShineNamedCallbackNode,16,2,
+10341470,341470,g_cb_button_touch,/ghidra-mcp/ShineNamedCallbackNode,16,2,
+10341480,341480,g_cb_button_use,/ghidra-mcp/ShineNamedCallbackNode,16,2,
 10341498,341498,g_sFuncButtonFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_button' (entity registry 0x1033ccf8).\nCreator: 0x1006cbc0 | ClassId: 85 (0x55) | Flags: 0\nHierarchy node: CS_MGM_Button_Object (0x103414c0)\nRegistered at: 0x1006cc8d
 103414c0,3414c0,g_sCSMGMButtonObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_MGM_Button_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x1006ccdf
 103414f0,3414f0,g_sFuncKranFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_kran' (entity registry 0x1033ccf8).\nCreator: 0x1006d690 | ClassId: 82 (0x52) | Flags: 0\nHierarchy node: CS_MGM_Cran_Object (0x10341540)\nRegistered at: 0x1006d75d
@@ -1729,6 +1740,10 @@ address,rva,name,type,size,xref_count,comment
 10348b48,348b48,g_nMeans_of_death,/ghidra-mcp/ShineMeansOfDeath,4,34,"Current ShineMeansOfDeath value used by PlayerDie, FormatAndBroadcastPlayerDeathMessage, and damage handlers."
 10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CSBodyQueObject *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348bb8,348bb8,g_nServer_steparound_anim_slot,/int,4,3,"1-based SMD action slot index returned by ServerDispatchModelAnimationDescriptor for steparoundleft3_legs / steparoundright3_legs, read by UpdatePlayerTorsoYawAndBoneHooks (0x10115320) to compute remaining frame span."
+10348be8,348be8,g_cb_delay_use,/ghidra-mcp/ShineNamedCallbackNode,16,2,
+10348bf8,348bf8,g_cb_delay_think,/ghidra-mcp/ShineNamedCallbackNode,16,2,
+10348c08,348c08,g_cb_hurt_touch,/ghidra-mcp/ShineNamedCallbackNode,16,2,
+10348c18,348c18,g_cb_hurt_use,/ghidra-mcp/ShineNamedCallbackNode,16,2,
 10348ca8,348ca8,g_nShotgun_shots_pending_reload,/int,4,6,Global counter incremented by FireWeaponShotgun and cleared to 0 by OnShotgunFireComplete (when out of ammo) and OnShotgunReloadComplete.
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
 10348ce4,348ce4,g_pCurrentPlayerMove,/ghidra-mcp/CPlayerMove *,4,1,
@@ -1794,19 +1809,21 @@ address,rva,name,type,size,xref_count,comment
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
 10460a3c,460a3c,g_szSelected_renderer_name,/undefined4,4,3,
 10460abc,460abc,g_pClient_textures,/void *,4,1,
+10460ac0,460ac0,g_pClient_effector_count,/void *,4,1,
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
+10460ac8,460ac8,g_pClient_model_count,/void *,4,1,
 10460acc,460acc,g_pClient_models,/void * * *,4,99,Pointer to client model pointer array indexed by model_index * 4.
 10460ad0,460ad0,g_pfnModel_load_callback,/void *,4,16,Callback returned by render DLL PackageRenderConstructor at interface +0xac.
 10460ad4,460ad4,g_nIs_dedicated_server,/int,4,17,Non-zero when running as a dedicated server; skips client frame and sets 20ms min tick in AdvanceEngineFrameClock.
 10460adc,460adc,g_pConfigIni,/void *,4,121,Global INI/config store object passed to ConfigClearSectionEntry and used across console variable registration and UI settings.
 10460ae0,460ae0,g_pRealShineApp,/ghidra-mcp/CRealShineApp *,4,123,Global pointer to the heap-allocated CRealShineApp instance (72 bytes).
-1046c6d0,46c6d0,g_szTerrain_resource_path,/undefined4,4,3,
-1046c710,46c710,g_szHardware_effectors_path,/undefined4,4,3,
-1046c750,46c750,g_szCommon_effectors_path,/undefined4,4,3,
-1046c8d0,46c8d0,g_szAlt_textures_resource_path,/undefined4,4,3,
-1046c910,46c910,g_szTextures_resource_path,/undefined4,4,3,
-1046c950,46c950,g_szModels_resource_path,/undefined4,4,14,
-1046c990,46c990,g_szSystem_resource_path,/undefined4,4,4,
+1046c6d0,46c6d0,g_szTerrain_resource_path,/char[64],64,3,
+1046c710,46c710,g_szHardware_effectors_path,/char[64],64,3,
+1046c750,46c750,g_szCommon_effectors_path,/char[64],64,3,
+1046c8d0,46c8d0,g_szAlt_textures_resource_path,/char[64],64,3,
+1046c910,46c910,g_szTextures_resource_path,/char[64],64,3,
+1046c950,46c950,g_szModels_resource_path,/char[64],64,14,
+1046c990,46c990,g_szSystem_resource_path,/char[64],64,4,
 1046ca50,46ca50,_DstBuf_1046ca50,/char *,4,1,_DstBuf parameter of _getcwd\n
 1046cb50,46cb50,_Str2_1046cb50,/char *,4,22,_Str2 parameter of _stricmp\n
 1046cbd0,46cbd0,g_Cpu_info,/undefined4,4,5,
