@@ -1479,7 +1479,7 @@ impl LoadedMap {
                 };
                 let mut chosen_pickup_target: Option<[f32; 3]> = None;
                 let mut ran_find_item_think = false;
-                let mut find_best_item = |b: &BotActor, max_dist: f32, min_score: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool)>| -> Option<[f32; 3]> {
+                let mut find_best_item = |b: &BotActor, max_dist: f32, min_score: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool, bool)>| -> Option<[f32; 3]> {
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`) `4.0s` cadence:
                     // keep pursuing the committed `active_pickup_target` while it remains
                     // spawned and needed so bots do not ping-pong at 60 Hz across a `64.0u`
@@ -1493,11 +1493,11 @@ impl LoadedMap {
                                     return Some(prev);
                                 }
                             }
-                        } else if b.patrol_target.is_some() {
+                        } else if b.patrol_target.is_some() || b.ctf_defend_returning {
                             // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): while `OB_Walk`
-                            // is the active main objective, `OB_FindItem` respects its 4.0s think
-                            // cadence instead of re-evaluating at 30 Hz as soon as the bot walks
-                            // 64u past a `C_ItemState` bad_position.
+                            // or `CTF_OB_BaseDefender` return is active after a failed scan,
+                            // `OB_FindItem` respects its 4.0s think cadence instead of
+                            // re-evaluating at 30 Hz.
                             return None;
                         }
                     }
@@ -1666,7 +1666,7 @@ impl LoadedMap {
                                     (v, (fp + 1.0) * v)
                                 }
                             };
-                            let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active)) = role_ctx {
+                            let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active, base_def_is_main)) = role_ctx {
                                 let d_stand = (p.origin[0] - own_stand[0])
                                     .hypot(p.origin[1] - own_stand[1])
                                     .hypot(p.origin[2] - own_stand[2]);
@@ -1711,6 +1711,7 @@ impl LoadedMap {
                                         dist_to_bot: d,
                                         dist_to_own_flag: d_stand,
                                         base_defender_active: base_def_active,
+                                        base_defender_is_main: base_def_is_main,
                                         same_cluster_as_own_flag: same_cluster,
                                         adj_cluster_as_own_flag: adj_cluster,
                                     },
@@ -2015,6 +2016,25 @@ impl LoadedMap {
                     let dy = goal[1] - bot.feet[1];
                     let dz = goal[2] - bot.feet[2];
                     let dist3 = (dx * dx + dy * dy + dz * dz).sqrt();
+                    let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
+                    let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
+                    let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
+                    let own_stand = ctf.bases[team.index()];
+                    let chasing_flag_within_800 = bot.active_pickup_target.is_some_and(|t| {
+                        let is_flag = (0..2).any(|fi| {
+                            let fpos = ctf.bases[fi];
+                            (t[0] - fpos[0]).hypot(t[1] - fpos[1]) < 32.0
+                                && (t[2] - fpos[2]).abs() < 64.0
+                        });
+                        if !is_flag {
+                            return false;
+                        }
+                        let fx = t[0] - bot.feet[0];
+                        let fy = t[1] - bot.feet[1];
+                        let fz = t[2] - bot.feet[2];
+                        fx.abs() <= 800.0 && fy.abs() <= 800.0 && fz.abs() <= 800.0
+                            && (fx * fx + fy * fy + fz * fz) <= 640_000.0
+                    });
                     if bot.ctf_defend_returning {
                         // Exact OG `AICallback_CTF_BaseDefender_Check` (`0x10094ef0`):
                         // only release back to parent (`OB_FindItem`) when `nNav_stuck_flag != 0`
@@ -2030,10 +2050,23 @@ impl LoadedMap {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
                         } else {
-                            // Exact OG `AICallback_TakeItem_Check` (`0x100b7520`): when
-                            // `CTF_OB_BaseDefender` becomes `pMain_objective`, any active
-                            // `OB_TakeItem` ends with `TAKEITEM_END_NOT_MAIN` (result 11).
+                            // Exact OG `AICallback_TakeItem_Check` (`0x100b7520`) +
+                            // `AICallback_CTF_R_BaseDefender` (`0x10096c60`):
+                            // clear active pickup (`TAKEITEM_END_NOT_MAIN`), but still allow
+                            // `OB_FindItem` to preempt `CTF_OB_BaseDefender` when an item beats
+                            // `0.0` even with the `-1200.0` main-objective penalty.
                             bot.active_pickup_target = None;
+                            if let Some(p) = find_best_item(
+                                bot,
+                                f32::INFINITY,
+                                0.0,
+                                Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true, true)),
+                            ) {
+                                bot.ctf_defend_returning = false;
+                                bot.ctf_defend_timer = 2.0;
+                                trace_branch = "OB_FindItem";
+                                return Some(p);
+                            }
                             trace_branch = "CTF_BaseDefender_Return";
                             return Some(goal);
                         }
@@ -2041,30 +2074,29 @@ impl LoadedMap {
                         bot.ctf_defend_timer -= dt;
                         if bot.ctf_defend_timer <= 0.0 {
                             bot.ctf_defend_timer = 2.0;
-                            if dist3 > 450.0 {
+                            if dist3 > 450.0 && !chasing_flag_within_800 {
                                 bot.ctf_defend_returning = true;
                                 bot.active_pickup_target = None;
-                                trace_branch = "CTF_BaseDefender_Return";
-                                return Some(goal);
                             }
                         }
                     }
-                    // Released to `OB_FindItem`: apply exact OG `AICallback_CTF_R_BaseDefender`
-                    // (`0x10096c60`) stand-distance scoring (`+400` inside `400u`,
-                    // `-(min(d, 1200) - 400) * 12` beyond) so the defender never chases far items
-                    // and gets rubber-banded back every `2.0s`.
-                    let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
-                    let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
-                    let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
-                    let own_stand = ctf.bases[team.index()];
+                    // Apply exact OG `AICallback_CTF_R_BaseDefender` (`0x10096c60`) stand-distance
+                    // scoring (`+400` inside `400u`, `-(min(d, 1200) - 400) * 12` beyond, plus
+                    // `-1200.0` when `CTF_OB_BaseDefender` is active main objective).
+                    let is_main = bot.ctf_defend_returning;
                     if let Some(p) = find_best_item(
                         bot,
                         f32::INFINITY,
                         0.0,
-                        Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true)),
+                        Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true, is_main)),
                     ) {
+                        bot.ctf_defend_returning = false;
                         trace_branch = "OB_FindItem";
                         return Some(p);
+                    }
+                    if is_main {
+                        trace_branch = "CTF_BaseDefender_Return";
+                        return Some(goal);
                     }
                     // FindItem also submits S_Walk (0x100b8427), even when
                     // every item scores poorly. Let the normal walk fallback
@@ -2085,7 +2117,7 @@ impl LoadedMap {
                             bot,
                             radius,
                             0.0,
-                            Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false)),
+                            Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false, false)),
                         ) {
                             trace_branch = "CTF_Carrier_Pickup";
                             return Some(p);

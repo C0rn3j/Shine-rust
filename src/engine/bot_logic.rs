@@ -2089,6 +2089,7 @@ pub struct CtfItemScoreParams {
     pub dist_to_bot: f32,
     pub dist_to_own_flag: f32,
     pub base_defender_active: bool,
+    pub base_defender_is_main: bool,
     pub same_cluster_as_own_flag: bool,
     pub adj_cluster_as_own_flag: bool,
 }
@@ -2170,6 +2171,9 @@ pub fn ctf_take_item_score_delta(p: &CtfItemScoreParams) -> f32 {
         }
         // `AICallback_CTF_R_BaseDefender` (`0x10096c60`)
         CtfItemRole::BaseDefender if p.base_defender_active => {
+            if p.base_defender_is_main {
+                score -= 1200.0;
+            }
             if p.dist_to_own_flag < 400.0 {
                 score += 400.0;
             } else {
@@ -3275,6 +3279,7 @@ mod tests {
             dist_to_bot: 200.0,
             dist_to_own_flag: 300.0,
             base_defender_active: false,
+            base_defender_is_main: false,
             same_cluster_as_own_flag: false,
             adj_cluster_as_own_flag: false,
         };
@@ -3342,6 +3347,27 @@ mod tests {
                 ..base
             }),
             -(800.0 - 400.0) * 12.0 + 150.0
+        );
+        // `base_defender_is_main = true` adds -1200.0 (`0x10096c60` lines 90-92).
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                role: CtfItemRole::BaseDefender,
+                base_defender_active: true,
+                base_defender_is_main: true,
+                dist_to_own_flag: 1200.0,
+                ..base
+            }),
+            -10800.0
+        );
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                role: CtfItemRole::BaseDefender,
+                base_defender_active: true,
+                base_defender_is_main: true,
+                dist_to_own_flag: 300.0,
+                ..base
+            }),
+            -800.0
         );
     }
 

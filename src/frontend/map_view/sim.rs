@@ -1228,6 +1228,82 @@ pub(crate) enum RecursivePathStep {
     Destination([f32; 3]),
 }
 
+fn select_og_fallback_start_node(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    goal_idx: usize,
+    exclude_idx: usize,
+    max_cand_dist: f32,
+    max_cand_dz: f32,
+    require_in_bfs: bool,
+) -> Option<usize> {
+    // Match OG `FindBotPathToTargetList` (`0x100dbe50`): 10-hop BFS from goal_idx.
+    let mut bfs_hops = vec![u8::MAX; graph.len()];
+    let mut queue = std::collections::VecDeque::new();
+    bfs_hops[goal_idx] = 0;
+    queue.push_back(goal_idx);
+    while let Some(u) = queue.pop_front() {
+        let h = bfs_hops[u];
+        if h >= 10 {
+            continue;
+        }
+        for &v in &graph[u].neighbors {
+            if v < graph.len() && bfs_hops[v] == u8::MAX {
+                bfs_hops[v] = h + 1;
+                queue.push_back(v);
+            }
+        }
+    }
+    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+    };
+    let nearest_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
+        .map(|(i, _)| i)?;
+    let mut best: Option<(f32, usize)> = None;
+    for (i, pt) in graph.iter().enumerate() {
+        if i == exclude_idx {
+            continue;
+        }
+        let dz = (pt.origin[2] - start[2]).abs();
+        if dz > max_cand_dz {
+            continue;
+        }
+        let d = dist_sq(pt.origin, start).sqrt();
+        if d > max_cand_dist {
+            continue;
+        }
+        let h = bfs_hops[i];
+        if require_in_bfs && h == u8::MAX {
+            continue;
+        }
+        let bfs_bonus = if h <= 10 {
+            ((15 - i32::from(h)) * 40) as f32
+        } else {
+            0.0
+        };
+        let neis = pt.neighbors.len();
+        let mut score = -d * 5.0 + bfs_bonus;
+        if i == nearest_idx {
+            score += 100.0;
+        }
+        if i == goal_idx {
+            score += 4000.0;
+        }
+        score += if neis == 0 {
+            -2000.0
+        } else {
+            (neis as f32) * 80.0
+        };
+        if best.is_none_or(|(bs, _)| score > bs) {
+            best = Some((score, i));
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
 pub(crate) fn compute_og_recursive_path_steps(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
@@ -1257,87 +1333,144 @@ pub(crate) fn compute_og_recursive_path_steps(
     if start_idx == goal_idx {
         return vec![RecursivePathStep::Destination(target_point)];
     }
-    let n = graph.len();
-    let mut hops = vec![u8::MAX; n];
-    let mut seen = vec![false; n];
-    let mut pred: Vec<Option<usize>> = vec![None; n];
-    seen[start_idx] = true;
-    hops[start_idx] = 0;
 
-    let mut expansions: usize = 0;
-    let mut best_goal_hops: usize = 0x41;
-    let mut best_path: Vec<usize> = Vec::new();
+    let run_dfs = |from_idx: usize, seed: &mut u32| -> Vec<usize> {
+        let n = graph.len();
+        let mut hops = vec![u8::MAX; n];
+        let mut seen = vec![false; n];
+        let mut pred: Vec<Option<usize>> = vec![None; n];
+        seen[from_idx] = true;
+        hops[from_idx] = 0;
 
-    struct DfsCtx<'a> {
-        graph: &'a [crate::engine::bot_logic::PatrolPoint],
-        goal_idx: usize,
-        hops: &'a mut [u8],
-        seen: &'a mut [bool],
-        pred: &'a mut [Option<usize>],
-        expansions: &'a mut usize,
-        best_goal_hops: &'a mut usize,
-        best_path: &'a mut Vec<usize>,
-        rng_seed: &'a mut u32,
-    }
+        let mut expansions: usize = 0;
+        let mut best_goal_hops: usize = 0x41;
+        let mut best_path: Vec<usize> = Vec::new();
 
-    fn search(ctx: &mut DfsCtx<'_>, curr: usize, depth: usize) {
-        if depth >= 0x40 || *ctx.expansions >= 0x2001 {
-            return;
+        let has_triggers = |idx: usize| -> bool {
+            let p = &graph[idx];
+            p.has_trigger_hurt || p.has_teleport || p.has_jumppad || p.has_door_trigger
+        };
+
+        struct DfsCtx<'a> {
+            graph: &'a [crate::engine::bot_logic::PatrolPoint],
+            goal_idx: usize,
+            hops: &'a mut [u8],
+            seen: &'a mut [bool],
+            pred: &'a mut [Option<usize>],
+            expansions: &'a mut usize,
+            best_goal_hops: &'a mut usize,
+            best_path: &'a mut Vec<usize>,
+            rng_seed: &'a mut u32,
+            has_triggers: &'a dyn Fn(usize) -> bool,
         }
-        *ctx.expansions += 1;
-        if curr == ctx.goal_idx {
-            let h = ctx.hops[curr] as usize;
-            if h < *ctx.best_goal_hops {
-                *ctx.best_goal_hops = h;
-                ctx.best_path.clear();
-                let mut node = Some(curr);
-                while let Some(u) = node {
-                    ctx.best_path.push(u);
-                    if ctx.best_path.len() >= 64 {
-                        break;
+
+        fn search(ctx: &mut DfsCtx<'_>, curr: usize, lateral_run: u8, depth: usize) {
+            if depth >= 0x40 || *ctx.expansions >= 0x2001 {
+                return;
+            }
+            *ctx.expansions += 1;
+            if curr == ctx.goal_idx {
+                let h = ctx.hops[curr] as usize;
+                if h < *ctx.best_goal_hops {
+                    *ctx.best_goal_hops = h;
+                    let mut path = Vec::new();
+                    let mut visited = vec![false; ctx.graph.len()];
+                    let mut node = Some(curr);
+                    while let Some(u) = node {
+                        if visited[u] || path.len() >= 64 {
+                            break;
+                        }
+                        visited[u] = true;
+                        path.push(u);
+                        node = ctx.pred[u];
                     }
-                    node = ctx.pred[u];
+                    path.reverse();
+                    *ctx.best_path = path;
                 }
-                ctx.best_path.reverse();
+                return;
             }
-            return;
-        }
-        if ctx.hops[curr] >= 0x40 {
-            return;
-        }
-        let neis = &ctx.graph[curr].neighbors;
-        if neis.is_empty() {
-            return;
-        }
-        let reverse = super::types::lcg_unit_f32(ctx.rng_seed) > 0.5;
-        let len = neis.len();
-        for step in 0..len {
-            let next = if reverse { neis[len - 1 - step] } else { neis[step] };
-            if next >= ctx.graph.len() {
-                continue;
+            if ctx.hops[curr] >= 0x40 {
+                return;
             }
-            let next_h = ctx.hops[curr].saturating_add(1);
-            if !ctx.seen[next] || next_h < ctx.hops[next] {
-                ctx.seen[next] = true;
-                ctx.hops[next] = next_h;
-                ctx.pred[next] = Some(curr);
-                search(ctx, next, depth + 1);
+            let neis = &ctx.graph[curr].neighbors;
+            if neis.is_empty() {
+                return;
             }
+            let reverse = super::types::lcg_unit_f32(ctx.rng_seed) > 0.5;
+            let len = neis.len();
+            for step in 0..len {
+                let next = if reverse { neis[len - 1 - step] } else { neis[step] };
+                if next >= ctx.graph.len() {
+                    continue;
+                }
+                let curr_h = ctx.hops[curr];
+                let next_h = curr_h.saturating_add(1);
+                if !ctx.seen[next] {
+                    ctx.seen[next] = true;
+                    ctx.hops[next] = next_h;
+                    ctx.pred[next] = Some(curr);
+                    search(ctx, next, 0, depth + 1);
+                } else if ctx.hops[next] == curr_h
+                    && lateral_run < 1
+                    && !(ctx.has_triggers)(curr)
+                    && !(ctx.has_triggers)(next)
+                {
+                    if let Some(p) = ctx.pred[curr]
+                        && next != p
+                        && !(ctx.has_triggers)(p)
+                        && let Some(pp) = ctx.pred[p]
+                        && next != pp
+                    {
+                        ctx.pred[next] = Some(curr);
+                        search(ctx, next, lateral_run + 1, depth + 1);
+                    }
+                } else if next_h < ctx.hops[next] {
+                    ctx.hops[next] = next_h;
+                    ctx.pred[next] = Some(curr);
+                    search(ctx, next, 0, depth + 1);
+                }
+            }
+        }
+
+        let mut ctx = DfsCtx {
+            graph,
+            goal_idx,
+            hops: &mut hops,
+            seen: &mut seen,
+            pred: &mut pred,
+            expansions: &mut expansions,
+            best_goal_hops: &mut best_goal_hops,
+            best_path: &mut best_path,
+            rng_seed: seed,
+            has_triggers: &has_triggers,
+        };
+        search(&mut ctx, from_idx, 0, 0);
+        best_path
+    };
+
+    let mut best_path = run_dfs(start_idx, rng_seed);
+    // OG `FindBotPathToTargetList` (`0x100dbe50`) fallback start-node selector:
+    // if primary DFS fails or takes a long detour while a nearby same-floor node is
+    // inside the 10-hop BFS from goal_idx, try the scored fallback start node.
+    let fallback_cand = if best_path.is_empty() {
+        select_og_fallback_start_node(graph, start, goal_idx, start_idx, 320.0, 96.0, false)
+    } else if best_path.len() > 20 {
+        select_og_fallback_start_node(graph, start, goal_idx, start_idx, 220.0, 64.0, true)
+    } else {
+        None
+    };
+    if let Some(fb_idx) = fallback_cand {
+        if fb_idx == goal_idx {
+            return vec![
+                RecursivePathStep::RefPoint(fb_idx),
+                RecursivePathStep::Destination(target_point),
+            ];
+        }
+        let fb_path = run_dfs(fb_idx, rng_seed);
+        if !fb_path.is_empty() && (best_path.is_empty() || fb_path.len() < best_path.len()) {
+            best_path = fb_path;
         }
     }
-
-    let mut ctx = DfsCtx {
-        graph,
-        goal_idx,
-        hops: &mut hops,
-        seen: &mut seen,
-        pred: &mut pred,
-        expansions: &mut expansions,
-        best_goal_hops: &mut best_goal_hops,
-        best_path: &mut best_path,
-        rng_seed,
-    };
-    search(&mut ctx, start_idx, 0);
 
     if best_path.is_empty() {
         return Vec::new();

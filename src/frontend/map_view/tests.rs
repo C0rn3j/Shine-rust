@@ -798,6 +798,28 @@ fn ctf_base_defender_on_af_does_not_oscillate_for_30s() {
 }
 
 #[test]
+fn og_recursive_path_on_af_finds_upper_floor_railgun_route() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let start = [-1921.6, -222.0, 255.0];
+    let target = [-1408.0, -32.0, 293.0];
+    let mut seed = 0x1234_5678u32;
+    let path = super::sim::compute_og_recursive_path(&map.bot_patrol_graph, start, target, &mut seed);
+    assert!(
+        !path.is_empty() && path.len() <= 16,
+        "expected short upper-floor path on af, got {} steps: {:?}",
+        path.len(),
+        path
+    );
+    assert!(
+        path.iter().all(|p| p[2] > 200.0),
+        "expected path to stay on upper floor (z > 200), got {:?}",
+        path
+    );
+}
+
+#[test]
 fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
