@@ -59,6 +59,8 @@ fn capture_timedemo() {
     )
     .unwrap();
     window.display_settings.brightness = 100;
+    window.advanced_graphics.coronas = size("SHINE_CAPTURE_CORONAS") != 0;
+    window.corona_fade = 8.0;
     window.start_demo(Path::new("Data/Demos/compare.sdm"));
     window.demo_timedemo = Some((Instant::now(), 0));
     for (n, line) in std::fs::read_to_string("capture.txt")

@@ -19,7 +19,7 @@ GAME = ROOT.parent / "NMG/HTT"
 TARGET = "i686-pc-windows-gnu"
 
 
-def stage_files(stage, demo, width, height, launcher):
+def stage_files(stage, demo, width, height, launcher, coronas=1):
     dest = stage / "Bin"
     shutil.copytree(GAME / "Bin", dest)
     for dll in ("ShineEng.dll", "RendOGL.dll"):
@@ -28,7 +28,8 @@ def stage_files(stage, demo, width, height, launcher):
     ini = dest / "Shine.ini"
     text = ini.read_bytes().decode("latin1")
     for key, value in dict(width=width, height=height, fullscreen=0, colordepth=32,
-                           Intro_played=1, WelcomeWin=0, drawfps=0, NoSound=1, gamma="1.0").items():
+                           Intro_played=1, WelcomeWin=0, drawfps=0, NoSound=1, gamma="1.0",
+                           Coronas=coronas, CoronaFade=8).items():
         text, count = re.subn(rf"(?im)^({key}[ \t]*=[ \t]*)[^\r\n]*", rf"\g<1>{value}", text)
         if not count:
             raise ValueError(f"Missing Shine.ini key {key}")
@@ -127,7 +128,8 @@ def native(stage, args, binary, cameras):
     (stage / "capture.txt").write_text("\n".join(lines))
     run(stage, args, [binary, "--exact", "frontend::sdl3_window::demo_capture::capture_timedemo",
                       "--ignored", "--nocapture"], stage, SHINE_GL_BACKEND=args.backend,
-        SHINE_CAPTURE_WIDTH=str(args.width), SHINE_CAPTURE_HEIGHT=str(args.height))
+        SHINE_CAPTURE_WIDTH=str(args.width), SHINE_CAPTURE_HEIGHT=str(args.height),
+        SHINE_CAPTURE_CORONAS=str(args.coronas))
 
 
 def artifact(*command):
@@ -175,7 +177,7 @@ def report(args, records):
     (args.out / "report.html").write_text("\n".join(pages), encoding="utf-8")
     (args.out / "report.json").write_text(json.dumps(dict(
         demo=args.demo, sha256=args.digest, backend=args.backend, width=args.width, height=args.height,
-        frames=records), indent=2, allow_nan=False))
+        coronas=args.coronas, frames=records), indent=2, allow_nan=False))
     print(args.out / "report.html")
     for mode in ("playback", "render"):
         for n, record in records.items():
@@ -242,6 +244,8 @@ def main():
     parser.add_argument("--mode", choices=["both", "render", "playback"], default="both")
     parser.add_argument("--backend", choices=["legacy", "modern"], default="legacy")
     parser.add_argument("--repeat", action="store_true", help="also measure OG vs OG")
+    parser.add_argument("--coronas", type=int, choices=[0, 1], default=1,
+                        help="set lamp coronas in both renderers (default: 1)")
     parser.add_argument("--max-mae", type=float, help="fail after reporting if mean RGB error exceeds this")
     parser.add_argument("--max-time-ms", type=float, help="fail after reporting if absolute clock drift exceeds this")
     parser.add_argument("--max-snapshot-ms", type=float, help="limit absolute active snapshot timestamp drift in ms")
@@ -275,7 +279,7 @@ def main():
         print(f"Built {launcher} and {binary}", flush=True)
     with tempfile.TemporaryDirectory(prefix="shine-compare-") as tmp:
         stage = Path(tmp).resolve()
-        stage_files(stage, demo, args.width, args.height, launcher)
+        stage_files(stage, demo, args.width, args.height, launcher, args.coronas)
         execute(stage, args, binary)
 
 

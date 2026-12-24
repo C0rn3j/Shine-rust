@@ -148,6 +148,10 @@ python3 scripts/compare-demo.py \
 
 Open `comparison-720p/report.html`. For a shorter run, omit `--frames`,
 `--width` and `--height` to sample frames 0, 30 and 50 at 800×600.
+`--coronas 1` (default) or `--coronas 0` sets the same lamp glow option
+in both renderers, with `CoronaFade = 8`. Earlier comparisons inherited
+the original installation's setting, which could differ from ShineNative.
+
 `--demo` accepts a file path or a basename in `demos/`. Frame numbers
 count presentations from zero. Every intermediate frame runs, so late
 samples take longer. `--timeout` defaults to 300 seconds per process.

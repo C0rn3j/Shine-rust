@@ -47,7 +47,7 @@ class Comparison(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp)
             (dest / "frame-000003").mkdir()
-            args = SimpleNamespace(out=dest, demo="example", digest="test", backend="legacy",
+            args = SimpleNamespace(out=dest, demo="example", digest="test", backend="legacy", coronas=1,
                                    width=1, height=2, max_mae=None, max_time_ms=1, max_snapshot_ms=0)
             row = dict(time=1, snapshot_time=1, camera=[0]*7)
             comparison = dict(delta=tool["delta"](row, dict(row, time=1.002)),
