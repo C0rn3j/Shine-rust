@@ -3412,7 +3412,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156f64,156f64,aligned-word,,10156f38,44,10039f70,UIElementSetVisible,False
 10156f68,156f68,aligned-word,,10156f38,48,10039f80,UIElementSetHidden,False
 10156f6c,156f6c,aligned-word,,10156f38,52,1003a690,UIWindow::UIWindowHitTestBounds,False
-10156f70,156f70,aligned-word,,10156f38,56,1003ff30,ResetUITextEditControlResources,False
+10156f70,156f70,aligned-word,,10156f38,56,1003ff30,UIFramedTextEdit::ResetUITextEditControlResources,False
 10156f74,156f74,aligned-word,,10156f38,60,10006a70,SharedNoOpReturn_10006a70,False
 10156f78,156f78,aligned-word,,10156f38,64,1003fe80,UIFramedTextEditResolveImages,False
 10156f7c,156f7c,aligned-word,,10156f38,68,10040bb0,ReturnOneUIControlStub,False
@@ -3540,7 +3540,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157164,157164,aligned-word,,10157120,68,10040bb0,ReturnOneUIControlStub,False
 10157168,157168,aligned-word,,10157120,72,10039fa0,UIElementSetFlag11b,False
 1015716c,15716c,aligned-word,,10157120,76,10043560,AppendUIWrappedTextListColoredLine,False
-10157170,157170,aligned-word,,10157120,80,10043390,UIWrappedTextList::AppendUIWrappedTextListLine,False
+10157170,157170,aligned-word,,10157120,80,10043390,UITextListControl::AppendUIWrappedTextListLine,False
 10157174,157174,aligned-word,g_sUIMultiColumnListVtable,10157174,0,100438a0,UIMultiColumnListScalarDeletingDestructor,False
 10157178,157178,aligned-word,,10157174,4,10043de0,DrawUIMultiColumnListRows,False
 1015717c,15717c,aligned-word,,10157174,8,100439a0,UpdateUIMultiColumnListHoverRowByYOffset,False

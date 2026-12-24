@@ -321,7 +321,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156f38,g_sUITextEditVtable,44,10156f64,156f64,10039f70,UIElementSetVisible,void __thiscall UIElementSetVisible(void * this),False
 10156f38,g_sUITextEditVtable,48,10156f68,156f68,10039f80,UIElementSetHidden,void __thiscall UIElementSetHidden(void * this),False
 10156f38,g_sUITextEditVtable,52,10156f6c,156f6c,1003a690,UIWindow::UIWindowHitTestBounds,"int __thiscall UIWindowHitTestBounds(UIWindow * this, int x, int y)",False
-10156f38,g_sUITextEditVtable,56,10156f70,156f70,1003ff30,ResetUITextEditControlResources,void __fastcall ResetUITextEditControlResources(UITextEdit * this),False
+10156f38,g_sUITextEditVtable,56,10156f70,156f70,1003ff30,UIFramedTextEdit::ResetUITextEditControlResources,void __fastcall ResetUITextEditControlResources(UIFramedTextEdit * this),False
 10156f38,g_sUITextEditVtable,60,10156f74,156f74,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156f38,g_sUITextEditVtable,64,10156f78,156f78,1003fe80,UIFramedTextEditResolveImages,void __thiscall UIFramedTextEditResolveImages(void * this),False
 10156f38,g_sUITextEditVtable,68,10156f7c,156f7c,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
@@ -447,7 +447,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157120,g_sUITextListVtable,68,10157164,157164,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 10157120,g_sUITextListVtable,72,10157168,157168,10039fa0,UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(void * this, byte param_1)",False
 10157120,g_sUITextListVtable,76,1015716c,15716c,10043560,AppendUIWrappedTextListColoredLine,"void __thiscall AppendUIWrappedTextListColoredLine(void * this, char * text, float * color3, float * color1, float * color2)",False
-10157120,g_sUITextListVtable,80,10157170,157170,10043390,UIWrappedTextList::AppendUIWrappedTextListLine,"void __thiscall AppendUIWrappedTextListLine(UIWrappedTextList * this, char * text)",False
+10157120,g_sUITextListVtable,80,10157170,157170,10043390,UITextListControl::AppendUIWrappedTextListLine,"void __thiscall AppendUIWrappedTextListLine(UITextListControl * this, char * text)",False
 10157174,g_sUIMultiColumnListVtable,0,10157174,157174,100438a0,UIMultiColumnListScalarDeletingDestructor,"void * __thiscall UIMultiColumnListScalarDeletingDestructor(void * this, byte param_1)",False
 10157174,g_sUIMultiColumnListVtable,4,10157178,157178,10043de0,DrawUIMultiColumnListRows,void __fastcall DrawUIMultiColumnListRows(void * control),False
 10157174,g_sUIMultiColumnListVtable,8,1015717c,15717c,100439a0,UpdateUIMultiColumnListHoverRowByYOffset,"void __thiscall UpdateUIMultiColumnListHoverRowByYOffset(void * this, int x, int y)",False

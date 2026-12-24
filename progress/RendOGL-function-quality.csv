@@ -553,7 +553,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2002c5b0,2c5b0,OGLParticleSpray::ConstructParticleSprayClone,530,__thiscall,False,True,,
 2002c7d0,2c7d0,InitializeParticleSprayPools,451,__fastcall,False,True,,
 2002c9a0,2c9a0,InitializeParticleSprayDefaults,30,__stdcall,False,True,,
-2002c9c0,2c9c0,InitializeParticleStageDefaults,209,__stdcall,False,True,structure-access,
+2002c9c0,2c9c0,InitializeParticleStageDefaults,209,__stdcall,False,True,,
 2002caa0,2caa0,OGLParticleSpray::UpdateAndCullParticleSpray,469,__thiscall,False,True,,
 2002cc80,2cc80,OGLParticleSpray::CheckParticleElementVisible,37,__thiscall,False,True,,
 2002ccb0,2ccb0,OGLParticleSpray::UpdateParticleAndHandleCollision,940,__thiscall,False,True,decompiler-warning,
@@ -562,7 +562,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2002d490,2d490,FUN_2002d490,1,unknown,False,True,,
 2002d4a0,2d4a0,OGLParticleSpray::SpawnParticleFromPool,2024,__thiscall,False,True,decompiler-warning,
 2002dc90,2dc90,OGLParticleSpray::UpdateParticleSprayOncePerFrame,220,__thiscall,False,True,decompiler-warning,
-2002dd70,2dd70,RenderParticleSpray,2454,__fastcall,False,True,decompiler-warning|structure-access,
+2002dd70,2dd70,RenderParticleSpray,2454,__fastcall,False,True,decompiler-warning,
 2002e710,2e710,DrawParticleStatusOverlay,329,__cdecl,False,True,,
 2002e860,2e860,ParseParticleWaveMovement,119,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 2002e8d7,2e8d7,Catch@2002e8d7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP

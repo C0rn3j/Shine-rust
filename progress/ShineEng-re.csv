@@ -936,7 +936,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1003fe70,DestructUIImageDerived10156e54,thunk,True,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1003fe80,UIFramedTextEditResolveImages,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1003feb0,UIFramedTextEditDraw,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1003ff30,ResetUITextEditControlResources,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1003ff30,UIFramedTextEdit::ResetUITextEditControlResources,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100400e0,UIFramedTextEditSetSizeAndLayout,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10040140,UIWrappedTextListScrollbarConstruct,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100401e0,UIControlInitializeWindowImages_100401e0,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1004,7 +1004,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10043130,UITextListSetPositionAndScrollbarLayout,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10043160,UITextListResolveImages,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10043190,InitializeUIListBoxResources,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10043390,UIWrappedTextList::AppendUIWrappedTextListLine,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10043390,UITextListControl::AppendUIWrappedTextListLine,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10043560,AppendUIWrappedTextListColoredLine,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10043720,UITextListSelectAndRevealItem,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10043790,UIMultiColumnListSetVisibleStart,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
