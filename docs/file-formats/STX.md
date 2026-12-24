@@ -15,7 +15,7 @@ See [SPCK v1](README.md#spck-v1) for the shared directory traversal and LZSS alg
 | --- | ---: | --- | --- |
 | `0x00` | 4 | Magic | ASCII `"SPCK"` |
 | `0x04` | 4 | `version` | Always `1` across shipped files |
-| `0x08` | 4 | `field8` | Usually `1`; see §3 for exceptions (`2084`, `2012971227`) |
+| `0x08` | 4 | `field8` | `PakOptimize` writes `1` for the contiguous layout (§4); see §3 for exceptions |
 | `0x0c` | 4 | `entry_count` | Number of directory records (`>= 1`) |
 | `0x10` | 4 | `first_dir_offset` | Byte offset of first record (normally `0x14` / `20`) |
 
@@ -126,7 +126,56 @@ Location: `NMG/HTT/Data/Textures/*.stx`
 
 ## 4. Original NMG Tools (`ShineTools_extract_hineT/`)
 
-Both are PE32 i386 console executables from 2000 (accompanied by `Png.dll`, `Jpeg.dll`, `Zlib.dll`).
+### `PakOptimize.exe` — *"Paks Optimize v1.0 (c) 2000 NMG."*
+
+**Work on disposable copies only.** This tool rewrites SPCK v1 archives in place.
+It deletes `_Temp` in the working directory at startup and uses that same name
+for every pack. It makes no backup.
+
+Static analysis of Ghidra `/PakOptimize.exe` matches the ShineTools binary
+(SHA-256 `4dae3915f239dcca7ba14f5508a1e1d764c7073241a96d5168124a22c26277fb`).
+The copy in `NMG/HTT/Data/Textures` has a different hash and was not analyzed.
+Names below describe the recovered behavior.
+
+- `RunPakOptimizer` (`004019f0`) starts `OptimizeDirectoryTree` (`004017b0`)
+  with an empty path. It recursively searches `*.*` from the working directory,
+  skips dot-prefixed names and tries every file regardless of extension.
+  There is no command-line file selection or check for an already optimized pack.
+- `CResFile::OpenResourceFile` (`004010e0`, mode 1) checks `SPCK`, version 1
+  and a nonempty directory. It follows `first_dir_offset` and `next_offset`
+  until a negative link, then checks the count. Each 88-byte disk record
+  becomes a 92-byte in-memory entry in this build.
+- `CResFile::OptimizeResourceFile` (`00401450`, diagnostic name `mfOptimize`)
+  rereads the source records starting at **20** even though Open used the
+  header pointer. All surveyed packs start at 20. It writes the following
+  layout in traversal order:
+
+  ```text
+  Before (interleaved): header | record A | data A | record B | data B | ...
+  After:                header | record A | record B | ... | data A | data B | ...
+  ```
+
+  Record `i` (zero-based) moves to `20 + 88*i`. Links point to the adjacent
+  records, with `-1` at either end. Payloads start at `20 + 88*entry_count`
+  and advance by each `stored_size`. Only the three offsets at `+0x44..+0x4f`
+  change within each record. The tool copies stored bytes verbatim, preserving
+  compression, duplicate names, name padding and texture contents. It sets
+  `field8 = 1` and `first_dir_offset = 20`. This puts the whole directory
+  together for sequential reads; any loading speedup is unmeasured.
+- The tool closes the source, opens its original path with `wb` (truncating
+  it), copies the entire temporary file back through memory and deletes `_Temp`.
+  Several I/O results go unchecked. The final reopen uses a path cleared by
+  `CloseResourceFile` (`004013e0`). The caller ignores the optimizer's result
+  and counts attempts, so the printed total cannot confirm successful writes.
+
+**Read-only check:** Modeling the rewrite in memory across the 77 installed
+packs (3,615 entries) produced 71 byte-identical files. Exactly the six
+`field8` exceptions in §3 had interleaved records and payloads. All 77 kept
+their original byte lengths. Neither executable was run. The correlation
+supports interpreting `1` as an optimized-layout marker; it does not establish
+how every reader treats the field or which tool produced the installed files.
+
+The two converters below are PE32 i386 console executables from 2000 (accompanied by `Png.dll`, `Jpeg.dll`, `Zlib.dll`).
 
 ### `Stx2Img.exe` — *"STX to TGA/PCX converter v1.2 (c) 2000 NMG."*
 - **List contents:** `Stx2Img.exe <file.stx>`
