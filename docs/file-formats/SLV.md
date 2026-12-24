@@ -23,6 +23,13 @@ These are observations from the extracted maps and static analysis of the
 [selected DLLs](../RE-IMPROVEMENT.md), without runtime testing. Addresses
 beginning with `20` refer to RendOGL and `10` to ShineEng.
 
+The [ShineMap guide](../ShineMap.md#compiling-your-level) describes
+three compiler stages: `+bsp` builds geometry, `+vis` calculates visibility
+and `+light` bakes lighting. The last two can run independently. A lit
+level can therefore lack `SVisibility`, as `leonova.slv` does. `-onlyobj`
+allows object changes without rebuilding geometry or visibility. The
+guide describes authoring; it does not specify the binary layout.
+
 ## Geometry
 
 Positions are Z-up. The following strides are in bytes. Integer fields are
@@ -42,17 +49,61 @@ its stride and that referenced ranges fit the target arrays.
 name. In **all 158,860 v50 records** the final word at `+72` is `-1`.
 Treat the preceding 32 bytes as the observed name slot and preserve the
 trailing word; its purpose is unknown. The v51 name region spans 64 bytes.
-The value at `+36` looks like a lighting parameter: all 3,132 records with
-flag `0x1` have a nonzero value, and the other 204 nonzero values are on
-sky materials with flags `0x4`. `CorLamp` has value 100, matching
+`+36` is consistent with the editor's face `Value`: with `Light` set it
+specifies light quantity. All 3,132 records with flag `0x1` have a nonzero
+value, and the other 204 nonzero values are on sky materials with flags
+`0x4`. `CorLamp` has value 100, matching
 `SurfLight = 100` in `Effectors/Landa/MyFlare.ses`. `flare5` has both
 100 and 3000 in maps, so preserve the compiled value. Its units are
 unresolved.
-Resolve texture names through
-[SES](SES.md) or an archive/entry in [STX](STX.md). Flag `0x80` means
-`SURF_NODRAW`. Other flags used by the native reader and simulation
-include slick `0x2`, sky `0x4` and no fall damage `0x01000000`. Preserve
-unknown bits.
+Resolve texture names through [SES](SES.md) or an archive/entry in
+[STX](STX.md).
+
+### Brush contents and face flags
+
+The [guide](../ShineMap.md#brush-and-surface-flags) describes the effects.
+The bundled QuArK `quarksnapshot_20000925/addons/DataShine.qrk` supplies
+numeric masks (`Contents`, `Flags` and `Value`, lines 89–351). Its `X`
+prefix introduces a **decimal** number. These tables translate the editor
+definitions to hex. Some options only affect compilation or go unused in
+the 31 maps. The same bit can mean different things in the two columns.
+
+| Mask | Brush `Contents` (`SBrushes +8`) | Face `Flags` (`STexInfo +32`) |
+|---|---|---|
+| `0x1` | Solid (collision data) | Light |
+| `0x2` | Window | Slick |
+| `0x4` | | Sky |
+| `0x8` | Lava | Warping |
+| `0x10` | Slime | Trans |
+| `0x20` | Water | Split |
+| `0x40` | Mist | Flowing |
+| `0x80` | Fog | Nodraw |
+| `0x100` | Curved | Hint |
+| `0x200` | | Skip |
+| `0x800` | | Mirror |
+| `0x1000` | | Portal |
+| `0x2000` | | Curve Patch 2 |
+| `0x4000` | | Curve Patch 3 |
+| `0x8000` | AreaPortal | Curve Cap In |
+| `0x10000` | PlayerClip | Cull Back |
+| `0x20000` | MonsterClip | Cull Twosided |
+| `0x40000` | Environment (EAX) | Curve Cap Out |
+| `0x80000` | Current 90 | Curve Invisible |
+| `0x100000` | Current 180 | Curve Matrix Inverse |
+| `0x200000` | Current 270 | |
+| `0x400000` | Current Up | |
+| `0x01000000` | Origin | No fall damage (native simulation) |
+| `0x08000000` | Detail | |
+| `0x20000000` | Ladder | |
+| `0x40000000` | No Reper Points (bot navigation) | |
+
+Despite its placement under face flags in the guide, `PlayerClip` is
+an editor **contents** bit. A barrier can combine it with `Nodraw` and
+`Trans` on its faces. `Nodraw` alone can still seal the world. The guide
+excludes Detail and Curved brushes from PVS construction. Preserve bits
+the editor does not name: the observed OR masks are `0x780100eb` for
+brushes and `0x02bfed97` for texture info. In particular, compiled fog
+brushes combine Mist, Fog, Detail and `0x10000000`.
 
 ### Models
 
@@ -68,9 +119,23 @@ the last two words. Interpreted as brush ranges, these words partition
 All world heads are 0; all 451 inline heads are negative leaf references
 (same encoding as node children; see `10127d50`).
 
+[ShineMap's model example](../ShineMap.md#adding-models-and-effects-to-a-map)
+embeds `.smd` geometry during compilation. The eight maps with kind 3
+surfaces are exactly the eight with `map_model` entities. `Cross.slv`
+also contains the guide's spelling `mapmodel`. One entity need not mean
+one mesh: `rng.slv` has four `map_model` entries and 91 kind 3 surfaces.
+Use the compiled geometry for these meshes; loading an extra copy from
+the entity can duplicate it. The guide's `clietneffect` example also
+differs from shipped data: 157 entities use `client_effect`. Of these,
+156 have `clefname`; one in `Refinery.SLV` has `"texname" "smoken01"`
+instead. Whether the engine accepts that key is unverified.
+
 ### Surfaces
 
 `20010d30` dispatches on `+8`. Every record occupies 136 bytes.
+The [effector specification](../ShineMap.md#effector-script-specification-v120)
+calls the corresponding render elements `PolyMesh`, `CurveMesh`, `TriMesh`
+and `ClientEffect`. Its separate `ModelMesh` describes a model surface.
 
 | Offset | Meaning |
 |---|---|
@@ -145,6 +210,15 @@ all 56 flare records have links. Record 3365 (`LampFlareN04`) has origin
 `af.slv` instead has 20 standalone `LampFlareN90` records. Other kind 4
 effects can have different semantics.
 
+The [Flare settings](../ShineMap.md#params) describe placement at the
+face center plus `Offset` along the normal. All 1,098 linked emitters
+lie approximately one unit in front of their face plane. Do not apply
+that offset again. `RgbStyle` can use texture average, white, fixed RGB
+or a nearby light's style. The 135 unlinked kind 4 records match the 135
+`map_effect` entities exactly within each map: compare the material with
+`clefname` case-insensitively and round `origin` components to `f32`.
+Keep those separate from `client_effect` entities.
+
 The renderer initializes `EmitType` to `Point` (`2003f2d4`, `200400f5`).
 `Poly` enables normal-based attenuation (`2002befb`). `2002bc20` rejects
 clipped centers and resets visibility after a skipped frame. `20076e10`
@@ -187,6 +261,9 @@ Lava, slime, water and ladder bits are `0x8`, `0x10`, `0x20` and
 Areas and clusters are separate. Area count is one plus the highest leaf
 area. The engine builds area connections at runtime (`10128080`,
 `10128200`); area `-1` gives an all-ones area mask (`10127f20`).
+The guide describes a `func_door` targeting an `areaportal` by
+`targetname` to control visibility when the door opens or closes.
+No sampled `SBrushes` record has the editor's AreaPortal bit set.
 
 `SVisibility` occurs in 30 levels. An `i32` cluster count N precedes N pairs
 of `i32` offsets. At `4 + 8*c` and `8 + 8*c` are the potentially visible
@@ -219,6 +296,9 @@ All 111,137 referenced style rectangles fit their surface rectangles;
 42,929 cover only part of one. IDs range from 1 to 223. `blade.slv`
 surface 3015 references 98 records. `200460b0` iterates the count at
 `+112` to check for style changes.
+The [client light style definitions](../ShineMap.md#system-effectors)
+hold the time-varying intensity or RGB samples in `ValueString`.
+`SLStyleData` stores the spatial contribution for each rectangle.
 
 ### Light grid
 
@@ -242,7 +322,12 @@ samples. Convert both angles by `2π/256` radians per unit; direction is
 effector name, `i32` brush index at `+64` and apparent visible side at
 `+68` (4 or 5; no use confirmed in `2000f870`). As a brush-relative side
 index this selects `-Z` five times and `+Z` 40 times. All 45 referenced
-brushes have contents `0x180000c0`. For distances `d0..d5`
+brushes have contents `0x180000c0`. The [FogParms description](../ShineMap.md#params)
+defines `Axis = 1` as bottom-to-top and `-1` as top-to-bottom. Matching
+each name to the shipped SES gives **40/40** `+Z` sides with `Axis = 1`
+and **5/5** `-Z` sides with `Axis = -1`. This supports the side
+interpretation; the compiler's selection rule remains inferred.
+For distances `d0..d5`
 from the brush's first six side planes, bounds are `(-d0,-d2,-d4)` to
 `(d1,d3,d5)`. The effector supplies color and density. `20010d30` adds
 one to the disk fog index so runtime zero means no fog.
