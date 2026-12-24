@@ -518,9 +518,10 @@
       ],
       "evidence": [
         "src/frontend/map_view/particles.rs::spawn_spray_is_seeded_and_expires",
-        "src/frontend/map_view/particles.rs::polysegs_use_render_frames_and_oldest_stack_position"
+        "src/frontend/map_view/particles.rs::polysegs_use_render_frames_and_oldest_stack_position",
+        "src/frontend/map_view/tests.rs::enter_initial_spawn_and_pipe_match_original_rng_trace"
       ],
-      "notes": "Scripted sprays share a map-scoped MSVCRT sequence. Primary draws follow 2002d4a0, once per render frame (2002dc90); PolySegs uses StackSize history and rounded segment count (2002dd70). Other engine and renderer rand calls are not synchronized."
+      "notes": "Primary draws follow 2002d4a0, once per render frame (2002dc90); PolySegs uses StackSize history and rounded segment count (2002dd70). The shared MSVCRT stream matches sampled swap counts through frame 100 in an isolated Enter demo with initial player_spawn and BurnYN03. General engine and renderer RNG interleaving remains incomplete."
     },
     "0x2e860": {
       "implementation": "candidate",

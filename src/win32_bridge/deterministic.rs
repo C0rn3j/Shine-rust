@@ -56,6 +56,10 @@ static RNG_CONST_VALUE: AtomicI32 = AtomicI32::new(0x3fff);
 static RNG_LCG_STATE: AtomicU32 = AtomicU32::new(1);
 static RNG_CALL_COUNT: AtomicU64 = AtomicU64::new(0);
 
+pub(super) fn rng_draw_count() -> u64 {
+    RNG_CALL_COUNT.load(Ordering::Relaxed)
+}
+
 // Clock / lifecycle hook state.
 static ENGINE_BASE: AtomicUsize = AtomicUsize::new(0);
 static FIXED_DT_BITS: AtomicU64 = AtomicU64::new(0); // 0 => call original AdvanceEngineFrameClock

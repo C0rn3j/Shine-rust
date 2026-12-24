@@ -327,6 +327,20 @@
       ],
       "notes": "Models cg_* and v_* cvar batches; raw TArray and CCObject heap pointers are not emulated in native storage."
     },
+    "0xe060": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts",
+        "src/frontend/map_view/sim_effects.rs::prepare_demo_sprays"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::enter_initial_spawn_and_pipe_match_original_rng_trace",
+        "docs/DEMOS.md"
+      ],
+      "notes": "Initial snapshot installation resets the local player through 1000fc30 and 1000fc60. Replays player_spawn and accounts for both media variant selections. Other reset behavior is outside this subset."
+    },
     "0xe160": {
       "implementation": "candidate",
       "verification": "unverified",

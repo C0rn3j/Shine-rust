@@ -96,6 +96,9 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
             return Ok(false);
         }
         let n = ORDINAL.fetch_add(1, Ordering::Relaxed);
+        if std::env::var("SHINE_TRACE_DEMO_RNG").as_deref() == Ok("1") {
+            log(&format!("demo RNG frame={n} draws={}", super::deterministic::rng_draw_count()));
+        }
         let view = c.renderer + 0x4be150;
         let f = |offset: usize| ptr::read_volatile((view + offset) as *const f32);
         let mut viewport = [0; 4];

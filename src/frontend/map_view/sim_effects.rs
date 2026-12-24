@@ -7,6 +7,21 @@ impl LoadedMap {
     /// SpawnMiscEffectorEntity (1011e360) links client_effect as type 9.
     /// During playback the server's visible objects supply the instances.
     pub(crate) fn prepare_demo_sprays(&mut self) {
+        let rng = self.spray_rng.get_mut();
+        // Account for the shared CRT stream in a fresh deterministic run.
+        // 2006f5f0 initializes 256 noise floats and permutation bytes;
+        // 200037b0 then fills the shared procedural random byte table.
+        for _ in 0..256 {
+            rng.next_value();
+            rng.next_value();
+        }
+        for _ in 0..512 { rng.next_value(); }
+        // 1001daa4: the reference installation takes the track-selection
+        // branch on context load. This only models its effect on rand().
+        rng.next_value();
+        // 10055dd7: choosing the intermission view consumes one draw even
+        // if there is only one possible starting position.
+        if self.has_intermission_candidates { rng.next_value(); }
         self.particle_sprays.get_mut().retain_mut(|spray| {
             let Some(name) = spray.client_effect.take() else { return true };
             self.demo_spray_templates.entry(name)
@@ -790,6 +805,14 @@ impl LoadedMap {
                 let Some((cfg, texture)) = asset else { return };
                 let mut sprays = self.particle_sprays.borrow_mut();
                 if sprays.len() >= 512 || *texture == 0 { return; }
+                if player_spawn {
+                    // 1000fc60 requests both MEDIA_SPAWN_SOUND and
+                    // MEDIA_PLAYER_SPAWN through ClientMediaGetVariant
+                    // (1000b389), even for a single available variant.
+                    let mut rng = self.spray_rng.borrow_mut();
+                    rng.next_value();
+                    rng.next_value();
+                }
                 let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone());
                 spray.player_spawn = player_spawn;
                 spray.texture_id = *texture;

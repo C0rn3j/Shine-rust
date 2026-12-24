@@ -171,11 +171,19 @@ The comparison launches each original run with `SHINE_DETERMINISTIC_RNG=lcg:1`
 and `SHINE_RENDERER_RNG=1`. ShineEng and RendOGL share a seeded MSVC sequence
 and ignore time-based reseeding. The launcher checks both DLL hashes and
 import targets; the comparison requires fresh installation messages for both.
-This only controls the original runs. Native particle emitters use local seeds.
+Set `SHINE_TRACE_DEMO_RNG=1` during original capture to log the cumulative
+draw count at each swap in `shine-rust.log` and on the comparison script's
+standard error stream. Native scripted sprays share
+a map-local MSVC stream seeded with 1. Playback with a recorded effect table
+accounts for the reference run's renderer lookup tables, track selection,
+intermission view selection (when candidates exist), and spawn media choices.
+The track-selection draw assumes the original's multi-track branch was taken.
+Other engine calls, additional effectors and prior maps can change the sequence.
 
 The jump to the corridor at frame 29 in `enter-sp-2bots` is a player spawn:
 the local persistent counter at index 5 changes. The green sprites come
-from `player_spawn.ses` and appear even on Low. Native replays that burst
+from `player_spawn.ses` and appear even on Low. Native replays the initial
+snapshot's local spawn and the later respawn
 from the script. Different random sequences can place particles differently
 even when both runs are individually reproducible.
 

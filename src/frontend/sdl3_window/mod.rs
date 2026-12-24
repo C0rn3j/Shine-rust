@@ -1129,7 +1129,15 @@ impl Sdl3Window {
         use crate::frontend::map_view::{ImpactEffect, SurfaceMarkKind as Mark};
         let (Some(map), Some(player)) = (&self.active_map, &self.demo_player) else { return };
         let time = f64::from(snap.server_time);
-        if self.demo_last_snapshot.is_none() { self.demo_impact_time = time; }
+        if self.demo_last_snapshot.is_none() {
+            self.demo_impact_time = time;
+            // ClientInstallInitialSnapshot -> ClientResetLocalPlayerSnapshotObject
+            // -> ClientResetObjectAnimationAndEffects (1000e060/1000fc30/1000fc60).
+            let origin = snap.player.pose().origin;
+            if origin.iter().all(|v| v.is_finite()) {
+                map.spawn_player_burst(origin);
+            }
+        }
         let now = player.presentation_time(snap);
         let age = (now - time).max(0.0) as f32;
         let spawn = (player.scene_time(snap) - age).max(0.0);

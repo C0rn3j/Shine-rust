@@ -2653,6 +2653,10 @@ where
         break_spray,
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(0x9e37_79b9),
+        has_intermission_candidates: entities.iter().any(|e| e.get("classname").is_some_and(|class| {
+            ["info_player_intermission", "info_player_start", "info_player_deathmatch",
+             "info_player_team1", "info_player_team2"].iter().any(|name| class.eq_ignore_ascii_case(name))
+        })),
         spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
         last_break_sound: None,
         target_speakers,

@@ -3440,7 +3440,8 @@ impl LoadedMap {
                                     for _ in 0..num_segs {
                                         for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
                                             let x = (u * 2.0 - 1.0) * half_size;
-                                            let y = (v * 2.0 - 1.0) * half_size;
+                                            // 2002dd70: v=0 is the +up edge of the billboard.
+                                            let y = (1.0 - v * 2.0) * half_size;
                                             glTexCoord2f(u, v);
                                             glVertex3f(
                                                 seg_pos[0] + right[0] * x + up[0] * y,

@@ -73,9 +73,14 @@ def original(stage, args):
     try:
         run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS="timedemo compare",
             SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
+            SHINE_TRACE_DEMO_RNG=os.environ.get("SHINE_TRACE_DEMO_RNG", "0"),
             SHINE_FIXED_DT="0.05", SHINE_MAX_FRAMES=str(max(args.frames)+300),
             SHINE_CAPTURE_DEMO_FRAMES=",".join(map(str, args.frames)))
         messages = log.read_text(errors="replace")
+        if os.environ.get("SHINE_TRACE_DEMO_RNG") == "1":
+            for line in messages.splitlines():
+                if "demo RNG frame=" in line:
+                    print(line, file=sys.stderr)
         if "deterministic RNG installed: mode=lcg:1 " not in messages or "RendOGL deterministic RNG installed" not in messages:
             raise RuntimeError("Missing deterministic engine or renderer RNG; rebuild Shine.exe")
         for n in args.frames:

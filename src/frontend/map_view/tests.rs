@@ -1824,6 +1824,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         break_spray: None,
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(1),
+        has_intermission_candidates: false,
         spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
         last_break_sound: None,
         target_speakers: Vec::new(),
@@ -2828,6 +2829,42 @@ fn refinery_smoke_client_effects_parse_and_step() {
     assert!(smokes[0].config.texture_name.is_some());
     smokes[0].step_with_time(0.05, 0.05, &mut crate::engine::runtime::MsvcrtRandom::seeded(1));
     assert!(!smokes[0].particles.is_empty());
+}
+
+#[test]
+fn enter_initial_spawn_and_pipe_match_original_rng_trace() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
+    map.prepare_demo_sprays();
+    map.spawn_player_burst([480.0, 970.0, 81.0]);
+    let fire = (149, 0, 8, b"BurnYN03".as_slice(), [576.0, 900.0, 65.0], 0.0);
+    // Independent swap-time counts from the staged DLLs, lcg:1, 50 ms
+    // timedemo, only object 149. Check the stream, not just pool occupancy.
+    let mut expected = crate::engine::runtime::MsvcrtRandom::seeded(1);
+    let mut previous = 0;
+    let trace = [
+        2770, 2912, 3034, 3036, 3038, 3040, 3042, 3044, 3046, 3048, 3050, 3052,
+        3094, 3236, 3298, 3340, 3442, 3464, 3466, 3468, 3470, 3471, 3472, 3493,
+        3494, 3515, 3576, 3677, 3758, 3839, 3880, 3881, 3882, 3883, 3884, 3905,
+        3906, 3907, 3928, 4009, 4030, 4151, 4232, 4253, 4294, 4295, 4296, 4297,
+        4298, 4319, 4320, 4381, 4462, 4483, 4524, 4585, 4646, 4687, 4708, 4709,
+        4710, 4711, 4732, 4753, 4754, 4835, 4856, 4957, 5018, 5059, 5080, 5101,
+        5122, 5123, 5124, 5145, 5166, 5187, 5248, 5269, 5370, 5411, 5452, 5453,
+        5494, 5535, 5536, 5537, 5538, 5599, 5600, 5681, 5762, 5783, 5784, 5825,
+        5846, 5907, 5928, 5929, 5970,
+    ];
+    for (frame, draws) in trace.into_iter().enumerate() {
+        map.update_demo_sprays(std::iter::once(fire));
+        let mut sprays = map.particle_sprays.borrow_mut();
+        sprays.retain(|s| !s.finished());
+        for spray in sprays.iter_mut() {
+            spray.step_with_time(0.05, frame as f32 * 0.05, &mut map.spray_rng.borrow_mut());
+        }
+        for _ in previous..draws { expected.next_value(); }
+        previous = draws;
+        assert_eq!(*map.spray_rng.borrow(), expected, "frame {frame}");
+    }
 }
 
 #[test]
