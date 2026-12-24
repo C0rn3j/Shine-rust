@@ -4688,11 +4688,6 @@ structure-access,1004aec0,1004b373 /ghidra-mcp/CPushedEntityState offset=-32 wid
 structure-access,1004aec0,1004b375 /ghidra-mcp/CPushedEntityState offset=-8 width=4 size=32
 structure-access,1004aec0,1004b37b /ghidra-mcp/CPushedEntityState offset=-32 width=4 size=32
 structure-access,1004aec0,1004b39b /ghidra-mcp/CPushedEntityState offset=-32 width=4 size=32
-structure-access,1004c270,1004c373 /ghidra-mcp/CEntity offset=1156 width=4 size=1128
-structure-access,1004c270,1004c38a /ghidra-mcp/CEntity offset=1184 width=4 size=1128
-structure-access,1004c270,1004c390 /ghidra-mcp/CEntity offset=1188 width=4 size=1128
-structure-access,1004c270,1004c396 /ghidra-mcp/CEntity offset=1192 width=4 size=1128
-structure-access,1004c270,1004c487 /ghidra-mcp/CEntity offset=1156 width=4 size=1128
 structure-access,1004d4f0,1004d506 /ghidra-mcp/CEntity offset=1156 width=4 size=1128
 structure-access,1004d4f0,1004d512 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
 structure-access,1004d4f0,1004d520 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
@@ -4907,12 +4902,6 @@ structure-access,100e8080,100e80f4 /ghidra-mcp/CIdealObject offset=208 width=4 s
 structure-access,100e8080,100e8116 /ghidra-mcp/CIdealObject offset=212 width=4 size=124
 structure-access,100e8080,100e816a /ghidra-mcp/CIdealObject offset=268 width=4 size=124
 structure-access,100e8080,100e8181 /ghidra-mcp/CIdealObject offset=264 width=4 size=124
-structure-access,100ea0f0,100ea170 /ghidra-mcp/CIdealObject offset=180 width=4 size=124
-structure-access,100ea0f0,100ea188 /ghidra-mcp/CIdealObject offset=176 width=4 size=124
-structure-access,100ea0f0,100ea18e /ghidra-mcp/CIdealObject offset=182 width=2 size=124
-structure-access,100ea0f0,100ea1a6 /ghidra-mcp/CIdealObject offset=184 width=4 size=124
-structure-access,100ea0f0,100ea1ac /ghidra-mcp/CIdealObject offset=192 width=4 size=124
-structure-access,100ea0f0,100ea1c8 /ghidra-mcp/CIdealObject offset=188 width=4 size=124
 structure-access,100eaff0,100eaff4 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100eaff0,100eb02a /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100eaff0,100eb040 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
@@ -4920,12 +4909,6 @@ structure-access,100eb050,100eb054 /ghidra-mcp/CIdealObject offset=152 width=4 s
 structure-access,100eb050,100eb08a /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,100eb050,100eb0a0 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,100eb050,100eb0b0 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,100eb390,100eb390 /ghidra-mcp/CIdealObject offset=196 width=4 size=124
-structure-access,100eb390,100eb3a8 /ghidra-mcp/CIdealObject offset=196 width=4 size=124
-structure-access,100eb390,100eb3bc /ghidra-mcp/CIdealObject offset=196 width=4 size=124
-structure-access,100eb390,100eb3d5 /ghidra-mcp/CIdealObject offset=196 width=4 size=124
-structure-access,100eb390,100eb3ee /ghidra-mcp/CIdealObject offset=196 width=4 size=124
-structure-access,100eb390,100eb407 /ghidra-mcp/CIdealObject offset=196 width=4 size=124
 structure-access,100ed090,100ed0c0 /ghidra-mcp/CIdealObject offset=124 width=4 size=124
 structure-access,100f7b60,100f7b6d /ghidra-mcp/ClientInputButton offset=82 width=1 size=8
 structure-access,100f7b60,100f7b91 /ghidra-mcp/ClientInputButton offset=74 width=1 size=8

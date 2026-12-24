@@ -1467,7 +1467,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 20089d00,89d00,OGLImage::ConstructGifImageFromMemory,/ghidra-mcp/OGLImage *,"/ghidra-mcp/OGLImage * this, /char * data, /int data_size",GIF87a/GIF89a image decoder with LZW dictionary and optional interlaced row ordering. Uses shared globals and copies sub-blocks before a length comparison; source and destination bounds require further assembly/caller verification.,unknown,unknown,unknown,,,
 2008a8a0,8a8a0,DestroyGifImage,/void *,"/void * this, /byte flags",,unknown,unknown,unknown,,,
 2008a8c0,8a8c0,DestructGifImage,/undefined,,,unknown,unknown,unknown,,,
-2008a8d0,8a8d0,OGLImage::ConstructPngImageFromMemory,/ghidra-mcp/OGLImage *,"/ghidra-mcp/OGLImage * this, /void * data, /int param_2",,unknown,unknown,unknown,,,
+2008a8d0,8a8d0,OGLPngImage::ConstructPngImageFromMemory,/ghidra-mcp/OGLPngImage *,"/ghidra-mcp/OGLPngImage * this, /void * data, /int param_2",,unknown,unknown,unknown,,,
 2008abf0,8abf0,DeletePngImage,/void *,"/void * this, /byte param_1",,unknown,unknown,unknown,,,
 2008ac10,8ac10,DestructPngImage,/undefined,,,unknown,unknown,unknown,,,
 2008ac70,8ac70,BuildPaletteNearestColorLookup,/void,"/undefined4 palette_size, /undefined4 palette_rgba, /undefined1 param_3, /undefined1 param_4, /undefined1 param_5, /undefined4 param_6, /undefined4 param_7",,unknown,unknown,unknown,,,

@@ -1467,7 +1467,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20089d00,OGLImage::ConstructGifImageFromMemory,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008a8a0,DestroyGifImage,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008a8c0,DestructGifImage,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2008a8d0,OGLImage::ConstructPngImageFromMemory,unclassified,False,unknown,review,generic-parameter|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2008a8d0,OGLPngImage::ConstructPngImageFromMemory,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008abf0,DeletePngImage,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008ac10,DestructPngImage,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2008ac70,BuildPaletteNearestColorLookup,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

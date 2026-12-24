@@ -1260,7 +1260,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1004b720,EntityMoveWithGravityAndCollision,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004bb30,EntityMoveTrajectoryWithCollision,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004bee0,EntityMoveAttachedChildren,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004c270,EntityMovePhysicsIterative,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004c270,EntityMovePhysicsIterative,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004c5e0,EntityStepPushAndRotatePhysics,unclassified,False,candidate,review,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[7288] local fVar17:/float@1004cb3a; local in_stack_00001c78:/float@1004c5df""]",{}
 1004d4f0,EntityRunRotatingMovement,unclassified,False,unknown,review,register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004d550,EntityApplyScaledGravityToPhysicsVelocity,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3977,7 +3977,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100e9fd0,RunIdealObjectFrameProcedure,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea096,Catch@100ea096,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea0aa,Catch@100ea0aa,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100ea0f0,InitializeIdealObjectAIProcedure100ea0f0,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100ea0f0,InitializeIdealObjectAIProcedure100ea0f0,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea320,RunIdealObjectActionStep,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea420,RunIdealObjectEventCallback,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ea4eb,Catch@100ea4eb,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3992,7 +3992,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100eb1f0,GetIdealObjectiveMemorySize,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb250,GetIdealObjectType3Size,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb330,UnpackIdealObjectBitfields,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100eb390,DeserializeIdealObjectHeaderFromGlobals,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100eb390,DeserializeIdealObjectHeaderFromGlobals,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb420,ResetIdealObjectDeserializationState,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb450,RegisterCIdealProcedureObjectMetadata,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb470,RegisterExitCallback_100eb480,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

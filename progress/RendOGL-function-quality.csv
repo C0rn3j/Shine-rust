@@ -1467,7 +1467,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20089d00,89d00,OGLImage::ConstructGifImageFromMemory,2676,__thiscall,False,True,decompiler-warning,
 2008a8a0,8a8a0,DestroyGifImage,30,__thiscall,False,True,untyped-this,
 2008a8c0,8a8c0,DestructGifImage,11,unknown,False,True,undefined-return,
-2008a8d0,8a8d0,OGLImage::ConstructPngImageFromMemory,790,__thiscall,False,True,generic-parameter|structure-access,
+2008a8d0,8a8d0,OGLPngImage::ConstructPngImageFromMemory,790,__thiscall,False,True,generic-parameter,
 2008abf0,8abf0,DeletePngImage,30,__thiscall,False,True,generic-parameter|untyped-this,
 2008ac10,8ac10,DestructPngImage,11,unknown,False,True,undefined-return,
 2008ac70,8ac70,BuildPaletteNearestColorLookup,784,__cdecl,False,True,generic-parameter,

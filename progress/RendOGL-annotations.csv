@@ -1922,10 +1922,6 @@ structure-access,2007c2d0,2007c2fe /ghidra-mcp/OGLAllocatorVtable offset=16 widt
 structure-access,20083750,200837b0 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20083750,20083845 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20084af0,20084c26 /ghidra-mcp/OGLNamedColor offset=20 width=4 size=20
-structure-access,2008a8d0,2008a93e /ghidra-mcp/OGLImage offset=48 width=4 size=44
-structure-access,2008a8d0,2008a952 /ghidra-mcp/OGLImage offset=44 width=4 size=44
-structure-access,2008a8d0,2008ab5e /ghidra-mcp/OGLImage offset=44 width=4 size=44
-structure-access,2008a8d0,2008ab61 /ghidra-mcp/OGLImage offset=48 width=4 size=44
 undefined-return,20001061,undefined Catch@20001061()
 undefined-return,20001075,undefined Catch@20001075()
 undefined-return,200010ec,undefined Catch@200010ec()

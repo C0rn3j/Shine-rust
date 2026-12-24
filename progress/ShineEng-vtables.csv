@@ -2757,7 +2757,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ae30,g_sCIdealObjectiveObjectVtable,28,1015ae4c,15ae4c,100e9570,ParseIdealObjectEventEntryProcKey,"void __thiscall ParseIdealObjectEventEntryProcKey(void * this, void * key, void * value)",False
 1015ae30,g_sCIdealObjectiveObjectVtable,32,1015ae50,15ae50,100f0010,FormatIdealObjectSummaryString,"int __thiscall FormatIdealObjectSummaryString(void * this, char * out_buf)",False
 1015ae30,g_sCIdealObjectiveObjectVtable,36,1015ae54,15ae54,100eb420,ResetIdealObjectDeserializationState,void ResetIdealObjectDeserializationState(void),False
-1015ae30,g_sCIdealObjectiveObjectVtable,40,1015ae58,15ae58,100eb390,DeserializeIdealObjectHeaderFromGlobals,void * __fastcall DeserializeIdealObjectHeaderFromGlobals(CIdealObject * obj),False
+1015ae30,g_sCIdealObjectiveObjectVtable,40,1015ae58,15ae58,100eb390,DeserializeIdealObjectHeaderFromGlobals,void * __fastcall DeserializeIdealObjectHeaderFromGlobals(CIdealObjective * obj),False
 1015ae30,g_sCIdealObjectiveObjectVtable,44,1015ae5c,15ae5c,100e9790,GetIdealObjectGlobalPtr10346f74,void * __cdecl GetIdealObjectGlobalPtr10346f74(void),False
 1015ae30,g_sCIdealObjectiveObjectVtable,48,1015ae60,15ae60,100eb330,UnpackIdealObjectBitfields,undefined4 * __thiscall UnpackIdealObjectBitfields(void * this),False
 1015ae30,g_sCIdealObjectiveObjectVtable,52,1015ae64,15ae64,100e9530,SerializeIdealObjectEventEntryProcFields,"void __thiscall SerializeIdealObjectEventEntryProcFields(void * this, void * archive)",False
@@ -2777,7 +2777,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ae30,g_sCIdealObjectiveObjectVtable,108,1015ae9c,15ae9c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015ae30,g_sCIdealObjectiveObjectVtable,112,1015aea0,15aea0,100e98e0,InitIdealObjectType3Slots,void __fastcall InitIdealObjectType3Slots(void * this),False
 1015ae30,g_sCIdealObjectiveObjectVtable,116,1015aea4,15aea4,100ed800,ApplyIdealObjectNamedFloatsFromList,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)",False
-1015ae30,g_sCIdealObjectiveObjectVtable,120,1015aea8,15aea8,100ea0f0,InitializeIdealObjectAIProcedure100ea0f0,void __fastcall InitializeIdealObjectAIProcedure100ea0f0(CIdealObject * obj),False
+1015ae30,g_sCIdealObjectiveObjectVtable,120,1015aea8,15aea8,100ea0f0,InitializeIdealObjectAIProcedure100ea0f0,void __fastcall InitializeIdealObjectAIProcedure100ea0f0(CIdealObjective * obj),False
 1015ae30,g_sCIdealObjectiveObjectVtable,124,1015aeac,15aeac,100e9d80,DestroyIdealObjectType3,void __fastcall DestroyIdealObjectType3(void * this),False
 1015ae30,g_sCIdealObjectiveObjectVtable,128,1015aeb0,15aeb0,100eb250,GetIdealObjectType3Size,int __fastcall GetIdealObjectType3Size(void * this),False
 1015aee4,g_sCIdealProcedureObjectVtable,0,1015aee4,15aee4,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
