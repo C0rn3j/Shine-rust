@@ -440,7 +440,8 @@
       ],
       "evidence": [
         "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll",
-        "src/engine/demo.rs::demo_recorder_roundtrips_through_demo_player"
+        "src/engine/demo.rs::demo_recorder_roundtrips_through_demo_player",
+        "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available"
       ],
       "notes": "Models client time advance, five-strike timeout and frame counter. Native timedemo samples 50 ms per frame from the first snapshot; original start and end timing remain unverified."
     },

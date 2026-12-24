@@ -16,6 +16,10 @@ of real frame duration. The FPS timer starts after initial map loading,
 before preparing the first pose. It includes rendering and swap time.
 The last pose gets a frame even if the stop record arrives in the same update.
 The choice of time origin and frame count still needs original-client comparison.
+`timedemo_reaches_supplied_final_pose_when_available` samples the supplied
+recording from 1.0 through 398.56296 seconds. It checks all 27,533 snapshots
+are delivered by tick 7,952 and that the camera stays finite at each tick.
+This headless test exercises the player without SDL or rendering.
 
 The map and camera follow decoded snapshots, paced by snapshot server time with
 linear position and shortest-arc angle interpolation between consecutive
