@@ -506,6 +506,19 @@
       ],
       "notes": "Implements Wave (0), Whirl (1), and Squeeze (2, z unchanged matching x87 restore at 0x2002d472) movement stages plus stage-level Squeeze (life_position_scale) from AdvanceParticleMotion (0x2002d060)."
     },
+    "0x2d4a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/particles.rs::spawn_one",
+        "src/frontend/map_view/sim_effects.rs::spawn_world_effect"
+      ],
+      "evidence": [
+        "src/frontend/map_view/particles.rs::spawn_spray_is_seeded_and_expires"
+      ],
+      "notes": "Scripted player_spawn and tele_out use bounded polygon sprays. Native emitters have local seeds; the original renderer consumes a shared random sequence. Particle positions and lifetimes are not verified for exact parity."
+    },
     "0x2e860": {
       "implementation": "candidate",
       "verification": "unverified",

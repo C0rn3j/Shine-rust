@@ -345,6 +345,8 @@ pub(super) struct SprayParticle {
 
 #[derive(Clone, Debug)]
 pub(super) struct ParticleSprayInstance {
+    /// Player spawn remains visible with NoParticles enabled in the original.
+    pub(super) player_spawn: bool,
     pub(super) emitter_origin: [f32; 3],
     pub(super) entity_yaw_deg: f32,
     pub(super) config: ParticleSprayConfig,
@@ -377,6 +379,7 @@ impl ParticleSprayInstance {
             .is_some_and(|l| l < 0.0)
             .then_some(config.total_particles);
         Self {
+            player_spawn: false,
             emitter_origin,
             entity_yaw_deg,
             config,
@@ -1005,6 +1008,28 @@ mod tests {
     use super::*;
     use crate::renderer::formats::effector::tokenize_effector_script;
     use crate::renderer::formats::resource::ShaderWaveKind;
+
+    #[test]
+    fn spawn_spray_is_seeded_and_expires() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' (
+            TotalParticles = 8 Emits = 8 Life = -1 VarStartPos (8 8 8)
+            Particle ( Polygons Life = 18 StartColor (0 1 0 1) EndColor (0 1 0.5 1) )
+          )
+          Layer '0' ( Map = Lens/a03 Blend 'ONE ONE' RgbGen = FromClient )
+        "#).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).unwrap();
+        let mut a = ParticleSprayInstance::new([0.0; 3], 0.0, cfg, 7);
+        let mut b = a.clone();
+        a.step(0.05);
+        b.step(0.05);
+        assert_eq!(a.particles.len(), 8);
+        assert_ne!(a.particles[0].position, a.particles[1].position);
+        assert_eq!(a.particles[0].position, b.particles[0].position);
+        assert_eq!(a.particles[0].color[1], 1.0);
+        for _ in 0..10 { a.step(0.05); }
+        assert!(a.finished());
+    }
 
     #[test]
     fn parses_energy_cloud_yellow_whirl_move_stage() {

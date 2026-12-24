@@ -312,6 +312,19 @@
       ],
       "notes": "Models cg_* and v_* cvar batches; raw TArray and CCObject heap pointers are not emulated in native storage."
     },
+    "0xe160": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/engine/demo/impact.rs::player_spawns",
+        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts"
+      ],
+      "evidence": [
+        "src/engine/demo/impact.rs::supplied_demo_spawn_events"
+      ],
+      "notes": "Local persistent[5] transitions trigger a player_spawn burst at the new origin. Only the spawn signal is covered here; snapshot transition behavior remains incomplete."
+    },
     "0x14590": {
       "implementation": "candidate",
       "verification": "unverified",

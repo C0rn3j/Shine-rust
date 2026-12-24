@@ -1,6 +1,39 @@
 //! Temporary event objects carry the event in their kind, often with eEvent = 0.
 use super::snapshot::Snapshot;
 
+/// Local respawn counter (1000e160), actor spawn count (1000df10) and
+/// explicit spawn events (10008e40). An actor may have several signals.
+pub fn player_spawns(previous: Option<&Snapshot>, current: &Snapshot) -> Vec<[f32; 3]> {
+    let Some(previous) = previous else { return Vec::new() };
+    let mut actors = std::collections::BTreeSet::new();
+    let local = current.player.client_entity_index();
+    if current.player.persistent[5] != previous.player.persistent[5] {
+        actors.insert(local);
+    }
+    for obj in current.objects.values() {
+        let old = previous.objects.get(&obj.number);
+        let fresh = old.is_none_or(|o| o.spawn_count() != obj.spawn_count());
+        if obj.entity_type() == 2 && fresh && old.is_some_and(|o| o.entity_type() == 2) {
+            actors.insert(obj.number);
+        }
+        let explicit = if obj.entity_type() > 32 {
+            obj.entity_type() == 69 && (fresh || old.is_some_and(|o| o.entity_type() <= 32))
+        } else {
+            obj.event_id() as u8 == 69 && (fresh || old.is_some_and(|o| o.event_id() != obj.event_id()))
+        };
+        if explicit {
+            actors.insert(obj.event_param() as u16);
+        }
+    }
+    actors.into_iter().filter_map(|id| {
+        if id == local {
+            Some(current.player.pose().origin)
+        } else {
+            current.objects.get(&id)?.position_at(current.server_time)
+        }
+    }).filter(|pos| pos.iter().all(|v| v.is_finite())).collect()
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Kind {
     Bullet,
@@ -92,6 +125,23 @@ fn normal(index: u32) -> Option<[f32; 3]> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn supplied_demo_spawn_events() {
+        use crate::engine::demo::{DemoPlayer, PlaybackEvent};
+        let file = std::fs::File::open("demos/enter-sp-2bots.sdm").unwrap();
+        let mut player = DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
+        let mut previous = None;
+        let mut spawns = Vec::new();
+        for frame in 0..=32 {
+            for event in player.advance_timedemo(frame).unwrap().0 {
+                if let PlaybackEvent::Snapshot(s) = event {
+                    spawns.extend(player_spawns(previous.as_ref(), &s).into_iter().map(|pos| (frame, pos)));
+                    previous = Some(s);
+                }
+            }
+        }
+        assert_eq!(spawns, [(29, [224.0, -1568.0, 33.0])]);
+    }
     use super::*;
     use crate::engine::demo::object_state::ObjectState;
 

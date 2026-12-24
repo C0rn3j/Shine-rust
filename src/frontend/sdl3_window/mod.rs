@@ -1116,6 +1116,11 @@ impl Sdl3Window {
         let now = player.presentation_time(snap);
         let age = (now - time).max(0.0) as f32;
         let spawn = (player.scene_time(snap) - age).max(0.0);
+        if age < 0.35 {
+            for pos in crate::engine::demo::impact::player_spawns(self.demo_last_snapshot.as_ref(), snap) {
+                map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::PlayerSpawn, pos, None, spawn);
+            }
+        }
         let oil = |i| player.model_name(i).is_some_and(|name|
             name.get(..13).is_some_and(|prefix| prefix.eq_ignore_ascii_case("players/lr300")));
         for hit in impacts(self.demo_last_snapshot.as_ref(), snap, oil) {

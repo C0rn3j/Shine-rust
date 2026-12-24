@@ -4,6 +4,10 @@ use super::types::*;
 use super::*;
 
 impl LoadedMap {
+    pub fn spawn_player_burst(&self, feet: [f32; 3]) {
+        self.spawn_world_effect(WorldEffectKind::PlayerSpawn, feet, None, self.last_flare_time.get());
+    }
+
     /// Spawn `ParticleSpray` detonation bursts (`partExplRocket*` / `partExplGren*`).
     pub fn spawn_explosion_sprays(&self, pos: [f32; 3], normal: [f32; 3], weapon_idx: usize, time_sec: f32) {
         let list = match weapon_idx {
@@ -740,8 +744,20 @@ impl LoadedMap {
             return;
         }
         let anim = match kind {
-            WorldEffectKind::TeleOut => self.impact_anims.tele_out.as_ref(),
-            WorldEffectKind::PlayerSpawn => self.impact_anims.player_spawn.as_ref(),
+            WorldEffectKind::TeleOut | WorldEffectKind::PlayerSpawn => {
+                let player_spawn = kind == WorldEffectKind::PlayerSpawn;
+                let asset = if player_spawn { &self.impact_anims.player_spawn } else { &self.impact_anims.tele_out };
+                let Some((cfg, texture)) = asset else { return };
+                let mut sprays = self.particle_sprays.borrow_mut();
+                if sprays.len() >= 512 || *texture == 0 { return; }
+                let seed = pos.iter().fold(time_sec.to_bits(), |s, v| s.rotate_left(7) ^ v.to_bits());
+                let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone(), seed);
+                spray.player_spawn = player_spawn;
+                spray.texture_id = *texture;
+                spray.max_total_emits = Some(cfg.total_particles);
+                sprays.push(spray);
+                return;
+            }
             WorldEffectKind::ShockWave | WorldEffectKind::PulserRibbon => unreachable!(),
             WorldEffectKind::BloodTrail => {
                 if self.impact_anims.blood_trail.is_empty() {

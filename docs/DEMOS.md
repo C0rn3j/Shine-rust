@@ -173,6 +173,12 @@ and ignore time-based reseeding. The launcher checks both DLL hashes and
 import targets; the comparison requires fresh installation messages for both.
 This only controls the original runs. Native particle emitters use local seeds.
 
+The jump to the corridor at frame 29 in `enter-sp-2bots` is a player spawn:
+the local persistent counter at index 5 changes. The green sprites come
+from `player_spawn.ses` and appear even on Low. Native replays that burst
+from the script. Different random sequences can place particles differently
+even when both runs are individually reproducible.
+
 `--demo` accepts a file path or a basename in `demos/`. Frame numbers
 count presentations from zero. Every intermediate frame runs, so late
 samples take longer. `--timeout` defaults to 300 seconds per process.

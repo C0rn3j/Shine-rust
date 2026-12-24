@@ -11,6 +11,7 @@ fn apply_player_respawn_telefrags(
     centertime: f32,
     feet: [f32; 3],
 ) {
+    map.spawn_player_burst(feet);
     let telefrags = map.telefrag_bots_at(feet);
     if !telefrags.is_empty() {
         sess.frags = sess.frags.saturating_add(telefrags.len() as i32);

@@ -3581,13 +3581,13 @@ impl LoadedMap {
                 }
             }
 
-            // Persistent spark & smoke client_effect ("SparkN01", "SmokeN01", "SmokeN11", etc.)
-            if opts.particles {
+            // Scripted sprays. Spawn bursts also appear in Low (NoParticles=1).
+            {
                 let mut sprays = self.particle_sprays.borrow_mut();
                 sprays.retain(|s| !s.finished());
-                if !sprays.is_empty() {
+                if !sprays.is_empty() && (opts.particles || sprays.iter().any(|s| s.player_spawn)) {
                     for spray in sprays.iter_mut() {
-                        if !spray.enabled {
+                        if !spray.enabled || (!opts.particles && !spray.player_spawn) {
                             continue;
                         }
                         if spray.attached_lift.is_some() || spray.attached_rotator.is_some() {
@@ -3607,7 +3607,7 @@ impl LoadedMap {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     for spray in sprays.iter() {
-                        if !spray.enabled || spray.particles.is_empty() { continue; }
+                        if !spray.enabled || (!opts.particles && !spray.player_spawn) || spray.particles.is_empty() { continue; }
                         glBlendFunc(spray.config.blend_src, spray.config.blend_dst);
                         let render_stage = |is_spark: bool,
                                             mode: ParticleSprayMode,

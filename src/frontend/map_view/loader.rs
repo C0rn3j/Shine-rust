@@ -2139,8 +2139,6 @@ where
             if let Some(v) = load_anim(name) { impact_anims.grenade_exp.push(v); }
         }
         impact_anims.sonic_preshot = load_anim("SonicPreShot");
-        impact_anims.tele_out = load_anim("tele_out");
-        impact_anims.player_spawn = load_anim("player_spawn");
         impact_anims.pulser_ribbon = load_anim("PulserRibbon");
         drop(load_anim);
         let mut load_sprite_anim = |name: &str, default_size: f32| -> Option<(PolyBlendSpec, Vec<u32>)> {
@@ -2243,6 +2241,8 @@ where
             };
             Some((cfg, tex_id))
         };
+        impact_anims.player_spawn = load_spray("player_spawn");
+        impact_anims.tele_out = load_spray("tele_out");
         for name in ["partExplRocket0", "partExplRocketSpark0"] {
             if let Some(s) = load_spray(name) { impact_anims.rocket_sprays.push(s); }
         }
