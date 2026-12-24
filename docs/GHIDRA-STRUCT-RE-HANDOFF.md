@@ -126,7 +126,7 @@ Plate comments added: `0x20036ca6`, `0x20030670`, `0x2003a0d0`, `0x20032290`.
 These fields were checked in their primary loaders/ctors/parsers and are **confirmed unread/unwritten** there:
 - **`ShineEng.dll`**:
   - `CSFlagObject` (`0x468..0x4e8`): inherited base fields initialized in `CSMovedObject::ConstructServerItemObjectBase` (`0x10067f70`).
-  - `CSSoundEmitter` (`nUnknown_468`, `nUnknown_46c`): inherited base fields from `CEntity::ConstructServerTriggerOrMoverBase`.
+  - `CSSoundEmitter` (`nUnknown_468`, `nUnknown_46c`): inherited base fields from `CSMovedObject::ConstructServerTriggerOrMoverBase`.
   - `ShineArchivedTextureHeader` (`unknown_2c`, `unknown_50`, `unknown_58`, `unknown_5c`): unread by `LoadTextureFromArchiveOrImage` (`0x2007e450`).
   - `OGLRenderFrameInput` (`nUnknown_10`, `nUnknown_88`, `aUnknown_a4`): 0 direct global xrefs in both DLLs (`0x101ea778`, `0x204be2f8`).
   - `ShineCdAudioState` (`unknown_80` / `0x103b1a38`): 0 direct xrefs; untouched by `MciInitializeCdAudio`, `MciQueryDiscAndTrackCount`, `MciCdConsoleCommand`.
