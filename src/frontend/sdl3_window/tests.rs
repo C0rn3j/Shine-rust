@@ -74,16 +74,31 @@ fn staged_demo_playback() {
     assert!(!map.demo_entities.is_empty());
     render(&mut window);
 
-    // The sample's first type-2 models appear at 33.624 server seconds.
+    // Cross the death and its short-lived event in one update.
+    window.update_demo(20.0, &mut engine);
+    window.update_demo(12.0, &mut engine);
+    assert!(window.demo_last_snapshot.as_ref().unwrap().server_time > 37.98);
+    assert!(window.demo_player.as_ref().unwrap().actor_death(462, 38.0).is_some());
+    let (falling, armed) = window.active_map.as_ref().unwrap().demo_player_pose(462).unwrap();
+    assert!(!armed);
+    render(&mut window);
+    window.update_demo(0.25, &mut engine);
+    let (later, armed) = window.active_map.as_ref().unwrap().demo_player_pose(462).unwrap();
+    assert!(!armed && later != falling && later.iter().flatten().all(|v| v.is_finite()));
+    window.update_demo(1.375, &mut engine);
+    let (body, armed) = window.active_map.as_ref().unwrap().demo_player_pose(457).unwrap();
+    assert!(!armed && body != falling && body.iter().flatten().all(|v| v.is_finite()));
+    render(&mut window);
+
     // At 51 seconds actor 465 has switched from pistol to shotgun.
-    window.update_demo(45.0, &mut engine);
+    window.update_demo(11.375, &mut engine);
     let mut previous = None;
     let mut animated = false;
     for _ in 0..20 {
         window.update_demo(0.05, &mut engine);
-        let pose = window.active_map.as_ref().unwrap().demo_player_pose();
-        if let (Some((old_num, old, _)), Some((num, vertices, has_weapon))) = (&previous, &pose)
-            && old_num == num && old != vertices
+        let pose = window.active_map.as_ref().unwrap().demo_player_pose(465);
+        if let (Some((old, _)), Some((vertices, has_weapon))) = (&previous, &pose)
+            && old != vertices
         {
             assert!(vertices.iter().flatten().all(|v| v.is_finite()));
             assert!(*has_weapon);

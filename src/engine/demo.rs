@@ -5,6 +5,7 @@ use std::io::{self, Read};
 pub mod player_state;
 pub mod object_state;
 pub mod fire;
+pub mod death;
 pub mod snapshot;
 
 const MAX_MESSAGE: usize = 0x2000;
@@ -417,6 +418,7 @@ pub struct DemoPlayer<R> {
     clock: Option<f64>,
     first_time: Option<f32>,
     fire: fire::FireState,
+    deaths: death::Deaths,
     sounds: DemoSoundCatalog,
     models: DemoModelCatalog,
 }
@@ -490,6 +492,7 @@ impl<R: Read> DemoPlayer<R> {
             clock: None,
             first_time: None,
             fire: Default::default(),
+            deaths: Default::default(),
             sounds: Default::default(),
             models: Default::default(),
         })
@@ -508,6 +511,10 @@ impl<R: Read> DemoPlayer<R> {
     pub fn local_shot(&self) -> Option<fire::Shot> { self.fire.local() }
 
     pub fn actor_shot(&self, number: u16) -> Option<fire::Shot> { self.fire.actor(number) }
+
+    pub fn actor_death(&self, number: u16, time: f32) -> Option<death::DeathPose> {
+        self.deaths.pose(number, time)
+    }
 
     /// Map animation starts with the first recorded pose. A slow frame can
     /// overshoot EOF; never animate beyond the last available pose.
@@ -561,8 +568,14 @@ impl<R: Read> DemoPlayer<R> {
             }
             if let Some(event) = self.queued.pop_front() {
                 match &event {
-                    PlaybackEvent::Snapshot(s) => self.fire.observe(s, |_, _| {}),
-                    PlaybackEvent::Map(_) => self.fire = Default::default(),
+                    PlaybackEvent::Snapshot(s) => {
+                        self.fire.observe(s, |_, _| {});
+                        self.deaths.observe(s);
+                    }
+                    PlaybackEvent::Map(_) => {
+                        self.fire = Default::default();
+                        self.deaths = Default::default();
+                    }
                     _ => {}
                 }
                 output.push(event);
@@ -1092,6 +1105,17 @@ mod tests {
                 }
             }
             let (eye, angles) = player.frame(current.as_ref().unwrap()).camera();
+            if frame == 740 {
+                assert_ne!(current.as_ref().unwrap().player.client_entity_index(), 462);
+                assert_eq!(player.model_name(50), Some("players/baster.smd"));
+                let pose = player.actor_death(462, 38.0).unwrap();
+                assert_eq!(pose.variant, 2);
+                assert_eq!(pose.elapsed, Some(38.0 - 37.52465));
+            }
+            if frame == 780 {
+                assert!(player.actor_death(462, 40.0).is_none());
+                assert_eq!(player.actor_death(457, 40.0), Some(death::DeathPose { variant: 2, elapsed: None }));
+            }
             assert!(eye.into_iter().chain(angles).all(f32::is_finite));
             assert_eq!(done, frame == 7952);
         }
@@ -1129,6 +1153,7 @@ mod tests {
                 PlaybackEvent::Sound { name: "test.wav".into(), volume: 255 },
             ].into(),
             finished: true, clock: None, first_time: None, fire: Default::default(),
+            deaths: Default::default(),
             sounds: Default::default(), models: Default::default(),
         };
         let (events, done) = player.advance(0.0).unwrap();
@@ -1143,6 +1168,9 @@ mod tests {
         assert_eq!(frame.entity_pose(&current.objects[&7]), ([15.0, 0.0, 0.0], 0.0));
 
         let mut discontinuity = current.clone();
+        discontinuity.player.fields[1] = 3; // PM_DEAD, even a nearby respawn must snap
+        assert_eq!(player.frame(&discontinuity).camera(), ([0.0; 3], [0.0, 350.0, 0.0]));
+        discontinuity.player.fields[1] = 0;
         discontinuity.player.fields[6] = 296.0f32.to_bits();
         discontinuity.objects.get_mut(&7).unwrap().fields[40] = 2;
         let frame = player.frame(&discontinuity);
@@ -1158,6 +1186,40 @@ mod tests {
         assert_eq!(player.scene_time(last), 0.5);
         assert!(matches!(&events[1], PlaybackEvent::Sound { name, .. } if name == "test.wav"));
         assert!(done);
+    }
+
+    #[test]
+    fn demo_death_survives_event_expiry_until_respawn() {
+        let mut player = DemoPlayer::new(&[0xff; 4][..]).unwrap();
+        let mut actor = object_state::ObjectState { number: 7, fields: [0; 54] };
+        actor.fields[0] = 2;
+        actor.fields[48] = 72;
+        let mut snap = snapshot::Snapshot {
+            sequence: 1, server_time: 1.0, delta_base: None, flags: 0,
+            player: Default::default(), objects: [(7, actor)].into(), areas: vec![],
+        };
+        snap.player.fields[22] = 72;
+        player.queued.push_back(PlaybackEvent::Snapshot(snap.clone()));
+        for (time, event) in [(1.125, 323), (1.25, 323), (1.5, 544), (2.0, 320)] {
+            snap.server_time = time;
+            snap.player.fields[1] = if time < 2.0 { 3 } else { 0 };
+            let obj = snap.objects.get_mut(&7).unwrap();
+            obj.fields[28] = if time < 2.0 { 0x20000 } else { 0 };
+            obj.fields[48] = event;
+            obj.fields[49] = if event == 323 { 2 } else { 22 };
+            obj.fields[51] = u32::from(time == 2.0);
+            player.queued.push_back(PlaybackEvent::Snapshot(snap.clone()));
+        }
+        player.finished = true;
+        player.advance(0.0).unwrap();
+        assert!(player.local_shot().is_some() && player.actor_shot(7).is_some());
+        assert!(player.actor_death(7, 1.0).is_none());
+        player.advance(0.5).unwrap();
+        assert_eq!(player.actor_death(7, 1.5), Some(death::DeathPose { variant: 2, elapsed: Some(0.375) }));
+        assert!(player.local_shot().is_none() && player.actor_shot(7).is_none());
+        player.advance(0.5).unwrap();
+        assert!(player.actor_death(7, 2.0).is_none());
+        assert!(player.local_shot().is_none());
     }
 
     #[test]

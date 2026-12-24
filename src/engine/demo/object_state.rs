@@ -56,6 +56,7 @@ impl ObjectState {
     pub fn spawn_count(&self) -> u8 { self.fields[51] as u8 }
     /// Original field 28 (`renderfx`).
     pub fn render_fx(&self) -> u32 { self.fields[28] }
+    pub fn is_dead(&self) -> bool { self.render_fx() & 0x20000 != 0 }
     /// Original field 30 (`loopSound`, sound-table index).
     pub fn loop_sound_index(&self) -> u8 { self.fields[30] as u8 }
     /// Original field 48 (`eEvent`).

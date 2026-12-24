@@ -70,6 +70,7 @@ impl FireState {
         if self.local.update(snapshot.server_time, player.external_event(), player.active_weapon() as u8) {
             on_fire(None, player.active_weapon());
         }
+        if player.is_dead() { self.local.shot = None; }
         self.actors.retain(|number, (model, spawn, _)| {
             snapshot.objects.get(number).is_some_and(|o| {
                 o.entity_type() == 2 && o.model_index() == *model && o.spawn_count() == *spawn
@@ -81,6 +82,7 @@ impl FireState {
             if track.update(snapshot.server_time, obj.event_id() as u16, obj.weapon()) {
                 on_fire(Some(obj.number), i16::from(obj.weapon()));
             }
+            if obj.is_dead() { track.shot = None; }
         }
     }
 

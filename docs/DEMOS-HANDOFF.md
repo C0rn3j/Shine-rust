@@ -34,7 +34,8 @@ assets from `../NMG/HTT/Data` (override with `SHINE_TEST_DATA_DIRECTORY`)
 and the local `demos/enter-sp-2bots.sdm` into a temporary directory.
 The test exercises both legacy and modern GL with dummy audio. It calls menu
 and console handlers, swaps frames, checks GL errors and sends Escape through
-SDL. It checks two local shots in one update, then looks for changing finite
+SDL. It checks two local shots in one update, a falling actor and a separate
+unarmed body around 38–40 s, then looks for changing finite
 skinned vertices on the same actor near 51 s, a valid weapon bone index
 and a remote firing pose with muzzle flash. Synthetic recordings cover
 a single pose, three timedemo frames with
@@ -67,8 +68,17 @@ The controller infers grounded locomotion from consecutive rendered positions
 and uses recorded yaw and weapon. It resets on disappearance, model or spawn
 count changes, jumps of at least 256 units, and gaps over 250 ms. These
 thresholds are native heuristics. Frame cadence can affect the poses.
-Aim, crouch, jump, swimming, death and team skin selection still need
+Aim, crouch, jump, swimming and team skin selection still need
 recorded-state mapping.
+
+[Recorded deaths](file-formats/SDM.md#death-and-body-snapshots) suppress
+the local viewmodel during `PM_DEAD` and prevent camera interpolation
+across entry and exit. The camera still follows recorded eyes and angles.
+Dead type 2 actors play a full-body action from the first observed death
+event, with no held weapon. Type 0 bodies and actors first seen dead
+without an event hold a final pose. Missing or invalid variants default
+to abdomen hit. Model index zero stays hidden. Death camera placement,
+gibs and exact action selection remain unverified.
 
 The HUD displays recorded health (`aStats[0]`), armor (`aStats[4]`),
 active weapon (`aStats[2]`), ammo, and entity count; recorded player names,
@@ -222,7 +232,7 @@ prediction and smoothing, so this is not yet a final camera implementation.
 2. Compare captured frames at fixed timestamps. Check map animation phase
    for recordings that start well into a match.
 3. Check actor poses and weapon attachment against the original. Investigate
-   death events, viewmodel timing, spatialized audio and sound controls.
+   death camera placement, viewmodel timing, spatialized audio and sound controls.
 
 ## Verified `CEntityNetState` wire field indices (static, `0x10168838` / `0x10169238`)
 

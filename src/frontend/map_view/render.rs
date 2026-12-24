@@ -365,6 +365,18 @@ pub(super) unsafe fn draw_smd_triangles(vertices: &[[f32; 3]], mesh: &crate::ren
 
 type PosedBotGeometry = (Vec<[f32; 3]>, Vec<[f32; 16]>);
 
+fn pose_demo_player(ent: &DemoRenderEntity, model: &LoadedBotModel) -> Option<(PosedBotGeometry, Option<usize>)> {
+    if let Some(death) = ent.death {
+        let mut slot = bot_death_slot(&model.actions, death.elapsed.unwrap_or(0.0), death.variant)?;
+        if death.elapsed.is_none() {
+            slot.frame = slot.last as u16;
+            slot.next_frame = slot.frame;
+        }
+        return Some((pose_bot_model(model, &[slot], &[])?, None));
+    }
+    Some((pose_bot_model_stateful(model, ent.animation.as_deref()?)?, model.weapon_bone))
+}
+
 pub(super) fn pose_bot_model(
     model: &LoadedBotModel,
     slots: &[crate::renderer::formats::sma::PoseSlot],
@@ -406,13 +418,14 @@ pub(super) fn pose_bot_model_stateful(
 
 impl LoadedMap {
     #[cfg(test)]
-    pub(crate) fn demo_player_pose(&self) -> Option<(u16, Vec<[f32; 3]>, bool)> {
+    pub(crate) fn demo_player_pose(&self, number: u16) -> Option<(Vec<[f32; 3]>, bool)> {
         self.demo_entities.iter().find_map(|ent| {
+            if ent.number != number { return None; }
             let DemoModel::Player(player) = self.demo_smd_models.get(&ent.model_name.to_ascii_lowercase())?.as_ref()? else {
                 return None;
             };
-            let (vertices, matrices) = pose_bot_model_stateful(player, ent.animation.as_deref()?)?;
-            Some((ent.number, vertices, player.weapon_bone.is_some_and(|i| i < matrices.len())))
+            let ((vertices, matrices), bone) = pose_demo_player(ent, player)?;
+            Some((vertices, bone.is_some_and(|i| i < matrices.len())))
         })
     }
 
@@ -4622,11 +4635,10 @@ impl LoadedMap {
                     if let Some(Some(cached)) = self.demo_smd_models.get(&key) {
                         let (model, pose, weapon_bone) = match cached {
                             DemoModel::Rigid(mesh) => (mesh, None, None),
-                            DemoModel::Player(player) => (
-                                &player.model,
-                                ent.animation.as_deref().and_then(|anim| pose_bot_model_stateful(player, anim)),
-                                player.weapon_bone,
-                            ),
+                            DemoModel::Player(player) => match pose_demo_player(ent, player) {
+                                Some((pose, bone)) => (&player.model, Some(pose), bone),
+                                None => (&player.model, None, None),
+                            },
                         };
                         if model.texture_id != 0 {
                             glEnable(GL_TEXTURE_2D);

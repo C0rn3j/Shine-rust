@@ -1229,7 +1229,8 @@ impl Sdl3Window {
                         });
                     }
                     map.demo_entities.push(crate::frontend::map_view::DemoRenderEntity::from_snapshot(
-                        obj, model_name, origin, yaw, time, player.actor_shot(num), &mut previous,
+                        obj, model_name, origin, yaw, time, player.actor_shot(num),
+                        player.actor_death(num, time), &mut previous,
                     ));
                 }
             }

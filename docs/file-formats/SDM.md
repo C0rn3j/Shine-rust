@@ -68,6 +68,29 @@ stats until `b`. For example, at 10.25 s between 10.0 and 10.5 s, yaw
 350° → 10° passes through 360°. Empty records add no time. These sampling
 rules are native playback choices; the file stores no interpolation factor.
 
+## Death and body snapshots
+
+Player field 1 is `nPm_type` (`EPlayerMoveType`). At 54.391254 s in
+`enter-sp-2bots.sdm` it changes to `PM_DEAD` (3), with health -1 and
+external event `0x143`. At 56.391373 s it returns to `PM_NORMAL` (0)
+with health 100. Camera-only native recordings can have zero health.
+
+Object field 28 includes `RF_DEAD_ENTITY` (`0x20000`). For actor 462:
+
+| Server seconds | Object | Kind | Model | Spawn | Event | Parameter |
+|---:|---:|---:|---:|---:|---:|---:|
+| 37.52465 | 462 | 2 | 50 | 1 | `0x243` | 2 |
+| 37.841312 | 462 | 2 | 50 | 1 | `0x320` | 22 |
+| 39.541294 | 457 | 0 | 50 | 1 | `0x041` | 2 |
+| 45.374657 | 462 | 2 | 50 | 2 | `0x020` | 20 |
+
+The first three rows have the dead flag. The last row shows the live
+actor again. `EClientSnapshotEvent` names low byte 67 `PLAYER_DEATH`
+and 65 `CREATE_BODY_QUE`. The matching parameters suggest a shared
+`EPlayerDeathAnimType` index (2 = back fall). Native playback uses
+parameters 0–5 from those events only. The event-to-animation mapping
+and the choice to hold a body's final frame need original-client comparison.
+
 ## Weapon-fire events
 
 The local player uses player field 22 (`nExternal_event`, 10 bits), with

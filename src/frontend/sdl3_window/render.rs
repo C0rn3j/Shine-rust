@@ -371,6 +371,7 @@ impl Sdl3Window {
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
                     show_weapon: self.game_options.show_weapon
+                        && !self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.is_dead())
                         && tp_player.is_none()
                         && !self.game_session.as_ref().is_some_and(|s| s.briefing_text.is_some()),
                     bullet_marks: self.game_options.bullet_marks,

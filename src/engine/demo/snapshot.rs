@@ -98,7 +98,8 @@ impl<'a> PlaybackFrame<'a> {
         let mut eye = a.origin;
         let mut angles = a.view_angles;
         let mut height = a.view_height as f32;
-        let target = self.next.filter(|s| s.player.client_entity_index() == player.client_entity_index());
+        let target = self.next.filter(|s| s.player.client_entity_index() == player.client_entity_index()
+            && s.player.is_dead() == player.is_dead());
         if let Some(b) = target.map(|s| s.player.pose())
             && continuous(a.origin, b.origin)
             && b.view_angles.iter().all(|v| v.is_finite())

@@ -51,6 +51,9 @@ pub struct PlayerPose {
 }
 
 impl PlayerState {
+    /// EPlayerMoveType::PM_DEAD. Camera-only recordings can have zero health.
+    pub fn is_dead(&self) -> bool { self.fields[1] == 3 }
+
     pub fn pose(&self) -> PlayerPose {
         PlayerPose {
             origin: std::array::from_fn(|i| f32::from_bits(self.fields[6 + i])),

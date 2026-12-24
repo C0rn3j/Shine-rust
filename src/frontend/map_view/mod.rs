@@ -169,6 +169,7 @@ pub struct DemoRenderEntity {
     time: f32,
     weapon: usize,
     muzzle_flash: bool,
+    death: Option<crate::engine::demo::death::DeathPose>,
     animation: Option<Box<PlayerAnimState>>,
 }
 
@@ -187,16 +188,17 @@ impl DemoRenderEntity {
         yaw: f32,
         time: f32,
         shot: Option<crate::engine::demo::fire::Shot>,
+        death: Option<crate::engine::demo::death::DeathPose>,
         previous: &mut [Self],
     ) -> Self {
         let weapon = usize::from(obj.weapon());
         let mut entity = Self {
             model_name: model_name.to_owned(), origin, yaw, number: obj.number,
-            spawn_count: obj.spawn_count(), time, weapon, animation: None,
+            spawn_count: obj.spawn_count(), time, weapon, animation: None, death,
             muzzle_flash: shot.is_some_and(|s| s.age(f64::from(time)) < 0.132),
         };
         // Type 2 is the observed live player kind in enter-sp-2bots.
-        if obj.entity_type() != 2 { return entity; }
+        if obj.entity_type() != 2 || death.is_some() { return entity; }
         if let Ok(index) = previous.binary_search_by_key(&obj.number, |e| e.number) {
             let old = &mut previous[index];
             let dt = time - old.time;
