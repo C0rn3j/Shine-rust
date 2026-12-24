@@ -7,7 +7,7 @@ use super::gl_textures::*;
 use super::settings::*;
 
 #[cfg(target_os = "linux")]
-fn staged_engine() -> EngineFrameState {
+pub(super) fn staged_engine() -> EngineFrameState {
     use crate::engine::runtime::*;
     let stage = std::env::current_dir().unwrap();
     assert!(stage.join("Data/Maps").is_dir());

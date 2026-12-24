@@ -1,4 +1,5 @@
 mod deterministic;
+mod demo_capture;
 mod music_windows;
 mod sound_trace;
 #[path = "wgl_window.rs"]

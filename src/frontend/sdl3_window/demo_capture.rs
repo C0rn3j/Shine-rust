@@ -1,0 +1,102 @@
+//! Staged, release-mode comparison driver. Uses the real demo and swap paths.
+use super::*;
+use std::cell::Cell;
+
+thread_local! {
+    pub(super) static TIME: Cell<Option<f64>> = const { Cell::new(None) };
+    static REQUEST: Cell<Option<(Option<u32>, Option<(f32, f32)>)>> = const { Cell::new(None) };
+}
+
+pub(super) fn projection(fov: f32, roll: f32) -> (f32, f32) {
+    REQUEST
+        .get()
+        .and_then(|(_, projection)| projection)
+        .unwrap_or((fov, roll))
+}
+
+pub(super) fn readback(width: i32, height: i32) {
+    let Some((Some(frame), _)) = REQUEST.take() else {
+        return;
+    };
+    let mut pixels = vec![0u8; width as usize * height as usize * 4];
+    unsafe {
+        glReadPixels(
+            0,
+            0,
+            width,
+            height,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            pixels.as_mut_ptr().cast(),
+        );
+        assert_eq!(crate::frontend::gl_backend::glGetError(), 0);
+    }
+    std::fs::write(format!("native-{frame}.rgba"), pixels).unwrap();
+}
+
+#[test]
+#[ignore = "scripts/compare-demo.py provides an isolated installation and capture list"]
+fn capture_timedemo() {
+    let mut engine = tests::staged_engine();
+    let size = |key| std::env::var(key).unwrap().parse::<i32>().unwrap();
+    let mut window = Sdl3Window::open(
+        "SDM comparison",
+        size("SHINE_CAPTURE_WIDTH"),
+        size("SHINE_CAPTURE_HEIGHT"),
+        false,
+        24,
+        8,
+    )
+    .unwrap();
+    window.display_settings.brightness = 100;
+    window.start_demo(Path::new("Data/Demos/compare.sdm"));
+    window.demo_timedemo = Some((Instant::now(), 0));
+    for (n, line) in std::fs::read_to_string("capture.txt")
+        .unwrap()
+        .lines()
+        .enumerate()
+    {
+        let n = n as u32;
+        let mut fields = line.split_whitespace();
+        let save = fields.next() == Some("1");
+        TIME.set(fields.next().unwrap().parse::<f32>().ok().map(f64::from));
+        let camera: Vec<f32> = fields.map(|v| v.parse().unwrap()).collect();
+        assert!(camera.is_empty() || camera.len() == 7);
+        window.update_demo(0.0, &mut engine);
+        let player = window
+            .demo_player
+            .as_ref()
+            .expect("demo ended before requested frame");
+        let snap = window
+            .demo_last_snapshot
+            .as_ref()
+            .expect("missing recorded pose");
+        let override_projection = if camera.is_empty() {
+            None
+        } else {
+            window.cam_pos.copy_from_slice(&camera[..3]);
+            window.cam_yaw = camera[3];
+            window.cam_pitch = camera[4];
+            Some((camera[6], camera[5]))
+        };
+        REQUEST.set(Some((save.then_some(n), override_projection)));
+        if save {
+            let (fov, roll) = projection(window.display_settings.fov as f32, 0.0);
+            let [x, y, z] = window.cam_pos;
+            std::fs::write(
+                format!("native-{n}.txt"),
+                format!(
+                    "{} {} {} {x} {y} {z} {} {} {roll} {fov}",
+                    player.presentation_time(snap),
+                    snap.sequence,
+                    snap.server_time,
+                    window.cam_yaw,
+                    window.cam_pitch.clamp(-89.0, 89.0)
+                ),
+            )
+            .unwrap();
+        }
+        window.clear_and_swap();
+        assert!(REQUEST.get().is_none(), "missing game framebuffer");
+    }
+}

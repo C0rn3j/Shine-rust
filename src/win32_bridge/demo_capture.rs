@@ -1,0 +1,154 @@
+//! Opt-in original renderer readback for scripts/compare-demo.py.
+use super::{GetModuleHandleA, VirtualProtect, log, verify_engine, verify_renderer};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::{ffi::c_void, io::Write, ptr, sync::OnceLock};
+
+struct Capture {
+    engine: usize,
+    renderer: usize,
+    frames: Vec<u32>,
+}
+
+static CAPTURE: OnceLock<Capture> = OnceLock::new();
+static ORDINAL: AtomicU32 = AtomicU32::new(0);
+
+#[link(name = "opengl32")]
+unsafe extern "system" {
+    fn glReadPixels(x: i32, y: i32, w: i32, h: i32, format: u32, ty: u32, pixels: *mut c_void);
+    fn glGetError() -> u32;
+    fn glGetIntegerv(key: u32, value: *mut i32);
+    fn glPushClientAttrib(mask: u32);
+    fn glPopClientAttrib();
+    fn glPixelStorei(key: u32, value: i32);
+    fn glReadBuffer(buffer: u32);
+}
+
+pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
+    let mut frames = list
+        .split(',')
+        .map(str::parse::<u32>)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    frames.sort_unstable();
+    // SAFETY: the clock hook supplies the loaded module. Verify both disk
+    // hashes and the relocated method before touching the vtable.
+    unsafe {
+        verify_engine(engine as _)?;
+        let module = GetModuleHandleA(c"RendOGL.dll".as_ptr());
+        if module.is_null() {
+            return Err("RendOGL not loaded".into());
+        }
+        verify_renderer(module)?;
+        let renderer = module as usize;
+        // OGLRenderer +0x40: thiscall, no stack arguments. Replace only this
+        // relocated pointer and forward to the untouched original method.
+        let slot = (renderer + 0x95110) as *mut usize;
+        if ptr::read_volatile(slot) != renderer + 0x57900 {
+            return Err("unexpected renderer end-frame slot".into());
+        }
+        CAPTURE
+            .set(Capture {
+                engine,
+                renderer,
+                frames,
+            })
+            .map_err(|_| "duplicate capture")?;
+        let mut old = 0;
+        if VirtualProtect(slot.cast(), 4, 4, &mut old) == 0 {
+            return Err("cannot write slot".into());
+        }
+        ptr::write_volatile(slot, end_frame as *const () as usize);
+        let mut ignored = 0;
+        if VirtualProtect(slot.cast(), 4, old, &mut ignored) == 0 {
+            return Err("cannot restore slot protection".into());
+        }
+        log("Demo capture installed");
+        Ok(())
+    }
+}
+
+unsafe extern "thiscall" fn end_frame(this: *mut c_void) {
+    let c = CAPTURE.get().unwrap();
+    // SAFETY: installed only on the verified renderer's render-thread slot.
+    let result = unsafe {
+        let original: unsafe extern "thiscall" fn(*mut c_void) =
+            std::mem::transmute(c.renderer + 0x57900);
+        let result = capture(c);
+        original(this);
+        result
+    };
+    match result {
+        Ok(false) => {}
+        Ok(true) => std::process::exit(0),
+        Err(e) => {
+            log(&format!("Demo capture failed: {e}"));
+            std::process::exit(1);
+        }
+    }
+}
+
+unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
+    // SAFETY: RVAs are for the two verified 32-bit images. The active
+    // snapshot and OGLViewState remain live until the original swap.
+    unsafe {
+        let int = |rva: usize| ptr::read_volatile((c.engine + rva) as *const u32);
+        if int(0x1ec59c) == 0 || int(0x1ec5a0) == 0 || int(0x1ec5e4) != 4 || int(0x1d0958) == 0 {
+            return Ok(false);
+        }
+        let n = ORDINAL.fetch_add(1, Ordering::Relaxed);
+        let view = c.renderer + 0x4be150;
+        let f = |offset: usize| ptr::read_volatile((view + offset) as *const f32);
+        let mut viewport = [0; 4];
+        glGetIntegerv(0xba2, viewport.as_mut_ptr());
+        let [x, y, w, h] = viewport;
+        if x != 0 || y != 0 || !(1..=8192).contains(&w) || !(1..=8192).contains(&h) {
+            return Err(std::io::Error::other("invalid GL viewport"));
+        }
+        let mut file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open("og-trace.txt")?;
+        writeln!(
+            file,
+            "{w} {h} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
+            int(0x1ec5ac),
+            f32::from_bits(int(0x1d0940)),
+            int(0x1ec62c),
+            ptr::read_volatile((int(0x1d0958) as usize + 4) as *const f32),
+            f(0),
+            f(4),
+            f(8),
+            f(12),
+            f(16),
+            f(20),
+            f(36),
+            f(40),
+            f(44),
+            f(276),
+            f(296)
+        )?;
+        if c.frames.binary_search(&n).is_err() {
+            return Ok(false);
+        }
+        let mut pixels = vec![0u8; (w * h * 4) as usize];
+        let mut read = 0;
+        let mut draw = 0;
+        glGetIntegerv(0xc02, &mut read);
+        glGetIntegerv(0xc01, &mut draw);
+        glPushClientAttrib(1);
+        for key in [0xd02, 0xd03, 0xd04] {
+            glPixelStorei(key, 0);
+        }
+        glPixelStorei(0xd05, 1);
+        glReadBuffer(draw as u32);
+        glReadPixels(0, 0, w, h, 0x1908, 0x1401, pixels.as_mut_ptr().cast());
+        glReadBuffer(read as u32);
+        glPopClientAttrib();
+        let error = glGetError();
+        if error != 0 {
+            return Err(std::io::Error::other(format!("GL error {error:#x}")));
+        }
+        std::fs::write(format!("og-{n}.rgba"), pixels)?;
+        Ok(c.frames.last() == Some(&n))
+    }
+}

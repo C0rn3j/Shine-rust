@@ -26,6 +26,78 @@ recording from 1.0 through 398.56296 seconds. It checks all 27,533 snapshots
 are delivered by tick 7,952 and that the camera stays finite at each tick.
 This headless test exercises the player without SDL or rendering.
 
+### Original vs native frame comparison (Linux)
+
+Run from `shine-rust/` with a **new output directory**:
+
+```sh
+TMPDIR=/tmp/opencode python3 scripts/compare-demo.py \
+  --demo enter-sp-2bots --frames 0,30,50 --repeat --out /tmp/opencode/demo-report
+```
+
+Open `report.html` there. `report.json` includes the SDM SHA-256, dimensions,
+native backend and all sampled metrics. Each frame has lossless PNGs, side-by-side
+images, absolute RGB differences and `metadata.json`. The report measures
+changed pixels, maximum channel error (JSON), mean absolute channel error
+on 0–255 values, and camera and time differences (comparison minus original).
+Alpha is ignored. Every intermediate frame runs. Frame 0 is the first
+active timedemo presentation with a snapshot; it need not have DLL counter 0.
+
+* `--mode playback`: native advances by its own timedemo clock. Compare
+  ordinals, active snapshot timestamps and camera deltas to find drift.
+* `--mode render`: advance native to each recorded original client time
+  and substitute its eye position, yaw, pitch, roll and vertical FOV. This
+  still uses native entities, animation, HUD, map effects and game assets.
+  Camera matching alone cannot isolate every rasterization difference.
+* Default `--mode both` runs each independently. `--repeat` adds a second
+  original run to measure noise from timers, effects and overlays.
+
+`--demo` accepts a path or a basename in `demos/`. Use trusted recordings:
+the original parser runs under Wine. Options include `--backend modern`
+(default legacy), `--width 800 --height 600`, and `--timeout 300` seconds
+per process. Raise the timeout for late frames. `--max-mae` (0–255 RGB
+scale) and `--max-time-ms` (absolute clock difference) optionally fail
+after writing the report if any selected native frame exceeds a limit.
+By default differences are measurements;
+missing frames, blank captures, invalid dimensions and process failures
+fail the run. Use `python3 scripts/test-compare-demo.py` for math/file tests.
+
+Requires Python 3.11+ with Pillow, Wine with 32-bit OpenGL, `xvfb-run`, `xauth`,
+`timeout`, SDL3, Mesa software GL and the Linux and i686 Windows Rust build
+toolchains. The script builds the Windows launcher and native release test
+driver, copies `../NMG/HTT` assets and selected `../Bin` DLLs to a temporary
+stage, uses a private Wine prefix and X display, and requests windowed
+gamma 1.0. No user settings or original DLL files are edited.
+To repeat without rebuilding, pass `--prebuilt SHINE_EXE LIB_TEST` with
+the two executable paths printed by the build. The second is the native
+library test executable, not the normal `ShineNative` binary.
+
+The launcher uses `SHINE_STARTUP_CMDS=timedemo compare`, `SHINE_FIXED_DT=0.05`
+and `SHINE_CAPTURE_DEMO_FRAMES` on the existing clock hook. Both module
+hashes and the relocated `RendOGL` vtable slot at RVA `0x95110` are checked
+before the in-memory change. Readback precedes `EndOpenGLFrameAndSwapBuffers`
+(`0x20057900`); the original method still presents the frame. The launcher
+exits after the last requested swap. The native test reads after flushing
+the GL backend and before SDL swap. Desktop gamma ramps are outside both
+captures.
+
+`original-trace.json` records every sampled DLL frame. `camera` is
+`[x,y,z,native yaw,pitch,roll,vertical FOV]` in world units and degrees.
+Pitch here is positive looking up, matching the native world modelview's
+`glRotatef(-pitch, X)`. The SDM raw pitch has the opposite convention.
+Angles come from `OGLViewState` forward/up and projection scales; the
+original vectors and scales are retained. The original staged sequence
+counter can include lookahead; compare `snapshot_time` from the active
+snapshot with native `snapshot_time` before interpreting sequence numbers.
+On the supplied recording at 800×600, the first observed DLL counter was
+1, client time 1.0666672 s and active snapshot time 1.0500017 s. Native
+starts at 1.0 s. This measurement is specific to this fixture and setup.
+At 1280×720 the measured projection scales imply 90° horizontal and
+58.716° vertical, versus native's default 75° vertical. At presentation
+30 the clocks straddle a teleport; the independent eyes differ by about
+1,677 units. Repeated original captures had identical sampled clocks and
+eyes but different pixels. Check the `repeat` rows before setting limits.
+
 ### Staged frontend check (Linux)
 
 From `shine-rust`, run `python3 scripts/test-demo-playback.py` with SDL3,

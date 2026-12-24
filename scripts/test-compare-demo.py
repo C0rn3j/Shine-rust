@@ -1,0 +1,60 @@
+"""Math and file contracts for the staged comparison tool."""
+import math
+from pathlib import Path
+import runpy
+import tempfile
+from types import SimpleNamespace
+import unittest
+
+from PIL import Image
+
+tool = runpy.run_path(str(Path(__file__).with_name("compare-demo.py")))
+
+
+class Comparison(unittest.TestCase):
+    def test_projection_and_axes(self):
+        line = "800 600 1 1.0666672 4 1.0500017 -160 64 88 0 -1 0 0 0 1 1 1.3333334"
+        row = tool["og_metadata"](line, (800, 600))
+        self.assertAlmostEqual(abs(row["camera"][3]), 180)
+        self.assertAlmostEqual(row["camera"][6], math.degrees(2*math.atan(.75)), places=5)
+        self.assertEqual(row["camera"][:3], [-160, 64, 88])
+        tilted = line.replace("0 -1 0 0 0 1", "0 -0.8 0.6 0 0.6 0.8")
+        self.assertAlmostEqual(tool["og_metadata"](tilted, (800, 600))["camera"][4], 36.86989765)
+        with self.assertRaises(ValueError):
+            tool["og_metadata"](line, (600, 800))
+        with self.assertRaises(ValueError):
+            tool["og_metadata"](line.replace("88", "nan"), (800, 600))
+
+    def test_wrap(self):
+        row = dict(time=1, snapshot_time=1, camera=[0, 0, 0, 179, 0, 0, 75])
+        other = dict(row, camera=[3, 4, 0, -179, 0, 0, 75])
+        change = tool["delta"](row, other)
+        self.assertEqual(change["angles_degrees"], [2, 0, 0])
+        self.assertEqual(change["position_distance"], 5)
+
+    def test_bottom_up_rgba_and_pixel_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "frame"
+            path.write_bytes(bytes([0, 0, 0, 1, 255, 0, 255, 0]))
+            rgb = tool["image"](path, (1, 2))
+            self.assertEqual(rgb.getpixel((0, 0)), (255, 0, 255))
+            metrics = tool["compare"](rgb, Image.new("RGB", (1, 2)), path.with_suffix(".png"))
+            self.assertEqual(metrics, dict(changed_pixels=1, max_delta=255, mean_absolute_error=85))
+
+    def test_limit_leaves_report_for_diagnosis(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)
+            (dest / "frame-000003").mkdir()
+            args = SimpleNamespace(out=dest, demo="example", digest="test", backend="legacy",
+                                   width=1, height=2, max_mae=None, max_time_ms=1)
+            row = dict(time=1, snapshot_time=1, camera=[0]*7)
+            comparison = dict(delta=tool["delta"](row, dict(row, time=1.002)),
+                              pixels=dict(changed_pixels=0, mean_absolute_error=0))
+            with self.assertRaisesRegex(SystemExit, "clock difference"):
+                tool["report"](args, {3: dict(original=row, playback=comparison)})
+            self.assertTrue((dest / "report.json").is_file())
+            self.assertIn("frame-000003/playback-diff.png", (dest / "report.html").read_text())
+
+
+if __name__ == "__main__":
+    unittest.main()

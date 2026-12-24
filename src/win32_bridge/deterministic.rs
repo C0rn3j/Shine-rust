@@ -138,6 +138,12 @@ unsafe extern "thiscall" fn advance_engine_frame_clock_hook(
 
     // Inject startup commands on frame 1 (after CRealShineApp::mfInitialize has completed).
     if !STARTUP_SENT.swap(true, Ordering::AcqRel) {
+        if let Ok(frames) = std::env::var("SHINE_CAPTURE_DEMO_FRAMES") {
+            if let Err(error) = super::demo_capture::install(base, &frames) {
+                log(&format!("Demo capture failed: {error}"));
+                std::process::exit(1);
+            }
+        }
         if let Ok(mut guard) = STARTUP_CMDS.lock() {
             if let Some(cmds) = guard.take() {
                 log(&format!(

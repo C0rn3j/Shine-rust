@@ -8,6 +8,8 @@ mod gl_textures;
 mod input;
 mod player_loop;
 mod render;
+#[cfg(test)]
+mod demo_capture;
 mod session;
 mod settings;
 #[cfg(test)]
@@ -1080,7 +1082,13 @@ impl Sdl3Window {
     pub(super) fn update_demo(&mut self, dt: f32, engine_state: &mut EngineFrameState) {
         use crate::engine::demo::PlaybackEvent;
         let Some(player) = self.demo_player.as_mut() else { return };
+        #[cfg(test)]
+        let capture_time = demo_capture::TIME.get();
+        #[cfg(test)]
+        if let Some(time) = capture_time { player.set_capture_time(time); }
         let result = match self.demo_timedemo {
+            #[cfg(test)]
+            _ if capture_time.is_some() => player.advance(0.0),
             Some((_, frames)) => player.advance_timedemo(frames),
             None => player.advance(dt as f64),
         };

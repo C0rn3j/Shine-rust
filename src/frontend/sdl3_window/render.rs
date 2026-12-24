@@ -281,6 +281,9 @@ impl Sdl3Window {
                 (base_eye, self.cam_yaw, base_pitch)
             };
             let gamma = brightness_to_gamma(self.display_settings.brightness);
+            let render_fov = self.display_settings.fov as f32;
+            #[cfg(test)]
+            let (render_fov, dmg_roll) = demo_capture::projection(render_fov, dmg_roll);
             let vp = unsafe { self.game_viewport_pixels() };
             let gamma_fbo_active = (gamma - 1.0).abs() > 1e-3 && unsafe { self.gamma_post.begin_scene(vp) };
             map.render(
@@ -290,7 +293,7 @@ impl Sdl3Window {
                     pitch_deg: render_cam_pitch,
                     width: self.width,
                     height: self.height,
-                    fov: self.display_settings.fov as f32,
+                    fov: render_fov,
                 },
                 demo_time.unwrap_or(time_sec),
                 crate::frontend::map_view::ViewWeaponFrame {
@@ -1258,6 +1261,8 @@ impl Sdl3Window {
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
                 crate::frontend::gl_backend::flush_frame();
+                #[cfg(test)]
+                demo_capture::readback(self.width, self.height);
                 SDL_GL_SwapWindow(self.window);
             }
             return;

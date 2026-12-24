@@ -549,6 +549,12 @@ impl<R: Read> DemoPlayer<R> {
         self.advance(0.0)
     }
 
+    #[cfg(test)]
+    pub(crate) fn set_capture_time(&mut self, time: f64) {
+        assert!(time.is_finite() && self.clock.is_none_or(|old| time >= old));
+        self.clock = Some(time);
+    }
+
     /// Returns due events and whether the recording has ended. A bounded scan
     /// prevents a recording with only empty polls from monopolizing a frame.
     pub fn advance(&mut self, dt: f64) -> io::Result<(Vec<PlaybackEvent>, bool)> {
