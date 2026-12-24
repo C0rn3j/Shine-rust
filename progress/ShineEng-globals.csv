@@ -801,6 +801,7 @@ address,rva,name,type,size,xref_count,comment
 1017a0a8,17a0a8,g_cvar_usedefaultMGMsounds,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable ""g_usedefaultMGMsounds"" (default ""1"" at 0x10169540). integer_value (+0x10 = 0x1017a0b8) is read only by InitializeDoorEntityOnSpawn (0x1006f970, func_door — all 5 xrefs), NOT by InitializeRotDoorEntityOnSpawn (0x10071df0, func_door_rotating)."
 1017a9b0,17a9b0,g_aCtfMainFloatTable,/pointer,4,1,"CTF_Main_Init (0x10093850) indexed float table: 0=START_COMMANDER_PAUSE(0.2), 1=COMMANDER_PAUSE(60.0), 2=THINK_DELAY(0.2)."
 1017a9e0,17a9e0,g_aCtfCommanderFloatTable,/pointer,4,1,"CTF_Commander_Init (0x100945e0) indexed float table (12-byte entries: const char* name, float default_val, int index). 0=FAVOURITE_ENTERTAINMENT(0.0); state1=[0.20,0.20,0.45,0.15]; state2=[0.10,0.20,0.65,0.15]; state3=[0.40,0.10,0.10,0.40]; state4=[0.10,0.20,0.10,0.60] (Carrier, Defense, DefenseCarrier, FlagReturn)."
+1017aab8,17aab8,g_aCtfRolePriorityTable,/int[16],64,2,"CTF role priority table indexed by team state 0..4 (4 int32 roles per row; 0=Carrier, 1=BaseDefender, 2=CarrierDefender, 4=FlagReturn): state 0/1=[0,1,2,4], state 2=[1,2,0,4], state 3=[4,0,1,2], state 4=[4,1,2,0]. Used by AICallback_CTF_Commander_Think (0x10093ea0)."
 1017b25c,17b25c,_Str2_1017b25c,/char *,4,2,_Str2 parameter of _strnicmp\n
 1017b7ec,17b7ec,_Str2_1017b7ec,/char *,4,2,_Str2 parameter of _strnicmp\n
 1017b8a8,17b8a8,_SubStr_1017b8a8,/char *,4,1,_SubStr parameter of strstr\n
@@ -1264,6 +1265,7 @@ address,rva,name,type,size,xref_count,comment
 1019cff8,19cff8,g_masterListCursorCandidate,/void *,4,3,
 1019cffc,19cffc,g_masterListEntryCount,/int,4,12,
 1019d000,19d000,g_masterListEntryCapacity,/int,4,1,
+1019d008,19d008,g_masterServerAddress,/uint,4,4,
 1019d018,19d018,g_pfn_htons,/void *,4,12,Winsock htons(u_short) function pointer resolved during LAN driver initialization.
 1019d01c,19d01c,g_pfn_WSAGetLastError,/void *,4,4,
 1019d020,19d020,g_pfn_gethostbyname,/void *,4,3,
@@ -1835,6 +1837,7 @@ address,rva,name,type,size,xref_count,comment
 1046c990,46c990,g_szSystem_resource_path,/char[64],64,4,
 1046ca50,46ca50,_DstBuf_1046ca50,/char *,4,1,_DstBuf parameter of _getcwd\n
 1046cb50,46cb50,_Str2_1046cb50,/char *,4,22,_Str2 parameter of _stricmp\n
+1046cb90,46cb90,_Str2_1046cb90,/char[64],64,34,_Str2 parameter of _strnicmp\n
 1046cbd0,46cbd0,g_Cpu_info,/undefined4,4,5,
 1046cbe8,46cbe8,g_pIRender3D,/int *,4,278,Global pointer to the loaded RendOGL.dll IRender3D interface vtable.
 1046cc40,46cc40,g_byFastRandIndex,/byte,1,44,"Wrapping uint8 cursor (0..255) into the precomputed 256-float random table g_aFastRandTable256 (0x1019a3e0). Used across AI combat, evasion, avoidance, and pathing (44 xrefs)."

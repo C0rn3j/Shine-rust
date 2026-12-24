@@ -1843,14 +1843,18 @@ decompiler-warning,10153bb0,Could not recover jumptable at 0x101509b2. Too many 
 decompiler-warning,10153bb0,Treating indirect jump as call
 generic-parameter,10003920,param_1
 generic-parameter,100039f0,param_1
+generic-parameter,10003a30,param_1
 generic-parameter,10003af0,param_1
 generic-parameter,10003e50,param_1
+generic-parameter,10004460,param_1
+generic-parameter,10004460,param_2
 generic-parameter,10004630,param_1
 generic-parameter,10004890,param_1
 generic-parameter,10004940,param_1
 generic-parameter,10004960,param_1
 generic-parameter,10005430,param_1
 generic-parameter,10005b50,param_1
+generic-parameter,10005cf0,param_1
 generic-parameter,10005d50,param_1
 generic-parameter,10005e20,param_1
 generic-parameter,10005ef0,param_1
@@ -1877,6 +1881,7 @@ generic-parameter,1000d6c0,param_1
 generic-parameter,1000d890,param_1
 generic-parameter,1000d890,param_2
 generic-parameter,1000de70,param_1
+generic-parameter,1000ec40,param_1
 generic-parameter,1000fbd0,param_2
 generic-parameter,10014cf0,param_1
 generic-parameter,10017130,param_1
@@ -1892,6 +1897,7 @@ generic-parameter,100191d0,param_1
 generic-parameter,10019200,param_1
 generic-parameter,10019410,param_1
 generic-parameter,10019420,param_1
+generic-parameter,100195d0,param_1
 generic-parameter,10019630,param_1
 generic-parameter,10019910,param_1
 generic-parameter,10019980,param_1
@@ -1920,6 +1926,8 @@ generic-parameter,1001acd0,param_1
 generic-parameter,1001af90,param_1
 generic-parameter,1001bab0,param_1
 generic-parameter,1001bc40,param_1
+generic-parameter,1001d310,param_1
+generic-parameter,1001d310,param_2
 generic-parameter,1001fab0,param_1
 generic-parameter,1001fb30,param_1
 generic-parameter,10020f20,param_1
@@ -1927,12 +1935,15 @@ generic-parameter,10020f20,param_2
 generic-parameter,10021610,param_1
 generic-parameter,10021860,param_1
 generic-parameter,100219d0,param_1
+generic-parameter,10021da0,param_1
 generic-parameter,10023b30,param_1
 generic-parameter,10024b80,param_1
 generic-parameter,10024bb0,param_1
 generic-parameter,10024be0,param_1
 generic-parameter,10024c50,param_1
 generic-parameter,10024c50,param_2
+generic-parameter,10024c80,param_1
+generic-parameter,10024c80,param_2
 generic-parameter,10024ca0,param_1
 generic-parameter,10024d30,param_1
 generic-parameter,10024d60,param_1
@@ -1975,7 +1986,12 @@ generic-parameter,10036830,param_1
 generic-parameter,10038da0,param_1
 generic-parameter,10038dc0,param_1
 generic-parameter,10038e20,param_1
+generic-parameter,10039180,param_1
+generic-parameter,10039180,param_2
+generic-parameter,10039650,param_1
 generic-parameter,100396e0,param_1
+generic-parameter,100397e0,param_1
+generic-parameter,100397e0,param_2
 generic-parameter,10039870,param_1
 generic-parameter,10039af0,param_1
 generic-parameter,10039af0,param_2
@@ -1985,6 +2001,8 @@ generic-parameter,10039c20,param_1
 generic-parameter,10039c20,param_2
 generic-parameter,10039c70,param_1
 generic-parameter,10039c70,param_2
+generic-parameter,10039d80,param_1
+generic-parameter,10039db0,param_1
 generic-parameter,10039de0,param_1
 generic-parameter,10039fa0,param_1
 generic-parameter,10039fc0,param_1
@@ -1995,12 +2013,18 @@ generic-parameter,1003a090,param_2
 generic-parameter,1003a340,param_1
 generic-parameter,1003a3b0,param_1
 generic-parameter,1003a3b0,param_2
+generic-parameter,1003a590,param_1
 generic-parameter,1003a600,param_1
 generic-parameter,1003a600,param_2
 generic-parameter,1003a660,param_1
 generic-parameter,1003a660,param_2
+generic-parameter,1003a6b0,param_1
+generic-parameter,1003a6b0,param_2
 generic-parameter,1003a830,param_1
+generic-parameter,1003a890,param_1
 generic-parameter,1003a8c0,param_1
+generic-parameter,1003a8e0,param_1
+generic-parameter,1003a8e0,param_2
 generic-parameter,1003aa00,param_1
 generic-parameter,1003aa40,param_1
 generic-parameter,1003aa60,param_1
@@ -2016,9 +2040,14 @@ generic-parameter,1003abd0,param_9
 generic-parameter,1003ae00,param_1
 generic-parameter,1003aec0,param_1
 generic-parameter,1003aec0,param_2
+generic-parameter,1003afd0,param_1
+generic-parameter,1003b0d0,param_1
 generic-parameter,1003b1a0,param_1
 generic-parameter,1003b250,param_1
 generic-parameter,1003b250,param_2
+generic-parameter,1003b390,param_1
+generic-parameter,1003b390,param_2
+generic-parameter,1003b390,param_3
 generic-parameter,1003b5c0,param_1
 generic-parameter,1003b890,param_1
 generic-parameter,1003ba80,param_1
@@ -2031,6 +2060,8 @@ generic-parameter,1003ba80,param_7
 generic-parameter,1003ba80,param_8
 generic-parameter,1003ba80,param_9
 generic-parameter,1003c080,param_1
+generic-parameter,1003c0d0,param_1
+generic-parameter,1003c0d0,param_2
 generic-parameter,1003c100,param_1
 generic-parameter,1003c120,param_1
 generic-parameter,1003c150,param_1
@@ -2040,11 +2071,14 @@ generic-parameter,1003c170,param_2
 generic-parameter,1003c650,param_1
 generic-parameter,1003c800,param_1
 generic-parameter,1003c830,param_1
+generic-parameter,1003ca90,param_1
 generic-parameter,1003cac0,param_1
 generic-parameter,1003cac0,param_2
 generic-parameter,1003cb20,param_1
+generic-parameter,1003d010,param_1
 generic-parameter,1003d0b0,param_1
 generic-parameter,1003d200,param_1
+generic-parameter,1003d790,param_1
 generic-parameter,1003d810,param_1
 generic-parameter,1003d830,param_1
 generic-parameter,1003d850,param_1
@@ -2075,6 +2109,8 @@ generic-parameter,1003e8a0,param_2
 generic-parameter,1003e990,param_1
 generic-parameter,1003ece0,param_1
 generic-parameter,1003ee90,param_1
+generic-parameter,1003f080,param_1
+generic-parameter,1003f080,param_2
 generic-parameter,1003f200,param_1
 generic-parameter,1003f200,param_2
 generic-parameter,1003f220,param_1
@@ -2090,6 +2126,8 @@ generic-parameter,100400e0,param_2
 generic-parameter,10040560,param_1
 generic-parameter,10040bc0,param_1
 generic-parameter,10040be0,param_1
+generic-parameter,10040f80,param_1
+generic-parameter,10040f80,param_2
 generic-parameter,100412a0,param_1
 generic-parameter,100412a0,param_2
 generic-parameter,10041350,param_1
@@ -2097,6 +2135,9 @@ generic-parameter,10041570,param_1
 generic-parameter,10041b20,param_1
 generic-parameter,10041c80,param_1
 generic-parameter,10041ca0,param_1
+generic-parameter,10041ee0,param_1
+generic-parameter,10041ee0,param_2
+generic-parameter,10041ee0,param_3
 generic-parameter,100424a0,param_1
 generic-parameter,100429e0,param_1
 generic-parameter,10042a70,param_1
@@ -2134,10 +2175,15 @@ generic-parameter,10045050,param_1
 generic-parameter,10045070,param_1
 generic-parameter,10045510,param_1
 generic-parameter,100456b0,param_1
+generic-parameter,10045970,param_1
+generic-parameter,100459c0,param_1
+generic-parameter,10045a10,param_1
+generic-parameter,10045a60,param_1
 generic-parameter,10045ab0,param_1
 generic-parameter,10045ae0,param_1
 generic-parameter,10045b10,param_1
 generic-parameter,10045b40,param_1
+generic-parameter,10045fb0,param_1
 generic-parameter,10046fe0,param_1
 generic-parameter,10046fe0,param_2
 generic-parameter,10047660,param_1
@@ -2275,6 +2321,8 @@ generic-parameter,1005b250,param_3
 generic-parameter,1005b680,param_1
 generic-parameter,1005b680,param_2
 generic-parameter,1005c490,param_1
+generic-parameter,1005c530,param_1
+generic-parameter,1005c530,param_2
 generic-parameter,1005c8c0,param_1
 generic-parameter,1005c8d0,param_1
 generic-parameter,1005ccc0,param_1
@@ -2288,6 +2336,8 @@ generic-parameter,1005d930,param_1
 generic-parameter,1005d930,param_2
 generic-parameter,1005d960,param_1
 generic-parameter,1005d960,param_2
+generic-parameter,1005da60,param_1
+generic-parameter,1005da60,param_2
 generic-parameter,1005db30,param_1
 generic-parameter,1005dbd0,param_1
 generic-parameter,1005dbd0,param_2
@@ -2365,6 +2415,8 @@ generic-parameter,10063650,param_2
 generic-parameter,10063650,param_3
 generic-parameter,100637b0,param_1
 generic-parameter,10063800,param_1
+generic-parameter,100638e0,param_1
+generic-parameter,100638e0,param_2
 generic-parameter,10063b70,param_1
 generic-parameter,10063b70,param_2
 generic-parameter,10063b70,param_3
@@ -2376,6 +2428,9 @@ generic-parameter,10063e20,param_1
 generic-parameter,10064030,param_1
 generic-parameter,10064250,param_1
 generic-parameter,100642b0,param_1
+generic-parameter,10064370,param_1
+generic-parameter,10064370,param_2
+generic-parameter,10064370,param_3
 generic-parameter,10064a30,param_1
 generic-parameter,10064a30,param_2
 generic-parameter,10064a30,param_3
@@ -2454,7 +2509,9 @@ generic-parameter,10066e20,param_3
 generic-parameter,10066f80,param_1
 generic-parameter,10067090,param_1
 generic-parameter,100670b0,param_1
+generic-parameter,10067390,param_1
 generic-parameter,10067a80,param_1
+generic-parameter,100680b0,param_1
 generic-parameter,10068570,param_1
 generic-parameter,10068570,param_2
 generic-parameter,10068570,param_5
@@ -2510,6 +2567,7 @@ generic-parameter,1006c510,param_3
 generic-parameter,1006c610,param_1
 generic-parameter,1006c610,param_2
 generic-parameter,1006c610,param_3
+generic-parameter,1006c830,param_1
 generic-parameter,1006c870,param_1
 generic-parameter,1006d590,param_1
 generic-parameter,1006d590,param_2
@@ -2519,6 +2577,7 @@ generic-parameter,1006d690,param_2
 generic-parameter,1006d690,param_3
 generic-parameter,1006d910,param_1
 generic-parameter,1006daa0,param_1
+generic-parameter,1006ddb0,param_1
 generic-parameter,1006e980,param_1
 generic-parameter,10071440,param_1
 generic-parameter,10071440,param_2
@@ -2533,6 +2592,7 @@ generic-parameter,100721f0,param_3
 generic-parameter,10072b10,param_1
 generic-parameter,10072b10,param_2
 generic-parameter,10072b10,param_3
+generic-parameter,100742e0,param_1
 generic-parameter,10075d60,param_1
 generic-parameter,10075d60,param_2
 generic-parameter,10075d60,param_3
@@ -2614,6 +2674,7 @@ generic-parameter,100ecdf0,param_1
 generic-parameter,100ece10,param_1
 generic-parameter,100ece20,param_1
 generic-parameter,100ece20,param_2
+generic-parameter,100ece70,param_1
 generic-parameter,100ed060,param_1
 generic-parameter,100ed060,param_2
 generic-parameter,100ed090,param_1
@@ -2637,6 +2698,7 @@ generic-parameter,100ef780,param_2
 generic-parameter,100eff10,param_1
 generic-parameter,100eff10,param_2
 generic-parameter,100f0080,param_1
+generic-parameter,100f0260,param_1
 generic-parameter,100f7b10,param_3
 generic-parameter,100fabe0,param_1
 generic-parameter,100fae80,param_1
@@ -2693,6 +2755,8 @@ generic-parameter,1011bf20,param_4
 generic-parameter,1011e0d0,param_1
 generic-parameter,1011e100,param_1
 generic-parameter,1011e3d0,param_1
+generic-parameter,10123a90,param_1
+generic-parameter,10123a90,param_2
 generic-parameter,10123bd0,param_1
 generic-parameter,10124320,param_1
 generic-parameter,10124330,param_1
@@ -2754,6 +2818,8 @@ generic-parameter,101289d0,param_7
 generic-parameter,101289d0,param_8
 generic-parameter,101289d0,param_9
 generic-parameter,1012c050,param_1
+generic-parameter,1012c150,param_1
+generic-parameter,1012c150,param_2
 generic-parameter,1012c880,param_1
 generic-parameter,1012c880,param_2
 generic-parameter,1012c880,param_3
@@ -2768,6 +2834,7 @@ generic-parameter,1012dad0,param_1
 generic-parameter,1012dad0,param_2
 generic-parameter,1012dad0,param_3
 generic-parameter,1012dad0,param_4
+generic-parameter,1012db30,param_1
 generic-parameter,1012dc00,param_1
 generic-parameter,1012dc00,param_2
 generic-parameter,1012dc00,param_3
@@ -2784,6 +2851,8 @@ generic-parameter,1012dfb0,param_5
 generic-parameter,1012e0d0,param_1
 generic-parameter,1012e0d0,param_2
 generic-parameter,1012e0d0,param_3
+generic-parameter,1012f7f0,param_1
+generic-parameter,1012f7f0,param_2
 generic-parameter,10130a40,param_1
 generic-parameter,10130b10,param_1
 generic-parameter,10130b10,param_2
@@ -2870,13 +2939,19 @@ generic-parameter,10149380,param_2
 generic-parameter,10149380,param_3
 generic-parameter,10149540,param_1
 generic-parameter,10149a10,param_1
+generic-parameter,10149a20,param_1
+generic-parameter,10149a20,param_2
+generic-parameter,10149a20,param_3
+generic-parameter,10149ab0,param_1
 generic-parameter,10149c60,param_1
 generic-parameter,10149d00,param_1
 generic-parameter,10149db0,param_1
 generic-parameter,10149db0,param_2
+generic-parameter,10149e10,param_1
 generic-parameter,10149f30,param_1
 generic-parameter,10149f30,param_2
 generic-parameter,10149f30,param_3
+generic-parameter,10149fc0,param_1
 generic-parameter,1014b1b0,param_1
 generic-parameter,1014b1b0,param_2
 generic-parameter,1014b1b0,param_3
@@ -2899,16 +2974,20 @@ generic-parameter,1014c960,param_3
 generic-parameter,1014c960,param_4
 generic-parameter,1014c9d0,param_1
 generic-parameter,1014ccb0,param_1
+generic-parameter,1014cf90,param_1
 generic-parameter,1014d1b0,param_1
+generic-parameter,1014d230,param_1
 generic-parameter,1014d590,param_1
 generic-parameter,1014d630,param_1
 generic-parameter,1014d920,param_1
 generic-parameter,1014db60,param_1
 generic-parameter,1014db60,param_2
+generic-parameter,1014db80,param_1
 generic-parameter,1014dbd0,param_1
 generic-parameter,1014ddf0,param_1
 generic-parameter,1014de10,param_1
 generic-parameter,1014dec0,param_1
+generic-parameter,1014df10,param_1
 generic-parameter,1014e910,param_1
 generic-parameter,1014e910,param_2
 generic-parameter,1014ec20,param_1
@@ -2925,6 +3004,8 @@ generic-parameter,1014f430,param_2
 generic-parameter,1014f470,param_1
 generic-parameter,1014f470,param_2
 generic-parameter,1014f470,param_3
+generic-parameter,101507a0,param_1
+generic-parameter,101507a0,param_2
 generic-parameter,10150830,param_1
 generic-parameter,101508c0,param_1
 generic-parameter,10150a1b,param_1
@@ -3334,7 +3415,8 @@ placeholder-field,/ghidra-mcp/EntityFieldDescriptor+4:field_offset,"18 sites; ex
 placeholder-field,/ghidra-mcp/IdealEventRecord+12:<unnamed>,"8 sites; examples [1005c234, 100a0d4e, 100a12fe, 100a1917, 100a3639]"
 placeholder-field,/ghidra-mcp/ShineNetworkSocket+56:unknown_0038,"7 sites; examples [10002912, 10002938, 1000293b, 1000293e, 10002941]"
 placeholder-field,/ghidra-mcp/ShineSystemVtable+0:unknown_slots,"38 sites; examples [1001b23f, 10024d02, 10028a1c, 10029a42, 10029dbf]"
-placeholder-field,/ghidra-mcp/UIKeyBindingControl+0:unknown_000,"49 sites; examples [10040c46, 10040c54, 10040c91, 10040c9c, 10040cb8]"
+placeholder-field,/ghidra-mcp/UIKeyBindingControl+0:unknown_000,"50 sites; examples [10040c46, 10040c54, 10040c91, 10040c9c, 10040cb8]"
+placeholder-field,/ghidra-mcp/UITextEdit+312:<unnamed>,"5 sites; examples [1003ef26, 1003efa9, 1003efff, 1003f031, 1003f05f]"
 placeholder-field,/ghidra-mcp/UIWindow+324:<unnamed>,"11 sites; examples [10031d5b, 10031e80, 10034867, 1003488f, 100348ba]"
 placeholder-field,/ghidra-mcp/UIWindow+340:<unnamed>,"12 sites; examples [10027292, 1002805d, 1002a76d, 10030f63, 10037604]"
 pointer-cvar,1016e8b0,g_cvar_cl_Stereo_Separation
@@ -3506,7 +3588,11 @@ register-or-stack,100303a0,extraout_EAX
 register-or-stack,10033d80,extraout_var extraout_var_00
 register-or-stack,10037390,unaff_ESI
 register-or-stack,10038d40,unaff_FS_OFFSET
+register-or-stack,10039d80,extraout_EAX
+register-or-stack,10039db0,extraout_EAX
 register-or-stack,1003a5b0,extraout_EAX
+register-or-stack,1003afd0,extraout_EAX
+register-or-stack,1003b0d0,extraout_EAX
 register-or-stack,1003b520,unaff_EBX
 register-or-stack,1003bd78,unaff_EBP
 register-or-stack,1003bdc0,in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_0000001c
@@ -5060,8 +5146,6 @@ structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1960 width=1 size=
 structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1961 width=1 size=1128
 structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1962 width=1 size=1128
 structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1963 width=1 size=1128
-undefined-global,1017aab8,g_aCtfRolePriorityTable
-undefined-global,1019d008,g_masterServerAddress
 undefined-global,101a12f0,lpString_101a12f0
 undefined-global,101a53d0,g_ClientGame
 undefined-global,10299b2c,g_abScoreboard_received_flags
@@ -5072,7 +5156,6 @@ undefined-global,10337a30,_Source_10337a30
 undefined-global,10337a30,_Str2_10337a30
 undefined-global,1034d424,_Source_1034d424
 undefined-global,10460a3c,g_szSelected_renderer_name
-undefined-global,1046cb90,_Str2_1046cb90
 undefined-global,1046cbd0,g_Cpu_info
 undefined-return,10001c7c,undefined Catch@10001c7c()
 undefined-return,10001c90,undefined Catch@10001c90()
@@ -5080,14 +5163,11 @@ undefined-return,10002ff0,undefined NetworkDiscoveryPollScheduled()
 undefined-return,100030f0,undefined NetworkScheduleConnectionAttempt()
 undefined-return,100032e0,undefined NetworkConnectionPollScheduled()
 undefined-return,10003690,undefined NetworkMasterListRequestScheduled()
-undefined-return,10003a30,undefined NetworkReceiveSocketMessage()
 undefined-return,10003ef0,undefined NetworkBuildAndSendGameMessage()
 undefined-return,10004200,undefined NetworkObfuscateOutgoingGameMessage()
 undefined-return,10004310,undefined NetworkDecodeGameMessagePayload()
-undefined-return,10004460,undefined DatagramSendGameMessage()
 undefined-return,10005490,undefined DatagramSendMasterStatus()
 undefined-return,100054a0,undefined DatagramSendMasterShutdown()
-undefined-return,10005cf0,undefined DatagramResolveAndSendConnectRequest()
 undefined-return,10007b71,undefined Catch@10007b71()
 undefined-return,10007b85,undefined Catch@10007b85()
 undefined-return,100089e0,undefined CopyVector4ToObjectAndOutput()
@@ -5114,7 +5194,6 @@ undefined-return,1000d675,undefined Catch@1000d675()
 undefined-return,1000d689,undefined Catch@1000d689()
 undefined-return,1000e998,undefined Catch@1000e998()
 undefined-return,1000e9ac,undefined Catch@1000e9ac()
-undefined-return,1000ec40,undefined ClientUpdateAndQueueSnapshotObject()
 undefined-return,10015ed2,undefined Catch@10015ed2()
 undefined-return,10015ee6,undefined Catch@10015ee6()
 undefined-return,10018d30,undefined AviRecorderDestruct()
@@ -5122,11 +5201,9 @@ undefined-return,10018d60,undefined AviRecorderOpenCompressedStream()
 undefined-return,10019000,undefined AviPlayerOpenStreams()
 undefined-return,100193ca,undefined Catch@100193ca()
 undefined-return,100193de,undefined Catch@100193de()
-undefined-return,100195d0,undefined AviPlayerStartVideoClock()
 undefined-return,10019670,undefined AviPlayerPrepareAudio()
 undefined-return,100198d1,undefined Catch@100198d1()
 undefined-return,100198e5,undefined Catch@100198e5()
-undefined-return,1001d310,undefined ClientInputGetUserCommand()
 undefined-return,1001e08a,undefined Catch@1001e08a()
 undefined-return,1001e09e,undefined Catch@1001e09e()
 undefined-return,1001e1a7,undefined Catch@1001e1a7()
@@ -5141,7 +5218,6 @@ undefined-return,10020f50,undefined ClientDrawHudAndHandleMenus()
 undefined-return,1002103e,undefined Catch@1002103e()
 undefined-return,10021052,undefined Catch@10021052()
 undefined-return,10021280,undefined DrawDebugTelemetryGraph()
-undefined-return,10021da0,undefined ClientDrawCrosshair()
 undefined-return,10022140,undefined ClientDrawTargetPlayerNames()
 undefined-return,10023580,undefined ClientDrawFormattedLargeHudNumber()
 undefined-return,10023768,undefined Catch@10023768()
@@ -5150,7 +5226,6 @@ undefined-return,100237c0,undefined ClientDrawFormattedSmallHudNumber()
 undefined-return,10023988,undefined Catch@10023988()
 undefined-return,1002399c,undefined Catch@1002399c()
 undefined-return,10024790,undefined ClientDrawAndHandleTeamJoinMenu()
-undefined-return,10024c80,undefined CommandMenuHandleKeyUp()
 undefined-return,10024cf0,undefined CommandMenuLeaveInputMode()
 undefined-return,10025ff8,undefined Catch@10025ff8()
 undefined-return,1002600c,undefined Catch@1002600c()
@@ -5167,48 +5242,29 @@ undefined-return,1002a890,undefined UIShowPrimaryControlBindingsPage()
 undefined-return,1002e1c0,undefined UIUpdateServerMapPreview()
 undefined-return,10034720,undefined VideoSettingsUpdateCustomOpenGlDriverControls()
 undefined-return,10037390,undefined UIBuildCreditsWindow()
-undefined-return,10039180,undefined UIMenuDispatchPointerMove()
 undefined-return,100393e0,undefined UIMenuDispatchPointerPress()
 undefined-return,10039570,undefined UIMenuDispatchPointerRelease()
-undefined-return,10039650,undefined UIMenuDispatchCharacter()
-undefined-return,100397e0,undefined UIMenuDispatchKey()
-undefined-return,10039d80,undefined UIWindowDetachChildByIndex()
-undefined-return,10039db0,undefined UIWindowDeleteChildByIndex()
 undefined-return,10039f90,undefined UIWindowCanAcceptFocusStub()
 undefined-return,10039fb0,undefined UIWindowGetFlag130()
-undefined-return,1003a590,undefined UIWindowMeasureFormattedTextWidth()
-undefined-return,1003a6b0,undefined UIWindowHitTestBoundsOrExtra()
-undefined-return,1003a890,undefined UIWindowSetChildAreaRectangle()
-undefined-return,1003a8e0,undefined UIWindowHandleKeyAndFocus()
-undefined-return,1003afd0,undefined UiComponentContainerRemoveWindow()
-undefined-return,1003b0d0,undefined UiRemoveIndexedComponent()
-undefined-return,1003b390,undefined UiComponentContainerPointerPress()
 undefined-return,1003b520,undefined UiComponentContainerPointerRelease()
 undefined-return,1003b980,undefined UIDrawImageDescriptorAtOffset()
 undefined-return,1003bd78,undefined Catch@1003bd78()
 undefined-return,1003bd8c,undefined Catch@1003bd8c()
 undefined-return,1003bdc0,undefined UIDrawFormattedTextUnclipped()
 undefined-return,1003c0b0,undefined UIControlInvokeCallback124()
-undefined-return,1003c0d0,undefined UIControlInvokeCallback128()
 undefined-return,1003c0f0,undefined UIControlInvokeCallback12c()
 undefined-return,1003c140,undefined UIComponentInvokeUpdateCallback()
-undefined-return,1003ca90,undefined UILabelSetTextColor()
 undefined-return,1003cf60,undefined UILabelInitialize()
-undefined-return,1003d010,undefined UITextImageControlInitialize()
 undefined-return,1003d0e0,undefined UITextImageControlDestruct()
-undefined-return,1003d790,undefined UIScrollbarInitialize()
 undefined-return,1003dc90,undefined UIScrollbarStopDragging()
 undefined-return,1003dcd0,undefined UIImageControlInitialize()
 undefined-return,1003dd40,undefined UIImageControlDestruct()
-undefined-return,1003f080,undefined UITextEditHandleKey()
 undefined-return,1003f240,undefined UITextEditFindVisibleEnd()
 undefined-return,1003fdd0,undefined UIFramedTextEditConstruct()
 undefined-return,10040140,undefined UIWrappedTextListScrollbarConstruct()
 undefined-return,10040710,undefined UICursorManagerAddImageAndShadow()
 undefined-return,10040a00,undefined UIKeyBindingControlConstruct()
-undefined-return,10040f80,undefined UIKeyBindingControlCaptureKey()
 undefined-return,10041b70,undefined UIChoiceControlConstruct()
-undefined-return,10041ee0,undefined UIChoiceControlSelectAtPoint()
 undefined-return,10042400,undefined UITextListScrollbarConstruct()
 undefined-return,10042940,undefined UIMultiColumnListScrollbarConstruct()
 undefined-return,10042ae0,undefined UITextListConstruct()
@@ -5218,13 +5274,8 @@ undefined-return,10043c70,undefined UIMultiColumnListConstruct()
 undefined-return,100447f0,undefined UIWrappedTextListScrollbarConstruct()
 undefined-return,10044f50,undefined UIWrappedTextListConstruct()
 undefined-return,10045250,undefined UIWrapTextToSharedLineBuffer()
-undefined-return,10045970,undefined Copy40ByteRecord()
-undefined-return,100459c0,undefined Copy48ByteRecord()
-undefined-return,10045a10,undefined Array48ByteElementsGrowCount()
-undefined-return,10045a60,undefined PointerVectorGrowCount()
 undefined-return,10045c00,undefined CaptureWindowClientBitmap()
 undefined-return,10045d40,undefined CreateDIBFromBitmap()
-undefined-return,10045fb0,undefined ClientBeginRenderFrame()
 undefined-return,10046664,undefined Catch@10046664()
 undefined-return,10046678,undefined Catch@10046678()
 undefined-return,100466a0,undefined ClientRenderFrameLayers()
@@ -5323,7 +5374,6 @@ undefined-return,100594a2,undefined Catch@100594a2()
 undefined-return,10059bf3,undefined Catch@10059bf3()
 undefined-return,10059c07,undefined Catch@10059c07()
 undefined-return,1005aa30,undefined ServerCreatePositionalSoundEvent()
-undefined-return,1005c530,undefined ServerObjectWriteSaveRecord()
 undefined-return,1005cbc4,undefined Catch@1005cbc4()
 undefined-return,1005cbd8,undefined Catch@1005cbd8()
 undefined-return,1005cc00,undefined InputClearKeyBindingChain()
@@ -5332,26 +5382,21 @@ undefined-return,1005cc7c,undefined Catch@1005cc7c()
 undefined-return,1005d0c7,undefined Catch@1005d0c7()
 undefined-return,1005d0db,undefined Catch@1005d0db()
 undefined-return,1005d140,undefined InputUpdateButtonTransitionFlags()
-undefined-return,1005da60,undefined InputDispatchMouseMotionAxes()
 undefined-return,1005e9d0,undefined CSGrenadeObjectDestruct()
 undefined-return,1005f250,undefined CSMissileObjectDestruct()
 undefined-return,100603a0,undefined CSBoxObjectDestruct()
 undefined-return,10062a90,undefined CSBaseItemObjectParseFields()
 undefined-return,10063820,undefined CSAmmoItemObjectDestruct()
 undefined-return,10063830,undefined ItemTryPickupAndNotify()
-undefined-return,100638e0,undefined ItemInvokePickupCallback()
 undefined-return,10063e40,undefined CSArmorItemObjectDestruct()
 undefined-return,10064270,undefined CSBaseItemObjectDestruct()
-undefined-return,10064370,undefined ItemHandleTouch()
 undefined-return,10064650,undefined GetItemRespawnDelay()
 undefined-return,10065650,undefined CSHealthItemObjectDestruct()
 undefined-return,10065c90,undefined CSMedicalPackObjectDestruct()
 undefined-return,10066b50,undefined CSWeaponItemObjectDestruct()
-undefined-return,10067390,undefined BotTraceVisibilityToObject()
 undefined-return,1006755c,undefined Catch@1006755c()
 undefined-return,10067570,undefined Catch@10067570()
 undefined-return,10067780,undefined BotChooseRandomUnusedName()
-undefined-return,100680b0,undefined ServerPhysicsIntegrateVelocityAndDamping()
 undefined-return,100698d0,undefined CSAirCarBirthObjectDestruct()
 undefined-return,10069dd0,undefined CSBoxStackObjectDestruct()
 undefined-return,1006a250,"undefined4 __thiscall ParsePathCornerTargetAndRadiusFields(void * this, int pKey, int pValue)"
@@ -5360,9 +5405,7 @@ undefined-return,1006a4c0,"undefined4 __thiscall ParsePathCornerRadiusField(void
 undefined-return,1006b2d0,"undefined4 __thiscall ParseMoverObjectTwoKeyFields(void * this, int pKey, int pValue)"
 undefined-return,1006b8a0,undefined CSTeleporterDestObjectDestruct()
 undefined-return,1006c120,undefined CSTriggerPushObjectScalarDeletingDestructor()
-undefined-return,1006c830,undefined CSMGMBreakableObjectPrintFields()
 undefined-return,1006c890,undefined CSMGMBreakableObjectDestruct()
-undefined-return,1006ddb0,undefined KranMoveTowardDestination()
 undefined-return,1006e160,undefined KranSelectPathToOccupiedTarget()
 undefined-return,1006e510,undefined KranSelectPathToAvailableTarget()
 undefined-return,10070e50,undefined CSMGMPlatObjectScalarDeletingDestructor()
@@ -5370,7 +5413,6 @@ undefined-return,100715f0,undefined CSMGMRotateObjectScalarDeletingDestructor()
 undefined-return,10071de0,undefined CSMGMRotDoorObjectDestruct()
 undefined-return,100723a0,undefined CSMGMTrainObjectScalarDeletingDestructor()
 undefined-return,10072cc0,undefined CSMGMWallObjectScalarDeletingDestructor()
-undefined-return,100742e0,undefined TriggerSoundAndForwardTouch()
 undefined-return,10075444,undefined Catch@10075444()
 undefined-return,10075458,undefined Catch@10075458()
 undefined-return,1007556e,undefined Catch@1007556e()
@@ -5576,7 +5618,6 @@ undefined-return,100ec85b,undefined Catch@100ec85b()
 undefined-return,100ec880,undefined CIdealSentenceObjectRunSentence()
 undefined-return,100ecc2f,undefined Catch@100ecc2f()
 undefined-return,100ecc43,undefined Catch@100ecc43()
-undefined-return,100ece70,undefined IdealBucketInsertSortedEntries()
 undefined-return,100ed590,undefined Catch@100ed590()
 undefined-return,100ed5a4,undefined Catch@100ed5a4()
 undefined-return,100ed5e0,undefined CIdealObjectUnlinkAndDestroyWhenUnprotected()
@@ -5589,7 +5630,6 @@ undefined-return,100eed80,undefined CIdealObjectInit()
 undefined-return,100eee43,undefined Catch@100eee43()
 undefined-return,100eee57,undefined Catch@100eee57()
 undefined-return,100eeeb0,undefined CIdealObjectSetNamedFloatFromText()
-undefined-return,100f0260,undefined CIdealObjectResolveSerializedReferenceFields()
 undefined-return,100facd0,undefined Catch@100facd0()
 undefined-return,100face4,undefined Catch@100face4()
 undefined-return,100fb71f,undefined Catch@100fb71f()
@@ -5622,18 +5662,15 @@ undefined-return,10113190,undefined ApplyEntityDamageWithGlobalEventValue()
 undefined-return,10118e50,undefined DropItemToFloorAndLink()
 undefined-return,101229ff,undefined Catch@101229ff()
 undefined-return,10122a13,undefined Catch@10122a13()
-undefined-return,10123a90,undefined PlayerAccelerateAirVelocity()
 undefined-return,101245a0,undefined CommandExecuteText()
 undefined-return,1012474f,undefined Catch@1012474f()
 undefined-return,10124763,undefined Catch@10124763()
 undefined-return,101250d0,undefined InfoStringValueForKey()
 undefined-return,10127ecd,undefined Catch@10127ecd()
 undefined-return,10127ee1,undefined Catch@10127ee1()
-undefined-return,1012c150,undefined MciPlayAudioTrack()
 undefined-return,1012cc60,undefined MixerOpenDeviceReplacingHandle()
 undefined-return,1012d000,undefined MixerGetCdVolume()
 undefined-return,1012d990,undefined WinsockOpenBoundUdpSocket()
-undefined-return,1012db30,undefined WinsockEnableBroadcast()
 undefined-return,1012db80,undefined WinsockBroadcastDatagram()
 undefined-return,1012dc40,undefined WinsockFormatIpv4Address()
 undefined-return,1012dd00,undefined WinsockGetLocalSocketAddress()
@@ -5643,7 +5680,6 @@ undefined-return,1012df70,undefined WinsockGetAddressPort()
 undefined-return,1012df90,undefined WinsockSetAddressPort()
 undefined-return,1012e870,undefined SoftwareSoundMixerPlay()
 undefined-return,1012ebb0,undefined SoftwareSoundMixerSetListener()
-undefined-return,1012f7f0,undefined MemoryPoolAllocate()
 undefined-return,1012fba9,undefined Catch@1012fba9()
 undefined-return,1012fbbd,undefined Catch@1012fbbd()
 undefined-return,1012fc2c,undefined Catch@1012fc2c()
@@ -5698,11 +5734,7 @@ undefined-return,10141e17,undefined Catch@10141e17()
 undefined-return,10141e2b,undefined Catch@10141e2b()
 undefined-return,10149470,undefined InterpolateWrappedAngle()
 undefined-return,10149860,undefined StoreDllInstanceOnAttach()
-undefined-return,10149a20,undefined RegistryFindNameAndShortTag()
-undefined-return,10149ab0,undefined RegistryInsertNameAndShortTag()
 undefined-return,10149d10,undefined RegistryCreateByName()
-undefined-return,10149e10,undefined RegistryInsertDualIndexedFactory()
-undefined-return,10149fc0,undefined RegistryFindNameString()
 undefined-return,1014b390,undefined SoundEmitterParseVolumeAndRadiusFields()
 undefined-return,1014b450,undefined SoundEmitterDestruct()
 undefined-return,1014ba30,undefined GravityTriggerParseFields()
@@ -5711,20 +5743,15 @@ undefined-return,1014bb70,undefined GravityTriggerTouch()
 undefined-return,1014bbd0,undefined GravityTriggerToggle()
 undefined-return,1014be70,undefined VoiceObjectParseFields()
 undefined-return,1014bf00,undefined VoiceObjectDestruct()
-undefined-return,1014cf90,undefined ResourceFileAcquireNamedCacheSlot()
-undefined-return,1014d230,undefined ResourceFileOpenAndReadDirectory()
 undefined-return,1014d6b0,undefined ResourceFileReadEntryToCache()
 undefined-return,1014d940,undefined ResourceFileReadEntryIntoBuffer()
-undefined-return,1014db80,undefined ResourceFileGetCachedEntryBuffer()
 undefined-return,1014dd70,undefined DecodeResourceLzss()
 undefined-return,1014de40,undefined ConfigFileConstructAndLoad()
-undefined-return,1014df10,undefined ConfigFileLoad()
 undefined-return,1014dfe0,undefined ConfigParseLines()
 undefined-return,1014ea90,undefined ConfigEnumerateSectionKeys()
 undefined-return,1014ec90,undefined ConfigFindSectionKey()
 undefined-return,1014ed20,undefined ConfigSetSectionEntryBytes()
 undefined-return,1014f0e0,undefined ConfigGetFloatOrDefault()
-undefined-return,101507a0,undefined PointerArrayConstruct()
 undefined-return,101509c0,undefined CrtStackProbe()
 undefined-return,10150a2d,undefined CrtArrayConstructorIterator()
 undefined-return,10150a97,undefined CrtArrayConstructorUnwind()
@@ -6487,9 +6514,12 @@ untyped-this,10003470,void __thiscall NetworkPublishMasterStatus(void * this)
 untyped-this,10003500,void __thiscall NetworkPublishMasterShutdownCandidate(void * this)
 untyped-this,10003590,void __thiscall NetworkBeginMasterListQuery(void * this)
 untyped-this,100039f0,"void __thiscall NetworkCloseSocketRecord(void * this, ShineNetworkSocket * param_1)"
+untyped-this,10003a30,"int __thiscall NetworkReceiveSocketMessage(void * this, int param_1)"
 untyped-this,10003b10,void __thiscall NetworkSubsystemInitialize(void * this)
 untyped-this,10003db0,void __thiscall NetworkSubsystemShutdown(void * this)
 untyped-this,100040f0,"int __thiscall NetworkValidateGameMessageHeader(void * this, ShineNetworkSocket * socket, ShineSizeBuffer * message)"
+untyped-this,10004460,"int __thiscall DatagramSendGameMessage(void * this, int param_1, int param_2)"
+untyped-this,10005cf0,"int __thiscall DatagramResolveAndSendConnectRequest(void * this, undefined4 param_1)"
 untyped-this,1000a5a0,void __thiscall FreeArrayAtObject4(void * this)
 untyped-this,1000aa20,void __thiscall ClientCopyGlobalVectorArrayRecords(void * this)
 untyped-this,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, int trace_hit, float * pos, float radius)"
@@ -6499,6 +6529,7 @@ untyped-this,1000d070,void __thiscall ClientFreeGameArraysAndObjects(void * this
 untyped-this,1000d240,"CMaterial * __thiscall ClientTraceHitSurfaceMaterial(void * this, float * start, float * end, float * mins, float * maxs)"
 untyped-this,1000d6c0,"void __thiscall ClientWriteGameMemoryDump(void * this, uint param_1)"
 untyped-this,1000de70,"void __thiscall ClientResetSnapshotObjectInterpolation(void * this, CCObject * param_1)"
+untyped-this,1000ec40,"void __thiscall ClientUpdateAndQueueSnapshotObject(void * this, int param_1)"
 untyped-this,1000f440,"void __thiscall ClientEmitEntitySpriteEffect(void * this, int nEffectId)"
 untyped-this,10012b70,"void __thiscall ClientDispatchPlayerStateSnapshotEvents(void * this, CPlayerState * new_ps, CPlayerState * old_ps)"
 untyped-this,10017130,"void __thiscall ClientUpdateWeaponProjectileObject(void * this, int param_1)"
@@ -6506,6 +6537,7 @@ untyped-this,10018d10,"void * __thiscall AviRecorderDeletingDestructor(void * th
 untyped-this,10018e80,"uint __thiscall AviRecorderWriteVideoFrame(void * this, int * param_1)"
 untyped-this,10018ed0,void __thiscall AviRecorderCloseAndExitLibrary(void * this)
 untyped-this,10018f90,"int __thiscall AviPlayerOpenFile(void * this, uint param_1)"
+untyped-this,100195d0,"int __thiscall AviPlayerStartVideoClock(void * this, int param_1)"
 untyped-this,10019980,"int __thiscall AviPlayerStartAudio(void * this, int param_1, uint param_2, int param_3)"
 untyped-this,10019ad0,"int __thiscall AviPlayerReadAudioBlocks(void * this, int param_1)"
 untyped-this,10019b70,int __thiscall AviPlayerQueueAudioBlocks(void * this)
@@ -6520,26 +6552,34 @@ untyped-this,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectPara
 untyped-this,1001bc50,"void __thiscall StepViewWeaponBobOrSpring(void * this, float fDeltaTime)"
 untyped-this,1001bd50,void __thiscall InitializeVectorRecordDefaults_1001bd50(void * this)
 untyped-this,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, float dt)"
+untyped-this,1001d310,"void __thiscall ClientInputGetUserCommand(void * this, uint param_1, undefined4 * param_2)"
 untyped-this,1001fa20,void __thiscall ClientInitializeHudResources(void * this)
 untyped-this,1001fb30,"void __thiscall ClientHudSetField08(void * this, uint param_1)"
+untyped-this,10021da0,"void __thiscall ClientDrawCrosshair(void * this, int param_1)"
 untyped-this,10022ff0,"void __thiscall ClientDrawHudAtlasIcon(void * this, int x, int y)"
 untyped-this,10023b70,void __thiscall ClientDrawAndHandleChatInput(void * this)
 untyped-this,10024b50,void __thiscall CommandMenuClearKeyState(void * this)
 untyped-this,10024b80,"void __thiscall CommandMenuQueueKeyDown(void * this, uint param_1)"
 untyped-this,10024bb0,"void __thiscall CommandMenuQueueKeyUp(void * this, int param_1)"
 untyped-this,10024c50,"void __thiscall CommandMenuHandleKeyDown(void * this, int param_1, uint param_2)"
+untyped-this,10024c80,"void __thiscall CommandMenuHandleKeyUp(void * this, void * param_1, int param_2)"
 untyped-this,10024ca0,"uint __thiscall CommandMenuConsumeKeyRelease(void * this, uint param_1)"
 untyped-this,10025980,void __thiscall ClientDrawAndHandleTauntMenu(void * this)
 untyped-this,10025b20,"void __thiscall ClientRenderMapPreviewScene(void * this, undefined4 * viewport, int flags, undefined4 param_3, float fov, float * angles)"
 untyped-this,10038a80,void __thiscall UIInitializeMenuSystem(void * this)
 untyped-this,10038da0,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte param_1)"
 untyped-this,10038e20,"void __thiscall UiShowMissionResult(void * this, int param_1)"
+untyped-this,10039180,"void __thiscall UIMenuDispatchPointerMove(void * this, int param_1, int param_2)"
+untyped-this,10039650,"void __thiscall UIMenuDispatchCharacter(void * this, uint param_1)"
 untyped-this,100396e0,"void __thiscall UiShowStatusMessage(void * this, uint param_1)"
+untyped-this,100397e0,"void __thiscall UIMenuDispatchKey(void * this, int param_1, int param_2)"
 untyped-this,10039870,"void __thiscall UiSetMenuState(void * this, int param_1)"
 untyped-this,10039b30,void __thiscall DetachUIElementFromWindow(void * this)
 untyped-this,10039b50,void __thiscall UpdateUIElementPulseSine(void * this)
 untyped-this,10039c20,"void __thiscall UIContainerSetPositionAndResizeHandle(void * this, int param_1, int param_2)"
 untyped-this,10039c70,"void __thiscall UIContainerSetSizeAndResizeHandle(void * this, int param_1, int param_2)"
+untyped-this,10039d80,"int __thiscall UIWindowDetachChildByIndex(void * this, int param_1)"
+untyped-this,10039db0,"int __thiscall UIWindowDeleteChildByIndex(void * this, int param_1)"
 untyped-this,10039f70,void __thiscall UIElementSetVisible(void * this)
 untyped-this,10039f80,void __thiscall UIElementSetHidden(void * this)
 untyped-this,10039fa0,"void __thiscall UIElementSetFlag11b(void * this, byte param_1)"
@@ -6557,17 +6597,21 @@ untyped-this,1003a290,"void __thiscall UIWindowDispatchPointerRelease(void * thi
 untyped-this,1003a3b0,"void __thiscall UIWindowSetImageDescriptors(void * this, int * param_1, int * param_2)"
 untyped-this,1003a4c0,void __thiscall UIWindowDrawVisibleChildren(void * this)
 untyped-this,1003a500,"void __thiscall DrawUIElementChildText(void * this, int nChildIndex, int nOffsetX, int nOffsetY, int nArg5, int nArg6, int nArg7, int nArg8, int nArg9, int nArg10)"
+untyped-this,1003a590,"int __thiscall UIWindowMeasureFormattedTextWidth(void * this, char * param_1)"
 untyped-this,1003a5b0,"int __thiscall MeasureUIElementTextOrWidth(void * this, int nArg)"
 untyped-this,1003a5d0,"void __thiscall UIWindowCopyString64c(void * this, char * src)"
 untyped-this,1003a600,"uint __thiscall UIWindowHitTestExtraRectangles(void * this, uint param_1, uint param_2)"
 untyped-this,1003a660,"uint __thiscall UIWindowHitTestFlaggedRectangle(void * this, uint param_1, uint param_2)"
+untyped-this,1003a6b0,"int __thiscall UIWindowHitTestBoundsOrExtra(void * this, uint param_1, uint param_2)"
 untyped-this,1003a6f0,"void __thiscall UIWindowDrawChildImageAtOffset(void * this, int child_idx, int offset_x, int offset_y, uint flags)"
 untyped-this,1003a740,"void __thiscall DrawUIElementChildRect(void * this, int nChildIndex, int * pRect, int nUnk)"
 untyped-this,1003a7b0,"void __thiscall UIWindowCopyString854(void * this, char * src)"
 untyped-this,1003a7e0,void __thiscall UIWindowNotifyChildrenAttached(void * this)
 untyped-this,1003a830,"void __thiscall UIWindowHandleCloseKey(void * this, int param_1)"
 untyped-this,1003a860,void __thiscall RemoveUIElementAndNotifyClose(void * this)
+untyped-this,1003a890,"void __thiscall UIWindowSetChildAreaRectangle(void * this, undefined4 * param_1)"
 untyped-this,1003a8c0,"void __thiscall UIWindowDispatchCharToFocusedChild(void * this, uint param_1)"
+untyped-this,1003a8e0,"void __thiscall UIWindowHandleKeyAndFocus(void * this, void * param_1, int param_2)"
 untyped-this,1003a9e0,"uint __thiscall UITextEditTranslateKeyChar(void * this, uint key_char)"
 untyped-this,1003aa40,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003aa90,void __thiscall UiComponentResetCursorManager(void * this)
@@ -6582,12 +6626,16 @@ untyped-this,1003ada0,"int __thiscall AttachUIWindowToContainer(void * this, voi
 untyped-this,1003ade0,void __thiscall NotifyActiveUIWindowAction(void * this)
 untyped-this,1003ae00,"void __thiscall UiComponentContainerActivateWindow(void * this, int param_1)"
 untyped-this,1003aec0,"int __thiscall UiComponentContainerAddWindow(void * this, int param_1, byte param_2)"
+untyped-this,1003afd0,"int __thiscall UiComponentContainerRemoveWindow(void * this, int param_1)"
+untyped-this,1003b0d0,"int __thiscall UiRemoveIndexedComponent(void * this, int param_1)"
 untyped-this,1003b1a0,"void __thiscall UiComponentContainerClearWindowSlot(void * this, int param_1)"
 untyped-this,1003b1c0,void __thiscall UiComponentContainerDrawWindowsAndCursor(void * this)
 untyped-this,1003b220,void __thiscall UpdateUIContainerChildLayouts(void * this)
 untyped-this,1003b250,"void __thiscall UiComponentContainerDispatchPointerMove(void * this, int param_1, int param_2)"
+untyped-this,1003b390,"void __thiscall UiComponentContainerPointerPress(void * this, void * param_1, uint param_2, uint param_3)"
 untyped-this,1003ba00,"void __thiscall DrawUIElementSlotQuad(void * this, int nSlotIndex, int * pRect, void * pDrawDesc)"
 untyped-this,1003c0c0,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)"
+untyped-this,1003c0d0,"void __thiscall UIControlInvokeCallback128(void * this, int param_1, undefined4 param_2)"
 untyped-this,1003c100,"void * __thiscall UIControlDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003c150,"void __thiscall UIElementSetPosition(void * this, uint param_1, uint param_2)"
 untyped-this,1003c170,"void __thiscall UIElementSetSize(void * this, uint param_1, uint param_2)"
@@ -6597,9 +6645,11 @@ untyped-this,1003c800,"void * __thiscall UILabelDeletingDestructor(void * this, 
 untyped-this,1003c8c0,void __thiscall UILabelDraw(void * this)
 untyped-this,1003c990,void __thiscall UILabelClearTextSegments(void * this)
 untyped-this,1003ca00,"void __thiscall UILabelSetText(void * this, char * text)"
+untyped-this,1003ca90,"void __thiscall UILabelSetTextColor(void * this, undefined4 * param_1)"
 untyped-this,1003cb60,void __thiscall UILabelRebuildTextLayout(void * this)
 untyped-this,1003cf20,"void __thiscall SetUILabelSizeAndRebuildLayout(void * this, int width, int height)"
 untyped-this,1003cf40,void __thiscall UILabelNotifyAndRebuildLayout(void * this)
+untyped-this,1003d010,"undefined4 * __thiscall UITextImageControlInitialize(void * this, undefined4 param_1)"
 untyped-this,1003d0b0,"void * __thiscall UITextImageControlDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003d0d0,void __thiscall ResetUITextImageControlState(void * this)
 untyped-this,1003d0f0,"void __thiscall IgnoreUIElementStub1003d0f0(void * this, int x, int y)"
@@ -6612,6 +6662,7 @@ untyped-this,1003d250,void __thiscall UITextImageControlUpdateLayout(void * this
 untyped-this,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * this, uint * desc1, uint * desc2, uint * desc3)"
 untyped-this,1003d5d0,void __thiscall UITextImageControlResolveImages(void * this)
 untyped-this,1003d600,"void __thiscall UITextImageControlSetImageDescriptors(void * this, int * img_a, int * img_b, int * img_c)"
+untyped-this,1003d790,"undefined4 * __thiscall UIScrollbarInitialize(void * this, undefined4 param_1)"
 untyped-this,1003d810,"void * __thiscall UIControlDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003d830,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, byte flag)"
@@ -6644,6 +6695,7 @@ untyped-this,1003ee60,void __thiscall UIImageControlResolveBothDescriptors(void 
 untyped-this,1003ee80,void __thiscall DestructUIImageDerived10156e54(void * this)
 untyped-this,1003ee90,"void __thiscall UIImageControlSetFirstDescriptor(void * this, int * param_1)"
 untyped-this,1003f070,"void __thiscall InvokeUIControlCallbackAt124(void * this, int button, int x, int y)"
+untyped-this,1003f080,"void __thiscall UITextEditHandleKey(void * this, void * param_1, uint param_2)"
 untyped-this,1003f2d0,void __thiscall UITextEditUpdateViewportAndCaret(void * this)
 untyped-this,1003f480,"void __thiscall UITextEditSetSupplementalTextUnchecked(void * this, char * param_1)"
 untyped-this,1003f4c0,"void __thiscall UITextEditSetText(void * this, char * param_1)"
@@ -6662,6 +6714,7 @@ untyped-this,10040450,void __thiscall UIControlDrawWindowImages_10040450(void * 
 untyped-this,100408c0,"void __thiscall HandleUIMultiImageControlMouseEvent(void * this, int x, int y)"
 untyped-this,10040990,void __thiscall UICursorManagerDrawCurrentImage(void * this)
 untyped-this,10040bc0,"void * __thiscall UIKeyBindingControlScalarDeletingDestructor(void * this, byte param_1)"
+untyped-this,10040f80,"void __thiscall UIKeyBindingControlCaptureKey(void * this, void * param_1, int param_2)"
 untyped-this,10040fd0,void __thiscall UIKeyBindingControlResolveImages(void * this)
 untyped-this,100411d0,void __thiscall UIKeyBindingControlLoadBindings(void * this)
 untyped-this,100412a0,"void __thiscall UIKeyBindingControlAddKey(void * this, int param_1, char param_2)"
@@ -6669,6 +6722,7 @@ untyped-this,100417a0,void __thiscall UIKeyBindingControlUpdateDisplayText(void 
 untyped-this,100419b0,void __thiscall UIKeyBindingControlWriteConfig(void * this)
 untyped-this,10041b20,"void __thiscall UIKeyBindingControlRegisterKey(void * this, uint param_1)"
 untyped-this,10041c80,"void * __thiscall UIChoiceControlScalarDeletingDestructor(void * this, byte param_1)"
+untyped-this,10041ee0,"void __thiscall UIChoiceControlSelectAtPoint(void * this, int param_1, int param_2, int param_3)"
 untyped-this,10041f40,"void __thiscall UIChoiceControlUpdateHoveredAtPoint(void * this, uint x, uint y)"
 untyped-this,10041fc0,void __thiscall UIChoiceControlResolveImages(void * this)
 untyped-this,100421c0,void __thiscall UIChoiceControlLayoutItems(void * this)
@@ -6716,6 +6770,11 @@ untyped-this,100456b0,"void __thiscall UIWrappedTextListAppendText(void * this, 
 untyped-this,100457e0,void __thiscall UIWrappedTextListUpdateVisibleRange(void * this)
 untyped-this,10045890,void __thiscall UIWrappedTextListClearText(void * this)
 untyped-this,10045950,void __thiscall UIWrappedTextListResolveImages(void * this)
+untyped-this,10045970,"void __thiscall Copy40ByteRecord(void * this, undefined4 * param_1)"
+untyped-this,100459c0,"void __thiscall Copy48ByteRecord(void * this, undefined4 * param_1)"
+untyped-this,10045a10,"void __thiscall Array48ByteElementsGrowCount(void * this, int param_1)"
+untyped-this,10045a60,"void __thiscall PointerVectorGrowCount(void * this, int param_1)"
+untyped-this,10045fb0,"int __thiscall ClientBeginRenderFrame(void * this, undefined4 param_1)"
 untyped-this,10046010,void __thiscall ClientEndRenderFrame(void * this)
 untyped-this,100470d0,void __thiscall SoundRegisterConsoleVariablesOnce(void * this)
 untyped-this,10047200,void __thiscall SoundInitializeConfiguredBackend(void * this)
@@ -6759,11 +6818,13 @@ untyped-this,1005bd90,"void __thiscall InvokeEntityCallbackAtE8(void * this, voi
 untyped-this,1005bdc0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)"
 untyped-this,1005bde0,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)"
 untyped-this,1005c2f0,"float __thiscall GetClampedPlayerStatSum(void * this, CPlayerState * player_state)"
+untyped-this,1005c530,"void __thiscall ServerObjectWriteSaveRecord(void * this, FILE * param_1, undefined4 param_2)"
 untyped-this,1005c630,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)"
 untyped-this,1005c750,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1005c8a0,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)"
 untyped-this,1005c950,"void __thiscall InputRegisterKeyBinding(void * this, int key_code, int modifiers, char * cmd_name, int flags, char * desc)"
 untyped-this,1005ccb0,void __thiscall ClearObjectFields4And8(void * this)
+untyped-this,1005da60,"void __thiscall InputDispatchMouseMotionAxes(void * this, int param_1, int param_2)"
 untyped-this,1005db10,"void * __thiscall DestroyEntityBase1005db10(void * this, byte flags)"
 untyped-this,1005db50,"void * __thiscall DeletingDestructInputObject(void * this, uint flags)"
 untyped-this,1005dcd0,void __thiscall ConstructSystemServiceBase(void * this)
@@ -6786,12 +6847,14 @@ untyped-this,10062ad0,"void __thiscall PrintItemCountObjectFieldDescriptors(void
 untyped-this,10062b30,"void * __thiscall CSBaseItemObjectDeletingDestructor(void * this, byte param_1)"
 untyped-this,10063030,"bool __thiscall PickupOrActivateItemEntityWrapper(void * this, CEntity * activator)"
 untyped-this,10063800,"void * __thiscall CSAmmoItemObjectScalarDeletingDestructor(void * this, byte param_1)"
+untyped-this,100638e0,"bool __thiscall ItemInvokePickupCallback(void * this, int param_1, int param_2)"
 untyped-this,10063e20,"void * __thiscall CSArmorItemObjectScalarDeletingDestructor(void * this, byte param_1)"
 untyped-this,10064030,"uint __thiscall ItemPickupTouch(void * this, int param_1)"
 untyped-this,100641b0,CEntity * __thiscall CSBaseItemObjectConstruct(void * this)
 untyped-this,10064250,"void * __thiscall CSBaseItemObjectScalarDeletingDestructor(void * this, byte param_1)"
 untyped-this,100642b0,"void __thiscall ItemHideAndScheduleRespawn(void * this, uint param_1)"
 untyped-this,10064300,void __thiscall ItemRespawnThink(void * this)
+untyped-this,10064370,"void __thiscall ItemHandleTouch(void * this, int param_1, int param_2, int param_3)"
 untyped-this,10064440,void __thiscall InitializeBaseItemEntityOnSpawn(void * this)
 untyped-this,10064730,void __thiscall ActivateBaseItemOnSpawn(void * this)
 untyped-this,10064810,"void __thiscall WriteEntityItemCountFields(void * this, void * writer)"
@@ -6811,12 +6874,14 @@ untyped-this,10066d70,void __thiscall BotResolvePartialGroundSavedFields(void * 
 untyped-this,10067020,"int __thiscall ParseBotObjectKeyValue(void * this, char * key, char * value)"
 untyped-this,10067060,"void __thiscall PrintMangleObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,10067090,"void * __thiscall BotObjectDeletingDestructor(void * this, byte param_1)"
+untyped-this,10067390,"uint __thiscall BotTraceVisibilityToObject(void * this, void * param_1)"
 untyped-this,10067880,void __thiscall BotBroadcastPlayerInfo(void * this)
 untyped-this,10067970,void __thiscall BotBroadcastRemovalMessages(void * this)
 untyped-this,10067d40,void * __thiscall ConstructBotObjectBase10158554(void * this)
 untyped-this,10067d90,"void * __thiscall DeletingDestructBotObjectBase10158554(void * this, uint flags)"
 untyped-this,10067db0,void __thiscall DestructBotObjectBase10158554(void * this)
 untyped-this,10067ef0,void __thiscall ServerObjectResolveInitialAngleSavedFields(void * this)
+untyped-this,100680b0,"void __thiscall ServerPhysicsIntegrateVelocityAndDamping(void * this, float param_1)"
 untyped-this,10068570,"void __thiscall ComputeRotatedEntityVectorsAndAngles(void * this, int param_1, int param_2, float * pfPos, float * pfAngles, undefined4 param_5, float fAngle)"
 untyped-this,10068880,"void __thiscall ComputeRotatedBasisAndWrapAngles(void * this, int param_1, float * pfPos, float * pfAngles, float * pfOutVec, undefined4 param_5, float fAngle, int param_7)"
 untyped-this,10068e80,void __thiscall ClearEntityPhysicsVector4CC(void * this)
@@ -6863,6 +6928,7 @@ untyped-this,1006bf80,void __thiscall ResolveMovedGeomModelExpFactorFields(void 
 untyped-this,1006c070,"int __thiscall ParseMovedGeomModelKeyValue(void * this, char * key, char * value)"
 untyped-this,1006c0e0,"void __thiscall PrintMangleAndEntityDescriptors1006c0e0(void * this, FILE * file)"
 untyped-this,1006c770,CSMovedGeomModelObject * __thiscall CSMGMBreakableObjectConstruct(void * this)
+untyped-this,1006c830,"void __thiscall CSMGMBreakableObjectPrintFields(void * this, FILE * param_1)"
 untyped-this,1006c870,"void * __thiscall CSMGMBreakableObjectScalarDeletingDestructor(void * this, byte param_1)"
 untyped-this,1006cd40,"int __thiscall ReadServerMapCvarObjectFields(void * this, void * pArchive, void * pContext)"
 untyped-this,1006cd80,"void __thiscall PrintCSMGMButtonObjectFields(void * this, void * out)"
@@ -6871,6 +6937,7 @@ untyped-this,1006d840,"int __thiscall ParseKranKeyValue(void * this, char * key,
 untyped-this,1006d8a0,"void __thiscall PrintPausizeObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1006d8e0,"void * __thiscall DeletingDestructCSMGMCranObject(void * this, uint flags)"
 untyped-this,1006da80,void __thiscall ResetKranStateFlags(void * this)
+untyped-this,1006ddb0,"int __thiscall KranMoveTowardDestination(void * this, int param_1)"
 untyped-this,1006dfe0,void __thiscall KranStepMovement(void * this)
 untyped-this,1006e840,int __thiscall KranStartNextMoveOrWait(void * this)
 untyped-this,1006e940,void __thiscall KranPopPathWaypoint(void * this)
@@ -6915,6 +6982,7 @@ untyped-this,10072f90,"void * __thiscall DeletingDestructCSMovedGeomModelObject(
 untyped-this,10073300,void __thiscall UpdateMoverTargetAndVelocity(void * this)
 untyped-this,10073870,void __thiscall StepMoverTowardTarget(void * this)
 untyped-this,10073ed0,void __thiscall StartMoverToSelectedEndpoint(void * this)
+untyped-this,100742e0,"void __thiscall TriggerSoundAndForwardTouch(void * this, int param_1)"
 untyped-this,10074420,void __thiscall DispatchMoverPendingState(void * this)
 untyped-this,10074440,void __thiscall ResolveMovedGeomModelTargets(void * this)
 untyped-this,10074ff0,void __thiscall PrecacheMovedGeomModelSounds(void * this)
@@ -7037,6 +7105,7 @@ untyped-this,100ecd20,"void __thiscall ClearIdealObjectReference100ecd20(void * 
 untyped-this,100ecd50,int __thiscall CIdealSentenceObjectEstimateMemorySize(void * this)
 untyped-this,100ecdf0,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte param_1)"
 untyped-this,100ece20,"int __thiscall IdealBucketFindEntryByTypeAndKey(void * this, int param_1, int param_2)"
+untyped-this,100ece70,"int __thiscall IdealBucketInsertSortedEntries(void * this, int param_1)"
 untyped-this,100ecfe0,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)"
 untyped-this,100ed030,"void * __thiscall DeletingDestructIdealObjectType9(void * this, uint flags)"
 untyped-this,100ed060,"void __thiscall IdealObjectParseIncludeKey(void * this, uint param_1, uint param_2)"
@@ -7060,6 +7129,7 @@ untyped-this,100efec0,"void __thiscall DispatchIdealObjectEntries(void * this, v
 untyped-this,100eff10,"bool __thiscall CIdealObjectParseSerializedClassname(void * this, uint param_1, uint param_2)"
 untyped-this,100eff40,"void __thiscall LinkIdealObjectAndLoadXFile(void * this, void * pContext)"
 untyped-this,100f0010,"int __thiscall FormatIdealObjectSummaryString(void * this, char * out_buf)"
+untyped-this,100f0260,"int __thiscall CIdealObjectResolveSerializedReferenceFields(void * this, int * param_1)"
 untyped-this,100f0350,void * __thiscall DeserializeIdealObjectFromGlobals(void * this)
 untyped-this,100f06f0,"void * __thiscall DeletingDestructIdealBucketTable12(void * this, uint flags)"
 untyped-this,100f0720,"int __thiscall FindIdealBucket12EntryByName(void * this, char * name, int key, byte flags, char mode)"
@@ -7144,6 +7214,7 @@ untyped-this,10122960,"void __thiscall StepPlayerMovementSimulation(void * this,
 untyped-this,10122a50,void __thiscall UpdatePlayerWishMovementVectors(void * this)
 untyped-this,10123080,"uint __thiscall TryStepUpPlayerMove(void * this, char bCheckStep)"
 untyped-this,10123a30,bool __thiscall CheckBotCanStandAtPos(void * this)
+untyped-this,10123a90,"void __thiscall PlayerAccelerateAirVelocity(void * this, float * param_1, float param_2)"
 untyped-this,10123b60,"void __thiscall CommandBufferAppendText(void * this, char * text)"
 untyped-this,10123bd0,"void __thiscall CommandBufferPrependText(void * this, char * param_1)"
 untyped-this,10123c80,void __thiscall CommandBufferExecutePending(void * this)
@@ -7163,6 +7234,7 @@ untyped-this,10127850,"void __thiscall PrintHierarchyTree10127850(void * this, _
 untyped-this,101289d0,"void __thiscall BuildClippedBrushWinding(void * this, int param_1, int param_2, int param_3, int param_4, float * param_5, int param_6, int param_7, undefined4 param_8, int param_9, int * param_10, int * param_11, undefined4 param_12, undefined4 param_13)"
 untyped-this,1012bfd0,void __thiscall MciOpenDiscTray(void * this)
 untyped-this,1012c010,void __thiscall MciCloseDiscTray(void * this)
+untyped-this,1012c150,"void __thiscall MciPlayAudioTrack(void * this, uint param_1, int param_2)"
 untyped-this,1012c340,void __thiscall MciStopPlayback(void * this)
 untyped-this,1012c3a0,void __thiscall MciPausePlayback(void * this)
 untyped-this,1012c400,void __thiscall MciResumePlayback(void * this)
@@ -7175,6 +7247,7 @@ untyped-this,1012d8b0,bool __thiscall WinsockSendMasterShutdownCandidate(void * 
 untyped-this,1012d940,"void __thiscall WinsockSetListen(void * this, int param_1)"
 untyped-this,1012da20,int __thiscall WinsockOpenClientPortRange(void * this)
 untyped-this,1012da50,"void __thiscall WinsockCloseSocket(void * this, int param_1)"
+untyped-this,1012db30,"int __thiscall WinsockEnableBroadcast(void * this, undefined4 param_1)"
 untyped-this,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority, int channel_flags)"
 untyped-this,1012eb20,"int __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)"
 untyped-this,1012ebe0,void __thiscall SoftwareSoundMixerUpdate(void * this)
@@ -7187,6 +7260,7 @@ untyped-this,1012ef10,int __thiscall InitializeWaveOutAudioDevice(void * this)
 untyped-this,1012f2b0,void __thiscall SubmitWaveOutAudioBuffers(void * this)
 untyped-this,1012f3c0,"void __thiscall MixAndSubmitWaveOutSamples(void * this, int sampleEnd)"
 untyped-this,1012f580,"void __thiscall MixSoftwareSoundSamplesToBuffer(void * this, int nEndSampleTime)"
+untyped-this,1012f7f0,"uint * __thiscall MemoryPoolAllocate(void * this, int param_1, uint param_2)"
 untyped-this,101301f0,void __thiscall DumpMemoryAllocationStatus(void * this)
 untyped-this,101304e0,void __thiscall VerifyMemoryPoolFreeListLinks(void * this)
 untyped-this,10130670,"void * __thiscall GetInputKeySlotByIndex(void * this, uint packed_handle)"
@@ -7353,6 +7427,8 @@ untyped-this,10147fa0,"void __thiscall DispatchCommandLineArguments(void * this,
 untyped-this,10147fe0,"void __thiscall HandleHelpCommandLineArg(void * this, int argc, char * * argv, int * arg_idx)"
 untyped-this,101499c0,void * __thiscall ConstructHashBucket256(void * this)
 untyped-this,101499f0,"void * __thiscall DeletingDestructHashBucket256(void * this, uint flags)"
+untyped-this,10149a20,"int __thiscall RegistryFindNameAndShortTag(void * this, int param_1, byte * param_2, short param_3)"
+untyped-this,10149ab0,"void __thiscall RegistryInsertNameAndShortTag(void * this, int param_1)"
 untyped-this,10149b80,void __thiscall RegistryInitializeNameBuckets(void * this)
 untyped-this,10149ba0,"void * __thiscall RegistryConstructNamedTaggedEntry(void * this, uint key_id, int register_in_table, uint value, ushort tag_a, ushort tag_b)"
 untyped-this,10149bf0,"void * __thiscall DeletingDestructBucketEntry10149bf0(void * this, uint flags)"
@@ -7360,7 +7436,9 @@ untyped-this,10149c10,void __thiscall DestructAndUnlinkBucketEntry(void * this)
 untyped-this,10149c30,void __thiscall RegistryInitializeDualBuckets(void * this)
 untyped-this,10149ce0,"void * __thiscall DeletingDestructRegistryDualIndex(void * this, uint flags)"
 untyped-this,10149db0,"int __thiscall RegistryCreateByNumericPair(void * this, int param_1, int param_2)"
+untyped-this,10149e10,"void __thiscall RegistryInsertDualIndexedFactory(void * this, int param_1)"
 untyped-this,10149f30,"int __thiscall RegistryCreateByNameAndNumericPair(void * this, byte * param_1, int param_2, int param_3)"
+untyped-this,10149fc0,"int __thiscall RegistryFindNameString(void * this, byte * param_1)"
 untyped-this,1014a0a0,"void * __thiscall DeletingDestructTwoListLinks1014a0a0(void * this, uint flags)"
 untyped-this,1014a0c0,void __thiscall DestructTwoListLinks_1014a0c0(void * this)
 untyped-this,1014a0f0,void * __thiscall ConstructPackedBucketTable1015c9fc(void * this)
@@ -7390,11 +7468,15 @@ untyped-this,1014bee0,"void * __thiscall VoiceObjectScalarDeletingDestructor(voi
 untyped-this,1014c170,void __thiscall VoiceObjectPrecacheSoundAndInitialize(void * this)
 untyped-this,1014c9f0,"int * __thiscall NameTableFindOrAdd(void * this, char * text, int mode)"
 untyped-this,1014cf50,void __thiscall FreeArrayAtObject40c(void * this)
+untyped-this,1014cf90,"int * __thiscall ResourceFileAcquireNamedCacheSlot(void * this, char * param_1)"
 untyped-this,1014d0d0,void __thiscall ResourceFileReleaseCacheSlot(void * this)
+untyped-this,1014d230,"int __thiscall ResourceFileOpenAndReadDirectory(void * this, uint param_1)"
 untyped-this,1014d630,"int __thiscall ResourceFileFindEntryByName(void * this, char * param_1)"
+untyped-this,1014db80,"int __thiscall ResourceFileGetCachedEntryBuffer(void * this, int param_1)"
 untyped-this,1014dda0,"void __thiscall FreeVariantBufferNode(void * this, void * node)"
 untyped-this,1014ddf0,"void * __thiscall ConfigFileDeletingDestructor(void * this, byte param_1)"
 untyped-this,1014de10,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte param_1)"
+untyped-this,1014df10,"int __thiscall ConfigFileLoad(void * this, char * param_1)"
 untyped-this,1014e980,"int __thiscall SaveIniConfigFile(void * this, char * pszFilename)"
 untyped-this,1014e9f0,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)"
 untyped-this,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, char * section_name, char * sub_name, void * callback, int user_data)"
@@ -7404,6 +7486,7 @@ untyped-this,1014f090,"void __thiscall ConfigClearSectionEntry(void * this, char
 untyped-this,1014f160,void __thiscall DestructConfigEngineObjectBase(void * this)
 untyped-this,10150510,"void * __thiscall ConstructNamedColorEntry(void * this, char * pszName, void * pColorRgba)"
 untyped-this,10150540,"void * __thiscall ConstructColorRgba(void * this, float fR, float fG, float fB, float fA)"
+untyped-this,101507a0,"undefined4 * __thiscall PointerArrayConstruct(void * this, int param_1, undefined4 param_2)"
 untyped-this,10150810,"void * __thiscall DeletingDestructPointerArray(void * this, uint flags)"
 untyped-this,10150890,void __thiscall PointerArrayClearElements(void * this)
 untyped-this,101508c0,"void __thiscall PointerArrayResize(void * this, int param_1)"
