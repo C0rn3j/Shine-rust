@@ -1769,6 +1769,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         locked_pvs_pos: std::cell::Cell::new(None),
         sonic_preshot_start: std::cell::Cell::new(None),
         light_styles,
+        animated_light_styles: HashMap::new(),
         base_lightmaps: Vec::new(),
         lightmap_ids: Vec::new(),
         no_mipmaps_textures: Vec::new(),
@@ -1776,6 +1777,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         lightmap_style_refs: Vec::new(),
         lightmaps_dirty: std::cell::Cell::new(false),
         last_light_styles_opt: std::cell::Cell::new(true),
+        last_lightstyle_tick: std::cell::Cell::new(0),
         breakables,
         debris_model: None,
         gib_models: Vec::new(),
@@ -1828,6 +1830,18 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
     assert!(map.breakables[0].broken);
     assert!(!map.light_styles[0].on);
     assert!(map.damage_breakable_ray([0.0, 0.0, 8.0], [1.0, 0.0, 0.0], 128.0, 20).is_none());
+
+    // SampleWorldAndDynamicLightingAtPoint (0x20049420): no-light-grid fallback,
+    // zero-distance dlight contribution, and unclamped direct light.
+    let (amb0, dir0, _) = map.sample_light_grid_and_dlights_scaled([0.0, 0.0, 0.0], &[], 0.5, 1.0);
+    assert!((amb0[0] - 182.0 / 255.0).abs() < 1e-5);
+    assert!((dir0[0] - 150.0 / 255.0).abs() < 1e-5);
+    let dlights = [([0.0, 0.0, 0.0], 128.0, [1.0, 0.5, 0.0])];
+    let (amb1, dir1, _) = map.sample_light_grid_and_dlights_scaled([0.0, 0.0, 0.0], &dlights, 0.5, 1.0);
+    let expected_contrib = (128.0f32 * 128.0 * 16.0) / (16.0 * 16.0) / 255.0;
+    assert!((amb1[0] - 182.0 / 255.0).abs() < 1e-5);
+    assert!((dir1[0] - (150.0 / 255.0 + expected_contrib)).abs() < 1e-4);
+    assert!(dir1[0] > 1.0, "direct light must stay unclamped until per-vertex dot shading");
 }
 
 #[test]
@@ -3083,8 +3097,11 @@ fn enter_breakable_lights_composite_lightmap_styles() {
     }).collect();
     assert!(!corlamp_styles.is_empty(), "enter.SLV CorLamp surfaces should reference breakable flare lightstyles >= 128");
     assert!((flare_fade_factor(0.0, 0.0, 10.0) - 1.0).abs() < 1e-6);
-    assert!((flare_fade_factor(10.0, 30.0, 10.0) - 0.0).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 10.0) - 1.0).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 10.125) - 0.5).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 10.25) - 0.0).abs() < 1e-6);
     assert!((flare_fade_factor(10.0, 30.0, 15.0) - 0.0).abs() < 1e-6);
+    assert!((flare_fade_factor(10.0, 30.0, 29.5) - 0.5).abs() < 1e-6);
     assert!((flare_fade_factor(10.0, 30.0, 9.0) - 1.0).abs() < 1e-6);
     assert!((flare_fade_factor(10.0, 30.0, 30.0) - 1.0).abs() < 1e-6);
     assert!(!light_styles.is_empty(), "enter.SLV should have toggled light_styles");
@@ -3120,6 +3137,28 @@ fn enter_breakable_lights_composite_lightmap_styles() {
     );
     assert_eq!(off_rgba, base_maps[lm_idx]);
     assert_ne!(on_rgba, off_rgba, "SLStyles should brighten the lightmap when enabled");
+}
+
+#[test]
+fn effector_light_styles_parse_and_animate_at_10hz() {
+    let parsed = parse_pipe_delimited_light_style("|1|0|0.5 0.25 0.1|");
+    assert_eq!(parsed, vec![[1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.5, 0.25, 0.1]]);
+    let mut anim = HashMap::new();
+    anim.insert(1, parsed);
+    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 0, true), [1.0, 1.0, 1.0]);
+    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 1, true), [0.0, 0.0, 0.0]);
+    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 2, true), [0.5, 0.25, 0.1]);
+    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 3, true), [1.0, 1.0, 1.0]);
+    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 0, false), [0.0, 0.0, 0.0]);
+
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.is_dir() { return; }
+    let scripts = EffectorScriptIndex::scan_directory(&data).unwrap();
+    let styles = parse_effector_light_styles(Some(&scripts));
+    assert_eq!(styles.get(&0).map(Vec::as_slice), Some(&[[1.0, 1.0, 1.0]][..]));
+    assert_eq!(styles.get(&1).map(Vec::as_slice), Some(&[[1.0, 1.0, 1.0], [0.0, 0.0, 0.0]][..]));
+    assert!(styles.get(&4).is_some_and(|f| f.len() > 10 && f[0] == [1.0, 0.0, 0.0]));
+    assert!(styles.contains_key(&16));
 }
 
 #[test]

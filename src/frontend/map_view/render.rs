@@ -1010,9 +1010,36 @@ impl LoadedMap {
             cam_pos
         };
         let lightmaps = opts.lightmaps && !opts.full_bright;
+        // ClientUpdateAnimatedColorTable (0x1000a890) advances lightstyles at 10.0 Hz.
+        let lightstyle_tick = (time_sec * 10.0).trunc() as i64;
         if opts.light_styles != self.last_light_styles_opt.get() {
             self.last_light_styles_opt.set(opts.light_styles);
             self.lightmaps_dirty.set(true);
+        }
+        if opts.light_styles && lightstyle_tick != self.last_lightstyle_tick.get() {
+            self.last_lightstyle_tick.set(lightstyle_tick);
+            if let Some(ref atlases) = self.style_atlases {
+                let has_animated = self.lightmap_style_refs.iter().any(|refs| {
+                    refs.iter().any(|&idx| {
+                        atlases.placements.get(idx).is_some_and(|p| {
+                            self.animated_light_styles
+                                .get(&p.style_index)
+                                .is_some_and(|frames| frames.len() > 1)
+                        })
+                    })
+                });
+                let has_fading_flare = self.surfaces.iter().any(|surf| {
+                    surf.flare.as_ref().is_some_and(|flare| {
+                        flare.breakable_light_style.is_some()
+                            && flare.fade_start_time > 0.0
+                            && time_sec + 0.01 >= flare.fade_start_time
+                            && time_sec <= flare.fade_end_time + 0.15
+                    })
+                });
+                if has_animated || has_fading_flare {
+                    self.lightmaps_dirty.set(true);
+                }
+            }
         }
         if self.lightmaps_dirty.get() {
             if let Some(ref atlases) = self.style_atlases {
@@ -1038,7 +1065,16 @@ impl LoadedMap {
                         &atlases.placements,
                         refs,
                         &atlases.images,
-                        |style_idx| light_style_rgb(&self.light_styles, &break_scale, style_idx, opts.light_styles),
+                        |style_idx| {
+                            light_style_rgb(
+                                &self.light_styles,
+                                &self.animated_light_styles,
+                                &break_scale,
+                                style_idx,
+                                lightstyle_tick,
+                                opts.light_styles,
+                            )
+                        },
                     );
                     unsafe {
                         glBindTexture(GL_TEXTURE_2D, tex_id);
@@ -3092,12 +3128,25 @@ impl LoadedMap {
                 (flare, flare.attached_lift, flare.attached_rotator)
             });
             for (flare, mover, rotator) in surf_flares.chain(entity_flares) {
-                let style_on = !opts.light_styles || flare.light_style.is_none_or(|style_idx| {
-                    self.light_styles
-                        .iter()
-                        .find(|s| s.style_index == style_idx)
-                        .is_none_or(|s| s.on)
-                });
+                let style_rgb = if opts.light_styles {
+                    flare.light_style.map_or([1.0, 1.0, 1.0], |style_idx| {
+                        if let Some(frames) = self.animated_light_styles.get(&style_idx)
+                            && !frames.is_empty()
+                        {
+                            frames[(lightstyle_tick.rem_euclid(frames.len() as i64)) as usize]
+                        } else {
+                            let s = self
+                                .light_styles
+                                .iter()
+                                .find(|s| s.style_index == style_idx)
+                                .map_or(1.0, |s| if s.on { 1.0 } else { 0.0 });
+                            [s, s, s]
+                        }
+                    })
+                } else {
+                    [1.0, 1.0, 1.0]
+                };
+                let style_on = style_rgb[0] > 0.001 || style_rgb[1] > 0.001 || style_rgb[2] > 0.001;
                 let lift = mover.and_then(|i| self.lifts.get(i));
                 let mut center = flare.center;
                 let mut normal = flare.normal;
@@ -3134,9 +3183,9 @@ impl LoadedMap {
 
                 for i in 0..3 { center[i] += to_camera[i] / distance; }
                 glBindTexture(GL_TEXTURE_2D, flare.texture_id);
-                let r = (flare.color[0] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
-                let g = (flare.color[1] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
-                let b = (flare.color[2] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
+                let r = (flare.color[0] * style_rgb[0] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
+                let g = (flare.color[1] * style_rgb[1] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
+                let b = (flare.color[2] * style_rgb[2] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
                 glColor4f(r, g, b, 1.0);
                 // EmitSpriteQuadVertices (0x2002f950): negative Scale scales linearly with distance.
                 let half_size = if flare.scale < 0.0 {

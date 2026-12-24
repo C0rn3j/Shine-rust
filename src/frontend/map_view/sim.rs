@@ -1957,8 +1957,9 @@ impl LoadedMap {
                         a[k] += (p[k] as f32) * w;
                         d[k] += (p[k + 3] as f32) * w;
                     }
-                    let lat = (p[6] as f32 / 255.0) * std::f32::consts::TAU;
-                    let lng = (p[7] as f32 / 255.0) * std::f32::consts::TAU;
+                    // g_aWave_sin_table[byte * 4] over 1024 entries => byte / 256.0 * TAU.
+                    let lat = (p[6] as f32 / 256.0) * std::f32::consts::TAU;
+                    let lng = (p[7] as f32 / 256.0) * std::f32::consts::TAU;
                     dv[0] += lng.cos() * lat.sin() * w;
                     dv[1] += lng.sin() * lat.sin() * w;
                     dv[2] += lat.cos() * w;
@@ -1971,7 +1972,7 @@ impl LoadedMap {
                     d[k] *= inv;
                 }
             }
-            // r_AmbientLightScale, r_DirectLightScale (normalized to 0..1)
+            // r_AmbientLightScale, r_DirectLightScale + 32.0 * flIdentity_light ambient floor.
             for k in 0..3 {
                 a[k] = (a[k] * ambient_scale + 32.0) / 255.0;
                 d[k] = (d[k] * direct_scale) / 255.0;
@@ -1979,7 +1980,9 @@ impl LoadedMap {
             let dir_n = normalize3_or(dv, self.sun_dir);
             (a, d, dir_n)
         } else {
-            ([0.35, 0.35, 0.35], [0.65, 0.65, 0.62], self.sun_dir)
+            // SampleWorldAndDynamicLightingAtPoint (0x20049420) fallback when nLight_grid_point_count == 0:
+            // ambient = (150.0 + 32.0) * flIdentity_light, direct = 150.0 * flIdentity_light.
+            ([(150.0 + 32.0) / 255.0; 3], [150.0 / 255.0; 3], self.sun_dir)
         };
         let d_mag = len3(dir_col);
         let mut weighted_dir = [ldir[0] * d_mag, ldir[1] * d_mag, ldir[2] * d_mag];
@@ -1988,10 +1991,13 @@ impl LoadedMap {
             let dist = len3(d);
             let clamped = dist.max(16.0);
             let contrib = (lrad * lrad * 16.0) / (clamped * clamped) / 255.0;
+            for k in 0..3 {
+                dir_col[k] += lcol[k] * contrib;
+            }
             if dist > 1e-4 {
+                let inv_dist = 1.0 / dist;
                 for k in 0..3 {
-                    dir_col[k] += lcol[k] * contrib;
-                    weighted_dir[k] += (d[k] / dist) * contrib;
+                    weighted_dir[k] += (d[k] * inv_dist) * contrib;
                 }
             }
         }
@@ -1999,9 +2005,11 @@ impl LoadedMap {
         if wlen > 1e-4 {
             ldir = [weighted_dir[0] / wlen, weighted_dir[1] / wlen, weighted_dir[2] / wlen];
         }
+        // OG clamps only ambient to nIdentity_light_byte (255 -> 1.0); direct stays unclamped
+        // until ambient + max(0, dot(N, L)) * direct is clamped per vertex in ComputeDirectionalVertexColor.
         for k in 0..3 {
             amb[k] = amb[k].clamp(0.0, 1.0);
-            dir_col[k] = dir_col[k].clamp(0.0, 1.0);
+            dir_col[k] = dir_col[k].max(0.0);
         }
         (amb, dir_col, ldir)
     }

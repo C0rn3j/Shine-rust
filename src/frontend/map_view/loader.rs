@@ -141,38 +141,132 @@ pub(super) fn parse_light_styles(entities: &[ParsedEntity<'_>]) -> Vec<LightStyl
     styles
 }
 
-/// A shot-out lamp goes dark instantly and stays out until the break window ends.
+/// Parse a pipe-delimited lightstyle sequence (`|r g b|...` or `|intensity|...`),
+/// matching `ParsePipeDelimitedFloatVectors` (`0x1000a5d0` in `ShineEng.dll`).
+pub(super) fn parse_pipe_delimited_light_style(spec: &str) -> Vec<[f32; 3]> {
+    let mut frames = Vec::new();
+    let mut rest = spec;
+    while let Some(start) = rest.find('|') {
+        let after_start = &rest[start + 1..];
+        let Some(end) = after_start.find('|') else { break };
+        let token = &after_start[..end];
+        let nums: Vec<f32> = token
+            .split_whitespace()
+            .take(4)
+            .filter_map(|s| s.parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .collect();
+        match nums.len() {
+            1 => frames.push([nums[0], nums[0], nums[0]]),
+            2 => frames.push([nums[0], nums[1], 1.0]),
+            3 | 4 => frames.push([nums[0], nums[1], nums[2]]),
+            _ => {}
+        }
+        rest = &after_start[end..];
+    }
+    frames
+}
+
+/// Parse `.Effector 'LightStyles'` (e.g. `Effectors/Vicont/Light.ses`) into animated
+/// per-index RGB frame tables, matching `EffectorCompileLightStyle` (`0x20039dc0`).
+pub(super) fn parse_effector_light_styles(
+    scripts: Option<&EffectorScriptIndex>,
+) -> HashMap<i32, Vec<[f32; 3]>> {
+    let mut out = HashMap::new();
+    let Some(tokens) = scripts.and_then(|s| s.get("LightStyles")) else {
+        return out;
+    };
+    let mut i = 0;
+    while i < tokens.len() {
+        if tokens[i].eq_ignore_ascii_case("lightstyle") {
+            let idx = tokens
+                .get(i + 1)
+                .and_then(|s| s.trim_matches('\'').parse::<i32>().ok());
+            if let Some(style_idx) = idx {
+                let mut j = i + 2;
+                let mut depth = 0i32;
+                while j < tokens.len() {
+                    if tokens[j] == "(" {
+                        depth += 1;
+                    } else if tokens[j] == ")" {
+                        depth -= 1;
+                        if depth <= 0 {
+                            j += 1;
+                            break;
+                        }
+                    } else if tokens[j].eq_ignore_ascii_case("valuestring") {
+                        let mut k = j + 1;
+                        if tokens.get(k).is_some_and(|t| t == "=") {
+                            k += 1;
+                        }
+                        if let Some(raw) = tokens.get(k) {
+                            let frames = parse_pipe_delimited_light_style(raw.trim_matches('\''));
+                            if !frames.is_empty() {
+                                out.insert(style_idx, frames);
+                            }
+                        }
+                    }
+                    j += 1;
+                }
+                i = j;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+/// Breakable lamp lightstyle fade envelope matching `ClientUpdateAnimatedColorTable`
+/// (`0x1000a890` in `ShineEng.dll`): 0.25s linear fade-out, dark middle, 1.0s linear fade-in.
 pub(super) fn flare_fade_factor(fade_start: f32, fade_end: f32, time_sec: f32) -> f32 {
-    if fade_start == 0.0 || time_sec < fade_start || fade_end <= time_sec {
-        1.0
+    if fade_start == 0.0 || time_sec + 0.01 < fade_start || fade_end <= time_sec {
+        return 1.0;
+    }
+    let elapsed = time_sec - fade_start;
+    if elapsed < 0.25 {
+        (1.0 - elapsed * 4.0).clamp(0.0, 1.0)
     } else {
-        0.0
+        let remaining = fade_end - time_sec;
+        if remaining < 1.0 {
+            (1.0 - remaining).clamp(0.0, 1.0)
+        } else {
+            0.0
+        }
     }
 }
 
 pub(super) fn light_style_rgb(
     light_styles: &[LightStyleState],
+    animated_styles: &HashMap<i32, Vec<[f32; 3]>>,
     break_scale: &HashMap<i32, f32>,
     style_index: i32,
+    tick: i64,
     enabled: bool,
 ) -> [f32; 3] {
     if !enabled {
         return [0.0, 0.0, 0.0];
     }
-    let mut scale = if !(32..128).contains(&style_index) {
-        light_styles
+    let mut rgb = if let Some(frames) = animated_styles.get(&style_index) && !frames.is_empty() {
+        let frame_idx = (tick.rem_euclid(frames.len() as i64)) as usize;
+        frames[frame_idx]
+    } else if !(32..128).contains(&style_index) {
+        let s = light_styles
             .iter()
             .find(|s| s.style_index == style_index)
-            .map_or(1.0, |s| if s.on { 1.0 } else { 0.0 })
+            .map_or(1.0, |s| if s.on { 1.0 } else { 0.0 });
+        [s, s, s]
     } else if light_styles.iter().find(|s| s.style_index == style_index).is_some_and(|s| s.on) {
-        1.0
+        [1.0, 1.0, 1.0]
     } else {
-        0.0
+        [0.0, 0.0, 0.0]
     };
     if let Some(&f) = break_scale.get(&style_index) {
-        scale *= f;
+        rgb[0] *= f;
+        rgb[1] *= f;
+        rgb[2] *= f;
     }
-    [scale, scale, scale]
+    rgb
 }
 
 pub(super) fn normalize_speaker_sound(raw: &str) -> Option<String> {
@@ -656,6 +750,7 @@ where
         .collect();
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
+    let animated_light_styles = parse_effector_light_styles(scripts.as_ref());
     let mut particle_sprays = parse_client_effect_sprays(&entities, scripts.as_ref());
     let fog_volumes = parse_bsp_fog_volumes(&bytes, &collision, scripts.as_ref());
     let mut owned_textures = Vec::new();
@@ -1465,7 +1560,7 @@ where
                     &atlases.placements,
                     &lightmap_style_refs[lm_idx],
                     &atlases.images,
-                    |style_idx| light_style_rgb(&light_styles, &HashMap::new(), style_idx, true),
+                    |style_idx| light_style_rgb(&light_styles, &animated_light_styles, &HashMap::new(), style_idx, 0, true),
                 );
                 upload_lightmap_rgba(&composited).unwrap_or(0)
             };
@@ -2556,6 +2651,7 @@ where
         locked_pvs_pos: std::cell::Cell::new(None),
         sonic_preshot_start: std::cell::Cell::new(None),
         light_styles,
+        animated_light_styles,
         base_lightmaps,
         lightmap_ids,
         no_mipmaps_textures,
@@ -2563,6 +2659,7 @@ where
         lightmap_style_refs,
         lightmaps_dirty: std::cell::Cell::new(false),
         last_light_styles_opt: std::cell::Cell::new(true),
+        last_lightstyle_tick: std::cell::Cell::new(0),
         breakables,
         debris_model,
         gib_models,

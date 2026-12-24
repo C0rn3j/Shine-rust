@@ -390,10 +390,19 @@ fn brightness_to_gamma_matches_shine_ini_scale() {
     assert!((super::brightness_to_gamma(0) - 0.5).abs() < 1e-6);
     assert!((super::brightness_to_gamma(200) - 3.0).abs() < 1e-6);
 
-    let cfg = Config::parse_text(b"[Video]\ngamma = 1.800000\n").unwrap();
-    let ds = super::DisplaySettings::from_shine_ini(&cfg);
-    assert_eq!(ds.brightness, 120);
-    assert!((super::brightness_to_gamma(ds.brightness) - 1.8).abs() < 1e-6);
+    for (gamma_str, expected_pct, expected_gamma) in [
+        ("0.500000", 50, 0.5),
+        ("0.750000", 75, 0.75),
+        ("1.000000", 100, 1.0),
+        ("1.800000", 120, 1.8),
+        ("3.000000", 150, 3.0),
+    ] {
+        let ini = format!("[Video]\ngamma = {gamma_str}\n");
+        let cfg = Config::parse_text(ini.as_bytes()).unwrap();
+        let ds = super::DisplaySettings::from_shine_ini(&cfg);
+        assert_eq!(ds.brightness, expected_pct);
+        assert!((super::brightness_to_gamma(ds.brightness) - expected_gamma).abs() < 1e-6);
+    }
 }
 
 #[test]

@@ -489,8 +489,12 @@ impl DisplaySettings {
             && let Ok(g) = s.trim().parse::<f32>()
             && g.is_finite()
         {
-            // Shine.ini gamma defaults around 1.0..1.8; map 1.0 -> 100%, 1.8 -> 120%, clamped to 50..150.
-            let pct = (100.0 + (g - 1.0) * 25.0).round() as i32;
+            // Exact inverse of brightness_to_gamma: 0.5..1.0 -> 50..100%, 1.0..3.0 -> 100..150%.
+            let pct = if g < 1.0 {
+                (50.0 + (g - 0.5) * 100.0).round() as i32
+            } else {
+                (100.0 + (g - 1.0) * 25.0).round() as i32
+            };
             settings.brightness = pct.clamp(50, 150);
         }
         settings
