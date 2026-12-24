@@ -15,6 +15,11 @@ frame zero. Each rendered frame advances 50 ms of recorded time regardless
 of real frame duration. The FPS timer starts after initial map loading,
 before preparing the first pose. It includes rendering and swap time.
 The last pose gets a frame even if the stop record arrives in the same update.
+Map rendering and rotators use seconds since the first snapshot, capped at
+the final snapshot when playback overshoots EOF. This keeps menu dwell time
+out of procedural textures and animated surfaces. Stateful effects may still
+depend on how often they are stepped. Console notifications and FPS use real
+time. Local movement updates are skipped during demo playback.
 The choice of time origin and frame count still needs original-client comparison.
 `timedemo_reaches_supplied_final_pose_when_available` samples the supplied
 recording from 1.0 through 398.56296 seconds. It checks all 27,533 snapshots
@@ -27,10 +32,11 @@ From `shine-rust`, run `python3 scripts/test-demo-playback.py` with SDL3,
 Mesa software GL, `xvfb-run`, `xauth` and `timeout` installed. It copies
 assets from `../NMG/HTT/Data` (override with `SHINE_TEST_DATA_DIRECTORY`)
 and the local `demos/enter-sp-2bots.sdm` into a temporary directory.
-The test calls menu and console handlers, swaps frames, checks GL errors,
-sends Escape through SDL, and checks cleanup after a one-frame timedemo and
-a truncated packet. It uses dummy audio. It does not compare pixels or sound
-with the original client.
+The test exercises both legacy and modern GL with dummy audio. It calls menu
+and console handlers, swaps frames, checks GL errors and sends Escape through
+SDL. Synthetic recordings cover a single pose, three timedemo frames with
+an interpolated midpoint, and a truncated stop record after map loading.
+It does not compare pixels or sound with the original client.
 
 ### Rendering coverage
 
@@ -182,8 +188,8 @@ prediction and smoothing, so this is not yet a final camera implementation.
 1. Compare decoded states, camera poses and playback timing with the original
    in a disposable staged installation. Check duplicate timestamps, the first
    timedemo frame and stop handling across multiple recordings.
-2. Extend staged tests to compare captured frames, verify a multi-frame
-   timedemo and exercise errors after the map has loaded.
+2. Compare captured frames at fixed timestamps. Check map animation phase
+   for recordings that start well into a match.
 3. Extend rigid models with animated entity and weapon poses. Investigate
    event handling, spatialized audio and sound controls.
 

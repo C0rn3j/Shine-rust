@@ -22,15 +22,21 @@ impl Sdl3Window {
                 self.fps_smoothed * 0.9 + inst_fps * 0.1
             };
         }
-        let time_sec = self.start_time.elapsed().as_secs_f32();
+        // Keep menu/notification timers on wall time. Map effects and moving
+        // geometry share the demo timeline, including fixed-step timedemos.
+        let demo_time = self.demo_player.as_ref().map(|player| {
+            self.demo_last_snapshot.as_ref().map_or(0.0, |snap| player.scene_time(snap))
+        });
         let elektra_ft = self.active_map.as_ref().map_or(0.033, |m| m.view_weapon_frame_time(7));
         let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
             elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
                 self.console_open, s.match_result.is_some(), s.noclip, s.active_weapon, s.ammo[7],
                 s.weapon_fire_animation, elektra_ft)
         });
-        if let Some(map) = self.active_map.as_mut() { map.set_rotator_time(time_sec); }
-        if !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
+        if let Some(map) = self.active_map.as_mut() {
+            map.set_rotator_time(demo_time.unwrap_or_else(|| self.start_time.elapsed().as_secs_f32()));
+        }
+        if demo_time.is_none() && !self.pause_menu_open && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some()) {
             self.update_player_movement(dt);
         }
         // Effects spawned during update_player_movement() timestamp with a newer elapsed clock.
@@ -279,7 +285,7 @@ impl Sdl3Window {
                     height: self.height,
                     fov: self.display_settings.fov as f32,
                 },
-                time_sec,
+                demo_time.unwrap_or(time_sec),
                 crate::frontend::map_view::ViewWeaponFrame {
                     active_weapon: widx,
                     recoil_kick: recoil,

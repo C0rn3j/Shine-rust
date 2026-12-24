@@ -502,6 +502,17 @@ impl<R: Read> DemoPlayer<R> {
         self.clock
     }
 
+    /// Map animation starts with the first recorded pose. A slow frame can
+    /// overshoot EOF; never animate beyond the last available pose.
+    pub fn scene_time(&self, current: &snapshot::Snapshot) -> f32 {
+        let Some(base) = self.first_time else { return 0.0 };
+        let time = match self.queued.front() {
+            Some(PlaybackEvent::Snapshot(_)) => self.clock.unwrap_or(f64::from(current.server_time)),
+            _ => f64::from(current.server_time),
+        };
+        (time - f64::from(base)).clamp(0.0, f64::from(f32::MAX)) as f32
+    }
+
     /// Borrow the next pose without consuming any future events.
     pub fn frame<'a>(&'a self, current: &'a snapshot::Snapshot) -> snapshot::PlaybackFrame<'a> {
         let next = match self.queued.front() {
@@ -1098,6 +1109,7 @@ mod tests {
         assert!(player.advance(0.25).unwrap().0.is_empty());
         let PlaybackEvent::Snapshot(current) = &events[0] else { panic!() };
         let frame = player.frame(current);
+        assert_eq!(player.scene_time(current), 0.25);
         assert_eq!(frame.camera(), ([20.0, 0.0, 10.0], [0.0, 360.0, 0.0]));
         assert_eq!(frame.entity_pose(&current.objects[&7]), ([15.0, 0.0, 0.0], 0.0));
 
@@ -1109,6 +1121,10 @@ mod tests {
         assert_eq!(frame.entity_pose(&discontinuity.objects[&7]), ([0.0; 3], 10.0));
         let (events, done) = player.advance(0.25).unwrap();
         assert_eq!(events.len(), 2);
+        let PlaybackEvent::Snapshot(last) = &events[0] else { panic!() };
+        assert_eq!(player.scene_time(last), 0.5);
+        player.advance(3.0).unwrap();
+        assert_eq!(player.scene_time(last), 0.5);
         assert!(matches!(&events[1], PlaybackEvent::Sound { name, .. } if name == "test.wav"));
         assert!(done);
     }

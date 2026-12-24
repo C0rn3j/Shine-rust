@@ -42,7 +42,7 @@ def main():
             result.check_returncode()
             if "1 passed" not in result.stdout:
                 raise RuntimeError(f"{backend}: expected {TEST} to run")
-            for name in ("broken.sdm", "single.sdm"):
+            for name in ("broken.sdm", "single.sdm", "motion.sdm"):
                 (demos / name).unlink()
 
 

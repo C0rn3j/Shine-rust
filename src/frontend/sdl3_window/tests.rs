@@ -92,10 +92,37 @@ fn staged_demo_playback() {
     assert_menu(&window);
     assert!(window.sub_menu.status_line.starts_with("Timedemo: 1 frames,"));
 
-    std::fs::write("Data/Demos/broken.sdm", [0xff, 0xff, 0xff, 0xff, 10, 0, 0, 0, 1]).unwrap();
+    // Both endpoints and the intervening sample should reach the renderer,
+    // even with a wall-clock delta much larger than the whole recording.
+    let path = Path::new("Data/Demos/motion.sdm");
+    let mut recorder = DemoRecorder::create(path, "enter").unwrap();
+    recorder.record_snapshot(0.0, [-32.0, -128.0, 10.0], [0.0, 270.0, 0.0], 50).unwrap();
+    recorder.record_snapshot(0.1, [-16.0, -128.0, 10.0], [0.0, 290.0, 0.0], 50).unwrap();
+    recorder.finish().unwrap();
+    window.console_input = "timedemo motion".into();
+    window.execute_console_line(&mut state, &mut engine);
+    for i in 0..3 {
+        window.update_demo(2.0, &mut engine);
+        render(&mut window);
+        assert_eq!(window.cam_pos[0], -32.0 + 8.0 * i as f32);
+        assert_eq!(window.cam_yaw, 180.0 + 10.0 * i as f32);
+        let player = window.demo_player.as_ref().unwrap();
+        assert_eq!(player.scene_time(window.demo_last_snapshot.as_ref().unwrap()), i as f32 * 0.05);
+    }
+    window.update_demo(2.0, &mut engine);
+    assert_menu(&window);
+    assert!(window.sub_menu.status_line.starts_with("Timedemo: 3 frames,"));
+
+    // Truncate the stop payload after a valid second snapshot. The first
+    // frame loads a real map before the second update encounters the error.
+    let mut truncated = std::fs::read(path).unwrap();
+    truncated.pop();
+    std::fs::write("Data/Demos/broken.sdm", truncated).unwrap();
     window.console_input = "play broken".into();
     window.execute_console_line(&mut state, &mut engine);
     window.update_demo(0.0, &mut engine);
+    assert!(window.active_map.is_some());
+    window.update_demo(0.2, &mut engine);
     assert_menu(&window);
     assert!(window.sub_menu.status_line.starts_with("Demo playback failed:"));
     render(&mut window);
