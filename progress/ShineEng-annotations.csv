@@ -5798,15 +5798,9 @@ undefined-global,1032c40c,g_Ideal_ai_event_heap
 undefined-global,10337a30,_Source_10337a30
 undefined-global,10337a30,_Str2_10337a30
 undefined-global,1033ccf8,g_pServer_object_factory_registry
-undefined-global,10341150,g_cls_CSServiceObject
-undefined-global,103411d8,g_cls_CSJumpPadTriggerObject
 undefined-global,10341460,g_cb_button_killed
 undefined-global,10341470,g_cb_button_touch
 undefined-global,10341480,g_cb_button_use
-undefined-global,103414c0,g_cls_CSMGMButtonObject
-undefined-global,103415a8,g_cls_CSMGMDoorObject
-undefined-global,10341710,g_cls_CSMGMRotDoorObject
-undefined-global,103417f0,g_cls_CSMovedGeomModelObject
 undefined-global,10348be8,g_cb_delay_use
 undefined-global,10348bf8,g_cb_delay_think
 undefined-global,10348c08,g_cb_hurt_touch

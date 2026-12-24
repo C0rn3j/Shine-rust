@@ -1229,6 +1229,34 @@ address,rva,name,type,size,xref_count,comment
 1029f478,29f478,g_nSound_3d_channels,/int,4,14,Number of 3D sound channels allocated from g_nSound_total_channels
 1029f47c,29f47c,g_nSound_stereo_music_channels,/int,4,4,"Music channel count (1 mono, 2 stereo) from s_StereoMusic"
 1029f480,29f480,g_nSound_last_channel_index,/int,4,4,g_nSound_total_channels - 1 (used as music channel index in A3D)
+1029f4a8,29f4a8,g_sMapEffectFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'map_effect' (entity registry 0x1033ccf8).\nCreator: 0x10049ff0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x1004a0bd
+1029f4d0,29f4d0,g_sClientEffectFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'client_effect' (entity registry 0x1033ccf8).\nCreator: 0x10049ef0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049fbd
+1029f4f8,29f4f8,g_sFuncPortalFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_portal' (entity registry 0x1033ccf8).\nCreator: 0x10049df0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049ebd
+1029f520,29f520,g_sTargetPortalFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'target_portal' (entity registry 0x1033ccf8).\nCreator: 0x10049cf0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049dbd
+1029f548,29f548,g_sTriggerDelayFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_delay' (entity registry 0x1033ccf8).\nCreator: 0x10049bf0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049cbd
+1029f570,29f570,g_sTriggerHurtFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_hurt' (entity registry 0x1033ccf8).\nCreator: 0x10049af0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049bbd
+1029f598,29f598,g_sTriggerRelayFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_relay' (entity registry 0x1033ccf8).\nCreator: 0x100499f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10049abd
+1029f5c0,29f5c0,g_sTriggerOnceFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_once' (entity registry 0x1033ccf8).\nCreator: 0x100498f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100499bd
+1029f5e8,29f5e8,g_sMotModelFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'mot_model' (entity registry 0x1033ccf8).\nCreator: 0x100497f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100498bd
+1029f610,29f610,g_sModelFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'model' (entity registry 0x1033ccf8).\nCreator: 0x100496f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100497bd
+1029f638,29f638,g_sTriggerMultipleFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_multiple' (entity registry 0x1033ccf8).\nCreator: 0x100495f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100496bd
+1029f660,29f660,g_sPathCornerFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'path_corner' (entity registry 0x1033ccf8).\nCreator: 0x100494f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100495bd
+1029f688,29f688,g_sPlanetFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'planet' (entity registry 0x1033ccf8).\nCreator: 0x100493f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100494bd
+1029f6b0,29f6b0,g_sLightFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'light' (entity registry 0x1033ccf8).\nCreator: 0x100492f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100493bd
+1029f6d8,29f6d8,g_sPlayerStart7Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start7' (entity registry 0x1033ccf8).\nCreator: 0x100491f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100492bd
+1029f700,29f700,g_sPlayerStart6Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start6' (entity registry 0x1033ccf8).\nCreator: 0x100490f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100491bd
+1029f728,29f728,g_sPlayerStart5Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start5' (entity registry 0x1033ccf8).\nCreator: 0x10048ff0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100490bd
+1029f750,29f750,g_sPlayerStart4Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start4' (entity registry 0x1033ccf8).\nCreator: 0x10048ef0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10048fbd
+1029f778,29f778,g_sPlayerStart3Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start3' (entity registry 0x1033ccf8).\nCreator: 0x10048df0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10048ebd
+1029f7a0,29f7a0,g_sPlayerStart2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start2' (entity registry 0x1033ccf8).\nCreator: 0x10048cf0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10048dbd
+1029f7c8,29f7c8,g_sPlayerStart1Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start1' (entity registry 0x1033ccf8).\nCreator: 0x10048bf0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10048cbd
+1029f7f0,29f7f0,g_sInfoPlayerTeam2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'info_player_team2' (entity registry 0x1033ccf8).\nCreator: 0x10048af0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10048bbd
+1029f818,29f818,g_sInfoPlayerTeam1Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'info_player_team1' (entity registry 0x1033ccf8).\nCreator: 0x100489f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x10048abd
+1029f840,29f840,g_sInfoPlayerDeathmatchFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'info_player_deathmatch' (entity registry 0x1033ccf8).\nCreator: 0x100488f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100489bd
+1029f868,29f868,g_sInfoPlayerStart2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'info_player_start2' (entity registry 0x1033ccf8).\nCreator: 0x100487f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100488bd
+1029f890,29f890,g_sInfoPlayerIntermissionFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'info_player_intermission' (entity registry 0x1033ccf8).\nCreator: 0x100486f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100487bd
+1029f8b8,29f8b8,g_sInfoPlayerStartFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'info_player_start' (entity registry 0x1033ccf8).\nCreator: 0x100485f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100486bd
+1029f8e0,29f8e0,g_sPlayerStartFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'player_start' (entity registry 0x1033ccf8).\nCreator: 0x100484f0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: CSObject (0x1033dd00)\nRegistered at: 0x100485bd
 1029f908,29f908,g_flServer_game_time,/float,4,792,Current server game time in seconds mirrored from g_flServer_sim_time each ServerRunFrame.
 1029f90c,29f90c,g_flServer_prev_game_time,/float,4,3,Previous server game time in seconds saved before updating g_flServer_game_time in ServerRunFrame.
 1029f910,29f910,g_flServer_frame_delta,/float,4,1,Current server frame delta in seconds (float) saved in ServerRunFrame.
@@ -1252,6 +1280,7 @@ address,rva,name,type,size,xref_count,comment
 102a7aa4,2a7aa4,g_flComment_red_leads_timer,/float,4,8,2-second delay timer before playing coment/redleads.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aa8,2a7aa8,g_flComment_tie_nowin_timer,/float,4,8,2-second delay timer before playing coment/nowin.wav in CTF/Assault. Used by: GameRulesUpdateMatchStateAndLimits.
 102a7aac,2a7aac,g_pRulesBeingParsed,/ghidra-mcp/CServerRules *,4,2,
+102a7b38,2a7b38,g_sCServerHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CServer.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100530af
 102a7b5c,2a7b5c,g_flMaster_status_last_time,/float,4,3,"Last g_flServer_sim_time timestamp when NetworkPublishMasterStatus was called from ServerRunFrame (0x10054430), throttled to every 300.0 seconds."
 102a7b88,2a7b88,g_Server_instance,/undefined4,4,326,
 102a7b90,2a7b90,g_nServer_max_clients,/int,4,79,Maximum client slot count in global CServer instance (g_Server.nMax_clients at 0x102a7b88 + 0x08).
@@ -1281,6 +1310,7 @@ address,rva,name,type,size,xref_count,comment
 1033ccd8,33ccd8,g_nServer_frame_line,/int,4,11,Source line marker updated throughout ServerRunFrame (0x10054430) for crash diagnostics.
 1033cce0,33cce0,g_nObject_frame_line,/int,4,6,Source line marker updated throughout ServerRunObjectFrame (0x10056d80) for crash diagnostics.
 1033cce4,33cce4,g_pServerDumpFile,/mbstring.h/FILE *,4,103,Global FILE* handle opened with fopen in ServerWriteDiagnosticDumps (0x100575fb).
+1033dd00,33dd00,g_sCSObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,39,Class hierarchy node for CSObject.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x1005a8df
 1033dd2c,33dd2c,g_nInputBindingStateA,/int,4,42,Input binding state field cleared alongside g_nInputBindingStateB (0x1033dd30) in InputClearBindingState (0x1005db90) and read in InputQueueEventType3.
 1033dd30,33dd30,g_nInputBindingStateB,/int,4,1,Input binding state field cleared alongside g_nInputBindingStateA (0x1033dd2c) in InputClearBindingState (0x1005db90).
 10340148,340148,g_ppInputKeyBindings,/void * *,4,29,TArray data pointer of linked key-binding list heads indexed by action ID in InputRegisterKeyBinding (0x1005c950).
@@ -1292,19 +1322,138 @@ address,rva,name,type,size,xref_count,comment
 10340188,340188,g_bBlasterSellHierarchyDestroyed,/byte,1,2,
 10340190,340190,g_sBlasterSellFactory,/ghidra-mcp/ShineEntityFactory,40,2,
 103401b8,3401b8,g_sBlasterSellHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,
+103401e8,3401e8,g_sGrenadeFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'grenade' (entity registry 0x1033ccf8).\nCreator: 0x1005e800 | ClassId: 12 (0xc) | Flags: 0\nHierarchy node: CS_Grenade_Object (0x10340210)\nRegistered at: 0x1005e8cd
+10340210,340210,g_sCSGrenadeObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_Grenade_Object.\nParent: CS_Missile_Object (0x10340298)\nRegistered at: 0x1005e91f
+10340240,340240,g_sCSMineObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Mine_Object.\nParent: CS_Missile_Object (0x10340298)\nRegistered at: 0x1005f03f
+10340270,340270,g_sMissileFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'missile' (entity registry 0x1033ccf8).\nCreator: 0x1005f080 | ClassId: 11 (0xb) | Flags: 0\nHierarchy node: CS_Missile_Object (0x10340298)\nRegistered at: 0x1005f14d
+10340298,340298,g_sCSMissileObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,7,Class hierarchy node for CS_Missile_Object.\nParent: CS_Base_Sell_Object (0x10340160)\nRegistered at: 0x1005f19f
+103402c8,3402c8,g_sCSPlasmaSellObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Plasma_Sell_Object.\nParent: CS_Base_Sell_Object (0x10340160)\nRegistered at: 0x1005f6ef
+103402f8,3402f8,g_sCSShellObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Shell_Object.\nParent: CS_Base_Sell_Object (0x10340160)\nRegistered at: 0x1005f74f
 10340320,340320,g_bSonicSellHierarchyDestroyed,/byte,1,2,
 10340328,340328,g_sSonicSellFactory,/ghidra-mcp/ShineEntityFactory,40,2,
 10340350,340350,g_sSonicSellHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,
+10340380,340380,g_sCSBodyQueObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_BodyQue_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005fc3f
+103403b0,3403b0,g_sCSBornEggObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_BornEgg_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005fc9f
+103403e0,3403e0,g_sCSDebrisObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,3,Class hierarchy node for CS_Debris_Object.\nParent: CS_Piece_Object (0x10340440)\nRegistered at: 0x1005fcff
+10340410,340410,g_sCSGibObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Gib_Object.\nParent: CS_Piece_Object (0x10340440)\nRegistered at: 0x1005fd5f
+10340440,340440,g_sCSPieceObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CS_Piece_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005fdbf
+10340470,340470,g_sCSSparkObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Spark_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005fe1f
+103404a0,3404a0,g_sCSParticleObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Particle_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005fe7f
+103404d0,3404d0,g_sCSVolumeObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Volume_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005fedf
+10340500,340500,g_sCSAirCarObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_AirCar_Object.\nParent: CS_Car_Object (0x10340530)\nRegistered at: 0x1005ff3f
+10340530,340530,g_sCSCarObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,3,Class hierarchy node for CS_Car_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005ff9f
+10340560,340560,g_sCSAnyThingObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,7,Class hierarchy node for CS_AnyThing_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1005ffff
+10340590,340590,g_sFuncBoxFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_box' (entity registry 0x1033ccf8).\nCreator: 0x100601c0 | ClassId: 48 (0x30) | Flags: 0\nHierarchy node: CS_Box_Object (0x103405e0)\nRegistered at: 0x1006028d
+103405b8,3405b8,g_sBoxFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'box' (entity registry 0x1033ccf8).\nCreator: 0x100600c0 | ClassId: 48 (0x30) | Flags: 0\nHierarchy node: CS_Box_Object (0x103405e0)\nRegistered at: 0x1006018d
+103405e0,3405e0,g_sCSBoxObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,7,Class hierarchy node for CS_Box_Object.\nParent: CS_AnyThing_Object (0x10340560)\nRegistered at: 0x100602df
+10340610,340610,g_sCSItemBoxObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_ItemBox_Object.\nParent: CS_Box_Object (0x103405e0)\nRegistered at: 0x1006070f
 10340638,340638,g_bBuhhHierarchyDestroyed,/byte,1,2,
 10340640,340640,g_sBuhhHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,
 10340668,340668,g_sVolumeBuhhFactory,/ghidra-mcp/ShineEntityFactory,40,2,
 10340690,340690,g_bVolumeBuhhHierarchyDestroyed,/byte,1,2,
 10340698,340698,g_sVolumeBuhhHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,
 103406bc,3406bc,g_nVolume_buhh_debug_tga_index,/int,4,3,
+103406d0,3406d0,g_sItemProtectorFlag33Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_protector' (entity registry 0x1033ccf8).\nCreator: 0x10062cd0 | ClassId: 55 (0x37) | Flags: 33\nHierarchy node: CS_PowerupItem_Object (0x10340748)\nRegistered at: 0x10062dad
+103406f8,3406f8,g_sItemBoomerangFlag32Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_boomerang' (entity registry 0x1033ccf8).\nCreator: 0x10062bc0 | ClassId: 55 (0x37) | Flags: 32\nHierarchy node: CS_PowerupItem_Object (0x10340748)\nRegistered at: 0x10062c9d
+10340720,340720,g_sItemFatalityFlag31Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_fatality' (entity registry 0x1033ccf8).\nCreator: 0x100629e0 | ClassId: 55 (0x37) | Flags: 31\nHierarchy node: CS_PowerupItem_Object (0x10340748)\nRegistered at: 0x10062b8d
+10340748,340748,g_sCSPowerupItemObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,7,Class hierarchy node for CS_PowerupItem_Object.\nParent: CS_BaseItem_Object (0x10340940)\nRegistered at: 0x10062dff
+10340778,340778,g_sAmmoElektraFlag11Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ammo_elektra' (entity registry 0x1033ccf8).\nCreator: 0x10063650 | ClassId: 55 (0x37) | Flags: 11\nHierarchy node: CS_AmmoItem_Object (0x10340890)\nRegistered at: 0x1006371d
+103407a0,3407a0,g_sAmmoSlugsFlag10Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ammo_slugs' (entity registry 0x1033ccf8).\nCreator: 0x10063550 | ClassId: 55 (0x37) | Flags: 10\nHierarchy node: CS_AmmoItem_Object (0x10340890)\nRegistered at: 0x1006361d
+103407c8,3407c8,g_sAmmoCellsFlag9Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ammo_cells' (entity registry 0x1033ccf8).\nCreator: 0x10063450 | ClassId: 55 (0x37) | Flags: 9\nHierarchy node: CS_AmmoItem_Object (0x10340890)\nRegistered at: 0x1006351d
+103407f0,3407f0,g_sAmmoGrenadesFlag8Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ammo_grenades' (entity registry 0x1033ccf8).\nCreator: 0x10063350 | ClassId: 55 (0x37) | Flags: 8\nHierarchy node: CS_AmmoItem_Object (0x10340890)\nRegistered at: 0x1006341d
+10340818,340818,g_sAmmoRocketsFlag7Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ammo_rockets' (entity registry 0x1033ccf8).\nCreator: 0x10063250 | ClassId: 55 (0x37) | Flags: 7\nHierarchy node: CS_AmmoItem_Object (0x10340890)\nRegistered at: 0x1006331d
+10340840,340840,g_sAmmoShellsFlag6Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ammo_shells' (entity registry 0x1033ccf8).\nCreator: 0x10063150 | ClassId: 55 (0x37) | Flags: 6\nHierarchy node: CS_AmmoItem_Object (0x10340890)\nRegistered at: 0x1006321d
+10340868,340868,g_sAmmoBulletsFlag5Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ammo_bullets' (entity registry 0x1033ccf8).\nCreator: 0x10063050 | ClassId: 55 (0x37) | Flags: 5\nHierarchy node: CS_AmmoItem_Object (0x10340890)\nRegistered at: 0x1006311d
+10340890,340890,g_sCSAmmoItemObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,11,Class hierarchy node for CS_AmmoItem_Object.\nParent: CS_BaseItem_Object (0x10340940)\nRegistered at: 0x1006376f
+103408c0,3408c0,g_sItemArmorBodyFlag30Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_armor_body' (entity registry 0x1033ccf8).\nCreator: 0x10063c70 | ClassId: 55 (0x37) | Flags: 30\nHierarchy node: CS_ArmorItem_Object (0x10340910)\nRegistered at: 0x10063d3d
+103408e8,3408e8,g_sItemArmorCombatFlag29Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_armor_combat' (entity registry 0x1033ccf8).\nCreator: 0x10063b70 | ClassId: 55 (0x37) | Flags: 29\nHierarchy node: CS_ArmorItem_Object (0x10340910)\nRegistered at: 0x10063c3d
+10340910,340910,g_sCSArmorItemObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,8,Class hierarchy node for CS_ArmorItem_Object.\nParent: CS_BaseItem_Object (0x10340940)\nRegistered at: 0x10063d8f
+10340940,340940,g_sCSBaseItemObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,11,Class hierarchy node for CS_BaseItem_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x1006416f
+10340970,340970,g_sCSDraggedItemObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_DraggedItem_Object.\nParent: CS_BaseItem_Object (0x10340940)\nRegistered at: 0x1006498f
+10340998,340998,g_sTeamCtfBlueflagFlag35Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'team_ctf_blueflag' (entity registry 0x1033ccf8).\nCreator: 0x10064ca0 | ClassId: 55 (0x37) | Flags: 35\nHierarchy node: CS_Flag_Object (0x10340a18)\nRegistered at: 0x10064d7d
+103409c0,3409c0,g_sTeamCtfRedflagFlag34Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'team_ctf_redflag' (entity registry 0x1033ccf8).\nCreator: 0x10064b90 | ClassId: 55 (0x37) | Flags: 34\nHierarchy node: CS_Flag_Object (0x10340a18)\nRegistered at: 0x10064c6d
+103409e8,3409e8,g_sFlagFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'flag' (entity registry 0x1033ccf8).\nCreator: 0x10064a30 | ClassId: 56 (0x38) | Flags: 0\nHierarchy node: CS_Flag_Object (0x10340a18)\nRegistered at: 0x10064b5d
+10340a18,340a18,g_sCSFlagObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,7,Class hierarchy node for CS_Flag_Object.\nParent: CS_BaseItem_Object (0x10340940)\nRegistered at: 0x100649ef
+10340a48,340a48,g_sItemHealthMegaFlag4Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_health_mega' (entity registry 0x1033ccf8).\nCreator: 0x10065480 | ClassId: 55 (0x37) | Flags: 4\nHierarchy node: CS_HealthItem_Object (0x10340ae8)\nRegistered at: 0x1006554d
+10340a70,340a70,g_sItemHealthLargeFlag3Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_health_large' (entity registry 0x1033ccf8).\nCreator: 0x10065380 | ClassId: 55 (0x37) | Flags: 3\nHierarchy node: CS_HealthItem_Object (0x10340ae8)\nRegistered at: 0x1006544d
+10340a98,340a98,g_sItemHealthFlag2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_health' (entity registry 0x1033ccf8).\nCreator: 0x10065280 | ClassId: 55 (0x37) | Flags: 2\nHierarchy node: CS_HealthItem_Object (0x10340ae8)\nRegistered at: 0x1006534d
+10340ac0,340ac0,g_sItemHealthSmallFlag1Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_health_small' (entity registry 0x1033ccf8).\nCreator: 0x10065180 | ClassId: 55 (0x37) | Flags: 1\nHierarchy node: CS_HealthItem_Object (0x10340ae8)\nRegistered at: 0x1006524d
+10340ae8,340ae8,g_sCSHealthItemObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,11,Class hierarchy node for CS_HealthItem_Object.\nParent: CS_BaseItem_Object (0x10340940)\nRegistered at: 0x1006559f
+10340b18,340b18,g_sItemHealthMegaFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_health_mega' (entity registry 0x1033ccf8).\nCreator: 0x10065aa0 | ClassId: 55 (0x37) | Flags: 0\nHierarchy node: CS_MedicalPack_Object (0x10340b68)\nRegistered at: 0x10065b6d
+10340b40,340b40,g_sItemMedipackFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'item_medipack' (entity registry 0x1033ccf8).\nCreator: 0x100659a0 | ClassId: 55 (0x37) | Flags: 0\nHierarchy node: CS_MedicalPack_Object (0x10340b68)\nRegistered at: 0x10065a6d
+10340b68,340b68,g_sCSMedicalPackObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_MedicalPack_Object.\nParent: CS_HealthItem_Object (0x10340ae8)\nRegistered at: 0x10065bbf
+10340b98,340b98,g_sWeaponElektraFlag16Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_elektra' (entity registry 0x1033ccf8).\nCreator: 0x10066980 | ClassId: 55 (0x37) | Flags: 16\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x10066a4d
+10340bc0,340bc0,g_sWeaponSupersonicFlag15Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_supersonic' (entity registry 0x1033ccf8).\nCreator: 0x10066880 | ClassId: 55 (0x37) | Flags: 15\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006694d
+10340be8,340be8,g_sWeaponHyperblasterFlag14Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_hyperblaster' (entity registry 0x1033ccf8).\nCreator: 0x10066780 | ClassId: 55 (0x37) | Flags: 14\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006684d
+10340c10,340c10,g_sWeaponRailgunFlag25Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_railgun' (entity registry 0x1033ccf8).\nCreator: 0x10066680 | ClassId: 55 (0x37) | Flags: 25\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006674d
+10340c38,340c38,g_sWeaponRocketlauncherFlag22Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_rocketlauncher' (entity registry 0x1033ccf8).\nCreator: 0x10066580 | ClassId: 55 (0x37) | Flags: 22\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006664d
+10340c60,340c60,g_sWeaponGrenadelauncherFlag20Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_grenadelauncher' (entity registry 0x1033ccf8).\nCreator: 0x10066480 | ClassId: 55 (0x37) | Flags: 20\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006654d
+10340c88,340c88,g_sWeaponShotgunFlag18Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_shotgun' (entity registry 0x1033ccf8).\nCreator: 0x10066380 | ClassId: 55 (0x37) | Flags: 18\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006644d
+10340cb0,340cb0,g_sWeaponMachinegunFlag17Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_machinegun' (entity registry 0x1033ccf8).\nCreator: 0x10066280 | ClassId: 55 (0x37) | Flags: 17\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006634d
+10340cd8,340cd8,g_sWeaponLaserCannonFlag19Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_laser_cannon' (entity registry 0x1033ccf8).\nCreator: 0x10066180 | ClassId: 55 (0x37) | Flags: 19\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006624d
+10340d00,340d00,g_sWeaponSupershotgunFlag24Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_supershotgun' (entity registry 0x1033ccf8).\nCreator: 0x10066080 | ClassId: 55 (0x37) | Flags: 24\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006614d
+10340d28,340d28,g_sWeaponPlasmagunFlag13Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'weapon_plasmagun' (entity registry 0x1033ccf8).\nCreator: 0x10065f80 | ClassId: 55 (0x37) | Flags: 13\nHierarchy node: CS_WeaponItem_Object (0x10340d50)\nRegistered at: 0x1006604d
+10340d50,340d50,g_sCSWeaponItemObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,17,Class hierarchy node for CS_WeaponItem_Object.\nParent: CS_BaseItem_Object (0x10340940)\nRegistered at: 0x10066a9f
+10340d80,340d80,g_sBotFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'bot' (entity registry 0x1033ccf8).\nCreator: 0x10066e20 | ClassId: 41 (0x29) | Flags: 0\nHierarchy node: CS_Bot_Object (0x10340db0)\nRegistered at: 0x10066eed
+10340db0,340db0,g_sCSBotObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,7,Class hierarchy node for CS_Bot_Object.\nParent: CS_Entity_Object (0x10340df0)\nRegistered at: 0x10066f3f
+10340df0,340df0,g_sCSEntityObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_Entity_Object.\nParent: CS_Moved_Object (0x10340e80)\nRegistered at: 0x10067cff
+10340e20,340e20,g_sCSHumansObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Humans_Object.\nParent: CS_Entity_Object (0x10340df0)\nRegistered at: 0x10067ddf
+10340e50,340e50,g_sCSVPBotObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_VP_Bot_Object.\nParent: CS_Bot_Object (0x10340db0)\nRegistered at: 0x10067e3f
 10340e80,340e80,g_sMovedHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,16,
+10340eb0,340eb0,g_sAcarLandingFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'acar_landing' (entity registry 0x1033ccf8).\nCreator: 0x10068ea0 | ClassId: 64 (0x40) | Flags: 0\nHierarchy node: CS_AirCar_Landing_Object (0x10340ed8)\nRegistered at: 0x10068f6d
+10340ed8,340ed8,g_sCSAirCarLandingObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_AirCar_Landing_Object.\nParent: CS_AirCar_Path_Corner_Object (0x10340f30)\nRegistered at: 0x10068fbf
+10340f08,340f08,g_sAcarPathCornerFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'acar_path_corner' (entity registry 0x1033ccf8).\nCreator: 0x10069240 | ClassId: 63 (0x3f) | Flags: 0\nHierarchy node: CS_AirCar_Path_Corner_Object (0x10340f30)\nRegistered at: 0x1006930d
+10340f30,340f30,g_sCSAirCarPathCornerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_AirCar_Path_Corner_Object.\nParent: CS_Path_Corner_Object (0x103410c0)\nRegistered at: 0x1006935f
+10340f60,340f60,g_sAirCarBirthFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'air_car_birth' (entity registry 0x1033ccf8).\nCreator: 0x10069630 | ClassId: 62 (0x3e) | Flags: 0\nHierarchy node: CS_AirCarBirth_Object (0x10340f88)\nRegistered at: 0x100696fd
+10340f88,340f88,g_sCSAirCarBirthObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_AirCarBirth_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x1006974f
+10340fb8,340fb8,g_sBoxStackFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'box_stack' (entity registry 0x1033ccf8).\nCreator: 0x10069b50 | ClassId: 61 (0x3d) | Flags: 0\nHierarchy node: CS_BoxStack_Object (0x10340fe0)\nRegistered at: 0x10069c1d
+10340fe0,340fe0,g_sCSBoxStackObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_BoxStack_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x10069c6f
+10341008,341008,g_sCranPathCornerFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'cran_path_corner' (entity registry 0x1033ccf8).\nCreator: 0x1006a130 | ClassId: 59 (0x3b) | Flags: 0\nHierarchy node: CS_Cran_Path_Corner_Object (0x10341060)\nRegistered at: 0x1006a1fd
+10341030,341030,g_sKranPathCornerFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'kran_path_corner' (entity registry 0x1033ccf8).\nCreator: 0x1006a030 | ClassId: 59 (0x3b) | Flags: 0\nHierarchy node: CS_Cran_Path_Corner_Object (0x10341060)\nRegistered at: 0x1006a0fd
+10341060,341060,g_sCSCranPathCornerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_Cran_Path_Corner_Object.\nParent: CS_Path_Corner_Object (0x103410c0)\nRegistered at: 0x10069fef
+10341090,341090,g_sCSEnvironmentPointsMarkerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_EnvironmentPointsMarker_Object.\nParent: CS_ReferenceDebugMarker_Object (0x10341120)\nRegistered at: 0x1006a47f
+103410c0,3410c0,g_sCSPathCornerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_Path_Corner_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x1006a54f
+103410f0,3410f0,g_sCSPlayerStartObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Player_Start_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x1006a76f
+10341120,341120,g_sCSReferenceDebugMarkerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,3,Class hierarchy node for CS_ReferenceDebugMarker_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x1006a7cf
+10341150,341150,g_sCSServiceObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,12,Class hierarchy node for CS_Service_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x1006a82f
+10341180,341180,g_sCSSmokeTracerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_SmokeTracer_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x1006a90f
+103411b0,3411b0,g_sTriggerJumppadFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_jumppad' (entity registry 0x1033ccf8).\nCreator: 0x1006a950 | ClassId: 70 (0x46) | Flags: 0\nHierarchy node: CS_JumpPad_Trigger_Object (0x103411d8)\nRegistered at: 0x1006aa1d
+103411d8,3411d8,g_sCSJumpPadTriggerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_JumpPad_Trigger_Object.\nParent: CS_Trigger_Object (0x10341330)\nRegistered at: 0x1006aa6f
+10341208,341208,g_sTeleporterFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'teleporter' (entity registry 0x1033ccf8).\nCreator: 0x1006b150 | ClassId: 72 (0x48) | Flags: 0\nHierarchy node: CS_Teleport_Trigger_Object (0x10341280)\nRegistered at: 0x1006b21d
+10341230,341230,g_sMiscTeleporterFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'misc_teleporter' (entity registry 0x1033ccf8).\nCreator: 0x1006b050 | ClassId: 72 (0x48) | Flags: 0\nHierarchy node: CS_Teleport_Trigger_Object (0x10341280)\nRegistered at: 0x1006b11d
+10341258,341258,g_sTeleportFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'teleport' (entity registry 0x1033ccf8).\nCreator: 0x1006af50 | ClassId: 72 (0x48) | Flags: 0\nHierarchy node: CS_Teleport_Trigger_Object (0x10341280)\nRegistered at: 0x1006b01d
+10341280,341280,g_sCSTeleportTriggerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,7,Class hierarchy node for CS_Teleport_Trigger_Object.\nParent: CS_Trigger_Object (0x10341330)\nRegistered at: 0x1006b26f
+103412b0,3412b0,g_sMiscTeleporterDestFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'misc_teleporter_dest' (entity registry 0x1033ccf8).\nCreator: 0x1006b6d0 | ClassId: 75 (0x4b) | Flags: 0\nHierarchy node: CS_Teleporter_Dest_Object (0x103412d8)\nRegistered at: 0x1006b79d
+103412d8,3412d8,g_sCSTeleporterDestObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_Teleporter_Dest_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x1006b7ef
 10341300,341300,g_sTeamCpointFactory,/ghidra-mcp/ShineEntityFactory,40,2,
 10341328,341328,g_bTriggerMetadataDestroyed,/byte,1,2,
 10341330,341330,g_cls_CSTriggerObject,/ghidra-mcp/ShineClassHierarchyNode,36,10,
+10341360,341360,g_sTriggerPushFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_push' (entity registry 0x1033ccf8).\nCreator: 0x1006be10 | ClassId: 73 (0x49) | Flags: 0\nHierarchy node: CS_Trigger_Push_Object (0x10341388)\nRegistered at: 0x1006bedd
+10341388,341388,g_sCSTriggerPushObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_Trigger_Push_Object.\nParent: CS_Trigger_Object (0x10341330)\nRegistered at: 0x1006bfbf
+103413b8,3413b8,g_sCSTriggerMultipleObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_TriggerMultiple_Object.\nParent: CS_Trigger_Object (0x10341330)\nRegistered at: 0x1006c4cf
+103413e8,3413e8,g_sFuncExplosiveFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_explosive' (entity registry 0x1033ccf8).\nCreator: 0x1006c610 | ClassId: 88 (0x58) | Flags: 0\nHierarchy node: CS_MGM_Breakable_Object (0x10341438)\nRegistered at: 0x1006c6dd
+10341410,341410,g_sFuncBreakableFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_breakable' (entity registry 0x1033ccf8).\nCreator: 0x1006c510 | ClassId: 88 (0x58) | Flags: 0\nHierarchy node: CS_MGM_Breakable_Object (0x10341438)\nRegistered at: 0x1006c5dd
+10341438,341438,g_sCSMGMBreakableObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_MGM_Breakable_Object.\nParent: CS_MGM_Wall_Object (0x103417c0)\nRegistered at: 0x1006c72f
+10341498,341498,g_sFuncButtonFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_button' (entity registry 0x1033ccf8).\nCreator: 0x1006cbc0 | ClassId: 85 (0x55) | Flags: 0\nHierarchy node: CS_MGM_Button_Object (0x103414c0)\nRegistered at: 0x1006cc8d
+103414c0,3414c0,g_sCSMGMButtonObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_MGM_Button_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x1006ccdf
+103414f0,3414f0,g_sFuncKranFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_kran' (entity registry 0x1033ccf8).\nCreator: 0x1006d690 | ClassId: 82 (0x52) | Flags: 0\nHierarchy node: CS_MGM_Cran_Object (0x10341540)\nRegistered at: 0x1006d75d
+10341518,341518,g_sFuncCranFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_cran' (entity registry 0x1033ccf8).\nCreator: 0x1006d590 | ClassId: 82 (0x52) | Flags: 0\nHierarchy node: CS_MGM_Cran_Object (0x10341540)\nRegistered at: 0x1006d65d
+10341540,341540,g_sCSMGMCranObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_MGM_Cran_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x1006d7af
+10341580,341580,g_sFuncDoorFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_door' (entity registry 0x1033ccf8).\nCreator: 0x1006f780 | ClassId: 77 (0x4d) | Flags: 0\nHierarchy node: CS_MGM_Door_Object (0x103415a8)\nRegistered at: 0x1006f84d
+103415a8,3415a8,g_sCSMGMDoorObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,14,Class hierarchy node for CS_MGM_Door_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x1006f89f
+103415d8,3415d8,g_sCSMGMFloorObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_MGM_Floor_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x10070bbf
+10341608,341608,g_sFuncPlatFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_plat' (entity registry 0x1033ccf8).\nCreator: 0x10070c00 | ClassId: 78 (0x4e) | Flags: 0\nHierarchy node: CS_MGM_Plat_Object (0x10341630)\nRegistered at: 0x10070ccd
+10341630,341630,g_sCSMGMPlatObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_MGM_Plat_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x10070d1f
+10341660,341660,g_sCSMGMRealLiftObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_MGM_RealLift_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x100713ff
+10341690,341690,g_sFuncRotatingFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_rotating' (entity registry 0x1033ccf8).\nCreator: 0x10071440 | ClassId: 81 (0x51) | Flags: 0\nHierarchy node: CS_MGM_Rotate_Object (0x103416b8)\nRegistered at: 0x1007150d
+103416b8,3416b8,g_sCSMGMRotateObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_MGM_Rotate_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x1007155f
+103416e8,3416e8,g_sFuncDoorRotatingFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_door_rotating' (entity registry 0x1033ccf8).\nCreator: 0x10071b70 | ClassId: 80 (0x50) | Flags: 0\nHierarchy node: CS_MGM_RotDoor_Object (0x10341710)\nRegistered at: 0x10071c3d
+10341710,341710,g_sCSMGMRotDoorObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_MGM_RotDoor_Object.\nParent: CS_MGM_Door_Object (0x103415a8)\nRegistered at: 0x10071c8f
+10341740,341740,g_sFuncTrainFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_train' (entity registry 0x1033ccf8).\nCreator: 0x100721f0 | ClassId: 79 (0x4f) | Flags: 0\nHierarchy node: CS_MGM_Train_Object (0x10341768)\nRegistered at: 0x100722bd
+10341768,341768,g_sCSMGMTrainObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_MGM_Train_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x1007230f
+10341798,341798,g_sFuncWallFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'func_wall' (entity registry 0x1033ccf8).\nCreator: 0x10072b10 | ClassId: 87 (0x57) | Flags: 0\nHierarchy node: CS_MGM_Wall_Object (0x103417c0)\nRegistered at: 0x10072bdd
+103417c0,3417c0,g_sCSMGMWallObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_MGM_Wall_Object.\nParent: CS_MovedGeomModel_Object (0x103417f0)\nRegistered at: 0x10072c2f
+103417f0,3417f0,g_sCSMovedGeomModelObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,14,Class hierarchy node for CS_MovedGeomModel_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x10072ddf
 10341a38,341a38,g_nCtf_base_defender_check_line,/int,4,4,Debug source line marker written before SEH-guarded calls inside AICallback_CTF_BaseDefender_Check (0x10094ef0) and read in Catch@100950ae.
 10341ae8,341ae8,g_sAiRegistration_DOM_C_TeamState_Init,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_C_TeamState_Init: object type 5, procedure 0, callback 10097830 (AICallback_DOM_C_TeamState_Init)."
 10341b00,341b00,g_sAiRegistration_DOM_C_TeamState,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_C_TeamState: object type 5, procedure 10, callback 1009c2f0 (AICallback_ASS_C_TeamState) shared across modes."
@@ -1339,10 +1488,20 @@ address,rva,name,type,size,xref_count,comment
 10341d40,341d40,g_sAiRegistration_DOM_R_POINTS_DEFENDER,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_R_POINTS_DEFENDER: object type 4, procedure 40, callback 1009b8d0 (AICallback_DOM_R_PointsDefender)."
 10341d58,341d58,g_sAiRegistration_DOM_S_UpdateSoldier,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_S_UpdateSoldier: object type 2, procedure 50, callback 1009c290 (AICallback_DOM_S_UpdateSoldier)."
 10341d70,341d70,g_sAiRegistration_DOM_S_Check_Point,/ghidra-mcp/ShineAiCallbackRegistration,24,2,"DOM_S_Check_Point: object type 2, procedure 50, callback 1009c1f0 (AICallback_DOM_S_Check_Point)."
+10343880,343880,g_sCIdealExtendedDataHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,9,Class hierarchy node for CIdealExtendedData.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100c62ff
+103438b0,3438b0,g_sASSTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'ASS_TeamInfo' (ideal_xdata registry 0x10342878).\nCreator: 0x100c63d0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c646a
+103438d8,3438d8,g_sCIdealXDataASSTeamInfoHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_ASS_TeamInfo.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c64af
+10343910,343910,g_sBotSayFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'BotSay' (ideal_xdata registry 0x10342878).\nCreator: 0x100c7060 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c70fa
+10343938,343938,g_sCIdealXDataBotSayHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_BotSay.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c713f
+10343970,343970,g_sCTFTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'CTF_TeamInfo' (ideal_xdata registry 0x10342878).\nCreator: 0x100c7c60 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c7cfa
+10343998,343998,g_sCIdealXDataCTFTeamInfoHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_CTF_TeamInfo.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c7d3f
 103439c0,3439c0,g_bDomTeamInfoExitFlags,/byte,1,2,Bit 0 guards hierarchy teardown.
 103439c8,3439c8,g_sDomTeamInfoFactory,/ghidra-mcp/ShineEntityFactory,40,2,"Dual-index factory for DOM_TeamInfo. Reuses factory layout with null class, zero type and parameter."
 103439f0,3439f0,g_sDomTeamInfoClass,/ghidra-mcp/ShineClassHierarchyNode,36,4,CIdealXData_DOM_TeamInfo hierarchy node; parent at 10343880.
 10343a14,343a14,g_pDomTeamInfoDumpFile,/mbstring.h/_iobuf *32,4,8,100c9390 writes 24 DOM slots then flushes and closes this stream.
+10343a20,343a20,g_sEnemyPredictFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'EnemyPredict' (ideal_xdata registry 0x10342878).\nCreator: 0x100c94d0 | ClassId: 0 (0x0) | Flags: 0\nHierarchy node: none\nRegistered at: 0x100c956a
+10343a48,343a48,g_sCIdealXDataEnemyPredictHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdealXData_EnemyPredict.\nParent: CIdealExtendedData (0x10343880)\nRegistered at: 0x100c95af
+10346e88,346e88,g_sCIdealAIWorldHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_AI_World.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100c9edf
 10346eac,346eac,g_pBotSessionLog,/mbstring.h/FILE *,4,6,
 10346eb8,346eb8,g_nBotThinkDebugLine,/int,4,27,
 10346ebc,346ebc,g_nBotControlsDebugLine,/int,4,23,
@@ -1352,8 +1511,22 @@ address,rva,name,type,size,xref_count,comment
 10346ed0,346ed0,g_nBotAimDebugLine,/int,4,6,
 10346ed4,346ed4,g_pIdealMapSaveFile,/mbstring.h/FILE *,4,42,Global FILE* handle opened with fopen in SaveIdealObjectsMapFile (0x100e6491).
 10346ed8,346ed8,g_pIdealMapLoadFile,/mbstring.h/FILE *,4,29,Global FILE* handle opened with fopen in LoadIdealObjectsMapFile (0x100e6a61).
+10346ee8,346ee8,g_sCIdealCircumstanceObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_Circumstance_Object.\nParent: CIdealObject (0x103482f0)\nRegistered at: 0x100e786f
+10346f18,346f18,g_sCIdealInstructionObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_Instruction_Object.\nParent: CIdealObject (0x103482f0)\nRegistered at: 0x100e8a0f
+10346f48,346f48,g_sCIdealInterruptObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CIdeal_Interrupt_Object.\nParent: CIdeal_Procedure_Object (0x10346fb8)\nRegistered at: 0x100e94ef
+10346f80,346f80,g_sCIdealObjectiveObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_Objective_Object.\nParent: CIdealObject (0x103482f0)\nRegistered at: 0x100e95ef
+10346fb8,346fb8,g_sCIdealProcedureObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CIdeal_Procedure_Object.\nParent: CIdealObject (0x103482f0)\nRegistered at: 0x100eb45f
+10346fe8,346fe8,g_sCIdealRuleObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_Rule_Object.\nParent: CIdealObject (0x103482f0)\nRegistered at: 0x100ebabf
+10347018,347018,g_sCIdealSentenceObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_Sentence_Object.\nParent: CIdealObject (0x103482f0)\nRegistered at: 0x100ec41f
+10347048,347048,g_sCIdealWorldSpawnObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CIdeal_WorldSpawn_Object.\nParent: CIdealObject (0x103482f0)\nRegistered at: 0x100ecf6f
+103482f0,3482f0,g_sCIdealObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,11,Class hierarchy node for CIdealObject.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100ed34f
+10348328,348328,g_sBotFlag2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'bot' (entity registry 0x1033ccf8).\nCreator: 0x100f6180 | ClassId: 41 (0x29) | Flags: 2\nHierarchy node: CS_VP_Ideal_Bot_Object (0x10348378)\nRegistered at: 0x100f624d
+10348350,348350,g_sIBotFlag2Factory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'i_bot' (entity registry 0x1033ccf8).\nCreator: 0x100f6080 | ClassId: 41 (0x29) | Flags: 2\nHierarchy node: CS_VP_Ideal_Bot_Object (0x10348378)\nRegistered at: 0x100f614d
+10348378,348378,g_sCSVPIdealBotObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_VP_Ideal_Bot_Object.\nParent: CS_Bot_Object (0x10340db0)\nRegistered at: 0x100f632f
 1034839c,34839c,g_nBotHullRadius,/int,4,3,
 103483a0,3483a0,g_nBotHullMinZ,/int,4,3,
+103483b0,3483b0,g_sCWorldEventHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CWorld_Event.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100f81bf
+103483e0,3483e0,g_sCWorldEventHeapHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CWorld_Event_Heap.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x100faaff
 10348410,348410,g_flWaypointMaxCandidateZ,/float,4,8,
 10348414,348414,g_flWaypointInvBucketHeight,/float,4,2,
 10348418,348418,g_flWaypointBucketHeight,/float,4,3,
@@ -1367,8 +1540,17 @@ address,rva,name,type,size,xref_count,comment
 10348838,348838,g_pSecondaryWaypointCandidates,/ghidra-mcp/CWaypointNode *,4,4,
 1034883c,34883c,g_pFallbackWaypointCandidate,/ghidra-mcp/CWaypointNode *,4,6,
 10348840,348840,g_bFoundGenerationMatch,/uchar,1,4,
+10348850,348850,g_sCReferenceMapPointHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CReferenceMapPoint.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x101072bf
 10348874,348874,g_nWaypointFixupDebugLine,/int,4,6,
+10348880,348880,g_sCReferenceMapPointClusterHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,4,Class hierarchy node for CReferenceMapPointCluster.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x1010f82f
 103488a4,3488a4,g_nClusterFixupDebugLine,/int,4,3,
+103488b0,3488b0,g_sCSSleeveObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_Sleeve_Object.\nParent: CS_Temp_Object (0x103488e0)\nRegistered at: 0x10110bcf
+103488e0,3488e0,g_sCSTempObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,3,Class hierarchy node for CS_Temp_Object.\nParent: CS_AnyThing_Object (0x10340560)\nRegistered at: 0x10110c2f
+10348910,348910,g_sLightTorchFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'light_torch' (entity registry 0x1033ccf8).\nCreator: 0x10110d70 | ClassId: 91 (0x5b) | Flags: 0\nHierarchy node: CS_Torch_Object (0x10348960)\nRegistered at: 0x10110e3d
+10348938,348938,g_sTorchFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'torch' (entity registry 0x1033ccf8).\nCreator: 0x10110c70 | ClassId: 91 (0x5b) | Flags: 0\nHierarchy node: CS_Torch_Object (0x10348960)\nRegistered at: 0x10110d3d
+10348960,348960,g_sCSTorchObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,6,Class hierarchy node for CS_Torch_Object.\nParent: CS_AnyThing_Object (0x10340560)\nRegistered at: 0x10110e8f
+10348990,348990,g_sWorldspawnFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'worldspawn' (entity registry 0x1033ccf8).\nCreator: 0x101111a0 | ClassId: 6 (0x6) | Flags: 0\nHierarchy node: CS_WorldSpawn_Object (0x103489b8)\nRegistered at: 0x1011126d
+103489b8,3489b8,g_sCSWorldSpawnObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_WorldSpawn_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x101112bf
 10348b48,348b48,g_nMeans_of_death,/ghidra-mcp/ShineMeansOfDeath,4,34,"Current ShineMeansOfDeath value used by PlayerDie, FormatAndBroadcastPlayerDeathMessage, and damage handlers."
 10348b90,348b90,g_pBodyque_cursor,/ghidra-mcp/CSBodyQueObject *,4,8,"Cursor into the 4-slot circular bodyque pool (CSBodyQueObject, entity type 0x2a) initialized by InitializeBodyQuePool (0x10117010) and advanced by CopyPlayerToBodyQue (0x101175c0)."
 10348bb8,348bb8,g_nServer_steparound_anim_slot,/int,4,3,"1-based SMD action slot index returned by ServerDispatchModelAnimationDescriptor for steparoundleft3_legs / steparoundright3_legs, read by UpdatePlayerTorsoYawAndBoneHooks (0x10115320) to compute remaining frame span."
@@ -1400,6 +1582,7 @@ address,rva,name,type,size,xref_count,comment
 103a98cc,3a98cc,g_pModifiedCvarListLink1,/void *,4,10,
 103a98d0,3a98d0,g_pRegisteredCvarListLink0,/void *,4,15,
 103a98d4,3a98d4,g_pRegisteredCvarListLink1,/void *,4,8,
+103a9900,3a9900,g_sCShineObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,15,Class hierarchy node for CShineObject.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x1012674f
 103a9930,3a9930,g_ppLocalizedNameOverrides,/void * *,4,207,Sparse array of localized string override entries indexed by NameTableFindOrAdd ID; fallback is g_ppNameTableEntries[id]+0xc.
 103a9934,3a9934,g_nLocalizedNameOverrideCount,/int,4,206,Entry count for g_ppLocalizedNameOverrides (0x103a9930).
 103a9940,3a9940,g_pSelectedBrushClipPlane,/ghidra-mcp/ShineCollisionPlane *,4,6,Pointer to the best entry ShineCollisionPlane selected during WorldClipBoxTraceToBrush (0x10129c00).
@@ -1455,6 +1638,16 @@ address,rva,name,type,size,xref_count,comment
 1046cc40,46cc40,g_byFastRandIndex,/byte,1,44,"Wrapping uint8 cursor (0..255) into the precomputed 256-float random table g_aFastRandTable256 (0x1019a3e0). Used across AI combat, evasion, avoidance, and pathing (44 xrefs)."
 1046cc44,46cc44,g_aFastSqrtMantissaTable,/uint,4,160,Precomputed IEEE-754 fast square-root mantissa lookup table indexed by ((uint)x >> 8) & 0xffff.
 104acc44,4acc44,g_afVec3_origin,/float[3],12,147,"Global zero vector {0.0f, 0.0f, 0.0f} (vec3_origin) used for origin/angle comparisons and negation."
+104acd28,4acd28,g_sLightFactory_104acd28,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'light' (entity registry 0x1033ccf8).\nCreator: 0x1014acb0 | ClassId: 4 (0x4) | Flags: 0\nHierarchy node: CS_Light_Object (0x104acd50)\nRegistered at: 0x1014ad7d
+104acd50,4acd50,g_sCSLightObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_Light_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x1014adcf
+104acd80,4acd80,g_sCSLightStyleObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,3,Class hierarchy node for CS_LightStyle_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x1014b10f
+104acda8,4acda8,g_sCSShockWaveObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,2,Class hierarchy node for CS_ShockWave_Object.\nParent: CS_Debris_Object (0x103403e0)\nRegistered at: 0x1014b16f
+104acdd8,4acdd8,g_sTargetSpeakerFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'target_speaker' (entity registry 0x1033ccf8).\nCreator: 0x1014b1b0 | ClassId: 27 (0x1b) | Flags: 0\nHierarchy node: CS_Target_Speaker_Object (0x104ace00)\nRegistered at: 0x1014b27d
+104ace00,4ace00,g_sCSTargetSpeakerObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_Target_Speaker_Object.\nParent: CS_Service_Object (0x10341150)\nRegistered at: 0x1014b2cf
+104ace30,4ace30,g_sTriggerGravityFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'trigger_gravity' (entity registry 0x1033ccf8).\nCreator: 0x1014b7e0 | ClassId: 74 (0x4a) | Flags: 0\nHierarchy node: CS_Trigger_Gravity_Object (0x104ace58)\nRegistered at: 0x1014b8ad
+104ace58,4ace58,g_sCSTriggerGravityObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_Trigger_Gravity_Object.\nParent: CS_Trigger_Object (0x10341330)\nRegistered at: 0x1014b98f
+104ace88,4ace88,g_sViewvoiceFactory,/ghidra-mcp/ShineEntityFactory,40,2,Entity factory for 'viewvoice' (entity registry 0x1033ccf8).\nCreator: 0x1014bc00 | ClassId: 93 (0x5d) | Flags: 0\nHierarchy node: CS_ViewVoice_Object (0x104aceb0)\nRegistered at: 0x1014bccd
+104aceb0,4aceb0,g_sCSViewVoiceObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,5,Class hierarchy node for CS_ViewVoice_Object.\nParent: CSObject (0x1033dd00)\nRegistered at: 0x1014bdaf
 104b4ee8,4b4ee8,g_ppNameTableEntries,/void * *,4,241,TArray data pointer for global interned name table entries used by NameTableFindOrAdd (0x1014c9f0).
 104b4eec,4b4eec,g_nNameTableCount,/int,4,11,Count (mnUse) of entries in g_ppNameTableEntries (0x104b4ee8); 0 triggers lazy NameTableInitialize().
 104b4ef0,4b4ef0,g_nNameTableCapacity,/int,4,6,Allocated capacity of g_ppNameTableEntries (0x104b4ee8).

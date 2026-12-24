@@ -43,6 +43,90 @@ public class ExportAnalysis extends GhidraScript {
         return edges;
     }
 
+    // Verified ShineEng x86 factory registration stubs use 6 immediate pushes
+    // (hierarchy_node, flags, class_id, name, registry, creator), mov ecx, factory;
+    // call ShineEntityFactory::RegistryConstructDualIndexedFactory.
+    private JsonArray factories() throws Exception {
+        JsonArray edges = new JsonArray();
+        if (!"0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70"
+                .equalsIgnoreCase(currentProgram.getExecutableSHA256())) return edges;
+        var mem = currentProgram.getMemory();
+        var exec = mem.getExecuteSet();
+        for (var ref : getReferencesTo(toAddr(0x1014a030L))) {
+            monitor.checkCancelled();
+            if (!ref.getReferenceType().isCall()) continue;
+            Address site = ref.getFromAddress();
+            Address movEcx = site.subtract(5);
+            if ((getByte(movEcx) & 255) != 0xb9) continue;
+            Address factory = pointer(movEcx.add(1));
+            if (!mem.contains(factory)) continue;
+            long[] vals = null;
+            for (int mask = 0; mask < 64 && vals == null; mask++) {
+                int total = 0;
+                for (int k = 0; k < 6; k++) total += ((mask >> k) & 1) == 1 ? 5 : 2;
+                Address start = movEcx.subtract(total);
+                Address p = start;
+                long[] cand = new long[6];
+                boolean ok = true;
+                for (int k = 0; k < 6; k++) {
+                    int op = getByte(p) & 255;
+                    boolean isLong = ((mask >> k) & 1) == 1;
+                    if (isLong && op == 0x68) {
+                        cand[k] = Integer.toUnsignedLong(mem.getInt(p.add(1)));
+                        p = p.add(5);
+                    } else if (!isLong && op == 0x6a) {
+                        cand[k] = Integer.toUnsignedLong(getByte(p.add(1)));
+                        p = p.add(2);
+                    } else {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok && p.equals(movEcx) && getInstructionAt(start) != null) {
+                    Address creator = toAddr(cand[5]);
+                    Address registry = toAddr(cand[4]);
+                    Address nameAddr = toAddr(cand[3]);
+                    if (exec.contains(creator) && mem.contains(registry) && mem.contains(nameAddr))
+                        vals = cand;
+                }
+            }
+            if (vals == null) continue;
+            Address node = toAddr(vals[0]);
+            Address nameAddr = toAddr(vals[3]);
+            Address registry = toAddr(vals[4]);
+            Address creator = toAddr(vals[5]);
+            JsonObject r = row(edges, factory);
+            r.addProperty("site", site.toString());
+            r.addProperty("creator", creator.toString());
+            r.addProperty("registry", registry.toString());
+            r.addProperty("name_address", nameAddr.toString());
+            r.addProperty("class_id", vals[2]);
+            r.addProperty("flags", vals[1]);
+            r.addProperty("hierarchy_node", node.getOffset() == 0 ? "" : node.toString());
+            Data text = getDataAt(nameAddr);
+            if (text != null && text.getValue() instanceof String s) r.addProperty("name", s);
+            else {
+                String raw = readCString(nameAddr);
+                if (raw != null) r.addProperty("name", raw);
+            }
+        }
+        return edges;
+    }
+
+    private String readCString(Address addr) {
+        try {
+            var mem = currentProgram.getMemory();
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 128; i++) {
+                int b = mem.getByte(addr.add(i)) & 255;
+                if (b == 0) return sb.length() > 0 ? sb.toString() : null;
+                if (b < 32 || b >= 127) return null;
+                sb.append((char) b);
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
     private JsonObject row(JsonArray rows, Address a) {
         JsonObject r = new JsonObject();
         r.addProperty("va", a.toString());
@@ -205,6 +289,7 @@ public class ExportAnalysis extends GhidraScript {
         if (hierarchy) {
             root.add("class_records", classes);
             root.add("registrations", registrations());
+            root.add("factories", factories());
         }
         if (all) {
             root.add("code_pointers", callbacks);

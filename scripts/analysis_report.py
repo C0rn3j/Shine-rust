@@ -53,11 +53,18 @@ def classes(analysis):
     for r in records.values():
         r["symbol"] = r.pop("name", None)
         r["referenced_by"] = sorted(set(r["referenced_by"]))
+    seen = set()
     for edge in analysis["registrations"]:
+        seen.add(edge["va"])
         r = records.get(edge["va"], {})
         yield {**r, **edge, "type": r.get("type", "registration")}
-    registered = {e["va"] for e in analysis["registrations"]}
-    yield from (r for va, r in records.items() if va not in registered)
+    for fac in analysis.get("factories", ()):
+        seen.add(fac["va"])
+        r = records.get(fac["va"], {})
+        merged = {**r, **fac, "type": r.get("type", "factory_registration")}
+        merged["factory_name"] = fac.get("name")
+        yield merged
+    yield from (r for va, r in records.items() if va not in seen)
 
 
 def annotate_virtual_calls(name, calls, slots, reviewed):
@@ -116,7 +123,7 @@ def render(name, source, output):
     write_rows(output / f"{name}-vtables.csv",
                "table name offset va rva target function signature thunk", slots)
     write_rows(output / f"{name}-classes.csv",
-               "va rva type symbol name parent site name_address static_parent_word static_creator_word referenced_by",
+               "va rva type symbol name parent site name_address static_parent_word static_creator_word referenced_by factory_name registry creator class_id flags hierarchy_node",
                sorted(classes(analysis), key=lambda r: (r["va"], r.get("site", ""))))
     write_rows(output / f"{name}-callbacks.csv",
                "va rva source label table offset target function thunk", callbacks)
