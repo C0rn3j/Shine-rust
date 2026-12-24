@@ -10,7 +10,7 @@ Always build the project when you make a change.
 
 - `shine-rust/` is the Git repository. It contains:
   - `Shine` (`src/bin/shine.rs`, `src/win32_bridge/`): a 32-bit Windows Rust replacement for `Shine.exe` with incremental `ShineEng.dll` / `RendOGL.dll` hooks and `thiscall` vtable bridges.
-  - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 64-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs.
+  - `ShineNative` (`src/bin/shine_native.rs`, `src/engine/`, `src/renderer/`, `src/frontend/`): an experimental cross-platform SDL3 + OpenGL native runtime (64-bit Linux `ShineNative`, 64-bit Windows `ShineNative.exe` loading `SDL3.dll` at runtime) with no game DLLs, using Shine.toml instead of Shine.ini.
   It should render and play like the original does - it should not reproduce exact code with its bugs however, it is fine to reimplement things differently in the back end as long as they work the same on the frontend.
   - Tests, progress manifests (`progress/`), and Python master-server tools. It is not yet a full gameplay engine or renderer port.
 - `Bin/` holds the selected game binaries; `NMG/HTT/` is an extracted game
@@ -46,7 +46,7 @@ Always build the project when you make a change.
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
   the versioned manifest tracks implementation and verification, not
   completeness of the game.
-- Add newly discovered relevant structs, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP.
+- Add newly discovered functions, relevant structs, enums, function/parameter names/types and return types, or updates to existing ones via Ghidra MCP.
 - `ghidra-htt` `create_struct` / `recreate_struct` can place structs in `/` even when `category: "/ghidra-mcp"` is passed (https://github.com/bethington/ghidra-mcp/issues/721); always verify the resulting path and move newly created/recreated RE structs into `/ghidra-mcp` via `move_data_type_to_category` (`type_name`, `category_path: "/ghidra-mcp"`).
 - `recreate_struct` deletes the existing struct and replaces it, turning any member/pointer references in other structs into `/-BAD-` (`Type '...' was deleted`) and function parameters into `undefined` (https://github.com/bethington/ghidra-mcp/issues/722). Prefer `modify_struct_field` / `add_struct_field` / `remove_struct_field` when editing structs in place, or repair dependent structs, function signatures, and stale `"Type '...' was deleted"` comments afterward and verify with `progress/*-structs.csv` / `progress/*.csv`.
 - `get_struct_layout` omits struct field comments (https://github.com/bethington/ghidra-mcp/issues/724); inspect `progress/*-structs.csv` (exported via `update_progress.sh`) or `run_script_inline` (Java `GhidraScript`) when checking field comments.
