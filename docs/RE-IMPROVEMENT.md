@@ -20,18 +20,18 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,470 | 1,813 |
-| Structs (`/ghidra-mcp/` vtable structs) | 295 (29) | 257 (8) |
+| Structs (`/ghidra-mcp/` vtable structs) | 296 (29) | 257 (8) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 3,089 | 924 |
+| RE priority `review` | 3,088 | 924 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | 228 | 273 |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 563 | 167 |
+| `structure-access` | 528 | 167 |
 | `untyped-this` | 623 | 97 |
-| `undefined-return` | 2,564 | 1,248 |
+| `undefined-return` | 2,563 | 1,248 |
 | `generic-parameter` | 67 | 63 |
 | `pointer-cvar` / `undefined-global` | 202 / 105 | 49 / 18 |
 | `missing-callback` | 362 | 21 |
@@ -91,7 +91,8 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   `OGLEffector`, `OGLLightFlareInstance`, `OGLParticleSpray`, and
   `OGLStripMesh`). Inheritance-embedded `/ghidra-mcp/CSViewVoiceObject` (1132B),
   `/ghidra-mcp/CSTriggerPushObject` (1988B, `flGamma` typed as `float`), and
-  `/ghidra-mcp/CSJumpPadTriggerObject` (1980B) are defined.
+  `/ghidra-mcp/CSJumpPadTriggerObject` (1980B), and
+  `/ghidra-mcp/CSAirCarBirthObject` (1256B) are defined.
   `FindOrCreateModelByName` (`RendOGL 2000e9c0`) types `local_18` as
   `OGLBspModel *` (clearing 210 `OGLModelBase` `structure-access` findings),
   and 9 tag-verified (`dwType_and_flags & 0x3c == 0x14`) `AICallback_C_*`
@@ -104,8 +105,9 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   All 53 `AICallback_*_Check` callbacks and `CIdealObjective`'s
   `pParent_obj`/`pSibling_obj`/`pChild_obj` fields are typed as
   `CIdealObjective *`, and the 4 projectile deviation evaluators
-  (`100a6cc0`, `100a7500`, `100a9590`, `100aa230`) type `proj_list` as
-  `CIdealCircumstance *`.
+  (`100a6cc0`, `100a7500`, `100a9590`, `100aa230`, `100a8160`) type `proj_list`
+  as `CIdealCircumstance *`, and 4 `AICallback_*_Think` callbacks
+  (`100954e0`, `10095950`, `1009dfb0`, `1009e4b0`) take `CIdealObjective *`.
   `RendOGL` `ResolveBspSurfaceMaterials` (`20012600`) is typed on
   `OGLBspModel *`.
 - **Zero virtual `stack-cleanup` & zero `high`-priority functions:** Every
@@ -163,7 +165,7 @@ Do not spend turns trying to "fix" these:
   instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
   `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and
   vtable `+0x10` sizes from `progress/ShineEng-classes.csv`, reducing the
-  `CIdealObject` (104) and `CEntity` (258) `structure-access` hotspots.
+  `CIdealObject` (85) and `CEntity` (242) `structure-access` hotspots.
 - [ ] Create or refine derived `OGLModelBase` structs in `RendOGL.dll` (9
   remaining `structure-access` sites) and remaining standalone vtable structs
   (`OGLImage`, `OGLPixelShader`, `OGLVertexProgram`, input/DirectSound buffers).
@@ -178,7 +180,7 @@ Do not spend turns trying to "fix" these:
   (non-`ECX` register reads, tail jumps, mixed returns, or ambiguous cases).
 - [ ] Clear remaining `untyped-this` (623 `ShineEng`, 97 `RendOGL`),
   `generic-parameter` (67 `ShineEng`, 63 `RendOGL`), and `undefined-return`
-  (2,564 `ShineEng`, 1,248 `RendOGL`) findings in batches.
+  (2,563 `ShineEng`, 1,248 `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
 - [ ] Type `pointer-cvar` (202 `ShineEng`, 49 `RendOGL`) and `undefined-global`

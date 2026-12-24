@@ -4046,14 +4046,6 @@ structure-access,100694f0,1006955c /ghidra-mcp/CEntity offset=1128 width=4 size=
 structure-access,100694f0,1006956f /ghidra-mcp/CEntity offset=1128 width=4 size=1128
 structure-access,100694f0,10069579 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
 structure-access,100694f0,1006958c /ghidra-mcp/CEntity offset=1264 width=4 size=1128
-structure-access,10069790,100697a0 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
-structure-access,10069790,100697a6 /ghidra-mcp/CEntity offset=1144 width=4 size=1128
-structure-access,10069790,100697ac /ghidra-mcp/CEntity offset=1152 width=4 size=1128
-structure-access,10069790,100697b2 /ghidra-mcp/CEntity offset=1156 width=4 size=1128
-structure-access,10069790,100697b8 /ghidra-mcp/CEntity offset=1160 width=4 size=1128
-structure-access,10069790,100697be /ghidra-mcp/CEntity offset=1164 width=4 size=1128
-structure-access,10069790,100697c4 /ghidra-mcp/CEntity offset=1168 width=4 size=1128
-structure-access,10069790,100697ca /ghidra-mcp/CEntity offset=1172 width=4 size=1128
 structure-access,10069990,100699f4 /ghidra-mcp/CEntity offset=1168 width=4 size=1128
 structure-access,10069990,10069a00 /ghidra-mcp/CEntity offset=1172 width=4 size=1128
 structure-access,10069990,10069a12 /ghidra-mcp/CEntity offset=1168 width=4 size=1128
@@ -4063,14 +4055,6 @@ structure-access,10069a90,10069a99 /ghidra-mcp/CEntity offset=1168 width=4 size=
 structure-access,10069ad0,10069b14 /ghidra-mcp/CEntity offset=1952 width=4 size=1128
 structure-access,10069cb0,10069cbe /ghidra-mcp/CEntity offset=1136 width=4 size=1128
 structure-access,10069cb0,10069cc8 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
-structure-access,10069de0,10069dfa /ghidra-mcp/CEntity offset=1136 width=4 size=1128
-structure-access,10069de0,10069e00 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
-structure-access,10069de0,10069e0a /ghidra-mcp/CEntity offset=1140 width=4 size=1128
-structure-access,10069de0,10069e14 /ghidra-mcp/CEntity offset=1144 width=4 size=1128
-structure-access,10069de0,10069e4c /ghidra-mcp/CEntity offset=1144 width=4 size=1128
-structure-access,10069de0,10069e91 /ghidra-mcp/CEntity offset=1144 width=4 size=1128
-structure-access,10069de0,10069e97 /ghidra-mcp/CEntity offset=1136 width=4 size=1128
-structure-access,10069de0,10069ea6 /ghidra-mcp/CEntity offset=1144 width=4 size=1128
 structure-access,10069ec0,10069f92 /ghidra-mcp/CEntity offset=1260 width=4 size=1128
 structure-access,10069ec0,10069f9f /ghidra-mcp/CEntity offset=1260 width=4 size=1128
 structure-access,10069ec0,10069fa6 /ghidra-mcp/CEntity offset=1260 width=4 size=1128
@@ -4118,15 +4102,6 @@ structure-access,10093ea0,10093ebc /ghidra-mcp/CIdealObject offset=164 width=4 s
 structure-access,10093ea0,10093f97 /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,10093ea0,10094088 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10094c80,10094cdc /ghidra-mcp/CEntity offset=1268 width=4 size=1128
-structure-access,100954e0,1009557f /ghidra-mcp/CIdealObject offset=856 width=4 size=124
-structure-access,100954e0,100955aa /ghidra-mcp/CIdealObject offset=856 width=4 size=124
-structure-access,100954e0,100955d1 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
-structure-access,100954e0,100955e5 /ghidra-mcp/CIdealObject offset=1052 width=4 size=124
-structure-access,100954e0,100955ef /ghidra-mcp/CIdealObject offset=144 width=4 size=124
-structure-access,10095950,100959d1 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,10095950,10095a73 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,10095950,10095b6e /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,10095950,10095b85 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,10097280,1009735a /ghidra-mcp/CIdealObject offset=916 width=4 size=124
 structure-access,10097280,10097376 /ghidra-mcp/CIdealObject offset=856 width=4 size=124
 structure-access,10097280,100973a4 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
@@ -4136,13 +4111,6 @@ structure-access,10097460,10097526 /ghidra-mcp/CIdealObject offset=152 width=4 s
 structure-access,10097460,1009757a /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,1009cf00,1009cf1c /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,1009cf00,1009cfd0 /ghidra-mcp/CIdealObject offset=164 width=4 size=124
-structure-access,1009dfb0,1009e0a0 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
-structure-access,1009dfb0,1009e0ca /ghidra-mcp/CIdealObject offset=148 width=4 size=124
-structure-access,1009dfb0,1009e0d0 /ghidra-mcp/CIdealObject offset=1052 width=4 size=124
-structure-access,1009dfb0,1009e0de /ghidra-mcp/CIdealObject offset=144 width=4 size=124
-structure-access,1009e4b0,1009e503 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,1009e4b0,1009e644 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,1009e4b0,1009e675 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,1009f6d0,1009f7aa /ghidra-mcp/CIdealObject offset=916 width=4 size=124
 structure-access,1009f6d0,1009f7c6 /ghidra-mcp/CIdealObject offset=856 width=4 size=124
 structure-access,1009f6d0,1009f7f4 /ghidra-mcp/CIdealObject offset=148 width=4 size=124
@@ -4188,9 +4156,6 @@ structure-access,100a43b0,100a4488 /ghidra-mcp/CEntity offset=1292 width=4 size=
 structure-access,100a43b0,100a471f /ghidra-mcp/CEntity offset=1292 width=4 size=1128
 structure-access,100a43b0,100a4748 /ghidra-mcp/CEntity offset=1292 width=4 size=1128
 structure-access,100a4760,100a477c /ghidra-mcp/CIdealObject offset=164 width=4 size=124
-structure-access,100a8160,100a819b /ghidra-mcp/CIdealObject offset=136 width=4 size=124
-structure-access,100a8160,100a81a8 /ghidra-mcp/CIdealObject offset=140 width=4 size=124
-structure-access,100a8160,100a81b6 /ghidra-mcp/CIdealObject offset=144 width=4 size=124
 structure-access,100ab160,100ab19b /ghidra-mcp/CIdealObject offset=136 width=4 size=124
 structure-access,100ab160,100ab1a8 /ghidra-mcp/CIdealObject offset=140 width=4 size=124
 structure-access,100ab160,100ab1b6 /ghidra-mcp/CIdealObject offset=144 width=4 size=124
@@ -5407,7 +5372,6 @@ undefined-return,100694f0,undefined AirCarPathCornerSpawn()
 undefined-return,10069630,undefined CreateRegisteredAirCarBirth()
 undefined-return,100696e0,undefined RegisterEntityClass_air_car_birth()
 undefined-return,10069740,undefined RegisterCSAirCarBirthObjectMetadata()
-undefined-return,10069790,undefined CSAirCarBirthObjectConstruct()
 undefined-return,100698b0,undefined CSAirCarBirthObjectScalarDeletingDestructor()
 undefined-return,100698d0,undefined CSAirCarBirthObjectDestruct()
 undefined-return,10069b50,undefined CreateRegisteredBoxStack()

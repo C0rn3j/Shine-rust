@@ -1563,7 +1563,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158870,g_sCSBoxStackObjectVtable,116,101588e4,1588e4,10069ec0,TriggerEntityTargetByName10069ec0,void __fastcall TriggerEntityTargetByName10069ec0(CEntity * entity),False
 10158870,g_sCSBoxStackObjectVtable,120,101588e8,1588e8,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
 10158870,g_sCSBoxStackObjectVtable,124,101588ec,1588ec,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-10158870,g_sCSBoxStackObjectVtable,128,101588f0,1588f0,10069de0,InitializeEntitySpawner10069de0,void __fastcall InitializeEntitySpawner10069de0(CEntity * entity),False
+10158870,g_sCSBoxStackObjectVtable,128,101588f0,1588f0,10069de0,InitializeEntitySpawner10069de0,void __fastcall InitializeEntitySpawner10069de0(CSAirCarBirthObject * entity),False
 10158870,g_sCSBoxStackObjectVtable,132,101588f4,1588f4,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
 10158870,g_sCSBoxStackObjectVtable,136,101588f8,1588f8,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10158870,g_sCSBoxStackObjectVtable,140,101588fc,1588fc,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
