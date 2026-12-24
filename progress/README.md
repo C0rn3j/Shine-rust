@@ -79,15 +79,29 @@ current findings establish the backlog. Layout and stale checks still run.
 This still writes the reports. Review legitimate changes before staging.
 
 The comparison matches functions and globals by address, structures and
-enums by path, and named fields by name. It checks sizes, byte/bit offsets,
-lengths, removed fields and array type changes. Removed or changed function,
+enums by path, and named fields by name. It checks sizes, alignment, packing,
+byte/bit offsets, lengths, added and removed fields, unnamed components and
+field type changes. Removed or changed function,
 global, structure, field and enum names trigger a case-sensitive identifier
-search across the DLL's annotation snapshot and repository text, including
+search across both DLL snapshots and repository text, including
 non-ignored untracked files. Generated DLL inventories are excluded from the
 repository search. Use repeatable `--old` for parameters, locals and names
 outside these inventories. Shared names and historical text need manual
-review. Only the current snapshot and comparison reports contain search
+review. Inferred hits appear in the originating DLL's report; `program` on
+each Ghidra hit identifies the DLL containing the reference. Explicit `--old`
+names are checked in each DLL's own report. Only the current snapshot and comparison reports contain search
 data; the temporary full annotation text is deleted with the working directory.
+
+`downstream` lists changed structure and typedef paths, dependent fields,
+global addresses, affected functions with reasons, and known caller sites.
+Embedded structures and arrays propagate layout changes transitively. A
+pointer field is listed for review without assuming the owner's size changed.
+Function checks include changed return types, parameters (including names),
+calling conventions and recorded uses of affected pointer aliases. Call sites
+come from the current snapshot: direct calls, Ghidra call references and
+reviewed virtual targets. Unresolved dispatch, removed call sites, arbitrary
+local types and untyped accesses can be absent. These dependencies help
+prioritize review; they do not independently trigger `--fail-on-new`.
 
 The [Ghidra checks](../scripts/ghidra/README.md) are read-only. Exports do
 not rewrite Ghidra comments or apply renames.

@@ -143,7 +143,9 @@ DLLs. Commit between milestones.
 - [ ] Classify compiler helpers and reused slots.
 - [x] Add structure checks for size and offset drift, constant-offset access candidates,
   frequently used placeholder fields, array strides and interior pointers.
-- [ ] Automate downstream caller and dependent layout review after each edit.
+- [x] Generate a downstream review list on refresh after edits: embedded
+  layouts, pointer fields, globals, affected prototypes, adjusted-pointer
+  users and known caller sites. Inspect unresolved indirect calls manually.
 - [x] `validate` checks undefined globals, raw cvar pointers, shadowed labels
   and float prefixes. `audit` reports undefined callback candidates.
 - [x] Extend prefix checks to integer, floating-point, pointer, string, array

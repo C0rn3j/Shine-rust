@@ -11,7 +11,7 @@ import re
 import subprocess
 import tempfile
 
-from analysis_report import PROGRAMS, write_rows
+from analysis_report import PROGRAMS, VIRTUAL_CALLS, annotate_virtual_calls, write_rows
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -25,12 +25,13 @@ def baseline(name, revision):
     def rows(suffix):
         path = f"progress/{name}{suffix}.csv"
         if path not in files:
-            if suffix == "-annotations":
+            if suffix in ("-annotations", "-function-quality", "-typedefs"):
                 return None
             raise ValueError(f"Missing baseline {revision}:{path}")
         return list(csv.DictReader(io.StringIO(git("show", f"{revision}:{path}"))))
     return {k: rows(s) for k, s in (("functions", ""), ("globals", "-globals"),
-            ("structs", "-structs"), ("enums", "-enums"), ("annotations", "-annotations"))}
+            ("structs", "-structs"), ("enums", "-enums"), ("annotations", "-annotations"),
+            ("quality", "-function-quality"), ("typedefs", "-typedefs"))}
 
 
 def changes(old, current):
@@ -55,10 +56,23 @@ def changes(old, current):
             drift.append(dict(kind="removed-structure", key=path))
             continue
         now = structs[path]
+        for prop in ("alignment", "packed"):
+            if prop in s and str(s[prop]) != str(now[prop]):
+                drift.append(dict(kind="structure-" + prop, key=path, before=s[prop], after=now[prop]))
         if int(s["size"]) != now["size"]:
             drift.append(dict(kind="structure-size", key=path, before=int(s["size"]), after=now["size"]))
         named = {c["name"]: c for c in now["fields"] if c.get("name")}
-        for c in json.loads(s["fields"]):
+        previous = json.loads(s["fields"])
+        def unnamed(fields):
+            return [{k: c.get(k) for k in ("offset", "length", "type", "bit_offset", "bit_size")}
+                    for c in fields if not c.get("name")]
+        if unnamed(previous) != unnamed(now["fields"]):
+            drift.append(dict(kind="unnamed-fields", key=path,
+                              before=unnamed(previous), after=unnamed(now["fields"])))
+        old_fields = {c.get("name") for c in previous}
+        for field in sorted(named.keys() - old_fields):
+            drift.append(dict(kind="added-field", key=path + "." + field, after=named[field]["offset"]))
+        for c in previous:
             field = c.get("name")
             if not field:
                 continue
@@ -71,8 +85,9 @@ def changes(old, current):
             for prop in ("offset", "length", "bit_offset", "bit_size"):
                 if c.get(prop) != new.get(prop):
                     drift.append(dict(kind="field-" + prop, key=key, before=c.get(prop), after=new.get(prop)))
-            if c["type"] != new["type"] and "[" in (c["type"] + new["type"]):
-                drift.append(dict(kind="array-type", key=key, before=c["type"], after=new["type"]))
+            if c["type"] != new["type"]:
+                kind = "array-type" if "[" in (c["type"] + new["type"]) else "field-type"
+                drift.append(dict(kind=kind, key=key, before=c["type"], after=new["type"]))
     enums = {e["path"]: e["values"] for e in current["enums"]}
     for e in old["enums"]:
         if e["path"] not in enums:
@@ -80,6 +95,81 @@ def changes(old, current):
         else:
             obsolete.update(set(json.loads(e["values"])) - set(enums[e["path"]]))
     return drift, obsolete
+
+
+def downstream(old, inventory, analysis, drift):
+    """Follow embedded records transitively. A pointer field ends layout propagation."""
+    roots = {r["key"] if r["kind"].startswith(("structure-", "removed-structure", "unnamed-"))
+             else r["key"].rsplit(".", 1)[0] for r in drift}
+    aliases = {r["path"]: r for r in analysis["typedefs"]}
+    if old.get("typedefs") is not None:
+        for row in old["typedefs"]:
+            alias = aliases.get(row["path"], {})
+            if any(row[k] != str(alias.get(k, "")) for k in ("target", "size", "component_offset")):
+                roots.add(row["path"])
+    affected = set(roots)
+    edges = set()
+    def link(owner, field, target):
+        base = re.sub(r"(?:\s*\*\d*|\[\d*\])+$", "", target)
+        edges.add((base, owner, field, "*" in target[len(base):]))
+    for s in inventory["structs"]:
+        for field in s["fields"]:
+            link(s["path"], field.get("name") or f"+{field['offset']}", field["type"])
+    for alias in aliases.values():
+        link(alias["path"], "typedef", alias["target"])
+    while True:
+        added = {owner for base, owner, _, pointer in edges if base in affected and not pointer}
+        if added <= affected:
+            break
+        affected.update(added)
+    # Pointer aliases still expose the changed type to their users.
+    exposed = affected.copy()
+    while True:
+        added = {owner for base, owner, _, _ in edges if base in exposed and owner in aliases}
+        if added <= exposed:
+            break
+        exposed.update(added)
+    def references(text):
+        return re.sub(r"(?:\s*\*\d*|\[\d*\])+$", "", text) in exposed
+    before = {r["address"]: r for r in old["functions"]}
+    conventions = {r["address"]: r["calling_convention"] for r in old.get("quality") or []}
+    functions = {}
+    for f in inventory["functions"]:
+        va = f["address"]
+        prior = before.pop(va, None)
+        params = ", ".join(f"{p['type']} {p['name']}" for p in f["parameters"])
+        reasons = []
+        if prior is None:
+            reasons.append("added")
+        else:
+            if prior["return"] != f["return_type"] or prior["params"] != params:
+                reasons.append("prototype")
+            if va in conventions and conventions[va] != f["calling_convention"]:
+                reasons.append("calling-convention")
+        if references(f["return_type"]) or any(references(p["type"]) for p in f["parameters"]):
+            reasons.append("type-dependency")
+        if reasons:
+            functions[va] = reasons
+    for va in before:
+        functions[va] = ["removed"]
+    for path in exposed & aliases.keys():
+        for use in aliases[path].get("uses", []):
+            reasons = functions.setdefault(use["va"], [])
+            if "typedef-use" not in reasons:
+                reasons.append("typedef-use")
+    callers = []
+    for call in analysis["calls"]:
+        targets = set(call.get("call_references", []))
+        if "target" in call:
+            targets.add(call["target"])
+        targets.update(t["target"] for t in call.get("reviewed_targets", []))
+        for target in sorted(targets & functions.keys()):
+            callers.append(dict(caller=call["caller"], site=call["va"], kind=call["kind"], target=target))
+    return dict(changed_types=sorted(roots), functions=functions,
+                callers=sorted(callers, key=lambda x: (x["site"], x["target"])),
+                dependencies=[dict(type=t, owner=o, field=f, pointer=p)
+                              for t, o, f, p in sorted(edges) if t in exposed],
+                globals=sorted(g["address"] for g in inventory["globals"] if references(g["type"])))
 
 
 def findings(validation, audit):
@@ -123,18 +213,27 @@ def stale(names, records):
 
 
 def compare(name, source, output, revision, extra):
-    def load(kind):
-        data = json.loads((source / f"{name}-{kind}.json").read_text(encoding="utf-8"))
-        if data["program"]["sha256"].lower() != PROGRAMS[name]:
-            raise ValueError(f"{name}: mismatched {kind} SHA-256")
+    def load(kind, dll=name):
+        data = json.loads((source / f"{dll}-{kind}.json").read_text(encoding="utf-8"))
+        if data["program"]["sha256"].lower() != PROGRAMS[dll]:
+            raise ValueError(f"{dll}: mismatched {kind} SHA-256")
         return data
 
     old = baseline(name, revision)
-    drift, names = changes(old, load("inventory"))
+    inventory = load("inventory")
+    drift, names = changes(old, inventory)
+    analysis = load("analysis")
+    with VIRTUAL_CALLS.open(encoding="utf-8") as stream:
+        annotate_virtual_calls(name, analysis["calls"], analysis["vtable_candidates"], csv.DictReader(stream))
+    impact = downstream(old, inventory, analysis, drift)
+    inferred = names.copy()
     names.update(extra)
     hits = []
     if names:
-        hits.extend(stale(names, load("texts")["annotations"]))
+        for dll in PROGRAMS:
+            search = names if dll == name else inferred
+            if search:
+                hits.extend(dict(hit, program=dll) for hit in stale(search, load("texts", dll)["annotations"]))
         hits.extend(stale(names, repository_lines()))
     current = findings(load("validation"), load("audit"))
     initial = old["annotations"] is None
@@ -144,7 +243,8 @@ def compare(name, source, output, revision, extra):
     write_rows(output / f"{name}-annotations.csv", "kind key detail", rows(current))
     return dict(program=name, sha256=PROGRAMS[name], base=revision, initial_baseline=initial,
                 totals=Counter(x[0] for x in current), new=rows(current-prior),
-                resolved=rows(prior-current), layout=drift, old_names=sorted(names), stale=hits)
+                resolved=rows(prior-current), layout=drift, old_names=sorted(names), stale=hits,
+                downstream=impact)
 
 
 def main():
@@ -168,6 +268,8 @@ def main():
             Path(stream.name).replace(dest)
             counts = {k: len(report[k]) for k in ("new", "resolved", "layout", "stale")}
             failed |= any(counts[k] for k in ("new", "layout", "stale"))
+            counts["affected_functions"] = len(report["downstream"]["functions"])
+            counts["call_sites"] = len(report["downstream"]["callers"])
             print(dest, "initial baseline" if report["initial_baseline"] else revision[:10], counts)
         for path in Path(tmp).iterdir():
             path.replace(args.output / path.name)

@@ -85,8 +85,9 @@ Always build the project when you make a change.
   names missing from the baseline; repeat as needed. `--fail-on-new` exits
   nonzero for new issues, layout changes or stale hits after writing reports.
   Inspect each old-name hit by context, including Ghidra field descriptions,
-  bookmarks, docs, Rust and manifests. Verify changed layouts and dependent
-  callers, then commit the regenerated `progress/*-annotations.csv` with the
+  bookmarks, docs, Rust and manifests. Check `stale[].program` for hits in
+  the other DLL. Review `downstream` for affected types, globals, functions
+  and call sites before committing `progress/*-annotations.csv` with the
   reviewed inventories. Treat constant-offset access findings as hypotheses:
   arrays of records, derived classes and merged stores can all explain them.
 - For implementation changes, maintain the matching
