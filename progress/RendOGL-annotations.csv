@@ -1498,6 +1498,14 @@ register-or-stack,20590ac3,unaff_EBP
 shadowed-global,200a44f4,g_flAmbient_light_scale inside 200a44e8
 shadowed-global,200a451c,g_flDirect_light_scale inside 200a4510
 shadowed-global,200a4728,g_nCvar_r_HWLights inside 200a4718
+shared-stack-slot,2000c910,stack[-28] local iVar33:/int@2000ce60; local pvVar32:/void *@2000cbdc
+shared-stack-slot,20070250,stack[-816] local fVar21:/float@20070507; local pfVar22:/float *@200710e1
+shared-stack-slot,20070250,stack[-860] local uVar16:/undefined8@20070f29; local uVar17:/ulonglong@20071703
+shared-stack-slot,200772e0,stack[-104] local fVar14:/float@2007749f; local fVar15:/float@20077dc5
+shared-stack-slot,200772e0,stack[-124] local fVar10:/float@20077939; local fVar9:/float@20077782
+shared-stack-slot,200772e0,stack[-128] local fVar7:/float@20077557; local fVar8:/float@20077d34
+shared-stack-slot,200782c0,stack[-128] local fVar14:/float@200785a3; local fVar15:/float@20078a24; local fVar16:/float@2007912c
+shared-stack-slot,20080f50,stack[-12] local uVar6:/uint@20080f89; local uVar7:/undefined4@200810a9
 stack-cleanup,200039c0,"void __thiscall WriteWaterProcedureHeightSample(OGLWaterProcedure * this, float value, int y) expected 8 at 200039e3: RET 0xc"
 stack-cleanup,20003a70,"void __thiscall ApplyWaterProcedureDropInput(OGLWaterProcedure * this, byte flags) expected 4 at 20003b29: RET 0xc"
 stack-cleanup,200070b0,"void __thiscall ApplySparkProcedureSinglePixelInput(OGLSparksProcedure * this, int flags) expected 4 at 200070ed: RET 0xc"

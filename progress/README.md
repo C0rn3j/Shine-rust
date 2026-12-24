@@ -49,6 +49,7 @@ candidates. They do not affect Rust progress statistics.
 | `-typedefs.csv` | Alias path, target and width. Pointer aliases include pointee, signed component offset where set, and JSON `uses` for stored parameters and locals (function VA/RVA, name, kind and storage). An empty offset means no explicit adjustment. |
 | `-function-quality.csv` | One row per function. `issues` combines signature, entry, decompiler and access findings; `dependencies` lists decompiler hints. `decompiled` indicates whether C was produced. Empty findings do not establish correctness. |
 | `-annotations.csv` | Sorted, deduplicated `kind,key,detail` evidence. The key is a function or data address, type path or field identifier. Used as the baseline for new and resolved findings. |
+| `-re.csv` | Function review priorities, inferred roles, stack-slot evidence and independent RE milestones. |
 | `-callgraph.json` | Program identity and one row per call instruction. `caller` identifies the entry; `va` identifies the site. `direct` has a target. `indirect` retains the operand and any Ghidra call references, including external symbols. `virtual` has statically reviewed receiver-specific targets. Tail jumps are excluded. |
 
 Maintain [verified-virtual-calls.csv](verified-virtual-calls.csv) by hand after
@@ -105,6 +106,50 @@ prioritize review; they do not independently trigger `--fail-on-new`.
 
 The [Ghidra checks](../scripts/ghidra/README.md) are read-only. Exports do
 not rewrite Ghidra comments or apply renames.
+
+## Function review and RE milestones
+
+`bash scripts/update_progress.sh` prints counts and regenerates `<DLL>-re.csv`.
+Filter `priority` for `high` first: decompilation failures, flag-dependent
+entries, fallthrough, mixed returns, comment contradictions or the combination
+of absent references and unexplained register/stack dependencies. `context`
+groups recognized roles with only signature, dependency or warning hints.
+`review` covers other findings and slot evidence. `none` means no flagged
+issues. Priorities never suppress warnings or change strict regression checks.
+
+`category` uses names and Ghidra thunk metadata. Catch and unwind names must
+match the entry address. Runtime imports, stack probes, arithmetic and CRT
+helpers, exception handlers, exit registrations and thunks have separate
+categories. A role is a hypothesis; even a compiler-generated catch block
+can contain application logic. `unclassified` leaves the role open.
+
+`slot_reuse=documented` quotes an explicit hint in a function or entry
+comment. `candidate` means distinct decompiler symbols share a stack start.
+`slot_evidence` preserves both sources, including byte offsets relative to
+the entry stack pointer. Check lifetimes and instructions before retyping.
+Merged symbols and partial overlaps may escape detection.
+
+Edit [re-evidence.csv](re-evidence.csv) by hand. Use the exact program stem,
+eight-digit VA, qualified name and **one** milestone per row. Cite the
+specific observation, annotation, document or runtime trace. The eight
+columns are independent:
+
+| Milestone | Evidence to record |
+|---|---|
+| `identified` | Evidence connecting the entry to a particular purpose. A descriptive name alone earns `named`. |
+| `boundary_verified` | Entry, extent, incoming edges and surrounding instructions checked. |
+| `abi_verified` | Calling convention, argument storage and cleanup checked against callers. |
+| `parameters_typed` | Parameter declarations with supporting usage. |
+| `return_verified` | Return storage and meaning agree with the prototype. |
+| `locals_annotated` | Specific annotated variables and their roles. |
+| `behavior_understood` | Static explanation of the function with limitations. |
+| `runtime_verified` | Reproducible runtime evidence for the original function. |
+
+`verified` records an explicit evidence row. `unknown` means evidence has
+not been recorded. Address-only catch/unwind names do not earn `named`.
+Removed or renamed entries lose mismatched claims and produce
+`stale-re-evidence`. Review claims manually when a signature or body changes
+at the same address and name. These milestones never affect Rust progress.
 
 ## Manual inventory export
 

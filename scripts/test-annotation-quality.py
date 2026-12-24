@@ -102,7 +102,8 @@ class QualityTests(unittest.TestCase):
             save("validation", findings=old["annotations"][:1])
             save("audit", findings=[dict(reason="decompiler-warning", va="1", evidence="new warning")],
                  placeholder_fields=[])
-            with patch.object(qa, "baseline", return_value=old), patch.object(qa, "VIRTUAL_CALLS", root / "empty"):
+            with patch.object(qa, "baseline", return_value=old), patch.object(qa, "VIRTUAL_CALLS", root / "empty"), \
+                    patch.object(qa, "evidence", return_value={}):
                 (root / "empty").touch()
                 r = qa.compare("ShineEng", root, root, "test", [])
             self.assertEqual([x["detail"] for x in r["new"]], ["new warning"])

@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 
 from analysis_report import PROGRAMS, VIRTUAL_CALLS, annotate_virtual_calls, write_rows
+from re_tracking import evidence
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -176,7 +177,7 @@ def findings(validation, audit):
     result = {(r["kind"], r["key"], r["detail"]) for r in validation["findings"]}
     for r in audit["findings"]:
         if r["reason"] in {"decompiler-warning", "decompile-failed", "structure-access",
-                           "array-access", "pointer-stride", "register-or-stack"}:
+                           "array-access", "pointer-stride", "register-or-stack", "shared-stack-slot"}:
             result.add((r["reason"], r["va"], r.get("evidence") or ""))
     for r in audit["placeholder_fields"]:
         result.add(("placeholder-field", r["field"], f"{r['count']} sites; examples {r['examples']}"))
@@ -236,6 +237,10 @@ def compare(name, source, output, revision, extra):
                 hits.extend(dict(hit, program=dll) for hit in stale(search, load("texts", dll)["annotations"]))
         hits.extend(stale(names, repository_lines()))
     current = findings(load("validation"), load("audit"))
+    for va, reviews in evidence(name, {f["address"]: f for f in inventory["functions"]}).items():
+        for key, text in reviews.items():
+            if text is None:
+                current.add(("stale-re-evidence", va, key))
     initial = old["annotations"] is None
     prior = current if initial else {(r["kind"], r["key"], r["detail"]) for r in old["annotations"]}
     def rows(items):

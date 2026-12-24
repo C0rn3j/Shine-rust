@@ -110,6 +110,27 @@ public class AuditFunctionBoundaries extends GhidraScript {
         }
     }
 
+    // Distinct high symbols sharing the same stack start are candidates for
+    // lifetime reuse. Parameter writes alone do not prove a new lifetime.
+    private void stackSlots(Function f, HighFunction high) {
+        Map<Integer, Set<String>> slots = new TreeMap<>();
+        var symbols = high.getLocalSymbolMap().getSymbols();
+        while (symbols.hasNext()) {
+            var sym = symbols.next();
+            var storage = sym.getStorage();
+            if (storage == null || !storage.isStackStorage()) continue;
+            String description = (sym.isParameter() ? "parameter " : "local ") +
+                sym.getName() + ":" + sym.getDataType().getPathName() +
+                (sym.getPCAddress() == null ? "" : "@" + sym.getPCAddress());
+            slots.computeIfAbsent(storage.getStackOffset(), k -> new TreeSet<>()).add(description);
+        }
+        for (var slot : slots.entrySet()) {
+            if (slot.getValue().size() > 1)
+                flag("shared-stack-slot", f.getEntryPoint(), f.getBody().getMaxAddress(),
+                    "stack[" + slot.getKey() + "] " + String.join("; ", slot.getValue()));
+        }
+    }
+
     private void dependencies() throws Exception {
         var decompiler = new DecompInterface();
         try {
@@ -135,6 +156,7 @@ public class AuditFunctionBoundaries extends GhidraScript {
                     while (warnings.find()) flag("decompiler-warning", a, end,
                         warnings.group(1).replaceFirst("\\s*\\*/\\s*$", "").strip());
                     accesses(a, result.getHighFunction());
+                    stackSlots(f, result.getHighFunction());
                 }
                 scanned.add(a.toString());
                 monitor.incrementProgress(1);

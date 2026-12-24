@@ -164,7 +164,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000c710,c710,OGLSmmModel::DeleteSmmMeshModel,30,__thiscall,False,True,,
 2000c730,c730,DestructSmmMeshModel,321,__fastcall,False,True,,
 2000c880,c880,DestructSmmMeshRenderElement,129,__fastcall,False,True,,
-2000c910,c910,LoadSmmMeshModel,2472,__fastcall,False,True,register-or-stack,extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048
+2000c910,c910,LoadSmmMeshModel,2472,__fastcall,False,True,register-or-stack|shared-stack-slot,extraout_ECX extraout_var extraout_var_00 in_stack_0000000c in_stack_00000014 in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000038 in_stack_0000003c in_stack_00000048
 2000d2c0,d2c0,CullMeshModelAgainstFrustum,591,unknown,False,True,decompiler-warning|undefined-return,
 2000d510,d510,BlendCompressedMeshVertexPositions,220,unknown,False,True,undefined-return,
 2000d5f0,d5f0,EmitModelSurfaceToRenderBatch,2527,__fastcall,False,True,structure-access,
@@ -1183,7 +1183,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2006f980,6f980,BeginEffectorRenderBuffers,562,__stdcall,False,True,decompiler-warning|stack-cleanup,
 2006fbc0,6fbc0,BeginEffectorRenderBuffersWithLightmap,1296,unknown,False,True,decompiler-warning|structure-access,
 200700d0,700d0,BuildSkyboxFaceVertex,379,__stdcall,False,True,decompiler-warning|undefined-return,
-20070250,70250,DrawSkyAndCloudLayers,6806,unknown,False,True,decompiler-warning|register-or-stack|structure-access|undefined-return,extraout_ST0 extraout_ST0_00 extraout_ST1 extraout_ST1_00
+20070250,70250,DrawSkyAndCloudLayers,6806,unknown,False,True,decompiler-warning|register-or-stack|shared-stack-slot|structure-access|undefined-return,extraout_ST0 extraout_ST0_00 extraout_ST1 extraout_ST1_00
 20071cf0,71cf0,TransformSkyLocalPointToWorld,77,__stdcall,False,True,decompiler-warning|stack-cleanup|undefined-return,
 20071d40,71d40,RenderGlobalSunFlareElements,1548,__stdcall,False,True,decompiler-warning|register-or-stack,unaff_EBP unaff_EBX
 20072350,72350,SubtractVector3ToOutput,35,__thiscall,False,True,untyped-this,
@@ -1234,10 +1234,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20076e10,76e10,OGLLightFlareInstance::ComputeDepthOccludedSpriteColor,307,__thiscall,False,True,decompiler-warning,
 20076f50,76f50,RenderParticlePointsOrLines,424,__cdecl,False,True,decompiler-warning|stack-cleanup|structure-access,
 20077100,77100,DrawTerrainChunkFullDetailDisplayList,478,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP unaff_ESI
-200772e0,772e0,DrawTerrainChunkLodWithStitchedEdges,3119,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EDI unaff_ESI
+200772e0,772e0,DrawTerrainChunkLodWithStitchedEdges,3119,unknown,False,True,decompiler-warning|register-or-stack|shared-stack-slot|undefined-return,unaff_EDI unaff_ESI
 20077f10,77f10,OGLTerrainSector::DrawTerrainChunkGridWithHeightAlpha,866,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_ESI unaff_retaddr
 20078280,78280,DeleteTerrainSectorDisplayLists,51,__fastcall,False,True,undefined-return,
-200782c0,782c0,DrawTerrainChunkLodHeightAlphaStitched,5518,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP unaff_EBX unaff_ESI
+200782c0,782c0,DrawTerrainChunkLodHeightAlphaStitched,5518,unknown,False,True,decompiler-warning|register-or-stack|shared-stack-slot|undefined-return,unaff_EBP unaff_EBX unaff_ESI
 20079850,79850,RenderVisibleTerrainChunks,703,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_EDI
 20079b10,79b10,DeleteReservedTextureHandles,63,unknown,False,True,undefined-return,
 20079b50,79b50,OGLRenderer::CaptureAndValidateDeviceGammaRamp,371,__thiscall,False,True,,
@@ -1305,7 +1305,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20080c10,80c10,BindActiveRegistryTexturesSequentially,101,unknown,False,True,undefined-return,
 20080c80,80c80,OGLRenderer::SetTextureEnvironmentModeCached,502,__thiscall,False,True,register-or-stack|stack-cleanup,in_stack_00000009
 20080ea0,80ea0,DisableTextureLayerTexgen,163,unknown,False,True,undefined-return,
-20080f50,80f50,OGLTextureLayer::BindTextureLayerAndApplyTexgen,605,__thiscall,False,True,register-or-stack,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02 extraout_ECX_03 unaff_EDI
+20080f50,80f50,OGLTextureLayer::BindTextureLayerAndApplyTexgen,605,__thiscall,False,True,register-or-stack|shared-stack-slot,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02 extraout_ECX_03 unaff_EDI
 200811b0,811b0,OGLTextureLayer::OpenGLBindTextureForLayer,131,__thiscall,False,True,,
 20081240,81240,CreateTextureFromPixelsVirtual,47,unknown,False,True,decompiler-warning,
 20081270,81270,LoadIndexedTextureArchiveVirtual,33,unknown,False,True,decompiler-warning,

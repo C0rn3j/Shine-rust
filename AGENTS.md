@@ -90,6 +90,12 @@ Always build the project when you make a change.
   and call sites before committing `progress/*-annotations.csv` with the
   reviewed inventories. Treat constant-offset access findings as hypotheses:
   arrays of records, derived classes and merged stores can all explain them.
+- **Record RE milestones independently.** Use `progress/<DLL>-re.csv` to
+  prioritize function reviews. Add one supported claim per row to
+  `progress/re-evidence.csv`, then refresh. Recheck evidence on signature,
+  body or layout changes. Resolve `stale-re-evidence` after renames. Never
+  infer runtime verification from a name, static analysis or installation.
+  See [RE tracking](progress/README.md#function-review-and-re-milestones).
 - For implementation changes, maintain the matching
   `shine-rust/progress/shineeng.json` or `shine-rust/progress/opengl.json` as described in
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
@@ -130,6 +136,7 @@ cargo test --test native_launch
 python3 scripts/test-progress-report.py
 python3 scripts/test-analysis-report.py
 python3 scripts/test-annotation-quality.py
+python3 scripts/test-re-tracking.py
 python3 scripts/test-boundary-audit.py
 python3 scripts/test-gl-parity.py
 cargo build --release --bin ShineNative

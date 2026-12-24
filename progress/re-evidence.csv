@@ -1,0 +1,12 @@
+program,address,name,milestone,evidence
+ShineEng,1005f970,CSBlasterSellObject::InitializeSonicSellProjectile,boundary_verified,docs/RE-IMPROVEMENT.md section 1: rounding loop at 1005fa60 merged and checked in 8775d8a
+ShineEng,1005f970,CSBlasterSellObject::InitializeSonicSellProjectile,behavior_understood,docs/SONIC-EXPLOSION.md: direction normalization and expiry
+ShineEng,1005fb90,CSBlasterSellObject::DetonateSonicProjectile,behavior_understood,docs/SONIC-EXPLOSION.md: VolumeBuhh allocation and spawn at 1005fc09
+ShineEng,10060e30,CSVolumeBuhhObject::VolumeBuhhBuildTraceContributions,locals_annotated,progress/ShineEng-typedefs.csv: directionZ and traceEnd adjusted pointers
+ShineEng,10060e30,CSVolumeBuhhObject::VolumeBuhhBuildTraceContributions,behavior_understood,docs/SONIC-EXPLOSION.md: 44-byte reflection contributions
+ShineEng,1011daa0,ThinkWeaponSupersonic,boundary_verified,docs/RE-IMPROVEMENT.md section 1: flag consumer at 1011db50 merged and checked in 8775d8a
+ShineEng,1014f0e0,ConfigGetFloatOrDefault,behavior_understood,Ghidra entry comment 1014f0e0: missing value fallback and key slot reuse by sscanf; parser edge cases untested
+ShineEng,1014f120,ConfigGetIntegerOrDefault,parameters_typed,progress/ShineEng.csv 1014f120: section and key strings plus integer default; RET 12
+ShineEng,1014f120,ConfigGetIntegerOrDefault,return_verified,Ghidra assembly note at 1014f120: EAX integer return agrees with stored int return
+RendOGL,20083ad0,ParseScriptInteger,parameters_typed,progress/RendOGL.csv 20083ad0: text typed as char pointer and passed to sscanf
+RendOGL,2008b680,MsvcStackProbeAlloca,behavior_understood,Ghidra entry comment 2008b680: EAX allocation size and caller stack probing; decompiler signature unreliable

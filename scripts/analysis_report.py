@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 
 from ghidra_mcp import PROGRAMS
+from re_tracking import COLUMNS, summary, tracking
 
 VIRTUAL_CALLS = Path(__file__).resolve().parents[1] / "progress/verified-virtual-calls.csv"
 
@@ -121,9 +122,14 @@ def render(name, source, output):
                "va rva source label table offset target function thunk", callbacks)
     write_rows(output / f"{name}-typedefs.csv",
                "path target size pointee component_offset uses", aliases)
+    audit = load("audit")
+    checks = list(quality(functions, audit, load("validation")))
     write_rows(output / f"{name}-function-quality.csv",
                "address rva name body_size calling_convention thunk decompiled issues dependencies",
-               quality(functions, load("audit"), load("validation")))
+               checks)
+    tracked = list(tracking(name, checks, audit))
+    write_rows(output / f"{name}-re.csv", COLUMNS, tracked)
+    print(f"{name} RE: {compact(summary(tracked))}")
     with VIRTUAL_CALLS.open(encoding="utf-8") as stream:
         annotate_virtual_calls(name, analysis["calls"], slots, csv.DictReader(stream))
     callgraph(output / f"{name}-callgraph.json", inventory["program"], analysis["calls"])

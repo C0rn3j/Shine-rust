@@ -140,7 +140,9 @@ DLLs. Commit between milestones.
   and `unaff_*`, `in_stack_*` and `extraout_*` hints for selected functions.
 - [x] Check explicit comment claims about calling convention, argument count
   and return values. Compare decompiler warnings against the committed baseline.
-- [ ] Classify compiler helpers and reused slots.
+- [x] Classify compiler helper candidates and distinguish documented slot
+  reuse from high symbols sharing stack storage. Preserve the underlying
+  findings for review in [RE tracking](../progress/README.md#function-review-and-re-milestones).
 - [x] Add structure checks for size and offset drift, constant-offset access candidates,
   frequently used placeholder fields, array strides and interior pointers.
 - [x] Generate a downstream review list on refresh after edits: embedded
@@ -157,7 +159,7 @@ DLLs. Commit between milestones.
 - [x] Combine validation, access evidence and automatic rename checks in
   [annotation review](../progress/README.md#annotation-review). Separate new
   regressions from the existing backlog and preserve reviewable evidence.
-- [ ] Track independent RE milestones per function: identified, boundary
+- [x] Track independent RE milestones per function: identified, boundary
   verified, ABI verified, parameters typed, return verified, locals annotated,
   behavior understood and runtime verified. A name alone satisfies only the
   first milestone. Keep these out of implementation completion statistics.

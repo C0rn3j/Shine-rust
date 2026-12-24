@@ -3999,6 +3999,20 @@ register-or-stack,10155240,unaff_EBP
 register-or-stack,10155260,unaff_EBP
 shadowed-global,1019c6f8,_DstBuf_1019c6f8 inside 1019c6e8
 shadowed-global,103a9a60,g_sServerMoveClipWorkspace inside 103a9968
+shared-stack-slot,10001cc0,stack[-1688] local iVar10:/int@10001d97; local num_bits:/int@1000208b
+shared-stack-slot,1000ad30,stack[-36] local fVar20:/float@1000b09a; local iVar19:/int@1000af88
+shared-stack-slot,1001a550,stack[-20] local pszNewValue:/char *@1001a659; local value_00:/int@1001a6d6
+shared-stack-slot,1001a550,stack[0] local baseline:/ghidra-mcp/CUserCmd *@1001a700; local cmd:/ghidra-mcp/CUserCmd *@1001a738
+shared-stack-slot,10027120,stack[-64] local puVar11:/undefined1 *@100271bd; local puVar12:/undefined1 *@10027252
+shared-stack-slot,1002e9e0,stack[-272] local pcVar5:/char *@1002ebb8; local puVar4:/undefined *@1002eac6
+shared-stack-slot,1003c650,stack[-48] local angles:/float *@1003c795; local pDrawDesc:/void *@1003c76a
+shared-stack-slot,1004c5e0,stack[7288] local fVar22:/float@1004cb3a; local in_stack_00001c78:/float@1004c5df
+shared-stack-slot,100d7b30,stack[-3504] local EVar33:/ghidra-mcp/EEntityFlags@100d7f5a; local pCVar34:/ghidra-mcp/CIdealObject *@100d9fcc
+shared-stack-slot,101013e0,stack[-2980] local ppCVar15:/ghidra-mcp/CEntity * *@10101dc5; local ppCVar16:/ghidra-mcp/CEntity * *@10101eb6
+shared-stack-slot,101131e0,stack[0] local fVar16:/float@10113926; local pfVar15:/float *@10113535
+shared-stack-slot,10134490,stack[-224] local iVar13:/int@1013457c; local pcVar12:/char *@10134542
+shared-stack-slot,101362d0,stack[-80] local fVar12:/float@101367ac; local format:/char *@101364a2
+shared-stack-slot,1013fe40,stack[-48] local iVar6:/int@1014007b; local text:/char *@1013ffda
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016ae: RET 0x10"
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016df: RET 0x10"
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 10001981: RET 0x10"
