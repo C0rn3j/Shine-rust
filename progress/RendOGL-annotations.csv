@@ -987,7 +987,7 @@ missing-callback,2009c060,PTR_LAB_2009c060 -> 20085fa0
 missing-callback,2009c064,PTR_LAB_2009c064 -> 20086030
 missing-callback,2009c068,PTR_LAB_2009c068 -> 20088840
 placeholder-field,/ghidra-mcp/OGLCurveRenderElement+24:aUnknown_18,"6 sites; examples [2000c495, 2000c49d, 2002b9b3, 2002b9b6, 2002b9b9]"
-placeholder-field,/ghidra-mcp/OGLRenderElementBase+12:dwReserved_0c,"26 sites; examples [20013279, 20013298, 2001329b, 200133c5, 200133fd]"
+placeholder-field,/ghidra-mcp/OGLRenderElementBase+12:dwReserved_0c,"27 sites; examples [20013279, 20013298, 2001329b, 200133c5, 200133fd]"
 placeholder-field,/ghidra-mcp/OGLSceneRenderEntry+1016:<unnamed>,"8 sites; examples [20074a94, 20074aa2, 20074aec, 20074af4, 20075043]"
 pointer-cvar,200a4358,g_cvar_r_Hand
 pointer-cvar,200a43a8,g_cvar_r_NoVis
@@ -1689,14 +1689,6 @@ structure-access,20011af0,20011b6d /ghidra-mcp/OGLBspVisibilityHeader offset=4 w
 structure-access,20011af0,20011b77 /ghidra-mcp/OGLBspVisibilityHeader offset=4 width=4 size=4
 structure-access,20011af0,20011b7a /ghidra-mcp/OGLBspVisibilityHeader offset=8 width=4 size=4
 structure-access,20011af0,20011b86 /ghidra-mcp/OGLBspVisibilityHeader offset=8 width=4 size=4
-structure-access,20012600,200126ac /ghidra-mcp/OGLSkyLightning offset=392 width=4 size=108
-structure-access,20012600,200126be /ghidra-mcp/OGLSkyLightning offset=396 width=4 size=108
-structure-access,20012600,2001276a /ghidra-mcp/OGLSkyLightning offset=556 width=4 size=108
-structure-access,20012600,20012a6b /ghidra-mcp/OGLSkyLightning offset=344 width=4 size=108
-structure-access,20012600,20012a77 /ghidra-mcp/OGLSkyLightning offset=348 width=4 size=108
-structure-access,20012600,20012b02 /ghidra-mcp/OGLSkyLightning offset=440 width=4 size=108
-structure-access,20012600,20012b0e /ghidra-mcp/OGLSkyLightning offset=444 width=4 size=108
-structure-access,20012600,20012b30 /ghidra-mcp/OGLSkyLightning offset=460 width=4 size=108
 structure-access,20013120,20013149 /ghidra-mcp/OGLModelBaseVtable offset=104 width=4 size=104
 structure-access,20013190,200131b9 /ghidra-mcp/OGLModelBaseVtable offset=104 width=4 size=104
 structure-access,20019420,2001943c /ghidra-mcp/OGLModelBase offset=332 width=4 size=308
@@ -1782,40 +1774,14 @@ structure-access,200409a0,20040aee /ghidra-mcp/OGLTexCoordModHeader offset=8 wid
 structure-access,2004a040,2004a1c1 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
 structure-access,2004aa00,2004aceb /ghidra-mcp/SmdEntityWeaponFields offset=960 width=4 size=948
 structure-access,2004aa00,2004ad06 /ghidra-mcp/SmdEntityWeaponFields offset=960 width=4 size=948
-structure-access,2004c510,2004c577 /ghidra-mcp/OGLRenderElementBase offset=28 width=4 size=24
-structure-access,2004c510,2004c57a /ghidra-mcp/OGLRenderElementBase offset=24 width=4 size=24
-structure-access,2004c510,2004c57d /ghidra-mcp/OGLRenderElementBase offset=100 width=4 size=24
-structure-access,2004c510,2004c580 /ghidra-mcp/OGLRenderElementBase offset=108 width=4 size=24
-structure-access,2004c510,2004c583 /ghidra-mcp/OGLRenderElementBase offset=112 width=4 size=24
-structure-access,2004c510,2004c593 /ghidra-mcp/OGLRenderElementBase offset=124 width=4 size=24
-structure-access,2004c510,2004c596 /ghidra-mcp/OGLRenderElementBase offset=120 width=4 size=24
-structure-access,2004c510,2004c5a4 /ghidra-mcp/OGLRenderElementBase offset=32 width=4 size=24
-structure-access,2004c510,2004c5ab /ghidra-mcp/OGLRenderElementBase offset=24 width=4 size=24
-structure-access,2004c510,2004c5ae /ghidra-mcp/OGLRenderElementBase offset=28 width=4 size=24
-structure-access,2004c510,2004c5b1 /ghidra-mcp/OGLRenderElementBase offset=36 width=4 size=24
-structure-access,2004c510,2004c605 /ghidra-mcp/OGLRenderElementBase offset=28 width=4 size=24
-structure-access,2004c510,2004c608 /ghidra-mcp/OGLRenderElementBase offset=24 width=4 size=24
-structure-access,2004c510,2004c60b /ghidra-mcp/OGLRenderElementBase offset=100 width=4 size=24
-structure-access,2004c510,2004c60e /ghidra-mcp/OGLRenderElementBase offset=108 width=4 size=24
-structure-access,2004c510,2004c611 /ghidra-mcp/OGLRenderElementBase offset=112 width=4 size=24
-structure-access,2004c510,2004c62a /ghidra-mcp/OGLRenderElementBase offset=32 width=4 size=24
-structure-access,2004c510,2004c62d /ghidra-mcp/OGLRenderElementBase offset=24 width=4 size=24
-structure-access,2004c510,2004c630 /ghidra-mcp/OGLRenderElementBase offset=28 width=4 size=24
-structure-access,2004c510,2004c633 /ghidra-mcp/OGLRenderElementBase offset=36 width=4 size=24
 structure-access,2004c510,2004c764 /ghidra-mcp/OGLRenderElementBase offset=76 width=4 size=24
 structure-access,2004c860,2004c9a5 /ghidra-mcp/OGLRenderKeyPointerPair offset=8 width=4 size=8
-structure-access,20058f80,20058ff9 /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
-structure-access,20058f80,2005907d /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
-structure-access,20058f80,2005908e /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
 structure-access,20058f80,200590bd /ghidra-mcp/OGLTArrayHeader offset=20 width=4 size=12
 structure-access,20058f80,200590c0 /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
 structure-access,20058f80,200590d0 /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
-structure-access,20058f80,20059168 /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
-structure-access,20058f80,20059179 /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
 structure-access,20058f80,200591a6 /ghidra-mcp/OGLTArrayHeader offset=20 width=4 size=12
 structure-access,20058f80,200591ad /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
 structure-access,20058f80,200591bd /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
-structure-access,20058f80,2005924d /ghidra-mcp/OGLTArrayHeader offset=12 width=4 size=12
 structure-access,2006d6f0,2006dc7c /ghidra-mcp/OGLStride12Grid offset=-4 width=4 size=12
 structure-access,2006fbc0,2006fbf8 /ghidra-mcp/OGLTArrayHeader offset=20 width=4 size=12
 structure-access,2006fbc0,2006fc08 /ghidra-mcp/OGLTArrayHeader offset=20 width=4 size=12

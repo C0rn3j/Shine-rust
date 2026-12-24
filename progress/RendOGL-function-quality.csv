@@ -216,7 +216,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20012130,12130,LoadBspBrushes,276,__fastcall,False,True,,
 20012250,12250,LoadBspBrushSides,343,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_ESI
 200123b0,123b0,LoadBspSubmodels,580,__fastcall,False,True,decompiler-warning,
-20012600,12600,OGLBspModel::ResolveBspSurfaceMaterials,1510,__thiscall,False,True,decompiler-warning|register-or-stack|structure-access,extraout_ECX unaff_FS_OFFSET
+20012600,12600,OGLBspModel::ResolveBspSurfaceMaterials,1510,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ECX unaff_FS_OFFSET
 20012be6,12be6,Catch@20012be6,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20012bfa,12bfa,Catch@20012bfa,33,unknown,False,True,decompiler-warning|undefined-return,
 20012c20,12c20,AllocateBspFaceVertexAuxiliaryArrays,141,__fastcall,False,True,,

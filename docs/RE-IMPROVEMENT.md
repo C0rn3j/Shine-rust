@@ -29,7 +29,7 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | 17 | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 524 | 166 |
+| `structure-access` | 524 | 132 |
 | `untyped-this` | 929 | 199 |
 | `undefined-return` | 1,637 | 955 |
 | `generic-parameter` | 762 | 271 |
