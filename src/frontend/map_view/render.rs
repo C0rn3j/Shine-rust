@@ -3838,7 +3838,13 @@ impl LoadedMap {
                             }
                             let emit_cartridge = opts.smoke_trails && opts.brass_trail && frags[i].kind == DebrisKind::Cartridge && frags[i].vel != [0.0; 3];
                             let emit_debris = opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3];
+                            // OG ClientUpdateTrajectoryTrailEffects (0x10007f60) / ClientEmitTrajectoryMediaTrail
+                            // (0x10007e50): emits BloodTrail0 (0x17) / BloodTrail1 (0x57) every 0.15s while
+                            // moving, radius=20.0, life=2.0s, vel.z=+50.0, tint=(252/255,252/255,252/255,1.0),
+                            // and stops after the first bounce (ClientHandleObjectBounce 0x100172b0 sets
+                            // nCollision_mark_media_id = -1).
                             let emit_gib_trail = opts.show_blood
+                                && !frags[i].bounced_once
                                 && matches!(frags[i].kind, DebrisKind::Gib(_) | DebrisKind::RobotGib(_))
                                 && frags[i].vel != [0.0; 3];
                             if emit_gib_trail {
@@ -3850,10 +3856,14 @@ impl LoadedMap {
                                     let trail_opt = self.impact_anims.blood_trail.get(idx)
                                         .or_else(|| self.impact_anims.blood_trail.first());
                                     if let Some((spec, frames)) = trail_opt {
+                                        let mut pspec = spec.clone();
+                                        pspec.width = 20.0;
+                                        pspec.height = 20.0;
+                                        pspec.tint = [252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0, 1.0];
                                         let mut effects = self.world_effects.borrow_mut();
                                         push_capped(&mut effects, 256, MovingWorldEffect {
-                                            inst: PolyBlendInstance::simple(frags[i].pos, spec.clone(), frames.clone(), time_sec),
-                                            vel: Some([0.0, 0.0, -25.0]),
+                                            inst: PolyBlendInstance::simple(frags[i].pos, pspec, frames.clone(), time_sec),
+                                            vel: Some([0.0, 0.0, 50.0]),
                                         });
                                     }
                                 }
