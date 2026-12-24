@@ -846,6 +846,11 @@ const GAME_VARIABLES: &[(&[u8], &[u8], u32)] = &[
     (b"write_orgs", b"0", 0), (b"Intro_played", b"0", 0),
 ];
 
+pub(crate) fn game_variable_default_i32(name: &[u8]) -> Option<i32> {
+    let (_, value, _) = GAME_VARIABLES.iter().find(|(key, _, _)| key.eq_ignore_ascii_case(name))?;
+    std::str::from_utf8(value).ok()?.parse().ok()
+}
+
 /// Fresh-state registry subset; only simple decimal or boolean overrides.
 pub fn register_game_variables(profile: &Config) -> Result<Vec<VideoVariable>, StartupError> {
     register_numeric_variables(profile, b"Host", GAME_VARIABLES, false)

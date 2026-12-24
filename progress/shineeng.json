@@ -229,6 +229,14 @@
       ],
       "notes": "Native preview models a 30-second dropped flag return and event, not the original spawn callback's special one-second case or object logic."
     },
+    "0x7910": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/types.rs::step"],
+      "evidence": ["src/frontend/map_view/tests.rs::domination_scoring_uses_total_over_owned_interval"],
+      "notes": "Independent absolute deadlines, delayed polling, strict comparison and single awards. Static reference in docs/DOMINATION-RE.md."
+    },
     "0x7b10": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -624,6 +632,14 @@
       ],
       "notes": "Models HUD initialization state and resource list."
     },
+    "0x22430": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/render.rs::clear_and_swap", "src/frontend/sdl3_window/session.rs::hud_clock"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_domination_campaign"],
+      "notes": "Domination team scores, profile target, reverse ownership indicators and countdown. Original runtime comparison pending."
+    },
     "0x239d0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -879,18 +895,20 @@
       "rust": [
         "src/engine/runtime.rs::update_match_state_and_limits",
         "src/frontend/sdl3_window/session.rs::team_match_result",
+        "src/frontend/sdl3_window/session.rs::point_match_result",
         "src/frontend/sdl3_window/session.rs::deathmatch_result",
         "src/engine/ctf.rs::step"
       ],
       "evidence": [
         "src/engine/runtime.rs::command_execute_server_frame_and_match_limits_match_dll",
         "src/frontend/sdl3_window/tests.rs::team_limit_ends_match_without_unlocking_a_tie",
+        "src/frontend/sdl3_window/tests.rs::domination_limits_countdown_and_results",
         "src/frontend/sdl3_window/tests.rs::deathmatch_limit_requires_a_unique_player_lead_to_win",
         "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions",
         "src/engine/ctf.rs::team_score_audio_leads_and_limit_warnings",
         "src/engine/ctf.rs::deathmatch_warning_distinguishes_player_and_bots"
       ],
-      "notes": "Native CTF preview approximates delayed lead/tie audio; Team Deathmatch uses immediate transitions. Both approximate delayed once-per-team one-from-limit warnings. Deathmatch approximates the separate delayed client and immediate bot one-frag warnings for one local player. Frontend ends single-player previews immediately on score limit using approximate scores. Original audio and intermission timing and progression remain runtime unverified."
+      "notes": "CTF and Domination use delayed lead/tie audio; Team Deathmatch uses immediate transitions. CTF and Team Deathmatch approximate delayed one-from-limit warnings. Deathmatch approximates delayed client and immediate bot warnings. Domination checks Blue then Red before timeout, freezes scores and announces for one second before intermission. Original runtime comparison pending."
     },
     "0x530f0": {
       "implementation": "candidate",
@@ -1067,6 +1085,14 @@
         "docs/AI-BEHAVIOR-RE.md"
       ],
       "notes": "Uniform aim-position jitter: x,y in [-13, 13], z in [-29, 29]."
+    },
+    "0x6bc80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/sim.rs::step_domination"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_domination_campaign"],
+      "notes": "Marker bounds overlap with living actors, immediate team change and capture sound. Concurrent touch order approximated."
     },
     "0x70330": {
       "implementation": "candidate",

@@ -41,10 +41,10 @@ The scheduler's tolerance does not apply to the strict score comparison.
 | Blue regains one and the next poll is at 20 s | Award one and arm for 26 s. |
 | Both teams are due and own points | Award one each before the separate match-limit check. |
 
-`src/frontend/map_view/sim.rs::step_domination` uses a 48-unit distance
-test, clears timers at zero ownership and loops over elapsed intervals.
-Those differences matter for recaptures and long frames. Existing Rust
-tests exercise the simulation; the cases above derive from the DLL.
+ShineNative's `DominationClock` implements these cases, covered by
+`domination_scoring_uses_total_over_owned_interval`. `step_domination`
+uses the marker mesh bounds and standing actor bounds. For simultaneous
+overlaps the local player takes priority, followed by roster order.
 
 ## Ownership and replication
 
@@ -83,6 +83,13 @@ named task selection (`1004f470`) only selects a task.
 Modes 3, 5 and 6 load `CTFRules.scr` (`1004f560`). `1004f310` applies
 Arcade/Tactical mode variables before profile overrides. `SingleRules.scr`
 also selects Domination for Mission14 (`rng`) and Mission17 (`tmm_dom`).
+ShineNative resolves each task's `Profile` to the corresponding `Vars`
+in `SingleRules.scr`. Both shipped profiles set `TimeLimit = 20` (minutes)
+and `PointsOfVictory = 100`. An explicit zero disables that limit. The
+Domination HUD and scoreboard header show the remaining time when timed.
+Console loads of these maps inherit the profile without mission unlocks.
+The native point announcement uses `BlueHit`/`RedHit` because the shipped
+`BlueCaptureHit`/`RedCaptureHit` messages refer to flags.
 
 `100516a0` uses the selected task's type when present. Modes 5/6 share
 lead announcements and a signed `PointsOfVictory` check (`100528c1`,

@@ -55,6 +55,7 @@ impl CtfAudioEvent {
 #[derive(Clone, Debug, Default)]
 pub struct TeamScoreAudio {
     leader: Option<Team>,
+    pub delayed_lead: DelayedLead,
     warned: [bool; 2],
     warning_delay: [Option<f32>; 2],
 }
@@ -143,8 +144,7 @@ pub struct CtfMatch {
     pub flags: [FlagState; 2],
     pub captures: [i32; 2],
     pub personal_captures: std::collections::BTreeMap<usize, i32>,
-    announced_leader: Option<Team>,
-    pending_leader: Option<(Option<Team>, f32)>,
+    delayed_lead: DelayedLead,
     /// Stateful `CIdealXData_CTF_TeamInfo` (`0x100c7ed0`/`0x100c83b0`) role table keyed by
     /// `(team_index, actor_id)`. Preserved in Pass 1 of `AICallback_CTF_Commander_Think` (`0x10093ea0`).
     team_roles: std::cell::RefCell<std::collections::BTreeMap<(u8, usize), CtfRole>>,
@@ -191,8 +191,7 @@ impl CtfMatch {
             flags: [FlagState::Home; 2],
             captures: [0; 2],
             personal_captures: Default::default(),
-            announced_leader: None,
-            pending_leader: None,
+            delayed_lead: DelayedLead::default(),
             team_roles: Default::default(),
         }
     }
@@ -499,7 +498,23 @@ impl CtfMatch {
                 events.push(CtfAudioEvent::FlagCaptured(actor.team));
             }
         }
-        let leader = match self.captures[0].cmp(&self.captures[1]) {
+        if let Some(event) = self.delayed_lead.step(self.captures, dt) {
+            events.push(event);
+        }
+        events
+    }
+}
+
+/// CTF and Domination announce a lead or tie after it holds for two seconds.
+#[derive(Clone, Debug, Default)]
+pub struct DelayedLead {
+    announced_leader: Option<Team>,
+    pending_leader: Option<(Option<Team>, f32)>,
+}
+
+impl DelayedLead {
+    pub fn step(&mut self, scores: [i32; 2], dt: f32) -> Option<CtfAudioEvent> {
+        let leader = match scores[0].cmp(&scores[1]) {
             std::cmp::Ordering::Greater => Some(Team::Blue),
             std::cmp::Ordering::Less => Some(Team::Red),
             std::cmp::Ordering::Equal => None,
@@ -511,7 +526,7 @@ impl CtfMatch {
                 Some((pending, remaining)) if pending == leader && remaining <= dt => {
                     self.announced_leader = leader;
                     self.pending_leader = None;
-                    events.push(CtfAudioEvent::Lead(leader));
+                    return Some(CtfAudioEvent::Lead(leader));
                 }
                 Some((pending, remaining)) if pending == leader => {
                     self.pending_leader = Some((leader, remaining - dt));
@@ -519,7 +534,7 @@ impl CtfMatch {
                 _ => self.pending_leader = Some((leader, 2.0)),
             }
         }
-        events
+        None
     }
 }
 

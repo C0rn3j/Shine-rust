@@ -7,6 +7,77 @@ use super::gl_textures::*;
 use super::settings::*;
 
 #[test]
+#[cfg(target_os = "linux")]
+#[ignore = "run the test binary from a staged game root with isolated XDG directories and an SDL display"]
+fn staged_domination_campaign() {
+    use crate::engine::runtime::*;
+    let stage = std::env::current_dir().unwrap();
+    assert!(stage.join("Data/Maps").is_dir());
+    for key in ["XDG_CONFIG_HOME", "XDG_DATA_HOME"] {
+        assert!(std::path::PathBuf::from(std::env::var_os(key).unwrap()).starts_with(&stage));
+    }
+    let mut engine = EngineFrameState {
+        timer: FrameTimer::new(),
+        input_queue: InputEventQueue::default(),
+        command_buffer: Vec::new(),
+        display_mode: VideoDisplayModeState { width: 800, height: 600, ..Default::default() },
+        net_callbacks: Vec::new(),
+        server: ServerFrameState::default(),
+        client: ClientFrameState::default(),
+        mci: MciPlaybackState { initialized: false, last_volume: 0.0, mixer_enabled: false, min_volume: 0.0 },
+        total_time: 0.0, frame_count: 0, server_active: false, dedicated: false,
+    };
+    let mut window = Sdl3Window::open("Domination", 800, 600, false, 24, 8).unwrap();
+    for (name, win) in [("tmm_dom", true), ("rng", false)] {
+        let i = window.sub_menu.missions.iter().position(|m| m.map.eq_ignore_ascii_case(name.as_bytes())).unwrap();
+        let mission = &window.sub_menu.missions[i];
+        let target = mission.score_limit.unwrap();
+        let seconds = mission.time_limit_minutes.unwrap() as u32 * 60;
+        eprintln!("{name}: target {target}, clock {seconds}s");
+        window.load_map(name, Some(i), &mut engine);
+        window.clear_and_swap();
+        let s = window.game_session.as_ref().unwrap();
+        assert_eq!((s.score_limit, s.hud_clock()), (Some(target), seconds));
+        let map = window.active_map.as_mut().unwrap();
+        assert!(!map.dom_points.is_empty());
+        let origin = map.dom_points[0].origin;
+        map.step_domination(origin, true, 0.1);
+        assert_eq!(map.dom_points[0].owner_team, 1);
+        window.game_session.as_mut().unwrap().match_elapsed = 65.2;
+        window.clear_and_swap();
+        assert_eq!(window.game_session.as_ref().unwrap().hud_clock(), seconds - 65);
+        if win {
+            let map = window.active_map.as_mut().unwrap();
+            map.dom_scores[0] = target - 1;
+            map.step_domination(origin, true, 5.0);
+            map.step_domination(origin, true, 30.0);
+        } else {
+            let s = window.game_session.as_mut().unwrap();
+            s.frags = 50;
+            s.match_elapsed = seconds as f32;
+            window.active_map.as_mut().unwrap().dom_scores = [1, 2];
+        }
+        window.clear_and_swap();
+        let s = window.game_session.as_mut().unwrap();
+        assert_eq!(s.match_result, Some(if win { MatchResult::Win } else { MatchResult::Loss }));
+        assert_eq!(s.match_end_reason, Some(if win { "BlueHit" } else { "TimeLimitHit" }));
+        let end = s.match_elapsed;
+        s.announcement_remaining = 0.0;
+        window.clear_and_swap();
+        assert_eq!(window.game_session.as_ref().unwrap().match_elapsed, end);
+        if win { assert!(window.sub_menu.unlocked_missions.contains(mission_progress_key(&window.sub_menu.missions[i+1]))); }
+        window.exit_to_menu();
+    }
+    let unlocked = window.sub_menu.unlocked_missions.clone();
+    window.load_map("rng", None, &mut engine);
+    let target = window.game_session.as_ref().unwrap().score_limit.unwrap();
+    window.active_map.as_mut().unwrap().dom_scores = [target, 0];
+    window.clear_and_swap();
+    assert_eq!(window.game_session.as_ref().unwrap().match_result, Some(MatchResult::Win));
+    assert_eq!(window.sub_menu.unlocked_missions, unlocked);
+}
+
+#[test]
 fn demo_sound_paths_stay_under_sounds_directory() {
     assert_eq!(super::demo_sound_path("Sounds\\Weapon\\shot.wav").as_deref(), Some("Weapon/shot.wav"));
     assert_eq!(super::demo_sound_path("weapon/shot").as_deref(), Some("weapon/shot.wav"));
@@ -459,8 +530,8 @@ fn mission_unlock_paths_are_safe_and_distinct() {
 fn mission_limits_parse_inline_and_multiline_profiles() {
     let limits = super::parse_mission_limits(b".Profile 'One'\n(\n ModGame = Tactical\n Vars (FragLimit = 10 TimeLimit = 5)\n)\n.Task 'One'\n{}\n.Profile 'Two'\n(\n Vars\n (\n CaptureLimit = 5\n )\n)\n");
     assert_eq!(limits, vec![
-        super::MissionLimits { name: b"One".to_vec(), frag_limit: Some(10), capture_limit: None, time_limit: Some(5), mod_game: b"Tactical".to_vec() },
-        super::MissionLimits { name: b"Two".to_vec(), frag_limit: None, capture_limit: Some(5), time_limit: None, mod_game: Vec::new() },
+        super::MissionLimits { name: b"One".to_vec(), frag_limit: Some(10), capture_limit: None, points_of_victory: None, time_limit: Some(5), mod_game: b"Tactical".to_vec() },
+        super::MissionLimits { name: b"Two".to_vec(), frag_limit: None, capture_limit: Some(5), points_of_victory: None, time_limit: None, mod_game: Vec::new() },
     ]);
 }
 #[test]
@@ -982,6 +1053,29 @@ fn mission_unlock_marker_is_persistent_and_idempotent() {
 }
 
 #[test]
+fn domination_limits_countdown_and_results() {
+    use MatchResult::*;
+    let profiles = parse_mission_limits(b".Profile 'Test'\nVars (FragLimit = 5 PointsOfVictory = 12 TimeLimit = 3)\n.Profile 'Off'\nVars (pointsofvictory = 0)\n");
+    let limit = mission_score_limit(b"Domination", profiles.first());
+    assert_eq!(limit, Some(12));
+    assert_eq!(mission_score_limit(b"Domination", profiles.get(1)), None);
+    assert_eq!(mission_score_limit(b"Domination", None), Some(100));
+    assert_eq!(mission_score_limit(b"Assault", None), Some(100));
+    assert_eq!(point_match_result(limit, [11, 11], false), None);
+    assert_eq!(point_match_result(limit, [12, 12], true), Some((Win, "BlueHit")));
+    assert_eq!(point_match_result(limit, [11, 12], false), Some((Loss, "RedHit")));
+    assert_eq!(point_match_result(None, [120, 110], false), None);
+    assert_eq!(point_match_result(limit, [1, 0], true), Some((Win, "TimeLimitHit")));
+    assert_eq!(point_match_result(limit, [1, 2], true), Some((Loss, "TimeLimitHit")));
+    assert_eq!(point_match_result(limit, [1, 1], true), Some((Draw, "TimeLimitHit")));
+    assert_eq!(match_clock_seconds(Some(1200.0), 0.1), 1200);
+    assert_eq!(match_clock_seconds(Some(1200.0), 1.0), 1199);
+    assert_eq!(match_clock_seconds(Some(1200.0), 1199.99), 1);
+    assert_eq!(match_clock_seconds(Some(1200.0), 1200.1), 0);
+    assert_eq!(match_clock_seconds(None, 61.2), 61);
+}
+
+#[test]
 fn shipped_mission_rosters_parse() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let missions = super::parse_single_missions(Some(&std::path::Path::new(&dir).join("Scripts")));
@@ -989,6 +1083,11 @@ fn shipped_mission_rosters_parse() {
     assert_eq!(missions[0].score_limit, Some(10));
     assert_eq!(missions[3].score_limit, Some(5));
     assert_eq!(missions[5].score_limit, Some(5));
+    for map in [b"rng".as_slice(), b"tmm_dom"] {
+        let mission = missions.iter().find(|m| m.map.eq_ignore_ascii_case(map)
+            && m.task_type.eq_ignore_ascii_case(b"Domination")).unwrap();
+        assert_eq!((mission.score_limit, mission.time_limit_minutes), (Some(100), Some(20)));
+    }
     for mission in missions {
         assert_eq!(super::mission_bot_roster(&mission, 3), super::mission_bot_roster(&mission, 2));
         for entry in mission.bots.iter().flatten() {
@@ -1170,6 +1269,10 @@ fn credits_ini_parses_entries_from_total_count() {
 
 #[test]
 fn console_autocomplete_includes_fraglimit_and_timelimit() {
+    assert_eq!(
+        super::console::console_autocomplete_matches("pointsof"),
+        vec![("pointsofvictory", super::console::ConsoleItemKind::ClientCvar)],
+    );
     assert_eq!(
         super::console::console_autocomplete_matches("fraglim"),
         vec![("fraglimit", super::console::ConsoleItemKind::ClientCvar)],

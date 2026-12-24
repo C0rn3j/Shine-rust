@@ -42,6 +42,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("noclip", ConsoleItemKind::Command),
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
     ("playdemo", ConsoleItemKind::Command),
+    ("pointsofvictory", ConsoleItemKind::ClientCvar),
     ("quit", ConsoleItemKind::Command),
     ("record", ConsoleItemKind::Command),
     ("r_ambient_light_scale", ConsoleItemKind::ClientCvar),
@@ -375,17 +376,25 @@ impl Sdl3Window {
                 self.persist_player_setup();
                 self.push_console_line(format!("Player name set to {}", self.player_setup.name));
             }
-        } else if let Some(arg) = cmd_arg("fraglimit") {
+        } else if let Some(arg) = cmd_arg("fraglimit").or_else(|| cmd_arg("pointsofvictory")) {
+            let points = cmd_arg("pointsofvictory").is_some();
+            let name = if points { "pointsofvictory" } else { "fraglimit" };
+            let point_mode = self.game_session.as_ref().is_some_and(|s|
+                s.task_type.eq_ignore_ascii_case("Domination") || s.task_type.eq_ignore_ascii_case("Assault"));
+            if points != point_mode {
+                self.push_console_line(format!("{name} does not apply to the current mode"));
+                return;
+            }
             if arg.is_empty() {
                 let cur = self.game_session.as_ref().and_then(|s| s.score_limit).unwrap_or(0);
-                self.push_console_line(format!("fraglimit is {cur}"));
+                self.push_console_line(format!("{name} is {cur}"));
             } else if let Ok(v) = arg.parse::<i32>() {
                 if let Some(sess) = self.game_session.as_mut() {
                     sess.score_limit = (v > 0).then_some(v);
                 }
-                self.push_console_line(format!("fraglimit set to {}", v.max(0)));
+                self.push_console_line(format!("{name} set to {}", v.max(0)));
             } else {
-                self.push_console_line("Usage: fraglimit <int>".to_string());
+                self.push_console_line(format!("Usage: {name} <int>"));
             }
         } else if let Some(arg) = cmd_arg("timelimit") {
             if arg.is_empty() {

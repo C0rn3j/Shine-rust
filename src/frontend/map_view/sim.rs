@@ -1124,66 +1124,27 @@ impl LoadedMap {
     /// Returns `true` if any point changed team ownership this step.
     pub fn step_domination(&mut self, player_feet: [f32; 3], player_alive: bool, dt: f32) -> bool {
         let mut captured_now = false;
-        let player_center = [player_feet[0], player_feet[1], player_feet[2] + PLAYER_HEIGHT * 0.5];
-        for pt in &mut self.dom_points {
-            let mut toucher_team = None;
-            if player_alive {
-                let d2 = (player_center[0] - pt.origin[0]).powi(2)
-                    + (player_center[1] - pt.origin[1]).powi(2)
-                    + (player_center[2] - pt.origin[2]).powi(2);
-                if d2 <= 48.0 * 48.0 {
-                    toucher_team = Some(1u8);
-                }
-            }
-            if toucher_team.is_none() {
-                for bot in &self.bots {
-                    if bot.health <= 0 { continue; }
-                    let bc = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
-                    let d2 = (bc[0] - pt.origin[0]).powi(2)
-                        + (bc[1] - pt.origin[1]).powi(2)
-                        + (bc[2] - pt.origin[2]).powi(2);
-                    if d2 <= 48.0 * 48.0 {
-                        let t = if bot.roster.option(b"t") == Some(b"2") { 2 } else { 1 };
-                        toucher_team = Some(t);
-                        break;
-                    }
-                }
-            }
+        for i in 0..self.dom_points.len() {
+            let pt = self.dom_points[i];
+            // TriggerEntityAreaTouches tests absolute bounds, including the player's height.
+            let (mins, maxs) = self.dom_mark_models.get(pt.owner_team as usize)
+                .and_then(Option::as_ref).or(self.dom_mark_models[0].as_ref())
+                .map(|model| model.mesh.render_bounds())
+                .unwrap_or(([-16.0; 3], [16.0; 3]));
+            let min = std::array::from_fn(|axis| pt.origin[axis] + mins[axis]);
+            let max = std::array::from_fn(|axis| pt.origin[axis] + maxs[axis]);
+            let toucher_team = if player_alive && self.player_overlaps(player_feet, min, max) {
+                Some(1)
+            } else {
+                self.bots.iter().find(|bot| bot.health > 0 && self.player_overlaps(bot.feet, min, max))
+                    .map(|bot| if bot.roster.option(b"t") == Some(b"2") { 2 } else { 1 })
+            };
             if let Some(team) = toucher_team && pt.owner_team != team {
-                pt.owner_team = team;
-                pt.score_timer = 0.0;
+                self.dom_points[i].owner_team = team;
                 captured_now = true;
             }
         }
-        // `TeamControlPointThink` (`0x10007910`): per-team score interval is
-        // `(2.0 * total_points) / owned_points`, not 2.0s per owned point.
-        let total = self.dom_points.len();
-        if total > 0 {
-            let mut owned = [0usize; 2];
-            for pt in &self.dom_points {
-                if pt.owner_team == 1 {
-                    owned[0] += 1;
-                } else if pt.owner_team == 2 {
-                    owned[1] += 1;
-                }
-            }
-            for team_idx in 0..2 {
-                if owned[team_idx] == 0 {
-                    self.dom_score_timers[team_idx] = 0.0;
-                } else {
-                    let interval = (total as f32 * 2.0) / owned[team_idx] as f32;
-                    if self.dom_score_timers[team_idx] <= 0.0 {
-                        self.dom_score_timers[team_idx] = interval;
-                    } else {
-                        self.dom_score_timers[team_idx] -= dt;
-                        while self.dom_score_timers[team_idx] <= 0.0 {
-                            self.dom_scores[team_idx] += 1;
-                            self.dom_score_timers[team_idx] += interval;
-                        }
-                    }
-                }
-            }
-        }
+        self.dom_clock.step(dt, &self.dom_points, &mut self.dom_scores);
         captured_now
     }
 

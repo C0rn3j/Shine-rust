@@ -1771,9 +1771,7 @@ pub(super) fn parse_single_missions_for_language(scripts_dir: Option<&Path>, lan
                         m.desc_map = m.map.clone();
                     }
                     let limits = profiles.iter().find(|p| p.name.eq_ignore_ascii_case(&m.profile));
-                    m.score_limit = limits.and_then(|p| {
-                        if m.task_type.eq_ignore_ascii_case(b"CTF") { p.capture_limit } else { p.frag_limit }
-                    });
+                    m.score_limit = mission_score_limit(&m.task_type, limits);
                     m.time_limit_minutes = limits.and_then(|p| p.time_limit);
                     m.mod_game = limits.map(|p| p.mod_game.clone()).unwrap_or_default();
                     missions.push(current.take().unwrap());
@@ -1816,8 +1814,22 @@ pub(super) struct MissionLimits {
     pub(super) name: Vec<u8>,
     pub(super) frag_limit: Option<i32>,
     pub(super) capture_limit: Option<i32>,
+    pub(super) points_of_victory: Option<i32>,
     pub(super) time_limit: Option<i32>,
     pub(super) mod_game: Vec<u8>,
+}
+
+pub(super) fn mission_score_limit(task: &[u8], profile: Option<&MissionLimits>) -> Option<i32> {
+    if task.eq_ignore_ascii_case(b"Domination") || task.eq_ignore_ascii_case(b"Assault") {
+        // A missing cvar inherits the engine default; an explicit zero disables it.
+        profile.and_then(|p| p.points_of_victory)
+            .or_else(|| crate::engine::runtime::game_variable_default_i32(b"PointsOfVictory"))
+            .filter(|&n| n > 0)
+    } else if task.eq_ignore_ascii_case(b"CTF") {
+        profile?.capture_limit
+    } else {
+        profile?.frag_limit
+    }
 }
 
 // Profile sections use both inline and multiline Vars (...) forms.
@@ -1832,6 +1844,7 @@ pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<MissionLimits> {
                     name: name.to_vec(),
                     frag_limit: None,
                     capture_limit: None,
+                    points_of_victory: None,
                     time_limit: None,
                     mod_game: Vec::new(),
                 });
@@ -1843,7 +1856,9 @@ pub(super) fn parse_mission_limits(bytes: &[u8]) -> Vec<MissionLimits> {
             let words: Vec<_> = line.split(|b: &u8| b.is_ascii_whitespace() || matches!(b, b'(' | b')' | b'='))
                 .filter(|s| !s.is_empty()).collect();
             for pair in words.windows(2) {
-                let value = std::str::from_utf8(pair[1]).ok().and_then(|s| s.parse::<i32>().ok()).filter(|v| *v > 0);
+                let value = std::str::from_utf8(pair[1]).ok().and_then(|s| s.parse::<i32>().ok());
+                if pair[0].eq_ignore_ascii_case(b"PointsOfVictory") { profiles[index].points_of_victory = value; }
+                let value = value.filter(|v| *v > 0);
                 if pair[0].eq_ignore_ascii_case(b"FragLimit") { profiles[index].frag_limit = value; }
                 if pair[0].eq_ignore_ascii_case(b"CaptureLimit") { profiles[index].capture_limit = value; }
                 if pair[0].eq_ignore_ascii_case(b"TimeLimit") { profiles[index].time_limit = value; }

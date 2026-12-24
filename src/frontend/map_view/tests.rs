@@ -1727,7 +1727,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         ctf_bases: None,
         dom_points: Vec::new(),
         dom_scores: [0, 0],
-        dom_score_timers: [0.0, 0.0],
+        dom_clock: Default::default(),
         bot_patrol_graph: Vec::new(),
         bot_refpoint_clusters: Vec::new(),
         surface_count: 0,
@@ -4171,32 +4171,28 @@ fn cross_medkit_trigger_opens_rotating_doors() {
 
 #[test]
 fn domination_scoring_uses_total_over_owned_interval() {
-    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
-    if !data.is_dir() { return; }
-    let mut map = load_slv_map("blade", &data, data.parent(), |_| Some(1)).unwrap();
-    map.dom_points = vec![
-        DominationPoint { origin: [0.0, 0.0, 0.0], owner_team: 1, score_timer: 0.0 },
-        DominationPoint { origin: [100.0, 0.0, 0.0], owner_team: 0, score_timer: 0.0 },
-        DominationPoint { origin: [200.0, 0.0, 0.0], owner_team: 0, score_timer: 0.0 },
-    ];
-    map.dom_scores = [0, 0];
-    map.dom_score_timers = [0.0, 0.0];
-    // 3 total points, 1 owned by team 1 => interval = (3 * 2.0) / 1 = 6.0s.
-    map.step_domination([500.0, 500.0, 0.0], false, 0.1);
-    assert_eq!(map.dom_scores, [0, 0]);
-    map.step_domination([500.0, 500.0, 0.0], false, 5.9);
-    assert_eq!(map.dom_scores[0], 0);
-    map.step_domination([500.0, 500.0, 0.0], false, 0.2);
-    assert_eq!(map.dom_scores[0], 1);
-
-    // Hold all 3 points => interval = (3 * 2.0) / 3 = 2.0s (not 2.0s per point).
-    map.dom_points[1].owner_team = 1;
-    map.dom_points[2].owner_team = 1;
-    map.dom_scores = [0, 0];
-    map.dom_score_timers = [0.0, 0.0];
-    map.step_domination([500.0, 500.0, 0.0], false, 0.1);
-    map.step_domination([500.0, 500.0, 0.0], false, 4.0);
-    assert_eq!(map.dom_scores[0], 2);
+    let mut clock = DominationClock::default();
+    let mut scores = [0, 0];
+    let mut points = [1, 0, 0].map(|owner_team| DominationPoint { origin: [0.0; 3], owner_team });
+    clock.step(4.0, &points, &mut scores);
+    clock.step(1.0, &points, &mut scores); // arm at 5 for 11
+    points[1].owner_team = 1;
+    points[2].owner_team = 1;
+    clock.step(6.0, &points, &mut scores); // equality, no rescaling
+    clock.step(0.05, &points, &mut scores); // between polls
+    assert_eq!(scores, [0, 0]);
+    clock.step(0.05, &points, &mut scores);
+    assert_eq!(scores, [1, 0]);
+    clock.step(2.1, &points, &mut scores);
+    assert_eq!(scores, [2, 0]);
+    points.fill(DominationPoint { origin: [0.0; 3], owner_team: 0 });
+    clock.step(10.0, &points, &mut scores);
+    points[0].owner_team = 1;
+    points[1].owner_team = 2;
+    clock.step(0.1, &points, &mut scores); // recapture vs first possession
+    assert_eq!(scores, [3, 0]);
+    clock.step(30.0, &points, &mut scores); // both due, no catch-up
+    assert_eq!(scores, [4, 1]);
 }
 
 #[test]

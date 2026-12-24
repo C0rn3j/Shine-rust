@@ -1913,7 +1913,45 @@ pub(super) fn drop_pickup_to_world(collision: &CollisionData, first_node: i32, o
 pub struct DominationPoint {
     pub origin: [f32; 3],
     pub owner_team: u8,
-    pub score_timer: f32,
+}
+
+#[derive(Debug)]
+pub(super) struct DominationClock {
+    elapsed: f32,
+    next_poll: f32,
+    deadlines: [f32; 2],
+}
+
+impl Default for DominationClock {
+    fn default() -> Self {
+        Self { elapsed: 0.0, next_poll: 5.0, deadlines: [0.0; 2] }
+    }
+}
+
+impl DominationClock {
+    /// One scheduled think for the whole list (0x1006bb30, 0x10007910).
+    pub(super) fn step(&mut self, dt: f32, points: &[DominationPoint], scores: &mut [i32; 2]) {
+        if !dt.is_finite() || dt <= 0.0 || points.is_empty() { return; }
+        self.elapsed += dt;
+        if self.elapsed + 0.001 < self.next_poll { return; }
+        self.next_poll = self.elapsed + 0.1;
+        let mut owned = [0usize; 2];
+        for point in points {
+            match point.owner_team {
+                1 => owned[0] += 1,
+                2 => owned[1] += 1,
+                _ => {}
+            }
+        }
+        for (i, count) in owned.into_iter().enumerate() {
+            // Losing every point leaves even an expired deadline armed.
+            if count == 0 || self.deadlines[i] >= self.elapsed { continue; }
+            if self.deadlines[i] != 0.0 {
+                scores[i] = scores[i].saturating_add(1);
+            }
+            self.deadlines[i] = self.elapsed + 2.0 * points.len() as f32 / count as f32;
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

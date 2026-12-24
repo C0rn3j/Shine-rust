@@ -574,6 +574,41 @@ pub(super) fn visible_standings(total: usize, capacity: usize) -> (usize, usize)
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum MatchResult { Win, Loss, Draw }
 
+pub(super) fn match_clock_seconds(limit: Option<f32>, elapsed: f32) -> u32 {
+    match limit {
+        Some(seconds) if seconds > 0.0 => (seconds - elapsed).max(0.0).ceil() as u32,
+        _ => elapsed as u32,
+    }
+}
+
+/// Modes 5 and 6 share the signed Blue-first checks at 0x100528c1.
+/// The native campaign player is on Blue.
+pub(super) fn point_match_result(
+    limit: Option<i32>, [blue, red]: [i32; 2], timed_out: bool,
+) -> Option<(MatchResult, &'static str)> {
+    if let Some(target) = limit.filter(|&n| n > 0) {
+        // The shipped CaptureHit strings refer to flags; use the point messages.
+        if blue >= target { return Some((MatchResult::Win, "BlueHit")); }
+        if red >= target { return Some((MatchResult::Loss, "RedHit")); }
+    }
+    if !timed_out { return None; }
+    let result = match blue.cmp(&red) {
+        std::cmp::Ordering::Greater => MatchResult::Win,
+        std::cmp::Ordering::Less => MatchResult::Loss,
+        std::cmp::Ordering::Equal => MatchResult::Draw,
+    };
+    Some((result, "TimeLimitHit"))
+}
+
+pub(super) fn match_reason_fallback(key: &str) -> &'static [u8] {
+    match key {
+        "BlueHit" => b"Blue reached the point limit",
+        "RedHit" => b"Red reached the point limit",
+        "TimeLimitHit" => b"Time limit hit",
+        _ => b"Frag limit hit",
+    }
+}
+
 pub(super) fn team_match_result(limit: Option<i32>, blue: i32, red: i32) -> Option<MatchResult> {
     let limit = limit.filter(|&n| n > 0)?;
     if blue < limit && red < limit { return None; }
@@ -603,6 +638,7 @@ pub(super) struct ActiveGameSession {
     pub(super) mission_index: Option<usize>,
     pub(super) match_result: Option<MatchResult>,
     pub(super) match_end_reason: Option<&'static str>,
+    pub(super) announcement_remaining: f32,
     pub(super) ctf: Option<crate::engine::ctf::CtfMatch>,
     pub(super) team_score_audio: crate::engine::ctf::TeamScoreAudio,
     pub(super) deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio,
@@ -917,6 +953,11 @@ pub(super) fn shotgun_reload_sound_crosses_boundary_once_even_on_long_frames() {
 }
 
 impl ActiveGameSession {
+    pub(super) fn hud_clock(&self) -> u32 {
+        let countdown = self.task_type.eq_ignore_ascii_case("Domination");
+        match_clock_seconds(if countdown { self.time_limit_secs } else { None }, self.match_elapsed)
+    }
+
     pub(super) fn reset_death_loadout(&mut self) {
         self.active_weapon = 0;
         self.owned_weapons = [true, false, false, false, false, false, false, false, false];
@@ -1127,6 +1168,7 @@ fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw
         mission_index: None,
         match_result: None,
         match_end_reason: None,
+        announcement_remaining: 0.0,
         ctf: None,
         team_score_audio: crate::engine::ctf::TeamScoreAudio::default(),
         deathmatch_score_audio: crate::engine::ctf::DeathmatchScoreAudio::default(),

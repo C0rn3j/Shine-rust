@@ -11,6 +11,9 @@ impl Sdl3Window {
         unsafe { self.set_game_viewport(); }
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
         self.last_frame_time = Instant::now();
+        if let Some(sess) = &mut self.game_session {
+            sess.announcement_remaining = (sess.announcement_remaining - dt).max(0.0);
+        }
         if dt > 0.0001 {
             let inst_fps = 1.0 / dt;
             self.fps_smoothed = if self.fps_smoothed <= 0.0 {
@@ -34,8 +37,15 @@ impl Sdl3Window {
         let time_sec = self.start_time.elapsed().as_secs_f32();
         let finished = if let (Some(sess), Some(map)) = (&self.game_session, &self.active_map) {
             if sess.match_result.is_none()
-                && let Some(mission_index) = sess.mission_index
+                && (sess.mission_index.is_some() || sess.task_type.eq_ignore_ascii_case("Domination"))
             {
+                let mission_index = sess.mission_index;
+                let timed_out = sess.time_limit_secs.is_some_and(|tl| tl > 0.0 && sess.match_elapsed >= tl);
+                let points = if sess.task_type.eq_ignore_ascii_case("Domination") {
+                    Some(map.dom_scores)
+                } else if sess.task_type.eq_ignore_ascii_case("Assault") {
+                    Some(sess.ctf.as_ref().map_or([0, 0], |game| game.captures))
+                } else { None };
                 let limit_result = if sess.task_type.eq_ignore_ascii_case("Team") {
                     let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                     let (blue, red) = preview_team_scores(sess.frags, &bots);
@@ -45,9 +55,12 @@ impl Sdl3Window {
                 } else if sess.task_type.eq_ignore_ascii_case("CTF") {
                     sess.ctf.as_ref().and_then(|ctf| team_match_result(sess.score_limit, ctf.captures[0], ctf.captures[1]))
                 } else { None };
-                if let Some(res) = limit_result {
+                if let Some(scores) = points {
+                    point_match_result(sess.score_limit, scores, timed_out)
+                        .map(|(result, key)| (result, key, mission_index))
+                } else if let Some(res) = limit_result {
                     Some((res, "FragLimitHit", mission_index))
-                } else if sess.time_limit_secs.is_some_and(|tl| tl > 0.0 && sess.match_elapsed >= tl) {
+                } else if timed_out {
                     let res = if sess.task_type.eq_ignore_ascii_case("Team") {
                         let bots: Vec<_> = map.bots.iter().map(|b| (b.roster.option(b"t"), b.frags)).collect();
                         let (blue, red) = preview_team_scores(sess.frags, &bots);
@@ -80,13 +93,16 @@ impl Sdl3Window {
             let sess = self.game_session.as_mut().unwrap();
             sess.match_result = Some(result);
             sess.match_end_reason = Some(reason_key);
+            if sess.task_type.eq_ignore_ascii_case("Domination") {
+                sess.announcement_remaining = 1.0;
+            }
             self.keys_held.clear();
             self.mouse_left_held = false;
             self.mouse_look_dragging = false;
             self.console_open = false;
             self.set_relative_mouse(false);
             self.sfx.stop_all_loops();
-            if result == MatchResult::Win {
+            if result == MatchResult::Win && let Some(mission) = mission {
                 if let Some(next) = self.sub_menu.missions.get(mission + 1) {
                     let key = mission_progress_key(next).to_vec();
                     self.sub_menu.unlocked_missions.insert(key.clone());
@@ -422,7 +438,10 @@ impl Sdl3Window {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
                 // Top-left mission info
-                draw_solid_rect(8.0, 8.0, (w - 16.0).min(640.0), 42.0, 0.03, 0.05, 0.09, 0.68);
+                let domination = self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination"));
+                if !domination {
+                    draw_solid_rect(8.0, 8.0, (w - 16.0).min(640.0), 42.0, 0.03, 0.05, 0.09, 0.68);
+                }
                 if let Some(font) = &self.font {
                     let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt, flash) = if let Some(ref sess) = self.game_session {
                         let widx = sess.active_weapon.min(HUD_WEAPONS.len() - 1);
@@ -459,14 +478,17 @@ impl Sdl3Window {
                     if flash {
                         draw_solid_rect(cx - 10.0, cy - 10.0, 20.0, 20.0, 1.0, 0.85, 0.35, 0.25);
                     }
-                    let line1 = format!(
-                        "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
-                        if noclip { "NOCLIP" } else { "WALK" },
-                        self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
-                    );
-                    let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  Tab: Roster  |  ~/F1: Console  |  ESC: Menu";
-                    draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
-                    draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
+                    // Keep the countdown and three score slots clear of preview text.
+                    if !domination {
+                        let line1 = format!(
+                            "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
+                            if noclip { "NOCLIP" } else { "WALK" },
+                            self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
+                        );
+                        let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  Tab: Roster  |  ~/F1: Console  |  ESC: Menu";
+                        draw_bitmap_text(font, line1.as_bytes(), 16.0, 14.0, 1.0, 1.0);
+                        draw_bitmap_text(font, line2.as_bytes(), 16.0, 32.0, 1.0, 1.0);
+                    }
                     if self.game_options.show_fps {
                         let fps_val = self.fps_smoothed.round();
                         if let Some(iface) = self.iface_tex {
@@ -478,13 +500,12 @@ impl Sdl3Window {
                             draw_iface_hud_number(iface, 2.0, 2.0, &fps_txt, false, false, [0.804, 0.196, 0.0, 0.85]);
                         } else {
                             let fps_txt = format!("FPS: {fps_val:.0}");
-                            let fw = measure_bitmap_text_width(font, fps_txt.as_bytes(), 1.0);
-                            draw_bitmap_text_colored(font, fps_txt.as_bytes(), (w - fw - 16.0).max(16.0), 14.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
+                            draw_bitmap_text_colored(font, fps_txt.as_bytes(), 2.0, 2.0, 1.0, 1.0, [0.95, 0.95, 0.35, 1.0]);
                         }
                     }
 
                     if let Some(sess) = &self.game_session {
-                        let dom = sess.task_type.eq_ignore_ascii_case("Domination");
+                        let dom = domination;
                         let assault = sess.task_type.eq_ignore_ascii_case("Assault");
                         let ctf = sess.task_type.eq_ignore_ascii_case("CTF");
                         let tdm = sess.task_type.eq_ignore_ascii_case("Team");
@@ -503,7 +524,7 @@ impl Sdl3Window {
                             ("--".to_string(), "--".to_string())
                         };
                         if dom && let Some(iface) = self.iface_tex {
-                            for (idx, pt) in map.dom_points.iter().enumerate() {
+                            for (idx, pt) in map.dom_points.iter().rev().enumerate() {
                                 let col = match pt.owner_team {
                                     1 => [0.0, 0.0, 1.0, 1.0],
                                     2 => [1.0, 0.0, 0.0, 1.0],
@@ -560,8 +581,8 @@ impl Sdl3Window {
                             let sx = (right_x - idx as f32 * slot_step - tw).max(4.0);
                             draw_bitmap_text_colored(font, text.as_bytes(), sx, score_y, scale, scale, color);
                         }
-                        let mins = (sess.match_elapsed as u32) / 60;
-                        let secs = (sess.match_elapsed as u32) % 60;
+                        let clock = sess.hud_clock();
+                        let (mins, secs) = (clock / 60, clock % 60);
                         let timer_str = format!("{mins}:{secs:02}");
                         let tw = measure_bitmap_text_width(font, timer_str.as_bytes(), 1.0);
                         draw_bitmap_text_colored(font, timer_str.as_bytes(), ((w - tw) * 0.5).max(8.0), 16.0, 1.0, 1.0, green_col);
@@ -617,7 +638,7 @@ impl Sdl3Window {
                         draw_bitmap_text_colored(font, msg, (w - mw) * 0.5, 60.0 + i as f32 * 16.0, 1.0, 1.0, [1.0, 0.95, 0.65, alpha]);
                     }
                     // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
-                    if !self.console_open {
+                    if !self.console_open && !(domination && self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())) {
                         if self.game_options.target_id && self.game_session.as_ref().is_some_and(|s| s.health > 0) {
                             let (sy, cy) = (self.cam_yaw + 90.0).to_radians().sin_cos();
                             let (sp, cp) = self.cam_pitch.to_radians().sin_cos();
@@ -648,7 +669,8 @@ impl Sdl3Window {
                         let mut row = 0usize;
                         for (line, ts) in &self.console_notify {
                             if time_sec < *ts + 3.0 {
-                                draw_bitmap_text(notify_font, line, 12.0, 5.0 + row as f32 * 18.0, 1.0, 1.0);
+                                let top = if domination { 84.0 } else { 5.0 };
+                                draw_bitmap_text(notify_font, line, 12.0, top + row as f32 * 18.0, 1.0, 1.0);
                                 row += 1;
                             }
                         }
@@ -970,7 +992,7 @@ impl Sdl3Window {
                         }
                     }
                     let show_scoreboard = (self.keys_held.contains(&SDLK_TAB) && !self.console_open)
-                        || self.game_session.as_ref().is_some_and(|s| s.match_result.is_some());
+                        || self.game_session.as_ref().is_some_and(|s| s.match_result.is_some() && s.announcement_remaining == 0.0);
                     if show_scoreboard {
                         if let Some(sess) = &self.game_session {
                             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
@@ -1006,14 +1028,15 @@ impl Sdl3Window {
                                     header.push(b' ');
                                 }
                             }
-                            header.extend_from_slice(format!("({mins:02}:{secs:02})").as_bytes());
+                            let clock = sess.hud_clock();
+                            header.extend_from_slice(format!("({:02}:{:02})", clock / 60, clock % 60).as_bytes());
                             draw_bitmap_text_colored(font, &header, x + 12.0, y + 8.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
                             let mut scores = vec![(sess.frags, sess.deaths)];
                             scores.extend(map.bots.iter().map(|bot| (bot.frags, bot.deaths)));
                             let order = preview_standings(&scores);
                             if let Some(result) = sess.match_result {
                                 let rkey = sess.match_end_reason.unwrap_or("FragLimitHit");
-                                let reason = loc.get_or(rkey, if rkey == "TimeLimitHit" { b"Time limit hit" } else { b"Frag limit hit" });
+                                let reason = loc.get_or(rkey, match_reason_fallback(rkey));
                                 let outcome = match result {
                                     MatchResult::Win => "VICTORY",
                                     MatchResult::Loss => "DEFEAT",
@@ -1118,9 +1141,15 @@ impl Sdl3Window {
                         }
                     }
                 }
-                if let Some(result) = self.game_session.as_ref().and_then(|s| s.match_result) {
+                if let Some(sess) = &self.game_session && sess.announcement_remaining > 0.0 {
+                    if let (Some(font), Some(key)) = (&self.font, sess.match_end_reason) {
+                        let message = self.sub_menu.localization.get_or(key, match_reason_fallback(key));
+                        let x = (w - measure_bitmap_text_width(font, message, 1.0)) * 0.5;
+                        draw_bitmap_text_colored(font, message, x, h * 0.3, 1.0, 1.0, [1.0, 0.95, 0.65, 1.0]);
+                    }
+                } else if let Some(result) = self.game_session.as_ref().and_then(|s| s.match_result) {
                     let x = w * 0.2;
-                    let y = h * 0.3;
+                    let y = if domination { h - 152.0 } else { h * 0.3 };
                     draw_solid_rect(x, y, w * 0.6, 125.0, 0.03, 0.05, 0.09, 0.96);
                     if let Some(font) = &self.font {
                         let (label, color): (&[u8], [f32; 4]) = match result {
@@ -1133,10 +1162,7 @@ impl Sdl3Window {
                             draw_bitmap_text(font, self.sub_menu.status_line.as_bytes(), x + 20.0, y + 48.0, 1.0, 1.0);
                         } else {
                             let rkey = self.game_session.as_ref().and_then(|s| s.match_end_reason).unwrap_or("FragLimitHit");
-                            let reason = self.sub_menu.localization.get_or(
-                                rkey,
-                                if rkey == "TimeLimitHit" { b"Time limit hit" } else { b"Frag limit hit" },
-                            );
+                            let reason = self.sub_menu.localization.get_or(rkey, match_reason_fallback(rkey));
                             draw_bitmap_text(font, reason, x + 20.0, y + 48.0, 1.0, 1.0);
                         }
                         draw_bitmap_text(font, b"ENTER / ESC: SINGLE PLAYER MENU", x + 20.0, y + 78.0, 1.0, 1.0);

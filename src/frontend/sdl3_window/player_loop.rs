@@ -64,6 +64,24 @@ impl Sdl3Window {
             }
             return;
         }
+        self.step_player_and_bots(dt);
+        // A death camera or noclip can finish the movement step early. The
+        // match clock and the team's scheduled think must still advance.
+        if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+            sess.match_elapsed += dt;
+            if sess.task_type.eq_ignore_ascii_case("Domination") {
+                let can_touch = sess.health > 0 && sess.death_cam.is_none() && !sess.noclip;
+                if map.step_domination(sess.feet_pos, can_touch, dt) {
+                    self.sfx.play_with_gain("teamplay/flagcapture.wav", 0.8);
+                }
+                if let Some(event) = sess.team_score_audio.delayed_lead.step(map.dom_scores, dt) {
+                    self.sfx.play(event.sound(crate::engine::ctf::Team::Blue));
+                }
+            }
+        }
+    }
+
+    fn step_player_and_bots(&mut self, dt: f32) {
         let turn_speed = 90.0f32 * dt;
         if self.keys_held.contains(&SDLK_LEFT) {
             self.cam_yaw = (self.cam_yaw + turn_speed) % 360.0;
@@ -962,9 +980,6 @@ impl Sdl3Window {
                 }
             }
             sess.recoil_kick = (sess.recoil_kick - dt * 6.0).max(0.0);
-            if sess.match_result.is_none() {
-                sess.match_elapsed += dt;
-            }
             if sess.weapon_bar_highlight_timer > 0.0 {
                 sess.weapon_bar_highlight_timer = (sess.weapon_bar_highlight_timer - dt).max(0.0);
             }
@@ -982,11 +997,6 @@ impl Sdl3Window {
             }
             if sess.damage_view_kick.2 > 0.0 {
                 sess.damage_view_kick.2 = (sess.damage_view_kick.2 - dt).max(0.0);
-            }
-            if sess.task_type.eq_ignore_ascii_case("Domination")
-                && map.step_domination(sess.feet_pos, sess.health > 0, dt)
-            {
-                self.sfx.play("teamplay/flagcapture.wav");
             }
             sess.view_weapon_spring.step(
                 self.cam_yaw,

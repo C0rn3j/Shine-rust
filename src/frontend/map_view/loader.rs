@@ -1741,8 +1741,8 @@ where
     let dom_points: Vec<DominationPoint> = entities.iter().filter_map(|ent| {
         if !ent.get("classname")?.eq_ignore_ascii_case("team_cpoint") { return None; }
         let origin = ent.get("origin").and_then(parse_vec3)?;
-        Some(DominationPoint { origin, owner_team: 0, score_timer: 0.0 })
-    }).take(16).collect();
+        Some(DominationPoint { origin, owner_team: 0 })
+    }).collect();
     let (jumppads, teleports, hurts) = parse_map_triggers(&metadata.objects, &metadata.submodels);
     let gravity_triggers = parse_gravity_triggers(&metadata.objects, &metadata.submodels);
     let gravity_controls = parse_gravity_controls(&metadata.objects, &metadata.submodels, &gravity_triggers);
@@ -2509,7 +2509,7 @@ where
         ctf_bases,
         dom_points,
         dom_scores: [0, 0],
-        dom_score_timers: [0.0, 0.0],
+        dom_clock: Default::default(),
         bot_patrol_graph: Vec::new(),
         bot_refpoint_clusters: Vec::new(),
         triangle_count,

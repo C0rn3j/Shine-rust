@@ -763,7 +763,15 @@ impl Sdl3Window {
             self.lightmap_shift,
         ) {
             Ok(mut loaded) => {
-                let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i));
+                // Console loads of the campaign Domination maps inherit their
+                // limits, but keep the empty roster and no campaign progress.
+                let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i)).or_else(|| {
+                    if mission_index.is_some() || loaded.dom_points.is_empty() { return None; }
+                    self.sub_menu.missions.iter().find(|m| m.task_type.eq_ignore_ascii_case(b"Domination")
+                        && m.map.eq_ignore_ascii_case(map_name.as_bytes()))
+                });
+                let time_limit_secs = matched_mission.and_then(|m| m.time_limit_minutes)
+                    .map(|m| m as f32 * 60.0);
                 let skill = self.sub_menu.bot_skill.min(3);
                 let (mission_title, task_type, score_limit, mission_mod_game, bots) = if let Some(m) = matched_mission {
                     let title = if m.desc_map.is_empty() {
@@ -772,10 +780,13 @@ impl Sdl3Window {
                         String::from_utf8_lossy(&m.desc_map).into_owned()
                     };
                     let task = String::from_utf8_lossy(&m.task_type).into_owned();
-                    let bot_list: Vec<String> = mission_bot_roster(m, skill)
-                        .iter()
-                        .map(|b| String::from_utf8_lossy(b).into_owned())
-                        .collect();
+                    let bot_list: Vec<String> = if mission_index.is_none() {
+                        Vec::new()
+                    } else {
+                        mission_bot_roster(m, skill).iter()
+                            .map(|b| String::from_utf8_lossy(b).into_owned())
+                            .collect()
+                    };
                     (title, task, m.score_limit, m.mod_game.clone(), bot_list)
                 } else {
                     (loaded.name.clone(), "Deathmatch".to_string(), None, Vec::new(), Vec::new())
@@ -808,7 +819,7 @@ impl Sdl3Window {
                 }
                 let rules_name = if mission_index.is_some() {
                     "SingleRules.scr"
-                } else if task_type.eq_ignore_ascii_case("CTF") {
+                } else if task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Domination") {
                     "CTFRules.scr"
                 } else if task_type.eq_ignore_ascii_case("Team") || task_type.eq_ignore_ascii_case("TeamDeathmatch") {
                     "TeamRules.scr"
@@ -872,12 +883,11 @@ impl Sdl3Window {
                     mission_title,
                     task_type,
                     score_limit,
-                    time_limit_secs: mission_index
-                        .and_then(|i| self.sub_menu.missions.get(i)?.time_limit_minutes)
-                        .map(|m| m as f32 * 60.0),
+                    time_limit_secs,
                     mission_index,
                     match_result: None,
                     match_end_reason: None,
+                    announcement_remaining: 0.0,
                     ctf,
                     team_score_audio: Default::default(),
                     deathmatch_score_audio: Default::default(),
