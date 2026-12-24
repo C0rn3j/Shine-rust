@@ -517,9 +517,10 @@
         "src/frontend/map_view/sim_effects.rs::spawn_world_effect"
       ],
       "evidence": [
-        "src/frontend/map_view/particles.rs::spawn_spray_is_seeded_and_expires"
+        "src/frontend/map_view/particles.rs::spawn_spray_is_seeded_and_expires",
+        "src/frontend/map_view/particles.rs::polysegs_use_render_frames_and_oldest_stack_position"
       ],
-      "notes": "Scripted player_spawn and tele_out use bounded polygon sprays. Native emitters have local seeds; the original renderer consumes a shared random sequence. Particle positions and lifetimes are not verified for exact parity."
+      "notes": "Scripted sprays share a map-scoped MSVCRT sequence. Primary draws follow 2002d4a0, once per render frame (2002dc90); PolySegs uses StackSize history and rounded segment count (2002dd70). Other engine and renderer rand calls are not synchronized."
     },
     "0x2e860": {
       "implementation": "candidate",

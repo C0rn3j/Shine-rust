@@ -3395,7 +3395,7 @@ impl LoadedMap {
                             }
                             spray.emitter_origin = origin;
                         }
-                        spray.step_with_time(flare_dt, time_sec);
+                        spray.step_with_time(flare_dt, time_sec, &mut self.spray_rng.borrow_mut());
                     }
                     glEnable(GL_BLEND);
                     glDepthMask(0);
@@ -3425,37 +3425,18 @@ impl LoadedMap {
                                 }
                                 glBegin(GL_QUADS);
                                 for p in spray.particles.iter().filter(|p| p.is_spark == is_spark) {
-                                    glColor4f(
-                                        p.color[0].clamp(0.0, 1.0),
-                                        p.color[1].clamp(0.0, 1.0),
-                                        p.color[2].clamp(0.0, 1.0),
-                                        p.color[3].clamp(0.0, 1.0),
-                                    );
+                                    let [r, g, b, a] = p.color.map(|c| (c.clamp(0.0, 1.0) * 255.0).round_ties_even() / 255.0);
+                                    glColor4f(r, g, b, a);
                                     let half_size = p.size * 0.5;
-                                    let curr = [
-                                        spray.emitter_origin[0] + p.position[0],
-                                        spray.emitter_origin[1] + p.position[1],
-                                        spray.emitter_origin[2] + p.position[2],
-                                    ];
-                                    let prev = [
-                                        spray.emitter_origin[0] + p.prev_position[0],
-                                        spray.emitter_origin[1] + p.prev_position[1],
-                                        spray.emitter_origin[2] + p.prev_position[2],
-                                    ];
-                                    let delta = [curr[0] - prev[0], curr[1] - prev[1], curr[2] - prev[2]];
-                                    let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
-                                    let seg_step_len = segm_offs * p.size;
-                                    let (mut seg_pos, step, num_segs) = if mode != ParticleSprayMode::Polygons
-                                        && seg_step_len > 1e-4
-                                        && dist > seg_step_len
-                                    {
-                                        let ratio = dist / seg_step_len;
-                                        let n = (ratio as usize).clamp(1, segms_max.max(1));
-                                        let inv = 1.0 / ratio;
-                                        (prev, [delta[0] * inv, delta[1] * inv, delta[2] * inv], n)
+                                    let (start, step, num_segs) = if mode == ParticleSprayMode::Polygons {
+                                        (p.position, [0.0; 3], 1)
                                     } else {
-                                        (curr, [0.0; 3], 1)
+                                        let stack = if is_spark {
+                                            spray.config.collide_plane.as_ref().map_or(1, |c| c.sparks.stack_size)
+                                        } else { spray.config.stack_size };
+                                        p.segments(stack, segm_offs, segms_max)
                                     };
+                                    let mut seg_pos: [f32; 3] = std::array::from_fn(|i| spray.emitter_origin[i] + start[i]);
                                     for _ in 0..num_segs {
                                         for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
                                             let x = (u * 2.0 - 1.0) * half_size;
@@ -3490,9 +3471,9 @@ impl LoadedMap {
                                 if is_lines {
                                     glColor4f(p.prev_color[0], p.prev_color[1], p.prev_color[2], p.prev_color[3]);
                                     glVertex3f(
-                                        spray.emitter_origin[0] + p.prev_position[0],
-                                        spray.emitter_origin[1] + p.prev_position[1],
-                                        spray.emitter_origin[2] + p.prev_position[2],
+                                        spray.emitter_origin[0] + p.history[0][0],
+                                        spray.emitter_origin[1] + p.history[0][1],
+                                        spray.emitter_origin[2] + p.history[0][2],
                                     );
                                 }
                                 glColor4f(p.color[0], p.color[1], p.color[2], p.color[3]);

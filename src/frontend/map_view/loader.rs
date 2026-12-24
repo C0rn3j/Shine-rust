@@ -484,7 +484,7 @@ pub(super) fn parse_client_effect_sprays(
 ) -> Vec<ParticleSprayInstance> {
     let Some(scripts) = scripts else { return Vec::new(); };
     let mut sprays = Vec::new();
-    for (i, ent) in entities.iter().enumerate() {
+    for ent in entities {
         let Some(classname) = ent.get("classname") else { continue };
         if !classname.eq_ignore_ascii_case("client_effect")
             && !classname.eq_ignore_ascii_case("map_effect")
@@ -505,7 +505,6 @@ pub(super) fn parse_client_effect_sprays(
             origin,
             yaw_deg,
             config,
-            0x51f2_3a4bu32.wrapping_add(i as u32 + 1),
         ));
     }
     sprays
@@ -2653,6 +2652,7 @@ where
         break_spray,
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(0x9e37_79b9),
+        spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
         last_break_sound: None,
         target_speakers,
         surface_materials,

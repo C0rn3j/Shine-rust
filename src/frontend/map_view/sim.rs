@@ -2808,9 +2808,6 @@ impl LoadedMap {
                     start_time: time_sec,
                 });
                 if let Some((cfg, tex)) = &self.break_spray {
-                    let mut seed = self.break_seed.get();
-                    lcg_next(&mut seed);
-                    self.break_seed.set(seed);
                     let n = flare.normal;
                     let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt().max(1e-6);
                     let f = [n[0] / len, n[1] / len, n[2] / len];
@@ -2818,7 +2815,7 @@ impl LoadedMap {
                     let rl = (r[0] * r[0] + r[1] * r[1]).sqrt();
                     r = if rl < 1e-4 { [0.0, 1.0, 0.0] } else { [r[0] / rl, r[1] / rl, 0.0] };
                     let u = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]];
-                    let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone(), seed);
+                    let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone());
                     spray.texture_id = *tex;
                     spray.basis = Some([f, r, u]);
                     spray.dlight_start_time = Some(time_sec);

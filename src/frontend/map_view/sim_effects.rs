@@ -24,10 +24,9 @@ impl LoadedMap {
             return;
         }
         let mut sprays = self.particle_sprays.borrow_mut();
-        let seed_base = pos[0].to_bits() ^ pos[1].to_bits() ^ pos[2].to_bits() ^ time_sec.to_bits();
         let yaw = normal[1].atan2(normal[0]).to_degrees();
         for (i, (cfg, tex_id)) in list.iter().enumerate() {
-            let mut inst = ParticleSprayInstance::new(pos, yaw, cfg.clone(), seed_base.wrapping_add(i as u32 + 1));
+            let mut inst = ParticleSprayInstance::new(pos, yaw, cfg.clone());
             inst.texture_id = *tex_id;
             inst.emit_remaining = Some(0.15);
             inst.dlight_start_time = (i == 0).then_some(time_sec);
@@ -58,7 +57,7 @@ impl LoadedMap {
         let seed = impact_pos[0].to_bits() ^ impact_pos[1].to_bits() ^ impact_pos[2].to_bits() ^ time_sec.to_bits();
         let (cfg, tex_id) = &self.impact_anims.bullet_sparks[(seed as usize) % self.impact_anims.bullet_sparks.len()];
         let yaw = fwd[1].atan2(fwd[0]).to_degrees();
-        let mut inst = ParticleSprayInstance::new(origin, yaw, cfg.clone(), seed.wrapping_add(1));
+        let mut inst = ParticleSprayInstance::new(origin, yaw, cfg.clone());
         inst.texture_id = *tex_id;
         inst.basis = Some([fwd, right, up]);
         self.particle_sprays.borrow_mut().push(inst);
@@ -755,8 +754,7 @@ impl LoadedMap {
                 let Some((cfg, texture)) = asset else { return };
                 let mut sprays = self.particle_sprays.borrow_mut();
                 if sprays.len() >= 512 || *texture == 0 { return; }
-                let seed = pos.iter().fold(time_sec.to_bits(), |s, v| s.rotate_left(7) ^ v.to_bits());
-                let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone(), seed);
+                let mut spray = ParticleSprayInstance::new(pos, 0.0, cfg.clone());
                 spray.player_spawn = player_spawn;
                 spray.texture_id = *texture;
                 spray.max_total_emits = Some(cfg.total_particles);

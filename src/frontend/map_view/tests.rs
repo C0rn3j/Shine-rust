@@ -1823,6 +1823,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         break_spray: None,
         break_flashes: std::cell::RefCell::new(Vec::new()),
         break_seed: std::cell::Cell::new(1),
+        spray_rng: std::cell::RefCell::new(crate::engine::runtime::MsvcrtRandom::seeded(1)),
         last_break_sound: None,
         target_speakers: Vec::new(),
         surface_materials: Vec::new(),
@@ -2332,7 +2333,7 @@ fn enter_and_refinery_spark_client_effects_parse_and_step() {
     assert_eq!(enter_sparks[0].config.blend_src, GL_SRC_ALPHA);
     assert_eq!(enter_sparks[0].config.blend_dst, GL_ONE_MINUS_SRC_ALPHA);
     drop(enter_sprays);
-    enter.particle_sprays.borrow_mut()[0].step(0.1);
+    enter.particle_sprays.borrow_mut()[0].step_with_time(0.1, 0.1, &mut enter.spray_rng.borrow_mut());
     assert!(!enter.particle_sprays.borrow()[0].particles.is_empty());
 
     let refinery = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
@@ -2345,7 +2346,7 @@ fn enter_and_refinery_spark_client_effects_parse_and_step() {
     assert_eq!(ref_spark.config.blend_src, GL_ONE);
     assert_eq!(ref_spark.config.blend_dst, GL_ONE);
     drop(ref_sprays);
-    refinery.particle_sprays.borrow_mut()[0].step(0.1);
+    refinery.particle_sprays.borrow_mut()[0].step_with_time(0.1, 0.1, &mut refinery.spray_rng.borrow_mut());
     assert!(!refinery.particle_sprays.borrow()[0].particles.is_empty());
 }
 
@@ -2824,7 +2825,7 @@ fn refinery_smoke_client_effects_parse_and_step() {
         .collect();
     assert!(!smokes.is_empty(), "Refinery.SLV should have SmokeN1* PolySegs sprays");
     assert!(smokes[0].config.texture_name.is_some());
-    smokes[0].step(0.05);
+    smokes[0].step_with_time(0.05, 0.05, &mut crate::engine::runtime::MsvcrtRandom::seeded(1));
     assert!(!smokes[0].particles.is_empty());
 }
 
@@ -2844,7 +2845,7 @@ fn enter_burn_client_effects_parse_and_step() {
         .collect();
     assert!(!burns.is_empty(), "enter.SLV should have Burn* PolySegs sprays");
     assert!(burns.iter().any(|b| b.config.texture_name.as_deref() == Some(b"lens/31".as_slice())));
-    burns[0].step(0.05);
+    burns[0].step_with_time(0.05, 0.05, &mut crate::engine::runtime::MsvcrtRandom::seeded(1));
     assert!(!burns[0].particles.is_empty());
 }
 
@@ -3328,15 +3329,16 @@ fn part_break0_parses_polysegs_and_one_shot_budget() {
     assert!((cfg.segm_offs - 0.25).abs() < 1e-6);
     assert_eq!(cfg.segms_max, 4);
 
-    let mut spray = ParticleSprayInstance::new([0.0; 3], 0.0, cfg, 1);
+    let mut spray = ParticleSprayInstance::new([0.0; 3], 0.0, cfg);
+    let mut rng = crate::engine::runtime::MsvcrtRandom::seeded(1);
     assert_eq!(spray.max_total_emits, Some(40));
     assert!(!spray.finished());
     for _ in 0..10 {
-        spray.step(1.0 / 60.0);
+        spray.step_with_time(1.0 / 60.0, 0.0, &mut rng);
     }
     assert_eq!(spray.emitted_total, 40);
     for _ in 0..40 {
-        spray.step(1.0 / 60.0);
+        spray.step_with_time(1.0 / 60.0, 0.0, &mut rng);
     }
     assert!(spray.finished());
 }
@@ -4102,13 +4104,14 @@ fn fontain_blue_90_rotates_var_start_pos_and_spawns_plane_collide_sparks() {
     assert_eq!(collide.num_sparks, 2);
     assert_eq!(collide.sparks.mode, ParticleSprayMode::Polygons);
 
-    let mut inst = ParticleSprayInstance::new([-188.0, 538.0, -284.0], 270.0, cfg, 1);
-    inst.step(1.0 / 60.0);
+    let mut inst = ParticleSprayInstance::new([-188.0, 538.0, -284.0], 270.0, cfg);
+    let mut rng = crate::engine::runtime::MsvcrtRandom::seeded(1);
+    inst.step_with_time(1.0 / 60.0, 0.0, &mut rng);
     // With angle=270, VarStartPos (0, 12, 0.5) spreads across X rather than staying at x=0.
     assert!(inst.particles.iter().any(|p| !p.is_spark && p.origin[0].abs() > 0.1));
     // Step ~1s so droplets fall 64 units to the pool plane and spawn bouncing sparks.
     for _ in 0..40 {
-        inst.step(1.0 / 60.0);
+        inst.step_with_time(1.0 / 60.0, 0.0, &mut rng);
     }
     assert!(inst.particles.iter().any(|p| p.is_spark && p.velocity[2] > 0.0));
 }

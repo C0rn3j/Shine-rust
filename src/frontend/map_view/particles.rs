@@ -326,11 +326,25 @@ pub(super) struct ParticleSprayConfig {
     pub(super) blend_dst: u32,
 }
 
+use crate::engine::runtime::MsvcrtRandom;
+
+// RendOGL 2002d4a0, scale at 2009028c. Vector arguments are drawn
+// right-to-left, even for components whose variation is zero.
+fn signed(rng: &mut MsvcrtRandom) -> f32 {
+    (rng.next_value() as i32 - 0x3fff) as f32 * f32::from_bits(0x3880_0200)
+}
+
+fn variation<const N: usize>(rng: &mut MsvcrtRandom) -> [f32; N] {
+    let mut values = std::array::from_fn(|_| signed(rng));
+    values.reverse();
+    values
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct SprayParticle {
     pub(super) origin: [f32; 3],
     pub(super) position: [f32; 3],
-    pub(super) prev_position: [f32; 3],
+    pub(super) history: [[f32; 3]; 8],
     pub(super) velocity: [f32; 3],
     pub(super) movement_axis: [f32; 3],
     pub(super) color: [f32; 4],
@@ -343,6 +357,28 @@ pub(super) struct SprayParticle {
     pub(super) is_spark: bool,
 }
 
+impl SprayParticle {
+    /// RenderParticleSpray (2002dd70): start at the oldest configured
+    /// history entry and cap the count without stretching the step.
+    pub(super) fn segments(&self, stack: i32, spacing: f32, limit: usize) -> ([f32; 3], [f32; 3], usize) {
+        let start = self.history[stack.clamp(1, 8) as usize - 1];
+        let delta: [f32; 3] = std::array::from_fn(|i| self.position[i] - start[i]);
+        let squared = dot3(delta, delta);
+        if squared <= 0.0 || spacing * self.size <= 0.0 {
+            return (start, delta, 1);
+        }
+        // 2007c570 builds the sqrt table with the low eight mantissa
+        // bits discarded. Evaluate just the selected entry.
+        let distance = f32::from_bits(squared.to_bits() & !0xff).sqrt();
+        let ratio = distance / (spacing * self.size);
+        if ratio <= 1.0 {
+            return (start, delta, 1);
+        }
+        let count = (ratio.round() as usize).min(limit.max(1));
+        (start, delta.map(|d| d * ratio.recip()), count)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct ParticleSprayInstance {
     /// Player spawn remains visible with NoParticles enabled in the original.
@@ -352,9 +388,6 @@ pub(super) struct ParticleSprayInstance {
     pub(super) config: ParticleSprayConfig,
     pub(super) texture_id: u32,
     pub(super) particles: Vec<SprayParticle>,
-    pub(super) rng: u32,
-    pub(super) accum_dt: f32,
-    pub(super) sim_time_sec: f32,
     /// Seconds of emission left for one-shot bursts (`None` = emit forever).
     pub(super) emit_remaining: Option<f32>,
     /// Total lifetime particle emission cap (`Some(total_particles)` when `Life < 0`).
@@ -372,7 +405,7 @@ pub(super) struct ParticleSprayInstance {
 }
 
 impl ParticleSprayInstance {
-    pub(super) fn new(emitter_origin: [f32; 3], entity_yaw_deg: f32, config: ParticleSprayConfig, seed: u32) -> Self {
+    pub(super) fn new(emitter_origin: [f32; 3], entity_yaw_deg: f32, config: ParticleSprayConfig) -> Self {
         let cap = config.total_particles.min(2048);
         let max_total_emits = config
             .emitter_life
@@ -385,9 +418,6 @@ impl ParticleSprayInstance {
             config,
             texture_id: 0,
             particles: Vec::with_capacity(cap),
-            rng: seed.max(1),
-            accum_dt: 0.0,
-            sim_time_sec: 0.0,
             emit_remaining: None,
             max_total_emits,
             emitted_total: 0,
@@ -407,22 +437,14 @@ impl ParticleSprayInstance {
         done_emitting && self.particles.is_empty()
     }
 
-    pub(super) fn next_signed(&mut self) -> f32 {
-        let mut x = self.rng;
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
-        self.rng = x;
-        ((x & 0x7fff) as f32 / 16383.5) - 1.0
-    }
-
-    pub(super) fn spawn_one(&mut self) {
+    pub(super) fn spawn_one(&mut self, rng: &mut MsvcrtRandom) {
         let primary_count = self.particles.iter().filter(|p| !p.is_spark).count();
         if primary_count >= self.config.total_particles {
             return;
         }
+        let offset = variation::<3>(rng);
         let local_origin: [f32; 3] = std::array::from_fn(|i| {
-            self.config.start_pos[i] + self.next_signed() * self.config.var_start_pos[i]
+            self.config.start_pos[i] + offset[i] * self.config.var_start_pos[i]
         });
         let origin = match self.basis {
             Some([f, r, u]) => std::array::from_fn(|i| {
@@ -437,41 +459,42 @@ impl ParticleSprayInstance {
                 ]
             }
         };
-        let pitch_deg = -(self.config.pitch + self.next_signed() * self.config.var_pitch);
         let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
-        let yaw_deg = base_yaw + self.config.yaw + self.next_signed() * self.config.var_yaw;
+        let yaw_deg = base_yaw + self.config.yaw + signed(rng) * self.config.var_yaw;
+        let pitch_deg = -(self.config.pitch + signed(rng) * self.config.var_pitch);
+        let axis = variation::<3>(rng);
         let (sp, cp) = pitch_deg.to_radians().sin_cos();
         let (sy, cy) = yaw_deg.to_radians().sin_cos();
-        let speed = self.config.speed + self.next_signed() * self.config.var_speed;
+        let speed = self.config.speed + signed(rng) * self.config.var_speed;
         let local = [cp * cy * speed, cp * sy * speed, -sp * speed];
         let velocity = match self.basis {
             Some([f, r, u]) => std::array::from_fn(|i| f[i] * local[0] + r[i] * local[1] + u[i] * local[2]),
             None => local,
         };
-        let life = (self.config.life as f32 + self.next_signed() * self.config.var_life as f32)
-            .round()
-            .max(1.0) as i32;
+        let initial = variation::<4>(rng);
+        let target = variation::<4>(rng);
+        let life = self.config.life.saturating_add((signed(rng) * self.config.var_life as f32) as i32).max(1);
         let inv_life = 1.0 / life as f32;
         let start_color = std::array::from_fn(|i| {
-            (self.config.start_color[i] + self.next_signed() * self.config.var_start_color[i])
+            (self.config.start_color[i] + initial[i] * self.config.var_start_color[i])
                 .clamp(0.0, 1.0)
         });
         let end_color: [f32; 4] = std::array::from_fn(|i| {
-            (self.config.end_color[i] + self.next_signed() * self.config.var_end_color[i])
+            (self.config.end_color[i] + target[i] * self.config.var_end_color[i])
                 .clamp(0.0, 1.0)
         });
         let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
-        let start_size = (self.config.start_size + self.next_signed() * self.config.var_start_size).max(0.0);
-        let end_size = (self.config.end_size + self.next_signed() * self.config.var_end_size).max(0.0);
+        let start_size = (self.config.start_size + signed(rng) * self.config.var_start_size).max(0.0);
+        let end_size = (self.config.end_size + signed(rng) * self.config.var_end_size).max(0.0);
         let size_delta = (end_size - start_size) * inv_life;
         let movement_axis: [f32; 3] = std::array::from_fn(|i| {
             self.config.movement_axis_base[i]
-                + self.next_signed() * self.config.movement_axis_variation[i]
+                + axis[i] * self.config.movement_axis_variation[i]
         });
         self.particles.push(SprayParticle {
             origin,
             position: origin,
-            prev_position: origin,
+            history: [origin; 8],
             velocity,
             movement_axis,
             color: start_color,
@@ -485,45 +508,46 @@ impl ParticleSprayInstance {
         });
     }
 
-    fn spawn_spark(&mut self, hit_pos: [f32; 3], stage: &ParticleStageConfig, max_sparks: usize) {
+    fn spawn_spark(&mut self, hit_pos: [f32; 3], stage: &ParticleStageConfig, max_sparks: usize, rng: &mut MsvcrtRandom) {
         let spark_count = self.particles.iter().filter(|p| p.is_spark).count();
         if spark_count >= max_sparks {
             return;
         }
-        let pitch_deg = -(stage.pitch + self.next_signed() * stage.var_pitch);
         let base_yaw = if self.basis.is_some() { 0.0 } else { self.entity_yaw_deg };
-        let yaw_deg = base_yaw + stage.yaw + self.next_signed() * stage.var_yaw;
+        let yaw_deg = base_yaw + stage.yaw + signed(rng) * stage.var_yaw;
+        let pitch_deg = -(stage.pitch + signed(rng) * stage.var_pitch);
+        let axis = variation::<3>(rng);
         let (sp, cp) = pitch_deg.to_radians().sin_cos();
         let (sy, cy) = yaw_deg.to_radians().sin_cos();
-        let speed = stage.speed + self.next_signed() * stage.var_speed;
+        let speed = stage.speed + signed(rng) * stage.var_speed;
         let local = [cp * cy * speed, cp * sy * speed, -sp * speed];
         let velocity = match self.basis {
             Some([f, r, u]) => std::array::from_fn(|i| f[i] * local[0] + r[i] * local[1] + u[i] * local[2]),
             None => local,
         };
-        let life = (stage.life as f32 + self.next_signed() * stage.var_life as f32)
-            .round()
-            .max(1.0) as i32;
+        let initial = variation::<4>(rng);
+        let target = variation::<4>(rng);
+        let life = stage.life.saturating_add((signed(rng) * stage.var_life as f32) as i32).max(1);
         let inv_life = 1.0 / life as f32;
         let start_color = std::array::from_fn(|i| {
-            (stage.start_color[i] + self.next_signed() * stage.var_start_color[i])
+            (stage.start_color[i] + initial[i] * stage.var_start_color[i])
                 .clamp(0.0, 1.0)
         });
         let end_color: [f32; 4] = std::array::from_fn(|i| {
-            (stage.end_color[i] + self.next_signed() * stage.var_end_color[i])
+            (stage.end_color[i] + target[i] * stage.var_end_color[i])
                 .clamp(0.0, 1.0)
         });
         let color_delta = std::array::from_fn(|i| (end_color[i] - start_color[i]) * inv_life);
-        let start_size = (stage.start_size + self.next_signed() * stage.var_start_size).max(0.0);
-        let end_size = (stage.end_size + self.next_signed() * stage.var_end_size).max(0.0);
+        let start_size = (stage.start_size + signed(rng) * stage.var_start_size).max(0.0);
+        let end_size = (stage.end_size + signed(rng) * stage.var_end_size).max(0.0);
         let size_delta = (end_size - start_size) * inv_life;
         let movement_axis: [f32; 3] = std::array::from_fn(|i| {
-            stage.movement_axis_base[i] + self.next_signed() * stage.movement_axis_variation[i]
+            stage.movement_axis_base[i] + axis[i] * stage.movement_axis_variation[i]
         });
         self.particles.push(SprayParticle {
             origin: hit_pos,
             position: hit_pos,
-            prev_position: hit_pos,
+            history: [hit_pos; 8],
             velocity,
             movement_axis,
             color: start_color,
@@ -537,20 +561,9 @@ impl ParticleSprayInstance {
         });
     }
 
-    /// Fixed 60 Hz step matching `RendOGL` `SpawnParticleFromPool`, `AdvanceParticleMotion`,
-    /// `ApplyParticleMovementStages`, and `UpdateParticleAndHandleCollision`.
-    #[cfg(test)]
-    pub(super) fn step(&mut self, dt: f32) {
-        let time_sec = self.sim_time_sec + dt;
-        self.step_with_time(dt, time_sec);
-    }
-
-    pub(super) fn step_with_time(&mut self, dt: f32, time_sec: f32) {
-        const TICK_SEC: f32 = 1.0 / 60.0;
-        self.sim_time_sec = time_sec;
-        self.accum_dt = (self.accum_dt + dt).min(0.25);
-        while self.accum_dt >= TICK_SEC {
-            self.accum_dt -= TICK_SEC;
+    /// 2002dc90 advances the pool once per rendered frame, independent of dt.
+    pub(super) fn step_with_time(&mut self, dt: f32, time_sec: f32, rng: &mut MsvcrtRandom) {
+        let pending_sparks = {
             let mut pending_sparks: Vec<[f32; 3]> = Vec::new();
             let mut idx = 0;
             while idx < self.particles.len() {
@@ -568,7 +581,8 @@ impl ParticleSprayInstance {
                 } else {
                     (self.config.force, self.config.movement_stages.as_slice(), self.config.squeeze_scale)
                 };
-                p.prev_position = p.position;
+                p.history.copy_within(..7, 1);
+                p.history[0] = p.position;
                 for axis in 0..3 {
                     p.origin[axis] += p.velocity[axis];
                 }
@@ -598,14 +612,14 @@ impl ParticleSprayInstance {
                     && let Some(ref collide) = self.config.collide_plane
                 {
                     let plane_d = dot3(collide.plane_offset, collide.plane_axis);
-                    let prev_dist = dot3(p.prev_position, collide.plane_axis) - plane_d;
+                    let prev_dist = dot3(p.history[0], collide.plane_axis) - plane_d;
                     let curr_dist = dot3(p.position, collide.plane_axis) - plane_d;
                     if prev_dist >= 0.0 && curr_dist <= 0.0 {
                         let denom = prev_dist - curr_dist;
                         let hit_pos = if denom != 0.0 {
                             let t = (prev_dist - 0.1) / denom;
                             std::array::from_fn(|k| {
-                                (p.prev_position[k] - p.position[k]) * t + p.position[k]
+                                (p.history[0][k] - p.position[k]) * t + p.position[k]
                             })
                         } else {
                             p.position
@@ -619,34 +633,28 @@ impl ParticleSprayInstance {
                 }
                 idx += 1;
             }
-            if let Some(collide) = self.config.collide_plane.clone() {
-                let max_sparks = self.config.total_particles * collide.num_sparks.max(1);
-                for hit_pos in pending_sparks {
-                    self.spawn_spark(hit_pos, &collide.sparks, max_sparks);
-                }
+            pending_sparks
+        };
+        if !pending_sparks.is_empty() && let Some(collide) = self.config.collide_plane.clone() {
+            let max_sparks = self.config.total_particles * collide.num_sparks.max(1);
+            for hit_pos in pending_sparks {
+                self.spawn_spark(hit_pos, &collide.sparks, max_sparks, rng);
             }
-            let emitting = match &mut self.emit_remaining {
-                Some(rem) => {
-                    *rem -= TICK_SEC;
-                    *rem > 0.0
-                }
-                None => true,
-            };
-            let mut emits = if !emitting { 0 } else {
-                (self.config.emits as f32
-                    + self.next_signed() * self.config.var_emits as f32)
-                    .round()
-                    .max(0.0) as usize
-            };
-            if let Some(max_total) = self.max_total_emits {
-                emits = emits.min(max_total.saturating_sub(self.emitted_total));
-                self.emitted_total += emits;
-            }
-            let primary_count = self.particles.iter().filter(|p| !p.is_spark).count();
-            let room = self.config.total_particles.saturating_sub(primary_count);
-            for _ in 0..emits.min(room) {
-                self.spawn_one();
-            }
+        }
+        if let Some(rem) = &mut self.emit_remaining {
+            *rem -= dt;
+            if *rem <= 0.0 { return; }
+        }
+        let extra = (signed(rng) * self.config.var_emits as f32) as i32;
+        let mut emits = self.config.emits.saturating_add(extra).max(0) as usize;
+        if let Some(max_total) = self.max_total_emits {
+            emits = emits.min(max_total.saturating_sub(self.emitted_total));
+            self.emitted_total += emits;
+        }
+        let primary_count = self.particles.iter().filter(|p| !p.is_spark).count();
+        let room = self.config.total_particles.saturating_sub(primary_count);
+        for _ in 0..emits.min(room) {
+            self.spawn_one(rng);
         }
     }
 }
@@ -1010,6 +1018,37 @@ mod tests {
     use crate::renderer::formats::resource::ShaderWaveKind;
 
     #[test]
+    fn polysegs_use_render_frames_and_oldest_stack_position() {
+        let tokens = tokenize_effector_script(br#"
+          ClientEffect 'ParticleSpray' (
+            TotalParticles = 1 Emits = 1 VarStartPos (2 2 1)
+            Particle ( PolySegs Speed = 2 Life = 12 VarLife = 3
+                       StartSize = 10 EndSize = 10 StackSize = 2 SegmOffs = 0.125 SegmsMax = 20 )
+          )
+          Layer '0' ( Map = Lens/31 Blend 'ONE ONE' )
+        "#).unwrap();
+        let cfg = parse_particle_spray_config(&tokens).unwrap();
+        let mut spray = ParticleSprayInstance::new([0.0; 3], 0.0, cfg);
+        let mut rng = MsvcrtRandom::seeded(1);
+        spray.step_with_time(0.05, 0.05, &mut rng);
+        let p = &spray.particles[0];
+        let start = p.position;
+        // Draw 1 is VarEmits, 2..4 are Z/Y/X, 19 is lifetime.
+        let scale = f32::from_bits(0x3880_0200);
+        assert_eq!(start, [10117.0 * scale * 2.0, -10049.0 * scale * 2.0, 2084.0 * scale]);
+        assert_eq!(p.life_remaining, 10);
+        assert_eq!(rng.next_value(), 14604);
+        spray.step_with_time(0.001, 0.051, &mut rng);
+        spray.step_with_time(0.1, 0.151, &mut rng);
+        let p = &spray.particles[0];
+        assert_eq!(p.life_remaining, 8);
+        let (origin, _, count) = p.segments(2, 0.125, 20);
+        assert_eq!(origin, start);
+        assert_eq!(count, 3);
+        assert_eq!(p.segments(1, 0.125, 20).2, 2);
+    }
+
+    #[test]
     fn spawn_spray_is_seeded_and_expires() {
         let tokens = tokenize_effector_script(br#"
           ClientEffect 'ParticleSpray' (
@@ -1019,15 +1058,16 @@ mod tests {
           Layer '0' ( Map = Lens/a03 Blend 'ONE ONE' RgbGen = FromClient )
         "#).unwrap();
         let cfg = parse_particle_spray_config(&tokens).unwrap();
-        let mut a = ParticleSprayInstance::new([0.0; 3], 0.0, cfg, 7);
+        let mut a = ParticleSprayInstance::new([0.0; 3], 0.0, cfg);
         let mut b = a.clone();
-        a.step(0.05);
-        b.step(0.05);
+        let mut rng = MsvcrtRandom::seeded(7);
+        a.step_with_time(0.05, 0.0, &mut rng);
+        b.step_with_time(0.05, 0.0, &mut MsvcrtRandom::seeded(7));
         assert_eq!(a.particles.len(), 8);
         assert_ne!(a.particles[0].position, a.particles[1].position);
         assert_eq!(a.particles[0].position, b.particles[0].position);
         assert_eq!(a.particles[0].color[1], 1.0);
-        for _ in 0..10 { a.step(0.05); }
+        for _ in 0..19 { a.step_with_time(0.05, 0.0, &mut rng); }
         assert!(a.finished());
     }
 
@@ -1075,13 +1115,14 @@ mod tests {
         assert_eq!(stage.waveform.phase, 0.0);
         assert_eq!(stage.waveform.freq, 0.1);
 
-        let mut inst = ParticleSprayInstance::new([0.0, -3032.0, -372.0], 0.0, cfg, 42);
-        inst.spawn_one();
+        let mut inst = ParticleSprayInstance::new([0.0, -3032.0, -372.0], 0.0, cfg);
+        let mut rng = MsvcrtRandom::seeded(42);
+        inst.spawn_one(&mut rng);
         assert_eq!(inst.particles.len(), 1);
         let origin_before = inst.particles[0].origin;
-        inst.step_with_time(1.0 / 60.0, 0.0);
+        inst.step_with_time(1.0 / 60.0, 0.0, &mut rng);
         let pos_t0 = inst.particles[0].position;
-        inst.step_with_time(1.0 / 60.0, 0.25);
+        inst.step_with_time(1.0 / 60.0, 0.25, &mut rng);
         let pos_t1 = inst.particles[0].position;
         assert_eq!(inst.particles[0].origin, origin_before);
         let delta = ((pos_t1[0] - pos_t0[0]).powi(2)

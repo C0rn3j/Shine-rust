@@ -79,6 +79,9 @@ pub struct LoadedMap {
     break_spray: Option<(ParticleSprayConfig, u32)>,
     break_flashes: std::cell::RefCell<Vec<BreakFlash>>,
     break_seed: std::cell::Cell<u32>,
+    // Shared by scripted sprays. Other original engine/renderer rand calls
+    // are not yet interleaved into this stream.
+    spray_rng: std::cell::RefCell<crate::engine::runtime::MsvcrtRandom>,
     pub hurts: Vec<HurtTrigger>,
     gravity_triggers: Vec<GravityTrigger>,
     gravity_controls: Vec<RotatorTrigger>,
