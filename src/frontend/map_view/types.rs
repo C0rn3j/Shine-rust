@@ -539,8 +539,8 @@ pub(super) struct ImpactAnimSet {
     pub(super) explode: Vec<(PolyBlendSpec, Vec<u32>)>,
     pub(super) plasma: Vec<(PolyBlendSpec, Vec<u32>)>,
     pub(super) smoke: Vec<(PolyBlendSpec, Vec<u32>)>,
-    pub(super) blood: Vec<(PolyBlendSpec, Vec<u32>)>,
-    pub(super) oil: Vec<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) blood: Vec<u32>,
+    pub(super) oil: Vec<u32>,
     pub(super) beam_blaster: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) beam_mgun: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) beam_sonic: Option<(PolyBlendSpec, Vec<u32>)>,
@@ -575,7 +575,7 @@ pub(super) struct ImpactAnimSet {
     pub(super) tele_out: Option<(ParticleSprayConfig, u32)>,
     pub(super) player_spawn: Option<(ParticleSprayConfig, u32)>,
     pub(super) screen_blood: Option<(PolyBlendSpec, Vec<u32>)>,
-    pub(super) blood_trail: Vec<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) blood_trail: [Option<u32>; 2],
     pub(super) pulser_ribbon: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) friend_sprite: Option<(PolyBlendSpec, Vec<u32>)>,
 }
@@ -641,8 +641,25 @@ pub(super) struct SunFlareRenderEntry {
 
 #[derive(Clone, Debug)]
 pub(super) enum MovingWorldEffect {
-    Sprite { inst: PolyBlendInstance, vel: Option<[f32; 3]> },
+    BloodTrail(BloodTrail),
     ShockWave(ShockWave),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct BloodTrail {
+    pub(super) origin: [f32; 3],
+    pub(super) start: f32,
+    pub(super) oil: bool,
+    pub(super) seed: u32,
+}
+
+impl BloodTrail {
+    pub(super) const LIFE: f32 = 2.0;
+    pub(super) const INTERVAL: f32 = 0.15;
+
+    pub(super) fn state(self, now: f32) -> Option<AirBloodSpriteState> {
+        evaluate_air_blood_sprite(self.origin, Self::LIFE - (now - self.start), Self::LIFE, 1, self.seed)
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -1370,6 +1387,7 @@ pub enum WorldEffectKind {
     ShockWave,
     PulserRibbon,
     BloodTrail,
+    OilTrail,
 }
 
 pub const PLAYER_RADIUS: f32 = 16.0;

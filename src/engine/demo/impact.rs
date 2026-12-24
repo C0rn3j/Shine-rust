@@ -44,6 +44,7 @@ pub enum Kind {
     SonicBurst,
     Splatter { oil: bool },
     Flow { oil: bool },
+    Gibs { oil: bool },
     Spray { oil: bool },
 }
 
@@ -87,10 +88,11 @@ pub fn impacts<'a>(
                 Kind::Spray { oil: event == 88 || oil(param as u16) },
             45 | 89 => Kind::Splatter { oil: event == 89 || oil(obj.fields[46] as u16) },
             46 => Kind::Flow { oil: is_oil_model(obj.model_index()) },
+            47 => Kind::Gibs { oil: param != 0 },
             _ => return None,
         };
         let origin = obj.position_at(current.server_time)?;
-        if matches!(kind, Kind::SonicCloud | Kind::SonicBurst) {
+        if matches!(kind, Kind::SonicCloud | Kind::SonicBurst | Kind::Gibs { .. }) {
             return Some(Impact { kind, origin, normal: [0.; 3], incident: [0.; 3] });
         }
         let normal = if matches!(kind, Kind::Spray { .. }) { [0.0; 3] } else { normal(param)? };
@@ -191,6 +193,15 @@ mod tests {
         repeated.objects.get_mut(&7).unwrap().fields[48] = 0x223;
         assert_eq!(impacts(Some(&actor), &actor, |_| false).count(), 0);
         assert_eq!(impacts(Some(&actor), &repeated, |_| false).next().unwrap().kind, Kind::Rocket);
+    }
+
+    #[test]
+    fn gib_event_selects_fragment_trail_once() {
+        for param in [0, 1] {
+            let snap = snapshot(47, param);
+            assert_eq!(impacts(None, &snap, |_| false).next().unwrap().kind, Kind::Gibs { oil: param != 0 });
+            assert_eq!(impacts(Some(&snap), &snap, |_| false).count(), 0);
+        }
     }
 
     #[test]

@@ -1170,6 +1170,12 @@ impl Sdl3Window {
                     }
                     continue;
                 }
+                Kind::Gibs { oil } if self.game_options.show_blood && self.game_options.gibs => {
+                    if age < 0.15 {
+                        map.spawn_player_gibs_ex(hit.origin, oil);
+                    }
+                    continue;
+                }
                 Kind::Flow { oil } if self.game_options.show_blood => {
                     (Some(if oil { Mark::OilFlow } else { Mark::BloodFlow }), 4.0, None)
                 }

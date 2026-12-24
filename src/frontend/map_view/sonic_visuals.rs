@@ -26,14 +26,7 @@ impl LoadedMap {
         self.world_effects
             .borrow_mut()
             .retain_mut(|effect| match effect {
-                MovingWorldEffect::Sprite { inst, vel } => {
-                    let life = if vel.is_some() {
-                        1.0
-                    } else {
-                        (inst.spec.frame_seconds * inst.frames.len().max(1) as f32).max(0.45)
-                    };
-                    now < inst.start_time + life
-                }
+                MovingWorldEffect::BloodTrail(trail) => now < trail.start + BloodTrail::LIFE,
                 MovingWorldEffect::ShockWave(wave) => wave.advance(now, |from, to, half| {
                     self.trace_box_mask(from, to, [-half; 3], [half; 3], 0x103)
                         .ok()

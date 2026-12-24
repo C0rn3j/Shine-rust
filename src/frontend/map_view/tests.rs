@@ -2154,6 +2154,21 @@ fn blood_preview_is_bounded_and_expires() {
 }
 
 #[test]
+fn airborne_gib_trails_expand_sink_and_fade_for_two_seconds() {
+    let trail = BloodTrail { origin: [2., 4., 80.], start: 5., seed: 35, oil: false };
+    let initial = trail.state(5.).unwrap();
+    let mid = trail.state(6.).unwrap();
+    let late = trail.state(6.9).unwrap();
+    assert_eq!(initial.radius, 20.);
+    assert_eq!(mid.radius, 80.);
+    assert_eq!(mid.origin, [2., 4., 55.]);
+    assert_eq!(mid.color[3], 0.5);
+    assert_eq!(late.angle_rad, initial.angle_rad);
+    assert!(late.radius > mid.radius && late.origin[2] < mid.origin[2] && late.color[3] < 0.1);
+    assert!(trail.state(7.).is_none());
+}
+
+#[test]
 fn air_blood_sprite_animates_expands_fades_and_sinks() {
     let origin = [10.0, 20.0, 100.0];
     let start = evaluate_air_blood_sprite(origin, 1.0, 1.0, 5, 42).expect("start state");
@@ -3690,7 +3705,22 @@ fn spawn_player_gibs_creates_type6_gib_fragments() {
     assert_eq!(map.impact_anims.mark_blood.len(), 4, "BloodMark0..3 should load");
     assert_eq!(map.impact_anims.mark_oil.len(), 4, "OilMark0..3 should load");
     assert_ne!(map.impact_anims.mark_blood_flow, 0, "markBloodFlow0 should load");
-    assert_eq!(map.impact_anims.blood_trail.len(), 2, "BloodTrail0..1 should load");
+    assert!(map.impact_anims.blood_trail.iter().all(Option::is_some), "BloodTrail0..1 should load");
+    assert_eq!(map.impact_anims.blood.len(), 5);
+    assert_eq!(map.impact_anims.oil.len(), 5);
+    for kind in [WorldEffectKind::BloodTrail, WorldEffectKind::OilTrail] {
+        map.spawn_world_effect(kind, map.spawn_pos, None, 2.0);
+    }
+    map.advance_world_effects(3.5);
+    {
+        let effects = map.world_effects.borrow();
+        assert!(matches!(&effects[..], [
+            MovingWorldEffect::BloodTrail(BloodTrail { oil: false, .. }),
+            MovingWorldEffect::BloodTrail(BloodTrail { oil: true, .. }),
+        ]));
+    }
+    map.advance_world_effects(4.0);
+    assert!(map.world_effects.borrow().is_empty());
     assert!(map.debris_fragments.borrow().is_empty());
     map.spawn_player_gibs(map.spawn_pos);
     {

@@ -632,6 +632,27 @@ impl LoadedMap {
         time_sec: f32,
         opts: &RenderOptions,
     ) { unsafe {
+        // Both timed hit sprites and fragment trails use flags 0x612. Rotate once
+        // around the view axis and keep that orientation throughout the fade.
+        let draw_blood = |state: AirBloodSpriteState, texture: u32| {
+            let (s, c) = state.angle_rad.sin_cos();
+            let right: [f32; 3] = std::array::from_fn(|i| (cam_right[i] * c + cam_up[i] * s) * state.radius);
+            let up: [f32; 3] = std::array::from_fn(|i| (cam_up[i] * c - cam_right[i] * s) * state.radius);
+            glEnable(GL_TEXTURE_2D);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            glBindTexture(GL_TEXTURE_2D, texture);
+            let [r, g, b, a] = state.color;
+            glColor4f(r, g, b, a);
+            glBegin(GL_QUADS);
+            for (u, v) in [(0., 0.), (1., 0.), (1., 1.), (0., 1.)] {
+                let [x, y, z] = std::array::from_fn(|i| {
+                    state.origin[i] + right[i] * (1. - 2. * u) + up[i] * (1. - 2. * v)
+                });
+                glTexCoord2f(u, v);
+                glVertex3f(x, y, z);
+            }
+            glEnd();
+        };
         for proj in projectiles {
             let model_opt = match proj.weapon_idx {
                 3 => self.grenade_model.as_ref(),
@@ -753,29 +774,7 @@ impl LoadedMap {
                     if opts.show_blood
                         && let Some(state) = evaluate_air_blood_sprite(imp.pos, imp.ttl, 1.0, variants.len(), seed as u32)
                     {
-                        let (spec, frames) = &variants[state.variant_idx];
-                        let mut pspec = spec.clone();
-                        pspec.width = state.radius;
-                        pspec.height = state.radius;
-                        pspec.tint = state.color;
-                        let (sin_a, cos_a) = state.angle_rad.sin_cos();
-                        let rot_right = [
-                            cam_right[0] * cos_a + cam_up[0] * sin_a,
-                            cam_right[1] * cos_a + cam_up[1] * sin_a,
-                            cam_right[2] * cos_a + cam_up[2] * sin_a,
-                        ];
-                        let rot_up = [
-                            cam_up[0] * cos_a - cam_right[0] * sin_a,
-                            cam_up[1] * cos_a - cam_right[1] * sin_a,
-                            cam_up[2] * cos_a - cam_right[2] * sin_a,
-                        ];
-                        let inst = PolyBlendInstance::simple(
-                            state.origin,
-                            pspec,
-                            frames.clone(),
-                            time_sec - (1.0 - imp.ttl).max(0.0),
-                        );
-                        draw_poly_blend_instance(&inst, cam_pos, rot_right, rot_up, self.sun_dir, time_sec);
+                        draw_blood(state, variants[state.variant_idx]);
                     }
                     continue;
                 }
@@ -817,27 +816,20 @@ impl LoadedMap {
                 glEnable(GL_BLEND);
                 glDepthMask(0);
                 for e in effects.iter() {
-                    let (inst, vel) = match e {
+                    match e {
                         MovingWorldEffect::ShockWave(wave) => {
                             if let Some(material) = &self.impact_anims.shock_wave {
                                 wave.draw(material, cam_pos, time_sec);
                             }
-                            continue;
                         }
-                        MovingWorldEffect::Sprite { inst, vel } => (inst, vel),
-                    };
-                    if let Some(vel) = vel {
-                        let age = (time_sec - inst.start_time).max(0.0);
-                        let mut moved = inst.clone();
-                        moved.origin = [
-                            inst.origin[0] + vel[0] * age,
-                            inst.origin[1] + vel[1] * age,
-                            inst.origin[2] + vel[2] * age,
-                        ];
-                        moved.fade_alpha.set((1.0 - age).clamp(0.0, 1.0));
-                        draw_poly_blend_instance(&moved, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                    } else {
-                        draw_poly_blend_instance(inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        MovingWorldEffect::BloodTrail(trail) => {
+                            if opts.show_blood
+                                && let Some(state) = trail.state(time_sec)
+                                && let Some(texture) = self.impact_anims.blood_trail[usize::from(trail.oil)]
+                            {
+                                draw_blood(state, texture);
+                            }
+                        }
                     }
                 }
                 glDepthMask(1);
@@ -3539,6 +3531,7 @@ impl LoadedMap {
                             + frags[i].vel[1] * frags[i].vel[1]
                             + frags[i].vel[2] * frags[i].vel[2];
                         if vel_sq > 0.0 {
+                            let previous_pos = frags[i].pos;
                             frags[i].vel[2] -= 800.0 * step_dt;
                             for axis in 0..3 {
                                 let mut next = frags[i].pos;
@@ -3602,7 +3595,7 @@ impl LoadedMap {
                             let emit_debris = opts.smoke_trails && frags[i].kind == DebrisKind::Debris && frags[i].vel != [0.0; 3];
                             // OG ClientUpdateTrajectoryTrailEffects (0x10007f60) / ClientEmitTrajectoryMediaTrail
                             // (0x10007e50): emits BloodTrail0 (0x17) / BloodTrail1 (0x57) every 0.15s while
-                            // moving, radius=20.0, life=2.0s, vel.z=+50.0, tint=(252/255,252/255,252/255,1.0),
+                            // moving, radius=20.0, life=2.0s, total descent=50.0,
                             // and stops after the first bounce (ClientHandleObjectBounce 0x100172b0 sets
                             // nCollision_mark_media_id = -1).
                             let emit_gib_trail = opts.show_blood
@@ -3611,23 +3604,17 @@ impl LoadedMap {
                                 && frags[i].vel != [0.0; 3];
                             if emit_gib_trail {
                                 frags[i].trail_accum += step_dt;
-                                if frags[i].trail_accum >= 0.15 {
-                                    frags[i].trail_accum -= 0.15;
-                                    let is_robot = matches!(frags[i].kind, DebrisKind::RobotGib(_));
-                                    let idx = usize::from(is_robot);
-                                    let trail_opt = self.impact_anims.blood_trail.get(idx)
-                                        .or_else(|| self.impact_anims.blood_trail.first());
-                                    if let Some((spec, frames)) = trail_opt {
-                                        let mut pspec = spec.clone();
-                                        pspec.width = 20.0;
-                                        pspec.height = 20.0;
-                                        pspec.tint = [252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0, 1.0];
-                                        let mut effects = self.world_effects.borrow_mut();
-                                        push_capped(&mut effects, 256, MovingWorldEffect::Sprite {
-                                            inst: PolyBlendInstance::simple(frags[i].pos, pspec, frames.clone(), time_sec),
-                                            vel: Some([0.0, 0.0, 50.0]),
-                                        });
-                                    }
+                                if frags[i].trail_accum >= BloodTrail::INTERVAL {
+                                    frags[i].trail_accum -= BloodTrail::INTERVAL;
+                                    let lag = frags[i].trail_accum.min(step_dt);
+                                    let t = if step_dt > 0.0 { lag / step_dt } else { 0.0 };
+                                    let pos = std::array::from_fn(|a| frags[i].pos[a] + (previous_pos[a] - frags[i].pos[a]) * t);
+                                    let kind = if matches!(frags[i].kind, DebrisKind::RobotGib(_)) {
+                                        WorldEffectKind::OilTrail
+                                    } else {
+                                        WorldEffectKind::BloodTrail
+                                    };
+                                    self.spawn_world_effect(kind, pos, None, time_sec - lag);
                                 }
                             } else if emit_cartridge || emit_debris {
                                 frags[i].trail_accum += step_dt;

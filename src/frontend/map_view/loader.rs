@@ -2188,16 +2188,13 @@ where
                 .collect();
             frames.iter().any(|&id| id != 0).then_some((spec, frames))
         };
-        for name in ["polyBloodExplode1", "polyBloodExplode2", "polyBloodExplode3", "polyBloodExplode4", "polyBloodExplode5"] {
-            if let Some(v) = load_sprite_anim(name, 20.0) { impact_anims.blood.push(v); }
-        }
-        for name in ["polyOilExplode1", "polyOilExplode2", "polyOilExplode3", "polyOilExplode4", "polyOilExplode5"] {
-            if let Some(v) = load_sprite_anim(name, 20.0) { impact_anims.oil.push(v); }
-        }
+        // Blood.ses defines individual single-map materials. Client time selects
+        // the hit frame; trails keep their own material throughout their life.
+        let mut blood_texture = |name: &str| load_sprite_anim(name, 20.0)?.1.into_iter().find(|&id| id != 0);
+        impact_anims.blood = (1..=5).filter_map(|i| blood_texture(&format!("polyBloodExplode{i}"))).collect();
+        impact_anims.oil = (1..=5).filter_map(|i| blood_texture(&format!("polyOilExplode{i}"))).collect();
+        impact_anims.blood_trail = ["BloodTrail0", "BloodTrail1"].map(blood_texture);
         impact_anims.screen_blood = load_sprite_anim("ScreenBlood0", 20.0);
-        for name in ["BloodTrail0", "BloodTrail1"] {
-            if let Some(v) = load_sprite_anim(name, 20.0) { impact_anims.blood_trail.push(v); }
-        }
         // These effectors have no `ClientEffect` block, only `Layer '0'`.
         impact_anims.proj_blaster = load_sprite_anim("HBFly", 6.0);
         impact_anims.hb_fly_trail = load_sprite_anim("HBfly_trail", 10.0);

@@ -680,7 +680,7 @@ impl LoadedMap {
                 angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                 avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                 ttl,
-                trail_accum: 0.15,
+                trail_accum: BloodTrail::INTERVAL,
                 bounced_once: false,
                 restitution: 0.3,
             });
@@ -811,7 +811,7 @@ impl LoadedMap {
             }
             return;
         }
-        let anim = match kind {
+        match kind {
             WorldEffectKind::TeleOut | WorldEffectKind::PlayerSpawn => {
                 let player_spawn = kind == WorldEffectKind::PlayerSpawn;
                 let asset = if player_spawn { &self.impact_anims.player_spawn } else { &self.impact_anims.tele_out };
@@ -834,20 +834,16 @@ impl LoadedMap {
                 return;
             }
             WorldEffectKind::ShockWave | WorldEffectKind::PulserRibbon => unreachable!(),
-            WorldEffectKind::BloodTrail => {
-                if self.impact_anims.blood_trail.is_empty() {
-                    None
-                } else {
-                    let idx = (pos[0].to_bits() as usize) % self.impact_anims.blood_trail.len();
-                    Some(&self.impact_anims.blood_trail[idx])
-                }
+            WorldEffectKind::BloodTrail | WorldEffectKind::OilTrail => {
+                let oil = kind == WorldEffectKind::OilTrail;
+                if self.impact_anims.blood_trail[usize::from(oil)].is_none() { return; }
+                let seed = self.break_seed.get();
+                let mut next = seed;
+                self.break_seed.set(lcg_next(&mut next));
+                push_capped(&mut self.world_effects.borrow_mut(), 256,
+                    MovingWorldEffect::BloodTrail(BloodTrail { origin: pos, start: time_sec, oil, seed }));
             }
-        };
-        let Some((spec, frames)) = anim else { return; };
-        let mut effects = self.world_effects.borrow_mut();
-        let mut inst = PolyBlendInstance::simple(pos, spec.clone(), frames.clone(), time_sec);
-        inst.end_origin = end_pos;
-        push_capped(&mut effects, 256, MovingWorldEffect::Sprite { inst, vel: None });
+        }
     }
 
     /// Trigger the `ScreenBlood0.ses` (`0x16`) fullscreen hit overlay.

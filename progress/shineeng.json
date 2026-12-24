@@ -252,6 +252,20 @@
       ],
       "notes": "Native startup models zero-size and callback dispatch only; Rust-owned zero-filled storage is not the engine allocator. No DLL oracle, label, ABI, failure or lifetime equivalence. SHINE_RUST_ENGINE=1 selects this scaffold before DLL loading; it is not an engine hook or a playable engine."
     },
+    "0x7e50": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::render",
+        "src/frontend/map_view/sim_effects.rs::spawn_world_effect"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::airborne_gib_trails_expand_sink_and_fade_for_two_seconds",
+        "src/frontend/map_view/tests.rs::spawn_player_gibs_creates_type6_gib_fragments"
+      ],
+      "notes": "BloodTrail0/1: emit at 0.15 s intervals until bounce, interpolating the native fragment step. Each 0x612 sprite descends 50 units and fades over two seconds. Original trajectory sampling and random angles are approximate."
+    },
     "0x8460": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -380,6 +394,20 @@
         "src/engine/demo/impact.rs::corpse_flow_uses_own_model_and_normal_once"
       ],
       "notes": "Projected blood and oil pools including demo event 46. Fall back to blood_7oil when markOilFlow0 is absent."
+    },
+    "0x11ec0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::spawn_player_gibs_ex",
+        "src/frontend/sdl3_window/mod.rs::apply_demo_impacts"
+      ],
+      "evidence": [
+        "src/engine/demo/impact.rs::gib_event_selects_fragment_trail_once",
+        "src/frontend/map_view/tests.rs::spawn_player_gibs_creates_type6_gib_fragments"
+      ],
+      "notes": "Live and demo event 47 fragment creation. Native fragment physics and random draws are approximate."
     },
     "0x14010": {
       "implementation": "candidate",
