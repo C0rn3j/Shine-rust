@@ -80,7 +80,7 @@ Previously undefined code referenced from render-element vtables:
   - `published_count_unknown` (`+0x04`, `0x2049ec0c`) → `int nArray_count` (`TArray<OGLEffector*>` count field; separate from `active_high_water` at `+0x20`).
   - `unknown_0c` (`+0x0c`, `0x2049ec14`) → `OGLEffector *pShadow_volume_effector` (`<Stencil Shadow>` from `EffectorsInitializeDefaultsAndSystemScripts` `0x20036b50`).
 - **`OGLSmdPoseSlot40`** (size `64`, identical to `OGLSmdActionSlot` / `CSmdActionSlot`):
-  - `unknown_34` (`+0x34`) → `void *pUser_data`
+  - `unknown_34` (`+0x34`) → `OGLSmdActionFrameEvent *pFrame_events` (formerly `pUser_data`)
   - `unknown_38` (`+0x38`) → `void *pCompletion_callback`
 - **`OGLTextureSequenceLinks`** (size `16`):
   - `unknown_c4` (`+0x08` / `OGLTextureInfo+0xc4`) → `void *pBatch_list_head`

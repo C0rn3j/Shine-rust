@@ -75,7 +75,7 @@ Relevant `dwFlags` bits (verified in `RendOGL.dll` `OpenSmdAnimationAction` `0x2
 
 1. **Base `FrameTime`**: Every shipped weapon `<w>/<w>.sms` and every `switching_*` action in `players/soldier.sms` defines `Var 'FrameTime' ( 0.033 V0 )` (`0.033s` per frame, ~30.303 fps).
 2. **Keyframe clamping**: `StartSmdAnimationActionWithFrameRanges` (`0x2001b430`) clamps `nStart_frame`, `nEnd_frame`, `nLoop_start_frame`, and `nLoop_end_frame` to the root track's keyframe limit (e.g., Rocket Launcher `126 → 125`, HyperBlaster `261 → 260`, Sonic `101 → 100`, Shotgun `151 → 150`, Elektra `101 → 100`).
-3. **Post-dispatch `flFrame_time` scaling**: `InitializeSmdActionFrameRange` (`0x2001fa00`) schedules the **first** frame transition (`start -> start±1`) at `start_time + 0.033` *before* `DispatchModelAnimationDescriptorAlternateContext` returns. Therefore, any weapon callback that multiplies `aSlots[0].flFrame_time` after dispatch leaves the first step at `1 × 0.033s` and scales all remaining `N - 1` steps:
+3. **Post-dispatch `flFrame_time` scaling**: `InitializeSmdActionFrameRange` (`0x2001fa00`) schedules the **first** frame transition (`start -> start±1`) at `start_time + 0.033` *before* `ServerDispatchModelAnimationDescriptor` returns. Therefore, any weapon callback that multiplies `aSlots[0].flFrame_time` after dispatch leaves the first step at `1 × 0.033s` and scales all remaining `N - 1` steps:
    - **MachineGun Draw** (`88..58` reversed, `×1.5`): `0.033 + 29 × (0.033 × 1.5) = 1.4685s`
    - **Shotgun Reload** (`70..115`, `×0.8`): `0.033 + 44 × (0.033 × 0.8) = 1.1946s`
    - **Rifle Post-Fire Delay** (`59..61`, `×(30 × w_rifle_delay)`): `0.033 + 1 × (0.033 × 30 × 2.12) = 2.1318s` (at default `w_rifle_delay = 2.12`)

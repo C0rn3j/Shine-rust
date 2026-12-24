@@ -380,6 +380,7 @@ address,rva,name,type,size,xref_count,comment
 2012eca4,12eca4,g_dwProcedureRandomIndex,/uint,4,176,"Current byte offset (mod 256, 4-byte aligned) into g_abProcedureRandomTable"
 2013e6f4,13e6f4,g_abLightmap_atlas_rgba_scratch,/uchar[65536],65536,4,128x128 RGBA8888 scratch buffer used to pack BSP SLStyles rectangles into lightmap atlas pages in LoadBspLightStyles.
 2017e6f4,17e6f4,g_anLightmap_atlas_skyline,/int[128],512,8,128-column skyline height array for AllocateLightmapAtlasRectangle (0x20010c90) and LoadBspLightStyles (0x20010890).
+2017e910,17e910,g_nSuppress_smd_event_timing_write,/int,4,3,Global flag suppressing owner+0x390 elapsed timing write in DispatchSmdActionFrameEvents. Set to 0 by UpdateSmdActionsWithEventTiming (vtable +0x18) and 1 by UpdateSmdActionsWithoutEventTimingWrite (vtable +0x14).
 2017e914,17e914,g_aHand_debug_offset,/float[3],12,5,
 2017eae0,17eae0,g_nSmd_models_updated_count,/int,4,4,
 2017eae4,17eae4,g_nSmd_models_queued_count,/int,4,4,
@@ -389,6 +390,10 @@ address,rva,name,type,size,xref_count,comment
 2021448c,21448c,g_nUpdate_bone_matrices,/int,4,6,
 20214490,214490,g_nApply_entity_world_matrix,/int,4,6,
 20214494,214494,g_nRendering_attached_weapon,/int,4,4,
+20214498,214498,g_pSmd_anim_debug_log,/mbstring.h/FILE *,4,9,"Optional FILE* stream for SMD animation action debug logging in OpenSmdAnimationAction, StartSmdAnimationActionSlot, UpdateSmdAnimationActionSlots, AdvanceSmdActionForward/Reverse, and DispatchSmdActionFrameEvents."
+202144b8,2144b8,g_bAnimation_resource_registry_destroyed,/uchar,1,2,One-shot bitmask guard (bit 0) checked by CleanupAnimationResourceRegistryAtExit (0x2001cc30) to free g_Animation_resource_registry only once.
+202144c0,2144c0,g_sAnimation_resource_registry,/ghidra-mcp/OGLTArrayHeader,12,14,"Global OGLTArrayHeader registry of loaded OGLSmdAnimationResource pointers, initialized by InitializeAnimationResourceRegistryStatic (0x2001cc10) and cleaned up by CleanupAnimationResourceRegistryAtExit (0x2001cc30) and DestroyAnimationResourceRegistry (0x200139f0)."
+202144cc,2144cc,g_nSmd_bone_pose_generation,/int,4,4,Monotonically incremented generation counter stamped on OGLSmdBone+0x1dc by ApplySmdActionTracksAndClearUnanimatedBones so bones untouched by slot 0 have their animated translation/rotation cleared.
 20214698,214698,g_nReserved_texture_handle_count,/int,4,5,"Count of reserved OpenGL texture handles allocated starting at GL ID 0x1180, deleted and reset by DeleteReservedTextureHandles (0x20079b10)."
 202146b8,2146b8,g_aQueued_3d_fans,/ghidra-mcp/OGLQueuedFan3D[2048],942080,6,Queue of up to 2048 OGLQueuedFan3D records (0x1cc stride) submitted by QueueIndexedEffectorTriangleFan (IRender3D+0x108).
 202fa6b8,2fa6b8,g_nQueued_3d_fan_count,/int,4,6,Number of active entries in g_aQueued_3d_fans (max 2048).

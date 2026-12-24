@@ -43,7 +43,7 @@ Relevant functions include `StartSmdAnimationActionWithFrameRanges`
   mode is global; the bridge passes it locally, so reentrant behavior differs.
 * Static `GetSmdBoneGroupIndex` (`0x2001c380`, vtable `+0x48`) returns a
   signed group index from bone `+0x146`; finalization assigns groups in order
-  so later membership wins. `ClientInitializeObjectModelBoneSlots` and
+  so later membership wins. `ClientResetTorsoAndWaistBoneOverrides` and
   `ClientUpdateWaistAndTorsoAim` use this lookup to fill 20-byte entity records
   beginning at `+0x2b0`. `UpdateAndQueueSmdModel` adds the three floats in
   each record to the selected positive bone's animated Euler rotation before
