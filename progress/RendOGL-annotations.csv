@@ -2679,8 +2679,6 @@ undefined-return,20043a70,undefined DeformVerticesFromCenter()
 undefined-return,20043bc0,undefined ComputeEnvironmentMapTexcoords()
 undefined-return,20044090,"undefined __stdcall OffsetVertexTexcoords(undefined4 offset, undefined4 texcoord_set)"
 undefined-return,200440f0,undefined RotateVertexTexcoords()
-undefined-return,20044250,undefined TransformVertexTexcoords()
-undefined-return,20044260,undefined TransformBatchTexcoords2D()
 undefined-return,20044410,undefined ComputeBatchVertexFogFactors()
 undefined-return,20044900,undefined LookupFogFactor()
 undefined-return,20044f90,undefined LoadRendererFontsAndGlyphMetrics()

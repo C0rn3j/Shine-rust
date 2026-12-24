@@ -10,3 +10,8 @@ ShineEng,1014f120,ConfigGetIntegerOrDefault,parameters_typed,progress/ShineEng.c
 ShineEng,1014f120,ConfigGetIntegerOrDefault,return_verified,Ghidra assembly note at 1014f120: EAX integer return agrees with stored int return
 RendOGL,20083ad0,ParseScriptInteger,parameters_typed,progress/RendOGL.csv 20083ad0: text typed as char pointer and passed to sscanf
 RendOGL,2008b680,MsvcStackProbeAlloca,behavior_understood,Ghidra entry comment 2008b680: EAX allocation size and caller stack probing; decompiler signature unreliable
+ShineEng,100ccdf0,DumpIdealWorldStateDebug,boundary_verified,False split 100cce1e merged into 100ccdf0 after deleting 100cce1e and repairing flow; zero unaff_EBP/unaff_EBX/in_EAX hints remain
+ShineEng,10070080,CSMGMDoorObject::CreateDoorProximityTrigger,abi_verified,Disassembly 10070080..100701fe uses ECX receiver and RET 0 with no stack args
+ShineEng,10070080,CSMGMDoorObject::CreateDoorProximityTrigger,parameters_typed,Only implicit __thiscall CSMGMDoorObject * this parameter is read
+ShineEng,10070080,CSMGMDoorObject::CreateDoorProximityTrigger,return_verified,Returns void; matches disassembly and entry comment
+RendOGL,20044250,TransformVertexTexcoords,boundary_verified,False split 20044260 merged into 20044250 after deleting 20044260 and repairing flow

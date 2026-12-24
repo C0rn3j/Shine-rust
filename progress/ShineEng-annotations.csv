@@ -7,7 +7,6 @@ array-access,1004de00,1004df54 /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngl
 array-access,1004e5d0,1004e68b /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
 array-access,100f7d50,100f7d69 /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
 array-access,100f7d50,100f7d7a /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
-comment-return,10070080,"Returns: void vs CEntity * __thiscall CreateDoorProximityTrigger(CSMGMDoorObject * this, float * mins, float * maxs)"
 decompiler-warning,10001070,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100014d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10001570,Globals starting with '_' overlap smaller symbols at the same address
@@ -1568,7 +1567,6 @@ decompiler-warning,100cc977,Subroutine does not return
 decompiler-warning,100cc9c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ccd10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ccdf0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100cce1e,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100cd190,Subroutine does not return
 decompiler-warning,100cd1a4,Subroutine does not return
 decompiler-warning,100cd646,Subroutine does not return
@@ -3343,7 +3341,6 @@ register-or-stack,100cb45b,unaff_EBP
 register-or-stack,100cb520,in_stack_00000008 in_stack_0000000c
 register-or-stack,100cb570,extraout_ST0
 register-or-stack,100cc95a,unaff_EBP
-register-or-stack,100cce1e,unaff_EBP unaff_EBX
 register-or-stack,100cd190,unaff_EBP
 register-or-stack,100cd646,unaff_EBP
 register-or-stack,100cd65a,unaff_EBP
@@ -4193,7 +4190,6 @@ stack-cleanup,1006da50,void __fastcall ResetKranEntityWhenInactive(CEntity * ent
 stack-cleanup,1006da50,void __fastcall ResetKranEntityWhenInactive(CEntity * entity) expected 0 at 1006da7d: RET 0x8
 stack-cleanup,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3) expected 12 at 1006f7ed: RET"
 stack-cleanup,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3) expected 12 at 1006f81a: RET"
-stack-cleanup,10070080,"CEntity * __thiscall CreateDoorProximityTrigger(CSMGMDoorObject * this, float * mins, float * maxs) expected 8 at 100701fe: RET"
 stack-cleanup,10070200,"void __thiscall TriggerDoorLockedMessage(CSMGMDoorObject * this, CEntity * activator) expected 4 at 1007025c: RET 0xc"
 stack-cleanup,10070330,"void __thiscall StartDoorMotionTowardFirstEndpoint(CSMGMDoorObject * this, CEntity * activator) expected 4 at 100704f3: RET"
 stack-cleanup,10070c00,"CSMGMDoorObject * __thiscall CreateRegisteredFuncPlat(void * this, int param_1, int param_2, int param_3) expected 12 at 10070c6d: RET"

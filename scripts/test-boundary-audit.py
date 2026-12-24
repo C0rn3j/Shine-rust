@@ -24,6 +24,8 @@ public class SplitFixture extends GhidraScript {
         db.createFunction("Head", a, new AddressSet(a,a), SourceType.USER_DEFINED);
         db.createFunction("Tail", a.add(1), new AddressSet(a.add(1),a.add(6)), SourceType.USER_DEFINED);
         disassemble(a.add(8));
+        disassemble(a.add(12));
+        db.createFunction("AfterNop", a.add(12), new AddressSet(a.add(12),a.add(14)), SourceType.USER_DEFINED);
         var data = currentProgram.getMemory().createInitializedBlock(
             "table", toAddr(0x1000), 4, (byte)0, monitor, false);
         data.setExecute(false);
@@ -42,8 +44,8 @@ class BoundaryTests(unittest.TestCase):
             shutil.copy(SCRIPTS / "ghidra/AuditFunctionBoundaries.java", scripts)
             (scripts / "SplitFixture.java").write_text(FIXTURE)
             binary = root / "split.bin"
-            # DEC EAX; JZ +1; RET; RET 4; INT3; MOV EAX,EBX; RET
-            binary.write_bytes(bytes.fromhex("48 74 01 c3 c2 04 00 cc 89 d8 c3"))
+            # DEC EAX; JZ +1; RET; RET 4; INT3; MOV EAX,EBX; RET; NOP; MOV EAX,ECX; RET
+            binary.write_bytes(bytes.fromhex("48 74 01 c3 c2 04 00 cc 89 d8 c3 90 89 c8 c3"))
             output = root / "audit.json"
             result = subprocess.run([
                 os.getenv("GHIDRA_HEADLESS", "/opt/ghidra/support/analyzeHeadless"),
@@ -53,10 +55,11 @@ class BoundaryTests(unittest.TestCase):
                 str(output)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
             self.assertTrue(output.exists(), result.stdout[-2400:])
             audit = json.loads(output.read_text())
-            self.assertEqual(audit.get("decompiled_entries"), ["00000000", "00000001"], result.stdout[-1600:])
+            self.assertEqual(audit.get("decompiled_entries"), ["00000000", "00000001", "0000000c"], result.stdout[-1600:])
             findings = {(r["va"], r["reason"]) for r in audit["findings"]}
             for kind in ("incoming-flags", "fallthrough", "mixed-ret"):
                 self.assertIn(("00000001", kind), findings)
+            self.assertNotIn(("0000000c", "fallthrough"), findings)
             for kind in ("unowned-code", "possible-callback"):
                 self.assertIn(("00000008", kind), findings)
 

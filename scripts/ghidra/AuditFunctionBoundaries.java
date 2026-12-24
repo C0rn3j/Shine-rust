@@ -194,7 +194,7 @@ public class AuditFunctionBoundaries extends GhidraScript {
             Address end = f.getBody().getMaxAddress();
             Instruction prev = ls.getInstructionBefore(a);
             if (prev != null && a.equals(prev.getFallThrough()) &&
-                    !f.getBody().contains(prev.getAddress()) && !prev.getMnemonicString().equals("INT3"))
+                    !f.getBody().contains(prev.getAddress()) && !prev.getMnemonicString().matches("INT3|NOP"))
                 flag("fallthrough", a, end, prev.getAddress() + " " + prev + " -> " + i);
             if (i.getMnemonicString().matches("J(?!MP|ECXZ|CXZ).*|CMOV.*|SET.*|ADC|SBB|RCL|RCR"))
                 flag("incoming-flags", a, end, prev == null ? i.toString() :
