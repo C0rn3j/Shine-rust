@@ -1035,91 +1035,6 @@ impl LoadedMap {
         bot_kills
     }
 
-    /// Enclosed-space amplification matching `VolumeBuhhTraceRadialSamples` (`0x10060cb0`)
-    /// + `VolumeBuhhScaleFromRadialTraces` (`0x10060dc0`): casts 26 radial rays of length
-    /// `base_radius`, ignoring sky hits, and scales radius by `sqrt(boost + 1)` and damage
-    /// by `boost + 1` where `boost = sum(1 - sqrt(fraction))`.
-    pub fn compute_volume_buhh_scale(
-        &self,
-        origin: [f32; 3],
-        base_radius: f32,
-        base_damage: f32,
-    ) -> (f32, f32) {
-        if !base_radius.is_finite() || base_radius <= 0.0 || !base_damage.is_finite() {
-            return (base_radius.max(0.0), base_damage.max(0.0));
-        }
-        let mut energy_boost = 0.0f32;
-        for dir in VOLUME_BUHH_DIRS {
-            let len = len3(dir).max(1.0);
-            let scale = base_radius / len;
-            let end = [
-                origin[0] + dir[0] * scale,
-                origin[1] + dir[1] * scale,
-                origin[2] + dir[2] * scale,
-            ];
-            let Ok(hit) = self.trace_world_box(origin, end, [-1.0; 3], [1.0; 3]) else {
-                continue;
-            };
-            if hit.fraction < 1.0 && !self.trace_world_sky_hit(origin, end) {
-                energy_boost += 1.0 - hit.fraction.max(0.0).sqrt();
-            }
-        }
-        let mult = energy_boost + 1.0;
-        (base_radius * mult.sqrt(), base_damage * mult)
-    }
-
-    /// Continuous `VolumeBuhhUpdateObjectForces` (`0x10062090`) cloud damage to bots.
-    /// Uses `(1.0 - dist / radius)` falloff rather than OG's `dist / radius` quirk.
-    pub fn apply_sonic_cloud_damage(&mut self, origin: [f32; 3], radius: f32, max_damage: f32, dt: f32) {
-        if !radius.is_finite() || radius <= 0.0 || max_damage <= 0.0 || dt <= 0.0 {
-            return;
-        }
-        let mut splatters = Vec::new();
-        for bot in &mut self.bots {
-            if bot.health <= 0 && bot.gibbed {
-                continue;
-            }
-            let was_alive = bot.health > 0;
-            let robotic = bot.is_robotic();
-            let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
-            let dx = center[0] - origin[0];
-            let dy = center[1] - origin[1];
-            let dz = center[2] - origin[2];
-            let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-            if dist < radius {
-                let falloff = (1.0 - dist / radius).max(0.0);
-                let dmg = (max_damage * falloff * dt).round() as i32;
-                if dmg > 0 {
-                    let absorbed = apply_armor_absorption(dmg, &mut bot.armor, false, 0);
-                    let take = (dmg - absorbed).max(0);
-                    bot.add_body_damage(take as f32, None);
-                    bot.apply_raw_health_damage(take);
-                    if was_alive && bot.health == 0 {
-                        bot.respawn_timer = BOT_RESPAWN_DELAY;
-                        bot.deaths = bot.deaths.saturating_add(1);
-                        splatters.push((center, [dx, dy, dz], robotic));
-                    } else if !was_alive && bot.gibbed_now {
-                        splatters.push((center, [dx, dy, dz], robotic));
-                    }
-                }
-            }
-        }
-        for (center, dir, robotic) in splatters {
-            self.splatter_blood_nearby(center, dir, robotic);
-        }
-    }
-
-    /// Radial wind & quake impulse matching `VolumeBuhhApplyNearbyImpulse` (`0x10061cc0`).
-    pub fn apply_sonic_cloud_impulse(
-        &mut self,
-        origin: [f32; 3],
-        radius: f32,
-        rules: &WeaponRulesOverrides,
-        dt: f32,
-    ) {
-        apply_sonic_cloud_impulse_to_bots(&mut self.bots, origin, radius, rules, dt);
-    }
-
     /// Domination control-point capture & scoring (`TeamControlPointHandleTouch` `0x1006bc80`,
     /// `TeamControlPointThink` `0x10007910`).
     /// Returns `true` if any point changed team ownership this step.
@@ -1683,45 +1598,6 @@ pub(crate) fn cluster_next_waypoint_goal(
         }
     }
     None
-}
-
-pub(crate) fn apply_sonic_cloud_impulse_to_bots(
-    bots: &mut [BotActor],
-    origin: [f32; 3],
-    radius: f32,
-    rules: &WeaponRulesOverrides,
-    dt: f32,
-) {
-    if !radius.is_finite() || radius <= 0.0 || dt <= 0.0 {
-        return;
-    }
-    let r2 = radius * radius;
-    let wavelength = rules.sonic_quake_wavelength.max(1.0);
-    for bot in bots {
-        if bot.health <= 0 {
-            continue;
-        }
-        let dx = origin[0] - bot.feet[0];
-        let dy = origin[1] - bot.feet[1];
-        let dz = origin[2] - (bot.feet[2] + PLAYER_HEIGHT * 0.5);
-        let dist_sq = dx * dx + dy * dy + dz * dz;
-        if dist_sq < r2 {
-            let dist = dist_sq.sqrt();
-            let impulse_z = ((r2 - dist_sq) * rules.sonic_max_wind_speed / r2)
-                .min(rules.sonic_max_quake_amplitude);
-            let horiz_wave = rules.sonic_quake_h_wave_amplitude
-                * impulse_z
-                * (dist * std::f32::consts::TAU / wavelength).sin();
-            let h_dist = dx.hypot(dy);
-            let (hx, hy) = if h_dist > 1e-4 { (dx / h_dist, dy / h_dist) } else { (0.0, 0.0) };
-            bot.velocity[0] += hx * horiz_wave * dt;
-            bot.velocity[1] += hy * horiz_wave * dt;
-            bot.velocity[2] += impulse_z * dt;
-            if impulse_z * dt > 50.0 {
-                bot.on_ground = false;
-            }
-        }
-    }
 }
 
 impl LoadedMap {
@@ -2974,11 +2850,19 @@ impl LoadedMap {
     pub fn trace_world_box(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3])
         -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
     {
-        let mut result = self.collision.trace_world_brushes(start, end, min, max, self.first_node, CONTENTS_SOLID_MASK)?;
+        self.trace_box_mask(start, end, min, max, CONTENTS_SOLID_MASK).map(|(hit, _)| hit)
+    }
+
+    pub(super) fn trace_box_mask(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3], mask: u32)
+        -> Result<(crate::renderer::formats::slv::BrushTrace, bool), crate::renderer::formats::slv::SlvError>
+    {
+        let (mut result, tex) = self.collision.trace_world_brush_texture_info(start, end, min, max, self.first_node, mask)?;
+        let mut sky = tex.and_then(|t| self.sky_texture_infos.get(t as usize)).copied().unwrap_or(false);
         let mut merge = |hit: crate::renderer::formats::slv::BrushTrace| {
             result.start_solid |= hit.start_solid;
             result.all_solid |= hit.all_solid;
             if hit.fraction < result.fraction {
+                sky = false;
                 result.fraction = hit.fraction;
                 result.normal = hit.normal;
             }
@@ -2994,7 +2878,7 @@ impl LoadedMap {
             let shift = lift.translation();
             let local_start = std::array::from_fn(|i| start[i] - shift[i]);
             let local_end = std::array::from_fn(|i| end[i] - shift[i]);
-            merge(self.collision.trace_world_brushes(local_start, local_end, min, max, lift.first_node, CONTENTS_SOLID_MASK)?);
+            merge(self.collision.trace_world_brushes(local_start, local_end, min, max, lift.first_node, mask)?);
         }
         for rot in &self.rotators {
             let mut local_min = [f32::INFINITY; 3];
@@ -3010,11 +2894,11 @@ impl LoadedMap {
             let local_start = rot.local_point(start, self.rotator_time);
             let local_end = rot.local_point(end, self.rotator_time);
             let mut hit = self.collision.trace_world_brushes(local_start, local_end, local_min, local_max,
-                rot.first_node, CONTENTS_SOLID_MASK)?;
+                rot.first_node, mask)?;
             hit.normal = rot.rotate_vector(hit.normal, self.rotator_time, false);
             merge(hit);
         }
-        Ok(result)
+        Ok((result, sky))
     }
 
     /// Step player physics with gravity, jumping, ladder climbing, step-up, and BSP collision (SLV Z-up).

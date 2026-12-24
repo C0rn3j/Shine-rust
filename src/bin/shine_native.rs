@@ -44,6 +44,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
     use std::path::PathBuf;
 
     let mut cfg = RenderSnapshotConfig {
+        sonic_at: None,
         data_dir: PathBuf::from("../NMG/HTT/Data"),
         map_name: String::from("enter"),
         backend: GlBackendKind::Legacy,
@@ -92,6 +93,15 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
             "--width" => { cfg.width = next(i)?.parse().map_err(|_| "invalid --width")?; i += 2; }
             "--height" => { cfg.height = next(i)?.parse().map_err(|_| "invalid --height")?; i += 2; }
             "--out-dir" => { cfg.out_dir = PathBuf::from(next(i)?); i += 2; }
+            "--sonic-at" => {
+                let values = next(i)?.split(',').map(|v| v.trim().parse::<f32>())
+                    .collect::<Result<Vec<_>, _>>().map_err(|_| "invalid --sonic-at")?;
+                if values.len() != 3 || !values.iter().all(|v| v.is_finite()) {
+                    return Err("--sonic-at requires finite x,y,z coordinates".into());
+                }
+                cfg.sonic_at = Some([values[0], values[1], values[2]]);
+                i += 2;
+            }
             "--shots" => {
                 for spec in next(i)?.split(';').map(str::trim).filter(|s| !s.is_empty()) {
                     let (name, rest) = spec
@@ -133,6 +143,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
                 eprintln!(
                     "Usage: ShineNative --render-snapshot --backend legacy|modern --map <name>\n\
                      \x20 --shots \"name:x,y,z,yaw,pitch,time;...\" --out-dir <dir>\n\
+                     \x20 [--sonic-at x,y,z] (cloud at 0s, burst at 0.1s; chronological shots)\n\
                      \x20 [--data ../NMG/HTT/Data] [--width 640] [--height 480] [--gamma 1.8]\n\
                      \x20 [--portals 1] [--portals-recursive 1] [--detail 1] [--fog 1]\n\
                      \x20 [--coronas 1] [--sky 1] [--lightmaps 1] [--mipmaps 1] [--bump 0] [--show-weapon 1]"
@@ -144,6 +155,10 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
     }
     if cfg.shots.is_empty() {
         return Err("at least one --shots entry is required".to_string());
+    }
+    if cfg.sonic_at.is_some() && (cfg.shots[0].time_sec < 0.0
+        || cfg.shots.windows(2).any(|s| s[1].time_sec < s[0].time_sec)) {
+        return Err("--sonic-at needs chronological shots starting at or after 0s".into());
     }
     render_parity_snapshots(cfg)
 }

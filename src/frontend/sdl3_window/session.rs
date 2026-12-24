@@ -503,7 +503,8 @@ pub(super) fn machinegun_elektra_and_sonic_ammo_slot_match_og() {
     let owned = [true, true, false, false, false, false, true, false, true];
     let mut ammo = [999, 10, 0, 0, 0, 0, 100, 0, 0];
     assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(8));
-    ammo[6] = 50; // enough for HyperBlaster (6), not Sonic (8)
+    assert_eq!(rules.sonic_shot_size, 20);
+    ammo[6] = rules.sonic_shot_size - 1; // enough for HyperBlaster (6), not Sonic (8)
     assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 1, &rules), Some(6));
     ammo[6] = 0;
     assert_eq!(best_available_weapon_on_empty(&owned, &ammo, 6, &rules), Some(1));
@@ -685,7 +686,7 @@ pub(super) struct ActiveGameSession {
     pub(super) pain_sound_cooldown: f32,
     pub(super) brass_sound_timer: Option<f32>,
     pub(super) weapon_rules: crate::frontend::map_view::WeaponRulesOverrides,
-    pub(super) sonic_clouds: Vec<([f32; 3], f32)>,
+    pub(super) sonic_clouds: Vec<crate::frontend::map_view::SonicCloud>,
     pub(super) weapon_switch: Option<WeaponSwitchState>,
     pub(super) pending_weapon_switch: Option<usize>,
     pub(super) weapon_hand: u8,
@@ -1150,7 +1151,10 @@ pub(super) fn window_to_game_coords(x: f32, y: f32, window: (i32, i32), game: (i
 #[cfg(test)]
 #[test]
 fn weapon_cycle_skips_empty_weapons_matching_og_weapnext_weapprev() {
-    let rules = crate::frontend::map_view::WeaponRulesOverrides::default();
+    // Both shipped DM profiles override the DLL's 20-cell default.
+    let rules = crate::frontend::map_view::WeaponRulesOverrides {
+        sonic_shot_size: 100, ..Default::default()
+    };
     let owned = [true, true, true, false, false, false, true, false, true];
     let mut ammo = [999, 0, 5, 0, 0, 0, 50, 0, 0];
     // From Pistol (0) forward: skip empty MG (1) -> Shotgun (2)

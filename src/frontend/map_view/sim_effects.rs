@@ -3,6 +3,9 @@
 use super::types::*;
 use super::*;
 
+#[path = "sonic_visuals.rs"]
+mod sonic_visuals;
+
 impl LoadedMap {
     /// SpawnMiscEffectorEntity (1011e360) links client_effect as type 9.
     /// During playback the server's visible objects supply the instances.
@@ -783,18 +786,11 @@ impl LoadedMap {
             return;
         }
         if kind == WorldEffectKind::ShockWave {
-            let Some((spec, frames)) = self.impact_anims.shock_wave.as_ref() else { return; };
+            if self.impact_anims.shock_wave.is_none() { return; }
             let mut effects = self.world_effects.borrow_mut();
             for dir in SHOCKWAVE_DIRS {
-                let dlen = len3(dir);
-                if dlen < 1e-4 {
-                    continue;
-                }
-                let vel = [dir[0] / dlen * 1250.0, dir[1] / dlen * 1250.0, dir[2] / dlen * 1250.0];
-                push_capped(&mut effects, 256, MovingWorldEffect {
-                    inst: PolyBlendInstance::simple(pos, spec.clone(), frames.clone(), time_sec),
-                    vel: Some(vel),
-                });
+                let Some(wave) = ShockWave::new(pos, dir, time_sec) else { break };
+                push_capped(&mut effects, 256, MovingWorldEffect::ShockWave(wave));
             }
             return;
         }
@@ -834,7 +830,7 @@ impl LoadedMap {
         let mut effects = self.world_effects.borrow_mut();
         let mut inst = PolyBlendInstance::simple(pos, spec.clone(), frames.clone(), time_sec);
         inst.end_origin = end_pos;
-        push_capped(&mut effects, 256, MovingWorldEffect { inst, vel: None });
+        push_capped(&mut effects, 256, MovingWorldEffect::Sprite { inst, vel: None });
     }
 
     /// Trigger the `ScreenBlood0.ses` (`0x16`) fullscreen hit overlay.

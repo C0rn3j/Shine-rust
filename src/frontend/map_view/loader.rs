@@ -478,6 +478,20 @@ pub(super) fn parse_teleporter_effects(entities: &[ParsedEntity<'_>]) -> Vec<[f3
     origins
 }
 
+fn shock_wave_mods(tokens: &[String]) -> Option<Vec<TexCoordMod>> {
+    let start = tokens.windows(2).position(|w| w == ["texcoordmod", "("])? + 2;
+    let mut depth = 0;
+    for (i, token) in tokens.iter().enumerate().skip(start) {
+        match token.as_str() {
+            "(" => depth += 1,
+            ")" if depth == 0 => return crate::renderer::formats::resource::parse_texcoord_mods(&tokens[start..i]),
+            ")" => depth -= 1,
+            _ => {}
+        }
+    }
+    None
+}
+
 pub(super) fn parse_client_effect_sprays(
     entities: &[ParsedEntity<'_>],
     scripts: Option<&EffectorScriptIndex>,
@@ -2194,15 +2208,10 @@ where
             spec.tint = [0.988_235, 0.988_235, 0.988_235, 1.0];
             (spec, frames)
         });
-        // SonicCloud uses ParticleSpray and ShockWave has no ClientEffect block;
-        // parse their Layer '0' textures directly (Lens/flare5_blue and gfx/sonic_splash).
-        impact_anims.sonic_cloud = load_sprite_anim("SonicCloud", 10.0).map(|(mut spec, frames)| {
-            spec.tint = [0.3, 0.7, 1.0, 1.0];
-            (spec, frames)
-        });
-        impact_anims.shock_wave = load_sprite_anim("ShockWave", 24.0).map(|(mut spec, frames)| {
-            spec.tint = [0.6, 0.85, 1.0, 0.75];
-            (spec, frames)
+        impact_anims.shock_wave = load_sprite_anim("ShockWave", 1.0).map(|(spec, frames)| ShockWaveMaterial {
+            texture: frames[0],
+            blend: (spec.blend_src, spec.blend_dst),
+            mods: scripts.get("ShockWave").and_then(shock_wave_mods).unwrap_or_default(),
         });
         drop(load_sprite_anim);
         if impact_anims.pulser_ribbon.is_none() {
@@ -2250,6 +2259,7 @@ where
             Some((cfg, tex_id))
         };
         impact_anims.player_spawn = load_spray("player_spawn");
+        impact_anims.sonic_cloud = load_spray("SonicCloud");
         impact_anims.tele_out = load_spray("tele_out");
         for name in ["partExplRocket0", "partExplRocketSpark0"] {
             if let Some(s) = load_spray(name) { impact_anims.rocket_sprays.push(s); }

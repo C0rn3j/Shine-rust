@@ -1408,14 +1408,10 @@ fn sonic_shockwave_impulse_matches_og() {
         fatality_timer: 0.0,
         medipacks: 0,
     };
-    apply_sonic_cloud_impulse_to_bots(
-        std::slice::from_mut(&mut bot),
-        [0.0, 0.0, PLAYER_HEIGHT * 0.5],
-        150.0,
-        &rules,
-        0.1,
-    );
-    assert!(bot.velocity[2] > 0.0);
+    let cloud = super::SonicCloud::new([0.;3], None, &rules);
+    bot.velocity = cloud.quake(bot.feet, &rules);
+    assert_eq!(bot.velocity[2], rules.sonic_damage * (1. - (32_f32 / 256.).powi(2)));
+    assert!((bot.velocity[0] + bot.velocity[2]).abs() < 1e-5);
 }
 
 #[test]

@@ -1,0 +1,563 @@
+//! Native VolumeBuhh simulation. See docs/SONIC-EXPLOSION.md.
+use super::{LoadedMap, types::*};
+
+type V = [f32; 3];
+fn clear_path(map: &LoadedMap, a: V, b: V) -> bool {
+    map.trace_box_mask(a, b, [-1.; 3], [1.; 3], 0x103)
+        .is_ok_and(|(hit, _)| hit.fraction == 1.)
+}
+fn sub(a: V, b: V) -> V {
+    std::array::from_fn(|i| a[i] - b[i])
+}
+fn add_scaled(a: V, b: V, scale: f32) -> V {
+    std::array::from_fn(|i| a[i] + b[i] * scale)
+}
+fn unit(v: V) -> V {
+    normalize3_or(v, [0.; 3])
+}
+fn cached(v: f32) -> f32 {
+    (v + 0.5).trunc().max(0.)
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum SonicStage {
+    Damage,
+    Burst,
+    Wait,
+    Wind,
+    Remove,
+}
+
+#[derive(Debug)]
+struct Lobe {
+    hit: V,
+    normal: V,
+    fraction: f32,
+    radius: f32,
+    energy: f32,
+}
+
+#[derive(Debug)]
+pub(crate) struct SonicCloud {
+    pub origin: V,
+    pub owner: Option<usize>,
+    stage: SonicStage,
+    age: f32,
+    delay: f32,
+    radius: f32,
+    damage: f32,
+    length: f32,
+    lobes: Vec<Lobe>,
+    // Native health is integral. Preserve sub-point cloud hits between thinks.
+    remainder: Vec<f32>,
+}
+
+impl SonicCloud {
+    pub fn new(origin: V, owner: Option<usize>, rules: &WeaponRulesOverrides) -> Self {
+        Self {
+            origin,
+            owner,
+            stage: SonicStage::Damage,
+            age: 0.,
+            delay: cached(rules.sonic_prepare_buhhh_time),
+            radius: rules.sonic_init_damage_radius,
+            damage: rules.sonic_damage,
+            length: 4. * rules.sonic_init_damage_radius,
+            lobes: Vec::new(),
+            remainder: Vec::new(),
+        }
+    }
+
+    // 10061ae0: at most one think per frame; schedule from actual execution time.
+    pub fn advance(&mut self, dt: f32, lifetime: f32) -> Option<SonicStage> {
+        use SonicStage::*;
+        self.age += dt;
+        self.delay -= dt;
+        if self.delay > 1e-6 {
+            return None;
+        }
+        self.delay = 0.1;
+        let event = self.stage;
+        self.stage = match event {
+            Damage => {
+                self.age = 0.;
+                Burst
+            }
+            Burst => Wait,
+            Wait => Wind,
+            Wind if self.age <= lifetime => Wind,
+            Wind | Remove => Remove,
+        };
+        Some(event)
+    }
+
+    // 10060cb0..10060e30: trace once, then use the amplified radius for eligibility.
+    fn prepare(&mut self, mut probe: impl FnMut(V) -> Option<(f32, V)>) {
+        let mut boost = 0.;
+        let mut rays = Vec::with_capacity(26);
+        for dir in VOLUME_BUHH_DIRS {
+            let end = add_scaled(self.origin, unit(dir), self.length);
+            if let Some((fraction, normal)) = probe(end) {
+                let f = fraction.clamp(0., 1.);
+                boost += 1. - f.sqrt();
+                rays.push((f, normal, add_scaled(self.origin, sub(end, self.origin), f)));
+            }
+        }
+        let base = self.radius;
+        self.radius *= (1. + boost).sqrt();
+        self.damage *= 1. + boost;
+        for (fraction, normal, hit) in rays {
+            if fraction * self.length >= self.radius {
+                continue;
+            }
+            let q = 1. - (fraction * self.length / self.radius).powi(2);
+            self.lobes.push(Lobe {
+                hit,
+                normal,
+                fraction,
+                radius: 2. * base * q.sqrt(),
+                energy: q * self.damage * (1.5 / 26.),
+            });
+        }
+    }
+
+    pub fn trace(&mut self, map: &LoadedMap) {
+        let origin = self.origin;
+        self.prepare(|end| {
+            let (hit, sky) = map
+                .trace_box_mask(origin, end, [-1.; 3], [1.; 3], 0x103)
+                .ok()?;
+            (!sky).then_some((hit.fraction, hit.normal))
+        });
+    }
+
+    // 10060f70 and 10062590 share visibility geometry but use different gains.
+    fn sample(&self, point: V, wind: bool, clear: impl Fn(V, V) -> bool) -> (f32, V) {
+        let delta = sub(self.origin, point);
+        let d = len3(delta);
+        let toward = unit(delta);
+        let visible = d < self.radius && clear(self.origin, point);
+        let direct = if visible {
+            self.damage * (1. - d / self.radius)
+        } else {
+            0.
+        };
+        let mut pull = if wind && d > 128. {
+            toward.map(|v| v * direct * 18.)
+        } else {
+            [0.; 3]
+        };
+        let (mut total, mut seen, mut reflected) = (1_f32, 1_f32, 0_f32);
+        for ray in &self.lobes {
+            // Even distant and occluded lobes enter the direct-path weighting.
+            if !wind && visible && ray.fraction > 0. {
+                let alignment = dot3(toward, unit(sub(self.origin, ray.hit)));
+                if alignment > 0. {
+                    let weight = alignment * alignment;
+                    let range = d / self.length;
+                    let lower = weight * range * 0.75;
+                    let gain = if ray.fraction > (1. - weight) * range * 1.25 {
+                        1.
+                    } else if ray.fraction <= lower {
+                        0.
+                    } else {
+                        (1.5 * (ray.fraction - lower) / lower).min(1.)
+                    };
+                    total += weight;
+                    seen += weight * gain;
+                }
+            }
+            let v = sub(ray.hit, point);
+            let distance = len3(v);
+            if distance >= ray.radius {
+                continue;
+            }
+            let to_hit = unit(v);
+            if wind && visible && dot3(toward, to_hit) <= 0. {
+                continue;
+            }
+            if !clear(ray.hit, point) {
+                continue;
+            }
+            let energy = ray.energy * (1. - distance / ray.radius);
+            if wind {
+                pull = add_scaled(pull, to_hit, 30. * energy);
+            } else {
+                let cosine = dot3(to_hit, ray.normal);
+                let mut gain = 0.;
+                if cosine <= 0. {
+                    gain = 24. * (1. + cosine).powi(8);
+                    if gain > 16. {
+                        gain = (gain - 6. * (gain - 16.).powi(2)).max(0.);
+                    }
+                    gain *= 1. + cosine * len3(sub(to_hit, ray.normal));
+                }
+                reflected += (energy * (1. + gain)).min(ray.energy);
+            }
+        }
+        (direct * (seen / total).sqrt() + reflected, pull)
+    }
+
+    pub(super) fn quake(&self, feet: V, rules: &WeaponRulesOverrides) -> V {
+        let [x, y, z] = sub(self.origin, feet);
+        let d2 = x * x + y * y + z * z;
+        if d2 >= self.radius * self.radius {
+            return [0.; 3];
+        }
+        let up = (self.damage * (1. - d2 / self.radius.powi(2)))
+            .min(cached(rules.sonic_max_quake_amplitude));
+        let phase =
+            std::f32::consts::TAU * d2.sqrt() / cached(rules.sonic_quake_wavelength).max(1.);
+        let lateral = up * cached(rules.sonic_quake_h_wave_amplitude) * phase.sin();
+        let dir = unit([x, y, 0.]);
+        [dir[0] * lateral, dir[1] * lateral, up]
+    }
+
+    fn wind(
+        &self,
+        force: V,
+        distance: f32,
+        velocity: V,
+        grounded: bool,
+        gravity: f32,
+        dt: f32,
+        rules: &WeaponRulesOverrides,
+    ) -> (V, f32) {
+        let t = self.age * 4.;
+        let scale = (0.7 * (t - 1.1) / (0.7 + 0.2 * t).powi(2)).min(1.);
+        let wind = force.map(|v| v * scale);
+        let dir = unit(wind);
+        let speed = len3(wind).min(cached(rules.sonic_max_wind_speed));
+        let x = -(1. - cached(rules.sonic_gamma_of_wind).min(0.999)).ln() * dt;
+        let blend = (1. - 1. / (1. + x + x.powi(3))) * if grounded { 0.5 } else { 1. };
+        let mut impulse = dir.map(|v| v * (speed - dot3(velocity, dir)) * blend);
+        if distance < self.radius && self.age <= 10. {
+            let x = 3. * (10. - self.age) * distance / self.radius;
+            impulse[2] += gravity * dt * (x * x / (1. + x)).clamp(0., 1.);
+        }
+        let radius = cached(rules.sonic_cloud_radius);
+        let damage = if distance < radius {
+            cached(rules.sonic_cloud_max_damage) * distance * dt / radius
+        } else {
+            0.
+        };
+        (impulse, damage)
+    }
+
+    /// Player slot 0, bot slots 1.. . Damage uses the bounds midpoint; quake,
+    /// buoyancy and cloud damage use the native entity origin at the feet.
+    pub fn affect(
+        &mut self,
+        map: &LoadedMap,
+        event: SonicStage,
+        slot: usize,
+        feet: V,
+        velocity: &mut V,
+        grounded: &mut bool,
+        dt: f32,
+        rules: &WeaponRulesOverrides,
+    ) -> (i32, f32) {
+        let point = [feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5];
+        let clear = |a, b| clear_path(map, a, b);
+        let (impulse, mut damage) = match event {
+            SonicStage::Damage => (
+                [0.; 3],
+                (self.sample(point, false, clear).0 * 0.05)
+                    .min(cached(rules.sonic_max_shockwave_damage)),
+            ),
+            SonicStage::Burst if *grounded => (self.quake(feet, rules), 0.),
+            SonicStage::Wind => self.wind(
+                self.sample(point, true, clear).1,
+                len3(sub(self.origin, feet)),
+                *velocity,
+                *grounded,
+                map.gravity(),
+                dt,
+                rules,
+            ),
+            _ => return (0, 0.),
+        };
+        *velocity = add_scaled(*velocity, impulse, 1.);
+        if impulse[2] > 0. && (event == SonicStage::Burst || impulse[2] > map.gravity() * dt * 0.8)
+        {
+            *grounded = false;
+        }
+        if self.owner.map_or(0, |i| i + 1) == slot {
+            damage *= rules.tct_self_radius_damage_factor;
+        }
+        if self.remainder.len() <= slot {
+            self.remainder.resize(slot + 1, 0.);
+        }
+        let raw = self.remainder[slot] + damage;
+        let take = raw.round().max(0.) as i32;
+        self.remainder[slot] = raw - take as f32;
+        (
+            take,
+            if event == SonicStage::Burst && rules.tactical_mode {
+                impulse[2] * 8.
+            } else {
+                0.
+            },
+        )
+    }
+
+    // Settled bouncing projectiles have zero velocity in the native simulation.
+    // They receive the full wind response, even on the ground.
+    pub fn grenades(
+        &self,
+        map: &LoadedMap,
+        event: SonicStage,
+        dt: f32,
+        rules: &WeaponRulesOverrides,
+        shots: &mut [Projectile],
+    ) {
+        for shot in shots.iter_mut().filter(|s| s.bounce) {
+            let pos = shot.pos;
+            let impulse = match event {
+                SonicStage::Burst if shot.vel == [0.; 3] => self.quake(pos, rules),
+                SonicStage::Wind => {
+                    let (_, force) = self.sample(pos, true, |a, b| clear_path(map, a, b));
+                    self.wind(
+                        force,
+                        len3(sub(self.origin, pos)),
+                        shot.vel,
+                        false,
+                        map.gravity(),
+                        dt,
+                        rules,
+                    )
+                    .0
+                }
+                _ => continue,
+            };
+            shot.vel = add_scaled(shot.vel, impulse, 1.);
+        }
+    }
+
+    pub fn bots(
+        &mut self,
+        map: &mut LoadedMap,
+        event: SonicStage,
+        dt: f32,
+        rules: &WeaponRulesOverrides,
+        player_credit: &mut [bool],
+    ) {
+        for i in 0..map.bots.len() {
+            let bot = &map.bots[i];
+            if bot.health <= 0 {
+                continue;
+            }
+            let (mut vel, mut ground) = (bot.velocity, bot.on_ground);
+            let (damage, _) = self.affect(
+                map,
+                event,
+                i + 1,
+                bot.feet,
+                &mut vel,
+                &mut ground,
+                dt,
+                rules,
+            );
+            let bot = &mut map.bots[i];
+            bot.velocity = vel;
+            bot.on_ground = ground;
+            if damage <= 0 {
+                continue;
+            }
+            let take =
+                damage - apply_armor_absorption(damage, &mut bot.armor, rules.tactical_mode, 0);
+            bot.add_body_damage(take as f32, None);
+            bot.apply_raw_health_damage(take);
+            if bot.health <= 0 {
+                bot.respawn_timer = BOT_RESPAWN_DELAY;
+                bot.deaths = bot.deaths.saturating_add(1);
+                let feet = bot.feet;
+                let robotic = bot.is_robotic();
+                if let Some(owner) = self.owner {
+                    player_credit[i] = false;
+                    if let Some(attacker) = map.bots.get_mut(owner) {
+                        attacker.frags =
+                            attacker
+                                .frags
+                                .saturating_add(if owner == i { -1 } else { 1 });
+                    }
+                }
+                map.splatter_blood_nearby(
+                    [feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5],
+                    unit(sub(feet, self.origin)),
+                    robotic,
+                );
+            }
+        }
+    }
+}
+
+impl LoadedMap {
+    pub(crate) fn sonic_actor_hit(
+        &self,
+        start: V,
+        end: V,
+        limit: f32,
+        owner: Option<usize>,
+        player: Option<V>,
+    ) -> Option<V> {
+        let bots = self
+            .bots
+            .iter()
+            .enumerate()
+            .filter(|(i, b)| Some(*i) != owner && b.health > 0)
+            .map(|(i, b)| (i, b.feet));
+        let targets = bots.chain(player.map(|feet| (usize::MAX, feet)));
+        nearest_projectile_actor(start, end, limit, targets)
+            .map(|(_, f)| add_scaled(start, sub(end, start), f))
+    }
+
+    pub(crate) fn sonic_sky(&self, start: V, end: V) -> bool {
+        self.trace_box_mask(start, end, [-4.; 3], [4.; 3], CONTENTS_SOLID_MASK)
+            .is_ok_and(|(hit, sky)| sky && hit.fraction < 1.)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use SonicStage::*;
+
+    #[test]
+    fn sonic_thinks_reschedule_from_actual_frame() {
+        assert_eq!(Projectile::initial_lifetime(8), 60.);
+        let mut cloud = SonicCloud::new([0.; 3], None, &Default::default());
+        assert_eq!(cloud.advance(0.7, 0.3), None);
+        assert_eq!(cloud.advance(0.31, 0.3), Some(Damage));
+        assert_eq!(cloud.advance(0.05, 0.3), None);
+        assert_eq!(cloud.advance(0.05, 0.3), Some(Burst));
+        assert_eq!(cloud.advance(0.1, 0.3), Some(Wait));
+        assert_eq!(cloud.advance(0.1, 0.3), Some(Wind));
+        assert_eq!(cloud.advance(0.2, 0.3), Some(Wind));
+        assert_eq!(cloud.advance(0.1, 0.3), Some(Remove));
+    }
+
+    #[test]
+    fn sonic_enclosure_and_occlusion() {
+        let mut c = SonicCloud::new([0.; 3], None, &Default::default());
+        let mut count = 0;
+        c.prepare(|end| {
+            assert!((len3(end) - 1024.).abs() < 0.001);
+            count += 1;
+            if count == 1 {
+                Some((0.0625, [0., 0., -1.]))
+            } else {
+                None
+            }
+        });
+        assert_eq!(count, 26);
+        assert_eq!(c.damage, 35.);
+        assert_eq!(c.radius, 256. * 1.75_f32.sqrt());
+        assert_eq!(c.lobes.len(), 1);
+        let l = &c.lobes[0];
+        assert_eq!(l.hit, [0., 0., 64.]);
+        let p = [0., 0., 32.];
+        assert_eq!(c.sample(p, false, |_, _| false).0, 0.);
+        let reflection = c.sample(p, false, |a, _| a == l.hit).0;
+        assert!((reflection - l.energy * (1. - 32. / l.radius)).abs() < 0.0001);
+        assert_eq!(c.sample(p, true, |_, _| true).1, [0.; 3]); // opposing lobe, inside dead zone
+        assert!(c.sample(p, true, |a, _| a == l.hit).1[2] > 0.);
+        assert_eq!(
+            c.sample([128., 0., 0.], false, |a, _| a == c.origin).0,
+            c.damage * (1. - 128. / c.radius)
+        );
+    }
+
+    #[test]
+    fn sonic_distant_lobe_still_weights_direct_damage() {
+        let mut c = SonicCloud::new([0.; 3], None, &Default::default());
+        c.lobes.push(Lobe {
+            hit: [0., 0., 32.],
+            normal: [0., 0., -1.],
+            fraction: 32. / c.length,
+            radius: 8.,
+            energy: 2.,
+        });
+        // Alignment squared = 1/2. Fraction is below both thresholds,
+        // so this ray only adds to the denominator.
+        let point = [100., 0., 100.];
+        let direct = c.damage * (1. - len3(point) / c.radius);
+        let (actual, _) = c.sample(point, false, |a, _| a == c.origin);
+        assert!((actual - direct / 1.5_f32.sqrt()).abs() < 1e-5);
+    }
+
+    #[test]
+    fn sonic_wind_projection_and_cloud_distance() {
+        let r = WeaponRulesOverrides {
+            sonic_gamma_of_wind: 0.75,
+            sonic_max_wind_speed: 100.,
+            sonic_cloud_radius: 150.,
+            sonic_cloud_max_damage: 120.,
+            ..Default::default()
+        };
+        let mut c = SonicCloud::new([0.; 3], None, &r);
+        c.age = 1.;
+        let wind = |d, ground| c.wind([400., 0., 0.], d, [20., 70., 0.], ground, 800., 0.05, &r);
+        let (v, damage) = wind(75., false);
+        assert_eq!(damage, 3.);
+        assert_eq!(wind(0., false).1, 0.);
+        assert_eq!(wind(150., false).1, 0.);
+        assert_eq!(v[1], 0.);
+        assert_eq!(v[2], 40.);
+        let x = -(1.0_f32 - 0.999).ln() * 0.05;
+        assert!((v[0] - 80. * (1. - 1. / (1. + x + x * x * x))).abs() < 0.001);
+        assert_eq!(wind(75., true).0[0], v[0] * 0.5);
+        assert_eq!(c.sample([128., 0., 0.], true, |_, _| true).1, [0.; 3]);
+        assert_eq!(
+            c.sample([192., 0., 0.], true, |_, _| true).1,
+            [-90., 0., 0.]
+        );
+    }
+
+    #[test]
+    fn sonic_shipped_profiles_and_grounded_burst() {
+        let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else {
+            return;
+        };
+        let data = std::path::Path::new(&dir);
+        let script = std::fs::read(data.join("Scripts/DMRules.scr")).unwrap();
+        let mut map =
+            super::super::load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let entries = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+        map.spawn_bot_previews(data, &entries, false, |_| None);
+        for (profile, damage) in [("Arcade", 60.), ("Tactical", 70.)] {
+            let r = parse_weapon_rules_from_script(&script, profile);
+            assert_eq!(r.sonic_damage, damage);
+            assert_eq!(r.sonic_shot_size, 100);
+            let feet = map.spawn_pos;
+            let mut c = SonicCloud::new([feet[0], feet[1], feet[2] + 32.], None, &r);
+            assert_eq!(c.advance(0., 3.), Some(Damage));
+            c.trace(&map);
+            assert!(c.damage > damage && c.radius > 256.);
+            let bot = &mut map.bots[0];
+            bot.feet = feet;
+            bot.velocity = [0.; 3];
+            bot.on_ground = false;
+            bot.health = 1000;
+            bot.armor = 0;
+            c.bots(&mut map, Damage, 0.05, &r, &mut [true]);
+            assert!(map.bots[0].health < 1000);
+            c.bots(&mut map, Burst, 0.05, &r, &mut [true]);
+            assert_eq!(map.bots[0].velocity, [0.; 3]);
+            map.bots[0].on_ground = true;
+            c.bots(&mut map, Burst, 0.05, &r, &mut [true]);
+            let up = (c.damage * (1. - 1024. / c.radius.powi(2))).min(r.sonic_max_quake_amplitude);
+            assert_eq!(map.bots[0].velocity, [0., 0., up]);
+            assert!(!map.bots[0].on_ground);
+            assert_eq!(c.quake([feet[0] + 40., feet[1], feet[2]], &r)[0], 0.);
+            let mut credit = [true];
+            let before = map.bots[0].frags;
+            map.bots[0].health = 1;
+            c.owner = Some(0);
+            c.bots(&mut map, Damage, 0.05, &r, &mut credit);
+            assert!(map.bots[0].health <= 0);
+            assert_eq!(map.bots[0].frags, before - 1);
+            assert!(!credit[0]);
+        }
+    }
+}

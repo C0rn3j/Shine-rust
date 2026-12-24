@@ -1159,6 +1159,17 @@ impl Sdl3Window {
                 Kind::Grenade => (Some(Mark::Burn), 30.0, Some(3)),
                 Kind::Rocket => (Some(Mark::Burn), 50.0, Some(5)),
                 Kind::Blaster => (Some(Mark::HyperBlaster), 16.0, Some(6)),
+                Kind::SonicCloud => {
+                    map.spawn_sonic_cloud(hit.origin, 3.0 - age);
+                    continue;
+                }
+                Kind::SonicBurst => {
+                    if age < 1.0 {
+                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave,
+                            hit.origin, None, spawn);
+                    }
+                    continue;
+                }
                 Kind::Splatter { oil } if self.game_options.show_blood => {
                     let size = 10 + (snap.sequence ^ hit.origin[0].to_bits()) % 20;
                     (Some(if oil { Mark::Oil } else { Mark::Blood }), size as f32, None)
@@ -2038,6 +2049,7 @@ pub struct RenderSnapshotShot {
 
 #[cfg(not(target_os = "emscripten"))]
 pub struct RenderSnapshotConfig {
+    pub sonic_at: Option<[f32; 3]>,
     pub data_dir: PathBuf,
     pub map_name: String,
     pub backend: crate::frontend::gl_backend::GlBackendKind,
@@ -2144,7 +2156,14 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
             let mut flipped = vec![0u8; rgba_buf.len()];
             let row_bytes = (width as usize) * 4;
 
+            let mut burst_pending = cfg.sonic_at;
+            if let Some(pos) = cfg.sonic_at {
+                map.spawn_sonic_cloud(pos, 3.0);
+            }
             for shot in &cfg.shots {
+                if shot.time_sec >= 0.1 && let Some(pos) = burst_pending.take() {
+                    map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, pos, None, 0.1);
+                }
                 // Step procedural textures deterministically at 25 Hz up to shot.time_sec.
                 if shot.time_sec > cur_proc_time {
                     let mut t = cur_proc_time + 0.04;

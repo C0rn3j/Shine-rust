@@ -44,7 +44,7 @@
 - [ ] Sniper rifle generates electric projectiles on hit
 - [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too
 - [ ] Elektra beam rendering is somewhat different from OG
-- [ ] Sonic does not render the expanding explosion on impact properly
+- [x] Render Sonic's cloud and expanding, colliding shockwaves on impact. [Native checks and remaining original-game comparisons](SONIC-EXPLOSION.md#native-implementation-and-checks)
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [ ] Acid damage seems to be 5 health instead of 2 health and 2 armor (maybe armor halves it in OG?) on the same domination map

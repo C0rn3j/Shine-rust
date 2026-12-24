@@ -945,7 +945,7 @@ impl Sdl3Window {
             }
 
             // Weapon cooldowns, firing, projectiles, and impact sparks
-            let alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
+            let mut alive_before_player_fire: Vec<bool> = map.bots.iter().map(|bot| bot.health > 0).collect();
             sess.fire_cooldown = (sess.fire_cooldown - dt).max(0.0);
             sess.boomer_timer = (sess.boomer_timer - dt).max(0.0);
             sess.fatality_timer = (sess.fatality_timer - dt).max(0.0);
@@ -1235,12 +1235,12 @@ impl Sdl3Window {
                         let loft = if is_grenade { 100.0 } else { 0.0 };
                         sess.projectiles.push(crate::frontend::map_view::Projectile {
                             weapon_idx: widx,
-                            pos: spawn_pos,
-                            vel: [
+                            pos: if widx == 8 { spawn_pos.map(f32::round) } else { spawn_pos },
+                            vel: if widx == 8 { dir.map(|x| (x * sess.weapon_rules.sonic_speed).round()) } else { [
                                 dir[0] * wdef.projectile_speed + up[0] * loft,
                                 dir[1] * wdef.projectile_speed + up[1] * loft,
                                 dir[2] * wdef.projectile_speed + up[2] * loft,
-                            ],
+                            ] },
                             gravity: wdef.projectile_gravity,
                             bounce: is_grenade,
                             color: wdef.color,
@@ -1479,7 +1479,7 @@ impl Sdl3Window {
             let mut explosions: Vec<(usize, [f32; 3], [f32; 3], Option<usize>)> = Vec::new();
             let drained_projectiles = std::mem::take(&mut sess.projectiles);
             for mut proj in drained_projectiles {
-                let (step_dt, blaster_expired) = if proj.weapon_idx == 6 {
+                let (step_dt, blaster_expired) = if matches!(proj.weapon_idx, 6 | 8) {
                     proj.blaster_step_time(dt)
                 } else {
                     proj.ttl -= dt;
@@ -1509,7 +1509,7 @@ impl Sdl3Window {
                 if !settled {
                     proj.vel[2] -= proj.gravity * step_dt;
                 }
-                if proj.weapon_idx != 6 && proj.ttl <= 0.0 {
+                if !matches!(proj.weapon_idx, 6 | 8) && proj.ttl <= 0.0 {
                     if proj.bounce {
                         map.trigger_surface_flare_at_point(proj.pos, 30.0, now_sec);
                         map.project_surface_mark(proj.pos, [0.0, 0.0, 1.0], 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
@@ -1569,7 +1569,35 @@ impl Sdl3Window {
                 let bot_distance = wall_hit.map(|hit| {
                     (0..3).map(|i| (hit[i] - proj.pos[i]).powi(2)).sum::<f32>().sqrt()
                 }).unwrap_or(distance);
-                let direct_damage = if matches!(proj.weapon_idx, 3 | 5 | 8) { 1 }
+                if proj.weapon_idx == 8 {
+                    // Touch only creates the volume. No bullet hit, blood spray or blaster decal.
+                    let limit = if wall_hit.is_some() { bot_distance / distance.max(1e-6) } else { 1.0 };
+                    let player = (sess.health > 0 && proj.owner_bot.is_some()).then_some(sess.feet_pos);
+                    let actor = map.sonic_actor_hit(proj.pos, next_pos, limit, proj.owner_bot, player);
+                    let dir = delta.map(|v| v / distance.max(1e-6));
+                    let range = actor.map_or(bot_distance, |p|
+                        (0..3).map(|i| (p[i] - proj.pos[i]).powi(2)).sum::<f32>().sqrt());
+                    let bsp_damage = sess.weapon_rules.damages[6];
+                    let button = map.damage_button_ray(proj.pos, dir, range, bsp_damage);
+                    let breakable = map.damage_breakable_ray(proj.pos, dir, range, bsp_damage);
+                    if let Some((hit, true)) = breakable {
+                        play_breakable_sound(&mut self.sfx, map, hit);
+                    }
+                    if let Some(hit) = breakable.map(|b| b.0).or(button).or(actor) {
+                        explosions.push((8, hit, proj.color, proj.owner_bot));
+                    } else if let Some(hit) = wall_hit {
+                        if !map.sonic_sky(proj.pos, next_pos) {
+                            explosions.push((8, hit, proj.color, proj.owner_bot));
+                        }
+                    } else if blaster_expired {
+                        explosions.push((8, next_pos, proj.color, proj.owner_bot));
+                    } else {
+                        proj.pos = next_pos;
+                        next_projectiles.push(proj);
+                    }
+                    continue;
+                }
+                let direct_damage = if matches!(proj.weapon_idx, 3 | 5) { 1 }
                     else { sess.weapon_rules.damages[proj.weapon_idx] };
                 let bot_hit = if proj.weapon_idx == 6 {
                     let wall_fraction = if wall_hit.is_some() && distance > 1e-6 {
@@ -1769,22 +1797,20 @@ impl Sdl3Window {
                 self.sfx.play_at("misc/gib_sound.wav", pos, 1.0);
             }
 
+            let mut existing_clouds = sess.sonic_clouds.len();
             for (widx, exp_pos, color, owner_bot) in explosions {
-                if matches!(widx, 3 | 5 | 6 | 8) {
+                if widx == 8 {
+                    map.spawn_sonic_cloud(exp_pos, sess.weapon_rules.sonic_life_time);
+                    sess.sonic_clouds.push(crate::frontend::map_view::SonicCloud::new(
+                        exp_pos, owner_bot, &sess.weapon_rules));
+                    continue;
+                } else if matches!(widx, 3 | 5 | 6) {
                     let (splash_r, splash_dmg) = match widx {
                         3 => (sess.weapon_rules.grenade_radius, sess.weapon_rules.damages[widx]),
                         5 => (sess.weapon_rules.missile_radius, sess.weapon_rules.damages[widx]),
                         // `DetonateProjectileType28` (0x1005e770): 20u splash damage (MOD 9).
                         6 => (20.0, sess.weapon_rules.damages[widx]),
-                        _ => {
-                            let (eff_r, eff_d) = map.compute_volume_buhh_scale(
-                                exp_pos,
-                                sess.weapon_rules.sonic_init_damage_radius,
-                                sess.weapon_rules.damages[widx] as f32,
-                            );
-                            let clamped_d = eff_d.min(sess.weapon_rules.sonic_max_shockwave_damage).round() as i32;
-                            (eff_r, clamped_d)
-                        }
+                        _ => unreachable!(),
                     };
                     let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, splash_dmg, owner_bot, &sess.weapon_rules);
                     map.damage_player_corpses_splash(exp_pos, splash_r, splash_dmg);
@@ -1807,16 +1833,12 @@ impl Sdl3Window {
                         self.hud_feed.push((msg, self.scr_centertime));
                         if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
                     }
-                    if widx == 8 {
-                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::ShockWave, exp_pos, None, now_sec);
-                        sess.sonic_clouds.push((exp_pos, sess.weapon_rules.sonic_life_time));
-                    }
                 }
                 sess.impacts.push(crate::frontend::map_view::ImpactEffect {
                     pos: exp_pos,
                     beam_start: None,
                     color,
-                    ttl: if widx == 8 { sess.weapon_rules.sonic_life_time } else { 0.45 },
+                    ttl: 0.45,
                     size: if widx == 6 { 5.5 } else { 12.0 },
                     blood: false,
                     oil: false,
@@ -1826,11 +1848,11 @@ impl Sdl3Window {
                     3 => self.sfx.play_variant_at(&["weapon/gl/expl.wav", "weapon/gl/expl_1.wav"], exp_pos, 1.0),
                     5 => self.sfx.play_variant_at(&["weapon/rl/rl_expl_1.wav", "weapon/rl/rl_expl_2.wav"], exp_pos, 1.0),
                     6 => self.sfx.play_variant_at(&["weapon/hyperblaster/expl.wav", "weapon/hyperblaster/expl_2.wav"], exp_pos, 1.0),
-                    _ => self.sfx.play_at("weapon/supersonic/expl.wav", exp_pos, 1.0),
+                    _ => {}
                 }
 
                 // Splash knockback & self-damage for explosives (enables rocket jumping!)
-                if sess.health > 0 && matches!(widx, 3 | 5 | 8) {
+                if sess.health > 0 && matches!(widx, 3 | 5) {
                     let center = [
                         sess.feet_pos[0],
                         sess.feet_pos[1],
@@ -1845,8 +1867,7 @@ impl Sdl3Window {
                         let falloff = 1.0 - dist / radius;
                         let inv = if dist > 1.0 { 1.0 / dist } else { 0.0 };
                         let mode_kb = if sess.weapon_rules.tactical_mode { 500.0 / 1600.0 } else { 1.0 };
-                        let sonic_kb = if widx == 8 { sess.weapon_rules.tct_buhhh_kick_factor } else { 1.0 };
-                        let push = 620.0 * falloff * sess.weapon_rules.tct_knockback_factor * sonic_kb * mode_kb;
+                        let push = 620.0 * falloff * sess.weapon_rules.tct_knockback_factor * mode_kb;
                         sess.velocity[0] += dx * inv * push;
                         sess.velocity[1] += dy * inv * push;
                         sess.velocity[2] += (dz * inv * push).max(220.0 * falloff * mode_kb);
@@ -1893,44 +1914,60 @@ impl Sdl3Window {
                 }
             }
 
-            let cloud_r = sess.weapon_rules.sonic_cloud_radius;
-            let cloud_dmg = sess.weapon_rules.sonic_cloud_max_damage;
-            let wind_max = sess.weapon_rules.sonic_max_wind_speed;
-            let max_quake = sess.weapon_rules.sonic_max_quake_amplitude;
-            let wavelength = sess.weapon_rules.sonic_quake_wavelength.max(1.0);
-            let h_amp = sess.weapon_rules.sonic_quake_h_wave_amplitude;
-            let r2 = cloud_r * cloud_r;
-            sess.sonic_clouds.retain_mut(|(cpos, ttl)| {
-                *ttl -= dt;
-                if *ttl <= 0.0 {
-                    return false;
+            // The visual cloud starts on impact; the volume's think clock starts there too.
+            let mut active = std::mem::take(&mut sess.sonic_clouds);
+            active.retain_mut(|cloud| {
+                use crate::frontend::map_view::{SonicStage, WorldEffectKind};
+                let elapsed = if existing_clouds > 0 {
+                    existing_clouds -= 1;
+                    dt
+                } else { 0.0 };
+                let Some(event) = cloud.advance(elapsed, sess.weapon_rules.sonic_life_time) else { return true };
+                match event {
+                    SonicStage::Damage => cloud.trace(map),
+                    SonicStage::Burst => {
+                        map.spawn_world_effect(WorldEffectKind::ShockWave, cloud.origin, None, now_sec);
+                        self.sfx.play_at("weapon/supersonic/expl.wav", cloud.origin, 1.0);
+                    }
+                    SonicStage::Wait => return true,
+                    SonicStage::Wind => {}
+                    SonicStage::Remove => return false,
                 }
-                map.apply_sonic_cloud_damage(*cpos, cloud_r, cloud_dmg, dt);
-                map.apply_sonic_cloud_impulse(*cpos, cloud_r, &sess.weapon_rules, dt);
-                let center = [
-                    sess.feet_pos[0],
-                    sess.feet_pos[1],
-                    sess.feet_pos[2] + crate::frontend::map_view::PLAYER_HEIGHT * 0.5,
-                ];
-                let dx = cpos[0] - center[0];
-                let dy = cpos[1] - center[1];
-                let dz = cpos[2] - center[2];
-                let dist_sq = dx * dx + dy * dy + dz * dz;
-                if r2 > 0.0 && dist_sq < r2 {
-                    let dist = dist_sq.sqrt();
-                    let impulse_z = ((r2 - dist_sq) * wind_max / r2).min(max_quake);
-                    let horiz_wave = h_amp * impulse_z * (dist * std::f32::consts::TAU / wavelength).sin();
-                    let h_dist = dx.hypot(dy);
-                    let (hx, hy) = if h_dist > 1e-4 { (dx / h_dist, dy / h_dist) } else { (0.0, 0.0) };
-                    sess.velocity[0] += hx * horiz_wave * dt;
-                    sess.velocity[1] += hy * horiz_wave * dt;
-                    sess.velocity[2] += impulse_z * dt;
-                    if sess.weapon_rules.tactical_mode {
-                        sess.recoil_kick = sess.recoil_kick.max((impulse_z * 0.02).min(8.0));
+                cloud.grenades(map, event, dt, &sess.weapon_rules, &mut sess.projectiles);
+                cloud.bots(map, event, dt, &sess.weapon_rules, &mut alive_before_player_fire);
+                if sess.health > 0 && !sess.noclip {
+                    let (raw, quake) = cloud.affect(map, event, 0, sess.feet_pos, &mut sess.velocity,
+                        &mut sess.on_ground, dt, &sess.weapon_rules);
+                    if quake > 0.0 {
+                        // Approximate conversion from player-state flQuakeKick to native view recoil.
+                        sess.recoil_kick = sess.recoil_kick.max((quake / 400.0).min(8.0));
+                    }
+                    let take = raw - crate::frontend::map_view::apply_armor_absorption(
+                        raw, &mut sess.armor, sess.weapon_rules.tactical_mode, 0);
+                    if take > 0 {
+                        sess.health -= take;
+                        crate::frontend::map_view::apply_body_group_damage(
+                            &mut sess.body_group_damage, &mut sess.body_group_levels, take as f32, None);
+                        if sess.weapon_rules.tactical_mode {
+                            let cap = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                            sess.tactical_organ_damage[0] = (sess.tactical_organ_damage[0] as f32 + take as f32).min(cap) as i16;
+                        }
+                        if sess.health <= 0 {
+                            if let Some(owner) = cloud.owner {
+                                if let Some(bot) = map.bots.get_mut(owner) {
+                                    bot.frags = bot.frags.saturating_add(1);
+                                }
+                            } else {
+                                sess.frags = sess.frags.saturating_sub(1);
+                                death_msg = Some(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion.").to_vec());
+                            }
+                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                        }
                     }
                 }
                 true
             });
+            sess.sonic_clouds = active;
 
             for (was_alive, bot) in alive_before_player_fire.into_iter().zip(&map.bots) {
                 if was_alive && bot.health <= 0 {

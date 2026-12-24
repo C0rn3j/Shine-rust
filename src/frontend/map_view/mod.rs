@@ -8,6 +8,8 @@ mod render;
 mod render_portals;
 mod render_surfaces;
 mod sim;
+mod sonic;
+pub(crate) use sonic::{SonicCloud, SonicStage};
 mod sim_bots;
 mod deviation;
 mod sim_effects;

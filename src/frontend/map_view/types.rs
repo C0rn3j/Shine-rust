@@ -554,7 +554,7 @@ pub(super) struct ImpactAnimSet {
     pub(super) rocket_sprays: Vec<(ParticleSprayConfig, u32)>,
     pub(super) grenade_sprays: Vec<(ParticleSprayConfig, u32)>,
     pub(super) bullet_sparks: Vec<(ParticleSprayConfig, u32)>,
-    pub(super) sonic_cloud: Option<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) sonic_cloud: Option<(ParticleSprayConfig, u32)>,
     pub(super) sonic_preshot: Option<(PolyBlendSpec, Vec<u32>)>,
     pub(super) mark_bullet: u32,
     pub(super) mark_burn: u32,
@@ -571,7 +571,7 @@ pub(super) struct ImpactAnimSet {
     /// `[Sparks::LightningBlue256_01, Sparks::LightningBlue256_02]`.
     pub(super) robot_damage_overlay: [u32; 2],
     pub(super) water_bubble: Option<(PolyBlendSpec, Vec<u32>)>,
-    pub(super) shock_wave: Option<(PolyBlendSpec, Vec<u32>)>,
+    pub(super) shock_wave: Option<ShockWaveMaterial>,
     pub(super) tele_out: Option<(ParticleSprayConfig, u32)>,
     pub(super) player_spawn: Option<(ParticleSprayConfig, u32)>,
     pub(super) screen_blood: Option<(PolyBlendSpec, Vec<u32>)>,
@@ -623,9 +623,25 @@ pub(super) struct SunFlareRenderEntry {
 }
 
 #[derive(Clone, Debug)]
-pub(super) struct MovingWorldEffect {
-    pub(super) inst: PolyBlendInstance,
-    pub(super) vel: Option<[f32; 3]>,
+pub(super) enum MovingWorldEffect {
+    Sprite { inst: PolyBlendInstance, vel: Option<[f32; 3]> },
+    ShockWave(ShockWave),
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct ShockWaveMaterial {
+    pub(super) texture: u32,
+    pub(super) blend: (u32, u32),
+    pub(super) mods: Vec<TexCoordMod>,
+}
+
+#[derive(Clone, Debug)]
+pub(super) struct ShockWave {
+    pub(super) pos: [f32; 3],
+    pub(super) velocity: [f32; 3],
+    pub(super) start: f32,
+    pub(super) age: f32,
+    pub(super) bounces: u8,
 }
 
 #[derive(Clone, Debug)]
@@ -2036,7 +2052,7 @@ impl Projectile {
             // GrenadeFuseThink (0x1005ec70): detonate after g_cvar_w_grenade_delay (2.2s).
             3 => 2.2,
             // InitializeBlasterProjectile schedules detonation at server time + 60.
-            6 => 60.0,
+            6 | 8 => 60.0,
             _ => 4.0,
         }
     }

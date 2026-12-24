@@ -98,3 +98,33 @@ otherwise combines tangent and normal. The sixth collision retires the wave.
 `100184e0` submits a 16-vertex fan via renderer slot `+0x108`. Its center
 alpha fades from 128. Ring alpha remains uncertain: the loop writes the
 center alpha slot, then restores it after the loop.
+
+## Native implementation and checks
+
+`src/frontend/map_view/sonic.rs` runs the five stages for local play.
+`player_loop.rs` starts the spray on impact, then dispatches the sound and
+waves at BURST. Demo playback uses the recorded `0x52` and `0x49` events
+independently. `sonic_visuals.rs` advances the waves and draws their fans.
+
+From `shine-rust`, with the shipped assets available:
+
+```sh
+SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib sonic
+cargo build --release --bin ShineNative
+python3 scripts/test-gl-parity.py --data ../NMG/HTT/Data --suite enter_sonic
+```
+
+The Enter fixture places the cloud at `-32,-304,65` at 0 s and starts the
+burst at 0.1 s. Seven chronological views compare Legacy and Modern OpenGL.
+The test also measures how much of the screen brightens in the blue channel
+before and during expansion, so missing waves on both backends fail the test.
+For another camera, use `ShineNative --render-snapshot --sonic-at x,y,z`
+with chronological `--shots`. These fixtures inject visual events directly.
+
+Original-game timing, damage and pixels still need runtime comparison. The
+native renderer assumes a transparent rim. Demo clouds use the shipped
+three-second life. Native gameplay uses feet as the actor origin, accumulates
+fractional damage per target and explosion, and maps Tactical quake kick
+onto view recoil. Collision uses native world, patch and mover geometry.
+Forces cover players, bots and bouncing grenades; the full server entity
+set, randomized spin and network spawn backdating remain outside this path.

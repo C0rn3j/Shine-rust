@@ -40,6 +40,8 @@ pub enum Kind {
     Grenade,
     Rocket,
     Blaster,
+    SonicCloud,
+    SonicBurst,
     Splatter { oil: bool },
     Spray { oil: bool },
 }
@@ -78,12 +80,17 @@ pub fn impacts<'a>(
             34 => Kind::Grenade,
             35 => Kind::Rocket,
             40 => Kind::Blaster,
+            0x49 => Kind::SonicBurst,
+            0x52 => Kind::SonicCloud,
             44 | 88 if param != u32::from(current.player.client_entity_index()) =>
                 Kind::Spray { oil: event == 88 || oil(param as u16) },
             45 | 89 => Kind::Splatter { oil: event == 89 || oil(obj.fields[46] as u16) },
             _ => return None,
         };
         let origin = obj.position_at(current.server_time)?;
+        if matches!(kind, Kind::SonicCloud | Kind::SonicBurst) {
+            return Some(Impact { kind, origin, normal: [0.; 3], incident: [0.; 3] });
+        }
         let normal = if matches!(kind, Kind::Spray { .. }) { [0.0; 3] } else { normal(param)? };
         let incident = std::array::from_fn(|i| origin[i] - f32::from_bits(obj.fields[22 + i]));
         if !incident.iter().all(|v| v.is_finite()) { return None; }
@@ -144,6 +151,17 @@ mod tests {
     }
     use super::*;
     use crate::engine::demo::object_state::ObjectState;
+
+    #[test]
+    fn sonic_events_fire_once_and_do_not_need_a_surface_normal() {
+        let mut cloud = snapshot(1, u32::MAX);
+        cloud.objects.get_mut(&7).unwrap().fields[48] = 0x52;
+        let mut burst = cloud.clone();
+        burst.objects.get_mut(&7).unwrap().fields[48] = 0x49;
+        assert_eq!(impacts(None, &cloud, |_| false).next().unwrap().kind, Kind::SonicCloud);
+        assert_eq!(impacts(Some(&cloud), &burst, |_| false).next().unwrap().kind, Kind::SonicBurst);
+        assert_eq!(impacts(Some(&burst), &burst, |_| false).count(), 0);
+    }
 
     fn snapshot(kind: u8, param: u32) -> Snapshot {
         let mut obj = ObjectState { number: 7, fields: [0; 54] };

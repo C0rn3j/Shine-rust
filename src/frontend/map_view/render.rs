@@ -780,34 +780,7 @@ impl LoadedMap {
                     continue;
                 }
                 if imp.weapon_idx == Some(8) {
-                    // SonicCloud (event 0x52, weapon_actions.ses): swirling additive blue
-                    // Lens/flare5_blue ParticleSpray; do not fall through to orange Explode*.
-                    if let Some((spec, frames)) = &self.impact_anims.sonic_cloud {
-                        let age = (3.0 - imp.ttl).max(0.0);
-                        let fade = (imp.ttl / 3.0).clamp(0.0, 1.0);
-                        let base_seed = (imp.pos[0].to_bits() ^ imp.pos[1].to_bits() ^ imp.pos[2].to_bits()) as usize;
-                        for p in 0..24usize {
-                            let mut h = (base_seed.wrapping_add(p.wrapping_mul(2_654_435_761))) as u32;
-                            let h0 = h;
-                            let h2 = lcg_next(&mut h);
-                            let h3 = lcg_next(&mut h);
-                            let angle0 = ((h0 & 0xffff) as f32 / 65535.0) * std::f32::consts::TAU;
-                            let elev = (((h2 & 0xffff) as f32 / 65535.0) - 0.5) * std::f32::consts::PI;
-                            let rad = 18.0 + ((h3 & 0xffff) as f32 / 65535.0) * 65.0;
-                            let spin = angle0 + age * (1.2 + (p % 5) as f32 * 0.35);
-                            let wave = (age * 2.5 + angle0).sin() * 14.0;
-                            let px = imp.pos[0] + spin.cos() * elev.cos() * rad;
-                            let py = imp.pos[1] + spin.sin() * elev.cos() * rad;
-                            let pz = imp.pos[2] + elev.sin() * rad + wave;
-                            let sz = 6.0 + ((h0 >> 16) & 0x7) as f32;
-                            let mut pspec = spec.clone();
-                            pspec.width = sz;
-                            pspec.height = sz;
-                            let inst = PolyBlendInstance::simple([px, py, pz], pspec, frames.clone(), time_sec - age);
-                            inst.fade_alpha.set(fade);
-                            draw_poly_blend_instance(&inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
-                        }
-                    }
+                    // Event 0x52 already started the scripted SonicCloud spray.
                     continue;
                 }
                 if imp.weapon_idx == Some(7) {
@@ -844,18 +817,27 @@ impl LoadedMap {
                 glEnable(GL_BLEND);
                 glDepthMask(0);
                 for e in effects.iter() {
-                    if let Some(vel) = e.vel {
-                        let age = (time_sec - e.inst.start_time).max(0.0);
-                        let mut moved = e.inst.clone();
+                    let (inst, vel) = match e {
+                        MovingWorldEffect::ShockWave(wave) => {
+                            if let Some(material) = &self.impact_anims.shock_wave {
+                                wave.draw(material, cam_pos, time_sec);
+                            }
+                            continue;
+                        }
+                        MovingWorldEffect::Sprite { inst, vel } => (inst, vel),
+                    };
+                    if let Some(vel) = vel {
+                        let age = (time_sec - inst.start_time).max(0.0);
+                        let mut moved = inst.clone();
                         moved.origin = [
-                            e.inst.origin[0] + vel[0] * age,
-                            e.inst.origin[1] + vel[1] * age,
-                            e.inst.origin[2] + vel[2] * age,
+                            inst.origin[0] + vel[0] * age,
+                            inst.origin[1] + vel[1] * age,
+                            inst.origin[2] + vel[2] * age,
                         ];
                         moved.fade_alpha.set((1.0 - age).clamp(0.0, 1.0));
                         draw_poly_blend_instance(&moved, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     } else {
-                        draw_poly_blend_instance(&e.inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
+                        draw_poly_blend_instance(inst, cam_pos, cam_right, cam_up, self.sun_dir, time_sec);
                     }
                 }
                 glDepthMask(1);
@@ -931,6 +913,8 @@ impl LoadedMap {
         ctf: Option<&crate::engine::ctf::CtfMatch>,
         opts: RenderOptions,
     ) {
+        // Portal and main views must draw the same trajectories.
+        self.advance_world_effects(time_sec);
         let RenderCamera {
             pos: cam_pos, yaw_deg, pitch_deg, width: win_w, height: win_h, fov,
         } = camera;
@@ -3639,7 +3623,7 @@ impl LoadedMap {
                                         pspec.height = 20.0;
                                         pspec.tint = [252.0 / 255.0, 252.0 / 255.0, 252.0 / 255.0, 1.0];
                                         let mut effects = self.world_effects.borrow_mut();
-                                        push_capped(&mut effects, 256, MovingWorldEffect {
+                                        push_capped(&mut effects, 256, MovingWorldEffect::Sprite {
                                             inst: PolyBlendInstance::simple(frags[i].pos, pspec, frames.clone(), time_sec),
                                             vel: Some([0.0, 0.0, 50.0]),
                                         });
@@ -4016,17 +4000,6 @@ impl LoadedMap {
             // Pass 5: Projectiles and impact sparks
             let cam_right = [view[0], view[4], view[8]];
             let cam_up = [view[1], view[5], view[9]];
-            if opts.particles {
-                let mut effects = self.world_effects.borrow_mut();
-                effects.retain(|e| {
-                    let life = if e.vel.is_some() {
-                        1.0
-                    } else {
-                        (e.inst.spec.frame_seconds * e.inst.frames.len().max(1) as f32).max(0.45)
-                    };
-                    time_sec < e.inst.start_time + life
-                });
-            }
             self.draw_projectiles_and_effects(
                 projectiles,
                 impacts,

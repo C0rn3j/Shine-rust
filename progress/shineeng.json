@@ -284,12 +284,13 @@
         "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return",
         "src/engine/demo/fire.rs::inherited_tokens_do_not_restart_fire_but_sequence_bits_do",
         "src/engine/demo/impact.rs::temporary_impacts_fire_once_per_spawn_and_regular_events_use_sequence_bits",
+        "src/engine/demo/impact.rs::sonic_events_fire_once_and_do_not_need_a_surface_normal",
         "src/engine/demo/impact.rs::spray_uses_actor_number_instead_of_normal_and_skips_first_person",
         "tests/native_launch.rs::supplied_demo_inspector_distinguishes_models_from_events",
         "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
         "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
       ],
-      "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, blood and oil impacts from temporary objects and changed actor events. Particle behavior, exact timing and remaining events are unverified."
+      "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback tracks ten-bit player and actor events for 0x48 weapon fire and dispatches recorded bullet, grenade, rocket, blaster, Sonic cloud and burst, blood and oil impacts from temporary objects and changed actor events. Particle behavior, exact timing and remaining events are unverified."
     },
     "0xc460": {
       "implementation": "candidate",
@@ -326,6 +327,19 @@
         "src/engine/runtime.rs::online_network_server_prefix_and_screen_init_match_dll_constants"
       ],
       "notes": "Models cg_* and v_* cvar batches; raw TArray and CCObject heap pointers are not emulated in native storage."
+    },
+    "0xdbe0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic_visuals.rs::bounce"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "scripts/test-gl-parity.py"
+      ],
+      "notes": "Sonic incidence thresholds, reflection and tangent response."
     },
     "0xe060": {
       "implementation": "candidate",
@@ -383,6 +397,45 @@
         "src/frontend/map_view/view_weapon.rs::view_weapon_animation_clock_uses_idle_and_bounded_fire_ranges"
       ],
       "notes": "Native uses dedicated first-person meshes with per-bone base textures, a flat-normal approximation of the shipped 20% sphere-mapped chrome layer and samples original standing and fire descriptor ranges. Shotgun firing transitions to 70..115 when ammo remains; grenade launcher follows with 70..87 even when empty. Both play reload sounds only with ammo remaining. Rifle approximates the 59..61 post-fire action at the default delay; no rifle reload sound trigger has been verified. MachineGun approximates 20..23 startup, 31..45 held and 24..30 release poses; HyperBlaster approximates 23..33 startup, 34..46 held and 170..200 stop poses and plays start_1 and stop sounds and a managed rotation loop. HyperBlaster firing follows loop events 34, 37, 40, 43 and 46; loop re-entry and its corresponding pose are update-quantized. Its projectile speed uses the DLL default 1400 and damage uses shipped Arcade rules value 17; an 8-unit Arcade-size box is swept against native world geometry and approximate standing bot bounds, ordered against the first world hit; trace-error fallback is a sampled center ray. Default-view blaster spawn uses eye minus 8 units vertically plus 6 units view-right, rounded to whole coordinates; special aiming modes remain unimplemented. Blaster expiry uses the statically scheduled 60 seconds and a generic impact effect; original event visuals and effective radius damage remain unimplemented. Rules/config overrides, Tactical value 75, knockback and damage modifiers are not implemented. Elektra approximates 20..30 startup, 30..50 held loop and 50..60 release poses, with one looping audio stream while held; damage begins immediately. Automatic weapon release interruption is approximate. These transitions and audio are not in-game verified. Other fire intervals are static estimates, not runtime-verified rates; automatic weapon startup, release, event timing and Elektra beam damage are not fully modeled. Other long fire tracks are compressed to the native shot interval. Lighting, other material effects and muzzle flashes remain incomplete; original also applies v_Gun_X/Y/Z."
+    },
+    "0x182d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::spawn_world_effect"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "scripts/test-gl-parity.py"
+      ],
+      "notes": "Sonic subset: 50 directional objects at burst."
+    },
+    "0x184e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic_visuals.rs::draw"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "scripts/test-gl-parity.py"
+      ],
+      "notes": "Textured radial fans; transparent rim assumed."
+    },
+    "0x18790": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic_visuals.rs::advance"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "scripts/test-gl-parity.py"
+      ],
+      "notes": "Swept waves with age-dependent bounds and collision retirement."
     },
     "0x18f90": {
       "implementation": "candidate",
@@ -1168,6 +1221,214 @@
         "src/engine/runtime.rs::input_dispatch_net_callbacks_and_client_frame_match_dll"
       ],
       "notes": "Models InputDispatchQueuedEvents 256-entry ring buffer drain, console/command-menu/menu/gameplay routing, digit-key inhibition, and binding modifier mask checks."
+    },
+    "0x5f970": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Rounded shot origin and velocity, 60-second lifetime. No network backdating."
+    },
+    "0x5fb90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Touch or expiry starts an owner-attributed native volume."
+    },
+    "0x60b20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::new"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Capture floating base damage and radius."
+    },
+    "0x60bf0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::trace"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Prepare cached geometry on DAMAGE. Diagnostic slices omitted."
+    },
+    "0x60cb0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::trace"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "26 world and mover box probes; excludes sky."
+    },
+    "0x60dc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::prepare"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Scale damage and radius by enclosure."
+    },
+    "0x60e30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::prepare"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Cache active reflection geometry and energy."
+    },
+    "0x60f70": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::sample"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Direct visibility weights and capped reflected damage."
+    },
+    "0x61ae0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::advance"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Five stages scheduled from actual simulation updates."
+    },
+    "0x61c00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Start cloud on impact and schedule first think from rounded preparation."
+    },
+    "0x61cc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::quake"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Grounded player, bot and settled grenade impulses. View kick conversion is approximate."
+    },
+    "0x61ee0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::affect"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Living players and bots; native health uses accumulated fractional damage."
+    },
+    "0x62090": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::wind"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Projected wind response, buoyancy and distance-weighted cloud damage."
+    },
+    "0x62590": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::sample"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Direct and reflected wind vectors from swept visibility."
+    },
+    "0x628f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::wind"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Age-dependent wind scale."
+    },
+    "0x62940": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::wind"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/sonic.rs"
+      ],
+      "notes": "Distance and age factor for vertical buoyancy."
     },
     "0x646a0": {
       "implementation": "candidate",

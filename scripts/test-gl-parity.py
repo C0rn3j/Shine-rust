@@ -306,6 +306,19 @@ CONTENT_CHECKS = {
 # Suite definitions: (suite_id, map_name, gamma, bump_mapping, shots_spec)
 SUITES = [
     (
+        "enter_sonic",
+        "enter",
+        1.8,
+        False,
+        "before:-32,-128,60,180,0,0;"
+        "cloud:-32,-128,60,180,0,0.08;"
+        "early:-32,-128,60,180,0,0.15;"
+        "burst:-32,-128,60,180,0,0.20;"
+        "passing:-32,-128,60,180,0,0.25;"
+        "reflected:-32,-128,60,180,0,0.35;"
+        "late:-32,-128,60,180,0,0.60",
+    ),
+    (
         "enter_fbo",
         "enter",
         1.8,
@@ -419,6 +432,7 @@ def run_snapshot_pass(
     width: int,
     height: int,
     timeout_sec: int,
+    sonic: bool = False,
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -459,6 +473,8 @@ def run_snapshot_pass(
         "--out-dir",
         str(out_dir),
     ]
+    if sonic:
+        cmd.extend(["--sonic-at", "-32,-304,65", "--show-weapon", "0"])
     res = subprocess.run(cmd, env=env, capture_output=True, text=True)
     if res.returncode != 0:
         raise RuntimeError(
@@ -531,10 +547,12 @@ def main() -> int:
                 run_snapshot_pass(
                     args.bin, args.data, display, "legacy", map_name, gamma, bump_mapping,
                     shots_spec, leg_dir, args.width, args.height, args.timeout,
+                    sonic=suite_id == "enter_sonic",
                 )
                 run_snapshot_pass(
                     args.bin, args.data, display, "modern", map_name, gamma, bump_mapping,
                     shots_spec, mod_dir, args.width, args.height, args.timeout,
+                    sonic=suite_id == "enter_sonic",
                 )
 
                 shot_names = [entry.split(":", 1)[0].strip() for entry in shots_spec.split(";") if entry.strip()]
@@ -556,6 +574,18 @@ def main() -> int:
 
                     stats = compare_rgba(leg_rgba, mod_rgba, lw, lh, diff_out=diff_out)
                     shot_errors: list[str] = []
+                    if suite_id == "enter_sonic":
+                        # Two empty renders would also agree. Check the blue cloud
+                        # stays local before the wave expands toward the camera.
+                        if shot_name == "before":
+                            base_blue = mod_rgba[2::4]
+                        else:
+                            coverage = sum(b > a + 36 for a, b in zip(base_blue, mod_rgba[2::4])) / (lw * lh)
+                            bounds = {"cloud": (0.001, 0.05), "early": (0.05, 0.45), "burst": (0.5, 1.0)}
+                            if shot_name in bounds:
+                                low, high = bounds[shot_name]
+                                if not low <= coverage <= high:
+                                    shot_errors.append(f"Sonic blue coverage {coverage:.1%} outside {low:.1%}–{high:.1%}")
                     if stats["min_a_leg"] != 255 or stats["min_a_mod"] != 255:
                         shot_errors.append(
                             f"non-opaque alpha leak minA=({stats['min_a_leg']},{stats['min_a_mod']})"

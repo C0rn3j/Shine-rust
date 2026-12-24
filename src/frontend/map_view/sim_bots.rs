@@ -1590,12 +1590,12 @@ impl LoadedMap {
                         let loft = if weapon_idx == 3 { 100.0 } else { 0.0 };
                         projectiles.push(Projectile {
                             weapon_idx,
-                            pos: start,
-                            vel: [
+                            pos: if weapon_idx == 8 { start.map(f32::round) } else { start },
+                            vel: if weapon_idx == 8 { spread_dir.map(|v| (v * rules.sonic_speed).round()) } else { [
                                 spread_dir[0] * wdef.projectile_speed + up[0] * loft,
                                 spread_dir[1] * wdef.projectile_speed + up[1] * loft,
                                 spread_dir[2] * wdef.projectile_speed + up[2] * loft,
-                            ],
+                            ] },
                             gravity: wdef.projectile_gravity,
                             bounce: weapon_idx == 3,
                             color: wdef.color,
