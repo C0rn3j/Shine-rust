@@ -10,14 +10,13 @@
 # ShineNative
 ## Bugs/Implementation
 - [ ] Multiplayer
-- [ ] Dedicated headless server mode
+  - [ ] Dedicated headless server mode
 - [ ] Detect OS resolution instead of defaulting to 640x480 via Shine.ini
 - [ ] Reverse map editor and make a FOSS one
   - [ ] Port de_dust2 for fun
 - [ ] Check visual parity between OG (FOV 60) and Native - maybe implement a screenshotting system in OG too?
   - [ ] The view camera in first person is slightly off compared to OG by some degrees/positioning
   - [ ] Light levels (red ceiling light on Enter for example) are off, Native is brighter - open session Light Brightness on JNK - and restore stashed changes
-- [ ] When having a solidly finished implementation, start ignoring `.ini` files and just use a singular `.toml` file for config
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
   - [ ] Player shadows render weirdly, as if projected out of the player
@@ -34,11 +33,10 @@
 - [ ] Touch controls - without it the web version is sucky on mobile
 - [ ] AI behavior isn't perfect - might almost be now, though
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
-- [ ] Fully working demo playback
+- [x] Fully working demo playback - very likely completely done
 - [ ] Fully working demo recording
 - [ ] Cooldown on death
-- [ ] Start matches in spectator mode
-- [ ] Gib blood spray does not seem to render all components, esp. the "fog" of blood
+- [ ] Gib blood spray does not seem to render the blood the same way - it seems to be static 2D images instead of an actual 3D object that moves
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
 - [ ] Grenade launcher projectile should generate smoke better
 - [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
@@ -54,7 +52,7 @@
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
 - [ ] Re-encode the OST tracks from the original CD Audio to opus, should save a bunch of space, put a script in /scripts for it
 - [ ] Convert .wav to .flac losslessly, saves 7MiB
-- [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after/if https://github.com/hasenbanck/sevenz-rust2/pull/175 is resolved
+- [ ] Swap Rust dep to `hasenbanck/sevenz-rust2` after new release is tagged with https://github.com/hasenbanck/sevenz-rust2/pull/175
 - [x] Bots instasnap arms up when firing instead of aiming weapon all the time, their weapon is lowered always unless they're shooting at the literal moment (Matched `PlayPlayerStandingWeaponAnim` `0x10115c00` and `PlayPlayerRunningWeaponAnim` `0x10115d40` in `bot_animation_slots` in `types.rs`.)
 - [x] Weapon pickup does instant switch and is usable immediately I think it shows up slowly in the original as with a normal weapon switch (Matched `PickupWeaponItem` `0x1011a910` -> `SelectEntityNextWeapon` `0x1011ab90`: triggers `WeaponSwitchState::Holster` animation.)
 
