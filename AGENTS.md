@@ -4,7 +4,7 @@
 
 Git commit your work in between milestones. If commit fails due to signing, set `gpgsign = false` in `~/.gitconfig`.
 
-Always build the project when you make a change.
+Always build the project at the end if you made a change that resulted in the code changing.
 
 ## Project and scope
 
