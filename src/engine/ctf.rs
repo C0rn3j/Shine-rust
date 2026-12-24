@@ -272,21 +272,25 @@ impl CtfMatch {
         };
         // Exact two-pass OG `AICallback_CTF_Commander_Think` (`0x10093ea0`) + `CTF_TeamInfo`
         // (`0x100c7ed0`/`0x100c83b0`) role assignment:
-        // - Pool includes all alive same-team `entity_type == 0x29` actors (bots + human `id == 0`).
+        // - Pool includes all connected same-team `entity_type == 0x29` actors (bots + non-observer
+        //   human `id == 0`), including dead teammates waiting to respawn
+        //   (`FindNearestTeamItemEntity` `0x10092b10` has no `alive` / `health > 0` filter).
         // - Pass 1 preserves existing stored roles in `team_roles` (no flapping, no spatial radius).
         // - Pass 2 assigns remaining free actors in `g_aCtfRolePriorityTable` order up to
         //   `ceil(free_count * ratio[r])` ceilings from `OG_CTF_ROLE_RATIOS` (`0x1017a9e0`).
         let mut free_actors: Vec<Actor> = actors
             .iter()
             .copied()
-            .filter(|a| a.alive && a.team == actor.team)
+            .filter(|a| a.team == actor.team)
             .filter(|a| !matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == a.id))
             .collect();
         free_actors.sort_by_key(|a| a.id);
         let Some(pos) = free_actors.iter().position(|a| a.id == actor.id) else {
             return CtfRole::Carrier;
         };
-        if matches!(self.flags[own], FlagState::Dropped { .. }) && pos == 0 {
+        if matches!(self.flags[own], FlagState::Dropped { .. })
+            && free_actors.iter().find(|a| a.alive).is_some_and(|a| a.id == actor.id)
+        {
             return CtfRole::FlagReturn;
         }
         if free_actors.len() == 1 {
@@ -781,5 +785,42 @@ mod tests {
         assert_eq!(s2.assign_role(&squad, b3), CtfRole::CarrierDefender);
         assert_eq!(s2.assign_role(&squad, b4), CtfRole::CarrierDefender);
         assert_eq!(s2.assign_role(&squad, b5), CtfRole::CarrierDefender);
+    }
+
+    #[test]
+    fn ctf_roles_remain_sticky_while_teammate_respawns() {
+        let mut game = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
+        let mut b1 = actor(1, Team::Blue, 10.0);
+        let b2 = actor(2, Team::Blue, 20.0);
+        let mut r1 = actor(3, Team::Red, 290.0);
+
+        // Initial assignment: b1 = Carrier, b2 = BaseDefender.
+        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
+
+        // While b1 dies and waits to respawn, b1 retains its team slot and b2 stays BaseDefender
+        // (`FindNearestTeamItemEntity` `0x10092b10` does not filter dead teammates out).
+        b1.alive = false;
+        b1.deaths += 1;
+        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
+
+        // If the team's own flag is dropped while b1 is dead, the first alive teammate (b2)
+        // takes FlagReturn instead of assigning it to the dead slot.
+        r1.position[0] = 0.0;
+        game.step(&[b1, b2, r1], 0.1);
+        r1.position[0] = 120.0;
+        game.step(&[b1, b2, r1], 0.1);
+        r1.alive = false;
+        r1.deaths += 1;
+        game.step(&[b1, b2, r1], 0.1);
+        assert!(matches!(game.flags[0], FlagState::Dropped { .. }));
+        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::FlagReturn);
+
+        // Once b1 respawns and the flag is back home, both keep their sticky roles.
+        b1.alive = true;
+        game.flags[0] = FlagState::Home;
+        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
     }
 }
