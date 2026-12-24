@@ -736,7 +736,6 @@ generic-parameter,2006bf10,param_1
 generic-parameter,2006f5f0,param_1
 generic-parameter,20081ab0,param_4
 generic-parameter,20081ab0,param_5
-generic-parameter,20082e40,param_4
 generic-parameter,20083930,param_3
 generic-parameter,20085b70,param_2
 generic-parameter,20085f70,param_3
@@ -1481,11 +1480,6 @@ stack-cleanup,200239b0,"undefined __stdcall LookupProceduralSinCosQuadrant(undef
 stack-cleanup,200239b0,"undefined __stdcall LookupProceduralSinCosQuadrant(undefined4 sincos_out, undefined4 table_angle) expected 8 at 20023a80: RET"
 stack-cleanup,200239b0,"undefined __stdcall LookupProceduralSinCosQuadrant(undefined4 sincos_out, undefined4 table_angle) expected 8 at 20023aa3: RET"
 stack-cleanup,200239b0,"undefined __stdcall LookupProceduralSinCosQuadrant(undefined4 sincos_out, undefined4 table_angle) expected 8 at 20023acc: RET"
-stack-cleanup,20026e10,"undefined __stdcall ClipLineAgainstSixTerrainPlanes(undefined4 start, undefined4 end, undefined4 plane_index) expected 12 at 20026e65: RET"
-stack-cleanup,20026e10,"undefined __stdcall ClipLineAgainstSixTerrainPlanes(undefined4 start, undefined4 end, undefined4 plane_index) expected 12 at 20026f00: RET"
-stack-cleanup,20026e10,"undefined __stdcall ClipLineAgainstSixTerrainPlanes(undefined4 start, undefined4 end, undefined4 plane_index) expected 12 at 20026f56: RET"
-stack-cleanup,20026e10,"undefined __stdcall ClipLineAgainstSixTerrainPlanes(undefined4 start, undefined4 end, undefined4 plane_index) expected 12 at 20026f6b: RET"
-stack-cleanup,20026e10,"undefined __stdcall ClipLineAgainstSixTerrainPlanes(undefined4 start, undefined4 end, undefined4 plane_index) expected 12 at 20026f72: RET"
 stack-cleanup,20027530,"int __stdcall FindOrAddTerrainPlaneFromTriangle(OGLTerrainCollisionMesh * collision_mesh, float * vertex0, float * vertex1, float * vertex2) expected 16 at 2002761d: RET"
 stack-cleanup,20027530,"int __stdcall FindOrAddTerrainPlaneFromTriangle(OGLTerrainCollisionMesh * collision_mesh, float * vertex0, float * vertex1, float * vertex2) expected 16 at 20027629: RET"
 stack-cleanup,20027630,"int __stdcall FindOrAddTerrainCollisionPlane(OGLTerrainCollisionMesh * collision_mesh, float * normal, float distance, float * param_4, float * param_5, float * param_6) expected 24 at 200277ea: RET"
@@ -1530,30 +1524,6 @@ stack-cleanup,20041d20,"undefined __stdcall CopyPathWithBackslashes(undefined4 d
 stack-cleanup,20041d20,"undefined __stdcall CopyPathWithBackslashes(undefined4 destination, undefined4 source) expected 8 at 20041d4c: RET"
 stack-cleanup,20041d90,"undefined __stdcall AppendExtensionIfMissing(undefined4 path, undefined4 suffix) expected 8 at 20041def: RET"
 stack-cleanup,20041df0,undefined __stdcall GetFileLengthPreservePosition(undefined4 file) expected 4 at 20041e24: RET
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 200420a1: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 200420d6: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 2004210b: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 20042140: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 20042175: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 200421aa: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 200421df: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 20042259: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 2004229b: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 200422dd: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 2004231f: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 20042361: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 200423a3: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 200423eb: RET"
-stack-cleanup,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input) expected 8 at 20042414: RET"
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 200433df: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 20043437: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 2004347e: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 2004351f: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 200435b5: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 20043648: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 200436c7: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 20043769: RET
-stack-cleanup,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform) expected 4 at 200437fb: RET
 stack-cleanup,200438d0,undefined __stdcall DeformVerticesAlongNormalsWaveWithTexcoords(OGLVertexWaveDeform * deform) expected 4 at 200439ad: RET
 stack-cleanup,200438d0,undefined __stdcall DeformVerticesAlongNormalsWaveWithTexcoords(OGLVertexWaveDeform * deform) expected 4 at 20043a66: RET
 stack-cleanup,20043ec0,"void __stdcall ApplyPositionWaveToTexcoords(OGLTexCoordModTurbulence * modifier, int texcoord_set) expected 8 at 20043f8c: RET"
@@ -1589,53 +1559,7 @@ stack-cleanup,20059300,"undefined __stdcall ResampleTextureRgba(undefined4 desti
 stack-cleanup,20059300,"undefined __stdcall ResampleTextureRgba(undefined4 destination, undefined4 destination_width, undefined4 destination_height, undefined4 source, undefined4 source_width, undefined4 source_height) expected 24 at 200599c5: RET"
 stack-cleanup,200599d0,"undefined __stdcall ReadFromSharedImageMemoryCursor(undefined4 byte_count, undefined4 destination) expected 8 at 20059a00: RET"
 stack-cleanup,20059d20,undefined __stdcall GenerateNormalizationCubeMap(undefined4 face_size) expected 4 at 20059f99: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d10: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d16: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d1c: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d22: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d28: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d2e: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d34: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d3a: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d40: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d46: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d72: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d78: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d7e: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d84: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061d8a: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061da5: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061dab: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061db1: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061db7: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061ddb: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061de1: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061de7: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061ded: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061df3: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061df9: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e19: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e1f: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e25: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e2b: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e31: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e37: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e3d: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e43: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e5a: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e60: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e66: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e6c: RET
-stack-cleanup,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability) expected 4 at 20061e72: RET
 stack-cleanup,2006bf10,"undefined __stdcall GenerateOpaqueRgbaTexturePixels(undefined4 param_1, undefined4 width, undefined4 height) expected 12 at 2006c09b: RET"
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006dfd2: RET 0x4
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006e050: RET 0x4
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006e07c: RET 0x4
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006e0a5: RET 0x4
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006e0d6: RET 0x4
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006e108: RET 0x4
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006e147: RET 0x4
-stack-cleanup,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer) expected 0 at 2006e174: RET 0x4
 stack-cleanup,2006e220,"undefined __stdcall FindOrCreatePixelShader(char * name, int lookup_only) expected 8 at 2006e291: RET"
 stack-cleanup,2006e220,"undefined __stdcall FindOrCreatePixelShader(char * name, int lookup_only) expected 8 at 2006e29f: RET"
 stack-cleanup,2006e220,"undefined __stdcall FindOrCreatePixelShader(char * name, int lookup_only) expected 8 at 2006e342: RET"
@@ -1686,12 +1610,6 @@ stack-cleanup,20081680,"OGLVertexProgram * __stdcall FindOrCreateVertexProgram(c
 stack-cleanup,20081680,"OGLVertexProgram * __stdcall FindOrCreateVertexProgram(char * name, int lookup_only) expected 8 at 200817cb: RET"
 stack-cleanup,20082e00,"undefined __stdcall ComputeDxtSurfaceDataSize(OGLDdsSurfaceDesc2 * surface, undefined4 format_flags) expected 8 at 20082e2f: RET"
 stack-cleanup,20082e30,undefined __stdcall ComputeDecodedSurfaceRgbaSize(OGLDdsSurfaceDesc2 * surface) expected 4 at 20082e3e: RET
-stack-cleanup,20082e40,"undefined __stdcall DecodeDdsSurfaceToRgba(OGLDdsSurfaceDesc2 * source_surface, OGLDdsSurfaceDesc2 * destination_surface, undefined4 destination_pixels, undefined4 param_4) expected 16 at 20082f03: RET"
-stack-cleanup,20082e40,"undefined __stdcall DecodeDdsSurfaceToRgba(OGLDdsSurfaceDesc2 * source_surface, OGLDdsSurfaceDesc2 * destination_surface, undefined4 destination_pixels, undefined4 param_4) expected 16 at 20082f61: RET"
-stack-cleanup,20082e40,"undefined __stdcall DecodeDdsSurfaceToRgba(OGLDdsSurfaceDesc2 * source_surface, OGLDdsSurfaceDesc2 * destination_surface, undefined4 destination_pixels, undefined4 param_4) expected 16 at 20083001: RET"
-stack-cleanup,20082e40,"undefined __stdcall DecodeDdsSurfaceToRgba(OGLDdsSurfaceDesc2 * source_surface, OGLDdsSurfaceDesc2 * destination_surface, undefined4 destination_pixels, undefined4 param_4) expected 16 at 200830bc: RET"
-stack-cleanup,20082e40,"undefined __stdcall DecodeDdsSurfaceToRgba(OGLDdsSurfaceDesc2 * source_surface, OGLDdsSurfaceDesc2 * destination_surface, undefined4 destination_pixels, undefined4 param_4) expected 16 at 20083177: RET"
-stack-cleanup,20082e40,"undefined __stdcall DecodeDdsSurfaceToRgba(OGLDdsSurfaceDesc2 * source_surface, OGLDdsSurfaceDesc2 * destination_surface, undefined4 destination_pixels, undefined4 param_4) expected 16 at 200833b9: RET"
 stack-cleanup,200833c0,"undefined __stdcall BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out) expected 8 at 200834de: RET"
 stack-cleanup,200833c0,"undefined __stdcall BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out) expected 8 at 2008351b: RET"
 stack-cleanup,20083520,"undefined __stdcall BuildDxtInterpolatedAlphaPalette(undefined4 alpha_endpoints, undefined4 palette_out) expected 8 at 200835aa: RET"
@@ -2172,7 +2090,6 @@ undefined-return,20026770,undefined __fastcall GetByteArrayDataOrEmpty(undefined
 undefined-return,200269b0,"undefined __thiscall TraverseTerrainSpatialTreeVisible(OGLTerrain * this, undefined4 plane_mask, undefined4 param_2)"
 undefined-return,20026a90,"undefined __thiscall PropagateTerrainNeighborLod(OGLTerrainSector * this, undefined1 neighbor_lod)"
 undefined-return,20026ce0,undefined DrawTerrainStatusOverlay()
-undefined-return,20026e10,"undefined __stdcall ClipLineAgainstSixTerrainPlanes(undefined4 start, undefined4 end, undefined4 plane_index)"
 undefined-return,20026f80,undefined __fastcall BuildTerrainSectorCollisionPlanes(OGLTerrainSector * sector)
 undefined-return,20027920,undefined TraceTerrainSectorPlanesCached()
 undefined-return,20027be0,"undefined __stdcall ClipTraceIntervalAgainstPlane(undefined4 plane, undefined4 start, undefined4 end, undefined4 enter_fraction, undefined4 exit_fraction, undefined4 enter_updated)"
@@ -2365,8 +2282,6 @@ undefined-return,20041d20,"undefined __stdcall CopyPathWithBackslashes(undefined
 undefined-return,20041d50,undefined CopyPathBeforeExtensionLikeDot()
 undefined-return,20041d90,"undefined __stdcall AppendExtensionIfMissing(undefined4 path, undefined4 suffix)"
 undefined-return,20041df0,undefined __stdcall GetFileLengthPreservePosition(undefined4 file)
-undefined-return,20042050,"undefined __stdcall EvaluateEffectorWaveformAtInput(OGLEffectorWaveform * waveform, undefined4 input)"
-undefined-return,200432f0,undefined __stdcall DeformVerticesAlongNormalsWave(OGLVertexWaveDeform * deform)
 undefined-return,20043800,undefined ApplyVertexWaveDeformPosition()
 undefined-return,200438d0,undefined __stdcall DeformVerticesAlongNormalsWaveWithTexcoords(OGLVertexWaveDeform * deform)
 undefined-return,20043a70,undefined DeformVerticesFromCenter()
@@ -2599,7 +2514,6 @@ undefined-return,20061b60,undefined __stdcall LogGlDepthFunc(undefined4 function
 undefined-return,20061c00,undefined __stdcall LogGlDepthMask(undefined4 enabled)
 undefined-return,20061c40,undefined LogGlDepthRange()
 undefined-return,20061c90,undefined __stdcall LogGlDisable(undefined4 capability)
-undefined-return,20061cd0,undefined __stdcall GetGlCapabilityName(undefined4 capability)
 undefined-return,20061f90,undefined __stdcall LogGlDisableClientState(undefined4 array)
 undefined-return,20062070,"undefined __stdcall LogGlDrawElements(undefined4 mode, undefined4 count, undefined4 index_type, undefined4 indices)"
 undefined-return,20062280,undefined __stdcall LogGlEnable(undefined4 capability)
@@ -2627,7 +2541,6 @@ undefined-return,2006ddc0,"undefined __thiscall FillStride12Grid(void * this, un
 undefined-return,2006de00,"undefined __thiscall ConstructWindowsPbuffer(void * this, undefined4 width, undefined4 height, undefined4 flags)"
 undefined-return,2006de30,undefined DestroyWindowsPbufferResources()
 undefined-return,2006de60,undefined RecreateLostWindowsPbuffer()
-undefined-return,2006dec0,undefined __fastcall CreateWindowsPbufferResources(OGLWindowsPbuffer * pbuffer)
 undefined-return,2006e180,undefined __fastcall MakeWindowsPbufferCurrent(OGLWindowsPbuffer * pbuffer)
 undefined-return,2006e220,"undefined __stdcall FindOrCreatePixelShader(char * name, int lookup_only)"
 undefined-return,2006e350,undefined DeletePixelShader()
@@ -2752,7 +2665,6 @@ undefined-return,20082600,undefined DecodeDdsMipLevels()
 undefined-return,20082da0,undefined ComputeDxtBlockDataSize()
 undefined-return,20082e00,"undefined __stdcall ComputeDxtSurfaceDataSize(OGLDdsSurfaceDesc2 * surface, undefined4 format_flags)"
 undefined-return,20082e30,undefined __stdcall ComputeDecodedSurfaceRgbaSize(OGLDdsSurfaceDesc2 * surface)
-undefined-return,20082e40,"undefined __stdcall DecodeDdsSurfaceToRgba(OGLDdsSurfaceDesc2 * source_surface, OGLDdsSurfaceDesc2 * destination_surface, undefined4 destination_pixels, undefined4 param_4)"
 undefined-return,200833c0,"undefined __stdcall BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out)"
 undefined-return,20083520,"undefined __stdcall BuildDxtInterpolatedAlphaPalette(undefined4 alpha_endpoints, undefined4 palette_out)"
 undefined-return,20083630,undefined SkipScriptComments()

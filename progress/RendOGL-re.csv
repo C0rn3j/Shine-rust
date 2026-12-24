@@ -486,7 +486,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20026b90,AdjustVisibleTerrainNeighborLods,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20026c70,RenderVisibleTerrain,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20026ce0,DrawTerrainStatusOverlay,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20026e10,ClipLineAgainstSixTerrainPlanes,unclassified,False,unknown,review,decompiler-warning|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20026e10,ClipLineAgainstSixTerrainPlanes,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20026f80,BuildTerrainSectorCollisionPlanes,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027530,FindOrAddTerrainPlaneFromTriangle,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027630,FindOrAddTerrainCollisionPlane,unclassified,False,unknown,review,decompiler-warning|generic-parameter|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -793,7 +793,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20041d90,AppendExtensionIfMissing,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041df0,GetFileLengthPreservePosition,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041e30,EvaluateEffectorWaveformAtGlobalTime,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20042050,EvaluateEffectorWaveformAtInput,unclassified,False,unknown,review,decompiler-warning|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20042050,EvaluateEffectorWaveformAtInput,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042460,ComputeVertexSpecularAlpha,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042610,ComputeVertexSpecularAlphaWithPointLights,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20042840,AccumulatePointLightSpecularAlpha,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -807,7 +807,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200430e0,GenerateVertDecayAlpha,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200431e0,ApplyRgbGenWaveformToBatchColors,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043280,ApplyAlphaGenWaveformToBatchColors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200432f0,DeformVerticesAlongNormalsWave,unclassified,False,unknown,review,decompiler-warning|register-or-stack|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200432f0,DeformVerticesAlongNormalsWave,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043800,ApplyVertexWaveDeformPosition,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200438d0,DeformVerticesAlongNormalsWaveWithTexcoords,unclassified,False,unknown,review,decompiler-warning|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043a70,DeformVerticesFromCenter,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1125,7 +1125,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20061c00,LogGlDepthMask,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20061c40,LogGlDepthRange,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20061c90,LogGlDisable,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20061cd0,GetGlCapabilityName,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20061cd0,GetGlCapabilityName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20061f90,LogGlDisableClientState,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20062070,LogGlDrawElements,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20062280,LogGlEnable,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1158,7 +1158,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2006de00,ConstructWindowsPbuffer,unclassified,False,unknown,review,undefined-return|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2006de30,DestroyWindowsPbufferResources,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2006de60,RecreateLostWindowsPbuffer,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2006dec0,CreateWindowsPbufferResources,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2006dec0,OGLWindowsPbuffer::CreateWindowsPbufferResources,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2006e180,MakeWindowsPbufferCurrent,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2006e220,FindOrCreatePixelShader,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2006e350,DeletePixelShader,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1341,7 +1341,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20082da0,ComputeDxtBlockDataSize,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20082e00,ComputeDxtSurfaceDataSize,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20082e30,ComputeDecodedSurfaceRgbaSize,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20082e40,DecodeDdsSurfaceToRgba,unclassified,False,unknown,review,decompiler-warning|generic-parameter|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20082e40,DecodeDdsSurfaceToRgba,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200833c0,BuildDxtColorPalette,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20083520,BuildDxtInterpolatedAlphaPalette,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20083610,SIPL.DLL::iplDeallocateHeader,thunk,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

@@ -2565,7 +2565,6 @@ register-or-stack,10014a80,unaff_EDI
 register-or-stack,10015ae0,unaff_FS_OFFSET
 register-or-stack,10015ed2,unaff_EBP
 register-or-stack,10017050,unaff_FS_OFFSET
-register-or-stack,10017480,unaff_ESI
 register-or-stack,10018d60,unaff_EBX
 register-or-stack,10019000,unaff_EDI
 register-or-stack,100193ca,unaff_EBP
@@ -3086,8 +3085,6 @@ register-or-stack,10148180,in_stack_00002804 in_stack_00002808
 register-or-stack,1014af60,in_stack_00000008
 register-or-stack,1014d6b0,unaff_retaddr
 register-or-stack,1014d940,unaff_retaddr
-register-or-stack,1014e6b0,unaff_EDI
-register-or-stack,1014e910,unaff_EDI
 register-or-stack,101509c0,unaff_retaddr
 register-or-stack,10150a97,unaff_EBP
 register-or-stack,10150b17,unaff_EBP
@@ -3575,10 +3572,6 @@ stack-cleanup,10001cc0,"void __cdecl NetworkWritePlayerStateDelta(ShineSizeBuffe
 stack-cleanup,10001cc0,"void __cdecl NetworkWritePlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 100020c5: RET 0xc"
 stack-cleanup,100020d0,"void __cdecl NetworkReadPlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 10002500: RET 0xc"
 stack-cleanup,10007bb0,"ClientSpriteObject * __cdecl ClientCreateTimedMediaEffect(float * origin, float * delta, float radius, float * color, float duration, float start_time, uint flags, int media_id) expected 0 at 10007cd1: RET 0x20"
-stack-cleanup,10007f60,"void __thiscall ClientUpdateTrajectoryTrailEffects(CCObject * this, CCObject * obj, float trail_param) expected 8 at 10008060: RET 0x4"
-stack-cleanup,10007f60,"void __thiscall ClientUpdateTrajectoryTrailEffects(CCObject * this, CCObject * obj, float trail_param) expected 8 at 1000808a: RET 0x4"
-stack-cleanup,10007f60,"void __thiscall ClientUpdateTrajectoryTrailEffects(CCObject * this, CCObject * obj, float trail_param) expected 8 at 100080a6: RET 0x4"
-stack-cleanup,10007f60,"void __thiscall ClientUpdateTrajectoryTrailEffects(CCObject * this, CCObject * obj, float trail_param) expected 8 at 10008187: RET 0x4"
 stack-cleanup,10008a90,"void __cdecl ClientPlayEntitySoundByIndex(int channel, int entity_num, int sound_index, int loop_or_attenuation) expected 0 at 10008b50: RET 0x10"
 stack-cleanup,10008d90,"void __cdecl ClientPlayGlobalSoundByIndex(int channel, int sound_index, int flags) expected 0 at 10008dc6: RET 0xc"
 stack-cleanup,1000a040,void __cdecl ClientResolveWeaponMedia(CItemDef * item_def) expected 0 at 1000a0af: RET 0x4
@@ -3586,11 +3579,6 @@ stack-cleanup,1000a5d0,"void __cdecl ParsePipeDelimitedFloatVectors(CLightStyle 
 stack-cleanup,1000a7e0,"void __cdecl CopyFloatVectorArray(CLightStyle * pSrc, CLightStyle * pDst) expected 0 at 1000a877: RET 0x8"
 stack-cleanup,1000a7e0,"void __cdecl CopyFloatVectorArray(CLightStyle * pSrc, CLightStyle * pDst) expected 0 at 1000a87f: RET 0x8"
 stack-cleanup,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, void * this_ptr, int trace_hit, float * pos, float radius) expected 16 at 1000ad1e: RET 0xc"
-stack-cleanup,1000b4e0,void __cdecl ClientMediaPrecacheEntry(ClientMediaVariant * variant) expected 0 at 1000b5c6: RET 0x4
-stack-cleanup,1000b4e0,void __cdecl ClientMediaPrecacheEntry(ClientMediaVariant * variant) expected 0 at 1000b5ff: RET 0x4
-stack-cleanup,1000b4e0,void __cdecl ClientMediaPrecacheEntry(ClientMediaVariant * variant) expected 0 at 1000b61b: RET 0x4
-stack-cleanup,1000b4e0,void __cdecl ClientMediaPrecacheEntry(ClientMediaVariant * variant) expected 0 at 1000b64c: RET 0x4
-stack-cleanup,1000b4e0,void __cdecl ClientMediaPrecacheEntry(ClientMediaVariant * variant) expected 0 at 1000b670: RET 0x4
 stack-cleanup,1000df10,void __cdecl ClientTransitionSnapshotObjectState(CCObject * obj) expected 0 at 1000e05a: RET 0x4
 stack-cleanup,1000e350,CCObject * __cdecl ClientGetOrCreateObjectByNumber(int obj_num) expected 0 at 1000e43a: RET 0x4
 stack-cleanup,1000fbd0,void __cdecl ClientInitializeObjectAnimationState(CCObject * obj) expected 0 at 1000fc29: RET 0x8
@@ -3605,13 +3593,6 @@ stack-cleanup,10016370,undefined4 __cdecl ResolveRendererAssetHandle(char * pszN
 stack-cleanup,10016370,undefined4 __cdecl ResolveRendererAssetHandle(char * pszName) expected 0 at 100163a7: RET 0x4
 stack-cleanup,100163b0,int __cdecl ClientLoadSoundIfNamed(char * pszSound_name) expected 0 at 100163c8: RET 0x4
 stack-cleanup,100163b0,int __cdecl ClientLoadSoundIfNamed(char * pszSound_name) expected 0 at 100163cd: RET 0x4
-stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016e29: RET 0x4
-stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016e93: RET 0x4
-stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016ec7: RET 0x4
-stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016f5e: RET 0x4
-stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016f90: RET 0x4
-stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016fb3: RET 0x4
-stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016ffc: RET 0x4
 stack-cleanup,10017130,void __fastcall ClientUpdateWeaponProjectileObject(CCObject * obj) expected 0 at 100172a3: RET 0x4
 stack-cleanup,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, void * this_ptr, int level_id) expected 8 at 1001a238: RET 0x4"
 stack-cleanup,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, void * this_ptr, float dt) expected 8 at 1001bff6: RET 0x4"
@@ -3669,11 +3650,6 @@ stack-cleanup,10054c30,"void __cdecl ServerBuildClientSnapshot(CEntity * client_
 stack-cleanup,100551f0,int __cdecl ServerQueueClientSnapshotMessage(CClient * client) expected 0 at 1005539f: RET 0x4
 stack-cleanup,100551f0,int __cdecl ServerQueueClientSnapshotMessage(CClient * client) expected 0 at 100553c4: RET 0x4
 stack-cleanup,10055470,void __cdecl ServerQueueClientKeepAlive(CClient * client) expected 0 at 100554da: RET 0x4
-stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 10058362: RET 0x4
-stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 10058371: RET 0x4
-stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 100583e2: RET 0x4
-stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 100583f0: RET 0x4
-stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 10058402: RET 0x4
 stack-cleanup,100593a0,"int __cdecl SetEntityAreaPortalState(CEntity * ent, int bOpen) expected 0 at 100593c8: RET 0x8"
 stack-cleanup,10059530,"ServerTraceResult * __cdecl ServerTraceBoxAgainstTransformedObject(ServerTraceResult * out_trace, float * start, float * end, float * mins, float * maxs, int headnode, uint content_mask, float * origin, float * angles, CEntity * ent) expected 0 at 1005983d: RET 0x28"
 stack-cleanup,1005a090,void __cdecl ServerWorldUnlinkObject(CEntity * ent) expected 0 at 1005a0c9: RET 0x4
@@ -3759,11 +3735,6 @@ stack-cleanup,10137020,"void __thiscall SetDirectSound3DBufferConeOrientation(vo
 stack-cleanup,101390e0,void __cdecl ClearDwordPtr(void * * ppOut) expected 0 at 101390ea: RET 0x4
 stack-cleanup,10139b70,"int __cdecl AllocateWaveOutBufferAndDoppler(undefined4 param_1, int pChannel, int pSoundData) expected 0 at 10139bb5: RET 0xc"
 stack-cleanup,10139b70,"int __cdecl AllocateWaveOutBufferAndDoppler(undefined4 param_1, int pChannel, int pSoundData) expected 0 at 10139bee: RET 0xc"
-stack-cleanup,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10139c32: RET 0xc"
-stack-cleanup,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10139c51: RET 0xc"
-stack-cleanup,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10139cdb: RET 0xc"
-stack-cleanup,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10139cf4: RET 0xc"
-stack-cleanup,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10139cff: RET 0xc"
 stack-cleanup,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node) expected 8 at 1013a52a: RET 0x4"
 stack-cleanup,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node) expected 8 at 1013a546: RET 0x4"
 stack-cleanup,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, void * this_ptr, int leaf_ptr) expected 8 at 1013a6b3: RET 0x4"
@@ -3787,11 +3758,6 @@ stack-cleanup,10145950,"void __cdecl GetConsoleAutocompleteItemColor(byte * entr
 stack-cleanup,10145950,"void __cdecl GetConsoleAutocompleteItemColor(byte * entry, uint * out_r, uint * out_g, uint * out_b) expected 0 at 101459cf: RET 0x10"
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d6e: RET 0x18"
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d8b: RET 0x18"
-stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014eb20: RET 0x10"
-stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014eb6c: RET 0x10"
-stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014ebbc: RET 0x10"
-stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014ebcc: RET 0x10"
-stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014ec15: RET 0x10"
 stack-cleanup,10150b2f,"void __cdecl CrtArrayDestructorLoop(undefined4 ptr, undefined4 elem_size, int count, void * dtor) expected 0 at 10150b8a: RET 0x10"
 structure-access,100065c0,10006696 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10007600,1000761f /ghidra-mcp/CEntity offset=1268 width=4 size=1128
@@ -7532,7 +7498,7 @@ untyped-this,101390f0,void __thiscall ClearA3DSoundChannels(void * this)
 untyped-this,10139150,void __thiscall ApplyA3DConsoleVariables(void * this)
 untyped-this,101395c0,"uint __thiscall UpdateA3DListenerTransform(void * this, float * pos, float * vel, float * angles)"
 untyped-this,10139b20,void __thiscall ShutdownDirectSoundComObjects(void * this)
-untyped-this,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index)"
+untyped-this,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, int is_3d, int sound_data, int channel_index)"
 untyped-this,1013a330,"int __thiscall SetA3DInterfacePointer(void * this, void * a3dInterface)"
 untyped-this,1013a350,void __thiscall UpdateA3DBspGeometryCache(void * this)
 untyped-this,1013a470,int __thiscall CheckA3DListenerMovedSignificantly(void * this)
@@ -7603,7 +7569,7 @@ untyped-this,1014c9f0,"int * __thiscall NameTableFindOrAdd(void * this, char * t
 untyped-this,1014dda0,"void __thiscall FreeVariantBufferNode(void * this, void * node)"
 untyped-this,1014e980,"int __thiscall SaveIniConfigFile(void * this, char * pszFilename)"
 untyped-this,1014e9f0,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)"
-untyped-this,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data)"
+untyped-this,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, char * section_name, char * sub_name, void * callback, int user_data)"
 untyped-this,1014ef10,"int __thiscall ConfigSetSectionKeyString(void * this, char * sectionName, char * keyName, char * value)"
 untyped-this,1014f090,"void __thiscall ConfigClearSectionEntry(void * this, char * pszSection, char * pszKey)"
 untyped-this,1014f160,void __thiscall DestructConfigEngineObjectBase(void * this)

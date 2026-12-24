@@ -122,7 +122,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10007bb0,7bb0,ClientCreateTimedMediaEffect,292,__cdecl,False,True,decompiler-warning|stack-cleanup,
 10007ce0,7ce0,ClientSpawnProjectileSmokeTrail,367,__cdecl,False,True,decompiler-warning,
 10007e50,7e50,CCObject::ClientEmitTrajectoryMediaTrail,268,__thiscall,False,True,decompiler-warning,
-10007f60,7f60,CCObject::ClientUpdateTrajectoryTrailEffects,554,__thiscall,False,True,decompiler-warning|stack-cleanup,
+10007f60,7f60,CCObject::ClientUpdateTrajectoryTrailEffects,554,__thiscall,False,True,decompiler-warning,
 10008190,8190,CCObject::EffectEntityAssignEffector,301,__thiscall,False,True,decompiler-warning,
 100082c0,82c0,CCObject::EffectEntityAssignEffectorFromMedia,131,__thiscall,False,True,,
 10008350,8350,CCObject::EffectEntityAssignStoredEffector,27,__thiscall,False,True,,
@@ -165,7 +165,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1000b200,b200,ClientRenderAndExpireMarks,248,__fastcall,False,True,decompiler-warning,
 1000b300,b300,ClientMediaGetVariant,251,__thiscall,False,True,untyped-this,
 1000b400,b400,CClientGame::ClientMediaCollectVariantHandles,212,__thiscall,False,True,structure-access,
-1000b4e0,b4e0,ClientMediaPrecacheEntry,403,__cdecl,False,True,stack-cleanup,
+1000b4e0,b4e0,ClientMediaPrecacheEntry,403,__stdcall,False,True,,
 1000b680,b680,CClientGame::ClientMediaRegisterGroup,237,__thiscall,False,True,structure-access,
 1000b770,b770,ClientPrecacheGameMedia,1782,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 1000be80,be80,ClientGameStaticConstruct,10,unknown,False,True,undefined-return,
@@ -337,13 +337,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100163b0,163b0,ClientLoadSoundIfNamed,32,__cdecl,False,True,stack-cleanup,
 100163d0,163d0,ClientEjectShotgunShellCasing,1076,__cdecl,False,True,decompiler-warning,
 10016810,16810,ClientEjectBulletShellCasing,1127,__cdecl,False,True,decompiler-warning,
-10016c80,16c80,ClientInitializeWeaponMediaEntry,895,__cdecl,False,True,decompiler-warning|stack-cleanup,
+10016c80,16c80,ClientInitializeWeaponMediaEntry,895,__stdcall,False,True,decompiler-warning,
 10017030,17030,ClientClearWeaponMediaInitializedFlags,24,__cdecl,False,True,,
 10017050,17050,ClientPrecacheWeaponMedia,220,__cdecl,False,True,register-or-stack,unaff_FS_OFFSET
 10017130,17130,ClientUpdateWeaponProjectileObject,374,__fastcall,False,True,decompiler-warning|stack-cleanup,
 100172b0,172b0,CClientGame::ClientProjectObjectCollisionMark,273,__thiscall,False,True,decompiler-warning,
 100173d0,173d0,CClientGame::ClientPlayObjectCollisionSound,163,__thiscall,False,True,,
-10017480,17480,ClientUpdateBouncingModelObject,558,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_ESI
+10017480,17480,ClientUpdateBouncingModelObject,558,__fastcall,False,True,decompiler-warning,
 100176b0,176b0,CClientGame::ClientSpawnType6ModelFragment,575,__thiscall,False,True,decompiler-warning,
 100178f0,178f0,CClientGame::ClientSpawnRandomizedModelFragments,267,__thiscall,False,True,decompiler-warning,
 10017a00,17a00,CClientGame::ClientSpawnSpriteTrailAlongSegment,659,__thiscall,False,True,decompiler-warning,
@@ -1430,7 +1430,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100574e0,574e0,ServerQueueClientFormattedMessage14,87,__cdecl,False,True,,
 10057540,57540,ServerQueueClientTimedFormattedMessage15,106,__cdecl,False,True,,
 100575b0,575b0,ServerWriteDiagnosticDumps,3482,unknown,False,True,undefined-return,
-10058350,58350,ResolveEntityModelOrInlineName,181,__cdecl,False,True,stack-cleanup,
+10058350,58350,ResolveEntityModelOrInlineName,181,__stdcall,False,True,,
 10058410,58410,ServerWriteSaveGameFiles,788,unknown,False,True,undefined-return,
 10058730,58730,CServer::ServerLoadSaveGameFiles,1258,__thiscall,False,True,,
 10058c20,58c20,ServerLoadSerializedObjects,635,unknown,False,True,register-or-stack|undefined-return,extraout_EAX
@@ -5267,7 +5267,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10139850,139850,UpdateA3DSoundListenerAndCvars,705,__fastcall,False,True,decompiler-warning,
 10139b20,139b20,ShutdownDirectSoundComObjects,76,__thiscall,False,True,untyped-this,
 10139b70,139b70,AllocateWaveOutBufferAndDoppler,129,__cdecl,False,True,generic-parameter|stack-cleanup,
-10139c00,139c00,AllocateWaveOutChannelSlot,258,__thiscall,False,True,decompiler-warning|stack-cleanup|untyped-this,
+10139c00,139c00,AllocateWaveOutChannelSlot,258,__thiscall,False,True,decompiler-warning|untyped-this,
 10139d10,139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,235,__thiscall,False,True,,
 10139e00,139e00,A3DSoundBackendPlay,1325,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP unaff_EBX unaff_EDI
 1013a330,13a330,SetA3DInterfacePointer,22,__thiscall,False,True,untyped-this,
@@ -5667,13 +5667,13 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1014df10,14df10,ConfigFileLoad,106,unknown,False,True,undefined-return,
 1014dfe0,14dfe0,ConfigParseLines,1658,unknown,False,True,undefined-return,
 1014e660,14e660,ConfigWriteSectionEntryCallback,71,__cdecl,False,True,,
-1014e6b0,14e6b0,ConfigWriteSectionCallback,595,__cdecl,False,True,register-or-stack,unaff_EDI
-1014e910,14e910,SaveIniCallback_1014e910,98,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EDI
+1014e6b0,14e6b0,ConfigWriteSectionCallback,595,__cdecl,False,True,,
+1014e910,14e910,SaveIniCallback_1014e910,98,unknown,False,True,decompiler-warning|undefined-return,
 1014e980,14e980,SaveIniConfigFile,106,__thiscall,False,True,decompiler-warning|untyped-this,
 1014e9f0,14e9f0,LogIniParseErrorAndReturnZero,47,__thiscall,False,True,untyped-this,
 1014ea20,14ea20,ForEachIniSectionKey,97,__stdcall,False,True,,
 1014ea90,14ea90,ConfigEnumerateSectionKeys,105,unknown,False,True,undefined-return,
-1014eb00,14eb00,EnumerateConfigSectionEntries,280,__thiscall,False,True,stack-cleanup|untyped-this,
+1014eb00,14eb00,EnumerateConfigSectionEntries,280,__thiscall,False,True,untyped-this,
 1014ec20,14ec20,ConfigFindSection,107,unknown,False,True,undefined-return,
 1014ec90,14ec90,ConfigFindSectionKey,142,unknown,False,True,undefined-return,
 1014ed20,14ed20,ConfigSetSectionEntryBytes,445,unknown,False,True,undefined-return,
