@@ -29,7 +29,7 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 138 | 83 |
+| `structure-access` | 117 | 66 |
 | `placeholder-field` | 43 | 4 |
 | `untyped-this` | 731 | 140 |
 | `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
@@ -148,12 +148,26 @@ Do not spend turns trying to "fix" these:
   (`0x46c`/`0x468`), `CS_Trigger_Gravity_Object` (`0x7ac`/`0x7a4`), and
   `CS_ViewVoice_Object` (`0x46c`/`0x468`), already annotated on `1015ca3c`,
   `1015cb80`, and `1015cc58`.
-- **Valid array-cursor `structure-access` hits:** `ClientInputButton` (`26` in
-  `ShineEng` `1001c130`/`1001c340` indexing `CClientInput::aButtons[16]`),
-  `CPushedEntityState` (`14` in `ShineEng` `1004aec0` walking `pCVar5[-1]` on
-  `g_aPushed_entities`), `ShineCollisionPlane` (`16` in `ShineEng` `10128400`
-  populating the 12 synthetic box planes), and `OGLEffectorLayer` (`20` in
-  `RendOGL` `200371c0` indexing `effector->layers[1]`).
+- **Valid array-cursor / union / base-embedding `structure-access` hits:**
+  - `RendOGL`: `OGLEffectorLayer` (`20` in `200371c0`/`20058de0` indexing
+    `layers[1]`), `OGLTexCoordModHeader` (`16` remaining in `200371c0` —
+    `OGLTextureLayer::modifiers` is now `OGLTexCoordMod **` 28B union, but high
+    P-code still selects offset-0 `header` during unrolled copies),
+    `OGLRenderElementVtable` (`13` in `200233a0`) & `OGLModelBaseVtable` (`2` in
+    `20013120`/`20013190`) calling derived slots through embedded base
+    `pVtable`, `OGLModelBase` (`7` via shared `g_pCurrent_ogl_model` holding
+    both BSP and SMD models), and `OGLStride12Grid` (`1` in `2006d6f0`, MSVC
+    `delete[]` cookie at `ptr - 4`).
+  - `ShineEng`: `ClientInputButton` (`26`, `CClientInput::aButtons[16]`),
+    `ShineCollisionPlane` (`16`, 12 synthetic box planes),
+    `CPushedEntityState` (`14`, rollback stack cursor `pCVar5[-1]`),
+    `CSmdActionSlot` (`10`, `aSlots[8]`), `CWorldAreaNode` (`7`) &
+    `CWaypointTargetDescriptor` (`7`, negative-offset links), table-end
+    sentinel/stride sweeps (`BuiltInAIProcedureEntry` `6`, `CItemDef` `5`,
+    `ClientMediaVariant` `4`, `CClientEngineState` `2`,
+    `EntityFieldDescriptor` `1`), and derived `CEntity` (`15`)/`UIWindow` (`2`)
+    /`CIdealObject` (`2`) accesses where high P-code propagates base return
+    types (`PickRandomEntityByTargetName`, `apTriggers[0]`).
 - **Required MCP rules:**
   1. Verify baselines with `ghidra_mcp.Session.verify()` before editing.
   2. Call `move_data_type_to_category(..., "/ghidra-mcp")` immediately after
@@ -172,11 +186,18 @@ Do not spend turns trying to "fix" these:
 ## Active Backlog
 
 ### 1. Derived Class Structs & `structure-access` Reduction
-- [x] Added `/ghidra-mcp/SMapsLoop` (`0xd8` bytes, clearing 10 `RuleCvarList`
-  `structure-access` hits in `10050a40`/`10050d00`), typed all 13 extended
-  `FunctionDefinition` slots on `/ghidra-mcp/OGLProceduralBranchVtable`
-  (`+0x40..+0x70`, `116` bytes), and filled `OGLSceneRenderEntry::nLast_render_frame`
-  (`+0x3f8`).
+- [x] Added `/ghidra-mcp/SMapsLoop` (`0xd8` bytes, clearing 13 `RuleCvarList`
+  `structure-access` hits across `10050a40`/`10050d00`/`10050f90`), typed all
+  13 extended `FunctionDefinition` slots on `/ghidra-mcp/OGLProceduralBranchVtable`
+  (`+0x40..+0x70`, `116` bytes), extended `/ghidra-mcp/OGLAllocatorVtable`
+  (`12` → `20`B, clearing 2 hits), created `/ghidra-mcp/OGLTexCoordMod` union
+  (`28`B, clearing 13 hits with `200371c0`/`2004a040` cursor typing), typed
+  `g_pConsole_window` (`1029d1f4`), `DAT_1029c79c`, and `UIBuildWindowFromConfig`
+  as `UIFrameWindow *` (clearing 11 `UIWindow` hits), fixed
+  `CreateDoorTriggerVolumeEntity` (`100710f0`), `1006e160`, `1006e510`,
+  `10097460`, `100ed090`, and `2000f0d0` (total `structure-access`:
+  `ShineEng` `148` → `117`, `RendOGL` `83` → `66`), and filled
+  `OGLSceneRenderEntry::nLast_render_frame` (`+0x3f8`).
 - [ ] Create inheritance-embedded structs under `/ghidra-mcp/` for remaining
   instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
   `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and
