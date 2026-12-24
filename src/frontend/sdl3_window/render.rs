@@ -6,11 +6,103 @@ use super::session::*;
 use super::settings::*;
 use super::*;
 
+// Keep the clock with the logical widget as windows move and labels change.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+enum Control {
+    Main(usize), Pause(usize), Welcome, Quit(bool), Console, Close(usize),
+    Mission(usize), Skill, Category(usize), Back, Setting(usize, usize),
+    Binding(usize), ResolutionList, Scrollbar, Skin, DemoList,
+    GraphicsLeft(usize), GraphicsRight(usize), Quality(usize), GameOption(usize),
+}
+
+#[derive(Default)]
+pub(super) struct MenuPulses {
+    starts: std::cell::RefCell<std::collections::HashMap<Control, f64>>,
+}
+
+impl MenuPulses {
+    // ShineEng 10039b50: sample only when drawn focused; refocusing within
+    // the same cycle keeps its phase. A late frame starts a fresh cycle.
+    fn sample(&self, control: Control, focused: bool, now: f64) -> Option<f32> {
+        if !focused { return None; }
+        let mut starts = self.starts.borrow_mut();
+        let start = starts.entry(control).or_insert(now);
+        let elapsed = now - *start;
+        if elapsed > 314.0 / 100.0 {
+            *start = now;
+            return Some(0.0);
+        }
+        Some(elapsed.sin() as f32)
+    }
+}
+
+#[test]
+fn menu_pulse_is_per_control_and_restarts_on_first_late_frame() {
+    let pulses = MenuPulses::default();
+    let a = Control::Main(0);
+    let b = Control::Main(1);
+    assert_eq!(pulses.sample(a, false, 0.), None);
+    assert_eq!(pulses.sample(a, true, 10.), Some(0.));
+    assert_eq!(pulses.sample(a, false, 11.), None);
+    assert_eq!(pulses.sample(b, true, 11.), Some(0.));
+    assert_eq!(pulses.sample(a, true, 10. + std::f64::consts::FRAC_PI_2), Some(1.));
+    assert_eq!(pulses.sample(b, true, 12.), Some(1f32.sin()));
+    assert!(pulses.sample(a, true, 13.139).unwrap() < 0.003);
+    assert_eq!(pulses.sample(a, true, 14.5), Some(0.));
+    assert_eq!(pulses.sample(a, true, 15.5), Some(1f32.sin()));
+}
+
+#[test]
+#[ignore = "requires staged menu assets and an SDL display"]
+fn staged_menu_shimmer() {
+    let mut window = Sdl3Window::open("Menu shimmer", 800, 600, false, 24, 8).unwrap();
+    window.welcome_open = false;
+    window.selected_button = Some(2);
+    let button = &window.layout.settings_buttons[0];
+    window.mouse_vx = button.x + button.w * 0.5;
+    window.mouse_vy = button.y + button.h * 0.5;
+    assert!(window.font.is_some());
+    let capture = |seconds| unsafe {
+        glViewport(0, 0, 800, 600);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glOrtho(0., 800., 600., 0., -1., 1.);
+        glMatrixMode(GL_MODELVIEW);
+        glLoadIdentity();
+        glDisable(GL_TEXTURE_2D);
+        glDisable(GL_DEPTH_TEST);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        window.draw_sub_window_ui(2, seconds);
+        crate::frontend::gl_backend::flush_frame();
+        let mut pixels = vec![0u8; 800 * 600 * 4];
+        glReadPixels(0, 0, 800, 600, GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_mut_ptr().cast());
+        assert_eq!(crate::frontend::gl_backend::glGetError(), 0);
+        pixels
+    };
+    let start = capture(0.);
+    let peak = capture(std::f64::consts::FRAC_PI_2);
+    let reset = capture(3.2);
+    assert_eq!(start.iter().zip(&reset).filter(|(a, b)| a != b).count(), 0);
+    let button = &window.layout.settings_buttons[0];
+    let mut changed = 0;
+    for (i, (a, b)) in start.chunks_exact(4).zip(peak.chunks_exact(4)).enumerate() {
+        if a[..3] == b[..3] { continue; }
+        let (x, y) = ((i % 800) as f32 + 0.5, 599.5 - (i / 800) as f32);
+        assert!((button.x..=button.x + button.w).contains(&x));
+        assert!((button.y..=button.y + button.h).contains(&y));
+        if y < button.y + button.h - 5. { changed += 1; }
+    }
+    assert!(changed > 0);
+}
+
 impl Sdl3Window {
     pub fn clear_and_swap(&mut self) {
         unsafe { self.set_game_viewport(); }
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
         self.last_frame_time = Instant::now();
+        let menu_time = self.start_time.elapsed().as_secs_f64();
         if let Some(sess) = &mut self.game_session {
             sess.announcement_remaining = (sess.announcement_remaining - dt).max(0.0);
         }
@@ -1299,22 +1391,23 @@ impl Sdl3Window {
                 }
                 if self.pause_menu_open {
                     if let Some(idx) = self.selected_button {
-                        self.draw_sub_window_ui(idx);
+                        self.draw_sub_window_ui(idx, menu_time);
                     } else {
                         let pm = &self.layout.pause_menu;
                         draw_og_window(pm.x, pm.y, pm.w, pm.h, &pm.title, self.font.as_ref());
-                        for btn in &pm.buttons {
+                        for (i, btn) in pm.buttons.iter().enumerate() {
                             let hovered = !self.console_open
                                 && self.mouse_vx >= btn.x
                                 && self.mouse_vx <= btn.x + btn.w
                                 && self.mouse_vy >= btn.y
                                 && self.mouse_vy <= btn.y + btn.h;
-                            draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
+                            let pulse = self.menu_pulses.sample(Control::Pause(i), hovered && !self.quit_confirm_open, menu_time);
+                            draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, pulse, self.font.as_ref());
                         }
                     }
                 }
                 if self.quit_confirm_open {
-                    self.draw_quit_confirm_dialog(w, h);
+                    self.draw_quit_confirm_dialog(w, h, menu_time);
                 }
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
@@ -1370,17 +1463,18 @@ impl Sdl3Window {
                     title_font,
                 );
 
-                for btn in &self.layout.buttons {
+                for (i, btn) in self.layout.buttons.iter().enumerate() {
                     let hovered = !self.console_open
                         && !self.welcome_open
                         && self.mouse_vx >= btn.x
                         && self.mouse_vx <= btn.x + btn.w
                         && self.mouse_vy >= btn.y
                         && self.mouse_vy <= btn.y + btn.h;
-                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, self.font.as_ref());
+                    let pulse = self.menu_pulses.sample(Control::Main(i), hovered && !self.quit_confirm_open, menu_time);
+                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, pulse, self.font.as_ref());
                 }
             } else if let Some(idx) = self.selected_button {
-                self.draw_sub_window_ui(idx);
+                self.draw_sub_window_ui(idx, menu_time);
             }
 
             if self.welcome_open {
@@ -1402,12 +1496,13 @@ impl Sdl3Window {
                         && self.mouse_vx <= ok.x + ok.w
                         && self.mouse_vy >= ok.y
                         && self.mouse_vy <= ok.y + ok.h;
-                    draw_og_button(ok.x, ok.y, ok.w, ok.h, &ok.label, hovered, Some(font));
+                    let pulse = self.menu_pulses.sample(Control::Welcome, hovered && !self.quit_confirm_open, menu_time);
+                    draw_og_button(ok.x, ok.y, ok.w, ok.h, &ok.label, pulse, Some(font));
                 }
             }
 
             if self.quit_confirm_open {
-                self.draw_quit_confirm_dialog(w, h);
+                self.draw_quit_confirm_dialog(w, h, menu_time);
             }
             // Bottom-left Console button (UIInitializeMenuSystem: X=20, Y=h-51, W=100, H=21)
             {
@@ -1416,7 +1511,8 @@ impl Sdl3Window {
                     && self.mouse_vx <= cb.x + cb.w
                     && self.mouse_vy >= cb.y
                     && self.mouse_vy <= cb.y + cb.h;
-                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open || hovered, self.font.as_ref());
+                let pulse = self.menu_pulses.sample(Control::Console, hovered && !self.console_open && !self.welcome_open && !self.quit_confirm_open, menu_time);
+                draw_desk_button(cb.x, cb.y, cb.w, cb.h, &cb.label, self.console_open, pulse, self.font.as_ref());
             }
 
             // Bottom-right keyboard/language indicator & clock (UIBuildMainMenu: w-100, w-60, h-20)
@@ -1439,7 +1535,7 @@ impl Sdl3Window {
         }
     }
 
-    pub(super) unsafe fn draw_sub_window_ui(&self, idx: usize) { unsafe {
+    unsafe fn draw_sub_window_ui(&self, idx: usize, now: f64) { unsafe {
         let win = &self.layout.sub_windows[idx.min(4)];
         let (px, py, pw, ph) = self.active_sub_window_rect(idx);
         let title: &[u8] = if idx == 2 && self.settings_sub == Some(2) {
@@ -1452,7 +1548,13 @@ impl Sdl3Window {
             &win.title
         };
         draw_og_window(px, py, pw, ph, title, self.font.as_ref());
-        draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", false, self.font.as_ref());
+        let enabled = !self.console_open && !self.quit_confirm_open && !self.welcome_open;
+        let pulse = |id, focused: bool| self.menu_pulses.sample(id, enabled && focused, now);
+        let over = |x: f32, y: f32, w: f32, h: f32| {
+            (x..=x + w).contains(&self.mouse_vx) && (y..=y + h).contains(&self.mouse_vy)
+        };
+        let close = pulse(Control::Close(idx), over(px + pw - 20., py + 3., 16., 16.));
+        draw_og_button(px + pw - 20.0, py + 3.0, 16.0, 16.0, b"X", close, self.font.as_ref());
                 if let Some(font) = &self.font {
                     let black = [0.05, 0.05, 0.06, 1.0];
                     match idx {
@@ -1572,29 +1674,37 @@ impl Sdl3Window {
                                     [0.82, 0.84, 0.87, 0.90]
                                 };
                                 draw_bevel_box(sp.skill_x, ry, sp.skill_w, 16.0, fill, selected);
-                                let tc = if selected { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                let alpha = pulse(Control::Skill, !selected && over(sp.skill_x, ry, sp.skill_w, 16.));
+                                let tc = if selected { [0.96, 0.98, 1.0, 1.0] } else { [0.05, 0.05, 0.06, alpha.unwrap_or(1.)] };
                                 draw_bitmap_text_colored(font, label, sp.skill_x + 8.0, ry + 1.0, 1.0, 1.0, tc);
                             }
 
-                            for btn in [&sp.prev_btn, &sp.next_btn, &sp.start_btn, &sp.close_btn] {
+                            for (i, btn) in [&sp.prev_btn, &sp.next_btn, &sp.start_btn, &sp.close_btn].into_iter().enumerate() {
                                 let hovered = !self.console_open
                                     && self.mouse_vx >= btn.x
                                     && self.mouse_vx <= btn.x + btn.w
                                     && self.mouse_vy >= btn.y
                                     && self.mouse_vy <= btn.y + btn.h;
-                                draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, Some(font));
+                                draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, pulse(Control::Mission(i), hovered), Some(font));
                             }
                         }
                         1 => {
                             // Multiplayer ([MGWnd])
                             draw_bitmap_text_colored(font, b"Network: UDP port 27960", px + 14.0, py + 38.0, 1.0, 1.0, black);
                             draw_bitmap_text_colored(font, b"Modes: Deathmatch, TeamDM, CTF", px + 14.0, py + 62.0, 1.0, 1.0, black);
-                            draw_og_button(px + 12.0, py + 100.0, 168.0, 24.0, b"Host Server", false, Some(font));
-                            draw_og_button(px + 196.0, py + 100.0, 168.0, 24.0, b"Find Servers", false, Some(font));
+                            draw_og_button(px + 12.0, py + 100.0, 168.0, 24.0, b"Host Server", None, Some(font));
+                            draw_og_button(px + 196.0, py + 100.0, 168.0, 24.0, b"Find Servers", None, Some(font));
                         }
                         2 => {
                             // Settings ([SetWnd]): 7 OG category buttons or active category
                             if let Some(cat) = self.settings_sub {
+                                // 10041d30: the entire choice group shares one clock.
+                                // The selected item stays opaque even under the pointer.
+                                let choice = |id, x, y, width, selected: bool, enabled: bool, label: &[u8]| {
+                                    let focused = enabled && !selected && !self.resolution_dropdown_open
+                                        && self.active_slider.is_none() && over(x, y, width, 16.);
+                                    draw_og_checkbox_state(x, y, selected, enabled, label, pulse(id, focused), Some(font));
+                                };
                                 let cat_name = self.layout.settings_buttons.get(cat).map(|b| b.label.as_slice()).unwrap_or(b"Settings");
                                 if cat != 1 && cat != 2 && cat != 3 && cat != 4 && !(cat == 0 && self.bindings_open) {
                                     draw_bitmap_text_colored(font, cat_name, px + 14.0, py + 32.0, 1.0, 1.0, black);
@@ -1606,7 +1716,8 @@ impl Sdl3Window {
                                                 let label = format!("{name}: {}", binding_label(self.controls_settings.keys[i]));
                                                 let y = py + 32.0 + i as f32 * 28.0;
                                                 let hovered = !self.console_open && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
-                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                                let active = self.binding_wait.map_or(hovered, |key| key == i);
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), pulse(Control::Binding(i), active), Some(font));
                                             }
                                         } else {
                                             let rows = [
@@ -1617,9 +1728,10 @@ impl Sdl3Window {
                                             for (i, label) in rows.iter().enumerate() {
                                                 let y = py + 60.0 + i as f32 * 28.0;
                                                 let hovered = !self.console_open && audio_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
-                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                                draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), pulse(Control::Setting(cat, i), hovered), Some(font));
                                             }
-                                            draw_og_button(px + 12.0, py + 144.0, 236.0, 24.0, b"Movement keys", false, Some(font));
+                                            let keys = pulse(Control::Setting(cat, 3), over(px + 12., py + 144., 236., 24.));
+                                            draw_og_button(px + 12.0, py + 144.0, 236.0, 24.0, b"Movement keys", keys, Some(font));
                                         }
                                     }
                                     1 => {
@@ -1642,7 +1754,7 @@ impl Sdl3Window {
                                             slider_fraction(i32::from(self.audio_settings.music), 0, 100),
                                             DISPLAY_SLIDER_TRACK_OFFSET_X,
                                             DISPLAY_SLIDER_TRACK_W,
-                                            music_active,
+                                            pulse(Control::Setting(cat, 0), music_active),
                                             Some(font),
                                         );
 
@@ -1662,7 +1774,7 @@ impl Sdl3Window {
                                             slider_fraction(i32::from(self.audio_settings.effects), 0, 100),
                                             DISPLAY_SLIDER_TRACK_OFFSET_X,
                                             DISPLAY_SLIDER_TRACK_W,
-                                            fx_active,
+                                            pulse(Control::Setting(cat, 1), fx_active),
                                             Some(font),
                                         );
 
@@ -1677,7 +1789,7 @@ impl Sdl3Window {
                                             let hovered = !self.console_open
                                                 && self.active_slider.is_none()
                                                 && sound_settings_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == i);
-                                            draw_og_button(px + rx, py + ry, rw, rh, label.as_bytes(), hovered, Some(font));
+                                            draw_og_button(px + rx, py + ry, rw, rh, label.as_bytes(), pulse(Control::Setting(cat, i), hovered), Some(font));
                                         }
                                     }
                                     2 => {
@@ -1710,7 +1822,7 @@ impl Sdl3Window {
                                                 && !self.resolution_dropdown_open
                                                 && self.active_slider.is_none()
                                                 && display_row(self.mouse_vx - px, self.mouse_vy - py).is_some_and(|(row, _)| row == *i);
-                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), hovered, Some(font));
+                                            draw_og_button(px + 12.0, y, 236.0, 24.0, label.as_bytes(), pulse(Control::Setting(cat, *i), hovered), Some(font));
                                         }
 
                                         let res_label = format!(
@@ -1729,7 +1841,7 @@ impl Sdl3Window {
                                             24.0,
                                             res_label.as_bytes(),
                                             self.resolution_dropdown_open,
-                                            res_hovered,
+                                            pulse(Control::Setting(cat, 1), res_hovered && !self.resolution_dropdown_open),
                                             Some(font),
                                         );
 
@@ -1750,7 +1862,7 @@ impl Sdl3Window {
                                             slider_fraction(self.display_settings.fov, FOV_MIN, FOV_MAX),
                                             DISPLAY_SLIDER_TRACK_OFFSET_X,
                                             DISPLAY_SLIDER_TRACK_W,
-                                            fov_active,
+                                            pulse(Control::Setting(cat, 5), fov_active),
                                             Some(font),
                                         );
 
@@ -1771,7 +1883,7 @@ impl Sdl3Window {
                                             slider_fraction(self.display_settings.brightness, BRIGHTNESS_MIN, BRIGHTNESS_MAX),
                                             DISPLAY_SLIDER_TRACK_OFFSET_X,
                                             DISPLAY_SLIDER_TRACK_W,
-                                            br_active,
+                                            pulse(Control::Setting(cat, 6), br_active),
                                             Some(font),
                                         );
 
@@ -1814,12 +1926,12 @@ impl Sdl3Window {
                                         for row in 0..9 {
                                             let y = py + 42.0 + row as f32 * 20.0;
                                             draw_bitmap_text_colored(font, ADV_LEFT_LABELS[row], adv_x, y + 1.0, 1.0, 1.0, black);
-                                            draw_og_checkbox_state(adv_x + adv_layout.left_yes_x, y, left_vals[row], true, yes_lbl, Some(font));
-                                            draw_og_checkbox_state(adv_x + adv_layout.left_no_x, y, !left_vals[row], true, no_lbl, Some(font));
+                                            choice(Control::GraphicsLeft(row), adv_x + adv_layout.left_yes_x, y, adv_layout.yes_hit_w, left_vals[row], true, yes_lbl);
+                                            choice(Control::GraphicsLeft(row), adv_x + adv_layout.left_no_x, y, adv_layout.no_hit_w, !left_vals[row], true, no_lbl);
 
                                             draw_bitmap_text_colored(font, ADV_RIGHT_LABELS[row], adv_x + adv_layout.right_label_x, y + 1.0, 1.0, 1.0, black);
-                                            draw_og_checkbox_state(adv_x + adv_layout.right_yes_x, y, right_vals[row], true, yes_lbl, Some(font));
-                                            draw_og_checkbox_state(adv_x + adv_layout.right_no_x, y, !right_vals[row], true, no_lbl, Some(font));
+                                            choice(Control::GraphicsRight(row), adv_x + adv_layout.right_yes_x, y, adv_layout.yes_hit_w, right_vals[row], true, yes_lbl);
+                                            choice(Control::GraphicsRight(row), adv_x + adv_layout.right_no_x, y, adv_layout.no_hit_w, !right_vals[row], true, no_lbl);
                                         }
 
                                         let hdiv_w = (pw - DISPLAY_ADV_X - 12.0).max(0.0);
@@ -1861,13 +1973,14 @@ impl Sdl3Window {
                                             let y = py + 230.0 + i as f32 * 20.0;
                                             draw_bitmap_text_colored(font, ADV_BOTTOM_LABELS[i], adv_x, y + 1.0, 1.0, 1.0, black);
                                             for (j, (opt_label, selected)) in opts.iter().enumerate() {
-                                                draw_og_checkbox_state(
+                                                choice(
+                                                    Control::Quality(i),
                                                     adv_x + adv_layout.quality_opt_x + j as f32 * adv_layout.quality_opt_step,
                                                     y,
+                                                    (adv_layout.quality_opt_step - 4.).max(40.),
                                                     *selected,
                                                     true,
                                                     opt_label,
-                                                    Some(font),
                                                 );
                                             }
                                         }
@@ -1901,8 +2014,9 @@ impl Sdl3Window {
                                                 }
                                                 let label = format!("{rw}x{rh}");
                                                 let ratio_label = format!("({})", format_aspect_ratio(rw, rh));
-                                                let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { black };
-                                                let rc = if selected { [0.85, 0.90, 0.98, 1.0] } else { [0.34, 0.37, 0.42, 1.0] };
+                                                let alpha = pulse(Control::ResolutionList, hovered && !selected).unwrap_or(1.);
+                                                let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { [0.05, 0.05, 0.06, alpha] };
+                                                let rc = if selected { [0.85, 0.90, 0.98, 1.0] } else { [0.34, 0.37, 0.42, alpha] };
                                                 draw_bitmap_text_colored(font, label.as_bytes(), dx + 8.0, iy + 3.0, 1.0, 1.0, tc);
                                                 let rw_px = measure_bitmap_text_width(font, ratio_label.as_bytes(), 1.0);
                                                 draw_bitmap_text_colored(
@@ -1922,8 +2036,8 @@ impl Sdl3Window {
                                                 let thumb_hovered = self.res_scrollbar_drag.is_some()
                                                     || (self.mouse_vx >= sb_x && self.mouse_vx <= sb_x + sb_w
                                                         && self.mouse_vy >= thumb_y && self.mouse_vy <= thumb_y + thumb_h);
-                                                let thumb_fill = if thumb_hovered {
-                                                    [0.64, 0.68, 0.75, 1.0]
+                                                let thumb_fill = if let Some(alpha) = pulse(Control::Scrollbar, thumb_hovered) {
+                                                    [0.64, 0.68, 0.75, alpha]
                                                 } else {
                                                     [0.52, 0.56, 0.62, 1.0]
                                                 };
@@ -1955,8 +2069,8 @@ impl Sdl3Window {
                                             let y = py + 28.0 + row as f32 * 20.0;
                                             let lc = if *enabled { black } else { disabled_col };
                                             draw_bitmap_text_colored(font, label, px + 12.0, y + 1.0, 1.0, 1.0, lc);
-                                            draw_og_checkbox_state(px + 232.0, y, *val, *enabled, yes_lbl, Some(font));
-                                            draw_og_checkbox_state(px + 292.0, y, !*val, *enabled, no_lbl, Some(font));
+                                            choice(Control::GameOption(row), px + 232.0, y, 52., *val, *enabled, yes_lbl);
+                                            choice(Control::GameOption(row), px + 292.0, y, 52., !*val, *enabled, no_lbl);
                                         }
                                     }
                                     4 => {
@@ -1975,7 +2089,7 @@ impl Sdl3Window {
                                             PLAYER_LANG_RECT.2,
                                             PLAYER_LANG_RECT.3,
                                             lang.as_bytes(),
-                                            lang_hov,
+                                            pulse(Control::Setting(cat, 0), lang_hov),
                                             Some(font),
                                         );
 
@@ -2021,7 +2135,7 @@ impl Sdl3Window {
                                             PLAYER_MODEL_RECT.2,
                                             PLAYER_MODEL_RECT.3,
                                             model_label.as_bytes(),
-                                            model_hov,
+                                            pulse(Control::Setting(cat, 1), model_hov),
                                             Some(font),
                                         );
 
@@ -2048,7 +2162,8 @@ impl Sdl3Window {
                                             draw_bevel_box(bx, by, btn_w, PLAYER_COLOR_RECT.3, fill, selected);
                                             let lbl = format!("{}", col_val + 1);
                                             let tw = measure_bitmap_text_width(font, lbl.as_bytes(), 1.0);
-                                            let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { black };
+                                            let alpha = pulse(Control::Skin, hovered && !selected).unwrap_or(1.);
+                                            let tc = if selected { [0.97, 0.98, 1.0, 1.0] } else { [0.05, 0.05, 0.06, alpha] };
                                             draw_bitmap_text_colored(
                                                 font,
                                                 lbl.as_bytes(),
@@ -2096,7 +2211,7 @@ impl Sdl3Window {
                                             slider_fraction(i32::from(ch_type), 0, 12),
                                             PLAYER_CROSSHAIR_TRACK_OFFSET_X,
                                             PLAYER_CROSSHAIR_TRACK_W,
-                                            ch_active,
+                                            pulse(Control::Setting(cat, 2), ch_active),
                                             Some(font),
                                         );
 
@@ -2155,7 +2270,7 @@ impl Sdl3Window {
                                             PLAYER_OK_BTN_RECT.2,
                                             PLAYER_OK_BTN_RECT.3,
                                             self.sub_menu.localization.get_or("OK", b"OK"),
-                                            ok_hov,
+                                            pulse(Control::Setting(cat, 3), ok_hov),
                                             Some(font),
                                         );
                                     }
@@ -2163,15 +2278,16 @@ impl Sdl3Window {
                                         draw_bitmap_text_colored(font, b"Not implemented yet", px + 14.0, py + 60.0, 1.0, 1.0, black);
                                     }
                                 }
-                                draw_og_button(px + 12.0, py + ph - 32.0, 100.0, 22.0, self.sub_menu.localization.get_or("Cancel", b"Back"), false, Some(font));
+                                let back = pulse(Control::Back, over(px + 12., py + ph - 32., 100., 22.));
+                                draw_og_button(px + 12.0, py + ph - 32.0, 100.0, 22.0, self.sub_menu.localization.get_or("Cancel", b"Back"), back, Some(font));
                             } else {
-                                for btn in &self.layout.settings_buttons {
+                                for (i, btn) in self.layout.settings_buttons.iter().enumerate() {
                                     let hovered = !self.console_open
                                         && self.mouse_vx >= btn.x
                                         && self.mouse_vx <= btn.x + btn.w
                                         && self.mouse_vy >= btn.y
                                         && self.mouse_vy <= btn.y + btn.h;
-                                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, hovered, Some(font));
+                                    draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, pulse(Control::Category(i), hovered), Some(font));
                                 }
                             }
                         }
@@ -2201,7 +2317,8 @@ impl Sdl3Window {
                                         [0.82, 0.84, 0.87, 0.90]
                                     };
                                     draw_bevel_box(px + 12.0, ry, row_w, 20.0, fill, selected || hovered);
-                                    let tc = if selected || hovered { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                    let alpha = pulse(Control::DemoList, hovered && !selected).unwrap_or(1.);
+                                    let tc = if selected || hovered { [0.96, 0.98, 1.0, alpha] } else { black };
                                     draw_bitmap_text_colored(font, d.as_bytes(), px + 18.0, ry + 3.0, 1.0, 1.0, tc);
                                 }
                                 if has_scroll {
@@ -2214,7 +2331,7 @@ impl Sdl3Window {
                                     draw_bitmap_text_colored(font, b"v", sb_x + 6.0, dn_y + 3.0, 1.0, 1.0, black);
                                 }
                             }
-                            draw_og_checkbox_state(px + 14.0, py + ph - 52.0, self.sub_menu.demo_timedemo, true, b"Timedemo", Some(font));
+                            draw_og_checkbox(px + 14.0, py + ph - 52.0, self.sub_menu.demo_timedemo, b"Timedemo", Some(font));
                             let play_lbl = self.sub_menu.localization.get_or("Ok", b"Play");
                             let del_lbl = self.sub_menu.localization.get_or("DelP", b"Delete");
                             let btn_y = py + ph - 28.0;
@@ -2291,7 +2408,7 @@ impl Sdl3Window {
             }}
 
     /// Modal quit confirmation matching `UIShowQuitConfirmation` (`0x10028af0`, 440x90).
-    unsafe fn draw_quit_confirm_dialog(&self, w: f32, h: f32) { unsafe {
+    unsafe fn draw_quit_confirm_dialog(&self, w: f32, h: f32, now: f64) { unsafe {
         let (qx, qy, _, _) = self.quit_confirm_rect(w, h);
         let loc = &self.sub_menu.localization;
         let title = loc.get_or("QuitC", b"Quit");
@@ -2316,7 +2433,9 @@ impl Sdl3Window {
             && self.mouse_vy >= qy + 58.0 && self.mouse_vy <= qy + 80.0;
         let no_hov = self.mouse_vx >= qx + 244.0 && self.mouse_vx <= qx + 344.0
             && self.mouse_vy >= qy + 58.0 && self.mouse_vy <= qy + 80.0;
-        draw_og_button(qx + 96.0, qy + 58.0, 100.0, 22.0, yes_lbl, yes_hov, font);
-        draw_og_button(qx + 244.0, qy + 58.0, 100.0, 22.0, no_lbl, no_hov, font);
+        let yes = self.menu_pulses.sample(Control::Quit(true), yes_hov && !self.console_open, now);
+        let no = self.menu_pulses.sample(Control::Quit(false), no_hov && !self.console_open, now);
+        draw_og_button(qx + 96.0, qy + 58.0, 100.0, 22.0, yes_lbl, yes, font);
+        draw_og_button(qx + 244.0, qy + 58.0, 100.0, 22.0, no_lbl, no, font);
     }}
 }

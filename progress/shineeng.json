@@ -934,6 +934,20 @@
       ],
       "notes": "Models Interface.ini [Standart] layout constants, [p41] Name console receiver configuration, and UILoadBotDefinitions; full UI window tree widgets remain unmodeled."
     },
+    "0x39b50": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/render.rs::sample",
+        "src/frontend/sdl3_window/gl_textures.rs::draw_og_button"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/render.rs::menu_pulse_is_per_control_and_restarts_on_first_late_frame",
+        "src/frontend/sdl3_window/render.rs::staged_menu_shimmer"
+      ],
+      "notes": "Per-control sine alpha resets on the first update after 3.14 seconds. Native bevels approximate the DLL image layers; exact focus, tint and visual parity remain unverified."
+    },
     "0x45b40": {
       "implementation": "candidate",
       "verification": "unverified",

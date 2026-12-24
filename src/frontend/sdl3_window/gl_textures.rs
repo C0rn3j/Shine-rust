@@ -565,23 +565,28 @@ pub(super) unsafe fn draw_og_window(x: f32, y: f32, w: f32, h: f32, title: &[u8]
     }
 }}
 
-pub(super) unsafe fn draw_og_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], hovered: bool, font: Option<&BitmapFont>) { unsafe {
-    let fill = if hovered {
-        [0.88, 0.90, 0.94, 0.96]
-    } else {
-        [0.80, 0.82, 0.85, 0.92]
-    };
+// 1003fc20 and 1003f780: focused text and a 1px strip share the sine
+// alpha. Draw the strip over the native bevel fill so it remains visible.
+unsafe fn draw_button_focus(x: f32, y: f32, w: f32, h: f32, pulse: Option<f32>) { unsafe {
+    if let Some(alpha) = pulse {
+        draw_solid_rect(x + 6., y + h - 5., (w - 12.).max(0.), 1., 1., 1., 1., alpha);
+    }
+}}
+
+pub(super) unsafe fn draw_og_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], pulse: Option<f32>, font: Option<&BitmapFont>) { unsafe {
+    let fill = if pulse.is_some() { [0.88, 0.90, 0.94, 0.96] } else { [0.80, 0.82, 0.85, 0.92] };
     draw_bevel_box(x, y, w, h, fill, false);
+    draw_button_focus(x, y, w, h, pulse);
     if let Some(font) = font {
         let tw = measure_bitmap_text_width(font, label, 1.0);
         let tx = x + ((w - tw) * 0.5).max(4.0);
         let ty = y + ((h - 14.0) * 0.5).max(2.0);
-        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, pulse.unwrap_or(1.)]);
     }
 }}
 
-pub(super) unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], active_or_hovered: bool, font: Option<&BitmapFont>) { unsafe {
-    let fill = if active_or_hovered {
+pub(super) unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u8], active: bool, pulse: Option<f32>, font: Option<&BitmapFont>) { unsafe {
+    let fill = if active || pulse.is_some() {
         [0.14, 0.20, 0.28, 0.84]
     } else {
         [0.05, 0.07, 0.11, 0.68]
@@ -595,14 +600,14 @@ pub(super) unsafe fn draw_desk_button(x: f32, y: f32, w: f32, h: f32, label: &[u
         let tw = measure_bitmap_text_width(font, label, 1.0);
         let tx = x + ((w - tw) * 0.5).max(4.0);
         let ty = y + ((h - 14.0) * 0.5).max(2.0);
-        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.92, 0.96, 1.0, 1.0]);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.92, 0.96, 1.0, pulse.unwrap_or(1.)]);
     }
 }}
 
-pub(super) unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabled: bool, label: &[u8], font: Option<&BitmapFont>) { unsafe {
+pub(super) unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabled: bool, label: &[u8], pulse: Option<f32>, font: Option<&BitmapFont>) { unsafe {
     let box_fill = if enabled { [0.92, 0.93, 0.95, 0.95] } else { [0.76, 0.77, 0.79, 0.85] };
     let check_col = if enabled { [0.06, 0.07, 0.09, 1.0] } else { [0.46, 0.47, 0.49, 0.90] };
-    let text_col = if enabled { [0.05, 0.05, 0.06, 1.0] } else { [0.45, 0.46, 0.48, 1.0] };
+    let text_col = if enabled { [0.05, 0.05, 0.06, pulse.unwrap_or(1.)] } else { [0.45, 0.46, 0.48, 1.0] };
     draw_bevel_box(x, y + 2.0, 12.0, 12.0, box_fill, true);
     if checked {
         draw_solid_rect(x + 3.0, y + 5.0, 6.0, 6.0, check_col[0], check_col[1], check_col[2], check_col[3]);
@@ -613,7 +618,7 @@ pub(super) unsafe fn draw_og_checkbox_state(x: f32, y: f32, checked: bool, enabl
 }}
 
 pub(super) unsafe fn draw_og_checkbox(x: f32, y: f32, checked: bool, label: &[u8], font: Option<&BitmapFont>) { unsafe {
-    draw_og_checkbox_state(x, y, checked, true, label, font);
+    draw_og_checkbox_state(x, y, checked, true, label, None, font);
 }}
 
 pub(super) unsafe fn draw_og_dropdown_button(
@@ -623,10 +628,10 @@ pub(super) unsafe fn draw_og_dropdown_button(
     h: f32,
     label: &[u8],
     open: bool,
-    hovered: bool,
+    pulse: Option<f32>,
     font: Option<&BitmapFont>,
 ) { unsafe {
-    let fill = if hovered || open {
+    let fill = if pulse.is_some() || open {
         [0.88, 0.90, 0.94, 0.96]
     } else {
         [0.80, 0.82, 0.85, 0.92]
@@ -634,6 +639,7 @@ pub(super) unsafe fn draw_og_dropdown_button(
     draw_bevel_box(x, y, w, h, fill, open);
     // Small down/up arrow indicator on the right side
     let arrow_w = 18.0;
+    draw_button_focus(x, y, w - arrow_w, h, pulse);
     let ax = x + w - arrow_w;
     draw_solid_rect(ax, y + 2.0, 1.0, (h - 4.0).max(0.0), 0.40, 0.42, 0.46, 0.80);
     let cx = ax + arrow_w * 0.5;
@@ -655,7 +661,7 @@ pub(super) unsafe fn draw_og_dropdown_button(
         let tw = measure_bitmap_text_width(font, label, 1.0);
         let tx = x + ((content_w - tw) * 0.5).max(6.0);
         let ty = y + ((h - 14.0) * 0.5).max(2.0);
-        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, 1.0]);
+        draw_bitmap_text_colored(font, label, tx, ty, 1.0, 1.0, [0.05, 0.05, 0.06, pulse.unwrap_or(1.)]);
     }
 }}
 
@@ -669,11 +675,11 @@ pub(super) unsafe fn draw_og_slider(
     fraction: f32,
     track_offset_x: f32,
     track_w: f32,
-    active_or_hovered: bool,
+    pulse: Option<f32>,
     font: Option<&BitmapFont>,
 ) { unsafe {
     let frac = fraction.clamp(0.0, 1.0);
-    let bg = if active_or_hovered {
+    let bg = if pulse.is_some() {
         [0.84, 0.86, 0.90, 0.94]
     } else {
         [0.78, 0.80, 0.84, 0.90]
@@ -690,8 +696,8 @@ pub(super) unsafe fn draw_og_slider(
     let thumb_h = 16.0;
     let thumb_x = track_x + frac * track_w - thumb_w * 0.5;
     let thumb_y = y + (h - thumb_h) * 0.5;
-    let thumb_fill = if active_or_hovered {
-        [0.92, 0.94, 0.98, 1.0]
+    let thumb_fill = if let Some(alpha) = pulse {
+        [0.92, 0.94, 0.98, alpha]
     } else {
         [0.82, 0.84, 0.88, 0.98]
     };
