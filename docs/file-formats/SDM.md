@@ -68,6 +68,27 @@ stats until `b`. For example, at 10.25 s between 10.0 and 10.5 s, yaw
 350° → 10° passes through 360°. Empty records add no time. These sampling
 rules are native playback choices; the file stores no interpolation factor.
 
+## Weapon-fire events
+
+The local player uses player field 22 (`nExternal_event`, 10 bits), with
+field 23 holding its byte parameter. This is separate from the event
+sequence and two slots in fields 17–21. Type 2 actors use object field
+48 (`eEvent`, 10 bits) and field 49 (`eventParm`, 16 bits).
+
+Compare the **full ten-bit value** against that actor's previous value
+before interpreting the low byte. Low byte `0x48` is `SNAP_EVENT_WEAPON_FIRE`
+in the exported `EClientSnapshotEvent` enum. In the sample, local tokens
+`0x148` at 2.5018647 s and `0x248` at 2.5518672 s both represent fire.
+Keeping the same token across deltas does not trigger a new shot. Check
+every delivered snapshot even when drawing only once per several updates.
+
+The sample has 372 transitions to local fire: 245 with `stats[2]` = 0,
+114 with 1, 11 with 2 and 2 with 3. Player field 48 and the external event
+parameter are zero on all these transitions. Playback selects the local
+weapon from `stats[2]` and the remote weapon from object field 44.
+These counts describe the file; they do not establish original animation
+timing or the number of projectiles spawned.
+
 ## Check a recording
 
 From the repository root with the local sample available:

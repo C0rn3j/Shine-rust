@@ -4,6 +4,7 @@ use std::io::{self, Read};
 
 pub mod player_state;
 pub mod object_state;
+pub mod fire;
 pub mod snapshot;
 
 const MAX_MESSAGE: usize = 0x2000;
@@ -415,6 +416,7 @@ pub struct DemoPlayer<R> {
     finished: bool,
     clock: Option<f64>,
     first_time: Option<f32>,
+    fire: fire::FireState,
     sounds: DemoSoundCatalog,
     models: DemoModelCatalog,
 }
@@ -487,6 +489,7 @@ impl<R: Read> DemoPlayer<R> {
             finished: false,
             clock: None,
             first_time: None,
+            fire: Default::default(),
             sounds: Default::default(),
             models: Default::default(),
         })
@@ -502,15 +505,23 @@ impl<R: Read> DemoPlayer<R> {
         self.clock
     }
 
+    pub fn local_shot(&self) -> Option<fire::Shot> { self.fire.local() }
+
+    pub fn actor_shot(&self, number: u16) -> Option<fire::Shot> { self.fire.actor(number) }
+
     /// Map animation starts with the first recorded pose. A slow frame can
     /// overshoot EOF; never animate beyond the last available pose.
     pub fn scene_time(&self, current: &snapshot::Snapshot) -> f32 {
         let Some(base) = self.first_time else { return 0.0 };
-        let time = match self.queued.front() {
+        (self.presentation_time(current) - f64::from(base)).clamp(0.0, f64::from(f32::MAX)) as f32
+    }
+
+    /// Absolute server time for effects timestamped by delivered snapshots.
+    pub fn presentation_time(&self, current: &snapshot::Snapshot) -> f64 {
+        match self.queued.front() {
             Some(PlaybackEvent::Snapshot(_)) => self.clock.unwrap_or(f64::from(current.server_time)),
             _ => f64::from(current.server_time),
-        };
-        (time - f64::from(base)).clamp(0.0, f64::from(f32::MAX)) as f32
+        }
     }
 
     /// Borrow the next pose without consuming any future events.
@@ -549,6 +560,11 @@ impl<R: Read> DemoPlayer<R> {
                 if snapshot.server_time as f64 > *clock { break; }
             }
             if let Some(event) = self.queued.pop_front() {
+                match &event {
+                    PlaybackEvent::Snapshot(s) => self.fire.observe(s),
+                    PlaybackEvent::Map(_) => self.fire = Default::default(),
+                    _ => {}
+                }
                 output.push(event);
                 continue;
             }
@@ -1059,12 +1075,19 @@ mod tests {
         let mut player = DemoPlayer::new(std::io::BufReader::new(file)).unwrap();
         let mut snapshots = 0;
         let mut current = None;
+        let mut shots = [0; 4];
+        let mut previous_token = 0;
         // First timestamp 1.0, last 398.56296: tick 7952 crosses the end.
         for frame in 0..=7952 {
             let (events, done) = player.advance_timedemo(frame).unwrap();
             for event in events {
                 if let PlaybackEvent::Snapshot(s) = event {
                     snapshots += 1;
+                    let token = s.player.external_event();
+                    if token != previous_token && token & 255 == 72 {
+                        shots[s.player.active_weapon() as usize] += 1;
+                    }
+                    previous_token = token;
                     current = Some(s);
                 }
             }
@@ -1074,6 +1097,7 @@ mod tests {
         }
         assert_eq!(snapshots, 27533);
         assert_eq!(current.unwrap().server_time, 398.56296);
+        assert_eq!(shots, [245, 114, 11, 2]);
     }
 
     #[test]
@@ -1086,12 +1110,15 @@ mod tests {
         let mut first = snapshot(10.0);
         first.player.fields[25] = 350.0f32.to_bits();
         let mut obj = object_state::ObjectState { number: 7, fields: [0; 54] };
+        obj.fields[0] = 2;
         obj.fields[15] = 10.0f32.to_bits();
         first.objects.insert(7, obj.clone());
         let mut second = snapshot(10.5);
         second.player.fields[6] = 40.0f32.to_bits();
         second.player.fields[25] = 10.0f32.to_bits();
         second.player.fields[27] = 20;
+        second.player.fields[22] = 328;
+        obj.fields[48] = 584;
         obj.fields[5] = 30.0f32.to_bits();
         obj.fields[15] = 350.0f32.to_bits();
         second.objects.insert(7, obj);
@@ -1101,7 +1128,8 @@ mod tests {
                 PlaybackEvent::Snapshot(second),
                 PlaybackEvent::Sound { name: "test.wav".into(), volume: 255 },
             ].into(),
-            finished: true, clock: None, first_time: None, sounds: Default::default(), models: Default::default(),
+            finished: true, clock: None, first_time: None, fire: Default::default(),
+            sounds: Default::default(), models: Default::default(),
         };
         let (events, done) = player.advance(0.0).unwrap();
         assert_eq!(events.len(), 1);
@@ -1110,6 +1138,7 @@ mod tests {
         let PlaybackEvent::Snapshot(current) = &events[0] else { panic!() };
         let frame = player.frame(current);
         assert_eq!(player.scene_time(current), 0.25);
+        assert!(player.local_shot().is_none() && player.actor_shot(7).is_none());
         assert_eq!(frame.camera(), ([20.0, 0.0, 10.0], [0.0, 360.0, 0.0]));
         assert_eq!(frame.entity_pose(&current.objects[&7]), ([15.0, 0.0, 0.0], 0.0));
 
@@ -1123,6 +1152,8 @@ mod tests {
         assert_eq!(events.len(), 2);
         let PlaybackEvent::Snapshot(last) = &events[0] else { panic!() };
         assert_eq!(player.scene_time(last), 0.5);
+        assert_eq!(player.local_shot().unwrap().time, 10.5);
+        assert_eq!(player.actor_shot(7).unwrap().time, 10.5);
         player.advance(3.0).unwrap();
         assert_eq!(player.scene_time(last), 0.5);
         assert!(matches!(&events[1], PlaybackEvent::Sound { name, .. } if name == "test.wav"));

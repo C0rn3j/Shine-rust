@@ -34,8 +34,9 @@ assets from `../NMG/HTT/Data` (override with `SHINE_TEST_DATA_DIRECTORY`)
 and the local `demos/enter-sp-2bots.sdm` into a temporary directory.
 The test exercises both legacy and modern GL with dummy audio. It calls menu
 and console handlers, swaps frames, checks GL errors and sends Escape through
-SDL. Near server time 51 s it checks for changing finite skinned vertices
-on the same actor and a valid weapon bone index. Synthetic recordings cover
+SDL. It checks two local shots in one update, then looks for changing finite
+skinned vertices on the same actor near 51 s, a valid weapon bone index
+and a remote firing pose with muzzle flash. Synthetic recordings cover
 a single pose, three timedemo frames with
 an interpolated midpoint, and a truncated stop record after map loading.
 It does not compare pixels or sound with the original client.
@@ -66,13 +67,23 @@ The controller infers grounded locomotion from consecutive rendered positions
 and uses recorded yaw and weapon. It resets on disappearance, model or spawn
 count changes, jumps of at least 256 units, and gaps over 250 ms. These
 thresholds are native heuristics. Frame cadence can affect the poses.
-Fire, aim, crouch, jump, swimming, death and team skin selection still need
+Aim, crouch, jump, swimming, death and team skin selection still need
 recorded-state mapping.
 
 The HUD displays recorded health (`aStats[0]`), armor (`aStats[4]`),
 active weapon (`aStats[2]`), ammo, and entity count; recorded player names,
-scores, teams, and text messages are tracked. Weapon viewmodel shows the
-recorded active weapon without fire/reload animations. Named and indexed
+scores, teams, and text messages are tracked.
+
+[Recorded fire events](file-formats/SDM.md#weapon-fire-events) drive
+the viewmodel's existing firing and reload tracks and remote upper-body
+firing poses. The native renderer uses 60 ms local and 132 ms remote flash
+windows. Automatic weapons keep the viewmodel loop going across gaps under
+200 ms. The shot timestamp starts the animation; original wind-up, release,
+recoil and reload timing remain unverified. A frame crossing several shots
+shows the newest one. No local projectiles, extra sounds or ammo changes
+are generated from these events.
+
+Named and indexed
 recorded sound commands play through SDL as non-spatial PCM WAV one-shots with
 approximate volume. Sound controls, looping and spatialization are not
 reproduced. Missing WAVs are silent; the supplied recording references
@@ -208,7 +219,7 @@ prediction and smoothing, so this is not yet a final camera implementation.
 2. Compare captured frames at fixed timestamps. Check map animation phase
    for recordings that start well into a match.
 3. Check actor poses and weapon attachment against the original. Investigate
-   fire and death events, viewmodel animation, spatialized audio and sound controls.
+   death events, viewmodel timing, spatialized audio and sound controls.
 
 ## Verified `CEntityNetState` wire field indices (static, `0x10168838` / `0x10169238`)
 

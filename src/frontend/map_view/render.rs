@@ -4642,7 +4642,7 @@ impl LoadedMap {
                             && let Some(matrix) = weapon_bone.and_then(|i| matrices.get(i))
                             && ent.weapon < self.hand_models.len()
                         {
-                            self.draw_held_weapon(ent.weapon, matrix, false);
+                            self.draw_held_weapon(ent.weapon, matrix, ent.muzzle_flash);
                         }
                     } else {
                         let (hx, hy, z_min, z_max, col) = if key.starts_with("players/") {

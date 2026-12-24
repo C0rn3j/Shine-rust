@@ -257,13 +257,18 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/ctf.rs::sound"
+        "src/engine/ctf.rs::sound",
+        "src/engine/demo/fire.rs::observe",
+        "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],
       "evidence": [
         "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions",
-        "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return"
+        "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return",
+        "src/engine/demo/fire.rs::inherited_tokens_do_not_restart_fire_but_sequence_bits_do",
+        "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
+        "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
       ],
-      "notes": "Only snapshot event 0x54/0x55 team-relative return/capture media selection is approximated; all other snapshot events remain outside this mapping. Missing source assets remain silent."
+      "notes": "Approximates 0x54/0x55 team-relative return/capture media. Native demo playback also tracks changes to ten-bit player and actor events for 0x48 weapon fire, driving viewmodel, upper-body and flash rendering. Original timing and remaining event dispatch are unverified."
     },
     "0xc460": {
       "implementation": "candidate",

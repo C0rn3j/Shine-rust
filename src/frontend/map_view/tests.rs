@@ -5446,10 +5446,10 @@ fn demo_animation_tracks_each_actor_and_resets_on_respawn() {
     for frame in 0..=8 {
         let time = frame as f32 * 0.05;
         let moving = DemoRenderEntity::from_snapshot(
-            &actor, "players/ron.smd", [time * 200.0, 0.0, 0.0], 0.0, time, &mut previous,
+            &actor, "players/ron.smd", [time * 200.0, 0.0, 0.0], 0.0, time, None, &mut previous,
         );
         let idle = DemoRenderEntity::from_snapshot(
-            &other, "players/ron.smd", [0.0; 3], 0.0, time, &mut previous,
+            &other, "players/ron.smd", [0.0; 3], 0.0, time, None, &mut previous,
         );
         previous = vec![moving, idle];
     }
@@ -5457,12 +5457,12 @@ fn demo_animation_tracks_each_actor_and_resets_on_respawn() {
     assert_eq!(previous[1].animation.as_ref().unwrap().leg_state(), LegAnimState::Staying);
     actor.fields[51] = 1;
     let respawn = DemoRenderEntity::from_snapshot(
-        &actor, "players/ron.smd", [90.0, 0.0, 0.0], 0.0, 0.45, &mut previous,
+        &actor, "players/ron.smd", [90.0, 0.0, 0.0], 0.0, 0.45, None, &mut previous,
     );
     assert_eq!(respawn.animation.unwrap().leg_frame(), 0.0);
     other.fields[0] = 0;
     let rigid = DemoRenderEntity::from_snapshot(
-        &other, "players/ron.smd", [0.0; 3], 0.0, 0.45, &mut previous,
+        &other, "players/ron.smd", [0.0; 3], 0.0, 0.45, None, &mut previous,
     );
     assert!(rigid.animation.is_none());
 }

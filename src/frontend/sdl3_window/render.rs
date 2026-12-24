@@ -27,6 +27,13 @@ impl Sdl3Window {
         let demo_time = self.demo_player.as_ref().map(|player| {
             self.demo_last_snapshot.as_ref().map_or(0.0, |snap| player.scene_time(snap))
         });
+        let demo_shot = self.demo_player.as_ref().and_then(|player| {
+            let snap = self.demo_last_snapshot.as_ref()?;
+            let shot = player.local_shot()?;
+            (snap.player.active_weapon() == i16::from(shot.weapon) && shot.weapon < 9)
+                .then(|| (shot, player.presentation_time(snap)))
+        });
+        let demo_flash = demo_shot.is_some_and(|(shot, now)| shot.age(now) < 0.06);
         let elektra_ft = self.active_map.as_ref().map_or(0.033, |m| m.view_weapon_frame_time(7));
         let elektra_firing = self.game_session.as_ref().is_some_and(|s| {
             elektra_loop_should_play(self.active_map.is_some(), self.mouse_left_held,
@@ -295,7 +302,7 @@ impl Sdl3Window {
                                 self.game_session.as_ref().and_then(|s| s.hyperblaster_events.as_ref())
                                     .map_or(elapsed, |events| events.pose_elapsed(elapsed, map.view_weapon_frame_time(6)))
                             } else { elapsed }
-                        })),
+                        })).or_else(|| demo_shot.and_then(|(shot, now)| shot.view_elapsed(now))),
                     release_elapsed: self.game_session.as_ref().and_then(|s| match widx {
                         1 => s.machinegun_release_elapsed,
                         6 => s.hyperblaster_release_elapsed,
@@ -312,10 +319,11 @@ impl Sdl3Window {
                         s.v_gun_offset[1] + s.view_weapon_spring.offset[1],
                         s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
                     ]),
-                    shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0),
+                    shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0)
+                        || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.ammo[2] > 0),
                     horizontal_speed: self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                     on_ground: self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
-                    muzzle_flash: self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
+                    muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
                 },
                 projs,
                 imps,
@@ -526,7 +534,7 @@ impl Sdl3Window {
                             snap.player.armor() as i32,
                             widx,
                             snap.player.ammo[ammo_slot] as i32,
-                            false,
+                            demo_flash,
                         )
                     } else {
                         (map.name.as_str(), "Free", 1, 0, false, 100, 0, 0, 999, false)

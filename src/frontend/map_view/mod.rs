@@ -168,10 +168,16 @@ pub struct DemoRenderEntity {
     spawn_count: u8,
     time: f32,
     weapon: usize,
+    muzzle_flash: bool,
     animation: Option<Box<PlayerAnimState>>,
 }
 
 impl DemoRenderEntity {
+    #[cfg(test)]
+    pub(crate) fn firing_pose(&self) -> bool {
+        self.muzzle_flash && self.animation.as_ref().is_some_and(|a| a.upper_state() == UpperAnimState::Firing)
+    }
+
     /// The snapshot iterator supplies entities in ascending number order.
     /// Keep a controller per visible actor, independent of the shared mesh.
     pub(super) fn from_snapshot(
@@ -180,12 +186,14 @@ impl DemoRenderEntity {
         origin: [f32; 3],
         yaw: f32,
         time: f32,
+        shot: Option<crate::engine::demo::fire::Shot>,
         previous: &mut [Self],
     ) -> Self {
         let weapon = usize::from(obj.weapon());
         let mut entity = Self {
             model_name: model_name.to_owned(), origin, yaw, number: obj.number,
             spawn_count: obj.spawn_count(), time, weapon, animation: None,
+            muzzle_flash: shot.is_some_and(|s| s.age(f64::from(time)) < 0.132),
         };
         // Type 2 is the observed live player kind in enter-sp-2bots.
         if obj.entity_type() != 2 { return entity; }
@@ -202,7 +210,8 @@ impl DemoRenderEntity {
                     prior.step(PlayerAnimInput {
                         velocity: delta.map(|d| d / dt),
                         yaw_deg: yaw, aim_pitch_deg: 0.0, active_weapon: weapon,
-                        aiming: false, fired: false, switching: false, switch_progress: None,
+                        aiming: false, fired: shot.is_some_and(|s| s.time > old.time),
+                        switching: false, switch_progress: None,
                         on_ground: true, jumped: false, crouching: false, water_level: 0,
                     }, dt);
                 }

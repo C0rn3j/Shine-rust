@@ -1201,7 +1201,7 @@ impl Sdl3Window {
                 };
                 let local_ent = last.player.client_entity_index();
                 let mut previous = std::mem::take(&mut map.demo_entities);
-                let time = player.scene_time(last);
+                let time = player.presentation_time(last) as f32;
                 map.demo_entities.reserve(previous.len());
                 for (&num, obj) in &last.objects {
                     if num == local_ent {
@@ -1229,7 +1229,7 @@ impl Sdl3Window {
                         });
                     }
                     map.demo_entities.push(crate::frontend::map_view::DemoRenderEntity::from_snapshot(
-                        obj, model_name, origin, yaw, time, &mut previous,
+                        obj, model_name, origin, yaw, time, player.actor_shot(num), &mut previous,
                     ));
                 }
             }

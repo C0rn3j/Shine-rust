@@ -59,7 +59,14 @@ fn staged_demo_playback() {
     window.handle_sub_menu_click(3, x + 20.0, y + h - 20.0, &mut engine);
     window.update_demo(0.0, &mut engine);
     render(&mut window);
-    window.update_demo(5.0, &mut engine);
+    // Both 0x148 and 0x248 arrive in this single update. Keep the newer shot.
+    window.update_demo(1.5625, &mut engine);
+    let player = window.demo_player.as_ref().unwrap();
+    let shot = player.local_shot().unwrap();
+    assert_eq!((shot.weapon, shot.time), (0, 2.5518672));
+    assert!(shot.age(player.clock().unwrap()) < 0.06);
+    render(&mut window);
+    window.update_demo(3.4375, &mut engine);
     assert_eq!(window.demo_player.as_ref().unwrap().clock(), Some(6.0));
     assert!(!engine.server_active && window.game_session.is_none());
     let map = window.active_map.as_ref().unwrap();
@@ -87,6 +94,14 @@ fn staged_demo_playback() {
         previous = pose;
     }
     assert!(animated, "expected a changing skeletal pose with a weapon bone");
+    for _ in 0..400 {
+        window.update_demo(0.05, &mut engine);
+        if window.active_map.as_ref().unwrap().demo_entities.iter().any(|e| e.firing_pose()) {
+            break;
+        }
+    }
+    assert!(window.active_map.as_ref().unwrap().demo_entities.iter().any(|e| e.firing_pose()));
+    render(&mut window);
 
     let mut escape = RawSdlEvent { padding: [0; 128] };
     escape.r#type = SDL_EVENT_KEY_DOWN;

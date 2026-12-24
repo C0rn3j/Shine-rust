@@ -61,6 +61,8 @@ impl PlayerState {
 
     /// Original field 5 (`nClient_entity_index`).
     pub fn client_entity_index(&self) -> u16 { self.fields[5] as u16 }
+    /// Full ten-bit external event token at offset 268, including repeat bits.
+    pub fn external_event(&self) -> u16 { self.fields[22] as u16 }
     /// `aStats[0]` (health).
     pub fn health(&self) -> i16 { self.stats[0] as i16 }
     /// `aStats[2]` (active weapon item index).
