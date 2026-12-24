@@ -26,8 +26,11 @@ python3 scripts/ghidra_mcp.py /ShineEng.dll create-struct ExampleObj 0x10 '[{"na
 `export-cache` writes every non-external decompiled function to the gitignored
 `.cache/ghidra/<DLL>/<va>.c` directory along with `manifest.json` keyed by
 `sha256` and `change_token` (so `rg` works across the full DLL in milliseconds).
-`check-cache` exits nonzero when missing or stale; `SHINE_UPDATE_DECOMPILE_CACHE=1
-bash scripts/update_progress.sh` refreshes both DLL caches after exporting.
+Live `update_progress.sh` runs `check-cache` for both DLLs before writing reports.
+Missing, stale or unverifiable caches produce a warning and the update continues.
+`SHINE_UPDATE_DECOMPILE_CACHE=1
+bash scripts/update_progress.sh` refreshes only outdated or missing caches first.
+Offline headless exports warn that freshness is unknown and cannot refresh caches.
 `create-struct` creates the struct, immediately moves it to `/ghidra-mcp`
 (#721), and asserts its exact byte size.
 

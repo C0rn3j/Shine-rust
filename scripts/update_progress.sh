@@ -11,12 +11,20 @@ trap 'rm -rf -- "$WORK_DIR"' EXIT
 
 if python3 "$SCRIPTS/export_progress_mcp.py" \
   "${GHIDRA_MCP_URL:-http://127.0.0.1:8089}" "$WORK_DIR"; then
-  :
+  for name in ShineEng RendOGL; do
+    if [[ "${SHINE_UPDATE_DECOMPILE_CACHE:-0}" == "1" ]]; then
+      python3 "$SCRIPTS/ghidra_mcp.py" "/$name.dll" export-cache
+    fi
+    if ! python3 "$SCRIPTS/ghidra_mcp.py" "/$name.dll" check-cache; then
+      echo "WARNING: $name decompile cache is stale, missing or unverifiable. Run python3 scripts/ghidra_mcp.py /$name.dll export-cache to refresh it." >&2
+    fi
+  done
 else
   status=$?
   if [[ $status -ne 75 ]]; then
     exit "$status"
   fi
+  echo "WARNING: Offline export cannot verify or refresh decompile caches." >&2
   # Ghidra treats a nested script directory as a Java package when both
   # it and its parent are on the script path. Use one flat, temporary bundle.
   mkdir "$WORK_DIR/scripts"
@@ -62,10 +70,4 @@ python3 "$SCRIPTS/annotation_quality.py" "$WORK_DIR" "$OUTPUT_DIR" "$JSON_DIR" "
 
 if [[ "${SHINE_CAPTURE_DEMO:-0}" == "1" ]]; then
   python3 "$SCRIPTS/progress_page.py" --capture --progress-dir "$OUTPUT_DIR"
-fi
-
-if [[ "${SHINE_UPDATE_DECOMPILE_CACHE:-0}" == "1" ]]; then
-  for name in ShineEng RendOGL; do
-    python3 "$SCRIPTS/ghidra_mcp.py" "/$name.dll" export-cache
-  done
 fi

@@ -57,10 +57,14 @@ Always build the project at the end if you made a change that resulted in the co
   `edit` previews locally; give both `--prototype` and `--variables` for one
   transaction. Use post-prototype variable names. Apply only reviewed changes,
   then verify the diff and save.
-  Use `export-cache` / `check-cache` to maintain the gitignored local decompile
-  cache at `.cache/ghidra/{ShineEng,RendOGL}/<va>.c` (with `manifest.json` keyed
-  by `sha256` and `change_token`), so you can `rg` across all decompiled
-  functions locally in milliseconds. Use `create-struct NAME SIZE FIELDS_JSON`
+  **Cached decompiles can be stale.** Before searching or relying on
+  `.cache/ghidra/{ShineEng,RendOGL}/<va>.c`, run
+  `python3 scripts/ghidra_mcp.py /ShineEng.dll check-cache` for the relevant
+  DLL (substitute `/RendOGL.dll` for the renderer). Check for `"fresh": true`.
+  If missing or stale, replace `check-cache` with `export-cache` to refresh.
+  Recheck after Ghidra edits. `update_progress.sh` only warns on a failed
+  check, so a successful progress update does not guarantee freshness.
+  Use `create-struct NAME SIZE FIELDS_JSON`
   to create structs under `/ghidra-mcp/`, move them out of `/` (#721), and
   assert their exact byte size in one command.
 - **Check function boundaries before trusting signatures.** Start with

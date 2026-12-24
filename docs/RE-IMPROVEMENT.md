@@ -67,8 +67,9 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   [ExportDecompileCache.java](../scripts/ghidra/ExportDecompileCache.java) and
   `ghidra_mcp.py export-cache` / `check-cache` maintain the gitignored
   `.cache/ghidra/{ShineEng,RendOGL}/<va>.c` cache with `manifest.json` keyed by
-  `sha256` and `change_token` (opt-in refresh via
-  `SHINE_UPDATE_DECOMPILE_CACHE=1` in `update_progress.sh`). `ghidra_mcp.py
+  `sha256` and `change_token`. Live `update_progress.sh` checks both caches
+  and warns on failure; set `SHINE_UPDATE_DECOMPILE_CACHE=1` to refresh stale
+  caches first. Offline headless exports warn and skip the check. `ghidra_mcp.py
   create-struct` wraps `create_struct`, `move_data_type_to_category` (#721),
   and exact-size layout assertion.
 
