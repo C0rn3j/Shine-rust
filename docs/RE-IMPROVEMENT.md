@@ -25,14 +25,14 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 3,102 | 924 |
+| RE priority `review` | 3,095 | 924 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
-| Non-virtual `stack-cleanup` mismatches | 230 | 273 |
+| Non-virtual `stack-cleanup` mismatches | 228 | 273 |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 1,092 | 167 |
+| `structure-access` | 756 | 167 |
 | `untyped-this` | 623 | 97 |
-| `undefined-return` | 2,564 | 1,249 |
-| `generic-parameter` | 68 | 63 |
+| `undefined-return` | 2,564 | 1,248 |
+| `generic-parameter` | 67 | 63 |
 | `pointer-cvar` / `undefined-global` | 202 / 105 | 49 / 18 |
 | `missing-callback` | 362 | 21 |
 | `shadowed-global` / `global-prefix` | 2 / 5 | 3 / 2 |
@@ -95,7 +95,14 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   `FindOrCreateModelByName` (`RendOGL 2000e9c0`) types `local_18` as
   `OGLBspModel *` (clearing 210 `OGLModelBase` `structure-access` findings),
   and 9 tag-verified (`dwType_and_flags & 0x3c == 0x14`) `AICallback_C_*`
-  callbacks are typed with `CIdealCircumstance *`.
+  callbacks are typed with `CIdealCircumstance *`. All 32
+  `*_GetTargetsFild` callbacks are typed with `CIdealObjective *`,
+  `FindOrCreateIdealObjectType5` (`100ee210`) and
+  `BuildIdealOperationType5Chain` (`100ee4a0`, `__thiscall`) return
+  `CIdealCircumstance *`, `AIFindOrCreateObjective` (`100d2410`) returns
+  `CIdealObjective *`, and `CIdealObject::pChain_next` is typed at `+0x44`.
+  `RendOGL` `ResolveBspSurfaceMaterials` (`20012600`) is typed on
+  `OGLBspModel *`.
 - **Zero virtual `stack-cleanup` & zero `high`-priority functions:** Every
   virtual-method `stack-cleanup` mismatch in both DLLs is resolved (`0`
   remaining). All 5 `ShineScheduledNetworkCallback` globals
@@ -151,7 +158,7 @@ Do not spend turns trying to "fix" these:
   instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
   `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and
   vtable `+0x10` sizes from `progress/ShineEng-classes.csv`, reducing the
-  `CIdealObject` (633) and `CEntity` (258) `structure-access` hotspots.
+  `CIdealObject` (297) and `CEntity` (258) `structure-access` hotspots.
 - [ ] Create or refine derived `OGLModelBase` structs in `RendOGL.dll` (9
   remaining `structure-access` sites) and remaining standalone vtable structs
   (`OGLImage`, `OGLPixelShader`, `OGLVertexProgram`, input/DirectSound buffers).
@@ -159,14 +166,14 @@ Do not spend turns trying to "fix" these:
   structs once their matching vtable structs exist.
 
 ### 2. Non-Virtual ABI & Signature Hygiene
-- [ ] Fix remaining non-virtual `stack-cleanup` mismatches (230 `ShineEng`, 273
+- [ ] Fix remaining non-virtual `stack-cleanup` mismatches (228 `ShineEng`, 273
   `RendOGL`) after verifying disassembly `RET n` and entry register usage
   (distinguishing `__cdecl`/`__stdcall`/`__thiscall` from custom-register code).
 - [ ] Review the remaining 117 locked `unknown`-CC functions in `ShineEng.dll`
   (non-`ECX` register reads, tail jumps, mixed returns, or ambiguous cases).
 - [ ] Clear remaining `untyped-this` (623 `ShineEng`, 97 `RendOGL`),
-  `generic-parameter` (68 `ShineEng`, 63 `RendOGL`), and `undefined-return`
-  (2,565 `ShineEng`, 1,249 `RendOGL`) findings in batches.
+  `generic-parameter` (67 `ShineEng`, 63 `RendOGL`), and `undefined-return`
+  (2,564 `ShineEng`, 1,248 `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
 - [ ] Type `pointer-cvar` (202 `ShineEng`, 49 `RendOGL`) and `undefined-global`

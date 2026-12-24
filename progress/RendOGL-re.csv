@@ -216,7 +216,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20012130,LoadBspBrushes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012250,LoadBspBrushSides,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200123b0,LoadBspSubmodels,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20012600,ResolveBspSurfaceMaterials,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20012600,OGLBspModel::ResolveBspSurfaceMaterials,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012be6,Catch@20012be6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012bfa,Catch@20012bfa,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012c20,AllocateBspFaceVertexAuxiliaryArrays,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
