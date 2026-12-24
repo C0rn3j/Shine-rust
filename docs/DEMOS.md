@@ -143,7 +143,7 @@ the first presentation, a teleport and later scenes with actors:
 python3 scripts/compare-demo.py \
   --demo enter-sp-2bots --frames 0,30,50,660,740,1000 \
   --width 1280 --height 720 --mode both --backend legacy \
-  --repeat --max-time-ms 0 --out comparison-720p
+  --repeat --max-time-ms 0 --max-snapshot-ms 0 --out comparison-720p
 ```
 
 Open `comparison-720p/report.html`. For a shorter run, omit `--frames`,
@@ -203,9 +203,9 @@ have identical camera positions and clocks while their pixels differ.
 For before/after measurements, compare both native images against the
 same saved `original.png` at each frame.
 
-`--max-mae N` and `--max-time-ms N` fail the run after writing the report
-if any selected native frame exceeds the RGB or absolute client-clock
-limit. The time limit does not check snapshot time. With no thresholds,
+`--max-mae N`, `--max-time-ms N` and `--max-snapshot-ms N` fail the run
+after writing the report if any selected native frame exceeds the RGB,
+absolute client-clock or absolute snapshot-time limit. With no thresholds,
 differences are reported without failing the run. Missing frames, blank
 captures, invalid metadata and failed processes are errors.
 

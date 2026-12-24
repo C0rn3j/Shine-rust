@@ -165,6 +165,7 @@ def report(args, records):
             metrics, change = data["pixels"], data["delta"]
             msg = (f'{mode}: {metrics["changed_pixels"]} changed pixels, '
                    f'MAE {metrics["mean_absolute_error"]:.3f}, time Δ {change["time_seconds"]*1000:.3f} ms, '
+                   f'snapshot Δ {change["snapshot_seconds"]*1000:.3f} ms, '
                    f'eye Δ {change["position_distance"]:.3f}, FOV Δ {change["vertical_fov_degrees"]:.3f}°')
             print(n, msg)
             pages.append(f"<p>{msg}</p>")
@@ -184,6 +185,8 @@ def report(args, records):
                 raise SystemExit(f"{mode} frame {n}: RGB error exceeds --max-mae")
             if args.max_time_ms is not None and abs(record[mode]["delta"]["time_seconds"])*1000 > args.max_time_ms:
                 raise SystemExit(f"{mode} frame {n}: clock difference exceeds --max-time-ms")
+            if args.max_snapshot_ms is not None and abs(record[mode]["delta"]["snapshot_seconds"])*1000 > args.max_snapshot_ms:
+                raise SystemExit(f"{mode} frame {n}: snapshot difference exceeds --max-snapshot-ms")
 
 
 def execute(stage, args, binary):
@@ -241,6 +244,7 @@ def main():
     parser.add_argument("--repeat", action="store_true", help="also measure OG vs OG")
     parser.add_argument("--max-mae", type=float, help="fail after reporting if mean RGB error exceeds this")
     parser.add_argument("--max-time-ms", type=float, help="fail after reporting if absolute clock drift exceeds this")
+    parser.add_argument("--max-snapshot-ms", type=float, help="limit absolute active snapshot timestamp drift in ms")
     parser.add_argument("--out", type=Path, default=Path("demo-comparison"))
     parser.add_argument("--prebuilt", nargs=2, type=Path, metavar=("SHINE_EXE", "LIB_TEST"),
                         help="reuse a trusted launcher and native cargo test --lib executable")
@@ -257,7 +261,7 @@ def main():
         demo = ROOT / "demos" / demo.with_suffix(".sdm")
     if not demo.is_file():
         parser.error(f"Missing demo: {demo}")
-    if any(v is not None and (v < 0 or not math.isfinite(v)) for v in (args.max_mae, args.max_time_ms)):
+    if any(v is not None and (v < 0 or not math.isfinite(v)) for v in (args.max_mae, args.max_time_ms, args.max_snapshot_ms)):
         parser.error("comparison limits must be finite and nonnegative")
     with demo.open("rb") as stream:
         args.digest = hashlib.file_digest(stream, "sha256").hexdigest()

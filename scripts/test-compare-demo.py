@@ -48,7 +48,7 @@ class Comparison(unittest.TestCase):
             dest = Path(tmp)
             (dest / "frame-000003").mkdir()
             args = SimpleNamespace(out=dest, demo="example", digest="test", backend="legacy",
-                                   width=1, height=2, max_mae=None, max_time_ms=1)
+                                   width=1, height=2, max_mae=None, max_time_ms=1, max_snapshot_ms=0)
             row = dict(time=1, snapshot_time=1, camera=[0]*7)
             comparison = dict(delta=tool["delta"](row, dict(row, time=1.002)),
                               pixels=dict(changed_pixels=0, mean_absolute_error=0))
@@ -56,6 +56,11 @@ class Comparison(unittest.TestCase):
                 tool["report"](args, {3: dict(original=row, playback=comparison)})
             self.assertTrue((dest / "report.json").is_file())
             self.assertIn("frame-000003/playback-diff.png", (dest / "report.html").read_text())
+            comparison["delta"] = tool["delta"](row, dict(row, snapshot_time=0.984375))
+            with self.assertRaisesRegex(SystemExit, "snapshot difference"):
+                tool["report"](args, {3: dict(original=row, playback=comparison)})
+            args.max_snapshot_ms = 15.625
+            tool["report"](args, {3: dict(original=row, playback=comparison)})
 
 
 if __name__ == "__main__":
