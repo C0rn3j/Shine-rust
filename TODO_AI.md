@@ -99,7 +99,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 
 ### Generic: Objectives (Think/Check/GetTargetsFild) (10 done, 0 partial, 33 missing)
 
-- [ ] `0x100b69a0` `Respawn_Check`
+- [x] `0x100b69a0` `Respawn_Check` — `mv/sim_bots.rs`
 - [ ] `0x100b6ab0` `GetItems_Check`
 - [ ] `0x100b6c60` `TakeNearItem_Think`
 - [x] `0x100b7520` `TakeItem_Check` — `mv/sim_bots.rs`
@@ -167,7 +167,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [ ] `0x100c5c90` `S_BeginNewFighting`
 - [x] `0x100c5dc0` `S_DuringSooting` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [ ] `0x100c5f90` `S_NewLowFighting`
-- [ ] `0x100c6270` `S_UseMedipack`
+- [x] `0x100c6270` `S_UseMedipack` — `mv/sim_bots.rs` (auto-use medipack when hp < 70 or bleeding in tactical mode)
 
 ### Per-Bot: Baster (8 done, 0 partial, 8 missing)
 
@@ -278,10 +278,10 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [ ] `0x10095300` `CTF_BaseDefender_GetTargetsFild`
 - [x] `0x10095410` `CTF_CarrierDefender_Check` — `mv/sim_bots.rs`
 - [x] `0x100954e0` `CTF_CarrierDefender_Think` — `mv/sim_bots.rs`
-- [ ] `0x10095670` `CTF_CarrierDefender_GetTargetsFild`
+- [x] `0x10095670` `CTF_CarrierDefender_GetTargetsFild` — `mv/sim_bots.rs` (1.0s refresh snapped to nearest refpoint)
 - [x] `0x10095880` `CTF_FlagReturn_Check` — `mv/sim_bots.rs`
 - [x] `0x10095950` `CTF_FlagReturn_Think` — `mv/sim_bots.rs`
-- [ ] `0x10095c40` `CTF_FlagReturn_GetTargetsFild`
+- [x] `0x10095c40` `CTF_FlagReturn_GetTargetsFild` — `mv/sim_bots.rs` (1.0s refresh snapped to nearest refpoint)
 - [x] `0x10095f20` `CTF_R_Main` — `eng/bot_logic.rs`
 - [x] `0x100967d0` `CTF_R_Carrier` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [x] `0x10096c60` `CTF_R_BaseDefender` — `mv/sim_bots.rs, eng/bot_logic.rs`
