@@ -1556,7 +1556,15 @@ impl Sdl3Window {
                 }
                 let settled = proj.bounce
                     && proj.vel == [0.0; 3]
-                    && map.point_solid([proj.pos[0], proj.pos[1], proj.pos[2] - 1.0]);
+                    && matches!(
+                        map.trace_world_box(
+                            proj.pos,
+                            [proj.pos[0], proj.pos[1], proj.pos[2] - 1.0],
+                            [-4.0; 3],
+                            [4.0; 3],
+                        ),
+                        Ok(hit) if hit.start_solid || hit.fraction < 1.0
+                    );
                 if !settled {
                     proj.vel[2] -= proj.gravity * step_dt;
                 }
@@ -1760,71 +1768,66 @@ impl Sdl3Window {
                     map.project_surface_mark(hit, normal, 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
                     map.spawn_hb_exp_wave(hit, normal, now_sec);
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
-                } else if map.point_solid(next_pos) {
-                    if !proj.bounce && map.trace_world_sky_hit(proj.pos, next_pos) {
-                        continue;
-                    }
-                    if proj.bounce {
-                        // Reflect grenade velocity across the BSP plane normal, matching
-                        // ClientReflectObjectTrajectoryOnCollision (0x1000dad0) & GrenadeBounceTouchCallback (0x1005ecd0).
-                        let trace = map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]);
-                        if let Ok(hit) = trace && (hit.start_solid || hit.fraction < 1.0) {
-                            let n = hit.normal;
-                            if map.trace_world_sky_hit(proj.pos, next_pos) && n[2] != -1.0 {
-                                continue;
-                            }
-                            let frac = if hit.start_solid { 0.0 } else { hit.fraction.clamp(0.0, 1.0) };
-                            let hit_pos: [f32; 3] = std::array::from_fn(|i| proj.pos[i] + delta[i] * frac);
-                            let vn = proj.vel[0] * n[0] + proj.vel[1] * n[1] + proj.vel[2] * n[2];
-                            let impact_speed = vn.abs();
-                            let restitution = 0.55;
-                            let reflected: [f32; 3] = std::array::from_fn(|i| (proj.vel[i] - 2.0 * vn * n[i]) * restitution);
+                } else if proj.bounce {
+                    // Match EntityMoveTrajectoryWithCollision (0x1004bb30) & GrenadeBounceTouchCallback (0x1005ecd0).
+                    let trace = map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]);
+                    if let Ok(hit) = trace && hit.fraction < 1.0 {
+                        let n = hit.normal;
+                        if map.trace_world_sky_hit(proj.pos, next_pos) && n[2] != -1.0 {
+                            continue;
+                        }
+                        let frac = hit.fraction.clamp(0.0, 1.0);
+                        let hit_pos: [f32; 3] = std::array::from_fn(|i| proj.pos[i] + delta[i] * frac);
+                        if crate::frontend::map_view::Projectile::bounce_grenade(&mut proj.vel, n) {
                             proj.pos = hit_pos;
-                            proj.vel = reflected;
-                            if hit.all_solid || (n[2] > 0.0 && proj.vel[2] < 40.0) {
-                                proj.vel = [0.0; 3];
-                            } else if impact_speed > 40.0 {
-                                self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
-                            }
                         } else {
-                            let mut max_impact_speed = 0.0f32;
-                            let mut hit_floor = false;
-                            for axis in 0..3 {
-                                let mut probe = proj.pos;
-                                probe[axis] = next_pos[axis];
-                                if map.point_solid(probe) {
-                                    max_impact_speed = max_impact_speed.max(proj.vel[axis].abs());
-                                    if axis == 2 && proj.vel[2] < 0.0 {
-                                        hit_floor = true;
-                                    }
-                                    proj.vel[axis] = -proj.vel[axis] * 0.55;
-                                } else {
-                                    proj.pos[axis] = next_pos[axis];
+                            proj.pos = std::array::from_fn(|i| hit_pos[i] + n[i]);
+                            self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
+                        }
+                        next_projectiles.push(proj);
+                    } else if map.point_solid(next_pos) {
+                        let mut hit_floor = false;
+                        for axis in 0..3 {
+                            let mut probe = proj.pos;
+                            probe[axis] = next_pos[axis];
+                            if map.point_solid(probe) {
+                                if axis == 2 && proj.vel[2] < 0.0 {
+                                    hit_floor = true;
                                 }
+                                proj.vel[axis] = -proj.vel[axis] * 0.65;
+                            } else {
+                                proj.pos[axis] = next_pos[axis];
                             }
-                            if hit_floor && proj.vel[2].abs() < 40.0 {
-                                proj.vel = [0.0; 3];
-                            } else if max_impact_speed > 40.0 {
-                                self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
-                            }
+                        }
+                        let speed = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
+                        if hit_floor && speed < 40.0 {
+                            proj.vel = [0.0; 3];
+                        } else {
+                            self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
                         }
                         next_projectiles.push(proj);
                     } else {
-                        let (mark_kind, mark_rad) = match proj.weapon_idx {
-                            3 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 30.0),
-                            5 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 50.0),
-                            6 => (crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, 16.0),
-                            _ => (crate::frontend::map_view::SurfaceMarkKind::Bullet, 8.0),
-                        };
-                        let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
-                        map.project_surface_mark(proj.pos, normal, mark_rad, mark_kind, [1.0; 4]);
-                        if proj.weapon_idx == 6 {
-                            map.spawn_hb_exp_wave(proj.pos, normal, now_sec);
-                        }
-                        map.spawn_explosion_sprays(proj.pos, normal, proj.weapon_idx, now_sec);
-                        map.spawn_explosion_debris(proj.pos, normal, proj.weapon_idx);
-                        explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
+                        proj.pos = next_pos;
+                        next_projectiles.push(proj);
                     }
+                } else if map.point_solid(next_pos) {
+                    if map.trace_world_sky_hit(proj.pos, next_pos) {
+                        continue;
+                    }
+                    let (mark_kind, mark_rad) = match proj.weapon_idx {
+                        3 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 30.0),
+                        5 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 50.0),
+                        6 => (crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, 16.0),
+                        _ => (crate::frontend::map_view::SurfaceMarkKind::Bullet, 8.0),
+                    };
+                    let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
+                    map.project_surface_mark(proj.pos, normal, mark_rad, mark_kind, [1.0; 4]);
+                    if proj.weapon_idx == 6 {
+                        map.spawn_hb_exp_wave(proj.pos, normal, now_sec);
+                    }
+                    map.spawn_explosion_sprays(proj.pos, normal, proj.weapon_idx, now_sec);
+                    map.spawn_explosion_debris(proj.pos, normal, proj.weapon_idx);
+                    explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                 } else if blaster_expired {
                     map.spawn_explosion_sprays(next_pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
                     explosions.push((proj.weapon_idx, next_pos, proj.color, proj.owner_bot));

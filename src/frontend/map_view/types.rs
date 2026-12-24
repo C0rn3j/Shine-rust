@@ -2003,6 +2003,48 @@ impl Projectile {
         self.ttl = (self.ttl - step).max(0.0);
         (step, self.ttl <= 0.0)
     }
+
+    /// Reflects grenade velocity across `normal` with `0.65` restitution and returns whether
+    /// it settles, matching `EntityMoveTrajectoryWithCollision` (`0x1004bb30`) for `dwFlags & 0x800000`.
+    pub fn bounce_grenade(vel: &mut [f32; 3], normal: [f32; 3]) -> bool {
+        let vn = vel[0] * normal[0] + vel[1] * normal[1] + vel[2] * normal[2];
+        for i in 0..3 {
+            vel[i] = (vel[i] - 2.0 * vn * normal[i]) * 0.65;
+        }
+        let speed = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt();
+        if normal[2] > 0.2 && speed < 40.0 {
+            *vel = [0.0; 3];
+            true
+        } else {
+            false
+        }
+    }
+}
+
+#[test]
+pub(super) fn grenade_bounce_matches_og_restitution_and_speed_settle() {
+    // Shallow floor bounce keeps moving when 3D speed >= 40 even though vel.z < 40.
+    let mut vel = [400.0, 0.0, -50.0];
+    assert!(!Projectile::bounce_grenade(&mut vel, [0.0, 0.0, 1.0]));
+    assert!((vel[0] - 260.0).abs() < 1e-4);
+    assert!((vel[1] - 0.0).abs() < 1e-4);
+    assert!((vel[2] - 32.5).abs() < 1e-4);
+
+    // Slow hit on upward-facing surface (normal.z > 0.2) settles.
+    let mut slow_floor = [20.0, 0.0, -30.0];
+    assert!(Projectile::bounce_grenade(&mut slow_floor, [0.0, 0.0, 1.0]));
+    assert_eq!(slow_floor, [0.0; 3]);
+
+    // Slow hit on wall (normal.z <= 0.2) does not settle.
+    let mut slow_wall = [-20.0, 0.0, 0.0];
+    assert!(!Projectile::bounce_grenade(&mut slow_wall, [1.0, 0.0, 0.0]));
+    assert!((slow_wall[0] - 13.0).abs() < 1e-4);
+
+    // Slow hit on sloped surface (0.2 < normal.z <= 0.7) settles when 3D speed < 40.
+    let inv = std::f32::consts::FRAC_1_SQRT_2;
+    let mut slow_slope = [0.0, 0.0, -30.0];
+    assert!(Projectile::bounce_grenade(&mut slow_slope, [inv, 0.0, inv]));
+    assert_eq!(slow_slope, [0.0; 3]);
 }
 
 #[test]

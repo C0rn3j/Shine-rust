@@ -90,9 +90,10 @@ impl LoadedMap {
                                 path[step] = pos;
                                 break;
                             }
-                            let normal_speed = dot3(vel, hit.normal);
-                            vel = advance(vel, hit.normal, -1.55 * normal_speed);
-                            settled = hit.start_solid || (hit.normal[2] > 0.7 && vel[2].abs() < 40.0);
+                            settled = Projectile::bounce_grenade(&mut vel, hit.normal);
+                            if !settled {
+                                pos = advance(pos, hit.normal, 1.0);
+                            }
                         } else {
                             pos = next;
                         }
