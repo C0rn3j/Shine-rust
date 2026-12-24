@@ -565,7 +565,7 @@ assembly-level review.
 
 ### Local handshake candidate
 
-When `DAT_103b1a60 == 0`, `10003920` calls `100037c0`, which reads a
+When `g_nLan_socket_active` (`0x103b1a60`) `== 0`, `10003920` calls `100037c0`, which reads a
 local staging buffer: it accepts a 32-bit `-1`, byte `1`, NUL-terminated
 `SHINE`, byte `3`, then a signed 16-bit value. On successful allocation it
 sets socket fields `+0x2a198` to `0x302` and `+0x2a19a` to that value,
