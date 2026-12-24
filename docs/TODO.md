@@ -45,7 +45,6 @@
 - [ ] Sonic does not render the expanding explosion on impact properly
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
-- [ ] Chamber of Black Cross room with +100hp medkit can close the door behind player staying in for too long, locking them there, it won't open again - verify shine.exe behavior
 - [ ] One can walk through glass on one of the domination maps hiding the +100 medkit
 - [ ] Acid damage seems to be 5 health instead of 2 health and 2 armor (maybe armor halves it in OG?) on the same domination map
 - [ ] On that 3th map the water animation is a bit off
@@ -59,6 +58,7 @@
 ## Notes
 - [ ] Shooting out screens does audio which the OG game does not do, but it sounds good, decide whether to keep it, if so, note it in Liberties Taken section
 - [x] Ladder in The Metal Guards water closer to spawn is invisible from one side - this bug is present in the OG version too, probably a mapping mistake
+- [x] Chamber of Black Cross room with +100hp medkit can close the door behind player staying in for too long, locking them there, it won't open again - bug present in OG too
 - [x] Some maps are poorly made, like Deus Ex Machina top(far up) left wall in the big room, and have overlapping textures causing them to mildly flicker
 
 # Shine.exe
