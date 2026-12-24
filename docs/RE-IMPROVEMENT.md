@@ -25,13 +25,13 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 3,085 | 922 |
+| RE priority `review` | 3,083 | 912 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
-| Non-virtual `stack-cleanup` mismatches | 197 | 192 |
+| Non-virtual `stack-cleanup` mismatches | 169 | 148 |
 | Locked `unknown`-CC functions | 117 | **0** |
 | `structure-access` | 528 | 167 |
 | `untyped-this` | 623 | 97 |
-| `undefined-return` | 2,563 | 1,242 |
+| `undefined-return` | 2,563 | 1,235 |
 | `generic-parameter` | 67 | 62 |
 | `pointer-cvar` / `undefined-global` | 202 / 105 | 49 / 18 |
 | `missing-callback` | 362 | 21 |
@@ -173,14 +173,14 @@ Do not spend turns trying to "fix" these:
   structs once their matching vtable structs exist.
 
 ### 2. Non-Virtual ABI & Signature Hygiene
-- [ ] Fix remaining non-virtual `stack-cleanup` mismatches (197 `ShineEng`, 192
+- [ ] Fix remaining non-virtual `stack-cleanup` mismatches (169 `ShineEng`, 148
   `RendOGL`) after verifying disassembly `RET n` and entry register usage
   (distinguishing `__cdecl`/`__stdcall`/`__thiscall` from custom-register code).
 - [ ] Review the remaining 117 locked `unknown`-CC functions in `ShineEng.dll`
   (non-`ECX` register reads, tail jumps, mixed returns, or ambiguous cases).
 - [ ] Clear remaining `untyped-this` (623 `ShineEng`, 97 `RendOGL`),
   `generic-parameter` (67 `ShineEng`, 62 `RendOGL`), and `undefined-return`
-  (2,563 `ShineEng`, 1,242 `RendOGL`) findings in batches.
+  (2,563 `ShineEng`, 1,235 `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
 - [ ] Type `pointer-cvar` (202 `ShineEng`, 49 `RendOGL`) and `undefined-global`

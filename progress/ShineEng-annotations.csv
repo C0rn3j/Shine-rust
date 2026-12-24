@@ -3039,9 +3039,9 @@ register-or-stack,10130b80,unaff_FS_OFFSET
 register-or-stack,10131139,unaff_EBP
 register-or-stack,10131f20,unaff_FS_OFFSET
 register-or-stack,10132ab0,unaff_FS_OFFSET
-register-or-stack,10133620,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 unaff_EDI
+register-or-stack,10133620,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04
 register-or-stack,10133840,unaff_EDI
-register-or-stack,10133b60,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09 unaff_EDI
+register-or-stack,10133b60,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09
 register-or-stack,101340e0,extraout_EAX extraout_EAX_00
 register-or-stack,10134490,unaff_EDI unaff_ESI
 register-or-stack,10134a00,extraout_var
@@ -3560,7 +3560,7 @@ shared-stack-slot,1004c5e0,stack[7288] local fVar22:/float@1004cb3a; local in_st
 shared-stack-slot,101013e0,stack[-2980] local ppCVar15:/ghidra-mcp/CEntity * *@10101dc5; local ppCVar16:/ghidra-mcp/CEntity * *@10101eb6
 shared-stack-slot,101131e0,stack[0] local fVar16:/float@10113926; local pfVar15:/float *@10113535
 shared-stack-slot,10134490,stack[-224] local iVar13:/int@1013457c; local pcVar12:/char *@10134542
-shared-stack-slot,101362d0,stack[-80] local fVar12:/float@101367ac; local format:/char *@101364a2
+shared-stack-slot,101362d0,stack[-80] local fVar11:/float@101367ac; local format:/char *@101364a2
 shared-stack-slot,1013fe40,stack[-48] local iVar6:/int@1014007b; local text:/char *@1013ffda
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016ae: RET 0x10"
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016df: RET 0x10"
@@ -3613,9 +3613,6 @@ stack-cleanup,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void *
 stack-cleanup,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, void * this_ptr, byte flag) expected 8 at 1003d87f: RET 0x4"
 stack-cleanup,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, void * this_ptr, int x, int y, int w, int h, char * text) expected 24 at 1003e97e: RET 0x14"
 stack-cleanup,10045e50,void __cdecl SetSystemOverlayStatusMessage(char * pszMessage) expected 0 at 10045e90: RET 0x4
-stack-cleanup,1004a2d0,"int __cdecl ServerBroadcastSoundMessage(char * sample, int channel, uint flags, CEntity * ent, float * origin, float * dir, float * extra_vec, float attenuation, float volume) expected 0 at 1004a2e8: RET 0x24"
-stack-cleanup,1004a2d0,"int __cdecl ServerBroadcastSoundMessage(char * sample, int channel, uint flags, CEntity * ent, float * origin, float * dir, float * extra_vec, float attenuation, float volume) expected 0 at 1004a2fa: RET 0x24"
-stack-cleanup,1004a2d0,"int __cdecl ServerBroadcastSoundMessage(char * sample, int channel, uint flags, CEntity * ent, float * origin, float * dir, float * extra_vec, float attenuation, float volume) expected 0 at 1004a527: RET 0x24"
 stack-cleanup,1004a530,"int __cdecl ServerQueueClientOpcode13String(CClient * client, char * str, uint flags, int extra) expected 0 at 1004a53b: RET 0x10"
 stack-cleanup,1004a530,"int __cdecl ServerQueueClientOpcode13String(CClient * client, char * str, uint flags, int extra) expected 0 at 1004a596: RET 0x10"
 stack-cleanup,1004aaf0,void __cdecl EntitySanitizeOriginAndClampVelocity(CEntity * ent) expected 0 at 1004ab96: RET 0x4
@@ -3638,9 +3635,6 @@ stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * t
 stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6) expected 24 at 1004d4e2: RET 0x14"
 stack-cleanup,1004d4f0,void __cdecl EntityRunRotatingMovement(CEntity * ent) expected 0 at 1004d548: RET 0x4
 stack-cleanup,1004d580,"void __cdecl ServerUpdateClientButtonState(CEntity * ent, float * cmd) expected 0 at 1004d5d0: RET 0x8"
-stack-cleanup,1004d840,"int __cdecl ServerCheckClientInactivity(CEntity * ent, void * cmd) expected 0 at 1004d8b8: RET 0x8"
-stack-cleanup,1004d840,"int __cdecl ServerCheckClientInactivity(CEntity * ent, void * cmd) expected 0 at 1004d905: RET 0x8"
-stack-cleanup,1004d840,"int __cdecl ServerCheckClientInactivity(CEntity * ent, void * cmd) expected 0 at 1004d929: RET 0x8"
 stack-cleanup,1004de00,"void __cdecl ServerReadDeltaMoveCommands(CClient * client, int delta_compress) expected 0 at 1004df14: RET 0x8"
 stack-cleanup,1004de00,"void __cdecl ServerReadDeltaMoveCommands(CClient * client, int delta_compress) expected 0 at 1004df7c: RET 0x8"
 stack-cleanup,1004df80,"void __cdecl ServerApplyClientUserInfo(CClient * client, char * userinfo) expected 0 at 1004e20d: RET 0x8"
@@ -3681,9 +3675,6 @@ stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypoi
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de188: RET 0x1c"
 stack-cleanup,100de3d0,"void __cdecl FormatIdealXDataShortDebugLine(char * pszOut, int * pXData) expected 0 at 100de616: RET 0x8"
 stack-cleanup,100e3110,void __cdecl InitializeIdealDebugLogDirectory(void) expected 0 at 100e32fb: RET 0x4
-stack-cleanup,100e33a0,char * __cdecl InternIdealStringWithEscapes(char * pszInput) expected 0 at 100e347f: RET 0x4
-stack-cleanup,100e33a0,char * __cdecl InternIdealStringWithEscapes(char * pszInput) expected 0 at 100e3489: RET 0x4
-stack-cleanup,100e33a0,char * __cdecl InternIdealStringWithEscapes(char * pszInput) expected 0 at 100e34c4: RET 0x4
 stack-cleanup,100e3740,"void __cdecl ForwardToFunc100f8020(int param1, int param2) expected 0 at 100e3755: RET 0x8"
 stack-cleanup,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg) expected 4 at 100ea4e8: RET 0x8"
 stack-cleanup,100f7ae0,"void __cdecl UpdateButtonTransitionBits(ClientInputButton * pButtonState, int bPressed) expected 0 at 100f7af8: RET 0x8"
@@ -3707,27 +3698,14 @@ stack-cleanup,1012abf0,"ServerTraceResult * __cdecl TraceTransformedBoxAgainstWo
 stack-cleanup,1012bdc0,"void __cdecl ExpandTraceBoundsByExtents(float * start, float radius, float * end, float * out_mins, float * out_maxs) expected 0 at 1012be2b: RET 0x14"
 stack-cleanup,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority) expected 4 at 1012e6fa: RET 0x8"
 stack-cleanup,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority) expected 4 at 1012e716: RET 0x8"
-stack-cleanup,1012e720,void __cdecl UpdateSoundChannelVolume(undefined4 * pChannel) expected 0 at 1012e752: RET 0x4
-stack-cleanup,1012e720,void __cdecl UpdateSoundChannelVolume(undefined4 * pChannel) expected 0 at 1012e852: RET 0x4
-stack-cleanup,1012e720,void __cdecl UpdateSoundChannelVolume(undefined4 * pChannel) expected 0 at 1012e861: RET 0x4
-stack-cleanup,10133060,"void __thiscall InitializeDirectInputInterface(void * this, void * this_ptr, int hInstance) expected 8 at 10133094: RET 0x4"
-stack-cleanup,10133060,"void __thiscall InitializeDirectInputInterface(void * this, void * this_ptr, int hInstance) expected 8 at 101330b5: RET 0x4"
-stack-cleanup,10133060,"void __thiscall InitializeDirectInputInterface(void * this, void * this_ptr, int hInstance) expected 8 at 101330d1: RET 0x4"
 stack-cleanup,101330e0,"void __thiscall CreateDirectInputDevice(void * this, undefined4 pGuid) expected 4 at 10133107: RET 0x8"
 stack-cleanup,101332c0,"int __thiscall GetDirectInputDeviceData(void * this, void * this_ptr, void * rgdod, uint * pdwInOut, uint dwFlags) expected 16 at 10133337: RET 0xc"
 stack-cleanup,10133ae0,"void __cdecl InvokeDirectInputCallback(undefined4 param_1, undefined4 param_2) expected 0 at 10133af3: RET 0x8"
 stack-cleanup,101357d0,uint __cdecl SyncSoundChannelWithEntity(CDirectSound3DChannel * channel) expected 0 at 101358d4: RET 0x4
 stack-cleanup,10135a20,"void __cdecl SetDirectSoundChannelVolume(CDirectSound3DChannel * channel, float volume) expected 0 at 10135ae0: RET 0x8"
 stack-cleanup,10135a20,"void __cdecl SetDirectSoundChannelVolume(CDirectSound3DChannel * channel, float volume) expected 0 at 10135ae7: RET 0x8"
-stack-cleanup,10135af0,void __cdecl UpdateDirectSoundBufferPlayState(CDirectSound3DChannel * channel) expected 0 at 10135b39: RET 0x4
-stack-cleanup,10135af0,void __cdecl UpdateDirectSoundBufferPlayState(CDirectSound3DChannel * channel) expected 0 at 10135b69: RET 0x4
-stack-cleanup,10135af0,void __cdecl UpdateDirectSoundBufferPlayState(CDirectSound3DChannel * channel) expected 0 at 10135ba4: RET 0x4
 stack-cleanup,10135fc0,"void __cdecl CreateDirectSoundSecondaryBuffer(int nSize, int pFormat, int pWaveData) expected 0 at 101360a1: RET 0xc"
 stack-cleanup,10135fc0,"void __cdecl CreateDirectSoundSecondaryBuffer(int nSize, int pFormat, int pWaveData) expected 0 at 101360bc: RET 0xc"
-stack-cleanup,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 101360fd: RET 0xc"
-stack-cleanup,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10136133: RET 0xc"
-stack-cleanup,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10136171: RET 0xc"
-stack-cleanup,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index) expected 16 at 10136193: RET 0xc"
 stack-cleanup,101369e0,"void __thiscall CreateDirectSoundBuffer(void * this, undefined4 pDsBufferDesc) expected 4 at 10136a3f: RET 0x8"
 stack-cleanup,10136b40,"int __thiscall ReplaceComInterfaceAtOffset4(void * this, void * this_ptr, int new_ptr) expected 8 at 10136b56: RET 0x4"
 stack-cleanup,10136f70,"void __thiscall SetDirectSound3DBufferPosition(void * this, void * this_ptr, float x, float y, float z, int apply) expected 20 at 10136fc2: RET 0x10"
@@ -3737,9 +3715,6 @@ stack-cleanup,10139b70,"int __cdecl AllocateWaveOutBufferAndDoppler(undefined4 p
 stack-cleanup,10139b70,"int __cdecl AllocateWaveOutBufferAndDoppler(undefined4 param_1, int pChannel, int pSoundData) expected 0 at 10139bee: RET 0xc"
 stack-cleanup,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node) expected 8 at 1013a52a: RET 0x4"
 stack-cleanup,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node) expected 8 at 1013a546: RET 0x4"
-stack-cleanup,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, void * this_ptr, int leaf_ptr) expected 8 at 1013a6b3: RET 0x4"
-stack-cleanup,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, void * this_ptr, int leaf_ptr) expected 8 at 1013a6f4: RET 0x4"
-stack-cleanup,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, void * this_ptr, int leaf_ptr) expected 8 at 1013a6ff: RET 0x4"
 stack-cleanup,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist) expected 4 at 1013a8a6: RET 0x10"
 stack-cleanup,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist) expected 4 at 1013a8ab: RET 0x10"
 stack-cleanup,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float dist) expected 4 at 1013a956: RET 0x10"
@@ -3753,9 +3728,6 @@ stack-cleanup,1013aeb0,int __cdecl HashSoundChannelHandle(int nHandle) expected 
 stack-cleanup,1013aed0,"int __cdecl FindEntryInSoundHashBucket(int * bucket, int key, int * * out_entry) expected 0 at 1013aef4: RET 0xc"
 stack-cleanup,1013aed0,"int __cdecl FindEntryInSoundHashBucket(int * bucket, int key, int * * out_entry) expected 0 at 1013af03: RET 0xc"
 stack-cleanup,1013af40,undefined4 __cdecl ReleaseSoundEntryComObject(int * pEntry) expected 0 at 1013af6b: RET 0x4
-stack-cleanup,10145950,"void __cdecl GetConsoleAutocompleteItemColor(byte * entry, uint * out_r, uint * out_g, uint * out_b) expected 0 at 10145991: RET 0x10"
-stack-cleanup,10145950,"void __cdecl GetConsoleAutocompleteItemColor(byte * entry, uint * out_r, uint * out_g, uint * out_b) expected 0 at 101459ae: RET 0x10"
-stack-cleanup,10145950,"void __cdecl GetConsoleAutocompleteItemColor(byte * entry, uint * out_r, uint * out_g, uint * out_b) expected 0 at 101459cf: RET 0x10"
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d6e: RET 0x18"
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d8b: RET 0x18"
 stack-cleanup,10150b2f,"void __cdecl CrtArrayDestructorLoop(undefined4 ptr, undefined4 elem_size, int count, void * dtor) expected 0 at 10150b8a: RET 0x10"
@@ -7415,7 +7387,7 @@ untyped-this,10132fe0,void __thiscall DestructComInterfaceWrapper(void * this)
 untyped-this,10132ff0,"void * __thiscall DestroyInputDeviceBase(void * this, byte flags)"
 untyped-this,10133010,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)"
 untyped-this,10133030,void __thiscall ReleaseDirectInputBaseInterfaces(void * this)
-untyped-this,10133060,"void __thiscall InitializeDirectInputInterface(void * this, void * this_ptr, int hInstance)"
+untyped-this,10133060,"void __thiscall InitializeDirectInputInterface(void * this, int hInstance)"
 untyped-this,101330e0,"void __thiscall CreateDirectInputDevice(void * this, undefined4 pGuid)"
 untyped-this,10133110,"void __thiscall EnumDirectInputDevices(void * this, uint devType, void * callback, void * refPtr, uint flags)"
 untyped-this,10133190,void __thiscall ConstructDirectInputDeviceWrapper(void * this)
@@ -7452,7 +7424,7 @@ untyped-this,10134c70,"void __thiscall TransferDirectSoundStereo16Buffer(void * 
 untyped-this,101350d0,void __thiscall DestructAudioDeviceBase(void * this)
 untyped-this,10135ee0,void __thiscall ShutdownDirectSoundMixer(void * this)
 untyped-this,10135f40,void __thiscall DestructDirectSound3DBackend(void * this)
-untyped-this,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index)"
+untyped-this,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, int is_3d, int sound_data, int channel_index)"
 untyped-this,10136970,"uint __thiscall ResetDirectSoundInterface(void * this, void * lpDirectSound)"
 untyped-this,10136990,"void __thiscall InitializeDirectSoundInterface(void * this, void * guidDevice)"
 untyped-this,101369e0,"void __thiscall CreateDirectSoundBuffer(void * this, undefined4 pDsBufferDesc)"
@@ -7504,7 +7476,7 @@ untyped-this,1013a350,void __thiscall UpdateA3DBspGeometryCache(void * this)
 untyped-this,1013a470,int __thiscall CheckA3DListenerMovedSignificantly(void * this)
 untyped-this,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node)"
 untyped-this,1013a550,void __thiscall RebuildA3DBspLeafList(void * this)
-untyped-this,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, void * this_ptr, int leaf_ptr)"
+untyped-this,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, int leaf_ptr)"
 untyped-this,1013a710,"int __thiscall SubmitA3DBspLeafTriangles(void * this, void * leafNode, int * outList)"
 untyped-this,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist)"
 untyped-this,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float dist)"
