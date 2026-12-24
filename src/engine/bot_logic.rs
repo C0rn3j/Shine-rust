@@ -2700,6 +2700,55 @@ pub fn slim_polish_trigger_hurt_detour(
     false
 }
 
+/// Evaluates `AICallback_CTF_R_BaseDefender` (`0x10096c60`) for `sent_type == 1` combat operations.
+pub fn ctf_base_defender_enemy_score_delta(
+    sent_subtype: i32,
+    dist_enemy_to_own_flag: f32,
+    dist_bot_to_own_flag: f32,
+    same_cluster: bool,
+    adj_cluster: bool,
+    enemy_carries_own_flag: bool,
+    bot_has_armor: bool,
+) -> f32 {
+    let mut delta = 0.0f32;
+    if dist_enemy_to_own_flag < 1000.0 {
+        delta += dist_enemy_to_own_flag * 0.35;
+    }
+    if same_cluster {
+        delta += 200.0;
+    } else if adj_cluster {
+        delta += 150.0;
+    }
+    if enemy_carries_own_flag {
+        delta += 1000.0;
+    }
+    match sent_subtype {
+        1 => {
+            if !bot_has_armor {
+                delta -= 100.0;
+            }
+        }
+        2 => {
+            if dist_enemy_to_own_flag > 700.0 {
+                let d = (dist_enemy_to_own_flag - 700.0) * 0.5;
+                delta += if d > 300.0 { 300.0 - d } else { d };
+            }
+        }
+        3 => {
+            if dist_enemy_to_own_flag < 1000.0 {
+                delta += dist_enemy_to_own_flag * 0.2;
+            }
+        }
+        4 => {
+            if dist_bot_to_own_flag > 600.0 {
+                delta += ((dist_bot_to_own_flag - 600.0) * 0.5).min(700.0);
+            }
+        }
+        _ => {}
+    }
+    delta
+}
+
 /// Evaluates `AICallback_CTF_R_CarrierDefender` (`0x10097280`) for `sent_type == 1` operations.
 ///
 /// Rewards escorting teammates (`+200`), opposing-flag carriers (`+200`), and the assigned
@@ -2880,6 +2929,50 @@ pub fn ass_flag_return_score_delta(
 mod tests {
     #[test]
     fn ctf_carrier_defender_dom_other_attacker_and_r_landing_match_og() {
+        // AICallback_CTF_R_BaseDefender (0x10096c60) combat branches
+        assert!(
+            (super::ctf_base_defender_enemy_score_delta(1, 500.0, 200.0, true, false, false, false)
+                - (500.0 * 0.35 + 200.0 - 100.0))
+                .abs()
+                < 1e-4
+        );
+        assert!(
+            (super::ctf_base_defender_enemy_score_delta(1, 1200.0, 200.0, false, true, true, true)
+                - (150.0 + 1000.0))
+                .abs()
+                < 1e-4
+        );
+        assert!(
+            (super::ctf_base_defender_enemy_score_delta(2, 900.0, 200.0, false, false, false, true)
+                - (900.0 * 0.35 + 100.0))
+                .abs()
+                < 1e-4
+        );
+        assert!(
+            (super::ctf_base_defender_enemy_score_delta(2, 1500.0, 200.0, false, false, false, true)
+                - (-100.0))
+                .abs()
+                < 1e-4
+        );
+        assert!(
+            (super::ctf_base_defender_enemy_score_delta(3, 500.0, 200.0, false, false, false, true)
+                - (500.0 * 0.35 + 500.0 * 0.2))
+                .abs()
+                < 1e-4
+        );
+        assert!(
+            (super::ctf_base_defender_enemy_score_delta(4, 1200.0, 1200.0, false, false, false, true)
+                - 300.0)
+                .abs()
+                < 1e-4
+        );
+        assert!(
+            (super::ctf_base_defender_enemy_score_delta(4, 1200.0, 3000.0, false, false, false, true)
+                - 700.0)
+                .abs()
+                < 1e-4
+        );
+
         // AICallback_CTF_R_CarrierDefender (0x10097280)
         assert_eq!(super::ctf_carrier_defender_enemy_score_delta(1, true, true, true), 1000.0);
         assert_eq!(super::ctf_carrier_defender_enemy_score_delta(3, true, false, true), 1000.0);

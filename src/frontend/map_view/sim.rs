@@ -1228,7 +1228,7 @@ pub(crate) enum RecursivePathStep {
     Destination([f32; 3]),
 }
 
-fn select_og_fallback_start_node(
+fn select_og_fallback_start_nodes(
     graph: &[crate::engine::bot_logic::PatrolPoint],
     start: [f32; 3],
     goal_idx: usize,
@@ -1236,7 +1236,7 @@ fn select_og_fallback_start_node(
     max_cand_dist: f32,
     max_cand_dz: f32,
     require_in_bfs: bool,
-) -> Option<usize> {
+) -> Vec<usize> {
     // Match OG `FindBotPathToTargetList` (`0x100dbe50`): 10-hop BFS from goal_idx.
     let mut bfs_hops = vec![u8::MAX; graph.len()];
     let mut queue = std::collections::VecDeque::new();
@@ -1257,12 +1257,15 @@ fn select_og_fallback_start_node(
     let dist_sq = |a: [f32; 3], b: [f32; 3]| {
         (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
     };
-    let nearest_idx = graph
+    let Some(nearest_idx) = graph
         .iter()
         .enumerate()
         .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
-        .map(|(i, _)| i)?;
-    let mut best: Option<(f32, usize)> = None;
+        .map(|(i, _)| i)
+    else {
+        return Vec::new();
+    };
+    let mut scored: Vec<(f32, usize)> = Vec::new();
     for (i, pt) in graph.iter().enumerate() {
         if i == exclude_idx {
             continue;
@@ -1297,11 +1300,10 @@ fn select_og_fallback_start_node(
         } else {
             (neis as f32) * 80.0
         };
-        if best.is_none_or(|(bs, _)| score > bs) {
-            best = Some((score, i));
-        }
+        scored.push((score, i));
     }
-    best.map(|(_, i)| i)
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+    scored.into_iter().take(4).map(|(_, i)| i).collect()
 }
 
 pub(crate) fn compute_og_recursive_path_steps(
@@ -1334,7 +1336,7 @@ pub(crate) fn compute_og_recursive_path_steps(
         return vec![RecursivePathStep::Destination(target_point)];
     }
 
-    let run_dfs = |from_idx: usize, seed: &mut u32| -> Vec<usize> {
+    let run_dfs = |from_idx: usize, seed: &mut u32, reverse_override: Option<bool>| -> Vec<usize> {
         let n = graph.len();
         let mut hops = vec![u8::MAX; n];
         let mut seen = vec![false; n];
@@ -1346,11 +1348,6 @@ pub(crate) fn compute_og_recursive_path_steps(
         let mut best_goal_hops: usize = 0x41;
         let mut best_path: Vec<usize> = Vec::new();
 
-        let has_triggers = |idx: usize| -> bool {
-            let p = &graph[idx];
-            p.has_trigger_hurt || p.has_teleport || p.has_jumppad || p.has_door_trigger
-        };
-
         struct DfsCtx<'a> {
             graph: &'a [crate::engine::bot_logic::PatrolPoint],
             goal_idx: usize,
@@ -1361,10 +1358,10 @@ pub(crate) fn compute_og_recursive_path_steps(
             best_goal_hops: &'a mut usize,
             best_path: &'a mut Vec<usize>,
             rng_seed: &'a mut u32,
-            has_triggers: &'a dyn Fn(usize) -> bool,
+            reverse_override: Option<bool>,
         }
 
-        fn search(ctx: &mut DfsCtx<'_>, curr: usize, lateral_run: u8, depth: usize) {
+        fn search(ctx: &mut DfsCtx<'_>, curr: usize, depth: usize) {
             if depth >= 0x40 || *ctx.expansions >= 0x2001 {
                 return;
             }
@@ -1396,38 +1393,21 @@ pub(crate) fn compute_og_recursive_path_steps(
             if neis.is_empty() {
                 return;
             }
-            let reverse = super::types::lcg_unit_f32(ctx.rng_seed) > 0.5;
+            let reverse = ctx
+                .reverse_override
+                .unwrap_or_else(|| super::types::lcg_unit_f32(ctx.rng_seed) > 0.5);
             let len = neis.len();
             for step in 0..len {
                 let next = if reverse { neis[len - 1 - step] } else { neis[step] };
                 if next >= ctx.graph.len() {
                     continue;
                 }
-                let curr_h = ctx.hops[curr];
-                let next_h = curr_h.saturating_add(1);
-                if !ctx.seen[next] {
+                let next_h = ctx.hops[curr].saturating_add(1);
+                if !ctx.seen[next] || next_h < ctx.hops[next] {
                     ctx.seen[next] = true;
                     ctx.hops[next] = next_h;
                     ctx.pred[next] = Some(curr);
-                    search(ctx, next, 0, depth + 1);
-                } else if ctx.hops[next] == curr_h
-                    && lateral_run < 1
-                    && !(ctx.has_triggers)(curr)
-                    && !(ctx.has_triggers)(next)
-                {
-                    if let Some(p) = ctx.pred[curr]
-                        && next != p
-                        && !(ctx.has_triggers)(p)
-                        && let Some(pp) = ctx.pred[p]
-                        && next != pp
-                    {
-                        ctx.pred[next] = Some(curr);
-                        search(ctx, next, lateral_run + 1, depth + 1);
-                    }
-                } else if next_h < ctx.hops[next] {
-                    ctx.hops[next] = next_h;
-                    ctx.pred[next] = Some(curr);
-                    search(ctx, next, 0, depth + 1);
+                    search(ctx, next, depth + 1);
                 }
             }
         }
@@ -1442,42 +1422,49 @@ pub(crate) fn compute_og_recursive_path_steps(
             best_goal_hops: &mut best_goal_hops,
             best_path: &mut best_path,
             rng_seed: seed,
-            has_triggers: &has_triggers,
+            reverse_override,
         };
-        search(&mut ctx, from_idx, 0, 0);
+        search(&mut ctx, from_idx, 0);
         best_path
     };
 
-    let mut best_path = run_dfs(start_idx, rng_seed);
+    let mut best_path = run_dfs(start_idx, rng_seed, None);
+    let mut used_fallback = false;
     // OG `FindBotPathToTargetList` (`0x100dbe50`) fallback start-node selector:
-    // if primary DFS fails or takes a long detour while a nearby same-floor node is
-    // inside the 10-hop BFS from goal_idx, try the scored fallback start node.
-    let fallback_cand = if best_path.is_empty() {
-        select_og_fallback_start_node(graph, start, goal_idx, start_idx, 320.0, 96.0, false)
+    // if primary DFS fails or takes a long detour while nearby same-floor nodes are
+    // inside the 10-hop BFS from goal_idx, try the top 4 scored fallback start nodes.
+    let fallback_cands = if best_path.is_empty() {
+        select_og_fallback_start_nodes(graph, start, goal_idx, start_idx, 320.0, 96.0, false)
     } else if best_path.len() > 20 {
-        select_og_fallback_start_node(graph, start, goal_idx, start_idx, 220.0, 64.0, true)
+        select_og_fallback_start_nodes(graph, start, goal_idx, start_idx, 220.0, 64.0, true)
     } else {
-        None
+        Vec::new()
     };
-    if let Some(fb_idx) = fallback_cand {
+    for fb_idx in fallback_cands {
         if fb_idx == goal_idx {
             return vec![
                 RecursivePathStep::RefPoint(fb_idx),
                 RecursivePathStep::Destination(target_point),
             ];
         }
-        let fb_path = run_dfs(fb_idx, rng_seed);
+        let mut fb_path = run_dfs(fb_idx, rng_seed, Some(false));
+        if fb_path.is_empty() {
+            fb_path = run_dfs(fb_idx, rng_seed, Some(true));
+        }
         if !fb_path.is_empty() && (best_path.is_empty() || fb_path.len() < best_path.len()) {
             best_path = fb_path;
+            used_fallback = true;
+            break;
         }
     }
 
     if best_path.is_empty() {
         return Vec::new();
     }
+    let skip_first = usize::from(!used_fallback);
     let mut out: Vec<RecursivePathStep> = best_path
         .into_iter()
-        .skip(1)
+        .skip(skip_first)
         .take(63)
         .map(RecursivePathStep::RefPoint)
         .collect();

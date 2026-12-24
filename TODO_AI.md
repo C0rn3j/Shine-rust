@@ -106,7 +106,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [ ] `0x100b7b80` `TakeItem_Think`
 - [x] `0x100b7c90` `FindItem_Think` — `mv/sim_bots.rs, mv/types.rs, eng/bot_logic.rs`
 - [x] `0x100b8560` `FindItem_GetTargetsFild` — `mv/sim_bots.rs`
-- [ ] `0x100b85c0` `FindItem_CheckChild`
+- [x] `0x100b85c0` `FindItem_CheckChild` — `mv/sim_bots.rs` (0.2s re-think on child `OB_TakeItem` end)
 - [x] `0x100b86b0` `FindItem_event_entry` — `mv/sim_bots.rs, mv/types.rs`
 - [ ] `0x100b8af0` `EnemyTracking_Check`
 - [ ] `0x100b8df0` `EnemyTracking_Think`
@@ -150,7 +150,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x100c26d0` `R_Fighting` — `mv/sim_bots.rs, mv/types.rs, eng/bot_logic.rs`
 - [x] `0x100c2e60` `R_BaseOrgCtrl` — `eng/bot_logic.rs`
 - [x] `0x100c3170` `R_Fighting_Control` — `eng/bot_logic.rs`
-- [x] `0x100c3370` `R_Landing` — `eng/bot_logic.rs::r_landing_score_delta`
+- [x] `0x100c3370` `R_Landing` — `eng/bot_logic.rs::r_landing_score_delta, mv/sim_bots.rs`
 - [x] `0x100c3430` `R_FightingEvas` — `eng/bot_logic.rs`
 - [x] `0x100c3830` `R_FightingPros` — `eng/bot_logic.rs`
 - [x] `0x100c3b10` `R_FightingDuel` — `eng/bot_logic.rs`
@@ -284,8 +284,8 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x10095c40` `CTF_FlagReturn_GetTargetsFild` — `mv/sim_bots.rs` (1.0s refresh snapped to nearest refpoint)
 - [x] `0x10095f20` `CTF_R_Main` — `eng/bot_logic.rs`
 - [x] `0x100967d0` `CTF_R_Carrier` — `mv/sim_bots.rs, eng/bot_logic.rs`
-- [x] `0x10096c60` `CTF_R_BaseDefender` — `mv/sim_bots.rs, eng/bot_logic.rs`
-- [x] `0x10097280` `CTF_R_CarrierDefender` — `eng/bot_logic.rs::ctf_carrier_defender_enemy_score_delta`
+- [x] `0x10096c60` `CTF_R_BaseDefender` — `mv/sim_bots.rs, eng/bot_logic.rs::ctf_base_defender_enemy_score_delta`
+- [x] `0x10097280` `CTF_R_CarrierDefender` — `eng/bot_logic.rs::ctf_carrier_defender_enemy_score_delta, mv/sim_bots.rs`
 - [x] `0x10097460` `CTF_R_FlagReturn` — `eng/bot_logic.rs`
 - [x] `0x10097600` `CTF_S_Carrier` — `eng/ctf.rs`
 - [ ] `0x10097740` `CTF_S_UpdateSoldier`
@@ -313,7 +313,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x1009b8d0` `DOM_R_PointsDefender` — `eng/bot_logic.rs`
 - [x] `0x1009be30` `DOM_R_CHECK_POINT` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [x] `0x1009bee0` `DOM_R_OWNER_DEFENDER` — `mv/sim_bots.rs, eng/bot_logic.rs`
-- [x] `0x1009c080` `DOM_R_OtherAttacker` — `eng/bot_logic.rs::dom_other_attacker_score_delta`
+- [x] `0x1009c080` `DOM_R_OtherAttacker` — `eng/bot_logic.rs::dom_other_attacker_score_delta, mv/sim_bots.rs`
 - [x] `0x1009c1f0` `DOM_S_Check_Point` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [ ] `0x1009c290` `DOM_S_UpdateSoldier`
 
