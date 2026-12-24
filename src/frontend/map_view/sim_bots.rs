@@ -540,8 +540,25 @@ impl LoadedMap {
         rules: &WeaponRulesOverrides,
         active_projectiles: &[Projectile],
     ) -> BotStepResult {
+        self.step_bots_with_player_aim(player_feet, player_health, team_game, impossible, dt,
+            ctf, rules, active_projectiles, None)
+    }
+
+    pub(crate) fn step_bots_with_player_aim(
+        &mut self,
+        player_feet: [f32; 3],
+        player_health: f32,
+        team_game: bool,
+        impossible: bool,
+        dt: f32,
+        ctf: Option<&crate::engine::ctf::CtfMatch>,
+        rules: &WeaponRulesOverrides,
+        active_projectiles: &[Projectile],
+        player_aim: Option<(usize, Option<usize>)>,
+    ) -> BotStepResult {
         if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
         let mut bots = std::mem::take(&mut self.bots);
+        let threats = std::cell::OnceCell::new();
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let snapshot_vel: Vec<_> = bots.iter().map(|b| (b.velocity, b.on_ground)).collect();
@@ -743,7 +760,7 @@ impl LoadedMap {
                     bot.ctf_defend_timer = 0.0;
                     bot.ctf_carrier_defend_target = None;
                     bot.last_enemy_lost_time = 0.0;
-                    bot.strafe_timer = 0.0;
+                    bot.deviation = Default::default();
                     bot.teleport_cooldown = 0.0;
                     bot.jumppad_cooldown = 0.0;
                     bot.hurt_cooldown = 0.0;
@@ -895,7 +912,7 @@ impl LoadedMap {
                 .combat_target
                 .and_then(|cid| visible_enemies.iter().find(|e| e.0 == cid).copied());
             let selected = visible_enemies
-                .into_iter()
+                .iter().copied()
                 .max_by(|a, b| {
                     let score = |cand: &(Option<usize>, [f32; 3], f32)| -> f32 {
                         let mut s = -200.0 - cand.2 * 0.1;
@@ -1021,40 +1038,6 @@ impl LoadedMap {
             }
             let mut wish = [0.0; 2];
             let mut trace_wp: Option<[f32; 3]> = None;
-            // Dodge incoming enemy projectiles (`AICallback_GL_Deviation_Think` `0x100a8380` /
-            // `AICallback_RL_Deviation_Think` `0x100ab380` + `CheckBotEvasionStrafePosClear`).
-            let mut dodging_projectile = false;
-            for proj in active_projectiles {
-                if proj.owner_bot == Some(index) {
-                    continue;
-                }
-                let to_bot = [
-                    start[0] - proj.pos[0],
-                    start[1] - proj.pos[1],
-                    start[2] - proj.pos[2],
-                ];
-                let dist = len3(to_bot);
-                let speed = len3(proj.vel);
-                let danger_radius = if proj.weapon_idx == 3 { 200.0 } else { 320.0 };
-                if dist > 1.0 && dist < danger_radius && speed > 10.0 {
-                    let approach = dot3(to_bot, proj.vel) / (dist * speed);
-                    let perp_dist = (dist * dist - (dot3(to_bot, proj.vel) / speed).powi(2)).max(0.0).sqrt();
-                    if approach > 0.50 && perp_dist < 128.0 {
-                        let perp = [-proj.vel[1] / speed, proj.vel[0] / speed];
-                        let side = if bot.strafe_side { 1.0 } else { -1.0 };
-                        let cand = [perp[0] * side, perp[1] * side];
-                        if self.bot_strafe_clear(bot.feet, cand) {
-                            wish = cand;
-                            dodging_projectile = true;
-                        } else if self.bot_strafe_clear(bot.feet, [-cand[0], -cand[1]]) {
-                            bot.strafe_side = !bot.strafe_side;
-                            wish = [-cand[0], -cand[1]];
-                            dodging_projectile = true;
-                        }
-                        break;
-                    }
-                }
-            }
             if let Some((target_id, delta, target_dist)) = selected {
                 bot.last_enemy_pos = Some([start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]]);
                 bot.last_enemy_lost_time = 0.0;
@@ -1133,14 +1116,12 @@ impl LoadedMap {
                             }
                         }
                     }
-                    if !dodging_projectile && combat_move_penalty >= -70.0 {
+                    if combat_move_penalty >= -70.0 {
                         // Low-health escape retreat (`FindBotEscapePath` `0x100dc4b0`):
                         // back away along a clear direction when hp < 25 with no medipack.
                         let prof = &bot.ideal_profile;
                         let engage_dist = (prof.enemy_critical_dist * 0.45).clamp(160.0, 480.0);
-                        let backpedal = prof.jump_backward_weight > prof.jump_forward_weight * 1.5
-                            && horizontal < engage_dist * 0.75;
-                        if (bot.health < 25 && bot.medipacks == 0) || backpedal {
+                        if bot.health < 25 && bot.medipacks == 0 {
                             let back = [-(delta[0] / horizontal), -(delta[1] / horizontal)];
                             if self.bot_strafe_clear(bot.feet, back) {
                                 wish = back;
@@ -1187,13 +1168,6 @@ impl LoadedMap {
                             // Exact OG `AICallback_FightingEvas_Think` (`0x100bcc60`):
                             // blend forward (> 180u) or backward (< 100u) with lateral strafe,
                             // retry opposite side immediately in the same tick if blocked.
-                            let strafe_w = (prof.jump_left_weight + prof.jump_right_weight).max(1.0);
-                            let strafe_period = (0.65 * (1.0 + (prof.no_change_weight / strafe_w).min(2.0))).clamp(0.35, 1.5);
-                            bot.strafe_timer += dt;
-                            if bot.strafe_timer > strafe_period {
-                                bot.strafe_timer = 0.0;
-                                bot.strafe_side = !bot.strafe_side;
-                            }
                             let fwd = [delta[0] / horizontal, delta[1] / horizontal];
                             let side = if bot.strafe_side { 1.0 } else { -1.0 };
                             let blend_bias = if horizontal > 180.0 {
@@ -2905,6 +2879,28 @@ impl LoadedMap {
                     bot.yaw = yaw;
                 }
             }
+            let on_ladder_now = self.player_on_ladder(bot.feet);
+            let mut bot_jump = false;
+            if !on_ladder_now && bot.water_level < 2 {
+                let danger = visible_enemies.iter().map(|&(id, _, dist)| {
+                    let (targeting, weapon) = match id {
+                        Some(j) => (snapshot_combat[j].1 == Some(Some(index)), Some(snapshot_weapons[j].0)),
+                        None if player_health > 0.0 => player_aim.map_or((false, None),
+                            |(weapon, target)| (target == Some(index), Some(weapon))),
+                        None => return 0.0,
+                    };
+                    bot.ideal_profile.deviation_danger(dist, targeting, weapon)
+                }).sum();
+                if let Some((dir, jump)) = self.bot_deviation(bot, index, wish, danger, dt,
+                    || threats.get_or_init(|| self.predict_threats(active_projectiles)))
+                {
+                    wish = dir;
+                    bot_jump = jump;
+                    trace_branch = "Deviation";
+                }
+            } else {
+                bot.deviation.held = None;
+            }
             if trace_on {
                 let t_now = self.last_time.get();
                 let step_sec = ai_trace_step_sec();
@@ -2985,8 +2981,6 @@ impl LoadedMap {
             // when the bot is on a ladder (`FL_ONLADDER` `0x100000`) or parked at a `poitype == 7`
             // ladder waypoint, steer along `ladder_dir` and climb up/down instead of stalling
             // with `wish = [0.0, 0.0]` at `d_xy <= 20.0`.
-            let on_ladder_now = self.player_on_ladder(bot.feet);
-            let mut bot_jump = false;
             let mut bot_pitch = 0.0f32;
             let active_wp = bot.active_nav_path.get(bot.nav_path_cursor).copied().or(trace_wp);
             if let Some(wp) = active_wp {

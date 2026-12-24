@@ -2795,7 +2795,7 @@ pub struct BotActor {
     pub(super) combat_target: Option<Option<usize>>,
     pub(super) combat_target_elapsed: f32,
     pub(super) strafe_side: bool,
-    pub(super) strafe_timer: f32,
+    pub(super) deviation: super::deviation::DeviationState,
     pub(super) teleport_cooldown: f32,
     pub(super) jumppad_cooldown: f32,
     pub(super) hurt_cooldown: f32,

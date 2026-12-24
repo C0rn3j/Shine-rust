@@ -1261,6 +1261,38 @@
       ],
       "notes": "Assault BaseDefender releases direct base goal within 250u XY / 128u Z to patrol nearby waypoints instead of standing on the flag stand."
     },
+    "0xa6bf0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/deviation.rs::danger"],
+      "evidence": ["src/frontend/map_view/deviation.rs::danger_thresholds_and_weighted_selection"],
+      "notes": "Squared path and explosion penalties at 100, 48 and 200 units. Static comparison only."
+    },
+    "0xa8380": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/deviation.rs::predict_threats", "src/frontend/map_view/deviation.rs::projectile_dodge"],
+      "evidence": ["docs/AI-BEHAVIOR-RE.md", "src/frontend/map_view/deviation.rs::shipped_map_deviation_checks_impacts_fuse_and_hazards"],
+      "notes": "Grenade gravity, bounce, settling and fuse prediction with scored movement and jumps. Approximate collisions and visibility."
+    },
+    "0xab380": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/deviation.rs::predict_threats", "src/frontend/map_view/deviation.rs::exposure"],
+      "evidence": ["docs/AI-BEHAVIOR-RE.md", "src/frontend/map_view/deviation.rs::simultaneous_grenade_and_rocket_score_independently"],
+      "notes": "Rocket flight and first world impact, competing projectile chains and movement scoring. Future actor collisions and original event arbitration unmodeled."
+    },
+    "0xac8a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/deviation.rs::bot_deviation", "src/engine/bot_logic.rs::deviation_danger"],
+      "evidence": ["docs/AI-BEHAVIOR-RE.md", "src/frontend/map_view/deviation.rs::danger_thresholds_and_weighted_selection"],
+      "notes": "Profile-weighted movement and jumps with targeting, skill, gravity, timing and hazard checks. RNG sequence, waypoint scan and runtime parity pending."
+    },
     "0xaf1b0": {
       "implementation": "candidate",
       "verification": "unverified",

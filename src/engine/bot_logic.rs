@@ -642,6 +642,11 @@ pub struct BotIdealProfile {
     pub enemy_dist_danger: f32,
     pub enemy_vis_danger: f32,
     pub enemy_weapon_danger: f32,
+    pub enemy_critical_weapon: usize,
+    pub stop_jump_weight: f32,
+    /// Forward, backward, then the second waypoint in each direction.
+    pub trace_jump_weights: [f32; 4],
+    pub breakaway_factor: f32,
     pub jump_forward_weight: f32,
     pub jump_backward_weight: f32,
     pub jump_left_weight: f32,
@@ -669,16 +674,21 @@ impl Default for BotIdealProfile {
     fn default() -> Self {
         Self {
             enemy_critical_dist: 512.0,
-            bot_enemy_danger: 1.2,
-            enemy_dist_danger: 0.8,
-            enemy_vis_danger: 0.25,
-            enemy_weapon_danger: 1.1,
-            jump_forward_weight: 70.0,
-            jump_backward_weight: 150.0,
-            jump_left_weight: 150.0,
-            jump_right_weight: 150.0,
+            // OTHER_Deviation_Init descriptor defaults at 0x1017bd88.
+            bot_enemy_danger: 1.0,
+            enemy_dist_danger: 1.0,
+            enemy_vis_danger: 0.2,
+            enemy_weapon_danger: 1.0,
+            enemy_critical_weapon: 6,
+            stop_jump_weight: 100.0,
+            trace_jump_weights: [280.0, 80.0, 180.0, 60.0],
+            breakaway_factor: 1.0,
+            jump_forward_weight: 50.0,
+            jump_backward_weight: 50.0,
+            jump_left_weight: 70.0,
+            jump_right_weight: 70.0,
             stop_weight: 60.0,
-            no_change_weight: 55.0,
+            no_change_weight: 50.0,
             enemy_predict_min_pause: 2.5,
             base_skill_override: None,
             fighting_pros: FightingProsParams::default(),
@@ -713,6 +723,17 @@ fn proc_name_to_persona(proc_name: &[u8]) -> BotItemPersona {
 }
 
 impl BotIdealProfile {
+    /// OTHER_Deviation_Think accumulates danger over visible enemies.
+    pub fn deviation_danger(&self, distance: f32, targeting_me: bool, weapon: Option<usize>) -> f32 {
+        let mut danger = self.enemy_vis_danger;
+        if targeting_me {
+            danger += self.bot_enemy_danger;
+            if distance <= self.enemy_critical_dist { danger += self.enemy_dist_danger; }
+            if weapon == Some(self.enemy_critical_weapon) { danger += self.enemy_weapon_danger; }
+        }
+        if matches!(weapon, Some(3 | 5)) { danger } else { danger * 1.5 }
+    }
+
     /// Extract parameter overrides from parsed `AI_Ideal_*` entities.
     pub fn from_entities(entities: &[LogicEntity]) -> Self {
         fn parse_f32(ent: &LogicEntity, key: &[u8]) -> Option<f32> {
@@ -732,6 +753,15 @@ impl BotIdealProfile {
                 if let Some(v) = parse_f32(ent, b"&ENEMY_DIST_DANGER") { p.enemy_dist_danger = v; }
                 if let Some(v) = parse_f32(ent, b"&ENEMY_VIS_DANGER") { p.enemy_vis_danger = v; }
                 if let Some(v) = parse_f32(ent, b"&ENEMY_WEAPON_DANGER") { p.enemy_weapon_danger = v; }
+                if let Some(v) = parse_f32(ent, b"&ENEMY_CRITICAL_WEAPON") { p.enemy_critical_weapon = v as usize; }
+                if let Some(v) = parse_f32(ent, b"&STOP_AND_JUMP_WEIGHT") { p.stop_jump_weight = v.max(0.0); }
+                if let Some(v) = parse_f32(ent, b"&BREAKWAY_FACTOR") { p.breakaway_factor = v.max(0.01); }
+                for (slot, key) in p.trace_jump_weights.iter_mut().zip([
+                    b"&JUMP_TO_TRACE_FORWARD_WEIGHT".as_slice(), b"&JUMP_TO_TRACE_BACKWARD_WEIGHT",
+                    b"&JUMP_TO_TRACE_FORWARD1_WEIGHT", b"&JUMP_TO_TRACE_BACKWARD1_WEIGHT",
+                ]) {
+                    if let Some(v) = parse_f32(ent, key) { *slot = v.max(0.0); }
+                }
                 if let Some(v) = parse_f32(ent, b"&JUMP_FORWARD_WEIGHT") { p.jump_forward_weight = v.max(0.0); }
                 if let Some(v) = parse_f32(ent, b"&JUMP_BACKWARD_WEIGHT") { p.jump_backward_weight = v.max(0.0); }
                 if let Some(v) = parse_f32(ent, b"&JUMP_LEFT_WEIGHT") { p.jump_left_weight = v.max(0.0); }
@@ -2941,6 +2971,9 @@ mod tests {
         assert_eq!(load("Lr300.map").enemy_predict_min_pause, 0.7);
         assert_eq!(load("mario.map").enemy_critical_dist, 1024.0);
         assert_eq!(load("mario.map").jump_forward_weight, 330.0);
+        assert_eq!(load("mario.map").trace_jump_weights, [220.0, 70.0, 180.0, 80.0]);
+        assert_eq!(load("mario.map").stop_jump_weight, 40.0);
+        assert_eq!(load("mario.map").breakaway_factor, 2.0);
         assert_eq!(load("baster.map").jump_backward_weight, 350.0);
         assert_eq!(load("ron.map").enemy_critical_dist, 400.0);
         assert_eq!(load("baster.map").fighting_pros.forward_dot_factor, 200.0);

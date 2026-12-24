@@ -538,7 +538,12 @@ impl Sdl3Window {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
-            let bot_attacks = map.step_bots_with_rules_and_projectiles(
+            let (sy, cy) = (self.cam_yaw + 90.0).to_radians().sin_cos();
+            let (sp, cp) = self.cam_pitch.to_radians().sin_cos();
+            let mut eye = sess.feet_pos;
+            eye[2] += crate::frontend::map_view::PLAYER_EYE_HEIGHT;
+            let aimed_bot = map.target_bot_under_crosshair(eye, [cy * cp, sy * cp, sp], 1600.0);
+            let bot_attacks = map.step_bots_with_player_aim(
                 sess.feet_pos,
                 sess.health.max(0) as f32,
                 team_game,
@@ -547,6 +552,7 @@ impl Sdl3Window {
                 sess.ctf.as_ref(),
                 &sess.weapon_rules,
                 &sess.projectiles,
+                Some((sess.active_weapon, aimed_bot)),
             );
             sess.projectiles.extend(bot_attacks.projectiles);
             for ((source, weapon_idx), shot_yaw) in bot_attacks.shots.into_iter().zip(bot_attacks.shot_yaws) {

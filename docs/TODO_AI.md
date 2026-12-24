@@ -86,8 +86,9 @@ Checklist of what is needed for `ShineNative` (64-bit Linux) and `ShineNative.ex
       - **GL `100a8380`** walks `C_GrenadeState`, collects nearby waypoint references (`100a8160`, time slot 5), evaluates distances with and without gravity (`100a7500`, `100a6cc0`) and scores candidate directions (`100a7d70`).
       - **RL `100ab380`** uses `C_RocketState`, its own collector (`100ab160`, time slot 3), gravity and ordinary distance routines (`100aa230`, `100a9590`) and direction scorer (`100aad70`).
       - Both collectors check distance ≤512 and time remaining <3 s, with a 32-entry limit. These are collection filters. The shared danger score (`100a6bf0`) adds squared penalties for predicted path distance <100, an extra penalty below 48, and explosion distance <200. Both callbacks consult jump speed and maintain a counter in slot 0.
-      - `src/frontend/map_view/sim_bots.rs::step_bots_with_rules_and_projectiles` instead stops at the first qualifying projectile, even when both sides are blocked. It skips self shots, checks current distance (GL <200, others <320), speed >10, approach cosine >0.5 and perpendicular distance <128, then tries two lateral directions. A stationary grenade cannot trigger this check. There is no predicted blast score.
-      - **OTHER `100ac8a0`** uses nearest-enemy state, AI digit 2, `rand` gates, a cumulative weighted draw from `g_aFastRandTable256`, and stored choice/timing. `100ac560` evaluates gravity-adjusted box traces and nearby navigation hazards including `trigger_hurt`. Native `src/engine/bot_logic.rs` reads `OB_OTHER_Deviation` weights, but the combat loop uses them for retreat bias and a periodic side switch with `bot_strafe_clear`. `FightingEvas` (`100bcc60`) is a separate callback.
+      - [x] `src/frontend/map_view/deviation.rs` predicts trajectories, impacts and fuse expiry, scores simultaneous threats and tests alternate movements including jumps.
+      - [x] **OTHER `100ac8a0`**: implement enemy danger, weighted choices, stored timing and gravity-aware hazard checks using `OB_OTHER_Deviation` defaults and profile overrides.
+      - [ ] Compare live decisions, projectile memory, waypoint costs and RNG order. See `AI-BEHAVIOR-RE.md` for current approximations.
 
 ---
 

@@ -9,6 +9,7 @@ mod render_portals;
 mod render_surfaces;
 mod sim;
 mod sim_bots;
+mod deviation;
 mod sim_effects;
 mod particles;
 mod sky;
