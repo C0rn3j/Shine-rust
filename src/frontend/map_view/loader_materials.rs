@@ -136,6 +136,7 @@ pub(super) fn upload_spark_procedure(
 /// Resolve the heightmap texture name from a `<name>_bump` effector script (`TexType = Bump`).
 /// When `Map = $AutoPic` (e.g. `BumpDetect = Intensity`), uses the preceding layer's diffuse
 /// `Map` texture (matching OG `EffectorCompileLayer` `0x2003ced0`), falling back to `name`.
+#[cfg(test)]
 pub(super) fn bump_layer_texture_name(name: &str, scripts: &EffectorScriptIndex) -> Option<Vec<u8>> {
     let bump_key = format!("{name}_bump");
     let tokens = scripts.get(&bump_key)?;
@@ -201,6 +202,7 @@ pub(super) fn bump_layer_texture_name(name: &str, scripts: &EffectorScriptIndex)
 /// Convert RGBA heightmap pixels into a renormalized tangent-space normal map mip chain,
 /// matching OG `RendOGL.dll` `BuildHeightmapNormalVectorMipChain` (`0x2006cd80`) and
 /// `BuildAndUploadHeightmapNormalTexture` (`0x2006d6f0`, `GL_RGB8` encoding).
+#[cfg(test)]
 pub(super) fn build_heightmap_normal_mip_chain(
     width: usize,
     height: usize,
@@ -304,38 +306,6 @@ pub(super) fn build_heightmap_normal_mip_chain(
 pub(super) fn build_heightmap_normal_rgba(width: usize, height: usize, rgba: &[u8]) -> Option<Vec<u8>> {
     build_heightmap_normal_mip_chain(width, height, rgba)
         .and_then(|mut levels| levels.drain(..1).next().map(|(_, _, data)| data))
-}
-
-pub(super) fn upload_bump_normal_texture(data_dir: &Path, tex_name: &[u8]) -> Option<u32> {
-    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
-        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
-            .then(|| entry.path())
-    })?;
-    let source = crate::renderer::formats::resource::load_named_texture_source(
-        &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024,
-    ).ok()?;
-    let w = source.width as usize;
-    let h = source.height as usize;
-    let mip_levels = build_heightmap_normal_mip_chain(w, h, source.pixels.as_flattened())?;
-    let mut id = 0;
-    unsafe {
-        glGenTextures(1, &mut id);
-        if id == 0 { return None; }
-        glBindTexture(GL_TEXTURE_2D, id);
-        let min_filter = if mip_levels.len() > 1 { 0x2703 } else { GL_LINEAR };
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, min_filter);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-        for (level, (mw, mh, normal_rgba)) in mip_levels.into_iter().enumerate() {
-            glTexImage2D(
-                GL_TEXTURE_2D, level as c_int, GL_RGBA as c_int,
-                mw as c_int, mh as c_int, 0,
-                GL_RGBA, GL_UNSIGNED_BYTE, normal_rgba.as_ptr().cast(),
-            );
-        }
-    }
-    Some(id)
 }
 
 pub(super) fn upload_water_procedure(

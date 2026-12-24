@@ -20,12 +20,12 @@ use super::raw::{self, ModernProcs};
 use super::shaders::{self, ShimProgram};
 use super::{
     extension_matches, GL_ALPHA_TEST, GL_ALWAYS, GL_BACK, GL_BLEND, GL_CLAMP_TO_EDGE,
-    GL_CLIP_PLANE0, GL_COMBINE, GL_COMBINE_RGB, GL_CULL_FACE, GL_DEPTH_TEST, GL_DOT3_RGB,
+    GL_CLIP_PLANE0, GL_COMBINE, GL_COMBINE_RGB, GL_CULL_FACE, GL_DEPTH_TEST,
     GL_EXTENSIONS, GL_FLOAT, GL_INTERPOLATE, GL_KEEP, GL_LESS, GL_LINES, GL_LINE_LOOP,
     GL_LINE_SMOOTH, GL_LINE_STRIP, GL_MODELVIEW, GL_MODELVIEW_MATRIX, GL_MODULATE, GL_NEAREST,
     GL_NUM_EXTENSIONS, GL_ONE, GL_POINTS, GL_POINT_SMOOTH, GL_POLYGON, GL_POLYGON_OFFSET_FILL,
     GL_PROJECTION, GL_PROJECTION_MATRIX, GL_QUADS, GL_RGBA, GL_RGBA8, GL_STENCIL_TEST,
-    GL_TEXTURE_2D, GL_TEXTURE_ENV_COLOR, GL_TEXTURE_ENV_MODE, GL_TEXTURE_GEN_S, GL_TEXTURE_GEN_T,
+    GL_TEXTURE_2D, GL_TEXTURE_ENV_MODE, GL_TEXTURE_GEN_S, GL_TEXTURE_GEN_T,
     GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T,
     GL_TRIANGLES, GL_TRIANGLE_FAN, GL_TRIANGLE_STRIP, GL_UNSIGNED_BYTE, GL_VIEWPORT, GL_ZERO,
 };
@@ -88,7 +88,6 @@ enum Cmd {
     SetTexEnabled(i32),
     SetLmEnabled(i32),
     SetTexEnvMode(i32),
-    SetTexEnvColor(u32),
     SetAlpha(i32, i32, f32),
     SetPointSmooth(i32),
     SetInvGamma(f32),
@@ -133,7 +132,6 @@ struct PipelineState {
     tex_enabled: i32,
     lm_enabled: i32,
     tex_env_mode: i32,
-    tex_env_color: [f32; 4],
     alpha_test: i32,
     alpha_func: i32,
     alpha_ref: f32,
@@ -197,7 +195,6 @@ pub(crate) struct ModernGlState {
 
     tex_env_mode: c_int,
     combine_rgb: c_int,
-    tex_env_color: [f32; 4],
 
     texgen_s_enabled: bool,
     texgen_t_enabled: bool,
@@ -360,7 +357,6 @@ impl ModernGlState {
             tex_enabled: -1,
             lm_enabled: -1,
             tex_env_mode: -1,
-            tex_env_color: [f32::NAN; 4],
             alpha_test: -1,
             alpha_func: -1,
             alpha_ref: f32::NAN,
@@ -419,7 +415,6 @@ impl ModernGlState {
             alpha_ref: 0.0,
             tex_env_mode: GL_MODULATE,
             combine_rgb: GL_MODULATE,
-            tex_env_color: [0.0, 0.0, 0.0, 0.0],
             texgen_s_enabled: false,
             texgen_t_enabled: false,
             clip_plane0_enabled: false,
@@ -624,13 +619,7 @@ impl ModernGlState {
 
         let tex_enabled = i32::from(self.texture_2d_enabled && self.bound_tex_2d != 0);
         let lm_enabled = i32::from(self.bound_lm_tex != 0);
-        let tex_env_mode = if self.tex_env_mode == GL_COMBINE && self.combine_rgb == GL_DOT3_RGB {
-            1
-        } else if self.tex_env_mode == GL_COMBINE && self.combine_rgb == GL_INTERPOLATE {
-            2
-        } else {
-            0
-        };
+        let tex_env_mode = i32::from(self.tex_env_mode == GL_COMBINE && self.combine_rgb == GL_INTERPOLATE);
         let alpha_test = i32::from(self.alpha_test_enabled);
         let alpha_func = self.alpha_func.saturating_sub(0x0200).min(7) as i32;
         let point_smooth = i32::from(mode == GL_POINTS && self.point_smooth_enabled);
@@ -695,12 +684,6 @@ impl ModernGlState {
         if e.tex_env_mode != tex_env_mode {
             e.tex_env_mode = tex_env_mode;
             self.commands.push(Cmd::SetTexEnvMode(tex_env_mode));
-        }
-        if tex_env_mode == 2 && e.tex_env_color != self.tex_env_color {
-            let idx = self.staged_vec4s.len() as u32;
-            self.staged_vec4s.push(self.tex_env_color);
-            e.tex_env_color = self.tex_env_color;
-            self.commands.push(Cmd::SetTexEnvColor(idx));
         }
         if e.alpha_test != alpha_test
             || (alpha_test != 0 && (e.alpha_func != alpha_func || e.alpha_ref != self.alpha_ref))
@@ -826,10 +809,6 @@ impl ModernGlState {
                     Cmd::SetTexEnabled(en) => (p.uniform_1i)(u.tex_enabled, en),
                     Cmd::SetLmEnabled(en) => (p.uniform_1i)(u.lm_enabled, en),
                     Cmd::SetTexEnvMode(mode) => (p.uniform_1i)(u.tex_env_mode, mode),
-                    Cmd::SetTexEnvColor(idx) => {
-                        let v = &self.staged_vec4s[idx as usize];
-                        (p.uniform_4fv)(u.tex_env_color, 1, v.as_ptr());
-                    }
                     Cmd::SetAlpha(en, func, ref_val) => {
                         (p.uniform_1i)(u.alpha_test, en);
                         if en != 0 {
@@ -1149,17 +1128,6 @@ impl ModernGlState {
                 }
             }
             _ => {}
-        }
-    }
-
-    pub(crate) unsafe fn set_tex_env_fv(&mut self, pname: u32, params: *const f32) {
-        if pname == GL_TEXTURE_ENV_COLOR && !params.is_null() {
-            let s = unsafe { std::slice::from_raw_parts(params, 4) };
-            let next = [s[0], s[1], s[2], s[3]];
-            if self.tex_env_color != next {
-                self.commit_pending_draw();
-                self.tex_env_color = next;
-            }
         }
     }
 

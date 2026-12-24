@@ -1,5 +1,31 @@
 # OpenGL Improvements & Modern Rendering Architecture
 
+## Current lighting behavior
+
+The original shim proposal below predates the Enter catwalk comparison. Its DOT3
+and vertex-alpha detail examples are obsolete. The following addresses are in
+`RendOGL.dll`:
+
+- `2005f020` requires `UseBumpmap`, multitexture, NV register combiners and cube
+  maps. Without them, `200398a0` skips `_bump` lookup and `2003ced0` rejects
+  bump layers. Both native backends use this fallback. The staged original
+  logged `Bump mapping: disabled` with the High preset on llvmpipe.
+- `200460b0` and `200461b0` select `NoLightStylesFlare` for indices 128–255.
+  The shipped setting disables those contributions independently of regular
+  light styles. To enable them, set `NoLightStylesFlare = false` under `[render]`.
+- `20073ce0` and `20074260` finish the material stages before `20073200` reads
+  UV set 0 for detail. On the catwalk pipe this is the scaled chrome reflection
+  (`20043bc0`, `20043f90`). Mode 5 in `20080c80` blends detail RGB with
+  `127/255` using the RGB mask from `Lens/dot_r`. The mask coordinates are
+  `0.5 + (local_eye.xy - position.xy) / radius`.
+
+Run `python3 scripts/test-gl-parity.py --suite enter_catwalk` locally with the
+private installation to check the gradient and the direction of the pipe detail.
+This compares native backends; verification against the original requires a
+separate fixed-camera demo capture.
+
+## Original proposal
+
 This document is a complete engineering specification and roadmap for modernizing `ShineNative` / `ShineWeb` rendering in `shine-rust`:
 
 - **Part 1 (Immediate Implementation Spec):** Add a zero-dependency **OpenGL 3.3 Core / OpenGL ES 3.0 / WebGL 2.0** translation shim behind a clean backend switch, while keeping the existing **OpenGL 1.1 Compatibility** backend intact for 1:1 reverse-engineering parity. This completely replaces Emscripten's broken `LEGACY_GL_EMULATION` and `web/legacy-gl.js`.

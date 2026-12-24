@@ -1851,7 +1851,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         style_atlases: None,
         lightmap_style_refs: Vec::new(),
         lightmaps_dirty: std::cell::Cell::new(false),
-        last_light_styles_opt: std::cell::Cell::new(true),
+        last_light_styles_opt: std::cell::Cell::new([true, false]),
         last_lightstyle_tick: std::cell::Cell::new(0),
         breakables,
         debris_model: None,
@@ -1870,6 +1870,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         screen_blood_offset: std::cell::Cell::new([0.0, 0.0]),
         smoke_trail_texture: 0,
         dlight_spot_texture: 0,
+        detail_mask: 0,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
         corona_frame: Default::default(),
@@ -2923,6 +2924,10 @@ fn enter_environment_overlays_load_and_missing_textures_are_omitted() {
     }).unwrap();
     assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| o.additive && o.turbulence)));
     assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| !o.additive)));
+    assert!(map.surfaces.iter().any(|s| s.overlay.is_some_and(|o| {
+        !o.additive && o.scale == [0.5, 0.7] && o.alpha == 45.0 / 255.0
+            && s.extra_wall_layers.iter().all(|l| l.texture_id != o.texture_id)
+    })), "EnvN03 must draw chrome once with truncated fixed alpha");
     let missing = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
     assert!(missing.surfaces.iter().all(|s| s.overlay.is_none()));
 }
@@ -3290,11 +3295,15 @@ fn effector_light_styles_parse_and_animate_at_10hz() {
     assert_eq!(parsed, vec![[1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.5, 0.25, 0.1]]);
     let mut anim = HashMap::new();
     anim.insert(1, parsed);
-    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 0, true), [1.0, 1.0, 1.0]);
-    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 1, true), [0.0, 0.0, 0.0]);
-    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 2, true), [0.5, 0.25, 0.1]);
-    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 3, true), [1.0, 1.0, 1.0]);
-    assert_eq!(light_style_rgb(&[], &anim, &HashMap::new(), 1, 0, false), [0.0, 0.0, 0.0]);
+    anim.insert(128, anim[&1].clone());
+    let sample = |index, tick, flags| light_style_rgb(&[], &anim, &HashMap::new(), index, tick, flags);
+    assert_eq!(sample(1, 0, [true, false]), [1.0; 3]);
+    assert_eq!(sample(1, 1, [true, false]), [0.0; 3]);
+    assert_eq!(sample(1, 2, [true, false]), [0.5, 0.25, 0.1]);
+    assert_eq!(sample(1, 3, [true, false]), [1.0; 3]);
+    assert_eq!(sample(1, 0, [false, true]), [0.0; 3]);
+    assert_eq!(sample(128, 0, [true, false]), [0.0; 3]);
+    assert_eq!(sample(128, 2, [false, true]), [0.5, 0.25, 0.1]);
 
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
     if !data.is_dir() { return; }
@@ -6003,20 +6012,6 @@ fn bump_normal_map_builder_and_effector_resolution_match_og() {
     assert_eq!((mips[1].0, mips[1].1), (2, 2));
     assert_eq!((mips[2].0, mips[2].1), (1, 1));
     assert!(mips[2].2[2] > 200, "1x1 mip normal must remain unit-length positive Z");
-
-    // A flat normal must preserve baked lighting at every orientation.
-    let sun = [0.441835f32, 0.56807, 0.694313];
-    let back_col = super::render::bump_dot3_vertex_color(sun, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, -1.0]);
-    assert_eq!(back_col, [0.5, 0.5, 0.5, 1.0]);
-    let wall_col = super::render::bump_dot3_vertex_color(sun, [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]);
-    let wall_factor = (2.0 * (wall_col[2] - 0.5)).clamp(0.0, 1.0) + wall_col[3];
-    assert!((wall_factor - 1.0).abs() < 1e-4, "flat wall factor: {wall_factor}");
-    let floor_col = super::render::bump_dot3_vertex_color(sun, [1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]);
-    let flat_floor_factor = (2.0 * (floor_col[2] - 0.5)).clamp(0.0, 1.0) + floor_col[3];
-    assert!(
-        (flat_floor_factor - 1.0).abs() < 1e-4,
-        "expected flat floor bump factor == 1.0, got {flat_floor_factor}"
-    );
 
     // Shipped _bump effector resolution when test data is available.
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };

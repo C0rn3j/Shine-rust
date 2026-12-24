@@ -70,7 +70,6 @@ pub(super) struct LoadedSurface {
     pub(super) animation: Option<std::sync::Arc<WallAnimation>>,
     pub(super) lightmap_id: u32,
     pub(super) detail_texture_id: u32,
-    pub(super) bump_normal_id: u32,
     pub(super) blend: SurfaceBlend,
     pub(super) vertices: Vec<Vertex>,
     pub(super) indices: Vec<u32>,

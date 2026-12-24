@@ -157,7 +157,9 @@ fn upload_rgba_texture_to_id(
     const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
     const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
     let tex = load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
-    let (mut pixels, mut w, mut h) = if opts.half_resolution && (tex.width > 1 || tex.height > 1) {
+    // RendOGL startup mask: TEX_FLAG_CLAMP | TEX_FLAG_NO_DOWNSCALE_OR_FALLBACK.
+    let detail_mask = name.eq_ignore_ascii_case(b"Lens/dot_r");
+    let (mut pixels, mut w, mut h) = if !detail_mask && opts.half_resolution && (tex.width > 1 || tex.height > 1) {
         downsample_rgba_2x2(&tex.pixels, tex.width, tex.height)
     } else {
         (tex.pixels, tex.width, tex.height)
@@ -179,7 +181,10 @@ fn upload_rgba_texture_to_id(
         glBindTexture(GL_TEXTURE_2D, id);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        if repeat {
+        if detail_mask {
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        } else if repeat {
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         }

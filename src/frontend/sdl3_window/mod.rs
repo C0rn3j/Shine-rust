@@ -100,6 +100,7 @@ pub struct Sdl3Window {
     sky_color: [f32; 3],
     sky_always: bool,
     two_part_fog: bool,
+    no_light_styles_flare: bool,
     lightmap_shift: u32,
     detail_distance: f32,
     detail_scale: f32,
@@ -325,6 +326,7 @@ impl Sdl3Window {
             let sky_color = [0.0, 0.0, 0.0];
             let sky_always = render_flag("SkyAlways", false);
             let two_part_fog = render_flag("TwoPartFog", false);
+            let no_light_styles_flare = render_flag("NoLightStylesFlare", true);
             // The shipped Shine.ini sets both overbright values to zero. The
             // renderer's bare cvar default of 2 clips gradients in baked lights.
             let lightmap_shift = toml_cfg
@@ -476,6 +478,7 @@ impl Sdl3Window {
                 sky_color,
                 sky_always,
                 two_part_fog,
+                no_light_styles_flare,
                 lightmap_shift,
                 detail_distance,
                 detail_scale,
@@ -2150,7 +2153,6 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     lightmaps: cfg.lightmaps,
                     sky_texture: cfg.sky_texture,
                     coronas: cfg.coronas,
-                    bump_mapping: cfg.bump_mapping,
                     portals: cfg.portals,
                     portals_recursive: cfg.portals_recursive,
                     detail_textures: cfg.detail_textures,

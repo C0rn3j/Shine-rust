@@ -493,7 +493,7 @@
         "src/frontend/map_view/tests.rs::enter_breakable_lights_composite_lightmap_styles",
         "docs/file-formats/SLV.md"
       ],
-      "notes": "Native loads compiled kind-4 Flare positions, RGB, normals and style indices, including standalone lamps. Secondary light style copying remains approximate."
+      "notes": "Native loads compiled kind-4 Flare positions, RGB, normals and style indices, including standalone lamps. Copies available source frame tables from +0x80 into breakable flare slots at +0x84 when the indices differ."
     },
     "0x2d380": {
       "implementation": "candidate",
@@ -645,6 +645,19 @@
       ],
       "notes": "Static callback analysis models the positive-height finite-input alpha interpolation and compiler's two byte parameters. Native rendering estimates the batch maximum Z from connected surfaces sharing an effector and mover; render grouping, coordinate provenance, x87 rounding, zero or negative height, runtime and visual equivalence remain unverified."
     },
+    "0x43bc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/slv_geometry.rs::environment_texture_uv"
+      ],
+      "evidence": [
+        "src/renderer/formats/slv_geometry.rs::environment_uv_reflects_view_and_applies_scale",
+        "scripts/test-gl-parity.py::check_catwalk_lighting"
+      ],
+      "notes": "Scalar environment coordinates use the original inverse-square-root seed and one Newton step. The chrome detail pass reads these coordinates after scaling (20043f90)."
+    },
     "0x43de0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -688,6 +701,19 @@
         "src/renderer/formats/font.rs::slash_color_escapes_include_loading_screen_shadow"
       ],
       "notes": "Experimental formatted text renderer handles slash-separated decimal byte and 0..7 color escapes; original scanf partial and nondecimal inputs and full rendering equivalence remain unverified. Loading shadow fix awaits runtime validation."
+    },
+    "0x460b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/loader.rs::light_style_rgb",
+        "src/frontend/map_view/render.rs::render"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::effector_light_styles_parse_and_animate_at_10hz"
+      ],
+      "notes": "Independent regular and flare style gates at index 128. Native refreshes dirty pages instead of maintaining the original surface queue."
     },
     "0x49d80": {
       "implementation": "candidate",
@@ -869,6 +895,18 @@
       ],
       "notes": "Experimental slot +0x38 returns 4, matching the original global after factory construction; the value's meaning is unknown. Synthetic ABI test only; no full engine verification."
     },
+    "0x5fbe0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/lightmap.rs::composite_lightmap_styles"
+      ],
+      "evidence": [
+        "src/renderer/formats/lightmap.rs::composite_lightmap_styles_adds_and_normalizes_hue"
+      ],
+      "notes": "CPU path accumulates style RGB, rounds to integer before normalization and rounds scaled channels again. WGL pbuffer path unimplemented."
+    },
     "0x6fbc0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -880,20 +918,6 @@
         "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
       ],
       "notes": "Partial: renders SurfaceBlend::FogOnly faces with draw_surface_fog_pass under GL_LEQUAL, matching RendOGL appending fog layers onto 0-layer FogOnly effectors."
-    },
-    "0x6ea10": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/render.rs::bump_dot3_vertex_color",
-        "src/frontend/map_view/render.rs::draw_surface_bump_pass"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::bump_normal_map_builder_and_effector_resolution_match_og",
-        "scripts/test-gl-parity.py::check_catwalk_lighting"
-      ],
-      "notes": "Portable DOT3 approximation preserves flat lightmapped surfaces at all key-light angles. Original reference hardware lacked NV_register_combiners, so the NV bump pass itself remains unverified."
     },
     "0x70250": {
       "implementation": "candidate",
@@ -909,6 +933,20 @@
         "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
       ],
       "notes": "Native preview draws script-selected camera-centered skybox faces and a single scrolling cloud plane with an approximate radial interpolation of script color zones, masked by sky surface depth. Static analysis of DrawSkyAndCloudLayers and TransformSkyLocalPointToWorld gives the cloud-plane extent, depth scaling and UV scroll; BuildSkyboxFaceVertex gives skybox extents. This is not a port of the original multi-layer tessellation, color gradients, lightning, visibility, or skybox mapping. Face orientation and runtime appearance are unverified."
+    },
+    "0x73200": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::render",
+        "src/frontend/gl_backend/mod.rs::set_detail_mask"
+      ],
+      "evidence": [
+        "scripts/test-gl-parity.py::check_catwalk_lighting",
+        "src/frontend/map_view/tests.rs::enter_environment_overlays_load_and_missing_textures_are_omitted"
+      ],
+      "notes": "Detail branch uses Lens/dot_r, primary RGB 127 and mode 5 from 20080c80. Chrome overlays supply the final stage coordinates. Original 2005f020 requires NV register combiners for bump mapping; native backends use the common material path. NV bump rendering and general layer combinations remain unverified."
     },
     "0x76e10": {
       "implementation": "candidate",

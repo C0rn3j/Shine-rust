@@ -48,11 +48,9 @@ pub const GL_ZERO: u32 = 0;
 pub const GL_ONE: u32 = 1;
 pub const GL_TEXTURE_ENV: u32 = 0x2300;
 pub const GL_TEXTURE_ENV_MODE: u32 = 0x2200;
-pub const GL_TEXTURE_ENV_COLOR: u32 = 0x2201;
 pub const GL_MODULATE: i32 = 0x2100;
 pub const GL_COMBINE: i32 = 0x8570;
 pub const GL_COMBINE_RGB: u32 = 0x8571;
-pub const GL_DOT3_RGB: i32 = 0x86AE;
 pub const GL_INTERPOLATE: i32 = 0x8575;
 pub const GL_SOURCE0_RGB: u32 = 0x8580;
 pub const GL_SOURCE1_RGB: u32 = 0x8581;
@@ -61,7 +59,6 @@ pub const GL_OPERAND0_RGB: u32 = 0x8590;
 pub const GL_OPERAND1_RGB: u32 = 0x8591;
 pub const GL_OPERAND2_RGB: u32 = 0x8592;
 pub const GL_TEXTURE: i32 = 0x1702;
-pub const GL_CONSTANT: i32 = 0x8576;
 pub const GL_PRIMARY_COLOR: i32 = 0x8577;
 pub const GL_SRC_COLOR: u32 = 0x0300;
 pub const GL_ONE_MINUS_SRC_COLOR: u32 = 0x0301;
@@ -138,7 +135,14 @@ enum ActiveBackend {
     Modern(Box<ModernGlState>),
 }
 
+#[derive(Clone, Copy)]
+struct LegacyMultitexture {
+    active: unsafe extern "system" fn(u32),
+    coord: unsafe extern "system" fn(u32, f32, f32),
+}
+
 thread_local! {
+    static LEGACY_MULTI: std::cell::Cell<Option<LegacyMultitexture>> = const { std::cell::Cell::new(None) };
     static ACTIVE_BACKEND: RefCell<ActiveBackend> = const { RefCell::new(ActiveBackend::Legacy) };
 }
 
@@ -174,7 +178,7 @@ pub fn is_modern() -> bool {
 }
 
 /// Initializes the active GL backend immediately after `SDL_GL_CreateContext`.
-pub unsafe fn init<F>(kind: GlBackendKind, get_proc: F) -> Result<(), String>
+pub unsafe fn init<F>(kind: GlBackendKind, mut get_proc: F) -> Result<(), String>
 where
     F: FnMut(&[u8]) -> *mut c_void,
 {
@@ -200,12 +204,21 @@ where
 
     match kind {
         GlBackendKind::Legacy => {
+            let active = get_proc(b"glActiveTexture\0");
+            let coord = get_proc(b"glMultiTexCoord2f\0");
+            LEGACY_MULTI.set((!active.is_null() && !coord.is_null()).then(|| unsafe {
+                LegacyMultitexture {
+                    active: std::mem::transmute::<*mut c_void, unsafe extern "system" fn(u32)>(active),
+                    coord: std::mem::transmute::<*mut c_void, unsafe extern "system" fn(u32, f32, f32)>(coord),
+                }
+            }));
             ACTIVE_BACKEND.with(|cell| {
                 *cell.borrow_mut() = ActiveBackend::Legacy;
             });
             Ok(())
         }
         GlBackendKind::Modern => {
+            LEGACY_MULTI.set(None);
             let state = unsafe { ModernGlState::init(get_proc) }?;
             ACTIVE_BACKEND.with(|cell| {
                 *cell.borrow_mut() = ActiveBackend::Modern(Box::new(state));
@@ -217,6 +230,7 @@ where
 
 /// Releases shim GPU objects before `SDL_GL_DestroyContext`.
 pub unsafe fn shutdown() {
+    LEGACY_MULTI.set(None);
     ACTIVE_BACKEND.with(|cell| {
         let prev = std::mem::replace(&mut *cell.borrow_mut(), ActiveBackend::Legacy);
         if let ActiveBackend::Modern(mut state) = prev {
@@ -252,6 +266,54 @@ pub fn set_lightmap_texture(texture: u32) {
             state.set_lightmap_texture(texture);
         }
     });
+}
+
+/// RendOGL 20080c80 mode 5: detail * mask + primary * (1 - mask).
+/// Legacy uses unit 1's INTERPOLATE with unit 0's unmodified detail RGB.
+pub unsafe fn set_detail_mask(texture: u32) -> bool {
+    const UNIT0: u32 = 0x84c0;
+    const UNIT1: u32 = 0x84c1;
+    const PREVIOUS: i32 = 0x8578;
+    const REPLACE: i32 = 0x1e01;
+    unsafe {
+        if is_modern() {
+            set_lightmap_texture(texture);
+            glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, if texture == 0 { GL_MODULATE } else { GL_COMBINE });
+            if texture != 0 {
+                glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_INTERPOLATE);
+            }
+        } else {
+            let Some(multi) = LEGACY_MULTI.get() else { return false };
+            glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, if texture == 0 { GL_MODULATE } else { REPLACE });
+            (multi.active)(UNIT1);
+            if texture == 0 {
+                glDisable(GL_TEXTURE_2D);
+                glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+            } else {
+                glEnable(GL_TEXTURE_2D);
+                glBindTexture(GL_TEXTURE_2D, texture);
+                glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
+                glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_INTERPOLATE);
+                glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, PREVIOUS);
+                glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_PRIMARY_COLOR);
+                glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE2_RGB, GL_TEXTURE);
+                glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR as i32);
+                glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB, GL_SRC_COLOR as i32);
+                glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND2_RGB, GL_SRC_COLOR as i32);
+            }
+            (multi.active)(UNIT0);
+        }
+    }
+    true
+}
+
+#[inline]
+pub unsafe fn detail_mask_uv(s: f32, t: f32) {
+    if let Some(multi) = LEGACY_MULTI.get() {
+        unsafe { (multi.coord)(0x84c1, s, t) };
+    } else {
+        glTexCoord2fLightmap(s, t);
+    }
 }
 
 /// Sets the secondary lightmap UV coordinate for the next `glVertex*` in Modern mode.
@@ -642,24 +704,6 @@ pub unsafe fn glTexEnvi(target: u32, pname: u32, param: c_int) {
             }
             #[cfg(target_os = "emscripten")]
             let _ = (target, pname, param);
-        }
-    });
-}
-
-#[allow(non_snake_case)]
-pub unsafe fn glTexEnvfv(target: u32, pname: u32, params: *const f32) {
-    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
-        ActiveBackend::Modern(ref mut s) => {
-            let _ = target;
-            unsafe { s.set_tex_env_fv(pname, params) };
-        }
-        ActiveBackend::Legacy => {
-            #[cfg(not(target_os = "emscripten"))]
-            unsafe {
-                raw::glTexEnvfv(target, pname, params);
-            }
-            #[cfg(target_os = "emscripten")]
-            let _ = (target, pname, params);
         }
     });
 }

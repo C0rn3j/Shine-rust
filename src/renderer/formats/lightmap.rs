@@ -150,9 +150,10 @@ pub fn composite_lightmap_styles(
         }
     }
     for (dst, src) in out_rgba.chunks_exact_mut(4).zip(accum.chunks_exact(3)) {
-        let mut r = src[0].max(0.0);
-        let mut g = src[1].max(0.0);
-        let mut b = src[2].max(0.0);
+        // UpdateLightmapTextureStyles (2005fbe0), CPU path. The x87
+        // 0x59800004 bias rounds to nearest-even before the overflow test
+        // and again after normalizing the integer RGB triplet.
+        let [mut r, mut g, mut b] = [src[0], src[1], src[2]].map(|v| v.round_ties_even().max(0.0));
         let max_c = r.max(g).max(b);
         if max_c >= 256.0 {
             let scale = 255.0 / max_c;
@@ -160,9 +161,9 @@ pub fn composite_lightmap_styles(
             g *= scale;
             b *= scale;
         }
-        dst[0] = r.round() as u8;
-        dst[1] = g.round() as u8;
-        dst[2] = b.round() as u8;
+        dst[0] = r.round_ties_even() as u8;
+        dst[1] = g.round_ties_even() as u8;
+        dst[2] = b.round_ties_even() as u8;
         dst[3] = 255;
     }
 }
@@ -412,6 +413,8 @@ mod tests {
         assert_eq!(out[6], 32);
         assert_eq!(out[7], 255);
 
+        composite_lightmap_styles(&base, &mut out, &placements, &[0], std::slice::from_ref(&atlas), |_| [0.025, 0.25, 0.0625]);
+        assert_eq!(&out[0..4], &[100, 58, 28, 255]);
         composite_lightmap_styles(&base, &mut out, &placements, &[0], &[atlas], |_| [0.0, 0.0, 0.0]);
         assert_eq!(&out[0..8], &base[0..8]);
     }

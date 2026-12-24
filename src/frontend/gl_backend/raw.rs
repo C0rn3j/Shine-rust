@@ -97,7 +97,6 @@ unsafe extern "system" {
 unsafe extern "system" {
     pub(crate) fn glGetTexLevelParameteriv(target: u32, level: c_int, pname: u32, params: *mut c_int);
     pub(crate) fn glTexEnvi(target: u32, pname: u32, param: c_int);
-    pub(crate) fn glTexEnvfv(target: u32, pname: u32, params: *const f32);
     pub(crate) fn glTexGeni(coord: u32, pname: u32, param: c_int);
     pub(crate) fn glClipPlane(plane: u32, equation: *const f64);
     pub(crate) fn glAlphaFunc(func: u32, reference: f32);

@@ -82,171 +82,12 @@ pub(super) fn collect_stencil_silhouette_edges(
         .collect()
 }
 
-/// Portable DOT3 approximation of the RendOGL bump pass (0x20075580).
-/// The lightmap already contains the surface lighting. Subtract the flat
-/// normal's DOT3 response from the blend's ambient term so only relief
-/// changes it, even when the bump key light is behind the surface.
-pub(super) fn bump_dot3_vertex_color(
-    light_dir: [f32; 3],
-    tangent: [f32; 3],
-    bitangent: [f32; 3],
-    normal: [f32; 3],
-) -> [f32; 4] {
-    let lx = dot3(light_dir, tangent);
-    let ly = dot3(light_dir, bitangent);
-    let lz = dot3(light_dir, normal);
-    let shadow = (8.0 * lz).clamp(0.0, 1.0);
-    let ambient = 1.0 - (shadow * lz).clamp(0.0, 1.0);
-    [
-        (lx * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
-        (ly * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
-        (lz * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
-        ambient,
-    ]
-}
-
-/// Tangent-space DOT3 bump-mapping pass for both native GL backends.
-fn draw_surface_bump_pass(
-    surf: &LoadedSurface,
-    indices: &[u32],
-    cam_pos: [f32; 3],
-    sun_dir: [f32; 3],
-    lift_offset: Option<[f32; 3]>,
-    rot: Option<&RotatingBrush>,
-    time_sec: f32,
-    wave_scale: f32,
-) {
-    if surf.bump_normal_id == 0 || indices.len() < 3 {
-        return;
+fn overlay_uv(overlay: SurfaceOverlay, pos: [f32; 3], normal: [f32; 3], eye: [f32; 3], time: f32) -> Option<[f32; 2]> {
+    let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(pos, normal, eye, overlay.scale)?;
+    if overlay.turbulence {
+        return crate::renderer::formats::slv_geometry::lighting_n04_turbulence(uv, pos, time);
     }
-    // World-space sun/key light offset from view origin (matching 0x20075580),
-    // transformed into object space for moving/rotating brushes.
-    let mut light_pos = [
-        cam_pos[0] + sun_dir[0] * 2000.0,
-        cam_pos[1] + sun_dir[1] * 2000.0,
-        cam_pos[2] + sun_dir[2] * 2000.0,
-    ];
-    if let Some(t) = lift_offset {
-        light_pos = [light_pos[0] - t[0], light_pos[1] - t[1], light_pos[2] - t[2]];
-    }
-    if let Some(r) = rot {
-        light_pos = r.local_point(light_pos, time_sec);
-    }
-    let uv_for = |v: &crate::renderer::formats::slv_geometry::Vertex| -> [f32; 2] {
-        let mut uv = v.texture_uv;
-        if let Some((scale, rotate_deg_per_sec)) = surf.base_tc_mod {
-            let r = crate::renderer::formats::slv_geometry::rotate_uv(uv, rotate_deg_per_sec, time_sec);
-            uv = [(r[0] - 0.5) * scale[0] + 0.5, (r[1] - 0.5) * scale[1] + 0.5];
-        }
-        if !surf.tc_mods.is_empty() {
-            uv = apply_texcoord_mods(uv, v.position, time_sec, &surf.tc_mods);
-        }
-        uv
-    };
-    unsafe {
-        glEnable(GL_TEXTURE_2D);
-        glBindTexture(GL_TEXTURE_2D, surf.bump_normal_id);
-        // C_out = C_dst * (DOT3 + ambient).
-        glBlendFunc(GL_DST_COLOR, GL_SRC_ALPHA);
-        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
-        glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_DOT3_RGB);
-        glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
-        glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR as i32);
-        glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_PRIMARY_COLOR);
-        glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB, GL_SRC_COLOR as i32);
-        glBegin(GL_TRIANGLES);
-        for tri in indices.chunks_exact(3) {
-            let v0 = &surf.vertices[tri[0] as usize];
-            let v1 = &surf.vertices[tri[1] as usize];
-            let v2 = &surf.vertices[tri[2] as usize];
-            let p0 = wave_deformed_position_scaled(v0, surf.wave_deform, time_sec, wave_scale);
-            let p1 = wave_deformed_position_scaled(v1, surf.wave_deform, time_sec, wave_scale);
-            let p2 = wave_deformed_position_scaled(v2, surf.wave_deform, time_sec, wave_scale);
-            let uv0 = uv_for(v0);
-            let uv1 = uv_for(v1);
-            let uv2 = uv_for(v2);
-            let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
-            let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
-            // SLV triangles are clockwise (GL_FRONT culled), so outward fallback normal is e2 x e1.
-            let face_n_raw = cross3(e2, e1);
-            let face_n_len = len3(face_n_raw);
-            if face_n_len <= 1e-6 {
-                continue;
-            }
-            let face_n = [
-                face_n_raw[0] / face_n_len,
-                face_n_raw[1] / face_n_len,
-                face_n_raw[2] / face_n_len,
-            ];
-            let du1 = uv1[0] - uv0[0];
-            let dv1 = uv1[1] - uv0[1];
-            let du2 = uv2[0] - uv0[0];
-            let dv2 = uv2[1] - uv0[1];
-            let det = du1 * dv2 - du2 * dv1;
-            let (t_tri, b_tri) = if det.abs() > 1e-8 {
-                let inv = 1.0 / det;
-                (
-                    [
-                        (e1[0] * dv2 - e2[0] * dv1) * inv,
-                        (e1[1] * dv2 - e2[1] * dv1) * inv,
-                        (e1[2] * dv2 - e2[2] * dv1) * inv,
-                    ],
-                    [
-                        (e2[0] * du1 - e1[0] * du2) * inv,
-                        (e2[1] * du1 - e1[1] * du2) * inv,
-                        (e2[2] * du1 - e1[2] * du2) * inv,
-                    ],
-                )
-            } else {
-                let ref_axis = if face_n[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
-                let t0 = cross3(ref_axis, face_n);
-                let tl = len3(t0).max(1e-6);
-                let t = [t0[0] / tl, t0[1] / tl, t0[2] / tl];
-                (t, cross3(face_n, t))
-            };
-            for (v, pos, uv) in [(v0, p0, uv0), (v1, p1, uv1), (v2, p2, uv2)] {
-                // Match OG 0x20075580: use per-vertex outward normal from SLV buffer.
-                let vn_len = len3(v.normal);
-                let n = if vn_len > 1e-5 {
-                    [v.normal[0] / vn_len, v.normal[1] / vn_len, v.normal[2] / vn_len]
-                } else {
-                    face_n
-                };
-                // Gram-Schmidt orthogonalize T and B against N while preserving UV handedness.
-                let td = dot3(t_tri, n);
-                let t_ortho = [t_tri[0] - n[0] * td, t_tri[1] - n[1] * td, t_tri[2] - n[2] * td];
-                let tl = len3(t_ortho);
-                let t = if tl > 1e-6 {
-                    [t_ortho[0] / tl, t_ortho[1] / tl, t_ortho[2] / tl]
-                } else {
-                    let ref_axis = if n[0].abs() < 0.9 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
-                    let o = cross3(ref_axis, n);
-                    let ol = len3(o).max(1e-6);
-                    [o[0] / ol, o[1] / ol, o[2] / ol]
-                };
-                let b_cross = cross3(n, t);
-                let b = if dot3(b_cross, b_tri) < 0.0 {
-                    [-b_cross[0], -b_cross[1], -b_cross[2]]
-                } else {
-                    b_cross
-                };
-                let l_raw = [
-                    light_pos[0] - pos[0],
-                    light_pos[1] - pos[1],
-                    light_pos[2] - pos[2],
-                ];
-                let ll = len3(l_raw).max(1e-6);
-                let l = [l_raw[0] / ll, l_raw[1] / ll, l_raw[2] / ll];
-                let col = bump_dot3_vertex_color(l, t, b, n);
-                glColor4f(col[0], col[1], col[2], col[3]);
-                glTexCoord2f(uv[0], uv[1]);
-                glVertex3f(pos[0], pos[1], pos[2]);
-            }
-        }
-        glEnd();
-        glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
-        glColor4f(1.0, 1.0, 1.0, 1.0);
-    }
+    Some(uv)
 }
 
 pub(super) fn frustum_planes_world(
@@ -482,7 +323,7 @@ impl LoadedMap {
         bot_model: &LoadedBotModel,
         vertices: &[[f32; 3]],
         levels: &[u8; 8],
-        lighting: Option<([f32; 3], [f32; 3], [f32; 3], bool, bool, [f32; 3])>,
+        lighting: Option<([f32; 3], [f32; 3], [f32; 3], bool, [f32; 3])>,
         flat_color: [f32; 3],
     ) { unsafe {
         if !bot_model.is_robotic || !levels.iter().any(|&l| l > 0) {
@@ -527,7 +368,7 @@ impl LoadedMap {
                 glBindTexture(GL_TEXTURE_2D, skin_tex);
                 glBegin(GL_TRIANGLES);
                 for (verts, uvs) in &faces {
-                    if let Some((amb, dir_col, local_ldir, hw_lights, bump_mapping, base_tint)) = lighting {
+                    if let Some((amb, dir_col, local_ldir, hw_lights, base_tint)) = lighting {
                         let p0 = vertices[verts[0] as usize];
                         let p1 = vertices[verts[1] as usize];
                         let p2 = vertices[verts[2] as usize];
@@ -542,10 +383,7 @@ impl LoadedMap {
                         } else {
                             0.0
                         };
-                        let mut dot = if hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
-                        if bump_mapping {
-                            dot = (dot * 1.12 - 0.04).max(0.0);
-                        }
+                        let dot = if hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
                         glColor4f(
                             ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
                             ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
@@ -1124,23 +962,23 @@ impl LoadedMap {
         let lightmaps = opts.lightmaps && !opts.full_bright;
         // ClientUpdateAnimatedColorTable (0x1000a890) advances lightstyles at 10.0 Hz.
         let lightstyle_tick = (time_sec * 10.0).trunc() as i64;
-        if opts.light_styles != self.last_light_styles_opt.get() {
-            self.last_light_styles_opt.set(opts.light_styles);
+        let style_enabled = [opts.light_styles, opts.flare_light_styles];
+        if style_enabled != self.last_light_styles_opt.replace(style_enabled) {
             self.lightmaps_dirty.set(true);
         }
-        if opts.light_styles && lightstyle_tick != self.last_lightstyle_tick.get() {
+        if style_enabled.contains(&true) && lightstyle_tick != self.last_lightstyle_tick.get() {
             self.last_lightstyle_tick.set(lightstyle_tick);
             if let Some(ref atlases) = self.style_atlases {
                 let has_animated = self.lightmap_style_refs.iter().any(|refs| {
                     refs.iter().any(|&idx| {
                         atlases.placements.get(idx).is_some_and(|p| {
-                            self.animated_light_styles
+                            style_enabled[usize::from(p.style_index >= 128)] && self.animated_light_styles
                                 .get(&p.style_index)
                                 .is_some_and(|frames| frames.len() > 1)
                         })
                     })
                 });
-                let has_fading_flare = self.surfaces.iter().any(|surf| {
+                let has_fading_flare = opts.flare_light_styles && self.surfaces.iter().any(|surf| {
                     surf.flare.as_ref().is_some_and(|flare| {
                         flare.breakable_light_style.is_some()
                             && flare.fade_start_time > 0.0
@@ -1184,7 +1022,7 @@ impl LoadedMap {
                                 &break_scale,
                                 style_idx,
                                 lightstyle_tick,
-                                opts.light_styles,
+                                style_enabled,
                             )
                         },
                     );
@@ -1355,13 +1193,11 @@ impl LoadedMap {
                 }
                 let texture_id = surf.texture_at(time_sec);
                 let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
-                let has_bump = opts.bump_mapping && surf.bump_normal_id != 0;
                 let has_decal = surf.decal_texture_id != 0;
                 let has_lightmap = lightmaps && surf.lightmap_id != 0;
                 let extra_batchable = !has_extra || !(opts.show_fog && surf.fog.is_some());
                 let use_inline_lm = modern_single_pass_lm
                     && has_lightmap
-                    && !has_bump
                     && !has_decal
                     && texture_id != 0
                     && !opts.no_bind_textures;
@@ -1424,11 +1260,10 @@ impl LoadedMap {
                     set_lightmap_texture(if use_inline_lm { surf.lightmap_id } else { 0 });
                 }
                 glPushMatrix();
-                let lift_offset = surf.mover.and_then(|i| self.lifts.get(i)).map(|lift| {
+                if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
                     let t = lift.translation();
                     glTranslatef(t[0], t[1], t[2]);
-                    t
-                });
+                }
                 let surf_rot = surf.rotator.and_then(|i| self.rotators.get(i));
                 if let Some(rot) = surf_rot {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -1437,32 +1272,10 @@ impl LoadedMap {
                 let lod_indices = surface_lod_indices(surf, cam_pos, cam_forward, curve_lod_bias);
                 draw_surface_animated_base(surf, &lod_indices, cam_pos, surf_rot, time_sec, opts.wave_scale);
 
-                if !use_inline_lm && (has_extra || has_bump || has_decal || has_lightmap) {
+                if !use_inline_lm && (has_extra || has_decal || has_lightmap) {
                     glEnable(GL_BLEND);
                     glDepthMask(0);
                     glDepthFunc(GL_EQUAL);
-                    if has_bump {
-                        // OG RendOGL OpenGLRenderBumpMappedSurface (0x20075580):
-                        // runs on Layer 0 immediately after base diffuse, before extra layers,
-                        // decals, fog, and lightmap. Disable alpha test because cutout pixels
-                        // are already masked by GL_EQUAL depth and bump uses alpha for blending.
-                        if is_cutout {
-                            glDisable(GL_ALPHA_TEST);
-                        }
-                        draw_surface_bump_pass(
-                            surf,
-                            &lod_indices,
-                            cam_pos,
-                            self.sun_dir,
-                            lift_offset,
-                            surf_rot,
-                            time_sec,
-                            opts.wave_scale,
-                        );
-                        if is_cutout {
-                            glEnable(GL_ALPHA_TEST);
-                        }
-                    }
                     if has_extra {
                         if !surf.additive_env_layers.is_empty() {
                             self.draw_additive_env_layers(surf, &lod_indices, cam_pos, time_sec);
@@ -1815,12 +1628,7 @@ impl LoadedMap {
                         &surf.vertices[triangle[1] as usize], &surf.vertices[triangle[2] as usize] ];
                     let coords = vertices.map(|v| {
                         let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
-                        let uv = crate::renderer::formats::slv_geometry::environment_texture_uv(
-                            pos, v.normal, eye, overlay.scale)?;
-                        Some(if overlay.turbulence {
-                            crate::renderer::formats::slv_geometry::lighting_n04_turbulence(
-                                uv, pos, time_sec).unwrap_or(uv)
-                        } else { uv })
+                        overlay_uv(overlay, pos, v.normal, eye, time_sec)
                     });
                     if let [Some(a), Some(b), Some(c)] = coords {
                         for (v, uv) in vertices.into_iter().zip([a, b, c]) {
@@ -1916,27 +1724,23 @@ impl LoadedMap {
             // FogN52's static world geometry receives a white fog overlay.
             // Detail microtextures matching RendOGL RenderDynamicLightPassesForCurrentMesh (0x20073628)
             // + SetTextureEnvironmentModeCached(5, 0) (0x20080c80, GL_COMBINE4_NV 0x8503):
-            // Detail * dot_r + 0.5 * (1 - dot_r) with 2D XY radius, 2x modulate (GL_DST_COLOR, GL_SRC_COLOR).
+            // Primary color 0x007f7f7f, detail UV on unit 0 and Lens/dot_r on unit 1.
             // Each layer scales radius by 0.25x and UV scale by 4.0x.
-            if opts.detail_textures && opts.detail_nums > 0 && opts.detail_distance > 0.0 {
+            if opts.detail_textures && opts.detail_nums > 0 && opts.detail_distance > 0.0
+                && self.detail_mask != 0 && set_detail_mask(self.detail_mask)
+            {
                 glEnable(GL_TEXTURE_2D);
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_DST_COLOR, GL_SRC_COLOR);
                 glDepthFunc(GL_EQUAL);
                 glDepthMask(0);
-                {
-                    let neutral = [0.5f32, 0.5, 0.5, 1.0];
-                    glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_INTERPOLATE);
-                    glTexEnvfv(GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, neutral.as_ptr());
-                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE0_RGB, GL_TEXTURE);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND0_RGB, GL_SRC_COLOR as i32);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE1_RGB, GL_CONSTANT);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND1_RGB, GL_SRC_COLOR as i32);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_SOURCE2_RGB, GL_PRIMARY_COLOR);
-                    glTexEnvi(GL_TEXTURE_ENV, GL_OPERAND2_RGB, GL_SRC_ALPHA as i32);
-                }
-                glColor4f(1.0, 1.0, 1.0, 1.0);
+                glColor4f(127.0 / 255.0, 127.0 / 255.0, 127.0 / 255.0, 0.0);
+                // 20073ce0/20074260 run detail after the last stage. 20073200
+                // reads UV set 0 in place, including the chrome layer's TexGen.
+                let detail_uv = |surf: &LoadedSurface, v: &crate::renderer::formats::slv_geometry::Vertex, pos, eye| {
+                    surf.overlay.and_then(|o| overlay_uv(o, pos, v.normal, eye, time_sec))
+                        .unwrap_or(v.texture_uv)
+                };
                 let mut layer_dist = opts.detail_distance;
                 let mut layer_scale = opts.detail_scale;
                 let mut detail_batch: Vec<(u32, usize)> = Vec::new();
@@ -2020,10 +1824,9 @@ impl LoadedMap {
                                 let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
                                 let dx = local_cam[0] - pos[0];
                                 let dy = local_cam[1] - pos[1];
-                                // Linear radial falloff approximating Lens/dot_r (251/255 at center -> 0 at edge).
-                                let dot_r = (1.0 - 2.0 * (dx * dx + dy * dy).sqrt() * inv_dist).clamp(0.0, 1.0) * (251.0 / 255.0);
-                                glColor4f(1.0, 1.0, 1.0, dot_r);
-                                glTexCoord2f(v.texture_uv[0] * layer_scale, v.texture_uv[1] * layer_scale);
+                                detail_mask_uv(dx * inv_dist + 0.5, dy * inv_dist + 0.5);
+                                let uv = detail_uv(surf, v, pos, local_cam);
+                                glTexCoord2f(uv[0] * layer_scale, uv[1] * layer_scale);
                                 glVertex3f(pos[0], pos[1], pos[2]);
                             }
                         }
@@ -2070,9 +1873,9 @@ impl LoadedMap {
                                     let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
                                     let dx = cam_pos[0] - pos[0];
                                     let dy = cam_pos[1] - pos[1];
-                                    let dot_r = (1.0 - 2.0 * (dx * dx + dy * dy).sqrt() * inv_dist).clamp(0.0, 1.0) * (251.0 / 255.0);
-                                    glColor4f(1.0, 1.0, 1.0, dot_r);
-                                    glTexCoord2f(v.texture_uv[0] * layer_scale, v.texture_uv[1] * layer_scale);
+                                    detail_mask_uv(dx * inv_dist + 0.5, dy * inv_dist + 0.5);
+                                    let uv = detail_uv(surf, v, pos, cam_pos);
+                                    glTexCoord2f(uv[0] * layer_scale, uv[1] * layer_scale);
                                     glVertex3f(pos[0], pos[1], pos[2]);
                                 }
                             }
@@ -2082,7 +1885,7 @@ impl LoadedMap {
                     layer_dist *= 0.25;
                     layer_scale *= 4.0;
                 }
-                glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+                set_detail_mask(0);
                 glDepthFunc(GL_LEQUAL);
                 glDepthMask(1);
                 glDisable(GL_BLEND);
@@ -2711,7 +2514,7 @@ impl LoadedMap {
                                 bot_model,
                                 &vertices,
                                 &corpse.body_group_levels,
-                                Some((amb, dir_col, local_ldir, opts.hw_lights, false, base_tint)),
+                                Some((amb, dir_col, local_ldir, opts.hw_lights, base_tint)),
                                 [1.0, 1.0, 1.0],
                             );
                         } else {
@@ -2786,10 +2589,7 @@ impl LoadedMap {
                     } else {
                         0.0
                     };
-                    let mut dot = if opts.hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
-                    if opts.bump_mapping {
-                        dot = (dot * 1.12 - 0.04).max(0.0);
-                    }
+                    let dot = if opts.hw_lights { raw_dot * 1.15 + raw_dot * raw_dot * 0.25 } else { raw_dot };
                     glColor4f(
                         ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
                         ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
@@ -2810,7 +2610,7 @@ impl LoadedMap {
                             bot_model,
                             vertices,
                             &bot.body_group_levels,
-                            Some((amb, dir_col, local_ldir, opts.hw_lights, opts.bump_mapping, base_tint)),
+                            Some((amb, dir_col, local_ldir, opts.hw_lights, base_tint)),
                             [1.0, 1.0, 1.0],
                         );
                     } else {

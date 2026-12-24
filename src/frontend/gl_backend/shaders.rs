@@ -63,8 +63,7 @@ uniform sampler2D u_tex;
 uniform sampler2D u_lightmap;
 uniform int u_tex_enabled;
 uniform int u_lm_enabled;
-uniform int u_tex_env_mode;     // 0 = MODULATE, 1 = DOT3_RGB, 2 = INTERPOLATE
-uniform vec4 u_tex_env_color;
+uniform int u_tex_env_mode;     // 0 = MODULATE, 1 = detail INTERPOLATE
 uniform int u_alpha_test;
 uniform int u_alpha_func;       // 0..7 corresponding to GL_NEVER..GL_ALWAYS
 uniform float u_alpha_ref;
@@ -105,14 +104,8 @@ void main() {
     if (u_tex_enabled != 0) {
         vec4 texel = texture(u_tex, v_uv);
         if (u_tex_env_mode == 1) {
-            // GL_DOT3_RGB (tangent-space bump-mapping pass)
-            vec3 a0 = texel.rgb - vec3(0.5);
-            vec3 a1 = v_color.rgb - vec3(0.5);
-            float d = clamp(4.0 * dot(a0, a1), 0.0, 1.0);
-            color = vec4(vec3(d), texel.a * v_color.a);
-        } else if (u_tex_env_mode == 2) {
-            // GL_INTERPOLATE (detail microtexture pass: texel * alpha + const * (1 - alpha))
-            vec3 rgb = mix(u_tex_env_color.rgb, texel.rgb, v_color.a);
+            // RendOGL mode 5: Lens/dot_r on texture unit 1.
+            vec3 rgb = mix(v_color.rgb, texel.rgb, texture(u_lightmap, v_lm_uv).rgb);
             color = vec4(rgb, texel.a * v_color.a);
         } else {
             // GL_MODULATE
@@ -124,7 +117,7 @@ void main() {
         discard;
     }
 
-    if (u_lm_enabled != 0) {
+    if (u_lm_enabled != 0 && u_tex_env_mode == 0) {
         color.rgb *= texture(u_lightmap, v_lm_uv).rgb;
     }
 
@@ -151,7 +144,6 @@ pub(crate) struct ShimUniforms {
     pub tex_enabled: c_int,
     pub lm_enabled: c_int,
     pub tex_env_mode: c_int,
-    pub tex_env_color: c_int,
     pub alpha_test: c_int,
     pub alpha_func: c_int,
     pub alpha_ref: c_int,
@@ -249,7 +241,6 @@ pub(crate) unsafe fn build_shim_program(procs: &ModernProcs) -> Result<ShimProgr
         tex_enabled: loc(c"u_tex_enabled"),
         lm_enabled: loc(c"u_lm_enabled"),
         tex_env_mode: loc(c"u_tex_env_mode"),
-        tex_env_color: loc(c"u_tex_env_color"),
         alpha_test: loc(c"u_alpha_test"),
         alpha_func: loc(c"u_alpha_func"),
         alpha_ref: loc(c"u_alpha_ref"),

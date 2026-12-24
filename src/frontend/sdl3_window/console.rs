@@ -106,6 +106,7 @@ pub(super) const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
     ("r_nomeshmodel", "NoMeshModel", |s| s.no_mesh_model, |s| &mut s.no_mesh_model),
     ("r_portalsrecursive", "PortalsRecursive", |s| s.portals_recursive, |s| &mut s.portals_recursive),
     ("r_twopartfog", "TwoPartFog", |s| s.two_part_fog, |s| &mut s.two_part_fog),
+    ("r_nolightstylesflare", "NoLightStylesFlare", |s| s.no_light_styles_flare, |s| &mut s.no_light_styles_flare),
     ("r_smoothdlights", "SmoothDlights", |s| s.smooth_dlights, |s| &mut s.smooth_dlights),
     ("r_skyalways", "SkyAlways", |s| s.sky_always, |s| &mut s.sky_always),
 ];

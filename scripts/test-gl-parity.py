@@ -250,7 +250,7 @@ def check_monitor_screen(rgba: bytes, width: int, height: int) -> str | None:
 
 
 def check_bump_floor_not_black(rgba: bytes, width: int, height: int) -> str | None:
-    """Enter spawn lobby floor with bump mapping enabled must stay lit (never pitch black)."""
+    """Requesting bump mapping without NV register combiners must keep the floor lit."""
     x0, x1 = int(width * 0.05), int(width * 0.45)
     y0, y1 = int(height * 0.68), int(height * 0.95)
     luma_sum = 0
@@ -262,7 +262,7 @@ def check_bump_floor_not_black(rgba: bytes, width: int, height: int) -> str | No
             luma_sum += rgba[off] + rgba[off + 1] + rgba[off + 2]
     mean_luma = luma_sum / max(1, total * 3)
     if mean_luma < 70.0:
-        return f"Enter bump-mapped lobby floor too dark/black (mean luma={mean_luma:.1f} < 70.0)"
+        return f"Enter lobby floor too dark/black (mean luma={mean_luma:.1f} < 70.0)"
     return None
 
 
@@ -280,8 +280,17 @@ def check_catwalk_lighting(rgba: bytes, width: int, height: int) -> str | None:
     hot = red(220, 210, 270, 240)
     outer = red(110, 80, 170, 130)
     pipe = red(410, 255, 515, 295)
-    if not (90 <= hot <= 112 and hot - outer >= 20 and 75 <= pipe <= 100):
+    if not (abs(hot - 100.5) <= 5 and abs(outer - 60.4) <= 5 and abs(pipe - 85.0) <= 5):
         return f"Enter catwalk lighting: red means hotspot={hot:.1f}, outer={outer:.1f}, pipe={pipe:.1f}"
+    if (width, height) == (640, 480):
+        # The last chrome layer supplies the detail UVs. Its horizontal
+        # streaks change more across rows than across columns.
+        def step(offset: int) -> float:
+            return sum(abs(rgba[i] - rgba[i + offset])
+                       for y in range(255, 294) for x in range(410, 514)
+                       for i in [4 * (y * width + x)]) / (39 * 104)
+        if step(width * 4) <= step(4):
+            return "Enter pipe detail does not follow the chrome layer's coordinates"
     return None
 
 

@@ -242,9 +242,11 @@ pub(super) fn light_style_rgb(
     break_scale: &HashMap<i32, f32>,
     style_index: i32,
     tick: i64,
-    enabled: bool,
+    enabled: [bool; 2],
 ) -> [f32; 3] {
-    if !enabled {
+    // QueueLightmapIfStylesChanged (200460b0) and ResetLightmapStylesAndRefresh
+    // (200461b0) use independent cvars for regular and flare style indices.
+    if !enabled[usize::from(style_index >= 128)] {
         return [0.0, 0.0, 0.0];
     }
     let mut rgb = if let Some(frames) = animated_styles.get(&style_index) && !frames.is_empty() {
@@ -755,7 +757,7 @@ where
         .collect();
 
     let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
-    let animated_light_styles = parse_effector_light_styles(scripts.as_ref());
+    let mut animated_light_styles = parse_effector_light_styles(scripts.as_ref());
     let mut particle_sprays = parse_client_effect_sprays(&entities, scripts.as_ref());
     let fog_volumes = parse_bsp_fog_volumes(&bytes, &collision, scripts.as_ref());
     let mut owned_textures = Vec::new();
@@ -776,8 +778,6 @@ where
     let mut extra_wall_layers_list: Vec<Vec<WallExtraLayer>> = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut decal_textures = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut detail_textures = Vec::with_capacity(lit.geometry.texture_info.len());
-    let mut bump_textures = Vec::with_capacity(lit.geometry.texture_info.len());
-    let mut bump_texture_cache: HashMap<Vec<u8>, u32> = HashMap::new();
     let mut overlays = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut use_lightmaps = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut tints = Vec::with_capacity(lit.geometry.texture_info.len());
@@ -802,6 +802,9 @@ where
     let mut surface_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut surface_flags = Vec::with_capacity(lit.geometry.texture_info.len());
 
+    // RendOGL 2005f020 clears both bump bits without NV_register_combiners.
+    // Neither native backend implements that extension. Follow 200398a0's
+    // common-script lookup and 2003ced0's rejection of bump layers.
     for info in &lit.geometry.texture_info {
         let surf_mat = if info.flags & SURF_NODRAW != 0 {
             None
@@ -1142,7 +1145,13 @@ where
                 scroll: [0.0, 0.0],
             })
         }));
-        overlays.push(overlay);
+        // EffectorCompileLayer 2003da3d: AlphaGen Fixed is multiplied by
+        // 255.0 and truncated by _ftol before 2004a2d0 emits the color byte.
+        // Keep the parsed value for matching the generic layer below.
+        overlays.push(overlay.map(|mut o| {
+            o.alpha = f32::from((f64::from(o.alpha) * 255.0) as u8) / 255.0;
+            o
+        }));
         let mut env_layers: Vec<SurfaceOverlay> = n10.unwrap_or_default().into_iter().filter_map(|layer| {
             let key = layer.name.to_ascii_lowercase();
             let texture_id = if let Some(&id) = texture_cache.get(&key) { id } else {
@@ -1255,24 +1264,6 @@ where
             }).unwrap_or(0)
         } else { 0 };
         detail_textures.push(detail_id);
-        let bump_id = if matches!(materials.last().and_then(|m| *m), Some((_, SurfaceBlend::Opaque | SurfaceBlend::Cutout)))
-            && let Some(dir) = data_dir
-            && let Some(index) = scripts.as_ref()
-            && let Ok(name) = std::str::from_utf8(&info.name)
-            && let Some(bname) = bump_layer_texture_name(name, index)
-        {
-            if let Some(&id) = bump_texture_cache.get(&bname) {
-                id
-            } else {
-                let id = upload_bump_normal_texture(dir, &bname).unwrap_or(0);
-                if id != 0 { owned_textures.push(id); }
-                bump_texture_cache.insert(bname, id);
-                id
-            }
-        } else {
-            0
-        };
-        bump_textures.push(bump_id);
     }
 
     let corona_textures: Vec<u32> = corona_colors.iter().map(|spec| {
@@ -1515,6 +1506,17 @@ where
         });
 
     let base_lightmaps = lit.static_lightmaps.clone().unwrap_or_default();
+    // 2002ba80 copies the source style (+0x80) to the breakable flare's
+    // private slot (+0x84) before the client copies the default table.
+    for surface in &lit.geometry.surfaces {
+        let Some(flare) = surface.compiled_flare() else { continue };
+        let Some(Some(spec)) = corona_colors.get(surface.texture_info as usize) else { continue };
+        if spec.no_break || !(128..256).contains(&flare.style) { continue; }
+        let source = i32::from_le_bytes(surface.disk_record[128..132].try_into().unwrap());
+        if source != flare.style && let Some(frames) = animated_light_styles.get(&source).cloned() {
+            animated_light_styles.insert(flare.style, frames);
+        }
+    }
     let style_atlases = lit.style_atlases;
     let total_style_placements = style_atlases.as_ref().map_or(0, |a| a.placements.len());
     let mut lightmap_style_refs = vec![Vec::new(); base_lightmaps.len()];
@@ -1573,7 +1575,7 @@ where
                     &atlases.placements,
                     &lightmap_style_refs[lm_idx],
                     &atlases.images,
-                    |style_idx| light_style_rgb(&light_styles, &animated_light_styles, &HashMap::new(), style_idx, 0, true),
+                    |style_idx| light_style_rgb(&light_styles, &animated_light_styles, &HashMap::new(), style_idx, 0, [true, false]),
                 );
                 upload_lightmap_rgba(&composited).unwrap_or(0)
             };
@@ -1756,7 +1758,6 @@ where
             animation: animations.get(mesh.texture_info).cloned().flatten(),
             lightmap_id,
             detail_texture_id: detail_textures.get(mesh.texture_info).copied().unwrap_or(0),
-            bump_normal_id: bump_textures.get(mesh.texture_info).copied().unwrap_or(0),
             blend,
             flare,
             decay_material,
@@ -2569,6 +2570,11 @@ where
         })
         .unwrap_or(0);
 
+    // RendOGL 20080ad0: startup texture slot 1, flags 0x104000.
+    let detail_mask = upload_texture(b"Lens/dot_r").unwrap_or(0);
+    if detail_mask != 0 {
+        owned_textures.push(detail_mask);
+    }
     let dlight_spot_texture = upload_dlight_spot_texture();
     if dlight_spot_texture != 0 {
         owned_textures.push(dlight_spot_texture);
@@ -2675,7 +2681,7 @@ where
         style_atlases,
         lightmap_style_refs,
         lightmaps_dirty: std::cell::Cell::new(false),
-        last_light_styles_opt: std::cell::Cell::new(true),
+        last_light_styles_opt: std::cell::Cell::new([true, false]),
         last_lightstyle_tick: std::cell::Cell::new(0),
         breakables,
         debris_model,
@@ -2694,6 +2700,7 @@ where
         screen_blood_offset: std::cell::Cell::new([0.0, 0.0]),
         smoke_trail_texture,
         dlight_spot_texture,
+        detail_mask,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
         corona_frame: Default::default(),
