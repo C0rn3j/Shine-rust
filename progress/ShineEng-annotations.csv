@@ -3413,7 +3413,7 @@ placeholder-field,/ghidra-mcp/EngineSlvBspCollisionFields+0:<unnamed>,"7 sites; 
 placeholder-field,/ghidra-mcp/EntityFieldDescriptor+4:field_offset,"18 sites; examples [100fa5d7, 100fa60e, 100fa61b, 100fa628, 100fa64e]"
 placeholder-field,/ghidra-mcp/IdealEventRecord+12:<unnamed>,"8 sites; examples [1005c234, 100a0d4e, 100a12fe, 100a1917, 100a3639]"
 placeholder-field,/ghidra-mcp/ShineNetworkSocket+56:unknown_0038,"7 sites; examples [10002912, 10002938, 1000293b, 1000293e, 10002941]"
-placeholder-field,/ghidra-mcp/ShineSystemVtable+0:unknown_slots,"38 sites; examples [1001b23f, 10024d02, 10028a1c, 10029a42, 10029dbf]"
+placeholder-field,/ghidra-mcp/ShineSystemVtable+0:unknown_slots,"16 sites; examples [1001b23f, 1002d487, 10047250, 100587c9, 1013bb11]"
 placeholder-field,/ghidra-mcp/UIKeyBindingControl+0:unknown_000,"50 sites; examples [10040c46, 10040c54, 10040c91, 10040c9c, 10040cb8]"
 placeholder-field,/ghidra-mcp/UITextEdit+312:<unnamed>,"5 sites; examples [1003ef26, 1003efa9, 1003efff, 1003f031, 1003f05f]"
 placeholder-field,/ghidra-mcp/UIWindow+324:<unnamed>,"11 sites; examples [10031d5b, 10031e80, 10034867, 1003488f, 100348ba]"
@@ -4662,39 +4662,12 @@ structure-access,1001c340,1001c5b8 /ghidra-mcp/ClientInputButton offset=98 width
 structure-access,1001c340,1001c5c4 /ghidra-mcp/ClientInputButton offset=106 width=1 size=8
 structure-access,1001c340,1001c5d0 /ghidra-mcp/ClientInputButton offset=98 width=1 size=8
 structure-access,1001c340,1001c5d8 /ghidra-mcp/ClientInputButton offset=98 width=1 size=8
-structure-access,10024cf0,10024cff /ghidra-mcp/ShineSystemDriver offset=4 width=4 size=4
 structure-access,10026aa0,10026ba8 /ghidra-mcp/UIWindow offset=2396 width=1 size=1612
 structure-access,10027120,10027201 /ghidra-mcp/UIWindow offset=2396 width=1 size=1612
 structure-access,10027120,100272a6 /ghidra-mcp/UIWindow offset=2412 width=4 size=1612
 structure-access,10027ce0,10027d60 /ghidra-mcp/UIWindow offset=2396 width=1 size=1612
 structure-access,10027ce0,10027d76 /ghidra-mcp/UIWindow offset=2408 width=4 size=1612
 structure-access,10027ce0,10027d9a /ghidra-mcp/UIWindow offset=2416 width=4 size=1612
-structure-access,100289a0,10028a19 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,100293e0,10029a3f /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,100293e0,10029a4c /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10029db0,10029dbc /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10029e50,10029e5c /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10029ef0,10029f0d /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10029ef0,10029f26 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1002a120,1002a125 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1002a150,1002a155 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1002c8a0,1002c92f /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1002d060,1002d08a /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1002d1f0,1002d249 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1002e9e0,1002ec06 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,100307f0,1003081a /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10032f60,100331ee /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10032f60,10033200 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10033d80,10034105 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10033d80,10034112 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10033d80,1003411b /ghidra-mcp/ShineSystemDriver offset=12 width=4 size=4
-structure-access,10033d80,10034131 /ghidra-mcp/ShineSystemDriver offset=12 width=4 size=4
-structure-access,10033d80,1003446a /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10033d80,10034477 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10033d80,10034480 /ghidra-mcp/ShineSystemDriver offset=12 width=4 size=4
-structure-access,10033d80,10034492 /ghidra-mcp/ShineSystemDriver offset=12 width=4 size=4
-structure-access,10033d80,1003467b /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,10036dd0,10036f34 /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
 structure-access,1003ff30,10040014 /ghidra-mcp/UITextEdit offset=1324 width=4 size=1320
 structure-access,1003ff30,1004001a /ghidra-mcp/UITextEdit offset=1328 width=4 size=1320
 structure-access,1003ff30,10040020 /ghidra-mcp/UITextEdit offset=1320 width=4 size=1320
@@ -5127,10 +5100,6 @@ structure-access,101285c0,10128622 /ghidra-mcp/ShineCollisionPlane offset=172 wi
 structure-access,101285c0,10128631 /ghidra-mcp/ShineCollisionPlane offset=192 width=4 size=20
 structure-access,101285c0,1012863d /ghidra-mcp/ShineCollisionPlane offset=212 width=4 size=20
 structure-access,101285c0,1012864c /ghidra-mcp/ShineCollisionPlane offset=232 width=4 size=20
-structure-access,1013dc40,1013de5f /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1013dc40,1013de6c /ghidra-mcp/ShineSystemDriver offset=8 width=4 size=4
-structure-access,1013dc40,1013de75 /ghidra-mcp/ShineSystemDriver offset=12 width=4 size=4
-structure-access,1013dc40,1013de87 /ghidra-mcp/ShineSystemDriver offset=12 width=4 size=4
 structure-access,101424a0,10142946 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
 structure-access,101424a0,1014296c /ghidra-mcp/CEntity offset=1296 width=4 size=1128
 structure-access,101424a0,10142986 /ghidra-mcp/CEntity offset=1296 width=4 size=1128
