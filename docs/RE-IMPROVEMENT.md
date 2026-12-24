@@ -144,6 +144,29 @@ DLLs. Commit between milestones.
   test in [test-annotation-quality.py](../scripts/test-annotation-quality.py))
   so pure class-namespace qualification (`Foo` -> `Class::Foo`) does not
   falsely flag `Foo` as stale.
+- [x] **Hard DB issues (Milestone 7):**
+  - Dropped `ShineEng.dll` `high`-priority functions from **34 -> 0** (**0**
+    in both DLLs): typed the 5 `ShineScheduledNetworkCallback` globals
+    (`0x10168720..0x10168780`), created `/ghidra-mcp/BuiltInAIProcedureEntry`
+    (`12B`), typed `g_aBuiltInAIProcedureTable[153]` at `0x1017d280`, and
+    added `145` missing `DATA` cross-references (`5` net + `140` AI) covering
+    all **34/34** `high`-priority callbacks (`152` AI procedure entries total).
+  - Unlocked `"Unknown calling convention -- yet parameter storage is locked"`
+    warnings: fixed all **49/49** in `RendOGL.dll` and **445** verified
+    standard-ABI functions in `ShineEng.dll` (**396** `__cdecl`, **27** 0-arg
+    vtable `__cdecl`, **8** `__stdcall`, **11** `__thiscall`, plus **3**
+    bonus `__cdecl` commands), resolving **450** `ShineEng` and **51**
+    `RendOGL` review findings with **0** `stale`, **0** `layout`, and **0**
+    new `stack-cleanup` regressions.
+  - Cleared the `char ********` `Type propagation algorithm not settling`
+    cycle in `RendOGL 2003ced0` (`EffectorCompileLayer`) by typing `local_80`
+    as `char *` (`28 -> 0` runaway pointer casts).
+  - Root-caused the remaining `14` `ShineEng` `CWaypointNode` /
+    `CNavPathState` `Type propagation` warnings (interior `aDescriptors`
+    indexing + `float` vs `float[3]` stack-output pointers passed to
+    `GetTargetDescriptorPosition`), verified `CUserCmd::aAngles` `array-access`
+    (`8` sites) is intentional 4-byte struct zeroing, and left
+    `OGLRenderStateFlags` untouched (no in-place enum edit tool in MCP).
 
 ## 3. Shared batch tools
 

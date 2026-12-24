@@ -453,6 +453,11 @@ address,rva,name,type,size,xref_count,comment
 1015cd44,15cd44,g_apPointerArrayVtable,/void *[2],8,2,"Vtable (2 slots, 0x8 bytes). Slot 0: DeletingDestructPointerArray (0x10150810)."
 1015cd50,15cd50,type_info::vftable,/pointer,4,3,
 1015ce20,15ce20,pThrowInfo_1015ce20,/ehdata.h/ThrowInfo *,4,206,pThrowInfo parameter of _CxxThrowException\n
+10168720,168720,g_discoverySendScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,2,
+10168738,168738,g_discoveryPollScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,2,
+10168750,168750,g_connectSendScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,1,
+10168768,168768,g_connectPollScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,1,
+10168780,168780,g_masterListRequestScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,1,
 10168798,168798,g_cvar_hostname,/pointer,4,1,
 101687c0,1687c0,g_cvar_net_showObjsEfficiency,/pointer,4,1,
 101687e8,1687e8,g_cvar_net_publishmystatus,/pointer,4,5,
@@ -791,6 +796,7 @@ address,rva,name,type,size,xref_count,comment
 1017d218,17d218,g_cvar_ai_ophistory,/pointer,4,1,
 1017d240,17d240,g_cvar_ai_fasttrace,/pointer,4,1,
 1017d250,17d250,g_nUseReachableTargetListSearch,/int,4,8,"When 0, bot pathfinders call SearchWaypointPathRecursive (0x100d1f10); when non-zero, they call FindReachableWaypointsForTargetList (0x100de0d0)."
+1017d280,17d280,g_aBuiltInAIProcedureTable,/ghidra-mcp/BuiltInAIProcedureEntry[153],1836,29,Null-terminated table of 152 built-in AI procedure callbacks (12B entries) scanned by FindOrCreateNamedAIProcedure (0x100d2730).
 1017ec90,17ec90,_Format_1017ec90,/char *,4,1,_Format parameter of fprintf\n
 1017f018,17f018,_Format_1017f018,/char *,4,1,_Format parameter of fprintf\n
 1017f084,17f084,_Format_1017f084,/char *,4,2,_Format parameter of fprintf\n

@@ -5,15 +5,12 @@ decompiler-warning,200010ec,Subroutine does not return
 decompiler-warning,20001100,Subroutine does not return
 decompiler-warning,20001130,Could not find normalized switch variable to match jumptable
 decompiler-warning,20001130,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20001130,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20001a80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20001cf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20001d80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20001f40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20001f40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20002170,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200021c0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,200021c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20002230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20002850,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20002a25,Subroutine does not return
@@ -34,8 +31,6 @@ decompiler-warning,200034a0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,20003545,Subroutine does not return
 decompiler-warning,20003559,Subroutine does not return
 decompiler-warning,20003580,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,200036d0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,20003790,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,200037b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2000490c,Subroutine does not return
 decompiler-warning,20004920,Subroutine does not return
@@ -51,8 +46,6 @@ decompiler-warning,2000587c,Subroutine does not return
 decompiler-warning,20005955,Subroutine does not return
 decompiler-warning,20005969,Subroutine does not return
 decompiler-warning,20005990,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20005990,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,20005aa0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20005b60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200061f0,Subroutine does not return
 decompiler-warning,20006204,Subroutine does not return
@@ -76,16 +69,8 @@ decompiler-warning,2000b120,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,2000b6f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2000be87,Subroutine does not return
 decompiler-warning,2000be9b,Subroutine does not return
-decompiler-warning,2000c090,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2000c0a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2000c160,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2000c5e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2000c600,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2000c610,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2000c620,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2000c620,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2000c630,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2000c640,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2000d2c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2000d2c0,"Removing unreachable block (ram,0x2000d340)"
 decompiler-warning,2000d2c0,"Removing unreachable block (ram,0x2000d351)"
@@ -111,7 +96,6 @@ decompiler-warning,2000ffb0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,2001045a,Subroutine does not return
 decompiler-warning,2001046e,Subroutine does not return
 decompiler-warning,20010490,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20010c90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20010d30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20012250,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200123b0,Globals starting with '_' overlap smaller symbols at the same address
@@ -156,7 +140,6 @@ decompiler-warning,2001b368,Subroutine does not return
 decompiler-warning,2001b9c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2001bcf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2001bcf0,Restarted to delay deadcode elimination for space: stack
-decompiler-warning,2001c320,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2001c330,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2001d000,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2001db40,Globals starting with '_' overlap smaller symbols at the same address
@@ -255,7 +238,6 @@ decompiler-warning,2002f3b4,Subroutine does not return
 decompiler-warning,2002f4b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2002f6d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2002f950,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20030540,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20030580,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200305c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20030ce4,Subroutine does not return
@@ -309,12 +291,10 @@ decompiler-warning,2003aac0,Subroutine does not return
 decompiler-warning,2003aad4,Subroutine does not return
 decompiler-warning,2003bbd7,Subroutine does not return
 decompiler-warning,2003bbeb,Subroutine does not return
-decompiler-warning,2003bc80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2003bdb8,Subroutine does not return
 decompiler-warning,2003bdcc,Subroutine does not return
 decompiler-warning,2003befe,Subroutine does not return
 decompiler-warning,2003bf12,Subroutine does not return
-decompiler-warning,2003bf40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2003c03d,Subroutine does not return
 decompiler-warning,2003c051,Subroutine does not return
 decompiler-warning,2003c1c6,Subroutine does not return
@@ -328,7 +308,6 @@ decompiler-warning,2003ca03,Subroutine does not return
 decompiler-warning,2003ce8b,Subroutine does not return
 decompiler-warning,2003ce9f,Subroutine does not return
 decompiler-warning,2003ced0,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
-decompiler-warning,2003ced0,Type propagation algorithm not settling
 decompiler-warning,2003e7c6,Subroutine does not return
 decompiler-warning,2003e7dd,Subroutine does not return
 decompiler-warning,2003ebe0,Globals starting with '_' overlap smaller symbols at the same address
@@ -387,15 +366,10 @@ decompiler-warning,200438d0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,20043a70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20043bc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20043d00,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20043d00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20043de0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20043de0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20043ec0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20043f90,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,20043fe0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,200440f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200441d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,200441d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20044410,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20044670,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20044900,Globals starting with '_' overlap smaller symbols at the same address
@@ -434,20 +408,13 @@ decompiler-warning,2004b7f0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,2004b84a,Subroutine does not return
 decompiler-warning,2004b85e,Subroutine does not return
 decompiler-warning,2004bd50,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2004c2a0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2004c470,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2004c480,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2004c490,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2004c510,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2004c840,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2004c850,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2004ca70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004cc80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004d0d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004d2f4,Subroutine does not return
 decompiler-warning,2004d308,Subroutine does not return
 decompiler-warning,2004d330,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2004d330,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2004dad9,Subroutine does not return
 decompiler-warning,2004daed,Subroutine does not return
 decompiler-warning,2004db10,Globals starting with '_' overlap smaller symbols at the same address
@@ -505,17 +472,13 @@ decompiler-warning,200582a7,Subroutine does not return
 decompiler-warning,200582bb,Subroutine does not return
 decompiler-warning,200585c3,Subroutine does not return
 decompiler-warning,200585d7,Subroutine does not return
-decompiler-warning,200588e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20058f45,Subroutine does not return
 decompiler-warning,20058f59,Subroutine does not return
 decompiler-warning,2005928c,Subroutine does not return
 decompiler-warning,200592a0,Subroutine does not return
-decompiler-warning,20059a10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20059d20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2005ae1f,Subroutine does not return
 decompiler-warning,2005ae33,Subroutine does not return
-decompiler-warning,2005ae60,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2005ae70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2005b489,Subroutine does not return
 decompiler-warning,2005b49d,Subroutine does not return
 decompiler-warning,2005b51a,Subroutine does not return
@@ -524,9 +487,7 @@ decompiler-warning,2005b606,Subroutine does not return
 decompiler-warning,2005b61a,Subroutine does not return
 decompiler-warning,2005efde,Subroutine does not return
 decompiler-warning,2005eff2,Subroutine does not return
-decompiler-warning,2005fbc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2005fbe0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20060750,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2006bf10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2006c0a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2006c630,Globals starting with '_' overlap smaller symbols at the same address
@@ -534,14 +495,12 @@ decompiler-warning,2006cd80,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,2006d6f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2006e607,Subroutine does not return
 decompiler-warning,2006e61b,Subroutine does not return
-decompiler-warning,2006e960,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2006f230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2006f5f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2006f980,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,2006f980,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2006fbc0,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,2006fbc0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2006fbc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,200700d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20070250,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,20070250,Globals starting with '_' overlap smaller symbols at the same address
@@ -620,23 +579,14 @@ decompiler-warning,2007c43b,Subroutine does not return
 decompiler-warning,2007c531,Subroutine does not return
 decompiler-warning,2007c545,Subroutine does not return
 decompiler-warning,2007c570,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2007c570,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2007c9b0,Restarted to delay deadcode elimination for space: stack
 decompiler-warning,2007cd10,Restarted to delay deadcode elimination for space: stack
-decompiler-warning,2007d6a0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,2007e3d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2007e450,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2007e450,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2007ee90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2007ee90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,2007f9e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,200802f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20080a89,Subroutine does not return
 decompiler-warning,20080a9d,Subroutine does not return
 decompiler-warning,20080ad0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,20081240,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,20081270,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,200812a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,20081d74,Subroutine does not return
 decompiler-warning,20081d88,Subroutine does not return
 decompiler-warning,2008215b,Subroutine does not return
@@ -1497,7 +1447,7 @@ shadowed-global,200a44f4,g_flAmbient_light_scale inside 200a44e8
 shadowed-global,200a451c,g_flDirect_light_scale inside 200a4510
 shadowed-global,200a4728,g_nCvar_r_HWLights inside 200a4718
 shared-stack-slot,2000c910,stack[-28] local iVar33:/int@2000ce60; local pvVar32:/void *@2000cbdc
-shared-stack-slot,2003ced0,stack[-52] local OVar23:/ghidra-mcp/OGLBlendDstFactor@2003d0c0; local uVar24:/uint@2003e74f
+shared-stack-slot,2003ced0,stack[-52] local OVar24:/ghidra-mcp/OGLBlendDstFactor@2003d0c0; local uVar25:/uint@2003e74f
 shared-stack-slot,20070250,stack[-816] local fVar21:/float@20070507; local pfVar22:/float *@200710e1
 shared-stack-slot,20070250,stack[-860] local uVar16:/undefined8@20070f29; local uVar17:/ulonglong@20071703
 shared-stack-slot,200772e0,stack[-104] local fVar14:/float@2007749f; local fVar15:/float@20077dc5
@@ -3423,8 +3373,18 @@ undefined-return,2058073c,undefined WaterPatchedOddKernelPart2()
 undefined-return,205909e0,undefined SparksWritableFilterLoopVariantB()
 undefined-return,20590ac3,undefined SparksWritableFilterLoopVariantA()
 untyped-this,20002830,"void __thiscall SetThreeWordComponents(void * this, float x, float y, float z)"
+untyped-this,200036d0,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)"
+untyped-this,20003790,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)"
+untyped-this,20005aa0,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)"
+untyped-this,2000c090,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)"
 untyped-this,2000c5d0,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)"
+untyped-this,2000c5e0,"int __thiscall ReturnZeroEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)"
 untyped-this,2000c5f0,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)"
+untyped-this,2000c600,"int __thiscall ReturnZeroEffectorSlotB(void * this, int arg1, int arg2, int arg3, int arg4)"
+untyped-this,2000c610,"int __thiscall ReturnOneEffectorSlot(void * this, int arg1, int arg2, int arg3, int arg4)"
+untyped-this,2000c620,"float __thiscall ReturnOneFloatEffectorSlot(void * this, int arg1)"
+untyped-this,2000c630,"int __thiscall ReturnNegOneEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5)"
+untyped-this,2000c640,"int __thiscall ReturnNegOneEffectorSlotB(void * this, int arg1, int arg2, int arg3, int arg4)"
 untyped-this,2000e2a0,"int __thiscall RenderElementReturnZeroPop20(void * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)"
 untyped-this,2000e2b0,"int __thiscall RenderElementReturnOnePop12(void * this, uint arg1, uint arg2, uint arg3)"
 untyped-this,2000e2c0,"void __thiscall RenderElementNoOpPop8(void * this, uint unused_arg1, uint unused_arg2)"
@@ -3432,6 +3392,7 @@ untyped-this,20013eb0,"undefined __thiscall FindBoneMaterialIndexByName(void * t
 untyped-this,20013fa0,"undefined __thiscall FindSmdBoneByBaseName(void * this, undefined4 base_name)"
 untyped-this,200186e0,"undefined __thiscall UpdateSmdBoneHierarchyTransforms(void * this, OGLSmdBoneLink * bone_link, undefined4 param_2)"
 untyped-this,2001b8c0,"int __thiscall LookupSmdNamedBoneAliasIndex(void * this, char * alias_name)"
+untyped-this,2001c320,"int __thiscall ReturnOneSmdModelSlot(void * this, int arg1, int arg2, int arg3, int arg4)"
 untyped-this,2001c380,"int __thiscall GetSmdBoneGroupIndex(void * this, int bone_index)"
 untyped-this,2001c840,"undefined __thiscall GrowTArrayStride4Count(void * this, undefined4 additional_count)"
 untyped-this,2001c9d0,"undefined __thiscall GrowTArrayStride14Count(void * this, undefined4 additional_count)"
@@ -3460,6 +3421,7 @@ untyped-this,2002f480,"void __thiscall SubtractFourFloatComponents(void * this, 
 untyped-this,2002f4b0,"void __thiscall DivideFourFloatComponents(void * this, float * out, float divisor)"
 untyped-this,2002f530,"void __thiscall AddAndCopyFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f580,"void __thiscall ClampFourFloatComponentsInPlace(void * this, float minimum, float maximum)"
+untyped-this,20030540,"bool __thiscall CheckElementSphereOutsideFrustum(void * this, void * element)"
 untyped-this,20030580,"int __thiscall CheckElementDistanceCutoff(void * this, void * arg1, void * context, float distance)"
 untyped-this,20031430,"int __thiscall TransformElementMatrixRows(void * this, float * matrix_a, float * matrix_b, float * out_a, float * out_b, int max_count)"
 untyped-this,20032290,"int __thiscall ActivateSkyZoneRenderElement(void * this, int param_1, int param_2, void * pSurface)"
@@ -3479,14 +3441,19 @@ untyped-this,20041b80,"undefined __thiscall AppendUninitializedArrayByStride(voi
 untyped-this,20045ed0,"OGLTextureInfo * __thiscall FindOrCreateLightTextureImage(void * this, char * pszName, int nWidth, int nHeight, uint dwGlTexId)"
 untyped-this,200463a0,"void __thiscall InitializeLightMaterialColors(void * this, float * pMaterialColors)"
 untyped-this,20049e50,"OGLEffector * __thiscall FindOrCreateEffectorVirtual(void * this, char * name, int lightmap_index, int media_type, uint flags)"
+untyped-this,2004c2a0,"char * __thiscall GetStringSlotByIndex400(void * this, int index)"
+untyped-this,2004c510,"OGLRenderElementBase * __thiscall CreateRenderElementByType(void * this, int type)"
 untyped-this,20053e10,"undefined __thiscall AppendCombinerLineError(void * this, undefined4 message, undefined4 param_2)"
 untyped-this,20055210,"undefined __thiscall AppendTextureShaderInstruction(void * this, undefined4 instruction)"
 untyped-this,20057a50,"undefined __thiscall ReadFramebufferRgbaFlipped(void * this, undefined4 pixels_out)"
 untyped-this,20057d00,"uint __thiscall DrawBoundTextureQuad2D(void * this, int x, int y, int width, int height, uint flags)"
 untyped-this,20057e00,"undefined __thiscall DrawTextureSubrect2D(void * this, OGLTextureInfo * texture, OGLRectXYWH * screen_rect, OGLRectXYWH * texture_source_rect, float * rgba_color, undefined4 draw_flags)"
 untyped-this,200581a0,"undefined __thiscall ReadTextureImageAndMetadata(void * this, undefined4 texture_index, undefined4 rgba_pixels_out, undefined4 width_out_actual, undefined4 height_out_actual, undefined4 gl_handle_out)"
+untyped-this,200588e0,"void __thiscall DeleteVideoSurfaceTexture(void * this, int texture_index)"
+untyped-this,2005ae70,"void __thiscall CopyRendererSelectionString(void * this, char * src)"
 untyped-this,2005f9a0,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)"
 untyped-this,2005fbe0,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)"
+untyped-this,20060750,"void __thiscall ConfigureOpenGLStateTable(void * this, void * state, int enable)"
 untyped-this,2006dd50,"undefined __thiscall ResizeStride12Grid(void * this, undefined4 width, undefined4 height)"
 untyped-this,2006ddc0,"undefined __thiscall FillStride12Grid(void * this, undefined4 value)"
 untyped-this,2006de00,"undefined __thiscall ConstructWindowsPbuffer(void * this, undefined4 width, undefined4 height, undefined4 flags)"
@@ -3495,6 +3462,10 @@ untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unu
 untyped-this,20072350,"void __thiscall SubtractVector3ToOutput(void * this, float * out, float * rhs)"
 untyped-this,20072380,"void __thiscall AddVector3ToOutput(void * this, float * out, float * rhs)"
 untyped-this,20076d10,"void __thiscall DrawQuadMeshWithLayer(void * this, void * unused, void * * layer_desc)"
+untyped-this,2007e3d0,"bool __thiscall UpdateTextureRecordFromPixelsVirtual(void * this, uint existing_gl_handle, int width, uint height, OGLTextureInfo * texture_info, byte * pixels, uint compressed_payload_size)"
+untyped-this,20081240,"void __thiscall CreateTextureFromPixelsVirtual(void * this, char * texture_name, int width, uint height, uint flags, byte * pixels, undefined4 unused_param)"
+untyped-this,20081270,"void __thiscall LoadIndexedTextureArchiveVirtual(void * this, char * texture_name, uint flags, uint existing_gl_handle, undefined4 unused_param, int variant_key)"
+untyped-this,200812a0,"void __thiscall LoadTextureArchiveOrImageVirtual(void * this, char * texture_name, uint flags, uint extra_flags, int variant_key)"
 untyped-this,20085630,"undefined __thiscall FindResourceEntry(void * this, undefined4 entry_name)"
 untyped-this,20086550,void __thiscall DestructImageBase(void * this)
 untyped-this,2008a8a0,"void * __thiscall DestroyGifImage(void * this, byte flags)"

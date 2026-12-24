@@ -8572,7 +8572,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10173224,173224,pointer,,,,1011e360,SpawnMiscEffectorEntity,False
 1017322c,17322c,pointer,,,,1011e100,SpawnMapEffectEntity,False
 10173234,173234,pointer,,,,1011e100,SpawnMapEffectEntity,False
-1017d284,17d284,pointer,PTR_AICallback_Baster_Fighting_Control_Think_1017d284,,,10075120,AICallback_Baster_Fighting_Control_Think,False
+1017d284,17d284,aligned-word,g_aBuiltInAIProcedureTable[0].pfnCallback,,,10075120,AICallback_Baster_Fighting_Control_Think,False
 1017d290,17d290,aligned-word,,,,10075490,AICallback_Baster_Fighting_Control_event_entry,False
 1017d29c,17d29c,aligned-word,,,,100755b0,AICallback_Baster_Fighting_Check,False
 1017d2a8,17d2a8,aligned-word,,,,10075bd0,AICallback_Baster_Fighting_GetTargetsFild,False

@@ -16,18 +16,13 @@ decompiler-warning,10001c90,Subroutine does not return
 decompiler-warning,100026d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10002840,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10002db0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10002db0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10002e60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10002f30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10002ff0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100030f0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100031b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10003690,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100036d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10003920,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10003e70,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10003ec0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100040f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100044c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100049a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10005490,Could not recover jumptable at 0x10005498. Too many branches
@@ -220,9 +215,7 @@ decompiler-warning,1002600c,Subroutine does not return
 decompiler-warning,10026030,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10026060,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10026070,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100260b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100260e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10026120,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100264b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10026610,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10026700,Globals starting with '_' overlap smaller symbols at the same address
@@ -233,18 +226,11 @@ decompiler-warning,10026d70,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10026e40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10026f10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10027010,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10027110,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10027580,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100275e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10027650,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10027660,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10027690,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10027690,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100276c0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10027700,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10027730,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10027c90,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10027ca0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10027cc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10028170,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100281c0,Globals starting with '_' overlap smaller symbols at the same address
@@ -252,26 +238,9 @@ decompiler-warning,10028230,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100282c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10028350,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10028800,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10028800,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10028950,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10028980,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100289a0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10028c00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10028c20,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10028c20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10029100,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100293e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100293e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029cc0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029ce0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029d00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029d20,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029d40,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029d70,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029db0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10029e50,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002a120,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002a150,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002a890,Could not recover jumptable at 0x1002ab21. Too many branches
 decompiler-warning,1002a890,Treating indirect jump as call
 decompiler-warning,1002ab30,Could not recover jumptable at 0x1002adc1. Too many branches
@@ -287,59 +256,34 @@ decompiler-warning,1002b310,Could not recover jumptable at 0x1002b5a1. Too many 
 decompiler-warning,1002b310,Treating indirect jump as call
 decompiler-warning,1002b310,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002b5b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1002c7f0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002c830,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002c860,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002c880,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002c8a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002cc90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002ccb0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002d1f0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002d330,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002d4c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1002ddc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002ddd0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1002de00,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1002de00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002de30,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002de40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1002de70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1002de70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002dea0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002e290,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1002e520,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002e9c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002ee00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1002ef70,Could not recover jumptable at 0x1002ef87. Too many branches
 decompiler-warning,1002ef70,Could not recover jumptable at 0x1002ef8c. Too many branches
 decompiler-warning,1002ef70,Treating indirect jump as call
 decompiler-warning,1002ef70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002ef90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1002f910,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002f930,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002faf0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002ff30,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1002ff50,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1002ff70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10030130,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100303a0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10030960,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10030980,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100309a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100309b0,Could not recover jumptable at 0x100309c7. Too many branches
 decompiler-warning,100309b0,Could not recover jumptable at 0x100309cc. Too many branches
 decompiler-warning,100309b0,Treating indirect jump as call
 decompiler-warning,100309b0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10030bc0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10030e60,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100312e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10031420,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10031570,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10031850,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10031c70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10032390,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10032630,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10032f60,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10033d80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10033d80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10034720,Could not recover jumptable at 0x10034743. Too many branches
@@ -347,18 +291,11 @@ decompiler-warning,10034720,Could not recover jumptable at 0x10034751. Too many 
 decompiler-warning,10034720,Treating indirect jump as call
 decompiler-warning,10034760,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100358a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10035cf0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10036420,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10036460,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10036990,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100369b0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10036db0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10037050,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10037060,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10037090,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10037090,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100370c0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10037370,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10037390,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10039180,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10039280,Globals starting with '_' overlap smaller symbols at the same address
@@ -381,19 +318,15 @@ decompiler-warning,1003c0f0,Could not recover jumptable at 0x1003c0fa. Too many 
 decompiler-warning,1003c0f0,Treating indirect jump as call
 decompiler-warning,1003c140,Could not recover jumptable at 0x1003c14a. Too many branches
 decompiler-warning,1003c140,Treating indirect jump as call
-decompiler-warning,1003cf20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1003e6f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100408c0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10040bb0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10042c40,Could not recover jumptable at 0x10042c4f. Too many branches
 decompiler-warning,10042c40,Treating indirect jump as call
 decompiler-warning,100445a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10045e50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10045ee0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10045f70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10045f70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10045f90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10045f90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100460a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10046664,Subroutine does not return
 decompiler-warning,10046678,Subroutine does not return
@@ -506,7 +439,6 @@ decompiler-warning,10056efc,Subroutine does not return
 decompiler-warning,10056f10,Subroutine does not return
 decompiler-warning,10057005,Subroutine does not return
 decompiler-warning,10057019,Subroutine does not return
-decompiler-warning,10057200,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10059060,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005948e,Subroutine does not return
 decompiler-warning,100594a2,Subroutine does not return
@@ -527,7 +459,6 @@ decompiler-warning,1005bde0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1005c120,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005c260,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005c2f0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1005c2f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1005c410,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005c520,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1005c580,Unknown calling convention -- yet parameter storage is locked
@@ -543,7 +474,6 @@ decompiler-warning,1005da60,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1005dbd0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005dd10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005ddb0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1005dfe0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1005e160,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005e4b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005e670,Could not recover jumptable at 0x1005e672. Too many branches
@@ -595,129 +525,45 @@ decompiler-warning,10064650,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100646a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10064760,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10064880,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10064a00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10064b70,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10064c80,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10064d90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10064df0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10065260,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10065360,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10065460,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10065560,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100655b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10065660,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100657a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10065a80,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10065b80,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10065bd0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10065ca0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10065d90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10066060,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066160,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066260,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066360,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066460,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066560,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066660,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066760,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066860,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066960,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066a60,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066ab0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10066b60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10066d90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10066f00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10066f50,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10067120,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100671f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10067380,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10067390,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006755c,Subroutine does not return
 decompiler-warning,10067570,Subroutine does not return
-decompiler-warning,100675b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100675c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10067780,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10067a80,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10067d10,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10067df0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10067e50,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10067f40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100680b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10068570,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10068880,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10068b20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10068ce0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10068f80,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10068fd0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10069320,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10069370,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100694f0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10069710,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10069760,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10069990,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10069a90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10069c30,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10069c80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10069de0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006a000,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006a110,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006a210,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006a490,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006a560,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006a630,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006a780,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006a7e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006a840,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006a920,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006aa00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006aa30,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006aa60,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006aa80,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006aaf0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006ab00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006ab90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006ac00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006ad80,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006af40,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006b030,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006b130,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006b230,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006b280,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006b420,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006b7b0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006b800,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006b8b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006b980,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006ba90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006bb30,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006be00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006bef0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006bfd0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006c150,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006c280,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006c4e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006c5f0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006c6f0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006c740,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006c8a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006c990,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006cac0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006cc70,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006cca0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006ccd0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006ccf0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006cd80,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006cdb0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006cdc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006ce70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006cf00,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006d070,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006d090,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006d0d0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006d0f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006d110,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006d150,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006d170,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006d1c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006d480,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006d4b0,Could not recover jumptable at 0x1006d4cc. Too many branches
@@ -728,10 +574,6 @@ decompiler-warning,1006d4b0,Could not recover jumptable at 0x1006d4ec. Too many 
 decompiler-warning,1006d4b0,Could not recover jumptable at 0x1006d4f4. Too many branches
 decompiler-warning,1006d4b0,Could not recover jumptable at 0x1006d4fc. Too many branches
 decompiler-warning,1006d4b0,Treating indirect jump as call
-decompiler-warning,1006d580,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006d670,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006d770,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006d7c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006d910,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006daa0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006ddb0,Globals starting with '_' overlap smaller symbols at the same address
@@ -755,12 +597,6 @@ decompiler-warning,1006f510,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1006f550,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006f620,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006f720,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1006f830,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006f860,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006f890,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006f8b0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006f910,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006f920,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1006f970,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1006fe90,Could not recover jumptable at 0x1006feac. Too many branches
 decompiler-warning,1006fe90,Could not recover jumptable at 0x1006feb4. Too many branches
@@ -774,8 +610,6 @@ decompiler-warning,1006fe90,Could not recover jumptable at 0x1006feec. Too many 
 decompiler-warning,1006fe90,Could not recover jumptable at 0x1006fef4. Too many branches
 decompiler-warning,1006fe90,Could not recover jumptable at 0x1006fefc. Too many branches
 decompiler-warning,1006fe90,Treating indirect jump as call
-decompiler-warning,1006ffd0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1006fff0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10070080,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070200,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070330,Globals starting with '_' overlap smaller symbols at the same address
@@ -783,10 +617,6 @@ decompiler-warning,10070500,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100706e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070850,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10070980,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10070bb0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10070bd0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10070ce0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10070d30,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10070e80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100710f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10071330,Could not recover jumptable at 0x10071344. Too many branches
@@ -798,20 +628,11 @@ decompiler-warning,10071330,Could not recover jumptable at 0x1007136c. Too many 
 decompiler-warning,10071330,Could not recover jumptable at 0x10071374. Too many branches
 decompiler-warning,10071330,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10071330,Treating indirect jump as call
-decompiler-warning,10071410,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10071520,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10071570,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10071620,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100717f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100719a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10071a20,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10071c20,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10071c50,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10071ca0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10071df0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100721e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100722d0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10072320,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100723d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100727d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100728c0,Globals starting with '_' overlap smaller symbols at the same address
@@ -827,9 +648,6 @@ decompiler-warning,10072a20,Could not recover jumptable at 0x10072a83. Too many 
 decompiler-warning,10072a20,Could not recover jumptable at 0x10072a8b. Too many branches
 decompiler-warning,10072a20,Could not recover jumptable at 0x10072a93. Too many branches
 decompiler-warning,10072a20,Treating indirect jump as call
-decompiler-warning,10072bf0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10072c40,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10072df0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10073030,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10073120,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10073300,Globals starting with '_' overlap smaller symbols at the same address
@@ -860,25 +678,18 @@ decompiler-warning,10075120,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10075444,Subroutine does not return
 decompiler-warning,10075458,Subroutine does not return
 decompiler-warning,10075490,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10075490,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007556e,Subroutine does not return
 decompiler-warning,10075582,Subroutine does not return
 decompiler-warning,100755b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100755b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10075bd0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10075d60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10076f70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100772a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100772a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100778b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100778b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10077fc0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10077fc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100786e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100790a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100790a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10079460,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10079460,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10079850,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10079850,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007a100,Globals starting with '_' overlap smaller symbols at the same address
@@ -888,7 +699,6 @@ decompiler-warning,1007a380,Unknown calling convention -- yet parameter storage 
 decompiler-warning,1007a510,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1007a510,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007a900,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007a900,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007abe0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1007abe0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007aec0,Globals starting with '_' overlap smaller symbols at the same address
@@ -896,29 +706,22 @@ decompiler-warning,1007aec0,Unknown calling convention -- yet parameter storage 
 decompiler-warning,1007b1f0,Subroutine does not return
 decompiler-warning,1007b204,Subroutine does not return
 decompiler-warning,1007b240,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007b240,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007b318,Subroutine does not return
 decompiler-warning,1007b32c,Subroutine does not return
 decompiler-warning,1007b350,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007b350,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007bee3,Subroutine does not return
 decompiler-warning,1007befa,Subroutine does not return
 decompiler-warning,1007bf20,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007bf20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007c6e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007c870,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1007dab0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007dde0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007dde0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007e2b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007e2b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007e710,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007e710,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007ec00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1007f4e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1007f4e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007f990,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1007f990,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1007fd30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1007fd30,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10080620,Globals starting with '_' overlap smaller symbols at the same address
@@ -928,7 +731,6 @@ decompiler-warning,10080850,Unknown calling convention -- yet parameter storage 
 decompiler-warning,100809e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100809e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10080dc0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10080dc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100810c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100810c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10081360,Globals starting with '_' overlap smaller symbols at the same address
@@ -936,24 +738,18 @@ decompiler-warning,10081360,Unknown calling convention -- yet parameter storage 
 decompiler-warning,1008168d,Subroutine does not return
 decompiler-warning,100816a1,Subroutine does not return
 decompiler-warning,100816e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100816e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100817be,Subroutine does not return
 decompiler-warning,100817d2,Subroutine does not return
 decompiler-warning,10081800,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10081800,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100822ce,Subroutine does not return
 decompiler-warning,100822e5,Subroutine does not return
 decompiler-warning,10082310,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10082310,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10082ab0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10082c40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10083e00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10084130,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10084130,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10084930,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10084930,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10084e90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10084e90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10085450,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10085e60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10085e60,Unknown calling convention -- yet parameter storage is locked
@@ -964,7 +760,6 @@ decompiler-warning,100866c0,Unknown calling convention -- yet parameter storage 
 decompiler-warning,10087110,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10087110,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10087500,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10087500,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100877e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100877e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10087ac0,Globals starting with '_' overlap smaller symbols at the same address
@@ -972,25 +767,19 @@ decompiler-warning,10087ac0,Unknown calling convention -- yet parameter storage 
 decompiler-warning,10087de7,Subroutine does not return
 decompiler-warning,10087dfb,Subroutine does not return
 decompiler-warning,10087e30,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10087e30,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10087f0e,Subroutine does not return
 decompiler-warning,10087f22,Subroutine does not return
 decompiler-warning,10087f50,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10087f50,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10088560,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100886f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10089830,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10089b60,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10089b60,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008a030,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008a030,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008a590,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008a590,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008ab50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1008b4d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1008b4d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008b8b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008b8b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008bc90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1008bc90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008c500,Globals starting with '_' overlap smaller symbols at the same address
@@ -998,7 +787,6 @@ decompiler-warning,1008c500,Unknown calling convention -- yet parameter storage 
 decompiler-warning,1008c740,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1008c740,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008cb30,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008cb30,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008ce10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1008ce10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008d0f0,Globals starting with '_' overlap smaller symbols at the same address
@@ -1006,87 +794,50 @@ decompiler-warning,1008d0f0,Unknown calling convention -- yet parameter storage 
 decompiler-warning,1008d41d,Subroutine does not return
 decompiler-warning,1008d431,Subroutine does not return
 decompiler-warning,1008d470,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008d470,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008d54e,Subroutine does not return
 decompiler-warning,1008d562,Subroutine does not return
 decompiler-warning,1008d590,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008d590,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008dbb0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008dd40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1008ef10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008f240,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008f240,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008f840,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008f840,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1008ff10,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1008ff10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10090640,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10091190,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10091190,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10091550,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10091550,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10091900,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10091900,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10092160,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10092160,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10092550,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10092550,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10092830,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10092830,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10092d70,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10092e60,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10092eb0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10092f00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10092f70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10093070,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10093090,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100937a9,Subroutine does not return
 decompiler-warning,100937bd,Subroutine does not return
-decompiler-warning,10093830,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100938d0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10093920,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10093940,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10093cc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10093e0d,Subroutine does not return
 decompiler-warning,10093e21,Subroutine does not return
-decompiler-warning,10093e80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10093ea0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100945c0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10094630,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10094650,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10094bf1,Subroutine does not return
 decompiler-warning,10094c05,Subroutine does not return
-decompiler-warning,10094c60,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10094c80,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10094e00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10094ed0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10094ef0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009509a,Subroutine does not return
 decompiler-warning,100950ae,Subroutine does not return
-decompiler-warning,10095110,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10095130,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100952e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100953f0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100954c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100954e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10095650,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10095860,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10095930,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10095950,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10095c20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10095c40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10095f00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10095f20,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100967b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100967d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10096c40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10096c60,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10097260,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10097280,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10097440,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10097460,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100975e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10097720,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100978b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10097e68,Subroutine does not return
 decompiler-warning,10097e7c,Subroutine does not return
@@ -1112,170 +863,107 @@ decompiler-warning,1009b8d0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1009be30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009bee0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009c080,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009c300,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009c330,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009c380,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009c380,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009c974,Subroutine does not return
 decompiler-warning,1009c988,Subroutine does not return
-decompiler-warning,1009c9d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009ca50,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009ca50,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009cd90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009cebd,Subroutine does not return
 decompiler-warning,1009ced1,Subroutine does not return
 decompiler-warning,1009cf00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009cf00,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009d3b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009d3d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009d3d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009d81f,Subroutine does not return
 decompiler-warning,1009d833,Subroutine does not return
 decompiler-warning,1009d860,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009d860,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009d950,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009d950,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009db02,Subroutine does not return
 decompiler-warning,1009db16,Subroutine does not return
 decompiler-warning,1009db40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009db40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009dd2b,Subroutine does not return
 decompiler-warning,1009dd3f,Subroutine does not return
 decompiler-warning,1009dd70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009dd70,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009df20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009dfb0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009dfb0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009e270,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009e430,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009e4b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009e4b0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009e770,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009e850,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009e850,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009ef50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009ef50,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009f040,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009f040,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009f6d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009f6d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009f860,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1009f860,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009fba0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1009fc90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009fcf0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009fcf0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009fdb2,Subroutine does not return
 decompiler-warning,1009fdc6,Subroutine does not return
 decompiler-warning,1009fdf0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1009fdf0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1009ff90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a0090,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a0090,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a03e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a03e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a0560,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a0560,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a05d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a05d0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a0680,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a06d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a06d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a07b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a07b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a0920,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a0920,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a0d70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a0d70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a0ed0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a0ed0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a1320,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a1320,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a14a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a14a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a1a50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a1c00,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a1c00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a1d65,Subroutine does not return
 decompiler-warning,100a1d79,Subroutine does not return
-decompiler-warning,100a1db0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a1dd0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a1dd0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a1e20,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a1e20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a1f00,Subroutine does not return
 decompiler-warning,100a1f14,Subroutine does not return
 decompiler-warning,100a1f40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a1f40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a1fa0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a1fa0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a23d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a23d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a26b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a26b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a2750,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a2750,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a27b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a27b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a2870,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a2870,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a2b20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a2b20,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a2d80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a2dc0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a2dc0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a2ef0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a2f50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a2f50,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a3030,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a3030,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a3280,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a3280,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a36a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a36a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a3900,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a3900,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a3bb0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a3bb0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a3fa0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a3fa0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a3fd0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a3fd0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a43b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a43b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a4760,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a4760,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a4b80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a4ba0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a5011,Subroutine does not return
 decompiler-warning,100a5025,Subroutine does not return
-decompiler-warning,100a50c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a50e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a51f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a5210,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a5370,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a5390,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a5590,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a55b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a56a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a57b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a57d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a5cb0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a5da0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a5dc0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a6270,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a6290,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a6530,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a6550,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a65b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a6780,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a6a20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a6a40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100a6b60,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a6b80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a6bf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a6bf0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a6ca0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a6cc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a6cc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a7500,Globals starting with '_' overlap smaller symbols at the same address
@@ -1284,19 +972,15 @@ decompiler-warning,100a7d70,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100a7d70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a8160,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a8160,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100a8360,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a8380,Could not find normalized switch variable to match jumptable
 decompiler-warning,100a8380,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a8380,Type propagation algorithm not settling
-decompiler-warning,100a8f00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a8f20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a94b6,Subroutine does not return
 decompiler-warning,100a94ca,Subroutine does not return
-decompiler-warning,100a9570,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100a9590,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100a9590,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100aa0c0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100aa0c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100aa100,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100aa190,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100aa230,Globals starting with '_' overlap smaller symbols at the same address
@@ -1305,204 +989,140 @@ decompiler-warning,100aad70,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100aad70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ab160,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ab160,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100ab360,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ab380,Could not find normalized switch variable to match jumptable
 decompiler-warning,100ab380,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ab380,Type propagation algorithm not settling
-decompiler-warning,100abfb0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100abfd0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ac4a8,Subroutine does not return
 decompiler-warning,100ac4bc,Subroutine does not return
-decompiler-warning,100ac520,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ac560,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100ac880,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ac8a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100adcc1,Subroutine does not return
 decompiler-warning,100adcde,Subroutine does not return
-decompiler-warning,100add70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100add90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100addff,Subroutine does not return
 decompiler-warning,100ade13,Subroutine does not return
-decompiler-warning,100ade80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100adea0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100aeb00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100aeb20,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100aeff0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100af1b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100af3b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100af610,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100af630,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100afa40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100afa60,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b0030,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b0050,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b03f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b0410,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b07a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b07c0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b0a80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b0aa0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b0e40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b0e60,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b1350,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b1370,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b1b20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b1b40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b2420,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b2440,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b2700,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b2720,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b2d80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b2da0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b3080,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b30a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b3820,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b3840,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b40a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b40c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b5784,Subroutine does not return
 decompiler-warning,100b57a1,Subroutine does not return
-decompiler-warning,100b5820,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b5840,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b5b40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b5b60,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b5f10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b5f30,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b6340,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b6360,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b6930,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100b6980,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b69a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b6a22,Subroutine does not return
 decompiler-warning,100b6a36,Subroutine does not return
-decompiler-warning,100b6a90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b6ab0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b6bd8,Subroutine does not return
 decompiler-warning,100b6bec,Subroutine does not return
-decompiler-warning,100b6c40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b6c60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b6c60,Type propagation algorithm not settling
 decompiler-warning,100b7226,Subroutine does not return
 decompiler-warning,100b723a,Subroutine does not return
 decompiler-warning,100b7260,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b7500,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b7520,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b7a3a,Subroutine does not return
 decompiler-warning,100b7a4e,Subroutine does not return
-decompiler-warning,100b7b60,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b7b80,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100b7c70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b7c90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b84db,Subroutine does not return
 decompiler-warning,100b84ef,Subroutine does not return
-decompiler-warning,100b8540,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100b85a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b85c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b8629,Subroutine does not return
 decompiler-warning,100b863d,Subroutine does not return
-decompiler-warning,100b8690,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b86b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b8a62,Subroutine does not return
 decompiler-warning,100b8a76,Subroutine does not return
-decompiler-warning,100b8ad0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b8af0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b8d63,Subroutine does not return
 decompiler-warning,100b8d77,Subroutine does not return
-decompiler-warning,100b8dd0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b8df0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b8e8d,Subroutine does not return
 decompiler-warning,100b8ea1,Subroutine does not return
-decompiler-warning,100b8f00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b8f20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100b94cc,Subroutine does not return
 decompiler-warning,100b94e0,Subroutine does not return
-decompiler-warning,100b9560,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100b9728,Subroutine does not return
 decompiler-warning,100b973c,Subroutine does not return
 decompiler-warning,100b9760,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ba33b,Subroutine does not return
 decompiler-warning,100ba34f,Subroutine does not return
-decompiler-warning,100ba3a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ba70c,Subroutine does not return
 decompiler-warning,100ba720,Subroutine does not return
-decompiler-warning,100ba780,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ba864,Subroutine does not return
 decompiler-warning,100ba878,Subroutine does not return
-decompiler-warning,100ba8d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ba8f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ba9fd,Subroutine does not return
 decompiler-warning,100baa11,Subroutine does not return
-decompiler-warning,100baa70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100baa90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bad18,Subroutine does not return
 decompiler-warning,100bad2c,Subroutine does not return
-decompiler-warning,100bad80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bada0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100bafc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bafe0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100bb0d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bb0f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bb396,Subroutine does not return
 decompiler-warning,100bb3aa,Subroutine does not return
-decompiler-warning,100bb400,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bb420,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100bb5f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bb610,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bb610,Type propagation algorithm not settling
 decompiler-warning,100bbc93,Subroutine does not return
 decompiler-warning,100bbca7,Subroutine does not return
-decompiler-warning,100bbd00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bbd20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bbd70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100bbfa0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bbfc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bc1ee,Subroutine does not return
 decompiler-warning,100bc202,Subroutine does not return
-decompiler-warning,100bc260,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bc280,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bc340,Subroutine does not return
 decompiler-warning,100bc354,Subroutine does not return
-decompiler-warning,100bc3b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bc3d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bc6d7,Subroutine does not return
 decompiler-warning,100bc6eb,Subroutine does not return
-decompiler-warning,100bc740,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bc760,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bcbcd,Subroutine does not return
 decompiler-warning,100bcbe1,Subroutine does not return
-decompiler-warning,100bcc40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bcc60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bd1b9,Subroutine does not return
 decompiler-warning,100bd1cd,Subroutine does not return
-decompiler-warning,100bd220,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bd240,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bd555,Subroutine does not return
 decompiler-warning,100bd569,Subroutine does not return
-decompiler-warning,100bd5c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bd5e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bda58,Subroutine does not return
 decompiler-warning,100bda6c,Subroutine does not return
 decompiler-warning,100bda90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100bddf0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bde10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100be369,Subroutine does not return
 decompiler-warning,100be37d,Subroutine does not return
-decompiler-warning,100be3d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100be3f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100be864,Subroutine does not return
 decompiler-warning,100be878,Subroutine does not return
-decompiler-warning,100be8d0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100be8f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bedfe,Subroutine does not return
 decompiler-warning,100bee12,Subroutine does not return
-decompiler-warning,100bee70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100beee6,Subroutine does not return
 decompiler-warning,100beefa,Subroutine does not return
-decompiler-warning,100bef50,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bf007,Subroutine does not return
 decompiler-warning,100bf01b,Subroutine does not return
 decompiler-warning,100bf0a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100bf0a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100bf2c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100bf45c,Subroutine does not return
 decompiler-warning,100bf470,Subroutine does not return
@@ -1519,7 +1139,6 @@ decompiler-warning,100c0d20,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100c11e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100c1710,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100c1b10,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100c1b10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100c1be0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100c23e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100c26d0,Globals starting with '_' overlap smaller symbols at the same address
@@ -1638,7 +1257,6 @@ decompiler-warning,100e4240,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100e4ee8,Subroutine does not return
 decompiler-warning,100e4f05,Subroutine does not return
 decompiler-warning,100e4f40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100e7940,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100e7a30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100e7fb0,Subroutine does not return
 decompiler-warning,100e7fc4,Subroutine does not return
@@ -1647,7 +1265,6 @@ decompiler-warning,100e85f0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100e8e01,Subroutine does not return
 decompiler-warning,100e8e15,Subroutine does not return
 decompiler-warning,100e8fe0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100e9790,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100e9f57,Subroutine does not return
 decompiler-warning,100e9f6b,Subroutine does not return
 decompiler-warning,100ea096,Subroutine does not return
@@ -1692,13 +1309,6 @@ decompiler-warning,100eee57,Subroutine does not return
 decompiler-warning,100ef930,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100eff40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100f0350,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100f0e50,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100f1bd0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100f2e20,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100f4600,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100f4ea0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100f5580,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,100f5df0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100f6560,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100f6840,Could not recover jumptable at 0x100f6842. Too many branches
 decompiler-warning,100f6840,Treating indirect jump as call
@@ -1709,7 +1319,6 @@ decompiler-warning,100f71a0,Type propagation algorithm not settling
 decompiler-warning,100f7b60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100f7d50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100fa070,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100fa530,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100fa550,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100facd0,Subroutine does not return
 decompiler-warning,100face4,Subroutine does not return
@@ -1854,7 +1463,6 @@ decompiler-warning,101187d0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10118c30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10118d00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10118ff0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,101191e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10119470,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10119530,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10119560,Globals starting with '_' overlap smaller symbols at the same address
@@ -1869,7 +1477,6 @@ decompiler-warning,1011a800,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1011a830,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1011aa80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1011ac50,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1011ae80,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1011aeb0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1011b060,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1011bf20,Globals starting with '_' overlap smaller symbols at the same address
@@ -1925,16 +1532,10 @@ decompiler-warning,10122a13,Subroutine does not return
 decompiler-warning,10122a50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10123080,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10123a90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10124430,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1012474f,Subroutine does not return
 decompiler-warning,10124763,Subroutine does not return
 decompiler-warning,10124b80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10124b80,"Removing unreachable block (ram,0x10124bdb)"
-decompiler-warning,10124c40,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10124c90,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10124ca0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10124cc0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10124d40,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10125210,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101253c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101258b0,Globals starting with '_' overlap smaller symbols at the same address
@@ -2004,23 +1605,17 @@ decompiler-warning,10130ab0,Unknown calling convention -- yet parameter storage 
 decompiler-warning,10130ac0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10130c30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10130c90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10130fa0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10130fc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10131139,Subroutine does not return
 decompiler-warning,1013114d,Subroutine does not return
 decompiler-warning,10131180,Subroutine does not return
-decompiler-warning,10131ea0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10131f10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10132160,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10132320,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10132370,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101325f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10132640,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10132ab0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10132db0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10132ed0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10133590,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10133a30,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10133b00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10133b00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10133b60,Globals starting with '_' overlap smaller symbols at the same address
@@ -2030,26 +1625,19 @@ decompiler-warning,10135a20,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10135bf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101362d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10137470,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,101388f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10139150,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101394b0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,101394b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,101395c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101396b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101396b0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10139780,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10139810,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10139850,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10139c00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10139e00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013a350,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013a550,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1013a8b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1013a960,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1013af10,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1013af70,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1013b040,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1013b200,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1013b230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013b5b0,"Removing unreachable block (ram,0x1013b5e2)"
 decompiler-warning,1013b620,"Removing unreachable block (ram,0x1013b659)"
@@ -2061,7 +1649,6 @@ decompiler-warning,1013b9d0,Treating indirect jump as call
 decompiler-warning,1013ba10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013c3e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013c4b0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1013c4c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1013c580,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013c696,Subroutine does not return
 decompiler-warning,1013c6aa,Subroutine does not return
@@ -2086,37 +1673,30 @@ decompiler-warning,10140d30,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10141690,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101416e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101418e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10141af0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10141e17,Subroutine does not return
 decompiler-warning,10141e2b,Subroutine does not return
 decompiler-warning,10141e70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101424a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10142f50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10144ee0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10144ef0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10144fc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10145370,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101456c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10145880,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101459e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10145d90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10145d90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10146340,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101464a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10146e70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101472e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101477f0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10147820,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,101478c0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,101479e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10147aa0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10148050,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,101480e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10148180,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10148b90,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10148c20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10148de0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10148de0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10148e70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10148f60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10149030,Globals starting with '_' overlap smaller symbols at the same address
@@ -2133,23 +1713,11 @@ decompiler-warning,10149880,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,101498b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10149ab0,"Removing unreachable block (ram,0x10149ad4)"
 decompiler-warning,10149e10,"Removing unreachable block (ram,0x10149e3f)"
-decompiler-warning,1014a550,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014ab30,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014ad90,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014ade0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014b120,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014b180,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014b290,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014b2e0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1014b460,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014b500,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014b6b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014b720,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1014b8c0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014b9a0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1014bb10,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1014bce0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014bdc0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1014bf10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014c470,Could not recover jumptable at 0x1014c470. Too many branches
 decompiler-warning,1014c470,Treating indirect jump as call
@@ -2199,23 +1767,11 @@ decompiler-warning,1014c828,Could not recover jumptable at 0x1014c828. Too many 
 decompiler-warning,1014c828,Treating indirect jump as call
 decompiler-warning,1014c82e,Could not recover jumptable at 0x1014c82e. Too many branches
 decompiler-warning,1014c82e,Treating indirect jump as call
-decompiler-warning,1014c850,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014c870,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1014c8e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1014c8e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014c900,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1014c910,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1014cee0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014cf00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1014cf90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1014dda0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014e660,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014e6b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1014e910,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1014e980,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1014ea20,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014f4e0,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,1014f550,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10150990,Could not recover jumptable at 0x10150990. Too many branches
 decompiler-warning,10150990,Treating indirect jump as call
 decompiler-warning,101509b2,Could not recover jumptable at 0x101509b2. Too many branches
@@ -2224,7 +1780,6 @@ decompiler-warning,101509b8,Could not recover jumptable at 0x101509b8. Too many 
 decompiler-warning,101509b8,Subroutine does not return
 decompiler-warning,101509b8,Treating indirect jump as call
 decompiler-warning,101509c0,Unable to track spacebase fully for stack
-decompiler-warning,101509ef,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10150ba4,Could not recover jumptable at 0x10150ba4. Too many branches
 decompiler-warning,10150ba4,Treating indirect jump as call
 decompiler-warning,10150baa,Could not recover jumptable at 0x10150baa. Too many branches
@@ -3442,6 +2997,7 @@ register-or-stack,10117560,in_stack_0000000c
 register-or-stack,101187d0,extraout_ST0 extraout_ST1 extraout_ST1_00 extraout_ST1_01
 register-or-stack,10118e50,extraout_EAX extraout_EAX_00 extraout_EAX_01
 register-or-stack,10119ca0,in_stack_00001044
+register-or-stack,1011aeb0,in_stack_00000008
 register-or-stack,1011c230,in_stack_ffffffc4 in_stack_ffffffc8 in_stack_ffffffcc
 register-or-stack,1011cec0,in_stack_ffffffc4 in_stack_ffffffc8 in_stack_ffffffcc
 register-or-stack,1011d460,in_stack_ffffffd0 in_stack_ffffffd4 in_stack_ffffffd8
@@ -5474,6 +5030,8 @@ structure-access,100ce580,100d0670 /ghidra-mcp/ClientInputButton offset=12 width
 structure-access,100ce580,100d067e /ghidra-mcp/ClientInputButton offset=20 width=4 size=8
 structure-access,100ce580,100d069d /ghidra-mcp/ClientInputButton offset=52 width=4 size=8
 structure-access,100ce580,100d06ab /ghidra-mcp/ClientInputButton offset=44 width=4 size=8
+structure-access,100d2730,100d2937 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
+structure-access,100d2730,100d29b0 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100d2a20,100d34bd /ghidra-mcp/CEntity offset=1224 width=4 size=1128
 structure-access,100d2a20,100d5d73 /ghidra-mcp/CEntity offset=1224 width=4 size=1128
 structure-access,100d2a20,100d5d8b /ghidra-mcp/CEntity offset=1140 width=4 size=1128
@@ -5498,6 +5056,10 @@ structure-access,100d7740,100d7ae5 /ghidra-mcp/CWaypointTargetDescriptor offset=
 structure-access,100d7740,100d7aee /ghidra-mcp/CWaypointTargetDescriptor offset=-8 width=4 size=20
 structure-access,100d7740,100d7afd /ghidra-mcp/CWaypointTargetDescriptor offset=-4 width=4 size=20
 structure-access,100e0480,100e049d /ghidra-mcp/CEntity offset=1296 width=4 size=1128
+structure-access,100e33a0,100e345e /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
+structure-access,100e5e60,100e5ff5 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
+structure-access,100e7210,100e72dc /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
+structure-access,100e7210,100e7333 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100e7e70,100e7e91 /ghidra-mcp/CIdealObject offset=208 width=4 size=124
 structure-access,100e7e70,100e7e9d /ghidra-mcp/CIdealObject offset=212 width=4 size=124
 structure-access,100e7e70,100e7eb1 /ghidra-mcp/CIdealObject offset=216 width=4 size=124
@@ -5618,11 +5180,6 @@ undefined-global,1015c6d8,CLSID_A3d
 undefined-global,1015c718,IID_IA3d4
 undefined-global,1015c728,IID_IA3dGeom
 undefined-global,1015c748,IID_IA3dListener
-undefined-global,10168720,g_discoverySendScheduledCallback
-undefined-global,10168738,g_discoveryPollScheduledCallback
-undefined-global,10168750,g_connectSendScheduledCallback
-undefined-global,10168768,g_connectPollScheduledCallback
-undefined-global,10168780,g_masterListRequestScheduledCallback
 undefined-global,10169540,_Str2_10169540
 undefined-global,1016c308,_Str2_1016c308
 undefined-global,1016c308,_SubStr_1016c308
@@ -8292,6 +7849,7 @@ untyped-this,10002d20,void __thiscall NetworkRunScheduledCallbacks(void * this)
 untyped-this,10003470,void __thiscall NetworkPublishMasterStatus(void * this)
 untyped-this,10003500,void __thiscall NetworkPublishMasterShutdownCandidate(void * this)
 untyped-this,10003590,void __thiscall NetworkBeginMasterListQuery(void * this)
+untyped-this,100040f0,"int __thiscall NetworkValidateGameMessageHeader(void * this, ShineNetworkSocket * socket, ShineSizeBuffer * message)"
 untyped-this,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, void * this_ptr, int trace_hit, float * pos, float radius)"
 untyped-this,1000b300,"ClientMediaVariant * __thiscall ClientMediaGetVariant(void * this, EClientMediaId media_id, int variant_index, int require_precached, int allow_precache)"
 untyped-this,1000d240,"CMaterial * __thiscall ClientTraceHitSurfaceMaterial(void * this, float * start, float * end, float * mins, float * maxs)"
@@ -8325,6 +7883,7 @@ untyped-this,1003ba00,"void __thiscall DrawUIElementSlotQuad(void * this, int nS
 untyped-this,1003c0c0,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)"
 untyped-this,1003c530,"void __thiscall UpdateUIWindowLayoutRects(void * this, undefined4 fWidth, undefined4 fHeight)"
 untyped-this,1003ca00,"void __thiscall UILabelSetText(void * this, char * text)"
+untyped-this,1003cf20,"void __thiscall SetUILabelSizeAndRebuildLayout(void * this, int width, int height)"
 untyped-this,1003d0d0,void __thiscall ResetUITextImageControlState(void * this)
 untyped-this,1003d0f0,"void __thiscall IgnoreUIElementStub1003d0f0(void * this, int x, int y)"
 untyped-this,1003d110,"void __thiscall SetUIButtonPressedAndInvokeCallback(void * this, int button, int x, int y)"
@@ -8369,6 +7928,7 @@ untyped-this,1005b8c0,"void __thiscall SerializeEntityNonDefaultFields(void * th
 untyped-this,1005bd90,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)"
 untyped-this,1005bdc0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)"
 untyped-this,1005bde0,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)"
+untyped-this,1005c2f0,"float __thiscall GetClampedPlayerStatSum(void * this, CPlayerState * player_state)"
 untyped-this,1005c630,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)"
 untyped-this,1005c750,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1005c8a0,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)"
@@ -8429,6 +7989,8 @@ untyped-this,1006a590,void * __thiscall ConstructCSCranPathCornerObject(void * t
 untyped-this,1006a600,"void * __thiscall DeletingDestructCSCranPathCornerObject(void * this, uint flags)"
 untyped-this,1006a620,void __thiscall DestructCSCranPathCornerObject(void * this)
 untyped-this,1006a950,"CEntity * __thiscall CreateRegisteredTriggerJumppad(void * this, int spawn_index, int key_count, int key_values)"
+untyped-this,1006ab00,"void __thiscall PrintCSJumpPadTriggerObjectHierarchy(void * this, void * out)"
+untyped-this,1006ab90,"void __thiscall PrintCSJumpPadTriggerObjectFields(void * this, void * out)"
 untyped-this,1006b2d0,"undefined4 __thiscall ParseMoverObjectTwoKeyFields(void * this, int pKey, int pValue)"
 untyped-this,1006b330,"void __thiscall PrintEntityDescriptors1006b330(void * this, FILE * file)"
 untyped-this,1006b3a0,"void * __thiscall DeletingDestructCSTeleportTriggerObject(void * this, uint flags)"
@@ -8441,6 +8003,8 @@ untyped-this,1006c070,"int __thiscall ParseMovedGeomModelKeyValue(void * this, c
 untyped-this,1006c0e0,"void __thiscall PrintMangleAndEntityDescriptors1006c0e0(void * this, FILE * file)"
 untyped-this,1006cbc0,"CSMovedGeomModelObject * __thiscall CreateRegisteredFuncButton(void * this, int param_1, int param_2, int param_3)"
 untyped-this,1006cd40,"int __thiscall ReadServerMapCvarObjectFields(void * this, void * pArchive, void * pContext)"
+untyped-this,1006cd80,"void __thiscall PrintCSMGMButtonObjectFields(void * this, void * out)"
+untyped-this,1006cdc0,"void __thiscall PrintCSMGMButtonObjectHierarchy(void * this, void * out)"
 untyped-this,1006d840,"int __thiscall ParseKranKeyValue(void * this, char * key, char * value)"
 untyped-this,1006d8a0,"void __thiscall PrintPausizeObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1006d8e0,"void * __thiscall DeletingDestructCSMGMCranObject(void * this, uint flags)"
@@ -8466,6 +8030,7 @@ untyped-this,1006f550,void __thiscall KranAdvanceState18To19(void * this)
 untyped-this,1006f620,void __thiscall KranAdvanceState19To20(void * this)
 untyped-this,1006f720,void __thiscall KranAdvanceStateToIdle(void * this)
 untyped-this,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3)"
+untyped-this,1006f920,"void __thiscall PrintCSMGMDoorObjectHierarchy(void * this, void * out)"
 untyped-this,10070c00,"CSMGMDoorObject * __thiscall CreateRegisteredFuncPlat(void * this, int param_1, int param_2, int param_3)"
 untyped-this,10070e10,"void __thiscall PrintHeightObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,10071240,"void __thiscall HandleMoverBlockedEntity(void * this, CEntity * other)"
@@ -8648,6 +8213,7 @@ untyped-this,100f8340,void __thiscall ValidateIdealXDataTargetAndSource(void * t
 untyped-this,100f83c0,"void __thiscall FormatIdealEventTypeName(void * this, char * outBuffer)"
 untyped-this,100f9ff0,"void __thiscall SetIdealObjectTargetAndIds(void * this, CEntity * pTarget)"
 untyped-this,100fa070,"void __thiscall WriteIdealMapHeaderFile(void * this, void * file)"
+untyped-this,100fa530,"void __thiscall ParseMaxRadiusWaypointField(void * this, void * obj, char * value)"
 untyped-this,100faac0,"void __thiscall PrintIdealEventHierarchyTree100faac0(void * this, _iobuf * file)"
 untyped-this,100fabc0,"void * __thiscall DeletingDestructArraysAndBase100fabe0(void * this, uint flags)"
 untyped-this,100fad20,"void __thiscall UnlinkAndReleaseEventHeapNode(void * this, int node)"
@@ -8848,6 +8414,7 @@ untyped-this,1013c030,bool __thiscall InitializeInputAndAudioDevices(void * this
 untyped-this,1013c4e0,void * __thiscall ConstructEngineRoot(void * this)
 untyped-this,1013d430,"int __thiscall AdvanceEngineFrameClock(void * this, double deltaSec)"
 untyped-this,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width)"
+untyped-this,10145d90,"void __thiscall RenderConsoleWrappedLine(void * this, int x, int y, int lineIdx, int maxChars, int arg5, int arg6, int arg7, int arg8)"
 untyped-this,10146340,"void __thiscall RenderConsoleOutputLines(void * this, int consoleHeight)"
 untyped-this,101464a0,"void __thiscall RenderConsoleInputPrompt(void * this, int consoleHeight)"
 untyped-this,101466b0,void __thiscall RenderConsoleOverlay(void * this)
@@ -8886,6 +8453,7 @@ untyped-this,1014baa0,"void __thiscall PrintGravityObjectFieldDescriptors(void *
 untyped-this,1014bd00,"void __thiscall WriteEntityVoiceField(void * this, void * archive)"
 untyped-this,1014beb0,"void __thiscall PrintVoiceObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1014c9f0,"int * __thiscall NameTableFindOrAdd(void * this, char * text, int mode)"
+untyped-this,1014dda0,"void __thiscall FreeVariantBufferNode(void * this, void * node)"
 untyped-this,1014e980,"int __thiscall SaveIniConfigFile(void * this, char * pszFilename)"
 untyped-this,1014e9f0,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)"
 untyped-this,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data)"
