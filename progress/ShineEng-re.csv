@@ -1245,7 +1245,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1004a530,ServerQueueClientOpcode13String,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004a5a0,EntityLoadAndSpawnMapEntities,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004a740,RegisterGameVariableBatch_1004a740,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004aaf0,EntitySanitizeOriginAndClampVelocity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004aaf0,EntitySanitizeOriginAndClampVelocity,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004aba0,EntityRunScheduledThinkIfDue,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ac00,EntityDispatchCollisionTouchCallbacks,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ac90,EntityMoveClientLinked,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1621,7 +1621,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1005e9e0,InitializeGrenadeProjectile,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005ec70,GrenadeFuseThink,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005ecd0,CEntity::GrenadeBounceTouchCallback,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1005ef30,DetonateProjectileType22,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1005ef30,DetonateProjectileType22,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005f010,GetEntityClassSize4fc,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005f030,RegisterCSMineObjectMetadata,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005f050,RegisterExitCallback_1005f060,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1988,7 +1988,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10066b10,CEntity::PrintEntityHierarchyTree10066b10,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10066b30,CSWeaponItemObjectScalarDeletingDestructor,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10066b50,CSWeaponItemObjectDestruct,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10066b60,WeaponPickupTouch,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10066b60,WeaponPickupTouch,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10066d00,BotWritePartialGroundFields,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10066d30,BotReadPartialGroundFields,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10066d70,BotResolvePartialGroundSavedFields,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

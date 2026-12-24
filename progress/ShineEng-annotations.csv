@@ -358,7 +358,6 @@ decompiler-warning,10048421,Subroutine does not return
 decompiler-warning,100484b4,Subroutine does not return
 decompiler-warning,100484c8,Subroutine does not return
 decompiler-warning,1004a0f0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1004aaf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1004aba0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1004ad20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1004ad70,Globals starting with '_' overlap smaller symbols at the same address
@@ -484,7 +483,6 @@ decompiler-warning,1005ec70,Could not recover jumptable at 0x1005ec8b. Too many 
 decompiler-warning,1005ec70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005ec70,Treating indirect jump as call
 decompiler-warning,1005ecd0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1005ef30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005f260,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005f470,Could not recover jumptable at 0x1005f48b. Too many branches
 decompiler-warning,1005f470,Globals starting with '_' overlap smaller symbols at the same address
@@ -527,7 +525,6 @@ decompiler-warning,10064880,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10064df0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100657a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10065d90,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10066b60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10066d90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10067120,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100671f0,Globals starting with '_' overlap smaller symbols at the same address
@@ -4714,75 +4711,19 @@ undefined-global,1016f504,_Delim_1016f504
 undefined-global,10170820,_Str2_10170820
 undefined-global,10170a90,_Str1_10170a90
 undefined-global,101710d4,_Str2_101710d4
-undefined-global,10172a48,g_nCvar_scr_GraphVelocity
-undefined-global,10172a70,g_nCvar_scr_GraphFrameTime
-undefined-global,101733f4,g_flSv_maxvelocity
-undefined-global,1017346c,g_flSv_nostep
-undefined-global,10173494,g_flSv_laddercontrol
-undefined-global,101734bc,g_flSv_floor_stopvelocity
 undefined-global,10175328,_Format_10175328
-undefined-global,10176ccc,g_flW_blaster_speed
-undefined-global,10176d34,g_flW_grenade_damage
-undefined-global,10176d5c,g_flW_grenade_damage_radius
-undefined-global,10176d84,g_flW_grenade_size
-undefined-global,10176dac,g_flW_grenade_speed
-undefined-global,10176dd4,g_flW_grenade_delay
-undefined-global,10176ec4,g_flW_missile_damage
-undefined-global,10176eec,g_flW_missile_damage_radius
 undefined-global,1017aab8,g_aCtfRolePriorityTable
 undefined-global,1017ecc8,_SubStr_1017ecc8
 undefined-global,10180010,_Format_10180010
-undefined-global,10189b9c,g_flI_respawn_weapon
-undefined-global,10189bc4,g_flI_respawn_rlauncher
-undefined-global,10189bec,g_flI_respawn_sonic
-undefined-global,101904a4,g_flW_machinegun_damage
-undefined-global,101904cc,g_flW_machinegun_kick
-undefined-global,101904f4,g_flW_machinegun_hspread
-undefined-global,1019051c,g_flW_machinegun_vspread
-undefined-global,10190544,g_flW_shotgun_damage
-undefined-global,1019056c,g_flW_shotgun_kick
-undefined-global,10190594,g_flW_shotgun_nlead
-undefined-global,101905bc,g_flW_shotgun_hspread
-undefined-global,101905e4,g_flW_shotgun_vspread
-undefined-global,1019060c,g_flW_rifle_damage
-undefined-global,10190634,g_flW_rifle_kick
-undefined-global,1019065c,g_flW_rifle_delay
-undefined-global,10190684,g_flW_pistol_damage
-undefined-global,101906ac,g_flW_pistol_kick
-undefined-global,101906d4,g_flW_pistol_hspread
-undefined-global,101906fc,g_flW_pistol_vspread
-undefined-global,10190724,g_flW_hyperblaster_damage
-undefined-global,10197334,g_flCvar_Developer_value
-undefined-global,1019c730,g_connectAttemptActive
-undefined-global,1019cff0,g_masterListEntries
-undefined-global,1019cff4,g_masterListSocket
-undefined-global,1019cff8,g_masterListCursorCandidate
-undefined-global,1019d000,g_masterListEntryCapacity
 undefined-global,1019d008,g_masterServerAddress
-undefined-global,1019d01c,g_pfn_WSAGetLastError
-undefined-global,1019d020,g_pfn_gethostbyname
-undefined-global,1019d028,g_pfn_WSAStartup
-undefined-global,1019d02c,g_pfn_WSACleanup
-undefined-global,1019d030,g_pfn_closesocket
-undefined-global,1019d034,g_pfn_bind
-undefined-global,1019d038,g_pfn_ioctlsocket
-undefined-global,1019d03c,g_pfn_socket
-undefined-global,1019d044,g_pfn_recvfrom
-undefined-global,1019d04c,g_pfn_sendto
-undefined-global,1019d050,g_pfn_ntohs
-undefined-global,1019d05c,g_pfn_getsockname
 undefined-global,101a12f0,lpString_101a12f0
-undefined-global,101a53c8,g_nNext_mark_group_id
 undefined-global,101a53d0,g_ClientGame
-undefined-global,101ec5a0,g_nDemo_timedemo
-undefined-global,101ec5ac,g_nTimedemo_frame_count
 undefined-global,10299b2c,g_abScoreboard_received_flags
 undefined-global,102a7ab0,_Dest_102a7ab0
 undefined-global,102a7b88,g_Server_instance
 undefined-global,1032c40c,g_Ideal_ai_event_heap
 undefined-global,10337a30,_Source_10337a30
 undefined-global,10337a30,_Str2_10337a30
-undefined-global,1033ccf8,g_pServer_object_factory_registry
 undefined-global,10341460,g_cb_button_killed
 undefined-global,10341470,g_cb_button_touch
 undefined-global,10341480,g_cb_button_use
@@ -4792,7 +4733,6 @@ undefined-global,10348c08,g_cb_hurt_touch
 undefined-global,10348c18,g_cb_hurt_use
 undefined-global,1034d424,_Source_1034d424
 undefined-global,10460a3c,g_szSelected_renderer_name
-undefined-global,10460abc,g_pClient_textures
 undefined-global,10460ac0,g_pClient_effector_count
 undefined-global,10460ac8,g_pClient_model_count
 undefined-global,1046c6d0,g_szTerrain_resource_path

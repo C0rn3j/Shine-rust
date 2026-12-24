@@ -89,7 +89,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200058b0,OGLWaterProcedure::StepAndWarpWaterProcedure,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20005955,Catch@20005955,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20005969,Catch@20005969,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20005990,DispatchWaterSimulationKernel,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20005990,DispatchWaterSimulationKernel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200059f0,DeleteWaterPhongProcedure,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20005a10,DestructWaterPhongProcedure,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20005aa0,IgnoreTextureProcedureResetStub,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -645,7 +645,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20036733,Catch@20036733,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20036747,Catch@20036747,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20036770,CloneEffectorPreservingRegistryIndex,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200367a0,OGLEffectorManagerHeader::EffectorsInitialize,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200367a0,OGLEffectorManagerHeader::EffectorsInitialize,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20036960,ConstructSixteenStride120Entries,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200369c0,DestructStride120Entry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20036b50,EffectorsInitializeDefaultsAndSystemScripts,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

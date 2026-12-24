@@ -660,9 +660,9 @@ address,rva,name,type,size,xref_count,comment
 101729f8,1729f8,g_nDraw_render_overlay,/int,4,2,"When non-zero, calls g_pIRender3D vtable slot +0x5c in RenderGameFrame (0x100460a0) and ClientRenderFrameLayers (0x100466a0)."
 10172a10,172a10,g_cvar_scr_drawfps,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172a38,172a38,g_cvar_scr_GraphVelocity,/pointer,4,2,
-10172a48,172a48,g_nCvar_scr_GraphVelocity,/undefined4,4,4,
+10172a48,172a48,g_nCvar_scr_GraphVelocity,/int,4,4,
 10172a60,172a60,g_cvar_scr_GraphFrameTime,/pointer,4,2,
-10172a70,172a70,g_nCvar_scr_GraphFrameTime,/undefined4,4,2,
+10172a70,172a70,g_nCvar_scr_GraphFrameTime,/int,4,2,
 10172a88,172a88,g_cvar_scr_GraphNet,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172ab0,172ab0,g_cvar_scr_GraphNetScale,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172ca0,172ca0,g_cvar_s_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -682,14 +682,18 @@ address,rva,name,type,size,xref_count,comment
 101730c8,1730c8,_Str2_101730c8,/char *,4,1,_Str2 parameter of strncmp\n
 10173118,173118,_Str2_10173118,/char *,4,1,_Str2 parameter of strncmp\n
 101733e8,1733e8,g_cvar_sv_maxvelocity,/pointer,4,1,
+101733f4,1733f4,g_flSv_maxvelocity,/float,4,2,
 10173410,173410,g_cvar_sv_gravity,/pointer,4,6,
 1017341c,17341c,g_flSv_gravity,/float,4,48,
 10173420,173420,g_nSv_gravity,/int,4,1,
 10173438,173438,g_cvar_sv_Speed,/pointer,4,1,
 10173444,173444,g_flSv_speed,/float,4,1,
 10173460,173460,g_cvar_sv_nostep,/pointer,4,1,
+1017346c,17346c,g_flSv_nostep,/float,4,0,
 10173488,173488,g_cvar_sv_laddercontrol,/pointer,4,1,
+10173494,173494,g_flSv_laddercontrol,/float,4,0,
 101734b0,1734b0,g_cvar_sv_floor_stopvelocity,/pointer,4,1,
+101734bc,1734bc,g_flSv_floor_stopvelocity,/float,4,0,
 101735d0,1735d0,g_cvar_sv_Inactivity,/ghidra-mcp/ShineConsoleVariable,40,1,
 10173804,173804,g_pszSvGameType,/char *,4,7,"Current sv_GameType string pointer (read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think; compared against ""sex"")."
 10173818,173818,g_cvar_sv_RuleProfile,/pointer,4,3,
@@ -735,14 +739,21 @@ address,rva,name,type,size,xref_count,comment
 101767f4,1767f4,_Format_101767f4,/char *,4,9,_Format parameter of fprintf\n
 10176be4,176be4,g_eKey_dest,/ghidra-mcp/EKeyDest,4,36,"Active input/UI destination mode (EKeyDest: 0=GAME, 1=CONSOLE, 3=MENU, 4=MOVIE, 5=COMMAND_MENU)."
 10176cc0,176cc0,g_cvar_w_blaster_speed,/pointer,4,1,
+10176ccc,176ccc,g_flW_blaster_speed,/float,4,3,
 10176d28,176d28,g_cvar_w_grenade_damage,/pointer,4,1,
+10176d34,176d34,g_flW_grenade_damage,/float,4,1,
 10176d50,176d50,g_cvar_w_grenade_damage_radius,/pointer,4,1,
+10176d5c,176d5c,g_flW_grenade_damage_radius,/float,4,1,
 10176d78,176d78,g_cvar_w_grenade_size,/pointer,4,1,
+10176d84,176d84,g_flW_grenade_size,/float,4,1,
 10176da0,176da0,g_cvar_w_grenade_speed,/pointer,4,1,
+10176dac,176dac,g_flW_grenade_speed,/float,4,2,
 10176dc8,176dc8,g_cvar_w_grenade_delay,/pointer,4,1,
+10176dd4,176dd4,g_flW_grenade_delay,/float,4,2,
 10176eb8,176eb8,g_cvar_w_missile_damage,/pointer,4,1,
-10176ec4,176ec4,g_flW_missile_damage,/undefined4,4,6,
+10176ec4,176ec4,g_flW_missile_damage,/float,4,6,
 10176ee0,176ee0,g_cvar_w_missile_damage_radius,/pointer,4,1,
+10176eec,176eec,g_flW_missile_damage_radius,/float,4,2,
 10176f08,176f08,g_cvar_w_missile_size,/pointer,4,1,
 10176f14,176f14,g_flW_missile_size,/float,4,5,
 10176f30,176f30,g_cvar_w_missile_speed,/pointer,4,1,
@@ -951,28 +962,46 @@ address,rva,name,type,size,xref_count,comment
 10189b40,189b40,g_cvar_i_Respawn_MediPack,/ghidra-mcp/ShineConsoleVariable,40,1,
 10189b68,189b68,g_cvar_i_Respawn_PowerUp,/ghidra-mcp/ShineConsoleVariable,40,1,
 10189b90,189b90,g_cvar_i_Respawn_Weapon,/pointer,4,1,
+10189b9c,189b9c,g_flI_respawn_weapon,/float,4,2,
 10189bb8,189bb8,g_cvar_i_Respawn_RLauncher,/pointer,4,1,
+10189bc4,189bc4,g_flI_respawn_rlauncher,/float,4,2,
 10189be0,189be0,g_cvar_i_Respawn_Sonic,/pointer,4,1,
+10189bec,189bec,g_flI_respawn_sonic,/float,4,1,
 10189c08,189c08,g_aItem_defs,/ghidra-mcp/CItemDef[256],25600,43,"Global 256-entry item and weapon definition table (CItemDef[256], stride 100 bytes). Indices 0..8 are weapons (pistol..supersonic), 9..28 are ammo/health/armor/flags. dwRender_fx (+0x20) = 0x01000000 (rotate) on weapons, armor, flags, powerups."
 10190498,190498,g_cvar_w_machinegun_damage,/pointer,4,1,
+101904a4,1904a4,g_flW_machinegun_damage,/float,4,0,
 101904c0,1904c0,g_cvar_w_machinegun_kick,/pointer,4,1,
+101904cc,1904cc,g_flW_machinegun_kick,/float,4,0,
 101904e8,1904e8,g_cvar_w_machinegun_hspread,/pointer,4,1,
+101904f4,1904f4,g_flW_machinegun_hspread,/float,4,0,
 10190510,190510,g_cvar_w_machinegun_vspread,/pointer,4,1,
+1019051c,19051c,g_flW_machinegun_vspread,/float,4,0,
 10190538,190538,g_cvar_w_shotgun_damage,/pointer,4,1,
+10190544,190544,g_flW_shotgun_damage,/float,4,0,
 10190560,190560,g_cvar_w_shotgun_kick,/pointer,4,1,
+1019056c,19056c,g_flW_shotgun_kick,/float,4,0,
 10190588,190588,g_cvar_w_shotgun_nlead,/pointer,4,1,
+10190594,190594,g_flW_shotgun_nlead,/float,4,0,
 101905b0,1905b0,g_cvar_w_shotgun_hspread,/pointer,4,1,
+101905bc,1905bc,g_flW_shotgun_hspread,/float,4,5,
 101905d8,1905d8,g_cvar_w_shotgun_vspread,/pointer,4,1,
+101905e4,1905e4,g_flW_shotgun_vspread,/float,4,5,
 10190600,190600,g_cvar_w_rifle_damage,/pointer,4,1,
+1019060c,19060c,g_flW_rifle_damage,/float,4,0,
 10190628,190628,g_cvar_w_rifle_kick,/pointer,4,1,
+10190634,190634,g_flW_rifle_kick,/float,4,0,
 10190650,190650,g_cvar_w_rifle_delay,/pointer,4,1,
-1019065c,19065c,g_flW_rifle_delay,/undefined4,4,2,
+1019065c,19065c,g_flW_rifle_delay,/float,4,2,
 10190678,190678,g_cvar_w_pistol_damage,/pointer,4,1,
+10190684,190684,g_flW_pistol_damage,/float,4,0,
 101906a0,1906a0,g_cvar_w_pistol_kick,/pointer,4,1,
+101906ac,1906ac,g_flW_pistol_kick,/float,4,0,
 101906c8,1906c8,g_cvar_w_pistol_hspread,/pointer,4,1,
+101906d4,1906d4,g_flW_pistol_hspread,/float,4,5,
 101906f0,1906f0,g_cvar_w_pistol_vspread,/pointer,4,1,
+101906fc,1906fc,g_flW_pistol_vspread,/float,4,5,
 10190718,190718,g_cvar_w_hyperblaster_damage,/pointer,4,1,
-10190724,190724,g_flW_hyperblaster_damage,/undefined4,4,2,
+10190724,190724,g_flW_hyperblaster_damage,/float,4,2,
 10190740,190740,g_cvar_w_hyperblaster_kick,/ghidra-mcp/ShineConsoleVariable,40,1,
 10190768,190768,g_cvar_w_sonic_shot_size,/pointer,4,1,
 10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer ammo cost and firing threshold. DLL default 20; DMRules.scr sets 100.
@@ -1175,6 +1204,7 @@ address,rva,name,type,size,xref_count,comment
 101972d8,1972d8,g_cvar_Snaps,/ghidra-mcp/ShineConsoleVariable,40,1,
 10197300,197300,g_cvar_NoExit,/ghidra-mcp/ShineConsoleVariable,40,1,
 10197328,197328,g_cvar_Developer,/pointer,4,1,"Console variable ""Developer"" (name string at 0x10197450). Float value at +0x0c (0x10197334) is checked against 3.1415927 (pi) in AICallback_EE_Main_Think."
+10197334,197334,g_flCvar_Developer_value,/float,4,2,"Numeric value (+0x0c) of g_cvar_Developer; must equal 3.1415927 (+/- 0.0001) with sv_GameType ""sex"" to activate the EE_* easter egg."
 10197350,197350,g_cvar_Skill,/ghidra-mcp/ShineConsoleVariable,40,1,
 10197378,197378,g_cvar_Pausable,/ghidra-mcp/ShineConsoleVariable,40,1,
 101973a0,1973a0,g_cvar_temp1,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -1209,27 +1239,27 @@ address,rva,name,type,size,xref_count,comment
 1019bd50,19bd50,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
 1019c6d8,19c6d8,g_network_state_active_client_count,/int,4,501,
 1019c6e8,19c6e8,g_sNet_recv_message,/ghidra-mcp/ShineSizeBuffer,32,117,"Global incoming ShineSizeBuffer message used by network polling, demo reading, and message header validation."
-1019c730,19c730,g_connectAttemptActive,/undefined4,4,7,
+1019c730,19c730,g_connectAttemptActive,/int,4,7,
 1019c738,19c738,g_pendingConnectSocket,/uint,4,16,
 1019cfe8,19cfe8,g_nMaster_list_query_active,/int,4,6,Nonzero while master server list query is active; cleared by HandleStopMasterDataCommand.
-1019cff0,19cff0,g_masterListEntries,/undefined4,4,13,
-1019cff4,19cff4,g_masterListSocket,/undefined4,4,5,
-1019cff8,19cff8,g_masterListCursorCandidate,/undefined4,4,3,
+1019cff0,19cff0,g_masterListEntries,/void *,4,13,
+1019cff4,19cff4,g_masterListSocket,/int,4,5,
+1019cff8,19cff8,g_masterListCursorCandidate,/void *,4,3,
 1019cffc,19cffc,g_masterListEntryCount,/int,4,12,
-1019d000,19d000,g_masterListEntryCapacity,/undefined4,4,1,
+1019d000,19d000,g_masterListEntryCapacity,/int,4,1,
 1019d018,19d018,g_pfn_htons,/void *,4,12,Winsock htons(u_short) function pointer resolved during LAN driver initialization.
-1019d01c,19d01c,g_pfn_WSAGetLastError,/undefined4,4,4,
-1019d020,19d020,g_pfn_gethostbyname,/undefined4,4,3,
-1019d028,19d028,g_pfn_WSAStartup,/undefined4,4,2,
-1019d02c,19d02c,g_pfn_WSACleanup,/undefined4,4,2,
-1019d030,19d030,g_pfn_closesocket,/undefined4,4,3,
-1019d034,19d034,g_pfn_bind,/undefined4,4,2,
-1019d038,19d038,g_pfn_ioctlsocket,/undefined4,4,4,
-1019d03c,19d03c,g_pfn_socket,/undefined4,4,2,
-1019d044,19d044,g_pfn_recvfrom,/undefined4,4,3,
-1019d04c,19d04c,g_pfn_sendto,/undefined4,4,2,
-1019d050,19d050,g_pfn_ntohs,/undefined4,4,3,
-1019d05c,19d05c,g_pfn_getsockname,/undefined4,4,2,
+1019d01c,19d01c,g_pfn_WSAGetLastError,/void *,4,4,
+1019d020,19d020,g_pfn_gethostbyname,/void *,4,3,
+1019d028,19d028,g_pfn_WSAStartup,/void *,4,2,
+1019d02c,19d02c,g_pfn_WSACleanup,/void *,4,2,
+1019d030,19d030,g_pfn_closesocket,/void *,4,3,
+1019d034,19d034,g_pfn_bind,/void *,4,2,
+1019d038,19d038,g_pfn_ioctlsocket,/void *,4,4,
+1019d03c,19d03c,g_pfn_socket,/void *,4,2,
+1019d044,19d044,g_pfn_recvfrom,/void *,4,3,
+1019d04c,19d04c,g_pfn_sendto,/void *,4,2,
+1019d050,19d050,g_pfn_ntohs,/void *,4,3,
+1019d05c,19d05c,g_pfn_getsockname,/void *,4,2,
 1019d068,19d068,g_sNet_loopback_connect_req,/ghidra-mcp/ShineSizeBuffer,32,2,Loopback ShineSizeBuffer holding pending local connection request message.
 1019d188,19d188,g_sNet_loopback_buf_d188,/ghidra-mcp/ShineSizeBuffer,32,3,Loopback ShineSizeBuffer for local connection reply / control messages at 0x1019d188.
 1019d2a8,19d2a8,g_sNet_loopback_buf_d2a8,/ghidra-mcp/ShineSizeBuffer,32,4,Loopback ShineSizeBuffer at 0x1019d2a8.
@@ -1251,7 +1281,7 @@ address,rva,name,type,size,xref_count,comment
 101a33a8,1a33a8,g_flThunder_schedule_times,/float[6],24,6,Scheduled thunder sound timestamps (6 slots) populated by ClientUpdateScheduledThunderSounds.
 101a33c0,1a33c0,g_flLightning_flash_end_time,/float,4,6,End timestamp for RF_LIGHTNING_FLASH_ACTIVE (0x8) in ClientUpdateScheduledThunderSounds.
 101a33c8,1a33c8,g_abDefault_light_styles,/ghidra-mcp/CLightStyle[256],8192,7,Default 256-entry CLightStyle table copied to CClientGame+0x198 on ClientGameResetAndPrecache
-101a53c8,1a53c8,g_nNext_mark_group_id,/undefined4,4,2,
+101a53c8,1a53c8,g_nNext_mark_group_id,/int,4,2,
 101d081c,1d081c,g_nClient_max_object_num,/int,4,1,Upper bound on client object count checked in ClientAdjustPositionForObjectMotion.
 101d0820,1d0820,g_ppClientMoveObjects,/void * *,4,15,
 101d0830,1d0830,g_flClient_frame_interpolation,/float,4,1,Client frame interpolation fraction between current and next snapshots.
@@ -1309,9 +1339,9 @@ address,rva,name,type,size,xref_count,comment
 101ebcd0,1ebcd0,g_bClient_enabled,/int,4,70,
 101ec598,1ec598,g_nDemo_recording,/int,4,8,
 101ec59c,1ec59c,g_nDemo_playing,/int,4,14,
-101ec5a0,1ec5a0,g_nDemo_timedemo,/undefined4,4,3,
+101ec5a0,1ec5a0,g_nDemo_timedemo,/int,4,3,
 101ec5a4,1ec5a4,_DstBuf_101ec5a4,/void *,4,5,_DstBuf parameter of fread\n
-101ec5ac,1ec5ac,g_nTimedemo_frame_count,/undefined4,4,3,
+101ec5ac,1ec5ac,g_nTimedemo_frame_count,/int,4,3,
 101ec5e4,1ec5e4,g_nClient_conn_state,/ghidra-mcp/EClientConnState,4,20,"Client signon/connection state (EClientConnState: 0=CA_DISCONNECTED, 1=CA_PRESPAWN, 2=CA_SPAWN, 3=CA_BEGIN, 4=CA_ACTIVE)."
 101ec5e8,1ec5e8,g_pClientConnection,/ghidra-mcp/ShineNetworkSocket *,4,71,Active client network socket (ShineNetworkSocket *)
 101ec618,1ec618,g_nClient_snapshot_num,/int,4,2,
@@ -1454,6 +1484,7 @@ address,rva,name,type,size,xref_count,comment
 1033ccd8,33ccd8,g_nServer_frame_line,/int,4,11,Source line marker updated throughout ServerRunFrame (0x10054430) for crash diagnostics.
 1033cce0,33cce0,g_nObject_frame_line,/int,4,6,Source line marker updated throughout ServerRunObjectFrame (0x10056d80) for crash diagnostics.
 1033cce4,33cce4,g_pServerDumpFile,/mbstring.h/FILE *,4,103,Global FILE* handle opened with fopen in ServerWriteDiagnosticDumps (0x100575fb).
+1033ccf8,33ccf8,g_pServer_object_factory_registry,/void *,4,107,"Global dual-indexed server object factory registry passed to RegistryConstructDualIndexedFactory for weapons, projectiles, and VolumeBuhh entities."
 1033dd00,33dd00,g_sCSObjectHierarchy,/ghidra-mcp/ShineClassHierarchyNode,36,39,Class hierarchy node for CSObject.\nParent: CShineObject (0x103a9900)\nRegistered at: 0x1005a8df
 1033dd2c,33dd2c,g_nInputBindingStateA,/int,4,42,Input binding state field cleared alongside g_nInputBindingStateB (0x1033dd30) in InputClearBindingState (0x1005db90) and read in InputQueueEventType3.
 1033dd30,33dd30,g_nInputBindingStateB,/int,4,1,Input binding state field cleared alongside g_nInputBindingStateA (0x1033dd2c) in InputClearBindingState (0x1005db90).
@@ -1762,6 +1793,7 @@ address,rva,name,type,size,xref_count,comment
 103db810,3db810,g_aA3D_sort_origin,/float[3],12,3,
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
 10460a3c,460a3c,g_szSelected_renderer_name,/undefined4,4,3,
+10460abc,460abc,g_pClient_textures,/void *,4,1,
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.
 10460acc,460acc,g_pClient_models,/void * * *,4,99,Pointer to client model pointer array indexed by model_index * 4.
 10460ad0,460ad0,g_pfnModel_load_callback,/void *,4,16,Callback returned by render DLL PackageRenderConstructor at interface +0xac.

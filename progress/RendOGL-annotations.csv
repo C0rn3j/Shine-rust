@@ -45,7 +45,6 @@ decompiler-warning,20005868,Subroutine does not return
 decompiler-warning,2000587c,Subroutine does not return
 decompiler-warning,20005955,Subroutine does not return
 decompiler-warning,20005969,Subroutine does not return
-decompiler-warning,20005990,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20005b60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200061f0,Subroutine does not return
 decompiler-warning,20006204,Subroutine does not return
@@ -265,7 +264,6 @@ decompiler-warning,20035850,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,200362b0,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,20036733,Subroutine does not return
 decompiler-warning,20036747,Subroutine does not return
-decompiler-warning,200367a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20036b50,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,200371c0,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,200371c0,Globals starting with '_' overlap smaller symbols at the same address
@@ -1776,18 +1774,6 @@ undefined-global,2009ff70,g_aParticle_move_whirl_tokens
 undefined-global,2009ff80,g_aParticle_move_squeeze_tokens
 undefined-global,2009ff90,g_aParticle_move_stage_tokens
 undefined-global,200a03b8,s_Wave_200a03b8
-undefined-global,200a4750,g_nCvar_r_CompressTextures
-undefined-global,200a47ec,g_flWave_deform_scale
-undefined-global,200a4cc8,g_useBumpMapping
-undefined-global,2049df04,g_nEffector_orient_count
-undefined-global,2049ec10,g_nEffector_registry_capacity
-undefined-global,2049ec2c,g_nMax_normal_effectors
-undefined-global,2049ec30,g_nCopy_effector_base
-undefined-global,204bded8,g_nLast_stencil_shadow_frame
-undefined-global,204be654,g_wglGetProcAddress
-undefined-global,204ff3e8,g_render_buffer_system_allocation
-undefined-global,20580014,g_nWaterKernelHalfHeight
-undefined-global,2058002c,g_nWaterKernelSimByteSize
 undefined-return,20001061,undefined Catch@20001061()
 undefined-return,20001075,undefined Catch@20001075()
 undefined-return,200010ec,undefined Catch@200010ec()

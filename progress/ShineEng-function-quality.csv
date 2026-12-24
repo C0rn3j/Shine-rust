@@ -1245,7 +1245,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004a530,4a530,ServerQueueClientOpcode13String,105,__stdcall,False,True,,
 1004a5a0,4a5a0,EntityLoadAndSpawnMapEntities,404,unknown,False,True,register-or-stack|undefined-return,extraout_EAX unaff_FS_OFFSET
 1004a740,4a740,RegisterGameVariableBatch_1004a740,930,__cdecl,False,True,,
-1004aaf0,4aaf0,EntitySanitizeOriginAndClampVelocity,169,__stdcall,False,True,decompiler-warning,
+1004aaf0,4aaf0,EntitySanitizeOriginAndClampVelocity,169,__stdcall,False,True,,
 1004aba0,4aba0,EntityRunScheduledThinkIfDue,87,__stdcall,False,True,decompiler-warning,
 1004ac00,4ac00,EntityDispatchCollisionTouchCallbacks,131,__stdcall,False,True,,
 1004ac90,4ac90,EntityMoveClientLinked,110,__stdcall,False,True,register-or-stack,extraout_var
@@ -1621,7 +1621,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005e9e0,5e9e0,InitializeGrenadeProjectile,650,__fastcall,False,True,decompiler-warning|structure-access,
 1005ec70,5ec70,GrenadeFuseThink,87,__fastcall,False,True,decompiler-warning|structure-access,
 1005ecd0,5ecd0,CEntity::GrenadeBounceTouchCallback,605,__thiscall,False,True,decompiler-warning|structure-access,
-1005ef30,5ef30,DetonateProjectileType22,210,__fastcall,False,True,decompiler-warning|structure-access,
+1005ef30,5ef30,DetonateProjectileType22,210,__fastcall,False,True,structure-access,
 1005f010,5f010,GetEntityClassSize4fc,6,__cdecl,False,True,,
 1005f030,5f030,RegisterCSMineObjectMetadata,21,__cdecl,False,True,,
 1005f050,5f050,RegisterExitCallback_1005f060,12,__cdecl,False,True,,
@@ -1988,7 +1988,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10066b10,66b10,CEntity::PrintEntityHierarchyTree10066b10,23,__thiscall,False,True,,
 10066b30,66b30,CSWeaponItemObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 10066b50,66b50,CSWeaponItemObjectDestruct,11,unknown,False,True,undefined-return,
-10066b60,66b60,WeaponPickupTouch,402,__thiscall,False,True,decompiler-warning|untyped-this,
+10066b60,66b60,WeaponPickupTouch,402,__thiscall,False,True,untyped-this,
 10066d00,66d00,BotWritePartialGroundFields,34,__thiscall,False,True,generic-parameter|untyped-this,
 10066d30,66d30,BotReadPartialGroundFields,52,__thiscall,False,True,generic-parameter|untyped-this,
 10066d70,66d70,BotResolvePartialGroundSavedFields,22,__thiscall,False,True,untyped-this,

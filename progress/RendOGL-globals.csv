@@ -329,11 +329,12 @@ address,rva,name,type,size,xref_count,comment
 200a4700,a4700,g_nEnable_stencil_shadows,/int,4,9,
 200a4718,a4718,g_cvar_r_HWLights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_HWLights (default 0; enables fixed-function OpenGL hardware lights via ApplyOpenGLDynamicLights).
 200a4740,a4740,g_cvar_r_CompressTextures,/pointer,4,1,
-200a4750,a4750,g_nCvar_r_CompressTextures,/undefined4,4,1,
+200a4750,a4750,g_nCvar_r_CompressTextures,/int,4,1,
 200a4768,a4768,g_cvar_r_PalettedTextures,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4790,a4790,g_cvar_r_RB_AlwaysColors,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a47b8,a47b8,g_cvar_r_NoDraw,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a47e0,a47e0,g_cvar_r_WaveScale,/pointer,4,1,
+200a47ec,a47ec,g_flWave_deform_scale,/float,4,9,
 200a4808,a4808,g_cvar_r_Terrains,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4830,a4830,g_cvar_r_displayRefresh,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4858,a4858,g_cvar_r_TwoPartFog,/pointer,4,1,
@@ -374,7 +375,7 @@ address,rva,name,type,size,xref_count,comment
 200a4c68,a4c68,g_cvar_r_SkyCull,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4c90,a4c90,g_cvar_r_Shininess,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_Shininess (exponent for 16384-entry specular power LUT g_aflSpecular_pow_table rebuilt in BeginOpenGLFrame).
 200a4cb8,a4cb8,g_szCvar_r_UseBumpmap,/char *,4,1,"Renderer console variable descriptor for r_UseBumpmap (name ptr at +0x00, default string at +0x04, integer value g_useBumpMapping at +0x10 = 0x200a4cc8). Visited in VisitRendererConsoleVariables."
-200a4cc8,a4cc8,g_useBumpMapping,/undefined4,4,1,
+200a4cc8,a4cc8,g_useBumpMapping,/int,4,1,
 200a4ce0,a4ce0,g_cvar_r_UseMultitexture,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4d08,a4d08,g_cvar_r_Coronas,/pointer,4,1,
 200a4d18,a4d18,g_nEnable_flares,/int,4,1,
@@ -468,16 +469,17 @@ address,rva,name,type,size,xref_count,comment
 2049cbf8,49cbf8,g_Effector_manager,/ghidra-mcp/OGLEffectorManagerHeader,12,16,Global OGLEffectorManagerHeader instance passed in ECX to EffectorsInitialize.
 2049deb8,49deb8,g_pActive_sky_zone_element,/ghidra-mcp/OGLSkyZoneRenderElement *,4,5,Active sky zone render element used for secondary skybox camera rendering.
 2049dec0,49dec0,g_nEffector_script_bank,/int,4,16,Current effector script bank index used during effector compilation and registration.
-2049df04,49df04,g_nEffector_orient_count,/undefined4,4,4,
+2049df04,49df04,g_nEffector_orient_count,/int,4,4,
 2049df08,49df08,g_aEffector_orient_bases,/ghidra-mcp/OGLSpriteOrientBasis[64],3328,10,Global table of up to 64 OGLSpriteOrientBasis records populated by EffectorCompileOrient (ORIENTS.ses).
 2049ec08,49ec08,g_ppEffector_registry_items,/ghidra-mcp/OGLEffector * *,4,27,Array of pointers to registered OGLEffector records.
 2049ec0c,49ec0c,g_nEffector_registry_count,/int,4,3,
+2049ec10,49ec10,g_nEffector_registry_capacity,/int,4,3,
 2049ec14,49ec14,g_pShadow_volume_effector,/ghidra-mcp/OGLEffector *,4,5,
 2049ec18,49ec18,g_pDefault_effector,/ghidra-mcp/OGLEffector *,4,7,"Fallback default OGLEffector pointer initialized by EffectorsInitializeDefaultsAndSystemScripts (0x20037151) and used by EffectorFindOrCreate (media_type 5), LoadSmdDefaultMaterial, and ApplySmdMaterialSelections (0x20014150)."
 2049ec20,49ec20,g_pMissing_effector,/ghidra-mcp/OGLEffector *,4,6,Sentinel/missing OGLEffector pointer returned by EffectorFindOrCreate (0x200391b0) on allocation failure and checked by LoadSmdDefaultMaterial (0x20015b50) to fall back to g_pDefault_effector (0x2049ec18).
 2049ec28,49ec28,g_nEffector_count,/int,4,15,Count of registered effectors in the global effector registry.
-2049ec2c,49ec2c,g_nMax_normal_effectors,/undefined4,4,2,
-2049ec30,49ec30,g_nCopy_effector_base,/undefined4,4,3,
+2049ec2c,49ec2c,g_nMax_normal_effectors,/int,4,2,
+2049ec30,49ec30,g_nCopy_effector_base,/int,4,3,
 2049ec38,49ec38,g_pActive_sun_flare,/ghidra-mcp/OGLSystemFlare *,4,8,Active OGLSystemFlare* selected by CurFlare in EffectorCompileScript (0x2003f230) and passed to RenderGlobalSunFlareElements (0x20071d40).
 2049f044,49f044,g_aflSpecular_pow_table,/float[16384],65536,4,"16384-entry specular power lookup table pow(i / 16384.0, r_Shininess), rebuilt in BeginOpenGLFrame and sampled in ComputeVertexSpecularAlpha/WithPointLights/AccumulatePointLightSpecularAlpha."
 204b5944,4b5944,g_aWave_sin_table,/float[1024],4096,19,"1024-entry sine lookup table used by EvaluateEffectorWaveformAtGlobalTime, ApplyPositionWaveToTexcoords, and RotateVertexTexcoords."
@@ -511,7 +513,7 @@ address,rva,name,type,size,xref_count,comment
 204bdecc,4bdecc,g_dwVideo_surface_pixel_format,/uint,4,5,External GL pixel format saved for the _videoSurf texture in CreateVideoSurfaceTexture (0x20058770).
 204bded0,4bded0,g_pVideo_surface_pixels,/void *,4,5,Shared RGBA staging buffer allocated by CreateVideoSurfaceTexture (0x20058770) and freed by DeleteVideoSurfaceTexture (0x200588e0).
 204bded4,4bded4,g_pCvar_vid_gamma,/ghidra-mcp/ShineConsoleVariable *,4,2,Cached ShineConsoleVariable pointer for vid_gamma looked up in BeginOpenGLFrame (0x20057200).
-204bded8,4bded8,g_nLast_stencil_shadow_frame,/undefined4,4,2,
+204bded8,4bded8,g_nLast_stencil_shadow_frame,/int,4,2,
 204bdef0,4bdef0,g_pActive_renderer,/ghidra-mcp/OGLRenderer *,4,49,
 204bdf08,4bdf08,g_OGLObjectTransformState,/ghidra-mcp/OGLObjectTransformState,160,28,
 204bdfa8,4bdfa8,g_OGLSavedViewState,/ghidra-mcp/OGLViewState,420,4,Saved primary OGLViewState copy preserved when rendering secondary views.
@@ -527,7 +529,7 @@ address,rva,name,type,size,xref_count,comment
 204be5e8,4be5e8,g_pfnGlUnlockArraysEXT,/void *,4,11,OpenGL glUnlockArraysEXT extension function pointer.
 204be604,4be604,g_pGlCompressedTexImage2DARB,/void *,4,8,Resolved function pointer for glCompressedTexImage2DARB. Used only for pre-compressed DXT1/DXT3/DXT5 textures (0x83f1/0x83f2/0x83f3) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
 204be620,4be620,g_pGlColorTableEXT,/void *,4,6,Resolved function pointer for glColorTableEXT. Called for paletted/indexed textures (EXT_paletted_texture) in CreateOrUpdateTextureFromPixels (0x2007d6a0).
-204be654,4be654,g_wglGetProcAddress,/undefined4,4,6,
+204be654,4be654,g_wglGetProcAddress,/void *,4,6,
 204be674,4be674,g_pfnGlVertexPointer,/void *,4,10,OpenGL glVertexPointer function pointer.
 204be6e0,4be6e0,g_pGlTexSubImage2D,/void *,4,16,Resolved function pointer for glTexSubImage2D. Used by UploadIndexedTextureWithMipmaps (0x2007cfe0) when update_existing != 0.
 204be6ec,4be6ec,g_pGlTexParameteri,/void *,4,18,Resolved function pointer for glTexParameteri.
@@ -577,7 +579,7 @@ address,rva,name,type,size,xref_count,comment
 204ff3d4,4ff3d4,g_flSun_flare_intensity,/float,4,4,
 204ff3d8,4ff3d8,g_flSky_lightning_dir,/float[3],12,3,"Normalized random 3D direction vector of the active sky lightning strike, generated in DrawSkyAndCloudLayers."
 204ff3e4,4ff3e4,g_flSky_lightning_distance,/float,4,4,"Randomized distance of the active sky lightning strike in [distance_min, distance_max]."
-204ff3e8,4ff3e8,g_render_buffer_system_allocation,/undefined4,4,4,
+204ff3e8,4ff3e8,g_render_buffer_system_allocation,/void *,4,4,
 204ff3ec,4ff3ec,g_aGlobal_sun_dir,/float[3],12,25,
 204ff420,4ff420,g_pfnAlpha_gen_specular,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for ALPHAGEN_LIGHTING_SPECULAR (ComputeVertexSpecularAlpha 0x20042460).
 204ff424,4ff424,g_pfnAlpha_gen_dyn_specular,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for ALPHAGEN_DYN_LIGHTING_SPECULAR (ComputeVertexSpecularAlphaWithPointLights 0x20042610).
@@ -705,7 +707,8 @@ address,rva,name,type,size,xref_count,comment
 20580008,580008,g_pWaterKernelWaveLookup,/uchar *,4,3,Scratch pointer to 1024-byte wave/Phong lookup table (indexed at +0x200).
 2058000c,58000c,g_pWaterKernelColorLookup,/uchar *,4,3,Scratch pointer to 1536-byte heightfield damping/color lookup table (indexed at +0x200).
 20580010,580010,g_nWaterKernelHalfWidth,/int,4,11,Half-width of the water convolution kernel used in procedural water simulation.
-2058002c,58002c,g_nWaterKernelSimByteSize,/undefined4,4,7,
+20580014,580014,g_nWaterKernelHalfHeight,/int,4,1,
+2058002c,58002c,g_nWaterKernelSimByteSize,/int,4,7,
 ffdff000,dfdff000,ExceptionList,/void *32,4,424,
 ffdff004,dfdff004,StackBase,/void *32,4,0,
 ffdff008,dfdff008,StackLimit,/void *32,4,0,

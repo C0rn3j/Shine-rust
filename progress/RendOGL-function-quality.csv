@@ -89,7 +89,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200058b0,58b0,OGLWaterProcedure::StepAndWarpWaterProcedure,165,__thiscall,False,True,,
 20005955,5955,Catch@20005955,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20005969,5969,Catch@20005969,33,unknown,False,True,decompiler-warning|undefined-return,
-20005990,5990,DispatchWaterSimulationKernel,95,__cdecl,False,True,decompiler-warning,
+20005990,5990,DispatchWaterSimulationKernel,95,__cdecl,False,True,,
 200059f0,59f0,DeleteWaterPhongProcedure,30,__thiscall,False,True,generic-parameter|untyped-this,
 20005a10,5a10,DestructWaterPhongProcedure,130,unknown,False,True,undefined-return,
 20005aa0,5aa0,IgnoreTextureProcedureResetStub,3,__thiscall,False,True,untyped-this,
@@ -645,7 +645,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20036733,36733,Catch@20036733,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20036747,36747,Catch@20036747,33,unknown,False,True,decompiler-warning|undefined-return,
 20036770,36770,CloneEffectorPreservingRegistryIndex,46,__stdcall,False,True,generic-parameter,
-200367a0,367a0,OGLEffectorManagerHeader::EffectorsInitialize,445,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
+200367a0,367a0,OGLEffectorManagerHeader::EffectorsInitialize,445,__thiscall,False,True,register-or-stack,unaff_FS_OFFSET
 20036960,36960,ConstructSixteenStride120Entries,30,__thiscall,False,True,untyped-this,
 200369c0,369c0,DestructStride120Entry,392,__thiscall,False,True,untyped-this,
 20036b50,36b50,EffectorsInitializeDefaultsAndSystemScripts,1646,__cdecl,False,True,decompiler-warning,
