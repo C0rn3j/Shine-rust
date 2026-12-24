@@ -3,8 +3,10 @@ import math
 from pathlib import Path
 import runpy
 import tempfile
+import tomllib
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 
@@ -12,6 +14,33 @@ tool = runpy.run_path(str(Path(__file__).with_name("compare-demo.py")))
 
 
 class Comparison(unittest.TestCase):
+    def test_preset_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            game = root / "game"
+            (game / "Bin").mkdir(parents=True)
+            (game / "Data").mkdir()
+            (root / "Bin").mkdir()
+            for name in ("ShineEng.dll", "RendOGL.dll"):
+                (root / "Bin" / name).touch()
+            source = game / "Bin/Shine.ini"
+            keys = "width height fullscreen colordepth Intro_played WelcomeWin drawfps NoSound gamma CoronaFade"
+            source.write_text("".join(f"{key} = -1\n" for key in [*keys.split(), *tool["settings"]("low")[1]]))
+            stage_files = tool["stage_files"]
+            with patch.dict(stage_files.__globals__, GAME=game, ROOT=root / "repo"):
+                for level, preset in enumerate(tool["PRESETS"]):
+                    stage = root / preset
+                    stage_files(stage, source, 1280, 720, source, preset=preset)
+                    ini = dict(line.split(" = ") for line in (stage / "Bin/Shine.ini").read_text().splitlines())
+                    cfg = tomllib.loads((stage / "local/ShineNative/Shine.toml").read_text())["advanced_graphics"]
+                    self.assertEqual(len(cfg), 24)
+                    self.assertEqual(cfg["world_detail"], 2 - level)
+                    self.assertEqual(int(ini["CurveSubdivisions"]), 6 - 2 * level)
+                    self.assertEqual(cfg["portals"], ini["NoPortals"] == "0")
+                    self.assertEqual(cfg["coronas"], ini["Coronas"] == "1")
+                    self.assertEqual(cfg["trilinear_filter"], ini["texturefilter"] == "GL_LINEAR_MIPMAP_LINEAR")
+                    self.assertEqual(cfg["bump_mapping"], preset == "high")
+
     def test_projection_and_axes(self):
         line = "800 600 1 1.0666672 4 1.0500017 -160 64 88 0 -1 0 0 0 1 1 1.3333334"
         row = tool["og_metadata"](line, (800, 600))
@@ -47,7 +76,7 @@ class Comparison(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp)
             (dest / "frame-000003").mkdir()
-            args = SimpleNamespace(out=dest, demo="example", digest="test", backend="legacy", coronas=1,
+            args = SimpleNamespace(out=dest, demo="example", digest="test", backend="legacy", coronas=1, preset=None,
                                    width=1, height=2, max_mae=None, max_time_ms=1, max_snapshot_ms=0)
             row = dict(time=1, snapshot_time=1, camera=[0]*7)
             comparison = dict(delta=tool["delta"](row, dict(row, time=1.002)),

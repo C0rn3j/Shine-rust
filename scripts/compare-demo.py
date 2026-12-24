@@ -13,13 +13,14 @@ import sys
 import tempfile
 
 from PIL import Image, ImageChops, ImageStat
+from demo_presets import PRESETS, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT.parent / "NMG/HTT"
 TARGET = "i686-pc-windows-gnu"
 
 
-def stage_files(stage, demo, width, height, launcher, coronas=1):
+def stage_files(stage, demo, width, height, launcher, coronas=1, preset=None):
     dest = stage / "Bin"
     shutil.copytree(GAME / "Bin", dest)
     for dll in ("ShineEng.dll", "RendOGL.dll"):
@@ -27,9 +28,17 @@ def stage_files(stage, demo, width, height, launcher, coronas=1):
     shutil.copyfile(launcher, dest / "Shine.exe")
     ini = dest / "Shine.ini"
     text = ini.read_bytes().decode("latin1")
-    for key, value in dict(width=width, height=height, fullscreen=0, colordepth=32,
+    options = dict(width=width, height=height, fullscreen=0, colordepth=32,
                            Intro_played=1, WelcomeWin=0, drawfps=0, NoSound=1, gamma="1.0",
-                           Coronas=coronas, CoronaFade=8).items():
+                           Coronas=coronas, CoronaFade=8)
+    if preset:
+        native_options, ini_options = settings(preset)
+        options.update(ini_options)
+        config = stage / "local/ShineNative/Shine.toml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text("[advanced_graphics]\n" + "".join(
+            f"{k} = {json.dumps(v)}\n" for k, v in native_options.items()))
+    for key, value in options.items():
         text, count = re.subn(rf"(?im)^({key}[ \t]*=[ \t]*)[^\r\n]*", rf"\g<1>{value}", text)
         if not count:
             raise ValueError(f"Missing Shine.ini key {key}")
@@ -175,9 +184,11 @@ def report(args, records):
                 path = f"{base}/{name}.png"
                 pages.append(f'<a href="{path}"><img src="{path}" alt="{name}"></a>')
     (args.out / "report.html").write_text("\n".join(pages), encoding="utf-8")
+    preset = args.preset
     (args.out / "report.json").write_text(json.dumps(dict(
         demo=args.demo, sha256=args.digest, backend=args.backend, width=args.width, height=args.height,
-        coronas=args.coronas, frames=records), indent=2, allow_nan=False))
+        coronas=args.coronas, preset=preset, settings=settings(preset)[0] if preset else {},
+        frames=records), indent=2, allow_nan=False))
     print(args.out / "report.html")
     for mode in ("playback", "render"):
         for n, record in records.items():
@@ -244,7 +255,9 @@ def main():
     parser.add_argument("--mode", choices=["both", "render", "playback"], default="both")
     parser.add_argument("--backend", choices=["legacy", "modern"], default="legacy")
     parser.add_argument("--repeat", action="store_true", help="also measure OG vs OG")
-    parser.add_argument("--coronas", type=int, choices=[0, 1], default=1,
+    graphics = parser.add_mutually_exclusive_group()
+    graphics.add_argument("--preset", choices=[*PRESETS, "all"], help="match graphics settings in both engines")
+    graphics.add_argument("--coronas", type=int, choices=[0, 1], default=1,
                         help="set lamp coronas in both renderers (default: 1)")
     parser.add_argument("--max-mae", type=float, help="fail after reporting if mean RGB error exceeds this")
     parser.add_argument("--max-time-ms", type=float, help="fail after reporting if absolute clock drift exceeds this")
@@ -277,10 +290,19 @@ def main():
         launcher = artifact("build", "--release", "--bin", "Shine", "--target", TARGET)
         binary = artifact("test", "--release", "--lib", "--no-run")
         print(f"Built {launcher} and {binary}", flush=True)
-    with tempfile.TemporaryDirectory(prefix="shine-compare-") as tmp:
-        stage = Path(tmp).resolve()
-        stage_files(stage, demo, args.width, args.height, launcher, args.coronas)
-        execute(stage, args, binary)
+    for preset in PRESETS if args.preset == "all" else (args.preset,):
+        run_args = argparse.Namespace(**vars(args))
+        run_args.preset = preset
+        if preset:
+            print(f"Graphics preset: {preset}", flush=True)
+            run_args.coronas = int(settings(preset)[0]["coronas"])
+        if args.preset == "all":
+            run_args.out = args.out / preset
+            run_args.out.mkdir()
+        with tempfile.TemporaryDirectory(prefix="shine-compare-") as tmp:
+            stage = Path(tmp).resolve()
+            stage_files(stage, demo, args.width, args.height, launcher, run_args.coronas, preset)
+            execute(stage, run_args, binary)
 
 
 if __name__ == "__main__":
