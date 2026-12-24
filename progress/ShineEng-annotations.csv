@@ -3565,19 +3565,12 @@ shared-stack-slot,1013fe40,stack[-48] local iVar6:/int@1014007b; local text:/cha
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016ae: RET 0x10"
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016df: RET 0x10"
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 10001981: RET 0x10"
-stack-cleanup,10001990,"void __cdecl NetworkMessageWriteDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int force) expected 0 at 100019d1: RET 0x10"
-stack-cleanup,10001990,"void __cdecl NetworkMessageWriteDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int force) expected 0 at 10001aa0: RET 0x10"
-stack-cleanup,10001990,"void __cdecl NetworkMessageWriteDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int force) expected 0 at 10001c27: RET 0x10"
-stack-cleanup,10001cc0,"void __cdecl NetworkWritePlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 100020ae: RET 0xc"
-stack-cleanup,10001cc0,"void __cdecl NetworkWritePlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 100020c5: RET 0xc"
 stack-cleanup,100020d0,"void __cdecl NetworkReadPlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 10002500: RET 0xc"
 stack-cleanup,10007bb0,"ClientSpriteObject * __cdecl ClientCreateTimedMediaEffect(float * origin, float * delta, float radius, float * color, float duration, float start_time, uint flags, int media_id) expected 0 at 10007cd1: RET 0x20"
 stack-cleanup,10008a90,"void __cdecl ClientPlayEntitySoundByIndex(int channel, int entity_num, int sound_index, int loop_or_attenuation) expected 0 at 10008b50: RET 0x10"
 stack-cleanup,10008d90,"void __cdecl ClientPlayGlobalSoundByIndex(int channel, int sound_index, int flags) expected 0 at 10008dc6: RET 0xc"
 stack-cleanup,1000a040,void __cdecl ClientResolveWeaponMedia(CItemDef * item_def) expected 0 at 1000a0af: RET 0x4
 stack-cleanup,1000a5d0,"void __cdecl ParsePipeDelimitedFloatVectors(CLightStyle * pStyle, char * pszSpec) expected 0 at 1000a7d2: RET 0x8"
-stack-cleanup,1000a7e0,"void __cdecl CopyFloatVectorArray(CLightStyle * pSrc, CLightStyle * pDst) expected 0 at 1000a877: RET 0x8"
-stack-cleanup,1000a7e0,"void __cdecl CopyFloatVectorArray(CLightStyle * pSrc, CLightStyle * pDst) expected 0 at 1000a87f: RET 0x8"
 stack-cleanup,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, void * this_ptr, int trace_hit, float * pos, float radius) expected 16 at 1000ad1e: RET 0xc"
 stack-cleanup,1000df10,void __cdecl ClientTransitionSnapshotObjectState(CCObject * obj) expected 0 at 1000e05a: RET 0x4
 stack-cleanup,1000e350,CCObject * __cdecl ClientGetOrCreateObjectByNumber(int obj_num) expected 0 at 1000e43a: RET 0x4
@@ -3587,12 +3580,6 @@ stack-cleanup,10011ec0,"void __cdecl ClientSpawnPlayerGibs(float * origin, int i
 stack-cleanup,10013340,void __cdecl ClientFreeSpriteObject(ClientSpriteObject * sprite) expected 0 at 10013380: RET 0x4
 stack-cleanup,100149b0,"void __thiscall ClientQueueWeaponModelAndEffect(CClientGame * this, CCObject * view_obj, int model_id, CCObject * player_obj, int entity_state) expected 16 at 10014a7a: RET 0xc"
 stack-cleanup,10014a80,"void __thiscall ClientQueueFirstPersonWeaponModel(CClientGame * this, CClientGame * cg, CPlayerState * ps) expected 8 at 10014c29: RET 0x4"
-stack-cleanup,10016340,void * __cdecl ResolveClientMediaModelResource(char * pszModelPath) expected 0 at 10016365: RET 0x4
-stack-cleanup,10016340,void * __cdecl ResolveClientMediaModelResource(char * pszModelPath) expected 0 at 1001636a: RET 0x4
-stack-cleanup,10016370,undefined4 __cdecl ResolveRendererAssetHandle(char * pszName) expected 0 at 100163a2: RET 0x4
-stack-cleanup,10016370,undefined4 __cdecl ResolveRendererAssetHandle(char * pszName) expected 0 at 100163a7: RET 0x4
-stack-cleanup,100163b0,int __cdecl ClientLoadSoundIfNamed(char * pszSound_name) expected 0 at 100163c8: RET 0x4
-stack-cleanup,100163b0,int __cdecl ClientLoadSoundIfNamed(char * pszSound_name) expected 0 at 100163cd: RET 0x4
 stack-cleanup,10017130,void __fastcall ClientUpdateWeaponProjectileObject(CCObject * obj) expected 0 at 100172a3: RET 0x4
 stack-cleanup,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, void * this_ptr, int level_id) expected 8 at 1001a238: RET 0x4"
 stack-cleanup,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, void * this_ptr, float dt) expected 8 at 1001bff6: RET 0x4"
@@ -3613,36 +3600,20 @@ stack-cleanup,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void *
 stack-cleanup,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, void * this_ptr, byte flag) expected 8 at 1003d87f: RET 0x4"
 stack-cleanup,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, void * this_ptr, int x, int y, int w, int h, char * text) expected 24 at 1003e97e: RET 0x14"
 stack-cleanup,10045e50,void __cdecl SetSystemOverlayStatusMessage(char * pszMessage) expected 0 at 10045e90: RET 0x4
-stack-cleanup,1004a530,"int __cdecl ServerQueueClientOpcode13String(CClient * client, char * str, uint flags, int extra) expected 0 at 1004a53b: RET 0x10"
-stack-cleanup,1004a530,"int __cdecl ServerQueueClientOpcode13String(CClient * client, char * str, uint flags, int extra) expected 0 at 1004a596: RET 0x10"
 stack-cleanup,1004aaf0,void __cdecl EntitySanitizeOriginAndClampVelocity(CEntity * ent) expected 0 at 1004ab96: RET 0x4
 stack-cleanup,1004ac90,void __cdecl EntityMoveClientLinked(CEntity * ent) expected 0 at 1004acfb: RET 0x4
 stack-cleanup,1004ad00,"void __cdecl ApplyEntityVerticalGravityStep(CEntity * entity, float scale) expected 0 at 1004ad1c: RET 0x8"
 stack-cleanup,1004ad20,"void __cdecl ApplyEntityVerticalBuoyancyStep(CEntity * entity, float factor) expected 0 at 1004ad6a: RET 0x8"
 stack-cleanup,1004ad70,"ServerTraceResult * __cdecl EntityTraceMoveAndDispatchTouches(ServerTraceResult * out_trace, CEntity * ent, float * push) expected 0 at 1004aebb: RET 0xc"
-stack-cleanup,1004aec0,"int __cdecl EntityTryPushMoveWithRollback(CEntity * pusher, float * delta_move, float * delta_angles) expected 0 at 1004b331: RET 0xc"
-stack-cleanup,1004aec0,"int __cdecl EntityTryPushMoveWithRollback(CEntity * pusher, float * delta_move, float * delta_angles) expected 0 at 1004b3b9: RET 0xc"
-stack-cleanup,1004b3c0,void __cdecl EntityMovePusherChain(CEntity * ent) expected 0 at 1004b5f9: RET 0x4
-stack-cleanup,1004b3c0,void __cdecl EntityMovePusherChain(CEntity * ent) expected 0 at 1004b614: RET 0x4
 stack-cleanup,1004b630,void __cdecl EntityMoveIntegrateWithoutCollision(CEntity * ent) expected 0 at 1004b6a5: RET 0x4
 stack-cleanup,1004b6b0,void __cdecl EntityUpdateWaterContentsAndTransitionSound(CEntity * ent) expected 0 at 1004b718: RET 0x4
-stack-cleanup,1004b720,void __cdecl EntityMoveWithGravityAndCollision(CEntity * ent) expected 0 at 1004b76c: RET 0x4
-stack-cleanup,1004b720,void __cdecl EntityMoveWithGravityAndCollision(CEntity * ent) expected 0 at 1004bb29: RET 0x4
-stack-cleanup,1004bee0,"int __cdecl EntityMoveAttachedChildren(CEntity * ent, float * delta_move, float * delta_angles) expected 0 at 1004c260: RET 0xc"
-stack-cleanup,1004bee0,"int __cdecl EntityMoveAttachedChildren(CEntity * ent, float * delta_move, float * delta_angles) expected 0 at 1004c26c: RET 0xc"
 stack-cleanup,1004c270,void __cdecl EntityMovePhysicsIterative(CEntity * ent) expected 0 at 1004c5d6: RET 0x4
 stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6) expected 24 at 1004c67b: RET 0x14"
 stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6) expected 24 at 1004d4e2: RET 0x14"
 stack-cleanup,1004d4f0,void __cdecl EntityRunRotatingMovement(CEntity * ent) expected 0 at 1004d548: RET 0x4
 stack-cleanup,1004d580,"void __cdecl ServerUpdateClientButtonState(CEntity * ent, float * cmd) expected 0 at 1004d5d0: RET 0x8"
-stack-cleanup,1004de00,"void __cdecl ServerReadDeltaMoveCommands(CClient * client, int delta_compress) expected 0 at 1004df14: RET 0x8"
-stack-cleanup,1004de00,"void __cdecl ServerReadDeltaMoveCommands(CClient * client, int delta_compress) expected 0 at 1004df7c: RET 0x8"
-stack-cleanup,1004df80,"void __cdecl ServerApplyClientUserInfo(CClient * client, char * userinfo) expected 0 at 1004e20d: RET 0x8"
-stack-cleanup,1004df80,"void __cdecl ServerApplyClientUserInfo(CClient * client, char * userinfo) expected 0 at 1004e22a: RET 0x8"
 stack-cleanup,10053880,void __cdecl ReturnVoidStub_10053880(void) expected 0 at 10053880: RET 0x14
 stack-cleanup,10054c30,"void __cdecl ServerBuildClientSnapshot(CEntity * client_ent, ShineSizeBuffer * msg) expected 0 at 1005514f: RET 0x8"
-stack-cleanup,100551f0,int __cdecl ServerQueueClientSnapshotMessage(CClient * client) expected 0 at 1005539f: RET 0x4
-stack-cleanup,100551f0,int __cdecl ServerQueueClientSnapshotMessage(CClient * client) expected 0 at 100553c4: RET 0x4
 stack-cleanup,10055470,void __cdecl ServerQueueClientKeepAlive(CClient * client) expected 0 at 100554da: RET 0x4
 stack-cleanup,100593a0,"int __cdecl SetEntityAreaPortalState(CEntity * ent, int bOpen) expected 0 at 100593c8: RET 0x8"
 stack-cleanup,10059530,"ServerTraceResult * __cdecl ServerTraceBoxAgainstTransformedObject(ServerTraceResult * out_trace, float * start, float * end, float * mins, float * maxs, int headnode, uint content_mask, float * origin, float * angles, CEntity * ent) expected 0 at 1005983d: RET 0x28"
@@ -4466,7 +4437,6 @@ undefined-return,10014590,undefined RegisterClientVariableBatch_10014590()
 undefined-return,10015ed2,undefined Catch@10015ed2()
 undefined-return,10015ee6,undefined Catch@10015ee6()
 undefined-return,10015f80,undefined ServerObjectStaticConstruct()
-undefined-return,10016370,undefined4 __cdecl ResolveRendererAssetHandle(char * pszName)
 undefined-return,10018cf0,undefined AviRecorderConstruct()
 undefined-return,10018d10,undefined AviRecorderDeletingDestructor()
 undefined-return,10018d30,undefined AviRecorderDestruct()

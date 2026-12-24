@@ -488,8 +488,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20026ce0,DrawTerrainStatusOverlay,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20026e10,ClipLineAgainstSixTerrainPlanes,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20026f80,BuildTerrainSectorCollisionPlanes,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20027530,FindOrAddTerrainPlaneFromTriangle,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20027630,FindOrAddTerrainCollisionPlane,unclassified,False,unknown,review,decompiler-warning|generic-parameter|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20027530,FindOrAddTerrainPlaneFromTriangle,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20027630,FindOrAddTerrainCollisionPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027800,BuildTerrainCollisionEdgePlane,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027920,TraceTerrainSectorPlanesCached,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20027be0,ClipTraceIntervalAgainstPlane,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -663,7 +663,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200396b5,Catch@200396b5,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200396c9,Catch@200396c9,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039700,EffectorFindScriptText,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200398a0,EffectorLoadAndCompileByName,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200398a0,EffectorLoadAndCompileByName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039a10,ParseEffectorWaveform,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039bf0,ParseEffectorVertexDeform,unclassified,False,unknown,review,decompiler-warning|register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20039dc0,EffectorCompileLightStyle,unclassified,False,unknown,review,register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -786,9 +786,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20041c7a,Catch@20041c7a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041c8e,Catch@20041c8e,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041cb0,FindLastForwardSlashBasename,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20041cd0,CopyPathWithForwardSlashes,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20041cd0,CopyPathWithForwardSlashes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041d00,FormatIntoSharedStringBuffer,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20041d20,CopyPathWithBackslashes,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20041d20,CopyPathWithBackslashes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041d50,CopyPathBeforeExtensionLikeDot,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041d90,AppendExtensionIfMissing,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20041df0,GetFileLengthPreservePosition,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -809,7 +809,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20043280,ApplyAlphaGenWaveformToBatchColors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200432f0,DeformVerticesAlongNormalsWave,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043800,ApplyVertexWaveDeformPosition,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200438d0,DeformVerticesAlongNormalsWaveWithTexcoords,unclassified,False,unknown,review,decompiler-warning|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200438d0,DeformVerticesAlongNormalsWaveWithTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043a70,DeformVerticesFromCenter,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043bc0,ComputeEnvironmentMapTexcoords,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20043d00,ComputeSphereMapModelviewTexcoords,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -869,7 +869,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200489f0,OccludeBspWorld,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048c40,CollectVisibleWorldAndSceneItems,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048dd0,BuildViewFrustumSidePlanes,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20048f00,IsBoundsOutsideViewFrustum,unclassified,False,unknown,review,register-or-stack|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20048f00,IsBoundsOutsideViewFrustum,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048f50,ClassifySphereAgainstViewFrustum,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20048fd0,ClassifyTransformedBoundsAgainstFrustum,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20049140,TransformPointToClipCoordinates,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -951,7 +951,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20052140,TextureShaderLexerFlushBuffer,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200521a0,SetTextureShaderLexerInput,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200521b0,ParseNvTextureShaderScript,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20053120,ExecuteRecordedNvShaderCommands,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20053120,ExecuteRecordedNvShaderCommands,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20053360,NvShaderScriptCb_20053360,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200533d0,NvShaderScriptCb_200533d0,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20053440,NvShaderScriptCb_20053440,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -964,7 +964,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 200537d0,NvShaderScriptCb_200537d0,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20053850,NvShaderScriptCb_20053850,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200538b0,NvShaderScriptCb_200538b0,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20053910,ParseOrRecordNvShaderScript,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20053910,ParseOrRecordNvShaderScript,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20053cf0,GetNvShaderParserErrors,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20053d00,InitializeCombinerErrorList,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20053d30,OGLCombinerErrorList::ClearCombinerErrorList,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1083,7 +1083,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2005928c,Catch@2005928c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200592a0,Catch@200592a0,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200592e0,DeleteTextureLayer,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20059300,ResampleTextureRgba,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20059300,ResampleTextureRgba,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200599d0,ReadFromSharedImageMemoryCursor,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20059a10,DecodeCompressedTextureViaDdsMemory,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20059ca0,GetOpenGLErrorString,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1278,7 +1278,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2007c531,Catch@2007c531,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007c545,Catch@2007c545,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007c570,PackageRenderConstructor,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2007c890,ApplyTextureColorLookupTables,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2007c890,ApplyTextureColorLookupTables,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007c9b0,UploadRgbaTextureWithMipmaps,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007cd10,UpdateRgbaTextureWithMipmaps,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2007ce90,DownsampleIndexedTextureInPlace,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1350,7 +1350,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20083630,SkipScriptComments,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20083750,ParseScriptNamedToken,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200838f0,SkipScriptWhitespaceAndDelimiters,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20083930,ExtractScriptDelimitedText,unclassified,False,unknown,review,generic-parameter|stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20083930,ExtractScriptDelimitedText,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200839a0,ExtractScriptAssignmentValue,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20083a10,IsTrueScriptString,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20083ab0,ParseScriptFloat,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

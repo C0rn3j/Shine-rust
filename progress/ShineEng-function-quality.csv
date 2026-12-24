@@ -20,11 +20,11 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100015b0,15b0,NetworkMessageReadScaledSigned16,27,__stdcall,False,True,decompiler-warning,
 100015d0,15d0,NetworkMessageReadVector3Float,42,__stdcall,False,True,,
 10001600,1600,NetworkMessageParseDeltaObject,900,__cdecl,False,True,stack-cleanup,
-10001990,1990,NetworkMessageWriteDeltaObject,666,__cdecl,False,True,register-or-stack|stack-cleanup,extraout_ST0
+10001990,1990,NetworkMessageWriteDeltaObject,666,__stdcall,False,True,register-or-stack,extraout_ST0
 10001c30,1c30,EngineFreeWrapper_10001c30,76,__cdecl,False,True,,
 10001c7c,1c7c,Catch@10001c7c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10001c90,1c90,Catch@10001c90,33,unknown,False,True,decompiler-warning|undefined-return,
-10001cc0,1cc0,NetworkWritePlayerStateDelta,1032,__cdecl,False,True,register-or-stack|shared-stack-slot|stack-cleanup,extraout_ST0
+10001cc0,1cc0,NetworkWritePlayerStateDelta,1032,__stdcall,False,True,register-or-stack|shared-stack-slot,extraout_ST0
 100020d0,20d0,NetworkReadPlayerStateDelta,1075,__cdecl,False,True,stack-cleanup,
 10002510,2510,NetworkWriteCompactRecordDelta,446,__stdcall,False,True,,
 100026d0,26d0,NetworkReadCompactRecordDelta,364,__stdcall,False,True,decompiler-warning,
@@ -152,7 +152,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1000a570,a570,ExitCallback_1000a570,23,__cdecl,False,True,,
 1000a5a0,a5a0,FreeArrayAtObject4,37,unknown,False,True,undefined-return,
 1000a5d0,a5d0,ParsePipeDelimitedFloatVectors,517,__cdecl,False,True,stack-cleanup,
-1000a7e0,a7e0,CopyFloatVectorArray,162,__cdecl,False,True,stack-cleanup,
+1000a7e0,a7e0,CopyFloatVectorArray,162,__stdcall,False,True,,
 1000a890,a890,CClientGame::ClientUpdateAnimatedColorTable,391,__thiscall,False,True,decompiler-warning,
 1000aa20,aa20,ClientCopyGlobalVectorArrayRecords,40,unknown,False,True,undefined-return,
 1000aa50,aa50,ClientInitializeMarkObjectPool,65,__fastcall,False,True,,
@@ -332,9 +332,9 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10015fb0,15fb0,ClientPlayWeaponFireEffects,465,__cdecl,False,True,decompiler-warning,
 10016190,16190,BuildTempClientPlayerModelState,218,__cdecl,False,True,,
 10016270,16270,CClientGame::ClientUpdateLocalPlayerWeaponModel,173,__thiscall,False,True,,
-10016340,16340,ResolveClientMediaModelResource,45,__cdecl,False,True,stack-cleanup,
-10016370,16370,ResolveRendererAssetHandle,58,__cdecl,False,True,stack-cleanup|undefined-return,
-100163b0,163b0,ClientLoadSoundIfNamed,32,__cdecl,False,True,stack-cleanup,
+10016340,16340,ResolveClientMediaModelResource,45,__stdcall,False,True,,
+10016370,16370,ResolveRendererAssetHandle,58,__stdcall,False,True,,
+100163b0,163b0,ClientLoadSoundIfNamed,32,__stdcall,False,True,,
 100163d0,163d0,ClientEjectShotgunShellCasing,1076,__cdecl,False,True,decompiler-warning,
 10016810,16810,ClientEjectBulletShellCasing,1127,__cdecl,False,True,decompiler-warning,
 10016c80,16c80,ClientInitializeWeaponMediaEntry,895,__stdcall,False,True,decompiler-warning,
@@ -1242,7 +1242,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004a190,4a190,ServerCallActiveObjectVirtual74,51,unknown,False,True,undefined-return,
 1004a1d0,4a1d0,EntityInternStringAndDecodeNewlines,245,unknown,False,True,undefined-return,
 1004a2d0,4a2d0,ServerBroadcastSoundMessage,602,__stdcall,False,True,,
-1004a530,4a530,ServerQueueClientOpcode13String,105,__cdecl,False,True,stack-cleanup,
+1004a530,4a530,ServerQueueClientOpcode13String,105,__stdcall,False,True,,
 1004a5a0,4a5a0,EntityLoadAndSpawnMapEntities,404,unknown,False,True,register-or-stack|undefined-return,extraout_EAX unaff_FS_OFFSET
 1004a740,4a740,RegisterGameVariableBatch_1004a740,930,unknown,False,True,undefined-return,
 1004aaf0,4aaf0,EntitySanitizeOriginAndClampVelocity,169,__cdecl,False,True,decompiler-warning|stack-cleanup,
@@ -1252,14 +1252,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004ad00,4ad00,ApplyEntityVerticalGravityStep,31,__cdecl,False,True,stack-cleanup,
 1004ad20,4ad20,ApplyEntityVerticalBuoyancyStep,77,__cdecl,False,True,decompiler-warning|stack-cleanup,
 1004ad70,4ad70,EntityTraceMoveAndDispatchTouches,334,__cdecl,False,True,decompiler-warning|stack-cleanup,
-1004aec0,4aec0,EntityTryPushMoveWithRollback,1276,__cdecl,False,True,stack-cleanup|structure-access,
-1004b3c0,4b3c0,EntityMovePusherChain,599,__cdecl,False,True,decompiler-warning|stack-cleanup,
+1004aec0,4aec0,EntityTryPushMoveWithRollback,1276,__stdcall,False,True,structure-access,
+1004b3c0,4b3c0,EntityMovePusherChain,599,__stdcall,False,True,decompiler-warning,
 1004b620,4b620,EntityMoveThinkOnly,13,__stdcall,False,True,,
 1004b630,4b630,EntityMoveIntegrateWithoutCollision,120,__cdecl,False,True,register-or-stack|stack-cleanup,extraout_var
 1004b6b0,4b6b0,EntityUpdateWaterContentsAndTransitionSound,107,__cdecl,False,True,stack-cleanup,
-1004b720,4b720,EntityMoveWithGravityAndCollision,1036,__cdecl,False,True,decompiler-warning|register-or-stack|stack-cleanup,extraout_var
+1004b720,4b720,EntityMoveWithGravityAndCollision,1036,__stdcall,False,True,decompiler-warning|register-or-stack,extraout_var
 1004bb30,4bb30,EntityMoveTrajectoryWithCollision,929,__cdecl,False,True,decompiler-warning,
-1004bee0,4bee0,EntityMoveAttachedChildren,911,__cdecl,False,True,stack-cleanup,
+1004bee0,4bee0,EntityMoveAttachedChildren,911,__stdcall,False,True,,
 1004c270,4c270,EntityMovePhysicsIterative,873,__cdecl,False,True,decompiler-warning|register-or-stack|stack-cleanup|structure-access,unaff_EBP
 1004c5e0,4c5e0,EntityStepPushAndRotatePhysics,3845,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|stack-cleanup|structure-access|untyped-this,in_stack_00000024 in_stack_00000028 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000068 in_stack_0000006c in_stack_00000070 in_stack_00000074 in_stack_00000078 in_stack_0000007c in_stack_00000080 in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_0000009c in_stack_000000a0 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000dc in_stack_000000e0 in_stack_000000e8 in_stack_00001c6c in_stack_00001c70 in_stack_00001c74 in_stack_00001c78 in_stack_00001c7c
 1004d4f0,4d4f0,EntityRunRotatingMovement,91,__cdecl,False,True,register-or-stack|stack-cleanup|structure-access,extraout_var
@@ -1270,8 +1270,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004d840,4d840,ServerCheckClientInactivity,236,__stdcall,False,True,decompiler-warning,
 1004d930,4d930,QueryServerMovePointContents,16,__cdecl,False,True,,
 1004d940,4d940,ServerProcessClientMoveCommand,1205,__stdcall,False,True,array-access|decompiler-warning,
-1004de00,4de00,ServerReadDeltaMoveCommands,383,__cdecl,False,True,array-access|stack-cleanup,
-1004df80,4df80,ServerApplyClientUserInfo,685,__cdecl,False,True,stack-cleanup,
+1004de00,4de00,ServerReadDeltaMoveCommands,383,__stdcall,False,True,array-access,
+1004df80,4df80,ServerApplyClientUserInfo,685,__stdcall,False,True,,
 1004e230,4e230,ServerReadClientMessages,826,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_FS_OFFSET
 1004e56a,4e56a,Catch@1004e56a,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1004e57e,4e57e,Catch@1004e57e,40,unknown,False,True,decompiler-warning|undefined-return,
@@ -1382,7 +1382,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10054c30,54c30,ServerBuildClientSnapshot,1314,__cdecl,False,True,decompiler-warning|register-or-stack|stack-cleanup,extraout_ECX unaff_FS_OFFSET
 10055152,55152,Catch@10055152,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 10055166,55166,Catch@10055166,33,unknown,False,True,decompiler-warning|undefined-return,
-100551f0,551f0,ServerQueueClientSnapshotMessage,471,__cdecl,False,True,register-or-stack|stack-cleanup,unaff_FS_OFFSET
+100551f0,551f0,ServerQueueClientSnapshotMessage,471,__stdcall,False,True,register-or-stack,unaff_FS_OFFSET
 100553c7,553c7,Catch@100553c7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100553db,553db,Catch@100553db,33,unknown,False,True,decompiler-warning|undefined-return,
 10055400,55400,ServerDistributeReliableDatagram,97,unknown,False,True,undefined-return,

@@ -20,11 +20,11 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100015b0,NetworkMessageReadScaledSigned16,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100015d0,NetworkMessageReadVector3Float,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10001600,NetworkMessageParseDeltaObject,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10001990,NetworkMessageWriteDeltaObject,unclassified,False,unknown,review,register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10001990,NetworkMessageWriteDeltaObject,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10001c30,EngineFreeWrapper_10001c30,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10001c7c,Catch@10001c7c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10001c90,Catch@10001c90,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10001cc0,NetworkWritePlayerStateDelta,unclassified,False,candidate,review,register-or-stack|shared-stack-slot|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-1688] local iVar10:/int@10001d97; local num_bits:/int@1000208b""]",{}
+10001cc0,NetworkWritePlayerStateDelta,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-1688] local iVar10:/int@10001d97; local num_bits:/int@1000208b""]",{}
 100020d0,NetworkReadPlayerStateDelta,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10002510,NetworkWriteCompactRecordDelta,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100026d0,NetworkReadCompactRecordDelta,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -152,7 +152,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000a570,ExitCallback_1000a570,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000a5a0,FreeArrayAtObject4,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000a5d0,ParsePipeDelimitedFloatVectors,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000a7e0,CopyFloatVectorArray,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000a7e0,CopyFloatVectorArray,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000a890,CClientGame::ClientUpdateAnimatedColorTable,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000aa20,ClientCopyGlobalVectorArrayRecords,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000aa50,ClientInitializeMarkObjectPool,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -332,9 +332,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10015fb0,ClientPlayWeaponFireEffects,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10016190,BuildTempClientPlayerModelState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10016270,CClientGame::ClientUpdateLocalPlayerWeaponModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10016340,ResolveClientMediaModelResource,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10016370,ResolveRendererAssetHandle,unclassified,False,unknown,review,stack-cleanup|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100163b0,ClientLoadSoundIfNamed,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10016340,ResolveClientMediaModelResource,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10016370,ResolveRendererAssetHandle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100163b0,ClientLoadSoundIfNamed,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100163d0,ClientEjectShotgunShellCasing,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10016810,ClientEjectBulletShellCasing,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10016c80,ClientInitializeWeaponMediaEntry,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1242,7 +1242,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1004a190,ServerCallActiveObjectVirtual74,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004a1d0,EntityInternStringAndDecodeNewlines,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004a2d0,ServerBroadcastSoundMessage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004a530,ServerQueueClientOpcode13String,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004a530,ServerQueueClientOpcode13String,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004a5a0,EntityLoadAndSpawnMapEntities,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004a740,RegisterGameVariableBatch_1004a740,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004aaf0,EntitySanitizeOriginAndClampVelocity,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1252,14 +1252,14 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1004ad00,ApplyEntityVerticalGravityStep,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ad20,ApplyEntityVerticalBuoyancyStep,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004ad70,EntityTraceMoveAndDispatchTouches,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004aec0,EntityTryPushMoveWithRollback,unclassified,False,unknown,review,stack-cleanup|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004b3c0,EntityMovePusherChain,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004aec0,EntityTryPushMoveWithRollback,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004b3c0,EntityMovePusherChain,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004b620,EntityMoveThinkOnly,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004b630,EntityMoveIntegrateWithoutCollision,unclassified,False,unknown,review,register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004b6b0,EntityUpdateWaterContentsAndTransitionSound,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004b720,EntityMoveWithGravityAndCollision,unclassified,False,unknown,review,decompiler-warning|register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004b720,EntityMoveWithGravityAndCollision,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004bb30,EntityMoveTrajectoryWithCollision,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004bee0,EntityMoveAttachedChildren,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004bee0,EntityMoveAttachedChildren,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004c270,EntityMovePhysicsIterative,unclassified,False,unknown,review,decompiler-warning|register-or-stack|stack-cleanup|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004c5e0,EntityStepPushAndRotatePhysics,unclassified,False,candidate,review,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|stack-cleanup|structure-access|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[7288] local fVar22:/float@1004cb3a; local in_stack_00001c78:/float@1004c5df""]",{}
 1004d4f0,EntityRunRotatingMovement,unclassified,False,unknown,review,register-or-stack|stack-cleanup|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1270,8 +1270,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1004d840,ServerCheckClientInactivity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004d930,QueryServerMovePointContents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004d940,ServerProcessClientMoveCommand,unclassified,False,unknown,review,array-access|decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004de00,ServerReadDeltaMoveCommands,unclassified,False,unknown,review,array-access|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1004df80,ServerApplyClientUserInfo,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004de00,ServerReadDeltaMoveCommands,unclassified,False,unknown,review,array-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1004df80,ServerApplyClientUserInfo,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e230,ServerReadClientMessages,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e56a,Catch@1004e56a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004e57e,Catch@1004e57e,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1382,7 +1382,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10054c30,ServerBuildClientSnapshot,unclassified,False,unknown,review,decompiler-warning|register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055152,Catch@10055152,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055166,Catch@10055166,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100551f0,ServerQueueClientSnapshotMessage,unclassified,False,unknown,review,register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100551f0,ServerQueueClientSnapshotMessage,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100553c7,Catch@100553c7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100553db,Catch@100553db,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055400,ServerDistributeReliableDatagram,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
