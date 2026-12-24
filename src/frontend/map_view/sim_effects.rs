@@ -62,6 +62,7 @@ impl LoadedMap {
         push_capped(&mut self.smoke_puffs.borrow_mut(), 256, SmokeTrailPuff {
             pos,
             radius,
+            grow_per_frame: 1.0, // flags = 0x212: growth nibble 1
             angle_rad,
             start_time,
             end_time: start_time + lifetime,
@@ -77,6 +78,7 @@ impl LoadedMap {
         push_capped(&mut self.smoke_puffs.borrow_mut(), 256, SmokeTrailPuff {
             pos,
             radius: 3.0,
+            grow_per_frame: 0.0, // flags = 0xa00: growth nibble 0
             angle_rad: 0.0,
             start_time,
             end_time: start_time + (unit + 0.2) * 1.2,
@@ -197,8 +199,21 @@ impl LoadedMap {
             ttl: 2.5 + (next_signed() + 1.0) * 0.5,
             trail_accum: 0.0,
             bounced_once: false,
+            restitution: if is_shotgun { 0.6 } else { 0.4 * water_scale },
         });
         self.break_seed.set(seed);
+    }
+
+    /// Spawn `GrenadeDebris.smd` (`0x20`) fragments on grenade (`0x22`, 5) or rocket (`0x23`, 8)
+    /// detonation (`ClientDispatchSnapshotEvent` `0x10008e40`, `ClientSpawnRandomizedModelFragments` `0x100178f0`).
+    pub fn spawn_explosion_debris(&self, origin: [f32; 3], normal: [f32; 3], weapon_idx: usize) {
+        let count = match weapon_idx {
+            3 => 5,
+            5 => 8,
+            _ => return,
+        };
+        let n = normalize3_or(normal, [0.0, 0.0, 1.0]);
+        self.spawn_randomized_fragments_along_normal(origin, n, count, |_| DebrisKind::Debris);
     }
 
     pub fn take_brass_sounds(&self) -> Vec<[f32; 3]> {
@@ -209,25 +224,40 @@ impl LoadedMap {
         std::mem::take(&mut *self.pending_gib_sounds.borrow_mut())
     }
 
-    pub(super) fn spawn_randomized_fragments(&self, origin: [f32; 3], count: usize, mut kind_fn: impl FnMut(usize) -> DebrisKind) {
+    pub(super) fn spawn_randomized_fragments(&self, origin: [f32; 3], count: usize, kind_fn: impl FnMut(usize) -> DebrisKind) {
+        self.spawn_randomized_fragments_along_normal(origin, [0.0, 0.0, 1.0], count, kind_fn);
+    }
+
+    pub(super) fn spawn_randomized_fragments_along_normal(
+        &self,
+        origin: [f32; 3],
+        normal: [f32; 3],
+        count: usize,
+        mut kind_fn: impl FnMut(usize) -> DebrisKind,
+    ) {
         let mut frags = self.debris_fragments.borrow_mut();
         let mut seed = self.break_seed.get();
         let mut next_unit = || lcg_unit_f32(&mut seed) - 0.5;
         for i in 0..count {
-            let z_off = (next_unit() * 4.0) + 3.0;
+            let n_off = (next_unit() * 4.0) + 3.0;
             let vx = (next_unit() * 2.0) * 400.0;
             let vy = (next_unit() * 2.0) * 400.0;
             let vz = (next_unit() * 2.0) * 400.0 + 300.0;
             let ttl = (next_unit() + 0.5) * 3.0 + 5.0;
             push_capped(&mut frags, 128, DebrisFragment {
                 kind: kind_fn(i),
-                pos: [origin[0], origin[1], origin[2] + z_off],
+                pos: [
+                    origin[0] + normal[0] * n_off,
+                    origin[1] + normal[1] * n_off,
+                    origin[2] + normal[2] * n_off,
+                ],
                 vel: [vx, vy, vz],
                 angles: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                 avel: [next_unit() * 360.0, next_unit() * 360.0, next_unit() * 360.0],
                 ttl,
                 trail_accum: 0.06,
                 bounced_once: false,
+                restitution: 0.3,
             });
         }
         self.break_seed.set(seed);
@@ -583,6 +613,7 @@ impl LoadedMap {
                 ttl,
                 trail_accum: 0.15,
                 bounced_once: false,
+                restitution: 0.3,
             });
         }
         self.break_seed.set(seed);

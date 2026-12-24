@@ -1287,13 +1287,18 @@ impl LoadedMap {
                     let spread_dir = bot_apply_og_aim_and_spread(base_dir, weapon_idx, skill, rules, shot_seed);
                     if wdef.is_projectile && target_dist > 1e-4 {
                         let now_sec = self.last_time.get();
+                        // InitializeGrenadeProjectile (0x1005e9e0): forward * w_grenade_speed + up * 100.
+                        let ref_up = if spread_dir[2].abs() < 0.99 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+                        let right = normalize3_or(cross3(spread_dir, ref_up), [1.0, 0.0, 0.0]);
+                        let up = cross3(right, spread_dir);
+                        let loft = if weapon_idx == 3 { 100.0 } else { 0.0 };
                         projectiles.push(Projectile {
                             weapon_idx,
                             pos: start,
                             vel: [
-                                spread_dir[0] * wdef.projectile_speed,
-                                spread_dir[1] * wdef.projectile_speed,
-                                spread_dir[2] * wdef.projectile_speed + if weapon_idx == 3 { 140.0 } else { 0.0 },
+                                spread_dir[0] * wdef.projectile_speed + up[0] * loft,
+                                spread_dir[1] * wdef.projectile_speed + up[1] * loft,
+                                spread_dir[2] * wdef.projectile_speed + up[2] * loft,
                             ],
                             gravity: wdef.projectile_gravity,
                             bounce: weapon_idx == 3,

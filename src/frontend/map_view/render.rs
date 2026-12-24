@@ -3634,7 +3634,7 @@ impl LoadedMap {
                                             }
                                         }
                                     }
-                                    let bounce = if frags[i].kind == DebrisKind::Cartridge { 0.45 } else { 0.3 };
+                                    let bounce = frags[i].restitution;
                                     frags[i].vel[0] *= bounce;
                                     frags[i].vel[1] *= bounce;
                                     frags[i].vel[2] *= bounce;
@@ -3679,10 +3679,17 @@ impl LoadedMap {
                                     let mut seed = self.break_seed.get();
                                     let angle_deg = (lcg_unit_f32(&mut seed) - 0.5) * 720.0;
                                     self.break_seed.set(seed);
-                                    let (radius, life) = if emit_cartridge { (5.0, 0.5) } else { (30.0, 0.4) };
+                                    // ClientUpdateTrajectoryTrailEffects (0x10007f60):
+                                    // brass uses flags=0x212 (growth nibble 1), debris uses 0x242 (growth nibble 4).
+                                    let (radius, grow_per_frame, life) = if emit_cartridge {
+                                        (5.0, 1.0, 0.5)
+                                    } else {
+                                        (30.0, 4.0, 0.4)
+                                    };
                                     self.smoke_puffs.borrow_mut().push(SmokeTrailPuff {
                                         pos: frags[i].pos,
                                         radius,
+                                        grow_per_frame,
                                         angle_rad: angle_deg.to_radians(),
                                         start_time: time_sec,
                                         end_time: time_sec + life,
@@ -3743,12 +3750,11 @@ impl LoadedMap {
                 puffs.retain(|p| time_sec >= p.start_time && time_sec < p.end_time);
                 if !puffs.is_empty() {
                     let step_dt = flare_dt.min(0.05);
-                    let expand = 4.0 * (step_dt * 60.0);
                     for p in puffs.iter_mut() {
                         if p.is_bubble {
                             p.pos[2] += 6.0 * step_dt;
                         } else {
-                            p.radius += expand;
+                            p.radius += p.grow_per_frame * (step_dt * 60.0);
                         }
                     }
                     let bubble_tex = self.impact_anims.water_bubble.as_ref().and_then(|(_, f)| f.first().copied()).unwrap_or(0);
@@ -3770,7 +3776,8 @@ impl LoadedMap {
                             if a <= 0.001 { continue; }
                             glColor4f(1.0, 1.0, 1.0, a);
                             let (s, c) = p.angle_rad.sin_cos();
-                            let half = p.radius * 0.5;
+                            // RenderQueuedBillboardsAndBeamQuads (0x20046ca0): flRadius is quad half-extent.
+                            let half = p.radius;
                             for (u, v) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)] {
                                 let lx = (u * 2.0 - 1.0) * half;
                                 let ly = (v * 2.0 - 1.0) * half;

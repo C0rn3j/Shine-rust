@@ -1265,13 +1265,20 @@ impl Sdl3Window {
                             // Rocket Launcher (5) spawns at `(0, 0, viewheight)` (`FireWeaponRocketLauncher`).
                             eye_pos
                         };
+                        let up_vec = [
+                            yaw_rad.sin() * pitch_rad.sin(),
+                            -yaw_rad.cos() * pitch_rad.sin(),
+                            pitch_rad.cos(),
+                        ];
+                        // InitializeGrenadeProjectile (0x1005e9e0): forward * w_grenade_speed + up * 100.
+                        let loft = if is_grenade { 100.0 } else { 0.0 };
                         sess.projectiles.push(crate::frontend::map_view::Projectile {
                             weapon_idx: widx,
                             pos: spawn_pos,
                             vel: [
-                                dir[0] * wdef.projectile_speed,
-                                dir[1] * wdef.projectile_speed,
-                                dir[2] * wdef.projectile_speed + if is_grenade { 140.0 } else { 0.0 },
+                                dir[0] * wdef.projectile_speed + up_vec[0] * loft,
+                                dir[1] * wdef.projectile_speed + up_vec[1] * loft,
+                                dir[2] * wdef.projectile_speed + up_vec[2] * loft,
                             ],
                             gravity: wdef.projectile_gravity,
                             bounce: is_grenade,
@@ -1558,6 +1565,7 @@ impl Sdl3Window {
                         map.trigger_surface_flare_at_point(proj.pos, 30.0, now_sec);
                         map.project_surface_mark(proj.pos, [0.0, 0.0, 1.0], 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
                         map.spawn_explosion_sprays(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
+                        map.spawn_explosion_debris(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                     }
                     continue;
@@ -1757,25 +1765,48 @@ impl Sdl3Window {
                         continue;
                     }
                     if proj.bounce {
-                        let mut max_impact_speed = 0.0f32;
-                        let mut hit_floor = false;
-                        for axis in 0..3 {
-                            let mut probe = proj.pos;
-                            probe[axis] = next_pos[axis];
-                            if map.point_solid(probe) {
-                                max_impact_speed = max_impact_speed.max(proj.vel[axis].abs());
-                                if axis == 2 && proj.vel[2] < 0.0 {
-                                    hit_floor = true;
-                                }
-                                proj.vel[axis] = -proj.vel[axis] * 0.55;
-                            } else {
-                                proj.pos[axis] = next_pos[axis];
+                        // Reflect grenade velocity across the BSP plane normal, matching
+                        // ClientReflectObjectTrajectoryOnCollision (0x1000dad0) & GrenadeBounceTouchCallback (0x1005ecd0).
+                        let trace = map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]);
+                        if let Ok(hit) = trace && (hit.start_solid || hit.fraction < 1.0) {
+                            let n = hit.normal;
+                            if map.trace_world_sky_hit(proj.pos, next_pos) && n[2] != -1.0 {
+                                continue;
                             }
-                        }
-                        if hit_floor && proj.vel[2].abs() < 40.0 {
-                            proj.vel = [0.0; 3];
-                        } else if max_impact_speed > 40.0 {
-                            self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
+                            let frac = if hit.start_solid { 0.0 } else { hit.fraction.clamp(0.0, 1.0) };
+                            let hit_pos: [f32; 3] = std::array::from_fn(|i| proj.pos[i] + delta[i] * frac);
+                            let vn = proj.vel[0] * n[0] + proj.vel[1] * n[1] + proj.vel[2] * n[2];
+                            let impact_speed = vn.abs();
+                            let restitution = 0.55;
+                            let reflected: [f32; 3] = std::array::from_fn(|i| (proj.vel[i] - 2.0 * vn * n[i]) * restitution);
+                            proj.pos = hit_pos;
+                            proj.vel = reflected;
+                            if hit.all_solid || (n[2] > 0.0 && proj.vel[2] < 40.0) {
+                                proj.vel = [0.0; 3];
+                            } else if impact_speed > 40.0 {
+                                self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
+                            }
+                        } else {
+                            let mut max_impact_speed = 0.0f32;
+                            let mut hit_floor = false;
+                            for axis in 0..3 {
+                                let mut probe = proj.pos;
+                                probe[axis] = next_pos[axis];
+                                if map.point_solid(probe) {
+                                    max_impact_speed = max_impact_speed.max(proj.vel[axis].abs());
+                                    if axis == 2 && proj.vel[2] < 0.0 {
+                                        hit_floor = true;
+                                    }
+                                    proj.vel[axis] = -proj.vel[axis] * 0.55;
+                                } else {
+                                    proj.pos[axis] = next_pos[axis];
+                                }
+                            }
+                            if hit_floor && proj.vel[2].abs() < 40.0 {
+                                proj.vel = [0.0; 3];
+                            } else if max_impact_speed > 40.0 {
+                                self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
+                            }
                         }
                         next_projectiles.push(proj);
                     } else {
@@ -1791,6 +1822,7 @@ impl Sdl3Window {
                             map.spawn_hb_exp_wave(proj.pos, normal, now_sec);
                         }
                         map.spawn_explosion_sprays(proj.pos, normal, proj.weapon_idx, now_sec);
+                        map.spawn_explosion_debris(proj.pos, normal, proj.weapon_idx);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                     }
                 } else if blaster_expired {

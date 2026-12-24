@@ -5785,3 +5785,47 @@ fn shipped_player_model_parses_alias_groups() {
     assert_eq!(hit_group_for_bot_hit([0.0, 0.0, 32.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 2);
     assert!(matches!(hit_group_for_bot_hit([0.0, 0.0, 15.0], [0.0; 3], 0.0, PLAYER_EYE_HEIGHT), 0 | 1));
 }
+
+#[test]
+fn weapon_effect_debris_smoke_growth_and_grenade_speed_match_og() {
+    assert_eq!(WEAPONS[3].projectile_speed, 700.0);
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+    assert!(map.cartridge_model.is_some(), "Cartridge.smd should load");
+    assert!(map.debris_model.is_some(), "grenadeDebris.smd should load");
+
+    // Grenade (0x22) spawns 5 debris fragments; Rocket (0x23) spawns 8 along the normal.
+    map.spawn_explosion_debris([10.0, 20.0, 30.0], [1.0, 0.0, 0.0], 3);
+    assert_eq!(map.debris_fragments.borrow().len(), 5);
+    assert!(map.debris_fragments.borrow().iter().all(|f| {
+        f.kind == DebrisKind::Debris
+            && (f.restitution - 0.3).abs() < 1e-6
+            && f.pos[1] == 20.0
+            && f.pos[2] == 30.0
+            && f.pos[0] >= 11.0
+            && f.pos[0] <= 15.0
+    }));
+    map.spawn_explosion_debris([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 5);
+    assert_eq!(map.debris_fragments.borrow().len(), 13);
+    map.spawn_explosion_debris([0.0, 0.0, 0.0], [0.0, 0.0, 1.0], 6);
+    assert_eq!(map.debris_fragments.borrow().len(), 13);
+
+    // Smoke puff growth nibble matches 0x212 (1.0) for projectile smoke and 0xa00 (0.0) for bubbles.
+    map.spawn_smoke_puff([0.0; 3], 50.0, 0.0, 1.5);
+    map.spawn_bubble_puff([0.0; 3], 0.0);
+    let puffs = map.smoke_puffs.borrow();
+    assert_eq!(puffs.len(), 2);
+    assert!(!puffs[0].is_bubble && (puffs[0].grow_per_frame - 1.0).abs() < 1e-6);
+    assert!(puffs[1].is_bubble && (puffs[1].grow_per_frame - 0.0).abs() < 1e-6);
+    drop(puffs);
+
+    // Shell casing bounce restitution: 0.4 for bullets (0x10016810), 0.6 for shotgun (0x100163d0).
+    map.debris_fragments.borrow_mut().clear();
+    map.spawn_shell_casing([0.0; 3], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], false);
+    map.spawn_shell_casing([0.0; 3], [1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], true);
+    let frags = map.debris_fragments.borrow();
+    assert_eq!(frags.len(), 2);
+    assert!((frags[0].restitution - 0.4).abs() < 1e-6);
+    assert!((frags[1].restitution - 0.6).abs() < 1e-6);
+}

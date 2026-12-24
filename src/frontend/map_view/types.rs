@@ -1280,12 +1280,14 @@ pub(super) struct DebrisFragment {
     pub(super) ttl: f32,
     pub(super) trail_accum: f32,
     pub(super) bounced_once: bool,
+    pub(super) restitution: f32,
 }
 
 #[derive(Clone, Debug)]
 pub(super) struct SmokeTrailPuff {
     pub(super) pos: [f32; 3],
     pub(super) radius: f32,
+    pub(super) grow_per_frame: f32,
     pub(super) angle_rad: f32,
     pub(super) start_time: f32,
     pub(super) end_time: f32,
