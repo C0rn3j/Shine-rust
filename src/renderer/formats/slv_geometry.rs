@@ -98,6 +98,8 @@ pub struct CompiledFlare {
 }
 
 impl Surface {
+    pub fn uv_normalized(&self) -> bool { word(&self.disk_record, 120) != 0 }
+
     /// Face +0x80 links a kind-4 world effect. RendOGL 2002bab7 reads
     /// the compiled offset and color directly, including on split faces.
     pub fn flare_index(&self, surfaces: &[Surface]) -> Option<usize> {
@@ -181,7 +183,9 @@ impl LitGeometry {
 pub struct TextureInfo {
     pub vectors: [[f32; 4]; 2],
     pub flags: u32,
-    pub source_word_24: u32,
+    pub light_value: i32,
+    /// v50 only. The compiler stores -1 for no successor.
+    pub next_texture_info: Option<i32>,
     pub name: Vec<u8>,
 }
 
@@ -200,6 +204,7 @@ pub struct PatchMesh {
 pub struct SurfaceMesh {
     pub texture_info: usize,
     pub kind: i32,
+    pub uv_normalized: bool,
     pub lightmap: i32,
     pub vertices: Vec<Vertex>,
     pub indices: Vec<u32>,
@@ -252,9 +257,9 @@ pub fn lightflow_mesh_maxima(meshes: &[SurfaceMesh], infos: &[TextureInfo],
 
 /// UV normalization in ResolveBspSurfaceMaterials for face and patch elements.
 /// Triangle-soup elements are not adjusted by the recovered block.
-pub fn base_texture_uv(kind: i32, uv: [f32; 2], width: u32, height: u32) -> Option<[f32; 2]> {
+pub fn base_texture_uv(kind: i32, normalized: bool, uv: [f32; 2], width: u32, height: u32) -> Option<[f32; 2]> {
     if width == 0 || height == 0 || uv.iter().any(|v| !v.is_finite()) { return None; }
-    if kind == 1 || kind == 2 {
+    if !normalized && matches!(kind, 1 | 2) {
         Some([uv[0] / width as f32, uv[1] / height as f32])
     } else {
         Some(uv)
@@ -276,6 +281,22 @@ pub fn use_animated_wall_pass(has_material: bool, has_frames: bool) -> bool {
 
 fn word(b: &[u8], offset: usize) -> u32 {
     u32::from_le_bytes(b[offset..offset + 4].try_into().unwrap())
+}
+
+fn parse_texture_info(r: &[u8]) -> Result<TextureInfo, GeometryError> {
+    let (name, next_texture_info) = match r.len() {
+        76 => (&r[40..72], Some(word(r, 72) as i32)),
+        104 => (&r[40..], None),
+        _ => return Err(GeometryError::BadLump("STexInfo")),
+    };
+    let end = name.iter().position(|&b| b == 0).ok_or(GeometryError::BadLump("STexInfo name"))?;
+    let mut vectors = [[0.0; 4]; 2];
+    for (i, value) in vectors.iter_mut().flatten().enumerate() {
+        *value = f32::from_bits(word(r, i * 4));
+        if !value.is_finite() { return Err(GeometryError::BadLump("STexInfo")); }
+    }
+    Ok(TextureInfo { vectors, flags: word(r, 32), light_value: word(r, 36) as i32,
+        name: name[..end].to_vec(), next_texture_info })
 }
 fn range(first: i32, count: i32, max: usize, name: &'static str)
     -> Result<std::ops::Range<usize>, GeometryError>
@@ -314,7 +335,8 @@ impl Geometry {
             }
             (vertices, indices)
         };
-        Ok(Some(SurfaceMesh { texture_info, kind: surface.kind, lightmap: surface.lightmap, vertices, indices }))
+        Ok(Some(SurfaceMesh { texture_info, kind: surface.kind, uv_normalized: surface.uv_normalized(),
+            lightmap: surface.lightmap, vertices, indices }))
     }
 
     /// Uniform quadratic Bézier approximation. The original renderer uses
@@ -634,18 +656,7 @@ impl Geometry {
         let raw = read("STexInfo")?;
         let stride = if word(&header, 4) == 50 { 76 } else { 104 };
         if raw.len() % stride != 0 { return Err(GeometryError::BadLump("STexInfo")); }
-        let mut texture_info = Vec::with_capacity(raw.len() / stride);
-        for r in raw.chunks_exact(stride) {
-            let mut vectors = [[0.0; 4]; 2];
-            for (i, value) in vectors.iter_mut().flatten().enumerate() {
-                *value = f32::from_bits(word(r, i * 4));
-                if !value.is_finite() { return Err(GeometryError::BadLump("STexInfo")); }
-            }
-            let name = &r[40..];
-            let end = name.iter().position(|&b| b == 0).ok_or(GeometryError::BadLump("STexInfo name"))?;
-            texture_info.push(TextureInfo { vectors, flags: word(r, 32),
-                source_word_24: word(r, 36), name: name[..end].to_vec() });
-        }
+        let texture_info = raw.chunks_exact(stride).map(parse_texture_info).collect::<Result<Vec<_>, _>>()?;
         let raw = read("SVertexes")?;
         if raw.len() % 44 != 0 { return Err(GeometryError::BadLump("SVertexes")); }
         let mut vertices = Vec::with_capacity(raw.len() / 44);
@@ -716,12 +727,27 @@ mod tests {
     }
 
     #[test]
+    fn texture_name_ends_before_v50_link_only() {
+        let mut r = [0; 104];
+        r[40..73].fill(b'x');
+        let v51 = parse_texture_info(&r).unwrap();
+        assert_eq!(v51.name.len(), 33);
+        assert_eq!(v51.next_texture_info, None);
+        r[72..76].copy_from_slice(&7i32.to_le_bytes());
+        assert!(parse_texture_info(&r[..76]).is_err());
+        r[71] = 0;
+        assert_eq!(parse_texture_info(&r[..76]).unwrap().next_texture_info, Some(7));
+    }
+
+    #[test]
     fn base_uvs_scale_only_faces_and_patches() {
-        assert_eq!(base_texture_uv(1, [64.0, 96.0], 128, 64), Some([0.5, 1.5]));
-        assert_eq!(base_texture_uv(2, [64.0, 96.0], 128, 64), Some([0.5, 1.5]));
-        assert_eq!(base_texture_uv(3, [64.0, 96.0], 128, 64), Some([64.0, 96.0]));
-        assert_eq!(base_texture_uv(1, [1.0, 2.0], 0, 64), None);
-        assert_eq!(base_texture_uv(1, [f32::NAN, 2.0], 1, 1), None);
+        for kind in [1, 2] {
+            assert_eq!(base_texture_uv(kind, false, [64., 96.], 128, 64), Some([0.5, 1.5]));
+            assert_eq!(base_texture_uv(kind, true, [0.5, 1.5], 128, 64), Some([0.5, 1.5]));
+        }
+        assert_eq!(base_texture_uv(3, false, [64., 96.], 128, 64), Some([64., 96.]));
+        assert_eq!(base_texture_uv(1, false, [1., 2.], 0, 64), None);
+        assert_eq!(base_texture_uv(1, true, [f32::NAN, 2.], 1, 1), None);
     }
 
     #[test]
@@ -836,9 +862,9 @@ mod tests {
 
     #[test]
     fn lightflow_maxima_follow_connected_matching_effectors() {
-        let info = |name: &[u8]| TextureInfo { vectors: [[0.0; 4]; 2], flags: 0, source_word_24: 0, name: name.to_vec() };
+        let info = |name: &[u8]| TextureInfo { vectors: [[0.0; 4]; 2], flags: 0, light_value: 0, next_texture_info: None, name: name.to_vec() };
         let mesh = |texture_info, zs: &[f32]| SurfaceMesh {
-            texture_info, kind: 1, lightmap: -1,
+            texture_info, kind: 1, uv_normalized: true, lightmap: -1,
             vertices: zs.iter().map(|&z| Vertex { position: [0.0, 0.0, z], texture_uv: [0.0; 2],
                 lightmap_uv: [0.0; 2], normal: [0.0; 3], color: [255; 4] }).collect(),
             indices: vec![],

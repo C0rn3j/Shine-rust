@@ -5,7 +5,7 @@
 //! texture-info pointers are not recovered here. Do not pass these to Shine.
 
 use super::slv::{CollisionData, SlvMetadata};
-use super::slv_geometry::Geometry;
+use super::slv_geometry::{Geometry, TextureInfo};
 
 #[repr(C)]
 #[derive(Clone, Debug, Default)]
@@ -233,6 +233,19 @@ pub struct TextureInfo32 {
     pub words: [u32; 12],
 }
 
+impl From<&TextureInfo> for TextureInfo32 {
+    fn from(info: &TextureInfo) -> Self {
+        // LoadBspTextureInfo: reserved word, two projections, flags,
+        // then name and effector pointers (unbound in this scaffold).
+        let mut words = [0; 12];
+        for (dst, src) in words[1..9].iter_mut().zip(info.vectors.iter().flatten()) {
+            *dst = src.to_bits();
+        }
+        words[9] = info.flags;
+        Self { words }
+    }
+}
+
 /// Owns the data needed by the engine's BSP collision and map setup paths.
 /// This remains incomplete until renderer surfaces and the model ABI are wired.
 pub struct OwnedLevel32 {
@@ -250,17 +263,8 @@ impl OwnedLevel32 {
         let submodels = submodel_records(&prepared.metadata,
             prepared.collision.nodes.len(), prepared.collision.leaves.len())?.into_boxed_slice();
         let mut collision = OwnedCollision32::new(&prepared.collision)?;
-        let texture_infos: Box<[TextureInfo32]> = prepared.geometry.texture_info.iter().map(|ti| {
-            let mut words = [0u32; 12];
-            for r in 0..2 {
-                for c in 0..4 {
-                    words[r * 4 + c] = ti.vectors[r][c].to_bits();
-                }
-            }
-            words[8] = ti.flags;
-            words[9] = ti.source_word_24;
-            TextureInfo32 { words }
-        }).collect::<Vec<_>>().into_boxed_slice();
+        let texture_infos: Box<[TextureInfo32]> = prepared.geometry.texture_info.iter()
+            .map(TextureInfo32::from).collect();
         let fallback_texture = Box::new(TextureInfo32::default());
         let ptr = |p: usize| u32::try_from(p).map_err(|_| RuntimeError::InvalidAddress);
         let fallback_ptr = ptr(&*fallback_texture as *const TextureInfo32 as usize)?;
@@ -491,6 +495,17 @@ impl PartialCollision32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn texture_info_matches_collision_surface_offsets() {
+        let info = TextureInfo { vectors: [[1., 2., 3., 4.], [5., 6., 7., 8.]],
+            flags: 0x0200_0000, light_value: 200, next_texture_info: Some(-1), name: vec![] };
+        let record = TextureInfo32::from(&info);
+        assert_eq!(std::mem::size_of_val(&record), 48);
+        assert_eq!(record.words[0], 0);
+        assert_eq!(record.words[1..9], [1f32, 2., 3., 4., 5., 6., 7., 8.].map(f32::to_bits));
+        assert_eq!(record.words[9..], [info.flags, 0, 0]);
+    }
     use std::mem::{offset_of, size_of};
 
     #[test]

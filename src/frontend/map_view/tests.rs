@@ -2250,7 +2250,7 @@ fn pickup_drop_uses_box_extent_and_keeps_start_solid_or_missing_floor() {
     ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
     let leaf = Leaf { cluster: 0, area: 0, bounds_min: [-1000; 3], bounds_max: [1000; 3],
         first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 0 };
-    let collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+    let collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1, surface_flags: 0 }).collect(),
         brushes: vec![[0, 6, 1]], leaf_brushes: vec![0], leaves: vec![leaf], nodes: vec![] };
     let min = [-2., -2., -5.];
     let max = [2., 2., 5.];
@@ -2457,7 +2457,7 @@ fn rotator_pushes_or_damages_when_blocked() {
         ([0., 1., 0.], 3.), ([0., -1., 0.], 3.),
         ([0., 0., 1.], 40.), ([0., 0., -1.], 40.),
     ].into_iter().map(|(normal, distance)| Plane { normal, distance, source_type: 3, sign_bits: 0 }).collect();
-    map.collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+    map.collision = CollisionData { planes, brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1, surface_flags: 0 }).collect(),
         brushes: vec![[0, 6, 1]], leaf_brushes: vec![0],
         leaves: vec![leaf(0, 0, 0, 0), leaf(0, 0, 1, 0)], nodes: vec![] };
     map.first_node = !0;

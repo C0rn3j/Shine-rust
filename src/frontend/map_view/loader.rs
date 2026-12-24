@@ -1693,6 +1693,7 @@ where
                 crate::renderer::formats::slv_geometry::SurfaceMesh {
                     texture_info: ti,
                     kind: surf_rec.kind,
+                    uv_normalized: surf_rec.uv_normalized(),
                     lightmap: surf_rec.lightmap,
                     vertices: patch_mesh.vertices,
                     indices: patch_mesh.indices,

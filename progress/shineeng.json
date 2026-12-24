@@ -2359,12 +2359,14 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/renderer/formats/slv.rs::trace_convex_brush"
+        "src/renderer/formats/slv.rs::trace_convex_brush",
+        "src/renderer/formats/slv.rs::trace_world_brushes_with_texinfo"
       ],
       "evidence": [
-        "src/renderer/formats/slv.rs::swept_box_brush_clips_entry_and_reports_inside"
+        "src/renderer/formats/slv.rs::swept_box_brush_clips_entry_and_reports_inside",
+        "src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates"
       ],
-      "notes": "Ports convex brush interval clipping with box offsets and entry epsilon only. Surface flags, material-dependent rejection, trace aggregation, BSP traversal, and runtime equivalence remain unimplemented; movement does not yet use this helper."
+      "notes": "Convex brush clipping uses box offsets and entry epsilon. BSP sweeps reject entry sides flagged 0x02000000 unless the mask equals 0x02010103. TransHole alpha sampling and runtime equivalence remain unverified."
     },
     "0x12a360": {
       "implementation": "candidate",

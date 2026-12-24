@@ -26,6 +26,22 @@
       ],
       "notes": "Parses 72-byte OGLBspDiskFog (SFog) records into 0-indexed BspFogVolume entries (OG stores at 1-based index with slot 0 unused)."
     },
+    "0xfca0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/renderer/formats/slv.rs::from_world"],
+      "evidence": ["src/renderer/formats/slv.rs::light_grid_snaps_expanded_bounds"],
+      "notes": "Snaps expanded world bounds to 64x64x128 grid spacing and checks the eight-byte sample count."
+    },
+    "0x10150": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/renderer/formats/slv_geometry.rs::parse_texture_info", "src/renderer/formats/slv_runtime.rs::from"],
+      "evidence": ["src/renderer/formats/slv_runtime.rs::texture_info_matches_collision_surface_offsets", "src/renderer/formats/slv_geometry.rs::texture_name_ends_before_v50_link_only", "src/renderer/formats/slv_geometry.rs::parses_shipped_maps"],
+      "notes": "Separates v50 linked indices from names and preserves v51 names. PE32 projection starts at +4 and flags at +36. Name and effector pointers remain unbound."
+    },
     "0x10490": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -103,6 +119,7 @@
         "src/renderer/formats/resource.rs::simple_wall_script_texture",
         "src/renderer/formats/resource.rs::wall_script_texture",
         "src/renderer/formats/slv_geometry.rs::base_texture_uv",
+        "src/renderer/formats/slv_geometry.rs::uv_normalized",
         "src/renderer/formats/slv_geometry.rs::preview_wall_color",
         "src/renderer/formats/slv_geometry.rs::lightflow_mesh_maxima",
         "src/renderer/formats/resource.rs::lightflow_wall_preview",

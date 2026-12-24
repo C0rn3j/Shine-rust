@@ -645,7 +645,7 @@ impl WindowContext {
                         (gl.ui.color)(color[0], color[1], color[2], color[3]);
                         if let Some((_, w, h, _, _, _, _, _)) = material {
                             let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
-                                mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
+                                mesh.kind, mesh.uv_normalized, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                             texcoord(uv[0], uv[1]);
                         } else {
                             texcoord(v.lightmap_uv[0], v.lightmap_uv[1]);
@@ -703,7 +703,7 @@ impl WindowContext {
             for &i in &mesh.indices {
                 let v = &mesh.vertices[i as usize];
                 let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
-                    mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
+                    mesh.kind, mesh.uv_normalized, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                 texcoord(uv[0], uv[1]);
                 vertex(v.position[0], v.position[1], v.position[2]);
             }
@@ -788,7 +788,7 @@ impl WindowContext {
             for &i in &mesh.indices {
                 let v = &mesh.vertices[i as usize];
                 let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
-                    mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
+                    mesh.kind, mesh.uv_normalized, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                 texcoord(uv[0], uv[1]);
                 vertex(v.position[0], v.position[1], v.position[2]);
             }
@@ -831,7 +831,7 @@ impl WindowContext {
                     (gl.ui.color)(255, 255, 255, alpha);
                 }
                 let uv = shine_launcher::renderer::formats::slv_geometry::base_texture_uv(
-                    mesh.kind, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
+                    mesh.kind, mesh.uv_normalized, v.texture_uv, w as u32, h as u32).unwrap_or([0.0, 0.0]);
                 let uv = if lava.get(mesh.texture_info).copied().flatten().is_some() {
                     shine_launcher::renderer::formats::resource::lava_preview_uv(uv, v.position, render_time)
                 } else { uv };

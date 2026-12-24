@@ -1398,7 +1398,7 @@ pub const PLAYER_EYE_HEIGHT: f32 = 48.0;
 // ServerProcessClientMoveCommand tests current time strictly after it.
 pub(super) const BOT_RESPAWN_DELAY: f32 = 2.0;
 // ServerProcessClientMoveCommand passes this mask to player movement.
-pub(super) const CONTENTS_SOLID_MASK: u32 = 0x0201_0103;
+pub(super) const CONTENTS_SOLID_MASK: u32 = crate::renderer::formats::slv::PLAYER_MOVE_MASK;
 pub(super) const CONTENTS_LAVA: u32 = 0x8;
 pub(super) const CONTENTS_SLIME: u32 = 0x10;
 pub(super) const CONTENTS_WATER: u32 = 0x20;

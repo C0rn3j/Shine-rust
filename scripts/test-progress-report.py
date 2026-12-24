@@ -147,6 +147,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "35520", "address": "20035520", "name": "TestBoxAgainstPatchCollision"},
                           {"rva": "1a80", "address": "20001a80", "name": "RotateVectorAroundAxis"},
                           {"rva": "f870", "address": "2000f870", "name": "LoadBspFogVolumes"},
+                          {"rva": "fca0", "address": "2000fca0", "name": "OGLBspModel::LoadBspLightGrid"},
+                          {"rva": "10150", "address": "20010150", "name": "LoadBspTextureInfo"},
                           {"rva": "10d30", "address": "20010d30", "name": "LoadBspSurfaces"},
                           {"rva": "15840", "address": "20015840", "name": "rendogl_15840"},
                           {"rva": "17820", "address": "20017820", "name": "rendogl_17820"},

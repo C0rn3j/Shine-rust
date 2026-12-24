@@ -375,9 +375,9 @@ from `(64,64,128)`, compute `lo = ceil((worldMin-1)/s)` and
 `hi = floor((worldMax+1)/s)` using model zero's disk bounds. The first
 coordinate is `lo*s`, count `hi-lo+1` (`200123b0`, `2000fca0`). X varies
 fastest: byte offset `8*(x + nx*(y + ny*z))` for zero-based grid indices.
-`enter.SLV` has `30 × 56 × 10` samples (134,400 bytes). The Rust reader
-uses unexpanded bounds. Both calculations give the same dimensions for
-all 31 maps; they can differ near a grid boundary.
+`enter.SLV` has `30 × 56 × 10` samples (134,400 bytes). Omitting the
+expansion happens to give the same dimensions on all 31 maps, but can
+drop an outer sample when the disk bounds lie within one unit of it.
 
 Each sample has ambient RGB at `+0`, direct RGB at `+3`, polar angle at
 `+6` and azimuth at `+7`, all bytes. `20049420` skips black ambient

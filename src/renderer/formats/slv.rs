@@ -193,21 +193,24 @@ impl BspLightGrid {
         let Some(world) = submodels.first() else {
             return Ok(None);
         };
+        Self::from_world(world, &raw)
+    }
+
+    fn from_world(world: &Submodel, raw: &[u8]) -> Result<Option<Self>, SlvError> {
         const SPACING: [f32; 3] = [64.0, 64.0, 128.0];
         let mut origin = [0.0f32; 3];
         let mut dims = [0usize; 3];
         for i in 0..3 {
-            // `parse_submodels` expands bounds by 1.0 on each side.
-            let wmin = world.bounds_min[i] + 1.0;
-            let wmax = world.bounds_max[i] - 1.0;
+            // LoadBspLightGrid snaps the already expanded runtime bounds.
+            let wmin = world.bounds_min[i];
+            let wmax = world.bounds_max[i];
             let min_g = (wmin / SPACING[i]).ceil() * SPACING[i];
             let max_g = (wmax / SPACING[i]).floor() * SPACING[i];
             origin[i] = min_g;
-            let count = ((max_g - min_g) / SPACING[i]).round() as isize + 1;
-            if count <= 0 {
+            if max_g < min_g {
                 return Ok(None);
             }
-            dims[i] = count as usize;
+            dims[i] = (((max_g - min_g) / SPACING[i]).round() as usize).saturating_add(1);
         }
         let expected = dims[0].saturating_mul(dims[1]).saturating_mul(dims[2]);
         if raw.len() != expected.saturating_mul(8) {
@@ -257,7 +260,7 @@ impl BspLightGrid {
 pub struct CollisionData {
     pub planes: Vec<Plane>,
     pub brush_sides: Vec<BrushSide>,
-    /// Raw disk words, since the engine-visible meaning of all fields is not yet established.
+    /// First side, side count and contents mask.
     pub brushes: Vec<[i32; 3]>,
     pub leaf_brushes: Vec<i32>,
     pub leaves: Vec<Leaf>,
@@ -273,7 +276,10 @@ pub struct Plane {
 }
 
 #[derive(Debug)]
-pub struct BrushSide { pub plane: usize, pub texture_info: i32 }
+pub struct BrushSide { pub plane: usize, pub texture_info: i32, pub surface_flags: u32 }
+
+pub const PLAYER_MOVE_MASK: u32 = 0x0201_0103;
+const SURF_SKIP_NON_PLAYER_TRACE: u32 = 0x0200_0000;
 
 #[derive(Debug)]
 pub struct Leaf {
@@ -444,12 +450,17 @@ impl CollisionData {
                     .map(|side| self.planes.get(side.plane).copied().ok_or(SlvError::InvalidReference("brush side plane")))
                     .collect::<Result<Vec<_>, _>>()?;
                 if let Some((hit, plane_idx)) = trace_convex_brush_with_plane_index(&planes, start, end, min, max) {
+                    // ShineEng 10129e2e filters the selected entry side only.
+                    let side = plane_idx.map(|pi| &sides[pi]);
+                    if mask != PLAYER_MOVE_MASK && side.is_some_and(|s| s.surface_flags & SURF_SKIP_NON_PLAYER_TRACE != 0) {
+                        continue;
+                    }
                     result.start_solid |= hit.start_solid;
                     result.all_solid |= hit.all_solid;
                     if hit.fraction < result.fraction {
                         result.fraction = hit.fraction;
                         result.normal = hit.normal;
-                        best_texinfo = plane_idx.and_then(|pi| sides.get(pi)).map(|s| s.texture_info);
+                        best_texinfo = side.map(|s| s.texture_info);
                     }
                 }
             }
@@ -565,7 +576,8 @@ impl CollisionData {
         let version = word(&header[4..]);
         if version != 50 && version != 51 { return Err(SlvError::UnsupportedVersion(version)); }
         let tex = read("STexInfo")?;
-        let tex_count = records(&tex, if version == 50 { 76 } else { 104 }, "STexInfo")?.len();
+        let stride = if version == 50 { 76 } else { 104 };
+        let tex_count = records(&tex, stride, "STexInfo")?.len();
 
         let raw = read("SPlanes")?;
         let mut planes = Vec::new();
@@ -584,8 +596,11 @@ impl CollisionData {
         for r in records(&raw, 8, "SBrushSides")? {
             let plane = index(signed(r, 0), planes.len(), "brush side plane")?;
             let texture_info = signed(r, 4);
-            if texture_info >= 0 { index(texture_info, tex_count, "brush side texture")?; }
-            brush_sides.push(BrushSide { plane, texture_info });
+            let surface_flags = if texture_info < 0 { 0 } else {
+                let i = index(texture_info, tex_count, "brush side texture")?;
+                word(&tex[i * stride + 32..])
+            };
+            brush_sides.push(BrushSide { plane, texture_info, surface_flags });
         }
         let raw = read("SBrushes")?;
         let brushes = records(&raw, 12, "SBrushes")?.map(|r| three(r, 0)).collect::<Vec<_>>();
@@ -680,7 +695,8 @@ mod tests {
         }).collect();
         let data = CollisionData {
             planes,
-            brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: -1 }).collect(),
+            brush_sides: (0..6).map(|plane| BrushSide { plane, texture_info: plane as i32,
+                surface_flags: if plane == 1 { SURF_SKIP_NON_PLAYER_TRACE } else { 0 } }).collect(),
             brushes: vec![[0, 6, 1]], leaf_brushes: vec![0, 0],
             leaves: vec![Leaf { cluster: 0, area: 0, bounds_min: [0; 3], bounds_max: [0; 3],
                 first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 2, source_2c: 0 }],
@@ -688,9 +704,27 @@ mod tests {
         };
         let trace = |mask| data.trace_world_brushes(
             [-5., 5., 5.], [5., 5., 5.], [-1.; 3], [1.; 3], -1, mask).unwrap();
-        assert!((trace(1).fraction - 0.39875).abs() < 0.00001);
-        assert_eq!(trace(1).normal, [-1., 0., 0.]);
+        assert!((trace(PLAYER_MOVE_MASK).fraction - 0.39875).abs() < 0.00001);
+        assert_eq!(trace(PLAYER_MOVE_MASK).normal, [-1., 0., 0.]);
+        assert_eq!(trace(1).fraction, 1.0);
+        assert_eq!(trace(PLAYER_MOVE_MASK | 4).fraction, 1.0);
+        let opposite = data.trace_world_brush_texture_info(
+            [15., 5., 5.], [5., 5., 5.], [-1.; 3], [1.; 3], -1, 1).unwrap();
+        assert_eq!(opposite.1, Some(0));
         assert_eq!(trace(2).fraction, 1.0);
+    }
+
+    #[test]
+    fn light_grid_snaps_expanded_bounds() {
+        let mut disk = [0; MODEL_SIZE];
+        for (i, v) in [-63.5f32, 0., 0., 63.5, 0., 127.5].into_iter().enumerate() {
+            disk[i*4..i*4+4].copy_from_slice(&v.to_le_bytes());
+        }
+        let world = &parse_submodels(&disk).unwrap()[0];
+        let grid = BspLightGrid::from_world(world, &[0; 48]).unwrap().unwrap();
+        assert_eq!(grid.origin, [-64., 0., 0.]);
+        assert_eq!(grid.dims, [3, 1, 2]);
+        assert!(BspLightGrid::from_world(world, &[0; 8]).unwrap().is_none());
     }
 
     #[test]
@@ -772,7 +806,7 @@ mod tests {
     fn point_contents_uses_brush_planes_and_solid_leaf() {
         let mut data = CollisionData {
             planes: vec![Plane { normal: [1., 0., 0.], distance: 1., source_type: 0, sign_bits: 0 }],
-            brush_sides: vec![BrushSide { plane: 0, texture_info: -1 }],
+            brush_sides: vec![BrushSide { plane: 0, texture_info: -1, surface_flags: 0 }],
             brushes: vec![[0, 1, 0x20]], leaf_brushes: vec![0],
             leaves: vec![Leaf { cluster: 0, area: 0, bounds_min: [0;3], bounds_max: [0;3],
                 first_leaf_face: 0, leaf_face_count: 0, source_28: 0, source_2a: 1, source_2c: 7 }],
