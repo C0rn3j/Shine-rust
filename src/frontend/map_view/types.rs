@@ -1250,6 +1250,8 @@ pub(super) struct TargetSpeaker {
 #[derive(Clone, Debug)]
 pub(super) struct BreakableBrush {
     pub(super) model: usize,
+    pub(super) first_node: i32,
+    pub(super) origin: [f32; 3],
     pub(super) bounds_min: [f32; 3],
     pub(super) bounds_max: [f32; 3],
     pub(super) health: f32,
@@ -1260,6 +1262,16 @@ pub(super) struct BreakableBrush {
     pub(super) target: Option<String>,
     pub(super) sound_start: Option<String>,
     pub(super) broken: bool,
+}
+
+impl BreakableBrush {
+    pub(super) fn local_point(&self, point: [f32; 3]) -> [f32; 3] {
+        std::array::from_fn(|i| point[i] - self.origin[i])
+    }
+
+    pub(super) fn intersects(&self, min: [f32; 3], max: [f32; 3]) -> bool {
+        !self.broken && (0..3).all(|i| max[i] >= self.bounds_min[i] && min[i] <= self.bounds_max[i])
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

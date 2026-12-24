@@ -3075,6 +3075,39 @@ fn enter_teleporter_railing_intersects_whole_player_box() {
 }
 
 #[test]
+fn glass_blocks_player_until_destroyed_and_again_after_respawn() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("tmm_ctf", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let start = [1454., 1704., 144.];
+    let end = [1534., 1704., 144.];
+    let center = [1494., 1704., 144.];
+    let hit = map.trace_player_box(start, end, &[]).unwrap();
+    assert!(!hit.start_solid && hit.fraction < 0.5 && hit.normal[0] < -0.9, "{hit:?}");
+    assert!(map.box_solid(center, PLAYER_RADIUS, PLAYER_HEIGHT));
+    let eye = [1454., 1704., 176.];
+    assert!(map.damage_breakable_ray(eye, [1., 0., 0.], 80., 10000).unwrap().1);
+    let clear = map.trace_player_box(start, end, &[]).unwrap();
+    assert_eq!(clear.fraction, 1., "{clear:?}");
+    assert!(!map.box_solid(center, PLAYER_RADIUS, PLAYER_HEIGHT));
+    map.step_breakables(10.);
+    assert_eq!(map.trace_player_box(start, end, &[]).unwrap().fraction, hit.fraction);
+    assert!(map.box_solid(center, PLAYER_RADIUS, PLAYER_HEIGHT));
+}
+
+#[test]
+fn refinery_glass_uses_entity_origin_for_collision_and_damage() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("Refinery", &data.join("Maps"), Some(data), |_| None).unwrap();
+    // Sample inside the narrow window, away from its solid frame.
+    let center = [-152., 413., 160.];
+    assert!(map.box_solid(center, 2., 8.));
+    assert!(map.damage_breakable_ray([-152., 403., 160.], [0., 1., 0.], 20., 10000).unwrap().1);
+    assert!(!map.box_solid(center, 2., 8.));
+}
+
+#[test]
 fn enter_breakable_lights_composite_lightmap_styles() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }

@@ -418,7 +418,10 @@ pub(super) fn parse_breakables(
         let Some(model_str) = ent.get("model") else { continue };
         let Ok(model) = model_str.trim().trim_start_matches('*').parse::<usize>() else { continue };
         if model == 0 || model >= submodels.len() { continue; }
-        let Some((bounds_min, bounds_max)) = resolve_entity_bounds(ent, submodels) else { continue };
+        let sub = &submodels[model];
+        let origin = ent.get("origin").and_then(parse_vec3).unwrap_or([0.0; 3]);
+        let bounds_min = std::array::from_fn(|i| sub.bounds_min[i] + origin[i]);
+        let bounds_max = std::array::from_fn(|i| sub.bounds_max[i] + origin[i]);
         let health = ent.get("inithealth")
             .or_else(|| ent.get("init_health"))
             .or_else(|| ent.get("health"))
@@ -443,6 +446,8 @@ pub(super) fn parse_breakables(
             .map(|s| s.replace('\\', "/"));
         breakables.push(BreakableBrush {
             model,
+            first_node: sub.source_words[0],
+            origin,
             bounds_min,
             bounds_max,
             health,
@@ -1590,7 +1595,7 @@ where
             continue;
         }
         let surf_rec = &lit.geometry.surfaces[idx];
-        let (mesh, patch_source) = if surf_rec.kind == 2 {
+        let (mut mesh, patch_source) = if surf_rec.kind == 2 {
             let threshold = crate::renderer::formats::slv_geometry::Geometry::world_detail_curve_subdivisions(world_detail);
             let Ok(patch_mesh) = lit.geometry.tessellate_patch_adaptive(idx, threshold) else {
                 continue;
@@ -1661,6 +1666,18 @@ where
         let Some((texture_id, blend)) = material else {
             continue;
         };
+        let breakable = breakables.iter().position(|brk| {
+            let words = metadata.submodels[brk.model].source_words;
+            let Ok(start) = usize::try_from(words[1]) else { return false };
+            let Ok(count) = usize::try_from(words[2]) else { return false };
+            start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
+        });
+        if let Some(index) = breakable {
+            let origin = breakables[index].origin;
+            for v in &mut mesh.vertices {
+                v.position = std::array::from_fn(|i| v.position[i] + origin[i]);
+            }
+        }
         for v in &mesh.vertices {
             for axis in 0..3 {
                 min_pt[axis] = min_pt[axis].min(v.position[axis]);
@@ -1776,12 +1793,7 @@ where
                 let Ok(count) = usize::try_from(words[2]) else { return false };
                 start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
             }),
-            breakable: breakables.iter().position(|brk| {
-                let words = metadata.submodels[brk.model].source_words;
-                let Ok(start) = usize::try_from(words[1]) else { return false };
-                let Ok(count) = usize::try_from(words[2]) else { return false };
-                start.checked_add(count).is_some_and(|end| idx >= start && idx < end)
-            }),
+            breakable,
             is_mirror,
             portal_camera: portal_cameras.iter().find_map(|(model, cam)| {
                 let words = metadata.submodels[*model].source_words;

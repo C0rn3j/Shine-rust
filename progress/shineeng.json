@@ -1927,9 +1927,11 @@
       ],
       "evidence": [
         "src/renderer/formats/slv.rs::bsp_brush_trace_uses_mask_and_deduplicates",
-        "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn"
+        "src/frontend/map_view/tests.rs::shipped_enter_world_brush_trace_runs_at_spawn",
+        "src/frontend/map_view/tests.rs::glass_blocks_player_until_destroyed_and_again_after_respawn",
+        "src/frontend/map_view/tests.rs::refinery_glass_uses_entity_origin_for_collision_and_damage"
       ],
-      "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Used by native player movement via the combined trace; original recursive traversal ordering and material filters are not modeled."
+      "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Native player sweeps and occupancy checks include intact func_breakable submodels at their entity origins. Original recursive traversal ordering and material filters are not modeled."
     },
     "0x12c150": {
       "implementation": "candidate",

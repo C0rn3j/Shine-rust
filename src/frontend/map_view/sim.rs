@@ -2788,6 +2788,13 @@ impl LoadedMap {
         if self.patch_collision.iter().any(|patch| patch.overlaps(min, max)) {
             contents |= 1;
         }
+        for brk in &self.breakables {
+            if brk.intersects(min, max) {
+                contents |= self.collision.box_contents(
+                    brk.local_point(min), brk.local_point(max), brk.first_node,
+                ).unwrap_or(0);
+            }
+        }
         for lift in &self.lifts {
             let shift = lift.translation();
             let cur_min: [f32; 3] = std::array::from_fn(|i| lift.bounds_min[i] + lift.direction[i] * lift.offset);
@@ -2817,6 +2824,21 @@ impl LoadedMap {
         let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0];
         let max = [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0];
         let mut result = self.trace_world_box(start, end, min, max)?;
+        // Keep damage rays separate: they check world occlusion up to the pane.
+        let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 1.0);
+        let sweep_max = std::array::from_fn(|i| start[i].max(end[i]) + max[i] + 1.0);
+        for brk in &self.breakables {
+            if !brk.intersects(sweep_min, sweep_max) { continue; }
+            let hit = self.collision.trace_world_brushes(
+                brk.local_point(start), brk.local_point(end), min, max, brk.first_node, CONTENTS_SOLID_MASK,
+            )?;
+            result.start_solid |= hit.start_solid;
+            result.all_solid |= hit.all_solid;
+            if hit.fraction < result.fraction {
+                result.fraction = hit.fraction;
+                result.normal = hit.normal;
+            }
+        }
         for &feet in actors {
             if let Some(hit) = trace_actor_box(start, end, feet) {
                 result.start_solid |= hit.start_solid;
