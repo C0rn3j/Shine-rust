@@ -350,12 +350,16 @@ fn inspect_demo(path: &std::ffi::OsStr) -> std::io::Result<()> {
     let mut max_objects = 0usize;
     let mut kinds_and_models = BTreeSet::new();
     let mut kinds_and_events = BTreeSet::new();
+    let mut fire = shine_launcher::engine::demo::fire::FireState::default();
+    let mut local_fire = BTreeMap::<i16, u64>::new();
+    let mut actor_fire = BTreeMap::<(u16, i16), u64>::new();
     let mut stat_ranges: [(i16, i16); 16] = [(i16::MAX, i16::MIN); 16];
     let mut decode_err: Option<std::io::Error> = None;
 
     loop {
         match session.poll(|event| match event {
             ServerEvent::Context(ctx) => {
+                fire = Default::default();
                 models = ctx.prefix.models.iter().map(|m| String::from_utf8_lossy(m).into_owned()).collect();
                 sounds = ctx.sounds.iter().map(|s| String::from_utf8_lossy(s).into_owned()).collect();
                 println!(
@@ -377,6 +381,10 @@ fn inspect_demo(path: &std::ffi::OsStr) -> std::io::Result<()> {
             }
             ServerEvent::Snapshot(snap) => {
                 snapshots += 1;
+                fire.observe(&snap, |actor, weapon| match actor {
+                    Some(number) => *actor_fire.entry((number, weapon)).or_default() += 1,
+                    None => *local_fire.entry(weapon).or_default() += 1,
+                });
                 if first_time.is_none() {
                     first_time = Some(snap.server_time);
                 }
@@ -411,15 +419,17 @@ fn inspect_demo(path: &std::ffi::OsStr) -> std::io::Result<()> {
     println!("Players ({}): {:?}", player_names.len(), player_names);
     println!("Object (kind, model_index) pairs seen ({}): {:?}", kinds_and_models.len(), kinds_and_models);
     println!("Object (kind, event_id) pairs seen ({}): {:?}", kinds_and_events.len(), kinds_and_events);
+    println!("Local fire events by weapon: {local_fire:?}");
+    println!("Object fire events by (number, weapon): {actor_fire:?}");
     print!("Player stats ranges:");
     for (i, &(lo, hi)) in stat_ranges.iter().enumerate() {
-        if lo != 0 || hi != 0 {
+        if lo <= hi && (lo != 0 || hi != 0) {
             print!(" [{i}]={lo}..{hi}");
         }
     }
     println!();
     if let Some(err) = decode_err {
-        println!("Decode stopped with error: {err}");
+        return Err(err);
     }
     Ok(())
 }

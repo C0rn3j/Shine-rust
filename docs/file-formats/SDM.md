@@ -99,4 +99,18 @@ cargo run --release --bin ShineNative -- --inspect-demo demos/enter-sp-2bots.sdm
 
 The 2,412,970-byte sample contains 27,609 nonempty records and 27,569 empty
 ones. The largest payload is 634 bytes. It ends in `01 00 00 00 02`.
+The inspector uses the playback event tracker to count changes, grouped by
+weapon. The sample gives the following counts:
+
+| Stream | Pistol (0) | Machine gun (1) | Shotgun (2) | Grenade launcher (3) |
+|---|---:|---:|---:|---:|
+| Local player | 245 | 114 | 11 | 2 |
+| Object 462 | 87 | 346 | 10 | 3 |
+| Object 465 | 21 | 439 | 4 | 9 |
+
+Object counts include a fire token present when the actor first appears or
+returns after being absent. A retained token can therefore be counted again
+after a visibility gap. Counts accumulate across all contexts in the file.
+If command decoding fails, the inspector prints partial statistics and exits
+with a nonzero status. Check the exit status before using the counts.
 See [demo research and playback limitations](../DEMOS-HANDOFF.md).

@@ -259,12 +259,14 @@
       "rust": [
         "src/engine/ctf.rs::sound",
         "src/engine/demo/fire.rs::observe",
+        "src/bin/shine_native.rs::inspect_demo",
         "src/frontend/sdl3_window/render.rs::clear_and_swap"
       ],
       "evidence": [
         "src/engine/ctf.rs::audio_events_follow_actions_and_delayed_score_transitions",
         "src/engine/ctf.rs::audio_preserves_multiple_pickups_and_touch_return",
         "src/engine/demo/fire.rs::inherited_tokens_do_not_restart_fire_but_sequence_bits_do",
+        "tests/native_launch.rs::supplied_demo_inspector_distinguishes_models_from_events",
         "src/engine/demo.rs::timedemo_reaches_supplied_final_pose_when_available",
         "src/frontend/sdl3_window/tests.rs::staged_demo_playback"
       ],

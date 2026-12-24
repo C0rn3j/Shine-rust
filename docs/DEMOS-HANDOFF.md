@@ -100,7 +100,10 @@ The inspector reads a file incrementally, preserves empty records, rejects
 truncation and message lengths above 8192, and reports framing counts, context
 metadata, model list, player names, snapshot count/time range, max simultaneous
 objects, separate `(eCLOBType, ModIndex)` and `(eCLOBType, eEvent)` pairs,
-and player stat ranges. It does not verify
+local and per-object fire counts grouped by weapon, and player stat ranges.
+An error decoding commands now returns a failure exit status even when
+all record lengths are valid. Statistics printed before this error cover
+only the decoded prefix. The inspector does not verify
 message contents against an original runtime oracle or render anything. The
 supplied file ends with a one-byte record, so short records must be preserved
 despite the original reader's ten-byte network-header reads.

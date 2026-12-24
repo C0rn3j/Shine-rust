@@ -35,34 +35,41 @@ struct Track {
 }
 
 impl Track {
-    fn update(&mut self, time: f32, token: u16, weapon: u8) {
+    fn update(&mut self, time: f32, token: u16, weapon: u8) -> bool {
         self.shot = self.shot.filter(|s| s.weapon == weapon && time >= s.time && time - s.time < 5.0);
         // Compare all ten bits first: consecutive shots can differ only in
         // bits 8..9, while a delta can retain one event across many snapshots.
-        if token != self.token && token & 0xff == WEAPON_FIRE {
+        let fired = token != self.token && token & 0xff == WEAPON_FIRE;
+        if fired {
             let burst_start = self.shot.filter(|s| time - s.time < 0.2).map_or(time, |s| s.burst_start);
             self.shot = Some(Shot { time, weapon, burst_start });
         }
         self.token = token;
+        fired
     }
 }
 
 #[derive(Default)]
-pub(super) struct FireState {
+pub struct FireState {
     client: Option<u16>,
     local: Track,
     actors: BTreeMap<u16, (u8, u8, Track)>,
 }
 
 impl FireState {
-    pub(super) fn observe(&mut self, snapshot: &Snapshot) {
+    /// Report each changed fire token once, including multiple shots at
+    /// the same timestamp. `None` denotes the local player-state stream;
+    /// `Some(number)` denotes a type-2 object in the snapshot.
+    pub fn observe(&mut self, snapshot: &Snapshot, mut on_fire: impl FnMut(Option<u16>, i16)) {
         let player = &snapshot.player;
         let client = player.client_entity_index();
         if self.client != Some(client) {
             self.local = Track::default();
             self.client = Some(client);
         }
-        self.local.update(snapshot.server_time, player.external_event(), player.active_weapon() as u8);
+        if self.local.update(snapshot.server_time, player.external_event(), player.active_weapon() as u8) {
+            on_fire(None, player.active_weapon());
+        }
         self.actors.retain(|number, (model, spawn, _)| {
             snapshot.objects.get(number).is_some_and(|o| {
                 o.entity_type() == 2 && o.model_index() == *model && o.spawn_count() == *spawn
@@ -71,7 +78,9 @@ impl FireState {
         for obj in snapshot.objects.values().filter(|o| o.entity_type() == 2) {
             let (_, _, track) = self.actors.entry(obj.number)
                 .or_insert_with(|| (obj.model_index(), obj.spawn_count(), Track::default()));
-            track.update(snapshot.server_time, obj.event_id() as u16, obj.weapon());
+            if track.update(snapshot.server_time, obj.event_id() as u16, obj.weapon()) {
+                on_fire(Some(obj.number), i16::from(obj.weapon()));
+            }
         }
     }
 

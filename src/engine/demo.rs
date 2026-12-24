@@ -561,7 +561,7 @@ impl<R: Read> DemoPlayer<R> {
             }
             if let Some(event) = self.queued.pop_front() {
                 match &event {
-                    PlaybackEvent::Snapshot(s) => self.fire.observe(s),
+                    PlaybackEvent::Snapshot(s) => self.fire.observe(s, |_, _| {}),
                     PlaybackEvent::Map(_) => self.fire = Default::default(),
                     _ => {}
                 }

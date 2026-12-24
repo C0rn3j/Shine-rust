@@ -14,6 +14,25 @@ fn supplied_demo_inspector_distinguishes_models_from_events() {
     let events = text.lines().find(|line| line.starts_with("Object (kind, event_id)")).unwrap();
     assert!(models.contains("(2, 49)") && !models.contains("(2, 840)"));
     assert!(events.contains("(2, 840)"));
+    assert!(text.contains("Local fire events by weapon: {0: 245, 1: 114, 2: 11, 3: 2}"));
+    let remote = text.lines().find(|line| line.starts_with("Object fire events")).unwrap();
+    assert!(remote.contains("(462, 1): 346") && remote.contains("(465, 2): 4"));
+}
+
+#[test]
+fn demo_inspector_rejects_malformed_commands_after_valid_framing() {
+    let path = std::env::temp_dir().join(format!("shine-bad-demo-{}.sdm", std::process::id()));
+    let mut demo = vec![0xff; 4];
+    demo.extend_from_slice(&11u32.to_le_bytes());
+    demo.extend_from_slice(&[0; 10]);
+    demo.push(0x1a); // snapshot without its sequence or payload
+    std::fs::write(&path, demo).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineNative"))
+        .arg("--inspect-demo").arg(&path).output().unwrap();
+    std::fs::remove_file(path).unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Cannot inspect demo:"));
+    assert!(!String::from_utf8_lossy(&output.stdout).contains("32767..-32768"));
 }
 
 #[test]
