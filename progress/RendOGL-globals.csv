@@ -263,8 +263,8 @@ address,rva,name,type,size,xref_count,comment
 200a4480,a4480,g_nDraw_entities_enabled,/int,4,1,
 200a4498,a4498,g_cvar_r_NoHWgamma,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoHWgamma (disables hardware gamma ramp capture and upload when non-zero).
 200a44c0,a44c0,g_cvar_r_VertexLight,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_VertexLight (skips static lightmap conversion when non-zero).
-200a44e8,a44e8,g_cvar_r_AmbientLightScale,/pointer,4,1,
-200a4510,a4510,g_cvar_r_DirectLightScale,/pointer,4,1,
+200a44e8,a44e8,g_cvar_r_AmbientLightScale,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_AmbientLightScale (default 0.5; scales sampled lightgrid ambient RGB in SampleWorldAndDynamicLightingAtPoint).
+200a4510,a4510,g_cvar_r_DirectLightScale,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_DirectLightScale (default 1.0; scales sampled lightgrid direct RGB in SampleWorldAndDynamicLightingAtPoint).
 200a4538,a4538,g_cvar_r_ShowLightInfo,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_ShowLightInfo (logs sampled ambient and direct lighting levels when non-zero).
 200a4560,a4560,g_cvar_r_SimpleMipmaps,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_SimpleMipmaps (default ""1""; 1=2x2 box filter, 0=3x3 [1,2,1;2,4,2;1,2,1]/16 weighted filter in UploadRgbaTextureWithMipmaps)."
 200a4588,a4588,g_cvar_r_NoLightStyles,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoLightStyles (disables lightstyle 0..127 lightmap modulation when non-zero).
@@ -278,8 +278,7 @@ address,rva,name,type,size,xref_count,comment
 200a46c8,a46c8,g_cvar_r_NormalsLength,/pointer,4,1,
 200a46f0,a46f0,g_cvar_r_Shadows,/pointer,4,1,
 200a4700,a4700,g_nEnable_stencil_shadows,/int,4,9,
-200a4718,a4718,g_cvar_r_HWLights,/pointer,4,1,
-200a4728,a4728,g_nCvar_r_HWLights,/undefined4,4,4,
+200a4718,a4718,g_cvar_r_HWLights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_HWLights (default 0; enables fixed-function OpenGL hardware lights via ApplyOpenGLDynamicLights).
 200a4740,a4740,g_cvar_r_CompressTextures,/pointer,4,1,
 200a4750,a4750,g_nCvar_r_CompressTextures,/undefined4,4,1,
 200a4768,a4768,g_cvar_r_PalettedTextures,/pointer,4,1,
@@ -525,10 +524,29 @@ address,rva,name,type,size,xref_count,comment
 204ff3e4,4ff3e4,g_flSky_lightning_distance,/float,4,4,"Randomized distance of the active sky lightning strike in [distance_min, distance_max]."
 204ff3e8,4ff3e8,g_render_buffer_system_allocation,/undefined4,4,4,
 204ff3ec,4ff3ec,g_aGlobal_sun_dir,/float[3],12,25,
+204ff420,4ff420,g_pfnAlpha_gen_specular,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for ALPHAGEN_LIGHTING_SPECULAR (ComputeVertexSpecularAlpha 0x20042460).
+204ff424,4ff424,g_pfnAlpha_gen_dyn_specular,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for ALPHAGEN_DYN_LIGHTING_SPECULAR (ComputeVertexSpecularAlphaWithPointLights 0x20042610).
+204ff428,4ff428,g_pfnAlpha_gen_object,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for ALPHAGEN_OBJECT (BatchAlphaFillFromEntityAlpha 0x20043050).
+204ff42c,4ff42c,g_pfnAlpha_gen_one_minus_object,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for ALPHAGEN_ONE_MINUS_OBJECT (BatchAlphaFillFromEntityOneMinusAlpha 0x20043090).
+204ff430,4ff430,g_pfnAlpha_gen_wave,/ghidra-mcp/PFN_WAVEFORM_CB *,4,1,Dispatch slot for ALPHAGEN_WAVE (ApplyAlphaGenWaveformToBatchColors 0x20043280).
+204ff434,4ff434,g_pfnAlpha_gen_vert_decay,/ghidra-mcp/PFN_DECAY_CB *,4,1,Dispatch slot for ALPHAGEN_VERT_DECAY (GenerateVertDecayAlpha 0x200430e0).
+204ff438,4ff438,g_pfnAlpha_gen_time_decay,/ghidra-mcp/PFN_DECAY_CB *,4,1,Dispatch slot for ALPHAGEN_TIME_DECAY (no-op 0x20004950).
+204ff440,4ff440,g_pfnRgb_gen_lighting_diffuse,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for RGBGEN_LIGHTING_DIFFUSE (ComputeDirectionalVertexColor 0x20042c70).
+204ff444,4ff444,g_pfnRgb_gen_dyn_lighting_diffuse,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for RGBGEN_DYN_LIGHTING_DIFFUSE (ComputeDirectionalVertexColorVariant 0x20042df0).
+204ff448,4ff448,g_pfnRgb_gen_specular,/ghidra-mcp/PFN_VOID_CDECL *,4,0,Dispatch slot for RGBGEN_LIGHTING_DIFFUSE_SPECULAR (ComputeVertexSpecularRgb 0x20042aa0).
+204ff44c,4ff44c,g_pfnRgb_gen_fog_single_pass,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for RGBGEN_FOG_SINGLE_PASS (ApplySinglePassFogVertexColors 0x200443b0).
+204ff450,4ff450,g_pfnRgb_gen_fog_two_part_add,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for RGBGEN_FOG_TWO_PART_ADD (ApplyTwoPartFogAdditiveRgb 0x200442b0).
+204ff454,4ff454,g_pfnRgb_gen_fog_two_part_atten,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for RGBGEN_FOG_TWO_PART_ATTEN (ApplyTwoPartFogAttenuationRgb 0x20044350).
+204ff458,4ff458,g_pfnRgb_gen_object,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for RGBGEN_OBJECT (BatchColorFillFromEntityRgba 0x20042f70).
+204ff45c,4ff45c,g_pfnRgb_gen_one_minus_object,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for RGBGEN_ONE_MINUS_OBJECT (BatchColorFillFromEntityRgbaZeroFlag 0x20042fe0).
+204ff460,4ff460,g_pfnRgb_gen_wave,/ghidra-mcp/PFN_WAVEFORM_CB *,4,1,Dispatch slot for RGBGEN_WAVE (ApplyRgbGenWaveformToBatchColors 0x200431e0).
 204ff468,4ff468,g_pfnDeform_bulge,/void *,4,1,Function pointer for DeformVertexes mode 1 (Bulge / ApplyVertexWaveDeformPosition).
 204ff46c,4ff46c,g_pfnDeform_wave,/void *,4,1,Function pointer for DeformVertexes mode 2 (Wave / DeformVerticesAlongNormalsWave).
 204ff470,4ff470,g_pfnDeform_squeeze,/void *,4,1,Function pointer for DeformVertexes mode 3 (Squeeze / DeformVerticesAlongNormalsWaveWithTexcoords).
 204ff474,4ff474,g_pfnDeform_from_center,/void *,4,1,Function pointer for DeformVertexes mode 4 (FromCenter / DeformVerticesFromCenter).
+204ff478,4ff478,g_pfnFog_atten_rgb,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for FOG_ATTEN_RGB (AttenuateVertexRgbByFog 0x200449a0).
+204ff47c,4ff47c,g_pfnFog_atten_alpha,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for FOG_ATTEN_ALPHA (AttenuateVertexAlphaByFog 0x20044bb0).
+204ff480,4ff480,g_pfnFog_atten_rgba,/ghidra-mcp/PFN_VOID_CDECL *,4,1,Dispatch slot for FOG_ATTEN_RGBA (AttenuateVertexRgbaByFog 0x20044d40).
 204ff488,4ff488,g_pCurrent_batch_effector,/ghidra-mcp/OGLEffector *,4,41,
 204ff48c,4ff48c,g_nCurrent_batch_layer_count,/int,4,16,
 204ff490,4ff490,g_dwActive_dlight_mask,/uint,4,10,Bitmask of active dynamic lights illuminating the current render batch.
@@ -584,8 +602,8 @@ address,rva,name,type,size,xref_count,comment
 20542824,542824,g_pfnUnregister_cvar,/void *,4,3,
 20542828,542828,g_pfnRegister_cvar,/void *,4,144,
 2054282c,54282c,g_pfnEngine_register_and_load_sound,/void *,4,6,"Pointer to SoundRegisterAndLoadByName in ShineEng.dll, copied from OGLFactoryInterface +0x78."
-20542830,542830,g_pfnEngine_copy_lightstyle,/void *,4,2,"Pointer to CopyLightStyleEntry in ShineEng.dll, copied from OGLFactoryInterface +0x74."
-20542834,542834,g_pfnSet_lightstyle,/void *,4,2,
+20542830,542830,g_pfnEngine_copy_lightstyle,/ghidra-mcp/PFN_COPY_LIGHTSTYLE *,4,2,Engine callback pointing to CopyLightStyleEntry (0x1013bf10) in ShineEng.dll.
+20542834,542834,g_pfnSet_lightstyle,/ghidra-mcp/PFN_SET_LIGHTSTYLE *,4,2,Engine callback pointing to SetLightStyleString (0x1013bef0) in ShineEng.dll.
 20542838,542838,g_pfnLittle_float,/void *,4,33,Little-endian float swap callback (from OGLFactoryInterface +0x44 / ShineEng.dll 1034d318). 33 xrefs across BSP/SMM/texture loaders.
 2054283c,54283c,g_pfnBig_float,/void *,4,1,Copied from OGLFactoryInterface+0x40 (engine g_pfnBig_float).
 20542840,542840,g_pfnLittle_long,/void *,4,79,Little-endian 32-bit int swap callback (from OGLFactoryInterface +0x3c / ShineEng.dll 1034d320). 79 xrefs across BSP/SMM/texture loaders.
