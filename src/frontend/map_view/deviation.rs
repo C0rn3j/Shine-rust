@@ -67,7 +67,13 @@ impl LoadedMap {
                 let mut vel = p.vel;
                 let mut end = p.ttl;
                 let mut blast = None;
-                let mut settled = grenade && vel == [0.0; 3] && self.point_solid([pos[0], pos[1], pos[2] - 1.0]);
+                let mut settled = grenade
+                    && vel == [0.0; 3]
+                    && matches!(
+                        self.trace_world_box(pos, [pos[0], pos[1], pos[2] - 1.0], [-4.0; 3], [4.0; 3]),
+                        Ok(hit) if hit.start_solid || hit.fraction < 1.0
+                    );
+                let half = if grenade { 4.0 } else { 0.0 };
                 for step in 1..=STEPS {
                     let time = (step - 1) as f32 * TICK;
                     let dt = (end - time).min(TICK);
@@ -77,8 +83,8 @@ impl LoadedMap {
                             next[2] -= 0.5 * p.gravity * dt * dt;
                             vel[2] -= p.gravity * dt;
                         }
-                        if let Ok(hit) = self.trace_world_box(pos, next, [0.0; 3], [0.0; 3])
-                            && (hit.start_solid || hit.fraction < 1.0)
+                        if let Ok(hit) = self.trace_world_box(pos, next, [-half; 3], [half; 3])
+                            && if grenade { hit.fraction < 1.0 } else { hit.start_solid || hit.fraction < 1.0 }
                         {
                             let f = if hit.start_solid { 0.0 } else { hit.fraction };
                             pos = from_fn(|i| pos[i] + (next[i] - pos[i]) * f);

@@ -1990,7 +1990,8 @@ pub(super) fn blaster_spawn_uses_view_right_and_rounds_world_coordinates() {
 impl Projectile {
     pub fn initial_lifetime(weapon_idx: usize) -> f32 {
         match weapon_idx {
-            3 => 2.0,
+            // GrenadeFuseThink (0x1005ec70): detonate after g_cvar_w_grenade_delay (2.2s).
+            3 => 2.2,
             // InitializeBlasterProjectile schedules detonation at server time + 60.
             6 => 60.0,
             _ => 4.0,
@@ -2050,7 +2051,7 @@ pub(super) fn grenade_bounce_matches_og_restitution_and_speed_settle() {
 #[test]
 pub(super) fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults() {
     assert_eq!(Projectile::initial_lifetime(6), 60.0);
-    assert_eq!(Projectile::initial_lifetime(3), 2.0);
+    assert_eq!(Projectile::initial_lifetime(3), 2.2);
     assert_eq!(Projectile::initial_lifetime(5), 4.0);
     let mut projectile = Projectile { weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
         gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0, owner_bot: None };

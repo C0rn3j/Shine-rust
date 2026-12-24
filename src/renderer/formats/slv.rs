@@ -403,8 +403,9 @@ impl CollisionData {
             || !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
             return Err(SlvError::InvalidReference("trace box"));
         }
-        let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 0.125);
-        let sweep_max = std::array::from_fn(|i| start[i].max(end[i]) + max[i] + 0.125);
+        // Match ComputeSweptBoxBounds (0x1012b130): pad swept query AABB by 1.0 unit per axis.
+        let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 1.0);
+        let sweep_max = std::array::from_fn(|i| start[i].max(end[i]) + max[i] + 1.0);
         let mut pending = vec![first_node];
         let mut nodes_seen = vec![false; self.nodes.len()];
         let mut brushes_seen = vec![false; self.brushes.len()];

@@ -420,14 +420,19 @@ impl LoadedMap {
                     remove_indices.push(i);
                     continue;
                 }
-                // ClipVelocityVector with overbounce = 1.0 for bMovement_type == 6.
+                // ClipVelocityVector (0x1011f980) with overbounce = 1.0 for bMovement_type == 6:
+                // only clip when velocity moves into the plane (dot(vel, normal) < 0.0).
                 let n = hit.normal;
                 let backoff = v1[0] * n[0] + v1[1] * n[1] + v1[2] * n[2];
-                let mut clipped = [
-                    v1[0] - n[0] * backoff,
-                    v1[1] - n[1] * backoff,
-                    v1[2] - n[2] * backoff,
-                ];
+                let mut clipped = if backoff < 0.0 {
+                    [
+                        v1[0] - n[0] * backoff,
+                        v1[1] - n[1] * backoff,
+                        v1[2] - n[2] * backoff,
+                    ]
+                } else {
+                    v1
+                };
                 for axis in &mut clipped {
                     if axis.abs() < 0.1 {
                         *axis = 0.0;
