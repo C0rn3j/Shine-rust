@@ -4,6 +4,42 @@ use super::types::*;
 use super::*;
 
 impl LoadedMap {
+    /// SpawnMiscEffectorEntity (1011e360) links client_effect as type 9.
+    /// During playback the server's visible objects supply the instances.
+    pub(crate) fn prepare_demo_sprays(&mut self) {
+        self.particle_sprays.get_mut().retain_mut(|spray| {
+            let Some(name) = spray.client_effect.take() else { return true };
+            self.demo_spray_templates.entry(name)
+                .or_insert_with(|| (spray.config.clone(), spray.texture_id));
+            false
+        });
+    }
+
+    pub(crate) fn update_demo_sprays<'a>(&self, objects: impl Iterator<Item = (u16, u8, u8, &'a [u8], [f32; 3], f32)>) {
+        if self.demo_spray_templates.is_empty() { return; }
+        let mut sprays = self.particle_sprays.borrow_mut();
+        for spray in sprays.iter_mut().filter(|s| s.demo_object.is_some()) {
+            spray.enabled = false;
+        }
+        for (number, spawn, index, name, origin, yaw) in objects {
+            if !origin.iter().all(|v| v.is_finite()) || !yaw.is_finite() { continue; }
+            let key = Some((number, spawn, index));
+            if let Some(spray) = sprays.iter_mut().find(|s| s.demo_object == key) {
+                spray.enabled = true;
+                spray.emitter_origin = origin;
+                spray.entity_yaw_deg = yaw;
+            } else if sprays.len() < 512
+                && let Some((cfg, texture)) = self.demo_spray_templates.get(&name.to_ascii_lowercase())
+            {
+                let mut spray = ParticleSprayInstance::new(origin, yaw, cfg.clone());
+                spray.demo_object = key;
+                spray.texture_id = *texture;
+                sprays.push(spray);
+            }
+        }
+        sprays.retain(|s| s.demo_object.is_none() || s.enabled);
+    }
+
     #[cfg(test)]
     pub(crate) fn player_burst_count(&self) -> usize {
         self.particle_sprays.borrow().iter().filter(|s| s.player_spawn).count()

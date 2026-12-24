@@ -431,6 +431,7 @@ pub struct DemoPlayer<R> {
     deaths: death::Deaths,
     sounds: DemoSoundCatalog,
     models: DemoModelCatalog,
+    effects: Vec<Vec<u8>>,
 }
 
 #[derive(Default)]
@@ -509,6 +510,7 @@ impl<R: Read> DemoPlayer<R> {
             deaths: Default::default(),
             sounds: Default::default(),
             models: Default::default(),
+            effects: Vec::new(),
         })
     }
 
@@ -516,6 +518,15 @@ impl<R: Read> DemoPlayer<R> {
     pub fn model_name(&self, index: u8) -> Option<&str> {
         self.models.get(index)
     }
+
+    /// ServerFindPrecachedEffectorIndex (10057460) returns the table slot.
+    /// 10008460 assigns only positive indices.
+    pub fn effect_name(&self, index: u8) -> Option<&[u8]> {
+        if index == 0 { return None; }
+        self.effects.get(index as usize).map(Vec::as_slice)
+    }
+
+    pub fn has_effect_table(&self) -> bool { !self.effects.is_empty() }
 
     /// Current playback clock in recorded server-time seconds, once initialized.
     pub fn clock(&self) -> Option<f64> {
@@ -620,6 +631,7 @@ impl<R: Read> DemoPlayer<R> {
                 ServerEvent::Context(context) => {
                     self.sounds.context(&context.sounds);
                     self.models.context(&context.prefix.models);
+                    self.effects = context.effects.iter().take(256).map(|(name, _)| name.to_vec()).collect();
                     if let Some(map) = context.prefix.models.iter().find(|name| name.to_ascii_lowercase().ends_with(b".slv")) {
                         self.queued.push_back(PlaybackEvent::Map(String::from_utf8_lossy(map).into_owned()));
                     }
@@ -1133,6 +1145,8 @@ mod tests {
         let (first, done) = player.advance(0.0).unwrap();
         assert!(!done);
         assert!(first.iter().any(|e| matches!(e, PlaybackEvent::Map(name) if name.eq_ignore_ascii_case("enter.slv"))));
+        assert_eq!(player.effect_name(8), Some(b"BurnYN03".as_slice()));
+        assert_eq!(player.effect_name(0), None);
         let times: Vec<_> = first.iter().filter_map(|e| match e {
             PlaybackEvent::Snapshot(s) => Some(s.server_time),
             _ => None,
@@ -1238,7 +1252,7 @@ mod tests {
             ].into(),
             finished: true, clock: None, first_time: None, timedemo_base: None, fire: Default::default(),
             deaths: Default::default(),
-            sounds: Default::default(), models: Default::default(),
+            sounds: Default::default(), models: Default::default(), effects: Vec::new(),
         };
         let (events, done) = player.advance(0.0).unwrap();
         assert_eq!(events.len(), 1);

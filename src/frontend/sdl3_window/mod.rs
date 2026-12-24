@@ -1216,6 +1216,9 @@ impl Sdl3Window {
                         // Hide static map previews; recorded entities come from snapshots.
                         map.bots.clear();
                         map.pickups.clear();
+                        if self.demo_player.as_ref().is_some_and(|p| p.has_effect_table()) {
+                            map.prepare_demo_sprays();
+                        }
                     }
                     self.game_session = None;
                     self.set_relative_mouse(false);
@@ -1322,6 +1325,16 @@ impl Sdl3Window {
                 *frames += 1;
             }
             let frame = player.frame(last);
+            if let Some(map) = self.active_map.as_ref() {
+                map.update_demo_sprays(last.objects.values().filter_map(|obj| {
+                    // ClientUpdateAndQueueSnapshotObject (1000ec40) skips RF_NODRAW.
+                    if obj.entity_type() != 9 || obj.render_fx() & 0x80000 != 0 { return None; }
+                    let index = obj.effector_index();
+                    let name = player.effect_name(index)?;
+                    let (origin, yaw) = frame.entity_pose(obj);
+                    Some((obj.number, obj.spawn_count(), index, name, origin, yaw))
+                }));
+            }
             let (origin, view_angles) = frame.camera();
             if origin.iter().chain(view_angles.iter()).all(|v| v.is_finite()) {
                 self.cam_pos = origin;

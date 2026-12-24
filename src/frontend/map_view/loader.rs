@@ -501,11 +501,11 @@ pub(super) fn parse_client_effect_sprays(
             .unwrap_or(0.0);
         let Some(tokens) = scripts.get(clefname) else { continue };
         let Some(config) = parse_particle_spray_config(tokens) else { continue };
-        sprays.push(ParticleSprayInstance::new(
-            origin,
-            yaw_deg,
-            config,
-        ));
+        let mut spray = ParticleSprayInstance::new(origin, yaw_deg, config);
+        if classname.eq_ignore_ascii_case("client_effect") {
+            spray.client_effect = Some(clefname.as_bytes().to_ascii_lowercase());
+        }
+        sprays.push(spray);
     }
     sprays
 }
@@ -2635,6 +2635,7 @@ where
         teleporter_sprays: std::cell::RefCell::new(teleporter_sprays),
         teleporter_effect_texture,
         particle_sprays: std::cell::RefCell::new(particle_sprays),
+        demo_spray_templates: Default::default(),
         poly_blends,
         sky_planets,
         sun_dir,

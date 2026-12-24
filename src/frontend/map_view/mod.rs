@@ -68,6 +68,7 @@ pub struct LoadedMap {
     teleporter_sprays: std::cell::RefCell<Vec<TeleporterSpray>>,
     teleporter_effect_texture: u32,
     particle_sprays: std::cell::RefCell<Vec<ParticleSprayInstance>>,
+    demo_spray_templates: std::collections::HashMap<Vec<u8>, (ParticleSprayConfig, u32)>,
     poly_blends: Vec<PolyBlendInstance>,
     sky_planets: Vec<PolyBlendInstance>,
     sun_dir: [f32; 3],

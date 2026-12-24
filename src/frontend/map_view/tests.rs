@@ -1812,6 +1812,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         teleporter_sprays: std::cell::RefCell::new(Vec::new()),
         teleporter_effect_texture: 0,
         particle_sprays: std::cell::RefCell::new(Vec::new()),
+        demo_spray_templates: Default::default(),
         poly_blends: Vec::new(),
         sky_planets: Vec::new(),
         sun_dir: [0.441835, 0.56807, 0.694313],
@@ -2827,6 +2828,28 @@ fn refinery_smoke_client_effects_parse_and_step() {
     assert!(smokes[0].config.texture_name.is_some());
     smokes[0].step_with_time(0.05, 0.05, &mut crate::engine::runtime::MsvcrtRandom::seeded(1));
     assert!(!smokes[0].particles.is_empty());
+}
+
+#[test]
+fn enter_demo_only_advances_recorded_client_sprays() {
+    let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&data);
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    map.prepare_demo_sprays();
+    let origin = [576.0, 900.0, 65.0];
+    let fire = (149, 0, 8, b"BurnYN03".as_slice(), origin, 0.0);
+    map.update_demo_sprays(std::iter::once(fire));
+    {
+        let mut sprays = map.particle_sprays.borrow_mut();
+        assert_eq!(sprays.len(), 1);
+        assert_eq!(sprays[0].emitter_origin, origin);
+        sprays[0].step_with_time(0.05, 0.05, &mut map.spray_rng.borrow_mut());
+        assert_eq!(sprays[0].particles.len(), 7);
+    }
+    map.update_demo_sprays(std::iter::once(fire));
+    assert_eq!(map.particle_sprays.borrow()[0].particles.len(), 7);
+    map.update_demo_sprays(std::iter::empty());
+    assert!(map.particle_sprays.borrow().is_empty());
 }
 
 #[test]

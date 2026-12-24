@@ -381,6 +381,8 @@ impl SprayParticle {
 
 #[derive(Clone, Debug)]
 pub(super) struct ParticleSprayInstance {
+    pub(super) client_effect: Option<Vec<u8>>,
+    pub(super) demo_object: Option<(u16, u8, u8)>,
     /// Player spawn remains visible with NoParticles enabled in the original.
     pub(super) player_spawn: bool,
     pub(super) emitter_origin: [f32; 3],
@@ -412,6 +414,8 @@ impl ParticleSprayInstance {
             .is_some_and(|l| l < 0.0)
             .then_some(config.total_particles);
         Self {
+            client_effect: None,
+            demo_object: None,
             player_spawn: false,
             emitter_origin,
             entity_yaw_deg,

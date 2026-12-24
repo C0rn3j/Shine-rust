@@ -252,6 +252,21 @@
       ],
       "notes": "Native startup models zero-size and callback dispatch only; Rust-owned zero-filled storage is not the engine allocator. No DLL oracle, label, ABI, failure or lifetime equivalence. SHINE_RUST_ENGINE=1 selects this scaffold before DLL loading; it is not an engine hook or a playable engine."
     },
+    "0x8460": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/engine/demo/object_state.rs::effector_index",
+        "src/engine/demo.rs::effect_name",
+        "src/frontend/map_view/sim_effects.rs::update_demo_sprays"
+      ],
+      "evidence": [
+        "src/engine/demo.rs::player_paces_supplied_snapshots_when_available",
+        "src/frontend/map_view/tests.rs::enter_demo_only_advances_recorded_client_sprays"
+      ],
+      "notes": "Demo playback resolves positive stored effector indices at +0x1c for type-9 scripted sprays using the recorded effect table. Only sprays with loaded map templates are supported; other effectors and audio are outside this subset."
+    },
     "0x8e40": {
       "implementation": "candidate",
       "verification": "unverified",
