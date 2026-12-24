@@ -1736,8 +1736,8 @@ pub fn base_org_ctrl_item_score_delta_for_persona(
 
 /// Exact OG `R_*_BaseOrgCtrl` (`Baster` `0x1007a100`, `Mario` `0x10080620`,
 /// `Lr300`/`Ron`/`Gregor` shared `0x1008c500`) airborne suppression on category-6
-/// items: subtracts `20000.0` when `(CIdealWorld::field_0x56c & 8) != 0`
-/// (from `CheckBotCanJump` `0x100da6c0`, i.e. airborne/falling) and
+/// items: subtracts `20000.0` when `(CIdealWorld::dwMotion_flags & BOT_AIRBORNE) != 0`
+/// (from `IsBotAirborneOrFalling` at `0x100da6c0`) and
 /// `pMain_objective` is active with a script or target-field procedure.
 /// Generic `AICallback_R_BaseOrgCtrl` (`0x100c2e60`) does not apply this penalty.
 pub fn base_org_ctrl_airborne_item_penalty(
@@ -1753,7 +1753,7 @@ pub fn base_org_ctrl_airborne_item_penalty(
 
 /// Exact OG `R_Baster_BaseOrgCtrl` (`0x1007a100`) airborne suppression on
 /// combat (`category == 1`, subtypes `2..=4`) and movement (`category == 2`,
-/// subtype `!= 3`) rules: subtracts `10000.0` when `(CIdealWorld::field_0x56c & 8) != 0`
+/// subtype `!= 3`) rules: subtracts `10000.0` when `(CIdealWorld::dwMotion_flags & BOT_AIRBORNE) != 0`
 /// and `pMain_objective` is active. `Mario`/`Lr300`/`Ron`/`Gregor`/`Generic`
 /// do not apply this penalty on categories `1`/`2`.
 pub fn base_org_ctrl_airborne_action_penalty(
@@ -1773,7 +1773,7 @@ pub fn base_org_ctrl_airborne_action_penalty(
     }
 }
 
-/// Exact OG `UpdateBotMovementAndAimControls` (`0x100ce580`, line 612 & 1061..1076)
+/// OG `CIdealWorld::UpdateBotMovementAndAimControls` (`0x100ce580`)
 /// per-10Hz-tick yaw/pitch turn clamp for skill digit 4 (`0..=9`):
 /// `((s + 2.0)^2 * 0.5 + 8.0)` degrees per `0.10s` think tick.
 pub fn og_nav_turn_rate_deg(skill: u8) -> f32 {

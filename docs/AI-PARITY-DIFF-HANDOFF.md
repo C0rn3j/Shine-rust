@@ -162,7 +162,7 @@ Cross-checking in Ghidra (`ghidra-htt`):
   - All 5 personas (`Baster`, `Mario`, `LR300`, `Ron`, `Gregor`) + `Generic` ported for `BaseGetItem`, `BaseOrgCtrl`, `FindItem_Think`, `Fighting_Control`, `Fighting` (cat 6 items + cat 1 enemies + `EvaluateEnemyThreatPower` `0x100c11e0`), `FightingEvas`, `FightingPros`, `FightingDuel`, and `TakeItem`.
   - Fixed `PickupKind::Armor` (`0x24 → 0x1d`), missing-model fallback (`b"soldier"` in `2877104`), and `LR300` `R_TakeItem` 2x competing-item double-count (`7eca90d`, eliminating 267-flip 30 Hz ping-ponging on `Cross` and cutting `scf` `261 → 34`).
 - **Airborne `R_*_BaseOrgCtrl` suppression (`f2c2947`, `ab42a82`):**
-  - Verified in Ghidra: `CheckBotCanJump` (`0x100da6c0`, actually an airborne/falling check) writes `CIdealWorld+0x56c` bit 3 via `CheckBotStuckAndJump` (`0x100e2820`).
+  - `CheckBotStuckAndJump` (`0x100e2820`) writes `CIdealWorld::dwMotion_flags` bit 3 from `IsBotAirborneOrFalling` (`0x100da6c0`).
   - Ported `-20000.0` category-6 item suppression (all 5 non-`Generic` personas) and `Baster`'s `-10000.0` combat/movement suppression (`0x1007a100`).
 - **CTF & Domination parity (`d9269c7`, `44dc7c5`, `7603024`, `4796640`, `77025dc`, `9fd6c13`):**
   - `CTF_OB_Carrier` enemy flag override over unarmed weapon detour (`0x10094650`); removed unreachable `bot.stuck_time > 1.5` from `BaseDefender` (`ab42a82`).
@@ -183,9 +183,10 @@ Cross-checking in Ghidra (`ghidra-htt`):
 - **162 newly created functions** saved in `/ShineEng.dll`:
   - 115 created / 138 named `AICallback_<name>` from the 152-entry `.data` table (`0x1017d280..0x1017d9a0`).
   - 25 `.data`/`.rdata` pointer targets + 16 `E8 CALL` targets.
-  - 6 bot/waypoint console commands: `CmdLoadWaypointMap` (`0x1014200b`), `CmdSaveWaypointMap` (`0x10142130`), `CmdLinkSpecialEntitiesToWaypoints` (`0x101423f0`), `CmdClearAllWaypointNodeLinks` (`0x10142420`), `CmdBuildWaypointMap` (`0x10142553`), `SpawnBotFromConsoleCommand` (`0x10143003`).
-- **Globals named & typed (`set_global`):** `g_pBotWaypointGraph` (`0x1032c870`, needs struct type), `g_nNearby_nav_target_count` (`0x1032c97c`), `g_nCtf_base_defender_check_line` (`0x10341a38`), `g_szSv_game_task` (`0x10173854`), `g_nSv_default_task_index` (`0x10173878`), `g_flWaypoint_map_load_time` (`0x10331990`).
-- **Key plate/pre/eol comments added:** `GameRulesSelectGameTypeAndTask` (`0x1004f040`), `AICallback_R_*_TakeItem`, `AICallback_R_Lr300_BaseOrgCtrl` (`0x1008c500`), `AICallback_R_Fighting` (`0x100c2d4e`), `UpdateBotMovementAndAimControls` (`0x100ce580`), `CheckBotCanJump` (`0x100da6c0`), `CheckBotStuckAndJump` (`0x100e2820`), `g_nUseReachableTargetListSearch` (`0x1017d250`, verified `0`).
+  - Waypoint commands registered at `0x10144d4c..0x10144db5`: `BuildAllWaypointMaps` (`0x10141e70`), `CmdWriteWaypointMap` (`0x10141b40`), `CmdLoadWaypointMap` (`0x10141fe0`), `CmdSaveWaypointMap` (`0x10142130`), `CmdLinkSpecialEntitiesToWaypoints` (`0x101423f0`), `CmdClearAllWaypointNodeLinks` (`0x10142420`).
+  - Bot commands: `SpawnBotFromConsoleCommand` (`bot`, `0x101424a0`), `SpawnBornBotFromConsoleCommand` (`bornbot`, `0x10142f50`), `RemoveBotFromConsoleCommand` (`0x10143a90`), `DumpBotStateFromConsoleCommand` (`0x10143d80`).
+- **Globals:** `g_sBotWaypointGraph` (`CReferenceMap` at `0x1032c870`), including `nTrajectorySamples` (`0x1032c97c`) and `flMapLoadTime` (`0x10331990`); `g_nCtf_base_defender_check_line` (`0x10341a38`), `g_szSv_game_task` (`0x10173854`), `g_nSv_default_task_index` (`0x10173878`).
+- **Key plate/pre/eol comments added:** `GameRulesSelectGameTypeAndTask` (`0x1004f040`), `AICallback_R_*_TakeItem`, `AICallback_R_Lr300_BaseOrgCtrl` (`0x1008c500`), `AICallback_R_Fighting` (`0x100c2d4e`), `UpdateBotMovementAndAimControls` (`0x100ce580`), `IsBotAirborneOrFalling` (`0x100da6c0`), `CheckBotStuckAndJump` (`0x100e2820`), `g_nUseReachableTargetListSearch` (`0x1017d250`, verified `0`).
 
 ### Latest Verified Baselines & Test Status (`--duration 12.0 --rng const:16383`)
 - `enter` DM (`Baster`, `LR300`): `Baster mean_dPos=318.5u`, `LR300 mean_dPos=240.8u`; `--no-pin-spawns`: `Baster mean_dPos=458.9u` (converge to `56.2u` by `t=10.50s`).
@@ -226,7 +227,6 @@ Cross-checking in Ghidra (`ghidra-htt`):
 - Inspect `AICallback_ASS_*` (`0x1009cf00..0x1009fc90`) if Assault bot parity is needed.
 
 ### Priority 5: Ghidra RE cleanup (`/ShineEng.dll`)
-- Create and apply a struct type for `g_pBotWaypointGraph` (`0x1032c870`, 72 xrefs) under `/ghidra-mcp/` to clear the untyped-global warning.
 - Check remaining physics/movement globals (e.g. `0x10191764` in `UpdateBotMovementAndAimControls` / `PlayerWalkMoveCandidate`).
 
 ---

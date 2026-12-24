@@ -8,9 +8,23 @@ Verified layout on `/ghidra-mcp/CIdealWorld` (size `10892` bytes):
 
 | Offset | Field | Type | Meaning |
 | --- | --- | --- | --- |
+| `+0x556` | `nLastThinkPass` | `short` | Inclusive pass limit |
+| `+0x56c` | `dwMotion_flags` | `EBotMotionFlags` | `BOT_AIRBORNE` (`8`) influences recovery and item scoring |
+| `+0x588` | `bot_input` | `CBotInputController` | Persistent button states and command generation |
+| `+0xe8c` | `nav_path` | `CNavPathState` | Direct target or descriptor list; `nCursor` and `nCount` at world `+0x13b4` and `+0x13b6` |
 | `+0x13bc` (`5052`) | `aAim_target` | `float[3]` | World-space aim target position `[x, y, z]` |
-| `+0x13f4` (`5108`) | `dwAction_buttons` | `uint` | Action/input bitmask (`0x1000` = Fire, `0x8000` = Select Pistol, `0x10000 << (w - 1)` = Select Weapon `1..8`) |
-| `+0x1404` (`5124`) | `dwFlags` | `uint` | Bit `0x8000` = aim toward `aAim_target` this tick |
+| `+0x13f4` | `dwAction_buttons` | `EBotCommandFlags` | Forced actions, including `BOT_ATTACK` (`0x1000`) |
+| `+0x13f8` | `dwAllowed_buttons` | `EBotCommandFlags` | Mask applied to computed input before forced actions |
+| `+0x1404` | `dwFlags` | `EBotControlFlags` | Movement and aim modes; `BOT_AIM_AT_TARGET` (`0x8000`) selects `aAim_target` |
+| `+0x1c64` | `visible_waypoints` | `CVisibleWaypointsCache` | Up to 256 nodes and their hop counts |
+
+### Movement call order (static analysis)
+
+1. `CSVPIdealBotObject::ThinkBotObject` (`0x100f6850`) checks `pszAiFile` and calls `ThinkIdealWorldFrame` (`0x100cd300`) on the embedded world at bot `+0x524`. The next think is scheduled 0.1 seconds later. The frame clears 32 marked-node slots and budgets `nLastThinkPass / 3 + 1` navigation passes for nonnegative limits.
+2. `StepBotNavigationPath` (`0x100d2a20`) consumes the current path. When it needs rebuilding, `UpdateBotIdealNavigationAndCombat` (`0x100cb570`) reads the low byte of objective `+0x78` as `EMoveToType`. Check direct travel first, then compare routed alternatives. `PrepareBotPathTransitions` (`0x100d7740`) edits descriptors in place and returns zero even when it changes the path.
+3. For graph search, start at `SearchWaypointPathRecursive` (`0x100d1f10`) and `SearchReachableWaypointGraph` (`0x1010d5e0`). The latter stamps targets and visited nodes with successive generations and alternates two 300-entry frontiers. Keep the separate marked generation at node `+4` distinct. `g_sBotWaypointGraph.aTrajectory` holds 256 samples of 80 bytes each, with up to ten candidate pointers per sample.
+4. World virtual slot `+0x5c` calls `UpdateBotMovementAndAimControls` (`0x100ce580`). Combine `(computedButtons & dwAllowed_buttons) | dwAction_buttons`, update button edges at `0x100f7860`, then build the 16-byte `CUserCmd` at bot `+0x514` via `BuildBotUserCmd` (`0x100f7d50`). The command time is a float in seconds.
+5. Bot virtual slot `+0xac` forwards through `+0xc0` to `ProcessBotClientMoveCommand` (`0x100f67e0`). It skips `MOVETYPE_NONE`. During `ServerProcessClientMoveCommand` (`0x1004d940`), `SetPlayerMovementBounds` (`0x101221a0`) consumes temporary hull overrides. The caller clears both globals after processing.
 
 ## 2. Weapon Selection & Combat Sub-Objectives (`SelectBotFightingWeapon`, `0x100bbd70`)
 
@@ -77,7 +91,7 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
   - Skill-scaled angular tracking error for `f = 10.0 - skill` (`skill ∈ 0..9`):
     - Proportional gain error (biased toward undershooting): `delta[i] *= 1.0 + (rand01 - 0.7) * f * (0.2 * f + 1.0) * 0.008`
     - Additive wobble: `delta[i] += (rand01 - 0.5) * f * (0.1 * f + 1.0) * 0.5` (`±10.0°` at skill 0, `±3.75°` at skill 5, `±0.55°` at skill 9).
-  - Pitch and yaw deltas are clamped to `±local_74` degrees per tick (`32.0°` in the common combat branch) and converted into virtual mouse inputs (`delta * 1600.0`).
+  - Pitch and yaw deltas are clamped symmetrically to the turn limit (`32.0°` per tick in the common combat branch) and converted into virtual mouse inputs (`delta * 1600.0`).
 
 ## 6. Evasion Strafe Safety, Projectile Dodging & Tactical Positioning
 
