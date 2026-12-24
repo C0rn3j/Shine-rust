@@ -25,15 +25,15 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,632 | 742 |
+| RE priority `review` | 2,632 | 741 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | 1 | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 506 | 108 |
+| `structure-access` | 506 | 109 |
 | `untyped-this` | 934 | 199 |
-| `undefined-return` | 1,507 | 861 |
-| `generic-parameter` | 914 | 337 |
-| `pointer-cvar` / `undefined-global` | 81 / 24 | 17 / **0** |
+| `undefined-return` | 1,401 | 791 |
+| `generic-parameter` | 1,090 | 415 |
+| `pointer-cvar` / `undefined-global` | 81 / 14 | 17 / **0** |
 | `missing-callback` | 362 | 21 |
 | `shadowed-global` / `global-prefix` | 2 / 5 | 3 / 2 |
 | `fallthrough` / `comment-*` errors | **0** | **0** |
@@ -179,12 +179,12 @@ Do not spend turns trying to "fix" these:
 - [ ] Review the remaining 117 locked `unknown`-CC functions in `ShineEng.dll`
   (non-`ECX` register reads, tail jumps, mixed returns, or ambiguous cases).
 - [ ] Clear remaining `untyped-this` (934 `ShineEng`, 199 `RendOGL`),
-  `generic-parameter` (914 `ShineEng`, 337 `RendOGL`), and `undefined-return`
-  (1,507 `ShineEng`, 861 `RendOGL`) findings in batches.
+  `generic-parameter` (1,090 `ShineEng`, 415 `RendOGL`), and `undefined-return`
+  (1,401 `ShineEng`, 791 `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
 - [ ] Type `pointer-cvar` (81 `ShineEng`, 17 `RendOGL`) and `undefined-global`
-  (24 `ShineEng`, **0** `RendOGL`) entries; clean remaining `global-prefix`
+  (14 `ShineEng`, **0** `RendOGL`) entries; clean remaining `global-prefix`
   (5 / 2) and `shadowed-global` (2 / 3) warnings.
 - [ ] Classify remaining `missing-callback` candidates (362 `ShineEng`, 21
   `RendOGL`, notably `.CRT$XCU` static initializer pointer tables) by table

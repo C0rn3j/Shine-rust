@@ -528,7 +528,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157688,g_sCServerVtable,56,101576c0,1576c0,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 10157688,g_sCServerVtable,60,101576c4,1576c4,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 10157688,g_sCServerVtable,64,101576c8,1576c8,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-10157688,g_sCServerVtable,68,101576cc,1576cc,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+10157688,g_sCServerVtable,68,101576cc,1576cc,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 10157688,g_sCServerVtable,72,101576d0,1576d0,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 10157688,g_sCServerVtable,76,101576d4,1576d4,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 10157688,g_sCServerVtable,80,101576d8,1576d8,10052ff0,GameStateScalarDeletingDestructor,"void * __thiscall GameStateScalarDeletingDestructor(void * this, byte param_1)",False
@@ -877,7 +877,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157c68,g_sCSBoxObjectVtable,116,10157cdc,157cdc,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 10157c68,g_sCSBoxObjectVtable,120,10157ce0,157ce0,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 10157c68,g_sCSBoxObjectVtable,124,10157ce4,157ce4,10060480,CEntity::UpdateTurretOrProjectileAimAngles,"void __thiscall UpdateTurretOrProjectileAimAngles(CEntity * this, CEntity * target, float * dir, void * surf)",False
-10157c68,g_sCSBoxObjectVtable,128,10157ce8,157ce8,100603b0,CSBoxObjectSpawn,undefined CSBoxObjectSpawn(),False
+10157c68,g_sCSBoxObjectVtable,128,10157ce8,157ce8,100603b0,CSBoxObjectSpawn,void __fastcall CSBoxObjectSpawn(CEntity * param_1),False
 10157c68,g_sCSBoxObjectVtable,132,10157cec,157cec,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157c68,g_sCSBoxObjectVtable,136,10157cf0,157cf0,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10157c68,g_sCSBoxObjectVtable,140,10157cf4,157cf4,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -1485,7 +1485,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158738,g_sCSAirCarPathCornerObjectVtable,116,101587ac,1587ac,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 10158738,g_sCSAirCarPathCornerObjectVtable,120,101587b0,1587b0,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 10158738,g_sCSAirCarPathCornerObjectVtable,124,101587b4,1587b4,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-10158738,g_sCSAirCarPathCornerObjectVtable,128,101587b8,1587b8,100694f0,AirCarPathCornerSpawn,undefined AirCarPathCornerSpawn(),False
+10158738,g_sCSAirCarPathCornerObjectVtable,128,101587b8,1587b8,100694f0,AirCarPathCornerSpawn,void __fastcall AirCarPathCornerSpawn(CEntity * param_1),False
 10158738,g_sCSAirCarPathCornerObjectVtable,132,101587bc,1587bc,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
 10158738,g_sCSAirCarPathCornerObjectVtable,136,101587c0,1587c0,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10158738,g_sCSAirCarPathCornerObjectVtable,140,101587c4,1587c4,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -1827,7 +1827,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158c90,g_sCSTeleporterDestObjectVtable,116,10158d04,158d04,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 10158c90,g_sCSTeleporterDestObjectVtable,120,10158d08,158d08,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 10158c90,g_sCSTeleporterDestObjectVtable,124,10158d0c,158d0c,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-10158c90,g_sCSTeleporterDestObjectVtable,128,10158d10,158d10,1006b8b0,CSTeleporterDestObjectSpawn,undefined CSTeleporterDestObjectSpawn(),False
+10158c90,g_sCSTeleporterDestObjectVtable,128,10158d10,158d10,1006b8b0,CSTeleporterDestObjectSpawn,void __fastcall CSTeleporterDestObjectSpawn(CEntity * param_1),False
 10158c90,g_sCSTeleporterDestObjectVtable,132,10158d14,158d14,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
 10158c90,g_sCSTeleporterDestObjectVtable,136,10158d18,158d18,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10158c90,g_sCSTeleporterDestObjectVtable,140,10158d1c,158d1c,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -2082,8 +2082,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015908c,g_sCSMGMCranObjectVtable,116,10159100,159100,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
 1015908c,g_sCSMGMCranObjectVtable,120,10159104,159104,1006da50,CEntity::ResetKranEntityWhenInactive,"void __thiscall ResetKranEntityWhenInactive(CEntity * this, CEntity * other, CEntity * activator)",False
 1015908c,g_sCSMGMCranObjectVtable,124,10159108,159108,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-1015908c,g_sCSMGMCranObjectVtable,128,1015910c,15910c,1006d910,KranObjectSpawn,undefined KranObjectSpawn(),False
-1015908c,g_sCSMGMCranObjectVtable,132,10159110,159110,1006daa0,KranObjectAdvanceState,undefined KranObjectAdvanceState(),False
+1015908c,g_sCSMGMCranObjectVtable,128,1015910c,15910c,1006d910,KranObjectSpawn,void __fastcall KranObjectSpawn(CEntity * param_1),False
+1015908c,g_sCSMGMCranObjectVtable,132,10159110,159110,1006daa0,KranObjectAdvanceState,void __fastcall KranObjectAdvanceState(int * param_1),False
 1015908c,g_sCSMGMCranObjectVtable,136,10159114,159114,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 1015908c,g_sCSMGMCranObjectVtable,140,10159118,159118,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
 1015908c,g_sCSMGMCranObjectVtable,144,1015911c,15911c,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
@@ -2502,7 +2502,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a434,g_sCIdealExtendedDataVtable,56,1015a46c,15a46c,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015a434,g_sCIdealExtendedDataVtable,60,1015a470,15a470,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015a434,g_sCIdealExtendedDataVtable,64,1015a474,15a474,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015a434,g_sCIdealExtendedDataVtable,68,1015a478,15a478,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015a434,g_sCIdealExtendedDataVtable,68,1015a478,15a478,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a434,g_sCIdealExtendedDataVtable,72,1015a47c,15a47c,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015a434,g_sCIdealExtendedDataVtable,76,1015a480,15a480,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015a434,g_sCIdealExtendedDataVtable,80,1015a484,15a484,100c6390,DeletingDestructIdealXDataBase,"void * __thiscall DeletingDestructIdealXDataBase(void * this, uint flags)",False
@@ -2529,7 +2529,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,56,1015a4d8,15a4d8,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,60,1015a4dc,15a4dc,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,64,1015a4e0,15a4e0,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015a4a0,g_sCIdealXDataASSTeamInfoVtable,68,1015a4e4,15a4e4,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015a4a0,g_sCIdealXDataASSTeamInfoVtable,68,1015a4e4,15a4e4,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,72,1015a4e8,15a4e8,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,76,1015a4ec,15a4ec,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015a4a0,g_sCIdealXDataASSTeamInfoVtable,80,1015a4f0,15a4f0,100c6570,CIdealXDataASSTeamInfoScalarDeletingDestructor,"void * __thiscall CIdealXDataASSTeamInfoScalarDeletingDestructor(void * this, byte param_1)",False
@@ -2556,7 +2556,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a50c,g_sCIdealXDataBotSayVtable,56,1015a544,15a544,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015a50c,g_sCIdealXDataBotSayVtable,60,1015a548,15a548,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015a50c,g_sCIdealXDataBotSayVtable,64,1015a54c,15a54c,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015a50c,g_sCIdealXDataBotSayVtable,68,1015a550,15a550,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015a50c,g_sCIdealXDataBotSayVtable,68,1015a550,15a550,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a50c,g_sCIdealXDataBotSayVtable,72,1015a554,15a554,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015a50c,g_sCIdealXDataBotSayVtable,76,1015a558,15a558,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015a50c,g_sCIdealXDataBotSayVtable,80,1015a55c,15a55c,100c7240,CIdealXDataBotSayScalarDeletingDestructor,"void * __thiscall CIdealXDataBotSayScalarDeletingDestructor(void * this, byte param_1)",False
@@ -2583,7 +2583,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,56,1015a5b0,15a5b0,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,60,1015a5b4,15a5b4,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,64,1015a5b8,15a5b8,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015a578,g_sCIdealXDataCTFTeamInfoVtable,68,1015a5bc,15a5bc,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015a578,g_sCIdealXDataCTFTeamInfoVtable,68,1015a5bc,15a5bc,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,72,1015a5c0,15a5c0,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,76,1015a5c4,15a5c4,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,80,1015a5c8,15a5c8,100c7e10,CIdealXDataCTFTeamInfoScalarDeletingDestructor,"void * __thiscall CIdealXDataCTFTeamInfoScalarDeletingDestructor(void * this, byte param_1)",False
@@ -2610,7 +2610,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,56,1015a61c,15a61c,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,60,1015a620,15a620,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,64,1015a624,15a624,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,68,1015a628,15a628,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,68,1015a628,15a628,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,72,1015a62c,15a62c,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,76,1015a630,15a630,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015a5e4,g_sCIdealXDataDOMTeamInfoVtable,80,1015a634,15a634,100c88d0,CIdealXData_DOM_TeamInfo::CIdealXDataDOMTeamInfoScalarDeletingDestructor,"CIdealXData_DOM_TeamInfo * __thiscall CIdealXDataDOMTeamInfoScalarDeletingDestructor(CIdealXData_DOM_TeamInfo * this, uint deleteFlags)",False
@@ -2637,7 +2637,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a67c,g_sCIdealXDataEnemyPredictVtable,56,1015a6b4,15a6b4,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,60,1015a6b8,15a6b8,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,64,1015a6bc,15a6bc,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015a67c,g_sCIdealXDataEnemyPredictVtable,68,1015a6c0,15a6c0,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015a67c,g_sCIdealXDataEnemyPredictVtable,68,1015a6c0,15a6c0,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,72,1015a6c4,15a6c4,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,76,1015a6c8,15a6c8,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015a67c,g_sCIdealXDataEnemyPredictVtable,80,1015a6cc,15a6cc,100c9670,CIdealXDataEnemyPredictScalarDeletingDestructor,"void * __thiscall CIdealXDataEnemyPredictScalarDeletingDestructor(void * this, byte param_1)",False
@@ -2672,7 +2672,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015aab8,g_sIdealWorldVtable,56,1015aaf0,15aaf0,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015aab8,g_sIdealWorldVtable,60,1015aaf4,15aaf4,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015aab8,g_sIdealWorldVtable,64,1015aaf8,15aaf8,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015aab8,g_sIdealWorldVtable,68,1015aafc,15aafc,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015aab8,g_sIdealWorldVtable,68,1015aafc,15aafc,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015aab8,g_sIdealWorldVtable,72,1015ab00,15ab00,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015aab8,g_sIdealWorldVtable,76,1015ab04,15ab04,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015aab8,g_sIdealWorldVtable,80,1015ab08,15ab08,100ca380,CIdealWorld::DeletingDestructIdealWorld,"void * __thiscall DeletingDestructIdealWorld(CIdealWorld * this, uint flags)",False
@@ -2876,7 +2876,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b0e8,g_sCIdealSentenceObjectVtable,108,1015b154,15b154,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,112,1015b158,15b158,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015b0e8,g_sCIdealSentenceObjectVtable,116,1015b15c,15b15c,100ed800,ApplyIdealObjectNamedFloatsFromList,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)",False
-1015b0e8,g_sCIdealSentenceObjectVtable,120,1015b160,15b160,100ec5e0,CIdealSentenceObjectSetup,undefined CIdealSentenceObjectSetup(),False
+1015b0e8,g_sCIdealSentenceObjectVtable,120,1015b160,15b160,100ec5e0,CIdealSentenceObjectSetup,void __fastcall CIdealSentenceObjectSetup(CIdealObject * param_1),False
 1015b0e8,g_sCIdealSentenceObjectVtable,124,1015b164,15b164,100ec4f0,DestroyIdealType6Object,void __fastcall DestroyIdealType6Object(void * this),False
 1015b0e8,g_sCIdealSentenceObjectVtable,128,1015b168,15b168,100ef7b0,CalculateIdealObjectSerializedSize,int __thiscall CalculateIdealObjectSerializedSize(void * this),False
 1015b16c,g_apIdealBucketTableVtable,0,1015b16c,15b16c,100ecdf0,IdealBucketTableScalarDeletingDestructor,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte param_1)",False
@@ -2910,7 +2910,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b17c,g_sCIdealWorldSpawnObjectVtable,108,1015b1e8,15b1e8,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,112,1015b1ec,15b1ec,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,116,1015b1f0,15b1f0,100ed800,ApplyIdealObjectNamedFloatsFromList,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)",False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,120,1015b1f4,15b1f4,100ed090,ClientInitPlayerAppearanceAndTeamSkin,undefined ClientInitPlayerAppearanceAndTeamSkin(),False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,120,1015b1f4,15b1f4,100ed090,ClientInitPlayerAppearanceAndTeamSkin,void __fastcall ClientInitPlayerAppearanceAndTeamSkin(CIdealObject * param_1),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,124,1015b1f8,15b1f8,100ed5e0,CIdealObjectUnlinkAndDestroyWhenUnprotected,undefined CIdealObjectUnlinkAndDestroyWhenUnprotected(),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,128,1015b1fc,15b1fc,100ef7b0,CalculateIdealObjectSerializedSize,int __thiscall CalculateIdealObjectSerializedSize(void * this),False
 1015b274,g_sCIdealObjectVtable,0,1015b274,15b274,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
@@ -3070,7 +3070,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b4c8,g_sCWorldEventVtable,56,1015b500,15b500,100fa530,ParseMaxRadiusWaypointField,"void __thiscall ParseMaxRadiusWaypointField(void * this, void * obj, char * value)",False
 1015b4c8,g_sCWorldEventVtable,60,1015b504,15b504,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015b4c8,g_sCWorldEventVtable,64,1015b508,15b508,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015b4c8,g_sCWorldEventVtable,68,1015b50c,15b50c,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015b4c8,g_sCWorldEventVtable,68,1015b50c,15b50c,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015b4c8,g_sCWorldEventVtable,72,1015b510,15b510,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015b4c8,g_sCWorldEventVtable,76,1015b514,15b514,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015b4c8,g_sCWorldEventVtable,80,1015b518,15b518,100f82a0,DeletingDestructIdealActionContext,"void * __thiscall DeletingDestructIdealActionContext(void * this, uint flags)",False
@@ -3093,7 +3093,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b544,g_sCWorldEventHeapVtable,56,1015b57c,15b57c,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015b544,g_sCWorldEventHeapVtable,60,1015b580,15b580,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015b544,g_sCWorldEventHeapVtable,64,1015b584,15b584,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015b544,g_sCWorldEventHeapVtable,68,1015b588,15b588,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015b544,g_sCWorldEventHeapVtable,68,1015b588,15b588,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015b544,g_sCWorldEventHeapVtable,72,1015b58c,15b58c,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015b544,g_sCWorldEventHeapVtable,76,1015b590,15b590,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015b544,g_sCWorldEventHeapVtable,80,1015b594,15b594,100fabc0,DeletingDestructArraysAndBase100fabe0,"void * __thiscall DeletingDestructArraysAndBase100fabe0(void * this, uint flags)",False
@@ -3117,7 +3117,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b8f0,g_sCReferenceMapPointVtable,56,1015b928,15b928,1010a510,CWaypointNode::ParseWaypointContFlagsField,"void __thiscall ParseWaypointContFlagsField(CWaypointNode * this, char * key, char * value)",False
 1015b8f0,g_sCReferenceMapPointVtable,60,1015b92c,15b92c,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015b8f0,g_sCReferenceMapPointVtable,64,1015b930,15b930,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015b8f0,g_sCReferenceMapPointVtable,68,1015b934,15b934,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015b8f0,g_sCReferenceMapPointVtable,68,1015b934,15b934,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015b8f0,g_sCReferenceMapPointVtable,72,1015b938,15b938,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015b8f0,g_sCReferenceMapPointVtable,76,1015b93c,15b93c,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015b8f0,g_sCReferenceMapPointVtable,80,1015b940,15b940,101074e0,CWaypointNode::DeletingDestructWaypointNode,"CWaypointNode * __thiscall DeletingDestructWaypointNode(CWaypointNode * this, uint flags)",False
@@ -3140,7 +3140,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b9b8,g_sCReferenceMapPointClusterVtable,56,1015b9f0,15b9f0,10110500,CWaypointCluster::ParseWaypointClusterClassnameField,"void __thiscall ParseWaypointClusterClassnameField(CWaypointCluster * this, char * key, char * value)",False
 1015b9b8,g_sCReferenceMapPointClusterVtable,60,1015b9f4,15b9f4,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015b9b8,g_sCReferenceMapPointClusterVtable,64,1015b9f8,15b9f8,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015b9b8,g_sCReferenceMapPointClusterVtable,68,1015b9fc,15b9fc,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015b9b8,g_sCReferenceMapPointClusterVtable,68,1015b9fc,15b9fc,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015b9b8,g_sCReferenceMapPointClusterVtable,72,1015ba00,15ba00,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015b9b8,g_sCReferenceMapPointClusterVtable,76,1015ba04,15ba04,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015b9b8,g_sCReferenceMapPointClusterVtable,80,1015ba08,15ba08,1010f920,CWaypointCluster::DeletingDestructWaypointCluster,"CWaypointCluster * __thiscall DeletingDestructWaypointCluster(CWaypointCluster * this, uint flags)",False
@@ -3245,7 +3245,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bc3c,g_sCShineObjectVtable,56,1015bc74,15bc74,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
 1015bc3c,g_sCShineObjectVtable,60,1015bc78,15bc78,10127180,ParseTextIntoTypedField,"void __stdcall ParseTextIntoTypedField(int param_1, int param_2, char * param_3)",False
 1015bc3c,g_sCShineObjectVtable,64,1015bc7c,15bc7c,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
-1015bc3c,g_sCShineObjectVtable,68,1015bc80,15bc80,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015bc3c,g_sCShineObjectVtable,68,1015bc80,15bc80,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 1015bc3c,g_sCShineObjectVtable,72,1015bc84,15bc84,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
 1015bc3c,g_sCShineObjectVtable,76,1015bc88,15bc88,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 1015bc3c,g_sCShineObjectVtable,80,1015bc8c,15bc8c,10126960,DeletingDestructRootObjectBase,"void * __thiscall DeletingDestructRootObjectBase(void * this, uint flags)",False
@@ -3275,7 +3275,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bd1c,g_sWaveOutAudioDeviceVtable,0,1015bd1c,15bd1c,1012ede0,DeletingDestructWaveOutAudioDevice,"void * __thiscall DeletingDestructWaveOutAudioDevice(void * this, uint flags)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,4,1015bd20,15bd20,1012f1f0,InitializeWaveOutMapperAudioDevice,int __fastcall InitializeWaveOutMapperAudioDevice(CWaveOutSoundBackend * backend),False
 1015bd1c,g_sWaveOutAudioDeviceVtable,8,1015bd24,15bd24,1012e870,SoftwareSoundMixerPlay,undefined SoftwareSoundMixerPlay(),False
-1015bd1c,g_sWaveOutAudioDeviceVtable,12,1015bd28,15bd28,1012eb20,ClearSoundChannelsByEntityAndChannel,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,12,1015bd28,15bd28,1012eb20,ClearSoundChannelsByEntityAndChannel,"int __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,16,1015bd2c,15bd2c,1012ebe0,SoftwareSoundMixerUpdate,void __thiscall SoftwareSoundMixerUpdate(void * this),False
 1015bd1c,g_sWaveOutAudioDeviceVtable,20,1015bd30,15bd30,1012ebb0,SoftwareSoundMixerSetListener,undefined SoftwareSoundMixerSetListener(),False
 1015bd1c,g_sWaveOutAudioDeviceVtable,24,1015bd34,15bd34,1012f370,CWaveOutSoundBackend::UnlockAndResetWaveOutDevice,"void __thiscall UnlockAndResetWaveOutDevice(CWaveOutSoundBackend * this, int lock_flag)",False
@@ -3379,7 +3379,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bfd4,g_sDirectSoundBackendVtable,0,1015bfd4,15bfd4,10134360,DeletingDestructDirectSoundBackend,"void * __thiscall DeletingDestructDirectSoundBackend(void * this, uint flags)",False
 1015bfd4,g_sDirectSoundBackendVtable,4,1015bfd8,15bfd8,10134a00,DirectSoundBackendStartup,undefined DirectSoundBackendStartup(),False
 1015bfd4,g_sDirectSoundBackendVtable,8,1015bfdc,15bfdc,1012e870,SoftwareSoundMixerPlay,undefined SoftwareSoundMixerPlay(),False
-1015bfd4,g_sDirectSoundBackendVtable,12,1015bfe0,15bfe0,1012eb20,ClearSoundChannelsByEntityAndChannel,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
+1015bfd4,g_sDirectSoundBackendVtable,12,1015bfe0,15bfe0,1012eb20,ClearSoundChannelsByEntityAndChannel,"int __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
 1015bfd4,g_sDirectSoundBackendVtable,16,1015bfe4,15bfe4,1012ebe0,SoftwareSoundMixerUpdate,void __thiscall SoftwareSoundMixerUpdate(void * this),False
 1015bfd4,g_sDirectSoundBackendVtable,20,1015bfe8,15bfe8,1012ebb0,SoftwareSoundMixerSetListener,undefined SoftwareSoundMixerSetListener(),False
 1015bfd4,g_sDirectSoundBackendVtable,24,1015bfec,15bfec,10134470,ReinitializeDirectSoundDeviceIfReset,"void __thiscall ReinitializeDirectSoundDeviceIfReset(void * this, int reset_flag)",False
@@ -3409,7 +3409,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c778,g_sA3DSoundBackendVtable,24,1015c790,15c790,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015c778,g_sA3DSoundBackendVtable,28,1015c794,15c794,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015c888,g_sEngineRootVtable,0,1015c888,15c888,1013b7b0,DeletingDestructEngineRoot,"void * __thiscall DeletingDestructEngineRoot(void * this, uint flags)",False
-1015c888,g_sEngineRootVtable,4,1015c88c,15c88c,1013cc30,CRealShineApp_mfInitialize,undefined CRealShineApp_mfInitialize(),False
+1015c888,g_sEngineRootVtable,4,1015c88c,15c88c,1013cc30,CRealShineApp_mfInitialize,"void __stdcall CRealShineApp_mfInitialize(float param_1, char * * param_2)",False
 1015c888,g_sEngineRootVtable,8,1015c890,15c890,101479e0,ReturnOneStub101479e0,int ReturnOneStub101479e0(void),False
 1015c888,g_sEngineRootVtable,12,1015c894,15c894,101478a0,InitializeInputSubsystem,int __fastcall InitializeInputSubsystem(void * param_1),False
 1015c888,g_sEngineRootVtable,16,1015c898,15c898,101478c0,LoadInputDeviceConfigWrapper,int __cdecl LoadInputDeviceConfigWrapper(void),False
@@ -3592,7 +3592,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cb80,g_sCSTriggerGravityObjectVtable,116,1015cbf4,15cbf4,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
 1015cb80,g_sCSTriggerGravityObjectVtable,120,1015cbf8,15cbf8,1014bbd0,GravityTriggerToggle,undefined GravityTriggerToggle(),False
 1015cb80,g_sCSTriggerGravityObjectVtable,124,1015cbfc,15cbfc,1014bb70,GravityTriggerTouch,undefined GravityTriggerTouch(),False
-1015cb80,g_sCSTriggerGravityObjectVtable,128,1015cc00,15cc00,1014bb10,GravityTriggerInitializeModelAndDefault,undefined GravityTriggerInitializeModelAndDefault(),False
+1015cb80,g_sCSTriggerGravityObjectVtable,128,1015cc00,15cc00,1014bb10,GravityTriggerInitializeModelAndDefault,void __fastcall GravityTriggerInitializeModelAndDefault(CEntity * param_1),False
 1015cb80,g_sCSTriggerGravityObjectVtable,132,1015cc04,15cc04,1006bc70,CSTriggerObject::TriggerDispatchThinkState,void __thiscall TriggerDispatchThinkState(CSTriggerObject * this),False
 1015cb80,g_sCSTriggerGravityObjectVtable,136,1015cc08,15cc08,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 1015cb80,g_sCSTriggerGravityObjectVtable,140,1015cc0c,15cc0c,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False

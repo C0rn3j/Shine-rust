@@ -470,6 +470,7 @@ address,rva,name,type,size,xref_count,comment
 101687c0,1687c0,g_cvar_net_showObjsEfficiency,/ghidra-mcp/ShineConsoleVariable,40,1,
 101687e8,1687e8,g_cvar_net_publishmystatus,/ghidra-mcp/ShineConsoleVariable,40,5,
 10168810,168810,g_cvar_net_crypt,/ghidra-mcp/ShineConsoleVariable,40,3,
+10169540,169540,_Str2_10169540,/char[2],2,68,_Str2 parameter of _strnicmp\n
 10169698,169698,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 101696a8,1696a8,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,206,.PAD RTTI Type Descriptor
 101696b8,1696b8,_Format_101696b8,/char *,4,203,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
@@ -483,6 +484,7 @@ address,rva,name,type,size,xref_count,comment
 1016a690,16a690,g_cvar_cg_MarkTime,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_MarkTime (lifetime in seconds of persistent surface marks; fades over final 4.0s).
 1016a6b8,16a6b8,g_cvar_cg_NoMarks,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_NoMarks (disables surface decal marks when non-zero).
 1016c300,16c300,_Str2_1016c300,/char *,4,1,_Str2 parameter of _stricmp\n
+1016c308,16c308,_Str2_1016c308,/char[5],5,12,_SubStr parameter of strstr\n\n_Str2 parameter of _stricmp\n
 1016c310,16c310,_Str2_1016c310,/char *,4,1,_Str2 parameter of _stricmp\n
 1016c380,16c380,g_cvar_cg_ShowInfo,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c3a8,16c3a8,g_cvar_cg_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -641,18 +643,22 @@ address,rva,name,type,size,xref_count,comment
 1016ef20,16ef20,g_cvar_cl_pitchspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016ef48,16ef48,g_cvar_cl_anglespeedkey,/pointer,4,1,
 1016ef54,16ef54,g_flClAngleSpeedKey,/float,4,3,
+1016f504,16f504,_Delim_1016f504,/char[2],2,14,_Delim parameter of strtok\n
 1016f740,16f740,g_flScoreboard_pulse_alpha,/float,4,5,Scoreboard pulse scalar oscillating between 0.2 and 1.0 by 0.005 per frame.
 1016f988,16f988,g_aDom_radio_orders,/ghidra-mcp/ShineTeamRadioOrder[4],272,1,"Domination order keys 1..4: 11 DOM_COM_DefendPoint, 12 DOM_COM_FreeHunt, 13 DOM_COM_AttackPoints, 14 DOM_COM_CoverMyButt. Label pointer is row +4; 0x1016fa98 starts Assault."
 10170584,170584,_Format_10170584,/char *,4,44,_Format parameter of fscanf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 101707a8,1707a8,_Format_101707a8,/char *,4,14,_Format parameter of sscanf\n\n_Format parameter of sprintf\n
 101707c0,1707c0,_Str2_101707c0,/char *,4,13,_Str1 parameter of _strnicmp\n\n_Str1 parameter of _stricmp\n
+10170820,170820,_Str2_10170820,/char[5],5,33,_Str2 parameter of _stricmp\n
 10170894,170894,_Format_10170894,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
 101708e0,1708e0,_Format_101708e0,/char *,4,6,_Format parameter of sprintf\n
 1017093c,17093c,_Format_1017093c,/char *,4,1,_Format parameter of sprintf\n
+10170a90,170a90,_Str1_10170a90,/char[3],3,9,_Str1 parameter of _stricmp\n
 10170ee8,170ee8,_Delim_10170ee8,/char *,4,1,_Delim parameter of strtok\n
 10170fb0,170fb0,_Mode_10170fb0,/char *,4,13,_Mode parameter of fopen\n
 101710a4,1710a4,_Str2_101710a4,/char *,4,5,_Str2 parameter of _strnicmp\n\n_Str2 parameter of _stricmp\n
 101710a8,1710a8,_Str2_101710a8,/char *,4,3,_Str2 parameter of _strnicmp\n
+101710d4,1710d4,_Str2_101710d4,/char[3],3,6,_Str2 parameter of _stricmp\n
 101712d0,1712d0,_Format_101712d0,/char *,4,2,_Format parameter of sprintf\n
 10172140,172140,_Str2_10172140,/char *,4,2,_Str2 parameter of _stricmp\n
 10172524,172524,_Mode_10172524,/char *,4,11,_Mode parameter of fopen\n
@@ -737,6 +743,7 @@ address,rva,name,type,size,xref_count,comment
 10174c2c,174c2c,_Str2_10174c2c,/char *,4,1,_Str2 parameter of _stricmp\n
 10174f20,174f20,_Format_10174f20,/char *,4,1,_Format parameter of fprintf\n
 10175320,175320,_Format_10175320,/char *,4,2,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
+10175328,175328,_Format_10175328,/char[7],7,5,_Format parameter of fprintf\n
 10175344,175344,_Format_10175344,/char *,4,1,_Format parameter of fprintf\n
 1017534c,17534c,_Format_1017534c,/char *,4,80,_Format parameter of fprintf\n
 1017564c,17564c,_Format_1017564c,/char *,4,1,_Format parameter of fprintf\n
@@ -817,10 +824,12 @@ address,rva,name,type,size,xref_count,comment
 1017d250,17d250,g_nUseReachableTargetListSearch,/int,4,8,"When 0, bot pathfinders call SearchWaypointPathRecursive (0x100d1f10); when non-zero, they call FindReachableWaypointsForTargetList (0x100de0d0)."
 1017d280,17d280,g_aBuiltInAIProcedureTable,/ghidra-mcp/BuiltInAIProcedureEntry[153],1836,29,Null-terminated table of 152 built-in AI procedure callbacks (12B entries) scanned by FindOrCreateNamedAIProcedure (0x100d2730).
 1017ec90,17ec90,_Format_1017ec90,/char *,4,1,_Format parameter of fprintf\n
+1017ecc8,17ecc8,_SubStr_1017ecc8,/char[5],5,5,_SubStr parameter of strstr\n
 1017f018,17f018,_Format_1017f018,/char *,4,1,_Format parameter of fprintf\n
 1017f084,17f084,_Format_1017f084,/char *,4,2,_Format parameter of fprintf\n
 1017f0e4,17f0e4,_Format_1017f0e4,/char *,4,2,_Format parameter of fprintf\n
 1017f190,17f190,_Format_1017f190,/char *,4,1,_Format parameter of fprintf\n
+10180010,180010,_Format_10180010,/char[3],3,18,_Format parameter of sprintf\n
 10180014,180014,_Format_10180014,/char *,4,5,_Format parameter of sprintf\n
 10180240,180240,_Format_10180240,/char *,4,1,_Format parameter of fprintf\n
 10180598,180598,_Format_10180598,/char *,4,1,_Format parameter of fprintf\n
