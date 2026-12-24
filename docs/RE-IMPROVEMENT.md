@@ -20,18 +20,18 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,470 | 1,813 |
-| Structs (`/ghidra-mcp/` vtable structs) | 294 (29) | 257 (8) |
+| Structs (`/ghidra-mcp/` vtable structs) | 295 (29) | 257 (8) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 3,107 | 924 |
+| RE priority `review` | 3,102 | 924 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | 230 | 273 |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 1,375 | 377 |
+| `structure-access` | 1,092 | 167 |
 | `untyped-this` | 623 | 97 |
-| `undefined-return` | 2,565 | 1,249 |
+| `undefined-return` | 2,564 | 1,249 |
 | `generic-parameter` | 68 | 63 |
 | `pointer-cvar` / `undefined-global` | 202 / 105 | 49 / 18 |
 | `missing-callback` | 362 | 21 |
@@ -89,8 +89,13 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   `CIdealEvent`, `CConsole`, `UIWindow`, `CRealShineApp`, sound/network/cache
   structs, `OGLRenderElementBase`, `OGLModelBase`, `OGLTextureProcedure`,
   `OGLEffector`, `OGLLightFlareInstance`, `OGLParticleSpray`, and
-  `OGLStripMesh`). Inheritance-embedded `/ghidra-mcp/CSViewVoiceObject` (1132B)
-  and `/ghidra-mcp/CSTriggerPushObject` (1988B) are defined.
+  `OGLStripMesh`). Inheritance-embedded `/ghidra-mcp/CSViewVoiceObject` (1132B),
+  `/ghidra-mcp/CSTriggerPushObject` (1988B, `flGamma` typed as `float`), and
+  `/ghidra-mcp/CSJumpPadTriggerObject` (1980B) are defined.
+  `FindOrCreateModelByName` (`RendOGL 2000e9c0`) types `local_18` as
+  `OGLBspModel *` (clearing 210 `OGLModelBase` `structure-access` findings),
+  and 9 tag-verified (`dwType_and_flags & 0x3c == 0x14`) `AICallback_C_*`
+  callbacks are typed with `CIdealCircumstance *`.
 - **Zero virtual `stack-cleanup` & zero `high`-priority functions:** Every
   virtual-method `stack-cleanup` mismatch in both DLLs is resolved (`0`
   remaining). All 5 `ShineScheduledNetworkCallback` globals
@@ -146,9 +151,9 @@ Do not spend turns trying to "fix" these:
   instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
   `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and
   vtable `+0x10` sizes from `progress/ShineEng-classes.csv`, reducing the
-  `CIdealObject` (750) and `CEntity` (424) `structure-access` hotspots.
-- [ ] Create or refine derived `OGLModelBase` structs in `RendOGL.dll` (219
-  `structure-access` sites) and remaining standalone vtable structs
+  `CIdealObject` (633) and `CEntity` (258) `structure-access` hotspots.
+- [ ] Create or refine derived `OGLModelBase` structs in `RendOGL.dll` (9
+  remaining `structure-access` sites) and remaining standalone vtable structs
   (`OGLImage`, `OGLPixelShader`, `OGLVertexProgram`, input/DirectSound buffers).
 - [ ] Upgrade remaining raw `void *` / `void **` `+0x0` vtable pointers on
   structs once their matching vtable structs exist.

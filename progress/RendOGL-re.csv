@@ -185,7 +185,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2000e370,DestructBspModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000e97c,Catch@2000e97c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000e990,Catch@2000e990,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000e9c0,FindOrCreateModelByName,unclassified,False,unknown,review,register-or-stack|structure-access|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000e9c0,FindOrCreateModelByName,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000eefe,Catch@2000eefe,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000ef12,Catch@2000ef12,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000ef40,FindAndLoadModelByName,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

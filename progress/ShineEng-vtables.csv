@@ -1718,8 +1718,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158ae0,g_sCSJumpPadTriggerObjectVtable,112,10158b50,158b50,10072da0,ResolveMovedGeomModelReferences,void __thiscall ResolveMovedGeomModelReferences(void * this),False
 10158ae0,g_sCSJumpPadTriggerObjectVtable,116,10158b54,158b54,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
 10158ae0,g_sCSJumpPadTriggerObjectVtable,120,10158b58,158b58,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
-10158ae0,g_sCSJumpPadTriggerObjectVtable,124,10158b5c,158b5c,1006ad80,CEntity::ApplyJumpPadImpulseToEntity,"void __thiscall ApplyJumpPadImpulseToEntity(CEntity * this, CEntity * entity, void * plane, void * surf)",False
-10158ae0,g_sCSJumpPadTriggerObjectVtable,128,10158b60,158b60,1006ac00,CEntity::InitializeJumpPadEntityOnSpawn,void __thiscall InitializeJumpPadEntityOnSpawn(CEntity * this),False
+10158ae0,g_sCSJumpPadTriggerObjectVtable,124,10158b5c,158b5c,1006ad80,CSJumpPadTriggerObject::ApplyJumpPadImpulseToEntity,"void __thiscall ApplyJumpPadImpulseToEntity(CSJumpPadTriggerObject * this, CEntity * entity, void * plane, void * surf)",False
+10158ae0,g_sCSJumpPadTriggerObjectVtable,128,10158b60,158b60,1006ac00,CSJumpPadTriggerObject::InitializeJumpPadEntityOnSpawn,void __thiscall InitializeJumpPadEntityOnSpawn(CSJumpPadTriggerObject * this),False
 10158ae0,g_sCSJumpPadTriggerObjectVtable,132,10158b64,158b64,1006bc70,CSTriggerObject::TriggerDispatchThinkState,void __thiscall TriggerDispatchThinkState(CSTriggerObject * this),False
 10158ae0,g_sCSJumpPadTriggerObjectVtable,136,10158b68,158b68,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10158ae0,g_sCSJumpPadTriggerObjectVtable,140,10158b6c,158b6c,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -1920,7 +1920,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158e04,g_sCSTriggerPushObjectVtable,116,10158e78,158e78,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
 10158e04,g_sCSTriggerPushObjectVtable,120,10158e7c,158e7c,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
 10158e04,g_sCSTriggerPushObjectVtable,124,10158e80,158e80,1006c150,CSTriggerPushObject::ApplyTriggerPushForceToEntity,"void __thiscall ApplyTriggerPushForceToEntity(CSTriggerPushObject * this, void * entity, void * plane, void * surf)",False
-10158e04,g_sCSTriggerPushObjectVtable,128,10158e84,158e84,1006c280,SpawnTriggerPushEntity,undefined SpawnTriggerPushEntity(),False
+10158e04,g_sCSTriggerPushObjectVtable,128,10158e84,158e84,1006c280,SpawnTriggerPushEntity,void __fastcall SpawnTriggerPushEntity(CSTriggerPushObject * entity),False
 10158e04,g_sCSTriggerPushObjectVtable,132,10158e88,158e88,1006bc70,CSTriggerObject::TriggerDispatchThinkState,void __thiscall TriggerDispatchThinkState(CSTriggerObject * this),False
 10158e04,g_sCSTriggerPushObjectVtable,136,10158e8c,158e8c,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10158e04,g_sCSTriggerPushObjectVtable,140,10158e90,158e90,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False

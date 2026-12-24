@@ -125,7 +125,7 @@ Plate comments added: `0x20036ca6`, `0x20030670`, `0x2003a0d0`, `0x20032290`.
 
 These fields were checked in their primary loaders/ctors/parsers and are **confirmed unread/unwritten** there:
 - **`ShineEng.dll`**:
-  - `CSFlagObject` (`0x468..0x4e8`): inherited base fields initialized in `CEntity::ConstructServerItemObjectBase` (`0x10067f70`).
+  - `CSFlagObject` (`0x468..0x4e8`): inherited base fields initialized in `CSMovedObject::ConstructServerItemObjectBase` (`0x10067f70`).
   - `CSSoundEmitter` (`nUnknown_468`, `nUnknown_46c`): inherited base fields from `CEntity::ConstructServerTriggerOrMoverBase`.
   - `ShineArchivedTextureHeader` (`unknown_2c`, `unknown_50`, `unknown_58`, `unknown_5c`): unread by `LoadTextureFromArchiveOrImage` (`0x2007e450`).
   - `OGLRenderFrameInput` (`nUnknown_10`, `nUnknown_88`, `aUnknown_a4`): 0 direct global xrefs in both DLLs (`0x101ea778`, `0x204be2f8`).
@@ -192,7 +192,7 @@ These fields were checked in their primary loaders/ctors/parsers and are **confi
    - `OGLProceduralBranchDetailMesh` (`nUnknown_1c`, `nUnknown_28`) and `OGLTerrain::nUnknown_0030` in `RendOGL.dll`.
    - `UIKeyBindingControl`, `UITextList`, `UIWrappedTextList`, `UIChoiceItem` in `ShineEng.dll`.
    - `OGLStripMesh` (`unknown44`, `unknown60`) and `OGLVertexProgram` (`unknown48`, `unknown58`) in `RendOGL.dll`.
-5. **Refactor `CSFlagObject` / `CSSoundEmitter` inheritance** in Ghidra (optional): create a proper `CServerItemObjectBase` (`0x468..0x4eb`, 132 bytes) matching `CEntity::ConstructServerItemObjectBase` (`0x10067f70`), replacing `CSFlagObject`'s 9 raw unknown fields with a typed base struct.
+5. **Refactor `CSFlagObject` / `CSSoundEmitter` inheritance** in Ghidra (optional): create a proper `CServerItemObjectBase` (`0x468..0x4eb`, 132 bytes) matching `CSMovedObject::ConstructServerItemObjectBase` (`0x10067f70`), replacing `CSFlagObject`'s 9 raw unknown fields with a typed base struct.
 
 ## 6. Ghidra MCP Notes & Gotchas (from `AGENTS.md`)
 

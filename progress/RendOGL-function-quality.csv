@@ -185,7 +185,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000e370,e370,DestructBspModel,1548,__fastcall,False,True,,
 2000e97c,e97c,Catch@2000e97c,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000e990,e990,Catch@2000e990,33,unknown,False,True,decompiler-warning|undefined-return,
-2000e9c0,e9c0,FindOrCreateModelByName,1342,unknown,False,True,register-or-stack|structure-access|undefined-return,extraout_EAX extraout_EAX_00 extraout_EAX_01 unaff_FS_OFFSET
+2000e9c0,e9c0,FindOrCreateModelByName,1342,unknown,False,True,register-or-stack|undefined-return,extraout_EAX extraout_EAX_00 extraout_EAX_01 unaff_FS_OFFSET
 2000eefe,eefe,Catch@2000eefe,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000ef12,ef12,Catch@2000ef12,33,unknown,False,True,decompiler-warning|undefined-return,
 2000ef40,ef40,FindAndLoadModelByName,109,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET

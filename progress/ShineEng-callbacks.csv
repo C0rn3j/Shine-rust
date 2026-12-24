@@ -4863,8 +4863,8 @@ va,rva,source,label,table,offset,target,function,thunk
 10158b50,158b50,aligned-word,,10158ae0,112,10072da0,ResolveMovedGeomModelReferences,False
 10158b54,158b54,aligned-word,,10158ae0,116,10074440,ResolveMovedGeomModelTargets,False
 10158b58,158b58,aligned-word,,10158ae0,120,1005b680,CEntity_UseThunk,False
-10158b5c,158b5c,aligned-word,,10158ae0,124,1006ad80,CEntity::ApplyJumpPadImpulseToEntity,False
-10158b60,158b60,aligned-word,,10158ae0,128,1006ac00,CEntity::InitializeJumpPadEntityOnSpawn,False
+10158b5c,158b5c,aligned-word,,10158ae0,124,1006ad80,CSJumpPadTriggerObject::ApplyJumpPadImpulseToEntity,False
+10158b60,158b60,aligned-word,,10158ae0,128,1006ac00,CSJumpPadTriggerObject::InitializeJumpPadEntityOnSpawn,False
 10158b64,158b64,aligned-word,,10158ae0,132,1006bc70,CSTriggerObject::TriggerDispatchThinkState,False
 10158b68,158b68,aligned-word,,10158ae0,136,1005b620,UnlinkEntityFromServerWorld,False
 10158b6c,158b6c,aligned-word,,10158ae0,140,1005b3a0,CEntity::EntityRunMovementByType,False
