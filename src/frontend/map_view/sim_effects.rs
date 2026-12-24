@@ -4,6 +4,11 @@ use super::types::*;
 use super::*;
 
 impl LoadedMap {
+    #[cfg(test)]
+    pub(crate) fn player_burst_count(&self) -> usize {
+        self.particle_sprays.borrow().iter().filter(|s| s.player_spawn).count()
+    }
+
     pub fn spawn_player_burst(&self, feet: [f32; 3]) {
         self.spawn_world_effect(WorldEffectKind::PlayerSpawn, feet, None, self.last_flare_time.get());
     }

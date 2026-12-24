@@ -116,6 +116,7 @@ impl Sdl3Window {
                     sess.briefing_text = None;
                     self.mouse_left_held = false;
                     let feet = map.spawn_pos;
+                    map.spawn_player_burst(feet);
                     sess.feet_pos = feet;
                     sess.velocity = [0.0; 3];
                     sess.on_ground = false;

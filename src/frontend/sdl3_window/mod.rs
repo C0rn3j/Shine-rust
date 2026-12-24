@@ -1025,6 +1025,11 @@ impl Sdl3Window {
                     self.advanced_graphics.anisotropic_filtering,
                 );
                 self.active_map_textures = uploaded_textures.into_inner();
+                // Briefings defer the spawn until dismissal. Demo snapshots
+                // supply their own spawn events, including the initial one.
+                if self.demo_player.is_none() && briefing_text.is_none() {
+                    loaded.spawn_player_burst(feet);
+                }
                 self.active_map = Some(loaded);
                 self.sfx.play("misc/spawn.wav");
                 if briefing_text.is_none() {
