@@ -143,14 +143,29 @@ the first presentation, a teleport and later scenes with actors:
 python3 scripts/compare-demo.py \
   --demo enter-sp-2bots --frames 0,30,50,660,740,1000 \
   --width 1280 --height 720 --mode both --backend legacy \
-  --repeat --max-time-ms 0 --max-snapshot-ms 0 --out comparison-720p
+  --preset all --repeat --max-time-ms 0 --max-snapshot-ms 0 --out comparison-720p
 ```
 
-Open `comparison-720p/report.html`. For a shorter run, omit `--frames`,
+Open `comparison-720p/high/report.html` or the corresponding `medium` and
+`low` reports. `--preset all` builds once and stages a fresh copy for each
+preset. For a single preset, use `--preset low`, `--preset medium` or
+`--preset high` and open `comparison-720p/report.html`.
+
+[The shared settings table](../scripts/demo_presets.py) writes all 24 advanced
+graphics settings to the staged original `Shine.ini` and native `Shine.toml`.
+Low uses reduced textures, low world detail and minimal effects. Medium adds
+full-resolution textures, lighting, fog, portals, particles and coronas. High
+adds high world, fog and sky detail, bump mapping, detail textures, enhanced
+shadows, trees, hardware lights, trilinear and anisotropic filtering. All
+three use mipmapping and disable texture compression. These are comparison
+profiles. A scene can lack an effect, and a renderer can ignore an option;
+the scores alone cannot verify each setting in isolation.
+
+For a shorter run, omit `--frames`,
 `--width` and `--height` to sample frames 0, 30 and 50 at 800×600.
-`--coronas 1` (default) or `--coronas 0` sets the same lamp glow option
-in both renderers, with `CoronaFade = 8`. Earlier comparisons inherited
-the original installation's setting, which could differ from ShineNative.
+Without `--preset`, the original inherits its installed graphics settings
+and native uses desktop defaults. In that mode `--coronas 1` (default) or
+`--coronas 0` sets the same lamp glow option in both. Fade is always 8.
 
 `--demo` accepts a file path or a basename in `demos/`. Frame numbers
 count presentations from zero. Every intermediate frame runs, so late

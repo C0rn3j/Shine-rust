@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 from re_tracking import MILESTONES
+from demo_presets import PRESETS, settings
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRESS = ROOT / "progress"
@@ -26,10 +27,42 @@ def snapshot(report, revision):
     data["demo"] = Path(report["demo"]).stem
     data["revision"] = revision
     data["frames"] = {
-        n: {mode: row[mode]["pixels"] for mode in MODES if mode in row}
+        n: {mode: {k: row[mode]["pixels"][k] for k in ("changed_pixels", "mean_absolute_error", "max_delta")}
+            for mode in MODES if mode in row}
         for n, row in report["frames"].items()
     }
     return data
+
+
+def read_suite(directory, revision):
+    suite = {}
+    for preset in PRESETS:
+        report = json.loads((directory / preset / "report.json").read_text())
+        expected = settings(preset)[0]
+        if (report.get("preset") != preset or report.get("settings") != expected
+                or report["coronas"] != expected["coronas"]):
+            raise ValueError(f"Unexpected settings for {preset}")
+        data = snapshot(report, revision)
+        frames = data.pop("frames")
+        data.pop("coronas")
+        if not suite:
+            common = data
+        if data != common:
+            raise ValueError(f"Inconsistent capture metadata for {preset}")
+        suite[preset] = dict(settings=expected, frames=frames)
+    return dict(common, presets=suite)
+
+
+def suite_results(data):
+    suite = data["presets"]
+    frame_ids = suite["high"]["frames"].keys()
+    result = {}
+    for preset in PRESETS:
+        frames = suite[preset]["frames"]
+        if frames.keys() != frame_ids or any(row.keys() != MODES.keys() for row in frames.values()):
+            raise ValueError(f"Inconsistent frames or modes for {preset}")
+        result[preset] = comparisons(dict(data, frames=frames))
+    return result
 
 
 def capture():
@@ -38,9 +71,9 @@ def capture():
         output = Path(tmp) / "comparison"
         subprocess.run([sys.executable, "scripts/compare-demo.py", "--demo", "enter-sp-2bots",
                         "--frames", "0,30,50,660,740,1000", "--width", "1280", "--height", "720",
-                        "--backend", "legacy", "--mode", "both", "--repeat", "--coronas", "1",
+                        "--backend", "legacy", "--mode", "both", "--repeat", "--preset", "all",
                         "--out", str(output)], cwd=ROOT, check=True)
-        return snapshot(json.loads((output / "report.json").read_text()), revision)
+        return read_suite(output, revision)
 
 
 def scores(pixels, area):
@@ -99,12 +132,11 @@ def percent(value):
 
 
 def summary_svg(results, modules):
-    mode = next(iter(results))
-    average = results[mode]["average"]
+    average = results["high"]["playback"]["average"]
     named = sum(v["milestones"]["identified"] for v in modules.values())
     total = sum(v["functions"] for v in modules.values())
-    metrics = [(MODES[mode] + " · exact pixels", average["exact"]),
-               ("RGB similarity", average["similarity"]),
+    metrics = [("High · exact pixels", average["exact"]),
+               ("High · RGB similarity", average["similarity"]),
                ("DLL functions named", 100 * named / total)]
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="780" height="106" viewBox="0 0 780 106">',
              '<rect width="780" height="106" rx="10" fill="#17232d"/>',
@@ -148,24 +180,38 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
 <h1>Project progress</h1>
 <img src="progress.svg" width="780" style="max-width:100%" alt="Summary of screenshot and naming metrics below">
 <h2>Demo screenshot match</h2>
-<p>{escape(data['demo'])} · {len(data['frames'])} frames · {data['width']} × {data['height']} ·
-{escape(data['backend'])} OpenGL · coronas {'on' if data['coronas'] else 'off'} ·
+<p>{escape(data['demo'])} · {len(data['presets']['high']['frames'])} frames per preset · {data['width']} × {data['height']} ·
+{escape(data['backend'])} OpenGL ·
 capture baseline <a href="{REPO}/commit/{revision}">{revision[:7]}</a></p>"""]
 
     def metrics(label, row):
         return label, bar(row["exact"]), bar(row["similarity"]), f'{row["mae"]:.3f}'
 
     columns = ["Exact pixels", "RGB similarity", "RGB MAE"]
-    parts.append(table(["Comparison", *columns], [metrics(MODES[m], v["average"]) for m, v in results.items()]))
+    parts.append(table(["Preset", "Comparison", *columns], [
+        (preset.title(), *metrics(MODES[mode], results[preset][mode]["average"]))
+        for mode in MODES for preset in PRESETS]))
     parts.append(f"""<p>Exact pixels have identical red, green and blue values. RGB similarity is
 100 × (1 − MAE / 255), where MAE is the mean absolute channel error. Each frame has equal weight.</p>
 <p>Native playback uses its own clock and camera. Original camera supplies the original view and time
 to ShineNative. Original repeat compares two runs of the original to show natural variation.
 <a href="{REPO}/blob/main/docs/DEMOS.md#what-each-comparison-measures">Capture method</a></p>""")
-    for mode, result in results.items():
-        parts.append(f"<details><summary>{MODES[mode]} by frame</summary>" +
-                     table(["Frame", *columns], [metrics(n, row) for n, row in result["frames"].items()]) +
-                     "</details>")
+    def setting(key, value):
+        if key == "world_detail":
+            return ("High", "Medium", "Low")[value]
+        return "On" if value else "Off"
+
+    presets = data["presets"]
+    parts.append("<details><summary>Requested graphics settings</summary>" +
+                 table(["Setting", *(p.title() for p in PRESETS)], [
+                     (escape(key.replace("_", " ").capitalize()),
+                      *(setting(key, presets[p]["settings"][key]) for p in PRESETS))
+                     for key in presets["high"]["settings"]]) + "</details>")
+    for preset in PRESETS:
+        parts.append(f"<details><summary>{preset.title()} by frame</summary>" +
+                     table(["Frame", "Comparison", *columns], [
+                         (n, *metrics(MODES[mode], row)) for mode, result in results[preset].items()
+                         for n, row in result["frames"].items()]) + "</details>")
 
     parts.append("<h2>Reverse engineering</h2>")
     parts.append(table(["Library", "Functions", "Structures", "Enums", "For review"],
@@ -198,7 +244,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "target/progress")
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--record", type=Path, help="update progress/demo.json from a comparison report")
+    source.add_argument("--record", type=Path, help="import a --preset all --mode both --repeat output directory")
     source.add_argument("--capture", action="store_true", help="run compare-demo.py and refresh the snapshot")
     parser.add_argument("--progress-dir", type=Path, default=PROGRESS, help="inventory and demo measurement directory")
     parser.add_argument("--revision", help="full commit hash used to capture --record")
@@ -209,10 +255,10 @@ def main():
     if args.capture:
         data = capture()
     elif args.record:
-        data = snapshot(json.loads(args.record.read_text()), args.revision)
+        data = read_suite(args.record, args.revision)
     else:
         data = json.loads(measurement.read_text())
-    results = comparisons(data)
+    results = suite_results(data)
     modules = {"ShineEng": inventory("ShineEng", "shineeng.json", args.progress_dir),
                "RendOGL": inventory("RendOGL", "opengl.json", args.progress_dir)}
     html = render(data, results, modules)

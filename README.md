@@ -8,7 +8,7 @@
 
 <p align="center">
 	<a href="https://c0rn3j.github.io/Shine-rust/progress.html">
-		<img src="https://c0rn3j.github.io/Shine-rust/progress.svg" alt="Demo screenshot match and DLL function naming progress"><br>
+		<img src="https://c0rn3j.github.io/Shine-rust/progress.svg" alt="High preset native demo match and DLL function naming progress"><br>
 		Project progress: demo comparisons, reverse engineering and Rust implementation
 	</a>
 </p>

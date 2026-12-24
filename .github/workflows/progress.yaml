@@ -7,6 +7,7 @@ on:
       - 'progress/**'
       - 'demos/**'
       - 'scripts/progress_page.py'
+      - 'scripts/demo_presets.py'
       - 'scripts/test-progress-page.py'
       - 'scripts/re_tracking.py'
       - 'scripts/ghidra_mcp.py'

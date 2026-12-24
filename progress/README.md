@@ -12,7 +12,8 @@ once in the repository.
 
 The page reads function totals and review milestones from the exported CSVs
 and Rust statuses directly from the manifests. `bash scripts/update_progress.sh`
-leaves `demo.json` unchanged by default. To include the six-frame comparison,
+leaves `demo.json` unchanged by default. To compare six 720p frames at each
+of Low, Medium and High,
 run `SHINE_CAPTURE_DEMO=1 bash scripts/update_progress.sh`.
 See the [comparison prerequisites](../docs/DEMOS.md#requirements-and-command).
 To refresh just the screenshots and page from a clean checkout:
@@ -22,8 +23,10 @@ python3 scripts/progress_page.py --capture
 ```
 
 Commit `progress/demo.json` with the inventories. The capture runs in a
-temporary directory. To reuse an existing comparison, pass
-`--record path/to/report.json --revision FULL_CAPTURE_COMMIT` instead.
+temporary directory. The README shows High native playback. The dashboard
+shows each preset separately, including the requested graphics settings.
+To reuse the output directory from `compare-demo.py --preset all --mode both --repeat`,
+pass `--record path/to/comparison-720p --revision FULL_CAPTURE_COMMIT` instead.
 Only settings and numeric measurements are published. Exact match counts
 pixels with all three RGB channels unchanged. Similarity normalizes the
 mean absolute RGB error to a percentage. Both average the sampled frames
