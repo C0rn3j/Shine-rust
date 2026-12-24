@@ -6,6 +6,13 @@
 	<b>Shine Rust</b>　// Revival of a forgotten game from 2001
 </p>
 
+<p align="center">
+	<a href="https://c0rn3j.github.io/Shine-rust/progress.html">
+		<img src="https://c0rn3j.github.io/Shine-rust/progress.svg" alt="Demo screenshot match and DLL function naming progress"><br>
+		Project progress: demo comparisons, reverse engineering and Rust implementation
+	</a>
+</p>
+
 # About
 
 Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.

@@ -1,0 +1,43 @@
+name: Progress page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'progress/**'
+      - 'demos/**'
+      - 'scripts/progress_page.py'
+      - 'scripts/test-progress-page.py'
+      - 'scripts/re_tracking.py'
+      - 'scripts/ghidra_mcp.py'
+      - '.github/workflows/progress.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/test-progress-page.py
+      - run: python3 scripts/progress_page.py
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: target/progress
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

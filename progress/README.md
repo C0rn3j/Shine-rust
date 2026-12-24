@@ -1,5 +1,37 @@
 # Ghidra and Rust progress tracking
 
+## Public progress page
+
+Run `python3 scripts/progress_page.py` from the repository root and open
+`target/progress/progress.html`. Python 3.11+ is sufficient. The
+[Pages workflow](../.github/workflows/progress.yaml) publishes the HTML,
+the README summary `progress.svg` and `progress.json` after relevant pushes
+to `main` or a manual run on `main`.
+Select **Settings → Pages → Build and deployment → Source → GitHub Actions**
+once in the repository.
+
+The page reads function totals and review milestones from the exported CSVs
+and Rust statuses directly from the manifests. `bash scripts/update_progress.sh`
+also runs the six-frame comparison and refreshes `demo.json` by default.
+See the [comparison prerequisites](../docs/DEMOS.md#requirements-and-command).
+Set `SHINE_CAPTURE_DEMO=0` for an inventory-only refresh. To refresh just
+the screenshots and page from a clean checkout:
+
+```sh
+python3 scripts/progress_page.py --capture
+```
+
+Commit `progress/demo.json` with the inventories. The capture runs in a
+temporary directory. To reuse an existing comparison, pass
+`--record path/to/report.json --revision FULL_CAPTURE_COMMIT` instead.
+Only settings and numeric measurements are published. Exact match counts
+pixels with all three RGB channels unchanged. Similarity normalizes the
+mean absolute RGB error to a percentage. Both average the sampled frames
+equally; neither estimates how much of the game is complete.
+
+GitHub Actions only reads the committed measurements and inventories. It
+doesn't launch the game, download assets or upload screenshots.
+
 `startup-first-use.txt` and `startup-observed.csv` preserve the incomplete
 startup trace and its conservative review ledger; see `../docs/STARTUP-RE.md` for
 coverage limitations. This is separate from implementation status below.
