@@ -9,7 +9,8 @@ entity fields and event encoding.
 
 Place recordings in `Data/Demos/`. In **Demos**, select a file and press
 **Play**. The arrows scroll past the first nine entries. **Timedemo** runs
-the fixed-step benchmark. **Escape** returns to the menu.
+the fixed-step benchmark. Hold **Tab** to see recorded standings.
+**Escape** returns to the menu.
 
 | Native console command | Effect |
 |---|---|
@@ -105,8 +106,12 @@ replace map preview bots and pickups.
   1–9. The owned-weapon mask (`stats[7]`) lights each available slot.
   The active weapon (`stats[2]`) selects an [ammo tag](WEAPONS.md);
   both pistol and machine gun show the bullet reserve (`ammo[3]`).
-  Playback keeps low counts visible in red. It tracks names, scores,
-  teams and text messages. Console notices expand `$name$` through
+  Playback keeps low counts visible in red.
+- **Scoreboard:** Tab or match flag `0x01` displays named slots in
+  descending score order, with recorded ping converted to milliseconds.
+  Time shows elapsed minutes and seconds since the recorded slot start.
+  The original AI/status column and mission screens are missing.
+- **Messages:** Console notices expand `$name$` through
   `Strings.ini` in the bitmap font's byte encoding. Commands `0x14` and
   `0x15` replace the top-center message for `scr_centertime` or the
   recorded duration, measured on the demo clock. Recorded console commands

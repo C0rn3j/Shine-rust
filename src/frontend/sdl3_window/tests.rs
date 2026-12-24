@@ -50,7 +50,8 @@ fn staged_demo_playback() {
         assert!(window.demo_impacts.is_empty());
         assert!(window.demo_center_print.is_none());
         assert!(window.demo_timedemo.is_none());
-        assert!(window.demo_player_names.is_empty());
+        assert!(window.demo_scores.is_empty());
+        assert_eq!(window.demo_match_flags, 0);
         assert!(window.game_session.is_none());
     };
 
@@ -142,6 +143,20 @@ fn staged_demo_playback() {
     assert!(window.active_map.as_ref().unwrap().demo_entities.iter().any(|e| e.firing_pose()));
     render(&mut window);
 
+    let mut tab = RawSdlEvent { padding: [0; 128] };
+    tab.r#type = SDL_EVENT_KEY_DOWN;
+    tab.key.key = SDLK_TAB;
+    tab.key.down = true;
+    assert!(unsafe { SDL_PushEvent(&mut tab) });
+    window.poll_events(&mut state, &mut engine);
+    assert!(window.keys_held.contains(&SDLK_TAB));
+    assert!(!window.demo_standings().is_empty());
+    render(&mut window);
+    tab.r#type = SDL_EVENT_KEY_UP;
+    tab.key.down = false;
+    assert!(unsafe { SDL_PushEvent(&mut tab) });
+    window.poll_events(&mut state, &mut engine);
+    assert!(!window.keys_held.contains(&SDLK_TAB));
     let mut escape = RawSdlEvent { padding: [0; 128] };
     escape.r#type = SDL_EVENT_KEY_DOWN;
     escape.key.key = SDLK_ESCAPE;
@@ -175,7 +190,10 @@ fn staged_demo_playback() {
     // Fragmented 0x15 (duration 0.1 s) follows the inline 0x14 on completion.
     recorder.record_test_commands(b"\x18\x03\0\x15\xcd\xcc").unwrap();
     recorder.record_test_commands(b"\x19\x06\0\xcc\x3dHUD\0\x14first\0").unwrap();
+    recorder.record_test_commands(b"\x08\x01bot\0\x08\x05\xe8en\0\x09\x05\0\0\x82\x42\
+        \x0a\x02\0\x05\x07\0\0\0\0\x3e\x0f\x05\x02\x02\0\x16\0\x81\0").unwrap();
     recorder.record_snapshot(0.1, [-16.0, -128.0, 10.0], [0.0, 290.0, 0.0], 50).unwrap();
+    recorder.record_test_commands(b"\x08\x05unconnected\0\x16\0\0\0").unwrap();
     recorder.finish().unwrap();
     window.console_input = "timedemo motion".into();
     window.execute_console_line(&mut state, &mut engine);
@@ -188,6 +206,19 @@ fn staged_demo_playback() {
         assert_eq!(player.scene_time(window.demo_last_snapshot.as_ref().unwrap()), i as f32 * 0.05);
         assert_eq!(window.demo_center_print.as_ref().map(|(text, _)| text.as_slice()),
             (i == 1).then_some(&b"HUD"[..]));
+        let rows = window.demo_standings();
+        if i == 1 {
+            assert_eq!(window.demo_match_flags, 0x81);
+            assert_eq!(rows.len(), 2);
+            assert_eq!(rows[0].name, b"\xe8en");
+            assert_eq!((rows[0].score, rows[0].ping_ms, rows[0].team), (7, 125, 2));
+            assert_eq!(rows[0].elapsed_seconds(64.0), 0);
+            assert_eq!(rows[0].elapsed_seconds(126.9), 61);
+        } else {
+            assert_eq!(window.demo_match_flags, 0);
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].name, b"bot");
+        }
     }
     window.update_demo(2.0, &mut engine);
     assert_menu(&window);

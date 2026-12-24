@@ -18,6 +18,12 @@ impl Sdl3Window {
                     if raw.r#type == SDL_EVENT_KEY_DOWN && raw.key.key == SDLK_ESCAPE {
                         self.exit_to_menu();
                         engine_state.server_active = false;
+                    } else if matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP) && raw.key.key == SDLK_TAB {
+                        if raw.r#type == SDL_EVENT_KEY_DOWN {
+                            self.keys_held.insert(SDLK_TAB);
+                        } else {
+                            self.keys_held.remove(&SDLK_TAB);
+                        }
                     }
                     continue;
                 }

@@ -45,6 +45,23 @@ pub use ffi::{
     apply_sdl3_event,
 };
 
+#[derive(Default)]
+struct DemoScore {
+    name: Vec<u8>,
+    client: Option<i16>,
+    score: i16,
+    ping_ms: i32,
+    start_time: f32,
+    team: u8,
+}
+
+impl DemoScore {
+    // ClientDrawScoreboardAndRequestScores, 1002080f: game time minus slot +0x100.
+    fn elapsed_seconds(&self, now: f64) -> u32 {
+        (now - f64::from(self.start_time)) as u32
+    }
+}
+
 /// Owned SDL3 window and OpenGL context on Linux.
 pub struct Sdl3Window {
     window: *mut c_void,
@@ -155,9 +172,8 @@ pub struct Sdl3Window {
     demo_center_print: Option<(Vec<u8>, f64)>,
     demo_impacts: Vec<crate::frontend::map_view::ImpactEffect>,
     demo_impact_time: f64,
-    demo_player_names: std::collections::BTreeMap<u8, String>,
-    demo_player_scores: std::collections::BTreeMap<u8, (i16, f32)>,
-    demo_player_teams: std::collections::BTreeMap<u8, u8>,
+    demo_scores: std::collections::BTreeMap<u8, DemoScore>,
+    demo_match_flags: u16,
     demo_recorder: Option<(crate::engine::demo::DemoRecorder, Instant)>,
     demo_recording_info: Option<(String, PathBuf)>,
     demo_timedemo: Option<(Instant, u32)>,
@@ -539,9 +555,8 @@ impl Sdl3Window {
                 demo_center_print: None,
                 demo_impacts: Vec::new(),
                 demo_impact_time: 0.0,
-                demo_player_names: std::collections::BTreeMap::new(),
-                demo_player_scores: std::collections::BTreeMap::new(),
-                demo_player_teams: std::collections::BTreeMap::new(),
+                demo_scores: Default::default(),
+                demo_match_flags: 0,
                 demo_recorder: None,
                 demo_recording_info: None,
                 demo_timedemo: None,
@@ -726,9 +741,8 @@ impl Sdl3Window {
         self.demo_last_snapshot = None;
         self.demo_center_print = None;
         self.demo_impacts.clear();
-        self.demo_player_names.clear();
-        self.demo_player_scores.clear();
-        self.demo_player_teams.clear();
+        self.demo_scores.clear();
+        self.demo_match_flags = 0;
         if let Some((rec, _)) = self.demo_recorder.take() {
             let _ = rec.finish();
             self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
@@ -1087,6 +1101,12 @@ impl Sdl3Window {
         }
     }
 
+    fn demo_standings(&self) -> Vec<&DemoScore> {
+        let mut rows: Vec<_> = self.demo_scores.values().filter(|r| !r.name.is_empty()).collect();
+        rows.sort_by_key(|r| std::cmp::Reverse(r.score));
+        rows
+    }
+
     fn apply_demo_impacts(&mut self, snap: &crate::engine::demo::snapshot::Snapshot) {
         use crate::engine::demo::impact::{Kind, impacts};
         use crate::frontend::map_view::{ImpactEffect, SurfaceMarkKind as Mark};
@@ -1164,6 +1184,8 @@ impl Sdl3Window {
                     self.demo_last_snapshot = None;
                     self.demo_center_print = None;
                     self.demo_impacts.clear();
+                    self.demo_scores.clear();
+                    self.demo_match_flags = 0;
                     received_snapshot = false;
                     // Recorded paths are never used as filesystem paths.
                     let name = name.rsplit(['/', '\\']).next().unwrap_or("");
@@ -1181,9 +1203,6 @@ impl Sdl3Window {
                     if self.active_map.is_none() {
                         self.demo_player = None;
                         self.demo_playing_name = None;
-                        self.demo_player_names.clear();
-                        self.demo_player_scores.clear();
-                        self.demo_player_teams.clear();
                         if let Some((rec, _)) = self.demo_recorder.take() {
                             let _ = rec.finish();
                             self.sub_menu.demos = scan_extension(find_data_subdir("Demos"), ".sdm");
@@ -1204,17 +1223,28 @@ impl Sdl3Window {
                     }
                 }
                 PlaybackEvent::PlayerName { index, name } => {
-                    if name.is_empty() {
-                        self.demo_player_names.remove(&index);
+                    if name.is_empty() || name.eq_ignore_ascii_case(b"unconnected") {
+                        self.demo_scores.remove(&index);
                     } else {
-                        self.demo_player_names.insert(index, name);
+                        self.demo_scores.entry(index).or_default().name = name;
                     }
                 }
-                PlaybackEvent::PlayerScore { index, score, ping, .. } => {
-                    self.demo_player_scores.insert(index, (score, ping));
+                PlaybackEvent::PlayerTime { index, time } => {
+                    if time.is_finite() {
+                        self.demo_scores.entry(index).or_default().start_time = time;
+                    }
                 }
-                PlaybackEvent::PlayerTeam { index, team, .. } => {
-                    self.demo_player_teams.insert(index, team);
+                PlaybackEvent::MatchFlags(flags) => self.demo_match_flags = flags,
+                PlaybackEvent::PlayerScore { index, score, ping, client } => {
+                    let row = self.demo_scores.entry(index).or_default();
+                    row.client = Some(client);
+                    row.score = score;
+                    row.ping_ms = (ping * 1000.0) as i32;
+                }
+                PlaybackEvent::PlayerTeam { index, team, client } => {
+                    let row = self.demo_scores.entry(index).or_default();
+                    row.team = team;
+                    row.client = Some(client);
                 }
                 PlaybackEvent::Text(text) => {
                     let expanded = self.sub_menu.localization.demo_text(&text);

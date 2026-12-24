@@ -1082,8 +1082,47 @@ impl Sdl3Window {
                         }
                     }
                     let show_scoreboard = (self.keys_held.contains(&SDLK_TAB) && !self.console_open)
+                        || self.demo_match_flags & 1 != 0
                         || self.game_session.as_ref().is_some_and(|s| s.match_result.is_some() && s.announcement_remaining == 0.0);
                     if show_scoreboard {
+                        if let (Some(snap), Some(player)) = (&self.demo_last_snapshot, &self.demo_player) {
+                            let now = player.presentation_time(snap);
+                            let rows = self.demo_standings();
+                            let count = rows.len().min(((h - 128.0) / 20.0) as usize);
+                            if count > 0 {
+                                let width = (w * 0.8).min(700.0);
+                                let x = (w - width) * 0.5;
+                                let loc = &self.sub_menu.localization;
+                                draw_solid_rect(x, 64.0, width, 36.0 + count as f32 * 20.0, 0.03, 0.05, 0.09, 0.90);
+                                let columns = [0.02, 0.20, 0.36, 0.55].map(|f| x + width * f);
+                                for (cx, label) in columns.into_iter().zip([
+                                    loc.get_or("SB_Score", b"SCORE"), loc.get_or("SB_Ping", b"PING"),
+                                    loc.get_or("SB_Time", b"TIME"), loc.get_or("SB_Name", b"NAME"),
+                                ]) {
+                                    draw_bitmap_text_colored(font, label, cx, 72.0, 1.0, 1.0, [1.0, 1.0, 0.25, 1.0]);
+                                }
+                                for (i, row) in rows.iter().take(count).enumerate() {
+                                    let color = match row.team {
+                                        _ if row.client == Some(snap.player.client_entity_index() as i16) => [1.0, 0.95, 0.5, 1.0],
+                                        1 => [0.4, 0.7, 1.0, 1.0],
+                                        2 => [1.0, 0.45, 0.4, 1.0],
+                                        _ => [1.0; 4],
+                                    };
+                                    let score = row.score.to_string();
+                                    let ping = row.ping_ms.to_string();
+                                    let seconds = row.elapsed_seconds(now);
+                                    let time = format!("{:02}:{:02}", seconds / 60, seconds % 60);
+                                    let name = &row.name[..row.name.len().min(255)];
+                                    let cells = [score.as_bytes(), ping.as_bytes(), time.as_bytes(), name];
+                                    for (col, text) in cells.into_iter().enumerate() {
+                                        let right = columns.get(col + 1).copied().unwrap_or(x + width);
+                                        let available = (right - columns[col] - 6.0).max(1.0);
+                                        let scale = (available / measure_bitmap_text_width(font, text, 1.0).max(1.0)).min(1.0);
+                                        draw_bitmap_text_colored(font, text, columns[col], 92.0 + i as f32 * 20.0, scale, 1.0, color);
+                                    }
+                                }
+                            }
+                        }
                         if let Some(sess) = &self.game_session {
                             let team_game = sess.task_type.eq_ignore_ascii_case("Team")
                                 || sess.task_type.eq_ignore_ascii_case("CTF")

@@ -667,6 +667,21 @@
       ],
       "notes": "Models HUD initialization state and resource list."
     },
+    "0x1fc90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/mod.rs::demo_standings",
+        "src/frontend/sdl3_window/mod.rs::update_demo",
+        "src/frontend/sdl3_window/render.rs::clear_and_swap"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/tests.rs::staged_demo_playback",
+        "docs/file-formats/SDM.md"
+      ],
+      "notes": "SDM Tab and match flag 1 display named slots by descending score with ping, elapsed time since the opcode 9 timestamp and team colors. AI/status, exact layout and live score requests remain unverified."
+    },
     "0x22430": {
       "implementation": "candidate",
       "verification": "unverified",

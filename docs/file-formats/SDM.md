@@ -102,7 +102,7 @@ defined handler. Stop on unknown commands: there is no general skip rule.
 | `06` | [context](#game-context-06) | Initial game state and precaches |
 | `07` | u8 index, z style | Light style: pipe-delimited float vectors |
 | `08` | u8 slot, z name | Scoreboard name |
-| `09` | u8 slot, f32 time | Scoreboard time |
+| `09` | u8 slot, f32 start time | Scoreboard slot `+0x100`. The client subtracts this from game time and formats elapsed minutes and seconds (`1002080f`–`10020842`). |
 | `0a` | i16 client/entity, u8 slot, i16 score, f32 ping | Ping in seconds; client converts `ping × 1000` to integer ms (`1001f3b6`). Matching local ID updates frags. |
 | `0b` | [indexed sound](#sound-commands) | Positional sound |
 | `0c` | [sound control](#sound-commands) | Dispatch control event |

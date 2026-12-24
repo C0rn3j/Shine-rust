@@ -489,7 +489,9 @@ pub enum PlaybackEvent {
     Sound { name: String, volume: u8 },
     Text(Vec<u8>),
     CenterPrint { text: Vec<u8>, duration: Option<f32> },
-    PlayerName { index: u8, name: String },
+    PlayerName { index: u8, name: Vec<u8> },
+    PlayerTime { index: u8, time: f32 },
+    MatchFlags(u16),
     PlayerScore { client: i16, index: u8, score: i16, ping: f32 },
     PlayerTeam { index: u8, team: u8, client: i16 },
 }
@@ -633,8 +635,14 @@ impl<R: Read> DemoPlayer<R> {
                 ServerEvent::PlayerName { index, name } => {
                     self.queued.push_back(PlaybackEvent::PlayerName {
                         index,
-                        name: String::from_utf8_lossy(name).into_owned(),
+                        name: name.to_vec(),
                     });
+                }
+                ServerEvent::PlayerTime { index, time } => {
+                    self.queued.push_back(PlaybackEvent::PlayerTime { index, time });
+                }
+                ServerEvent::MissionResult { result, .. } => {
+                    self.queued.push_back(PlaybackEvent::MatchFlags(result as u16));
                 }
                 ServerEvent::PlayerScore { client, index, score, ping } => {
                     self.queued.push_back(PlaybackEvent::PlayerScore { client, index, score, ping });
