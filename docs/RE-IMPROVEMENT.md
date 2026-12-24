@@ -19,17 +19,14 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
-| Functions | 6,470 | 1,813 |
-| Structs (`/ghidra-mcp/` vtable structs) | 296 (29) | 257 (8) |
+| Functions | 6,470 | 1,834 |
 | Structs (`/ghidra-mcp/` vtable structs) | 297 (29) | 257 (8) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,645 | 772 |
-| RE priority `review` | 2,632 | 742 |
+| RE priority `review` | 2,632 | 744 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
-| Non-virtual `stack-cleanup` mismatches | 17 | **0** |
 | Non-virtual `stack-cleanup` mismatches | 1 | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
 | `structure-access` | 506 | 113 |
@@ -37,7 +34,7 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | `undefined-return` | 1,345 | 758 |
 | `generic-parameter` | 1,171 | 464 |
 | `pointer-cvar` / `undefined-global` | 81 / 7 | 17 / **0** |
-| `missing-callback` | 362 | 21 |
+| `missing-callback` | 362 | **0** |
 | `shadowed-global` / `global-prefix` | 2 / 5 | 3 / 2 |
 | `fallthrough` / `comment-*` errors | **0** | **0** |
 
@@ -193,7 +190,7 @@ Do not spend turns trying to "fix" these:
 - [ ] Type `pointer-cvar` (81 `ShineEng`, 17 `RendOGL`) and `undefined-global`
   (7 `ShineEng`, **0** `RendOGL`) entries; clean remaining `global-prefix`
   (5 / 2) and `shadowed-global` (2 / 3) warnings.
-- [ ] Classify remaining `missing-callback` candidates (362 `ShineEng`, 21
+- [ ] Classify remaining `missing-callback` candidates (362 `ShineEng`, **0**
   `RendOGL`, notably `.CRT$XCU` static initializer pointer tables) by table
   type, reporting DLL, RVA, evidence, candidate extent, and reason, and add
   verified `DATA` references where missing.

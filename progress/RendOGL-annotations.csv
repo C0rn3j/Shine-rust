@@ -159,6 +159,7 @@ decompiler-warning,20020db0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,20021950,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20021b70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20021bf0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,20021f70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200221c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20022900,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20022ad0,Globals starting with '_' overlap smaller symbols at the same address
@@ -263,6 +264,7 @@ decompiler-warning,20034fb0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,20035260,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20035520,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20035850,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,20036060,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,200362b0,"Enum ""OGLRenderStateFlags"": Some values do not have unique names"
 decompiler-warning,20036733,Subroutine does not return
 decompiler-warning,20036747,Subroutine does not return
@@ -409,6 +411,7 @@ decompiler-warning,2004b84a,Subroutine does not return
 decompiler-warning,2004b85e,Subroutine does not return
 decompiler-warning,2004bd50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004c490,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,2004ca60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004ca70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004cc80,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004d0d0,Globals starting with '_' overlap smaller symbols at the same address
@@ -1159,27 +1162,6 @@ generic-parameter,2008b8e3,param_2
 generic-parameter,2008b8e3,param_3
 global-prefix,200ab358,g_flDefault_sun_dir /float[3]
 global-prefix,204ff3d8,g_flSky_lightning_dir /float[3]
-missing-callback,2009c004,PTR_LAB_2009c004 -> 20002940
-missing-callback,2009c008,PTR_LAB_2009c008 -> 2000e320
-missing-callback,2009c010,PTR_LAB_2009c010 -> 20013570
-missing-callback,2009c018,PTR_LAB_2009c018 -> 20021f70
-missing-callback,2009c01c,PTR_LAB_2009c01c -> 20024a30
-missing-callback,2009c028,PTR_LAB_2009c028 -> 2002d490
-missing-callback,2009c02c,PTR_LAB_2009c02c -> 20036010
-missing-callback,2009c030,PTR_LAB_2009c030 -> 20036060
-missing-callback,2009c034,PTR_LAB_2009c034 -> 20040250
-missing-callback,2009c03c,PTR_LAB_2009c03c -> 2004a250
-missing-callback,2009c040,PTR_LAB_2009c040 -> 2004ca60
-missing-callback,2009c044,PTR_LAB_2009c044 -> 200530f0
-missing-callback,2009c048,PTR_LAB_2009c048 -> 20055460
-missing-callback,2009c04c,PTR_LAB_2009c04c -> 2006e1b0
-missing-callback,2009c050,PTR_LAB_2009c050 -> 20081610
-missing-callback,2009c054,PTR_LAB_2009c054 -> 20082580
-missing-callback,2009c058,PTR_LAB_2009c058 -> 20083b20
-missing-callback,2009c05c,PTR_LAB_2009c05c -> 20084e20
-missing-callback,2009c060,PTR_LAB_2009c060 -> 20085fa0
-missing-callback,2009c064,PTR_LAB_2009c064 -> 20086030
-missing-callback,2009c068,PTR_LAB_2009c068 -> 20088840
 placeholder-field,/ghidra-mcp/OGLCurveRenderElement+24:aUnknown_18,"6 sites; examples [2000c495, 2000c49d, 2002b9b3, 2002b9b6, 2002b9b9]"
 placeholder-field,/ghidra-mcp/OGLRenderElementBase+12:dwReserved_0c,"27 sites; examples [20013279, 20013298, 2001329b, 200133c5, 200133fd]"
 placeholder-field,/ghidra-mcp/OGLSceneRenderEntry+1016:<unnamed>,"8 sites; examples [20074a94, 20074aa2, 20074aec, 20074af4, 20075043]"
