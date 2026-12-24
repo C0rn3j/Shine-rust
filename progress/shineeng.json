@@ -567,6 +567,7 @@
       "evidence": [
         "src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
         "src/engine/demo.rs::player_holds_future_snapshots_until_their_recorded_time",
+        "src/frontend/sdl3_window/tests.rs::staged_demo_playback",
         "docs/DEMOS-HANDOFF.md"
       ],
       "notes": "Bounded snapshots and 32-slot history feed native camera and rigid entity rendering. Transform interpolation uses queued lookahead; original timing and stale-object-ring behavior remain unverified."

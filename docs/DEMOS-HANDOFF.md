@@ -21,6 +21,19 @@ recording from 1.0 through 398.56296 seconds. It checks all 27,533 snapshots
 are delivered by tick 7,952 and that the camera stays finite at each tick.
 This headless test exercises the player without SDL or rendering.
 
+### Staged frontend check (Linux)
+
+From `shine-rust`, run `python3 scripts/test-demo-playback.py` with SDL3,
+Mesa software GL, `xvfb-run`, `xauth` and `timeout` installed. It copies
+assets from `../NMG/HTT/Data` (override with `SHINE_TEST_DATA_DIRECTORY`)
+and the local `demos/enter-sp-2bots.sdm` into a temporary directory.
+The test calls menu and console handlers, swaps frames, checks GL errors,
+sends Escape through SDL, and checks cleanup after a one-frame timedemo and
+a truncated packet. It uses dummy audio. It does not compare pixels or sound
+with the original client.
+
+### Rendering coverage
+
 The map and camera follow decoded snapshots, paced by snapshot server time with
 linear position and shortest-arc angle interpolation between consecutive
 snapshots. `DemoPlayer::frame` borrows the next queued snapshot without
@@ -169,8 +182,8 @@ prediction and smoothing, so this is not yet a final camera implementation.
 1. Compare decoded states, camera poses and playback timing with the original
    in a disposable staged installation. Check duplicate timestamps, the first
    timedemo frame and stop handling across multiple recordings.
-2. Add staged frontend tests for menu and console playback, Escape, EOF and
-   malformed input. Check one-snapshot recordings and timedemo frame counts.
+2. Extend staged tests to compare captured frames, verify a multi-frame
+   timedemo and exercise errors after the map has loaded.
 3. Extend rigid models with animated entity and weapon poses. Investigate
    event handling, spatialized audio and sound controls.
 

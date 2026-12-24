@@ -6,17 +6,15 @@ use super::ffi::*;
 use super::gl_textures::*;
 use super::settings::*;
 
-#[test]
 #[cfg(target_os = "linux")]
-#[ignore = "run the test binary from a staged game root with isolated XDG directories and an SDL display"]
-fn staged_domination_campaign() {
+fn staged_engine() -> EngineFrameState {
     use crate::engine::runtime::*;
     let stage = std::env::current_dir().unwrap();
     assert!(stage.join("Data/Maps").is_dir());
     for key in ["XDG_CONFIG_HOME", "XDG_DATA_HOME"] {
         assert!(std::path::PathBuf::from(std::env::var_os(key).unwrap()).starts_with(&stage));
     }
-    let mut engine = EngineFrameState {
+    EngineFrameState {
         timer: FrameTimer::new(),
         input_queue: InputEventQueue::default(),
         command_buffer: Vec::new(),
@@ -26,7 +24,88 @@ fn staged_domination_campaign() {
         client: ClientFrameState::default(),
         mci: MciPlaybackState { initialized: false, last_volume: 0.0, mixer_enabled: false, min_volume: 0.0 },
         total_time: 0.0, frame_count: 0, server_active: false, dedicated: false,
+    }
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+#[ignore = "run with python3 scripts/test-demo-playback.py in an isolated stage"]
+fn staged_demo_playback() {
+    use crate::engine::demo::DemoRecorder;
+    unsafe extern "C" {
+        fn SDL_PushEvent(event: *mut RawSdlEvent) -> bool;
+    }
+    let mut engine = staged_engine();
+    let mut state = MainLoopState::default();
+    let mut window = Sdl3Window::open("Demo playback", 800, 600, false, 24, 8).unwrap();
+    assert_eq!(active_backend(), requested_backend_with_setting(GlBackendKind::Legacy));
+    let render = |window: &mut Sdl3Window| {
+        window.clear_and_swap();
+        assert_eq!(unsafe { glGetError() }, 0);
     };
+    let assert_menu = |window: &Sdl3Window| {
+        assert!(window.active_map.is_none());
+        assert!(window.demo_player.is_none());
+        assert!(window.demo_last_snapshot.is_none());
+        assert!(window.demo_timedemo.is_none());
+        assert!(window.demo_player_names.is_empty());
+        assert!(window.game_session.is_none());
+    };
+
+    assert_eq!(window.sub_menu.demos, ["enter-sp-2bots.sdm"]);
+    window.selected_button = Some(3);
+    let (x, y, _, h) = window.active_sub_window_rect(3);
+    window.handle_sub_menu_click(3, x + 20.0, y + 38.0, &mut engine);
+    window.handle_sub_menu_click(3, x + 20.0, y + h - 20.0, &mut engine);
+    window.update_demo(0.0, &mut engine);
+    render(&mut window);
+    window.update_demo(5.0, &mut engine);
+    assert_eq!(window.demo_player.as_ref().unwrap().clock(), Some(6.0));
+    assert!(!engine.server_active && window.game_session.is_none());
+    let map = window.active_map.as_ref().unwrap();
+    assert!(map.bots.is_empty() && map.pickups.is_empty());
+    assert!(!map.demo_entities.is_empty());
+    render(&mut window);
+
+    let mut escape = RawSdlEvent { padding: [0; 128] };
+    escape.r#type = SDL_EVENT_KEY_DOWN;
+    escape.key.key = SDLK_ESCAPE;
+    escape.key.down = true;
+    assert!(unsafe { SDL_PushEvent(&mut escape) });
+    window.poll_events(&mut state, &mut engine);
+    assert!(!state.quit_requested);
+    assert_menu(&window);
+    render(&mut window);
+
+    let path = Path::new("Data/Demos/single.sdm");
+    let mut recorder = DemoRecorder::create(path, "enter").unwrap();
+    recorder.record_snapshot(1.0, [-32.0, -128.0, 10.0], [0.0, 270.0, 0.0], 50).unwrap();
+    recorder.finish().unwrap();
+    window.console_input = "timedemo single".into();
+    window.execute_console_line(&mut state, &mut engine);
+    window.update_demo(0.0, &mut engine);
+    assert_eq!(window.cam_pos, [-32.0, -128.0, 60.0]);
+    assert_eq!(window.cam_yaw, 180.0);
+    assert_eq!(window.demo_timedemo.unwrap().1, 1);
+    render(&mut window);
+    window.update_demo(0.0, &mut engine);
+    assert_menu(&window);
+    assert!(window.sub_menu.status_line.starts_with("Timedemo: 1 frames,"));
+
+    std::fs::write("Data/Demos/broken.sdm", [0xff, 0xff, 0xff, 0xff, 10, 0, 0, 0, 1]).unwrap();
+    window.console_input = "play broken".into();
+    window.execute_console_line(&mut state, &mut engine);
+    window.update_demo(0.0, &mut engine);
+    assert_menu(&window);
+    assert!(window.sub_menu.status_line.starts_with("Demo playback failed:"));
+    render(&mut window);
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+#[ignore = "run the test binary from a staged game root with isolated XDG directories and an SDL display"]
+fn staged_domination_campaign() {
+    let mut engine = staged_engine();
     let mut window = Sdl3Window::open("Domination", 800, 600, false, 24, 8).unwrap();
     window.console_input = "NoSuchCommand 42".into();
     window.execute_console_line(&mut MainLoopState::default(), &mut engine);
