@@ -25,11 +25,11 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 3,095 | 924 |
+| RE priority `review` | 3,089 | 924 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | 228 | 273 |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 756 | 167 |
+| `structure-access` | 563 | 167 |
 | `untyped-this` | 623 | 97 |
 | `undefined-return` | 2,564 | 1,248 |
 | `generic-parameter` | 67 | 63 |
@@ -101,6 +101,11 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   `BuildIdealOperationType5Chain` (`100ee4a0`, `__thiscall`) return
   `CIdealCircumstance *`, `AIFindOrCreateObjective` (`100d2410`) returns
   `CIdealObjective *`, and `CIdealObject::pChain_next` is typed at `+0x44`.
+  All 53 `AICallback_*_Check` callbacks and `CIdealObjective`'s
+  `pParent_obj`/`pSibling_obj`/`pChild_obj` fields are typed as
+  `CIdealObjective *`, and the 4 projectile deviation evaluators
+  (`100a6cc0`, `100a7500`, `100a9590`, `100aa230`) type `proj_list` as
+  `CIdealCircumstance *`.
   `RendOGL` `ResolveBspSurfaceMaterials` (`20012600`) is typed on
   `OGLBspModel *`.
 - **Zero virtual `stack-cleanup` & zero `high`-priority functions:** Every
@@ -158,7 +163,7 @@ Do not spend turns trying to "fix" these:
   instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
   `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and
   vtable `+0x10` sizes from `progress/ShineEng-classes.csv`, reducing the
-  `CIdealObject` (297) and `CEntity` (258) `structure-access` hotspots.
+  `CIdealObject` (104) and `CEntity` (258) `structure-access` hotspots.
 - [ ] Create or refine derived `OGLModelBase` structs in `RendOGL.dll` (9
   remaining `structure-access` sites) and remaining standalone vtable structs
   (`OGLImage`, `OGLPixelShader`, `OGLVertexProgram`, input/DirectSound buffers).
