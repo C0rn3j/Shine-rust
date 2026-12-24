@@ -4,14 +4,24 @@ use std::cell::Cell;
 
 thread_local! {
     pub(super) static TIME: Cell<Option<f64>> = const { Cell::new(None) };
-    static REQUEST: Cell<Option<(Option<u32>, Option<(f32, f32)>)>> = const { Cell::new(None) };
+    static REQUEST: Cell<Option<(Option<u32>, (f32, Option<f32>))>> = const { Cell::new(None) };
+}
+
+fn original_vertical_fov(width: i32, height: i32) -> f32 {
+    // tan(horizontal_fov / 2) = 1 for the original 90-degree view.
+    (2.0 * (height as f32 / width as f32).atan()).to_degrees()
+}
+
+#[test]
+fn original_projection_matches_dll() {
+    assert!((original_vertical_fov(1280, 720) - 58.71551).abs() < 0.0001);
+    assert!((original_vertical_fov(800, 600) - 73.73979).abs() < 0.0001);
 }
 
 pub(super) fn projection(fov: f32, roll: f32) -> (f32, f32) {
-    REQUEST
-        .get()
-        .and_then(|(_, projection)| projection)
-        .unwrap_or((fov, roll))
+    REQUEST.get().map_or((fov, roll), |(_, (vertical, override_roll))| {
+        (vertical, override_roll.unwrap_or(roll))
+    })
 }
 
 pub(super) fn readback(width: i32, height: i32) {
@@ -72,12 +82,14 @@ fn capture_timedemo() {
             .as_ref()
             .expect("missing recorded pose");
         let override_projection = if camera.is_empty() {
-            None
+            let vertical = original_vertical_fov(window.width, window.height);
+            assert!((50.0..=120.0).contains(&vertical), "projection outside native FOV range");
+            (vertical, None)
         } else {
             window.cam_pos.copy_from_slice(&camera[..3]);
             window.cam_yaw = camera[3];
             window.cam_pitch = camera[4];
-            Some((camera[6], camera[5]))
+            (camera[6], Some(camera[5]))
         };
         REQUEST.set(Some((save.then_some(n), override_projection)));
         if save {

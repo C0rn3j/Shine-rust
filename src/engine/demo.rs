@@ -417,6 +417,7 @@ pub struct DemoPlayer<R> {
     finished: bool,
     clock: Option<f64>,
     first_time: Option<f32>,
+    timedemo_base: Option<f32>,
     fire: fire::FireState,
     deaths: death::Deaths,
     sounds: DemoSoundCatalog,
@@ -491,6 +492,7 @@ impl<R: Read> DemoPlayer<R> {
             finished: false,
             clock: None,
             first_time: None,
+            timedemo_base: None,
             fire: Default::default(),
             deaths: Default::default(),
             sounds: Default::default(),
@@ -540,13 +542,9 @@ impl<R: Read> DemoPlayer<R> {
         snapshot::PlaybackFrame::new(current, next, self.clock)
     }
 
-    /// Zero-based sample number. Match the runtime's f32 frame calculation
-    /// so a snapshot exactly on a tick isn't delayed by accumulated roundoff.
+    /// The caller counts from zero; the client increments before presenting.
     pub fn advance_timedemo(&mut self, frame: u32) -> io::Result<(Vec<PlaybackEvent>, bool)> {
-        if let Some(base) = self.first_time {
-            self.clock = Some(f64::from(base + frame as f32 * 0.05));
-        }
-        self.advance(0.0)
+        self.advance_inner(0.0, Some(frame))
     }
 
     #[cfg(test)]
@@ -558,6 +556,10 @@ impl<R: Read> DemoPlayer<R> {
     /// Returns due events and whether the recording has ended. A bounded scan
     /// prevents a recording with only empty polls from monopolizing a frame.
     pub fn advance(&mut self, dt: f64) -> io::Result<(Vec<PlaybackEvent>, bool)> {
+        self.advance_inner(dt, None)
+    }
+
+    fn advance_inner(&mut self, dt: f64, timedemo: Option<u32>) -> io::Result<(Vec<PlaybackEvent>, bool)> {
         if let Some(clock) = &mut self.clock {
             if dt.is_finite() && dt > 0.0 { *clock += dt; }
         }
@@ -569,6 +571,19 @@ impl<R: Read> DemoPlayer<R> {
                     return Err(io::Error::new(io::ErrorKind::InvalidData, "non-finite demo snapshot time"));
                 }
                 self.first_time.get_or_insert(snapshot.server_time);
+                if let Some(frame) = timedemo {
+                    // The supplied SDM starts with a sequence-zero bootstrap.
+                    // Its first active packet (1.0166672) plus one tick matches
+                    // the DLL's first presentation. Keep all bootstrap events.
+                    if snapshot.sequence != 0 && snapshot.flags & 1 == 0 {
+                        self.timedemo_base.get_or_insert(snapshot.server_time);
+                    }
+                    let base = self.timedemo_base.unwrap_or(snapshot.server_time);
+                    // Round only once: separate f32 operations miss 253 of
+                    // the first 1001 recorded DLL timestamps by one ULP.
+                    let counter = frame.saturating_add(1) as f32;
+                    self.clock = Some(f64::from(counter.mul_add(0.05, base)));
+                }
                 let clock = self.clock.get_or_insert(snapshot.server_time as f64);
                 if snapshot.server_time as f64 > *clock { break; }
             }
@@ -1096,8 +1111,8 @@ mod tests {
         let mut current = None;
         let mut shots = [0; 4];
         let mut previous_token = 0;
-        // First timestamp 1.0, last 398.56296: tick 7952 crosses the end.
-        for frame in 0..=7952 {
+        // First presentation 1.0666672, last snapshot 398.56296.
+        for frame in 0..=7950 {
             let (events, done) = player.advance_timedemo(frame).unwrap();
             for event in events {
                 if let PlaybackEvent::Snapshot(s) = event {
@@ -1111,6 +1126,18 @@ mod tests {
                 }
             }
             let (eye, angles) = player.frame(current.as_ref().unwrap()).camera();
+            if frame == 0 {
+                assert_eq!(player.clock(), Some(f64::from(1.0666672_f32)));
+                assert_eq!(current.as_ref().unwrap().server_time, 1.0500017);
+            }
+            if frame == 30 {
+                assert_eq!(player.clock(), Some(f64::from(2.5666673_f32)));
+                assert_eq!(current.as_ref().unwrap().server_time, 2.5518672);
+            }
+            if frame == 660 {
+                assert_eq!(player.clock(), Some(f64::from(34.06667_f32)));
+                assert_eq!(current.as_ref().unwrap().server_time, 34.057983);
+            }
             if frame == 740 {
                 assert_ne!(current.as_ref().unwrap().player.client_entity_index(), 462);
                 assert_eq!(player.model_name(50), Some("players/baster.smd"));
@@ -1123,7 +1150,7 @@ mod tests {
                 assert_eq!(player.actor_death(457, 40.0), Some(death::DeathPose { variant: 2, elapsed: None }));
             }
             assert!(eye.into_iter().chain(angles).all(f32::is_finite));
-            assert_eq!(done, frame == 7952);
+            assert_eq!(done, frame == 7950);
         }
         assert_eq!(snapshots, 27533);
         assert_eq!(current.unwrap().server_time, 398.56296);
@@ -1158,7 +1185,7 @@ mod tests {
                 PlaybackEvent::Snapshot(second),
                 PlaybackEvent::Sound { name: "test.wav".into(), volume: 255 },
             ].into(),
-            finished: true, clock: None, first_time: None, fire: Default::default(),
+            finished: true, clock: None, first_time: None, timedemo_base: None, fire: Default::default(),
             deaths: Default::default(),
             sounds: Default::default(), models: Default::default(),
         };
@@ -1347,9 +1374,8 @@ mod tests {
             PlaybackEvent::Snapshot(s) => Some(s),
             _ => None,
         }).unwrap();
-        assert!(timed.advance_timedemo(1).unwrap().0.is_empty());
         assert_eq!(timed.frame(current).camera().0[0], 12.5);
-        let (end, done) = timed.advance_timedemo(2).unwrap();
+        let (end, done) = timed.advance_timedemo(1).unwrap();
         assert!(done);
         assert!(matches!(end.as_slice(), [PlaybackEvent::Snapshot(s)] if s.server_time == 0.2));
         let _ = std::fs::remove_file(&path);

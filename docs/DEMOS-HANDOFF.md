@@ -10,8 +10,10 @@ The native console accepts `play <name>` and `timedemo <name>` relative to
 an explicit file path.
 
 Normal playback uses elapsed time. The Timedemo checkbox and `timedemo`
-command sample at `first_snapshot_time + frame * 0.05` seconds, starting at
-frame zero. Each rendered frame advances 50 ms of recorded time regardless
+command sample at `(frame + 1).mul_add(0.05_f32, base)` seconds, starting
+at frame zero. The inferred base is the first nonzero sequence with flag
+bit 0 clear. Sequence zero still delivers its events. Each rendered frame
+advances 50 ms of recorded time regardless
 of real frame duration. The FPS timer starts after initial map loading,
 before preparing the first pose. It includes rendering and swap time.
 The last pose gets a frame even if the stop record arrives in the same update.
@@ -20,10 +22,10 @@ the final snapshot when playback overshoots EOF. This keeps menu dwell time
 out of procedural textures and animated surfaces. Stateful effects may still
 depend on how often they are stepped. Console notifications and FPS use real
 time. Local movement updates are skipped during demo playback.
-The choice of time origin and frame count still needs original-client comparison.
+Other recordings and the original client's final frame count remain unverified.
 `timedemo_reaches_supplied_final_pose_when_available` samples the supplied
 recording from 1.0 through 398.56296 seconds. It checks all 27,533 snapshots
-are delivered by tick 7,952 and that the camera stays finite at each tick.
+are delivered by tick 7,950 and that the camera stays finite at each tick.
 This headless test exercises the player without SDL or rendering.
 
 ### Original vs native frame comparison (Linux)
@@ -43,7 +45,10 @@ on 0–255 values, and camera and time differences (comparison minus original).
 Alpha is ignored. Every intermediate frame runs. Frame 0 is the first
 active timedemo presentation with a snapshot; it need not have DLL counter 0.
 
-* `--mode playback`: native advances by its own timedemo clock. Compare
+* `--mode playback`: native advances by its own timedemo clock and uses
+  its own camera. Only the test projection assumes 90° horizontal FOV:
+  vertical FOV = `degrees(2 * atan(height / width))`, within the native
+  50–120° range. Normal ShineNative still defaults to 75° vertical. Compare
   ordinals, active snapshot timestamps and camera deltas to find drift.
 * `--mode render`: advance native to each recorded original client time
   and substitute its eye position, yaw, pitch, roll and vertical FOV. This
@@ -93,12 +98,14 @@ original vectors and scales are retained. The original staged sequence
 counter can include lookahead; compare `snapshot_time` from the active
 snapshot with native `snapshot_time` before interpreting sequence numbers.
 On the supplied recording at 800×600, the first observed DLL counter was
-1, client time 1.0666672 s and active snapshot time 1.0500017 s. Native
-starts at 1.0 s. This measurement is specific to this fixture and setup.
-At 1280×720 the measured projection scales imply 90° horizontal and
-58.716° vertical, versus native's default 75° vertical. At presentation
-30 the clocks straddle a teleport; the independent eyes differ by about
-1,677 units. Repeated original captures had identical sampled clocks and
+1, client time 1.0666672 s and active snapshot time 1.0500017 s. Sequence
+zero is at 1.0 s and sequence one at 1.0166672 s. Rounding just once
+matches all 1,001 traced client times through frame 1000. At 1280×720
+the measured projection scales imply 90° horizontal and 58.716° vertical
+(73.740° vertical at 800×600). With `--max-time-ms 0` the six samples
+above matched both clocks and active snapshot times. Frame 30 now matches
+the original eye across the teleport; frame 660 still differs by 4.66 units
+and 5.30° pitch. Repeated original captures had identical sampled clocks and
 eyes but different pixels. Check the `repeat` rows before setting limits.
 
 ### Staged frontend check (Linux)
@@ -113,8 +120,8 @@ SDL. It checks two local shots in one update, a falling actor and a separate
 unarmed body around 38–40 s, then looks for changing finite
 skinned vertices on the same actor near 51 s, a valid weapon bone index
 and a remote firing pose with muzzle flash. Synthetic recordings cover
-a single pose, three timedemo frames with
-an interpolated midpoint, and a truncated stop record after map loading.
+a single pose, two timedemo frames (interpolated midpoint and endpoint),
+and a truncated stop record after map loading.
 It does not compare pixels or sound with the original client.
 
 ### Rendering coverage
