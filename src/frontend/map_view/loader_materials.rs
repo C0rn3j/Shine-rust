@@ -13,7 +13,6 @@ use crate::renderer::formats::resource::{
     lighting_n11_script, normalize_archive_texture_name, translucent_glass_wall_script,
     wall_effect_spec, wall_script_texture, FallbackWallBlend, WallEffectBlend,
 };
-use crate::renderer::formats::slv_geometry::Vertex;
 
 use super::gl::*;
 use super::types::*;
@@ -785,7 +784,8 @@ pub(super) fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptInd
     let mut base_color: Option<[f32; 3]> = None;
     let mut color_scale = 1.0f32;
     let mut offset = 0.0f32;
-    let mut emit_point = false;
+    // Both constructors set +0x3c to 1 (2003f2d4, 200400f5).
+    let mut emit_point = true;
     let mut light_style = None;
     let mut no_break = false;
 
@@ -857,8 +857,10 @@ pub(super) fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptInd
             }
             "emittype" => {
                 if block.get(i + 1).map(String::as_str) == Some("=") {
-                    if block.get(i + 2).map(String::as_str) == Some("point") {
-                        emit_point = true;
+                    match block.get(i + 2).map(String::as_str) {
+                        Some("poly") => emit_point = false,
+                        Some("point") => emit_point = true,
+                        _ => {}
                     }
                     i += 3;
                     continue;
@@ -913,34 +915,6 @@ pub(super) fn parse_surface_flare(tokens: &[String], scripts: &EffectorScriptInd
 pub(super) fn fixed_corona_color(tokens: &[String], scripts: &EffectorScriptIndex) -> Option<[f32; 3]> {
     flare_wall_script_base(tokens)?;
     parse_surface_flare(tokens, scripts).map(|spec| spec.color)
-}
-
-pub(super) fn corona_geometry(vertices: &[Vertex]) -> Option<([f32; 3], [f32; 3], f32)> {
-    if vertices.is_empty() { return None; }
-    let mut min = [f32::INFINITY; 3];
-    let mut max = [f32::NEG_INFINITY; 3];
-    let mut nsum = [0.0f32; 3];
-    for vertex in vertices {
-        for axis in 0..3 {
-            let value = vertex.position[axis];
-            if !value.is_finite() { return None; }
-            min[axis] = min[axis].min(value);
-            max[axis] = max[axis].max(value);
-            if vertex.normal[axis].is_finite() {
-                nsum[axis] += vertex.normal[axis];
-            }
-        }
-    }
-    let center = std::array::from_fn(|i| (min[i] + max[i]) * 0.5);
-    let extent = (0..3).map(|i| max[i] - min[i]).fold(0.0f32, f32::max);
-    if !(1.0..=256.0).contains(&extent) || !center.iter().all(|v| v.is_finite()) { return None; }
-    let nlen = (nsum[0] * nsum[0] + nsum[1] * nsum[1] + nsum[2] * nsum[2]).sqrt();
-    let normal = if nlen > 1e-4 {
-        [nsum[0] / nlen, nsum[1] / nlen, nsum[2] / nlen]
-    } else {
-        [0.0, 0.0, 1.0]
-    };
-    Some((center, normal, (extent * 0.75).clamp(8.0, 96.0)))
 }
 
 #[cfg(test)]

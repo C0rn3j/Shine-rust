@@ -1595,7 +1595,6 @@ fn fixed_corona_preview_is_bounded_and_requires_the_expected_effect() {
     let i = invalid.iter().position(|t| t == ".2").unwrap();
     invalid[i] = "2".into();
     assert_eq!(fixed_corona_color(&invalid, &scripts), None);
-    assert!(corona_geometry(&[]).is_none());
 }
 
 #[test]
@@ -1624,6 +1623,9 @@ fn flare_parser_supports_offset_identity_lightstyle_and_emit_type() {
           ShineMap ( SurfLight = 100 ) Params ( )
           Flare ( Flare = lensflaren06 RgbStyle 'LightStyle' 33 ColorScale = 0.75 )
         )
+        .Effector 'lamp_poly' (
+          Flare ( Flare = lensflaren06 RgbStyle Identity EmitType = Poly )
+        )
     "#).unwrap();
     let ext = parse_surface_flare(scripts.get("lamp_ext").unwrap(), &scripts).unwrap();
     assert_eq!(ext.color, [0.5, 0.5, 0.5]);
@@ -1634,7 +1636,8 @@ fn flare_parser_supports_offset_identity_lightstyle_and_emit_type() {
     let styled = parse_surface_flare(scripts.get("lamp_style").unwrap(), &scripts).unwrap();
     assert_eq!(styled.color, [0.75, 0.75, 0.75]);
     assert_eq!(styled.offset, 0.0);
-    assert!(!styled.emit_point);
+    assert!(styled.emit_point);
+    assert!(!parse_surface_flare(scripts.get("lamp_poly").unwrap(), &scripts).unwrap().emit_point);
     assert_eq!(styled.light_style, Some(33));
 }
 
@@ -1799,6 +1802,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         dlight_spot_texture: 0,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
+        corona_frame: Default::default(),
         pickup_models: Vec::new(),
         pickup_simple_icons: HashMap::new(),
         torch_model: None,
@@ -3113,6 +3117,31 @@ fn refinery_glass_uses_entity_origin_for_collision_and_damage() {
 }
 
 #[test]
+fn standalone_point_coronas_load_without_wall_geometry() {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let map = load_slv_map("af", &data, data.parent(), |_| Some(1)).unwrap();
+    let lamps: Vec<_> = map.map_effect_flares.iter()
+        .filter(|f| f.normal == [0.0; 3] && f.emit_point).collect();
+    assert_eq!(lamps.len(), 20);
+    let lamp = lamps.iter().find(|f| f.center == [888.0, 160.0, 104.0]).unwrap();
+    assert_eq!(lamp.color, [1.0, 0.5555556, 0.0]);
+    assert_eq!(lamp.scale, -1.0);
+}
+
+#[test]
+fn corona_visibility_uses_scene_time_and_resets_after_clipping() {
+    let mut state = CoronaOcclusion::default();
+    for (frame, time, visible, expected) in [
+        (1, 1.0, false, 0.0), (2, 1.05, true, 0.008), (3, 1.10, true, 0.408),
+        (4, 1.10, true, 0.408), (5, 1.20, true, 1.0), (6, 1.25, true, 1.0),
+        (7, 1.30, false, 0.992), (8, 1.35, false, 0.592), (10, 1.45, true, 0.008),
+    ] {
+        assert!((state.alpha(frame, time, visible, 8.0) - expected).abs() < 0.00001);
+    }
+}
+
+#[test]
 fn enter_breakable_lights_composite_lightmap_styles() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }
@@ -3123,6 +3152,14 @@ fn enter_breakable_lights_composite_lightmap_styles() {
     let light_styles = parse_light_styles(&entities);
     let breakables = parse_breakables(&entities, &metadata.submodels);
     let lit = LitGeometry::parse(&bytes, 0, false).unwrap();
+    let surfaces = &lit.geometry.surfaces;
+    let flares: Vec<_> = surfaces.iter().filter_map(|s| s.flare_index(surfaces))
+        .map(|i| surfaces[i].compiled_flare().unwrap()).collect();
+    assert_eq!(flares.len(), 56);
+    assert_eq!(flares[0].origin, [-320.0, -440.0, 527.0]);
+    assert_eq!(flares[0].normal, [0.0, 0.0, -1.0]);
+    assert_eq!(flares[0].color, [1.0, 0.0, 0.0]);
+    assert_eq!(flares[0].style, 128);
     let corlamp_styles: Vec<i32> = lit.geometry.surfaces.iter().filter_map(|surf| {
         let ti = surf.texture_info as usize;
         let name = String::from_utf8_lossy(&lit.geometry.texture_info[ti].name);

@@ -28,6 +28,35 @@ Other kinds can reuse the geometry fields. Resolve texture names through
 key/value pairs. An entity's `model` value such as `*1` selects an inline
 model by index; model zero is the world.
 
+### Lamp coronas
+
+`LoadBspSurfaces` (`RendOGL.dll:20010d30`) dispatches kind 4 through the
+material's client effect. For a **Flare** effect, `2002bab7`–`2002bb55`
+reads these fields from the same 136-byte record:
+
+| Offset | Value |
+|---|---|
+| `+64` | World position (`f32[3]`), including the compiled offset |
+| `+76` | RGB (`f32[3]`); instance alpha starts at 1 |
+| `+100` | Normal (`f32[3]`); can be zero for point emitters |
+| `+128/+132` | Source and instance light style indices (`i32`); the copy path checks for instance style ≥128 |
+
+Kind 1 faces can reference this record by index at `+128`. In `enter.SLV`
+all 56 flare records have links. Record 3365 (`LampFlareN04`) has origin
+`(-320,-440,527)`, RGB `(1,0,0)`, normal `(0,0,-1)` and style 128.
+`af.slv` instead has 20 standalone `LampFlareN90` records. Other kind 4
+effects can have different semantics.
+
+The renderer initializes `EmitType` to `Point` (`2003f2d4`, `200400f5`).
+`Poly` enables normal-based attenuation (`2002befb`). `2002bc20` rejects
+clipped centers and resets visibility after a skipped frame. `20076e10`
+samples one depth pixel and treats geometry at least 24 eye-space units
+closer as occluding the light. On a change, the transition starts at scene
+time minus 0.001 s. Fade-in is elapsed seconds times `CoronaFade`; fade-out
+is one minus that product. Alpha is clamped to [0,1] and multiplied into
+RGB (`2002f6d0`). Negative PolyBlend scales give half-size equal to
+distance × absolute scale × 0.1 (`2002f950`).
+
 ## Collision and visibility
 
 | Entry | Stride | Layout |

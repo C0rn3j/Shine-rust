@@ -109,6 +109,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "44f90", "address": "20044f90", "name": "load_fonts"},
                           {"rva": "45990", "address": "20045990", "name": "draw_formatted_text"},
                           {"rva": "295c0", "address": "200295c0", "name": "append_2d_fan"},
+                          {"rva": "2ba80", "address": "2002ba80", "name": "EmitLightFlareInstance"},
+                          {"rva": "76e10", "address": "20076e10", "name": "ComputeDepthOccludedSpriteColor"},
                           {"rva": "49d80", "address": "20049d80", "name": "get_initialized"},
                           {"rva": "58d90", "address": "20058d90", "name": "get_factory_value"},
                           {"rva": "580b0", "address": "200580b0", "name": "load_texture_index"},

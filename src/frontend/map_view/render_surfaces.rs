@@ -557,17 +557,18 @@ pub(super) fn portal_angles_to_basis(angles: [f32; 3]) -> ([f32; 3], [f32; 3], [
     (forward, right, up)
 }
 
-/// Returns `true` when `center` is inside the frustum and not occluded by >= 24 units.
+/// Returns `Some(true)` when `center` is inside the frustum and not occluded by >= 24 units.
 /// Uses `glReadPixels(GL_DEPTH_COMPONENT, GL_FLOAT)` on desktop and `LoadedMap::trace_ray`
 /// on Emscripten/WebGL 2.0 (where depth-buffer `glReadPixels` is forbidden by the spec).
-pub(super) unsafe fn is_point_depth_visible(
+/// None: clipped before submission. Some(false): queued but occluded.
+pub(super) unsafe fn point_depth_visibility(
     center: [f32; 3],
     cam_pos: [f32; 3],
     view: &[f32; 16],
     proj: &[f32; 16],
     viewport: &[c_int; 4],
     map: &super::LoadedMap,
-) -> bool {
+) -> Option<bool> {
     let mul_mat4_vec4 = |m: &[f32; 16], v: [f32; 4]| -> [f32; 4] {
         std::array::from_fn(|r| m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * v[3])
     };
@@ -575,13 +576,13 @@ pub(super) unsafe fn is_point_depth_visible(
     let [cx, cy, cz, cw] = mul_mat4_vec4(proj, eye);
     let ez = eye[2];
     if cw <= 0.0 {
-        return false;
+        return None;
     }
     let ndc_x = cx / cw;
     let ndc_y = cy / cw;
     let ndc_z = cz / cw;
     if ndc_x.abs() >= 1.0 || ndc_y.abs() >= 1.0 || ndc_z <= -1.0 || ndc_z >= 1.0 {
-        return false;
+        return None;
     }
     #[cfg(target_os = "emscripten")]
     {
@@ -593,10 +594,10 @@ pub(super) unsafe fn is_point_depth_visible(
         ];
         let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
         if dist <= 24.0 {
-            return true;
+            return Some(true);
         }
         let dir = [d[0] / dist, d[1] / dist, d[2] / dist];
-        map.trace_ray(cam_pos, dir, dist - 24.0).is_none()
+        Some(map.trace_ray(cam_pos, dir, dist - 24.0).is_none())
     }
     #[cfg(not(target_os = "emscripten"))]
     {
@@ -620,18 +621,17 @@ pub(super) unsafe fn is_point_depth_visible(
             if denom.abs() > 1e-6 {
                 let z_buf = proj[14] / denom;
                 if z_buf - ez >= 24.0 {
-                    return false;
+                    return Some(false);
                 }
             }
         }
-        true
+        Some(true)
     }
 }
 
 pub(super) fn step_fade_alpha(cell: &std::cell::Cell<f32>, visible: bool, fade_step: f32) -> f32 {
-    let target_alpha = if visible { 1.0 } else { 0.0 };
     let prev_alpha = cell.get();
-    let next_alpha = if target_alpha > prev_alpha {
+    let next_alpha = if visible {
         (prev_alpha + fade_step).min(1.0)
     } else {
         (prev_alpha - fade_step).max(0.0)

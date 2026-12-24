@@ -479,6 +479,20 @@
       ],
       "notes": "Portable 2D batch layout and index expansion only. Rejects invalid indices, oversized fans and unsupported formats rather than reproducing unsafe behavior; zeroes unwritten bytes. Caller must flush and retry. Not connected to renderer ABI, GPU submission, or engine; no DLL oracle."
     },
+    "0x2ba80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/renderer/formats/slv_geometry.rs::compiled_flare",
+        "src/frontend/map_view/loader.rs::load_slv_map_with_sky_uploader_and_shift"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::enter_breakable_lights_composite_lightmap_styles",
+        "docs/file-formats/SLV.md"
+      ],
+      "notes": "Native loads compiled kind-4 Flare positions, RGB, normals and style indices, including standalone lamps. Secondary light style copying remains approximate."
+    },
     "0x2d380": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -866,6 +880,20 @@
         "src/frontend/map_view/tests.rs::shipped_sky_materials_and_archaic_future_surfaces_are_detected"
       ],
       "notes": "Native preview draws script-selected camera-centered skybox faces and a single scrolling cloud plane with an approximate radial interpolation of script color zones, masked by sky surface depth. Static analysis of DrawSkyAndCloudLayers and TransformSkyLocalPointToWorld gives the cloud-plane extent, depth scaling and UV scroll; BuildSkyboxFaceVertex gives skybox extents. This is not a port of the original multi-layer tessellation, color gradients, lightning, visibility, or skybox mapping. Face orientation and runtime appearance are unverified."
+    },
+    "0x76e10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/types.rs::alpha",
+        "src/frontend/map_view/render_surfaces.rs::point_depth_visibility"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::corona_visibility_uses_scene_time_and_resets_after_clipping",
+        "docs/file-formats/SLV.md"
+      ],
+      "notes": "Main-view depth sampling, scene-time fade and reset after clipping. WebGL uses approximate ray visibility; independent portal views remain unverified."
     },
     "0x7b610": {
       "implementation": "guard_only",

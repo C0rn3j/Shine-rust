@@ -543,8 +543,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2002b6f0,DrawCurveStatusOverlay,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002b950,CloneCurveRenderElementShallow,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002ba60,OGLCurveRenderElement::DeleteCurveRenderElement,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2002ba80,OGLRenderElementBase::EmitLightFlareInstance,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2002bc20,OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2002ba80,OGLRenderElementBase::EmitLightFlareInstance,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SLV.md Lamp coronas: 2002bab7 copies compiled position RGB normal and light style from kind 4""}"
+2002bc20,OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SLV.md Lamp coronas: clipped centers skip submission and a frame gap resets visibility""}"
 2002c160,OGLLightFlareInstance::QueueLightFlareSpriteFromContext,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002c180,OGLLightFlareElement::ParseLightFlareParameters,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2002c4ec,Catch@2002c4ec,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1244,7 +1244,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20076b50,OGLProceduralBranchDetailMesh::DestructProceduralBranchDetailMesh,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20076c50,CompileQuadMeshDisplayList,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20076d10,OGLProceduralBranchDetailMesh::DrawQuadMeshWithLayer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20076e10,OGLLightFlareInstance::ComputeDepthOccludedSpriteColor,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20076e10,OGLLightFlareInstance::ComputeDepthOccludedSpriteColor,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SLV.md Lamp coronas: 24-unit depth threshold and scene-time fade""}"
 20076f50,OGLRenderer::RenderParticlePointsOrLines,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20077100,DrawTerrainChunkFullDetailDisplayList,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200772e0,DrawTerrainChunkLodWithStitchedEdges,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-104] local fVar14:/float@2007749f; local fVar15:/float@20077dc5"",""stack[-124] local fVar10:/float@20077939; local fVar9:/float@20077782"",""stack[-128] local fVar7:/float@20077557; local fVar8:/float@20077d34""]",{}

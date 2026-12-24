@@ -551,7 +551,7 @@ where
             no_break: spec.no_break,
             fade_start_time: 0.0,
             fade_end_time: 0.0,
-            fade_alpha: std::cell::Cell::new(0.0),
+            occlusion: Default::default(),
             attached_lift: None,
             attached_rotator: None,
             targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
@@ -1584,6 +1584,35 @@ where
         }
     }
 
+    // Kind 4 has its own effect even without a wall (e.g. AF's LampFlareN90).
+    // Move linked instances onto the owning face for motion and break events.
+    let mut world_flares = HashMap::new();
+    for (idx, surface) in lit.geometry.surfaces.iter().enumerate() {
+        let Some(compiled) = surface.compiled_flare() else { continue };
+        let ti = surface.texture_info as usize;
+        let Some(Some(spec)) = corona_colors.get(ti) else { continue };
+        let texture_id = corona_textures[ti];
+        if texture_id == 0 { continue; }
+        world_flares.insert(idx, SurfaceFlare {
+            texture_id,
+            center: compiled.origin,
+            normal: compiled.normal,
+            offset: 0.0,
+            emit_point: spec.emit_point,
+            scale: spec.scale,
+            color: if spec.light_style.is_some() { [1.0; 3] } else { compiled.color },
+            light_style: spec.light_style.map(|_| compiled.style),
+            breakable_light_style: (compiled.style >= 128 && !spec.no_break).then_some(compiled.style),
+            no_break: spec.no_break,
+            fade_start_time: 0.0,
+            fade_end_time: 0.0,
+            occlusion: Default::default(),
+            attached_lift: None,
+            attached_rotator: None,
+            targetname: None,
+            enabled: true,
+        });
+    }
     let mut surfaces = Vec::new();
     let mut decay_materials: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut triangle_count = 0usize;
@@ -1690,40 +1719,7 @@ where
                 .map(|lm_idx| lightmap_ids[lm_idx]).unwrap_or(0)
         } else { 0 };
         triangle_count += mesh.indices.len() / 3;
-        let flare = corona_colors.get(mesh.texture_info).and_then(|s| s.as_ref())
-            .and_then(|spec| {
-                let texture_id = corona_textures.get(mesh.texture_info).copied().unwrap_or(0);
-                if texture_id == 0 { return None; }
-                let flare_surf_idx = i32::from_le_bytes(
-                    lit.geometry.surfaces[idx].disk_record[128..132].try_into().unwrap()
-                );
-                let breakable_light_style = usize::try_from(flare_surf_idx)
-                    .ok()
-                    .filter(|&i| i > 0)
-                    .and_then(|i| lit.geometry.surfaces.get(i))
-                    .map(|fs| i32::from_le_bytes(fs.disk_record[132..136].try_into().unwrap()))
-                    .filter(|&style| style >= 128);
-                corona_geometry(&mesh.vertices)
-                    .map(|(center, normal, _)| SurfaceFlare {
-                        texture_id,
-                        center,
-                        normal,
-                        offset: spec.offset,
-                        emit_point: spec.emit_point,
-                        scale: spec.scale,
-                        color: spec.color,
-                        light_style: spec.light_style,
-                        breakable_light_style,
-                        no_break: spec.no_break,
-                        fade_start_time: 0.0,
-                        fade_end_time: 0.0,
-                        fade_alpha: std::cell::Cell::new(0.0),
-                        attached_lift: None,
-                        attached_rotator: None,
-                        targetname: None,
-                        enabled: true,
-                    })
-            });
+        let flare = surf_rec.flare_index(&lit.geometry.surfaces).and_then(|i| world_flares.remove(&i));
         let next_material = decay_materials.len();
         let decay_material = *decay_materials.entry(
             lit.geometry.texture_info[mesh.texture_info].name.to_ascii_lowercase()
@@ -1803,6 +1799,7 @@ where
             }),
         });
     }
+    map_effect_flares.extend(world_flares.into_values());
     assign_decay_group_maxima(&mut surfaces);
 
     let fallback_pos = if min_pt[0].is_finite() {
@@ -2691,6 +2688,7 @@ where
         dlight_spot_texture,
         smoke_puffs: std::cell::RefCell::new(Vec::new()),
         last_flare_time: std::cell::Cell::new(0.0),
+        corona_frame: Default::default(),
         pickup_models,
         pickup_simple_icons,
         pickups,

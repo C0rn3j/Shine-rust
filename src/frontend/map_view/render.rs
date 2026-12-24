@@ -3274,6 +3274,8 @@ impl LoadedMap {
                 0.016
             };
             self.last_flare_time.set(time_sec);
+            let frame = self.corona_frame.get().wrapping_add(1);
+            self.corona_frame.set(frame);
             let fade_step = (flare_dt * opts.corona_fade.max(0.0)).clamp(0.02, 1.0);
             let right = [view[0], view[4], view[8]];
             let up = [view[1], view[5], view[9]];
@@ -3290,6 +3292,7 @@ impl LoadedMap {
                 (flare, flare.attached_lift, flare.attached_rotator)
             });
             for (flare, mover, rotator) in surf_flares.chain(entity_flares) {
+                if !flare.enabled { continue; }
                 let style_rgb = if opts.light_styles {
                     flare.light_style.map_or([1.0, 1.0, 1.0], |style_idx| {
                         if let Some(frames) = self.animated_light_styles.get(&style_idx)
@@ -3308,7 +3311,6 @@ impl LoadedMap {
                 } else {
                     [1.0, 1.0, 1.0]
                 };
-                let style_on = style_rgb[0] > 0.001 || style_rgb[1] > 0.001 || style_rgb[2] > 0.001;
                 let lift = mover.and_then(|i| self.lifts.get(i));
                 let mut center = flare.center;
                 let mut normal = flare.normal;
@@ -3327,28 +3329,20 @@ impl LoadedMap {
                 if distance <= 1.0 || !distance.is_finite() { continue; }
 
                 let break_fade = flare_fade_factor(flare.fade_start_time, flare.fade_end_time, time_sec);
-                let mut visible = style_on && break_fade > 0.001;
-                let mut normal_scale = 1.0f32;
-                if visible && !flare.emit_point {
-                    let dot = (to_camera[0] * normal[0] + to_camera[1] * normal[1] + to_camera[2] * normal[2]) / distance;
-                    if dot <= 0.0 {
-                        visible = false;
-                    } else {
-                        normal_scale = dot;
-                    }
-                }
-                if visible {
-                    visible = is_point_depth_visible(center, cam_pos, &view, &proj, &viewport, self);
-                }
-                let next_alpha = step_fade_alpha(&flare.fade_alpha, visible, fade_step);
+                let Some(visible) = point_depth_visibility(center, cam_pos, &view, &proj, &viewport, self)
+                    else { continue };
+                let mut state = flare.occlusion.get();
+                let next_alpha = state.alpha(frame, time_sec, visible, opts.corona_fade);
+                flare.occlusion.set(state);
                 if next_alpha <= 0.001 { continue; }
 
-                for i in 0..3 { center[i] += to_camera[i] / distance; }
+                let normal_scale = if flare.emit_point { 1.0 } else {
+                    (to_camera[0] * normal[0] + to_camera[1] * normal[1] + to_camera[2] * normal[2]) / distance
+                };
+                let rgb: [f32; 3] = std::array::from_fn(|i|
+                    (flare.color[i] * style_rgb[i] * break_fade * normal_scale).clamp(0.0, 1.0) * next_alpha);
                 glBindTexture(GL_TEXTURE_2D, flare.texture_id);
-                let r = (flare.color[0] * style_rgb[0] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
-                let g = (flare.color[1] * style_rgb[1] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
-                let b = (flare.color[2] * style_rgb[2] * normal_scale).clamp(0.0, 1.0) * next_alpha * break_fade;
-                glColor4f(r, g, b, 1.0);
+                glColor4f(rgb[0], rgb[1], rgb[2], 1.0);
                 // EmitSpriteQuadVertices (0x2002f950): negative Scale scales linearly with distance.
                 let half_size = if flare.scale < 0.0 {
                     distance * (-flare.scale) * 0.1
@@ -3446,7 +3440,7 @@ impl LoadedMap {
                         pb.origin
                     };
                     if pb.spec.no_depth_test && !pb.is_sky {
-                        let visible = is_point_depth_visible(live_origin, cam_pos, &view, &proj, &viewport, self);
+                        let visible = point_depth_visibility(live_origin, cam_pos, &view, &proj, &viewport, self).unwrap_or(false);
                         if step_fade_alpha(&pb.fade_alpha, visible, fade_step) <= 0.001 {
                             continue;
                         }

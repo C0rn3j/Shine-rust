@@ -1202,6 +1202,30 @@ pub(super) fn build_procedural_tree(
     TreeMesh { origin, bark_tex, leaf_tex, bark_tris, leaf_tris, attached_lift: None, attached_rotator: None }
 }
 
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct CoronaOcclusion {
+    frame: u64,
+    visible: bool,
+    transition: f32,
+}
+
+impl CoronaOcclusion {
+    // RendOGL 2002bc20 / 20076e10. A missed submission resets visibility.
+    pub(super) fn alpha(&mut self, frame: u64, now: f32, visible: bool, speed: f32) -> f32 {
+        if self.frame.wrapping_add(1) != frame || self.frame == 0 || now < self.transition {
+            self.visible = false;
+            self.transition = now - 2.0;
+        }
+        self.frame = frame;
+        if visible != self.visible {
+            self.visible = visible;
+            self.transition = now - 0.001;
+        }
+        let elapsed = (now - self.transition) * speed.max(0.0);
+        (if visible { elapsed } else { 1.0 - elapsed }).clamp(0.0, 1.0)
+    }
+}
+
 #[derive(Clone, Debug)]
 pub(super) struct SurfaceFlare {
     pub(super) texture_id: u32,
@@ -1216,7 +1240,7 @@ pub(super) struct SurfaceFlare {
     pub(super) no_break: bool,
     pub(super) fade_start_time: f32,
     pub(super) fade_end_time: f32,
-    pub(super) fade_alpha: std::cell::Cell<f32>,
+    pub(super) occlusion: std::cell::Cell<CoronaOcclusion>,
     pub(super) attached_lift: Option<usize>,
     pub(super) attached_rotator: Option<usize>,
     pub(super) targetname: Option<String>,

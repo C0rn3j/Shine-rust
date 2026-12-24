@@ -87,7 +87,40 @@ pub struct Surface {
     pub disk_record: [u8; 136],
 }
 
+#[derive(Debug, PartialEq)]
+pub struct CompiledFlare {
+    pub origin: [f32; 3],
+    pub color: [f32; 3],
+    pub normal: [f32; 3],
+    pub style: i32,
+}
+
 impl Surface {
+    /// Face +0x80 links a kind-4 world effect. RendOGL 2002bab7 reads
+    /// the compiled offset and color directly, including on split faces.
+    pub fn flare_index(&self, surfaces: &[Surface]) -> Option<usize> {
+        if self.kind != 1 { return None; }
+        let index = word(&self.disk_record, 128) as usize;
+        let effect = surfaces.get(index)?;
+        if index == 0 || effect.kind != 4 || effect.texture_info != self.texture_info {
+            return None;
+        }
+        Some(index)
+    }
+
+    pub fn compiled_flare(&self) -> Option<CompiledFlare> {
+        if self.kind != 4 { return None; }
+        let vec3 = |offset| std::array::from_fn(|i| f32::from_bits(word(&self.disk_record, offset + i * 4)));
+        let flare = CompiledFlare {
+            origin: vec3(64),
+            color: vec3(76),
+            normal: vec3(100),
+            style: word(&self.disk_record, 132) as i32,
+        };
+        flare.origin.iter().chain(&flare.color).chain(&flare.normal)
+            .all(|v| v.is_finite()).then_some(flare)
+    }
+
     /// Range into `SLStyles` (`style_count` at +0x70, `first_style` at +0x74)
     /// matching RendOGL `LoadBspSurfaces` (`0x20010d30`).
     pub fn style_range(&self, total_styles: usize) -> std::ops::Range<usize> {

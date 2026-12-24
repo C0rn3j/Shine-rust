@@ -128,6 +128,7 @@ pub struct LoadedMap {
     dlight_spot_texture: u32,
     smoke_puffs: std::cell::RefCell<Vec<SmokeTrailPuff>>,
     last_flare_time: std::cell::Cell<f32>,
+    corona_frame: std::cell::Cell<u64>,
     pickup_models: Vec<LoadedPickupModel>,
     pickup_simple_icons: std::collections::HashMap<&'static str, u32>,
     pub pickups: Vec<PickupItem>,

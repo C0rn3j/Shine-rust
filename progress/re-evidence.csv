@@ -18,6 +18,9 @@ ShineEng,1011daa0,ThinkWeaponSupersonic,boundary_verified,docs/RE-IMPROVEMENT.md
 ShineEng,1014f0e0,ConfigGetFloatOrDefault,behavior_understood,Ghidra entry comment 1014f0e0: missing value fallback and key slot reuse by sscanf; parser edge cases untested
 ShineEng,1014f120,ConfigGetIntegerOrDefault,parameters_typed,progress/ShineEng.csv 1014f120: section and key strings plus integer default; RET 12
 ShineEng,1014f120,ConfigGetIntegerOrDefault,return_verified,Ghidra assembly note at 1014f120: EAX integer return agrees with stored int return
+RendOGL,2002ba80,OGLRenderElementBase::EmitLightFlareInstance,behavior_understood,docs/file-formats/SLV.md Lamp coronas: 2002bab7 copies compiled position RGB normal and light style from kind 4
+RendOGL,2002bc20,OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible,behavior_understood,docs/file-formats/SLV.md Lamp coronas: clipped centers skip submission and a frame gap resets visibility
+RendOGL,20076e10,OGLLightFlareInstance::ComputeDepthOccludedSpriteColor,behavior_understood,docs/file-formats/SLV.md Lamp coronas: 24-unit depth threshold and scene-time fade
 RendOGL,20083ad0,ParseScriptInteger,parameters_typed,progress/RendOGL.csv 20083ad0: text typed as char pointer and passed to sscanf
 RendOGL,2008b680,MsvcStackProbeAlloca,behavior_understood,Ghidra entry comment 2008b680: EAX allocation size and caller stack probing; decompiler signature unreliable
 ShineEng,100ccdf0,DumpIdealWorldStateDebug,boundary_verified,False split 100cce1e merged into 100ccdf0 after deleting 100cce1e and repairing flow; zero unaff_EBP/unaff_EBX/in_EAX hints remain
