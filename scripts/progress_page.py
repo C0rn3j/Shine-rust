@@ -8,12 +8,14 @@ import json
 from pathlib import Path
 import re
 from statistics import mean
+import subprocess
+import sys
+import tempfile
 
 from re_tracking import MILESTONES
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRESS = ROOT / "progress"
-SNAPSHOT = PROGRESS / "demo.json"
 REPO = "https://github.com/C0rn3j/Shine-rust"
 MODES = {"playback": "Native playback", "render": "Original camera", "repeat": "Original repeat"}
 
@@ -28,6 +30,17 @@ def snapshot(report, revision):
         for n, row in report["frames"].items()
     }
     return data
+
+
+def capture():
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    with tempfile.TemporaryDirectory(prefix="shine-progress-") as tmp:
+        output = Path(tmp) / "comparison"
+        subprocess.run([sys.executable, "scripts/compare-demo.py", "--demo", "enter-sp-2bots",
+                        "--frames", "0,30,50,660,740,1000", "--width", "1280", "--height", "720",
+                        "--backend", "legacy", "--mode", "both", "--repeat", "--coronas", "1",
+                        "--out", str(output)], cwd=ROOT, check=True)
+        return snapshot(json.loads((output / "report.json").read_text()), revision)
 
 
 def scores(pixels, area):
@@ -46,8 +59,9 @@ def comparisons(data):
     if hashlib.sha256(demo.read_bytes()).hexdigest() != data["sha256"]:
         raise ValueError("Demo differs from the capture; refresh progress/demo.json")
     frames = data["frames"]
-    if not frames or not frames[next(iter(frames))]:
-        raise ValueError("Empty comparison")
+    if not frames or any(not re.fullmatch("[0-9]+", n) or not row.keys() & MODES.keys()
+                         for n, row in frames.items()):
+        raise ValueError("Empty or invalid comparison")
     result = {}
     for mode in MODES:
         if any(mode in row for row in frames.values()):
@@ -58,9 +72,9 @@ def comparisons(data):
     return result
 
 
-def inventory(dll, manifest):
+def inventory(dll, manifest, directory=PROGRESS):
     def read(suffix):
-        with (PROGRESS / f"{dll}{suffix}.csv").open(encoding="utf-8", newline="") as stream:
+        with (directory / f"{dll}{suffix}.csv").open(encoding="utf-8", newline="") as stream:
             return list(csv.DictReader(stream))
 
     functions = read("")
@@ -82,6 +96,26 @@ def inventory(dll, manifest):
 
 def percent(value):
     return "&gt;99.99%" if 99.995 <= value < 100 else f"{value:.2f}%"
+
+
+def summary_svg(results, modules):
+    mode = next(iter(results))
+    average = results[mode]["average"]
+    named = sum(v["milestones"]["identified"] for v in modules.values())
+    total = sum(v["functions"] for v in modules.values())
+    metrics = [(MODES[mode] + " · exact pixels", average["exact"]),
+               ("RGB similarity", average["similarity"]),
+               ("DLL functions named", 100 * named / total)]
+    parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="780" height="106" viewBox="0 0 780 106">',
+             '<rect width="780" height="106" rx="10" fill="#17232d"/>',
+             '<g font-family="sans-serif" fill="#eaf4fa">']
+    for i, (label, value) in enumerate(metrics):
+        x = i * 260 + 18
+        parts.append(f'<text x="{x}" y="27" font-size="16">{label}</text>'
+                     f'<text x="{x}" y="65" font-size="30" font-weight="bold">{percent(value)}</text>'
+                     f'<rect x="{x}" y="82" width="224" height="6" rx="3" fill="#465867"/>'
+                     f'<rect x="{x}" y="82" width="{2.24 * value:.2f}" height="6" rx="3" fill="#5ce0bc"/>')
+    return "\n".join(parts + ["</g></svg>"])
 
 
 def bar(value):
@@ -112,10 +146,11 @@ th:first-child{{text-align:left}}thead{{background:#8882}}progress{{width:8rem;a
 </style><body><main>
 <a href="{REPO}">Shine Rust</a> · <a href="progress.json">Raw data</a>
 <h1>Project progress</h1>
+<img src="progress.svg" width="780" style="max-width:100%" alt="Summary of screenshot and naming metrics below">
 <h2>Demo screenshot match</h2>
 <p>{escape(data['demo'])} · {len(data['frames'])} frames · {data['width']} × {data['height']} ·
 {escape(data['backend'])} OpenGL · coronas {'on' if data['coronas'] else 'off'} ·
-captured at <a href="{REPO}/commit/{revision}">{revision[:7]}</a></p>"""]
+capture baseline <a href="{REPO}/commit/{revision}">{revision[:7]}</a></p>"""]
 
     def metrics(label, row):
         return label, bar(row["exact"]), bar(row["similarity"]), f'{row["mae"]:.3f}'
@@ -162,23 +197,34 @@ These counts cover selected DLL functions and cannot measure overall game comple
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "target/progress")
-    parser.add_argument("--record", type=Path, help="update progress/demo.json from a comparison report")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--record", type=Path, help="update progress/demo.json from a comparison report")
+    source.add_argument("--capture", action="store_true", help="run compare-demo.py and refresh the snapshot")
+    parser.add_argument("--progress-dir", type=Path, default=PROGRESS, help="inventory and demo measurement directory")
     parser.add_argument("--revision", help="full commit hash used to capture --record")
     args = parser.parse_args()
     if bool(args.record) != bool(args.revision):
         parser.error("--record and --revision must be used together")
-    data = (snapshot(json.loads(args.record.read_text()), args.revision) if args.record
-            else json.loads(SNAPSHOT.read_text()))
+    measurement = args.progress_dir / "demo.json"
+    if args.capture:
+        data = capture()
+    elif args.record:
+        data = snapshot(json.loads(args.record.read_text()), args.revision)
+    else:
+        data = json.loads(measurement.read_text())
     results = comparisons(data)
-    modules = {"ShineEng": inventory("ShineEng", "shineeng.json"), "RendOGL": inventory("RendOGL", "opengl.json")}
+    modules = {"ShineEng": inventory("ShineEng", "shineeng.json", args.progress_dir),
+               "RendOGL": inventory("RendOGL", "opengl.json", args.progress_dir)}
     html = render(data, results, modules)
     args.out.mkdir(parents=True, exist_ok=True)
     for filename in ("index.html", "progress.html"):
         (args.out / filename).write_text(html, encoding="utf-8")
+    (args.out / "progress.svg").write_text(summary_svg(results, modules), encoding="utf-8")
     (args.out / "progress.json").write_text(json.dumps(
         dict(capture=data, comparisons=results, libraries=modules), indent=2, allow_nan=False) + "\n")
-    if args.record:
-        SNAPSHOT.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+    if args.record or args.capture:
+        measurement.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")
+        print(f"Updated {measurement}")
 
 
 if __name__ == "__main__":
