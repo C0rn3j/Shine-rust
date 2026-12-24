@@ -671,7 +671,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157914,g_sCSBlasterSellObjectVtable,116,10157988,157988,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 10157914,g_sCSBlasterSellObjectVtable,120,1015798c,15798c,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 10157914,g_sCSBlasterSellObjectVtable,124,10157990,157990,1005e680,CSBlasterSellObject::HandleBlasterProjectileTouch,"void __thiscall HandleBlasterProjectileTouch(CSBlasterSellObject * this, CEntity * other, ShineCollisionPlane * plane, ShineCollisionSurface * surface)",False
-10157914,g_sCSBlasterSellObjectVtable,128,10157994,157994,1005e4b0,InitializeBlasterProjectile,void __fastcall InitializeBlasterProjectile(CEntity * ent),False
+10157914,g_sCSBlasterSellObjectVtable,128,10157994,157994,1005e4b0,InitializeBlasterProjectile,void __fastcall InitializeBlasterProjectile(CSBlasterSellObject * ent),False
 10157914,g_sCSBlasterSellObjectVtable,132,10157998,157998,1005e670,CSBlasterSellObject::DetonateExpiredBlasterOrSonicProjectile,void __thiscall DetonateExpiredBlasterOrSonicProjectile(CSBlasterSellObject * this),False
 10157914,g_sCSBlasterSellObjectVtable,136,1015799c,15799c,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10157914,g_sCSBlasterSellObjectVtable,140,101579a0,1579a0,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -711,16 +711,16 @@ table,name,offset,va,rva,target,function,signature,thunk
 101579b8,g_sCSGrenadeObjectVtable,112,10157a28,157a28,1005e060,ResolveStartTimeEntitySavedFields,void __cdecl ResolveStartTimeEntitySavedFields(void),False
 101579b8,g_sCSGrenadeObjectVtable,116,10157a2c,157a2c,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 101579b8,g_sCSGrenadeObjectVtable,120,10157a30,157a30,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
-101579b8,g_sCSGrenadeObjectVtable,124,10157a34,157a34,1005ecd0,CEntity::GrenadeBounceTouchCallback,"void __thiscall GrenadeBounceTouchCallback(CEntity * this, CEntity * other, ShineCollisionPlane * plane, ShineCollisionSurface * surface)",False
-101579b8,g_sCSGrenadeObjectVtable,128,10157a38,157a38,1005e9e0,InitializeGrenadeProjectile,void __fastcall InitializeGrenadeProjectile(CEntity * entity),False
-101579b8,g_sCSGrenadeObjectVtable,132,10157a3c,157a3c,1005ec70,GrenadeFuseThink,void __fastcall GrenadeFuseThink(CEntity * ent),False
+101579b8,g_sCSGrenadeObjectVtable,124,10157a34,157a34,1005ecd0,CSGrenadeObject::GrenadeBounceTouchCallback,"void __thiscall GrenadeBounceTouchCallback(CSGrenadeObject * this, CEntity * other, ShineCollisionPlane * plane, ShineCollisionSurface * surface)",False
+101579b8,g_sCSGrenadeObjectVtable,128,10157a38,157a38,1005e9e0,InitializeGrenadeProjectile,void __fastcall InitializeGrenadeProjectile(CSGrenadeObject * entity),False
+101579b8,g_sCSGrenadeObjectVtable,132,10157a3c,157a3c,1005ec70,GrenadeFuseThink,void __fastcall GrenadeFuseThink(CSGrenadeObject * ent),False
 101579b8,g_sCSGrenadeObjectVtable,136,10157a40,157a40,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 101579b8,g_sCSGrenadeObjectVtable,140,10157a44,157a44,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
 101579b8,g_sCSGrenadeObjectVtable,144,10157a48,157a48,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
 101579b8,g_sCSGrenadeObjectVtable,148,10157a4c,157a4c,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 101579b8,g_sCSGrenadeObjectVtable,152,10157a50,157a50,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 101579b8,g_sCSGrenadeObjectVtable,156,10157a54,157a54,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-101579b8,g_sCSGrenadeObjectVtable,160,10157a58,157a58,1005ef30,DetonateProjectileType22,void __fastcall DetonateProjectileType22(CEntity * ent),False
+101579b8,g_sCSGrenadeObjectVtable,160,10157a58,157a58,1005ef30,DetonateProjectileType22,void __fastcall DetonateProjectileType22(CSGrenadeObject * ent),False
 101579b8,g_sCSGrenadeObjectVtable,164,10157a5c,157a5c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157a6c,g_sCSMissileObjectVtable,0,10157a6c,157a6c,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
 10157a6c,g_sCSMissileObjectVtable,4,10157a70,157a70,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
@@ -754,15 +754,15 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157a6c,g_sCSMissileObjectVtable,116,10157ae0,157ae0,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 10157a6c,g_sCSMissileObjectVtable,120,10157ae4,157ae4,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 10157a6c,g_sCSMissileObjectVtable,124,10157ae8,157ae8,1005f5f0,HandleProjectileDamageAndKnockback,"void __thiscall HandleProjectileDamageAndKnockback(void * this, CEntity * target, void * plane, void * surface)",False
-10157a6c,g_sCSMissileObjectVtable,128,10157aec,157aec,1005f260,InitializeRocketProjectile,void __fastcall InitializeRocketProjectile(CEntity * ent),False
-10157a6c,g_sCSMissileObjectVtable,132,10157af0,157af0,1005f470,ExpireProjectileAfter60Seconds,void __fastcall ExpireProjectileAfter60Seconds(CEntity * entity),False
+10157a6c,g_sCSMissileObjectVtable,128,10157aec,157aec,1005f260,InitializeRocketProjectile,void __fastcall InitializeRocketProjectile(CSMissileObject * ent),False
+10157a6c,g_sCSMissileObjectVtable,132,10157af0,157af0,1005f470,ExpireProjectileAfter60Seconds,void __fastcall ExpireProjectileAfter60Seconds(CSMissileObject * entity),False
 10157a6c,g_sCSMissileObjectVtable,136,10157af4,157af4,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10157a6c,g_sCSMissileObjectVtable,140,10157af8,157af8,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
 10157a6c,g_sCSMissileObjectVtable,144,10157afc,157afc,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
 10157a6c,g_sCSMissileObjectVtable,148,10157b00,157b00,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 10157a6c,g_sCSMissileObjectVtable,152,10157b04,157b04,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 10157a6c,g_sCSMissileObjectVtable,156,10157b08,157b08,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-10157a6c,g_sCSMissileObjectVtable,160,10157b0c,157b0c,1005f4d0,ExplodeProjectileWithRadiusDamage,void __fastcall ExplodeProjectileWithRadiusDamage(CEntity * entity),False
+10157a6c,g_sCSMissileObjectVtable,160,10157b0c,157b0c,1005f4d0,ExplodeProjectileWithRadiusDamage,void __fastcall ExplodeProjectileWithRadiusDamage(CSMissileObject * entity),False
 10157a6c,g_sCSMissileObjectVtable,164,10157b10,157b10,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157b1c,g_sCSSSonicSellObjectVtable,0,10157b1c,157b1c,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
 10157b1c,g_sCSSSonicSellObjectVtable,4,10157b20,157b20,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
@@ -1317,7 +1317,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158488,g_sCSBotObjectVtable,116,101584fc,1584fc,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 10158488,g_sCSBotObjectVtable,120,10158500,158500,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 10158488,g_sCSBotObjectVtable,124,10158504,158504,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-10158488,g_sCSBotObjectVtable,128,10158508,158508,100675c0,InitializeSecurityBotEntity,void __fastcall InitializeSecurityBotEntity(CEntity * entity),False
+10158488,g_sCSBotObjectVtable,128,10158508,158508,100675c0,InitializeSecurityBotEntity,void __fastcall InitializeSecurityBotEntity(CSBotObject * entity),False
 10158488,g_sCSBotObjectVtable,132,1015850c,15850c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10158488,g_sCSBotObjectVtable,136,10158510,158510,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10158488,g_sCSBotObjectVtable,140,10158514,158514,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -1333,7 +1333,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158488,g_sCSBotObjectVtable,180,1015853c,15853c,100675b0,ReturnZeroEntityByte100675b0,byte __cdecl ReturnZeroEntityByte100675b0(void),False
 10158488,g_sCSBotObjectVtable,184,10158540,158540,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
 10158488,g_sCSBotObjectVtable,188,10158544,158544,100671f0,CEntity::TraceBotWeaponAimAndRecordHit,"int __thiscall TraceBotWeaponAimAndRecordHit(CEntity * this, CEntity * target, int flags)",False
-10158488,g_sCSBotObjectVtable,192,10158548,158548,10067120,UpdateEntityTimedThink10067120,void __fastcall UpdateEntityTimedThink10067120(CEntity * entity),False
+10158488,g_sCSBotObjectVtable,192,10158548,158548,10067120,UpdateEntityTimedThink10067120,void __fastcall UpdateEntityTimedThink10067120(CSBotObject * entity),False
 10158554,g_sCSEntityObjectVtable,0,10158554,158554,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
 10158554,g_sCSEntityObjectVtable,4,10158558,158558,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 10158554,g_sCSEntityObjectVtable,8,1015855c,15855c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -1485,7 +1485,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158738,g_sCSAirCarPathCornerObjectVtable,116,101587ac,1587ac,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 10158738,g_sCSAirCarPathCornerObjectVtable,120,101587b0,1587b0,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 10158738,g_sCSAirCarPathCornerObjectVtable,124,101587b4,1587b4,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-10158738,g_sCSAirCarPathCornerObjectVtable,128,101587b8,1587b8,100694f0,AirCarPathCornerSpawn,void __fastcall AirCarPathCornerSpawn(CEntity * param_1),False
+10158738,g_sCSAirCarPathCornerObjectVtable,128,101587b8,1587b8,100694f0,AirCarPathCornerSpawn,void __fastcall AirCarPathCornerSpawn(CSAirCarPathCornerObject * param_1),False
 10158738,g_sCSAirCarPathCornerObjectVtable,132,101587bc,1587bc,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
 10158738,g_sCSAirCarPathCornerObjectVtable,136,101587c0,1587c0,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 10158738,g_sCSAirCarPathCornerObjectVtable,140,101587c4,1587c4,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -1525,7 +1525,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101587d4,g_sCSAirCarBirthObjectVtable,120,1015884c,15884c,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 101587d4,g_sCSAirCarBirthObjectVtable,124,10158850,158850,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
 101587d4,g_sCSAirCarBirthObjectVtable,128,10158854,158854,10069990,InitializeAirCarBirthEntity,void __fastcall InitializeAirCarBirthEntity(CSAirCarBirthObject * entity),False
-101587d4,g_sCSAirCarBirthObjectVtable,132,10158858,158858,10069a90,SpawnDonorLinkedEntityDelayed,void __fastcall SpawnDonorLinkedEntityDelayed(CEntity * entity),False
+101587d4,g_sCSAirCarBirthObjectVtable,132,10158858,158858,10069a90,SpawnDonorLinkedEntityDelayed,void __fastcall SpawnDonorLinkedEntityDelayed(CSAirCarBirthObject * entity),False
 101587d4,g_sCSAirCarBirthObjectVtable,136,1015885c,15885c,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 101587d4,g_sCSAirCarBirthObjectVtable,140,10158860,158860,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
 101587d4,g_sCSAirCarBirthObjectVtable,144,10158864,158864,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
@@ -2100,7 +2100,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015908c,g_sCSMGMCranObjectVtable,188,10159148,159148,1006dfe0,KranStepMovement,void __thiscall KranStepMovement(void * this),False
 1015908c,g_sCSMGMCranObjectVtable,192,1015914c,15914c,10073870,StepMoverTowardTarget,void __thiscall StepMoverTowardTarget(void * this),False
 1015908c,g_sCSMGMCranObjectVtable,196,10159150,159150,10073600,ComputeMoverMotionSchedule,void __fastcall ComputeMoverMotionSchedule(CSMovedGeomModelObject * this),False
-1015908c,g_sCSMGMCranObjectVtable,200,10159154,159154,1006dd30,MoveEntityAttachedChildrenByDelta,void __fastcall MoveEntityAttachedChildrenByDelta(CEntity * entity),False
+1015908c,g_sCSMGMCranObjectVtable,200,10159154,159154,1006dd30,MoveEntityAttachedChildrenByDelta,void __fastcall MoveEntityAttachedChildrenByDelta(CSMGMCranObject * entity),False
 1015908c,g_sCSMGMCranObjectVtable,204,10159158,159158,10073300,UpdateMoverTargetAndVelocity,void __thiscall UpdateMoverTargetAndVelocity(void * this),False
 1015908c,g_sCSMGMCranObjectVtable,208,1015915c,15915c,10073120,UpdateMoverDecelerationPhase,void __fastcall UpdateMoverDecelerationPhase(CSMovedGeomModelObject * this),False
 1015908c,g_sCSMGMCranObjectVtable,212,10159160,159160,10073030,UpdateMoverAccelerationPhase,void __fastcall UpdateMoverAccelerationPhase(CSMovedGeomModelObject * this),False
@@ -2193,7 +2193,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015924c,g_sCSMGMPlatObjectVtable,120,101592c4,1592c4,10071220,CEntity::StartMoverClosingIfIdle,"void __thiscall StartMoverClosingIfIdle(CEntity * this, CEntity * other, CEntity * activator)",False
 1015924c,g_sCSMGMPlatObjectVtable,124,101592c8,1592c8,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
 1015924c,g_sCSMGMPlatObjectVtable,128,101592cc,1592cc,10070e80,CSMGMDoorObject::InitializePlatEntityOnSpawn,void __thiscall InitializePlatEntityOnSpawn(CSMGMDoorObject * this),False
-1015924c,g_sCSMGMPlatObjectVtable,132,101592d0,1592d0,10071330,UpdateMoverLifecycleState,void __fastcall UpdateMoverLifecycleState(CEntity * entity),False
+1015924c,g_sCSMGMPlatObjectVtable,132,101592d0,1592d0,10071330,UpdateMoverLifecycleState,void __fastcall UpdateMoverLifecycleState(CSMGMPlatObject * entity),False
 1015924c,g_sCSMGMPlatObjectVtable,136,101592d4,1592d4,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 1015924c,g_sCSMGMPlatObjectVtable,140,101592d8,1592d8,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
 1015924c,g_sCSMGMPlatObjectVtable,144,101592dc,1592dc,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
@@ -3592,7 +3592,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cb80,g_sCSTriggerGravityObjectVtable,116,1015cbf4,15cbf4,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
 1015cb80,g_sCSTriggerGravityObjectVtable,120,1015cbf8,15cbf8,1014bbd0,GravityTriggerToggle,undefined GravityTriggerToggle(),False
 1015cb80,g_sCSTriggerGravityObjectVtable,124,1015cbfc,15cbfc,1014bb70,GravityTriggerTouch,undefined GravityTriggerTouch(),False
-1015cb80,g_sCSTriggerGravityObjectVtable,128,1015cc00,15cc00,1014bb10,GravityTriggerInitializeModelAndDefault,void __fastcall GravityTriggerInitializeModelAndDefault(CEntity * param_1),False
+1015cb80,g_sCSTriggerGravityObjectVtable,128,1015cc00,15cc00,1014bb10,GravityTriggerInitializeModelAndDefault,void __fastcall GravityTriggerInitializeModelAndDefault(CSTriggerGravityObject * param_1),False
 1015cb80,g_sCSTriggerGravityObjectVtable,132,1015cc04,15cc04,1006bc70,CSTriggerObject::TriggerDispatchThinkState,void __thiscall TriggerDispatchThinkState(CSTriggerObject * this),False
 1015cb80,g_sCSTriggerGravityObjectVtable,136,1015cc08,15cc08,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 1015cb80,g_sCSTriggerGravityObjectVtable,140,1015cc0c,15cc0c,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False

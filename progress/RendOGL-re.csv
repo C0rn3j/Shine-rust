@@ -902,7 +902,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2004a250,FUN_2004a250,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004a2b0,DispatchConditionalDefaultEffectorCallback,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004a2d0,OGLRenderer::GenerateShaderStageVertexColors,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2004aa00,BuildPortalOrMirrorCoordinateFrames,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2004aa00,BuildPortalOrMirrorCoordinateFrames,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004aed0,BuildPortalViewState,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b250,TransformPointBetweenFrames,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2004b2f0,GroupRenderSurfacesByKeyAndEntity,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

@@ -902,7 +902,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2004a250,4a250,FUN_2004a250,36,unknown,False,True,,
 2004a2b0,4a2b0,DispatchConditionalDefaultEffectorCallback,28,unknown,False,True,decompiler-warning|undefined-return,
 2004a2d0,4a2d0,OGLRenderer::GenerateShaderStageVertexColors,1718,__thiscall,False,True,decompiler-warning,
-2004aa00,4aa00,BuildPortalOrMirrorCoordinateFrames,1217,unknown,False,True,decompiler-warning|register-or-stack|structure-access|undefined-return,unaff_EBX
+2004aa00,4aa00,BuildPortalOrMirrorCoordinateFrames,1217,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBX
 2004aed0,4aed0,BuildPortalViewState,890,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ECX in_stack_0000001c in_stack_00000020 in_stack_0000807c in_stack_00008080 in_stack_00008084 in_stack_00008088
 2004b250,4b250,TransformPointBetweenFrames,157,__stdcall,False,True,decompiler-warning|generic-parameter,
 2004b2f0,4b2f0,GroupRenderSurfacesByKeyAndEntity,161,__stdcall,False,True,generic-parameter,

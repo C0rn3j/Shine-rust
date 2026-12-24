@@ -3804,7 +3804,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10157a28,157a28,aligned-word,,101579b8,112,1005e060,ResolveStartTimeEntitySavedFields,False
 10157a2c,157a2c,aligned-word,,101579b8,116,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,False
 10157a30,157a30,aligned-word,,101579b8,120,1005b680,CEntity_UseThunk,False
-10157a34,157a34,aligned-word,,101579b8,124,1005ecd0,CEntity::GrenadeBounceTouchCallback,False
+10157a34,157a34,aligned-word,,101579b8,124,1005ecd0,CSGrenadeObject::GrenadeBounceTouchCallback,False
 10157a38,157a38,aligned-word,,101579b8,128,1005e9e0,InitializeGrenadeProjectile,False
 10157a3c,157a3c,aligned-word,,101579b8,132,1005ec70,GrenadeFuseThink,False
 10157a40,157a40,aligned-word,,101579b8,136,1005b620,UnlinkEntityFromServerWorld,False

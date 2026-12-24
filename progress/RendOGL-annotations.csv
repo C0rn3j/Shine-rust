@@ -1898,8 +1898,6 @@ structure-access,2003ca40,2003caec /ghidra-mcp/OGLTextureLayer offset=116 width=
 structure-access,2003ca40,2003cb61 /ghidra-mcp/OGLTextureLayer offset=116 width=4 size=32
 structure-access,2003ca40,2003cbb2 /ghidra-mcp/OGLTextureLayer offset=116 width=4 size=32
 structure-access,2004a040,2004a1c1 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,2004aa00,2004aceb /ghidra-mcp/SmdEntityWeaponFields offset=960 width=4 size=948
-structure-access,2004aa00,2004ad06 /ghidra-mcp/SmdEntityWeaponFields offset=960 width=4 size=948
 structure-access,2004c510,2004c764 /ghidra-mcp/OGLRenderElementBase offset=76 width=4 size=24
 structure-access,2004c860,2004c9a5 /ghidra-mcp/OGLRenderKeyPointerPair offset=8 width=4 size=8
 structure-access,20058de0,20058eac /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
