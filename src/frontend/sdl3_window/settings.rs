@@ -1247,8 +1247,9 @@ pub(super) const DISPLAY_DIVIDER_X: f32 = 260.0;
 pub(super) const DISPLAY_ADV_X: f32 = 274.0;
 pub(super) const DISPLAY_SLIDER_ROW_X: f32 = 12.0;
 pub(super) const DISPLAY_SLIDER_ROW_W: f32 = 236.0;
-pub(super) const DISPLAY_SLIDER_TRACK_OFFSET_X: f32 = 84.0; // relative to row left -> px + 96
-pub(super) const DISPLAY_SLIDER_TRACK_W: f32 = 96.0;        // ends at px + 192 (thumb max +197)
+// Leave 5 px between the fallback font's 70 px "Brightness" label and the thumb.
+pub(super) const DISPLAY_SLIDER_TRACK_OFFSET_X: f32 = 86.0;
+pub(super) const DISPLAY_SLIDER_TRACK_W: f32 = 96.0;
 pub(super) const DISPLAY_SLIDER_THUMB_W: f32 = 10.0;
 pub(super) const ADV_CHECKBOX_TEXT_OFFSET: f32 = 18.0; // 12px box + 6px gap
 pub(super) const ADV_LEFT_LABELS: [&[u8]; 9] = [

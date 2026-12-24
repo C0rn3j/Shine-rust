@@ -950,9 +950,11 @@ fn resolution_dropdown_fits_in_panel_and_hits_scrolled_items() {
 fn audio_sliders_map_full_percentage_range() {
     assert_eq!(super::ActiveSlider::Music.range(), (0, 100));
     assert_eq!(super::ActiveSlider::Effects.range(), (0, 100));
-    assert_eq!(super::slider_value_from_x(96.0, 96.0, 96.0, 0, 100), 0);
-    assert_eq!(super::slider_value_from_x(144.0, 96.0, 96.0, 0, 100), 50);
-    assert_eq!(super::slider_value_from_x(192.0, 96.0, 96.0, 0, 100), 100);
+    let start = super::DISPLAY_SLIDER_ROW_X + super::DISPLAY_SLIDER_TRACK_OFFSET_X;
+    let width = super::DISPLAY_SLIDER_TRACK_W;
+    assert_eq!(super::slider_value_from_x(start, start, width, 0, 100), 0);
+    assert_eq!(super::slider_value_from_x(start + width * 0.5, start, width, 0, 100), 50);
+    assert_eq!(super::slider_value_from_x(start + width, start, width, 0, 100), 100);
     assert!((super::slider_fraction(0, 0, 100) - 0.0).abs() < 1e-6);
     assert!((super::slider_fraction(75, 0, 100) - 0.75).abs() < 1e-6);
     assert!((super::slider_fraction(100, 0, 100) - 1.0).abs() < 1e-6);
