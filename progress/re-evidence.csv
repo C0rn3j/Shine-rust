@@ -1,4 +1,14 @@
 program,address,name,milestone,evidence
+ShineEng,10001600,NetworkMessageParseDeltaObject,behavior_understood,docs/file-formats/SDM.md Object delta: selector 31 consumes an explicit 54-bit mask
+ShineEng,10001990,NetworkMessageWriteDeltaObject,behavior_understood,docs/file-formats/SDM.md Object delta: preset matches increment the third word of each 12-byte entry
+ShineEng,100020d0,NetworkReadPlayerStateDelta,behavior_understood,docs/file-formats/SDM.md Player delta: 52 interleaved field flags followed by four masked arrays
+ShineEng,1001a1f0,CClientEngineState::ClientShutdownSoundAndMemory,behavior_understood,docs/file-formats/SDM.md Game context: forwards the reset mode to ClearGameMemory when clearing a remote level
+ShineEng,1001af90,ClientStopDemoPlayback,behavior_understood,docs/file-formats/SDM.md Framing: closes the shared file and clears the playback flag
+ShineEng,1001b020,CClientEngineState::ClientWriteDemoMessage,behavior_understood,docs/file-formats/SDM.md Framing: writes length plus payload to the demo file and flushes
+ShineEng,1001b090,CClientEngineState::ClientReceiveNetworkOrDemoMessage,behavior_understood,docs/file-formats/SDM.md Ordinary payload: consumes ten transport bytes before parsing demo commands
+ShineEng,1001d390,ClientParseGameContextAndPrecache,behavior_understood,docs/file-formats/SDM.md Game context: renderer slot +0x44 receives the trailing world fog configuration
+ShineEng,1001edd0,CClientParse_mfParseServerMessage,behavior_understood,docs/file-formats/SDM.md Server commands: 28 handlers including fragment completion by appending after remaining commands
+ShineEng,10046fe0,ClientSetTimedOverlayText,behavior_understood,docs/file-formats/SDM.md Server commands: opcode 15 supplies text and an explicit float duration
 ShineEng,1005f970,CSBlasterSellObject::InitializeSonicSellProjectile,boundary_verified,docs/RE-IMPROVEMENT.md section 1: rounding loop at 1005fa60 merged and checked in 8775d8a
 ShineEng,1005f970,CSBlasterSellObject::InitializeSonicSellProjectile,behavior_understood,docs/SONIC-EXPLOSION.md: direction normalization and expiry
 ShineEng,1005fb90,CSBlasterSellObject::DetonateSonicProjectile,behavior_understood,docs/SONIC-EXPLOSION.md: VolumeBuhh allocation and spawn at 1005fc09
