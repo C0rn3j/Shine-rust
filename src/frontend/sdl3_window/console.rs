@@ -32,6 +32,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("disconnect", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
     ("fraglimit", ConsoleItemKind::ClientCvar),
+    ("g_forcerespawn", ConsoleItemKind::ClientCvar),
     ("give", ConsoleItemKind::Command),
     ("god", ConsoleItemKind::Command),
     ("help", ConsoleItemKind::Command),
@@ -355,8 +356,20 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
+        } else if lower == "kill" {
+            if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session)
+                && sess.health > 0 && sess.briefing_text.is_none() && sess.match_result.is_none()
+            {
+                sess.frags = sess.frags.saturating_sub(1);
+                sess.health = 0;
+                player_loop::begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+            }
         } else if lower == "give all" {
             if let Some(ref mut sess) = self.game_session {
+                if sess.death_cam.is_some() {
+                    self.push_console_line("Cannot give items while dead.".to_string());
+                    return;
+                }
                 sess.owned_weapons = [true; 9];
                 sess.ammo = [999, 200, 50, 50, 50, 50, 200, 100, 50];
                 sess.health = sess.health.max(200);
@@ -577,10 +590,23 @@ impl Sdl3Window {
             } else {
                 self.push_console_line(format!("Usage: {cvar} <0|1>"));
             }
+        } else if let Some(arg) = cmd_arg("g_forcerespawn") {
+            if !arg.is_empty() {
+                let Some(delay) = arg.parse::<f32>().ok().filter(|v| v.is_finite()) else {
+                    self.push_console_line("Usage: g_forceRespawn <seconds>".to_string());
+                    return;
+                };
+                self.force_respawn_delay = delay;
+            }
+            self.push_console_line(format!("g_forceRespawn = {}", self.force_respawn_delay));
         } else if let Some(arg) = cmd_arg("drop") {
             let msg = self.drop_weapon_command((!arg.is_empty()).then_some(arg));
             self.push_console_line(msg);
         } else if lower == "respawn" || lower == "spawn" {
+            if self.game_session.as_ref().is_some_and(|s| s.death_cam.is_some()) {
+                self.push_console_line("Use attack to respawn after the cooldown.".to_string());
+                return;
+            }
             if let (Some(map), Some(sess)) = (&self.active_map, &mut self.game_session) {
                 let team_game = is_team_game(&sess.task_type);
                 let (feet, yaw) = map.select_player_respawn(team_game);

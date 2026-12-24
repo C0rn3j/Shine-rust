@@ -241,6 +241,54 @@ fn staged_demo_playback() {
 
 #[test]
 #[cfg(target_os = "linux")]
+#[ignore = "requires a staged game root, isolated XDG directories and an SDL display"]
+fn staged_death_cooldown() {
+    let mut engine = staged_engine();
+    let mut window = Sdl3Window::open("Respawn", 800, 600, false, 24, 8).unwrap();
+    window.load_map("enter", None, &mut engine);
+    let bleed_out = |window: &mut Sdl3Window| {
+        let s = window.game_session.as_mut().unwrap();
+        s.health = 1;
+        s.weapon_rules.tactical_mode = true;
+        s.weapon_rules.tct_critical_piersing = 0.0;
+        s.weapon_rules.tct_piersing_damage = 20.0;
+        s.tactical_bleed = [1, 0, 0, 0];
+        window.update_player_movement(0.0625);
+        assert!(window.game_session.as_ref().unwrap().death_cam.is_some());
+    };
+    bleed_out(&mut window);
+    window.mouse_left_held = true;
+    for _ in 0..32 { window.update_player_movement(0.0625); }
+    let s = window.game_session.as_ref().unwrap();
+    assert_eq!((s.health, s.deaths), (0, 1));
+    window.mouse_left_held = false;
+    window.keys_held.insert(window.controls_settings.keys[4]);
+    for _ in 0..16 { window.update_player_movement(0.0625); }
+    assert_eq!(window.game_session.as_ref().unwrap().health, 0);
+    window.mouse_left_held = true;
+    window.update_player_movement(0.0625);
+    assert_eq!(window.game_session.as_ref().unwrap().health, 100);
+    window.update_player_movement(0.0625);
+    assert!(window.game_session.as_ref().unwrap().weapon_fire_animation.is_none());
+    window.keys_held.clear();
+    window.mouse_left_held = false;
+    window.update_player_movement(0.0625);
+    assert!(!window.game_session.as_ref().unwrap().respawn_input_locked);
+    window.console_input = "g_forceRespawn 0.5".into();
+    window.execute_console_line(&mut MainLoopState::default(), &mut engine);
+    for cmd in ["kill", "kill", "give all", "respawn"] {
+        window.console_input = cmd.into();
+        window.execute_console_line(&mut MainLoopState::default(), &mut engine);
+    }
+    for _ in 0..40 { window.update_player_movement(0.0625); }
+    assert_eq!(window.game_session.as_ref().unwrap().health, 0);
+    window.update_player_movement(0.0625);
+    let s = window.game_session.as_ref().unwrap();
+    assert_eq!((s.health, s.deaths), (100, 2));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
 #[ignore = "run the test binary from a staged game root with isolated XDG directories and an SDL display"]
 fn staged_domination_campaign() {
     let mut engine = staged_engine();

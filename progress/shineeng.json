@@ -913,6 +913,21 @@
       ],
       "notes": "Models the 93 server/weapon/tactical/AI/respawn console variable defaults and flags."
     },
+    "0x4d940": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/session.rs::advance",
+        "src/frontend/sdl3_window/player_loop.rs::begin_player_death",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/session.rs::death_cooldown_checks_current_attack_and_extra_force_delay",
+        "src/frontend/sdl3_window/tests.rs::staged_death_cooldown"
+      ],
+      "notes": "Local deaths use the two-second PlayerDie deadline (0x10116d40). Attack must be held strictly after the deadline, or a positive g_forceRespawn delay must have elapsed since it. Native uses local simulation steps; full server command processing and runtime parity remain unverified."
+    },
     "0x4e8e0": {
       "implementation": "candidate",
       "verification": "unverified",

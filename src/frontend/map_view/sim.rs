@@ -3443,7 +3443,7 @@ impl LoadedMap {
                 }
                 PickupKind::Weapon { .. } | PickupKind::Ammo { .. } | PickupKind::Powerup(_) | PickupKind::Medipack => true,
             };
-            if overlaps(feet) && can_take(player_health, player_armor, &player_ammo) {
+            if player_health > 0 && overlaps(feet) && can_take(player_health, player_armor, &player_ammo) {
                 match p.kind {
                     PickupKind::Health { amount, overheal } => player_health = (player_health + amount).min(if overheal { 200 } else { 100 }),
                     PickupKind::Armor { amount, max_armor } => player_armor = (player_armor + amount).min(max_armor),

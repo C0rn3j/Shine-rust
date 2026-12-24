@@ -10,7 +10,7 @@ This document lists the console commands and client/server cvars currently imple
 - `quit` / `exit`: Exits `ShineNative`.
 - `map <mapname>`: Loads a `.slv` map directly into a single-player match.
 - `disconnect`: Leaves the current match and returns to the main menu.
-- `respawn` / `spawn`: Respawns the local player at a map spawn point.
+- `respawn` / `spawn`: Moves a living player to a map spawn point. After death, hold attack past the two-second cooldown to respawn. Release attack and jump before firing or jumping again.
 - `kill`: Suicides the local player.
 - `drop [weapon]`: Drops the active weapon (or specified weapon).
 - `usemedipack`: Uses a carried medipack (tactical mode).
@@ -34,6 +34,7 @@ This document lists the console commands and client/server cvars currently imple
 - `cl_color <int>`: Sets the local player color index.
 - `cl_crosshairetype <int>`: Sets the crosshair style index.
 - `fraglimit [n]`: Gets or sets the match frag limit (`0` = unlimited).
+- `g_forceRespawn [seconds]`: Sets the extra wait after the two-second death cooldown before automatic local respawn. The default `0` disables automatic respawn. Attack still works after the initial cooldown.
 - `timelimit [minutes]`: Gets or sets the match time limit in minutes (`0` = unlimited).
 - `og_inaccuracy [0|1]`: Toggles original `ServerFireHitscanAndSpawnImpact` weapon spread (`1` = OG spread, `0` = pinpoint accuracy).
 

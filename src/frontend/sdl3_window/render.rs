@@ -252,8 +252,8 @@ impl Sdl3Window {
                 let fwd_spd = -sy * sess.velocity[0] + cy * sess.velocity[1];
                 let right_spd = cy * sess.velocity[0] + sy * sess.velocity[1];
                 let rpr = [0.002 * fwd_spd, -0.005 * right_spd];
-                let tp = if let Some((_, kyaw)) = sess.death_cam {
-                    Some((sess.feet_pos, kyaw, [0.0; 3], sess.active_weapon))
+                let tp = if let Some(cam) = sess.death_cam {
+                    Some((sess.feet_pos, cam.yaw, [0.0; 3], sess.active_weapon))
                 } else if sess.third_person {
                     Some((sess.feet_pos, self.cam_yaw, sess.velocity, sess.active_weapon))
                 } else {
@@ -393,12 +393,12 @@ impl Sdl3Window {
                     view_run_pitch_roll: run_pr,
                     third_person_player: tp_player,
                     third_person_player_death: self.game_session.as_ref().and_then(|s| {
-                        s.death_cam.map(|(rem, _)| ((2.0 - rem).max(0.0), (s.deaths as usize) % 6, s.death_gibbed))
+                        s.death_cam.map(|cam| (cam.elapsed as f32, (s.deaths as usize) % 6, s.death_gibbed))
                     }),
                     third_person_player_damage_levels: self.game_session.as_ref().map_or([0; 8], |s| s.body_group_levels),
                     mirror_player: self.game_session.as_ref().map(|s| {
-                        if let Some((_, kyaw)) = s.death_cam {
-                            (s.feet_pos, kyaw, [0.0; 3], s.active_weapon)
+                        if let Some(cam) = s.death_cam {
+                            (s.feet_pos, cam.yaw, [0.0; 3], s.active_weapon)
                         } else {
                             (s.feet_pos, self.cam_yaw, s.velocity, s.active_weapon)
                         }

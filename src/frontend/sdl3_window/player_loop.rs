@@ -2,6 +2,37 @@ use super::session::*;
 use super::*;
 use crate::frontend::map_view::camera_axes;
 
+pub(super) fn begin_player_death(
+    map: &mut crate::frontend::map_view::LoadedMap,
+    sess: &mut ActiveGameSession,
+    sfx: &mut SfxPlayer,
+    options: &GameOptionsSettings,
+    yaw: f32,
+    drowned: bool,
+) {
+    let robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
+    sess.deaths = sess.deaths.saturating_add(1);
+    map.drop_weapon_at(sess.feet_pos, sess.active_weapon, sess.ammo[sess.active_weapon]);
+    sess.death_gibbed = sess.health <= -50;
+    if options.show_blood && sess.death_gibbed && options.gibs {
+        map.spawn_player_gibs_ex(sess.feet_pos, robot);
+        let [x, y, z] = sess.feet_pos;
+        map.splatter_blood_nearby([x, y, z + 24.0], [0.0, 0.0, -1.0], robot);
+    } else if options.show_blood && !drowned {
+        map.spawn_blood_flow(sess.feet_pos, robot);
+    }
+    if drowned {
+        sfx.play_player_model_sound(&sess.player_model, "drown.wav", 1.0);
+    } else {
+        play_player_death_sound(sfx, sess);
+    }
+    sess.death_raw_health = sess.health;
+    sess.health = 0;
+    sess.velocity = [0.0; 3];
+    sess.weapon_fire_animation = None;
+    sess.death_cam = Some(DeathCamera { elapsed: 0.0, yaw });
+}
+
 /// Applies respawn telefrag kills and emits localized `MOD16` HUD feed entries.
 fn apply_player_respawn_telefrags(
     map: &mut crate::frontend::map_view::LoadedMap,
@@ -159,7 +190,7 @@ impl Sdl3Window {
                 ];
                 return;
             }
-            if sess.noclip {
+            if sess.noclip && sess.death_cam.is_none() {
                 self.sfx.stop_door_loop();
                 let speed = if sprint { 900.0 } else { 360.0 } * dt;
                 let (fwd, right, _) = camera_axes(self.cam_yaw, self.cam_pitch);
@@ -189,11 +220,8 @@ impl Sdl3Window {
                 return;
             }
 
-            if let Some((ref mut rem, _)) = sess.death_cam {
-                let team_game_dc = is_team_game(&sess.task_type);
-                *rem = (*rem - dt).max(0.0);
-                let ready = *rem <= 0.0 || (self.mouse_left_held && *rem <= 1.5);
-                if ready {
+            if let Some(cam) = &mut sess.death_cam {
+                if cam.advance(dt, self.mouse_left_held, self.force_respawn_delay) {
                     if !sess.death_gibbed {
                         let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
                         map.spawn_player_corpse_with_state(
@@ -202,13 +230,13 @@ impl Sdl3Window {
                             sess.on_ground,
                             self.cam_yaw,
                             self.start_time.elapsed().as_secs_f32(),
-                            2.0,
+                            cam.elapsed as f32,
                             (sess.deaths as usize % 6) as u8,
                             sess.death_raw_health,
                             is_robot,
                         );
                     }
-                    let (feet, yaw) = map.select_player_respawn(team_game_dc);
+                    let (feet, yaw) = map.select_player_respawn(is_team_game(&sess.task_type));
                     apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
                     sess.feet_pos = feet;
                     sess.velocity = [0.0; 3];
@@ -218,31 +246,8 @@ impl Sdl3Window {
                     sess.reset_death_loadout();
                     self.cam_yaw = yaw - 90.0;
                     self.cam_pitch = 0.0;
+                    self.cam_pos = [feet[0], feet[1], feet[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
                     self.sfx.play("misc/spawn.wav");
-                } else {
-                    if !sess.death_gibbed {
-                        map.step_player(
-                            &mut sess.feet_pos,
-                            &mut sess.velocity,
-                            &mut sess.on_ground,
-                            [0.0; 2],
-                            false,
-                            false,
-                            0.0,
-                            dt,
-                        );
-                    }
-                    map.step_bots_with_rules_and_projectiles(
-                        sess.feet_pos,
-                        sess.health.max(0) as f32,
-                        team_game_dc,
-                        sess.bot_skill == 3,
-                        dt,
-                        sess.ctf.as_ref(),
-                        &sess.weapon_rules,
-                        &sess.projectiles,
-                    );
-                    map.step_pickups(sess.feet_pos, 0, 0, dt);
                     return;
                 }
             }
@@ -270,7 +275,15 @@ impl Sdl3Window {
                 wish[0] /= len;
                 wish[1] /= len;
             }
-            let jump = self.keys_held.contains(&self.controls_settings.keys[4]);
+            // PMF_RESPAWNED (101225d0) clears only after both buttons are up.
+            let jump_held = self.keys_held.contains(&self.controls_settings.keys[4]);
+            if !jump_held && !self.mouse_left_held {
+                sess.respawn_input_locked = false;
+            }
+            if sess.death_cam.is_some() {
+                wish = [0.0; 2];
+            }
+            let jump = jump_held && !sess.respawn_input_locked && sess.health > 0;
             let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt).max(door_sounds.crush_damage);
             map.step_breakables(dt);
@@ -305,7 +318,7 @@ impl Sdl3Window {
                     self.sfx.play_player_model_sound(&sess.player_model, "jump.wav", 1.0);
                 }
             }
-            if !was_on_ground && sess.on_ground {
+            if sess.health > 0 && !was_on_ground && sess.on_ground {
                 let ducked = self.keys_held.contains(&SDLK_C);
                 let (ground_normal, ground_flags, ground_mat) = map.ground_surface_info(sess.feet_pos);
                 // ComputePlayerCrashLandDamage (0x10121b00) -> event 0x35 -> ServerProcessRecentPlayerEvents (0x1004d5e0)
@@ -378,26 +391,10 @@ impl Sdl3Window {
                             }
                             sess.health -= apply_dmg;
                             if sess.health <= 0 {
-                                let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                                map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
-                                if self.game_options.show_blood {
-                                    map.spawn_blood_flow(sess.feet_pos, is_robot);
-                                }
-                                sess.deaths = sess.deaths.saturating_add(1);
                                 sess.frags = sess.frags.saturating_sub(1);
-                                let (feet, yaw) = map.select_player_respawn(is_team_game(&sess.task_type));
-                                apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                                sess.feet_pos = feet;
-                                sess.velocity = [0.0; 3];
-                                sess.on_ground = false;
-                                sess.health = 100;
-                                sess.armor = 0;
-                                sess.reset_death_loadout();
                                 sess.hurt_cooldown = 0.5;
-                                self.cam_yaw = yaw - 90.0;
-                                self.cam_pitch = 0.0;
-                                play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                                fall_death_msg = Some(self.sub_menu.localization.get_or("MOD18", b"Fell to death. Respawned.").to_vec());
+                                begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                                fall_death_msg = Some(self.sub_menu.localization.get_or("MOD18", b"Fell to death.").to_vec());
                             } else if apply_dmg > 1 {
                                 // ClientPlayPainOnStateDecrease (0x10012b30) -> ClientPlayThresholdedPainSound (0x100117c0):
                                 // plays player/<model>/pain{25,50,75,100}.wav whenever health drops by > 1 while alive.
@@ -483,7 +480,7 @@ impl Sdl3Window {
                 }
             }
 
-            if sess.teleport_cooldown <= 0.0 {
+            if sess.health > 0 && sess.teleport_cooldown <= 0.0 {
                 if let Some(tp) = map.check_teleport(sess.feet_pos) {
                     let old_pos = sess.feet_pos;
                     sess.feet_pos = tp.dest_origin;
@@ -524,7 +521,7 @@ impl Sdl3Window {
                 }
             }
 
-            if let Some(jp) = map.check_jumppad(sess.feet_pos) {
+            if sess.health > 0 && let Some(jp) = map.check_jumppad(sess.feet_pos) {
                 if jp.continuous_push {
                     let blend = (dt * 6.0).min(1.0);
                     for i in 0..3 {
@@ -541,7 +538,7 @@ impl Sdl3Window {
 
             let team_game = is_team_game(&sess.task_type);
             let mut death_msg: Option<Vec<u8>> = fall_death_msg;
-            if rotator_damage > 0 {
+            if sess.health > 0 && rotator_damage > 0 {
                 let absorbed = crate::frontend::map_view::apply_armor_absorption(
                     rotator_damage,
                     &mut sess.armor,
@@ -567,25 +564,9 @@ impl Sdl3Window {
                     map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
                 }
                 if sess.health <= 0 {
-                    let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                    map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
-                    if self.game_options.show_blood {
-                        map.spawn_blood_flow(sess.feet_pos, is_robot);
-                    }
-                    sess.deaths = sess.deaths.saturating_add(1);
                     sess.frags = sess.frags.saturating_sub(1);
-                    let (feet, yaw) = map.select_player_respawn(team_game);
-                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                    sess.feet_pos = feet;
-                    sess.velocity = [0.0; 3];
-                    sess.on_ground = false;
-                    sess.health = 100;
-                    sess.armor = 0;
-                    sess.reset_death_loadout();
-                    self.cam_yaw = yaw - 90.0;
-                    self.cam_pitch = 0.0;
-                    play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                    death_msg = Some(self.sub_menu.localization.get_or("MOD12", b"Crushed by rotating machinery. Respawned.").to_vec());
+                    begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                    death_msg = Some(self.sub_menu.localization.get_or("MOD12", b"Crushed by rotating machinery.").to_vec());
                 } else {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
@@ -603,7 +584,7 @@ impl Sdl3Window {
                 sess.ctf.as_ref(),
                 &sess.weapon_rules,
                 &sess.projectiles,
-                Some((sess.active_weapon, aimed_bot)),
+                (sess.health > 0).then_some((sess.active_weapon, aimed_bot)),
             );
             sess.projectiles.extend(bot_attacks.projectiles);
             for ((source, weapon_idx), shot_yaw) in bot_attacks.shots.into_iter().zip(bot_attacks.shot_yaws) {
@@ -647,6 +628,7 @@ impl Sdl3Window {
                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
             }
             for (hit_idx, (attacker, bot_damage)) in bot_attacks.player_damage.into_iter().enumerate() {
+                if sess.health <= 0 { break; }
                 let exact_hit = bot_attacks.player_damage_hits.get(hit_idx).copied();
                 let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
                 let dir_from_bot = [
@@ -741,24 +723,9 @@ impl Sdl3Window {
                     sess.tactical_organ_damage[loc] = (f32::from(sess.tactical_organ_damage[loc]) + take as f32).min(max_dmg) as i16;
                 }
                 if sess.health <= 0 {
-                    sess.deaths = sess.deaths.saturating_add(1);
-                    map.drop_weapon_at(sess.feet_pos, sess.active_weapon, sess.ammo[sess.active_weapon]);
                     let kpos = map.bots[attacker].feet;
                     let killer_yaw = (kpos[1] - sess.feet_pos[1]).atan2(kpos[0] - sess.feet_pos[0]).to_degrees() - 90.0;
-                    // RespawnClientEntity (0x10117a80): ent->flGib_health = -50.0
-                    let gibbed = sess.health <= -50;
-                    if gibbed && self.game_options.gibs && self.game_options.show_blood {
-                        map.spawn_player_gibs_ex(sess.feet_pos, is_robot);
-                        map.splatter_blood_nearby([sess.feet_pos[0], sess.feet_pos[1], sess.feet_pos[2] + 24.0], [0.0, 0.0, -1.0], is_robot);
-                    } else if self.game_options.show_blood {
-                        map.spawn_blood_flow(sess.feet_pos, is_robot);
-                    }
-                    play_player_death_sound(&mut self.sfx, sess);
-                    sess.velocity = [0.0; 3];
-                    sess.death_raw_health = sess.health;
-                    sess.health = 0;
-                    sess.death_gibbed = gibbed;
-                    sess.death_cam = Some((2.0, killer_yaw));
+                    begin_player_death(map, sess, &mut self.sfx, &self.game_options, killer_yaw, false);
                     let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
                     let mod_key = match map.bots[attacker].active_weapon {
                         1 => "MOD3",
@@ -813,30 +780,14 @@ impl Sdl3Window {
                         );
                         sess.health -= whole;
                         if sess.health <= 0 {
-                            let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
-                            if self.game_options.show_blood {
-                                map.spawn_blood_flow(sess.feet_pos, is_robot);
-                            }
-                            sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
-                            let (feet, yaw) = map.select_player_respawn(team_game);
-                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                            sess.feet_pos = feet;
-                            sess.velocity = [0.0; 3];
-                            sess.on_ground = false;
-                            sess.health = 100;
-                            sess.armor = 0;
-                            sess.reset_death_loadout();
-                            self.cam_yaw = yaw - 90.0;
-                            self.cam_pitch = 0.0;
-                            play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Bled out. Respawned.").to_vec());
+                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Bled out.").to_vec());
                         }
                     }
                 }
             }
-            if sess.hurt_cooldown <= 0.0 {
+            if sess.health > 0 && sess.hurt_cooldown <= 0.0 {
                 if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
                     if dmg < 0 {
                         // ApplyEntityDamageAndKnockback (0x101131e0): negative dmg heals up to 2 * max_health
@@ -863,33 +814,17 @@ impl Sdl3Window {
                         sess.health -= dmg;
                         sess.hurt_cooldown = interval;
                         if sess.health <= 0 {
-                            let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
-                            if self.game_options.show_blood {
-                                map.spawn_blood_flow(sess.feet_pos, is_robot);
-                            }
-                            sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
-                            let (feet, yaw) = map.select_player_respawn(team_game);
-                        apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                            sess.feet_pos = feet;
-                            sess.velocity = [0.0; 3];
-                            sess.on_ground = false;
-                            sess.health = 100;
-                            sess.armor = 0;
-                            sess.reset_death_loadout();
                             sess.hurt_cooldown = 0.5;
-                            self.cam_yaw = yaw - 90.0;
-                            self.cam_pitch = 0.0;
-                            play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Died in hazard. Respawned.").to_vec());
+                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Died in hazard.").to_vec());
                         } else {
                             play_player_pain_sound(&mut self.sfx, sess);
                         }
                     }
                 }
             }
-            if sess.water_level == 3 {
+            if sess.health > 0 && sess.water_level == 3 {
                 sess.air_timer = (sess.air_timer - dt).max(0.0);
                 if sess.air_timer <= 0.0 {
                     sess.drown_tick_timer -= dt;
@@ -907,22 +842,9 @@ impl Sdl3Window {
                         );
                         sess.health -= dmg;
                         if sess.health <= 0 {
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
-                            sess.deaths = sess.deaths.saturating_add(1);
                             sess.frags = sess.frags.saturating_sub(1);
-                            let (feet, yaw) = map.select_player_respawn(team_game);
-                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                            sess.feet_pos = feet;
-                            sess.velocity = [0.0; 3];
-                            sess.on_ground = false;
-                            sess.health = 100;
-                            sess.armor = 0;
-                            sess.reset_death_loadout();
-                            self.cam_yaw = yaw - 90.0;
-                            self.cam_pitch = 0.0;
-                            self.sfx.play_player_model_sound(&sess.player_model, "drown.wav", 1.0);
-                            self.sfx.play("misc/spawn.wav");
-                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Drowned. Respawned.").to_vec());
+                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, true);
+                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Drowned.").to_vec());
                         } else {
                             let gurp = if (dmg / 2) % 2 == 0 { "gurp2.wav" } else { "gurp1.wav" };
                             self.sfx.play_player_model_sound(&sess.player_model, gurp, 1.0);
@@ -1102,12 +1024,13 @@ impl Sdl3Window {
                     request_weapon_switch(sess, target, ft);
                 }
             }
+            let attack = self.mouse_left_held && sess.health > 0 && !sess.respawn_input_locked;
             advance_elektra_release(&mut sess.weapon_fire_animation, &mut sess.elektra_release_elapsed,
-                sess.active_weapon, self.mouse_left_held, sess.ammo[7], dt, map.view_weapon_frame_time(7));
+                sess.active_weapon, attack, sess.ammo[7], dt, map.view_weapon_frame_time(7));
             advance_machinegun_release(&mut sess.weapon_fire_animation, &mut sess.machinegun_release_elapsed,
-                sess.active_weapon, self.mouse_left_held, sess.ammo[1], dt, map.view_weapon_frame_time(1));
+                sess.active_weapon, attack, sess.ammo[1], dt, map.view_weapon_frame_time(1));
             if advance_hyperblaster_release(&mut sess.weapon_fire_animation, &mut sess.hyperblaster_release_elapsed,
-                sess.active_weapon, self.mouse_left_held, sess.ammo[6], dt, map.view_weapon_frame_time(6)) {
+                sess.active_weapon, attack, sess.ammo[6], dt, map.view_weapon_frame_time(6)) {
                 self.sfx.play("weapon/hyperblaster/stop.wav");
             }
             if !sess.weapon_fire_animation.is_some_and(|(weapon, _)| weapon == 6) {
@@ -1168,7 +1091,7 @@ impl Sdl3Window {
             // OG ThinkWeapon* sets WEAPON_STATE_READY + flags 0x802 immediately on Draw,
             // so Draw animations are interruptible on the first tick; only Holster blocks firing.
             let not_holstering = !matches!(sess.weapon_switch, Some(WeaponSwitchState::Holster { .. }));
-            if not_holstering && self.mouse_left_held && sess.active_weapon == 6 && sess.fire_cooldown <= 0.0
+            if not_holstering && attack && sess.active_weapon == 6 && sess.fire_cooldown <= 0.0
                 && sess.ammo[6] >= crate::frontend::map_view::WEAPONS[6].ammo_per_shot
                 && hyperblaster_fire_gate(sess.weapon_fire_animation, map.view_weapon_frame_time(6))
                     == HyperblasterFireGate::Start
@@ -1179,7 +1102,7 @@ impl Sdl3Window {
                 sess.hyperblaster_release_elapsed = None;
                 self.sfx.play("weapon/hyperblaster/start_1.wav");
             }
-            if not_holstering && self.mouse_left_held && sess.active_weapon == 1 && sess.fire_cooldown <= 0.0
+            if not_holstering && attack && sess.active_weapon == 1 && sess.fire_cooldown <= 0.0
                 && sess.machinegun_release_elapsed.is_none()
                 && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 1)
             {
@@ -1192,7 +1115,7 @@ impl Sdl3Window {
                     trigger_empty_weapon_switch(sess, &mut self.sfx, 1, map.view_weapon_frame_time(1));
                 }
             }
-            if not_holstering && self.mouse_left_held && sess.active_weapon == 7 && sess.fire_cooldown <= 0.0
+            if not_holstering && attack && sess.active_weapon == 7 && sess.fire_cooldown <= 0.0
                 && !sess.weapon_fire_animation.is_some_and(|(w, _)| w == 7)
             {
                 if sess.ammo[7] >= crate::frontend::map_view::WEAPONS[7].ammo_per_shot {
@@ -1205,7 +1128,7 @@ impl Sdl3Window {
                     trigger_empty_weapon_switch(sess, &mut self.sfx, 7, map.view_weapon_frame_time(7));
                 }
             }
-            if not_holstering && self.mouse_left_held && !matches!(sess.active_weapon, 1 | 6 | 7) && sess.fire_cooldown <= 0.0 {
+            if not_holstering && attack && !matches!(sess.active_weapon, 1 | 6 | 7) && sess.fire_cooldown <= 0.0 {
                 let widx = sess.active_weapon.min(crate::frontend::map_view::WEAPONS.len() - 1);
                 let wdef = crate::frontend::map_view::WEAPONS[widx];
                 let slot = weapon_ammo_slot(widx);
@@ -1545,7 +1468,7 @@ impl Sdl3Window {
                 }
             }
             if !matches!(sess.weapon_switch, Some(WeaponSwitchState::Holster { .. }))
-                && self.mouse_left_held && sess.active_weapon == 6 && sess.weapon_fire_animation.is_none()
+                && attack && sess.active_weapon == 6 && sess.weapon_fire_animation.is_none()
                 && sess.ammo[6] < crate::frontend::map_view::WEAPONS[6].ammo_per_shot && sess.fire_cooldown <= 0.0
                 && hyperblaster_shots == 0 {
                 trigger_empty_weapon_switch(sess, &mut self.sfx, 6, map.view_weapon_frame_time(6));
@@ -1661,7 +1584,7 @@ impl Sdl3Window {
                 } else {
                     [0.0, 0.0, 1.0]
                 };
-                if proj.owner_bot.is_some()
+                if sess.health > 0 && proj.owner_bot.is_some()
                     && distance > 1e-4
                     && let Some(player_dist) = crate::frontend::map_view::player_ray_distance(proj.pos, proj_dir, sess.feet_pos, bot_distance)
                 {
@@ -1724,23 +1647,7 @@ impl Sdl3Window {
                             map.trigger_screen_blood(now_sec);
                         }
                         if sess.health <= 0 {
-                            let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                            map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, now_sec, 0.0);
-                            if self.game_options.show_blood {
-                                map.spawn_blood_flow(sess.feet_pos, is_robot);
-                            }
-                            sess.deaths = sess.deaths.saturating_add(1);
-                            let (feet, yaw) = map.select_player_respawn(team_game);
-                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                            sess.feet_pos = feet;
-                            sess.velocity = [0.0; 3];
-                            sess.on_ground = false;
-                            sess.health = 100;
-                            sess.armor = 0;
-                            sess.reset_death_loadout();
-                            self.cam_yaw = yaw - 90.0;
-                            self.cam_pitch = 0.0;
-                            play_player_death_and_spawn_sound(&mut self.sfx, sess);
+                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
                             let mod_key = match proj.weapon_idx {
                                 1 => "MOD3",
                                 2 => "MOD4",
@@ -1923,7 +1830,7 @@ impl Sdl3Window {
                 }
 
                 // Splash knockback & self-damage for explosives (enables rocket jumping!)
-                if matches!(widx, 3 | 5 | 8) {
+                if sess.health > 0 && matches!(widx, 3 | 5 | 8) {
                     let center = [
                         sess.feet_pos[0],
                         sess.feet_pos[1],
@@ -1977,25 +1884,9 @@ impl Sdl3Window {
                                 );
                             }
                             if sess.health <= 0 {
-                                let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
-                                map.spawn_player_corpse(sess.feet_pos, self.cam_yaw, self.start_time.elapsed().as_secs_f32(), 0.0);
-                                if self.game_options.show_blood {
-                                    map.spawn_blood_flow(sess.feet_pos, is_robot);
-                                }
-                                sess.deaths = sess.deaths.saturating_add(1);
                                 sess.frags = sess.frags.saturating_sub(1);
-                                let (feet, yaw) = map.select_player_respawn(is_team_game(&sess.task_type));
-                    apply_player_respawn_telefrags(map, sess, &self.sub_menu.localization, &mut self.hud_feed, self.scr_centertime, feet);
-                                sess.feet_pos = feet;
-                                sess.velocity = [0.0; 3];
-                                sess.on_ground = false;
-                                sess.health = 100;
-                                sess.armor = 0;
-                                sess.reset_death_loadout();
-                                self.cam_yaw = yaw - 90.0;
-                                self.cam_pitch = 0.0;
-                                play_player_death_and_spawn_sound(&mut self.sfx, sess);
-                                death_msg = Some(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion. Respawned.").to_vec());
+                                begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
+                                death_msg = Some(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion.").to_vec());
                             }
                         }
                     }
@@ -2052,7 +1943,7 @@ impl Sdl3Window {
 
             if let Some(ctf) = &mut sess.ctf {
                 use crate::engine::ctf::{Actor, Team};
-                let mut actors = vec![Actor { id: 0, team: Team::Blue, position: sess.feet_pos, alive: true, deaths: sess.deaths }];
+                let mut actors = vec![Actor { id: 0, team: Team::Blue, position: sess.feet_pos, alive: sess.health > 0, deaths: sess.deaths }];
                 actors.extend(map.bots.iter().enumerate().filter_map(|(index, bot)| {
                     let team = match bot.roster.option(b"t") { Some(b"1") => Team::Blue, Some(b"2") => Team::Red, _ => return None };
                     Some(Actor { id: index + 1, team, position: bot.feet, alive: bot.health > 0, deaths: bot.deaths })

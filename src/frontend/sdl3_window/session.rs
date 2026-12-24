@@ -716,7 +716,8 @@ pub(super) struct ActiveGameSession {
     pub(super) bob_xy_speed: f32,
     pub(super) view_origin_spring: ViewOriginSpring,
     pub(super) view_origin_spring_offset: [f32; 3],
-    pub(super) death_cam: Option<(f32, f32)>,
+    pub(super) death_cam: Option<DeathCamera>,
+    pub(super) respawn_input_locked: bool,
     pub(super) death_gibbed: bool,
     pub(super) death_raw_health: i32,
 }
@@ -958,6 +959,34 @@ pub(super) fn shotgun_reload_sound_crosses_boundary_once_even_on_long_frames() {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct DeathCamera {
+    pub elapsed: f64,
+    pub yaw: f32,
+}
+
+impl DeathCamera {
+    // PlayerDie (10116d40) sets the deadline. ServerProcessClientMoveCommand
+    // (1004d940) checks the current attack bit and uses strict comparisons.
+    pub(super) fn advance(&mut self, dt: f32, attack: bool, force_delay: f32) -> bool {
+        self.elapsed += f64::from(dt);
+        let overdue = self.elapsed as f32 - 2.0;
+        overdue > 0.0 && (attack || (force_delay > 0.0 && overdue > force_delay))
+    }
+}
+
+#[test]
+fn death_cooldown_checks_current_attack_and_extra_force_delay() {
+    let mut cam = DeathCamera { elapsed: 0.0, yaw: 0.0 };
+    assert!(!cam.advance(0.5, true, 0.0));
+    assert!(!cam.advance(1.5, true, 0.0));
+    let mut forced = cam;
+    assert!(!cam.advance(30.0, false, 0.0));
+    assert!(cam.advance(0.01, true, 0.0));
+    assert!(!forced.advance(1.0, false, 1.0));
+    assert!(forced.advance(0.01, false, 1.0));
+}
+
 impl ActiveGameSession {
     pub(super) fn hud_clock(&self) -> u32 {
         let countdown = self.task_type.eq_ignore_ascii_case("Domination");
@@ -1007,6 +1036,7 @@ impl ActiveGameSession {
         self.view_origin_spring.reset();
         self.view_origin_spring_offset = [0.0; 3];
         self.death_cam = None;
+        self.respawn_input_locked = true;
         self.death_gibbed = false;
         self.death_raw_health = 0;
     }
@@ -1095,11 +1125,6 @@ pub(super) fn play_player_death_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSess
     let variants = ["death1.wav", "death2.wav", "death3.wav"];
     let idx = (sess.deaths as usize) % variants.len();
     sfx.play_player_model_sound(&sess.player_model, variants[idx], 1.0);
-}
-
-pub(super) fn play_player_death_and_spawn_sound(sfx: &mut SfxPlayer, sess: &ActiveGameSession) {
-    play_player_death_sound(sfx, sess);
-    sfx.play("misc/spawn.wav");
 }
 
 // Always stretch the rendered game frame to cover the entire OpenGL framebuffer
@@ -1245,6 +1270,7 @@ fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw
         view_origin_spring: ViewOriginSpring::default(),
         view_origin_spring_offset: [0.0; 3],
         death_cam: None,
+        respawn_input_locked: false,
         death_gibbed: false,
         death_raw_health: 0,
     };
