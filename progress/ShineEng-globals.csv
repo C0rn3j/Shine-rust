@@ -779,6 +779,7 @@ address,rva,name,type,size,xref_count,comment
 10192310,192310,_Format_10192310,/char *,4,1,_Format parameter of fprintf\n
 10192314,192314,_Format_10192314,/char *,4,1,_Format parameter of fprintf\n
 10192320,192320,_Format_10192320,/char *,4,1,_Format parameter of fprintf\n
+10192398,192398,g_cvar_map_noareas,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable map_noareas bypassing BSP area-portal connectivity checks when numeric_value is nonzero.
 101926e0,1926e0,_Str2_101926e0,/char *,4,1,_Str2 parameter of _stricmp\n
 101926f8,1926f8,_Str2_101926f8,/char *,4,1,_Str2 parameter of _stricmp\n
 10192c24,192c24,lpProcName_10192c24,/winnt.h/LPCSTR,4,2,lpProcName parameter of GetProcAddress\n
@@ -806,6 +807,8 @@ address,rva,name,type,size,xref_count,comment
 10193808,193808,g_cvar_joy_YawSensitivity,/pointer,4,2,
 10193830,193830,g_cvar_joy_wwhack1,/pointer,4,2,
 10193858,193858,g_cvar_joy_wwhack2,/pointer,4,2,
+10193b08,193b08,g_pNet_datagram_driver,/void *,4,17,Pointer to active high-level datagram network driver (defaults to 0x101a3320).
+10193b2c,193b2c,g_pNet_lan_driver,/void *,4,65,Pointer to active low-level LAN/Winsock network driver (defaults to 0x103b1a68).
 10193b50,193b50,g_cvar_vr_InitTracker,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable vr_InitTracker enabling head-tracker orientation override in ClientBuildCameraView.
 10193b78,193b78,g_cvar_vr_WeaponTracker,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable vr_WeaponTracker enabling weapon-tracker orientation override in ClientBuildCameraView.
 10193ba0,193ba0,g_cvar_vr_tracker_dll_name,/pointer,4,2,
@@ -816,7 +819,7 @@ address,rva,name,type,size,xref_count,comment
 10194368,194368,g_cvar_ds_PrimaryBuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194390,194390,g_cvar_ds_OnlyHW,/ghidra-mcp/ShineConsoleVariable,40,1,
 101943b8,1943b8,g_nDirectSound_first_init,/int,4,2,Cleared after first InitializeDirectSoundDevice (0x10134490) completes; gates printing 'Using primary sound buffer'.
-10194780,194780,g_aEAX_contents_env_map,/undefined4,4,2,
+10194780,194780,g_aEAX_sound_env_map,/ghidra-mcp/ShineEaxEnvMapEntry[25],200,2,"Maps BSP brush sound environment ID (0..24) from ShineBspBrush::nSound_environment (+0x0c) to EAX 2.0 listener environment preset IDs (0..9 -> 0..9, 10..24 -> 11..25). Used by DirectSound3DBackendUpdate (0x10135bf0)."
 10194848,194848,g_Cvar_ds3d_DopplerFactor,/ghidra-mcp/ShineConsoleVariable,40,2,
 10194870,194870,g_cvar_ds3d_DistanceFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194898,194898,g_cvar_ds3d_RolloffFactor,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -890,21 +893,23 @@ address,rva,name,type,size,xref_count,comment
 10199580,199580,g_cvar_vid_ZDepth,/pointer,4,1,
 101995a8,1995a8,g_cvar_vid_StencilDepth,/pointer,4,1,
 101995d0,1995d0,g_cvar_vid_FullScreen,/pointer,4,3,
+10199b04,199b04,g_dwFloat_nan_exponent_mask,/uint,4,2,IEEE-754 float exponent bitmask (0x7f800000) used by EntitySanitizeOriginAndClampVelocity (0x1004aaf0) to detect NaN/Inf.
 1019a3e0,19a3e0,g_aFastRandTable256,/float[256],1024,22,"Precomputed 256-entry float[256] random table in [0, 1], indexed by wrapping byte g_byFastRandIndex (0x1046cc40)."
 1019b6cc,19b6cc,_Mode_1019b6cc,/char *,4,1,_Mode parameter of fopen\n
 1019b70c,19b70c,_Mode_1019b70c,/char *,4,1,_Mode parameter of fopen\n
 1019b968,19b968,_Control_1019b968,/char *,4,6,_Str parameter of strchr\n\n_Control parameter of strspn\n
 1019bd50,19bd50,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
 1019c6d8,19c6d8,g_network_state_active_client_count,/int,4,501,
-1019c6f8,19c6f8,_DstBuf_1019c6f8,/void *,4,20,_DstBuf parameter of fread\n
+1019c6e8,19c6e8,g_sNet_recv_message,/ghidra-mcp/ShineSizeBuffer,32,117,"Global incoming ShineSizeBuffer message used by network polling, demo reading, and message header validation."
 1019c730,19c730,g_connectAttemptActive,/undefined4,4,7,
 1019c738,19c738,g_pendingConnectSocket,/uint,4,16,
+1019cfe8,19cfe8,g_nMaster_list_query_active,/int,4,6,Nonzero while master server list query is active; cleared by HandleStopMasterDataCommand.
 1019cff0,19cff0,g_masterListEntries,/undefined4,4,13,
 1019cff4,19cff4,g_masterListSocket,/undefined4,4,5,
 1019cff8,19cff8,g_masterListCursorCandidate,/undefined4,4,3,
 1019cffc,19cffc,g_masterListEntryCount,/int,4,12,
 1019d000,19d000,g_masterListEntryCapacity,/undefined4,4,1,
-1019d018,19d018,g_pfn_htons,/void *,4,12,
+1019d018,19d018,g_pfn_htons,/void *,4,12,Winsock htons(u_short) function pointer resolved during LAN driver initialization.
 1019d01c,19d01c,g_pfn_WSAGetLastError,/undefined4,4,4,
 1019d020,19d020,g_pfn_gethostbyname,/undefined4,4,3,
 1019d028,19d028,g_pfn_WSAStartup,/undefined4,4,2,
@@ -917,6 +922,10 @@ address,rva,name,type,size,xref_count,comment
 1019d04c,19d04c,g_pfn_sendto,/undefined4,4,2,
 1019d050,19d050,g_pfn_ntohs,/undefined4,4,3,
 1019d05c,19d05c,g_pfn_getsockname,/undefined4,4,2,
+1019d068,19d068,g_sNet_loopback_connect_req,/ghidra-mcp/ShineSizeBuffer,32,2,Loopback ShineSizeBuffer holding pending local connection request message.
+1019d188,19d188,g_sNet_loopback_buf_d188,/ghidra-mcp/ShineSizeBuffer,32,3,Loopback ShineSizeBuffer for local connection reply / control messages at 0x1019d188.
+1019d2a8,19d2a8,g_sNet_loopback_buf_d2a8,/ghidra-mcp/ShineSizeBuffer,32,4,Loopback ShineSizeBuffer at 0x1019d2a8.
+1019f2c8,19f2c8,g_sNet_loopback_buf_f2c8,/ghidra-mcp/ShineSizeBuffer,32,4,Loopback ShineSizeBuffer at 0x1019f2c8.
 101a3358,1a3358,g_nAssault_red_flag_item_index,/int,4,2,Assault red flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a335c,1a335c,g_nAssault_blue_flag_item_index,/int,4,2,Assault blue flag item definition index into g_aItem_defs (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn.
 101a3360,1a3360,g_pAssault_red_flag_entity,/ghidra-mcp/CEntity *,4,18,Assault red flag entity pointer (gametype == 6). Set by CSFlagObject::InitializeFlagOnSpawn and CtfInitializeTeamFlags.
@@ -1158,6 +1167,7 @@ address,rva,name,type,size,xref_count,comment
 10348ca8,348ca8,g_nShotgun_shots_pending_reload,/int,4,6,Global counter incremented by FireWeaponShotgun and cleared to 0 by OnShotgunFireComplete (when out of ammo) and OnShotgunReloadComplete.
 10348cac,348cac,g_nResource_reload_flag,/int,4,6,Resource reload flag forwarded to render DLL via OGLFactoryInterface +0x50.
 10348ce4,348ce4,g_pCurrentPlayerMove,/ghidra-mcp/CPlayerMove *,4,1,
+10348d7c,348d7c,g_nPlayer_move_step_counter,/int,4,8,Debug step counter printed by PlayerMove trace diagnostics (e.g. '%i allsolid').
 10348d98,348d98,g_nNetworkMode,/int,4,434,"Global network/client-server state enum (1 = active client/demo-recordable state; read/written across NetworkSubsystemInitialize, NetworkStatisticsCommand, ClientStopDemoRecording, ServerSpawnClientCommand)."
 10348f08,348f08,g_command_list_head,/ghidra-mcp/ShineCommandEntry *,4,7,
 1034cf10,34cf10,_Dest_1034cf10,/char *,4,2,_Dest parameter of vsprintf\n
@@ -1194,13 +1204,13 @@ address,rva,name,type,size,xref_count,comment
 103a995c,3a995c,g_nTraceCheckCount,/int,4,20,Monotonic visit marker incremented per world trace sweep in TraceWorldAndObjectSweep (0x1012a9b0) to avoid re-testing brushes and collision objects.
 103a9960,3a9960,g_flTestBrushBestDepth,/float,4,7,"Shallowest penetration depth (max signed distance <= 0, threshold > -15.0) recorded by ClipTraceAgainstLeafBrushes (0x1012a180) and passed to collision-object overlap vtable +0x44."
 103a9964,3a9964,g_pTestBrushBestPlane,/ghidra-mcp/ShineCollisionPlane *,4,12,Best brush plane corresponding to g_flTestBrushBestDepth in ClipTraceAgainstLeafBrushes (0x1012a180) and passed to collision-object overlap vtable +0x44.
-103a9968,3a9968,g_World_collision_tracer,/undefined4,4,57,
-103a9a60,3a9a60,g_sServerMoveClipWorkspace,/ghidra-mcp/ServerMoveClipWorkspace,236,9,Shared global move-clip workspace (0xec bytes) populated by ServerTraceBoxWorldAndObjects (0x10059a80) and passed to ServerClipBoxTraceToAreaObjects (0x10059840).
+103a9968,3a9968,g_sWorldCollisionTracer,/ghidra-mcp/CWorldCollision,32488,57,Global CWorldCollision BSP/box/sphere collision tracer (0x7ee8 bytes). Embeds ServerMoveClipWorkspace at +0xf8 (0x103a9a60) and fat PVS bitset at +0x1e4.
 103b1908,3b1908,pmxl_103b1908,/mmsystem.h/LPMIXERLINEA,4,3,pmxl parameter of mixerGetLineInfoA\n
 103b19b8,3b19b8,g_nMciCdPresent,/int,4,24,Nonzero when an audio CD is detected in the drive; queried/cleared in MciCdConsoleCommand (0x1012c490).
 103b19bc,3b19bc,g_nMciCdPlaying,/int,4,6,Nonzero while an MCI CD audio track is currently playing (MciCdConsoleCommand 0x1012c490).
 103b19c0,3b19c0,g_nMciCdPaused,/int,4,1,Nonzero while an MCI CD audio track is paused (MciCdConsoleCommand 0x1012c490).
 103b19c8,3b19c8,g_nMciCdEnabled,/int,4,3,MCI CD audio subsystem enabled flag toggled by cd on/off/reset in MciCdConsoleCommand (0x1012c490).
+103b1a60,3b1a60,g_nLan_socket_active,/int,4,15,Nonzero when the LAN/Winsock network driver socket is initialized and active.
 103b2050,3b2050,g_pSound_mix_out_ptr,/void *,4,3,Destination PCM buffer pointer for ClipAndPackStereoSoundSamples16
 103b2054,3b2054,g_nSound_mix_scale,/int,4,3,Software mixer output volume scale factor (fixed-point)
 103b2058,3b2058,g_nSound_mix_count,/int,4,5,Number of 16-bit samples to clip and pack in current chunk

@@ -413,15 +413,15 @@ address,rva,name,type,size,xref_count,comment
 2049cbec,49cbec,g_nSystem_flare_count,/int,4,7,Number of registered OGLSystemFlare* entries in DAT_2049cbe8.
 2049cbf8,49cbf8,g_Effector_manager,/ghidra-mcp/OGLEffectorManagerHeader,12,16,Global OGLEffectorManagerHeader instance passed in ECX to EffectorsInitialize.
 2049deb8,49deb8,g_pActive_sky_zone_element,/ghidra-mcp/OGLSkyZoneRenderElement *,4,5,Active sky zone render element used for secondary skybox camera rendering.
-2049dec0,49dec0,g_nEffector_script_bank,/undefined4,4,16,
+2049dec0,49dec0,g_nEffector_script_bank,/int,4,16,Current effector script bank index used during effector compilation and registration.
 2049df04,49df04,g_nEffector_orient_count,/undefined4,4,4,
 2049df08,49df08,g_aEffector_orient_bases,/ghidra-mcp/OGLSpriteOrientBasis[64],3328,10,Global table of up to 64 OGLSpriteOrientBasis records populated by EffectorCompileOrient (ORIENTS.ses).
-2049ec08,49ec08,g_ppEffector_registry_items,/void *,4,27,
+2049ec08,49ec08,g_ppEffector_registry_items,/ghidra-mcp/OGLEffector * *,4,27,Array of pointers to registered OGLEffector records.
 2049ec0c,49ec0c,g_nEffector_registry_count,/int,4,3,
 2049ec14,49ec14,g_pShadow_volume_effector,/ghidra-mcp/OGLEffector *,4,5,
 2049ec18,49ec18,g_pDefault_effector,/ghidra-mcp/OGLEffector *,4,7,"Fallback default OGLEffector pointer initialized by EffectorsInitializeDefaultsAndSystemScripts (0x20037151) and used by EffectorFindOrCreate (media_type 5), LoadSmdDefaultMaterial, and ApplySmdMaterialSelections (0x20014150)."
 2049ec20,49ec20,g_pMissing_effector,/ghidra-mcp/OGLEffector *,4,6,Sentinel/missing OGLEffector pointer returned by EffectorFindOrCreate (0x200391b0) on allocation failure and checked by LoadSmdDefaultMaterial (0x20015b50) to fall back to g_pDefault_effector (0x2049ec18).
-2049ec28,49ec28,g_nEffector_count,/undefined4,4,15,
+2049ec28,49ec28,g_nEffector_count,/int,4,15,Count of registered effectors in the global effector registry.
 2049ec2c,49ec2c,g_nMax_normal_effectors,/undefined4,4,2,
 2049ec30,49ec30,g_nCopy_effector_base,/undefined4,4,3,
 2049ec38,49ec38,g_pActive_sun_flare,/ghidra-mcp/OGLSystemFlare *,4,8,Active OGLSystemFlare* selected by CurFlare in EffectorCompileScript (0x2003f230) and passed to RenderGlobalSunFlareElements (0x20071d40).
@@ -438,7 +438,7 @@ address,rva,name,type,size,xref_count,comment
 204b8ec0,4b8ec0,g_aTemp_effector_layers,/ghidra-mcp/OGLEffectorLayer[32],1792,24,
 204b95c0,4b95c0,g_nDisable_smd_lod_and_cull,/int,4,4,
 204b95c4,4b95c4,g_nTexture_registry_count,/int,4,30,
-204b95c8,4b95c8,g_ppTexture_registry_items,/void *,4,32,
+204b95c8,4b95c8,g_ppTexture_registry_items,/ghidra-mcp/OGLTextureInfo * *,4,32,Array of pointers to registered OGLTextureInfo records.
 204bd5c8,4bd5c8,g_nView_leaf_stamp,/int,4,3,Per-view BSP leaf frame stamp incremented in RenderViewAndCollectVisibleScene.
 204bd5d0,4bd5d0,g_nBsp_pvs_cluster_stamp,/int,4,11,BSP PVS cluster visibility stamp incremented when updating potential visibility.
 204bd5d4,4bd5d4,g_nRender_frame_counter,/int,4,19,Per-frame render counter incremented in BeginSceneAndResetRenderQueues and checked by UpdateParticleSprayOncePerFrame / QueueDepthTestedSpriteIfVisible
@@ -483,17 +483,20 @@ address,rva,name,type,size,xref_count,comment
 204be7a8,4be7a8,g_pfnGlStencilOp,/void *,4,9,OpenGL glStencilOp function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d290).
 204be7ac,4be7ac,g_pfnGlStencilMask,/void *,4,6,OpenGL glStencilMask function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d274).
 204be7b0,4be7b0,g_pfnGlStencilFunc,/void *,4,8,OpenGL glStencilFunc function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005d258).
+204be888,4be888,g_pfnGlPolygonMode,/void *,4,7,OpenGL glPolygonMode function pointer resolved at startup and wrapped by logging.
 204be8b8,4be8b8,g_pfnGlNormalPointer,/void *,4,7,OpenGL glNormalPointer function pointer.
 204be8e4,4be8e4,g_pfnGlNewList,/void *,4,9,OpenGL glNewList function pointer.
 204be94c,4be94c,g_pfnGlLightfv,/ghidra-mcp/PFNGLLIGHTFV *,4,8,OpenGL glLightfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
 204be950,4be950,g_pfnGlLightf,/ghidra-mcp/PFNGLLIGHTF *,4,8,OpenGL glLightf function pointer used by ConfigureAndEnableGlLight (0x200604a0).
 204be958,4be958,g_pfnGlLightModeli,/ghidra-mcp/PFNGLLIGHTMODELI *,4,8,OpenGL glLightModeli function pointer used by ConfigureAndEnableGlLight (0x200604a0).
 204be95c,4be95c,g_pfnGlLightModelfv,/ghidra-mcp/PFNGLLIGHTMODELFV *,4,6,OpenGL glLightModelfv function pointer used by ConfigureAndEnableGlLight (0x200604a0).
+204be9d4,4be9d4,g_pfnGlGetString,/void *,4,11,OpenGL glGetString function pointer resolved at startup and wrapped by logging.
 204bea1c,4bea1c,g_pGlGenTextures,/void *,4,6,Resolved function pointer for glGenTextures.
 204bea20,4bea20,g_pfnGlGenLists,/void *,4,9,OpenGL glGenLists function pointer.
 204bea78,4bea78,g_pfnGlEndList,/void *,4,9,OpenGL glEndList function pointer.
 204bea80,4bea80,g_pfnGlEnableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,38,Resolved OpenGL function pointer for glEnableClientState(GLenum array).
 204bea94,4bea94,g_pfnGlDrawBuffer,/void *,4,6,OpenGL glDrawBuffer function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005bdc8).
+204beaa0,4beaa0,g_pfnGlDepthMask,/void *,4,7,OpenGL glDepthMask function pointer resolved at startup and wrapped by logging.
 204beaa4,4beaa4,g_pfnGlDepthFunc,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,10,Resolved OpenGL function pointer for glDepthFunc(GLenum func).
 204beaa8,4beaa8,g_pGlDeleteTextures,/void *,4,8,Resolved function pointer for glDeleteTextures.
 204beac8,4beac8,g_pfnGlColorPointer,/ghidra-mcp/PFN_glArrayPointer_stdcall *,4,14,"Resolved OpenGL function pointer for glColorPointer(size, type, stride, pointer)."
@@ -502,6 +505,7 @@ address,rva,name,type,size,xref_count,comment
 204beb6c,4beb6c,g_pfnGlClear,/void *,4,8,OpenGL glClear function pointer resolved in OpenGLResolveCoreAndExtensionFunctions (2005b7a8).
 204beb74,4beb74,g_pfnGlCallList,/void *,4,10,OpenGL glCallList function pointer.
 204beb78,4beb78,g_pfnGlBlendFunc,/ghidra-mcp/PFN_glTwoUint_stdcall *,4,9,"Resolved OpenGL function pointer for glBlendFunc(GLenum sfactor, GLenum dfactor)."
+204beb88,4beb88,g_pfnGlAlphaFunc,/void *,4,8,OpenGL glAlphaFunc function pointer resolved at startup and wrapped by logging.
 204beb98,4beb98,g_pfnGlDisableClientState,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,33,Resolved OpenGL function pointer for glDisableClientState(GLenum array).
 204beb9c,4beb9c,g_pGlClientActiveTextureARB,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,37,Resolved OpenGL ARB_multitexture function pointer for glClientActiveTextureARB(GLenum texture).
 204beba0,4beba0,g_pGlActiveTextureARB,/ghidra-mcp/PFN_glSingleUint_stdcall *,4,73,Resolved OpenGL ARB_multitexture function pointer for glActiveTextureARB(GLenum texture).
@@ -550,7 +554,7 @@ address,rva,name,type,size,xref_count,comment
 204ff580,4ff580,g_batch_separate_uv_array,/float *,4,61,
 204ff584,4ff584,g_batch_separate_lightmap_uv_array,/float *,4,15,
 204ff588,4ff588,g_pBatch_vertex_fog_factors,/float *,4,14,Per-vertex fog factor array [0..1] allocated in InitializeRenderBuffersAndLookupTables.
-204ff58c,4ff58c,g_batch_separate_color_array,/undefined4,4,36,
+204ff58c,4ff58c,g_batch_separate_color_array,/uint *,4,36,Pointer to separate per-vertex RGBA color array for batched geometry submission.
 204ff590,4ff590,g_batch_vertex_format_flags,/uint,4,18,
 20542598,542598,g_nActive_dlight_count,/int,4,6,Number of active transformed dynamic lights in the current frame/entity pass (written by CopyDynamicLightsToWorldSpace and TransformDynamicLightsToObjectSpace).
 2054259c,54259c,g_render_buffer_vertex_limit,/int,4,27,
@@ -600,7 +604,7 @@ address,rva,name,type,size,xref_count,comment
 20542878,542878,g_flRender_scene_time,/float,4,18,"Renderer scene time in seconds, passed to BeginOpenGLFrame and used by animated textures, particles, sprites, and sky layers."
 2054287c,54287c,g_flRender_frame_delta,/float,4,24,"Renderer frame delta in seconds, passed to BeginOpenGLFrame."
 20542880,542880,g_pEngine_raw_time_sec,/float *,4,1,"Pointer to engine raw time float (&g_flEngine_raw_time_sec in ShineEng.dll), copied from OGLFactoryInterface +0x04."
-20542884,542884,g_ppMemory_allocator,/void * *,4,443,
+20542884,542884,g_ppMemory_allocator,/ghidra-mcp/OGLAllocatorVtable * *,4,443,Pointer to engine allocator object (pointer to OGLAllocatorVtable).
 20542888,542888,g_pResource_reload_flag,/int *,4,4,"Pointer to engine resource reload flag (&g_nResource_reload_flag in ShineEng.dll), copied from OGLFactoryInterface +0x50."
 2054288c,54288c,g_pBsp_world,/void *,4,39,
 20542890,542890,g_nSaved_texture_registry_count,/int,4,4,Saved high-water count of g_ppTexture_registry_items snapshotted across context resets and reloaded by ReloadRegisteredTexturesAndEffectors (0x2007c120) and ReloadTextureRegistryAfterContextReset (0x20080740).
@@ -617,13 +621,17 @@ address,rva,name,type,size,xref_count,comment
 20552a5c,552a5c,g_bFast_sqrt_table_initialized,/int,4,2,
 20552e60,552e60,g_texture_upload_pixel_format,/uint,4,34,
 20552e64,552e64,g_nMax_texture_size,/int,4,11,"Maximum OpenGL texture dimension queried from GL_MAX_TEXTURE_SIZE during InitializeWindowsOpenGLRenderer (0x2007b610), optionally clamped by DAT_200a6028."
+205575b8,5575b8,g_aNamed_colors,/ghidra-mcp/OGLNamedColor[75],1500,4,Null-terminated table of 74 named RGBA colors initialized by InitializeNamedColorTable.
 20557b98,557b98,g_pEffector_script_error_context,/char *,4,5,Current effector script error context string prefix during compilation.
+2055fbb0,55fbb0,g_aResource_file_cache,/ghidra-mcp/OGLResourceCacheEntry[8],8448,19,Eight-slot resource file cache table indexed by OGLResourceFileHandle.cache_index.
+2056f194,56f194,g_szImage_load_error,/char[256],256,5,256-byte image loader error buffer preceding g_nImage_load_failed_flag; SetImageLoaderStatus copies message here then clears byte 0.
 2056f294,56f294,g_nImage_load_failed_flag,/int,4,13,Image loader error status flag checked after LoadImageFromFilePath in LoadWildcardTextureSequence (0x2003fb20) and LoadTextureByTryingImageExtensions (0x200802f0).
+2056f2c8,56f2c8,g_aDefault_opaque_black_image,/uint[16384],65536,4,128x128 (0x4000 dword) RGBA buffer initialized to 0xFF000000 by InitializeDefaultOpaqueBlackImageBuffer.
 20580000,580000,g_pWaterKernelPixelData,/void *,4,8,Scratch pointer to procedural water destination pixel_data buffer (width*height bytes) for patched x86 simulation kernels.
 20580004,580004,g_pWaterKernelSimBuffer,/void *,4,3,Scratch pointer to procedural water half-resolution 2-plane simulation buffer (width*height/2 bytes).
 20580008,580008,g_pWaterKernelWaveLookup,/uchar *,4,3,Scratch pointer to 1024-byte wave/Phong lookup table (indexed at +0x200).
 2058000c,58000c,g_pWaterKernelColorLookup,/uchar *,4,3,Scratch pointer to 1536-byte heightfield damping/color lookup table (indexed at +0x200).
-20580010,580010,g_nWaterKernelHalfWidth,/undefined4,4,11,
+20580010,580010,g_nWaterKernelHalfWidth,/int,4,11,Half-width of the water convolution kernel used in procedural water simulation.
 2058002c,58002c,g_nWaterKernelSimByteSize,/undefined4,4,7,
 ffdff000,dfdff000,ExceptionList,/void *32,4,424,
 ffdff004,dfdff004,StackBase,/void *32,4,0,
