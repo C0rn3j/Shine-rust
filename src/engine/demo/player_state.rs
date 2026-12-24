@@ -74,6 +74,13 @@ impl PlayerState {
     pub fn armor(&self) -> i16 { self.stats[4] as i16 }
     /// `aStats[7]` (owned weapons bitmask).
     pub fn owned_weapons_mask(&self) -> u16 { self.stats[7] }
+
+    /// Recorded aAmmo is indexed by the item's ammo tag (docs/WEAPONS.md).
+    /// Even the unlimited pistol displays the bullet reserve in the OG HUD.
+    pub fn weapon_ammo(&self, weapon: usize) -> u16 {
+        const TAGS: [usize; 9] = [3, 3, 0, 4, 5, 1, 2, 6, 2];
+        TAGS.get(weapon).map_or(0, |&tag| self.ammo[tag])
+    }
 }
 
 /// Read a delta against `base`, or against the all-zero initial state.
@@ -112,6 +119,13 @@ pub fn read_delta(reader: &mut BitReader<'_>, base: Option<&PlayerState>) -> io:
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hud_uses_recorded_ammo_tags() {
+        let player = PlayerState { ammo: std::array::from_fn(|i| (10 + i) as u16), ..Default::default() };
+        assert_eq!(std::array::from_fn(|i| player.weapon_ammo(i)), [13, 13, 10, 14, 15, 11, 12, 16, 12]);
+        assert_eq!(player.weapon_ammo(99), 0);
+    }
 
     #[derive(Default)]
     struct Writer { bytes: Vec<u8>, bits: usize }

@@ -321,7 +321,7 @@ impl Sdl3Window {
                         s.v_gun_offset[2] + s.view_weapon_spring.offset[2],
                     ]),
                     shotgun_reload: self.game_session.as_ref().is_some_and(|s| s.ammo[2] > 0)
-                        || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.ammo[2] > 0),
+                        || self.demo_last_snapshot.as_ref().is_some_and(|s| s.player.weapon_ammo(2) > 0),
                     horizontal_speed: self.game_session.as_ref().map_or(0.0, |s| s.velocity[0].hypot(s.velocity[1])),
                     on_ground: self.game_session.as_ref().is_some_and(|s| s.on_ground && !s.noclip),
                     muzzle_flash: demo_flash || self.game_session.as_ref().is_some_and(|s| s.muzzle_flash_timer > 0.0),
@@ -525,7 +525,6 @@ impl Sdl3Window {
                         )
                     } else if let Some(ref snap) = self.demo_last_snapshot {
                         let widx = (snap.player.active_weapon().max(0) as usize).min(HUD_WEAPONS.len() - 1);
-                        let ammo_slot = weapon_ammo_slot(widx).min(snap.player.ammo.len() - 1);
                         (
                             self.demo_playing_name.as_deref().unwrap_or(map.name.as_str()),
                             "Demo",
@@ -535,7 +534,7 @@ impl Sdl3Window {
                             snap.player.health() as i32,
                             snap.player.armor() as i32,
                             widx,
-                            snap.player.ammo[ammo_slot] as i32,
+                            snap.player.weapon_ammo(widx) as i32,
                             demo_flash,
                         )
                     } else {
@@ -894,6 +893,10 @@ impl Sdl3Window {
                     };
                     if let Some(iface) = self.iface_tex {
                         // Bottom-left status HUD background (`ClientDrawStatusHud` 0x10022430: (1,144,155,110) at (0, h-110))
+                        let demo = self.demo_last_snapshot.as_ref();
+                        if demo.is_some() {
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+                        }
                         let tw = iface.width.max(1) as f32;
                         let th = iface.height.max(1) as f32;
                         draw_tinted_textured_rect(
@@ -911,16 +914,18 @@ impl Sdl3Window {
                         if health > 25 || blink_on {
                             draw_iface_hud_number(iface, 7.0, h - 95.0, &format!("{health:3}"), true, false, hp_col);
                         }
-                        if let Some(ref sess) = self.game_session {
-                            for (idx, &owned) in sess.owned_weapons.iter().enumerate() {
+                        let weapons = self.game_session.as_ref().map(|s| s.owned_weapons)
+                            .or_else(|| demo.map(|s| std::array::from_fn(|i| s.player.owned_weapons_mask() & (1 << i) != 0)));
+                        if let Some(weapons) = weapons {
+                            for (idx, &owned) in weapons.iter().enumerate() {
                                 let col = if owned {
                                     [0.804, 0.196, 0.0, 0.85]
                                 } else {
-                                    [0.196, 0.082, 0.0, 0.2]
+                                    [0.196, 0.082, 0.0, if demo.is_some() { 0.85 } else { 0.2 }]
                                 };
                                 draw_iface_hud_number(iface, 12.0 + idx as f32 * 16.0, h - 22.0, &format!("{}", idx + 1), false, false, col);
                             }
-                            if weapon_idx > 0 && (ammo_cnt >= 10 || blink_on) {
+                            if demo.is_some() || (weapon_idx > 0 && (ammo_cnt >= 10 || blink_on)) {
                                 let ammo_col = if ammo_cnt < 10 {
                                     [1.0, 0.08, 0.0, 1.0]
                                 } else {
@@ -931,6 +936,9 @@ impl Sdl3Window {
                         }
                         if armor > 0 && (armor >= 25 || blink_on) {
                             draw_iface_hud_number(iface, 83.0, h - 60.0, &format!("{armor:3}"), true, false, ar_col);
+                        }
+                        if demo.is_some() {
+                            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
                         }
                     } else {
                         draw_solid_rect(12.0, h - 54.0, 220.0, 42.0, 0.03, 0.05, 0.09, 0.72);
@@ -979,19 +987,21 @@ impl Sdl3Window {
                     }
 
                     // Bottom-right Weapon & Ammo HUD + 85x64 Weapon HUD Icon (`ClientDrawCurrentWeaponHudIcon` 0x10023a70)
-                    let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
-                    let has_wep_icon = self.game_session.is_some()
-                        && self.weapon_hud_icons.get(weapon_idx).and_then(|o| *o).is_some();
-                    let box_right = if has_wep_icon { w - 92.0 } else { w - 12.0 };
-                    draw_solid_rect((box_right - 270.0).max(0.0), h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
-                    let ammo_str = if weapon_idx == 0 { "INF".to_string() } else { format!("{ammo_cnt:3}") };
-                    let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
-                    let ammo_col = if weapon_idx > 0 && ammo_cnt < 10 {
-                        if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
-                    } else {
-                        [0.95, 0.85, 0.35, 1.0]
-                    };
-                    draw_bitmap_text_colored(font, wep_text.as_bytes(), (box_right - 258.0).max(0.0), h - 40.0, 1.0, 1.0, ammo_col);
+                    if self.demo_last_snapshot.is_none() || self.iface_tex.is_none() {
+                        let wep = HUD_WEAPONS[weapon_idx.min(HUD_WEAPONS.len() - 1)];
+                        let has_wep_icon = self.game_session.is_some()
+                            && self.weapon_hud_icons.get(weapon_idx).and_then(|o| *o).is_some();
+                        let box_right = if has_wep_icon { w - 92.0 } else { w - 12.0 };
+                        draw_solid_rect((box_right - 270.0).max(0.0), h - 54.0, 270.0, 42.0, 0.03, 0.05, 0.09, 0.72);
+                        let ammo_str = if weapon_idx == 0 && self.demo_last_snapshot.is_none() { "INF".to_string() } else { format!("{ammo_cnt:3}") };
+                        let wep_text = format!("[{}] {}  ({})", weapon_idx + 1, wep, ammo_str);
+                        let ammo_col = if weapon_idx > 0 && ammo_cnt < 10 {
+                            if blink_on { [1.0, 0.25, 0.0, 1.0] } else { [1.0, 0.25, 0.0, 0.15] }
+                        } else {
+                            [0.95, 0.85, 0.35, 1.0]
+                        };
+                        draw_bitmap_text_colored(font, wep_text.as_bytes(), (box_right - 258.0).max(0.0), h - 40.0, 1.0, 1.0, ammo_col);
+                    }
                     if self.game_session.is_some()
                         && let Some(Some(wtex)) = self.weapon_hud_icons.get(weapon_idx)
                     {

@@ -1126,6 +1126,13 @@ mod tests {
                 }
             }
             let (eye, angles) = player.frame(current.as_ref().unwrap()).camera();
+            if matches!(frame, 660 | 720 | 740) {
+                let p = &current.as_ref().unwrap().player;
+                assert_eq!(p.owned_weapons_mask(), 0b1011);
+                assert_eq!(p.weapon_ammo(p.active_weapon() as usize), match frame {
+                    660 => 128, 720 => 110, _ => 103,
+                });
+            }
             if frame == 0 {
                 assert_eq!(player.clock(), Some(f64::from(1.0666672_f32)));
                 assert_eq!(current.as_ref().unwrap().server_time, 1.0500017);

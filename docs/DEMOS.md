@@ -96,8 +96,12 @@ replace map preview bots and pickups.
   locally and 132 ms remotely. Fire events do not generate extra shots,
   sounds or ammo changes. `PM_DEAD` hides the local weapon. Dead actors
   can play a death action; separate bodies hold a final pose.
-- **HUD:** Playback displays recorded health, armor, weapon, ammo and
-  entity count. It tracks names, scores, teams and text messages.
+- **HUD:** The lower-left panel displays health, armor, ammo and slots
+  1–9. The owned-weapon mask (`stats[7]`) lights each available slot.
+  The active weapon (`stats[2]`) selects an [ammo tag](WEAPONS.md);
+  both pistol and machine gun show the bullet reserve (`ammo[3]`).
+  Playback keeps low counts visible in red. It tracks names, scores,
+  teams and text messages.
 - **Audio:** Named and indexed sounds play as non-spatial PCM WAV
   one-shots with approximate volume. Missing files are silent. Looping,
   spatialization and sound-control commands are unsupported.
