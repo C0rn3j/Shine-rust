@@ -101,7 +101,11 @@ replace map preview bots and pickups.
   The active weapon (`stats[2]`) selects an [ammo tag](WEAPONS.md);
   both pistol and machine gun show the bullet reserve (`ammo[3]`).
   Playback keeps low counts visible in red. It tracks names, scores,
-  teams and text messages.
+  teams and text messages. Console notices expand `$name$` through
+  `Strings.ini` in the bitmap font's byte encoding. Commands `0x14` and
+  `0x15` replace the top-center message for `scr_centertime` or the
+  recorded duration, measured on the demo clock. Recorded console commands
+  and help requests are decoded but never executed.
 - **Audio:** Named and indexed sounds play as non-spatial PCM WAV
   one-shots with approximate volume. Missing files are silent. Looping,
   spatialization and sound-control commands are unsupported.

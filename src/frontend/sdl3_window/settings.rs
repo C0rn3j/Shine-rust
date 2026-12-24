@@ -314,6 +314,21 @@ pub(super) struct LocalizationTable {
 }
 
 impl LocalizationTable {
+    /// Opcode 04 uses single-pass $name$ expansion in the bitmap font's byte encoding.
+    pub(super) fn demo_text(&self, bytes: &[u8]) -> Vec<u8> {
+        let text = bytes.split(|&b| b == 0xfe).next().unwrap_or_default();
+        let mut out = Vec::new();
+        for (i, piece) in text.split(|&b| b == b'$').enumerate() {
+            let value = if i % 2 == 1 && piece.is_ascii() {
+                self.get_or(&String::from_utf8_lossy(piece), piece)
+            } else { piece };
+            // Bound expanded text even for a long sequence of repeated tokens.
+            out.extend_from_slice(&value[..value.len().min(2047 - out.len())]);
+            if out.len() == 2047 { break; }
+        }
+        out
+    }
+
     pub(super) fn parse_section(bytes: &[u8], language: &str) -> Self {
         let mut selected = std::collections::HashMap::new();
         let mut english = std::collections::HashMap::new();

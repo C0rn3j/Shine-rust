@@ -514,7 +514,7 @@
         "src/engine/demo.rs::parses_complete_context_and_rejects_bad_counts",
         "docs/DEMOS-HANDOFF.md"
       ],
-      "notes": "Parses context wire fields including resource lists and trailing values; no precaching or playback. Negative or impossible counts are rejected defensively."
+      "notes": "Parses reset mode, resource lists, variables and world fog parameters. Playback uses model and sound catalogs. Negative or impossible counts are rejected defensively."
     },
     "0x1e0c0": {
       "implementation": "candidate",
@@ -627,13 +627,17 @@
         "src/win32_bridge/mod.rs::install_format_string_fix",
         "src/win32_bridge/mod.rs::test_client_message_parser",
         "src/engine/demo.rs::push",
-        "src/engine/demo.rs::decode"
+        "src/engine/demo.rs::decode",
+        "src/frontend/sdl3_window/settings.rs::demo_text"
       ],
       "evidence": [
-        "scripts/test-format-fix.py"
+        "scripts/test-format-fix.py",
+        "src/engine/demo.rs::decodes_center_prints_and_help_without_losing_next_command",
+        "src/frontend/sdl3_window/tests.rs::demo_text_expands_localized_tokens_without_recoding_names",
+        "docs/file-formats/SDM.md"
       ],
       "switch": "SHINE_FIX_FORMAT_STRINGS",
-      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native scaffold dispatches a bounded subset for experimental camera and audio playback; unsupported opcodes fail explicitly."
+      "notes": "At RVA 0x1f153, type-4 server-message output uses a literal format. Real DLL parser tested with a synthetic message buffer and mocked driver; unbounded $name$ expansion and unchecked message reading are separate, unaddressed issues. Native playback decodes all 28 defined opcodes, including timed text, with bounded localization. Some events are decode-only, including console and help commands."
     },
     "0x1fa20": {
       "implementation": "candidate",

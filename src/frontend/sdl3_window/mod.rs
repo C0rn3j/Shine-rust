@@ -152,6 +152,7 @@ pub struct Sdl3Window {
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
     demo_last_snapshot: Option<crate::engine::demo::snapshot::Snapshot>,
+    demo_center_print: Option<(Vec<u8>, f64)>,
     demo_player_names: std::collections::BTreeMap<u8, String>,
     demo_player_scores: std::collections::BTreeMap<u8, (i16, f32)>,
     demo_player_teams: std::collections::BTreeMap<u8, u8>,
@@ -533,6 +534,7 @@ impl Sdl3Window {
                 demo_player: None,
                 demo_playing_name: None,
                 demo_last_snapshot: None,
+                demo_center_print: None,
                 demo_player_names: std::collections::BTreeMap::new(),
                 demo_player_scores: std::collections::BTreeMap::new(),
                 demo_player_teams: std::collections::BTreeMap::new(),
@@ -718,6 +720,7 @@ impl Sdl3Window {
         self.demo_player = None;
         self.demo_playing_name = None;
         self.demo_last_snapshot = None;
+        self.demo_center_print = None;
         self.demo_player_names.clear();
         self.demo_player_scores.clear();
         self.demo_player_teams.clear();
@@ -1108,6 +1111,7 @@ impl Sdl3Window {
             match event {
                 PlaybackEvent::Map(name) => {
                     self.demo_last_snapshot = None;
+                    self.demo_center_print = None;
                     received_snapshot = false;
                     // Recorded paths are never used as filesystem paths.
                     let name = name.rsplit(['/', '\\']).next().unwrap_or("");
@@ -1160,10 +1164,21 @@ impl Sdl3Window {
                     self.demo_player_teams.insert(index, team);
                 }
                 PlaybackEvent::Text(text) => {
-                    let trimmed = text.trim();
-                    if !trimmed.is_empty() {
-                        self.push_console_line(trimmed.to_string());
+                    let expanded = self.sub_menu.localization.demo_text(&text);
+                    for line in expanded.split(|&b| b == b'\n') {
+                        if !line.trim_ascii().is_empty() {
+                            self.push_console_line(line.trim_ascii().to_vec());
+                        }
                     }
+                }
+                PlaybackEvent::CenterPrint { text, duration } => {
+                    let duration = duration.unwrap_or(self.scr_centertime);
+                    let start = self.demo_last_snapshot.as_ref().map_or_else(
+                        || self.demo_player.as_ref().and_then(|p| p.clock()).unwrap_or_default(),
+                        |s| f64::from(s.server_time),
+                    );
+                    self.demo_center_print = (!text.is_empty() && duration.is_finite() && duration > 0.0)
+                        .then_some((text, start + f64::from(duration)));
                 }
             }
         }

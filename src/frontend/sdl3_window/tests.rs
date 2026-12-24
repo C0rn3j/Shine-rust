@@ -1443,6 +1443,15 @@ fn font_effector_texture_names_match_shipped_effectors() {
 }
 
 #[test]
+fn demo_text_expands_localized_tokens_without_recoding_names() {
+    let table = super::settings::LocalizationTable::parse_section(
+        b"[English]\nNMOD2 = Trophy:\nNMODC3 = Machine gun\n", "English");
+    assert_eq!(table.demo_text(b"$nmod2$ \xe8en $NMODC3$\xfeignored"), b"Trophy: \xe8en Machine gun");
+    assert_eq!(table.demo_text(b"$unknown$"), b"unknown");
+    assert_eq!(table.demo_text(&b"$NMODC3$".repeat(300)).len(), 2047);
+}
+
+#[test]
 fn localization_table_parses_section_and_falls_back_to_english() {
     let ini = b"[English]\nEASY = Easy\nQuit = Quit\n[Czech]\nEASY = Lehka\n";
     let cz = super::settings::LocalizationTable::parse_section(ini, "Czech");

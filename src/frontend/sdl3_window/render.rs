@@ -705,6 +705,19 @@ impl Sdl3Window {
                         let mw = measure_bitmap_text_width(font, msg, 1.0);
                         draw_bitmap_text_colored(font, msg, (w - mw) * 0.5, 60.0 + i as f32 * 16.0, 1.0, 1.0, [1.0, 0.95, 0.65, alpha]);
                     }
+                    if let Some((text, until)) = &self.demo_center_print
+                        && !self.console_open && !self.pause_menu_open
+                        && let (Some(player), Some(snap)) = (&self.demo_player, &self.demo_last_snapshot)
+                        && player.presentation_time(snap) < *until
+                    {
+                        for (row, line) in text.split(|&b| b == b'\n').enumerate() {
+                            let y = row as f32 * 18.0;
+                            if y >= h { break; }
+                            let line = line.trim_ascii_end();
+                            let x = (w - measure_bitmap_text_width(font, line, 1.0)) * 0.5;
+                            draw_bitmap_text(font, line, x, y, 1.0, 1.0);
+                        }
+                    }
                     // Closed-console timed notify lines (`RenderConsoleOverlay` 0x101466b0)
                     if !self.console_open && !(domination && self.game_session.as_ref().is_some_and(|s| s.match_result.is_some())) {
                         if self.game_options.target_id && self.game_session.as_ref().is_some_and(|s| s.health > 0) {

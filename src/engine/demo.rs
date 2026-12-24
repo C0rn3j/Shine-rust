@@ -53,7 +53,7 @@ impl<'a> BitReader<'a> {
 #[derive(Debug, PartialEq)]
 pub struct GameContextPrefix<'a> {
     pub version: f32,
-    pub client_number: i16,
+    pub reset_mode: i16,
     pub max_clients: u8,
     pub game_type: u8,
     pub game_mode: u32,
@@ -63,7 +63,7 @@ pub struct GameContextPrefix<'a> {
 
 pub fn parse_game_context_prefix<'a>(reader: &mut BitReader<'a>) -> io::Result<GameContextPrefix<'a>> {
     let version = f32::from_bits(reader.read_bits(32)?);
-    let client_number = reader.read_bits(16)? as u16 as i16;
+    let reset_mode = reader.read_bits(16)? as u16 as i16;
     let max_clients = reader.read_bits(8)? as u8;
     let game_type = reader.read_bits(8)? as u8;
     let game_mode = reader.read_bits(32)?;
@@ -74,20 +74,19 @@ pub fn parse_game_context_prefix<'a>(reader: &mut BitReader<'a>) -> io::Result<G
         if name.is_empty() { break }
         models.push(name);
     }
-    Ok(GameContextPrefix { version, client_number, max_clients, game_type, game_mode, level_description, models })
+    Ok(GameContextPrefix { version, reset_mode, max_clients, game_type, game_mode, level_description, models })
 }
 
-/// Remaining game-context data. Field meanings beyond their wire types are
-/// deliberately left neutral until verified against runtime behavior.
+/// The tail is passed to RendOGL::ConfigureWorldFogAndResetLightmaps.
 #[derive(Debug, PartialEq)]
 pub struct GameContext<'a> {
     pub prefix: GameContextPrefix<'a>,
     pub sounds: Vec<&'a [u8]>,
     pub effects: Vec<(&'a [u8], u32)>,
     pub variables: Vec<(&'a [u8], &'a [u8])>,
-    pub final_name: &'a [u8],
-    pub final_vector: [f32; 3],
-    pub final_value: f32,
+    pub fog_mode: &'a [u8],
+    pub fog_color: [f32; 3],
+    pub fog_density_or_distance: f32,
 }
 
 pub fn parse_game_context<'a>(reader: &mut BitReader<'a>) -> io::Result<GameContext<'a>> {
@@ -119,13 +118,13 @@ pub fn parse_game_context<'a>(reader: &mut BitReader<'a>) -> io::Result<GameCont
     for _ in 0..variable_count {
         variables.push((reader.read_string()?, reader.read_string()?));
     }
-    let final_name = reader.read_string()?;
-    let mut final_vector = [0.0; 3];
-    for value in &mut final_vector {
+    let fog_mode = reader.read_string()?;
+    let mut fog_color = [0.0; 3];
+    for value in &mut fog_color {
         *value = f32::from_bits(reader.read_bits(32)?);
     }
-    let final_value = f32::from_bits(reader.read_bits(32)?);
-    Ok(GameContext { prefix, sounds, effects, variables, final_name, final_vector, final_value })
+    let fog_density_or_distance = f32::from_bits(reader.read_bits(32)?);
+    Ok(GameContext { prefix, sounds, effects, variables, fog_mode, fog_color, fog_density_or_distance })
 }
 
 /// Opcode 0x18 accumulates a fragment; opcode 0x19 finishes it. The caller
@@ -146,7 +145,7 @@ impl FragmentAssembler {
     }
 }
 
-/// Decoded commands currently understood by the partial server dispatcher.
+/// Server commands in the 7.00 protocol.
 /// Text and names retain their original byte encoding.
 #[derive(Debug, PartialEq)]
 pub enum ServerEvent<'a> {
@@ -169,6 +168,8 @@ pub enum ServerEvent<'a> {
     PlayerScore { client: i16, index: u8, score: i16, ping: f32 },
     PlayerTeam { index: u8, team: u8, client: i16 },
     MissionResult { text: &'a [u8], result: i16 },
+    CenterPrint { text: &'a [u8], duration: Option<f32> },
+    Help,
     Pause(u8),
     Signon(u8),
 }
@@ -200,7 +201,7 @@ fn read_sound_vector(reader: &mut BitReader<'_>, fixed24: bool) -> io::Result<[f
     Ok(vector)
 }
 
-/// Incremental decoder for the byte-aligned subset of server commands.
+/// Incremental decoder for packed server commands.
 /// It deliberately refuses unsupported opcodes instead of losing alignment.
 #[derive(Default)]
 pub struct ServerMessageDecoder {
@@ -308,6 +309,13 @@ impl ServerMessageDecoder {
                 }
                 0x12 => emit(ServerEvent::Pause(reader.read_bits(8)? as u8)),
                 0x13 => emit(ServerEvent::Signon(reader.read_bits(8)? as u8)),
+                0x14 | 0x15 => {
+                    let duration = if opcode == 0x15 {
+                        Some(f32::from_bits(reader.read_bits(32)?))
+                    } else { None };
+                    emit(ServerEvent::CenterPrint { text: reader.read_string()?, duration });
+                }
+                0x17 => emit(ServerEvent::Help),
                 0x16 => {
                     let text = reader.read_string()?;
                     let result = reader.read_bits(16)? as u16 as i16;
@@ -478,7 +486,8 @@ pub enum PlaybackEvent {
     Map(String),
     Snapshot(snapshot::Snapshot),
     Sound { name: String, volume: u8 },
-    Text(String),
+    Text(Vec<u8>),
+    CenterPrint { text: Vec<u8>, duration: Option<f32> },
     PlayerName { index: u8, name: String },
     PlayerScore { client: i16, index: u8, score: i16, ping: f32 },
     PlayerTeam { index: u8, team: u8, client: i16 },
@@ -615,7 +624,10 @@ impl<R: Read> DemoPlayer<R> {
                 ServerEvent::SoundName(name) => self.sounds.add(name),
                 ServerEvent::ModelName(name) => self.models.add(name),
                 ServerEvent::Text { text, .. } => {
-                    self.queued.push_back(PlaybackEvent::Text(String::from_utf8_lossy(text).into_owned()));
+                    self.queued.push_back(PlaybackEvent::Text(text.to_vec()));
+                }
+                ServerEvent::CenterPrint { text, duration } => {
+                    self.queued.push_back(PlaybackEvent::CenterPrint { text: text.to_vec(), duration });
                 }
                 ServerEvent::PlayerName { index, name } => {
                     self.queued.push_back(PlaybackEvent::PlayerName {
@@ -733,7 +745,7 @@ impl DemoRecorder {
         let mut w = BitWriter::default();
         w.put(0x06, 8); // GameContext
         w.put(7.0f32.to_bits(), 32);
-        w.put(0, 16); // client_number
+        w.put(0, 16); // reset_mode
         w.put(1, 8); // max_clients
         w.put(0, 8); // game_type
         w.put(0, 32); // game_mode
@@ -748,7 +760,7 @@ impl DemoRecorder {
         w.put_string(b""); // end sounds
         w.put(0, 32); // effect_count
         w.put(0, 16); // variable_count
-        w.put_string(b""); // final_name
+        w.put_string(b""); // fog_mode
         w.put(0.0f32.to_bits(), 32);
         w.put(0.0f32.to_bits(), 32);
         w.put(0.0f32.to_bits(), 32);
@@ -877,7 +889,7 @@ mod tests {
         bytes.extend_from_slice(&1u32.to_le_bytes());
         bytes.extend_from_slice(b"Level\0<default>\0enter.slv\0\0");
         let context = parse_game_context_prefix(&mut BitReader::new(&bytes)).unwrap();
-        assert_eq!((context.version, context.client_number, context.max_clients, context.game_type, context.game_mode), (7.0, -2, 16, 0x84, 1));
+        assert_eq!((context.version, context.reset_mode, context.max_clients, context.game_type, context.game_mode), (7.0, -2, 16, 0x84, 1));
         assert_eq!(context.models, vec![b"<default>".as_slice(), b"enter.slv".as_slice()]);
         assert!(parse_game_context_prefix(&mut BitReader::new(&bytes[..bytes.len() - 1])).is_err());
     }
@@ -904,9 +916,9 @@ mod tests {
         assert_eq!(context.sounds, vec![b"sound.wav".as_slice()]);
         assert_eq!(context.effects, vec![(b"effect".as_slice(), 42)]);
         assert_eq!(context.variables, vec![(b"key".as_slice(), b"value".as_slice())]);
-        assert_eq!(context.final_name, b"sky");
-        assert_eq!(context.final_vector, [1.0, 2.0, 3.0]);
-        assert_eq!(context.final_value, 4.0);
+        assert_eq!(context.fog_mode, b"sky");
+        assert_eq!(context.fog_color, [1.0, 2.0, 3.0]);
+        assert_eq!(context.fog_density_or_distance, 4.0);
         assert_eq!(reader.read_bits(8).unwrap(), 0x1b);
         assert!(parse_game_context(&mut BitReader::new(&bytes[..bytes.len()-1])).is_err());
         bytes[variable_count_offset..variable_count_offset + 2].copy_from_slice(&(-1i16).to_le_bytes());
@@ -942,6 +954,24 @@ mod tests {
         assert_eq!(ServerMessageDecoder::default().decode(b"\x18\xff\xff", |_| {}).unwrap_err().kind(), io::ErrorKind::InvalidData);
         assert_eq!(ServerMessageDecoder::default().decode(b"\x18\x03\x00a", |_| {}).unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
         assert_eq!(ServerMessageDecoder::default().decode(b"\xff", |_| {}).unwrap_err().kind(), io::ErrorKind::Unsupported);
+    }
+
+    #[test]
+    fn decodes_center_prints_and_help_without_losing_next_command() {
+        let mut events = Vec::new();
+        ServerMessageDecoder::default().decode(b"\x14one\0\x15\0\0\x20\x40two\0\x17\x12\x01", |event| {
+            match event {
+                ServerEvent::CenterPrint { text, duration } => events.push((text.to_vec(), duration)),
+                ServerEvent::Help => events.push((b"help".to_vec(), None)),
+                ServerEvent::Pause(1) => events.push((b"pause".to_vec(), None)),
+                _ => panic!("unexpected event"),
+            }
+        }).unwrap();
+        assert_eq!(events, vec![(b"one".to_vec(), None), (b"two".to_vec(), Some(2.5)),
+            (b"help".to_vec(), None), (b"pause".to_vec(), None)]);
+        for bad in [b"\x14abc".as_slice(), b"\x15\0\0", b"\x15\0\0\x20\x40abc"] {
+            assert!(ServerMessageDecoder::default().decode(bad, |_| {}).is_err());
+        }
     }
 
     #[test]

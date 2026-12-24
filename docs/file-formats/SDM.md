@@ -158,7 +158,7 @@ repeat variable_count: z name, z value
 z fog_mode, f32 red, f32 green, f32 blue, f32 density_or_distance
 ```
 
-- `reset_mode` is named `client_number` in the native parser. The server
+- `reset_mode` controls memory cleanup. The server
   writes `10460aec`, set to 0 or 1 by `ClearGameMemory` (`1013c6d0`).
   `1001a1f0` conditionally passes it back to that routine, where bit 0
   controls renderer cleanup. Use **player field 5** for local entity identity.
@@ -621,8 +621,9 @@ the one-byte stop marker is excluded):
 
 The other command layouts are static findings. This file does not
 exercise long-distance deltas, all sound flag combinations, every game
-mode or other engine versions. The current native `ServerMessageDecoder`
-does not cover `14`, `15` or `17`. Preserve unknown field values when
+mode or other engine versions. `14` and `15` share a top-center overlay
+(`10045e50`, `10046fe0`, `10045ea0`); the former uses `scr_centertime`.
+Preserve unknown field values when
 round-tripping; several stat and persistent slots lack verified meanings.
 
 The inspector uses the playback event tracker to count changes, grouped by
