@@ -4,7 +4,9 @@ import com.google.gson.*;
 import ghidra.app.decompiler.DecompInterface;
 import ghidra.app.script.GhidraScript;
 import ghidra.program.model.address.*;
+import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
+import ghidra.program.model.pcode.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -18,11 +20,100 @@ public class AuditFunctionBoundaries extends GhidraScript {
     private final JsonArray scanned = new JsonArray();
     private static final Pattern DEPENDENCY =
         Pattern.compile("\\b(?:unaff|in_stack|extraout)_\\w+");
+    private static final Pattern WARNING = Pattern.compile("(?m)^\\s*(?://|/\\*)\\s*WARNING:\\s*([^\\r\\n]+)");
+    private static final Pattern PLACEHOLDER = Pattern.compile(
+        "(?i)^(?:[a-z]{0,4})?(?:unk(?:nown)?|field|pad(?:ding)?|reserved)(?:_|[0-9]|$).*");
+    private final Map<String, Set<Address>> uses = new TreeMap<>();
+
+    private DataType base(DataType t) {
+        return t instanceof TypeDef alias ? alias.getBaseDataType() : t;
+    }
+
+    // Walk back from an actual memory access, through casts and constant byte
+    // displacements. Do not propagate offsets across PHIs, calls or dynamic indexes.
+    private void access(Address entry, PcodeOp op, int width) {
+        Varnode value = op.getInput(1);
+        Address site = op.getSeqnum().getTarget();
+        long offset = 0;
+        for (int depth = 0; value != null && depth < 12; depth++) {
+            var high = value.getHigh();
+            DataType type = high == null ? null : high.getDataType();
+            var def = value.getDef();
+            // Ghidra can preserve the original pointer type after p + constant.
+            // Continue to the base so p[1].field is visible to the reviewer.
+            if (def != null && def.getOpcode() == PcodeOp.PTRADD &&
+                    def.getInput(1).isConstant() && def.getInput(0).getHigh() != null &&
+                    base(def.getInput(0).getHigh().getDataType()) instanceof Pointer source &&
+                    base(source.getDataType()) instanceof Structure) {
+                offset += (long)(int)def.getInput(1).getOffset() * def.getInput(2).getOffset();
+                value = def.getInput(0);
+                continue;
+            }
+            if (base(type) instanceof Pointer ptr && base(ptr.getDataType()) instanceof Structure s &&
+                    s.getLength() > 0 && !s.isNotYetDefined()) {
+                long adjust = type instanceof TypeDef ?
+                    ComponentOffsetSettingsDefinition.DEF.getValue(type.getDefaultSettings()) : 0;
+                long at = offset + adjust;
+                String evidence = site + " " + s.getPathName() + " offset=" + at + " width=" + width;
+                if (at < 0 || at + width > s.getLength()) {
+                    flag("structure-access", entry, site, evidence + " size=" + s.getLength());
+                } else {
+                    var c = s.getComponentContaining((int)at);
+                    if (c == null) return;
+                    String field = c.getFieldName();
+                    if (field == null || PLACEHOLDER.matcher(field).matches()) {
+                        String key = s.getPathName() + "+" + c.getOffset() + ":" +
+                            (field == null ? "<unnamed>" : field);
+                        uses.computeIfAbsent(key, k -> new TreeSet<>()).add(site);
+                    }
+                    if (base(c.getDataType()) instanceof Array array &&
+                            (at + width > (long)c.getOffset() + c.getLength() ||
+                             (array.getElementLength() == width && (at - c.getOffset()) % width != 0)))
+                        flag("array-access", entry, site, evidence + " array=" + field +
+                            " stride=" + array.getElementLength());
+                }
+                return;
+            }
+            if (def == null) return;
+            switch (def.getOpcode()) {
+                case PcodeOp.CAST, PcodeOp.COPY -> { }
+                case PcodeOp.PTRSUB, PcodeOp.INT_ADD, PcodeOp.INT_SUB, PcodeOp.PTRADD -> {
+                    var delta = def.getInput(1);
+                    if (!delta.isConstant()) return;
+                    long step = (int)delta.getOffset();
+                    if (def.getOpcode() == PcodeOp.PTRADD) step *= def.getInput(2).getOffset();
+                    offset += def.getOpcode() == PcodeOp.INT_SUB ? -step : step;
+                }
+                default -> { return; }
+            }
+            value = def.getInput(0);
+        }
+    }
+
+    private void accesses(Address entry, HighFunction high) {
+        var ops = high.getPcodeOps();
+        while (ops.hasNext()) {
+            var op = ops.next();
+            if (op.getOpcode() == PcodeOp.LOAD) access(entry, op, op.getOutput().getSize());
+            if (op.getOpcode() == PcodeOp.STORE) access(entry, op, op.getInput(2).getSize());
+            if (op.getOpcode() == PcodeOp.PTRADD && op.getInput(0).getHigh() != null &&
+                    base(op.getInput(0).getHigh().getDataType()) instanceof Pointer ptr &&
+                    ptr.getDataType() != null && ptr.getDataType().getLength() > 0) {
+                int element = ptr.getDataType().getLength();
+                long step = op.getInput(2).getOffset();
+                if (op.getInput(1).isConstant()) step *= (int)op.getInput(1).getOffset();
+                if (step % element != 0)
+                    flag("pointer-stride", entry, op.getSeqnum().getTarget(),
+                        op.getSeqnum().getTarget() + " " + ptr.getDataType().getPathName() +
+                        " element=" + element + " step=" + step);
+            }
+        }
+    }
 
     private void dependencies() throws Exception {
         var decompiler = new DecompInterface();
         try {
-            decompiler.toggleSyntaxTree(false);
+            decompiler.toggleSyntaxTree(true);
             if (!decompiler.openProgram(currentProgram))
                 throw new IllegalStateException(decompiler.getLastMessage());
             var functions = currentProgram.getFunctionManager();
@@ -33,13 +124,17 @@ public class AuditFunctionBoundaries extends GhidraScript {
                 var result = decompiler.decompileFunction(f, 15, monitor);
                 monitor.checkCancelled();
                 var code = result.decompileCompleted() ? result.getDecompiledFunction() : null;
-                if (code == null) {
+                if (code == null || result.getHighFunction() == null) {
                     flag("decompile-failed", a, end, result.getErrorMessage());
                 } else {
                     Set<String> hints = new TreeSet<>();
                     var matcher = DEPENDENCY.matcher(code.getC());
                     while (matcher.find()) hints.add(matcher.group());
                     if (!hints.isEmpty()) flag("register-or-stack", a, end, String.join(" ", hints));
+                    var warnings = WARNING.matcher(code.getC());
+                    while (warnings.find()) flag("decompiler-warning", a, end,
+                        warnings.group(1).replaceFirst("\\s*\\*/\\s*$", "").strip());
+                    accesses(a, result.getHighFunction());
                 }
                 scanned.add(a.toString());
                 monitor.incrementProgress(1);
@@ -195,6 +290,16 @@ public class AuditFunctionBoundaries extends GhidraScript {
         program.addProperty("sha256", currentProgram.getExecutableSHA256());
         root.add("program", program);
         root.add("findings", findings);
+        JsonArray fields = new JsonArray();
+        for (var item : uses.entrySet()) {
+            if (item.getValue().size() < 5) continue;
+            JsonObject row = new JsonObject();
+            row.addProperty("field", item.getKey());
+            row.addProperty("count", item.getValue().size());
+            row.addProperty("examples", item.getValue().stream().limit(5).map(Object::toString).toList().toString());
+            fields.add(row);
+        }
+        if (scanned.size() != 0) root.add("placeholder_fields", fields);
         if (scanned.size() != 0) root.add("decompiled_entries", scanned);
         Path out = getScriptArgs().length == 0 ? askFile("New boundary report", "Save").toPath()
                                                : Path.of(getScriptArgs()[0]);

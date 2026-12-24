@@ -33,7 +33,8 @@ def quality(functions, audit, signatures):
     flags = defaultdict(set)
     dependencies = {}
     for r in signatures["findings"]:
-        flags[r["key"]].add(r["kind"])
+        if r["key"] in entries:
+            flags[r["key"]].add(r["kind"])
     for r in audit["findings"]:
         if r["va"] not in entries:
             continue
@@ -122,7 +123,7 @@ def render(name, source, output):
                "path target size pointee component_offset uses", aliases)
     write_rows(output / f"{name}-function-quality.csv",
                "address rva name body_size calling_convention thunk decompiled issues dependencies",
-               quality(functions, load("audit"), load("signatures")))
+               quality(functions, load("audit"), load("validation")))
     with VIRTUAL_CALLS.open(encoding="utf-8") as stream:
         annotate_virtual_calls(name, analysis["calls"], slots, csv.DictReader(stream))
     callgraph(output / f"{name}-callgraph.json", inventory["program"], analysis["calls"])

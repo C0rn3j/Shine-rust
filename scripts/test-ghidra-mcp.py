@@ -129,8 +129,10 @@ class SonicTests(unittest.TestCase):
             for scope, kinds in {
                 "callbacks": {"possible-callback", "interior-pointer", "nonentry-reference"},
                 "unregistered": {"unowned-code", "executable-gap"},
-                "signatures": {"undefined-return", "generic-parameter", "untyped-this", "stack-cleanup"},
-                "globals": {"undefined-global", "shadowed-global", "pointer-cvar", "float-prefix"},
+                "signatures": {"undefined-return", "generic-parameter", "untyped-this", "stack-cleanup",
+                               "comment-arguments", "comment-return", "comment-convention"},
+                "globals": {"undefined-global", "shadowed-global", "pointer-cvar", "global-prefix",
+                            "missing-callback"},
             }.items():
                 findings = s.report(scope, root / f"{scope}.json")["findings"]
                 self.assertTrue(findings)

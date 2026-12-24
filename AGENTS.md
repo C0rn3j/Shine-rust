@@ -77,6 +77,18 @@ Always build the project when you make a change.
   storage; adjusting an implicit `this` can change function-wide storage.
   `progress/<DLL>-typedefs.csv` records the pointee, byte offset and stored
   local/parameter uses. See [inventory formats](progress/README.md).
+- **Check annotation regressions and renames** before committing. Run
+  `bash scripts/update_progress.sh` and inspect the printed
+  `<DLL>-annotation-review.json` paths (`PROGRESS_JSON_DIR`, default `/tmp`).
+  Compare `new`, `resolved`, `layout` and `stale` against the selected commit
+  (`--base HEAD` by default). Use `--old OldName` for locals, parameters or
+  names missing from the baseline; repeat as needed. `--fail-on-new` exits
+  nonzero for new issues, layout changes or stale hits after writing reports.
+  Inspect each old-name hit by context, including Ghidra field descriptions,
+  bookmarks, docs, Rust and manifests. Verify changed layouts and dependent
+  callers, then commit the regenerated `progress/*-annotations.csv` with the
+  reviewed inventories. Treat constant-offset access findings as hypotheses:
+  arrays of records, derived classes and merged stores can all explain them.
 - For implementation changes, maintain the matching
   `shine-rust/progress/shineeng.json` or `shine-rust/progress/opengl.json` as described in
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
@@ -116,6 +128,7 @@ SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib
 cargo test --test native_launch
 python3 scripts/test-progress-report.py
 python3 scripts/test-analysis-report.py
+python3 scripts/test-annotation-quality.py
 python3 scripts/test-boundary-audit.py
 python3 scripts/test-gl-parity.py
 cargo build --release --bin ShineNative

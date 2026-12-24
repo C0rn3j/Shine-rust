@@ -2,10 +2,12 @@
 // @category Shine
 import com.google.gson.*;
 import ghidra.app.script.GhidraScript;
+import ghidra.program.model.address.Address;
 import ghidra.program.model.data.*;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.symbol.*;
 import java.nio.file.*;
+import java.util.regex.Pattern;
 
 public class ValidateAnnotations extends GhidraScript {
     protected String scope() {
@@ -13,6 +15,44 @@ public class ValidateAnnotations extends GhidraScript {
     }
 
     private final JsonArray findings = new JsonArray();
+    private static final Pattern CC = Pattern.compile("\\b__(cdecl|stdcall|fastcall|thiscall)\\b");
+    private static final Pattern ARGS = Pattern.compile(
+        "(?i)\\b(\\d{1,3})\\s+(?:explicit\\s+|stack\\s+)?(?:args?|arguments?|parameters?|params?)\\b");
+    private static final Pattern RETURNS = Pattern.compile(
+        "(?im)(?:^|[.;])\\h*(?:[-*@]\\h*)?returns?\\h*(?::|=|\\h)\\h*" +
+        "(void|nothing|a pointer|a value|true|false|NULL|[01])(?=[.,;\\s]|$)");
+    private static final Pattern PREFIX = Pattern.compile("^g_([a-z]+)(?=[A-Z_0-9])");
+
+    private DataType base(DataType type) {
+        return type instanceof TypeDef alias ? alias.getBaseDataType() : type;
+    }
+
+    private void comments(Function f, String sig) {
+        var a = f.getEntryPoint();
+        String text = String.join("\n", f.getComment(), f.getRepeatableComment(),
+            currentProgram.getListing().getComment(CommentType.PRE, a));
+        String cc = f.getCallingConventionName();
+        var conv = CC.matcher(text);
+        if (cc.startsWith("__") && conv.find() && !conv.group().equals(cc))
+            flag("comment-convention", a, conv.group() + " vs " + sig);
+        var args = ARGS.matcher(text);
+        if (!f.hasVarArgs() && args.find()) {
+            int count = 0;
+            boolean stack = args.group().toLowerCase().contains("stack");
+            for (var p : f.getParameters())
+                if (stack ? p.isStackVariable() : !p.isAutoParameter()) count++;
+            if (Integer.parseInt(args.group(1)) != count)
+                flag("comment-arguments", a, args.group() + " vs " + sig);
+        }
+        var ret = RETURNS.matcher(text);
+        DataType type = base(f.getReturnType());
+        if (!Undefined.isUndefined(type) && ret.find()) {
+            boolean expectsVoid = ret.group(1).matches("(?i)void|nothing");
+            if (expectsVoid != (type instanceof VoidDataType) ||
+                    (ret.group(1).equalsIgnoreCase("a pointer") && !(type instanceof Pointer)))
+                flag("comment-return", a, ret.group() + " vs " + sig);
+        }
+    }
 
     private void flag(String kind, Object key, String detail) {
         JsonObject row = new JsonObject();
@@ -26,16 +66,17 @@ public class ValidateAnnotations extends GhidraScript {
         var ls = currentProgram.getListing();
         for (Function f : ls.getFunctions(true)) {
             monitor.checkCancelled();
-            if (f.isThunk() || f.getSymbol().getSource() == SourceType.DEFAULT) continue;
+            if (f.getSymbol().getSource() == SourceType.DEFAULT) continue;
             var a = f.getEntryPoint();
-            String sig = f.getPrototypeString(true, true);
+            String sig = f.getPrototypeString(false, true);
+            comments(f, sig);
             if (Undefined.isUndefined(f.getReturnType())) flag("undefined-return", a, sig);
             boolean receiver = false;
             int stack = 0;
             for (Parameter p : f.getParameters()) {
                 if (p.getName().matches("param_\\d+")) flag("generic-parameter", a, p.getName());
-                if (p.getName().equals("this") && p.getDataType() instanceof Pointer ptr &&
-                        ptr.getDataType() instanceof Structure) receiver = true;
+                if (p.getName().equals("this") && base(p.getDataType()) instanceof Pointer ptr &&
+                        base(ptr.getDataType()) instanceof Structure) receiver = true;
                 if (p.isStackVariable())
                     stack = Math.max(stack, p.getStackOffset() - 4 + ((p.getLength()+3)&~3));
             }
@@ -63,7 +104,79 @@ public class ValidateAnnotations extends GhidraScript {
                 if (text.contains("-BAD-") || text.contains("was deleted") ||
                         (long)c.getOffset() + c.getLength() > s.getLength())
                     flag("structure-field", s.getPathName(), c.getOffset() + " " + text);
+                if (base(c.getDataType()) instanceof Array array && array.getNumElements() > 0 &&
+                        (c.getLength() != array.getLength() || (array.getDataType().getLength() > 0 &&
+                         array.getElementLength() != array.getDataType().getAlignedLength())))
+                    flag("array-layout", s.getPathName(), c.getOffset() + " " + array.getPathName());
             }
+        }
+        var all = currentProgram.getDataTypeManager().getAllDataTypes();
+        while (all.hasNext()) {
+            monitor.checkCancelled();
+            if (!(all.next() instanceof TypeDef alias) || !(base(alias) instanceof Pointer ptr)) continue;
+            long delta = ComponentOffsetSettingsDefinition.DEF.getValue(alias.getDefaultSettings());
+            if (delta == 0) continue;
+            var target = base(ptr.getDataType());
+            if (target == null || delta < 0 || delta >= target.getLength() ||
+                    alias.getLength() != currentProgram.getDefaultPointerSize())
+                flag("adjusted-pointer", alias.getPathName(), "offset=" + delta + " target=" + ptr.getPathName());
+        }
+    }
+
+    private boolean matches(String prefix, DataType t) {
+        boolean integer = t instanceof AbstractIntegerDataType ||
+            t instanceof ghidra.program.model.data.Enum || t instanceof BooleanDataType;
+        return switch (prefix) {
+            case "n", "u" -> integer;
+            case "dw" -> integer && t.getLength() == 4;
+            case "w" -> integer && t.getLength() == 2;
+            case "b" -> integer && (t.getLength() == 1 || t.getLength() == 4);
+            case "fl" -> t instanceof AbstractFloatDataType && t.getLength() == 4;
+            case "dbl" -> t instanceof AbstractFloatDataType && t.getLength() == 8;
+            case "s" -> t instanceof Composite;
+            case "p", "pfn" -> t instanceof Pointer;
+            case "pp" -> t instanceof Pointer p && base(p.getDataType()) instanceof Pointer;
+            case "sz", "psz" -> t instanceof AbstractStringDataType ||
+                (t instanceof Pointer p && p.getDataType() != null && p.getDataType().getLength() == 1) ||
+                (t instanceof Array a && a.getElementLength() == 1);
+            case "a" -> t instanceof Array;
+            case "ab" -> t instanceof Array a && a.getElementLength() == 1;
+            case "af", "afl" -> t instanceof Array a && base(a.getDataType()) instanceof AbstractFloatDataType;
+            case "an" -> t instanceof Array a && matches("n", base(a.getDataType()));
+            case "ap", "apsz" -> t instanceof Array a && base(a.getDataType()) instanceof Pointer;
+            default -> true;
+        };
+    }
+
+    private void callback(Data d, boolean namedCallback) throws Exception {
+        if (d == null || !d.isInitializedMemory()) return;
+        if (d.isArray() || d.isStructure()) {
+            if (d.isArray() && base(d.getBaseDataType()) instanceof Array a &&
+                    !(base(a.getDataType()) instanceof Pointer || base(a.getDataType()) instanceof Composite ||
+                      base(a.getDataType()) instanceof Array)) return;
+            if (d.getBaseDataType() instanceof Structure s) {
+                for (var c : s.getDefinedComponents()) {
+                    if (!(base(c.getDataType()) instanceof Pointer || base(c.getDataType()) instanceof Composite ||
+                          base(c.getDataType()) instanceof Array)) continue;
+                    callback(d.getComponent(c.getOrdinal()), c.getFieldName() != null && c.getFieldName().startsWith("pfn"));
+                }
+                return;
+            }
+            for (int i = 0; i < d.getNumComponents(); i++) {
+                monitor.checkCancelled();
+                var child = d.getComponent(i);
+                if (child != null && child.isDefined())
+                    callback(child, child.getFieldName() != null && child.getFieldName().startsWith("pfn"));
+            }
+        } else if (d.getBaseDataType() instanceof Pointer p && d.getValue() instanceof Address dest &&
+                dest.getOffset() != 0 && !dest.isExternalAddress() &&
+                (namedCallback || base(p.getDataType()) instanceof FunctionDefinition ||
+                 (!currentProgram.getMemory().getBlock(d.getAddress()).isExecute() &&
+                  !d.getPathName().startsWith("IMAGE_") && currentProgram.getMemory().getBlock(dest) != null &&
+                  currentProgram.getMemory().getBlock(dest).isExecute())) &&
+                getFunctionAt(dest) == null && (namedCallback ||
+                 base(p.getDataType()) instanceof FunctionDefinition || getFunctionContaining(dest) == null)) {
+            flag("missing-callback", d.getAddress(), d.getPathName() + " -> " + dest);
         }
     }
 
@@ -80,14 +193,22 @@ public class ValidateAnnotations extends GhidraScript {
             if (d == null || Undefined.isUndefined(d.getDataType())) flag("undefined-global", a, name);
             else if (!d.getAddress().equals(a)) flag("shadowed-global", a, name + " inside " + d.getAddress());
             else if (name.startsWith("g_cvar_") && d.isPointer()) flag("pointer-cvar", a, name);
-            else if (name.startsWith("g_fl") && !(d.getBaseDataType() instanceof AbstractFloatDataType))
-                flag("float-prefix", a, name + " " + d.getDataType());
+            else {
+                var prefix = PREFIX.matcher(name);
+                if (prefix.find() && !matches(prefix.group(1), d.getBaseDataType()))
+                    flag("global-prefix", a, name + " " + d.getDataType().getPathName());
+            }
+        }
+        for (Data d : ls.getDefinedData(true)) {
+            monitor.checkCancelled();
+            callback(d, d.getLabel() != null && d.getLabel().startsWith("g_pfn"));
         }
     }
 
     public void run() throws Exception {
         switch (scope()) {
             case "all" -> { signatures(); structures(); globals(); }
+            case "structures" -> structures();
             case "signatures" -> signatures();
             case "globals" -> globals();
             default -> throw new IllegalArgumentException(scope());

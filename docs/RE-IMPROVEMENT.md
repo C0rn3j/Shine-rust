@@ -138,20 +138,23 @@ DLLs. Commit between milestones.
   flags undefined returns, generic parameters, untyped `this`, mismatched
   `RET n` and broken fields. `decompile --compare` reports new warnings
   and `unaff_*`, `in_stack_*` and `extraout_*` hints for selected functions.
-- [ ] Check contradictory comments and classify compiler helpers and reused slots.
-- [ ] Add structure checks for size and offset drift, out-of-bounds accesses,
+- [x] Check explicit comment claims about calling convention, argument count
+  and return values. Compare decompiler warnings against the committed baseline.
+- [ ] Classify compiler helpers and reused slots.
+- [x] Add structure checks for size and offset drift, constant-offset access candidates,
   frequently used placeholder fields, array strides and interior pointers.
-  Compare dependent structures and prototypes after each edit.
+- [ ] Automate downstream caller and dependent layout review after each edit.
 - [x] `validate` checks undefined globals, raw cvar pointers, shadowed labels
   and float prefixes. `audit` reports undefined callback candidates.
-- [ ] Extend the prefix checks to remaining naming conventions.
+- [x] Extend prefix checks to integer, floating-point, pointer, string, array
+  and structure conventions and inspect initialized callback targets.
 - [x] Add [AuditStaleReferences.java](../scripts/ghidra/AuditStaleReferences.java) plus a repository search for old names.
   Check symbols, comments, field descriptions, bookmarks, manifests, Rust,
   scripts and documentation. Review historical quotations and shared names
   by address before replacing them.
-- [ ] Combine checks in `ValidateAnnotations.java`. Report new regressions
-  separately from the backlog. Use neutral names and mark inferred meanings
-  explicitly when evidence is incomplete.
+- [x] Combine validation, access evidence and automatic rename checks in
+  [annotation review](../progress/README.md#annotation-review). Separate new
+  regressions from the existing backlog and preserve reviewable evidence.
 - [ ] Track independent RE milestones per function: identified, boundary
   verified, ABI verified, parameters typed, return verified, locals annotated,
   behavior understood and runtime verified. A name alone satisfies only the

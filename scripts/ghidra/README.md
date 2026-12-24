@@ -30,7 +30,7 @@ by any old names for `AuditStaleReferences`. Only the Python CLI runs Git grep.
 |---|---|
 | `audit` | Full boundary and callback scan plus one decompilation per entry. Group `findings` by `reason` and `va`; compare `decompiled_entries` with the function inventory. `decompile-failed` records a failed attempt. |
 | `quick` | Same scan without decompilation. Use this for quick feedback after boundary edits. |
-| `validate` | Group `findings` by `kind`. Review named functions, x86 stack cleanup, global types, overlapping labels and broken fields. Unknown calling conventions, varargs and custom storage skip the cleanup comparison. |
+| `validate` | Review named functions, explicit comment claims, x86 stack cleanup, global types, overlapping labels, callbacks and structure definitions. Unknown calling conventions, varargs and custom storage skip the cleanup comparison. |
 | `inventory` | Inspect `calls`, `class_records`, `code_pointers`, `vtable_candidates` and `typedefs`. Indirect calls retain their operands. Named tables stop at a code reference to another slot, another table label, a non-code pointer or 1024 slots. Verify extent and inheritance independently. Runtime-initialized records may lack static parent values. |
 | `stale` | Review literal case-sensitive `hits` in Ghidra and tracked-file matches on stdout. One annotation can appear as both a function comment and a plate. Check addresses before renaming. |
 
@@ -55,6 +55,7 @@ scope directly from the shared implementation.
 |---|---|---|
 | `signatures` | `AuditFunctionSignatures.java` | Named function prototype and stack checks |
 | `globals` | `AuditGlobalTypes.java` | Types, shadowing and naming |
+| `structures` | `ValidateAnnotations.java OUTPUT.json structures` | Broken fields, array layouts and adjusted pointer typedefs |
 | `callbacks` | `FindMissingCallbacks.java` | Raw pointers and references without entry functions |
 | `unregistered` | `FindUnregisteredFunctions.java` | Executable gaps and instructions outside functions |
 | `classes` | `ExportClassHierarchy.java` | Typed records and observed registration edges |
@@ -66,6 +67,28 @@ pushes and ECX assignment before the call to `1014c1c0`. Verify `site` before
 typing a parent. Other calling sequences and roots with null parents are
 omitted. RendOGL has no decoder for that pattern. An empty table does not
 establish that a class lacks a parent.
+
+### Annotation evidence
+
+For the full set, run [progress refresh](../../progress/README.md#annotation-review).
+It combines `validate`, `audit` and the stale-reference snapshot with Git history.
+Use individual commands for faster investigation:
+
+- `signatures` compares explicit calling conventions, numeric parameter counts
+  and simple return statements in comments with named functions. It skips
+  implicit parameters when counting explicit arguments. Free-form prose can
+  describe another function; check the context.
+- `globals` checks integer, floating-point, pointer, string, structure and
+  array prefixes. It walks initialized typed callback fields and pointer arrays,
+  and considers data pointers into unowned executable memory. Uninitialized
+  runtime callbacks need separate evidence.
+- `audit` uses decompiler high P-code `LOAD`/`STORE` widths, following up to
+  12 casts, copies or constant pointer displacements. It records offsets beyond
+  a single structure, array boundary or alignment issues and non-integral
+  element steps. It stops at dynamic indexes and merged values. Five distinct
+  instruction addresses count as substantial use of a placeholder field.
+  Check array indexing, combined stores and derived types before changing
+  a declaration. Decompilation failures are explicit findings.
 
 `decompile` batches up to 20 entries per request. It prints signatures and
 compiler warnings/register hints; `--compare` prints diffs and new hints.
@@ -111,6 +134,7 @@ SHINE_TEST_GHIDRA=1 python3 scripts/test-ghidra-mcp.py
 python3 scripts/test-ghidra-edits.py
 python3 scripts/test-boundary-audit.py
 python3 scripts/test-analysis-report.py
+python3 scripts/test-annotation-quality.py
 python3 scripts/test-export-progress-mcp.py
 python3 scripts/test-progress-report.py
 ```

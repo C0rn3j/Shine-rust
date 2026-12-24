@@ -26,7 +26,8 @@ REPORTS = {"audit": "AuditFunctionBoundaries", "validate": "ValidateAnnotations"
            "inventory": "ExportAnalysis", "stale": "AuditStaleReferences"}
 # MCP copies only one Java file into its script bundle. Use the same scoped
 # implementation as the corresponding Script Manager subclasses.
-SCOPES = {"signatures": "validate", "globals": "validate", "quick": "audit", "callbacks": "audit",
+SCOPES = {"signatures": "validate", "globals": "validate", "structures": "validate",
+          "quick": "audit", "callbacks": "audit",
           "unregistered": "audit", "classes": "inventory", "calls": "inventory",
           "vtables": "inventory"}
 

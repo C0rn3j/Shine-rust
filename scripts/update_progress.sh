@@ -21,7 +21,7 @@ else
   # it and its parent are on the script path. Use one flat, temporary bundle.
   mkdir "$WORK_DIR/scripts"
   cp "$SCRIPTS/ExportProgressInventory.java" \
-    "$SCRIPTS/ghidra/"{ExportAnalysis,ValidateAnnotations,AuditFunctionBoundaries}.java \
+    "$SCRIPTS/ghidra/"{ExportAnalysis,ValidateAnnotations,AuditFunctionBoundaries,AuditStaleReferences}.java \
     "$WORK_DIR/scripts/"
   for name in ShineEng RendOGL; do
     /opt/ghidra/support/analyzeHeadless "$ROOT" \
@@ -29,7 +29,8 @@ else
       -scriptPath "$WORK_DIR/scripts" \
       -postScript ExportProgressInventory.java "$WORK_DIR/$name-inventory.json" \
       -postScript ExportAnalysis.java "$WORK_DIR/$name-analysis.json" \
-      -postScript ValidateAnnotations.java "$WORK_DIR/$name-signatures.json" signatures \
+      -postScript ValidateAnnotations.java "$WORK_DIR/$name-validation.json" \
+      -postScript AuditStaleReferences.java "$WORK_DIR/$name-texts.json" --snapshot \
       -postScript AuditFunctionBoundaries.java "$WORK_DIR/$name-audit.json"
   done
 fi
@@ -57,3 +58,4 @@ if grep -nE -- '-BAD-|was deleted' \
 fi
 
 python3 "$SCRIPTS/analysis_report.py" "$WORK_DIR" "$OUTPUT_DIR"
+python3 "$SCRIPTS/annotation_quality.py" "$WORK_DIR" "$OUTPUT_DIR" "$JSON_DIR" "$@"

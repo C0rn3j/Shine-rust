@@ -47,7 +47,8 @@ candidates. They do not affect Rust progress statistics.
 | `-classes.csv` | Typed nodes and factories plus decoded ShineEng registration sites and parent addresses. Static zero words may be populated at runtime. RendOGL currently has no matching records. |
 | `-callbacks.csv` | Defined code pointers and aligned words in readable non-executable sections pointing into executable memory. Includes potential callbacks, vtable slots, jump-table labels and false positives. A blank function means no entry at that target. |
 | `-typedefs.csv` | Alias path, target and width. Pointer aliases include pointee, signed component offset where set, and JSON `uses` for stored parameters and locals (function VA/RVA, name, kind and storage). An empty offset means no explicit adjustment. |
-| `-function-quality.csv` | One row per function. `issues` combines signature and entry findings; `dependencies` lists decompiler hints. `decompiled` indicates whether C was produced. Empty findings do not establish correctness. |
+| `-function-quality.csv` | One row per function. `issues` combines signature, entry, decompiler and access findings; `dependencies` lists decompiler hints. `decompiled` indicates whether C was produced. Empty findings do not establish correctness. |
+| `-annotations.csv` | Sorted, deduplicated `kind,key,detail` evidence. The key is a function or data address, type path or field identifier. Used as the baseline for new and resolved findings. |
 | `-callgraph.json` | Program identity and one row per call instruction. `caller` identifies the entry; `va` identifies the site. `direct` has a target. `indirect` retains the operand and any Ghidra call references, including external symbols. `virtual` has statically reviewed receiver-specific targets. Tail jumps are excluded. |
 
 Maintain [verified-virtual-calls.csv](verified-virtual-calls.csv) by hand after
@@ -57,6 +58,39 @@ target list need not exhaust all possible receivers. The inventories omit
 decompiled bodies and transient decompiler variables. For example, search
 `ShineEng-typedefs.csv` for `directionZ` to find its stored component offset
 of 36; `ADJ()` itself is generated when Ghidra decompiles the function.
+
+## Annotation review
+
+The normal refresh compares each DLL with its committed inventories at `HEAD`.
+Use an explicit baseline to review a branch, or supply additional old names:
+
+```sh
+review=$(mktemp -d)
+PROGRESS_JSON_DIR="$review" bash scripts/update_progress.sh --base HEAD --old PreviousLocal
+```
+
+`--base` also accepts a Git commit or tag (`PROGRESS_BASE_REF` environment
+default). Each `<DLL>-annotation-review.json` records that commit, totals,
+`new` and `resolved` findings, `layout` changes, `old_names` and `stale`
+locations. A changed detail resolves the old finding and adds the new one.
+If the base lacks an annotation CSV, `initial_baseline` is true and the
+current findings establish the backlog. Layout and stale checks still run.
+`--fail-on-new` returns 1 for any new finding, layout change or stale match.
+This still writes the reports. Review legitimate changes before staging.
+
+The comparison matches functions and globals by address, structures and
+enums by path, and named fields by name. It checks sizes, byte/bit offsets,
+lengths, removed fields and array type changes. Removed or changed function,
+global, structure, field and enum names trigger a case-sensitive identifier
+search across the DLL's annotation snapshot and repository text, including
+non-ignored untracked files. Generated DLL inventories are excluded from the
+repository search. Use repeatable `--old` for parameters, locals and names
+outside these inventories. Shared names and historical text need manual
+review. Only the current snapshot and comparison reports contain search
+data; the temporary full annotation text is deleted with the working directory.
+
+The [Ghidra checks](../scripts/ghidra/README.md) are read-only. Exports do
+not rewrite Ghidra comments or apply renames.
 
 ## Manual inventory export
 

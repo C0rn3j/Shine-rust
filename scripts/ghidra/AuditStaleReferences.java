@@ -12,7 +12,15 @@ public class AuditStaleReferences extends GhidraScript {
     private List<String> names;
 
     private void check(String kind, Object key, String text) {
-        if (text == null) return;
+        if (text == null || text.isBlank()) return;
+        if (names.isEmpty()) {
+            JsonObject row = new JsonObject();
+            row.addProperty("kind", kind);
+            row.addProperty("key", key.toString());
+            row.addProperty("text", text);
+            hits.add(row);
+            return;
+        }
         for (String name : names) {
             int i = text.indexOf(name);
             if (i < 0) continue;
@@ -32,6 +40,7 @@ public class AuditStaleReferences extends GhidraScript {
                                 askString("Stale references", "Old name")};
         if (args.length < 2) throw new IllegalArgumentException("Expected output and old names");
         names = Arrays.asList(args).subList(1, args.length);
+        if (names.equals(List.of("--snapshot"))) names = List.of();
         if (names.stream().anyMatch(String::isBlank)) throw new IllegalArgumentException("Empty name");
         for (var sym : currentProgram.getSymbolTable().getAllSymbols(false)) {
             monitor.checkCancelled();
@@ -77,7 +86,7 @@ public class AuditStaleReferences extends GhidraScript {
         program.addProperty("name", currentProgram.getName());
         program.addProperty("sha256", currentProgram.getExecutableSHA256());
         root.add("program", program);
-        root.add("hits", hits);
+        root.add(names.isEmpty() ? "annotations" : "hits", hits);
         Files.writeString(Path.of(args[0]), root.toString(), StandardOpenOption.CREATE_NEW);
     }
 }
