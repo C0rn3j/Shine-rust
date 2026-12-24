@@ -6,7 +6,10 @@
 Place `.sdm` files in `Data/Demos` and click a filename in the Demos menu (`.sdm` discovery with `^`/`v` scrolling past 9 entries), or enter `playdemo <path>` in the native console. Escape returns to the menu.
 The map and camera follow decoded snapshots, paced by snapshot server time with
 linear position and shortest-arc angle interpolation between consecutive
-snapshots (skipping entity interpolation across large >256-unit jumps). This
+snapshots. `DemoPlayer::frame` borrows the next queued snapshot without
+delivering it. The latest due snapshot controls visibility and HUD stats.
+Camera and entity motion hold at the current pose for jumps of 256 units or
+more, client changes (camera), or type/model changes (entities). This
 pacing and the raw camera conversion are approximations, not verified against
 the original. Static map previews (`bots` and `pickups`) are cleared when
 loading a demo map. Recorded snapshot entities are rendered in `LoadedMap`'s

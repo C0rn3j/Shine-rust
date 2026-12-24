@@ -500,6 +500,15 @@ impl<R: Read> DemoPlayer<R> {
         self.clock
     }
 
+    /// Borrow the next pose without consuming any future events.
+    pub fn frame<'a>(&'a self, current: &'a snapshot::Snapshot) -> snapshot::PlaybackFrame<'a> {
+        let next = match self.queued.front() {
+            Some(PlaybackEvent::Snapshot(next)) => Some(next),
+            _ => None,
+        };
+        snapshot::PlaybackFrame::new(current, next, self.clock)
+    }
+
     /// Returns due events and whether the recording has ended. A bounded scan
     /// prevents a recording with only empty polls from monopolizing a frame.
     pub fn advance(&mut self, dt: f64) -> io::Result<(Vec<PlaybackEvent>, bool)> {
@@ -1028,10 +1037,22 @@ mod tests {
             sequence: 1, server_time: time, delta_base: None, flags: 0,
             player: Default::default(), objects: Default::default(), areas: vec![],
         };
+        let mut first = snapshot(10.0);
+        first.player.fields[25] = 350.0f32.to_bits();
+        let mut obj = object_state::ObjectState { number: 7, fields: [0; 54] };
+        obj.fields[15] = 10.0f32.to_bits();
+        first.objects.insert(7, obj.clone());
+        let mut second = snapshot(10.5);
+        second.player.fields[6] = 40.0f32.to_bits();
+        second.player.fields[25] = 10.0f32.to_bits();
+        second.player.fields[27] = 20;
+        obj.fields[5] = 30.0f32.to_bits();
+        obj.fields[15] = 350.0f32.to_bits();
+        second.objects.insert(7, obj);
         let mut player = DemoPlayer {
             session, queued: [
-                PlaybackEvent::Snapshot(snapshot(10.0)),
-                PlaybackEvent::Snapshot(snapshot(10.5)),
+                PlaybackEvent::Snapshot(first),
+                PlaybackEvent::Snapshot(second),
                 PlaybackEvent::Sound { name: "test.wav".into(), volume: 255 },
             ].into(),
             finished: true, clock: None, sounds: Default::default(), models: Default::default(),
@@ -1040,6 +1061,17 @@ mod tests {
         assert_eq!(events.len(), 1);
         assert!(!done);
         assert!(player.advance(0.25).unwrap().0.is_empty());
+        let PlaybackEvent::Snapshot(current) = &events[0] else { panic!() };
+        let frame = player.frame(current);
+        assert_eq!(frame.camera(), ([20.0, 0.0, 10.0], [0.0, 360.0, 0.0]));
+        assert_eq!(frame.entity_pose(&current.objects[&7]), ([15.0, 0.0, 0.0], 0.0));
+
+        let mut discontinuity = current.clone();
+        discontinuity.player.fields[6] = 296.0f32.to_bits();
+        discontinuity.objects.get_mut(&7).unwrap().fields[40] = 2;
+        let frame = player.frame(&discontinuity);
+        assert_eq!(frame.camera().0, [296.0, 0.0, 0.0]);
+        assert_eq!(frame.entity_pose(&discontinuity.objects[&7]), ([0.0; 3], 10.0));
         let (events, done) = player.advance(0.25).unwrap();
         assert_eq!(events.len(), 2);
         assert!(matches!(&events[1], PlaybackEvent::Sound { name, .. } if name == "test.wav"));

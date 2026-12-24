@@ -70,6 +70,65 @@ impl SnapshotDecoder {
     }
 }
 
+/// Only continuous transforms may use lookahead. Visibility and HUD state
+/// belong to the latest snapshot delivered by DemoPlayer::advance.
+pub struct PlaybackFrame<'a> {
+    current: &'a Snapshot,
+    next: Option<&'a Snapshot>,
+    alpha: f32,
+}
+
+fn continuous(a: [f32; 3], b: [f32; 3]) -> bool {
+    a.into_iter().zip(b).map(|(x, y)| (x - y).powi(2)).sum::<f32>() < 256.0 * 256.0
+}
+
+impl<'a> PlaybackFrame<'a> {
+    pub(super) fn new(current: &'a Snapshot, next: Option<&'a Snapshot>, clock: Option<f64>) -> Self {
+        let start = f64::from(current.server_time);
+        let time = clock.unwrap_or(start);
+        let next = next.filter(|s| start < time && time < f64::from(s.server_time));
+        let alpha = next.map_or(0.0, |s| ((time - start) / (f64::from(s.server_time) - start)) as f32);
+        Self { current, next, alpha }
+    }
+
+    /// Eye position and recorded angles, before renderer axis conversion.
+    pub fn camera(&self) -> ([f32; 3], [f32; 3]) {
+        let player = &self.current.player;
+        let a = player.pose();
+        let mut eye = a.origin;
+        let mut angles = a.view_angles;
+        let mut height = a.view_height as f32;
+        let target = self.next.filter(|s| s.player.client_entity_index() == player.client_entity_index());
+        if let Some(b) = target.map(|s| s.player.pose())
+            && continuous(a.origin, b.origin)
+            && b.view_angles.iter().all(|v| v.is_finite())
+        {
+            eye = lerp_vec3(a.origin, b.origin, self.alpha);
+            angles = std::array::from_fn(|i| lerp_angle_deg(a.view_angles[i], b.view_angles[i], self.alpha));
+            height += (b.view_height as f32 - height) * self.alpha;
+        }
+        eye[2] += height;
+        (eye, angles)
+    }
+
+    pub fn entity_pose(&self, obj: &ObjectState) -> ([f32; 3], f32) {
+        let origin = obj.origin();
+        let yaw = obj.angles()[1];
+        if let Some(next) = self.next.and_then(|s| s.objects.get(&obj.number))
+            && next.model_index() == obj.model_index()
+            && next.entity_type() == obj.entity_type()
+            && continuous(origin, next.origin())
+            && next.angles()[1].is_finite()
+        {
+            return (
+                lerp_vec3(origin, next.origin(), self.alpha),
+                lerp_angle_deg(yaw, next.angles()[1], self.alpha),
+            );
+        }
+        (origin, yaw)
+    }
+}
+
 /// Linearly interpolate two 3D vectors by `t` clamped to `[0.0, 1.0]`.
 pub fn lerp_vec3(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
     let t = t.clamp(0.0, 1.0);

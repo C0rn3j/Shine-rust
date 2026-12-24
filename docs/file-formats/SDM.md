@@ -43,6 +43,22 @@ the current byte **and another byte**. Selected commands:
   ID zero ends the objects. A byte count and that many area bytes follow.
   Retain earlier snapshots to resolve deltas.
 
+## Sampling a snapshot
+
+The following indices refer to decoded field tables, starting at zero.
+Float fields retain IEEE-754 bits in the decoder. Player fields 6–8 give
+origin, 24–26 give view angles in degrees, and 27 gives view height (the
+reader retains the unsigned byte). Add height to Z for the native eye
+position. Player field 5 identifies the local entity. Object fields 5–7
+and 14–16 give base position and angles; 40 is the primary model index.
+
+For native playback, consume all snapshots through the clock time `t`,
+including ties. Between the latest due time `a` and the next time `b`,
+sample motion at `(t - a) / (b - a)`. Keep the current object list and
+stats until `b`. For example, at 10.25 s between 10.0 and 10.5 s, yaw
+350° → 10° passes through 360°. Empty records add no time. These sampling
+rules are native playback choices; the file stores no interpolation factor.
+
 ## Check a recording
 
 From the repository root with the local sample available:

@@ -149,7 +149,6 @@ pub struct Sdl3Window {
     active_map_textures: Vec<(u32, Vec<u8>, bool)>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
-    demo_prev_snapshot: Option<crate::engine::demo::snapshot::Snapshot>,
     demo_last_snapshot: Option<crate::engine::demo::snapshot::Snapshot>,
     demo_player_names: std::collections::BTreeMap<u8, String>,
     demo_player_scores: std::collections::BTreeMap<u8, (i16, f32)>,
@@ -531,7 +530,6 @@ impl Sdl3Window {
                 active_map_textures: Vec::new(),
                 demo_player: None,
                 demo_playing_name: None,
-                demo_prev_snapshot: None,
                 demo_last_snapshot: None,
                 demo_player_names: std::collections::BTreeMap::new(),
                 demo_player_scores: std::collections::BTreeMap::new(),
@@ -717,7 +715,6 @@ impl Sdl3Window {
         self.bindings_open = false;
         self.demo_player = None;
         self.demo_playing_name = None;
-        self.demo_prev_snapshot = None;
         self.demo_last_snapshot = None;
         self.demo_player_names.clear();
         self.demo_player_scores.clear();
@@ -1100,6 +1097,7 @@ impl Sdl3Window {
         for event in events {
             match event {
                 PlaybackEvent::Map(name) => {
+                    self.demo_last_snapshot = None;
                     // Recorded paths are never used as filesystem paths.
                     let name = name.rsplit(['/', '\\']).next().unwrap_or("");
                     self.load_map(name, None, engine_state);
@@ -1116,8 +1114,6 @@ impl Sdl3Window {
                     if self.active_map.is_none() {
                         self.demo_player = None;
                         self.demo_playing_name = None;
-                        self.demo_prev_snapshot = None;
-                        self.demo_last_snapshot = None;
                         self.demo_player_names.clear();
                         self.demo_player_scores.clear();
                         self.demo_player_teams.clear();
@@ -1131,7 +1127,7 @@ impl Sdl3Window {
                     }
                 }
                 PlaybackEvent::Snapshot(snapshot) => {
-                    self.demo_prev_snapshot = self.demo_last_snapshot.replace(snapshot);
+                    self.demo_last_snapshot = Some(snapshot);
                 }
                 PlaybackEvent::Sound { name, volume } => {
                     if let Some(path) = demo_sound_path(&name) {
@@ -1160,32 +1156,10 @@ impl Sdl3Window {
             }
         }
         if let (Some(player), Some(last)) = (self.demo_player.as_ref(), self.demo_last_snapshot.as_ref()) {
-            use crate::engine::demo::snapshot::{lerp_angle_deg, lerp_vec3};
-            let prev = self.demo_prev_snapshot.as_ref();
-            let alpha = match (prev, player.clock()) {
-                (Some(p), Some(clk)) if last.server_time > p.server_time => {
-                    (((clk as f32) - p.server_time) / (last.server_time - p.server_time)).clamp(0.0, 1.0)
-                }
-                _ => 1.0,
-            };
-            let last_pose = last.player.pose();
-            let (origin, view_angles, view_height) = if let Some(p) = prev {
-                let pp = p.player.pose();
-                (
-                    lerp_vec3(pp.origin, last_pose.origin, alpha),
-                    [
-                        lerp_angle_deg(pp.view_angles[0], last_pose.view_angles[0], alpha),
-                        lerp_angle_deg(pp.view_angles[1], last_pose.view_angles[1], alpha),
-                        lerp_angle_deg(pp.view_angles[2], last_pose.view_angles[2], alpha),
-                    ],
-                    pp.view_height as f32 + (last_pose.view_height - pp.view_height) as f32 * alpha,
-                )
-            } else {
-                (last_pose.origin, last_pose.view_angles, last_pose.view_height as f32)
-            };
+            let frame = player.frame(last);
+            let (origin, view_angles) = frame.camera();
             if origin.iter().chain(view_angles.iter()).all(|v| v.is_finite()) {
                 self.cam_pos = origin;
-                self.cam_pos[2] += view_height;
                 self.cam_yaw = view_angles[1] - 90.0;
                 self.cam_pitch = view_angles[0];
             }
@@ -1204,8 +1178,8 @@ impl Sdl3Window {
                     if num == local_ent {
                         continue;
                     }
-                    let obj_origin = obj.origin();
-                    if !obj_origin.iter().all(|v| v.is_finite()) {
+                    let (origin, yaw) = frame.entity_pose(obj);
+                    if !yaw.is_finite() || !origin.iter().all(|v| v.is_finite()) {
                         continue;
                     }
                     let Some(model_name) = player.model_name(obj.model_index()) else { continue };
@@ -1225,27 +1199,10 @@ impl Sdl3Window {
                                 .map(|t| t.id)
                         });
                     }
-                    let (interp_origin, interp_yaw) = match prev.and_then(|p| p.objects.get(&num)) {
-                        Some(po) if po.model_index() == obj.model_index() && po.origin().iter().all(|v| v.is_finite()) => {
-                            let dist_sq = (obj_origin[0] - po.origin()[0]).powi(2)
-                                + (obj_origin[1] - po.origin()[1]).powi(2)
-                                + (obj_origin[2] - po.origin()[2]).powi(2);
-                            // Don't interpolate across teleports / respawns.
-                            if dist_sq < 256.0 * 256.0 {
-                                (
-                                    lerp_vec3(po.origin(), obj_origin, alpha),
-                                    lerp_angle_deg(po.angles()[1], obj.angles()[1], alpha),
-                                )
-                            } else {
-                                (obj_origin, obj.angles()[1])
-                            }
-                        }
-                        _ => (obj_origin, obj.angles()[1]),
-                    };
                     map.demo_entities.push(crate::frontend::map_view::DemoRenderEntity {
                         model_name: model_name.to_string(),
-                        origin: interp_origin,
-                        yaw: interp_yaw,
+                        origin,
+                        yaw,
                     });
                 }
             }

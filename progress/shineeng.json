@@ -452,7 +452,7 @@
       "evidence": [
         "docs/DEMOS-HANDOFF.md"
       ],
-      "notes": "SDM framing only; no client network message or snapshot decoding, no playback. Rejects negative and oversized messages rather than reproducing DLL error behavior."
+      "notes": "SDM framing feeds the native demo session. Rejects negative and oversized messages; live network receive remains outside this reader."
     },
     "0x1bd50": {
       "implementation": "candidate",
@@ -557,13 +557,16 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/demo/snapshot.rs::read"
+        "src/engine/demo/snapshot.rs::read",
+        "src/engine/demo.rs::frame",
+        "src/frontend/sdl3_window/mod.rs::update_demo"
       ],
       "evidence": [
         "src/engine/demo.rs::dispatcher_reaches_supplied_demo_snapshots_when_available",
+        "src/engine/demo.rs::player_holds_future_snapshots_until_their_recorded_time",
         "docs/DEMOS-HANDOFF.md"
       ],
-      "notes": "Partial bounded snapshots and 32-slot history; the native frontend uses player pose for experimental camera playback, but does not render snapshot entities or emulate stale-object-ring behavior."
+      "notes": "Bounded snapshots and 32-slot history feed native camera and rigid entity rendering. Transform interpolation uses queued lookahead; original timing and stale-object-ring behavior remain unverified."
     },
     "0x1ebe0": {
       "implementation": "candidate",
