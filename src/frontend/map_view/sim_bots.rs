@@ -2473,6 +2473,7 @@ impl LoadedMap {
                             + (t[2] - target_point[2]).powi(2)
                             > 24.0 * 24.0
                     });
+                    let mut preserved_walk_path = false;
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                         let path = match NavPathMode::from_env() {
                             NavPathMode::OgRecursive => {
@@ -2505,20 +2506,30 @@ impl LoadedMap {
                                 },
                             ),
                         };
-                        bot.active_nav_path = path;
-                        bot.nav_path_cursor = 0;
-                        bot.nav_path_target = Some(target_point);
-                        crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
-                            &self.bot_patrol_graph,
-                            &mut bot.active_nav_path,
-                            bot.nav_path_cursor,
-                        );
+                        if path.is_empty()
+                            && bot.active_pickup_target.is_none()
+                            && bot.patrol_target.is_some()
+                            && !bot.active_nav_path.is_empty()
+                        {
+                            // Do not clobber an active OB_Walk path when the higher-level
+                            // CTF/DOM target returns NO_TRACE (fixes 30 Hz path thrashing on PONR).
+                            preserved_walk_path = true;
+                        } else {
+                            bot.active_nav_path = path;
+                            bot.nav_path_cursor = 0;
+                            bot.nav_path_target = Some(target_point);
+                            crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
+                                &self.bot_patrol_graph,
+                                &mut bot.active_nav_path,
+                                bot.nav_path_cursor,
+                            );
+                        }
                     }
                     // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
                     // highest-index same-floor node within 256u with clear LOS so meandering
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                     // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
-                    if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
+                    if !preserved_walk_path && bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
                         let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
                         let mut safe_limit = bot.nav_path_cursor;
                         while safe_limit + 1 < bot.active_nav_path.len() {
@@ -2549,18 +2560,24 @@ impl LoadedMap {
                             }
                         }
                     }
-                    self.advance_nav_path_cursor(bot);
-                    let wp = bot
-                        .active_nav_path
-                        .get(bot.nav_path_cursor)
-                        .copied()
-                        .map(|wp| self.live_waypoint_position(wp));
+                    if !preserved_walk_path {
+                        self.advance_nav_path_cursor(bot);
+                    }
+                    let wp = if preserved_walk_path {
+                        None
+                    } else {
+                        bot.active_nav_path
+                            .get(bot.nav_path_cursor)
+                            .copied()
+                            .map(|wp| self.live_waypoint_position(wp))
+                    };
                     // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570`): when
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) returns no path, OG sets
                     // `*(short*)(this + 0xe96) = 0xffff` (nav-stuck) and returns 0 instead of
                     // falling back to cluster centroids or walking blindly across walls/lava.
                     match wp {
                         Some(p) => Some(p),
+                        None if preserved_walk_path => None,
                         None => {
                             let d_xy = (target_point[0] - bot.feet[0]).hypot(target_point[1] - bot.feet[1]);
                             let d_z = (target_point[2] - bot.feet[2]).abs();
