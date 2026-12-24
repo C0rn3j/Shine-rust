@@ -513,7 +513,6 @@ decompiler-warning,10062590,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100628f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10062940,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10062e40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10063830,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10063920,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10063e50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100642a0,Unknown calling convention -- yet parameter storage is locked
@@ -526,9 +525,7 @@ decompiler-warning,100646a0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10064760,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10064880,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10064df0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10065660,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100657a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10065ca0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10065d90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10066b60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10066d90,Globals starting with '_' overlap smaller symbols at the same address
@@ -1463,7 +1460,6 @@ decompiler-warning,101187d0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,10118c30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10118d00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10118ff0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10119470,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10119530,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10119560,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10119590,Globals starting with '_' overlap smaller symbols at the same address
@@ -3017,76 +3013,28 @@ placeholder-field,/ghidra-mcp/ShineSystemVtable+0:unknown_slots,"38 sites; examp
 placeholder-field,/ghidra-mcp/UIKeyBindingControl+0:unknown_000,"49 sites; examples [10040c46, 10040c54, 10040c91, 10040c9c, 10040cb8]"
 placeholder-field,/ghidra-mcp/UIWindow+324:<unnamed>,"11 sites; examples [10031d5b, 10031e80, 10034867, 1003488f, 100348ba]"
 placeholder-field,/ghidra-mcp/UIWindow+340:<unnamed>,"12 sites; examples [10027292, 1002805d, 1002a76d, 10030f63, 10037604]"
-pointer-cvar,10168798,g_cvar_hostname
-pointer-cvar,101687c0,g_cvar_net_showObjsEfficiency
-pointer-cvar,101687e8,g_cvar_net_publishmystatus
-pointer-cvar,10168810,g_cvar_net_crypt
-pointer-cvar,1016c380,g_cvar_cg_ShowInfo
-pointer-cvar,1016c3a8,g_cvar_cg_NoSound
-pointer-cvar,1016c798,g_cvar_cg_NoSplash
-pointer-cvar,1016db38,g_cvar_cg_NoFootSteps
-pointer-cvar,1016db60,g_cvar_cg_ErrorDecay
-pointer-cvar,1016db88,g_cvar_cg_NoPredict
-pointer-cvar,1016dbb0,g_cvar_cg_NoPredictItems
-pointer-cvar,1016dd40,g_cvar_v_writeavi
-pointer-cvar,1016e680,g_cvar_cl_Name
-pointer-cvar,1016e6a8,g_cvar_cl_Color
-pointer-cvar,1016e6d0,g_cvar_cl_Model
-pointer-cvar,1016e720,g_cvar_cl_IdentityTarget
-pointer-cvar,1016e748,g_cvar_cl_CrosshaireType
-pointer-cvar,1016e770,g_cvar_cl_CrosshaireSize
-pointer-cvar,1016e798,g_cvar_cl_Menu
-pointer-cvar,1016e7c0,g_cvar_cl_Console
-pointer-cvar,1016e7e8,g_cvar_cl_ShowNet
-pointer-cvar,1016e810,g_cvar_cl_MaxPackets
-pointer-cvar,1016e838,g_cvar_cl_TimeNudge
-pointer-cvar,1016e860,g_cvar_cl_TimeOut
-pointer-cvar,1016e888,g_cvar_cl_PacketDup
 pointer-cvar,1016e8b0,g_cvar_cl_Stereo_Separation
 pointer-cvar,1016ee08,g_cvar_cl_upspeed
 pointer-cvar,1016ee30,g_cvar_cl_forwardspeed
 pointer-cvar,1016ee58,g_cvar_cl_backspeed
 pointer-cvar,1016ee80,g_cvar_cl_sidespeed
-pointer-cvar,1016eea8,g_cvar_cl_alwaysrun
 pointer-cvar,1016eed0,g_cvar_cl_movespeedkey
-pointer-cvar,1016eef8,g_cvar_cl_yawspeed
-pointer-cvar,1016ef20,g_cvar_cl_pitchspeed
 pointer-cvar,1016ef48,g_cvar_cl_anglespeedkey
-pointer-cvar,10172920,g_cvar_fov
-pointer-cvar,10172948,g_cvar_scr_centertime
-pointer-cvar,10172970,g_cvar_scr_showpause
-pointer-cvar,10172998,g_cvar_scr_printspeed
 pointer-cvar,101729c0,g_cvar_scr_drawinterface
 pointer-cvar,101729e8,g_cvar_scr_printrenderstatus
-pointer-cvar,10172a10,g_cvar_scr_drawfps
 pointer-cvar,10172a38,g_cvar_scr_GraphVelocity
 pointer-cvar,10172a60,g_cvar_scr_GraphFrameTime
-pointer-cvar,10172a88,g_cvar_scr_GraphNet
-pointer-cvar,10172ab0,g_cvar_scr_GraphNetScale
 pointer-cvar,101733e8,g_cvar_sv_maxvelocity
 pointer-cvar,10173410,g_cvar_sv_gravity
 pointer-cvar,10173438,g_cvar_sv_Speed
 pointer-cvar,10173460,g_cvar_sv_nostep
 pointer-cvar,10173488,g_cvar_sv_laddercontrol
 pointer-cvar,101734b0,g_cvar_sv_floor_stopvelocity
-pointer-cvar,101735d0,g_cvar_sv_Inactivity
 pointer-cvar,10173818,g_cvar_sv_RuleProfile
 pointer-cvar,10173840,g_cvar_sv_RuleTask
 pointer-cvar,10173868,g_cvar_sv_RuleTaskNum
 pointer-cvar,10173890,g_cvar_sv_RuleModGame
-pointer-cvar,10173958,g_cvar_g_friendlyFire
 pointer-cvar,10173980,g_cvar_g_forceRespawn
-pointer-cvar,101739a8,g_cvar_g_weaponsStay
-pointer-cvar,101739d0,g_cvar_g_fallingDamage
-pointer-cvar,101739f8,g_cvar_g_sameMap
-pointer-cvar,10173a20,g_cvar_g_dropableItems
-pointer-cvar,10173a48,g_cvar_g_allowPowerups
-pointer-cvar,101746e0,g_cvar_sv_numplayers
-pointer-cvar,10174708,g_cvar_sv_NoPhysics
-pointer-cvar,10174730,g_cvar_sv_maxRate
-pointer-cvar,10174758,g_cvar_sv_timeout
-pointer-cvar,10174780,g_cvar_sv_loadtimeout
-pointer-cvar,101747d0,g_cvar_sv_PrecacheModels
 pointer-cvar,10176cc0,g_cvar_w_blaster_speed
 pointer-cvar,10176d28,g_cvar_w_grenade_damage
 pointer-cvar,10176d50,g_cvar_w_grenade_damage_radius
@@ -3101,23 +3049,8 @@ pointer-cvar,1017d088,g_cvar_ai_trace_stats
 pointer-cvar,1017d0b0,g_cvar_ai_write_bot_log
 pointer-cvar,1017d0d8,g_cvar_ai_accuracy_correct
 pointer-cvar,1017d100,g_cvar_ai_create_debug_markers
-pointer-cvar,1017d128,g_cvar_ai_event_logout
-pointer-cvar,1017d150,g_cvar_ai_sentence_logout
-pointer-cvar,1017d178,g_cvar_ai_objective_logout
-pointer-cvar,1017d1a0,g_cvar_ai_create_MGM_links
-pointer-cvar,1017d1c8,g_cvar_ai_write_bot_output
-pointer-cvar,1017d1f0,g_cvar_ai_write_bot_errors
-pointer-cvar,1017d218,g_cvar_ai_ophistory
 pointer-cvar,1017d240,g_cvar_ai_fasttrace
 pointer-cvar,10188ac8,g_cvar_new_game_test
-pointer-cvar,10189a50,g_cvar_i_Respawn_Armor
-pointer-cvar,10189a78,g_cvar_i_Team_Weapon
-pointer-cvar,10189aa0,g_cvar_i_Respawn_Health
-pointer-cvar,10189ac8,g_cvar_i_Respawn_Ammo
-pointer-cvar,10189af0,g_cvar_i_Respawn_Holdable
-pointer-cvar,10189b18,g_cvar_i_Respawn_Megalealth
-pointer-cvar,10189b40,g_cvar_i_Respawn_MediPack
-pointer-cvar,10189b68,g_cvar_i_Respawn_PowerUp
 pointer-cvar,10189b90,g_cvar_i_Respawn_Weapon
 pointer-cvar,10189bb8,g_cvar_i_Respawn_RLauncher
 pointer-cvar,10189be0,g_cvar_i_Respawn_Sonic
@@ -3138,87 +3071,29 @@ pointer-cvar,101906a0,g_cvar_w_pistol_kick
 pointer-cvar,101906c8,g_cvar_w_pistol_hspread
 pointer-cvar,101906f0,g_cvar_w_pistol_vspread
 pointer-cvar,10190718,g_cvar_w_hyperblaster_damage
-pointer-cvar,10190740,g_cvar_w_hyperblaster_kick
 pointer-cvar,10190768,g_cvar_w_sonic_shot_size
-pointer-cvar,10190790,g_cvar_w_max_lead_dist
-pointer-cvar,101907b8,g_cvar_w_lead_dist_factor
-pointer-cvar,101907e0,g_cvar_w_run_spread
 pointer-cvar,10191460,g_cvar_pl_jump_speed
 pointer-cvar,10191488,g_cvar_pl_maxairspeed
 pointer-cvar,101914b0,g_cvar_pl_maxspeed
 pointer-cvar,10191528,g_cvar_VirtuSphere
-pointer-cvar,10191550,g_cvar_VirtuSphere_smooth_move
 pointer-cvar,10191578,g_cvar_VirtuSphere_go_forward
 pointer-cvar,101915a0,g_cvar_pl_Friction
 pointer-cvar,101915c8,g_cvar_pl_WaterFriction
 pointer-cvar,101915f0,g_cvar_pl_FlightFriction
 pointer-cvar,10191618,g_cvar_pl_StopSpeed
-pointer-cvar,10191640,g_cvar_pl_DuckScale
 pointer-cvar,10191668,g_cvar_pl_SwimScale
-pointer-cvar,10191690,g_cvar_pl_WadeScale
-pointer-cvar,101916b8,g_cvar_pl_maxladderspeed
-pointer-cvar,101916e0,g_cvar_pl_maxladder_h_speed
-pointer-cvar,10191708,g_cvar_pl_ladder_h_deccel
 pointer-cvar,10191730,g_cvar_pl_Accelerate
 pointer-cvar,10191758,g_cvar_pl_AirAccelerate
 pointer-cvar,10191780,g_cvar_pl_WaterAccelerate
 pointer-cvar,101917a8,g_cvar_pl_FlyAccelerate
-pointer-cvar,101917f8,g_cvar_pl_waterjump_factor
-pointer-cvar,10191be0,g_cvar_registered
-pointer-cvar,101930f0,g_cvar_m_filter
-pointer-cvar,10193588,g_cvar_joy_Name
-pointer-cvar,101935b0,g_cvar_joy_Pitch
-pointer-cvar,101935d8,g_cvar_joy_Advanced
-pointer-cvar,10193600,g_cvar_joy_advaxisx
-pointer-cvar,10193628,g_cvar_joy_advaxisy
-pointer-cvar,10193650,g_cvar_joy_advaxisz
-pointer-cvar,10193678,g_cvar_joy_advaxisr
-pointer-cvar,101936a0,g_cvar_joy_advaxisu
-pointer-cvar,101936c8,g_cvar_joy_advaxisv
-pointer-cvar,101936f0,g_cvar_joy_ForwardThreshold
-pointer-cvar,10193718,g_cvar_joy_SideThreshold
-pointer-cvar,10193740,g_cvar_joy_PitchThreshold
-pointer-cvar,10193790,g_cvar_joy_ForwardSensitivity
-pointer-cvar,101937b8,g_cvar_joy_SideSensitivity
-pointer-cvar,101937e0,g_cvar_joy_PitchSensitivity
-pointer-cvar,10193808,g_cvar_joy_YawSensitivity
-pointer-cvar,10193830,g_cvar_joy_wwhack1
-pointer-cvar,10193858,g_cvar_joy_wwhack2
-pointer-cvar,10193ba0,g_cvar_vr_tracker_dll_name
-pointer-cvar,10193bc8,g_cvar_vr_tracker_server_name
-pointer-cvar,10193bf0,g_cvar_vr_tracker_head_port_name
-pointer-cvar,10193c18,g_cvar_vr_tracker_weapon_port_name
-pointer-cvar,101970f8,g_cvar_FilterTime
-pointer-cvar,10197120,g_cvar_Log
-pointer-cvar,10197148,g_cvar_ShowActivate
-pointer-cvar,10197170,g_cvar_ShowTrace
-pointer-cvar,10197198,g_cvar_fpu_precision
 pointer-cvar,101971c0,g_cvar_maxFPS
 pointer-cvar,101971e8,g_cvar_FragLimit
 pointer-cvar,10197210,g_cvar_CaptureLimit
 pointer-cvar,10197238,g_cvar_TimeLimit
-pointer-cvar,10197260,g_cvar_TeamPlay
 pointer-cvar,10197288,g_cvar_PointsOfVictory
-pointer-cvar,101972b0,g_cvar_Rate
-pointer-cvar,101972d8,g_cvar_Snaps
-pointer-cvar,10197300,g_cvar_NoExit
 pointer-cvar,10197328,g_cvar_Developer
-pointer-cvar,10197350,g_cvar_Skill
-pointer-cvar,10197378,g_cvar_Pausable
-pointer-cvar,101973a0,g_cvar_temp1
-pointer-cvar,101973c8,g_cvar_write_orgs
-pointer-cvar,101973f0,g_cvar_Intro_played
-pointer-cvar,10198d98,g_cvar_con_ScreenStatFont
-pointer-cvar,10198dc0,g_cvar_con_Enable
-pointer-cvar,10199490,g_cvar_vid_XPos
-pointer-cvar,101994b8,g_cvar_vid_YPos
 pointer-cvar,101994e0,g_cvar_vid_Width
 pointer-cvar,10199508,g_cvar_vid_Height
-pointer-cvar,10199530,g_cvar_vid_ColorDepth
-pointer-cvar,10199558,g_cvar_vid_AlphaDepth
-pointer-cvar,10199580,g_cvar_vid_ZDepth
-pointer-cvar,101995a8,g_cvar_vid_StencilDepth
-pointer-cvar,101995d0,g_cvar_vid_FullScreen
 register-or-stack,10001990,extraout_ST0
 register-or-stack,10001c7c,unaff_EBP
 register-or-stack,10001cc0,extraout_ST0

@@ -25,7 +25,7 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,647 | 773 |
+| RE priority `review` | 2,646 | 773 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | 17 | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
@@ -33,7 +33,7 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | `untyped-this` | 929 | 199 |
 | `undefined-return` | 1,637 | 955 |
 | `generic-parameter` | 762 | 271 |
-| `pointer-cvar` / `undefined-global` | 202 / 105 | 49 / 18 |
+| `pointer-cvar` / `undefined-global` | 81 / 105 | 17 / 18 |
 | `missing-callback` | 362 | 21 |
 | `shadowed-global` / `global-prefix` | 2 / 5 | 3 / 2 |
 | `fallthrough` / `comment-*` errors | **0** | **0** |
@@ -183,7 +183,7 @@ Do not spend turns trying to "fix" these:
   (1,637 `ShineEng`, 955 `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
-- [ ] Type `pointer-cvar` (202 `ShineEng`, 49 `RendOGL`) and `undefined-global`
+- [ ] Type `pointer-cvar` (81 `ShineEng`, 17 `RendOGL`) and `undefined-global`
   (105 `ShineEng`, 18 `RendOGL`) entries; clean remaining `global-prefix`
   (5 / 2) and `shadowed-global` (2 / 3) warnings.
 - [ ] Classify remaining `missing-callback` candidates (362 `ShineEng`, 21

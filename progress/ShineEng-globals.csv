@@ -458,10 +458,10 @@ address,rva,name,type,size,xref_count,comment
 10168750,168750,g_connectSendScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,1,
 10168768,168768,g_connectPollScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,1,
 10168780,168780,g_masterListRequestScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,1,
-10168798,168798,g_cvar_hostname,/pointer,4,1,
-101687c0,1687c0,g_cvar_net_showObjsEfficiency,/pointer,4,1,
-101687e8,1687e8,g_cvar_net_publishmystatus,/pointer,4,5,
-10168810,168810,g_cvar_net_crypt,/pointer,4,3,
+10168798,168798,g_cvar_hostname,/ghidra-mcp/ShineConsoleVariable,40,1,
+101687c0,1687c0,g_cvar_net_showObjsEfficiency,/ghidra-mcp/ShineConsoleVariable,40,1,
+101687e8,1687e8,g_cvar_net_publishmystatus,/ghidra-mcp/ShineConsoleVariable,40,5,
+10168810,168810,g_cvar_net_crypt,/ghidra-mcp/ShineConsoleVariable,40,3,
 10169698,169698,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 101696a8,1696a8,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,206,.PAD RTTI Type Descriptor
 101696b8,1696b8,_Format_101696b8,/char *,4,203,_Format parameter of fscanf\n\n_Format parameter of fprintf\n\n_Format parameter of sscanf\n\n_Format parameter of sprintf\n
@@ -476,10 +476,10 @@ address,rva,name,type,size,xref_count,comment
 1016a6b8,16a6b8,g_cvar_cg_NoMarks,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_NoMarks (disables surface decal marks when non-zero).
 1016c300,16c300,_Str2_1016c300,/char *,4,1,_Str2 parameter of _stricmp\n
 1016c310,16c310,_Str2_1016c310,/char *,4,1,_Str2 parameter of _stricmp\n
-1016c380,16c380,g_cvar_cg_ShowInfo,/pointer,4,1,
-1016c3a8,16c3a8,g_cvar_cg_NoSound,/pointer,4,1,
+1016c380,16c380,g_cvar_cg_ShowInfo,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016c3a8,16c3a8,g_cvar_cg_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c56c,16c56c,_Mode_1016c56c,/char *,4,31,_Mode parameter of fopen\n
-1016c798,16c798,g_cvar_cg_NoSplash,/pointer,4,1,
+1016c798,16c798,g_cvar_cg_NoSplash,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016c7c0,16c7c0,g_cvar_cg_NoShadows,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable cg_NoShadows (disables ground ShadowMark projection when non-zero).
 1016c878,16c878,g_sAnimDesc_CL3P_Switch_Pistol_Holster,/ghidra-mcp/CClientAnimDescriptor,36,1,"Client 3P switching_pistol holster descriptor: frames 0..9 (0.297s), flags 0x21, slot 2, completion ClientOnWeaponHolsterAnimComplete."
 1016c8a0,16c8a0,g_sAnimDesc_CL3P_Switch_Pistol_Draw,/ghidra-mcp/CClientAnimDescriptor,36,1,"Client 3P switching_pistol draw descriptor: frames 9..20 (0.363s), flags 0x21, slot 2, completion ClientOnWeaponDrawAnimComplete."
@@ -569,15 +569,15 @@ address,rva,name,type,size,xref_count,comment
 1016da48,16da48,g_cvar_cg_Blood,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable cg_Blood (enables blood/oil effects: BloodExplode, BloodMark, BloodFlow, gibs)."
 1016da70,16da70,g_cvar_cg_Gibs,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cg_Gibs (enables player gibs on gib death when cg_Blood is also non-zero).
 1016da98,16da98,g_aClient_gib_media_ids,/int[16],64,3,"2x8 table of gib model media IDs: row 0 = human gibs (0x18..0x1c, 0x54), row 1 = lr300 robot gibs (0x4e..0x53)."
-1016db38,16db38,g_cvar_cg_NoFootSteps,/pointer,4,1,
-1016db60,16db60,g_cvar_cg_ErrorDecay,/pointer,4,1,
-1016db88,16db88,g_cvar_cg_NoPredict,/pointer,4,1,
-1016dbb0,16dbb0,g_cvar_cg_NoPredictItems,/pointer,4,1,
+1016db38,16db38,g_cvar_cg_NoFootSteps,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016db60,16db60,g_cvar_cg_ErrorDecay,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016db88,16db88,g_cvar_cg_NoPredict,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016dbb0,16dbb0,g_cvar_cg_NoPredictItems,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016dca0,16dca0,g_cvar_v_ThirdPerson,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPerson (default ""0""). Enables third-person chase camera when non-zero."
 1016dcc8,16dcc8,g_cvar_v_ThirdPersonAngle,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPersonAngle (default ""0""). Horizontal orbit angle offset in degrees for third-person camera."
 1016dcf0,16dcf0,g_cvar_v_ThirdPersonRange,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_ThirdPersonRange (default ""50""). Chase distance in world units for third-person camera."
 1016dd18,16dd18,g_cvar_v_DrawGun,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_DrawGun controlling whether the first-person viewmodel is rendered.
-1016dd40,16dd40,g_cvar_v_writeavi,/pointer,4,1,
+1016dd40,16dd40,g_cvar_v_writeavi,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016dd68,16dd68,g_cvar_v_fov,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_fov (default ""90""). Base horizontal field of view in degrees."
 1016dd90,16dd90,g_cvar_v_zoomfov,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable v_zoomfov (default ""22""). Horizontal field of view in degrees when zoomed."
 1016ddb8,16ddb8,g_cvar_v_Gun_X,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable v_Gun_X controlling viewmodel forward offset.
@@ -598,20 +598,20 @@ address,rva,name,type,size,xref_count,comment
 1016e15c,16e15c,g_afShockwave_dir_table,/float[150],600,2,50 spherical 3D direction vectors used by ClientSpawnDirectionalMovingEffectObjects (ShockWave.ses burst).
 1016e3d8,16e3d8,g_afRadial_trail_ring_points,/float[28],112,6,"14-point unit circle table (x, y pairs) used for radial triangle-fan cones in ClientDrawObjectRadialEffect and ClientDrawProjectileRadialEffect."
 1016e61c,16e61c,g_szShockWaveObjectAssert,/string,5,1,
-1016e680,16e680,g_cvar_cl_Name,/pointer,4,1,
-1016e6a8,16e6a8,g_cvar_cl_Color,/pointer,4,1,
-1016e6d0,16e6d0,g_cvar_cl_Model,/pointer,4,1,
+1016e680,16e680,g_cvar_cl_Name,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e6a8,16e6a8,g_cvar_cl_Color,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e6d0,16e6d0,g_cvar_cl_Model,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016e6f8,16e6f8,g_cvar_cl_AutoSwitch,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable cl_AutoSwitch controlling automatic weapon switch on weapon pickup.
-1016e720,16e720,g_cvar_cl_IdentityTarget,/pointer,4,1,
-1016e748,16e748,g_cvar_cl_CrosshaireType,/pointer,4,1,
-1016e770,16e770,g_cvar_cl_CrosshaireSize,/pointer,4,1,
-1016e798,16e798,g_cvar_cl_Menu,/pointer,4,2,
-1016e7c0,16e7c0,g_cvar_cl_Console,/pointer,4,2,
-1016e7e8,16e7e8,g_cvar_cl_ShowNet,/pointer,4,1,
-1016e810,16e810,g_cvar_cl_MaxPackets,/pointer,4,2,
-1016e838,16e838,g_cvar_cl_TimeNudge,/pointer,4,1,
-1016e860,16e860,g_cvar_cl_TimeOut,/pointer,4,1,
-1016e888,16e888,g_cvar_cl_PacketDup,/pointer,4,2,
+1016e720,16e720,g_cvar_cl_IdentityTarget,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e748,16e748,g_cvar_cl_CrosshaireType,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e770,16e770,g_cvar_cl_CrosshaireSize,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e798,16e798,g_cvar_cl_Menu,/ghidra-mcp/ShineConsoleVariable,40,2,
+1016e7c0,16e7c0,g_cvar_cl_Console,/ghidra-mcp/ShineConsoleVariable,40,2,
+1016e7e8,16e7e8,g_cvar_cl_ShowNet,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e810,16e810,g_cvar_cl_MaxPackets,/ghidra-mcp/ShineConsoleVariable,40,2,
+1016e838,16e838,g_cvar_cl_TimeNudge,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e860,16e860,g_cvar_cl_TimeOut,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016e888,16e888,g_cvar_cl_PacketDup,/ghidra-mcp/ShineConsoleVariable,40,2,
 1016e8b0,16e8b0,g_cvar_cl_Stereo_Separation,/pointer,4,1,
 1016e8bc,16e8bc,g_flStereo_eye_separation,/float,4,2,Stereo camera eye separation distance used in ClientGameUpdateFrame (0x1000c460) when g_nStereo_enabled != 0.
 1016e8c0,16e8c0,g_nStereo_enabled,/int,4,1,Enables 2-pass stereo rendering in ClientGameUpdateFrame (0x1000c460) with +/-0.5*g_flStereo_eye_separation offset.
@@ -626,11 +626,11 @@ address,rva,name,type,size,xref_count,comment
 1016ee64,16ee64,g_flClBackSpeed,/float,4,2,
 1016ee80,16ee80,g_cvar_cl_sidespeed,/pointer,4,1,
 1016ee8c,16ee8c,g_flClSideSpeed,/float,4,10,
-1016eea8,16eea8,g_cvar_cl_alwaysrun,/pointer,4,1,
+1016eea8,16eea8,g_cvar_cl_alwaysrun,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016eed0,16eed0,g_cvar_cl_movespeedkey,/pointer,4,1,
 1016eedc,16eedc,g_flClMoveSpeedKey,/float,4,8,
-1016eef8,16eef8,g_cvar_cl_yawspeed,/pointer,4,1,
-1016ef20,16ef20,g_cvar_cl_pitchspeed,/pointer,4,1,
+1016eef8,16eef8,g_cvar_cl_yawspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
+1016ef20,16ef20,g_cvar_cl_pitchspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
 1016ef48,16ef48,g_cvar_cl_anglespeedkey,/pointer,4,1,
 1016ef54,16ef54,g_flClAngleSpeedKey,/float,4,3,
 1016f740,16f740,g_flScoreboard_pulse_alpha,/float,4,5,Scoreboard pulse scalar oscillating between 0.2 and 1.0 by 0.005 per frame.
@@ -650,21 +650,21 @@ address,rva,name,type,size,xref_count,comment
 10172524,172524,_Mode_10172524,/char *,4,11,_Mode parameter of fopen\n
 101728d4,1728d4,_Format_101728d4,/char *,4,5,_Format parameter of fprintf\n\n_Format parameter of sprintf\n
 101728f8,1728f8,g_cvar_viewsize,/ghidra-mcp/ShineConsoleVariable,40,3,"Console variable viewsize (default ""100""). Viewport percentage clamped to 30..100."
-10172920,172920,g_cvar_fov,/pointer,4,1,
-10172948,172948,g_cvar_scr_centertime,/pointer,4,1,
-10172970,172970,g_cvar_scr_showpause,/pointer,4,1,
-10172998,172998,g_cvar_scr_printspeed,/pointer,4,1,
+10172920,172920,g_cvar_fov,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172948,172948,g_cvar_scr_centertime,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172970,172970,g_cvar_scr_showpause,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172998,172998,g_cvar_scr_printspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
 101729c0,1729c0,g_cvar_scr_drawinterface,/pointer,4,1,
 101729d0,1729d0,g_nDraw_hud_enabled,/int,4,2,Controls ClientDrawHudAndHandleMenus() in RenderGameFrame (0x100460a0) and ClientRenderFrameLayers (0x100466a0).
 101729e8,1729e8,g_cvar_scr_printrenderstatus,/pointer,4,1,
 101729f8,1729f8,g_nDraw_render_overlay,/int,4,2,"When non-zero, calls g_pIRender3D vtable slot +0x5c in RenderGameFrame (0x100460a0) and ClientRenderFrameLayers (0x100466a0)."
-10172a10,172a10,g_cvar_scr_drawfps,/pointer,4,1,
+10172a10,172a10,g_cvar_scr_drawfps,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172a38,172a38,g_cvar_scr_GraphVelocity,/pointer,4,2,
 10172a48,172a48,g_nCvar_scr_GraphVelocity,/undefined4,4,4,
 10172a60,172a60,g_cvar_scr_GraphFrameTime,/pointer,4,2,
 10172a70,172a70,g_nCvar_scr_GraphFrameTime,/undefined4,4,2,
-10172a88,172a88,g_cvar_scr_GraphNet,/pointer,4,1,
-10172ab0,172ab0,g_cvar_scr_GraphNetScale,/pointer,4,1,
+10172a88,172a88,g_cvar_scr_GraphNet,/ghidra-mcp/ShineConsoleVariable,40,1,
+10172ab0,172ab0,g_cvar_scr_GraphNetScale,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172ca0,172ca0,g_cvar_s_NoSound,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172cc8,172cc8,g_cvar_s_NoMusic,/ghidra-mcp/ShineConsoleVariable,40,1,
 10172cf0,172cf0,g_cvar_s_Frequency,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -690,7 +690,7 @@ address,rva,name,type,size,xref_count,comment
 10173460,173460,g_cvar_sv_nostep,/pointer,4,1,
 10173488,173488,g_cvar_sv_laddercontrol,/pointer,4,1,
 101734b0,1734b0,g_cvar_sv_floor_stopvelocity,/pointer,4,1,
-101735d0,1735d0,g_cvar_sv_Inactivity,/pointer,4,1,
+101735d0,1735d0,g_cvar_sv_Inactivity,/ghidra-mcp/ShineConsoleVariable,40,1,
 10173804,173804,g_pszSvGameType,/char *,4,7,"Current sv_GameType string pointer (read by GameRulesSelectGameTypeAndTask and AICallback_EE_Main_Think; compared against ""sex"")."
 10173818,173818,g_cvar_sv_RuleProfile,/pointer,4,3,
 1017382c,17382c,g_pszSvRuleProfile,/char *,4,1,
@@ -704,22 +704,22 @@ address,rva,name,type,size,xref_count,comment
 101738e0,1738e0,g_cvar_sv_ScoreRed,/ghidra-mcp/ShineConsoleVariable,40,7,"Red team score. Reset at 1004f17a, incremented in Domination by 10007910; checked by 100516a0."
 10173908,173908,g_cvar_sv_DomStat,/ghidra-mcp/ShineConsoleVariable,40,5,sv_DomStat packs two ownership bits per reverse spawn index. x86 shift wraps after 16; conversion through float may lose low bits. Scoring uses entity owners directly.
 10173930,173930,g_cvar_sv_DomPoints,/ghidra-mcp/ShineConsoleVariable,40,6,sv_DomPoints counts spawns in Domination; DM reuses it for top frags. The scoring loop counts actual list entries.
-10173958,173958,g_cvar_g_friendlyFire,/pointer,4,1,
+10173958,173958,g_cvar_g_friendlyFire,/ghidra-mcp/ShineConsoleVariable,40,1,
 10173980,173980,g_cvar_g_forceRespawn,/pointer,4,1,
 1017398c,17398c,g_flAuto_respawn_delay,/float,4,2,
-101739a8,1739a8,g_cvar_g_weaponsStay,/pointer,4,1,
-101739d0,1739d0,g_cvar_g_fallingDamage,/pointer,4,1,
-101739f8,1739f8,g_cvar_g_sameMap,/pointer,4,1,
-10173a20,173a20,g_cvar_g_dropableItems,/pointer,4,1,
-10173a48,173a48,g_cvar_g_allowPowerups,/pointer,4,1,
+101739a8,1739a8,g_cvar_g_weaponsStay,/ghidra-mcp/ShineConsoleVariable,40,1,
+101739d0,1739d0,g_cvar_g_fallingDamage,/ghidra-mcp/ShineConsoleVariable,40,1,
+101739f8,1739f8,g_cvar_g_sameMap,/ghidra-mcp/ShineConsoleVariable,40,1,
+10173a20,173a20,g_cvar_g_dropableItems,/ghidra-mcp/ShineConsoleVariable,40,1,
+10173a48,173a48,g_cvar_g_allowPowerups,/ghidra-mcp/ShineConsoleVariable,40,1,
 10174258,174258,_Str2_10174258,/char *,4,1,_Str2 parameter of _stricmp\n
-101746e0,1746e0,g_cvar_sv_numplayers,/pointer,4,1,
-10174708,174708,g_cvar_sv_NoPhysics,/pointer,4,1,
-10174730,174730,g_cvar_sv_maxRate,/pointer,4,2,
-10174758,174758,g_cvar_sv_timeout,/pointer,4,1,
-10174780,174780,g_cvar_sv_loadtimeout,/pointer,4,1,
+101746e0,1746e0,g_cvar_sv_numplayers,/ghidra-mcp/ShineConsoleVariable,40,1,
+10174708,174708,g_cvar_sv_NoPhysics,/ghidra-mcp/ShineConsoleVariable,40,1,
+10174730,174730,g_cvar_sv_maxRate,/ghidra-mcp/ShineConsoleVariable,40,2,
+10174758,174758,g_cvar_sv_timeout,/ghidra-mcp/ShineConsoleVariable,40,1,
+10174780,174780,g_cvar_sv_loadtimeout,/ghidra-mcp/ShineConsoleVariable,40,1,
 101747a8,1747a8,g_cvar_sv_weaponstay,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable sv_weaponstay controlling whether picked-up weapons remain on the map.
-101747d0,1747d0,g_cvar_sv_PrecacheModels,/pointer,4,1,
+101747d0,1747d0,g_cvar_sv_PrecacheModels,/ghidra-mcp/ShineConsoleVariable,40,1,
 10174ba4,174ba4,_Mode_10174ba4,/char *,4,4,_Mode parameter of fopen\n
 10174bf0,174bf0,_Format_10174bf0,/char *,4,2,_Format parameter of sprintf\n
 10174c2c,174c2c,_Str2_10174c2c,/char *,4,1,_Str2 parameter of _stricmp\n
@@ -787,13 +787,13 @@ address,rva,name,type,size,xref_count,comment
 1017d0e8,17d0e8,g_nAiAccuracyCorrect,/int,4,1,
 1017d100,17d100,g_cvar_ai_create_debug_markers,/pointer,4,1,
 1017d110,17d110,g_nAiCreateDebugMarkers,/int,4,1,
-1017d128,17d128,g_cvar_ai_event_logout,/pointer,4,1,
-1017d150,17d150,g_cvar_ai_sentence_logout,/pointer,4,1,
-1017d178,17d178,g_cvar_ai_objective_logout,/pointer,4,1,
-1017d1a0,17d1a0,g_cvar_ai_create_MGM_links,/pointer,4,1,
-1017d1c8,17d1c8,g_cvar_ai_write_bot_output,/pointer,4,1,
-1017d1f0,17d1f0,g_cvar_ai_write_bot_errors,/pointer,4,1,
-1017d218,17d218,g_cvar_ai_ophistory,/pointer,4,1,
+1017d128,17d128,g_cvar_ai_event_logout,/ghidra-mcp/ShineConsoleVariable,40,1,
+1017d150,17d150,g_cvar_ai_sentence_logout,/ghidra-mcp/ShineConsoleVariable,40,1,
+1017d178,17d178,g_cvar_ai_objective_logout,/ghidra-mcp/ShineConsoleVariable,40,1,
+1017d1a0,17d1a0,g_cvar_ai_create_MGM_links,/ghidra-mcp/ShineConsoleVariable,40,1,
+1017d1c8,17d1c8,g_cvar_ai_write_bot_output,/ghidra-mcp/ShineConsoleVariable,40,1,
+1017d1f0,17d1f0,g_cvar_ai_write_bot_errors,/ghidra-mcp/ShineConsoleVariable,40,1,
+1017d218,17d218,g_cvar_ai_ophistory,/ghidra-mcp/ShineConsoleVariable,40,1,
 1017d240,17d240,g_cvar_ai_fasttrace,/pointer,4,1,
 1017d250,17d250,g_nUseReachableTargetListSearch,/int,4,8,"When 0, bot pathfinders call SearchWaypointPathRecursive (0x100d1f10); when non-zero, they call FindReachableWaypointsForTargetList (0x100de0d0)."
 1017d280,17d280,g_aBuiltInAIProcedureTable,/ghidra-mcp/BuiltInAIProcedureEntry[153],1836,29,Null-terminated table of 152 built-in AI procedure callbacks (12B entries) scanned by FindOrCreateNamedAIProcedure (0x100d2730).
@@ -942,14 +942,14 @@ address,rva,name,type,size,xref_count,comment
 10189748,189748,g_sAnimDesc_SV3P_Firing_Hyperblaster_Loop,/ghidra-mcp/CClientAnimDescriptor,36,1,
 10189770,189770,g_sAnimDesc_SV3P_Firing_Sonic_Loop,/ghidra-mcp/CClientAnimDescriptor,36,1,
 10189798,189798,g_aPlayer_death_anim_descriptors,/ghidra-mcp/CClientAnimDescriptor[6],216,1,"Server-side 6-entry player death animation descriptor table indexed by bDeath_type (rand() % 6) in PlayerDie (0x10116d40).\nEntries (stride 0x24): [0] death_head_hit (0..61), [1] death_abdomen_hit (0..61, also referenced directly by DisconnectAndCleanupClientEntity 0x101179cc), [2] back_death1 (0..41), [3] blow_jump_back (0..41), [4] blow_jump_front2 (0..41), [5] twist_death4 (0..34).\nAll entries use dwFlags=0x4001, pCompletion_callback=SetEntityDeadFlagCompleted (0x10116b80), nSlot_index=1."
-10189a50,189a50,g_cvar_i_Respawn_Armor,/pointer,4,1,
-10189a78,189a78,g_cvar_i_Team_Weapon,/pointer,4,1,
-10189aa0,189aa0,g_cvar_i_Respawn_Health,/pointer,4,1,
-10189ac8,189ac8,g_cvar_i_Respawn_Ammo,/pointer,4,1,
-10189af0,189af0,g_cvar_i_Respawn_Holdable,/pointer,4,1,
-10189b18,189b18,g_cvar_i_Respawn_Megalealth,/pointer,4,1,
-10189b40,189b40,g_cvar_i_Respawn_MediPack,/pointer,4,1,
-10189b68,189b68,g_cvar_i_Respawn_PowerUp,/pointer,4,1,
+10189a50,189a50,g_cvar_i_Respawn_Armor,/ghidra-mcp/ShineConsoleVariable,40,1,
+10189a78,189a78,g_cvar_i_Team_Weapon,/ghidra-mcp/ShineConsoleVariable,40,1,
+10189aa0,189aa0,g_cvar_i_Respawn_Health,/ghidra-mcp/ShineConsoleVariable,40,1,
+10189ac8,189ac8,g_cvar_i_Respawn_Ammo,/ghidra-mcp/ShineConsoleVariable,40,1,
+10189af0,189af0,g_cvar_i_Respawn_Holdable,/ghidra-mcp/ShineConsoleVariable,40,1,
+10189b18,189b18,g_cvar_i_Respawn_Megalealth,/ghidra-mcp/ShineConsoleVariable,40,1,
+10189b40,189b40,g_cvar_i_Respawn_MediPack,/ghidra-mcp/ShineConsoleVariable,40,1,
+10189b68,189b68,g_cvar_i_Respawn_PowerUp,/ghidra-mcp/ShineConsoleVariable,40,1,
 10189b90,189b90,g_cvar_i_Respawn_Weapon,/pointer,4,1,
 10189bb8,189bb8,g_cvar_i_Respawn_RLauncher,/pointer,4,1,
 10189be0,189be0,g_cvar_i_Respawn_Sonic,/pointer,4,1,
@@ -973,12 +973,12 @@ address,rva,name,type,size,xref_count,comment
 101906f0,1906f0,g_cvar_w_pistol_vspread,/pointer,4,1,
 10190718,190718,g_cvar_w_hyperblaster_damage,/pointer,4,1,
 10190724,190724,g_flW_hyperblaster_damage,/undefined4,4,2,
-10190740,190740,g_cvar_w_hyperblaster_kick,/pointer,4,1,
+10190740,190740,g_cvar_w_hyperblaster_kick,/ghidra-mcp/ShineConsoleVariable,40,1,
 10190768,190768,g_cvar_w_sonic_shot_size,/pointer,4,1,
 10190778,190778,g_nW_sonic_shot_size,/int,4,5,w_sonic_shot_size integer ammo cost and firing threshold. DLL default 20; DMRules.scr sets 100.
-10190790,190790,g_cvar_w_max_lead_dist,/pointer,4,1,
-101907b8,1907b8,g_cvar_w_lead_dist_factor,/pointer,4,1,
-101907e0,1907e0,g_cvar_w_run_spread,/pointer,4,1,
+10190790,190790,g_cvar_w_max_lead_dist,/ghidra-mcp/ShineConsoleVariable,40,1,
+101907b8,1907b8,g_cvar_w_lead_dist_factor,/ghidra-mcp/ShineConsoleVariable,40,1,
+101907e0,1907e0,g_cvar_w_run_spread,/ghidra-mcp/ShineConsoleVariable,40,1,
 10190808,190808,g_sAnimDesc_VM_MachineGun_Draw,/ghidra-mcp/CClientAnimDescriptor,36,1,"MachineGun viewmodel draw descriptor: frames 88..58 (reversed), flags 0x802, flFrame_time *= 1.5, completion PlayMachineGunIdleAnim."
 10190830,190830,g_sAnimDesc_VM_MachineGun_Holster,/ghidra-mcp/CClientAnimDescriptor,36,1,"MachineGun viewmodel holster descriptor: frames 100..88 (reversed, 12 steps = 0.396s), flags 0x802, completion PlayWeaponChangeSoundAndClearPending."
 10190858,190858,g_sAnimDesc_VM_MachineGun_Idle,/ghidra-mcp/CClientAnimDescriptor,36,1,"MachineGun viewmodel idle descriptor: frame 20 looping (20..20), flags 0x802."
@@ -1044,7 +1044,7 @@ address,rva,name,type,size,xref_count,comment
 101914bc,1914bc,g_flPlayerMaxGroundSpeed,/float,4,29,"Runtime horizontal max ground/run speed (units/sec) used by player acceleration, walk move, jump height/arc clearance, rocket-jump scoring, projectile lead prediction, and bot navigation (29 read xrefs)."
 10191528,191528,g_cvar_VirtuSphere,/pointer,4,1,
 10191538,191538,g_nVirtuSphere_smooth_move,/int,4,6,"Integer value field (+0x10) of VirtuSphere_smooth_move cvar (0x10191528). When non-zero, PlayerSpectatorOrNoclipMove uses raw forward/side cmd instead of camera basis vectors."
-10191550,191550,g_cvar_VirtuSphere_smooth_move,/pointer,4,1,
+10191550,191550,g_cvar_VirtuSphere_smooth_move,/ghidra-mcp/ShineConsoleVariable,40,1,
 10191578,191578,g_cvar_VirtuSphere_go_forward,/pointer,4,1,
 10191588,191588,g_nVirtuSphere_go_forward,/int,4,5,"Integer value field (+0x10) of VirtuSphere_go_forward cvar (0x10191578). When non-zero, overrides horizontal wishdir with viewangles forward vector in movement functions including PlayerSpectatorOrNoclipMove."
 101915a0,1915a0,g_cvar_pl_Friction,/pointer,4,1,
@@ -1055,13 +1055,13 @@ address,rva,name,type,size,xref_count,comment
 101915fc,1915fc,g_flPl_FlightFriction,/float,4,1,pl_FlightFriction cvar numeric_value float applied during flight powerup (aPowerups[0] != 0) or nPm_type == 2 in PlayerApplyMovementFriction (0x1011f9f0).
 10191618,191618,g_cvar_pl_StopSpeed,/pointer,4,1,
 10191624,191624,g_flPl_StopSpeed,/float,4,4,pl_StopSpeed cvar numeric_value float floor for ground friction control speed in PlayerApplyMovementFriction (0x1011f9f0) and UpdatePlayerWalkMove.
-10191640,191640,g_cvar_pl_DuckScale,/pointer,4,1,
+10191640,191640,g_cvar_pl_DuckScale,/ghidra-mcp/ShineConsoleVariable,40,1,
 10191668,191668,g_cvar_pl_SwimScale,/pointer,4,1,
 10191674,191674,g_flPl_SwimScale,/float,4,2,pl_SwimScale cvar numeric_value float scaling max swim speed in PlayerFlyOrWaterMove (0x101207f0).
-10191690,191690,g_cvar_pl_WadeScale,/pointer,4,1,
-101916b8,1916b8,g_cvar_pl_maxladderspeed,/pointer,4,1,
-101916e0,1916e0,g_cvar_pl_maxladder_h_speed,/pointer,4,1,
-10191708,191708,g_cvar_pl_ladder_h_deccel,/pointer,4,1,
+10191690,191690,g_cvar_pl_WadeScale,/ghidra-mcp/ShineConsoleVariable,40,1,
+101916b8,1916b8,g_cvar_pl_maxladderspeed,/ghidra-mcp/ShineConsoleVariable,40,1,
+101916e0,1916e0,g_cvar_pl_maxladder_h_speed,/ghidra-mcp/ShineConsoleVariable,40,1,
+10191708,191708,g_cvar_pl_ladder_h_deccel,/ghidra-mcp/ShineConsoleVariable,40,1,
 10191730,191730,g_cvar_pl_Accelerate,/pointer,4,1,
 1019173c,19173c,g_flPl_Accelerate,/float,4,5,pl_Accelerate cvar numeric_value float used in ground movement acceleration and bot step/aim routines.
 10191758,191758,g_cvar_pl_AirAccelerate,/pointer,4,3,
@@ -1071,14 +1071,14 @@ address,rva,name,type,size,xref_count,comment
 101917a8,1917a8,g_cvar_pl_FlyAccelerate,/pointer,4,1,
 101917b4,1917b4,g_flPl_FlyAccelerate,/float,4,1,pl_FlyAccelerate cvar numeric_value float used in PlayerSpectatorOrNoclipMove (0x10120ac0).
 101917d0,1917d0,g_cvar_pl_smooth_move,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable pl_smooth_move: when non-zero (numeric_value at +0x0c, 0x101917dc), UpdatePlayerLegAnimDirection (0x1011fef0) smooths 8-way leg direction over a 24-sample history buffer in CPlayerState+0x498..0x67b."
-101917f8,1917f8,g_cvar_pl_waterjump_factor,/pointer,4,1,
+101917f8,1917f8,g_cvar_pl_waterjump_factor,/ghidra-mcp/ShineConsoleVariable,40,1,
 10191820,191820,g_flPlayerHullMinX,/float,4,3,
 10191824,191824,g_flPlayerHullMinY,/float,4,2,
 10191828,191828,g_flPlayerHullMinZ,/float,4,2,
 1019182c,19182c,g_flPlayerHullMaxX,/float,4,3,
 10191830,191830,g_flPlayerHullMaxY,/float,4,2,
 10191834,191834,g_flPlayerHullMaxZ,/float,4,4,
-10191be0,191be0,g_cvar_registered,/pointer,4,1,
+10191be0,191be0,g_cvar_registered,/ghidra-mcp/ShineConsoleVariable,40,1,
 10191edc,191edc,_Str2_10191edc,/char *,4,3,_Str2 parameter of _stricmp\n
 10191ee8,191ee8,_Str2_10191ee8,/char *,4,2,_Str2 parameter of _stricmp\n
 10191eec,191eec,_Str2_10191eec,/char *,4,3,_Str2 parameter of _stricmp\n
@@ -1095,34 +1095,34 @@ address,rva,name,type,size,xref_count,comment
 10192e60,192e60,lpClassName_10192e60,/winnt.h/LPCSTR,4,2,lpClassName parameter of CreateWindowExA\n
 10192ed0,192ed0,g_Cvar_swave_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10192ef8,192ef8,g_flSound_nominal_clip_dist,/float,4,2,Nominal sound attenuation clip distance (1000.0) used by SoftwareSoundMixerPlay
-101930f0,1930f0,g_cvar_m_filter,/pointer,4,1,
+101930f0,1930f0,g_cvar_m_filter,/ghidra-mcp/ShineConsoleVariable,40,1,
 10193118,193118,g_nApp_active,/int,4,9,Application active flag logged in RunEngineMainFrame (0x1013d710).
-10193588,193588,g_cvar_joy_Name,/pointer,4,2,
-101935b0,1935b0,g_cvar_joy_Pitch,/pointer,4,2,
-101935d8,1935d8,g_cvar_joy_Advanced,/pointer,4,2,
-10193600,193600,g_cvar_joy_advaxisx,/pointer,4,2,
-10193628,193628,g_cvar_joy_advaxisy,/pointer,4,2,
-10193650,193650,g_cvar_joy_advaxisz,/pointer,4,2,
-10193678,193678,g_cvar_joy_advaxisr,/pointer,4,2,
-101936a0,1936a0,g_cvar_joy_advaxisu,/pointer,4,2,
-101936c8,1936c8,g_cvar_joy_advaxisv,/pointer,4,2,
-101936f0,1936f0,g_cvar_joy_ForwardThreshold,/pointer,4,2,
-10193718,193718,g_cvar_joy_SideThreshold,/pointer,4,2,
-10193740,193740,g_cvar_joy_PitchThreshold,/pointer,4,2,
-10193790,193790,g_cvar_joy_ForwardSensitivity,/pointer,4,2,
-101937b8,1937b8,g_cvar_joy_SideSensitivity,/pointer,4,2,
-101937e0,1937e0,g_cvar_joy_PitchSensitivity,/pointer,4,2,
-10193808,193808,g_cvar_joy_YawSensitivity,/pointer,4,2,
-10193830,193830,g_cvar_joy_wwhack1,/pointer,4,2,
-10193858,193858,g_cvar_joy_wwhack2,/pointer,4,2,
+10193588,193588,g_cvar_joy_Name,/ghidra-mcp/ShineConsoleVariable,40,2,
+101935b0,1935b0,g_cvar_joy_Pitch,/ghidra-mcp/ShineConsoleVariable,40,2,
+101935d8,1935d8,g_cvar_joy_Advanced,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193600,193600,g_cvar_joy_advaxisx,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193628,193628,g_cvar_joy_advaxisy,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193650,193650,g_cvar_joy_advaxisz,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193678,193678,g_cvar_joy_advaxisr,/ghidra-mcp/ShineConsoleVariable,40,2,
+101936a0,1936a0,g_cvar_joy_advaxisu,/ghidra-mcp/ShineConsoleVariable,40,2,
+101936c8,1936c8,g_cvar_joy_advaxisv,/ghidra-mcp/ShineConsoleVariable,40,2,
+101936f0,1936f0,g_cvar_joy_ForwardThreshold,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193718,193718,g_cvar_joy_SideThreshold,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193740,193740,g_cvar_joy_PitchThreshold,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193790,193790,g_cvar_joy_ForwardSensitivity,/ghidra-mcp/ShineConsoleVariable,40,2,
+101937b8,1937b8,g_cvar_joy_SideSensitivity,/ghidra-mcp/ShineConsoleVariable,40,2,
+101937e0,1937e0,g_cvar_joy_PitchSensitivity,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193808,193808,g_cvar_joy_YawSensitivity,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193830,193830,g_cvar_joy_wwhack1,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193858,193858,g_cvar_joy_wwhack2,/ghidra-mcp/ShineConsoleVariable,40,2,
 10193b08,193b08,g_pNet_datagram_driver,/void *,4,17,Pointer to active high-level datagram network driver (defaults to 0x101a3320).
 10193b2c,193b2c,g_pNet_lan_driver,/void *,4,65,Pointer to active low-level LAN/Winsock network driver (defaults to 0x103b1a68).
 10193b50,193b50,g_cvar_vr_InitTracker,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable vr_InitTracker enabling head-tracker orientation override in ClientBuildCameraView.
 10193b78,193b78,g_cvar_vr_WeaponTracker,/ghidra-mcp/ShineConsoleVariable,40,2,Console variable vr_WeaponTracker enabling weapon-tracker orientation override in ClientBuildCameraView.
-10193ba0,193ba0,g_cvar_vr_tracker_dll_name,/pointer,4,2,
-10193bc8,193bc8,g_cvar_vr_tracker_server_name,/pointer,4,2,
-10193bf0,193bf0,g_cvar_vr_tracker_head_port_name,/pointer,4,2,
-10193c18,193c18,g_cvar_vr_tracker_weapon_port_name,/pointer,4,2,
+10193ba0,193ba0,g_cvar_vr_tracker_dll_name,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193bc8,193bc8,g_cvar_vr_tracker_server_name,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193bf0,193bf0,g_cvar_vr_tracker_head_port_name,/ghidra-mcp/ShineConsoleVariable,40,2,
+10193c18,193c18,g_cvar_vr_tracker_weapon_port_name,/ghidra-mcp/ShineConsoleVariable,40,2,
 10194340,194340,g_Cvar_ds_MixAhead,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194368,194368,g_cvar_ds_PrimaryBuffer,/ghidra-mcp/ShineConsoleVariable,40,1,
 10194390,194390,g_cvar_ds_OnlyHW,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -1155,11 +1155,11 @@ address,rva,name,type,size,xref_count,comment
 10196550,196550,g_cvar_a3d_FogEq,/ghidra-mcp/ShineConsoleVariable,40,1,
 10196578,196578,g_cvar_a3d_WaterEq,/ghidra-mcp/ShineConsoleVariable,40,1,
 101965a0,1965a0,g_cvar_a3d_HardwareOnly,/ghidra-mcp/ShineConsoleVariable,40,1,
-101970f8,1970f8,g_cvar_FilterTime,/pointer,4,1,
-10197120,197120,g_cvar_Log,/pointer,4,1,
-10197148,197148,g_cvar_ShowActivate,/pointer,4,1,
-10197170,197170,g_cvar_ShowTrace,/pointer,4,1,
-10197198,197198,g_cvar_fpu_precision,/pointer,4,1,
+101970f8,1970f8,g_cvar_FilterTime,/ghidra-mcp/ShineConsoleVariable,40,1,
+10197120,197120,g_cvar_Log,/ghidra-mcp/ShineConsoleVariable,40,1,
+10197148,197148,g_cvar_ShowActivate,/ghidra-mcp/ShineConsoleVariable,40,1,
+10197170,197170,g_cvar_ShowTrace,/ghidra-mcp/ShineConsoleVariable,40,1,
+10197198,197198,g_cvar_fpu_precision,/ghidra-mcp/ShineConsoleVariable,40,1,
 101971c0,1971c0,g_cvar_maxFPS,/pointer,4,3,
 101971cc,1971cc,g_flMax_fps,/float,4,3,Configured maxFPS cvar float value used by AdvanceEngineFrameClock when non-zero.
 101971e8,1971e8,g_cvar_FragLimit,/pointer,4,2,
@@ -1168,39 +1168,39 @@ address,rva,name,type,size,xref_count,comment
 10197220,197220,g_nCapture_limit,/int,4,3,Configured CTF capture limit cvar value (0 = no capture limit).
 10197238,197238,g_cvar_TimeLimit,/pointer,4,2,
 10197244,197244,g_flTime_limit_minutes,/float,4,2,Configured match timelimit cvar value in minutes (0 = no time limit).
-10197260,197260,g_cvar_TeamPlay,/pointer,4,1,
+10197260,197260,g_cvar_TeamPlay,/ghidra-mcp/ShineConsoleVariable,40,1,
 10197288,197288,g_cvar_PointsOfVictory,/pointer,4,1,
 10197298,197298,g_nPoints_of_victory,/int,4,2,PointsOfVictory integer value. Zero disables; signed comparison tests Blue before Red at 100528c1.
-101972b0,1972b0,g_cvar_Rate,/pointer,4,1,
-101972d8,1972d8,g_cvar_Snaps,/pointer,4,1,
-10197300,197300,g_cvar_NoExit,/pointer,4,1,
+101972b0,1972b0,g_cvar_Rate,/ghidra-mcp/ShineConsoleVariable,40,1,
+101972d8,1972d8,g_cvar_Snaps,/ghidra-mcp/ShineConsoleVariable,40,1,
+10197300,197300,g_cvar_NoExit,/ghidra-mcp/ShineConsoleVariable,40,1,
 10197328,197328,g_cvar_Developer,/pointer,4,1,"Console variable ""Developer"" (name string at 0x10197450). Float value at +0x0c (0x10197334) is checked against 3.1415927 (pi) in AICallback_EE_Main_Think."
-10197350,197350,g_cvar_Skill,/pointer,4,1,
-10197378,197378,g_cvar_Pausable,/pointer,4,1,
-101973a0,1973a0,g_cvar_temp1,/pointer,4,1,
-101973c8,1973c8,g_cvar_write_orgs,/pointer,4,1,
-101973f0,1973f0,g_cvar_Intro_played,/pointer,4,1,
+10197350,197350,g_cvar_Skill,/ghidra-mcp/ShineConsoleVariable,40,1,
+10197378,197378,g_cvar_Pausable,/ghidra-mcp/ShineConsoleVariable,40,1,
+101973a0,1973a0,g_cvar_temp1,/ghidra-mcp/ShineConsoleVariable,40,1,
+101973c8,1973c8,g_cvar_write_orgs,/ghidra-mcp/ShineConsoleVariable,40,1,
+101973f0,1973f0,g_cvar_Intro_played,/ghidra-mcp/ShineConsoleVariable,40,1,
 10197bcc,197bcc,_Mode_10197bcc,/char *,4,2,_Mode parameter of fopen\n
 101988f4,1988f4,_Str1_101988f4,/char *,4,2,_Str1 parameter of _strnicmp\n
 101988f8,1988f8,_Str1_101988f8,/char *,4,5,_Str1 parameter of _strnicmp\n
-10198d98,198d98,g_cvar_con_ScreenStatFont,/pointer,4,1,
-10198dc0,198dc0,g_cvar_con_Enable,/pointer,4,1,
+10198d98,198d98,g_cvar_con_ScreenStatFont,/ghidra-mcp/ShineConsoleVariable,40,1,
+10198dc0,198dc0,g_cvar_con_Enable,/ghidra-mcp/ShineConsoleVariable,40,1,
 10199074,199074,_Str1_10199074,/char *,4,1,_Str1 parameter of strncmp\n
 101993e8,1993e8,_Str2_101993e8,/char *,4,1,_Str2 parameter of _strnicmp\n
 101993f0,1993f0,_Str2_101993f0,/char *,4,1,_Str2 parameter of _strnicmp\n
 10199460,199460,_SubStr_10199460,/char *,4,2,_SubStr parameter of strstr\n
 10199468,199468,g_cvar_vid_Gamma,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable vid_gamma (display gamma exponent 0.5..3.0, written by UIVideoGammaSliderChanged and read by RendOGL UpdateRendererGammaTables)."
-10199490,199490,g_cvar_vid_XPos,/pointer,4,1,
-101994b8,1994b8,g_cvar_vid_YPos,/pointer,4,1,
+10199490,199490,g_cvar_vid_XPos,/ghidra-mcp/ShineConsoleVariable,40,1,
+101994b8,1994b8,g_cvar_vid_YPos,/ghidra-mcp/ShineConsoleVariable,40,1,
 101994e0,1994e0,g_cvar_vid_Width,/pointer,4,3,
 101994f0,1994f0,g_nScreen_width,/int,4,5,
 10199508,199508,g_cvar_vid_Height,/pointer,4,3,
 10199518,199518,g_nScreen_height,/int,4,4,
-10199530,199530,g_cvar_vid_ColorDepth,/pointer,4,3,
-10199558,199558,g_cvar_vid_AlphaDepth,/pointer,4,1,
-10199580,199580,g_cvar_vid_ZDepth,/pointer,4,1,
-101995a8,1995a8,g_cvar_vid_StencilDepth,/pointer,4,1,
-101995d0,1995d0,g_cvar_vid_FullScreen,/pointer,4,3,
+10199530,199530,g_cvar_vid_ColorDepth,/ghidra-mcp/ShineConsoleVariable,40,3,
+10199558,199558,g_cvar_vid_AlphaDepth,/ghidra-mcp/ShineConsoleVariable,40,1,
+10199580,199580,g_cvar_vid_ZDepth,/ghidra-mcp/ShineConsoleVariable,40,1,
+101995a8,1995a8,g_cvar_vid_StencilDepth,/ghidra-mcp/ShineConsoleVariable,40,1,
+101995d0,1995d0,g_cvar_vid_FullScreen,/ghidra-mcp/ShineConsoleVariable,40,3,
 10199b04,199b04,g_dwFloat_nan_exponent_mask,/uint,4,2,IEEE-754 float exponent bitmask (0x7f800000) used by EntitySanitizeOriginAndClampVelocity (0x1004aaf0) to detect NaN/Inf.
 1019a3e0,19a3e0,g_aFastRandTable256,/float[256],1024,22,"Precomputed 256-entry float[256] random table in [0, 1], indexed by wrapping byte g_byFastRandIndex (0x1046cc40)."
 1019b6cc,19b6cc,_Mode_1019b6cc,/char *,4,1,_Mode parameter of fopen\n
