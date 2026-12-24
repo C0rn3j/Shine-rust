@@ -1742,7 +1742,27 @@ impl LoadedMap {
                         if let Some(prev) = b.active_pickup_target {
                             if let Some(p) = self.pickups.iter().find(|p| p.origin == prev && p.respawn_timer <= 0.0) {
                                 let item_id = pickup_kind_to_og_item_id(&p.kind);
-                                if evaluate_bot_item_goal_score(b, item_id) > 0.0 {
+                                let eval_input = crate::engine::bot_logic::BotItemEvalInput {
+                                    health: b.health as f32,
+                                    armor: b.armor,
+                                    has_medipack: b.medipacks > 0,
+                                    owned_weapons: b.owned_weapons,
+                                    ammo: b.ammo,
+                                    has_usable_weapon,
+                                    item_staleness: 0.0,
+                                    enemy_unseen_time: 0.0,
+                                    hurt_damage: 0.0,
+                                };
+                                let still_wanted = match b
+                                    .ideal_profile
+                                    .base_get_item_proc
+                                    .evaluate_item_goal(item_id, &eval_input)
+                                {
+                                    Some(Some(v)) => v > 0.0,
+                                    Some(None) => false,
+                                    None => evaluate_bot_item_goal_score(b, item_id) > 0.0,
+                                };
+                                if still_wanted {
                                     chosen_pickup_target = Some(prev);
                                     return Some(prev);
                                 }
