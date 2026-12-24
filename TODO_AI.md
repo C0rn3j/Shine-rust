@@ -7,29 +7,29 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 ## Summary
 
 - **Total `AICallback_*` functions in `ShineEng.dll`:** 302
-- **Implemented / wired (`[x]`):** 96
+- **Implemented / wired (`[x]`):** 117
 - **Partially implemented / behavior-mapped (`[~]`):** 2
-- **Not yet implemented / missing (`[ ]`):** 204
+- **Not yet implemented / missing (`[ ]`):** 183
 - **`bot_logic.rs` live wiring:** All 33 runtime `pub fn` helpers (including every `*_for_persona` rule scorer, `deviation_danger`, `select_fighting_pros_waypoint`, `origin_control_separation_velocity`, `slim_polish_trigger_hurt_detour`, `ctf_take_item_score_delta`, `dom_*`) are wired into `src/frontend/map_view/`.
 
 ### Quick Overview by Category
 
 | Category | Total | Done (`[x]`) | Partial (`[~]`) | Missing (`[ ]`) |
 |---|---:|---:|---:|---:|
-| Weapon Fire Checks | 19 | 9 | 0 | 10 |
+| Weapon Fire Checks | 19 | 19 | 0 | 0 |
 | Deviation (Dodging) | 7 | 2 | 2 | 3 |
 | Generic: Circumstances (C_*) | 18 | 4 | 0 | 14 |
-| Generic: Objectives (Think/Check/GetTargetsFild) | 43 | 10 | 0 | 33 |
-| Generic: Rules (R_*) | 9 | 8 | 0 | 1 |
-| Generic: Signals/Events (S_*) | 11 | 4 | 0 | 7 |
+| Generic: Objectives (Think/Check/GetTargetsFild) | 43 | 12 | 0 | 31 |
+| Generic: Rules (R_*) | 9 | 9 | 0 | 0 |
+| Generic: Signals/Events (S_*) | 11 | 5 | 0 | 6 |
 | Per-Bot: Baster | 16 | 8 | 0 | 8 |
 | Per-Bot: Mario | 17 | 9 | 0 | 8 |
 | Per-Bot: Lr300 | 16 | 8 | 0 | 8 |
 | Per-Bot: Ron | 14 | 6 | 0 | 8 |
 | Per-Bot: Gregor | 14 | 6 | 0 | 8 |
-| Mode: CTF | 26 | 13 | 0 | 13 |
-| Mode: Domination | 24 | 9 | 0 | 15 |
-| Mode: Assault | 27 | 0 | 0 | 27 |
+| Mode: CTF | 26 | 16 | 0 | 10 |
+| Mode: Domination | 24 | 10 | 0 | 14 |
+| Mode: Assault | 27 | 3 | 0 | 24 |
 | Bot Chat (Say) | 2 | 0 | 0 | 2 |
 | Easter Egg (EE) | 39 | 0 | 0 | 39 |
 
@@ -44,7 +44,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 
 ## Full Callback Checklist (302 `AICallback_*`)
 
-### Weapon Fire Checks (9 done, 0 partial, 10 missing)
+### Weapon Fire Checks (19 done, 0 partial, 0 missing)
 
 - [x] `0x100af630` `MACHINEGUN_Fire_Check` — `mv/sim_bots.rs, mv/tests.rs`
 - [x] `0x100afa60` `MACHINEGUN_Fire_Check_1` — `mv/sim_bots.rs, mv/tests.rs`
@@ -97,7 +97,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [ ] `0x100af010` `C_EnemyPredict_Init`
 - [ ] `0x100c4530` `C_BotSay_Init`
 
-### Generic: Objectives (Think/Check/GetTargetsFild) (10 done, 0 partial, 33 missing)
+### Generic: Objectives (Think/Check/GetTargetsFild) (12 done, 0 partial, 31 missing)
 
 - [x] `0x100b69a0` `Respawn_Check` — `mv/sim_bots.rs`
 - [ ] `0x100b6ab0` `GetItems_Check`
@@ -143,7 +143,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x100c0710` `SlimPolish_Check` — `eng/bot_logic.rs`
 - [ ] `0x100c0a20` `SlimPolish_Think`
 
-### Generic: Rules (R_*) (8 done, 0 partial, 1 missing)
+### Generic: Rules (R_*) (9 done, 0 partial, 0 missing)
 
 - [x] `0x100c1be0` `R_BaseGetItem` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [x] `0x100c23e0` `R_TakeItem` — `eng/bot_logic.rs`
@@ -155,7 +155,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x100c3830` `R_FightingPros` — `eng/bot_logic.rs`
 - [x] `0x100c3b10` `R_FightingDuel` — `eng/bot_logic.rs`
 
-### Generic: Signals/Events (S_*) (4 done, 0 partial, 7 missing)
+### Generic: Signals/Events (S_*) (5 done, 0 partial, 6 missing)
 
 - [x] `0x100c45b0` `S_Respawn` — `mv/sim_bots.rs`
 - [x] `0x100c46a0` `S_TakeItem` — `mv/sim_bots.rs, eng/bot_logic.rs`
@@ -261,7 +261,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x10092550` `R_Gregor_FightingPros` — `eng/bot_logic.rs::fighting_pros_item_score_delta_for_persona`
 - [x] `0x10092830` `R_Gregor_FightingDuel` — `eng/bot_logic.rs::fighting_duel_item_score_delta_for_persona`
 
-### Mode: CTF (13 done, 0 partial, 13 missing)
+### Mode: CTF (16 done, 0 partial, 10 missing)
 
 - [ ] `0x10092ed0` `CTF_C_TeamState_Init`
 - [ ] `0x10093090` `CTF_Main_Think`
@@ -290,7 +290,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x10097600` `CTF_S_Carrier` — `eng/ctf.rs`
 - [ ] `0x10097740` `CTF_S_UpdateSoldier`
 
-### Mode: Domination (9 done, 0 partial, 15 missing)
+### Mode: Domination (10 done, 0 partial, 14 missing)
 
 - [ ] `0x10097830` `DOM_C_TeamState_Init`
 - [ ] `0x100978b0` `DOM_Main_Think`
@@ -317,7 +317,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x1009c1f0` `DOM_S_Check_Point` — `mv/sim_bots.rs, eng/bot_logic.rs`
 - [ ] `0x1009c290` `DOM_S_UpdateSoldier`
 
-### Mode: Assault (0 done, 0 partial, 27 missing)
+### Mode: Assault (3 done, 0 partial, 24 missing)
 
 - [ ] `0x1009c2f0` `ASS_C_TeamState`
 - [ ] `0x1009c300` `ASS_C_TeamState_Init`
