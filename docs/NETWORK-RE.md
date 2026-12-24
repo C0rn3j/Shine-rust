@@ -313,7 +313,7 @@ shared command, sound, registry, collision and server-object helpers.
 | 10149380 | MatrixMultiply3x3 | 100569d0 | ServerCreateAndLinkObjectByClassName |
 | 10056b50 | ServerCreateAndLinkObjectByType | 10056c90 | ServerCreateAndLinkObjectByNameAndType |
 | 1014a030 | RegistryConstructDualIndexedFactory | 1004d4f0 | EntityRunRotatingMovement |
-| 1004d5e0 | ServerProcessRecentPlayerEvents | 1005a6e0 | ServerTraceShapeStartSolidWorldObject |
+| 1004d5e0 | ServerProcessRecentPlayerEvents | 1005a6e0 | ServerTraceSphereStartSolidWorldObject |
 | 1005a740 | ServerTracePointObjectsReturnHit | 1014ae80 | LightStyleResolveSavedReferences |
 
 Created `ShineCollisionPlanePartial` (0x14 bytes): normal, distance, axis
