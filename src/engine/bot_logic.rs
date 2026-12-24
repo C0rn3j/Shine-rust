@@ -2773,6 +2773,42 @@ pub fn r_landing_score_delta(sent_type: i32, sent_subtype: i32) -> f32 {
     }
 }
 
+/// Evaluates `AICallback_ASS_R_Carrier` (`0x1009ef50`).
+///
+/// Penalizes enemy objectives (`-50` for subtype 1, `-700` for subtypes 2..=4), adjusts
+/// `sent_type == 2` by `-200 + flag_count * 200`, and boosts `sent_type == 6` by
+/// `flag_count * 400`.
+pub fn ass_carrier_score_delta(sent_type: i32, sent_subtype: i32, flag_count: i32) -> f32 {
+    match sent_type {
+        1 => match sent_subtype {
+            1 => -50.0,
+            2..=4 => -700.0,
+            _ => 0.0,
+        },
+        2 => -200.0 + (flag_count.saturating_mul(200)) as f32,
+        6 => (flag_count.saturating_mul(400)) as f32,
+        _ => 0.0,
+    }
+}
+
+/// Evaluates `AICallback_ASS_R_CarrierDefender` (`0x1009f6d0`) for `sent_type == 1` operations.
+///
+/// Uses the same scoring formula as `AICallback_CTF_R_CarrierDefender` (`0x10097280`), with
+/// Assault's team powerup slots (`TEAM_RED => 2`, `TEAM_BLUE => 3`).
+pub fn ass_carrier_defender_enemy_score_delta(
+    sent_subtype: i32,
+    is_teammate: bool,
+    carrying_enemy_flag: bool,
+    matches_assigned_carrier: bool,
+) -> f32 {
+    ctf_carrier_defender_enemy_score_delta(
+        sent_subtype,
+        is_teammate,
+        carrying_enemy_flag,
+        matches_assigned_carrier,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -2801,6 +2837,14 @@ mod tests {
         assert_eq!(super::r_landing_score_delta(2, 0), -16000.0);
         assert_eq!(super::r_landing_score_delta(6, 0), -16000.0);
         assert_eq!(super::r_landing_score_delta(7, 0), 0.0);
+
+        // AICallback_ASS_R_Carrier (0x1009ef50) & ASS_R_CarrierDefender (0x1009f6d0)
+        assert_eq!(super::ass_carrier_score_delta(1, 1, 2), -50.0);
+        assert_eq!(super::ass_carrier_score_delta(1, 3, 2), -700.0);
+        assert_eq!(super::ass_carrier_score_delta(2, 0, 3), 400.0);
+        assert_eq!(super::ass_carrier_score_delta(6, 0, 2), 800.0);
+        assert_eq!(super::ass_carrier_score_delta(4, 0, 2), 0.0);
+        assert_eq!(super::ass_carrier_defender_enemy_score_delta(3, true, true, true), 1200.0);
     }
 
     #[test]
