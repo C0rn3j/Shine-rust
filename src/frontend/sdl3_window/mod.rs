@@ -804,7 +804,7 @@ impl Sdl3Window {
                 let time_limit_secs = matched_mission.and_then(|m| m.time_limit_minutes)
                     .map(|m| m as f32 * 60.0);
                 let skill = self.sub_menu.bot_skill.min(3);
-                let (mission_title, task_type, score_limit, mission_mod_game, bots) = if let Some(m) = matched_mission {
+                let (mission_title, task_type, score_limit, mission_mod_game, bots, briefing_text) = if let Some(m) = matched_mission {
                     let title = if m.desc_map.is_empty() {
                         loaded.name.clone()
                     } else {
@@ -818,9 +818,14 @@ impl Sdl3Window {
                             .map(|b| String::from_utf8_lossy(b).into_owned())
                             .collect()
                     };
-                    (title, task, m.score_limit, m.mod_game.clone(), bot_list)
+                    let briefing = if mission_index.is_some() && !m.description.is_empty() {
+                        Some(m.description.clone())
+                    } else {
+                        None
+                    };
+                    (title, task, m.score_limit, m.mod_game.clone(), bot_list, briefing)
                 } else {
-                    (loaded.name.clone(), "Deathmatch".to_string(), None, Vec::new(), Vec::new())
+                    (loaded.name.clone(), "Deathmatch".to_string(), None, Vec::new(), Vec::new(), None)
                 };
                 let roster: Vec<_> = bots.iter().filter_map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s.as_bytes())).collect();
                 if roster.len() != bots.len() {
@@ -916,6 +921,7 @@ impl Sdl3Window {
                     score_limit,
                     time_limit_secs,
                     mission_index,
+                    briefing_text: briefing_text.clone(),
                     match_result: None,
                     match_end_reason: None,
                     announcement_remaining: 0.0,
@@ -1000,7 +1006,9 @@ impl Sdl3Window {
                 self.active_map_textures = uploaded_textures.into_inner();
                 self.active_map = Some(loaded);
                 self.sfx.play("misc/spawn.wav");
-                self.sfx.play_variant(&["coment/fight.wav", "coment/start.wav", "coment/gamebegin.wav"]);
+                if briefing_text.is_none() {
+                    self.sfx.play_variant(&["coment/fight.wav", "coment/start.wav", "coment/gamebegin.wav"]);
+                }
                 self.set_relative_mouse(true);
                 if find_data_subdir("Music").is_some_and(|d| crate::engine::music::track_path_in_dir(&d, 3).is_some_and(|p| p.is_file())) {
                     self.music.play(3, true);

@@ -356,7 +356,9 @@ impl Sdl3Window {
                     direct_light_scale: self.direct_light_scale,
                     particles: self.advanced_graphics.particles,
                     show_blood: self.game_options.show_blood,
-                    show_weapon: self.game_options.show_weapon && tp_player.is_none(),
+                    show_weapon: self.game_options.show_weapon
+                        && tp_player.is_none()
+                        && !self.game_session.as_ref().is_some_and(|s| s.briefing_text.is_some()),
                     bullet_marks: self.game_options.bullet_marks,
                     simple_items: self.game_options.simple_items,
                     brass_trail: true,
@@ -420,9 +422,12 @@ impl Sdl3Window {
                     }
                 }
 
-                // Crosshair (`ClientDrawCrosshair` 0x10021da0, `crosshairs.ses` Blend ONE ONE)
+                let briefing_active = self.game_session.as_ref().is_some_and(|s| s.briefing_text.is_some());
                 let cx = w * 0.5;
                 let cy = h * 0.5;
+                // Crosshair (`ClientDrawCrosshair` 0x10021da0, `crosshairs.ses` Blend ONE ONE)
+                // Suppressed during task briefing (`CMF_HIDE_HUD` 0x4 in `ClientDrawHudAndHandleMenus`).
+                if !briefing_active {
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE);
                 if self.game_session.as_ref().is_some_and(|s| s.active_weapon == 4)
                     && let Some(ring) = self.crosshair_ring_tex
@@ -445,9 +450,49 @@ impl Sdl3Window {
                     }
                 }
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+                }
+
+                // Mission briefing overlay (`ClientDrawCenterStatusString` 0x1001fad0).
+                if let (Some(font), Some(text)) = (
+                    &self.font,
+                    self.game_session.as_ref().and_then(|s| s.briefing_text.as_deref()),
+                ) {
+                    let max_w = (w * 0.72).clamp(240.0, (w - 48.0).max(240.0));
+                    let mut lines = Vec::new();
+                    for raw_line in text.split(|&b| b == b'\n') {
+                        if raw_line.is_empty() {
+                            lines.push(Vec::new());
+                        } else {
+                            lines.extend(measure_and_wrap_font_text(font, raw_line, max_w));
+                        }
+                    }
+                    let line_h = 16.0;
+                    let pad_x = 24.0;
+                    let pad_y = 18.0;
+                    let max_line_w = lines
+                        .iter()
+                        .map(|l| measure_bitmap_text_width(font, l, 1.0))
+                        .fold(0.0f32, f32::max);
+                    let box_w = (max_line_w + pad_x * 2.0).min(w - 24.0);
+                    let box_h = (lines.len() as f32 * line_h + pad_y * 2.0).min(h - 24.0);
+                    let box_x = (w - box_w) * 0.5;
+                    let box_y = (h - box_h) * 0.5;
+                    draw_solid_rect(box_x, box_y, box_w, box_h, 0.02, 0.04, 0.07, 0.72);
+                    for (row, line) in lines.iter().enumerate() {
+                        let y = box_y + pad_y + row as f32 * line_h;
+                        if y + line_h > box_y + box_h - 4.0 {
+                            break;
+                        }
+                        if !line.is_empty() {
+                            let lw = measure_bitmap_text_width(font, line, 1.0);
+                            let x = (w - lw) * 0.5;
+                            draw_bitmap_text_colored(font, line, x, y, 1.0, 1.0, [1.0, 1.0, 1.0, 1.0]);
+                        }
+                    }
+                }
 
                 let domination = self.game_session.as_ref().is_some_and(|s| s.task_type.eq_ignore_ascii_case("Domination"));
-                if let Some(font) = &self.font {
+                if !briefing_active && let Some(font) = &self.font {
                     let (title, mode, skill, bots_n, noclip, health, armor, weapon_idx, ammo_cnt, flash) = if let Some(ref sess) = self.game_session {
                         let widx = sess.active_weapon.min(HUD_WEAPONS.len() - 1);
                         (

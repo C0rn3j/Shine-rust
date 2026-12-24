@@ -636,6 +636,12 @@ pub(super) struct ActiveGameSession {
     pub(super) score_limit: Option<i32>,
     pub(super) time_limit_secs: Option<f32>,
     pub(super) mission_index: Option<usize>,
+    /// Active SP mission-briefing overlay text (matches `g_szClient_center_status_text`
+    /// + `g_Server_instance.nTaskState == TASK_STATE_BRIEFING_SHOWN (2)` /
+    /// `CMF_SHOW_BRIEFING_TEXT | CMF_HIDE_HUD | CMF_TASK_BRIEFING_BIT_8 = 0x0e`).
+    /// While `Some`, world/bots are frozen, player moves in `PM_SPECTATOR` free-fly,
+    /// HUD/crosshair/viewmodel are hidden, and left-click or jump dismisses into active play.
+    pub(super) briefing_text: Option<Vec<u8>>,
     pub(super) match_result: Option<MatchResult>,
     pub(super) match_end_reason: Option<&'static str>,
     pub(super) announcement_remaining: f32,
@@ -1166,6 +1172,7 @@ fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw
         score_limit: None,
         time_limit_secs: None,
         mission_index: None,
+        briefing_text: None,
         match_result: None,
         match_end_reason: None,
         announcement_remaining: 0.0,

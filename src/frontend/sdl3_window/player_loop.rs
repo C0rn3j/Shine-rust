@@ -101,6 +101,67 @@ impl Sdl3Window {
         let yaw_rad = self.cam_yaw.to_radians();
 
         if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
+            if sess.briefing_text.is_some() {
+                self.sfx.stop_door_loop();
+                // OG `PlayerThink` (0x10118760): while `g_nLevel_freeze_players != 0`,
+                // `BUTTON_ATTACK | BUTTON_JUMP` toggles `nIntermission_ready`, which
+                // `GameRulesUpdateMatchStateAndLimits` (0x100516a0) turns into
+                // `PM_NORMAL`, msg `0x16` ("", 0), respawn reset, and `coment/fight.wav`.
+                let dismiss = self.mouse_left_held
+                    || self.keys_held.contains(&SDLK_SPACE)
+                    || self.keys_held.contains(&self.controls_settings.keys[4]);
+                if dismiss {
+                    sess.briefing_text = None;
+                    self.mouse_left_held = false;
+                    let feet = map.spawn_pos;
+                    sess.feet_pos = feet;
+                    sess.velocity = [0.0; 3];
+                    sess.on_ground = false;
+                    sess.fire_cooldown = 0.2;
+                    self.cam_pos = [
+                        feet[0],
+                        feet[1],
+                        feet[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT,
+                    ];
+                    self.cam_yaw = map.spawn_yaw - 90.0;
+                    self.cam_pitch = 0.0;
+                    self.sfx.play_variant(&["coment/fight.wav", "coment/start.wav", "coment/gamebegin.wav"]);
+                    return;
+                }
+                // `PM_SPECTATOR` free-fly (`PlayerSpectatorOrNoclipMove` 0x10120ac0).
+                let speed = if sprint { 900.0 } else { 360.0 } * dt;
+                let pitch_rad = self.cam_pitch.to_radians();
+                let fwd = [
+                    -yaw_rad.sin() * pitch_rad.cos(),
+                    yaw_rad.cos() * pitch_rad.cos(),
+                    pitch_rad.sin(),
+                ];
+                let right = [yaw_rad.cos(), yaw_rad.sin(), 0.0];
+                if self.keys_held.contains(&self.controls_settings.keys[0]) {
+                    for i in 0..3 { self.cam_pos[i] += fwd[i] * speed; }
+                }
+                if self.keys_held.contains(&self.controls_settings.keys[1]) {
+                    for i in 0..3 { self.cam_pos[i] -= fwd[i] * speed; }
+                }
+                if self.keys_held.contains(&self.controls_settings.keys[3]) {
+                    for i in 0..3 { self.cam_pos[i] += right[i] * speed; }
+                }
+                if self.keys_held.contains(&self.controls_settings.keys[2]) {
+                    for i in 0..3 { self.cam_pos[i] -= right[i] * speed; }
+                }
+                if self.keys_held.contains(&self.controls_settings.keys[4]) {
+                    self.cam_pos[2] += speed;
+                }
+                if self.keys_held.contains(&self.controls_settings.keys[5]) {
+                    self.cam_pos[2] -= speed;
+                }
+                sess.feet_pos = [
+                    self.cam_pos[0],
+                    self.cam_pos[1],
+                    self.cam_pos[2] - crate::frontend::map_view::PLAYER_EYE_HEIGHT,
+                ];
+                return;
+            }
             if sess.noclip {
                 self.sfx.stop_door_loop();
                 let speed = if sprint { 900.0 } else { 360.0 } * dt;
