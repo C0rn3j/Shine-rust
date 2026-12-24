@@ -2096,15 +2096,13 @@ impl LoadedMap {
                     let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
                     list.push((mpos, pulse, muzzle_col));
                 }
-                for bot in &self.bots {
-                    if bot.health > 0 && bot.fire_animation_remaining > 0.0 && (0.132 - bot.fire_animation_remaining) <= 0.02 {
-                        let muzzle_col = muzzle_flash_color(bot.active_weapon);
-                        let pulse = ((time_sec * 1000.0) as u32 & 0x31) as f32 + 200.0;
-                        list.push(([bot.feet[0], bot.feet[1], bot.feet[2] + 36.0], pulse, muzzle_col));
-                    }
-                }
-                if (opts.player_powerup_bits & (0x40 | 0x80 | 0x100)) != 0 {
-                    // `ClientEmitPlayerFlagTrailEffects` (0x1000efe0): priority 0x40 Fatality > 0x80 Boomer > 0x100 Protector.
+                let local_carrying_flag = (opts.player_powerup_bits & (0x4 | 0x8)) != 0
+                    || ctf_visuals.as_ref().is_some_and(|v| {
+                        v.iter().any(|f| f.dlight.is_some() && !f.visible_in_first_person)
+                    });
+                if !local_carrying_flag && (opts.player_powerup_bits & (0x40 | 0x80 | 0x100)) != 0 {
+                    // `ClientEmitPlayerFlagTrailEffects` (0x1000efe0): flags (0x8/0x4) take priority over
+                    // powerups (0x40 Fatality > 0x80 Boomer > 0x100 Protector) and return early.
                     let col = if (opts.player_powerup_bits & 0x40) != 0 {
                         [0.4, 0.93, 0.91]
                     } else if (opts.player_powerup_bits & 0x80) != 0 {
@@ -2117,7 +2115,7 @@ impl LoadedMap {
                     list.push((origin, radius, col));
                 }
                 for bot in &self.bots {
-                    if bot.health > 0 && bot.fire_animation_remaining > 0.112 {
+                    if bot.health > 0 && bot.fire_animation_remaining >= 0.112 {
                         let muzzle_col = muzzle_flash_color(bot.active_weapon);
                         let (sy, cy) = bot.yaw.to_radians().sin_cos();
                         let fwd = [cy, sy, 0.0];
@@ -2131,6 +2129,8 @@ impl LoadedMap {
                         list.push((mpos, pulse, muzzle_col));
                     }
                 }
+                // CClientGame::ClientAddDynamicLight (0x100078a0) caps active dlights at 32.
+                list.truncate(32);
                 list
             } else {
                 Vec::new()
@@ -2226,27 +2226,60 @@ impl LoadedMap {
             }
             if let Some(ref model) = self.torch_model {
                 for &(origin, pitch, yaw) in &self.torches {
-                    let (amb, dir_col, _) = self.sample_light_grid_and_dlights_scaled(origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
-                    let shade = [
-                        (amb[0] + dir_col[0] * 0.5).clamp(0.15, 1.0),
-                        (amb[1] + dir_col[1] * 0.5).clamp(0.15, 1.0),
-                        (amb[2] + dir_col[2] * 0.5).clamp(0.15, 1.0),
-                    ];
-                    if model.texture_id != 0 {
+                    let (amb, dir_col, ldir) = if opts.model_lighting {
+                        self.sample_light_grid_and_dlights_scaled(origin, &dlights, opts.ambient_light_scale, opts.direct_light_scale)
+                    } else {
+                        ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                    };
+                    let (sy, cy) = yaw.to_radians().sin_cos();
+                    let (sp, cp) = pitch.to_radians().sin_cos();
+                    let lx0 = ldir[0] * cy + ldir[1] * sy;
+                    let ly0 = -ldir[0] * sy + ldir[1] * cy;
+                    let local_ldir = [lx0 * cp - ldir[2] * sp, ly0, lx0 * sp + ldir[2] * cp];
+                    let base_tint = if model.texture_id != 0 {
                         glEnable(GL_TEXTURE_2D);
                         glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                        glColor4f(shade[0], shade[1], shade[2], 1.0);
+                        [1.0f32, 1.0, 1.0]
                     } else {
                         glDisable(GL_TEXTURE_2D);
-                        glColor4f(0.85 * shade[0], 0.7 * shade[1], 0.4 * shade[2], 1.0);
-                    }
+                        [0.85, 0.7, 0.4]
+                    };
                     glPushMatrix();
                     glTranslatef(origin[0], origin[1], origin[2]);
                     glRotatef(yaw, 0.0, 0.0, 1.0);
                     if pitch != 0.0 {
                         glRotatef(pitch, 0.0, 1.0, 0.0);
                     }
-                    draw_smd_triangles(&model.mesh.vertices, &model.mesh);
+                    glBegin(GL_TRIANGLES);
+                    for (verts, uvs) in &model.mesh.faces {
+                        let p0 = model.mesh.vertices[verts[0] as usize];
+                        let p1 = model.mesh.vertices[verts[1] as usize];
+                        let p2 = model.mesh.vertices[verts[2] as usize];
+                        let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                        let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                        let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                        let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                        let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                        let len = (nx * nx + ny * ny + nz * nz).sqrt();
+                        let dot = if len > 1e-6 {
+                            ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
+                        } else {
+                            0.0
+                        };
+                        glColor4f(
+                            ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
+                            ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
+                            ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
+                            1.0,
+                        );
+                        for k in 0..3 {
+                            let v = model.mesh.vertices[verts[k] as usize];
+                            let uv = model.mesh.texcoords[uvs[k] as usize];
+                            glTexCoord2f(uv[0], uv[1]);
+                            glVertex3f(v[0], v[1], v[2]);
+                        }
+                    }
+                    glEnd();
                     glPopMatrix();
                 }
             }
@@ -2442,43 +2475,67 @@ impl LoadedMap {
                 } else {
                     ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
                 };
-                let light = [
-                    (amb[0] + dir_col[0] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
-                    (amb[1] + dir_col[1] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
-                    (amb[2] + dir_col[2] * (0.5 + 0.5 * dir_vec[2].abs())).clamp(0.15, 1.0),
+                let (sy, cy) = (pyaw + 90.0).to_radians().sin_cos();
+                let local_ldir = [
+                    dir_vec[0] * cy + dir_vec[1] * sy,
+                    -dir_vec[0] * sy + dir_vec[1] * cy,
+                    dir_vec[2],
                 ];
+                let light = [
+                    (amb[0] + dir_col[0] * 0.5).clamp(0.0, 1.0),
+                    (amb[1] + dir_col[1] * 0.5).clamp(0.0, 1.0),
+                    (amb[2] + dir_col[2] * 0.5).clamp(0.0, 1.0),
+                ];
+                let base_tint = if model.texture_id != 0 {
+                    glEnable(GL_TEXTURE_2D);
+                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
+                    [1.0f32, 1.0, 1.0]
+                } else {
+                    glDisable(GL_TEXTURE_2D);
+                    [0.55, 0.58, 0.62]
+                };
                 glPushMatrix();
                 glTranslatef(pfeet[0], pfeet[1], pfeet[2]);
                 glRotatef(pyaw + 90.0, 0.0, 0.0, 1.0);
-                if model.texture_id != 0 {
-                    glEnable(GL_TEXTURE_2D);
-                    glBindTexture(GL_TEXTURE_2D, model.texture_id);
-                    glColor4f(light[0], light[1], light[2], 1.0);
-                } else {
-                    glDisable(GL_TEXTURE_2D);
-                    glColor4f(0.55 * light[0], 0.58 * light[1], 0.62 * light[2], 1.0);
-                }
                 let tp_levels = &opts.third_person_player_damage_levels;
-                if bot_model.is_robotic && tp_levels.iter().any(|&l| l > 0) && !opts.no_bind_textures {
-                    glBegin(GL_TRIANGLES);
-                    for (verts, uvs) in &model.mesh.faces {
-                        if self.face_uses_robot_damage_layer(bot_model, verts, tp_levels) {
-                            continue;
-                        }
-                        for k in 0..3 {
-                            let v = vertices[verts[k] as usize];
-                            let uv = model.mesh.texcoords[uvs[k] as usize];
-                            glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(v[0], v[1], v[2]);
-                        }
+                let skip_robot_damage = bot_model.is_robotic && tp_levels.iter().any(|&l| l > 0) && !opts.no_bind_textures;
+                glBegin(GL_TRIANGLES);
+                for (verts, uvs) in &model.mesh.faces {
+                    if skip_robot_damage && self.face_uses_robot_damage_layer(bot_model, verts, tp_levels) {
+                        continue;
                     }
-                    glEnd();
+                    let p0 = vertices[verts[0] as usize];
+                    let p1 = vertices[verts[1] as usize];
+                    let p2 = vertices[verts[2] as usize];
+                    let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                    let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                    let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                    let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                    let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                    let len = (nx * nx + ny * ny + nz * nz).sqrt();
+                    let dot = if len > 1e-6 {
+                        ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
+                    } else {
+                        0.0
+                    };
+                    glColor4f(
+                        ((amb[0] + dot * dir_col[0]) * base_tint[0]).clamp(0.0, 1.0),
+                        ((amb[1] + dot * dir_col[1]) * base_tint[1]).clamp(0.0, 1.0),
+                        ((amb[2] + dot * dir_col[2]) * base_tint[2]).clamp(0.0, 1.0),
+                        1.0,
+                    );
+                    for k in 0..3 {
+                        let v = vertices[verts[k] as usize];
+                        let uv = model.mesh.texcoords[uvs[k] as usize];
+                        glTexCoord2f(uv[0], uv[1]);
+                        glVertex3f(v[0], v[1], v[2]);
+                    }
+                }
+                glEnd();
+                if skip_robot_damage {
                     self.draw_robot_damage_layers(bot_model, vertices, tp_levels, None, light);
-                } else {
-                    draw_smd_triangles(vertices, &model.mesh);
-                    if !opts.no_bind_textures {
-                        self.draw_bot_blood_overlays(bot_model, vertices, tp_levels, opts.show_blood);
-                    }
+                } else if !opts.no_bind_textures {
+                    self.draw_bot_blood_overlays(bot_model, vertices, tp_levels, opts.show_blood);
                 }
                 if let Some(matrix) = weapon_matrix {
                     self.draw_held_weapon(pweapon, matrix, false);
@@ -4419,16 +4476,20 @@ impl LoadedMap {
                 glMatrixMode(GL_MODELVIEW);
                 for ent in &self.demo_entities {
                     let key = ent.model_name.to_ascii_lowercase();
-                    let (amb, dir, _) = self.sample_light_grid_and_dlights_scaled(
-                        ent.origin,
-                        &dlights,
-                        opts.ambient_light_scale,
-                        opts.direct_light_scale,
-                    );
+                    let (amb, dir, _) = if opts.model_lighting {
+                        self.sample_light_grid_and_dlights_scaled(
+                            ent.origin,
+                            &dlights,
+                            opts.ambient_light_scale,
+                            opts.direct_light_scale,
+                        )
+                    } else {
+                        ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                    };
                     let lit = [
-                        (amb[0] + dir[0] * 0.55).clamp(0.22, 1.0),
-                        (amb[1] + dir[1] * 0.55).clamp(0.22, 1.0),
-                        (amb[2] + dir[2] * 0.55).clamp(0.22, 1.0),
+                        (amb[0] + dir[0] * 0.55).clamp(0.0, 1.0),
+                        (amb[1] + dir[1] * 0.55).clamp(0.0, 1.0),
+                        (amb[2] + dir[2] * 0.55).clamp(0.0, 1.0),
                     ];
                     glPushMatrix();
                     glTranslatef(ent.origin[0], ent.origin[1], ent.origin[2]);
@@ -4517,27 +4578,70 @@ impl LoadedMap {
                             view_weapon_pose(view, active_weapon, weapon_fire_elapsed, shotgun_reload)
                         });
                     let vertices = posed.as_deref().unwrap_or(&view.mesh.vertices);
-                    let (vm_amb, vm_dir, _) = self.sample_light_grid_and_dlights_scaled(cam_pos, &dlights, opts.ambient_light_scale, opts.direct_light_scale);
-                    let vm_rgb = [
-                        (vm_amb[0] + vm_dir[0] * 0.5).clamp(0.2, 1.0),
-                        (vm_amb[1] + vm_dir[1] * 0.5).clamp(0.2, 1.0),
-                        (vm_amb[2] + vm_dir[2] * 0.5).clamp(0.2, 1.0),
+                    let (vm_amb, vm_dir, vm_ldir) = if opts.model_lighting {
+                        self.sample_light_grid_and_dlights_scaled(cam_pos, &dlights, opts.ambient_light_scale, opts.direct_light_scale)
+                    } else {
+                        ([1.0, 1.0, 1.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0])
+                    };
+                    // Transform world light direction into Z-up camera/viewmodel coordinates
+                    // where viewmodel vertices are emitted as (-y * x_scale, x, z).
+                    let yr = yaw_deg.to_radians();
+                    let pr = pitch_deg.to_radians();
+                    let cam_fwd = [-yr.sin() * pr.cos(), yr.cos() * pr.cos(), pr.sin()];
+                    let cam_right = [yr.cos(), yr.sin(), 0.0];
+                    let cam_up = [
+                        cam_right[1] * cam_fwd[2] - cam_right[2] * cam_fwd[1],
+                        cam_right[2] * cam_fwd[0] - cam_right[0] * cam_fwd[2],
+                        cam_right[0] * cam_fwd[1] - cam_right[1] * cam_fwd[0],
+                    ];
+                    let local_ldir = [
+                        vm_ldir[0] * cam_right[0] + vm_ldir[1] * cam_right[1] + vm_ldir[2] * cam_right[2],
+                        vm_ldir[0] * cam_fwd[0] + vm_ldir[1] * cam_fwd[1] + vm_ldir[2] * cam_fwd[2],
+                        vm_ldir[0] * cam_up[0] + vm_ldir[1] * cam_up[1] + vm_ldir[2] * cam_up[2],
                     ];
                     for group in &view.groups {
-                        if group.texture != 0 {
+                        let base_tint = if group.texture != 0 {
                             glEnable(GL_TEXTURE_2D);
                             glBindTexture(GL_TEXTURE_2D, group.texture);
-                            glColor4f(vm_rgb[0], vm_rgb[1], vm_rgb[2], 1.0);
+                            [1.0f32, 1.0, 1.0]
                         } else {
                             glDisable(GL_TEXTURE_2D);
-                            glColor4f(0.65 * vm_rgb[0], 0.68 * vm_rgb[1], 0.72 * vm_rgb[2], 1.0);
-                        }
+                            [0.65, 0.68, 0.72]
+                        };
                         glBegin(GL_TRIANGLES);
-                        for &(index, uv_index) in &group.corners {
-                            let [x, y, z] = vertices[index as usize];
-                            let uv = view.mesh.texcoords[uv_index as usize];
-                            glTexCoord2f(uv[0], uv[1]);
-                            glVertex3f(-y * x_scale, x, z);
+                        for tri in group.corners.chunks_exact(3) {
+                            let pt = |c: (u16, u16)| {
+                                let [x, y, z] = vertices[c.0 as usize];
+                                [-y * x_scale, x, z]
+                            };
+                            let [p0, p1, p2] = [pt(tri[0]), pt(tri[1]), pt(tri[2])];
+                            let e1 = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+                            let e2 = [p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]];
+                            let mut nx = e1[1] * e2[2] - e1[2] * e2[1];
+                            let mut ny = e1[2] * e2[0] - e1[0] * e2[2];
+                            let mut nz = e1[0] * e2[1] - e1[1] * e2[0];
+                            if x_scale < 0.0 {
+                                nx = -nx;
+                                ny = -ny;
+                                nz = -nz;
+                            }
+                            let len = (nx * nx + ny * ny + nz * nz).sqrt();
+                            let dot = if len > 1e-6 {
+                                ((nx * local_ldir[0] + ny * local_ldir[1] + nz * local_ldir[2]) / len).max(0.0)
+                            } else {
+                                0.0
+                            };
+                            glColor4f(
+                                ((vm_amb[0] + dot * vm_dir[0]) * base_tint[0]).clamp(0.0, 1.0),
+                                ((vm_amb[1] + dot * vm_dir[1]) * base_tint[1]).clamp(0.0, 1.0),
+                                ((vm_amb[2] + dot * vm_dir[2]) * base_tint[2]).clamp(0.0, 1.0),
+                                1.0,
+                            );
+                            for (&(_, uv_index), p) in tri.iter().zip([p0, p1, p2]) {
+                                let uv = view.mesh.texcoords[uv_index as usize];
+                                glTexCoord2f(uv[0], uv[1]);
+                                glVertex3f(p[0], p[1], p[2]);
+                            }
                         }
                         glEnd();
                         if group.chrome_texture != 0 {

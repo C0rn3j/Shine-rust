@@ -287,15 +287,28 @@ impl Sdl3Window {
             let render_flag = |key: &str, default: bool| -> bool {
                 toml_cfg.render_flags.get(key).copied().unwrap_or(default)
             };
+            let render_f32 = |key: &str, default: f32, valid: fn(&f32) -> bool| -> f32 {
+                toml_cfg
+                    .render_floats
+                    .get(key)
+                    .copied()
+                    .filter(valid)
+                    .unwrap_or(default)
+            };
             let sky_rend_type = render_flag("SkyRendType", true);
             let sky_color = [0.0, 0.0, 0.0];
             let sky_always = render_flag("SkyAlways", false);
             let two_part_fog = render_flag("TwoPartFog", false);
             // ShineNative does not install a Win32 hardware gamma ramp (overbright_bits = 0).
-            let lightmap_shift = 2u32;
-            let ambient_light_scale = 0.5f32;
-            let direct_light_scale = 1.0f32;
-            let corona_fade = 8.0f32;
+            let lightmap_shift = toml_cfg
+                .render_ints
+                .get("MapOverbrightBits")
+                .copied()
+                .unwrap_or(2)
+                .clamp(0, 15) as u32;
+            let ambient_light_scale = render_f32("AmbientLightScale", 0.5, |v| v.is_finite() && *v >= 0.0);
+            let direct_light_scale = render_f32("DirectLightScale", 1.0, |v| v.is_finite() && *v >= 0.0);
+            let corona_fade = render_f32("CoronaFade", 8.0, |v| v.is_finite() && *v >= 0.0);
             let z_near = 4.0f32;
             let z_far = 8192.0f32;
             let wave_scale = 1.0f32;
@@ -549,6 +562,20 @@ impl Sdl3Window {
         for &(_, key, get, _) in console::BOOL_RENDER_CVARS {
             render_flags.insert(key.to_string(), get(self));
         }
+        let mut render_ints = std::collections::BTreeMap::new();
+        if self.lightmap_shift != 2 {
+            render_ints.insert("MapOverbrightBits".to_string(), self.lightmap_shift as i32);
+        }
+        let mut render_floats = std::collections::BTreeMap::new();
+        if (self.ambient_light_scale - 0.5).abs() > 1e-6 {
+            render_floats.insert("AmbientLightScale".to_string(), self.ambient_light_scale);
+        }
+        if (self.direct_light_scale - 1.0).abs() > 1e-6 {
+            render_floats.insert("DirectLightScale".to_string(), self.direct_light_scale);
+        }
+        if (self.corona_fade - 8.0).abs() > 1e-6 {
+            render_floats.insert("CoronaFade".to_string(), self.corona_fade);
+        }
         ShineConfig {
             width: self.width,
             height: self.height,
@@ -563,6 +590,8 @@ impl Sdl3Window {
             welcome_win: self.welcome_show_next,
             intro_played: self.intro_played,
             render_flags,
+            render_floats,
+            render_ints,
         }
     }
 

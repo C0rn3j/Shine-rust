@@ -1021,6 +1021,9 @@ fn shine_toml_round_trips_all_sections_atomically() {
     cfg.player.color = 4;
     cfg.player.crosshair_type = 9;
     cfg.render_flags.insert("FullBright".to_string(), true);
+    cfg.render_ints.insert("MapOverbrightBits".to_string(), 1);
+    cfg.render_floats.insert("AmbientLightScale".to_string(), 0.75);
+    cfg.render_floats.insert("DirectLightScale".to_string(), 1.25);
 
     super::save_shine_toml(&path, &cfg).unwrap();
     let loaded = super::load_shine_toml(&path);
@@ -1042,6 +1045,9 @@ fn shine_toml_round_trips_all_sections_atomically() {
     assert_eq!(loaded.player.model, b"fatman");
     assert_eq!((loaded.player.color, loaded.player.crosshair_type), (4, 9));
     assert_eq!(loaded.render_flags.get("FullBright"), Some(&true));
+    assert_eq!(loaded.render_ints.get("MapOverbrightBits"), Some(&1));
+    assert_eq!(loaded.render_floats.get("AmbientLightScale"), Some(&0.75));
+    assert_eq!(loaded.render_floats.get("DirectLightScale"), Some(&1.25));
 
     // Invalid / out-of-range values fall back safely to defaults
     let bad = super::ShineConfig::parse("[display]\nfov = 999\nbrightness = -5\n[player]\ncrosshair_type = 42\n");

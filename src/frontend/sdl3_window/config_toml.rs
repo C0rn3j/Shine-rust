@@ -43,6 +43,8 @@ pub(super) struct ShineConfig {
     pub(super) welcome_win: bool,
     pub(super) intro_played: bool,
     pub(super) render_flags: BTreeMap<String, bool>,
+    pub(super) render_floats: BTreeMap<String, f32>,
+    pub(super) render_ints: BTreeMap<String, i32>,
 }
 
 impl Default for ShineConfig {
@@ -77,6 +79,8 @@ impl Default for ShineConfig {
             welcome_win: true,
             intro_played: false,
             render_flags: BTreeMap::new(),
+            render_floats: BTreeMap::new(),
+            render_ints: BTreeMap::new(),
         }
     }
 }
@@ -341,8 +345,22 @@ impl ShineConfig {
 
         // [render] (optional console cvar overrides)
         for ((sec, key), val) in &map {
-            if sec == "render" && let TomlValue::Bool(b) = val {
-                cfg.render_flags.insert(key.clone(), *b);
+            if sec == "render" {
+                match val {
+                    TomlValue::Bool(b) => {
+                        cfg.render_flags.insert(key.clone(), *b);
+                    }
+                    TomlValue::Float(f) if f.is_finite() => {
+                        cfg.render_floats.insert(key.clone(), *f as f32);
+                    }
+                    TomlValue::Int(i) => {
+                        if let Ok(v) = i32::try_from(*i) {
+                            cfg.render_ints.insert(key.clone(), v);
+                        }
+                        cfg.render_floats.insert(key.clone(), *i as f32);
+                    }
+                    _ => {}
+                }
             }
         }
 
@@ -505,10 +523,18 @@ welcome_win = {welcome_win}\n",
             welcome_win = self.welcome_win,
         );
 
-        if !self.render_flags.is_empty() {
+        if !self.render_flags.is_empty() || !self.render_ints.is_empty() || !self.render_floats.is_empty() {
             out.push_str("\n[render]\n");
             for (k, v) in &self.render_flags {
                 out.push_str(&format!("{k} = {v}\n"));
+            }
+            for (k, v) in &self.render_ints {
+                out.push_str(&format!("{k} = {v}\n"));
+            }
+            for (k, v) in &self.render_floats {
+                if !self.render_ints.contains_key(k) {
+                    out.push_str(&format!("{k} = {v}\n"));
+                }
             }
         }
         out
