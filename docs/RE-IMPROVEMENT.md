@@ -20,7 +20,7 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,845 | 1,834 |
-| Structs (`/ghidra-mcp/` vtable structs) | 316 (33) | 265 (15) |
+| Structs (`/ghidra-mcp/` vtable structs) | 317 (33) | 265 (15) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
@@ -30,19 +30,17 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
 | `structure-access` | 138 | 83 |
-| `placeholder-field` | 42 | 2 |
-| `untyped-this` | 784 | 165 |
-| `undefined-return` (non-EH remaining) | 1,144 (14) | 614 (21) |
-| `generic-parameter` | 1,351 | 655 |
-| `pointer-cvar` / `undefined-global` | 81 / **0** | 17 / **0** |
+| `placeholder-field` | 43 | 4 |
+| `untyped-this` | 731 | 140 |
+| `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
+| `generic-parameter` | 1,354 | 657 |
+| `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
-| `shadowed-global` / `global-prefix` | **0** / 2 | **0** / 1 |
+| `shadowed-global` / `global-prefix` | **0** / **0** | **0** / **0** |
 | `fallthrough` / `comment-*` errors | **0** | **0** |
 
-> Metrics above combine the committed `progress/` exports with the live Ghidra
-> `validate` / `audit` snapshot (refreshing `progress/*.csv` via
-> `scripts/update_progress.sh` was blocked on pre-existing stale `docs/TODO_AI.md`
-> entries inside `progress/shineeng.json`, which another session is editing).
+> All `validate` checks outside `generic-parameter`, `untyped-this`, and MSVC
+> EH `Catch@`/`Unwind@` `undefined-return` stubs are now **0 / 0** in both DLLs.
 
 ## Current Completed State
 
@@ -150,16 +148,6 @@ Do not spend turns trying to "fix" these:
   (`0x46c`/`0x468`), `CS_Trigger_Gravity_Object` (`0x7ac`/`0x7a4`), and
   `CS_ViewVoice_Object` (`0x46c`/`0x468`), already annotated on `1015ca3c`,
   `1015cb80`, and `1015cc58`.
-- **Intentional standalone cvar value globals (`pointer-cvar`: `81` `ShineEng`, `17` `RendOGL`):**
-  Every remaining `pointer-cvar` `g_cvar_*` global has named `USER_DEFINED`
-  inner globals at `+0x0c`/`+0x10`/`+0x14` (e.g., `g_flSv_gravity`,
-  `g_flPlayerMaxAirSpeed`, `g_flW_sonic_shot_size`, `g_nRender_hand`). They are
-  deliberately kept as 4-byte `pointer` headers so those standalone globals are
-  not evicted unless intentionally subsumed and all docs/callers updated.
-- **Doc-referenced `global-prefix` holdouts (`2` `ShineEng`, `1` `RendOGL`):**
-  `g_aCtfMainFloatTable` (`1017a9b0`), `g_aCtfCommanderFloatTable` (`1017a9e0`),
-  and `g_flSky_lightning_dir` (`204ff3d8`) are cited by name in existing docs;
-  leave unchanged unless updating docs in lockstep.
 - **Valid array-cursor `structure-access` hits:** `ClientInputButton` (`26` in
   `ShineEng` `1001c130`/`1001c340` indexing `CClientInput::aButtons[16]`),
   `CPushedEntityState` (`14` in `ShineEng` `1004aec0` walking `pCVar5[-1]` on
@@ -207,24 +195,23 @@ Do not spend turns trying to "fix" these:
   clearing 5 bogus `unaff_*` locals in `ClientProjectSurfaceMark` (`1000ad30`).
 - [ ] Review the remaining 117 locked `unknown`-CC functions in `ShineEng.dll`
   (non-`ECX` register reads, tail jumps, mixed returns, or ambiguous cases).
-- [ ] Clear remaining non-EH `undefined-return` functions (`14` `ShineEng`,
-  `21` `RendOGL`; `1,130` `ShineEng` and `593` `RendOGL` remaining findings are
+- [x] Clear all non-EH `undefined-return` functions (**0** `ShineEng`, **0**
+  `RendOGL`; remaining `1,130` `ShineEng` and `593` `RendOGL` findings are all
   MSVC EH `Catch@`/`Unwind@` stubs).
-- [ ] Clear remaining `untyped-this` (`784` `ShineEng`, `165` `RendOGL`) and
-  `generic-parameter` (`1,351` `ShineEng`, `655` `RendOGL`) findings in batches
-  (formalizing 276 prototypes surfaced previously hidden `param_*` entries).
+- [ ] Clear remaining `untyped-this` (`731` `ShineEng`, `140` `RendOGL`) and
+  `generic-parameter` (`1,354` `ShineEng`, `657` `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
-- [x] Clear all `undefined-global` (**0** / **0**), `shadowed-global` (**0** /
-  **0**), and `missing-callback` (**0** / **0**): created
-  `TypeInfoScalarDeletingDestructor` (`10150996`, closing `1015cd50`), typed
-  `g_szParsed_text_token` (`char[1024]`), `g_szRule_parse_key` (`char[128]`),
-  `g_szEmpty_string` (`char[1]`), `g_aFastSqrtMantissaTable` (`uint[65536]`),
-  annotated `g_ClientGame`/`g_Server_instance` as 4-byte base fields preserving
-  all inner globals, deleted 5 redundant shadowed labels, and renamed 20
-  `global-prefix` stragglers (leaving only 3 doc-referenced globals).
-- [ ] Review `pointer-cvar` (`81` `ShineEng`, `17` `RendOGL`) only if planning
-  to subsume their standalone inner globals (see Known Non-Issues above).
+- [x] Clear all `pointer-cvar` (**0** / **0**), `global-prefix` (**0** / **0**),
+  `undefined-global` (**0** / **0**), `shadowed-global` (**0** / **0**), and
+  `missing-callback` (**0** / **0**):
+  - Converted all `81` `ShineEng` + `17` `RendOGL` `pointer-cvar` globals to
+    `/ghidra-mcp/ShineConsoleVariable` (40B), preserving inner plate comments
+    on parent cvars and updating active doc references.
+  - Added `/ghidra-mcp/AIIndexedFloatEntry` (`12`B) and typed
+    `g_aCtfMainFloatTable` (`[4]`) and `g_aCtfCommanderFloatTable` (`[18]`).
+  - Renamed `g_flSky_lightning_dir` (`204ff3d8`) → `g_aflSky_lightning_dir` and
+    updated `docs/handoff-completed/EFFECTOR-PROCEDURES-HANDOFF.md`.
 
 ### 4. Subsystem-Wide Semantic Recovery
 - [ ] Entity hierarchy, virtual methods and overrides (remaining subclasses).

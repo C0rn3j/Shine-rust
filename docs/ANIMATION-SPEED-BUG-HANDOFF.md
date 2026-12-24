@@ -45,7 +45,7 @@ These are static findings, not measurements of the user's running game:
     from `rdtsc() * g_dRdtsc_seconds_per_tick` (`0x103db838`) and calls `RunEngineMainFrame` (`0x1013d710`).
   - `AdvanceEngineFrameClock` (`0x1013d430`) clamps `CRealShineApp::dFrame_delta_sec`
     (`g_RealShineApp` at `0x10460ae0`, `+0x20`) up to `0.01` (`10` ms) when `maxFPS == 0` (`g_nDemo_fps_override` at `0x1028ff9c == 0` and
-    `g_flMax_fps` at `0x101971cc == 0.0`) and `dFrame_delta_sec < 0.01`. However, setting
+    `g_cvar_maxFPS.numeric_value` at `0x101971cc == 0.0`) and `dFrame_delta_sec < 0.01`. However, setting
     `maxFPS 24` (`1.0 / 24 = 0.0417s > 0.01s`) disables this clamp and still
     produces the same ultrafast fan speed, **ruling out `0.01s` min-step clamping
     as the cause**.

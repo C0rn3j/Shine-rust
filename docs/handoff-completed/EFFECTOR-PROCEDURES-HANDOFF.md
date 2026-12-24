@@ -18,7 +18,7 @@
 4. **Sky Lightning & Procedural Sparks (`HellFire`, `CTF`, `MonitorNoise`)**
    - **Ghidra (`/RendOGL.dll` & `/ShineEng.dll`)**:
      - Created `/ghidra-mcp/OGLSkyLightning` (108 bytes, packed) in both `/RendOGL.dll` and `/ShineEng.dll`; applied at `0x2049dc0c`.
-     - Named/typed `g_flSky_lightning_dir` (`0x204ff3d8`) and `g_flSky_lightning_distance` (`0x204ff3e4`); renamed `FUN_2004c380` → `GetRendererSkyParameterPtr`.
+     - Named/typed `g_aflSky_lightning_dir` (`0x204ff3d8`, formerly `g_flSky_lightning_dir`) and `g_flSky_lightning_distance` (`0x204ff3e4`); renamed `FUN_2004c380` → `GetRendererSkyParameterPtr`.
      - Typed `OGLSparksProcedure *this` (`__thiscall`) on `DrawRandomizedSparkLine` (`0x20007fb0`), `UpdateSparkRecordsAndPixels` (`0x20008290`), `SparksProcedureUpdateFrame` (`0x2000ae30`), and `UpdateSparkType22PixelOverrides` (`0x2000adb0`).
      - Named/typed spark lookup & PRNG globals in `/RendOGL.dll`: `g_abSparkSinTable` (`0x200ee984`), `g_abSparkCosTable` (`0x200ee784`), `g_abSparkHeatSinTable` (`0x200ee884`), `g_abProcedureRandomTable` (`0x200eea84`), `g_dwProcedureRandomIndex` (`0x2012eca4`), `g_nProcedureTablesInitialized` (`0x2012eca0`), plus plate comment on `UpdateSparkRecordsAndPixels` documenting all 29 emitter types (`0x00..0x1c`) and 12 spawned particle types (`0x20..0x2b`).
    - **`ShineNative` (`src/renderer/fire.rs`, `src/frontend/map_view.rs`)**:

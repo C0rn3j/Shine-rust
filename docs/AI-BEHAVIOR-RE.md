@@ -73,7 +73,7 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 | **Rifle** (`4`) | `0x100b07c0` | `aAmmo[5]` | `z + 32` (direct) | `dot > 0.95` (`18.2°`) | `s < 9`: `(9-s)*0.20s` cooldown | Tight sniper alignment cone |
 | **Rifle _1** (`4`) | `0x100b0aa0` | `aAmmo[5]` | `z + 32`, `+(2000-d)*0.003` if `d<2000`, `+3` if `dz>200` | `dot > 0.95` | `s < 9`: `(9-s)*0.20s` cooldown | Range-compensated vertical lift |
 | **Rocket** (`5`) | `0x100b2da0` | `aAmmo[1]` | enemy origin (no `+32`) | `dot > 0.85` | **`s != 0`**: `(9-s)*0.35s` cooldown | OG quirk: checks `s != 0` instead of `s < 9` (skill 0 ignores gate) |
-| **Rocket _1** (`5`) | `0x100b30a0` | `aAmmo[1]` | linear lead `t = (d / g_flW_missile_speed) * rand[0.9, 1.0]`, `z + 32 - 10` | `dot > 0.85` | `s < 9`: `(9-s)*0.35s` cooldown | Box-traces eye-to-pred with halfway fallback; fires at last-known pos for `0.6s` after losing LOS |
+| **Rocket _1** (`5`) | `0x100b30a0` | `aAmmo[1]` | linear lead `t = (d / g_cvar_w_missile_speed.numeric_value) * rand[0.9, 1.0]`, `z + 32 - 10` | `dot > 0.85` | `s < 9`: `(9-s)*0.35s` cooldown | Box-traces eye-to-pred with halfway fallback; fires at last-known pos for `0.6s` after losing LOS |
 | **Hyperblaster** (`6`) | `0x100b0e60` | `aAmmo[2]` | `z + 40` | `dot > 0.65` (`49.5°`) | On LOS-loss branch: burst `1.5 + s*0.2s` / pause `(9-s)*0.2s` | Keeps firing at last-known pos for `0.3s` after losing LOS |
 | **Elektra** (`7`) | `0x100b5f30` | `aAmmo[3]` | `z + 32`, `+(500-d)*0.046` if `d<500`, `+3` if `dz>200` | `dot > 0.75` | `s < 9`: burst `1.5 + s*0.2s`, pause `(9-s)*0.2s` | Mirrors Machinegun logic verbatim |
 | **Supersonic** (`8`) | `0x100b5840` | `aAmmo[2] - w_sonic_shot_size` | origin (`+32` if `enemy.z > bot.z`) | angle error mag `< 10.0°` | **always** `(9-s)*0.35s` cooldown | Uses pitch/yaw delta magnitude instead of dot product |
@@ -82,8 +82,8 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 
 - **`PredictBotProjectileTargetPos` (`0x100af1b0`)**:
   - Uses Quake III fast inverse square root (`0x5f3759df`).
-  - Airborne target (`(flags & 0x200) == 0`): applies gravity drop `vel.z -= g_flSv_gravity * t * 0.5` and lateral jitter proportional to `g_flPlayerMaxAirSpeed * t * (rand01 - 0.5) * 0.1`.
-  - Grounded target (`(flags & 0x200) != 0`): adds ground entity velocity (`ground + 0x28..0x30`) for moving platforms and lateral jitter proportional to `g_flPlayerMaxGroundSpeed * t * (rand01 - 0.5) * 0.1`.
+  - Airborne target (`(flags & 0x200) == 0`): applies gravity drop `vel.z -= g_cvar_sv_gravity.numeric_value * t * 0.5` and lateral jitter proportional to `g_cvar_pl_maxairspeed.numeric_value * t * (rand01 - 0.5) * 0.1`.
+  - Grounded target (`(flags & 0x200) != 0`): adds ground entity velocity (`ground + 0x28..0x30`) for moving platforms and lateral jitter proportional to `g_cvar_pl_maxspeed.numeric_value * t * (rand01 - 0.5) * 0.1`.
 - **`BotGenerateRandomAimOffset` (`0x10066d90`)**:
   - Uniform world-space box jitter: `x ∈ [-13.0, +13.0]`, `y ∈ [-13.0, +13.0]`, `z ∈ [-29.0, +29.0]`.
 - **`UpdateBotMovementAndAimControls` (`0x100ce580`)**:
@@ -136,7 +136,7 @@ Skill level `s` (`0..9`) is read from `GetIndexedClampedDigitFromAIString(0)`. T
 - **`AICallback_R_TakeItem` (`0x100c23e0`, `OB_TakeItem`)**: within `1000.0u` of target item, computes `(1000.0 - dist) * EvaluateBotItemGoalScore * 0.005` (`× (100.0 - hp) * 0.1` for health when `hp < 75.0`). Unarmed bots (`aStats[7] == 0`) apply a `2×` item bonus for weapons (`13..28`) against competing combat. Penalizes competing `S_Walk` (`-200.0 - base`) and `S_TakeItem` (`-2000.0 - base`).
 - **`AICallback_R_Fighting` (`0x100c26d0`, `OB_Fighting`)**: penalizes `S_Walk` by `-400.0`; boosts ammo pickups for the active weapon when low (`MG < 80`, `SG < 10 ×4`, `GL < 7 ×10`, `Rifle < 5 ×10`, `RL < 17 ×10`, `HB < 120 ×2`, `Elektra < 75 ×10`); boosts weapons by `+250.0` if unarmed or `+(120 - weighted_ammo)` if `< 120`. For target selection (`senttype 1`), applies `2.0s` anti-switch hysteresis (`-(2.0 - t) * 2600.0`), `1.5×` distance ratio, attacker priority, and human-player weighting (`digit_1 * 150 - 200`).
 - **`AICallback_R_FightingPros` (`0x100c3830`, `OB_FightingPros`)**: penalizes `senttypes 1,2,3,5,9` by `-1000.0`; for `S_TakeItem`, `-1000.0` (`-300.0` if enemy not visible within `3.0s`), else adds `dot(dir(bot→item), dir(bot→enemy)) * EvaluateBotItemGoalScore` when `dist(bot, enemy) <= dist(bot, item) * 1.7`.
-- **`GetEntityUsableWeaponsMask` (`0x100c0c80`)**: returns the bitmask of non-pistol owned weapons (`aStats[7] & ~1`) that currently have usable ammo (`>= 1`, and `cells > g_flW_sonic_shot_size` for Sonic).
+- **`GetEntityUsableWeaponsMask` (`0x100c0c80`)**: returns the bitmask of non-pistol owned weapons (`aStats[7] & ~1`) that currently have usable ammo (`>= 1`, and `cells > g_cvar_w_sonic_shot_size.numeric_value` for Sonic).
 - **Sentence debug output (`FormatIdealXDataShortDebugLine`, `0x100de3d0`)**: `pXData[0xf]` (`+0x3c`) holds `plus=` (accumulated float score), `pXData[7]` holds `fP=`, and `(pXData[1] >> 2) & 0x3f` holds `ExRu=` (executed rule count).
 
 ## 8. Rocket Jumping (`CheckBotCanRocketJump`, `0x100e1a30`)
@@ -146,7 +146,7 @@ Returns `true` only when all conditions hold:
 - On ground (`flags & 0x200`), not ducking/frozen (`flags & 0x100400 == 0`).
 - Health `>= 40.0`, arcade mode (`tactical == 0`), bot skill `>= 5`.
 - `tct_self_radius_damage_factor <= 0.7`.
-- `effective_hp - 15.0 >= g_flW_missile_damage * tct_self_radius_damage_factor`, where `effective_hp = armor > 0 ? health * 3.333 : health`.
+- `effective_hp - 15.0 >= g_cvar_w_missile_damage.numeric_value * tct_self_radius_damage_factor`, where `effective_hp = armor > 0 ? health * 3.333 : health`.
 
 ## 9. CTF AI Role & Commander Architecture
 

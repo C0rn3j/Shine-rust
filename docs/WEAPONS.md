@@ -94,11 +94,11 @@ Relevant `dwFlags` bits (verified in `RendOGL.dll` `OpenSmdAnimationAction` `0x2
 | Manual `weapon <id>` | `HandleSelectWeaponByIndexCommand` (`0x10141380`) | Forwards to server if client; checks `aStats[7] & (1 << id)` (**no** ammo check) |
 | Manual `weapprev` | `HandleSelectPreviousWeaponCommand` (`0x10141420`) | Cycles backward mod 256 for `nItem_type == 1`, owned bit in `aStats[7]`, and `GetPlayerWeaponAmmoCount() != 0` |
 | Manual `weapnext` | `HandleSelectNextWeaponCommand` (`0x10141560`) | Cycles forward mod 256 with same ownership + ammo check |
-| Autopickup | `PickupWeaponItem` (`0x1011a910`) | Grants weapon bit + ammo (clamped to `nMax_quantity`, Supersonic uses `g_nW_sonic_shot_size`); switches **only** if `ps->nAutoswitch != 0 && ps->aStats[2] != weaponId`. `PickupAmmoItem` (`0x10119040`) never switches |
+| Autopickup | `PickupWeaponItem` (`0x1011a910`) | Grants weapon bit + ammo (clamped to `nMax_quantity`, Supersonic uses `g_cvar_w_sonic_shot_size.integer_value`); switches **only** if `ps->nAutoswitch != 0 && ps->aStats[2] != weaponId`. `PickupAmmoItem` (`0x10119040`) never switches |
 | Empty auto-switch | `SwitchToBestAvailableWeaponOnEmpty` (`0x1011ad90`) | Plays `weapon/noammo.wav`; scans `g_aItem_defs` from `255` down to `0` for owned weapon with non-zero ammo `!= aStats[2]` |
 | Bot AI | `SelectBotWeaponIfOwned` (`0x100f7b10`) | Checks alive, `0 <= id < 11`, and owned bit in `aStats[7]` |
 
-`GetPlayerWeaponAmmoCount` (`0x1011acc0`) returns `9999` for Pistol (`pAmmo_name == NULL`), `aAmmo[tag]` for weapons 1–7, and `0` for Supersonic unless `aAmmo[2] >= g_nW_sonic_shot_size` (`100` in all shipped `.scr` rule files, cvar default `20`).
+`GetPlayerWeaponAmmoCount` (`0x1011acc0`) returns `9999` for Pistol (`pAmmo_name == NULL`), `aAmmo[tag]` for weapons 1–7, and `0` for Supersonic unless `aAmmo[2] >= g_cvar_w_sonic_shot_size.integer_value` (`100` in all shipped `.scr` rule files, cvar default `20`).
 
 ### Server Execution Flow (`SelectEntityNextWeapon` → `ThinkWeapon*`)
 
