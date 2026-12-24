@@ -1541,7 +1541,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1005cc68,5cc68,Catch@1005cc68,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005cc7c,5cc7c,Catch@1005cc7c,33,unknown,False,True,decompiler-warning|undefined-return,
 1005ccb0,5ccb0,ClearObjectFields4And8,9,__thiscall,False,True,untyped-this,
-1005ccc0,5ccc0,InputDispatchQueuedEvents,1031,__fastcall,False,True,decompiler-warning|generic-parameter,
+1005ccc0,5ccc0,InputDispatchQueuedEvents,1031,__fastcall,False,True,generic-parameter,
 1005d0c7,5d0c7,Catch@1005d0c7,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 1005d0db,5d0db,Catch@1005d0db,33,unknown,False,True,decompiler-warning|undefined-return,
 1005d140,5d140,InputUpdateButtonTransitionFlags,41,unknown,False,True,undefined-return,

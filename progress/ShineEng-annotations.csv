@@ -465,7 +465,6 @@ decompiler-warning,1005cbc4,Subroutine does not return
 decompiler-warning,1005cbd8,Subroutine does not return
 decompiler-warning,1005cc68,Subroutine does not return
 decompiler-warning,1005cc7c,Subroutine does not return
-decompiler-warning,1005ccc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005d0c7,Subroutine does not return
 decompiler-warning,1005d0db,Subroutine does not return
 decompiler-warning,1005d930,Globals starting with '_' overlap smaller symbols at the same address
@@ -5148,14 +5147,10 @@ structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1962 width=1 size=
 structure-access,1014bb10,1014bb52 /ghidra-mcp/CEntity offset=1963 width=1 size=1128
 undefined-global,101a12f0,lpString_101a12f0
 undefined-global,101a53d0,g_ClientGame
-undefined-global,10299b2c,g_abScoreboard_received_flags
 undefined-global,102a7ab0,_Dest_102a7ab0
 undefined-global,102a7b88,g_Server_instance
 undefined-global,1032c40c,g_Ideal_ai_event_heap
-undefined-global,10337a30,_Source_10337a30
-undefined-global,10337a30,_Str2_10337a30
 undefined-global,1034d424,_Source_1034d424
-undefined-global,10460a3c,g_szSelected_renderer_name
 undefined-global,1046cbd0,g_Cpu_info
 undefined-return,10001c7c,undefined Catch@10001c7c()
 undefined-return,10001c90,undefined Catch@10001c90()

@@ -1377,7 +1377,7 @@ address,rva,name,type,size,xref_count,comment
 10299ae8,299ae8,g_flHud_blink_last_time,/float,4,4,
 10299b18,299b18,g_nDebug_graph_write_index,/int,4,21,
 10299b28,299b28,g_flHud_fps_value,/float,4,7,
-10299b2c,299b2c,g_abScoreboard_received_flags,/undefined4,4,9,
+10299b2c,299b2c,g_abScoreboard_received_flags,/byte[168],168,9,
 10299bd4,299bd4,g_nHud_pickup_icon_handle,/int,4,3,Renderer icon handle for the most recently picked up item/weapon displayed on the client HUD; set in ClientSelectWeaponAndNotify and reset to -1 on level precache.
 1029a1f8,29a1f8,g_nWeapon_hud_icons_loaded,/int,4,2,
 1029a1fc,29a1fc,g_aWeapon_hud_icons,/void *[9],36,2,
@@ -1494,6 +1494,7 @@ address,rva,name,type,size,xref_count,comment
 103379f8,3379f8,g_nServer_active,/int,4,41,Non-zero when local server is active and ServerRunFrame should execute.
 10337a08,337a08,g_flServer_sim_time,/float,4,44,Accumulated server simulation time in seconds incremented by g_dEngine_frame_delta_sec.
 10337a10,337a10,g_flIntermission_time,/float,4,3,
+10337a30,337a30,_Source_10337a30,/char[64],64,25,_Str2 parameter of strncmp\n\n_Source parameter of strncpy\n
 10337a70,337a70,g_apszServer_lightstyle_strings,/char *[256],1024,3,Server 256-entry table of indexed config/lightstyle strings broadcast via SVC opcode 7 (ServerSetAndBroadcastIndexedString 0x101128c0).
 10337e70,337e70,g_nNum_server_entities,/int,4,30,Number of allocated server entity slots in g_ppServer_entities.
 10337e74,337e74,g_nMax_server_entities,/int,4,23,
@@ -1818,7 +1819,7 @@ address,rva,name,type,size,xref_count,comment
 103db7e8,3db7e8,g_aDS3D_listener_pos,/float[3],12,2,
 103db810,3db810,g_aA3D_sort_origin,/float[3],12,3,
 103db838,3db838,g_dRdtsc_seconds_per_tick,/double,8,77,Calibrated seconds per CPU RDTSC tick used for frame timing and profiling.
-10460a3c,460a3c,g_szSelected_renderer_name,/undefined4,4,3,
+10460a3c,460a3c,g_szSelected_renderer_name,/char[128],128,3,
 10460abc,460abc,g_pClient_textures,/void *,4,1,
 10460ac0,460ac0,g_pClient_effector_count,/void *,4,1,
 10460ac4,460ac4,g_pClient_effectors,/void * *,4,4,Pointer to client effector pointer array indexed by effector_idx * 4.

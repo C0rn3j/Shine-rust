@@ -20,20 +20,23 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,470 | 1,813 |
+| Structs (`/ghidra-mcp/` vtable structs) | 296 (29) | 257 (8) |
 | Structs (`/ghidra-mcp/` vtable structs) | 297 (29) | 257 (8) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,632 | 741 |
+| RE priority `review` | 2,645 | 772 |
+| RE priority `review` | 2,632 | 742 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
+| Non-virtual `stack-cleanup` mismatches | 17 | **0** |
 | Non-virtual `stack-cleanup` mismatches | 1 | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
 | `structure-access` | 506 | 113 |
 | `untyped-this` | 990 | 232 |
 | `undefined-return` | 1,345 | 758 |
 | `generic-parameter` | 1,171 | 464 |
-| `pointer-cvar` / `undefined-global` | 81 / 11 | 17 / **0** |
+| `pointer-cvar` / `undefined-global` | 81 / 7 | 17 / **0** |
 | `missing-callback` | 362 | 21 |
 | `shadowed-global` / `global-prefix` | 2 / 5 | 3 / 2 |
 | `fallthrough` / `comment-*` errors | **0** | **0** |
@@ -173,18 +176,22 @@ Do not spend turns trying to "fix" these:
   structs once their matching vtable structs exist.
 
 ### 2. Non-Virtual ABI & Signature Hygiene
+- [ ] Fix remaining non-virtual `stack-cleanup` mismatches (17 `ShineEng`, **0**
 - [ ] Fix remaining non-virtual `stack-cleanup` mismatches (1 `ShineEng`: `10128cd0` `ProjectClippedDecalOntoWorld`, **0**
   `RendOGL`) after verifying disassembly `RET n` and entry register usage
   (distinguishing `__cdecl`/`__stdcall`/`__thiscall` from custom-register code).
 - [ ] Review the remaining 117 locked `unknown`-CC functions in `ShineEng.dll`
   (non-`ECX` register reads, tail jumps, mixed returns, or ambiguous cases).
+- [ ] Clear remaining `untyped-this` (929 `ShineEng`, 199 `RendOGL`),
+  `generic-parameter` (762 `ShineEng`, 271 `RendOGL`), and `undefined-return`
+  (1,637 `ShineEng`, 955 `RendOGL`) findings in batches.
 - [ ] Clear remaining `untyped-this` (990 `ShineEng`, 232 `RendOGL`),
   `generic-parameter` (1,171 `ShineEng`, 464 `RendOGL`), and `undefined-return`
   (1,345 `ShineEng`, 758 `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
 - [ ] Type `pointer-cvar` (81 `ShineEng`, 17 `RendOGL`) and `undefined-global`
-  (11 `ShineEng`, **0** `RendOGL`) entries; clean remaining `global-prefix`
+  (7 `ShineEng`, **0** `RendOGL`) entries; clean remaining `global-prefix`
   (5 / 2) and `shadowed-global` (2 / 3) warnings.
 - [ ] Classify remaining `missing-callback` candidates (362 `ShineEng`, 21
   `RendOGL`, notably `.CRT$XCU` static initializer pointer tables) by table
