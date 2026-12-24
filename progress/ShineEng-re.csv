@@ -21,13 +21,13 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10001570,NetworkMessageReadFixed24,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100015b0,NetworkMessageReadScaledSigned16,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100015d0,NetworkMessageReadVector3Float,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10001600,NetworkMessageParseDeltaObject,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10001990,NetworkMessageWriteDeltaObject,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10001600,NetworkMessageParseDeltaObject,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Object delta: selector 31 consumes an explicit 54-bit mask""}"
+10001990,NetworkMessageWriteDeltaObject,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Object delta: preset matches increment the third word of each 12-byte entry""}"
 10001c30,EngineFreeWrapper_10001c30,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10001c7c,Catch@10001c7c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10001c90,Catch@10001c90,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10001cc0,NetworkWritePlayerStateDelta,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-1688] local iVar10:/int@10001d97; local num_bits:/int@1000208b""]",{}
-100020d0,NetworkReadPlayerStateDelta,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100020d0,NetworkReadPlayerStateDelta,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Player delta: 52 interleaved field flags followed by four masked arrays""}"
 10002510,NetworkWriteCompactRecordDelta,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100026d0,NetworkReadCompactRecordDelta,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10002840,NetworkStoreCurrentTimestamp,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -165,7 +165,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000aa50,ClientInitializeMarkObjectPool,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000aaa0,CClientGame::ClientFreeMarkObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000aaf0,ClientAllocateMarkObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000ab60,ClientTriggerSurfaceEffectAtPoint,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000ab60,CClientGame::ClientTriggerSurfaceEffectAtPoint,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000ad30,CClientGame::ClientProjectSurfaceMark,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-36] local fVar21:/float@1000b09a; local iVar20:/int@1000af88""]",{}
 1000b1ca,Catch@1000b1ca,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000b1de,Catch@1000b1de,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -294,11 +294,11 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10011600,ClientStartObjectDeathAnimation,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10011650,ClientUpdatePlayerModelAnimation,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100117c0,CClientGame::ClientPlayThresholdedPainSound,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10011860,ClientSpawnVectorSpriteEffect,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10011860,CClientGame::ClientSpawnVectorSpriteEffect,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100118f0,CClientGame::ClientComputeDirectionalViewResponse,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10011b50,ClientEmitScreenBloodEffect,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10011cf0,CClientGame::ClientSpawnGibFragment,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10011ec0,ClientSpawnPlayerGibs,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10011ec0,CClientGame::ClientSpawnPlayerGibs,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10011ff0,ClientBuildSnapshotCollisionObjectLists,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100120a0,CClientGame::ClientTraceSnapshotCollisionObjects,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100122d0,ClientTraceWorldAndSnapshotObjects,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -410,7 +410,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10019f80,ConstructClientRenderEffectArray,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001a010,DestructThreeSubobjects10156874,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001a080,ClientInitialize,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1001a1f0,ClientShutdownSoundAndMemory,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1001a1f0,CClientEngineState::ClientShutdownSoundAndMemory,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Game context: forwards the reset mode to ClearGameMemory when clearing a remote level""}"
 1001a240,ClientFreeGameAndStopAviRecording,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001a2a0,ClientUpdateServerTimeFromSnapshots,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001a410,CClientEngineState::ClientAdjustServerTimeDelta,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -422,14 +422,14 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1001ad50,ClientQueueNextDemoPlayback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001adf0,ClientPollAndParseServerMessages,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001ae50,CClientEngineState::ClientSendSignonStageCommands,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1001af90,ClientStopDemoPlayback,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1001b020,ClientWriteDemoMessage,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1001b090,ClientReceiveNetworkOrDemoMessage,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1001af90,ClientStopDemoPlayback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Framing: closes the shared file and clears the playback flag""}"
+1001b020,CClientEngineState::ClientWriteDemoMessage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Framing: writes length plus payload to the demo file and flushes""}"
+1001b090,CClientEngineState::ClientReceiveNetworkOrDemoMessage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Ordinary payload: consumes ten transport bytes before parsing demo commands""}"
 1001b220,ClientStopDemoRecording,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001b2b0,ClientRecordDemoCommand,unclassified,False,candidate,review,shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-1164] local _Count:/crtdefs.h/size_t@1001b35d; local uVar8:/undefined4@1001b3a8""]",{}
 1001b520,ClientRecordClientDemoCommand,unclassified,False,candidate,review,shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-1164] local _Count:/crtdefs.h/size_t@1001b5cd; local uVar8:/undefined4@1001b618""]",{}
 1001b790,ClientPlayDemoCommand,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1001bab0,ClientFinishTimedemoAndPrintFps,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1001bab0,ClientFinishTimedemoAndPrintFps,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001bb30,ClientTimeDemoCommand,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001bbb0,ConstructRenderLightOrEffectParams,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001bc20,DeletingDestructRenderLightOrEffectParams,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -445,7 +445,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1001c770,ClientApplyInputRecoilJitter,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001cd60,CClientInput::ClientUpdateViewBobAndAngles,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001d310,ClientInputGetUserCommand,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1001d390,ClientParseGameContextAndPrecache,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1001d390,ClientParseGameContextAndPrecache,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Game context: renderer slot +0x44 receives the trailing world fog configuration""}"
 1001e08a,Catch@1001e08a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001e09e,Catch@1001e09e,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001e0c0,CClientSnapshotState::ClientParseObjectBaseline,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -461,7 +461,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1001ebe0,ClientParseSoundControlMessage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001ec40,ClientParseNamedSoundMessage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001ecc0,ClientParseServerVariablePairs,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1001edd0,CClientParse_mfParseServerMessage,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1001edd0,CClientParse_mfParseServerMessage,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Server commands: 28 handlers including fragment completion by appending after remaining commands""}"
 1001f860,Catch@1001f860,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001f874,Catch@1001f874,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1001f910,ClientFindOrAllocateScoreboardEntry,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1094,7 +1094,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10046bd6,Catch@10046bd6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10046bea,Catch@10046bea,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10046c10,ClientSetAndDrawLoadingText,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10046fe0,ClientSetTimedOverlayText,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10046fe0,ClientSetTimedOverlayText,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Server commands: opcode 15 supplies text and an explicit float duration""}"
 10047030,FUN_10047030,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10047040,ClearGlobals_1029f458,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10047060,RegisterExitCallback_10047070,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1406,7 +1406,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10053750,ServerQueueCurrentClientFormattedOpcode4,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100537c0,ServerBroadcastFormattedPrint,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10053880,ReturnVoidStub_10053880,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10053890,CServer::ServerQueueClientInitialState,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10053890,CServer::ServerQueueClientInitialState,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10053d43,Catch@10053d43,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10053d57,Catch@10053d57,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10053d80,CServer::ServerInitializeClientEntityAndPlayerState,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5683,7 +5683,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1013c580,ShutdownServerClients,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013c696,Catch@1013c696,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013c6aa,Catch@1013c6aa,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013c6d0,ClearGameMemory,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013c6d0,ClearGameMemory,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013c894,Catch@1013c894,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013c8a8,Catch@1013c8a8,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013c8d0,InitializeServerClientSlots,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

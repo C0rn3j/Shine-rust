@@ -399,7 +399,6 @@ decompiler-warning,10051640,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100516a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100532b2,Subroutine does not return
 decompiler-warning,100532c6,Subroutine does not return
-decompiler-warning,10053890,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10053d43,Subroutine does not return
 decompiler-warning,10053d57,Subroutine does not return
 decompiler-warning,10053d80,Globals starting with '_' overlap smaller symbols at the same address
@@ -1638,7 +1637,6 @@ decompiler-warning,1013c4b0,Unknown calling convention -- yet parameter storage 
 decompiler-warning,1013c580,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013c696,Subroutine does not return
 decompiler-warning,1013c6aa,Subroutine does not return
-decompiler-warning,1013c6d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1013c894,Subroutine does not return
 decompiler-warning,1013c8a8,Subroutine does not return
 decompiler-warning,1013cc30,Globals starting with '_' overlap smaller symbols at the same address
@@ -1920,8 +1918,6 @@ generic-parameter,1001a550,param_9
 generic-parameter,1001abb0,param_1
 generic-parameter,1001abb0,param_2
 generic-parameter,1001acd0,param_1
-generic-parameter,1001af90,param_1
-generic-parameter,1001bab0,param_1
 generic-parameter,1001bc40,param_1
 generic-parameter,1001d310,param_1
 generic-parameter,1001d310,param_2
@@ -2247,8 +2243,6 @@ generic-parameter,10045ae0,param_1
 generic-parameter,10045b10,param_1
 generic-parameter,10045b40,param_1
 generic-parameter,10045fb0,param_1
-generic-parameter,10046fe0,param_1
-generic-parameter,10046fe0,param_2
 generic-parameter,10047660,param_1
 generic-parameter,10047710,param_1
 generic-parameter,10047710,param_2
@@ -5913,7 +5907,6 @@ untyped-this,10005cf0,"int __thiscall DatagramResolveAndSendConnectRequest(void 
 untyped-this,100089e0,"void __thiscall CopyVector4ToObjectAndOutput(void * this, undefined4 * param_1, undefined4 * param_2)"
 untyped-this,1000a5a0,void __thiscall FreeArrayAtObject4(void * this)
 untyped-this,1000aa20,void __thiscall ClientCopyGlobalVectorArrayRecords(void * this)
-untyped-this,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, int trace_hit, float * pos, float radius)"
 untyped-this,1000b300,"ClientMediaVariant * __thiscall ClientMediaGetVariant(void * this, EClientMediaId media_id, int variant_index, int require_precached, int allow_precache)"
 untyped-this,1000c030,int __thiscall ClientGameConstruct(void * this)
 untyped-this,1000d070,void __thiscall ClientFreeGameArraysAndObjects(void * this)
@@ -5932,12 +5925,9 @@ untyped-this,100195d0,"int __thiscall AviPlayerStartVideoClock(void * this, int 
 untyped-this,10019980,"int __thiscall AviPlayerStartAudio(void * this, int param_1, uint param_2, int param_3)"
 untyped-this,10019ad0,"int __thiscall AviPlayerReadAudioBlocks(void * this, int param_1)"
 untyped-this,10019b70,int __thiscall AviPlayerQueueAudioBlocks(void * this)
-untyped-this,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, int level_id)"
 untyped-this,1001a240,void __thiscall ClientFreeGameAndStopAviRecording(void * this)
 untyped-this,1001abb0,"void __thiscall ClientDisconnectAndReset(void * this, char * param_1, int param_2)"
 untyped-this,1001acd0,"void __thiscall ClientDisconnectAndScheduleNetworkRequest(void * this, uint param_1)"
-untyped-this,1001b020,void __thiscall ClientWriteDemoMessage(void * this)
-untyped-this,1001b090,int __thiscall ClientReceiveNetworkOrDemoMessage(void * this)
 untyped-this,1001bbb0,void * __thiscall ConstructRenderLightOrEffectParams(void * this)
 untyped-this,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, uint flags)"
 untyped-this,1001bc50,"void __thiscall StepViewWeaponBobOrSpring(void * this, float fDeltaTime)"

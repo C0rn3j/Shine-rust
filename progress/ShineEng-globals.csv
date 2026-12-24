@@ -470,6 +470,9 @@ address,rva,name,type,size,xref_count,comment
 101687c0,1687c0,g_cvar_net_showObjsEfficiency,/ghidra-mcp/ShineConsoleVariable,40,1,
 101687e8,1687e8,g_cvar_net_publishmystatus,/ghidra-mcp/ShineConsoleVariable,40,5,
 10168810,168810,g_cvar_net_crypt,/ghidra-mcp/ShineConsoleVariable,40,3,
+10168838,168838,g_aObjectDeltaFields,/ghidra-mcp/NetFieldDesc[54],864,8,Object delta descriptors in wire order for SDM and snapshots.
+10168b98,168b98,g_aObjectDeltaMasks,/ghidra-mcp/NetObjectMask[31],372,5,Object delta mask presets for selectors zero through thirty. Selector 31 carries 54 explicit bits. The writer increments nUses on a match.
+10168d10,168d10,g_aPlayerDeltaFields,/ghidra-mcp/NetFieldDesc[52],832,15,"Player delta descriptors in wire order preceding stats, persistent values, ammo and powerups."
 10169540,169540,_Str2_10169540,/char[2],2,68,_Str2 parameter of _strnicmp\n
 10169698,169698,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 101696a8,1696a8,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,206,.PAD RTTI Type Descriptor
@@ -1355,11 +1358,13 @@ address,rva,name,type,size,xref_count,comment
 101ebbf0,1ebbf0,g_active_avi_player,/ghidra-mcp/ShineAviPlayer *,4,12,
 101ebc04,1ebc04,_Str2_101ebc04,/char *,4,1,_Str2 parameter of _stricmp\n
 101ebc84,1ebc84,_Dest_101ebc84,/char *,4,5,_Dest parameter of strncpy\n
+101ebcc4,1ebcc4,g_dwDemoBytesWritten,/uint,4,5,Demo record byte total excluding the initial header. Recording starts at zero; each flushed payload adds its length plus four.
 101ebcd0,1ebcd0,g_bClient_enabled,/int,4,70,
 101ec598,1ec598,g_nDemo_recording,/int,4,8,
 101ec59c,1ec59c,g_nDemo_playing,/int,4,14,
 101ec5a0,1ec5a0,g_nDemo_timedemo,/int,4,3,
-101ec5a4,1ec5a4,_DstBuf_101ec5a4,/void *,4,5,_DstBuf parameter of fread\n
+101ec5a4,1ec5a4,g_dwDemoHeader,/uint,4,5,First SDM word read by playback and initialized to all ones when recording.
+101ec5a8,1ec5a8,g_pDemoFile,/mbstring.h/FILE *,4,8,Shared file stream for SDM recording and playback.
 101ec5ac,1ec5ac,g_nTimedemo_frame_count,/int,4,3,
 101ec5e4,1ec5e4,g_nClient_conn_state,/ghidra-mcp/EClientConnState,4,20,"Client signon/connection state (EClientConnState: 0=CA_DISCONNECTED, 1=CA_PRESPAWN, 2=CA_SPAWN, 3=CA_BEGIN, 4=CA_ACTIVE)."
 101ec5e8,1ec5e8,g_pClientConnection,/ghidra-mcp/ShineNetworkSocket *,4,71,Active client network socket (ShineNetworkSocket *)
@@ -1829,6 +1834,7 @@ address,rva,name,type,size,xref_count,comment
 10460ad4,460ad4,g_nIs_dedicated_server,/int,4,17,Non-zero when running as a dedicated server; skips client frame and sets 20ms min tick in AdvanceEngineFrameClock.
 10460adc,460adc,g_pConfigIni,/void *,4,121,Global INI/config store object passed to ConfigClearSectionEntry and used across console variable registration and UI settings.
 10460ae0,460ae0,g_pRealShineApp,/ghidra-mcp/CRealShineApp *,4,123,Global pointer to the heap-allocated CRealShineApp instance (72 bytes).
+10460aec,460aec,g_nGameMemoryResetMode,/int,4,3,Reset mode set by ClearGameMemory and serialized as a short after the game context version.
 1046c6d0,46c6d0,g_szTerrain_resource_path,/char[64],64,3,
 1046c710,46c710,g_szHardware_effectors_path,/char[64],64,3,
 1046c750,46c750,g_szCommon_effectors_path,/char[64],64,3,
