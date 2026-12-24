@@ -1,0 +1,5 @@
+program,caller,site,table,offset,target,evidence
+ShineEng,1005e680,1005e6d5,10157914,160,1005e770,Shared projectile touch with Blaster receiver
+ShineEng,1005e680,1005e6d5,10157b1c,160,1005fb90,Shared projectile touch with Sonic receiver
+ShineEng,1005fb90,1005fc09,10157db0,128,10061c00,Sonic allocates VolumeBuhh type 0x22 and calls spawn
+ShineEng,10061ae0,10061aef,10157db0,160,10060bf0,VolumeBuhh stage DAMAGE dispatch

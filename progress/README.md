@@ -27,7 +27,38 @@ If the MCP connection is refused, the script falls back to the read-only
 another process. Other MCP errors stop the script rather than silently falling
 back against a potentially locked project. CSV files are overwritten in
 `progress/` by default; `PROGRESS_OUTPUT_DIR` and `PROGRESS_JSON_DIR` can
-redirect CSV and JSON reports to existing directories.
+redirect versioned inventories and the temporary Rust progress JSON summaries,
+respectively, to existing directories.
+
+## Analysis inventories
+
+`scripts/update_progress.sh` also runs `ExportAnalysis.java`, the signature
+checks in `ValidateAnnotations.java` and the full `AuditFunctionBoundaries.java`
+scan for each DLL. This includes decompilation and can take about a minute.
+The helper checks the change token across each DLL's snapshots. To inspect
+raw findings separately, use the [Ghidra helper](../scripts/ghidra/README.md).
+The following files use hex virtual addresses and RVAs without `0x`, and
+decimal byte sizes and offsets. These are static observations and review
+candidates. They do not affect Rust progress statistics.
+
+| Suffix | Contents |
+|---|---|
+| `-vtables.csv` | Named candidate tables, byte offsets, slot addresses, targets, signatures and thunk flags. Extents are heuristic. |
+| `-classes.csv` | Typed nodes and factories plus decoded ShineEng registration sites and parent addresses. Static zero words may be populated at runtime. RendOGL currently has no matching records. |
+| `-callbacks.csv` | Defined code pointers and aligned words in readable non-executable sections pointing into executable memory. Includes potential callbacks, vtable slots, jump-table labels and false positives. A blank function means no entry at that target. |
+| `-typedefs.csv` | Alias path, target and width. Pointer aliases include pointee, signed component offset where set, and JSON `uses` for stored parameters and locals (function VA/RVA, name, kind and storage). An empty offset means no explicit adjustment. |
+| `-function-quality.csv` | One row per function. `issues` combines signature and entry findings; `dependencies` lists decompiler hints. `decompiled` indicates whether C was produced. Empty findings do not establish correctness. |
+| `-callgraph.json` | Program identity and one row per call instruction. `caller` identifies the entry; `va` identifies the site. `direct` has a target. `indirect` retains the operand and any Ghidra call references, including external symbols. `virtual` has statically reviewed receiver-specific targets. Tail jumps are excluded. |
+
+Maintain [verified-virtual-calls.csv](verified-virtual-calls.csv) by hand after
+checking the receiver and slot dispatch. The renderer checks each listed
+site, operand offset and table target and rejects stale evidence. A reviewed
+target list need not exhaust all possible receivers. The inventories omit
+decompiled bodies and transient decompiler variables. For example, search
+`ShineEng-typedefs.csv` for `directionZ` to find its stored component offset
+of 36; `ADJ()` itself is generated when Ghidra decompiles the function.
+
+## Manual inventory export
 
 In Ghidra CodeBrowser, open the annotated `ShineEng.dll` or `RendOGL.dll`.
 In **Window → Script

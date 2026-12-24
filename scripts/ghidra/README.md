@@ -28,10 +28,21 @@ by any old names for `AuditStaleReferences`. Only the Python CLI runs Git grep.
 
 | Report | Review |
 |---|---|
-| `audit` | Group `findings` by `reason`. Start with incoming flags, fallthrough and mixed returns. Check raw aligned words in non-executable blocks against actual callers and disassembly. Switch tables, padding, data and unwind entries can all generate candidates. `end_inclusive` bounds the scanned range or function; pointer hits give only a target. |
+| `audit` | Full boundary and callback scan plus one decompilation per entry. Group `findings` by `reason` and `va`; compare `decompiled_entries` with the function inventory. `decompile-failed` records a failed attempt. |
+| `quick` | Same scan without decompilation. Use this for quick feedback after boundary edits. |
 | `validate` | Group `findings` by `kind`. Review named functions, x86 stack cleanup, global types, overlapping labels and broken fields. Unknown calling conventions, varargs and custom storage skip the cleanup comparison. |
 | `inventory` | Inspect `calls`, `class_records`, `code_pointers`, `vtable_candidates` and `typedefs`. Indirect calls retain their operands. Named tables stop at a code reference to another slot, another table label, a non-code pointer or 1024 slots. Verify extent and inheritance independently. Runtime-initialized records may lack static parent values. |
 | `stale` | Review literal case-sensitive `hits` in Ghidra and tracked-file matches on stdout. One annotation can appear as both a function comment and a plate. Check addresses before renaming. |
+
+Start with `incoming-flags`, `fallthrough`, `mixed-ret` and `stack-cleanup`.
+Intersect `no-references` and `register-or-stack` by VA. The latter records
+`unaff_*`, `in_stack_*` and `extraout_*` names from decompiled C. These may
+reflect compiler helpers or incomplete prototypes. `unowned-code` follows
+contiguous fallthrough until a gap, terminator or padding. `executable-gap`
+skips defined data and leading padding. `end_inclusive` bounds a candidate
+range; pointer hits give only a target. Review aligned words and references
+for initializer, vtable and callback entries, checking for jump tables and
+interior labels. Reports never create, merge or rename functions.
 
 ### Focused reports
 
@@ -98,6 +109,8 @@ The helper never saves or rolls back another editor's changes.
 python3 scripts/test-ghidra-mcp.py
 SHINE_TEST_GHIDRA=1 python3 scripts/test-ghidra-mcp.py
 python3 scripts/test-ghidra-edits.py
+python3 scripts/test-boundary-audit.py
+python3 scripts/test-analysis-report.py
 python3 scripts/test-export-progress-mcp.py
 python3 scripts/test-progress-report.py
 ```

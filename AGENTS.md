@@ -53,6 +53,30 @@ Always build the project when you make a change.
   `edit` previews locally; give both `--prototype` and `--variables` for one
   transaction. Use post-prototype variable names. Apply only reviewed changes,
   then verify the diff and save.
+- **Check function boundaries before trusting signatures.** Start with
+  `progress/<DLL>-function-quality.csv`. For full evidence run
+  `python3 scripts/ghidra_mcp.py /ShineEng.dll audit /tmp/shine-audit.json`
+  with a fresh path. This scans the whole program for incoming flags,
+  fallthrough, missing references, mixed or ABI-inconsistent `RET` cleanup,
+  unowned executable ranges and callback targets without entries. It also
+  decompiles each function for `unaff_*`, `in_stack_*` and `extraout_*`.
+  `quick` skips decompilation. Prioritize combinations of findings, especially
+  `no-references` with `register-or-stack`. Check the preceding flag producer,
+  inbound control flow, table contents, function extent and caller cleanup.
+  Exclude padding, inline data, switch tables, thunks and unwind helpers as
+  appropriate. Never auto-merge or create functions from a finding. Review
+  ambiguous cases first; verify the resulting decompilation and callers.
+- **Use adjusted pointers for interior cursors.** When MSVC emits a loop
+  using negative indices, verify the record type, stride and initial cursor
+  address. Use `adjust_pointer_offset` on the decompiler variable with the
+  containing `base_type` and signed byte `component_offset = cursor - base`.
+  For ShineEng `10060e30`, `directionZ` points 36 bytes into each 44-byte
+  `VolumeBuhhRayContribution`. The store at `cursor - 20` is `flEnergy`
+  at `+16`. Re-decompile and verify `ADJ(directionZ)->flEnergy`, `flRadius`
+  and `flRadius_sq` against the instructions. Check the pointer width and
+  storage; adjusting an implicit `this` can change function-wide storage.
+  `progress/<DLL>-typedefs.csv` records the pointee, byte offset and stored
+  local/parameter uses. See [inventory formats](progress/README.md).
 - For implementation changes, maintain the matching
   `shine-rust/progress/shineeng.json` or `shine-rust/progress/opengl.json` as described in
   `shine-rust/progress/README.md`. Ghidra is authoritative for analysis;
@@ -91,6 +115,8 @@ Run commands from `shine-rust/`:
 SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib
 cargo test --test native_launch
 python3 scripts/test-progress-report.py
+python3 scripts/test-analysis-report.py
+python3 scripts/test-boundary-audit.py
 python3 scripts/test-gl-parity.py
 cargo build --release --bin ShineNative
 cargo build --release --bin Shine --target i686-pc-windows-gnu

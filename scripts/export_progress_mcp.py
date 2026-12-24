@@ -29,7 +29,13 @@ def main():
 
     for name in PROGRAMS:
         program = f"/{name}.dll"
-        Session(base, program, request).script(SCRIPT, directory / f"{name}-inventory.json")
+        session = Session(base, program, request)
+        token = session.verify()
+        session.script(SCRIPT, directory / f"{name}-inventory.json")
+        session.report("inventory", directory / f"{name}-analysis.json")
+        session.report("signatures", directory / f"{name}-signatures.json")
+        session.report("audit", directory / f"{name}-audit.json")
+        session.check(token)
         print(f"Exported {program} through Ghidra MCP")
     return 0
 

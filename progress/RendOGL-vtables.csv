@@ -1,0 +1,17 @@
+table,name,offset,va,rva,target,function,signature,thunk
+20090728,g_apCREPolyBlend_vtable,0,20090728,90728,200412d0,DeleteRenderElementBase,undefined DeleteRenderElementBase(),False
+20090728,g_apCREPolyBlend_vtable,4,2009072c,9072c,20030380,PrepareBlendedPolygonRenderElement,void __fastcall PrepareBlendedPolygonRenderElement(OGLPolyBlendRenderElement * element),False
+20090728,g_apCREPolyBlend_vtable,8,20090730,90730,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
+20090728,g_apCREPolyBlend_vtable,12,20090734,90734,2002f6c0,OGLPolyBlendRenderElement::CountOccludingPolyBlendAndReturnZero,"int __thiscall CountOccludingPolyBlendAndReturnZero(OGLPolyBlendRenderElement * this, void * entity)",False
+20090728,g_apCREPolyBlend_vtable,16,20090738,90738,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
+20090728,g_apCREPolyBlend_vtable,20,2009073c,9073c,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
+20090728,g_apCREPolyBlend_vtable,24,20090740,90740,2000e2c0,RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(void * this, uint unused_arg1, uint unused_arg2)",False
+20090728,g_apCREPolyBlend_vtable,28,20090744,90744,2000c5f0,SharedReturnZeroPop12,"int __thiscall SharedReturnZeroPop12(void * this, uint unused_arg1, uint unused_arg2, uint unused_arg3)",False
+20090728,g_apCREPolyBlend_vtable,32,20090748,90748,20041510,CloneBlendedPolygonRenderElement,OGLPolyBlendRenderElement * __fastcall CloneBlendedPolygonRenderElement(OGLPolyBlendRenderElement * source),False
+20090728,g_apCREPolyBlend_vtable,36,2009074c,9074c,2000e260,RenderElementWriteDefaultFiveWords,void __cdecl RenderElementWriteDefaultFiveWords(uint * out_words),False
+20090728,g_apCREPolyBlend_vtable,40,20090750,90750,2000e280,RenderElementZeroThreeWords,void __cdecl RenderElementZeroThreeWords(uint * out_words),False
+20090728,g_apCREPolyBlend_vtable,44,20090754,90754,2000e2a0,RenderElementReturnZeroPop20,"int __thiscall RenderElementReturnZeroPop20(void * this, uint arg1, uint arg2, uint arg3, uint arg4, uint arg5)",False
+20090728,g_apCREPolyBlend_vtable,48,20090758,90758,20030580,CheckElementDistanceCutoff,"int __thiscall CheckElementDistanceCutoff(void * this, void * arg1, void * context, float distance)",False
+20090728,g_apCREPolyBlend_vtable,52,2009075c,9075c,2000e2c0,RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(void * this, uint unused_arg1, uint unused_arg2)",False
+20090728,g_apCREPolyBlend_vtable,56,20090760,90760,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
+200957a8,type_info::vftable,0,200957a8,957a8,2008b600,DeleteMsvcTypeInfo,undefined DeleteMsvcTypeInfo(),False

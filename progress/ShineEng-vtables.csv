@@ -1,0 +1,311 @@
+table,name,offset,va,rva,target,function,signature,thunk
+10157870,g_apBaseSellVtable,0,10157870,157870,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
+10157870,g_apBaseSellVtable,4,10157874,157874,100f5580,GetIdealBucket4Capacity,int GetIdealBucket4Capacity(void),False
+10157870,g_apBaseSellVtable,8,10157878,157878,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157870,g_apBaseSellVtable,12,1015787c,15787c,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157870,g_apBaseSellVtable,16,10157880,157880,1005e2c0,GetBaseSellClassSize,int __cdecl GetBaseSellClassSize(void),False
+10157870,g_apBaseSellVtable,20,10157884,157884,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
+10157870,g_apBaseSellVtable,24,10157888,157888,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157870,g_apBaseSellVtable,28,1015788c,15788c,1005e020,ReadStartTimeEntityFields,"void __thiscall ReadStartTimeEntityFields(void * this, void * pArchive, void * pContext)",False
+10157870,g_apBaseSellVtable,32,10157890,157890,1005c580,ReturnOneEntitySlot1005c580,byte ReturnOneEntitySlot1005c580(void),False
+10157870,g_apBaseSellVtable,36,10157894,157894,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157870,g_apBaseSellVtable,40,10157898,157898,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157870,g_apBaseSellVtable,44,1015789c,15789c,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157870,g_apBaseSellVtable,48,101578a0,1578a0,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157870,g_apBaseSellVtable,52,101578a4,1578a4,1005dff0,WriteEntityStartTimeField,"void __thiscall WriteEntityStartTimeField(void * this, void * writer)",False
+10157870,g_apBaseSellVtable,56,101578a8,1578a8,1005b210,ServerParseObjectKeyAndRecordMapCvar,undefined ServerParseObjectKeyAndRecordMapCvar(),False
+10157870,g_apBaseSellVtable,60,101578ac,1578ac,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
+10157870,g_apBaseSellVtable,64,101578b0,1578b0,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
+10157870,g_apBaseSellVtable,68,101578b4,1578b4,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
+10157870,g_apBaseSellVtable,72,101578b8,1578b8,1005b860,AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(void * this, void * node)",False
+10157870,g_apBaseSellVtable,76,101578bc,1578bc,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
+10157870,g_apBaseSellVtable,80,101578c0,1578c0,1005e130,CSBaseSellObject::CSBaseSellObjectScalarDeletingDestructor,"CSBaseSellObject * __thiscall CSBaseSellObjectScalarDeletingDestructor(CSBaseSellObject * this, uint flags)",False
+10157870,g_apBaseSellVtable,84,101578c4,1578c4,1005e100,GetBaseSellObjectHierarchyNode,ShineClassHierarchyNode * __cdecl GetBaseSellObjectHierarchyNode(void),False
+10157870,g_apBaseSellVtable,88,101578c8,1578c8,1005e110,PrintBaseSellObjectHierarchyTree,void __cdecl PrintBaseSellObjectHierarchyTree(_iobuf * file),False
+10157870,g_apBaseSellVtable,92,101578cc,1578cc,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
+10157870,g_apBaseSellVtable,96,101578d0,1578d0,1005c520,ReturnZeroEntitySlot1005c520,int ReturnZeroEntitySlot1005c520(void),False
+10157870,g_apBaseSellVtable,100,101578d4,1578d4,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
+10157870,g_apBaseSellVtable,104,101578d8,1578d8,1005bdc0,InvokeEntityCallbackAtE0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)",False
+10157870,g_apBaseSellVtable,108,101578dc,1578dc,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
+10157870,g_apBaseSellVtable,112,101578e0,1578e0,1005e060,ResolveStartTimeEntitySavedFields,void __cdecl ResolveStartTimeEntitySavedFields(void),False
+10157870,g_apBaseSellVtable,116,101578e4,1578e4,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,undefined ResolveEntityTargetAndSetMatchingBacklink(),False
+10157870,g_apBaseSellVtable,120,101578e8,1578e8,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
+10157870,g_apBaseSellVtable,124,101578ec,1578ec,1005e2a0,CEntity::ServerObjectUnlinkAndMarkRemoved,void __thiscall ServerObjectUnlinkAndMarkRemoved(CEntity * this),False
+10157870,g_apBaseSellVtable,128,101578f0,1578f0,1005e160,CSBaseSellObject::CSBaseSellObjectInitializeMotionAndModel,void __thiscall CSBaseSellObjectInitializeMotionAndModel(CSBaseSellObject * this),False
+10157870,g_apBaseSellVtable,132,101578f4,1578f4,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
+10157870,g_apBaseSellVtable,136,101578f8,1578f8,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
+10157870,g_apBaseSellVtable,140,101578fc,1578fc,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
+10157870,g_apBaseSellVtable,144,10157900,157900,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
+10157870,g_apBaseSellVtable,148,10157904,157904,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
+10157870,g_apBaseSellVtable,152,10157908,157908,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
+10157870,g_apBaseSellVtable,156,1015790c,15790c,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157870,g_apBaseSellVtable,160,10157910,157910,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157914,g_apBlasterSellVtable,0,10157914,157914,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
+10157914,g_apBlasterSellVtable,4,10157918,157918,100f5580,GetIdealBucket4Capacity,int GetIdealBucket4Capacity(void),False
+10157914,g_apBlasterSellVtable,8,1015791c,15791c,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157914,g_apBlasterSellVtable,12,10157920,157920,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157914,g_apBlasterSellVtable,16,10157924,157924,100606e0,GetEntityClassSize4f8,int __cdecl GetEntityClassSize4f8(void),False
+10157914,g_apBlasterSellVtable,20,10157928,157928,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
+10157914,g_apBlasterSellVtable,24,1015792c,15792c,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157914,g_apBlasterSellVtable,28,10157930,157930,1005e020,ReadStartTimeEntityFields,"void __thiscall ReadStartTimeEntityFields(void * this, void * pArchive, void * pContext)",False
+10157914,g_apBlasterSellVtable,32,10157934,157934,1005c580,ReturnOneEntitySlot1005c580,byte ReturnOneEntitySlot1005c580(void),False
+10157914,g_apBlasterSellVtable,36,10157938,157938,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157914,g_apBlasterSellVtable,40,1015793c,15793c,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157914,g_apBlasterSellVtable,44,10157940,157940,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157914,g_apBlasterSellVtable,48,10157944,157944,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157914,g_apBlasterSellVtable,52,10157948,157948,1005dff0,WriteEntityStartTimeField,"void __thiscall WriteEntityStartTimeField(void * this, void * writer)",False
+10157914,g_apBlasterSellVtable,56,1015794c,15794c,1005b210,ServerParseObjectKeyAndRecordMapCvar,undefined ServerParseObjectKeyAndRecordMapCvar(),False
+10157914,g_apBlasterSellVtable,60,10157950,157950,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
+10157914,g_apBlasterSellVtable,64,10157954,157954,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
+10157914,g_apBlasterSellVtable,68,10157958,157958,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
+10157914,g_apBlasterSellVtable,72,1015795c,15795c,1005b860,AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(void * this, void * node)",False
+10157914,g_apBlasterSellVtable,76,10157960,157960,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
+10157914,g_apBlasterSellVtable,80,10157964,157964,1005e480,CSBlasterSellObject::CSBlasterSellObjectScalarDeletingDestructor,"CSBlasterSellObject * __thiscall CSBlasterSellObjectScalarDeletingDestructor(CSBlasterSellObject * this, uint flags)",False
+10157914,g_apBlasterSellVtable,84,10157968,157968,1005e450,GetBlasterSellObjectHierarchyNode,ShineClassHierarchyNode * __cdecl GetBlasterSellObjectHierarchyNode(void),False
+10157914,g_apBlasterSellVtable,88,1015796c,15796c,1005e460,PrintBlasterSellObjectHierarchyTree,void __cdecl PrintBlasterSellObjectHierarchyTree(_iobuf * file),False
+10157914,g_apBlasterSellVtable,92,10157970,157970,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
+10157914,g_apBlasterSellVtable,96,10157974,157974,1005c520,ReturnZeroEntitySlot1005c520,int ReturnZeroEntitySlot1005c520(void),False
+10157914,g_apBlasterSellVtable,100,10157978,157978,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
+10157914,g_apBlasterSellVtable,104,1015797c,15797c,1005bdc0,InvokeEntityCallbackAtE0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)",False
+10157914,g_apBlasterSellVtable,108,10157980,157980,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
+10157914,g_apBlasterSellVtable,112,10157984,157984,1005e060,ResolveStartTimeEntitySavedFields,void __cdecl ResolveStartTimeEntitySavedFields(void),False
+10157914,g_apBlasterSellVtable,116,10157988,157988,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,undefined ResolveEntityTargetAndSetMatchingBacklink(),False
+10157914,g_apBlasterSellVtable,120,1015798c,15798c,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
+10157914,g_apBlasterSellVtable,124,10157990,157990,1005e680,CSBlasterSellObject::HandleBlasterProjectileTouch,"void __thiscall HandleBlasterProjectileTouch(CSBlasterSellObject * this, CEntity * other, ShineCollisionPlane * plane, ShineCollisionSurface * surface)",False
+10157914,g_apBlasterSellVtable,128,10157994,157994,1005e4b0,InitializeBlasterProjectile,void __fastcall InitializeBlasterProjectile(CEntity * ent),False
+10157914,g_apBlasterSellVtable,132,10157998,157998,1005e670,CSBlasterSellObject::DetonateExpiredBlasterOrSonicProjectile,void __thiscall DetonateExpiredBlasterOrSonicProjectile(CSBlasterSellObject * this),False
+10157914,g_apBlasterSellVtable,136,1015799c,15799c,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
+10157914,g_apBlasterSellVtable,140,101579a0,1579a0,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
+10157914,g_apBlasterSellVtable,144,101579a4,1579a4,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
+10157914,g_apBlasterSellVtable,148,101579a8,1579a8,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
+10157914,g_apBlasterSellVtable,152,101579ac,1579ac,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
+10157914,g_apBlasterSellVtable,156,101579b0,1579b0,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157914,g_apBlasterSellVtable,160,101579b4,1579b4,1005e770,CSBlasterSellObject::DetonateProjectileType28,void __thiscall DetonateProjectileType28(CSBlasterSellObject * this),False
+10157b1c,g_apSonicSellVtable,0,10157b1c,157b1c,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
+10157b1c,g_apSonicSellVtable,4,10157b20,157b20,100f5580,GetIdealBucket4Capacity,int GetIdealBucket4Capacity(void),False
+10157b1c,g_apSonicSellVtable,8,10157b24,157b24,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157b1c,g_apSonicSellVtable,12,10157b28,157b28,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157b1c,g_apSonicSellVtable,16,10157b2c,157b2c,100606e0,GetEntityClassSize4f8,int __cdecl GetEntityClassSize4f8(void),False
+10157b1c,g_apSonicSellVtable,20,10157b30,157b30,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
+10157b1c,g_apSonicSellVtable,24,10157b34,157b34,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157b1c,g_apSonicSellVtable,28,10157b38,157b38,1005e020,ReadStartTimeEntityFields,"void __thiscall ReadStartTimeEntityFields(void * this, void * pArchive, void * pContext)",False
+10157b1c,g_apSonicSellVtable,32,10157b3c,157b3c,1005c580,ReturnOneEntitySlot1005c580,byte ReturnOneEntitySlot1005c580(void),False
+10157b1c,g_apSonicSellVtable,36,10157b40,157b40,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157b1c,g_apSonicSellVtable,40,10157b44,157b44,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157b1c,g_apSonicSellVtable,44,10157b48,157b48,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157b1c,g_apSonicSellVtable,48,10157b4c,157b4c,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157b1c,g_apSonicSellVtable,52,10157b50,157b50,1005dff0,WriteEntityStartTimeField,"void __thiscall WriteEntityStartTimeField(void * this, void * writer)",False
+10157b1c,g_apSonicSellVtable,56,10157b54,157b54,1005b210,ServerParseObjectKeyAndRecordMapCvar,undefined ServerParseObjectKeyAndRecordMapCvar(),False
+10157b1c,g_apSonicSellVtable,60,10157b58,157b58,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
+10157b1c,g_apSonicSellVtable,64,10157b5c,157b5c,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
+10157b1c,g_apSonicSellVtable,68,10157b60,157b60,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
+10157b1c,g_apSonicSellVtable,72,10157b64,157b64,1005b860,AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(void * this, void * node)",False
+10157b1c,g_apSonicSellVtable,76,10157b68,157b68,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
+10157b1c,g_apSonicSellVtable,80,10157b6c,157b6c,1005f940,CSBlasterSellObject::CSSSonicSellObjectScalarDeletingDestructor,"CSBlasterSellObject * __thiscall CSSSonicSellObjectScalarDeletingDestructor(CSBlasterSellObject * this, uint flags)",False
+10157b1c,g_apSonicSellVtable,84,10157b70,157b70,1005f910,GetSonicSellFactoryHierarchyNode,ShineClassHierarchyNode * __cdecl GetSonicSellFactoryHierarchyNode(void),False
+10157b1c,g_apSonicSellVtable,88,10157b74,157b74,1005f920,PrintSonicSellFactoryHierarchyTree,void __cdecl PrintSonicSellFactoryHierarchyTree(_iobuf * file),False
+10157b1c,g_apSonicSellVtable,92,10157b78,157b78,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
+10157b1c,g_apSonicSellVtable,96,10157b7c,157b7c,1005c520,ReturnZeroEntitySlot1005c520,int ReturnZeroEntitySlot1005c520(void),False
+10157b1c,g_apSonicSellVtable,100,10157b80,157b80,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
+10157b1c,g_apSonicSellVtable,104,10157b84,157b84,1005bdc0,InvokeEntityCallbackAtE0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)",False
+10157b1c,g_apSonicSellVtable,108,10157b88,157b88,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
+10157b1c,g_apSonicSellVtable,112,10157b8c,157b8c,1005e060,ResolveStartTimeEntitySavedFields,void __cdecl ResolveStartTimeEntitySavedFields(void),False
+10157b1c,g_apSonicSellVtable,116,10157b90,157b90,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,undefined ResolveEntityTargetAndSetMatchingBacklink(),False
+10157b1c,g_apSonicSellVtable,120,10157b94,157b94,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
+10157b1c,g_apSonicSellVtable,124,10157b98,157b98,1005e680,CSBlasterSellObject::HandleBlasterProjectileTouch,"void __thiscall HandleBlasterProjectileTouch(CSBlasterSellObject * this, CEntity * other, ShineCollisionPlane * plane, ShineCollisionSurface * surface)",False
+10157b1c,g_apSonicSellVtable,128,10157b9c,157b9c,1005f970,CSBlasterSellObject::InitializeSonicSellProjectile,void __thiscall InitializeSonicSellProjectile(CSBlasterSellObject * this),False
+10157b1c,g_apSonicSellVtable,132,10157ba0,157ba0,1005e670,CSBlasterSellObject::DetonateExpiredBlasterOrSonicProjectile,void __thiscall DetonateExpiredBlasterOrSonicProjectile(CSBlasterSellObject * this),False
+10157b1c,g_apSonicSellVtable,136,10157ba4,157ba4,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
+10157b1c,g_apSonicSellVtable,140,10157ba8,157ba8,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
+10157b1c,g_apSonicSellVtable,144,10157bac,157bac,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
+10157b1c,g_apSonicSellVtable,148,10157bb0,157bb0,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
+10157b1c,g_apSonicSellVtable,152,10157bb4,157bb4,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
+10157b1c,g_apSonicSellVtable,156,10157bb8,157bb8,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157b1c,g_apSonicSellVtable,160,10157bbc,157bbc,1005fb90,CSBlasterSellObject::DetonateSonicProjectile,void __thiscall DetonateSonicProjectile(CSBlasterSellObject * this),False
+10157d08,g_apBuhhVtable,0,10157d08,157d08,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
+10157d08,g_apBuhhVtable,4,10157d0c,157d0c,100f5580,GetIdealBucket4Capacity,int GetIdealBucket4Capacity(void),False
+10157d08,g_apBuhhVtable,8,10157d10,157d10,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157d08,g_apBuhhVtable,12,10157d14,157d14,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157d08,g_apBuhhVtable,16,10157d18,157d18,10069230,GetEntityClassSize514,int __cdecl GetEntityClassSize514(void),False
+10157d08,g_apBuhhVtable,20,10157d1c,157d1c,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
+10157d08,g_apBuhhVtable,24,10157d20,157d20,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157d08,g_apBuhhVtable,28,10157d24,157d24,10067eb0,CEntity::ServerObjectReadInitialAngleFields,"bool __thiscall ServerObjectReadInitialAngleFields(CEntity * this, void * file, void * field_name)",False
+10157d08,g_apBuhhVtable,32,10157d28,157d28,1005c580,ReturnOneEntitySlot1005c580,byte ReturnOneEntitySlot1005c580(void),False
+10157d08,g_apBuhhVtable,36,10157d2c,157d2c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157d08,g_apBuhhVtable,40,10157d30,157d30,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157d08,g_apBuhhVtable,44,10157d34,157d34,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157d08,g_apBuhhVtable,48,10157d38,157d38,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157d08,g_apBuhhVtable,52,10157d3c,157d3c,10067e80,CEntity::ServerObjectWriteInitialAngleFields,"void __thiscall ServerObjectWriteInitialAngleFields(CEntity * this, void * file)",False
+10157d08,g_apBuhhVtable,56,10157d40,157d40,1005b210,ServerParseObjectKeyAndRecordMapCvar,undefined ServerParseObjectKeyAndRecordMapCvar(),False
+10157d08,g_apBuhhVtable,60,10157d44,157d44,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
+10157d08,g_apBuhhVtable,64,10157d48,157d48,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
+10157d08,g_apBuhhVtable,68,10157d4c,157d4c,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
+10157d08,g_apBuhhVtable,72,10157d50,157d50,1005b860,AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(void * this, void * node)",False
+10157d08,g_apBuhhVtable,76,10157d54,157d54,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
+10157d08,g_apBuhhVtable,80,10157d58,157d58,10060800,CSBuhhObject::DeleteBuhhBase,"CSBuhhObject * __thiscall DeleteBuhhBase(CSBuhhObject * this, uint flags)",False
+10157d08,g_apBuhhVtable,84,10157d5c,157d5c,100607d0,GetBuhhHierarchyNode,ShineClassHierarchyNode * __cdecl GetBuhhHierarchyNode(void),False
+10157d08,g_apBuhhVtable,88,10157d60,157d60,100607e0,PrintBuhhHierarchyTree,void __cdecl PrintBuhhHierarchyTree(_iobuf * file),False
+10157d08,g_apBuhhVtable,92,10157d64,157d64,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
+10157d08,g_apBuhhVtable,96,10157d68,157d68,1005c520,ReturnZeroEntitySlot1005c520,int ReturnZeroEntitySlot1005c520(void),False
+10157d08,g_apBuhhVtable,100,10157d6c,157d6c,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
+10157d08,g_apBuhhVtable,104,10157d70,157d70,1005bdc0,InvokeEntityCallbackAtE0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)",False
+10157d08,g_apBuhhVtable,108,10157d74,157d74,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
+10157d08,g_apBuhhVtable,112,10157d78,157d78,10067ef0,ServerObjectResolveInitialAngleSavedFields,undefined ServerObjectResolveInitialAngleSavedFields(),False
+10157d08,g_apBuhhVtable,116,10157d7c,157d7c,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,undefined ResolveEntityTargetAndSetMatchingBacklink(),False
+10157d08,g_apBuhhVtable,120,10157d80,157d80,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
+10157d08,g_apBuhhVtable,124,10157d84,157d84,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
+10157d08,g_apBuhhVtable,128,10157d88,157d88,10060830,CSBuhhObject::InitializeBuhhBaseBounds,void __thiscall InitializeBuhhBaseBounds(CSBuhhObject * this),False
+10157d08,g_apBuhhVtable,132,10157d8c,157d8c,100609a0,CSBuhhObject::RunBuhhEffectAndRemove,void __thiscall RunBuhhEffectAndRemove(CSBuhhObject * this),False
+10157d08,g_apBuhhVtable,136,10157d90,157d90,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
+10157d08,g_apBuhhVtable,140,10157d94,157d94,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
+10157d08,g_apBuhhVtable,144,10157d98,157d98,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
+10157d08,g_apBuhhVtable,148,10157d9c,157d9c,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
+10157d08,g_apBuhhVtable,152,10157da0,157da0,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
+10157d08,g_apBuhhVtable,156,10157da4,157da4,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157d08,g_apBuhhVtable,160,10157da8,157da8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157d08,g_apBuhhVtable,164,10157dac,157dac,100608c0,CSBuhhObject::ConfigureBuhhPolyAnim,"void __thiscall ConfigureBuhhPolyAnim(CSBuhhObject * this, int unused1, int unused2, float damage, char * * effectNames, float * origin, float * offset, int effectIndex)",False
+10157db0,g_apVolumeBuhhVtable,0,10157db0,157db0,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
+10157db0,g_apVolumeBuhhVtable,4,10157db4,157db4,100f5580,GetIdealBucket4Capacity,int GetIdealBucket4Capacity(void),False
+10157db0,g_apVolumeBuhhVtable,8,10157db8,157db8,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157db0,g_apVolumeBuhhVtable,12,10157dbc,157dbc,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157db0,g_apVolumeBuhhVtable,16,10157dc0,157dc0,100629d0,GetVolumeBuhhClassSize,int __cdecl GetVolumeBuhhClassSize(void),False
+10157db0,g_apVolumeBuhhVtable,20,10157dc4,157dc4,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
+10157db0,g_apVolumeBuhhVtable,24,10157dc8,157dc8,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157db0,g_apVolumeBuhhVtable,28,10157dcc,157dcc,10067eb0,CEntity::ServerObjectReadInitialAngleFields,"bool __thiscall ServerObjectReadInitialAngleFields(CEntity * this, void * file, void * field_name)",False
+10157db0,g_apVolumeBuhhVtable,32,10157dd0,157dd0,1005c580,ReturnOneEntitySlot1005c580,byte ReturnOneEntitySlot1005c580(void),False
+10157db0,g_apVolumeBuhhVtable,36,10157dd4,157dd4,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157db0,g_apVolumeBuhhVtable,40,10157dd8,157dd8,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157db0,g_apVolumeBuhhVtable,44,10157ddc,157ddc,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157db0,g_apVolumeBuhhVtable,48,10157de0,157de0,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+10157db0,g_apVolumeBuhhVtable,52,10157de4,157de4,10067e80,CEntity::ServerObjectWriteInitialAngleFields,"void __thiscall ServerObjectWriteInitialAngleFields(CEntity * this, void * file)",False
+10157db0,g_apVolumeBuhhVtable,56,10157de8,157de8,1005b210,ServerParseObjectKeyAndRecordMapCvar,undefined ServerParseObjectKeyAndRecordMapCvar(),False
+10157db0,g_apVolumeBuhhVtable,60,10157dec,157dec,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
+10157db0,g_apVolumeBuhhVtable,64,10157df0,157df0,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
+10157db0,g_apVolumeBuhhVtable,68,10157df4,157df4,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
+10157db0,g_apVolumeBuhhVtable,72,10157df8,157df8,1005b860,AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(void * this, void * node)",False
+10157db0,g_apVolumeBuhhVtable,76,10157dfc,157dfc,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
+10157db0,g_apVolumeBuhhVtable,80,10157e00,157e00,10060bc0,CSVolumeBuhhObject::VolumeBuhhObjectDeletingDestructor,"CSVolumeBuhhObject * __thiscall VolumeBuhhObjectDeletingDestructor(CSVolumeBuhhObject * this, uint flags)",False
+10157db0,g_apVolumeBuhhVtable,84,10157e04,157e04,10060b90,GetVolumeBuhhHierarchyNode,ShineClassHierarchyNode * __cdecl GetVolumeBuhhHierarchyNode(void),False
+10157db0,g_apVolumeBuhhVtable,88,10157e08,157e08,10060ba0,PrintVolumeBuhhHierarchyTree,void __cdecl PrintVolumeBuhhHierarchyTree(_iobuf * file),False
+10157db0,g_apVolumeBuhhVtable,92,10157e0c,157e0c,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
+10157db0,g_apVolumeBuhhVtable,96,10157e10,157e10,1005c520,ReturnZeroEntitySlot1005c520,int ReturnZeroEntitySlot1005c520(void),False
+10157db0,g_apVolumeBuhhVtable,100,10157e14,157e14,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
+10157db0,g_apVolumeBuhhVtable,104,10157e18,157e18,1005bdc0,InvokeEntityCallbackAtE0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)",False
+10157db0,g_apVolumeBuhhVtable,108,10157e1c,157e1c,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
+10157db0,g_apVolumeBuhhVtable,112,10157e20,157e20,10067ef0,ServerObjectResolveInitialAngleSavedFields,undefined ServerObjectResolveInitialAngleSavedFields(),False
+10157db0,g_apVolumeBuhhVtable,116,10157e24,157e24,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,undefined ResolveEntityTargetAndSetMatchingBacklink(),False
+10157db0,g_apVolumeBuhhVtable,120,10157e28,157e28,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
+10157db0,g_apVolumeBuhhVtable,124,10157e2c,157e2c,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
+10157db0,g_apVolumeBuhhVtable,128,10157e30,157e30,10061c00,CSVolumeBuhhObject::SonicWaveSpawnOrPrepare,void __thiscall SonicWaveSpawnOrPrepare(CSVolumeBuhhObject * this),False
+10157db0,g_apVolumeBuhhVtable,132,10157e34,157e34,10061ae0,CSVolumeBuhhObject::VolumeBuhhAdvanceEffectStages,void __thiscall VolumeBuhhAdvanceEffectStages(CSVolumeBuhhObject * this),False
+10157db0,g_apVolumeBuhhVtable,136,10157e38,157e38,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
+10157db0,g_apVolumeBuhhVtable,140,10157e3c,157e3c,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
+10157db0,g_apVolumeBuhhVtable,144,10157e40,157e40,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
+10157db0,g_apVolumeBuhhVtable,148,10157e44,157e44,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
+10157db0,g_apVolumeBuhhVtable,152,10157e48,157e48,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
+10157db0,g_apVolumeBuhhVtable,156,10157e4c,157e4c,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+10157db0,g_apVolumeBuhhVtable,160,10157e50,157e50,10060bf0,CSVolumeBuhhObject::UpdateVolumeBuhhDamageAndTraces,void __thiscall UpdateVolumeBuhhDamageAndTraces(CSVolumeBuhhObject * this),False
+10157db0,g_apVolumeBuhhVtable,164,10157e54,157e54,100608c0,CSBuhhObject::ConfigureBuhhPolyAnim,"void __thiscall ConfigureBuhhPolyAnim(CSBuhhObject * this, int unused1, int unused2, float damage, char * * effectNames, float * origin, float * offset, int effectIndex)",False
+1015aab8,g_sIdealWorldVtable,0,1015aab8,15aab8,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
+1015aab8,g_sIdealWorldVtable,4,1015aabc,15aabc,100f5580,GetIdealBucket4Capacity,int GetIdealBucket4Capacity(void),False
+1015aab8,g_sIdealWorldVtable,8,1015aac0,15aac0,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+1015aab8,g_sIdealWorldVtable,12,1015aac4,15aac4,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015aab8,g_sIdealWorldVtable,16,1015aac8,15aac8,100e2280,CIdealWorld::GetIdealWorldMemorySize,int __thiscall GetIdealWorldMemorySize(CIdealWorld * this),False
+1015aab8,g_sIdealWorldVtable,20,1015aacc,15aacc,100efec0,DispatchIdealObjectEntries,"void __thiscall DispatchIdealObjectEntries(void * this, void * pEntryList)",False
+1015aab8,g_sIdealWorldVtable,24,1015aad0,15aad0,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+1015aab8,g_sIdealWorldVtable,28,1015aad4,15aad4,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
+1015aab8,g_sIdealWorldVtable,32,1015aad8,15aad8,1005c580,ReturnOneEntitySlot1005c580,byte ReturnOneEntitySlot1005c580(void),False
+1015aab8,g_sIdealWorldVtable,36,1015aadc,15aadc,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+1015aab8,g_sIdealWorldVtable,40,1015aae0,15aae0,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015aab8,g_sIdealWorldVtable,44,1015aae4,15aae4,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015aab8,g_sIdealWorldVtable,48,1015aae8,15aae8,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015aab8,g_sIdealWorldVtable,52,1015aaec,15aaec,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+1015aab8,g_sIdealWorldVtable,56,1015aaf0,15aaf0,101277b0,ReturnNegOneStub101277b0,int ReturnNegOneStub101277b0(void),False
+1015aab8,g_sIdealWorldVtable,60,1015aaf4,15aaf4,10127180,ParseTextIntoTypedField,undefined ParseTextIntoTypedField(),False
+1015aab8,g_sIdealWorldVtable,64,1015aaf8,15aaf8,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
+1015aab8,g_sIdealWorldVtable,68,1015aafc,15aafc,10126a00,WriteNonDefaultTypedFieldText,undefined WriteNonDefaultTypedFieldText(),False
+1015aab8,g_sIdealWorldVtable,72,1015ab00,15ab00,101269d0,CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)",False
+1015aab8,g_sIdealWorldVtable,76,1015ab04,15ab04,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
+1015aab8,g_sIdealWorldVtable,80,1015ab08,15ab08,100ca380,CIdealWorld::DeletingDestructIdealWorld,"void * __thiscall DeletingDestructIdealWorld(CIdealWorld * this, uint flags)",False
+1015aab8,g_sIdealWorldVtable,84,1015ab0c,15ab0c,100ca350,GetIdealXDataNode10346e88,ShineClassHierarchyNode * __cdecl GetIdealXDataNode10346e88(void),False
+1015aab8,g_sIdealWorldVtable,88,1015ab10,15ab10,100ca360,PrintIdealXDataHierarchyTree100ca360,void __cdecl PrintIdealXDataHierarchyTree100ca360(_iobuf * file),False
+1015aab8,g_sIdealWorldVtable,92,1015ab14,15ab14,100ce580,CIdealWorld::UpdateBotMovementAndAimControls,void __thiscall UpdateBotMovementAndAimControls(CIdealWorld * this),False
+1015b3d8,g_sIdealBotObjectVtable,0,1015b3d8,15b3d8,100f6480,PrintAiFileObjectFieldDescriptors,"void __thiscall PrintAiFileObjectFieldDescriptors(void * this, FILE * file)",False
+1015b3d8,g_sIdealBotObjectVtable,4,1015b3dc,15b3dc,100f5580,GetIdealBucket4Capacity,int GetIdealBucket4Capacity(void),False
+1015b3d8,g_sIdealBotObjectVtable,8,1015b3e0,15b3e0,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+1015b3d8,g_sIdealBotObjectVtable,12,1015b3e4,15b3e4,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015b3d8,g_sIdealBotObjectVtable,16,1015b3e8,15b3e8,100f68c0,CSVPIdealBotObject::GetBotObjectMemorySize,int __thiscall GetBotObjectMemorySize(CSVPIdealBotObject * this),False
+1015b3d8,g_sIdealBotObjectVtable,20,1015b3ec,15b3ec,1005c590,CEntity::ServerObjectApplyFieldsAndRestoreModel,"void __thiscall ServerObjectApplyFieldsAndRestoreModel(CEntity * this, void * key_value_table)",False
+1015b3d8,g_sIdealBotObjectVtable,24,1015b3f0,15b3f0,100f69e0,LoadIdealObjectsMapFileByName,"void __thiscall LoadIdealObjectsMapFileByName(void * this, char * base_dir)",False
+1015b3d8,g_sIdealBotObjectVtable,28,1015b3f4,15b3f4,100f62b0,ParseBotObjectThinModelKey,"void __thiscall ParseBotObjectThinModelKey(void * this, void * key, void * value)",False
+1015b3d8,g_sIdealBotObjectVtable,32,1015b3f8,15b3f8,100f6920,SaveIdealObjectsMapFileInDir,"int __thiscall SaveIdealObjectsMapFileInDir(void * this, char * base_dir)",False
+1015b3d8,g_sIdealBotObjectVtable,36,1015b3fc,15b3fc,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+1015b3d8,g_sIdealBotObjectVtable,40,1015b400,15b400,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015b3d8,g_sIdealBotObjectVtable,44,1015b404,15b404,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015b3d8,g_sIdealBotObjectVtable,48,1015b408,15b408,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
+1015b3d8,g_sIdealBotObjectVtable,52,1015b40c,15b40c,100f6280,WriteBotGroundAndAiFields,"void __thiscall WriteBotGroundAndAiFields(void * this, void * writer)",False
+1015b3d8,g_sIdealBotObjectVtable,56,1015b410,15b410,100f6420,CSVPIdealBotObject::ParseBotObjectAIFileKey,"int __thiscall ParseBotObjectAIFileKey(CSVPIdealBotObject * this, char * pszKey, char * pszValue)",False
+1015b3d8,g_sIdealBotObjectVtable,60,1015b414,15b414,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
+1015b3d8,g_sIdealBotObjectVtable,64,1015b418,15b418,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
+1015b3d8,g_sIdealBotObjectVtable,68,1015b41c,15b41c,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
+1015b3d8,g_sIdealBotObjectVtable,72,1015b420,15b420,1005b860,AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(void * this, void * node)",False
+1015b3d8,g_sIdealBotObjectVtable,76,1015b424,15b424,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
+1015b3d8,g_sIdealBotObjectVtable,80,1015b428,15b428,100f64c0,CSVPIdealBotObject::DeletingDestructBotObject,"CSVPIdealBotObject * __thiscall DeletingDestructBotObject(CSVPIdealBotObject * this, uint flags)",False
+1015b3d8,g_sIdealBotObjectVtable,84,1015b42c,15b42c,100f63f0,GetIdealWorldNode10348378,ShineClassHierarchyNode * __cdecl GetIdealWorldNode10348378(void),False
+1015b3d8,g_sIdealBotObjectVtable,88,1015b430,15b430,100f6400,PrintIdealWorldHierarchyTree100f6400,void __cdecl PrintIdealWorldHierarchyTree100f6400(_iobuf * file),False
+1015b3d8,g_sIdealBotObjectVtable,92,1015b434,15b434,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
+1015b3d8,g_sIdealBotObjectVtable,96,1015b438,15b438,100f68e0,CSVPIdealBotObject::ForwardBotEventToVirtualHandler,"void __thiscall ForwardBotEventToVirtualHandler(CSVPIdealBotObject * this, int nEventType, int nArg2, float flArg3, float flArg4, int nArg5, int nArg6)",False
+1015b3d8,g_sIdealBotObjectVtable,100,1015b43c,15b43c,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
+1015b3d8,g_sIdealBotObjectVtable,104,1015b440,15b440,1005bdc0,InvokeEntityCallbackAtE0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)",False
+1015b3d8,g_sIdealBotObjectVtable,108,1015b444,15b444,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
+1015b3d8,g_sIdealBotObjectVtable,112,1015b448,15b448,100f62f0,ResolveBotObjectThinModelRefs,void __cdecl ResolveBotObjectThinModelRefs(void),False
+1015b3d8,g_sIdealBotObjectVtable,116,1015b44c,15b44c,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,undefined ResolveEntityTargetAndSetMatchingBacklink(),False
+1015b3d8,g_sIdealBotObjectVtable,120,1015b450,15b450,1005b680,CEntity_UseThunk,undefined CEntity_UseThunk(),False
+1015b3d8,g_sIdealBotObjectVtable,124,1015b454,15b454,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
+1015b3d8,g_sIdealBotObjectVtable,128,1015b458,15b458,100f6560,CSVPIdealBotObject::InitializeBotIdealWorldAndLoadScript,void __thiscall InitializeBotIdealWorldAndLoadScript(CSVPIdealBotObject * this),False
+1015b3d8,g_sIdealBotObjectVtable,132,1015b45c,15b45c,100f6850,CSVPIdealBotObject::ThinkBotObject,void __thiscall ThinkBotObject(CSVPIdealBotObject * this),False
+1015b3d8,g_sIdealBotObjectVtable,136,1015b460,15b460,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
+1015b3d8,g_sIdealBotObjectVtable,140,1015b464,15b464,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
+1015b3d8,g_sIdealBotObjectVtable,144,1015b468,15b468,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
+1015b3d8,g_sIdealBotObjectVtable,148,1015b46c,15b46c,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
+1015b3d8,g_sIdealBotObjectVtable,152,1015b470,15b470,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
+1015b3d8,g_sIdealBotObjectVtable,156,1015b474,15b474,10150920,NoOpCallback_10150920,void __cdecl NoOpCallback_10150920(void),False
+1015b3d8,g_sIdealBotObjectVtable,160,1015b478,15b478,10067970,BotBroadcastRemovalMessages,undefined BotBroadcastRemovalMessages(),False
+1015b3d8,g_sIdealBotObjectVtable,164,1015b47c,15b47c,10067880,BotBroadcastPlayerInfo,undefined BotBroadcastPlayerInfo(),False
+1015b3d8,g_sIdealBotObjectVtable,168,1015b480,15b480,10067780,BotChooseRandomUnusedName,undefined BotChooseRandomUnusedName(),False
+1015b3d8,g_sIdealBotObjectVtable,172,1015b484,15b484,100f6840,CSVPIdealBotObject::DispatchBotMoveCommand,void __thiscall DispatchBotMoveCommand(CSVPIdealBotObject * this),False
+1015b3d8,g_sIdealBotObjectVtable,176,1015b488,15b488,100642a0,ReturnZeroEntityByte100642a0,byte ReturnZeroEntityByte100642a0(void),False
+1015b3d8,g_sIdealBotObjectVtable,180,1015b48c,15b48c,100675b0,ReturnZeroEntityByte100675b0,byte ReturnZeroEntityByte100675b0(void),False
+1015b3d8,g_sIdealBotObjectVtable,184,1015b490,15b490,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
+1015b3d8,g_sIdealBotObjectVtable,188,1015b494,15b494,100671f0,TraceBotWeaponAimAndRecordHit,"int __thiscall TraceBotWeaponAimAndRecordHit(void * this, CEntity * target)",False
+1015b3d8,g_sIdealBotObjectVtable,192,1015b498,15b498,100f67e0,CSVPIdealBotObject::ProcessBotClientMoveCommand,void __thiscall ProcessBotClientMoveCommand(CSVPIdealBotObject * this),False
+1015bcc8,g_winsockLanDriverVtable,0,1015bcc8,15bcc8,1012d500,WinsockLanInitialize,undefined WinsockLanInitialize(),False
+1015bcc8,g_winsockLanDriverVtable,4,1015bccc,15bccc,1012d760,WinsockLanShutdown,undefined WinsockLanShutdown(),False
+1015bcc8,g_winsockLanDriverVtable,8,1015bcd0,15bcd0,1012d940,WinsockSetListen,undefined WinsockSetListen(),False
+1015bcc8,g_winsockLanDriverVtable,12,1015bcd4,15bcd4,1012d990,WinsockOpenBoundUdpSocket,undefined WinsockOpenBoundUdpSocket(),False
+1015bcc8,g_winsockLanDriverVtable,16,1015bcd8,15bcd8,1012da50,WinsockCloseSocket,undefined WinsockCloseSocket(),False
+1015bcc8,g_winsockLanDriverVtable,20,1015bcdc,15bcdc,10003b00,ReturnZeroStub_10003b00,undefined4 __cdecl ReturnZeroStub_10003b00(void),False
+1015bcc8,g_winsockLanDriverVtable,24,1015bce0,15bce0,1012da80,WinsockPollListenSocket,undefined WinsockPollListenSocket(),False
+1015bcc8,g_winsockLanDriverVtable,28,1015bce4,15bce4,1012dad0,WinsockReceiveDatagram,undefined WinsockReceiveDatagram(),False
+1015bcc8,g_winsockLanDriverVtable,32,1015bce8,15bce8,1012dc00,WinsockSendDatagram,undefined WinsockSendDatagram(),False
+1015bcc8,g_winsockLanDriverVtable,36,1015bcec,15bcec,1012db80,WinsockBroadcastDatagram,undefined WinsockBroadcastDatagram(),False
+1015bcc8,g_winsockLanDriverVtable,40,1015bcf0,15bcf0,1012dc40,WinsockFormatIpv4Address,undefined WinsockFormatIpv4Address(),False
+1015bcc8,g_winsockLanDriverVtable,44,1015bcf4,15bcf4,1012dc80,WinsockParseNumericIpv4Address,undefined WinsockParseNumericIpv4Address(),False
+1015bcc8,g_winsockLanDriverVtable,48,1015bcf8,15bcf8,1012dd00,WinsockGetLocalSocketAddress,undefined WinsockGetLocalSocketAddress(),False
+1015bcc8,g_winsockLanDriverVtable,52,1015bcfc,15bcfc,1012dd70,WinsockReverseResolveAddress,undefined WinsockReverseResolveAddress(),False
+1015bcc8,g_winsockLanDriverVtable,56,1015bd00,15bd00,1012ddf0,WinsockResolveAddressAndPort,undefined WinsockResolveAddressAndPort(),False
+1015bcc8,g_winsockLanDriverVtable,60,1015bd04,15bd04,1012df30,WinsockCompareIpv4Address,undefined WinsockCompareIpv4Address(),False
+1015bcc8,g_winsockLanDriverVtable,64,1015bd08,15bd08,1012df70,WinsockGetAddressPort,undefined WinsockGetAddressPort(),False
+1015bcc8,g_winsockLanDriverVtable,68,1015bd0c,15bd0c,1012df90,WinsockSetAddressPort,undefined WinsockSetAddressPort(),False
+1015bcc8,g_winsockLanDriverVtable,72,1015bd10,15bd10,1012da20,WinsockOpenClientPortRange,undefined WinsockOpenClientPortRange(),False
+1015bcc8,g_winsockLanDriverVtable,76,1015bd14,15bd14,1012d780,WinsockSendMasterStatus,undefined WinsockSendMasterStatus(),False
+1015bcc8,g_winsockLanDriverVtable,80,1015bd18,15bd18,1012d8b0,WinsockSendMasterShutdownCandidate,undefined WinsockSendMasterShutdownCandidate(),False
+1015bd94,g_memory_pool_vtable,0,1015bd94,15bd94,1012f7f0,MemoryPoolAllocate,undefined MemoryPoolAllocate(),False
+1015bd94,g_memory_pool_vtable,4,1015bd98,15bd98,1012fd10,MemoryPoolReallocate,undefined MemoryPoolReallocate(),False
+1015bd94,g_memory_pool_vtable,8,1015bd9c,15bd9c,1012ff50,MemoryPoolFree,undefined MemoryPoolFree(),False
+1015bd94,g_memory_pool_vtable,12,1015bda0,15bda0,101301f0,DumpMemoryAllocationStatus,void __thiscall DumpMemoryAllocationStatus(void * this),False
+1015bd94,g_memory_pool_vtable,16,1015bda4,15bda4,101304e0,VerifyMemoryPoolFreeListLinks,void __thiscall VerifyMemoryPoolFreeListLinks(void * this),False
+1015bd94,g_memory_pool_vtable,20,1015bda8,15bda8,10130670,GetInputKeySlotByIndex,"void * __thiscall GetInputKeySlotByIndex(void * this, uint packed_handle)",False
+1015bd94,g_memory_pool_vtable,24,1015bdac,15bdac,101306b0,InitializeVirtualMemoryPool,void __thiscall InitializeVirtualMemoryPool(void * this),False
+1015bd94,g_memory_pool_vtable,28,1015bdb0,15bdb0,10006a70,,,
+1015cd50,type_info::vftable,0,1015cd50,15cd50,10150996,,,

@@ -41,8 +41,13 @@ DLLs. Commit between milestones.
   Define nine related static initializers and three factory exception handlers
   (inventory commit `8775d8a`).
 - [x] [AuditFunctionBoundaries.java](../scripts/ghidra/AuditFunctionBoundaries.java)
-  reports fallthrough, incoming flags, missing references, mixed stack cleanup,
-  executable gaps, raw callback candidates and references to non-entries.
+  reports fallthrough, incoming flags, missing references, mixed and mismatched
+  stack cleanup, executable gaps, raw callback candidates and references to
+  non-entries. Full `audit` checks decompiler register and stack hints for
+  every function. `quick` skips decompilation.
+- [x] [Disposable boundary fixture](../scripts/test-boundary-audit.py) exercises
+  a split between `DEC` and `JZ`, conflicting returns, unowned instructions
+  and a raw table reference to an undefined function.
 - [ ] Classify callback and unregistered function candidates by table type.
   Walk initializers, vtables, factory records, frame events, callback arrays
   and exception metadata. Check raw pointers as well as Ghidra references.
@@ -175,7 +180,7 @@ update shared types, validate downstream decompilation and export the results.
   [ExportProgressInventory.java](../scripts/ExportProgressInventory.java).
 - [x] `inventory` exports direct and indirect calls, code pointers, typedefs,
   class records and candidate vtable slots to local JSON for either DLL.
-- [ ] Generate per-DLL `-vtables.csv`,
+- [x] Generate [per-DLL inventories](../progress/README.md#analysis-inventories): `-vtables.csv`,
   `-classes.csv`, `-callbacks.csv`, `-typedefs.csv`, `-function-quality.csv`
   and `-callgraph.json` under `progress/`. Distinguish direct calls, verified
   virtual targets and unresolved indirect calls.
@@ -192,7 +197,7 @@ update shared types, validate downstream decompilation and export the results.
 
 - [x] Document commands, prerequisites, preview/apply behavior, evidence
   requirements, rollback, save and verification for each tested tool.
-- [ ] Document adjusted pointers: use the cursor's byte displacement from
+- [x] Document adjusted pointers: use the cursor's byte displacement from
   the containing object, verify the stride, then check `ADJ()` field accesses.
   Include the Sonic example above.
 - [ ] Document session-level identity checks, cache invalidation, scoped

@@ -72,6 +72,8 @@ public class ExportAnalysis extends GhidraScript {
         var st = currentProgram.getSymbolTable();
         JsonArray calls = new JsonArray(), slots = new JsonArray(), classes = new JsonArray();
         JsonArray callbacks = new JsonArray(), typedefs = new JsonArray();
+        Map<String, JsonArray> pointerUses = new TreeMap<>();
+        Set<Address> definedPointers = new HashSet<>();
         boolean all = scope().equals("all");
         boolean graph = all || scope().equals("calls");
         boolean hierarchy = all || scope().equals("classes");
@@ -79,6 +81,15 @@ public class ExportAnalysis extends GhidraScript {
         if (!graph && !hierarchy && !vtables) throw new IllegalArgumentException(scope());
         if (graph) for (Function f : ls.getFunctions(true)) {
             monitor.checkCancelled();
+            if (all) for (Variable v : f.getAllVariables()) {
+                if (!(v.getDataType() instanceof TypeDef alias) ||
+                    !(alias.getBaseDataType() instanceof Pointer)) continue;
+                var users = pointerUses.computeIfAbsent(alias.getPathName(), k -> new JsonArray());
+                JsonObject use = row(users, f.getEntryPoint());
+                use.addProperty("kind", v instanceof Parameter ? "parameter" : "local");
+                use.addProperty("name", v.getName());
+                use.addProperty("storage", v.getVariableStorage().toString());
+            }
             for (Instruction i : ls.getInstructions(f.getBody(), true)) {
                 if (!i.getFlowType().isCall()) continue;
                 var r = row(calls, i.getAddress());
@@ -90,6 +101,10 @@ public class ExportAnalysis extends GhidraScript {
                 } else {
                     r.addProperty("kind", "indirect");
                     r.addProperty("operand", i.toString());
+                    JsonArray references = new JsonArray();
+                    for (var ref : i.getReferencesFrom())
+                        if (ref.getReferenceType().isCall()) references.add(ref.getToAddress().toString());
+                    if (references.size() > 0) r.add("call_references", references);
                 }
             }
         }
@@ -136,8 +151,26 @@ public class ExportAnalysis extends GhidraScript {
                 }
             }
             if (all && d.isPointer() && d.getValue() instanceof Address dest && exec.contains(dest)) {
+                definedPointers.add(a);
                 var r = row(callbacks, a);
+                r.addProperty("source", "pointer");
                 r.addProperty("label", d.getLabel());
+                target(r, dest);
+            }
+        }
+        // Include untyped tables and pointers inside structures. Preserve their weaker evidence.
+        if (all) for (var block : mem.getBlocks()) {
+            if (!block.isInitialized() || block.isExecute() || !block.isRead()) continue;
+            for (long p = (block.getStart().getOffset()+3)&~3L; p+3 <= block.getEnd().getOffset(); p+=4) {
+                if ((p & 4095) == 0) monitor.checkCancelled();
+                Address slot = toAddr(p);
+                if (definedPointers.contains(slot)) continue;
+                Address dest = pointer(slot);
+                if (!exec.contains(dest)) continue;
+                var r = row(callbacks, slot);
+                r.addProperty("source", "aligned-word");
+                var sym = st.getPrimarySymbol(slot);
+                if (sym != null) r.addProperty("label", sym.getName(true));
                 target(r, dest);
             }
         }
@@ -150,12 +183,22 @@ public class ExportAnalysis extends GhidraScript {
                 r.addProperty("path", alias.getPathName());
                 r.addProperty("target", alias.getDataType().getPathName());
                 r.addProperty("size", alias.getLength());
+                if (alias.getBaseDataType() instanceof Pointer ptr) {
+                    if (ptr.getDataType() != null)
+                        r.addProperty("pointee", ptr.getDataType().getPathName());
+                    var setting = ComponentOffsetSettingsDefinition.DEF;
+                    if (setting.hasValue(alias.getDefaultSettings()))
+                        r.addProperty("component_offset", setting.getValue(alias.getDefaultSettings()));
+                    if (pointerUses.containsKey(alias.getPathName()))
+                        r.add("uses", pointerUses.get(alias.getPathName()));
+                }
                 typedefs.add(r);
             }
         }
         JsonObject root = new JsonObject(), program = new JsonObject();
         program.addProperty("name", currentProgram.getName());
         program.addProperty("sha256", currentProgram.getExecutableSHA256());
+        program.addProperty("image_base", currentProgram.getImageBase().toString());
         root.add("program", program);
         if (graph) root.add("calls", calls);
         if (vtables) root.add("vtable_candidates", slots);

@@ -17,11 +17,20 @@ else
   if [[ $status -ne 75 ]]; then
     exit "$status"
   fi
+  # Ghidra treats a nested script directory as a Java package when both
+  # it and its parent are on the script path. Use one flat, temporary bundle.
+  mkdir "$WORK_DIR/scripts"
+  cp "$SCRIPTS/ExportProgressInventory.java" \
+    "$SCRIPTS/ghidra/"{ExportAnalysis,ValidateAnnotations,AuditFunctionBoundaries}.java \
+    "$WORK_DIR/scripts/"
   for name in ShineEng RendOGL; do
     /opt/ghidra/support/analyzeHeadless "$ROOT" \
       'Hired team trial gold' -process "$name.dll" -noanalysis -readOnly \
-      -scriptPath "$SCRIPTS" \
-      -postScript ExportProgressInventory.java "$WORK_DIR/$name-inventory.json"
+      -scriptPath "$WORK_DIR/scripts" \
+      -postScript ExportProgressInventory.java "$WORK_DIR/$name-inventory.json" \
+      -postScript ExportAnalysis.java "$WORK_DIR/$name-analysis.json" \
+      -postScript ValidateAnnotations.java "$WORK_DIR/$name-signatures.json" signatures \
+      -postScript AuditFunctionBoundaries.java "$WORK_DIR/$name-audit.json"
   done
 fi
 
@@ -46,3 +55,5 @@ if grep -nE -- '-BAD-|was deleted' \
   echo "ERROR: broken or deleted struct references found in exported structs CSVs" >&2
   exit 1
 fi
+
+python3 "$SCRIPTS/analysis_report.py" "$WORK_DIR" "$OUTPUT_DIR"
