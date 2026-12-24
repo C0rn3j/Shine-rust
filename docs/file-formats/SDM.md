@@ -112,6 +112,30 @@ weapon from `stats[2]` and the remote weapon from object field 44.
 These counts describe the file; they do not establish original animation
 timing or the number of projectiles spawned.
 
+## Moving map brushes
+
+In `enter-sp-2bots.sdm`, type 8 objects reference inline SLV models.
+Resolve field 40 through the model table, then parse `*N` as SLV submodel
+`N`. For example, object 205 uses model index 14, named `*13`.
+
+The [native evaluator](../../src/engine/demo/snapshot.rs) reads the following
+trajectory fields (zero-based wire indices):
+
+| Component | Kind | Start (s) | Duration (s) | Base vector | Rate per second |
+|---|---:|---:|---:|---:|---:|
+| Position | 2 | 3 | 4 | 5–7 | 8–10 |
+| Angles | 11 | 12 | 13 | 14–16 | 17–19 |
+
+For position kind 4, the observed door and lift segments follow
+`base + rate × clamp(client_time - start, 0, duration)`. The base can
+remain constant across several snapshots during motion. Object 205 has
+a segment starting at 36.441334 s with duration 0.91 s and vertical speed
+200 units/s. At frame 740 its position kind is 0 and base Z is 182.
+The continuous rotators in this sample carry changing angle bases with
+angle kind 3. Native playback interpolates those sampled angles. It applies
+the same bounded segment formula to angle kind 4; rotating doors are
+untested against the original client.
+
 ## Check a recording
 
 From the repository root with the local sample available:

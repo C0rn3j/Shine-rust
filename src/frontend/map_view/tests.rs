@@ -2372,7 +2372,7 @@ fn rotator_pushes_or_damages_when_blocked() {
         brushes: vec![[0, 6, 1]], leaf_brushes: vec![0],
         leaves: vec![leaf(0, 0, 0, 0), leaf(0, 0, 1, 0)], nodes: vec![] };
     map.first_node = !0;
-    map.rotators = vec![RotatingBrush { targetname: None, origin: [0.; 3], axis: [0., 0., 1.], speed: 90.,
+    map.rotators = vec![RotatingBrush { submodel: 1, targetname: None, origin: [0.; 3], axis: [0., 0., 1.], speed: 90.,
         starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 7,
         first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.],
         sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
@@ -2856,13 +2856,13 @@ fn enter_environment_overlays_load_and_missing_textures_are_omitted() {
 #[test]
 fn translucent_depth_uses_view_and_moving_brush_transforms() {
     let view = [1., 0., 0., 0., 0., 1., 1., 0., 0., 0., 1., 0., 0., 0., -5., 1.];
-    let rot = RotatingBrush { targetname: None, origin: [0., 10., 0.], axis: [0., 0., 1.], speed: 90.,
+    let rot = RotatingBrush { submodel: 1, targetname: None, origin: [0., 10., 0.], axis: [0., 0., 1.], speed: 90.,
         starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 0,
         first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
         sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
         door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
         portal_areas: None, portal_open: false };
-    let lift = Lift { targetname: None, target: None, spawnflags: 0, first_node: 0, initial_bounds_min: [0.; 3], bounds_min: [0.; 3], bounds_max: [0.; 3],
+    let lift = Lift { submodel: 1, demo_translation: None, targetname: None, target: None, spawnflags: 0, first_node: 0, initial_bounds_min: [0.; 3], bounds_min: [0.; 3], bounds_max: [0.; 3],
         trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
         direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
         phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),

@@ -74,9 +74,27 @@ fn staged_demo_playback() {
     assert!(!map.demo_entities.is_empty());
     render(&mut window);
 
+    // At 6.8125 s the two halves of the lobby door are moving apart.
+    window.update_demo(0.8125, &mut engine);
+    let map = window.active_map.as_ref().unwrap();
+    let left = map.demo_brush_translation(2).unwrap()[0];
+    let right = map.demo_brush_translation(3).unwrap()[0];
+    assert!((left + 35.895).abs() < 0.01 && (right - 35.895).abs() < 0.01);
+    render(&mut window);
+    window.update_demo(0.4375, &mut engine);
+    assert_eq!(window.active_map.as_ref().unwrap().demo_brush_translation(2).unwrap()[0], -82.0);
+    window.update_demo(3.0, &mut engine);
+    let closing = window.active_map.as_ref().unwrap().demo_brush_translation(2).unwrap()[0];
+    assert!((-45.0..-42.0).contains(&closing), "{closing}");
+    window.update_demo(15.75, &mut engine);
+    window.update_demo(10.75, &mut engine);
+    let height = window.active_map.as_ref().unwrap().demo_brush_translation(13).unwrap()[2];
+    assert!((height - 61.733).abs() < 0.01, "{height}");
+    render(&mut window);
+
     // Cross the death and its short-lived event in one update.
-    window.update_demo(20.0, &mut engine);
-    window.update_demo(12.0, &mut engine);
+    window.update_demo(1.25, &mut engine);
+    assert_eq!(window.active_map.as_ref().unwrap().demo_brush_translation(13), Some([0.0, 0.0, 182.0]));
     assert!(window.demo_last_snapshot.as_ref().unwrap().server_time > 37.98);
     assert!(window.demo_player.as_ref().unwrap().actor_death(462, 38.0).is_some());
     let (falling, armed) = window.active_map.as_ref().unwrap().demo_player_pose(462).unwrap();

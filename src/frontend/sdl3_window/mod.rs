@@ -1215,13 +1215,20 @@ impl Sdl3Window {
                     if num == local_ent {
                         continue;
                     }
+                    let Some(model_name) = player.model_name(obj.model_index()) else { continue };
+                    if let Some(inline) = model_name.strip_prefix('*') {
+                        if let Ok(model) = inline.parse::<usize>()
+                            && let Some((translation, angles)) = frame.brush_pose(obj, time)
+                        {
+                            map.apply_demo_brush(model, translation, angles);
+                        }
+                        continue;
+                    }
                     let (origin, yaw) = frame.entity_pose(obj);
                     if !yaw.is_finite() || !origin.iter().all(|v| v.is_finite()) {
                         continue;
                     }
-                    let Some(model_name) = player.model_name(obj.model_index()) else { continue };
                     if model_name.is_empty()
-                        || model_name.starts_with('*')
                         || model_name.to_ascii_lowercase().ends_with(".slv")
                     {
                         continue;

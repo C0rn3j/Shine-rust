@@ -1788,7 +1788,7 @@ impl LoadedMap {
                 let mut eye = cam_pos;
                 if let Some(lift) = lift {
                     for i in 0..3 {
-                        eye[i] -= lift.direction[i] * lift.offset;
+                        eye[i] -= lift.displacement()[i];
                     }
                 }
                 if let Some(rot) = rot {
@@ -1800,7 +1800,8 @@ impl LoadedMap {
                 glColor4f(1.0, 1.0, 1.0, overlay.alpha);
                 glPushMatrix();
                 if let Some(lift) = lift {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    let [x, y, z] = lift.displacement();
+                    glTranslatef(x, y, z);
                 }
                 if let Some(rot) = rot {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -1967,7 +1968,7 @@ impl LoadedMap {
                         }
                         let mut local_cam = cam_pos;
                         if let Some(lift) = lift {
-                            for i in 0..3 { local_cam[i] -= lift.direction[i] * lift.offset; }
+                            for i in 0..3 { local_cam[i] -= lift.displacement()[i]; }
                         }
                         if let Some(rot) = rot {
                             local_cam = rot.local_point(local_cam, time_sec);
@@ -1993,7 +1994,8 @@ impl LoadedMap {
                         glBindTexture(GL_TEXTURE_2D, surf.detail_texture_id);
                         glPushMatrix();
                         if let Some(lift) = lift {
-                            glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                            let [x, y, z] = lift.displacement();
+                            glTranslatef(x, y, z);
                         }
                         if let Some(rot) = rot {
                             glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -2386,7 +2388,8 @@ impl LoadedMap {
             for tree in &self.trees {
                 glPushMatrix();
                 if let Some(lift) = tree.attached_lift.and_then(|i| self.lifts.get(i)) {
-                    glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                    let [x, y, z] = lift.displacement();
+                    glTranslatef(x, y, z);
                 }
                 if let Some(rot) = tree.attached_rotator.and_then(|i| self.rotators.get(i)) {
                     glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -2925,14 +2928,15 @@ impl LoadedMap {
                             let rot = surf.rotator.and_then(|i| self.rotators.get(i));
                             let mut local_lpos = lpos;
                             if let Some(lift) = lift {
-                                for i in 0..3 { local_lpos[i] -= lift.direction[i] * lift.offset; }
+                                for i in 0..3 { local_lpos[i] -= lift.displacement()[i]; }
                             }
                             if let Some(rot) = rot {
                                 local_lpos = rot.local_point(local_lpos, time_sec);
                             }
                             glPushMatrix();
                             if let Some(lift) = lift {
-                                glTranslatef(lift.direction[0] * lift.offset, lift.direction[1] * lift.offset, lift.direction[2] * lift.offset);
+                                let [x, y, z] = lift.displacement();
+                                glTranslatef(x, y, z);
                             }
                             if let Some(rot) = rot {
                                 glTranslatef(rot.origin[0], rot.origin[1], rot.origin[2]);
@@ -3107,7 +3111,7 @@ impl LoadedMap {
                         // additive plane using an environment-mapped lightmap.
                         let mut eye = cam_pos;
                         if let Some(lift) = surf.mover.and_then(|i| self.lifts.get(i)) {
-                            for i in 0..3 { eye[i] -= lift.direction[i] * lift.offset; }
+                            for i in 0..3 { eye[i] -= lift.displacement()[i]; }
                         }
                         if let Some(rot) = surf.rotator.and_then(|i| self.rotators.get(i)) {
                             eye = rot.local_point(eye, time_sec);
@@ -3306,7 +3310,7 @@ impl LoadedMap {
                     normal = [tip_xf[0] - origin_xf[0], tip_xf[1] - origin_xf[1], tip_xf[2] - origin_xf[2]];
                 }
                 if let Some(lift) = lift {
-                    for i in 0..3 { center[i] += lift.direction[i] * lift.offset; }
+                    for i in 0..3 { center[i] += lift.displacement()[i]; }
                 }
                 for i in 0..3 { center[i] += normal[i] * flare.offset; }
                 let to_camera = std::array::from_fn::<_, 3, _>(|i| cam_pos[i] - center[i]);
@@ -3422,7 +3426,7 @@ impl LoadedMap {
                         let mut origin = pb.origin;
                         if let Some(lift) = pb.attached_lift.and_then(|i| self.lifts.get(i)) {
                             for k in 0..3 {
-                                origin[k] += lift.direction[k] * lift.offset;
+                                origin[k] += lift.displacement()[k];
                             }
                         }
                         if let Some(rot) = pb.attached_rotator.and_then(|i| self.rotators.get(i)) {
@@ -3587,7 +3591,7 @@ impl LoadedMap {
                             let mut origin = spray.base_origin;
                             if let Some(lift) = spray.attached_lift.and_then(|i| self.lifts.get(i)) {
                                 for k in 0..3 {
-                                    origin[k] += lift.direction[k] * lift.offset;
+                                    origin[k] += lift.displacement()[k];
                                 }
                             }
                             if let Some(rot) = spray.attached_rotator.and_then(|i| self.rotators.get(i)) {

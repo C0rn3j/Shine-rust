@@ -112,6 +112,35 @@ impl<'a> PlaybackFrame<'a> {
         (eye, angles)
     }
 
+    /// Inline brushes carry trajectories. The base of a moving door can
+    /// stay unchanged for its entire trip; interpolating bases loses motion.
+    pub fn brush_pose(&self, obj: &ObjectState, time: f32) -> Option<([f32; 3], [f32; 3])> {
+        if obj.entity_type() != 8 || !time.is_finite() { return None; }
+        let next = self.next.and_then(|s| s.objects.get(&obj.number)).filter(|n|
+            n.entity_type() == 8 && n.model_index() == obj.model_index() && n.spawn_count() == obj.spawn_count());
+        let evaluate = |start: usize, base: [f32; 3]| {
+            let mut value = base;
+            if obj.fields[start] == 4 {
+                let begin = f32::from_bits(obj.fields[start + 1]);
+                let duration = f32::from_bits(obj.fields[start + 2]);
+                if !begin.is_finite() || !duration.is_finite() || duration < 0.0 { return None; }
+                let elapsed = (time - begin).clamp(0.0, duration);
+                for (i, v) in value.iter_mut().enumerate() {
+                    *v += elapsed * f32::from_bits(obj.fields[start + 6 + i]);
+                }
+            } else if let Some(n) = next {
+                // Continuous rotators in Enter already carry sampled angles.
+                if start == 11 && matches!(obj.fields[start], 1 | 3) {
+                    value = std::array::from_fn(|i| lerp_angle_deg(base[i], n.angles()[i], self.alpha));
+                } else if start == 2 && obj.fields[start] == 1 && continuous(base, n.origin()) {
+                    value = lerp_vec3(base, n.origin(), self.alpha);
+                }
+            }
+            value.iter().all(|v| v.is_finite()).then_some(value)
+        };
+        Some((evaluate(2, obj.origin())?, evaluate(11, obj.angles())?))
+    }
+
     pub fn entity_pose(&self, obj: &ObjectState) -> ([f32; 3], f32) {
         let origin = obj.origin();
         let yaw = obj.angles()[1];
@@ -190,6 +219,34 @@ mod tests {
         assert!(b.objects.is_empty());
         let mut missing = Writer::default(); missing.header(8,3);
         assert_eq!(decoder.read(&mut BitReader::new(&missing.bytes)).unwrap_err().kind(), io::ErrorKind::InvalidData);
+    }
+
+    #[test]
+    fn brush_trajectories_clamp_to_segment_and_reject_invalid_times() {
+        let snap = Snapshot {
+            sequence: 1, server_time: 10.0, flags: 0, delta_base: None,
+            player: Default::default(), objects: Default::default(), areas: vec![],
+        };
+        let frame = PlaybackFrame::new(&snap, None, None);
+        let mut door = ObjectState { number: 113, fields: [0; 54] };
+        door.fields[0] = 8;
+        door.fields[2] = 4;
+        door.fields[3] = 10f32.to_bits();
+        door.fields[4] = 0.328f32.to_bits();
+        door.fields[5] = (-82f32).to_bits();
+        door.fields[8] = 250f32.to_bits();
+        assert_eq!(frame.brush_pose(&door, 9.0).unwrap().0[0], -82.0);
+        assert_eq!(frame.brush_pose(&door, 10.25).unwrap().0[0], -19.5);
+        assert_eq!(frame.brush_pose(&door, 11.0).unwrap().0[0], 0.0);
+        door.fields[11] = 4;
+        door.fields[12] = 10f32.to_bits();
+        door.fields[13] = 1f32.to_bits();
+        door.fields[18] = 90f32.to_bits();
+        assert_eq!(frame.brush_pose(&door, 10.5).unwrap().1, [0.0, 45.0, 0.0]);
+        for duration in [-1.0, f32::NAN, f32::INFINITY] {
+            door.fields[4] = duration.to_bits();
+            assert!(frame.brush_pose(&door, 10.0).is_none());
+        }
     }
 
     #[test]

@@ -85,6 +85,12 @@ replace map preview bots and pickups.
   to the `Weapon` bone when available. Locomotion is inferred from motion
   between rendered poses, so frame cadence can affect animation. Other
   models use rigid poses. Missing meshes can appear as colored boxes.
+- **Doors and lifts:** Type 8 objects identify map brushes through inline
+  model names such as `*13`. Playback evaluates the recorded motion at
+  presentation time, independently of local triggers or player physics.
+  In `enter-sp-2bots`, `*2` and `*3` slide apart by 82 units each.
+  The elevator (`*13`) rises 182 units and is at the top at frame 740.
+  The map defines this elevator as a vertically moving `func_door`.
 - **Combat:** Recorded fire events drive local weapon animations, remote
   firing poses and muzzle flashes. The native flash windows are 60 ms
   locally and 132 ms remotely. Fire events do not generate extra shots,

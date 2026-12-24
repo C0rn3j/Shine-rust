@@ -310,6 +310,38 @@ pub struct ViewWeaponPose {
     pub shotgun_reload: bool,
 }
 
+impl LoadedMap {
+    #[cfg(test)]
+    pub(crate) fn demo_brush_translation(&self, model: usize) -> Option<[f32; 3]> {
+        self.lifts.iter().find(|l| l.submodel == model).map(Lift::translation)
+    }
+
+    /// Inline model numbers identify SLV brushes, independently of SDM
+    /// object numbers and the model table's ordering.
+    pub(crate) fn apply_demo_brush(&mut self, model: usize, translation: [f32; 3], angles: [f32; 3]) {
+        let (portal, was_open, open) = if let Some(lift) = self.lifts.iter_mut().find(|l| l.submodel == model) {
+            lift.demo_translation = Some(translation);
+            (lift.portal_areas, &mut lift.portal_open, translation.iter().any(|v| v.abs() > 0.001))
+        } else if let Some(rot) = self.rotators.iter_mut().find(|r| r.submodel == model) {
+            // The map axis includes the reverse flag. Recorded angles
+            // already have their sign, so project onto that signed axis.
+            let angle = dot3(rot.axis, [angles[2], angles[0], angles[1]]);
+            rot.active = false;
+            rot.base_angle = angle;
+            rot.door_angle = angle;
+            (rot.portal_areas, &mut rot.portal_open, angle.abs() > 0.001)
+        } else {
+            return;
+        };
+        if *was_open != open {
+            *was_open = open;
+            if let Some((a, b)) = portal {
+                self.area_portals.set_portal(a, b, open);
+            }
+        }
+    }
+}
+
 /// Unrolled world axes (forward, right, up). Native yaw zero faces +Y.
 /// Shine's recorded pitch is positive down, so forward.z = -sin(pitch).
 pub(crate) fn camera_axes(yaw_deg: f32, pitch_deg: f32) -> ([f32; 3], [f32; 3], [f32; 3]) {

@@ -1563,6 +1563,8 @@ pub(super) struct TrainWaypoint {
 
 #[derive(Clone, Debug)]
 pub(super) struct Lift {
+    pub(super) submodel: usize,
+    pub(super) demo_translation: Option<[f32; 3]>,
     pub(super) targetname: Option<String>,
     pub(super) target: Option<String>,
     pub(super) spawnflags: u32,
@@ -1591,7 +1593,12 @@ pub(super) struct Lift {
 }
 
 impl Lift {
+    pub(super) fn displacement(&self) -> [f32; 3] {
+        self.demo_translation.unwrap_or_else(|| self.direction.map(|d| d * self.offset))
+    }
+
     pub(super) fn translation(&self) -> [f32; 3] {
+        if let Some(t) = self.demo_translation { return t; }
         [
             (self.bounds_min[0] - self.initial_bounds_min[0]) + self.direction[0] * self.offset,
             (self.bounds_min[1] - self.initial_bounds_min[1]) + self.direction[1] * self.offset,
@@ -1603,6 +1610,7 @@ impl Lift {
 // Preview: timing, pushing and damage are approximate.
 #[derive(Clone, Debug)]
 pub(super) struct RotatingBrush {
+    pub(super) submodel: usize,
     pub(super) targetname: Option<String>,
     pub(super) origin: [f32; 3],
     pub(super) axis: [f32; 3],

@@ -395,6 +395,7 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 if d == 0.0 { 100.0 } else { d }
             };
             lifts.push((model, Lift {
+                submodel: model, demo_translation: None,
                 targetname: door.get("targetname").map(|s| s.to_ascii_lowercase()),
                 target: ent_lower_nonempty(door, "target"),
                 spawnflags,
@@ -491,6 +492,7 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             0.0
         };
         lifts.push((model, Lift {
+            submodel: model, demo_translation: None,
             targetname: (!is_button).then(|| door.get("targetname").map(|s| s.to_ascii_lowercase())).flatten(),
             target: ent_lower_nonempty(door, "target"),
             spawnflags,
@@ -561,6 +563,7 @@ pub(super) fn parse_rotating_brushes(objects: &[u8], submodels: &[crate::rendere
             (None, 0.0, LiftPhase::Bottom, 0.0, false, [0.0; 3], [0.0; 3], false)
         };
         Some((model, RotatingBrush {
+            submodel: model,
             targetname: ent.get("targetname").map(|s| s.to_ascii_lowercase()),
             origin,
             axis,
