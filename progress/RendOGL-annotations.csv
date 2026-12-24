@@ -380,6 +380,7 @@ decompiler-warning,20044bb0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,20044d40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20044f90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20045880,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,20045990,Exceeded maximum restarts with more pending
 decompiler-warning,20045990,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20046739,Subroutine does not return
 decompiler-warning,2004674d,Subroutine does not return
@@ -398,7 +399,6 @@ decompiler-warning,2004a2b0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,2004a2b0,Treating indirect jump as call
 decompiler-warning,2004a2d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004aa00,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,2004aed0,"Removing unreachable block (ram,0x2004b0c1)"
 decompiler-warning,2004b250,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004b5cb,Subroutine does not return
 decompiler-warning,2004b5df,Subroutine does not return
@@ -1307,6 +1307,8 @@ generic-parameter,20088e70,param_2
 generic-parameter,20088e70,param_3
 generic-parameter,20089070,param_1
 generic-parameter,20089080,param_1
+generic-parameter,200890a0,param_1
+generic-parameter,200890a0,param_2
 generic-parameter,20089350,param_1
 generic-parameter,20089360,param_1
 generic-parameter,20089380,param_2
@@ -1351,26 +1353,12 @@ generic-parameter,20580030,param_1
 generic-parameter,2058027c,param_1
 generic-parameter,205804e8,param_1
 generic-parameter,2058073c,param_1
-global-prefix,204ff3d8,g_flSky_lightning_dir /float[3]
 placeholder-field,/ghidra-mcp/OGLCurveRenderElement+24:aUnknown_18,"6 sites; examples [2000c495, 2000c49d, 2002b9b3, 2002b9b6, 2002b9b9]"
+placeholder-field,/ghidra-mcp/OGLEffectorManagerHeader+0:unknown_00,"12 sites; examples [2003ad96, 2003ada8, 2003adb4, 2003adcc, 2003adea]"
+placeholder-field,/ghidra-mcp/OGLEffectorManagerHeader+4:unknown_04,"14 sites; examples [2003ad2d, 2003ad9c, 2003adba, 2003add2, 2003adde]"
 placeholder-field,/ghidra-mcp/OGLRenderElementBase+12:dwReserved_0c,"33 sites; examples [2000e242, 20013279, 20013298, 2001329b, 200133c5]"
-pointer-cvar,200a4358,g_cvar_r_Hand
-pointer-cvar,200a4470,g_cvar_r_DrawObjects
-pointer-cvar,200a46f0,g_cvar_r_Shadows
-pointer-cvar,200a4740,g_cvar_r_CompressTextures
-pointer-cvar,200a47e0,g_cvar_r_WaveScale
-pointer-cvar,200a4858,g_cvar_r_TwoPartFog
-pointer-cvar,200a4880,g_cvar_r_NoFog
-pointer-cvar,200a48d0,g_cvar_r_FogNoTess
-pointer-cvar,200a4970,g_cvar_r_TextureBits
-pointer-cvar,200a4a88,g_cvar_r_DetailTextures
-pointer-cvar,200a4ab0,g_cvar_r_DetailScale
-pointer-cvar,200a4b28,g_cvar_r_DetailDefault
-pointer-cvar,200a4d08,g_cvar_r_Coronas
-pointer-cvar,200a4d30,g_cvar_r_CoronaFade
-pointer-cvar,200a4d80,g_cvar_r_SunFlares
-pointer-cvar,200a4e20,g_cvar_r_NoMotModel
-pointer-cvar,200a4e48,g_cvar_r_Custom_Offs_Viewmodel
+pointer-stride,2002d380,2002d3a2 /ghidra-mcp/OGLParticleMovementStage element=28 step=-24
+pointer-stride,2002d380,2002d47c /ghidra-mcp/OGLParticleMovementStage element=28 step=24
 register-or-stack,20001061,unaff_EBP
 register-or-stack,200010ec,unaff_EBP
 register-or-stack,200029b0,unaff_FS_OFFSET
@@ -1588,7 +1576,6 @@ register-or-stack,200432f0,extraout_ST0
 register-or-stack,200449a0,in_stack_fffffff8
 register-or-stack,20044bb0,in_stack_fffffff8
 register-or-stack,20044d40,in_stack_fffffff8
-register-or-stack,20045990,unaff_ESI unaff_retaddr
 register-or-stack,20046739,unaff_EBP
 register-or-stack,20046770,unaff_FS_OFFSET
 register-or-stack,20046825,unaff_EBP
@@ -1724,7 +1711,7 @@ register-or-stack,200856a0,unaff_retaddr
 register-or-stack,20085930,unaff_retaddr
 register-or-stack,20086b60,extraout_EAX extraout_var extraout_var_00 extraout_var_01 extraout_var_02 extraout_var_03 extraout_var_04 extraout_var_05 extraout_var_06 unaff_FS_OFFSET
 register-or-stack,20088290,unaff_DI
-register-or-stack,200890a0,in_stack_00004e6c
+register-or-stack,200890a0,in_stack_00000030 in_stack_00000034 in_stack_00000038 in_stack_00004e6c
 register-or-stack,2008b668,extraout_EAX
 register-or-stack,2008b680,unaff_retaddr
 register-or-stack,2008b719,unaff_EBP
@@ -2028,9 +2015,6 @@ shared-stack-slot,20080f50,stack[-12] local uVar5:/uint@20080f89; local uVar6:/u
 structure-access,2000d5f0,2000d616 /ghidra-mcp/OGLModelBase offset=332 width=4 size=308
 structure-access,2000d5f0,2000d61c /ghidra-mcp/OGLModelBase offset=308 width=4 size=308
 structure-access,2000d5f0,2000d6c8 /ghidra-mcp/OGLModelBase offset=344 width=4 size=308
-structure-access,2000f0d0,2000f212 /ghidra-mcp/OGLAllocatorVtable offset=16 width=4 size=12
-structure-access,2000f0d0,2000f4ee /ghidra-mcp/OGLModelBase offset=420 width=4 size=308
-structure-access,2000f0d0,2000f7db /ghidra-mcp/OGLModelBase offset=372 width=4 size=308
 structure-access,20013120,20013149 /ghidra-mcp/OGLModelBaseVtable offset=104 width=4 size=104
 structure-access,20013190,200131b9 /ghidra-mcp/OGLModelBaseVtable offset=104 width=4 size=104
 structure-access,20019420,2001943c /ghidra-mcp/OGLModelBase offset=332 width=4 size=308
@@ -2051,7 +2035,6 @@ structure-access,200233a0,200236e3 /ghidra-mcp/OGLRenderElementVtable offset=100
 structure-access,200233a0,20023751 /ghidra-mcp/OGLRenderElementVtable offset=112 width=4 size=64
 structure-access,200233a0,200237a2 /ghidra-mcp/OGLRenderElementVtable offset=104 width=4 size=64
 structure-access,200233a0,200237ae /ghidra-mcp/OGLRenderElementVtable offset=64 width=4 size=64
-structure-access,2002d380,2002d3a2 /ghidra-mcp/OGLEffectorWaveform offset=-4 width=4 size=24
 structure-access,200371c0,2003751c /ghidra-mcp/OGLEffectorLayer offset=92 width=4 size=56
 structure-access,200371c0,20037523 /ghidra-mcp/OGLEffectorLayer offset=92 width=4 size=56
 structure-access,200371c0,20037529 /ghidra-mcp/OGLEffectorLayer offset=92 width=4 size=56
@@ -2060,51 +2043,19 @@ structure-access,200371c0,2003792a /ghidra-mcp/OGLEffectorLayer offset=92 width=
 structure-access,200371c0,20037992 /ghidra-mcp/OGLEffectorLayer offset=72 width=4 size=56
 structure-access,200371c0,2003799d /ghidra-mcp/OGLEffectorLayer offset=80 width=4 size=56
 structure-access,200371c0,20037a14 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
-structure-access,200371c0,20037aef /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037af2 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037af5 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20037af8 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20037b12 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037b15 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037b18 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20037b1b /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
 structure-access,200371c0,20037b36 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,200371c0,20037b55 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,200371c0,20037b67 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,200371c0,20037b69 /ghidra-mcp/OGLEffectorLayer offset=64 width=4 size=56
 structure-access,200371c0,20037b6c /ghidra-mcp/OGLEffectorLayer offset=60 width=4 size=56
 structure-access,200371c0,20037c16 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
-structure-access,200371c0,20037cf1 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037cf4 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037cf7 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20037cfa /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20037d14 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037d17 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037d1a /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20037d1d /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
 structure-access,200371c0,20037d38 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,200371c0,20037d57 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,200371c0,20037d69 /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,200371c0,20037d6b /ghidra-mcp/OGLEffectorLayer offset=64 width=4 size=56
 structure-access,200371c0,20037d6e /ghidra-mcp/OGLEffectorLayer offset=60 width=4 size=56
-structure-access,200371c0,20037fc4 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037fc7 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20037fca /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20037fcd /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,200380de /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,200380e1 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,200380e4 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,200380e7 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,20038101 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20038104 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
-structure-access,200371c0,20038107 /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,200371c0,2003810a /ghidra-mcp/OGLTexCoordModHeader offset=8 width=4 size=4
-structure-access,2004a040,2004a1c1 /ghidra-mcp/OGLTexCoordModHeader offset=4 width=4 size=4
 structure-access,2004c860,2004c9a5 /ghidra-mcp/OGLRenderKeyPointerPair offset=8 width=4 size=8
-structure-access,20058de0,20058eac /ghidra-mcp/OGLEffectorLayer offset=56 width=4 size=56
 structure-access,2006d6f0,2006dc7c /ghidra-mcp/OGLStride12Grid offset=-4 width=4 size=12
-structure-access,20076f50,20077044 /ghidra-mcp/OGLParticleMotionConfig offset=312 width=4 size=288
-structure-access,2007c2d0,2007c2fe /ghidra-mcp/OGLAllocatorVtable offset=16 width=4 size=12
 structure-access,20083750,200837b0 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20083750,20083845 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20084af0,20084c26 /ghidra-mcp/OGLNamedColor offset=20 width=4 size=20
@@ -2190,13 +2141,10 @@ undefined-return,2001b21d,undefined Catch@2001b21d()
 undefined-return,2001b231,undefined Catch@2001b231()
 undefined-return,2001b354,undefined Catch@2001b354()
 undefined-return,2001b368,undefined Catch@2001b368()
-undefined-return,2001ca70,undefined MsvcConstructArrayUnchecked()
 undefined-return,2001dd16,undefined Catch@2001dd16()
 undefined-return,2001dd2a,undefined Catch@2001dd2a()
-undefined-return,20020db0,undefined BuildProceduralBranchMeshRecursive()
 undefined-return,200237c9,undefined Catch@200237c9()
 undefined-return,200237e6,undefined Catch@200237e6()
-undefined-return,20023e60,undefined AllocateRenderObjectWithEffector()
 undefined-return,20024681,undefined Catch@20024681()
 undefined-return,20024695,undefined Catch@20024695()
 undefined-return,200248c7,undefined Catch@200248c7()
@@ -2211,7 +2159,6 @@ undefined-return,20025ea8,undefined Catch@20025ea8()
 undefined-return,20025ebc,undefined Catch@20025ebc()
 undefined-return,20026456,undefined Catch@20026456()
 undefined-return,2002646a,undefined Catch@2002646a()
-undefined-return,20027920,undefined TraceTerrainSectorPlanesCached()
 undefined-return,20028c2d,undefined Catch@20028c2d()
 undefined-return,20028c41,undefined Catch@20028c41()
 undefined-return,20028d2d,undefined Catch@20028d2d()
@@ -2272,7 +2219,6 @@ undefined-return,2003c333,undefined Catch@2003c333()
 undefined-return,2003c347,undefined Catch@2003c347()
 undefined-return,2003c46e,undefined Catch@2003c46e()
 undefined-return,2003c482,undefined Catch@2003c482()
-undefined-return,2003c4b0,undefined ParseEffectorTextureCoordinateModifiers()
 undefined-return,2003c9ef,undefined Catch@2003c9ef()
 undefined-return,2003ca03,undefined Catch@2003ca03()
 undefined-return,2003ce8b,undefined Catch@2003ce8b()
@@ -2297,7 +2243,6 @@ undefined-return,20040670,undefined Catch@20040670()
 undefined-return,20040684,undefined Catch@20040684()
 undefined-return,20041069,undefined Catch@20041069()
 undefined-return,2004107d,undefined Catch@2004107d()
-undefined-return,200410a0,"undefined __thiscall SetWordKeyHashMapValue(OGLWordHashMap * this, undefined4 key, undefined4 param_2)"
 undefined-return,20041147,undefined Catch@20041147()
 undefined-return,2004115b,undefined Catch@2004115b()
 undefined-return,20041278,undefined Catch@20041278()
@@ -2316,7 +2261,6 @@ undefined-return,20041b46,undefined Catch@20041b46()
 undefined-return,20041b5a,undefined Catch@20041b5a()
 undefined-return,20041c7a,undefined Catch@20041c7a()
 undefined-return,20041c8e,undefined Catch@20041c8e()
-undefined-return,20045990,undefined DrawFormattedFontText()
 undefined-return,20046739,undefined Catch@20046739()
 undefined-return,2004674d,undefined Catch@2004674d()
 undefined-return,20046825,undefined Catch@20046825()
@@ -2325,8 +2269,6 @@ undefined-return,200480c6,undefined Catch@200480c6()
 undefined-return,200480da,undefined Catch@200480da()
 undefined-return,20049de5,undefined Catch@20049de5()
 undefined-return,20049df9,undefined Catch@20049df9()
-undefined-return,2004aa00,undefined BuildPortalOrMirrorCoordinateFrames()
-undefined-return,2004aed0,undefined BuildPortalViewState()
 undefined-return,2004b5cb,undefined Catch@2004b5cb()
 undefined-return,2004b5df,undefined Catch@2004b5df()
 undefined-return,2004b6bb,undefined Catch@2004b6bb()
@@ -2337,9 +2279,6 @@ undefined-return,2004d2f4,undefined Catch@2004d2f4()
 undefined-return,2004d308,undefined Catch@2004d308()
 undefined-return,2004dad9,undefined Catch@2004dad9()
 undefined-return,2004daed,undefined Catch@2004daed()
-undefined-return,2004db10,undefined LexNvRegisterCombinerScript()
-undefined-return,20050fd0,undefined TextureShaderLexerNextToken()
-undefined-return,200521b0,undefined ParseNvTextureShaderScript()
 undefined-return,20055d5d,undefined Catch@20055d5d()
 undefined-return,20055d71,undefined Catch@20055d71()
 undefined-return,20055e0d,undefined Catch@20055e0d()
@@ -2354,7 +2293,6 @@ undefined-return,20056fec,undefined Catch@20056fec()
 undefined-return,20057000,undefined Catch@20057000()
 undefined-return,200571c3,undefined Catch@200571c3()
 undefined-return,200571d7,undefined Catch@200571d7()
-undefined-return,20057200,undefined BeginOpenGLFrame()
 undefined-return,200578c3,undefined Catch@200578c3()
 undefined-return,200578d7,undefined Catch@200578d7()
 undefined-return,20057a17,undefined Catch@20057a17()
@@ -2367,14 +2305,10 @@ undefined-return,20057dca,undefined Catch@20057dca()
 undefined-return,20057dde,undefined Catch@20057dde()
 undefined-return,2005800c,undefined Catch@2005800c()
 undefined-return,20058020,undefined Catch@20058020()
-undefined-return,200580e0,undefined DrawImmediatePoints3D()
-undefined-return,20058140,undefined DrawImmediateLineStrip3D()
 undefined-return,200582a7,undefined Catch@200582a7()
 undefined-return,200582bb,undefined Catch@200582bb()
-undefined-return,20058330,undefined SetClearColorAndClearBuffers()
 undefined-return,200585c3,undefined Catch@200585c3()
 undefined-return,200585d7,undefined Catch@200585d7()
-undefined-return,20058770,undefined CreateVideoSurfaceTexture()
 undefined-return,20058f45,undefined Catch@20058f45()
 undefined-return,20058f59,undefined Catch@20058f59()
 undefined-return,2005928c,undefined Catch@2005928c()
@@ -2429,10 +2363,6 @@ undefined-return,20081d74,undefined Catch@20081d74()
 undefined-return,20081d88,undefined Catch@20081d88()
 undefined-return,2008215b,undefined Catch@2008215b()
 undefined-return,2008216f,undefined Catch@2008216f()
-undefined-return,200890a0,undefined ConstructJpegImageWithIntelLibrary()
-undefined-return,2008b6af,undefined MsvcConstructArrayWithUnwind()
-undefined-return,2008b731,undefined MsvcDestructArrayWithUnwind()
-undefined-return,2008b7b1,undefined MsvcDestructArrayReverse()
 undefined-return,2008bad0,undefined Unwind@2008bad0()
 undefined-return,2008badb,undefined Unwind@2008badb()
 undefined-return,2008bae6,undefined Unwind@2008bae6()
@@ -2740,28 +2670,16 @@ untyped-this,2000d2c0,"bool __thiscall CullMeshModelAgainstFrustum(void * this, 
 untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)"
 untyped-this,20013eb0,"int __thiscall FindBoneMaterialIndexByName(void * this, char * material_name)"
 untyped-this,20013fa0,"int __thiscall FindSmdBoneByBaseName(void * this, char * base_name)"
-untyped-this,20015c20,"void __thiscall LoadTemporarySmdAnimationResource(void * this, char * param_1)"
 untyped-this,200186e0,"void __thiscall UpdateSmdBoneHierarchyTransforms(void * this, OGLSmdBoneLink * bone_link, float * param_2)"
 untyped-this,20018e30,"void __thiscall CullSmdBonesAndAssignFog(void * this, int param_1)"
-untyped-this,2001ca50,"void * __thiscall DeleteSmdRenderElementBase(void * this, byte param_1)"
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
-untyped-this,2001d640,"int __thiscall ParseSmdBoneAliases(void * this, char * param_1)"
-untyped-this,2001d800,"int __thiscall ParseSmdBoneAliasGroup(void * this, char * param_1)"
-untyped-this,2001fec0,"OGLSmdBoneTrack * __thiscall DeleteSmdAnimationBoneTrack(void * this, byte param_1)"
-untyped-this,20020450,"void __thiscall LoadSmaAnimationAction(void * this, int action_index)"
-untyped-this,20020c00,"int __thiscall BuildProceduralBranchMeshRoot(void * this, int param_1, void * param_2, undefined4 param_3, undefined4 param_4)"
 untyped-this,20021950,"void __thiscall QuaternionToMatrix4x4Procedural(void * this, float * param_1)"
 untyped-this,20021af0,"void __thiscall SetMatrix4x4Words(void * this, undefined4 param_1, undefined4 param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5, undefined4 param_6, undefined4 param_7, undefined4 param_8, undefined4 param_9, undefined4 param_10, undefined4 param_11, undefined4 param_12, undefined4 param_13, undefined4 param_14, undefined4 param_15, undefined4 param_16)"
-untyped-this,20021cf0,"void * __thiscall DeleteProceduralCircularMesh(void * this, byte param_1)"
-untyped-this,200221c0,"void __thiscall AppendProceduralBranchTipGeometry(void * this, float * param_1, float param_2)"
 untyped-this,20022850,"void __thiscall CopyThreeWordsProcedural(void * this, float * src)"
 untyped-this,20022870,"void __thiscall TransformPointMatrix4x4Procedural(void * this, float * param_1, float * param_2)"
 untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)"
+untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)"
 untyped-this,20023f50,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)"
-untyped-this,20026530,"void __thiscall ReallocateTArrayByStride(void * this, int element_stride)"
-untyped-this,20026560,"void * __thiscall InitializeTArraySizedByStride(void * this, undefined4 element_count, undefined4 param_2)"
-untyped-this,20027d30,"int __thiscall TraceTerrainSectorCollision(void * this, float param_1, float * param_2, float * param_3, int param_4, int * param_5)"
-untyped-this,20028df0,"void __thiscall ClearTArrayAndReserveByStride(void * this, int param_1, int param_2)"
 untyped-this,2002f450,"void __thiscall AddFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f480,"void __thiscall SubtractFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f4b0,"void __thiscall DivideFourFloatComponents(void * this, float * out, float divisor)"
@@ -2776,25 +2694,9 @@ untyped-this,20035260,"void __thiscall TracePatchCollisionFacets(void * this, fl
 untyped-this,20035850,"undefined4 * __thiscall CreateBaseWindingForPlane(void * this, float * param_1, float param_2)"
 untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
 untyped-this,200369c0,void __thiscall DestructStride120Entry(void * this)
-untyped-this,20038780,"int __thiscall EffectorIndexScriptDeclarations(void * this, char * text, int file_index)"
-untyped-this,200389d0,"int __thiscall EffectorScanAndReadScriptFiles(void * this, char * directory, int is_hardware)"
-untyped-this,200391b0,"OGLEffector * __thiscall EffectorFindOrCreate(void * this, char * name, int lightmap_index, int media_type, uint flags)"
-untyped-this,20039570,"int __thiscall ParseEffectorScriptNameList(void * this, char * script_text)"
-untyped-this,20039700,"char * __thiscall EffectorFindScriptText(void * this, byte * name)"
-untyped-this,20039bf0,"void __thiscall ParseEffectorVertexDeform(void * this, char * deform_type, int param_2, int param_3)"
-untyped-this,20039dc0,"int __thiscall EffectorCompileLightStyle(void * this, OGLEffector * effector, int style_arg, int extra_arg)"
-untyped-this,2003a0d0,"int __thiscall EffectorCompileDeclaredLightMaterial(void * this, OGLEffector * effector, int mat_arg, int extra_arg)"
-untyped-this,2003a3a0,"int __thiscall EffectorCompileMaterial(void * this, OGLEffector * effector, int mat_arg, int extra_arg)"
 untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
-untyped-this,2003ca40,"int __thiscall ParseEffectorTextureSequence(void * this, OGLEffector * param_1, OGLEffectorLayer * * param_2, char * param_3)"
-untyped-this,2003f230,"OGLEffector * __thiscall EffectorCompileScript(void * this, OGLEffector * param_1, char * param_2)"
 untyped-this,200406b0,"int __thiscall SunFlaresUpdateStageFrames(void * this, void * pRenderState, float flTime)"
-untyped-this,20040c90,"void __thiscall AppendNewTextureLayers(void * this, int count)"
 untyped-this,20040d80,void __thiscall InitializeTextureLayerModifiers(void * this)
-untyped-this,20040d90,"void __thiscall InitializePointerArraySized(void * this, int param_1)"
-untyped-this,20040ef0,"void __thiscall InitializeArrayStride60Sized(void * this, int count)"
-untyped-this,200412d0,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(void * this, byte param_1)"
-untyped-this,20041b80,"int __thiscall AppendUninitializedArrayByStride(void * this, int count, int param_2)"
 untyped-this,20045250,"int __thiscall WrapFontTextFromCurrentCursor(void * this, char * param_1, int param_2, int * param_3)"
 untyped-this,20045550,"int * __thiscall MeasureAndWrapFontText(void * this, int * out_width, int max_width, int * out_height, int * out_lines)"
 untyped-this,20045880,"void __thiscall DrawScaledFontGlyph(void * this, int param_1, undefined4 param_2, undefined4 param_3, uint param_4, float param_5, float param_6)"
@@ -2804,6 +2706,8 @@ untyped-this,20048720,void __thiscall UpdateBspPotentialVisibility(void * this)
 untyped-this,200489f0,void __thiscall OccludeBspWorld(void * this)
 untyped-this,20049e50,"OGLEffector * __thiscall FindOrCreateEffectorVirtual(void * this, char * name, int lightmap_index, int media_type, uint flags)"
 untyped-this,20049eb0,void __thiscall ResetSceneRenderQueues(void * this)
+untyped-this,2004aa00,"int __thiscall BuildPortalOrMirrorCoordinateFrames(void * this, int p1, int p2, int p3, int p4, int p5, int p6)"
+untyped-this,2004aed0,"int __thiscall BuildPortalViewState(void * this, int p1, int p2, int p3, int p4)"
 untyped-this,2004bc30,"void __thiscall ResolveMaterialAndDispatchDraw8c(void * this, int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)"
 untyped-this,2004bd10,"void __thiscall ResolveMaterialAndDispatchDraw98(void * this, int param_1, int param_2, int param_3, int param_4)"
 untyped-this,2004bd50,"void __thiscall DrawRendererStatusOverlay(void * this, int * param_1)"
@@ -2880,6 +2784,7 @@ untyped-this,20088810,"void * __thiscall DeleteTiffImage(void * this, byte param
 untyped-this,20088880,"void * __thiscall DeleteTargaImage(void * this, byte param_1)"
 untyped-this,200888a0,"undefined4 * __thiscall ConstructTargaImageFromMemory(void * this, undefined4 * param_1, byte * param_2)"
 untyped-this,20089080,"void * __thiscall DeleteJpegImage(void * this, byte param_1)"
+untyped-this,200890a0,"void * __thiscall ConstructJpegImageWithIntelLibrary(void * this, int param_1, int param_2)"
 untyped-this,20089360,"void * __thiscall DeletePcxImage(void * this, byte param_1)"
 untyped-this,200895f0,"void __thiscall DecodeBmpImageData(void * this, int param_1, int param_2)"
 untyped-this,20089a40,"undefined4 * __thiscall ConstructBmpImageFromMemory(void * this, short * param_1, int param_2)"

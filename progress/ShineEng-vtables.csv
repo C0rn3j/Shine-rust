@@ -27,7 +27,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156a90,g_sUIWindowVtable,28,10156aac,156aac,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint param_1)",False
 10156a90,g_sUIWindowVtable,32,10156ab0,156ab0,1003a8e0,UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(void * this, void * param_1, int param_2)",False
 10156a90,g_sUIWindowVtable,36,10156ab4,156ab4,10039c20,UIContainerSetPositionAndResizeHandle,"void __thiscall UIContainerSetPositionAndResizeHandle(void * this, int param_1, int param_2)",False
-10156a90,g_sUIWindowVtable,40,10156ab8,156ab8,10039c70,UIWindow::UIContainerSetSizeAndResizeHandle,"void __thiscall UIContainerSetSizeAndResizeHandle(UIWindow * this, int param_1, int param_2)",False
+10156a90,g_sUIWindowVtable,40,10156ab8,156ab8,10039c70,UIFrameWindow::UIContainerSetSizeAndResizeHandle,"void __thiscall UIContainerSetSizeAndResizeHandle(UIFrameWindow * this, int param_1, int param_2)",False
 10156a90,g_sUIWindowVtable,44,10156abc,156abc,10039f70,UIElementSetVisible,void __thiscall UIElementSetVisible(void * this),False
 10156a90,g_sUIWindowVtable,48,10156ac0,156ac0,10039f80,UIElementSetHidden,void __thiscall UIElementSetHidden(void * this),False
 10156a90,g_sUIWindowVtable,52,10156ac4,156ac4,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,"int __thiscall UIWindowHitTestBoundsOrExtra(UIWindow * this, uint param_1, uint param_2)",False
@@ -2563,9 +2563,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a50c,g_sCIdealXDataBotSayVtable,84,1015a560,15a560,100c7210,GetIdealXDataNode10343938,ShineClassHierarchyNode * __cdecl GetIdealXDataNode10343938(void),False
 1015a50c,g_sCIdealXDataBotSayVtable,88,1015a564,15a564,100c7220,PrintIdealXDataHierarchyTree100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)",False
 1015a50c,g_sCIdealXDataBotSayVtable,92,1015a568,15a568,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
-1015a50c,g_sCIdealXDataBotSayVtable,96,1015a56c,15a56c,100c7a90,LoadIdealXDataBotSayFromFile,"void __thiscall LoadIdealXDataBotSayFromFile(void * this, char * filename)",False
-1015a50c,g_sCIdealXDataBotSayVtable,100,1015a570,15a570,100c7960,SaveIdealXDataBotSayTable,"void __thiscall SaveIdealXDataBotSayTable(void * this, char * filePath)",False
-1015a50c,g_sCIdealXDataBotSayVtable,104,1015a574,15a574,100c75c0,DispatchIdealXDataBotSayCommand,"int __thiscall DispatchIdealXDataBotSayCommand(void * this, int command)",False
+1015a50c,g_sCIdealXDataBotSayVtable,96,1015a56c,15a56c,100c7a90,CIdealXData_BotSay::LoadIdealXDataBotSayFromFile,"void __thiscall LoadIdealXDataBotSayFromFile(CIdealXData_BotSay * this, char * filename)",False
+1015a50c,g_sCIdealXDataBotSayVtable,100,1015a570,15a570,100c7960,CIdealXData_BotSay::SaveIdealXDataBotSayTable,"void __thiscall SaveIdealXDataBotSayTable(CIdealXData_BotSay * this, char * filePath)",False
+1015a50c,g_sCIdealXDataBotSayVtable,104,1015a574,15a574,100c75c0,CIdealXData_BotSay::DispatchIdealXDataBotSayCommand,"int __thiscall DispatchIdealXDataBotSayCommand(CIdealXData_BotSay * this, int command)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,0,1015a578,15a578,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,4,1015a57c,15a57c,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015a578,g_sCIdealXDataCTFTeamInfoVtable,8,1015a580,15a580,100c84c0,CIdealXData_CTF_TeamInfo::DumpIdealXDataCtfTeamInfoToFile,"void __thiscall DumpIdealXDataCtfTeamInfoToFile(CIdealXData_CTF_TeamInfo * this, FILE * stream)",False
@@ -2654,7 +2654,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015a6e8,g_apReturnVoidStub1003c130Vtable,16,1015a6f8,15a6f8,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 1015a6e8,g_apReturnVoidStub1003c130Vtable,20,1015a6fc,15a6fc,100f5df0,GetIdealBucket8Capacity,int __cdecl GetIdealBucket8Capacity(void),False
 1015a6e8,g_apReturnVoidStub1003c130Vtable,24,1015a700,15a700,101298b0,CWorldCollision::GetObjectSoundEnvironmentStub,"int __thiscall GetObjectSoundEnvironmentStub(CWorldCollision * this, float * pos, int headnode, float * origin, float * angles)",False
-1015a6e8,g_apReturnVoidStub1003c130Vtable,28,1015a704,15a704,100c9c80,DeletingDestructIdealXDataEnemyPredict,"void * __thiscall DeletingDestructIdealXDataEnemyPredict(void * this, uint flags)",False
+1015a6e8,g_apReturnVoidStub1003c130Vtable,28,1015a704,15a704,100c9c80,CIdealXData_EnemyPredict::DeletingDestructIdealXDataEnemyPredict,"void * __thiscall DeletingDestructIdealXDataEnemyPredict(CIdealXData_EnemyPredict * this, uint flags)",False
 1015aab8,g_sIdealWorldVtable,0,1015aab8,15aab8,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015aab8,g_sIdealWorldVtable,4,1015aabc,15aabc,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015aab8,g_sIdealWorldVtable,8,1015aac0,15aac0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2703,7 +2703,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ac44,g_sCIdealCircumstanceObjectVtable,84,1015ac98,15ac98,100e7970,GetIdealObjectNode10346ee8,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10346ee8(void),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,88,1015ac9c,15ac9c,100e7980,CIdealObject::PrintIdealObjectHierarchyTree100e7980,"void __thiscall PrintIdealObjectHierarchyTree100e7980(CIdealObject * this, _iobuf * file)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,92,1015aca0,15aca0,100e7830,ResolveIdealObjectNOfPointsRefs,void __cdecl ResolveIdealObjectNOfPointsRefs(void),False
-1015ac44,g_sCIdealCircumstanceObjectVtable,96,1015aca4,15aca4,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015ac44,g_sCIdealCircumstanceObjectVtable,96,1015aca4,15aca4,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,100,1015aca8,15aca8,100e8500,CIdealCircumstance::ClearIdealObjectReference100e8500,"void __thiscall ClearIdealObjectReference100e8500(CIdealCircumstance * this, CIdealObject * other)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,104,1015acac,15acac,100e7e70,CIdealCircumstance::CopyIdealObjectFieldIfSameType,"void __thiscall CopyIdealObjectFieldIfSameType(CIdealCircumstance * this, CIdealCircumstance * other)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,108,1015acb0,15acb0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2737,7 +2737,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015acfc,g_sCIdealInstructionObjectVtable,84,1015ad50,15ad50,100e8b00,GetIdealObjectNode10346f18,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10346f18(void),False
 1015acfc,g_sCIdealInstructionObjectVtable,88,1015ad54,15ad54,100e8b10,CIdealObject::PrintIdealObjectHierarchyTree100e8b10,"void __thiscall PrintIdealObjectHierarchyTree100e8b10(CIdealObject * this, _iobuf * file)",False
 1015acfc,g_sCIdealInstructionObjectVtable,92,1015ad58,15ad58,100e89d0,ResolveIdealObjectProcessingEventsRefs,void __cdecl ResolveIdealObjectProcessingEventsRefs(void),False
-1015acfc,g_sCIdealInstructionObjectVtable,96,1015ad5c,15ad5c,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015acfc,g_sCIdealInstructionObjectVtable,96,1015ad5c,15ad5c,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015acfc,g_sCIdealInstructionObjectVtable,100,1015ad60,15ad60,100e92f0,ClearIdealEventHandlerObjectRefs,"void __thiscall ClearIdealEventHandlerObjectRefs(void * this, void * targetObj)",False
 1015acfc,g_sCIdealInstructionObjectVtable,104,1015ad64,15ad64,100e9130,CopyIdealEventHandlerState,"void __thiscall CopyIdealEventHandlerState(void * this, void * other)",False
 1015acfc,g_sCIdealInstructionObjectVtable,108,1015ad68,15ad68,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2771,7 +2771,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ae30,g_sCIdealObjectiveObjectVtable,84,1015ae84,15ae84,100e9760,GetIdealObjectNode10346f80,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10346f80(void),False
 1015ae30,g_sCIdealObjectiveObjectVtable,88,1015ae88,15ae88,100e9770,CIdealObject::PrintIdealObjectHierarchyTree100e9770,"void __thiscall PrintIdealObjectHierarchyTree100e9770(CIdealObject * this, _iobuf * file)",False
 1015ae30,g_sCIdealObjectiveObjectVtable,92,1015ae8c,15ae8c,100e95b0,ResolveIdealObjectEventEntryProcRefs,void __cdecl ResolveIdealObjectEventEntryProcRefs(void),False
-1015ae30,g_sCIdealObjectiveObjectVtable,96,1015ae90,15ae90,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015ae30,g_sCIdealObjectiveObjectVtable,96,1015ae90,15ae90,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015ae30,g_sCIdealObjectiveObjectVtable,100,1015ae94,15ae94,100eb0c0,CIdealObjective::ClearIdealObjectType3Refs,"void __thiscall ClearIdealObjectType3Refs(CIdealObjective * this, void * targetObj)",False
 1015ae30,g_sCIdealObjectiveObjectVtable,104,1015ae98,15ae98,100e9850,CIdealObjective::CopyIdealObjectType3State,"void __thiscall CopyIdealObjectType3State(CIdealObjective * this, void * other)",False
 1015ae30,g_sCIdealObjectiveObjectVtable,108,1015ae9c,15ae9c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2804,7 +2804,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015aee4,g_sCIdealProcedureObjectVtable,84,1015af38,15af38,100eb570,GetIdealObjectNode10346fb8,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10346fb8(void),False
 1015aee4,g_sCIdealProcedureObjectVtable,88,1015af3c,15af3c,100eb580,CIdealProcedure::PrintIdealObjectHierarchyTree100eb580,"void __thiscall PrintIdealObjectHierarchyTree100eb580(CIdealProcedure * this, _iobuf * file)",False
 1015aee4,g_sCIdealProcedureObjectVtable,92,1015af40,15af40,100eb520,ResolveIdealObjectProcedureTypeRefs,void __cdecl ResolveIdealObjectProcedureTypeRefs(void),False
-1015aee4,g_sCIdealProcedureObjectVtable,96,1015af44,15af44,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015aee4,g_sCIdealProcedureObjectVtable,96,1015af44,15af44,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015aee4,g_sCIdealProcedureObjectVtable,100,1015af48,15af48,100ef320,CIdealObject::CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(CIdealObject * this, int target)",False
 1015aee4,g_sCIdealProcedureObjectVtable,104,1015af4c,15af4c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015aee4,g_sCIdealProcedureObjectVtable,108,1015af50,15af50,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2837,7 +2837,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015afc0,g_sCIdealRuleObjectVtable,84,1015b014,15b014,100ebba0,GetIdealObjectNode10346fe8,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10346fe8(void),False
 1015afc0,g_sCIdealRuleObjectVtable,88,1015b018,15b018,100ebbb0,CIdealRule::PrintIdealObjectHierarchyTree100ebbb0,"void __thiscall PrintIdealObjectHierarchyTree100ebbb0(CIdealRule * this, _iobuf * file)",False
 1015afc0,g_sCIdealRuleObjectVtable,92,1015b01c,15b01c,100eba80,ResolveIdealObjectEvalProcRefs,void __cdecl ResolveIdealObjectEvalProcRefs(void),False
-1015afc0,g_sCIdealRuleObjectVtable,96,1015b020,15b020,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015afc0,g_sCIdealRuleObjectVtable,96,1015b020,15b020,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015afc0,g_sCIdealRuleObjectVtable,100,1015b024,15b024,100ec1f0,CIdealRule::ClearIdealObjectReference100ec1f0,"void __thiscall ClearIdealObjectReference100ec1f0(CIdealRule * this, CIdealObject * other)",False
 1015afc0,g_sCIdealRuleObjectVtable,104,1015b028,15b028,100ebd70,CIdealRule::CopyIdealObjectType6State,"void __thiscall CopyIdealObjectType6State(CIdealRule * this, void * other)",False
 1015afc0,g_sCIdealRuleObjectVtable,108,1015b02c,15b02c,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2870,7 +2870,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b0e8,g_sCIdealSentenceObjectVtable,84,1015b13c,15b13c,100ec490,GetIdealObjectNode10347018,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10347018(void),False
 1015b0e8,g_sCIdealSentenceObjectVtable,88,1015b140,15b140,100ec4a0,CIdealSentence::PrintIdealObjectHierarchyTree100ec4a0,"void __thiscall PrintIdealObjectHierarchyTree100ec4a0(CIdealSentence * this, _iobuf * file)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,92,1015b144,15b144,100ec3e0,ResolveIdealObjectSentFlagsRefs,void __cdecl ResolveIdealObjectSentFlagsRefs(void),False
-1015b0e8,g_sCIdealSentenceObjectVtable,96,1015b148,15b148,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015b0e8,g_sCIdealSentenceObjectVtable,96,1015b148,15b148,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,100,1015b14c,15b14c,100ecd20,CIdealSentence::ClearIdealObjectReference100ecd20,"void __thiscall ClearIdealObjectReference100ecd20(CIdealSentence * this, CIdealObject * other)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,104,1015b150,15b150,100ec590,CIdealSentence::CopyIdealObjectFieldAt74IfSameType,"void __thiscall CopyIdealObjectFieldAt74IfSameType(CIdealSentence * this, CIdealObject * other)",False
 1015b0e8,g_sCIdealSentenceObjectVtable,108,1015b154,15b154,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -2884,7 +2884,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b17c,g_sCIdealWorldSpawnObjectVtable,4,1015b180,15b180,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,8,1015b184,15b184,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,"void __thiscall DumpIdealObjectDebugInfo(CIdealObject * this, void * pFile)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,12,1015b188,15b188,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,16,1015b18c,15b18c,100ef360,CIdealObjectEstimateMemorySize,int __thiscall CIdealObjectEstimateMemorySize(void * this),False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,16,1015b18c,15b18c,100ef360,CIdealObject::CIdealObjectEstimateMemorySize,int __thiscall CIdealObjectEstimateMemorySize(CIdealObject * this),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,20,1015b190,15b190,100efec0,DispatchIdealObjectEntries,"void __thiscall DispatchIdealObjectEntries(void * this, void * pEntryList)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,24,1015b194,15b194,100eff40,LinkIdealObjectAndLoadXFile,"void __thiscall LinkIdealObjectAndLoadXFile(void * this, void * pContext)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,28,1015b198,15b198,100eff10,CIdealObject::CIdealObjectParseSerializedClassname,"bool __thiscall CIdealObjectParseSerializedClassname(CIdealObject * this, uint key, uint value)",False
@@ -2904,20 +2904,20 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b17c,g_sCIdealWorldSpawnObjectVtable,84,1015b1d0,15b1d0,100ed000,GetIdealObjectNode10347048,ShineClassHierarchyNode * __cdecl GetIdealObjectNode10347048(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,88,1015b1d4,15b1d4,100ed010,CIdealObject::PrintIdealObjectHierarchyTree100ed010,"void __thiscall PrintIdealObjectHierarchyTree100ed010(CIdealObject * this, _iobuf * file)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,92,1015b1d8,15b1d8,100f0340,CIdealObjectResolveSerializedClassnameFields,void __cdecl CIdealObjectResolveSerializedClassnameFields(void),False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,96,1015b1dc,15b1dc,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,96,1015b1dc,15b1dc,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,100,1015b1e0,15b1e0,100ef320,CIdealObject::CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(CIdealObject * this, int target)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,104,1015b1e4,15b1e4,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,108,1015b1e8,15b1e8,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,112,1015b1ec,15b1ec,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,116,1015b1f0,15b1f0,100ed800,ApplyIdealObjectNamedFloatsFromList,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)",False
-1015b17c,g_sCIdealWorldSpawnObjectVtable,120,1015b1f4,15b1f4,100ed090,ClientInitPlayerAppearanceAndTeamSkin,void __fastcall ClientInitPlayerAppearanceAndTeamSkin(CIdealObject * param_1),False
+1015b17c,g_sCIdealWorldSpawnObjectVtable,120,1015b1f4,15b1f4,100ed090,ClientInitPlayerAppearanceAndTeamSkin,void __fastcall ClientInitPlayerAppearanceAndTeamSkin(CIdealObjective * param_1),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,124,1015b1f8,15b1f8,100ed5e0,CIdealObjectUnlinkAndDestroyWhenUnprotected,void __fastcall CIdealObjectUnlinkAndDestroyWhenUnprotected(int * param_1),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,128,1015b1fc,15b1fc,100ef7b0,CalculateIdealObjectSerializedSize,int __thiscall CalculateIdealObjectSerializedSize(void * this),False
 1015b274,g_sCIdealObjectVtable,0,1015b274,15b274,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015b274,g_sCIdealObjectVtable,4,1015b278,15b278,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015b274,g_sCIdealObjectVtable,8,1015b27c,15b27c,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,"void __thiscall DumpIdealObjectDebugInfo(CIdealObject * this, void * pFile)",False
 1015b274,g_sCIdealObjectVtable,12,1015b280,15b280,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
-1015b274,g_sCIdealObjectVtable,16,1015b284,15b284,100ef360,CIdealObjectEstimateMemorySize,int __thiscall CIdealObjectEstimateMemorySize(void * this),False
+1015b274,g_sCIdealObjectVtable,16,1015b284,15b284,100ef360,CIdealObject::CIdealObjectEstimateMemorySize,int __thiscall CIdealObjectEstimateMemorySize(CIdealObject * this),False
 1015b274,g_sCIdealObjectVtable,20,1015b288,15b288,100efec0,DispatchIdealObjectEntries,"void __thiscall DispatchIdealObjectEntries(void * this, void * pEntryList)",False
 1015b274,g_sCIdealObjectVtable,24,1015b28c,15b28c,100eff40,LinkIdealObjectAndLoadXFile,"void __thiscall LinkIdealObjectAndLoadXFile(void * this, void * pContext)",False
 1015b274,g_sCIdealObjectVtable,28,1015b290,15b290,100eff10,CIdealObject::CIdealObjectParseSerializedClassname,"bool __thiscall CIdealObjectParseSerializedClassname(CIdealObject * this, uint key, uint value)",False
@@ -2937,7 +2937,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b274,g_sCIdealObjectVtable,84,1015b2c8,15b2c8,100ed4a0,GetIdealObjectNode103482f0,ShineClassHierarchyNode * __cdecl GetIdealObjectNode103482f0(void),False
 1015b274,g_sCIdealObjectVtable,88,1015b2cc,15b2cc,100ed4b0,CIdealObject::PrintIdealObjectHierarchyTree100ed4b0,"void __thiscall PrintIdealObjectHierarchyTree100ed4b0(CIdealObject * this, _iobuf * file)",False
 1015b274,g_sCIdealObjectVtable,92,1015b2d0,15b2d0,100f0340,CIdealObjectResolveSerializedClassnameFields,void __cdecl CIdealObjectResolveSerializedClassnameFields(void),False
-1015b274,g_sCIdealObjectVtable,96,1015b2d4,15b2d4,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
+1015b274,g_sCIdealObjectVtable,96,1015b2d4,15b2d4,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(CIdealObject * this, CIdealObject * other)",False
 1015b274,g_sCIdealObjectVtable,100,1015b2d8,15b2d8,100ef320,CIdealObject::CIdealObjectClearReferencesToObject,"void __thiscall CIdealObjectClearReferencesToObject(CIdealObject * this, int target)",False
 1015b274,g_sCIdealObjectVtable,104,1015b2dc,15b2dc,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015b274,g_sCIdealObjectVtable,108,1015b2e0,15b2e0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -3375,7 +3375,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bfac,g_sSoundSystemBaseVtable,24,1015bfc4,15bfc4,10134050,AcquireDirectInputMouseAndKeyboard,void __thiscall AcquireDirectInputMouseAndKeyboard(void * this),False
 1015bfac,g_sSoundSystemBaseVtable,28,1015bfc8,15bfc8,10133a30,GetDirectInputMouseBackendTypeThree,int __cdecl GetDirectInputMouseBackendTypeThree(void),False
 1015bfac,g_sSoundSystemBaseVtable,32,1015bfcc,15bfcc,10134070,UnacquireDirectInputMouseAndKeyboard,void __thiscall UnacquireDirectInputMouseAndKeyboard(void * this),False
-1015bfd0,g_apDirectSoundBackendVtable,0,1015bfd0,15bfd0,10135000,DirectSoundBackendDeletingDestructorThunk,"void __thiscall DirectSoundBackendDeletingDestructorThunk(void * this, int param_1, uint param_2)",False
+1015bfd0,g_apDirectSoundBackendVtable,0,1015bfd0,15bfd0,10135000,CDirectSoundBackend::DirectSoundBackendDeletingDestructorThunk,"void __thiscall DirectSoundBackendDeletingDestructorThunk(CDirectSoundBackend * this, int param_1, uint param_2)",False
 1015bfd4,g_sDirectSoundBackendVtable,0,1015bfd4,15bfd4,10134360,CDirectSoundBackend::DeletingDestructDirectSoundBackend,"void * __thiscall DeletingDestructDirectSoundBackend(CDirectSoundBackend * this, uint flags)",False
 1015bfd4,g_sDirectSoundBackendVtable,4,1015bfd8,15bfd8,10134a00,DirectSoundBackendStartup,int __fastcall DirectSoundBackendStartup(void * this),False
 1015bfd4,g_sDirectSoundBackendVtable,8,1015bfdc,15bfdc,1012e870,SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(void * this, uint param_1, uint param_2, uint param_3, uint param_4, uint * param_5, undefined4 param_6, undefined4 param_7, uint param_8, uint param_9)",False
@@ -3388,11 +3388,11 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bfd4,g_sDirectSoundBackendVtable,36,1015bff8,15bff8,10134a40,CDirectSoundBackend::DirectSoundBackendClearBuffer,void __thiscall DirectSoundBackendClearBuffer(CDirectSoundBackend * this),False
 1015bfd4,g_sDirectSoundBackendVtable,40,1015bffc,15bffc,10134bb0,CDirectSoundBackend::DirectSoundBackendUpdate,void __thiscall DirectSoundBackendUpdate(CDirectSoundBackend * this),False
 1015bfd4,g_sDirectSoundBackendVtable,44,1015c000,15c000,10134de0,CDirectSoundBackend::DirectSoundBackendTransferPaintBuffer,"void __thiscall DirectSoundBackendTransferPaintBuffer(CDirectSoundBackend * this, int param_1)",False
-1015c688,g_apDirectSound3DBackendThunkVtable,0,1015c688,15c688,10137460,DeletingDestructDirectSound3DBackendThunk,"void __thiscall DeletingDestructDirectSound3DBackendThunk(void * this, void * arg, byte flags)",False
+1015c688,g_apDirectSound3DBackendThunkVtable,0,1015c688,15c688,10137460,CDirectSound3DBackend::DeletingDestructDirectSound3DBackendThunk,"void __thiscall DeletingDestructDirectSound3DBackendThunk(CDirectSound3DBackend * this, void * arg, byte flags)",False
 1015c68c,g_sDirectSound3DBackendVtable,0,1015c68c,15c68c,101350e0,CDirectSound3DBackend::DeletingDestructDirectSound3DBackend,"void * __thiscall DeletingDestructDirectSound3DBackend(CDirectSound3DBackend * this, uint flags)",False
 1015c68c,g_sDirectSound3DBackendVtable,4,1015c690,15c690,10135100,DirectSound3DBackendInit,int __fastcall DirectSound3DBackendInit(void * this),False
-1015c68c,g_sDirectSound3DBackendVtable,8,1015c694,15c694,101362d0,DirectSound3DBackendPlay,undefined DirectSound3DBackendPlay(),False
-1015c68c,g_sDirectSound3DBackendVtable,12,1015c698,15c698,101361a0,DirectSound3DBackendStop,"int __thiscall DirectSound3DBackendStop(void * this, int p1, int p2, int p3, int p4)",False
+1015c68c,g_sDirectSound3DBackendVtable,8,1015c694,15c694,101362d0,CDirectSound3DBackend::DirectSound3DBackendPlay,"int __thiscall DirectSound3DBackendPlay(CDirectSound3DBackend * this, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9)",False
+1015c68c,g_sDirectSound3DBackendVtable,12,1015c698,15c698,101361a0,CDirectSound3DBackend::DirectSound3DBackendStop,"int __thiscall DirectSound3DBackendStop(CDirectSound3DBackend * this, int p1, int p2, int p3, int p4)",False
 1015c68c,g_sDirectSound3DBackendVtable,16,1015c69c,15c69c,10135bf0,CDirectSound3DBackend::DirectSound3DBackendUpdate,void __thiscall DirectSound3DBackendUpdate(CDirectSound3DBackend * this),False
 1015c68c,g_sDirectSound3DBackendVtable,20,1015c6a0,15c6a0,10135bb0,CDirectSound3DBackend::DirectSound3DBackendSetListener,"void __thiscall DirectSound3DBackendSetListener(CDirectSound3DBackend * this, float * pos, float * vel, float * angles)",False
 1015c68c,g_sDirectSound3DBackendVtable,24,1015c6a4,15c6a4,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
@@ -3402,7 +3402,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c6c4,g_apDirectSound3DListenerVtable,0,1015c6c4,15c6c4,101370f0,CDirectSound3DListener::DeletingDestructDirectSound3DListener,"void * __thiscall DeletingDestructDirectSound3DListener(CDirectSound3DListener * this, uint flags)",False
 1015c778,g_sA3DSoundBackendVtable,0,1015c778,15c778,10138b80,CA3DSoundBackend::DeletingDestructA3DSoundBackend,"void * __thiscall DeletingDestructA3DSoundBackend(CA3DSoundBackend * this, uint flags)",False
 1015c778,g_sA3DSoundBackendVtable,4,1015c77c,15c77c,10138d50,A3DSoundBackendInit,int __fastcall A3DSoundBackendInit(void * this),False
-1015c778,g_sA3DSoundBackendVtable,8,1015c780,15c780,10139e00,A3DSoundBackendPlay,"int __thiscall A3DSoundBackendPlay(void * this, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9)",False
+1015c778,g_sA3DSoundBackendVtable,8,1015c780,15c780,10139e00,CA3DSoundBackend::A3DSoundBackendPlay,"int __thiscall A3DSoundBackendPlay(CA3DSoundBackend * this, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9)",False
 1015c778,g_sA3DSoundBackendVtable,12,1015c784,15c784,10139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,"int __thiscall EnumerateOrClearA3DSoundObjects(CA3DSoundBackend * this, int channel_index, int entity_index, void * unused, uint flags_mask)",False
 1015c778,g_sA3DSoundBackendVtable,16,1015c788,15c788,10139850,UpdateA3DSoundListenerAndCvars,void __fastcall UpdateA3DSoundListenerAndCvars(CA3DSoundBackend * backend),False
 1015c778,g_sA3DSoundBackendVtable,20,1015c78c,15c78c,10139810,CA3DSoundBackend::UpdateA3DListenerTransformWrapper,"void __thiscall UpdateA3DListenerTransformWrapper(CA3DSoundBackend * this, float * position, float * forward, float * up)",False

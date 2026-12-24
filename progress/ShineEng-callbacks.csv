@@ -3117,7 +3117,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10156aac,156aac,aligned-word,,10156a90,28,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,False
 10156ab0,156ab0,aligned-word,,10156a90,32,1003a8e0,UIWindowHandleKeyAndFocus,False
 10156ab4,156ab4,aligned-word,,10156a90,36,10039c20,UIContainerSetPositionAndResizeHandle,False
-10156ab8,156ab8,aligned-word,,10156a90,40,10039c70,UIWindow::UIContainerSetSizeAndResizeHandle,False
+10156ab8,156ab8,aligned-word,,10156a90,40,10039c70,UIFrameWindow::UIContainerSetSizeAndResizeHandle,False
 10156abc,156abc,aligned-word,,10156a90,44,10039f70,UIElementSetVisible,False
 10156ac0,156ac0,aligned-word,,10156a90,48,10039f80,UIElementSetHidden,False
 10156ac4,156ac4,aligned-word,,10156a90,52,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,False
@@ -5708,9 +5708,9 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a560,15a560,aligned-word,,1015a50c,84,100c7210,GetIdealXDataNode10343938,False
 1015a564,15a564,aligned-word,,1015a50c,88,100c7220,PrintIdealXDataHierarchyTree100c7220,False
 1015a568,15a568,aligned-word,,1015a50c,92,100041f0,SPI_jnmInit,False
-1015a56c,15a56c,aligned-word,,1015a50c,96,100c7a90,LoadIdealXDataBotSayFromFile,False
-1015a570,15a570,aligned-word,,1015a50c,100,100c7960,SaveIdealXDataBotSayTable,False
-1015a574,15a574,aligned-word,,1015a50c,104,100c75c0,DispatchIdealXDataBotSayCommand,False
+1015a56c,15a56c,aligned-word,,1015a50c,96,100c7a90,CIdealXData_BotSay::LoadIdealXDataBotSayFromFile,False
+1015a570,15a570,aligned-word,,1015a50c,100,100c7960,CIdealXData_BotSay::SaveIdealXDataBotSayTable,False
+1015a574,15a574,aligned-word,,1015a50c,104,100c75c0,CIdealXData_BotSay::DispatchIdealXDataBotSayCommand,False
 1015a578,15a578,aligned-word,g_sCIdealXDataCTFTeamInfoVtable,1015a578,0,1003c0c0,UIControlNoopWithArg,False
 1015a57c,15a57c,aligned-word,,1015a578,4,100f5580,GetIdealBucket4Capacity,False
 1015a580,15a580,aligned-word,,1015a578,8,100c84c0,CIdealXData_CTF_TeamInfo::DumpIdealXDataCtfTeamInfoToFile,False
@@ -5799,7 +5799,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015a6f8,15a6f8,aligned-word,,1015a6e8,16,10041f90,ReturnVoidStub_10041f90,False
 1015a6fc,15a6fc,aligned-word,,1015a6e8,20,100f5df0,GetIdealBucket8Capacity,False
 1015a700,15a700,aligned-word,,1015a6e8,24,101298b0,CWorldCollision::GetObjectSoundEnvironmentStub,False
-1015a704,15a704,aligned-word,,1015a6e8,28,100c9c80,DeletingDestructIdealXDataEnemyPredict,False
+1015a704,15a704,aligned-word,,1015a6e8,28,100c9c80,CIdealXData_EnemyPredict::DeletingDestructIdealXDataEnemyPredict,False
 1015aab8,15aab8,aligned-word,g_sIdealWorldVtable,1015aab8,0,1003c0c0,UIControlNoopWithArg,False
 1015aabc,15aabc,aligned-word,,1015aab8,4,100f5580,GetIdealBucket4Capacity,False
 1015aac0,15aac0,aligned-word,,1015aab8,8,10150920,NoOpCallback_10150920,False
@@ -5848,7 +5848,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015ac98,15ac98,aligned-word,,1015ac44,84,100e7970,GetIdealObjectNode10346ee8,False
 1015ac9c,15ac9c,aligned-word,,1015ac44,88,100e7980,CIdealObject::PrintIdealObjectHierarchyTree100e7980,False
 1015aca0,15aca0,aligned-word,,1015ac44,92,100e7830,ResolveIdealObjectNOfPointsRefs,False
-1015aca4,15aca4,aligned-word,,1015ac44,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015aca4,15aca4,aligned-word,,1015ac44,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015aca8,15aca8,aligned-word,,1015ac44,100,100e8500,CIdealCircumstance::ClearIdealObjectReference100e8500,False
 1015acac,15acac,aligned-word,,1015ac44,104,100e7e70,CIdealCircumstance::CopyIdealObjectFieldIfSameType,False
 1015acb0,15acb0,aligned-word,,1015ac44,108,10150920,NoOpCallback_10150920,False
@@ -5882,7 +5882,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015ad50,15ad50,aligned-word,,1015acfc,84,100e8b00,GetIdealObjectNode10346f18,False
 1015ad54,15ad54,aligned-word,,1015acfc,88,100e8b10,CIdealObject::PrintIdealObjectHierarchyTree100e8b10,False
 1015ad58,15ad58,aligned-word,,1015acfc,92,100e89d0,ResolveIdealObjectProcessingEventsRefs,False
-1015ad5c,15ad5c,aligned-word,,1015acfc,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015ad5c,15ad5c,aligned-word,,1015acfc,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015ad60,15ad60,aligned-word,,1015acfc,100,100e92f0,ClearIdealEventHandlerObjectRefs,False
 1015ad64,15ad64,aligned-word,,1015acfc,104,100e9130,CopyIdealEventHandlerState,False
 1015ad68,15ad68,aligned-word,,1015acfc,108,10150920,NoOpCallback_10150920,False
@@ -5916,7 +5916,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015ae84,15ae84,aligned-word,,1015ae30,84,100e9760,GetIdealObjectNode10346f80,False
 1015ae88,15ae88,aligned-word,,1015ae30,88,100e9770,CIdealObject::PrintIdealObjectHierarchyTree100e9770,False
 1015ae8c,15ae8c,aligned-word,,1015ae30,92,100e95b0,ResolveIdealObjectEventEntryProcRefs,False
-1015ae90,15ae90,aligned-word,,1015ae30,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015ae90,15ae90,aligned-word,,1015ae30,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015ae94,15ae94,aligned-word,,1015ae30,100,100eb0c0,CIdealObjective::ClearIdealObjectType3Refs,False
 1015ae98,15ae98,aligned-word,,1015ae30,104,100e9850,CIdealObjective::CopyIdealObjectType3State,False
 1015ae9c,15ae9c,aligned-word,,1015ae30,108,10150920,NoOpCallback_10150920,False
@@ -5949,7 +5949,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015af38,15af38,aligned-word,,1015aee4,84,100eb570,GetIdealObjectNode10346fb8,False
 1015af3c,15af3c,aligned-word,,1015aee4,88,100eb580,CIdealProcedure::PrintIdealObjectHierarchyTree100eb580,False
 1015af40,15af40,aligned-word,,1015aee4,92,100eb520,ResolveIdealObjectProcedureTypeRefs,False
-1015af44,15af44,aligned-word,,1015aee4,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015af44,15af44,aligned-word,,1015aee4,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015af48,15af48,aligned-word,,1015aee4,100,100ef320,CIdealObject::CIdealObjectClearReferencesToObject,False
 1015af4c,15af4c,aligned-word,,1015aee4,104,10150920,NoOpCallback_10150920,False
 1015af50,15af50,aligned-word,,1015aee4,108,10150920,NoOpCallback_10150920,False
@@ -5982,7 +5982,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b014,15b014,aligned-word,,1015afc0,84,100ebba0,GetIdealObjectNode10346fe8,False
 1015b018,15b018,aligned-word,,1015afc0,88,100ebbb0,CIdealRule::PrintIdealObjectHierarchyTree100ebbb0,False
 1015b01c,15b01c,aligned-word,,1015afc0,92,100eba80,ResolveIdealObjectEvalProcRefs,False
-1015b020,15b020,aligned-word,,1015afc0,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015b020,15b020,aligned-word,,1015afc0,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015b024,15b024,aligned-word,,1015afc0,100,100ec1f0,CIdealRule::ClearIdealObjectReference100ec1f0,False
 1015b028,15b028,aligned-word,,1015afc0,104,100ebd70,CIdealRule::CopyIdealObjectType6State,False
 1015b02c,15b02c,aligned-word,,1015afc0,108,10150920,NoOpCallback_10150920,False
@@ -6015,7 +6015,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b13c,15b13c,aligned-word,,1015b0e8,84,100ec490,GetIdealObjectNode10347018,False
 1015b140,15b140,aligned-word,,1015b0e8,88,100ec4a0,CIdealSentence::PrintIdealObjectHierarchyTree100ec4a0,False
 1015b144,15b144,aligned-word,,1015b0e8,92,100ec3e0,ResolveIdealObjectSentFlagsRefs,False
-1015b148,15b148,aligned-word,,1015b0e8,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015b148,15b148,aligned-word,,1015b0e8,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015b14c,15b14c,aligned-word,,1015b0e8,100,100ecd20,CIdealSentence::ClearIdealObjectReference100ecd20,False
 1015b150,15b150,aligned-word,,1015b0e8,104,100ec590,CIdealSentence::CopyIdealObjectFieldAt74IfSameType,False
 1015b154,15b154,aligned-word,,1015b0e8,108,10150920,NoOpCallback_10150920,False
@@ -6029,7 +6029,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b180,15b180,aligned-word,,1015b17c,4,100f5580,GetIdealBucket4Capacity,False
 1015b184,15b184,aligned-word,,1015b17c,8,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,False
 1015b188,15b188,aligned-word,,1015b17c,12,10118bd0,ReturnZeroStub_10118bd0,False
-1015b18c,15b18c,aligned-word,,1015b17c,16,100ef360,CIdealObjectEstimateMemorySize,False
+1015b18c,15b18c,aligned-word,,1015b17c,16,100ef360,CIdealObject::CIdealObjectEstimateMemorySize,False
 1015b190,15b190,aligned-word,,1015b17c,20,100efec0,DispatchIdealObjectEntries,False
 1015b194,15b194,aligned-word,,1015b17c,24,100eff40,LinkIdealObjectAndLoadXFile,False
 1015b198,15b198,aligned-word,,1015b17c,28,100eff10,CIdealObject::CIdealObjectParseSerializedClassname,False
@@ -6049,7 +6049,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b1d0,15b1d0,aligned-word,,1015b17c,84,100ed000,GetIdealObjectNode10347048,False
 1015b1d4,15b1d4,aligned-word,,1015b17c,88,100ed010,CIdealObject::PrintIdealObjectHierarchyTree100ed010,False
 1015b1d8,15b1d8,aligned-word,,1015b17c,92,100f0340,CIdealObjectResolveSerializedClassnameFields,False
-1015b1dc,15b1dc,aligned-word,,1015b17c,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015b1dc,15b1dc,aligned-word,,1015b17c,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015b1e0,15b1e0,aligned-word,,1015b17c,100,100ef320,CIdealObject::CIdealObjectClearReferencesToObject,False
 1015b1e4,15b1e4,aligned-word,,1015b17c,104,10150920,NoOpCallback_10150920,False
 1015b1e8,15b1e8,aligned-word,,1015b17c,108,10150920,NoOpCallback_10150920,False
@@ -6062,7 +6062,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b278,15b278,aligned-word,,1015b274,4,100f5580,GetIdealBucket4Capacity,False
 1015b27c,15b27c,aligned-word,,1015b274,8,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,False
 1015b280,15b280,aligned-word,,1015b274,12,10118bd0,ReturnZeroStub_10118bd0,False
-1015b284,15b284,aligned-word,,1015b274,16,100ef360,CIdealObjectEstimateMemorySize,False
+1015b284,15b284,aligned-word,,1015b274,16,100ef360,CIdealObject::CIdealObjectEstimateMemorySize,False
 1015b288,15b288,aligned-word,,1015b274,20,100efec0,DispatchIdealObjectEntries,False
 1015b28c,15b28c,aligned-word,,1015b274,24,100eff40,LinkIdealObjectAndLoadXFile,False
 1015b290,15b290,aligned-word,,1015b274,28,100eff10,CIdealObject::CIdealObjectParseSerializedClassname,False
@@ -6082,7 +6082,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015b2c8,15b2c8,aligned-word,,1015b274,84,100ed4a0,GetIdealObjectNode103482f0,False
 1015b2cc,15b2cc,aligned-word,,1015b274,88,100ed4b0,CIdealObject::PrintIdealObjectHierarchyTree100ed4b0,False
 1015b2d0,15b2d0,aligned-word,,1015b274,92,100f0340,CIdealObjectResolveSerializedClassnameFields,False
-1015b2d4,15b2d4,aligned-word,,1015b274,96,100e7950,InvokeIdealObjectSlot34IfNonNull,False
+1015b2d4,15b2d4,aligned-word,,1015b274,96,100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,False
 1015b2d8,15b2d8,aligned-word,,1015b274,100,100ef320,CIdealObject::CIdealObjectClearReferencesToObject,False
 1015b2dc,15b2dc,aligned-word,,1015b274,104,10150920,NoOpCallback_10150920,False
 1015b2e0,15b2e0,aligned-word,,1015b274,108,10150920,NoOpCallback_10150920,False
@@ -6520,7 +6520,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bfc4,15bfc4,aligned-word,,1015bfac,24,10134050,AcquireDirectInputMouseAndKeyboard,False
 1015bfc8,15bfc8,aligned-word,,1015bfac,28,10133a30,GetDirectInputMouseBackendTypeThree,False
 1015bfcc,15bfcc,aligned-word,,1015bfac,32,10134070,UnacquireDirectInputMouseAndKeyboard,False
-1015bfd0,15bfd0,aligned-word,g_apDirectSoundBackendVtable,1015bfd0,0,10135000,DirectSoundBackendDeletingDestructorThunk,False
+1015bfd0,15bfd0,aligned-word,g_apDirectSoundBackendVtable,1015bfd0,0,10135000,CDirectSoundBackend::DirectSoundBackendDeletingDestructorThunk,False
 1015bfd4,15bfd4,aligned-word,g_sDirectSoundBackendVtable,1015bfd4,0,10134360,CDirectSoundBackend::DeletingDestructDirectSoundBackend,False
 1015bfd8,15bfd8,aligned-word,,1015bfd4,4,10134a00,DirectSoundBackendStartup,False
 1015bfdc,15bfdc,aligned-word,,1015bfd4,8,1012e870,SoftwareSoundMixerPlay,False
@@ -6533,11 +6533,11 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bff8,15bff8,aligned-word,,1015bfd4,36,10134a40,CDirectSoundBackend::DirectSoundBackendClearBuffer,False
 1015bffc,15bffc,aligned-word,,1015bfd4,40,10134bb0,CDirectSoundBackend::DirectSoundBackendUpdate,False
 1015c000,15c000,aligned-word,,1015bfd4,44,10134de0,CDirectSoundBackend::DirectSoundBackendTransferPaintBuffer,False
-1015c688,15c688,aligned-word,g_apDirectSound3DBackendThunkVtable,1015c688,0,10137460,DeletingDestructDirectSound3DBackendThunk,False
+1015c688,15c688,aligned-word,g_apDirectSound3DBackendThunkVtable,1015c688,0,10137460,CDirectSound3DBackend::DeletingDestructDirectSound3DBackendThunk,False
 1015c68c,15c68c,aligned-word,g_sDirectSound3DBackendVtable,1015c68c,0,101350e0,CDirectSound3DBackend::DeletingDestructDirectSound3DBackend,False
 1015c690,15c690,aligned-word,,1015c68c,4,10135100,DirectSound3DBackendInit,False
-1015c694,15c694,aligned-word,,1015c68c,8,101362d0,DirectSound3DBackendPlay,False
-1015c698,15c698,aligned-word,,1015c68c,12,101361a0,DirectSound3DBackendStop,False
+1015c694,15c694,aligned-word,,1015c68c,8,101362d0,CDirectSound3DBackend::DirectSound3DBackendPlay,False
+1015c698,15c698,aligned-word,,1015c68c,12,101361a0,CDirectSound3DBackend::DirectSound3DBackendStop,False
 1015c69c,15c69c,aligned-word,,1015c68c,16,10135bf0,CDirectSound3DBackend::DirectSound3DBackendUpdate,False
 1015c6a0,15c6a0,aligned-word,,1015c68c,20,10135bb0,CDirectSound3DBackend::DirectSound3DBackendSetListener,False
 1015c6a4,15c6a4,aligned-word,,1015c68c,24,1003c0c0,UIControlNoopWithArg,False
@@ -6547,7 +6547,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015c6c4,15c6c4,aligned-word,g_apDirectSound3DListenerVtable,1015c6c4,0,101370f0,CDirectSound3DListener::DeletingDestructDirectSound3DListener,False
 1015c778,15c778,aligned-word,g_sA3DSoundBackendVtable,1015c778,0,10138b80,CA3DSoundBackend::DeletingDestructA3DSoundBackend,False
 1015c77c,15c77c,aligned-word,,1015c778,4,10138d50,A3DSoundBackendInit,False
-1015c780,15c780,aligned-word,,1015c778,8,10139e00,A3DSoundBackendPlay,False
+1015c780,15c780,aligned-word,,1015c778,8,10139e00,CA3DSoundBackend::A3DSoundBackendPlay,False
 1015c784,15c784,aligned-word,,1015c778,12,10139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,False
 1015c788,15c788,aligned-word,,1015c778,16,10139850,UpdateA3DSoundListenerAndCvars,False
 1015c78c,15c78c,aligned-word,,1015c778,20,10139810,CA3DSoundBackend::UpdateA3DListenerTransformWrapper,False

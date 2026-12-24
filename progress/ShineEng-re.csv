@@ -68,7 +68,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10003e50,NetworkSocketHasNoPendingReliableBytes,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10003e70,NetworkHasPendingReliableData,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10003ec0,NetworkSocketHasQueuedOrPendingData,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10003ef0,NetworkBuildAndSendGameMessage,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10003ef0,NetworkBuildAndSendGameMessage,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100040f0,NetworkValidateGameMessageHeader,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100041e0,NetworkGetClientPortBase,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100041f0,SPI_jnmInit,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -161,7 +161,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000a5d0,ParsePipeDelimitedFloatVectors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000a7e0,CopyFloatVectorArray,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000a890,CClientGame::ClientUpdateAnimatedColorTable,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000aa20,ClientCopyGlobalVectorArrayRecords,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000aa20,CClientGame::ClientCopyGlobalVectorArrayRecords,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000aa50,ClientInitializeMarkObjectPool,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000aaa0,CClientGame::ClientFreeMarkObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000aaf0,ClientAllocateMarkObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -170,7 +170,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000b1ca,Catch@1000b1ca,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000b1de,Catch@1000b1de,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000b200,ClientRenderAndExpireMarks,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000b300,ClientMediaGetVariant,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000b300,CClientGame::ClientMediaGetVariant,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000b400,CClientGame::ClientMediaCollectVariantHandles,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000b4e0,ClientMediaPrecacheEntry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000b680,CClientGame::ClientMediaRegisterGroup,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -180,7 +180,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000be90,RegisterExitCallback_1000bea0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000bea0,ExitCallback_1000bea0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000beb0,ClientStateArraysDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000c030,ClientGameConstruct,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000c030,CClientGame::ClientGameConstruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000c140,ClientUpdateViewWorldLeafAndAxes,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000c25c,Catch@1000c25c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000c270,Catch@1000c270,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -207,21 +207,21 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1000cfe0,EngineFreeIfNonNull,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d02c,Catch@1000d02c,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d040,Catch@1000d040,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000d070,ClientFreeGameArraysAndObjects,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000d070,CClientGame::ClientFreeGameArraysAndObjects,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d210,CClientGame::ResetClientFrameStateAndNotifyRenderer,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000d240,ClientTraceHitSurfaceMaterial,unclassified,False,unknown,review,decompiler-warning|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000d240,CClientGame::ClientTraceHitSurfaceMaterial,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d2e7,Catch@1000d2e7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d2fb,Catch@1000d2fb,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d320,ClientUpdateMovementSurfaceSounds,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d675,Catch@1000d675,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d689,Catch@1000d689,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000d6c0,ClientWriteGameMemoryDump,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000d6c0,CClientGame::ClientWriteGameMemoryDump,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d890,ClientWriteFormattedDebugLog,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d8b0,ClientEvaluateTrajectory,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000d9e0,ClientEvaluateTrajectoryDelta,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000dad0,CClientGame::ClientReflectObjectTrajectoryOnCollision,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000dbe0,CClientGame::ClientAdjustObjectTrajectoryForCollision,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1000de70,ClientResetSnapshotObjectInterpolation,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1000de70,CClientGame::ClientResetSnapshotObjectInterpolation,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000df10,ClientTransitionSnapshotObjectState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000e060,CClientGame::ClientInstallInitialSnapshot,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1000e160,ClientTransitionToNextSnapshot,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -309,7 +309,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10012730,CClientGame::ClientPredictItemPickup,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10012910,ClientCheckPredictedPlayerOverlaps,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10012b30,CClientGame::ClientPlayPainOnStateDecrease,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10012b70,ClientDispatchPlayerStateSnapshotEvents,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10012b70,CClientGame::ClientDispatchPlayerStateSnapshotEvents,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10012c30,CClientGame::ClientHandlePlayerStateTransition,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10012da0,CClientGame::ClientInterpolatePlayerSnapshotState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10012ef0,ClientPredictPlayerStateFromCommands,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -478,7 +478,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1002103e,Catch@1002103e,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10021052,Catch@10021052,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10021080,ClientDrawDemoAndConnectionStatus,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10021280,DrawDebugTelemetryGraph,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10021280,DrawDebugTelemetryGraph,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10021610,ClientDrawVelocityGraphs,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10021860,ClientDrawFrameTimeGraph,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100219d0,ServerDrawClientMessageGraphs,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -486,10 +486,10 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10022140,ClientDrawTargetPlayerNames,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10022430,CommandMenuInput::ClientDrawStatusHud,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10022ff0,ClientDrawHudAtlasIcon,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10023580,ClientDrawFormattedLargeHudNumber,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10023580,ClientDrawFormattedLargeHudNumber,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10023768,Catch@10023768,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1002377c,Catch@1002377c,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100237c0,ClientDrawFormattedSmallHudNumber,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100237c0,ClientDrawFormattedSmallHudNumber,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10023988,Catch@10023988,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1002399c,Catch@1002399c,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100239d0,ClientLoadWeaponHudIcons,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -498,13 +498,13 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10023b70,ClientDrawAndHandleChatInput,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10023e20,CommandMenuInput::ClientDrawTimedHudAndTeamIndicators,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10024790,ClientDrawAndHandleTeamJoinMenu,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10024b50,CommandMenuClearKeyState,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10024b80,CommandMenuQueueKeyDown,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10024bb0,CommandMenuQueueKeyUp,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10024b50,CommandMenuInput::CommandMenuClearKeyState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10024b80,CommandMenuInput::CommandMenuQueueKeyDown,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10024bb0,CommandMenuInput::CommandMenuQueueKeyUp,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10024be0,CommandMenuProcessKeyQueue,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10024c50,CommandMenuHandleKeyDown,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10024c80,CommandMenuHandleKeyUp,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10024ca0,CommandMenuConsumeKeyRelease,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10024c50,CommandMenuInput::CommandMenuHandleKeyDown,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10024c80,CommandMenuInput::CommandMenuHandleKeyUp,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10024ca0,CommandMenuInput::CommandMenuConsumeKeyRelease,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10024ce0,CommandMenuEnterInputMode,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10024cf0,CommandMenuLeaveInputMode,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10024d10,CommandMenuCloseAndReset,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -551,14 +551,14 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10026810,BuildUIEditOrLabelControlFromConfig,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10026900,UIBuildMultiColumnListFromConfig,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100269d0,UIBuildTextListFromConfig,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10026aa0,UIBuildWindowFromConfig,unclassified,False,unknown,review,register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10026aa0,UIBuildWindowFromConfig,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10026bc0,UIBuildLabelFromConfig,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10026d70,UIBuildChoiceControlFromConfig,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10026e40,UIBuildWrappedTextScrollbarFromConfig,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10026f10,BuildUIMessageReceiverFromConfig,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027010,BuildUIMessageReceiverControlType1,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027110,ClearModalMessageDialogState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10027120,UIBuildModalMessageDialog,unclassified,False,candidate,review,register-or-stack|shared-stack-slot|structure-access|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-60] local pcVar13:/char *@100271bd; local uVar12:/undefined1@10027271""]",{}
+10027120,UIBuildModalMessageDialog,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-60] local pcVar13:/char *@100271bd; local uVar12:/undefined1@10027271""]",{}
 10027580,AppendDisconnectCommandOnClick,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027590,UIConsoleAppendFormattedText,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100275e0,UpdateConsoleWindowChildLayout,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -574,7 +574,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10027c90,SubmitConsoleInputLine,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027ca0,ClearConsoleFlagOnStateThree,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10027cc0,RefreshConsoleWrappedTextList,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10027ce0,UIBuildConsoleWindow,unclassified,False,candidate,review,shared-stack-slot|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-28] local pcVar9:/char *@10027cfe; local uVar10:/undefined4@10027e5a""]",{}
+10027ce0,UIBuildConsoleWindow,unclassified,False,candidate,review,shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-28] local pcVar9:/char *@10027cfe; local uVar10:/undefined4@10027e5a""]",{}
 10027f30,UIBuildControlsWindow,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10028170,UpdateControlsSensitivityLabel,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100281c0,UpdateMenuSensitivityLabelAndCvar,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -753,7 +753,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10039b50,UpdateUIElementPulseSine,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10039bf0,UIWindowFindFreeChildSlot,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10039c20,UIContainerSetPositionAndResizeHandle,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10039c70,UIWindow::UIContainerSetSizeAndResizeHandle,unclassified,False,unknown,review,generic-parameter|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10039c70,UIFrameWindow::UIContainerSetSizeAndResizeHandle,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10039cf0,UIWindow::UIWindowAddChild,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10039d80,UIWindow::UIWindowDetachChildByIndex,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10039db0,UIWindow::UIWindowDeleteChildByIndex,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1056,7 +1056,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10044d60,InitializeUIWindowWithScrollbarResources,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10044f10,UIWrappedTextList::UIWrappedTextListSetVisibleStart,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10044f30,UIElementDetachAndDestroy,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10044f50,UIWrappedTextListConstruct,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10044f50,UIWrappedTextList::UIWrappedTextListConstruct,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10045050,UIWrappedTextList::UIWrappedTextListScalarDeletingDestructor,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10045070,UIWrappedTextListDestruct,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10045140,DrawUIControlWithUpdateCallback,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1093,7 +1093,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100466a0,ClientRenderFrameLayers,unclassified,False,unknown,review,decompiler-warning|generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10046bd6,Catch@10046bd6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10046bea,Catch@10046bea,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10046c10,ClientSetAndDrawLoadingText,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10046c10,ClientSetAndDrawLoadingText,unclassified,False,unknown,review,decompiler-warning|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10046fe0,ClientSetTimedOverlayText,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/file-formats/SDM.md Server commands: opcode 15 supplies text and an explicit float duration""}"
 10047030,FUN_10047030,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10047040,ClearGlobals_1029f458,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1132,10 +1132,10 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100481a0,WaveFindNextChunk,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10048210,WaveFindFirstChunk,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10048230,SoundAdjust8BitSampleBiasForBackend,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100482c0,SoundDispatchLoadedEntryToBackend,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100482c0,SoundDispatchLoadedEntryToBackend,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10048360,Catch@10048360,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10048374,Catch@10048374,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100483b0,SoundDispatchControlEvent,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100483b0,SoundDispatchControlEvent,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1004840d,Catch@1004840d,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10048421,Catch@10048421,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10048460,SoundSetBackendSuppressed,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1366,7 +1366,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100509eb,Catch@100509eb,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10050a40,GameRulesLoadMapsLoopScript,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10050d00,GameRulesParseMapsLoopEntry,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10050f90,CServer::GameRulesApplyCurrentMapsLoopEntry,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10050f90,CServer::GameRulesApplyCurrentMapsLoopEntry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100510c0,GameRulesClearMapsLoop,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10051140,GameRulesFreeMapsLoopEntryContents,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10051290,CServer::GameRulesFinishIntermission,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1423,17 +1423,17 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100545df,Catch@100545df,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100545f3,Catch@100545f3,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10054620,ServerUpdateClientAverageLatency,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100546c0,ServerUpdateClientLatencies,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10054710,ServerResetFrameDatagram,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100546c0,CServer::ServerUpdateClientLatencies,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10054710,CServer::ServerResetFrameDatagram,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10054720,ServerCollectVisibleSnapshotObjects,unclassified,False,candidate,review,generic-parameter|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local leaf_mask_00:/byte *@10054765; local unaff_retaddr:/undefined1@1005471f"",""stack[64016] local in_stack_0000fa10:/uint *@1005471f; local puVar10:/uint *@1005479d""]",{}
-10054af0,ServerWriteSnapshotObjectDeltas,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10054af0,CServer::ServerWriteSnapshotObjectDeltas,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10054c30,ServerBuildClientSnapshot,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055152,Catch@10055152,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055166,Catch@10055166,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100551f0,ServerQueueClientSnapshotMessage,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100553c7,Catch@100553c7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100553db,Catch@100553db,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10055400,ServerDistributeReliableDatagram,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10055400,CServer::ServerDistributeReliableDatagram,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055470,ServerQueueClientKeepAlive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100554e0,ServerSendClientMessages,unclassified,False,unknown,review,decompiler-warning|generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005572b,Catch@1005572b,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1445,8 +1445,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100559e0,Catch@100559e0,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100559f4,Catch@100559f4,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055a30,ServerBroadcastReconnectCommand,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10055ab0,ServerInvokeActiveClientCallbacks,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10055b10,ServerExtractMapNameAndIntermissionSpawn,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10055ab0,CServer::ServerInvokeActiveClientCallbacks,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10055b10,ServerExtractMapNameAndIntermissionSpawn,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10055f00,CServer::ServerSpawnMap,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100568c2,Catch@100568c2,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100568d6,Catch@100568d6,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1469,27 +1469,27 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10057120,ClearObjectPointerTable_10057120,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10057150,CServer::ServerPrecacheModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10057200,GetHierarchyNodeAt102a7b38,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10057210,ServerFindOrPrecacheModelIndex,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10057210,CServer::ServerFindOrPrecacheModelIndex,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10057270,CServer::PrintHierarchyNodeTree10057270,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10057290,CServer::ServerPrecacheSound,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10057350,ServerFindOrPrecacheSoundIndex,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100573c0,ServerPrecacheEffector,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10057460,ServerFindPrecachedEffectorIndex,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10057350,CServer::ServerFindOrPrecacheSoundIndex,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100573c0,CServer::ServerPrecacheEffector,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10057460,CServer::ServerFindPrecachedEffectorIndex,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100574e0,ServerQueueClientFormattedMessage14,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10057540,ServerQueueClientTimedFormattedMessage15,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100575b0,ServerWriteDiagnosticDumps,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100575b0,CServer::ServerWriteDiagnosticDumps,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10058350,ResolveEntityModelOrInlineName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10058410,ServerWriteSaveGameFiles,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10058410,CServer::ServerWriteSaveGameFiles,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10058730,CServer::ServerLoadSaveGameFiles,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10058c20,ServerLoadSerializedObjects,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10058ea0,ServerRebuildFreeObjectIndexList,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10058f10,ServerFindLiveObjectById,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10058f60,ServerObjectHashContainsPointer,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10058c20,CServer::ServerLoadSerializedObjects,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10058ea0,CServer::ServerRebuildFreeObjectIndexList,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10058f10,CServer::ServerFindLiveObjectById,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10058f60,CServer::ServerObjectHashContainsPointer,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10058fa0,InitializeEntityHashTableBuckets,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10059060,CWorld::ServerWorldBuildAreaTreeNode,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10059190,CWorld::ServerWorldInitializeAreaTree,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100591d0,CWorld::CheckEntityStuckInWorld,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10059230,CWorld::ServerWorldCollectAreaObjectsRecursive,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10059230,CWorld::ServerWorldCollectAreaObjectsRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10059360,CWorld::ServerWorldQueryAreaObjects,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100593a0,SetEntityAreaPortalState,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100593d0,CWorld::ServerWorldPointContents,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -1554,7 +1554,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1005c2f0,GetClampedPlayerStatSum,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005c320,CEntity::GetEntityOrganStateFlags,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005c3a0,CEntity::ServerObjectFindAttachmentParent,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1005c410,GetEntityJumpSpeed,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1005c410,GetEntityJumpSpeed,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005c490,CEntity::ServerObjectCopyModelBounds,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005c4f0,GetEntityClassSize468,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1005c500,HashDwordByteSum,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2166,7 +2166,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10068060,PrintEntityHierarchyTree10068060,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10068080,CEntity::DeletingDestructServerItemObjectBase,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100680a0,CEntity::DestructServerItemObjectBase,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100680b0,ServerPhysicsIntegrateVelocityAndDamping,unclassified,False,unknown,review,decompiler-warning|generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100680b0,CSMovedObject::ServerPhysicsIntegrateVelocityAndDamping,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10068570,ComputeRotatedEntityVectorsAndAngles,unclassified,False,unknown,review,decompiler-warning|generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10068880,ComputeRotatedBasisAndWrapAngles,unclassified,False,unknown,review,decompiler-warning|generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10068b20,ServerObjectBakeRotationIntoBaseAngles,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2227,7 +2227,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100698e0,SpawnDonorLinkedEntityType2E,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10069990,InitializeAirCarBirthEntity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10069a90,SpawnDonorLinkedEntityDelayed,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10069ad0,CSAirCarBirthObject::ResolveEntityModelDonorTarget,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10069ad0,CSAirCarBirthObject::ResolveEntityModelDonorTarget,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10069b40,GetEntityClassSize4e8,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10069b50,CreateRegisteredBoxStack,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10069bf0,FUN_10069bf0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2513,8 +2513,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1006ddb0,KranMoveTowardDestination,unclassified,False,unknown,review,decompiler-warning|generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006dfe0,CSMGMCranObject::KranStepMovement,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006e090,CSMovedGeomModelObject::SetMoverDestinationDelta,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1006e160,KranSelectPathToOccupiedTarget,unclassified,False,candidate,review,register-or-stack|shared-stack-slot|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local iVar18:/int@1006e183; local unaff_retaddr:/undefined1@1006e15f""]",{}
-1006e510,KranSelectPathToAvailableTarget,unclassified,False,candidate,review,register-or-stack|shared-stack-slot|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local iVar17:/int@1006e533; local unaff_retaddr:/undefined1@1006e50f""]",{}
+1006e160,KranSelectPathToOccupiedTarget,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local iVar16:/int@1006e183; local unaff_retaddr:/undefined1@1006e15f""]",{}
+1006e510,KranSelectPathToAvailableTarget,unclassified,False,candidate,review,register-or-stack|shared-stack-slot|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local iVar16:/int@1006e533; local unaff_retaddr:/undefined1@1006e50f""]",{}
 1006e840,KranStartNextMoveOrWait,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006e940,KranPopPathWaypoint,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006e980,KranAdvanceAlongPath,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2585,8 +2585,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10070e10,CSMGMPlatObject::PrintHeightObjectFieldDescriptors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10070e50,CSMGMPlatObjectScalarDeletingDestructor,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10070e70,CSMGMDoorObject::CSMGMPlatObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10070e80,CSMGMDoorObject::InitializePlatEntityOnSpawn,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100710f0,CSMGMDoorObject::CreateDoorTriggerVolumeEntity,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10070e80,CSMGMDoorObject::InitializePlatEntityOnSpawn,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100710f0,CSMGMDoorObject::CreateDoorTriggerVolumeEntity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10071220,CEntity::StartMoverClosingIfIdle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10071240,CSMGMPlatObject::HandleMoverBlockedEntity,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10071290,SetMoverStateClosing,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2860,7 +2860,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10093e60,AIRegister_CTF_Commander_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10093e80,RegisterExitCallback_10093e90,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10093e90,ExitCallback_10093e90,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10093ea0,AICallback_CTF_Commander_Think,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10093ea0,AICallback_CTF_Commander_Think,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10094590,FUN_10094590,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100945a0,AIRegister_CTF_Commander_Init,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100945c0,RegisterExitCallback_100945d0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2877,7 +2877,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10094c40,AIRegister_CTF_Carrier_GetTargetsFild,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10094c60,RegisterExitCallback_10094c70,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10094c70,ExitCallback_10094c70,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10094c80,AICallback_CTF_Carrier_GetTargetsFild,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10094c80,AICallback_CTF_Carrier_GetTargetsFild,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10094dd0,FUN_10094dd0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10094de0,AIRegister_CTF_BaseDefender_Init,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10094e00,RegisterExitCallback_10094e10,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2954,7 +2954,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10097420,AIRegister_CTF_R_FlagReturn,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10097440,RegisterExitCallback_10097450,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10097450,ExitCallback_10097450,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10097460,AICallback_CTF_R_FlagReturn,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10097460,AICallback_CTF_R_FlagReturn,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100975b0,FUN_100975b0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100975c0,AIRegister_CTF_S_Carrier,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100975e0,RegisterExitCallback_100975f0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3759,7 +3759,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100c2690,AIRegister_R_Fighting,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c26b0,RegisterExitCallback_100c26c0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c26c0,ExitCallback_100c26c0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100c26d0,AICallback_R_Fighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100c26d0,AICallback_R_Fighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c2e10,InitializeAI_R_BaseOrgCtrl,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c2e20,AIRegister_R_BaseOrgCtrl,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c2e40,RegisterExitCallback_100c2e50,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3937,11 +3937,11 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100c7300,LoadIdealXDataBotSayTable,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c74c0,ReadEscapedLineFromFile,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c7540,ParseQuotedTokenFromString,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100c75c0,DispatchIdealXDataBotSayCommand,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100c75c0,CIdealXData_BotSay::DispatchIdealXDataBotSayCommand,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c7600,AddIdealStringTableEntry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c7760,SelectIdealXDataBotSayMessage,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100c7960,SaveIdealXDataBotSayTable,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100c7a90,LoadIdealXDataBotSayFromFile,unclassified,False,candidate,review,register-or-stack|shared-stack-slot|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local this_00:/void *@100c7ab9; local unaff_retaddr:/undefined1@100c7a8f""]",{}
+100c7960,CIdealXData_BotSay::SaveIdealXDataBotSayTable,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100c7a90,CIdealXData_BotSay::LoadIdealXDataBotSayFromFile,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local this_00:/void *@100c7ab9; local unaff_retaddr:/undefined1@100c7a8f""]",{}
 100c7c60,CreateRegisteredIdealXDataCTFTeamInfo,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c7cd0,FUN_100c7cd0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c7ce0,RegisterIdealXDataFactory_CTFTeamInfo,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4015,7 +4015,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100c9af0,CIdealXData_EnemyPredict::LoadIdealXDataEntriesFromFile100c9af0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c9c50,ResetIdealNamedFloatEntry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c9c70,ConstructIdealBucketTableBase,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100c9c80,DeletingDestructIdealXDataEnemyPredict,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100c9c80,CIdealXData_EnemyPredict::DeletingDestructIdealXDataEnemyPredict,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c9ca0,DestructIdealBucketTableBase,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c9cb0,InitIdealObjectSubstruct100c9cb0,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c9cd0,ResizeIdealTArray24,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4028,7 +4028,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100c9ed0,RegisterCIdealAIWorldMetadata,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c9ef0,RegisterExitCallback_100c9f00,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c9f00,ExitCallback_100c9f00,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100c9f20,CIdealWorld::ConstructIdealWorld,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100c9f20,CIdealWorld::ConstructIdealWorld,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ca350,GetIdealXDataNode10346e88,unclassified,False,unknown,review,no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ca360,CIdealWorld::PrintIdealXDataHierarchyTree100ca360,unclassified,False,unknown,review,no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ca380,CIdealWorld::DeletingDestructIdealWorld,unclassified,False,unknown,review,no-references,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4196,7 +4196,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100e7890,ExitCallback_100e7890,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e78b0,ConstructIdealObjectType5,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e7940,GetIdealObjectGlobalPtr10347080,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100e7950,InvokeIdealObjectSlot34IfNonNull,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100e7950,CIdealObject::InvokeIdealObjectSlot34IfNonNull,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e7970,GetIdealObjectNode10346ee8,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e7980,CIdealObject::PrintIdealObjectHierarchyTree100e7980,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100e79a0,CIdealCircumstance::DeletingDestructIdealObjectType5,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4304,7 +4304,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100eb4a0,CIdealProcedure::SerializeIdealObjectProcedureTypeFields,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb4e0,CIdealProcedure::ParseIdealObjectProcedureTypeKey,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb520,ResolveIdealObjectProcedureTypeRefs,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100eb540,ConstructIdealObjectType4,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100eb540,CIdealObject::ConstructIdealObjectType4,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb570,GetIdealObjectNode10346fb8,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb580,CIdealProcedure::PrintIdealObjectHierarchyTree100eb580,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb5a0,CIdealProcedure::DeletingDestructIdealObjectType4,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4388,7 +4388,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100ed030,DeletingDestructIdealObjectType9,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ed050,DestructIdealObjectType9,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ed060,CIdealObject::IdealObjectParseIncludeKey,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100ed090,ClientInitPlayerAppearanceAndTeamSkin,unclassified,False,unknown,review,decompiler-warning|generic-parameter|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100ed090,ClientInitPlayerAppearanceAndTeamSkin,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ed330,FUN_100ed330,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ed340,RegisterCIdealObjectMetadata,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ed360,RegisterExitCallback_100ed370,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4420,9 +4420,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eead0,LinkIdealObjectType5ToHashBucket,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eeb60,CIdealObject::ScheduleIdealObjectNextThink,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100eeba0,CIdealObjectAddIndexedNamedFloat,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100eeba0,CIdealObject::CIdealObjectAddIndexedNamedFloat,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eec60,CIdealObject::CIdealObjectBuildIndexedFloatTable,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100eed40,CIdealObjectGetIndexedFloatValue,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100eed40,CIdealObject::CIdealObjectGetIndexedFloatValue,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eed80,CIdealObjectInit,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eee43,Catch@100eee43,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eee57,Catch@100eee57,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4432,7 +4432,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100ef020,CIdealObject::CIdealObjectFormatDebugDescription,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ef2d0,DetachAndDestroyOwnedIdealObject,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ef320,CIdealObject::CIdealObjectClearReferencesToObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100ef360,CIdealObjectEstimateMemorySize,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100ef360,CIdealObject::CIdealObjectEstimateMemorySize,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ef3d0,ServerObjectFormatDebugDescription,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ef580,CIdealObjectWriteWrappedDebugMessage,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ef780,CIdealObject::CIdealObjectSetIndexedFloatValue,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5532,17 +5532,17 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10134290,DeletingDestructSoundSystemBaseThunk,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101342a0,ConstructDirectSoundBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10134360,CDirectSoundBackend::DeletingDestructDirectSoundBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10134380,DestructDirectSoundBackend,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-101343f0,ReleaseDirectSoundAndComObjects,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10134380,CDirectSoundBackend::DestructDirectSoundBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+101343f0,CDirectSoundBackend::ReleaseDirectSoundAndComObjects,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10134470,CDirectSoundBackend::ReinitializeDirectSoundDeviceIfReset,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10134490,InitializeDirectSoundDevice,unclassified,False,candidate,review,register-or-stack|shared-stack-slot|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-224] local iVar13:/int@1013457c; local pcVar12:/char *@10134542""]",{}
+10134490,CDirectSoundBackend::InitializeDirectSoundDevice,unclassified,False,candidate,review,register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-224] local iVar14:/int@1013457c; local pcVar13:/char *@10134542""]",{}
 10134a00,DirectSoundBackendStartup,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10134a40,CDirectSoundBackend::DirectSoundBackendClearBuffer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10134b60,DirectSoundBackendGetDmaPosition,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10134bb0,CDirectSoundBackend::DirectSoundBackendUpdate,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10134c70,TransferDirectSoundStereo16Buffer,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10134de0,CDirectSoundBackend::DirectSoundBackendTransferPaintBuffer,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10135000,DirectSoundBackendDeletingDestructorThunk,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10135000,CDirectSoundBackend::DirectSoundBackendDeletingDestructorThunk,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10135010,ConstructDirectSound3DBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101350d0,DestructAudioDeviceBase,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101350e0,CDirectSound3DBackend::DeletingDestructDirectSound3DBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5554,16 +5554,16 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10135af0,CDirectSound3DChannel::UpdateDirectSoundBufferPlayState,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10135bb0,CDirectSound3DBackend::DirectSound3DBackendSetListener,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10135bf0,CDirectSound3DBackend::DirectSound3DBackendUpdate,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10135ee0,ShutdownDirectSoundMixer,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10135f40,DestructDirectSound3DBackend,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10135ee0,CDirectSoundBackend::ShutdownDirectSoundMixer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10135f40,CDirectSound3DBackend::DestructDirectSound3DBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10135fc0,CreateDirectSoundSecondaryBuffer,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101360c0,AllocateDirectSoundChannelSlot,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-101361a0,DirectSound3DBackendStop,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-101362d0,DirectSound3DBackendPlay,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-80] local fVar11:/float@101367ac; local format:/char *@101364a2""]",{}
-10136970,ResetDirectSoundInterface,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10136990,InitializeDirectSoundInterface,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+101361a0,CDirectSound3DBackend::DirectSound3DBackendStop,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+101362d0,CDirectSound3DBackend::DirectSound3DBackendPlay,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-80] local fVar12:/float@101367ac; local format:/char *@101364a2""]",{}
+10136970,CDirectSoundBackend::ResetDirectSoundInterface,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10136990,CDirectSoundBackend::InitializeDirectSoundInterface,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101369e0,CreateDirectSoundBuffer,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10136a50,SetDirectSoundCooperativeLevel,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10136a50,CDirectSoundBackend::SetDirectSoundCooperativeLevel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10136aa0,ConstructDirectSoundBufferWrapper,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10136ab0,CDirectSoundBuffer::DeletingDestructDirectSoundBuffer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10136ad0,ReleaseComInterfaceAtOffset4,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5598,18 +5598,18 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10137350,SetDirectSound3DListenerPosition,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101373b0,SetDirectSound3DListenerVelocity,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10137410,SetDirectSound3DListenerRolloffFactor,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10137460,DeletingDestructDirectSound3DBackendThunk,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10137460,CDirectSound3DBackend::DeletingDestructDirectSound3DBackendThunk,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10137470,SetDirectXErrorCodeAndDescription,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101388f0,MixAndClampSoftwareSoundChannel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101389d8,ClipAndPackStereoSoundSamples16,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10138a60,ConstructA3DSoundBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10138b80,CA3DSoundBackend::DeletingDestructA3DSoundBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10138ba0,DestructA3DSoundBackend,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10138ba0,CA3DSoundBackend::DestructA3DSoundBackend,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10138c00,InitializeA3DGeometryAndChannels,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10138d50,A3DSoundBackendInit,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101390e0,ClearDwordPtr,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101390f0,ClearA3DSoundChannels,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10139150,ApplyA3DConsoleVariables,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10139150,CA3DSoundBackend::ApplyA3DConsoleVariables,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101394b0,SyncA3DSoundChannelWithEntity,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101395c0,UpdateA3DListenerTransform,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 101396b0,UpdateA3DChannelVolume,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5620,25 +5620,25 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10139b70,AllocateWaveOutBufferAndDoppler,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10139c00,AllocateWaveOutChannelSlot,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10139d10,CA3DSoundBackend::EnumerateOrClearA3DSoundObjects,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10139e00,A3DSoundBackendPlay,unclassified,False,unknown,review,decompiler-warning|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013a330,SetA3DInterfacePointer,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10139e00,CA3DSoundBackend::A3DSoundBackendPlay,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013a330,CA3DSoundBackend::SetA3DInterfacePointer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a350,UpdateA3DBspGeometryCache,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a470,CheckA3DListenerMovedSignificantly,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013a4e0,CollectA3DBspLeafNodes,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013a550,RebuildA3DBspLeafList,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013a4e0,CA3DSoundBackend::CollectA3DBspLeafNodes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013a550,CA3DSoundBackend::RebuildA3DBspLeafList,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a640,RenderA3DGeometryLeaf,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013a710,SubmitA3DBspLeafTriangles,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013a890,CheckA3DPortalDistanceThreshold,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013a710,CA3DSoundBackend::SubmitA3DBspLeafTriangles,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013a890,CA3DSoundBackend::CheckA3DPortalDistanceThreshold,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a8b0,ComputeTriangleAreaTwice,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a940,CheckA3DGeometryDistanceThreshold,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013a960,IsTriangleDegenerateSmall,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013aa10,SubmitA3DGeometryTriangle,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013aa90,BeginA3DGeometryList,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ab00,EndAndFlushA3DGeometryList,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013ab20,SortA3DBspLeavesByDistance,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013ab20,CA3DSoundBackend::SortA3DBspLeavesByDistance,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ac30,FindA3DGeometryListCacheEntry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013aca0,InsertA3DGeometryListCacheEntry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013ad20,RemoveA3DCachedSoundEntry,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013ad20,CA3DSoundBackend::RemoveA3DCachedSoundEntry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ad80,PruneExpiredA3DGeometryCache,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ae40,ClearSoundSystemChannelArray,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013ae60,ClearA3DGeometryCache,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -5662,7 +5662,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1013b9ac,Catch@1013b9ac,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013b9d0,ShutdownFilesystemAndMemory,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013b9f0,UnloadDynamicLibraryModule,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1013ba10,LoadAndInitializeRenderDriver,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1013ba10,LoadAndInitializeRenderDriver,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013bbf0,InitializeSelectedRenderer,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013bef0,SetLightStyleString,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1013bf10,CopyLightStyleEntry,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -6020,9 +6020,9 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1014d230,ResourceFileOpenAndReadDirectory,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014d590,ResourceFileClearCacheSlot,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014d630,ResourceFileFindEntryByName,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1014d6b0,ResourceFileReadEntryToCache,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1014d6b0,ResourceFileReadEntryToCache,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014d920,ResourceFileReadNamedEntryToCache,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1014d940,ResourceFileReadEntryIntoBuffer,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1014d940,ResourceFileReadEntryIntoBuffer,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014db60,ResourceFileReadNamedEntryIntoBuffer,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014db80,ResourceFileGetCachedEntryBuffer,unclassified,False,unknown,review,generic-parameter|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1014dbd0,ResourceFileGetNamedCachedEntryBuffer,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

@@ -459,7 +459,6 @@ decompiler-warning,1005bde0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1005c120,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005c260,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005c2f0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,1005c410,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005c520,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1005c580,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1005cbc4,Subroutine does not return
@@ -1103,7 +1102,6 @@ decompiler-warning,100c7760,"Removing unreachable block (ram,0x100c7789)"
 decompiler-warning,100c9707,Subroutine does not return
 decompiler-warning,100c971b,Subroutine does not return
 decompiler-warning,100c9760,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100c9f20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ca620,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ca9d6,Subroutine does not return
 decompiler-warning,100ca9ea,Subroutine does not return
@@ -3085,7 +3083,10 @@ generic-parameter,1014d1b0,param_1
 generic-parameter,1014d230,param_1
 generic-parameter,1014d590,param_1
 generic-parameter,1014d630,param_1
+generic-parameter,1014d6b0,param_1
 generic-parameter,1014d920,param_1
+generic-parameter,1014d940,param_1
+generic-parameter,1014d940,param_2
 generic-parameter,1014db60,param_1
 generic-parameter,1014db60,param_2
 generic-parameter,1014db80,param_1
@@ -3139,14 +3140,13 @@ generic-parameter,10150bb0,param_4
 generic-parameter,10150c9b,param_1
 generic-parameter,10150c9b,param_2
 generic-parameter,10150c9b,param_3
-global-prefix,1017a9b0,g_aCtfMainFloatTable /pointer
-global-prefix,1017a9e0,g_aCtfCommanderFloatTable /pointer
 placeholder-field,/ghidra-mcp/CCObject+896:<unnamed>,"5 sites; examples [10008ddb, 10008dea, 10008df8, 10008e02, 1000de78]"
 placeholder-field,/ghidra-mcp/CClientGame+0:nField_0000,"5 sites; examples [1000ce6f, 1000e545, 1000e56f, 1000e59b, 1000e5a6]"
-placeholder-field,/ghidra-mcp/CClientGame+272868:<unnamed>,"6 sites; examples [1000bf00, 1000bf1b, 1000cab6, 1000cad8, 1000cae4]"
+placeholder-field,/ghidra-mcp/CClientGame+272868:<unnamed>,"9 sites; examples [1000bf00, 1000bf1b, 1000c105, 1000cab6, 1000cad8]"
 placeholder-field,/ghidra-mcp/CEntity+696:<unnamed>,"6 sites; examples [100a13ec, 100a3114, 100a377b, 100a3c95, 100a4495]"
-placeholder-field,/ghidra-mcp/CIdealObject+108:<unnamed>,"48 sites; examples [1007a291, 1007b9f5, 100807a0, 10081ed6, 1008c68f]"
+placeholder-field,/ghidra-mcp/CIdealObject+108:<unnamed>,"49 sites; examples [1007a291, 1007b9f5, 100807a0, 10081ed6, 1008c68f]"
 placeholder-field,/ghidra-mcp/CIdealObject+109:<unnamed>,"8 sites; examples [100a5990, 100b7930, 100b793a, 100b7941, 100b7948]"
+placeholder-field,/ghidra-mcp/CIdealObject+110:<unnamed>,"5 sites; examples [100d278b, 100d27ca, 100e7ea3, 100e7ea7, 100eb550]"
 placeholder-field,/ghidra-mcp/CIdealWorld+1400:<unnamed>,"5 sites; examples [100c9f4b, 100ca5d3, 100ca5ed, 100ca666, 100ca687]"
 placeholder-field,/ghidra-mcp/CIdealWorld+5372:<unnamed>,"11 sites; examples [100ca2cc, 100ce206, 100d9f52, 100e8145, 100e814d]"
 placeholder-field,/ghidra-mcp/CIdealWorld+6772:<unnamed>,"5 sites; examples [100ca034, 100ca51c, 100ca537, 100ca749, 100ca778]"
@@ -3175,95 +3175,14 @@ placeholder-field,/ghidra-mcp/IdealEventRecord+12:<unnamed>,"8 sites; examples [
 placeholder-field,/ghidra-mcp/ShineNetworkSocket+56:unknown_0038,"7 sites; examples [10002912, 10002938, 1000293b, 1000293e, 10002941]"
 placeholder-field,/ghidra-mcp/ShineSystemVtable+0:unknown_slots,"16 sites; examples [1001b23f, 1002d487, 10047250, 100587c9, 1013bb11]"
 placeholder-field,/ghidra-mcp/UIDesktopWindow+1612:aPad_64c,"72 sites; examples [1003c25f, 1003c27b, 1003c281, 1003c287, 1003c28d]"
-placeholder-field,/ghidra-mcp/UIFrameWindow+1612:aPad_64c,"40 sites; examples [1003e524, 1003e52a, 1003e53a, 1003e540, 1003e548]"
+placeholder-field,/ghidra-mcp/UIFrameWindow+1612:aPad_64c,"54 sites; examples [10026ba8, 10027201, 100272a6, 10027d60, 10027d76]"
 placeholder-field,/ghidra-mcp/UIKeyBindingControl+0:unknown_000,"61 sites; examples [10026737, 1002bf58, 1002c057, 1002c184, 1002c287]"
 placeholder-field,/ghidra-mcp/UITextEdit+0:<unnamed>,"9 sites; examples [10026647, 10027e16, 1002eeec, 1002ef3c, 1002f17e]"
 placeholder-field,/ghidra-mcp/UITextEdit+24:<unnamed>,"6 sites; examples [1003efa3, 1003f039, 1003f04e, 1003fed4, 1003fede]"
 placeholder-field,/ghidra-mcp/UITextEdit+312:<unnamed>,"15 sites; examples [1003ef26, 1003efa9, 1003efff, 1003f031, 1003f05f]"
 placeholder-field,/ghidra-mcp/UIWindow+324:<unnamed>,"12 sites; examples [10031d5b, 10031e80, 10034867, 1003488f, 100348ba]"
 placeholder-field,/ghidra-mcp/UIWindow+340:<unnamed>,"13 sites; examples [10027292, 1002805d, 1002a76d, 10030f63, 10037604]"
-placeholder-field,/ghidra-mcp/UIWrappedTextList+0:unknown_000,"32 sites; examples [10026a07, 10027e96, 10042b31, 10042e04, 10042e12]"
-pointer-cvar,1016e8b0,g_cvar_cl_Stereo_Separation
-pointer-cvar,1016ee08,g_cvar_cl_upspeed
-pointer-cvar,1016ee30,g_cvar_cl_forwardspeed
-pointer-cvar,1016ee58,g_cvar_cl_backspeed
-pointer-cvar,1016ee80,g_cvar_cl_sidespeed
-pointer-cvar,1016eed0,g_cvar_cl_movespeedkey
-pointer-cvar,1016ef48,g_cvar_cl_anglespeedkey
-pointer-cvar,101729c0,g_cvar_scr_drawinterface
-pointer-cvar,101729e8,g_cvar_scr_printrenderstatus
-pointer-cvar,10172a38,g_cvar_scr_GraphVelocity
-pointer-cvar,10172a60,g_cvar_scr_GraphFrameTime
-pointer-cvar,101733e8,g_cvar_sv_maxvelocity
-pointer-cvar,10173410,g_cvar_sv_gravity
-pointer-cvar,10173438,g_cvar_sv_Speed
-pointer-cvar,10173460,g_cvar_sv_nostep
-pointer-cvar,10173488,g_cvar_sv_laddercontrol
-pointer-cvar,101734b0,g_cvar_sv_floor_stopvelocity
-pointer-cvar,10173818,g_cvar_sv_RuleProfile
-pointer-cvar,10173840,g_cvar_sv_RuleTask
-pointer-cvar,10173868,g_cvar_sv_RuleTaskNum
-pointer-cvar,10173890,g_cvar_sv_RuleModGame
-pointer-cvar,10173980,g_cvar_g_forceRespawn
-pointer-cvar,10176cc0,g_cvar_w_blaster_speed
-pointer-cvar,10176d28,g_cvar_w_grenade_damage
-pointer-cvar,10176d50,g_cvar_w_grenade_damage_radius
-pointer-cvar,10176d78,g_cvar_w_grenade_size
-pointer-cvar,10176da0,g_cvar_w_grenade_speed
-pointer-cvar,10176dc8,g_cvar_w_grenade_delay
-pointer-cvar,10176eb8,g_cvar_w_missile_damage
-pointer-cvar,10176ee0,g_cvar_w_missile_damage_radius
-pointer-cvar,10176f08,g_cvar_w_missile_size
-pointer-cvar,10176f30,g_cvar_w_missile_speed
-pointer-cvar,1017d088,g_cvar_ai_trace_stats
-pointer-cvar,1017d0b0,g_cvar_ai_write_bot_log
-pointer-cvar,1017d0d8,g_cvar_ai_accuracy_correct
-pointer-cvar,1017d100,g_cvar_ai_create_debug_markers
-pointer-cvar,1017d240,g_cvar_ai_fasttrace
-pointer-cvar,10188ac8,g_cvar_new_game_test
-pointer-cvar,10189b90,g_cvar_i_Respawn_Weapon
-pointer-cvar,10189bb8,g_cvar_i_Respawn_RLauncher
-pointer-cvar,10189be0,g_cvar_i_Respawn_Sonic
-pointer-cvar,10190498,g_cvar_w_machinegun_damage
-pointer-cvar,101904c0,g_cvar_w_machinegun_kick
-pointer-cvar,101904e8,g_cvar_w_machinegun_hspread
-pointer-cvar,10190510,g_cvar_w_machinegun_vspread
-pointer-cvar,10190538,g_cvar_w_shotgun_damage
-pointer-cvar,10190560,g_cvar_w_shotgun_kick
-pointer-cvar,10190588,g_cvar_w_shotgun_nlead
-pointer-cvar,101905b0,g_cvar_w_shotgun_hspread
-pointer-cvar,101905d8,g_cvar_w_shotgun_vspread
-pointer-cvar,10190600,g_cvar_w_rifle_damage
-pointer-cvar,10190628,g_cvar_w_rifle_kick
-pointer-cvar,10190650,g_cvar_w_rifle_delay
-pointer-cvar,10190678,g_cvar_w_pistol_damage
-pointer-cvar,101906a0,g_cvar_w_pistol_kick
-pointer-cvar,101906c8,g_cvar_w_pistol_hspread
-pointer-cvar,101906f0,g_cvar_w_pistol_vspread
-pointer-cvar,10190718,g_cvar_w_hyperblaster_damage
-pointer-cvar,10190768,g_cvar_w_sonic_shot_size
-pointer-cvar,10191460,g_cvar_pl_jump_speed
-pointer-cvar,10191488,g_cvar_pl_maxairspeed
-pointer-cvar,101914b0,g_cvar_pl_maxspeed
-pointer-cvar,10191528,g_cvar_VirtuSphere
-pointer-cvar,10191578,g_cvar_VirtuSphere_go_forward
-pointer-cvar,101915a0,g_cvar_pl_Friction
-pointer-cvar,101915c8,g_cvar_pl_WaterFriction
-pointer-cvar,101915f0,g_cvar_pl_FlightFriction
-pointer-cvar,10191618,g_cvar_pl_StopSpeed
-pointer-cvar,10191668,g_cvar_pl_SwimScale
-pointer-cvar,10191730,g_cvar_pl_Accelerate
-pointer-cvar,10191758,g_cvar_pl_AirAccelerate
-pointer-cvar,10191780,g_cvar_pl_WaterAccelerate
-pointer-cvar,101917a8,g_cvar_pl_FlyAccelerate
-pointer-cvar,101971c0,g_cvar_maxFPS
-pointer-cvar,101971e8,g_cvar_FragLimit
-pointer-cvar,10197210,g_cvar_CaptureLimit
-pointer-cvar,10197238,g_cvar_TimeLimit
-pointer-cvar,10197288,g_cvar_PointsOfVictory
-pointer-cvar,10197328,g_cvar_Developer
-pointer-cvar,101994e0,g_cvar_vid_Width
-pointer-cvar,10199508,g_cvar_vid_Height
+placeholder-field,/ghidra-mcp/UIWrappedTextList+0:unknown_000,"33 sites; examples [10026a07, 10027db9, 10027e96, 10042b31, 10042e04]"
 register-or-stack,10001990,extraout_ST0
 register-or-stack,10001c7c,unaff_EBP
 register-or-stack,10001cc0,extraout_ST0
@@ -3325,10 +3244,10 @@ register-or-stack,1001fb40,unaff_retaddr
 register-or-stack,1001fc90,unaff_FS_OFFSET
 register-or-stack,10020f50,unaff_FS_OFFSET
 register-or-stack,1002103e,unaff_EBP
-register-or-stack,10021280,in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00002ffc in_stack_00003000 in_stack_00003004 in_stack_0000300c in_stack_00003014 in_stack_00003050 in_stack_00003060 unaff_retaddr
-register-or-stack,10023580,unaff_FS_OFFSET
+register-or-stack,10021280,in_stack_00002ffc in_stack_00003000 in_stack_00003004 in_stack_0000300c in_stack_00003014 in_stack_00003050 in_stack_00003060 unaff_retaddr
+register-or-stack,10023580,in_stack_00000010 in_stack_00000014 in_stack_00000018 unaff_FS_OFFSET
 register-or-stack,10023768,unaff_EBP
-register-or-stack,100237c0,unaff_FS_OFFSET
+register-or-stack,100237c0,in_stack_00000010 in_stack_00000014 in_stack_00000018 unaff_FS_OFFSET
 register-or-stack,10023988,unaff_EBP
 register-or-stack,10023e20,extraout_ST0
 register-or-stack,10024790,unaff_FS_OFFSET
@@ -3345,7 +3264,7 @@ register-or-stack,10026d70,unaff_EBX
 register-or-stack,10026e40,unaff_EBX
 register-or-stack,10026f10,unaff_EBX
 register-or-stack,10027010,unaff_EBX
-register-or-stack,10027120,extraout_EAX
+register-or-stack,10027120,extraout_EAX in_stack_00000008 in_stack_00000024
 register-or-stack,10028460,unaff_FS_OFFSET
 register-or-stack,100293e0,extraout_var extraout_var_00
 register-or-stack,1002b5b0,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09 extraout_EAX_10 extraout_EAX_11 extraout_EAX_12 extraout_EAX_13 extraout_EAX_14 extraout_EAX_15 extraout_EAX_16 extraout_EAX_17 extraout_EAX_18 extraout_EAX_19 extraout_EAX_20 extraout_EAX_21 extraout_EAX_22 extraout_EAX_23 extraout_EAX_24 extraout_EAX_25 extraout_EAX_26 extraout_EAX_27 extraout_EAX_28 extraout_EAX_29 extraout_EAX_30 extraout_EAX_31 extraout_EAX_32 extraout_EAX_33 extraout_EAX_34
@@ -3514,7 +3433,6 @@ register-or-stack,1006f940,in_stack_00000008
 register-or-stack,1006fe90,in_stack_00000004 in_stack_00000008 in_stack_0000000c
 register-or-stack,10070080,unaff_ESI
 register-or-stack,10070e50,in_stack_00000008
-register-or-stack,10070e80,in_stack_00000004 unaff_ESI unaff_retaddr
 register-or-stack,10071330,in_stack_00000004 in_stack_00000008
 register-or-stack,100715f0,in_stack_00000008
 register-or-stack,10071dc0,in_stack_00000008
@@ -4431,14 +4349,14 @@ shared-stack-slot,10054720,stack[0] local leaf_mask_00:/byte *@10054765; local u
 shared-stack-slot,10054720,stack[64016] local in_stack_0000fa10:/uint *@1005471f; local puVar10:/uint *@1005479d
 shared-stack-slot,10059840,stack[0] local puVar7:/undefined4 *@1005990b; local unaff_retaddr:/undefined1@1005983f
 shared-stack-slot,1005a230,stack[0] local puVar8:/undefined4 *@1005a2e7; local unaff_retaddr:/undefined1@1005a22f
-shared-stack-slot,1006e160,stack[0] local iVar18:/int@1006e183; local unaff_retaddr:/undefined1@1006e15f
-shared-stack-slot,1006e510,stack[0] local iVar17:/int@1006e533; local unaff_retaddr:/undefined1@1006e50f
+shared-stack-slot,1006e160,stack[0] local iVar16:/int@1006e183; local unaff_retaddr:/undefined1@1006e15f
+shared-stack-slot,1006e510,stack[0] local iVar16:/int@1006e533; local unaff_retaddr:/undefined1@1006e50f
 shared-stack-slot,100c7a90,stack[0] local this_00:/void *@100c7ab9; local unaff_retaddr:/undefined1@100c7a8f
 shared-stack-slot,100cded0,stack[-8] local iVar9:/int@100cdfe6; local in_stack_fffffff8:/undefined1@100cdecf
 shared-stack-slot,101013e0,stack[-2980] local ppCVar15:/ghidra-mcp/CEntity * *@10101dc5; local ppCVar16:/ghidra-mcp/CEntity * *@10101eb6
 shared-stack-slot,101131e0,stack[0] local fVar17:/float@10113926; local pfVar16:/float *@10113535
-shared-stack-slot,10134490,stack[-224] local iVar13:/int@1013457c; local pcVar12:/char *@10134542
-shared-stack-slot,101362d0,stack[-80] local fVar11:/float@101367ac; local format:/char *@101364a2
+shared-stack-slot,10134490,stack[-224] local iVar14:/int@1013457c; local pcVar13:/char *@10134542
+shared-stack-slot,101362d0,stack[-80] local fVar12:/float@101367ac; local format:/char *@101364a2
 shared-stack-slot,1013fe40,stack[-48] local iVar6:/int@1014007b; local text:/char *@1013ffda
 structure-access,10009e90,10009ea4 /ghidra-mcp/CItemDef offset=100 width=4 size=100
 structure-access,10009eb0,10009ee6 /ghidra-mcp/CItemDef offset=100 width=4 size=100
@@ -4461,19 +4379,6 @@ structure-access,1001c340,1001c5b8 /ghidra-mcp/ClientInputButton offset=98 width
 structure-access,1001c340,1001c5c4 /ghidra-mcp/ClientInputButton offset=106 width=1 size=8
 structure-access,1001c340,1001c5d0 /ghidra-mcp/ClientInputButton offset=98 width=1 size=8
 structure-access,1001c340,1001c5d8 /ghidra-mcp/ClientInputButton offset=98 width=1 size=8
-structure-access,10026aa0,10026ba8 /ghidra-mcp/UIWindow offset=2396 width=1 size=1612
-structure-access,10027120,10027201 /ghidra-mcp/UIWindow offset=2396 width=1 size=1612
-structure-access,10027120,100272a6 /ghidra-mcp/UIWindow offset=2412 width=4 size=1612
-structure-access,10027ce0,10027d60 /ghidra-mcp/UIWindow offset=2396 width=1 size=1612
-structure-access,10027ce0,10027d76 /ghidra-mcp/UIWindow offset=2408 width=4 size=1612
-structure-access,10027ce0,10027d9a /ghidra-mcp/UIWindow offset=2416 width=4 size=1612
-structure-access,10039c70,10039c77 /ghidra-mcp/UIWindow offset=2388 width=4 size=1612
-structure-access,10039c70,10039c83 /ghidra-mcp/UIWindow offset=2392 width=4 size=1612
-structure-access,10039c70,10039c97 /ghidra-mcp/UIWindow offset=1964 width=4 size=1612
-structure-access,10039c70,10039c9d /ghidra-mcp/UIWindow offset=1876 width=4 size=1612
-structure-access,10039c70,10039cb3 /ghidra-mcp/UIWindow offset=1968 width=4 size=1612
-structure-access,10039c70,10039cbd /ghidra-mcp/UIWindow offset=1880 width=4 size=1612
-structure-access,10039c70,10039cdf /ghidra-mcp/UIWindow offset=2416 width=4 size=1612
 structure-access,1004a120,1004a179 /ghidra-mcp/CItemDef offset=100 width=4 size=100
 structure-access,1004aec0,1004b34b /ghidra-mcp/CPushedEntityState offset=-32 width=4 size=32
 structure-access,1004aec0,1004b34d /ghidra-mcp/CPushedEntityState offset=-28 width=4 size=32
@@ -4489,30 +4394,10 @@ structure-access,1004aec0,1004b373 /ghidra-mcp/CPushedEntityState offset=-32 wid
 structure-access,1004aec0,1004b375 /ghidra-mcp/CPushedEntityState offset=-8 width=4 size=32
 structure-access,1004aec0,1004b37b /ghidra-mcp/CPushedEntityState offset=-32 width=4 size=32
 structure-access,1004aec0,1004b39b /ghidra-mcp/CPushedEntityState offset=-32 width=4 size=32
-structure-access,10050f90,10051071 /ghidra-mcp/RuleCvarList offset=80 width=4 size=12
-structure-access,10050f90,10051081 /ghidra-mcp/RuleCvarList offset=76 width=4 size=12
-structure-access,10050f90,100510a6 /ghidra-mcp/RuleCvarList offset=80 width=4 size=12
-structure-access,10059230,1005925f /ghidra-mcp/CWorldAreaNode offset=-797 width=1 size=32
-structure-access,10059230,1005927a /ghidra-mcp/CWorldAreaNode offset=-772 width=4 size=32
-structure-access,10059230,1005928c /ghidra-mcp/CWorldAreaNode offset=-760 width=4 size=32
-structure-access,10059230,1005929b /ghidra-mcp/CWorldAreaNode offset=-768 width=4 size=32
-structure-access,10059230,100592ab /ghidra-mcp/CWorldAreaNode offset=-756 width=4 size=32
-structure-access,10059230,100592bb /ghidra-mcp/CWorldAreaNode offset=-764 width=4 size=32
-structure-access,10059230,100592cb /ghidra-mcp/CWorldAreaNode offset=-752 width=4 size=32
-structure-access,10069ad0,10069b14 /ghidra-mcp/CEntity offset=1952 width=4 size=1128
-structure-access,1006e160,1006e244 /ghidra-mcp/CEntity offset=1136 width=4 size=1128
 structure-access,1006e510,1006e5d2 /ghidra-mcp/CEntity offset=1260 width=2 size=1128
 structure-access,1006e510,1006e5d2 /ghidra-mcp/CEntity offset=1262 width=1 size=1128
 structure-access,1006e510,1006e5d2 /ghidra-mcp/CEntity offset=1263 width=1 size=1128
-structure-access,100710f0,1007115c /ghidra-mcp/CEntity offset=1152 width=4 size=1128
-structure-access,100710f0,10071162 /ghidra-mcp/CEntity offset=1176 width=4 size=1128
-structure-access,100710f0,10071168 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
-structure-access,10093ea0,10094088 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
-structure-access,10094c80,10094cdc /ghidra-mcp/CEntity offset=1268 width=4 size=1128
-structure-access,10097460,10097526 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,10097460,1009757a /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,100c0710,100c087c /ghidra-mcp/CWaypointTargetDescriptor offset=20 width=4 size=20
-structure-access,100c26d0,100c2736 /ghidra-mcp/CIdealObject offset=140 width=4 size=124
 structure-access,100ce580,100cfa5c /ghidra-mcp/ClientInputButton offset=12 width=4 size=8
 structure-access,100ce580,100cfa6a /ghidra-mcp/ClientInputButton offset=20 width=4 size=8
 structure-access,100ce580,100cfa98 /ghidra-mcp/ClientInputButton offset=52 width=4 size=8
@@ -4543,7 +4428,6 @@ structure-access,100e33a0,100e345e /ghidra-mcp/BuiltInAIProcedureEntry offset=12
 structure-access,100e5e60,100e5ff5 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100e7210,100e72dc /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100e7210,100e7333 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
-structure-access,100ed090,100ed0c0 /ghidra-mcp/CIdealObject offset=124 width=4 size=124
 structure-access,100f7b60,100f7b6d /ghidra-mcp/ClientInputButton offset=82 width=1 size=8
 structure-access,100f7b60,100f7b91 /ghidra-mcp/ClientInputButton offset=74 width=1 size=8
 structure-access,100f7d50,100f7d9a /ghidra-mcp/ClientInputButton offset=74 width=1 size=8
@@ -4580,7 +4464,6 @@ structure-access,101285c0,1012863d /ghidra-mcp/ShineCollisionPlane offset=212 wi
 structure-access,101285c0,1012864c /ghidra-mcp/ShineCollisionPlane offset=232 width=4 size=20
 undefined-return,10001c7c,undefined Catch@10001c7c()
 undefined-return,10001c90,undefined Catch@10001c90()
-undefined-return,10003ef0,undefined NetworkBuildAndSendGameMessage()
 undefined-return,10007b71,undefined Catch@10007b71()
 undefined-return,10007b85,undefined Catch@10007b85()
 undefined-return,1000b1ca,undefined Catch@1000b1ca()
@@ -4621,24 +4504,18 @@ undefined-return,1001f860,undefined Catch@1001f860()
 undefined-return,1001f874,undefined Catch@1001f874()
 undefined-return,1002103e,undefined Catch@1002103e()
 undefined-return,10021052,undefined Catch@10021052()
-undefined-return,10021280,undefined DrawDebugTelemetryGraph()
-undefined-return,10023580,undefined ClientDrawFormattedLargeHudNumber()
 undefined-return,10023768,undefined Catch@10023768()
 undefined-return,1002377c,undefined Catch@1002377c()
-undefined-return,100237c0,undefined ClientDrawFormattedSmallHudNumber()
 undefined-return,10023988,undefined Catch@10023988()
 undefined-return,1002399c,undefined Catch@1002399c()
 undefined-return,10025ff8,undefined Catch@10025ff8()
 undefined-return,1002600c,undefined Catch@1002600c()
-undefined-return,10027120,undefined UIBuildModalMessageDialog()
 undefined-return,1003bd78,undefined Catch@1003bd78()
 undefined-return,1003bd8c,undefined Catch@1003bd8c()
-undefined-return,10044f50,undefined UIWrappedTextListConstruct()
 undefined-return,10046664,undefined Catch@10046664()
 undefined-return,10046678,undefined Catch@10046678()
 undefined-return,10046bd6,undefined Catch@10046bd6()
 undefined-return,10046bea,undefined Catch@10046bea()
-undefined-return,10046c10,undefined ClientSetAndDrawLoadingText()
 undefined-return,10047595,undefined Catch@10047595()
 undefined-return,100475a9,undefined Catch@100475a9()
 undefined-return,1004762b,undefined Catch@1004762b()
@@ -4653,10 +4530,8 @@ undefined-return,10047a29,undefined Catch@10047a29()
 undefined-return,10047a3d,undefined Catch@10047a3d()
 undefined-return,10047ed9,undefined Catch@10047ed9()
 undefined-return,10047eed,undefined Catch@10047eed()
-undefined-return,100482c0,undefined SoundDispatchLoadedEntryToBackend()
 undefined-return,10048360,undefined Catch@10048360()
 undefined-return,10048374,undefined Catch@10048374()
-undefined-return,100483b0,undefined SoundDispatchControlEvent()
 undefined-return,1004840d,undefined Catch@1004840d()
 undefined-return,10048421,undefined Catch@10048421()
 undefined-return,100484b4,undefined Catch@100484b4()
@@ -4703,7 +4578,6 @@ undefined-return,100558c0,undefined Catch@100558c0()
 undefined-return,100558d4,undefined Catch@100558d4()
 undefined-return,100559e0,undefined Catch@100559e0()
 undefined-return,100559f4,undefined Catch@100559f4()
-undefined-return,10055b10,undefined ServerExtractMapNameAndIntermissionSpawn()
 undefined-return,100568c2,undefined Catch@100568c2()
 undefined-return,100568d6,undefined Catch@100568d6()
 undefined-return,10056c53,undefined Catch@10056c53()
@@ -4986,10 +4860,8 @@ undefined-return,1013082b,undefined Catch@1013082b()
 undefined-return,1013083f,undefined Catch@1013083f()
 undefined-return,10131139,undefined Catch@10131139()
 undefined-return,1013114d,undefined Catch@1013114d()
-undefined-return,101362d0,undefined DirectSound3DBackendPlay()
 undefined-return,1013b998,undefined Catch@1013b998()
 undefined-return,1013b9ac,undefined Catch@1013b9ac()
-undefined-return,1013ba10,undefined LoadAndInitializeRenderDriver()
 undefined-return,1013c696,undefined Catch@1013c696()
 undefined-return,1013c6aa,undefined Catch@1013c6aa()
 undefined-return,1013c894,undefined Catch@1013c894()
@@ -5002,8 +4874,6 @@ undefined-return,1014027e,undefined Catch@1014027e()
 undefined-return,10140292,undefined Catch@10140292()
 undefined-return,10141e17,undefined Catch@10141e17()
 undefined-return,10141e2b,undefined Catch@10141e2b()
-undefined-return,1014d6b0,undefined ResourceFileReadEntryToCache()
-undefined-return,1014d940,undefined ResourceFileReadEntryIntoBuffer()
 undefined-return,10150d60,undefined Unwind@10150d60()
 undefined-return,10150d6b,undefined Unwind@10150d6b()
 undefined-return,10150d80,undefined Unwind@10150d80()
@@ -5738,21 +5608,14 @@ untyped-this,100039f0,"void __thiscall NetworkCloseSocketRecord(void * this, Shi
 untyped-this,10003a30,"int __thiscall NetworkReceiveSocketMessage(void * this, int param_1)"
 untyped-this,10003b10,void __thiscall NetworkSubsystemInitialize(void * this)
 untyped-this,10003db0,void __thiscall NetworkSubsystemShutdown(void * this)
+untyped-this,10003ef0,"int __thiscall NetworkBuildAndSendGameMessage(void * this, int p1, int p2, int p3)"
 untyped-this,100040f0,"int __thiscall NetworkValidateGameMessageHeader(void * this, ShineNetworkSocket * socket, ShineSizeBuffer * message)"
 untyped-this,10004460,"int __thiscall DatagramSendGameMessage(void * this, int param_1, int param_2)"
 untyped-this,10005cf0,"int __thiscall DatagramResolveAndSendConnectRequest(void * this, undefined4 param_1)"
 untyped-this,100089e0,"void __thiscall CopyVector4ToObjectAndOutput(void * this, undefined4 * param_1, undefined4 * param_2)"
 untyped-this,1000a5a0,void __thiscall FreeArrayAtObject4(void * this)
-untyped-this,1000aa20,void __thiscall ClientCopyGlobalVectorArrayRecords(void * this)
-untyped-this,1000b300,"ClientMediaVariant * __thiscall ClientMediaGetVariant(void * this, EClientMediaId media_id, int variant_index, int require_precached, int allow_precache)"
-untyped-this,1000c030,int __thiscall ClientGameConstruct(void * this)
-untyped-this,1000d070,void __thiscall ClientFreeGameArraysAndObjects(void * this)
-untyped-this,1000d240,"CMaterial * __thiscall ClientTraceHitSurfaceMaterial(void * this, float * start, float * end, float * mins, float * maxs)"
-untyped-this,1000d6c0,"void __thiscall ClientWriteGameMemoryDump(void * this, uint param_1)"
-untyped-this,1000de70,"void __thiscall ClientResetSnapshotObjectInterpolation(void * this, CCObject * param_1)"
 untyped-this,1000ec40,"void __thiscall ClientUpdateAndQueueSnapshotObject(void * this, int param_1)"
 untyped-this,1000f440,"void __thiscall ClientEmitEntitySpriteEffect(void * this, int nEffectId)"
-untyped-this,10012b70,"void __thiscall ClientDispatchPlayerStateSnapshotEvents(void * this, CPlayerState * new_ps, CPlayerState * old_ps)"
 untyped-this,10017130,"void __thiscall ClientUpdateWeaponProjectileObject(void * this, int param_1)"
 untyped-this,10018d10,"void * __thiscall AviRecorderDeletingDestructor(void * this, byte param_1)"
 untyped-this,10018d60,"bool __thiscall AviRecorderOpenCompressedStream(void * this, int param_1, undefined4 param_2, undefined4 param_3)"
@@ -5773,12 +5636,6 @@ untyped-this,1001fb30,"void __thiscall ClientHudSetField08(void * this, uint par
 untyped-this,10021da0,"void __thiscall ClientDrawCrosshair(void * this, int param_1)"
 untyped-this,10022ff0,"void __thiscall ClientDrawHudAtlasIcon(void * this, int x, int y)"
 untyped-this,10023b70,void __thiscall ClientDrawAndHandleChatInput(void * this)
-untyped-this,10024b50,void __thiscall CommandMenuClearKeyState(void * this)
-untyped-this,10024b80,"void __thiscall CommandMenuQueueKeyDown(void * this, uint param_1)"
-untyped-this,10024bb0,"void __thiscall CommandMenuQueueKeyUp(void * this, int param_1)"
-untyped-this,10024c50,"void __thiscall CommandMenuHandleKeyDown(void * this, int param_1, uint param_2)"
-untyped-this,10024c80,"void __thiscall CommandMenuHandleKeyUp(void * this, void * param_1, int param_2)"
-untyped-this,10024ca0,"uint __thiscall CommandMenuConsumeKeyRelease(void * this, uint param_1)"
 untyped-this,10025980,void __thiscall ClientDrawAndHandleTauntMenu(void * this)
 untyped-this,10025b20,"void __thiscall ClientRenderMapPreviewScene(void * this, undefined4 * viewport, int flags, undefined4 param_3, float fov, float * angles)"
 untyped-this,10038a80,void __thiscall UIInitializeMenuSystem(void * this)
@@ -5946,10 +5803,13 @@ untyped-this,10045a60,"void __thiscall PointerVectorGrowCount(void * this, int p
 untyped-this,10045fb0,"int __thiscall ClientBeginRenderFrame(void * this, undefined4 param_1)"
 untyped-this,10046010,void __thiscall ClientEndRenderFrame(void * this)
 untyped-this,100466a0,"void __thiscall ClientRenderFrameLayers(void * this, float param_1, undefined4 param_2)"
+untyped-this,10046c10,"void __thiscall ClientSetAndDrawLoadingText(void * this, int p1, int p2, int p3, int p4, int p5)"
 untyped-this,100470d0,void __thiscall SoundRegisterConsoleVariablesOnce(void * this)
 untyped-this,10047200,void __thiscall SoundInitializeConfiguredBackend(void * this)
 untyped-this,10047710,"void __thiscall DispatchClientSubObjectAction14(void * this, undefined4 param_1, undefined4 param_2, undefined4 param_3)"
 untyped-this,10048230,"void __thiscall SoundAdjust8BitSampleBiasForBackend(void * this, int param_1)"
+untyped-this,100482c0,"int __thiscall SoundDispatchLoadedEntryToBackend(void * this, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9)"
+untyped-this,100483b0,"int __thiscall SoundDispatchControlEvent(void * this, int p1, int p2, int p3, int p4)"
 untyped-this,10048460,"void __thiscall SoundSetBackendSuppressed(void * this, int param_1)"
 untyped-this,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * entity, float * move_vec, float * rot_vec, float dt, int param_5)"
 untyped-this,1004ff50,void __thiscall FreeGameRulesStringArray(void * this)
@@ -5960,22 +5820,7 @@ untyped-this,10052c90,void __thiscall DynamicArrayFreeAndClear(void * this)
 untyped-this,10052d00,void __thiscall DestructGameStateArrays_10052d00(void * this)
 untyped-this,10052f00,void __thiscall DestructArrays_10052f00(void * this)
 untyped-this,100530f0,void __thiscall InitializeGameProtocolAndRuleState(void * this)
-untyped-this,100546c0,"void __thiscall ServerUpdateClientLatencies(void * this, int param_1)"
-untyped-this,10054710,void __thiscall ServerResetFrameDatagram(void * this)
-untyped-this,10054af0,"void __thiscall ServerWriteSnapshotObjectDeltas(void * this, ShineSizeBuffer * msg, void * from_frame, void * to_frame)"
-untyped-this,10055400,void __thiscall ServerDistributeReliableDatagram(void * this)
-untyped-this,10055ab0,void __thiscall ServerInvokeActiveClientCallbacks(void * this)
 untyped-this,10057120,void __thiscall ClearObjectPointerTable_10057120(void * this)
-untyped-this,10057210,"int __thiscall ServerFindOrPrecacheModelIndex(void * this, char * param_1)"
-untyped-this,10057350,"int __thiscall ServerFindOrPrecacheSoundIndex(void * this, char * param_1)"
-untyped-this,100573c0,"void __thiscall ServerPrecacheEffector(void * this, char * param_1, uint param_2)"
-untyped-this,10057460,"int __thiscall ServerFindPrecachedEffectorIndex(void * this, char * param_1)"
-untyped-this,100575b0,"void __thiscall ServerWriteDiagnosticDumps(void * this, char * param_1)"
-untyped-this,10058410,"void __thiscall ServerWriteSaveGameFiles(void * this, uint param_1)"
-untyped-this,10058c20,"int __thiscall ServerLoadSerializedObjects(void * this, int param_1, int param_2)"
-untyped-this,10058ea0,void __thiscall ServerRebuildFreeObjectIndexList(void * this)
-untyped-this,10058f10,"int __thiscall ServerFindLiveObjectById(void * this, int param_1)"
-untyped-this,10058f60,"uint __thiscall ServerObjectHashContainsPointer(void * this, uint param_1)"
 untyped-this,1005a0d0,void __thiscall InitializeSevenListSentinels(void * this)
 untyped-this,1005a920,"void __thiscall RecordPlayerItemPickupEvent(void * this, int nEventType, int nItemId)"
 untyped-this,1005b210,"int __thiscall ServerParseObjectKeyAndRecordMapCvar(void * this, uint param_1, uint param_2)"
@@ -6025,7 +5870,6 @@ untyped-this,10067d40,void * __thiscall ConstructBotObjectBase10158554(void * th
 untyped-this,10067d90,"void * __thiscall DeletingDestructBotObjectBase10158554(void * this, uint flags)"
 untyped-this,10067db0,void __thiscall DestructBotObjectBase10158554(void * this)
 untyped-this,10067ef0,void __thiscall ServerObjectResolveInitialAngleSavedFields(void * this)
-untyped-this,100680b0,"void __thiscall ServerPhysicsIntegrateVelocityAndDamping(void * this, float param_1)"
 untyped-this,10068570,"void __thiscall ComputeRotatedEntityVectorsAndAngles(void * this, int param_1, int param_2, float * pfPos, float * pfAngles, undefined4 param_5, float fAngle)"
 untyped-this,10068880,"void __thiscall ComputeRotatedBasisAndWrapAngles(void * this, int param_1, float * pfPos, float * pfAngles, float * pfOutVec, undefined4 param_5, float fAngle, int param_7)"
 untyped-this,10068e80,void __thiscall ClearEntityPhysicsVector4CC(void * this)
@@ -6105,13 +5949,9 @@ untyped-this,100c63b0,void __thiscall DestructIdealXDataBase(void * this)
 untyped-this,100c63c0,"int __thiscall ResetIdealXDataActiveFlagAndReturnNegOne(void * this, int arg1)"
 untyped-this,100c6bb0,"void __thiscall ValidateIdealXDataEntitySlot(void * this, int nSlotIndex)"
 untyped-this,100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)"
-untyped-this,100c75c0,"int __thiscall DispatchIdealXDataBotSayCommand(void * this, int command)"
 untyped-this,100c7600,"int * __thiscall AddIdealStringTableEntry(void * this, char * pszKey, char * pszValue, char * pszComment)"
-untyped-this,100c7960,"void __thiscall SaveIdealXDataBotSayTable(void * this, char * filePath)"
-untyped-this,100c7a90,"void __thiscall LoadIdealXDataBotSayFromFile(void * this, char * filename)"
 untyped-this,100c9c50,void __thiscall ResetIdealNamedFloatEntry(void * this)
 untyped-this,100c9c70,void __thiscall ConstructIdealBucketTableBase(void * this)
-untyped-this,100c9c80,"void * __thiscall DeletingDestructIdealXDataEnemyPredict(void * this, uint flags)"
 untyped-this,100c9ca0,void __thiscall DestructIdealBucketTableBase(void * this)
 untyped-this,100c9cb0,void __thiscall InitIdealObjectSubstruct100c9cb0(void * this)
 untyped-this,100c9cd0,"void __thiscall ResizeIdealTArray24(void * this, int nCount, int nElementSize)"
@@ -6142,7 +5982,6 @@ untyped-this,100e6ec0,"int __thiscall SpawnIdealObjectFromKeyValues(void * this,
 untyped-this,100e7180,"int __thiscall FindIdealObjectByUniqueId(void * this, int nUniqueId)"
 untyped-this,100e7210,"void * __thiscall ResolveIdealObjectClassOrTemplate(void * this, char * name)"
 untyped-this,100e78b0,void * __thiscall ConstructIdealObjectType5(void * this)
-untyped-this,100e7950,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)"
 untyped-this,100e7a30,float __thiscall UpdateIdealObjectCachedScore(void * this)
 untyped-this,100e84b0,void __thiscall AllocateIdealBitmaskTable(void * this)
 untyped-this,100e87f0,"void * __thiscall DeletingDestructIdealWorldBuckets(void * this, uint flags)"
@@ -6162,7 +6001,6 @@ untyped-this,100e9410,"void __thiscall InitIdealObjectWithSubscriptions(void * t
 untyped-this,100e9630,void * __thiscall ConstructIdealObjectType3(void * this)
 untyped-this,100ea320,"void __thiscall RunIdealObjectActionStep(void * this, int param2, int param3)"
 untyped-this,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg, int extraArg)"
-untyped-this,100eb540,void * __thiscall ConstructIdealObjectType4(void * this)
 untyped-this,100eb630,"void __thiscall InvokeIdealObjectProtectedCallback(void * this, int nEventType, int nEventArg)"
 untyped-this,100ebb00,void * __thiscall ConstructIdealObjectType6(void * this)
 untyped-this,100ebc50,"void __thiscall InvokeIdealObjectCallbackWithCounter(void * this, int pTarget)"
@@ -6176,10 +6014,7 @@ untyped-this,100ed030,"void * __thiscall DeletingDestructIdealObjectType9(void *
 untyped-this,100ed800,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)"
 untyped-this,100ed980,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)"
 untyped-this,100eead0,"void __thiscall LinkIdealObjectType5ToHashBucket(void * this, void * obj)"
-untyped-this,100eeba0,"int __thiscall CIdealObjectAddIndexedNamedFloat(void * this, undefined4 * param_1)"
-untyped-this,100eed40,"float __thiscall CIdealObjectGetIndexedFloatValue(void * this, int index)"
 untyped-this,100ef2d0,"bool __thiscall DetachAndDestroyOwnedIdealObject(void * this, void * * ppObj)"
-untyped-this,100ef360,int __thiscall CIdealObjectEstimateMemorySize(void * this)
 untyped-this,100ef7b0,int __thiscall CalculateIdealObjectSerializedSize(void * this)
 untyped-this,100efc30,"void __thiscall SerializeIdealObjectNonDefaultFields(void * this, FILE * stream, void * base, void * field_desc)"
 untyped-this,100efec0,"void __thiscall DispatchIdealObjectEntries(void * this, void * pEntryList)"
@@ -6343,21 +6178,11 @@ untyped-this,10134050,void __thiscall AcquireDirectInputMouseAndKeyboard(void * 
 untyped-this,10134070,void __thiscall UnacquireDirectInputMouseAndKeyboard(void * this)
 untyped-this,10134280,"void __thiscall DeletingDestructDirectInputManagerThunk(void * this, void * arg, byte flags)"
 untyped-this,10134290,"void __thiscall DeletingDestructSoundSystemBaseThunk(void * this, void * arg, byte flags)"
-untyped-this,10134380,void __thiscall DestructDirectSoundBackend(void * this)
-untyped-this,101343f0,void __thiscall ReleaseDirectSoundAndComObjects(void * this)
-untyped-this,10134490,bool __thiscall InitializeDirectSoundDevice(void * this)
 untyped-this,10134c70,"void __thiscall TransferDirectSoundStereo16Buffer(void * this, int sampleFrames)"
-untyped-this,10135000,"void __thiscall DirectSoundBackendDeletingDestructorThunk(void * this, int param_1, uint param_2)"
 untyped-this,101350d0,void __thiscall DestructAudioDeviceBase(void * this)
-untyped-this,10135ee0,void __thiscall ShutdownDirectSoundMixer(void * this)
-untyped-this,10135f40,void __thiscall DestructDirectSound3DBackend(void * this)
 untyped-this,10135fc0,"void __thiscall CreateDirectSoundSecondaryBuffer(void * this, int nSize, int pFormat, int pWaveData)"
 untyped-this,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, int is_3d, int sound_data, int channel_index)"
-untyped-this,101361a0,"int __thiscall DirectSound3DBackendStop(void * this, int p1, int p2, int p3, int p4)"
-untyped-this,10136970,"uint __thiscall ResetDirectSoundInterface(void * this, void * lpDirectSound)"
-untyped-this,10136990,"void __thiscall InitializeDirectSoundInterface(void * this, void * guidDevice)"
 untyped-this,101369e0,"void __thiscall CreateDirectSoundBuffer(void * this, void * pDsBufferDesc, int param_2)"
-untyped-this,10136a50,"void __thiscall SetDirectSoundCooperativeLevel(void * this, void * hwnd, uint level)"
 untyped-this,10136aa0,void __thiscall ConstructDirectSoundBufferWrapper(void * this)
 untyped-this,10136ad0,void __thiscall ReleaseComInterfaceAtOffset4(void * this)
 untyped-this,10136af0,void __thiscall DestructDirectSoundBuffer(void * this)
@@ -6388,31 +6213,20 @@ untyped-this,101372e0,"void __thiscall SetDirectSound3DListenerOrientation(void 
 untyped-this,10137350,"void __thiscall SetDirectSound3DListenerPosition(void * this, float x, float y, float z, uint applyMode)"
 untyped-this,101373b0,"void __thiscall SetDirectSound3DListenerVelocity(void * this, float x, float y, float z, uint applyMode)"
 untyped-this,10137410,"void __thiscall SetDirectSound3DListenerRolloffFactor(void * this, float factor, uint applyMode)"
-untyped-this,10137460,"void __thiscall DeletingDestructDirectSound3DBackendThunk(void * this, void * arg, byte flags)"
-untyped-this,10138ba0,void __thiscall DestructA3DSoundBackend(void * this)
 untyped-this,10138c00,void __thiscall InitializeA3DGeometryAndChannels(void * this)
 untyped-this,101390f0,void __thiscall ClearA3DSoundChannels(void * this)
-untyped-this,10139150,void __thiscall ApplyA3DConsoleVariables(void * this)
 untyped-this,101395c0,"uint __thiscall UpdateA3DListenerTransform(void * this, float * pos, float * vel, float * angles)"
 untyped-this,10139b20,void __thiscall ShutdownDirectSoundComObjects(void * this)
 untyped-this,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, int is_3d, int sound_data, int channel_index)"
-untyped-this,10139e00,"int __thiscall A3DSoundBackendPlay(void * this, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9)"
-untyped-this,1013a330,"int __thiscall SetA3DInterfacePointer(void * this, void * a3dInterface)"
 untyped-this,1013a350,void __thiscall UpdateA3DBspGeometryCache(void * this)
 untyped-this,1013a470,int __thiscall CheckA3DListenerMovedSignificantly(void * this)
-untyped-this,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, int * bsp_node)"
-untyped-this,1013a550,void __thiscall RebuildA3DBspLeafList(void * this)
 untyped-this,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, int leaf_ptr)"
-untyped-this,1013a710,"int __thiscall SubmitA3DBspLeafTriangles(void * this, void * leafNode, int * outList)"
-untyped-this,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float x, float y, float z, float max_dist)"
 untyped-this,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float x, float y, float z, float max_dist)"
 untyped-this,1013aa10,"uint __thiscall SubmitA3DGeometryTriangle(void * this, uint arg1, uint tag, uint arg3, uint arg4, uint flags)"
 untyped-this,1013aa90,"int __thiscall BeginA3DGeometryList(void * this, void * * outList)"
 untyped-this,1013ab00,"void __thiscall EndAndFlushA3DGeometryList(void * this, int param_1)"
-untyped-this,1013ab20,void __thiscall SortA3DBspLeavesByDistance(void * this)
 untyped-this,1013ac30,"int __thiscall FindA3DGeometryListCacheEntry(void * this, int key, int * outList)"
 untyped-this,1013aca0,"int __thiscall InsertA3DGeometryListCacheEntry(void * this, int key, int listPtr)"
-untyped-this,1013ad20,"int __thiscall RemoveA3DCachedSoundEntry(void * this, int handle)"
 untyped-this,1013ad80,int __thiscall PruneExpiredA3DGeometryCache(void * this)
 untyped-this,1013ae40,void __thiscall ClearSoundSystemChannelArray(void * this)
 untyped-this,1013ae60,void __thiscall ClearA3DGeometryCache(void * this)
@@ -6421,6 +6235,7 @@ untyped-this,1013b010,"void __thiscall FlushA3DGeometryFrame(void * this, float 
 untyped-this,1013b7b0,"void * __thiscall DeletingDestructEngineRoot(void * this, uint flags)"
 untyped-this,1013b7d0,void __thiscall DestructEngineRoot(void * this)
 untyped-this,1013b9f0,void __thiscall UnloadDynamicLibraryModule(void * this)
+untyped-this,1013ba10,"int * __thiscall LoadAndInitializeRenderDriver(void * this, int p1, int p2, int p3, int p4, int p5, int p6)"
 untyped-this,1013c030,bool __thiscall InitializeInputAndAudioDevices(void * this)
 untyped-this,1013c280,"bool __thiscall OpenSystemDevicesCandidate(void * this, uint param_1, uint param_2, uint param_3)"
 untyped-this,1013c4e0,void * __thiscall ConstructEngineRoot(void * this)
@@ -6480,6 +6295,8 @@ untyped-this,1014cf90,"int * __thiscall ResourceFileAcquireNamedCacheSlot(void *
 untyped-this,1014d0d0,void __thiscall ResourceFileReleaseCacheSlot(void * this)
 untyped-this,1014d230,"int __thiscall ResourceFileOpenAndReadDirectory(void * this, uint param_1)"
 untyped-this,1014d630,"int __thiscall ResourceFileFindEntryByName(void * this, char * param_1)"
+untyped-this,1014d6b0,"void * __thiscall ResourceFileReadEntryToCache(void * this, int param_1)"
+untyped-this,1014d940,"int __thiscall ResourceFileReadEntryIntoBuffer(void * this, int param_1, void * param_2)"
 untyped-this,1014db80,"int __thiscall ResourceFileGetCachedEntryBuffer(void * this, int param_1)"
 untyped-this,1014dda0,"void __thiscall FreeVariantBufferNode(void * this, void * node)"
 untyped-this,1014ddf0,"void * __thiscall ConfigFileDeletingDestructor(void * this, byte param_1)"

@@ -48,6 +48,7 @@ path,target,size,pointee,component_offset,uses
 /ehdata.h/PMFN,/ehdata.h/functions/PMFN *,4,/ehdata.h/functions/PMFN,,
 /ehdata.h/ThrowInfo,/ehdata.h/_s_ThrowInfo,16,,,
 /ehdata.h/__ehstate_t,/int,4,,,
+/ghidra-mcp/CEntity_ptr_932_4,/ghidra-mcp/CEntity *32,4,/ghidra-mcp/CEntity,932,"[{""kind"":""local"",""name"":""pCVar1"",""rva"":""59230"",""storage"":""HASH:79f6893a0a7:4"",""va"":""10059230""}]"
 /ghidra-mcp/ServerTraceResult_ptr_12_4,/ghidra-mcp/ServerTraceResult *32,4,/ghidra-mcp/ServerTraceResult,12,"[{""kind"":""local"",""name"":""traceEnd"",""rva"":""60e30"",""storage"":""ESI:4"",""va"":""10060e30""}]"
 /ghidra-mcp/ServerTraceResult_ptr_8_4,/ghidra-mcp/ServerTraceResult *32,4,/ghidra-mcp/ServerTraceResult,8,"[{""kind"":""local"",""name"":""traceFraction"",""rva"":""60dc0"",""storage"":""EAX:4"",""va"":""10060dc0""}]"
 /ghidra-mcp/VolumeBuhhRayContribution_ptr_36_4,/ghidra-mcp/VolumeBuhhRayContribution *32,4,/ghidra-mcp/VolumeBuhhRayContribution,36,"[{""kind"":""local"",""name"":""directionZ"",""rva"":""60e30"",""storage"":""EDX:4"",""va"":""10060e30""}]"

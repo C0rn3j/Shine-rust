@@ -306,16 +306,14 @@ address,rva,name,type,size,xref_count,comment
 200a0548,a0548,g_anPoly_blend_quad_uvs,/int[8],32,5,"Static quad UV coordinates {0,0, 1,0, 1,1, 0,1} used by EmitSpriteQuadVertices."
 200a0568,a0568,g_aPoly_blend_param_tokens,/ghidra-mcp/OGLScriptToken[9],72,1,"Script token table for PolyBlend/AnimPolyBlend effector blocks (Trace, Type, Scale, ScalX, ScalY, Orients, RGBStyle, AlphaStyle)."
 200a1208,a1208,g_aSystem_flare_entry_tokens,/ghidra-mcp/OGLScriptToken[5],40,1,"Script token table for SystemFlare entry blocks: Name, Location, Scale, Color."
-200a4358,a4358,g_cvar_r_Hand,/pointer,4,1,
-200a4368,a4368,g_nRender_hand,/int,4,2,
+200a4358,a4358,g_cvar_r_Hand,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4380,a4380,g_cvar_r_Intensity,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_Intensity (clamped > 1.0 in UpdateRendererGammaTables).
 200a43a8,a43a8,g_cvar_r_NoVis,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a43d0,a43d0,g_cvar_r_NoBindTextures,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a43f8,a43f8,g_cvar_r_NoCull,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoCull (disables view frustum culling when non-zero).
 200a4420,a4420,g_cvar_r_DrawWorld,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4448,a4448,g_cvar_r_FullBright,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_FullBright (disables lightmaps when non-zero).
-200a4470,a4470,g_cvar_r_DrawObjects,/pointer,4,1,
-200a4480,a4480,g_nDraw_entities_enabled,/int,4,1,
+200a4470,a4470,g_cvar_r_DrawObjects,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4498,a4498,g_cvar_r_NoHWgamma,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoHWgamma (disables hardware gamma ramp capture and upload when non-zero).
 200a44c0,a44c0,g_cvar_r_VertexLight,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_VertexLight (skips static lightmap conversion when non-zero).
 200a44e8,a44e8,g_cvar_r_AmbientLightScale,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_AmbientLightScale (default 0.5; scales sampled lightgrid ambient RGB in SampleWorldAndDynamicLightingAtPoint).
@@ -331,46 +329,36 @@ address,rva,name,type,size,xref_count,comment
 200a4678,a4678,g_cvar_r_ShowLines,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a46a0,a46a0,g_cvar_r_ShowNormals,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a46c8,a46c8,g_cvar_r_NormalsLength,/ghidra-mcp/ShineConsoleVariable,40,1,
-200a46f0,a46f0,g_cvar_r_Shadows,/pointer,4,1,
-200a4700,a4700,g_nEnable_stencil_shadows,/int,4,9,
+200a46f0,a46f0,g_cvar_r_Shadows,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4718,a4718,g_cvar_r_HWLights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_HWLights (default 0; enables fixed-function OpenGL hardware lights via ApplyOpenGLDynamicLights).
-200a4740,a4740,g_cvar_r_CompressTextures,/pointer,4,1,
-200a4750,a4750,g_nCvar_r_CompressTextures,/int,4,1,
+200a4740,a4740,g_cvar_r_CompressTextures,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4768,a4768,g_cvar_r_PalettedTextures,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4790,a4790,g_cvar_r_RB_AlwaysColors,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a47b8,a47b8,g_cvar_r_NoDraw,/ghidra-mcp/ShineConsoleVariable,40,1,
-200a47e0,a47e0,g_cvar_r_WaveScale,/pointer,4,1,
-200a47ec,a47ec,g_flWave_deform_scale,/float,4,9,
+200a47e0,a47e0,g_cvar_r_WaveScale,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4808,a4808,g_cvar_r_Terrains,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4830,a4830,g_cvar_r_displayRefresh,/ghidra-mcp/ShineConsoleVariable,40,1,
-200a4858,a4858,g_cvar_r_TwoPartFog,/pointer,4,1,
-200a4868,a4868,g_nCvar_r_TwoPartFog,/int,4,1,Value of r_TwoPartFog cvar.
-200a4880,a4880,g_cvar_r_NoFog,/pointer,4,1,
-200a4890,a4890,g_nCvar_r_NoFog,/int,4,3,Value of r_NoFog cvar.
+200a4858,a4858,g_cvar_r_TwoPartFog,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a4880,a4880,g_cvar_r_NoFog,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a48a8,a48a8,g_cvar_r_NoLightCalc,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoLightCalc (1 clears dynamic/entity rgb/alpha lighting modes in FinalizeEffectorRenderLayers).
-200a48d0,a48d0,g_cvar_r_FogNoTess,/pointer,4,1,
-200a48e0,a48e0,g_nCvar_r_FogNoTess,/int,4,10,Value of r_FogNoTess cvar.
+200a48d0,a48d0,g_cvar_r_FogNoTess,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a48f8,a48f8,g_cvar_r_NoParticles,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoParticles (disables rendering of OGLParticleSpray effects when non-zero).
 200a4920,a4920,g_cvar_r_TexResolution,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_TexResolution (default ""1""; 0=Low half-res textures unless flags & 0x4084000, 1=High full-res)."
 200a4948,a4948,g_cvar_r_TexProcedures,/ghidra-mcp/ShineConsoleVariable,40,1,
-200a4970,a4970,g_cvar_r_TextureBits,/pointer,4,1,
-200a4980,a4980,g_nR_texture_bits,/int,4,2,"Integer value (+0x10) of renderer cvar ""r_TextureBits"" (base 0x200a4970). When 16 (0x10), selects GL_RGB5 (0x8050) / GL_RGBA4 (0x8056); otherwise selects GL_RGB8 (0x8051) / GL_RGBA8 (0x8058) in CreateOrUpdateTextureFromPixels (0x2007d6a0)."
+200a4970,a4970,g_cvar_r_TextureBits,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4998,a4998,g_cvar_r_Curves,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a49c0,a49c0,g_cvar_r_LogUsedTextures,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a49e8,a49e8,g_cvar_r_TexResampleType,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4a10,a4a10,g_cvar_r_LightMap,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_LightMap (1=lightmap-only debug, 2=false-color lightmap luminance heatmap in LoadAndConvertBspStaticLightmaps)."
 200a4a38,a4a38,g_cvar_r_SmoothDlights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_SmoothDlights (draws additive glow fan markers for dynamic lights when non-zero).
 200a4a60,a4a60,g_cvar_r_DynamicLights,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_DynamicLights (controls dynamic light passes).
-200a4a88,a4a88,g_cvar_r_DetailTextures,/pointer,4,1,
-200a4a98,a4a98,g_nEnable_detail_textures,/int,4,1,r_DetailTextures Cvar value (1 enables camera-centered detail microtexture pass)
-200a4ab0,a4ab0,g_cvar_r_DetailScale,/pointer,4,1,
-200a4abc,a4abc,g_flDetail_texture_scale,/float,4,1,"r_DetailScale Cvar value (default 8.0, UV multiplier for detail microtextures)"
+200a4a88,a4a88,g_cvar_r_DetailTextures,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a4ab0,a4ab0,g_cvar_r_DetailScale,/ghidra-mcp/ShineConsoleVariable,40,1,"numeric_value (was g_flDetail_texture_scale): r_DetailScale Cvar value (default 8.0, UV multiplier for detail microtextures)"
 200a4ad8,a4ad8,g_cvar_r_DetailNums,/string,9,1,
 200a4ae8,a4ae8,g_nDetail_texture_max_layers,/int,4,2,r_DetailNums Cvar value (max detail texture pass count)
 200a4b00,a4b00,g_cvar_r_DetailDistance,/string,9,1,
 200a4b0c,a4b0c,g_flDetail_texture_distance,/float,4,1,r_DetailDistance Cvar value (camera radius for detail microtexture dlight)
-200a4b28,a4b28,g_cvar_r_DetailDefault,/pointer,4,1,
-200a4b3c,a4b3c,g_szDefault_detail_texture,/char *,4,1,r_DetailDefault Cvar string (default Detail/dirty)
+200a4b28,a4b28,g_cvar_r_DetailDefault,/ghidra-mcp/ShineConsoleVariable,40,1,string_value (was g_szDefault_detail_texture): r_DetailDefault Cvar string (default Detail/dirty)
 200a4b50,a4b50,g_cvar_r_NoPortals,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_NoPortals (1 disables recursive portal rendering in ProcessLeadingPortalSurfaces).
 200a4b78,a4b78,g_cvar_r_PortalsRecursive,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4ba0,a4ba0,g_cvar_r_SkyFlat,/ghidra-mcp/ShineConsoleVariable,40,1,
@@ -383,20 +371,15 @@ address,rva,name,type,size,xref_count,comment
 200a4cb8,a4cb8,g_szCvar_r_UseBumpmap,/char *,4,1,"Renderer console variable descriptor for r_UseBumpmap (name ptr at +0x00, default string at +0x04, integer value g_useBumpMapping at +0x10 = 0x200a4cc8). Visited in VisitRendererConsoleVariables."
 200a4cc8,a4cc8,g_useBumpMapping,/int,4,1,
 200a4ce0,a4ce0,g_cvar_r_UseMultitexture,/ghidra-mcp/ShineConsoleVariable,40,1,
-200a4d08,a4d08,g_cvar_r_Coronas,/pointer,4,1,
-200a4d18,a4d18,g_nEnable_flares,/int,4,1,
-200a4d30,a4d30,g_cvar_r_CoronaFade,/pointer,4,1,
-200a4d3c,a4d3c,g_flFlare_fade_speed,/float,4,2,
+200a4d08,a4d08,g_cvar_r_Coronas,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a4d30,a4d30,g_cvar_r_CoronaFade,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4d58,a4d58,g_cvar_r_Trees,/ghidra-mcp/ShineConsoleVariable,40,1,Console variable r_Trees (0 skips foliage/tree elements in RenderTreeElement).
-200a4d80,a4d80,g_cvar_r_SunFlares,/pointer,4,1,
-200a4d90,a4d90,g_nEnable_sun_flare,/int,4,1,
+200a4d80,a4d80,g_cvar_r_SunFlares,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4da8,a4da8,g_cvar_r_MotModelNoDeform,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4dd0,a4dd0,g_cvar_r_MotModelRenderType,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4df8,a4df8,g_cvar_r_MotModelLodBias,/string,9,1,
-200a4e20,a4e20,g_cvar_r_NoMotModel,/pointer,4,1,
-200a4e30,a4e30,g_nSkip_smd_models,/int,4,1,
-200a4e48,a4e48,g_cvar_r_Custom_Offs_Viewmodel,/pointer,4,1,
-200a4e58,a4e58,g_nHand_offset_debug_enabled,/int,4,1,
+200a4e20,a4e20,g_cvar_r_NoMotModel,/ghidra-mcp/ShineConsoleVariable,40,1,
+200a4e48,a4e48,g_cvar_r_Custom_Offs_Viewmodel,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4e70,a4e70,g_cvar_r_MeshModelLodBias,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4e98,a4e98,g_cvar_r_NoMeshModel,/ghidra-mcp/ShineConsoleVariable,40,1,
 200a4ec0,a4ec0,g_cvar_r_CurveSubdivisions,/ghidra-mcp/ShineConsoleVariable,40,1,"Console variable r_CurveSubdivisions (default ""4""; UI Low=6, Medium=4, High=2). Flatness error threshold in SubdivideCurvePatchToRenderElement."
@@ -583,7 +566,7 @@ address,rva,name,type,size,xref_count,comment
 204febe0,4febe0,g_dwLightmap_base_gl_tex_id,/uint,4,3,Base OpenGL texture ID for uploaded lightmap blocks (GL ID = base + g_nLightmap_texture_count).
 204ff3d0,4ff3d0,g_nSun_flare_last_frame,/int,4,2,
 204ff3d4,4ff3d4,g_flSun_flare_intensity,/float,4,4,
-204ff3d8,4ff3d8,g_flSky_lightning_dir,/float[3],12,3,"Normalized random 3D direction vector of the active sky lightning strike, generated in DrawSkyAndCloudLayers."
+204ff3d8,4ff3d8,g_aflSky_lightning_dir,/float[3],12,3,"Normalized random 3D direction vector of the active sky lightning strike, generated in DrawSkyAndCloudLayers."
 204ff3e4,4ff3e4,g_flSky_lightning_distance,/float,4,4,"Randomized distance of the active sky lightning strike in [distance_min, distance_max]."
 204ff3e8,4ff3e8,g_render_buffer_system_allocation,/void *,4,4,
 204ff3ec,4ff3ec,g_aGlobal_sun_dir,/float[3],12,25,
