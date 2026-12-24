@@ -199,17 +199,17 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2000f0d0,LoadModelAndRelatedLods,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000f80b,Catch@2000f80b,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2000f81f,Catch@2000f81f,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000f870,LoadBspFogVolumes,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2000fca0,OGLBspModel::LoadBspLightGrid,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2000f870,LoadBspFogVolumes,unclassified,False,unknown,review,decompiler-warning|register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Fog: derives volume bounds from the first six sides of the brush at SFog +64""}"
+2000fca0,OGLBspModel::LoadBspLightGrid,unclassified,False,unknown,none,,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Light grid: checks SGridPoints size against eight bytes per sample on a 64 by 64 by 128 lattice""}"
 2000ffb0,LoadBspPlanes,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20010150,LoadBspTextureInfo,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20010150,LoadBspTextureInfo,unclassified,False,unknown,review,register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Geometry: expands 76-byte STexInfo to 104 bytes before conversion""}"
 200103c0,OGLBspModel::UploadBspStaticLightmaps,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001045a,Catch@2001045a,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001046e,Catch@2001046e,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20010490,OGLBspModel::LoadAndConvertBspStaticLightmaps,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20010890,OGLBspModel::LoadBspLightStyles,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20010890,OGLBspModel::LoadBspLightStyles,unclassified,False,unknown,review,register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Lightmaps: reads 24-byte SLStyles records and allocates source atlas rectangles""}"
 20010c90,AllocateLightmapAtlasRectangle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20010d30,LoadBspSurfaces,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20010d30,LoadBspSurfaces,unclassified,False,unknown,review,decompiler-warning,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Surfaces: dispatches four surface kinds and selects alternate face geometry using +40""}"
 200119f0,LoadBspLeafFaces,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20011af0,LoadBspVisibility,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20011ba0,LoadBspLeaves,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -217,7 +217,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20011ed0,LoadBspNodes,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012130,LoadBspBrushes,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012250,LoadBspBrushSides,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-200123b0,LoadBspSubmodels,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+200123b0,LoadBspSubmodels,unclassified,False,unknown,review,decompiler-warning,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Models: expands SModels bounds by one unit per side""}"
 20012600,OGLBspModel::ResolveBspSurfaceMaterials,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012be6,Catch@20012be6,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012bfa,Catch@20012bfa,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -225,13 +225,13 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 20012cb0,PrepareBspSurfaceMaterials,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012d00,Catch@20012d00,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20012d14,Catch@20012d14,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20012d40,LoadSlvBspModel,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20012d40,LoadSlvBspModel,unclassified,False,unknown,review,decompiler-warning|register-or-stack,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md: checks eight-byte SBSP header and selects texture layout by version""}"
 20012ff5,Catch@20012ff5,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20013009,Catch@20013009,catch,False,unknown,context,decompiler-warning|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20013030,OGLBspModel::FindBspLeafContainingPoint,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 200130a0,OGLBspModel::DecompressBspVisibilitySet,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20013120,OGLBspModel::GetBspClusterPvs,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-20013190,OGLBspModel::GetBspClusterPhs,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+20013120,OGLBspModel::GetBspClusterPvs,unclassified,False,unknown,review,structure-access,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Visibility: uses first offset of each cluster pair or fills PVS with ones""}"
+20013190,OGLBspModel::GetBspClusterPhs,unclassified,False,unknown,review,structure-access,verified,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],"{""identified"":""docs/file-formats/SLV.md Visibility: uses second offset of each cluster pair or fills PHS with ones""}"
 20013200,FreeRendererDynamicArray,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20013230,OGLBspModel::DeleteBspModel,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 20013250,CloneRenderElementType1,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

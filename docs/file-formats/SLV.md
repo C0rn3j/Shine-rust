@@ -166,6 +166,11 @@ distance × absolute scale × 0.1 (`2002f950`).
 | `SBrushes` | 12 | First side, side count (trace uses low byte), contents mask |
 | `SBrushSides` | 8 | Plane index, texture info index (may be negative) |
 
+All 36,353 brushes have 6–36 sides. Their ranges partition `SBrushSides`
+in order. The first six normals are always `-X,+X,-Y,+Y,-Z,+Z`; test
+any remaining planes as well for the actual convex shape. Negative
+texture indices select a fallback (`20012250`).
+
 Plane types 0–2 are axial X/Y/Z (either sign); types 3–5 indicate a
 largest absolute normal component X/Y/Z in the samples. For
 `dot(normal, point) - distance >= 0` take child 0, otherwise child 1
@@ -235,7 +240,9 @@ samples. Convert both angles by `2π/256` radians per unit; direction is
 
 `SFog` has 45 records over 19 maps. Each 72-byte record has a 64-byte
 effector name, `i32` brush index at `+64` and apparent visible side at
-`+68` (4 or 5; no use confirmed in `2000f870`). For distances `d0..d5`
+`+68` (4 or 5; no use confirmed in `2000f870`). As a brush-relative side
+index this selects `-Z` five times and `+Z` 40 times. All 45 referenced
+brushes have contents `0x180000c0`. For distances `d0..d5`
 from the brush's first six side planes, bounds are `(-d0,-d2,-d4)` to
 `(d1,d3,d5)`. The effector supplies color and density. `20010d30` adds
 one to the disk fog index so runtime zero means no fog.

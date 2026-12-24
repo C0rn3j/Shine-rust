@@ -18,6 +18,15 @@ ShineEng,1011daa0,ThinkWeaponSupersonic,boundary_verified,docs/RE-IMPROVEMENT.md
 ShineEng,1014f0e0,ConfigGetFloatOrDefault,behavior_understood,Ghidra entry comment 1014f0e0: missing value fallback and key slot reuse by sscanf; parser edge cases untested
 ShineEng,1014f120,ConfigGetIntegerOrDefault,parameters_typed,progress/ShineEng.csv 1014f120: section and key strings plus integer default; RET 12
 ShineEng,1014f120,ConfigGetIntegerOrDefault,return_verified,Ghidra assembly note at 1014f120: EAX integer return agrees with stored int return
+RendOGL,2000f870,LoadBspFogVolumes,identified,docs/file-formats/SLV.md Fog: derives volume bounds from the first six sides of the brush at SFog +64
+RendOGL,2000fca0,OGLBspModel::LoadBspLightGrid,identified,docs/file-formats/SLV.md Light grid: checks SGridPoints size against eight bytes per sample on a 64 by 64 by 128 lattice
+RendOGL,20010150,LoadBspTextureInfo,identified,docs/file-formats/SLV.md Geometry: expands 76-byte STexInfo to 104 bytes before conversion
+RendOGL,20010890,OGLBspModel::LoadBspLightStyles,identified,docs/file-formats/SLV.md Lightmaps: reads 24-byte SLStyles records and allocates source atlas rectangles
+RendOGL,20010d30,LoadBspSurfaces,identified,docs/file-formats/SLV.md Surfaces: dispatches four surface kinds and selects alternate face geometry using +40
+RendOGL,200123b0,LoadBspSubmodels,identified,docs/file-formats/SLV.md Models: expands SModels bounds by one unit per side
+RendOGL,20012d40,LoadSlvBspModel,identified,docs/file-formats/SLV.md: checks eight-byte SBSP header and selects texture layout by version
+RendOGL,20013120,OGLBspModel::GetBspClusterPvs,identified,docs/file-formats/SLV.md Visibility: uses first offset of each cluster pair or fills PVS with ones
+RendOGL,20013190,OGLBspModel::GetBspClusterPhs,identified,docs/file-formats/SLV.md Visibility: uses second offset of each cluster pair or fills PHS with ones
 RendOGL,2002ba80,OGLRenderElementBase::EmitLightFlareInstance,behavior_understood,docs/file-formats/SLV.md Lamp coronas: 2002bab7 copies compiled position RGB normal and light style from kind 4
 RendOGL,2002bc20,OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible,behavior_understood,docs/file-formats/SLV.md Lamp coronas: clipped centers skip submission and a frame gap resets visibility
 RendOGL,20076e10,OGLLightFlareInstance::ComputeDepthOccludedSpriteColor,behavior_understood,docs/file-formats/SLV.md Lamp coronas: 24-unit depth threshold and scene-time fade
