@@ -930,7 +930,7 @@ register-or-stack,2000ef40,unaff_FS_OFFSET
 register-or-stack,2000efad,unaff_EBP
 register-or-stack,2000eff0,unaff_FS_OFFSET
 register-or-stack,2000f07b,unaff_EBP
-register-or-stack,2000f0d0,extraout_EAX extraout_ECX unaff_FS_OFFSET
+register-or-stack,2000f0d0,extraout_EAX unaff_FS_OFFSET
 register-or-stack,2000f80b,unaff_EBP
 register-or-stack,2000f870,unaff_EBP
 register-or-stack,20010150,unaff_EBP
@@ -960,6 +960,7 @@ register-or-stack,2001ac40,extraout_EAX unaff_FS_OFFSET
 register-or-stack,2001b21d,unaff_EBP
 register-or-stack,2001b260,unaff_FS_OFFSET
 register-or-stack,2001b354,unaff_EBP
+register-or-stack,2001b770,in_stack_0000000c
 register-or-stack,2001cc80,unaff_FS_OFFSET
 register-or-stack,2001db40,unaff_FS_OFFSET
 register-or-stack,2001dd16,unaff_EBP
@@ -987,7 +988,7 @@ register-or-stack,20025c10,unaff_FS_OFFSET
 register-or-stack,20025d6c,unaff_EBP
 register-or-stack,20025dc0,extraout_EAX
 register-or-stack,20025ea8,unaff_EBP
-register-or-stack,20025ee0,unaff_FS_OFFSET
+register-or-stack,20025ee0,unaff_EDI unaff_ESI unaff_FS_OFFSET
 register-or-stack,20026456,unaff_EBP
 register-or-stack,200265a0,unaff_EBP
 register-or-stack,200269b0,extraout_var extraout_var_00 extraout_var_01 extraout_var_02

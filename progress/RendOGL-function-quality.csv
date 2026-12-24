@@ -194,7 +194,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2000eff0,eff0,DestroyModelRegistry,139,unknown,False,True,register-or-stack|undefined-return,unaff_FS_OFFSET
 2000f07b,f07b,Catch@2000f07b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000f08f,f08f,Catch@2000f08f,33,unknown,False,True,decompiler-warning|undefined-return,
-2000f0d0,f0d0,LoadModelAndRelatedLods,1883,unknown,False,True,register-or-stack|structure-access|undefined-return,extraout_EAX extraout_ECX unaff_FS_OFFSET
+2000f0d0,f0d0,LoadModelAndRelatedLods,1883,unknown,False,True,register-or-stack|structure-access|undefined-return,extraout_EAX unaff_FS_OFFSET
 2000f80b,f80b,Catch@2000f80b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2000f81f,f81f,Catch@2000f81f,33,unknown,False,True,decompiler-warning|undefined-return,
 2000f870,f870,LoadBspFogVolumes,1057,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_EBP
@@ -309,7 +309,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2001b5d0,1b5d0,OGLSmdModel::UpdateSmdActionsWithoutEventTimingWrite,103,__thiscall,False,True,,
 2001b640,1b640,OGLSmdModel::ClearSmdActionSlotsByMask,116,__thiscall,False,True,,
 2001b6c0,1b6c0,OGLSmdModel::SetSmdModelActionParameterByName,169,__thiscall,False,True,,
-2001b770,1b770,OGLSmdModel::GetSmdBoneAttachmentWorldPosition,336,__thiscall,False,True,stack-cleanup,
+2001b770,1b770,OGLSmdModel::GetSmdBoneAttachmentWorldPosition,336,__thiscall,False,True,register-or-stack|stack-cleanup,in_stack_0000000c
 2001b8c0,1b8c0,LookupSmdNamedBoneAliasIndex,132,__thiscall,False,True,untyped-this,
 2001b950,1b950,OGLSmdModel::GetSmdBoneBounds,103,__thiscall,False,True,,
 2001b9c0,1b9c0,GetSmdBoneWorldPosition,811,unknown,False,True,decompiler-warning|undefined-return,
@@ -471,7 +471,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20025dc0,25dc0,LoadAndBuildTerrain,232,__fastcall,False,True,register-or-stack,extraout_EAX
 20025ea8,25ea8,Catch@20025ea8,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20025ebc,25ebc,Catch@20025ebc,33,unknown,False,True,decompiler-warning|undefined-return,
-20025ee0,25ee0,OGLTerrain::ParseTerrainParameters,1398,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|structure-access|undefined-return,unaff_FS_OFFSET
+20025ee0,25ee0,OGLTerrain::ParseTerrainParameters,1398,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|structure-access|undefined-return,unaff_EDI unaff_ESI unaff_FS_OFFSET
 20026456,26456,Catch@20026456,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2002646a,2646a,Catch@2002646a,33,unknown,False,True,decompiler-warning|undefined-return,
 200264d0,264d0,GetTArrayCheckedCount,93,__fastcall,False,True,undefined-return,

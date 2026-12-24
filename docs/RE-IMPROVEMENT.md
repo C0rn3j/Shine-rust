@@ -106,10 +106,20 @@ DLLs. Commit between milestones.
 - [x] Verify representative indirect calls in the decompiler after typing
   `ppVtable`/`vtable` on `CEntity`, `CIdealObject`, `OGLRenderElementBase`,
   `OGLModelBase`, and `OGLTextureProcedure` (e.g., `1005fb90`
-  `entity->ppVtable->pfnOnSpawn()`, `10070080` `ppVtable->pfnLinkToWorld()`,
-  and `RendOGL 20013120` `DecompressBspVisibilitySet` recorded in
-  `progress/verified-virtual-calls.csv`). Per-slot function-pointer signatures
-  for non-base overrides remain incremental follow-up work.
+  `entity->ppVtable->pfnOnSpawn(entity)`, `1004b3c0`
+  `ent->ppVtable->pfnSlot68(ent, g_pPush_blocker)`, `1005c590`
+  `this->ppVtable->base.pfnReadFields(this, archive, ...)`, `10070080`
+  `ppVtable->pfnLinkToWorld(pCVar3)`, and `RendOGL 20013120`
+  `DecompressBspVisibilitySet` recorded in
+  `progress/verified-virtual-calls.csv`).
+- [x] Replace `void *` slots in all core vtable structs with verified
+  `__thiscall` `FunctionDefinition` pointers (`119` in `ShineEng.dll` across
+  17 structs + `63` in `RendOGL.dll` across 6 structs = **182** typed virtual
+  method definitions matching verified `RET n` cleanup bytes, zero size drift,
+  zero stale refs). All 8 prior `Type propagation algorithm not settling`
+  warnings in `ShineEng` are resolved; remaining derived-slot wrap warnings
+  in `CS_MGM_*` callers reflect base `CEntity::ppVtable` indexing past
+  `sizeof(CSObjectVtable)`.
 
 ## 3. Shared batch tools
 

@@ -309,7 +309,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 2001b5d0,OGLSmdModel::UpdateSmdActionsWithoutEventTimingWrite,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001b640,OGLSmdModel::ClearSmdActionSlotsByMask,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001b6c0,OGLSmdModel::SetSmdModelActionParameterByName,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-2001b770,OGLSmdModel::GetSmdBoneAttachmentWorldPosition,unclassified,False,unknown,review,stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+2001b770,OGLSmdModel::GetSmdBoneAttachmentWorldPosition,unclassified,False,unknown,review,register-or-stack|stack-cleanup,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001b8c0,LookupSmdNamedBoneAliasIndex,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001b950,OGLSmdModel::GetSmdBoneBounds,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 2001b9c0,GetSmdBoneWorldPosition,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
