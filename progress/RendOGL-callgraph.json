@@ -877,7 +877,7 @@
 {"caller":"20013009","kind":"direct","target":"2008b630","va":"20013025"},
 {"caller":"20013030","kind":"indirect","operand":"CALL dword ptr [ECX + 0x40]","va":"20013049"},
 {"caller":"200130a0","kind":"indirect","operand":"CALL dword ptr [EDX + 0x40]","va":"200130e4"},
-{"caller":"20013120","kind":"indirect","operand":"CALL dword ptr [ESI + 0x68]","va":"20013149"},
+{"caller":"20013120","kind":"virtual","operand":"CALL dword ptr [ESI + 0x68]","reviewed_targets":[{"offset":104,"table":"2008f9c8","target":"200130a0"}],"va":"20013149"},
 {"caller":"20013190","kind":"indirect","operand":"CALL dword ptr [ESI + 0x68]","va":"200131b9"},
 {"caller":"20013200","kind":"indirect","operand":"CALL dword ptr [EDX + 0x8]","va":"20013215"},
 {"caller":"20013230","kind":"direct","target":"2000e370","va":"20013233"},

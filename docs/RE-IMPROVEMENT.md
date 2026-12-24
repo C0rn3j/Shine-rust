@@ -75,17 +75,41 @@ DLLs. Commit between milestones.
   typed class and factory records, references and candidate vtable slots.
 - [x] Export observed parent edges from the selected ShineEng constructor
   sequence via `ExportClassHierarchy.java` and verify the Sonic parent.
-- [ ] Cross-check
+  Extended `ExportAnalysis.java` to decode all 100 `ShineClassHierarchyNode`
+  registrations and all 106 `ShineEntityFactory` registrations (all 206
+  typed in Ghidra and exported in `progress/ShineEng-classes.csv`).
+- [x] Cross-check
   registration metadata, RTTI where available, constructor/destructor vtable
-  writes, allocation sizes and class-size methods.
-- [ ] Map inherited slots, overrides, shared implementations and adjusting
-  thunks. Record evidence for each parent relationship and unresolved slot.
-- [ ] Define base and derived vtable structures with function-pointer types,
-  calling conventions, receiver types, parameter names and return types.
-  Keep slot names generic where overrides serve different purposes.
-- [ ] Verify representative indirect calls in the decompiler. Aim for named
-  methods with the correct arguments instead of `(*ppVtable[0x28])()`.
-  Check other classes using the same base before propagating a type.
+  writes, allocation sizes and class-size methods. Verified 0 RTTI records in
+  either DLL, 96/99 matching factory `operator new()` vs vtable `+0x10`
+  sizes (3 mismatches: `CS_Light_Object` `0x46c`/`0x468`,
+  `CS_Trigger_Gravity_Object` `0x7ac`/`0x7a4`, `CS_ViewVoice_Object`
+  `0x46c`/`0x468`), and resolved the single missing vtable stub (`10006a70`).
+- [x] Map inherited slots, overrides, shared implementations and adjusting
+  thunks. Named and typed all 159 `ShineEng.dll` `.rdata` vtables (160 tables,
+  3,662 slots exported in `progress/ShineEng-vtables.csv`) and all 51
+  `RendOGL.dll` `.rdata` vtables (52 tables, 763 slots exported in
+  `progress/RendOGL-vtables.csv`), fixing the 7 prior `global-prefix` vtable
+  warnings.
+- [x] Define base and derived vtable structures with single-inheritance
+  embedding in `/ghidra-mcp/`: 18 `ShineEng` vtable structs
+  (`CShineObjectVtable` -> `CSObjectVtable` -> `CSMovedObjectVtable` ->
+  `CSBaseSellObjectVtable`/`CSMissileObjectVtable`/`CSBuhhObjectVtable`/
+  `CSBaseItemObjectVtable`/`CSBotObjectVtable`, `CSMovedGeomModelObjectVtable`
+  -> `CSMGMDoorObjectVtable`/`CSMGMCranObjectVtable`, `CIdealExtendedDataVtable`,
+  `CIdealObjectVtable` -> `CIdealInstructionObjectVtable`, `CUIControlVtable`
+  -> `CUIScrollbarVtable`/`CUIWindowVtable`, `CIdealObjectCacheVtable`) and
+  `RendOGL` (`OGLRendererVtable` expanded 70 -> 87 slots / 348B,
+  `OGLRenderElementVtable` -> `OGLCurveRenderElementVtable`,
+  `OGLModelBaseVtable` -> `OGLBspModelVtable`, `OGLTextureProcedureVtable` ->
+  `OGLTextureProcedureExtVtable`).
+- [x] Verify representative indirect calls in the decompiler after typing
+  `ppVtable`/`vtable` on `CEntity`, `CIdealObject`, `OGLRenderElementBase`,
+  `OGLModelBase`, and `OGLTextureProcedure` (e.g., `1005fb90`
+  `entity->ppVtable->pfnOnSpawn()`, `10070080` `ppVtable->pfnLinkToWorld()`,
+  and `RendOGL 20013120` `DecompressBspVisibilitySet` recorded in
+  `progress/verified-virtual-calls.csv`). Per-slot function-pointer signatures
+  for non-base overrides remain incremental follow-up work.
 
 ## 3. Shared batch tools
 

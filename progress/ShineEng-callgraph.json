@@ -9996,7 +9996,7 @@
 {"caller":"10070000","kind":"direct","target":"101122a0","va":"10070005"},
 {"caller":"10070080","kind":"direct","target":"10057040","va":"1007018e"},
 {"caller":"10070080","kind":"indirect","operand":"CALL dword ptr [EDX + 0x98]","va":"100701e9"},
-{"caller":"10070080","kind":"indirect","operand":"CALL dword ptr [EAX + 0xa4]","va":"100701f3"},
+{"caller":"10070080","kind":"virtual","operand":"CALL dword ptr [EAX + 0xa4]","reviewed_targets":[{"offset":164,"table":"10159170","target":"100741c0"}],"va":"100701f3"},
 {"caller":"10070200","kind":"direct","target":"100574e0","va":"10070254"},
 {"caller":"10070260","kind":"indirect","operand":"CALL dword ptr [EDX + 0x54]","va":"100702a8"},
 {"caller":"10070260","kind":"direct","target":"10070330","va":"100702c7"},

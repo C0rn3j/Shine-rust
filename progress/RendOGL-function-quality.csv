@@ -228,8 +228,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20013009,13009,Catch@20013009,33,unknown,False,True,decompiler-warning|undefined-return,
 20013030,13030,OGLBspModel::FindBspLeafContainingPoint,101,__thiscall,False,True,decompiler-warning,
 200130a0,130a0,OGLBspModel::DecompressBspVisibilitySet,127,__thiscall,False,True,,
-20013120,13120,OGLBspModel::GetBspClusterPvs,97,__thiscall,False,True,,
-20013190,13190,OGLBspModel::GetBspClusterPhs,97,__thiscall,False,True,,
+20013120,13120,OGLBspModel::GetBspClusterPvs,97,__thiscall,False,True,structure-access,
+20013190,13190,OGLBspModel::GetBspClusterPhs,97,__thiscall,False,True,structure-access,
 20013200,13200,FreeRendererDynamicArray,35,__fastcall,False,True,,
 20013230,13230,OGLBspModel::DeleteBspModel,30,__thiscall,False,True,,
 20013250,13250,CloneRenderElementType1,152,__fastcall,False,True,,
@@ -471,7 +471,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20025dc0,25dc0,LoadAndBuildTerrain,232,__fastcall,False,True,register-or-stack,extraout_EAX
 20025ea8,25ea8,Catch@20025ea8,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20025ebc,25ebc,Catch@20025ebc,33,unknown,False,True,decompiler-warning|undefined-return,
-20025ee0,25ee0,OGLTerrain::ParseTerrainParameters,1398,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|undefined-return,unaff_FS_OFFSET
+20025ee0,25ee0,OGLTerrain::ParseTerrainParameters,1398,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|structure-access|undefined-return,unaff_FS_OFFSET
 20026456,26456,Catch@20026456,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2002646a,2646a,Catch@2002646a,33,unknown,False,True,decompiler-warning|undefined-return,
 200264d0,264d0,GetTArrayCheckedCount,93,__fastcall,False,True,undefined-return,
@@ -841,8 +841,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 200463a0,463a0,InitializeLightMaterialColors,70,__thiscall,False,True,stack-cleanup|untyped-this,
 200463f0,463f0,InitializeLightMaterialArray,29,__cdecl,False,True,,
 20046410,46410,DestroyLightMaterialArrayAtExit,74,__cdecl,False,True,,
-20046460,46460,SetCachedRendererEffectOverride,33,__fastcall,False,True,structure-access|undefined-return,
-20046490,46490,ClearCachedRendererEffectOverride,38,unknown,False,True,structure-access|undefined-return,
+20046460,46460,SetCachedRendererEffectOverride,33,__fastcall,False,True,undefined-return,
+20046490,46490,ClearCachedRendererEffectOverride,38,unknown,False,True,undefined-return,
 200464c0,464c0,FindOrAddLightMaterial,633,__cdecl,False,True,register-or-stack,unaff_EDI
 20046739,46739,Catch@20046739,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2004674d,4674d,Catch@2004674d,33,unknown,False,True,decompiler-warning|undefined-return,
@@ -1113,7 +1113,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 2005fbe0,5fbe0,UpdateLightmapTextureStyles,2239,__thiscall,False,True,decompiler-warning|untyped-this,
 200604a0,604a0,OGLRenderer::ConfigureAndEnableGlLight,218,__thiscall,False,True,register-or-stack,unaff_EDI
 20060580,60580,OGLRenderer::ApplyOpenGLDynamicLights,456,__thiscall,False,True,,
-20060750,60750,ConfigureOpenGLStateTable,801,unknown,False,True,decompiler-warning|structure-access,
+20060750,60750,ConfigureOpenGLStateTable,801,unknown,False,True,decompiler-warning,
 20060a80,60a80,LogGlAccum,114,__stdcall,False,True,undefined-return,
 20060b10,60b10,LogGlAlphaFunc,135,__stdcall,False,True,undefined-return,
 20060c20,60c20,LogGlBegin,128,__stdcall,False,True,undefined-return,
@@ -1207,14 +1207,14 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 20074260,74260,EndEffectorRenderBuffers,1307,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_FS_OFFSET
 2007477b,7477b,Catch@2007477b,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 2007478f,7478f,Catch@2007478f,59,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
-200747d0,747d0,RenderSortedSurfaceRange,1232,unknown,False,True,register-or-stack|structure-access|undefined-return,unaff_EBX
-20074ca0,74ca0,RenderSortedSurfaceRangeWithTimingLog,1531,unknown,False,True,register-or-stack|structure-access|undefined-return,unaff_EDI
+200747d0,747d0,RenderSortedSurfaceRange,1232,unknown,False,True,register-or-stack|undefined-return,unaff_EBX
+20074ca0,74ca0,RenderSortedSurfaceRangeWithTimingLog,1531,unknown,False,True,register-or-stack|undefined-return,unaff_EDI
 200751d2,751d2,Catch@200751d2,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200751e6,751e6,Catch@200751e6,59,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200752ea,752ea,Catch@200752ea,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 200752fe,752fe,Catch@200752fe,33,unknown,False,True,decompiler-warning|undefined-return,
 20075320,75320,NormalizeVector3ReturnLength,87,__stdcall,False,True,decompiler-warning|stack-cleanup|undefined-return,
-20075380,75380,RenderPortalViewAndSurfaces,457,unknown,False,True,structure-access|undefined-return,
+20075380,75380,RenderPortalViewAndSurfaces,457,unknown,False,True,undefined-return,
 20075534,75534,Catch@20075534,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 20075548,75548,Catch@20075548,33,unknown,False,True,decompiler-warning|undefined-return,
 20075580,75580,OGLRenderer::OpenGLRenderBumpMappedSurface,2420,__thiscall,False,True,decompiler-warning,

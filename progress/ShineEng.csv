@@ -103,6 +103,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 100065b0,65b0,ExitCallback_100065b0,/void,,,unknown,unknown,unknown,,,
 100065c0,65c0,AssaultFlagTouch,/undefined,,"Assault dropped-flag touch handler: Blue (team 1) returns or ignores, Red (team 2) cannot take Blue flag, Blue picks up dropped Red flag (powerup[3]=1e6, teamplay/flagtake.wav, Assault_FlagTaken) or Red returns dropped Red flag (Assault_FlagReturnedBy, temp event 0x54, CtfInitializeTeamFlags).",unknown,unknown,unknown,,,
 100069e0,69e0,AssaultSpawnDroppedFlag,/undefined,,,unknown,unknown,unknown,,,
+10006a70,6a70,SharedNoOpReturn_10006a70,/void,,,unknown,unknown,unknown,,,
 10006a80,6a80,CtfSelectTeamSpawnPoint,/ghidra-mcp/CEntity *,/ghidra-mcp/CEntity * player,,unknown,unknown,unknown,,,
 10006bd0,6bd0,CtfRestoreTeamFlagEntities,/undefined,,,unknown,unknown,unknown,,,
 10006cb0,6cb0,CtfHandleFlagPickupOrCaptureAlternate,/undefined,,,unknown,unknown,unknown,,,

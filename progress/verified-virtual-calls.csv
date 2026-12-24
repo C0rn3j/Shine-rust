@@ -3,3 +3,5 @@ ShineEng,1005e680,1005e6d5,10157914,160,1005e770,Shared projectile touch with Bl
 ShineEng,1005e680,1005e6d5,10157b1c,160,1005fb90,Shared projectile touch with Sonic receiver
 ShineEng,1005fb90,1005fc09,10157db0,128,10061c00,Sonic allocates VolumeBuhh type 0x22 and calls spawn
 ShineEng,10061ae0,10061aef,10157db0,160,10060bf0,VolumeBuhh stage DAMAGE dispatch
+ShineEng,10070080,100701f3,10159170,164,100741c0,CSMGMDoorObject calls ComputeMoverTravelDuration after creating trigger
+RendOGL,20013120,20013149,2008f9c8,104,200130a0,OGLBspModel GetBspClusterPvs calls DecompressBspVisibilitySet

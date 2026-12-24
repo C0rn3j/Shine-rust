@@ -83,7 +83,10 @@ class QualityTests(unittest.TestCase):
             }.items():
                 data["program"] = dict(sha256=qa.PROGRAMS["RendOGL"])
                 (root / f"RendOGL-{kind}.json").write_text(json.dumps(data))
-            with patch.object(qa, "baseline", return_value=old), patch.object(qa, "repository_lines", return_value=[]):
+            empty_calls = root / "empty"
+            empty_calls.touch()
+            with patch.object(qa, "baseline", return_value=old), patch.object(qa, "repository_lines", return_value=[]), \
+                    patch.object(qa, "VIRTUAL_CALLS", empty_calls):
                 result = qa.compare("RendOGL", root, root, "test", [])
             hit, = result["stale"]
             self.assertEqual((hit["program"], hit["key"], hit["kind"]), ("ShineEng", "2", "bookmark"))

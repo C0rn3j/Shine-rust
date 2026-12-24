@@ -550,10 +550,13 @@ decompiler-warning,1005dd10,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1005ddb0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005dfe0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,1005e160,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,1005e2d0,Type propagation algorithm not settling
 decompiler-warning,1005e4b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005e670,Could not recover jumptable at 0x1005e672. Too many branches
 decompiler-warning,1005e670,Treating indirect jump as call
+decompiler-warning,1005e670,Type propagation algorithm not settling
 decompiler-warning,1005e680,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,1005e680,Type propagation algorithm not settling
 decompiler-warning,1005e9e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005ec70,Could not recover jumptable at 0x1005ec8b. Too many branches
 decompiler-warning,1005ec70,Globals starting with '_' overlap smaller symbols at the same address
@@ -566,6 +569,7 @@ decompiler-warning,1005f470,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,1005f470,Treating indirect jump as call
 decompiler-warning,1005f4d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005f5f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,1005f790,Type propagation algorithm not settling
 decompiler-warning,1005f970,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100603b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10060480,Globals starting with '_' overlap smaller symbols at the same address
@@ -573,6 +577,7 @@ decompiler-warning,10060830,Could not recover jumptable at 0x100608ad. Too many 
 decompiler-warning,10060830,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10060830,Treating indirect jump as call
 decompiler-warning,100608c0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,10060a20,Type propagation algorithm not settling
 decompiler-warning,10060bf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10060cb0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10060dc0,Globals starting with '_' overlap smaller symbols at the same address
@@ -581,6 +586,7 @@ decompiler-warning,10060f70,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100615e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100616d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10061ae0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,10061ae0,Type propagation algorithm not settling
 decompiler-warning,10061cc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10061ee0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10062090,Globals starting with '_' overlap smaller symbols at the same address
@@ -810,6 +816,7 @@ decompiler-warning,10071620,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100717f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100719a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10071a20,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,10071b70,Type propagation algorithm not settling
 decompiler-warning,10071c20,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10071c50,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10071ca0,Unknown calling convention -- yet parameter storage is locked
@@ -1082,6 +1089,7 @@ decompiler-warning,10095c20,Unknown calling convention -- yet parameter storage 
 decompiler-warning,10095c40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10095f00,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,10095f20,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,10095f20,Type propagation algorithm not settling
 decompiler-warning,100967b0,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100967d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10096c40,Unknown calling convention -- yet parameter storage is locked
@@ -2369,13 +2377,6 @@ generic-parameter,101315f0,param_5
 generic-parameter,10133ae0,param_1
 generic-parameter,10133ae0,param_2
 generic-parameter,10139b70,param_1
-global-prefix,10157870,g_apBaseSellVtable /undefined *
-global-prefix,10157914,g_apBlasterSellVtable /undefined *
-global-prefix,10157b1c,g_apSonicSellVtable /undefined *
-global-prefix,10157d08,g_apBuhhVtable /undefined *
-global-prefix,10157db0,g_apVolumeBuhhVtable /undefined *
-global-prefix,1015aab8,g_sIdealWorldVtable /undefined *
-global-prefix,1015b3d8,g_sIdealBotObjectVtable /undefined *
 global-prefix,1017a9b0,g_aCtfMainFloatTable /pointer
 global-prefix,1017a9e0,g_aCtfCommanderFloatTable /pointer
 global-prefix,101a33a8,g_flThunder_schedule_times /float[6]
