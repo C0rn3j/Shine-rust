@@ -10,7 +10,7 @@ use crate::renderer::formats::resource::{
     parse_orient_table, parse_poly_blend_spec, parse_sun_flares, parse_tree_spec,
     single_layer_additive_tcmod, surface_detail_texture, wall_effect_spec,
     wall_texture_sequence, OrientBasis, PolyBlendSpec, ShaderColorMode, ShaderWave,
-    TexCoordMod, TexGenMode,
+    TexCoordMod, TexGenMode, WallEffectBlend,
 };
 use crate::renderer::formats::slv::{CollisionData, SlvMetadata};
 use crate::renderer::formats::slv_geometry::LitGeometry;
@@ -1213,6 +1213,14 @@ where
                     }
                 };
                 let texture_id = load_tex(&layer.base_name);
+                // EnvN03 and Env10 also match the generic layer parser. Draw
+                // their chrome once, after the lightmap, via SurfaceOverlay.
+                if layer.tex_gen == TexGenMode::Environment && layer.sequence.is_none()
+                    && overlay.is_some_and(|o| !o.additive && o.texture_id == texture_id
+                        && layer.blend == WallEffectBlend::Alpha(o.alpha))
+                {
+                    continue;
+                }
                 let animation = layer.sequence.as_ref().and_then(|(frames, sec)| {
                     let ids: Vec<u32> = frames.iter().map(|f| load_tex(f)).collect();
                     ids.iter().any(|&id| id != 0).then_some((ids, *sec))

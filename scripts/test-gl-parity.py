@@ -266,7 +266,27 @@ def check_bump_floor_not_black(rgba: bytes, width: int, height: int) -> str | No
     return None
 
 
+def check_catwalk_lighting(rgba: bytes, width: int, height: int) -> str | None:
+    """Check the baked orange hotspot and the chrome pipe at gamma 1."""
+    if width * 3 != height * 4 or width < 160:
+        return None  # The reference crops assume a 4:3 projection.
+
+    def red(x0: int, y0: int, x1: int, y1: int) -> float:
+        xs = range(x0 * width // 640, x1 * width // 640)
+        ys = range(y0 * height // 480, y1 * height // 480)
+        return sum(rgba[(y * width + x) * 4] for y in ys for x in xs) / (len(xs) * len(ys))
+
+    # Original fixed-camera means: 100.5, 60.4 and 85.0 respectively.
+    hot = red(220, 210, 270, 240)
+    outer = red(110, 80, 170, 130)
+    pipe = red(410, 255, 515, 295)
+    if not (90 <= hot <= 112 and hot - outer >= 20 and 75 <= pipe <= 100):
+        return f"Enter catwalk lighting: red means hotspot={hot:.1f}, outer={outer:.1f}, pipe={pipe:.1f}"
+    return None
+
+
 CONTENT_CHECKS = {
+    "catwalk_fire": check_catwalk_lighting,
     "lobby_hell11": check_hell11_screen,
     "lobby_hell13": check_hell13_screen,
     "lobby_monitor": check_monitor_screen,
@@ -297,6 +317,13 @@ SUITES = [
         "spawn_bump:-32,-128,60,180,0,1.0;"
         "lobby_screens:-80,-128,80,150,0,1.0;"
         "main_hall:-250,-800,120,270,0,1.0",
+    ),
+    (
+        "enter_catwalk",
+        "enter",
+        1.0,
+        True,
+        "catwalk_fire:480,900,80,-90,0,1.0",
     ),
     (
         "enter_direct",

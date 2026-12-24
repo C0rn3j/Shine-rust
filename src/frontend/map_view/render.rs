@@ -82,15 +82,10 @@ pub(super) fn collect_stencil_silhouette_edges(
         .collect()
 }
 
-/// Helper for computing per-vertex tangent-space light color `(r, g, b, a)` for the
-/// `GL_DOT3_RGB` + `glBlendFunc(GL_DST_COLOR, GL_SRC_ALPHA)` bump-mapping pass, matching
-/// OG `RendOGL.dll` `OpenGLRenderBumpMappedSurface` (`0x20075580`) and
-/// `OpenGLConfigureBumpCombinerPass` (`0x2006ea10`, default `gl_BumpShadowing == 0`):
-/// - `shadow = clamp(8.0 * L_z, 0.0, 1.0)` (horizon self-shadowing mask)
-/// - `OG factor = clamp(0.5 + shadow * max(0, dot(N_ts, L_ts)), 0.0, 1.0)`
-/// - Blended as `C_dst * (DOT3 + ambient)` with `ambient = min(0.5, max(0.0, 1.0 - shadow * max(0, L_z)))`,
-///   giving exact OG brightness across all orientations (`0.50` back-facing, `0.50 + L_z` for
-///   `0 < L_z <= 0.5`, and `1.00` for flat `L_z > 0.5` surfaces without >1.0 flat overbrightening).
+/// Portable DOT3 approximation of the RendOGL bump pass (0x20075580).
+/// The lightmap already contains the surface lighting. Subtract the flat
+/// normal's DOT3 response from the blend's ambient term so only relief
+/// changes it, even when the bump key light is behind the surface.
 pub(super) fn bump_dot3_vertex_color(
     light_dir: [f32; 3],
     tangent: [f32; 3],
@@ -101,7 +96,7 @@ pub(super) fn bump_dot3_vertex_color(
     let ly = dot3(light_dir, bitangent);
     let lz = dot3(light_dir, normal);
     let shadow = (8.0 * lz).clamp(0.0, 1.0);
-    let ambient = (1.0 - shadow * lz.max(0.0)).clamp(0.0, 0.5);
+    let ambient = 1.0 - (shadow * lz).clamp(0.0, 1.0);
     [
         (lx * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
         (ly * shadow * 0.5 + 0.5).clamp(0.0, 1.0),
@@ -110,9 +105,7 @@ pub(super) fn bump_dot3_vertex_color(
     ]
 }
 
-/// Tangent-space DOT3 bump-mapping pass matching OG `RendOGL.dll`
-/// `OpenGLRenderBumpMappedSurface` (`0x20075580`) and
-/// `OpenGLConfigureBumpCombinerPass` (`0x2006ea10`).
+/// Tangent-space DOT3 bump-mapping pass for both native GL backends.
 fn draw_surface_bump_pass(
     surf: &LoadedSurface,
     indices: &[u32],
@@ -153,7 +146,7 @@ fn draw_surface_bump_pass(
     unsafe {
         glEnable(GL_TEXTURE_2D);
         glBindTexture(GL_TEXTURE_2D, surf.bump_normal_id);
-        // C_out = C_dst * C_src + C_dst * A_src = C_dst * (DOT3 + 0.5).
+        // C_out = C_dst * (DOT3 + ambient).
         glBlendFunc(GL_DST_COLOR, GL_SRC_ALPHA);
         glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_COMBINE);
         glTexEnvi(GL_TEXTURE_ENV, GL_COMBINE_RGB, GL_DOT3_RGB);
@@ -1452,7 +1445,7 @@ impl LoadedMap {
                         // OG RendOGL OpenGLRenderBumpMappedSurface (0x20075580):
                         // runs on Layer 0 immediately after base diffuse, before extra layers,
                         // decals, fog, and lightmap. Disable alpha test because cutout pixels
-                        // are already masked by GL_EQUAL depth and bump uses v_color.a = 0.5.
+                        // are already masked by GL_EQUAL depth and bump uses alpha for blending.
                         if is_cutout {
                             glDisable(GL_ALPHA_TEST);
                         }

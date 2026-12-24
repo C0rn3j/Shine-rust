@@ -62,6 +62,11 @@ impl DemoScore {
     }
 }
 
+// Shipped Shine.ini values, shared by gameplay and headless captures.
+const DEFAULT_LIGHTMAP_SHIFT: u32 = 0;
+const DEFAULT_DETAIL_DISTANCE: f32 = 300.0;
+const DEFAULT_DETAIL_SCALE: f32 = 12.0;
+
 /// Owned SDL3 window and OpenGL context on Linux.
 pub struct Sdl3Window {
     window: *mut c_void,
@@ -320,12 +325,13 @@ impl Sdl3Window {
             let sky_color = [0.0, 0.0, 0.0];
             let sky_always = render_flag("SkyAlways", false);
             let two_part_fog = render_flag("TwoPartFog", false);
-            // ShineNative does not install a Win32 hardware gamma ramp (overbright_bits = 0).
+            // The shipped Shine.ini sets both overbright values to zero. The
+            // renderer's bare cvar default of 2 clips gradients in baked lights.
             let lightmap_shift = toml_cfg
                 .render_ints
                 .get("MapOverbrightBits")
                 .copied()
-                .unwrap_or(2)
+                .unwrap_or(DEFAULT_LIGHTMAP_SHIFT as i32)
                 .clamp(0, 15) as u32;
             let ambient_light_scale = render_f32("AmbientLightScale", 0.5, |v| v.is_finite() && *v >= 0.0);
             let direct_light_scale = render_f32("DirectLightScale", 1.0, |v| v.is_finite() && *v >= 0.0);
@@ -346,8 +352,8 @@ impl Sdl3Window {
             let no_cull = render_flag("NoCull", false);
             let draw_world = render_flag("DrawWorld", true);
             let no_draw = render_flag("NoDraw", false);
-            let detail_distance = 200.0f32;
-            let detail_scale = 8.0f32;
+            let detail_distance = DEFAULT_DETAIL_DISTANCE;
+            let detail_scale = DEFAULT_DETAIL_SCALE;
             let detail_nums = 2u32;
             let game_options = toml_cfg.game_options;
             let skins = parse_skins_ini(&read_bin_file("skins.ini"));
@@ -586,7 +592,7 @@ impl Sdl3Window {
             render_flags.insert(key.to_string(), get(self));
         }
         let mut render_ints = std::collections::BTreeMap::new();
-        if self.lightmap_shift != 2 {
+        if self.lightmap_shift != DEFAULT_LIGHTMAP_SHIFT {
             render_ints.insert("MapOverbrightBits".to_string(), self.lightmap_shift as i32);
         }
         let mut render_floats = std::collections::BTreeMap::new();
@@ -2101,7 +2107,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     upload_rgba_texture_with_options(&tex_dir, name, true, sky_opts).map(|t| t.id)
                 }),
                 0,
-                0,
+                DEFAULT_LIGHTMAP_SHIFT,
             )?;
             map.set_texture_filter_options(true, cfg.mip_mapping, false, false);
 
@@ -2148,8 +2154,8 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                     portals: cfg.portals,
                     portals_recursive: cfg.portals_recursive,
                     detail_textures: cfg.detail_textures,
-                    detail_distance: 300.0,
-                    detail_scale: 12.0,
+                    detail_distance: DEFAULT_DETAIL_DISTANCE,
+                    detail_scale: DEFAULT_DETAIL_SCALE,
                     detail_nums: 2,
                     show_fog: cfg.show_fog,
                     show_weapon: cfg.show_weapon,

@@ -33,15 +33,17 @@
       "rust": [
         "src/renderer/formats/lightmap.rs::convert_static_lightmaps",
         "src/renderer/formats/lightmap.rs::load_static_lightmaps",
+        "src/frontend/sdl3_window/mod.rs::DEFAULT_LIGHTMAP_SHIFT",
         "src/win32_bridge/mod.rs::inspect_slv_for_renderer",
         "src/win32_bridge/wgl_window.rs::draw_slv_preview"
       ],
       "evidence": [
         "src/renderer/formats/lightmap.rs::static_lightmaps_scale_and_swap",
+        "scripts/test-gl-parity.py::check_catwalk_lighting",
         "src/renderer/formats/lightmap.rs::shipped_map_lighting_when_available",
         "docs/OPENGL-STRUCT-RE.md"
       ],
-      "notes": "Default-on experimental SLV preview uploads normal-color SLighting with assumed shift 0 and RGB order; opt out via SHINE_SLV_LIGHTMAP_PREVIEW=0. Partial base textures only; no dynamic styles, debug mode or runtime oracle."
+      "notes": "Native gameplay and snapshots default to shift 0, matching the shipped Shine.ini. Gameplay honors explicit MapOverbrightBits overrides. Enter catwalk captures check the baked gradient; debug modes and general runtime equivalence remain unverified. The separate Win32 preview remains gated by SHINE_SLV_LIGHTMAP_PREVIEW."
     },
     "0x10890": {
       "implementation": "candidate",
@@ -878,6 +880,20 @@
         "src/frontend/map_view/types.rs::fog_orange_pit_alpha_matches_rendogl"
       ],
       "notes": "Partial: renders SurfaceBlend::FogOnly faces with draw_surface_fog_pass under GL_LEQUAL, matching RendOGL appending fog layers onto 0-layer FogOnly effectors."
+    },
+    "0x6ea10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::bump_dot3_vertex_color",
+        "src/frontend/map_view/render.rs::draw_surface_bump_pass"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::bump_normal_map_builder_and_effector_resolution_match_og",
+        "scripts/test-gl-parity.py::check_catwalk_lighting"
+      ],
+      "notes": "Portable DOT3 approximation preserves flat lightmapped surfaces at all key-light angles. Original reference hardware lacked NV_register_combiners, so the NV bump pass itself remains unverified."
     },
     "0x70250": {
       "implementation": "candidate",
