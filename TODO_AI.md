@@ -343,7 +343,7 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x1009ef50` `ASS_R_Carrier` — `eng/bot_logic.rs::ass_carrier_score_delta`
 - [ ] `0x1009f040` `ASS_R_BaseDefender`
 - [x] `0x1009f6d0` `ASS_R_CarrierDefender` — `eng/bot_logic.rs::ass_carrier_defender_enemy_score_delta`
-- [ ] `0x1009f860` `ASS_R_FlagReturn`
+- [x] `0x1009f860` `ASS_R_FlagReturn` — `eng/bot_logic.rs::ass_flag_return_score_delta`
 - [ ] `0x1009fba0` `ASS_S_Carrier`
 - [ ] `0x1009fc90` `ASS_S_UpdateSoldier`
 

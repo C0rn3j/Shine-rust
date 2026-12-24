@@ -2809,6 +2809,69 @@ pub fn ass_carrier_defender_enemy_score_delta(
     )
 }
 
+/// Evaluates `AICallback_ASS_R_FlagReturn` (`0x1009f860`).
+///
+/// Covers `sent_type == 1` (enemy flag carrier/target), `sent_type == 2` (walk/navigation),
+/// and `sent_type == 6` (item/dropped flag pickup) branches.
+#[allow(clippy::too_many_arguments)]
+pub fn ass_flag_return_score_delta(
+    sent_type: i32,
+    sent_subtype: i32,
+    overlay_mode_active: bool,
+    is_main_objective: bool,
+    is_fighting_pros: bool,
+    nav_stuck: bool,
+    carrying_target_flag: bool,
+    matches_assigned_enemy: bool,
+    is_own_dropped_flag: bool,
+    is_enemy_flag_on_stand: bool,
+) -> f32 {
+    let mut delta = 0.0;
+    match sent_type {
+        1 => {
+            if carrying_target_flag && sent_subtype == 3 {
+                delta += 4800.0;
+            } else {
+                delta -= 1100.0;
+            }
+            if is_fighting_pros && matches_assigned_enemy {
+                delta += if nav_stuck { 400.0 } else { -4000.0 };
+            }
+            if !nav_stuck {
+                delta += if matches_assigned_enemy { 800.0 } else { -800.0 };
+            }
+        }
+        2 => {
+            if overlay_mode_active {
+                delta -= 3100.0;
+            }
+            if is_main_objective {
+                delta -= if nav_stuck { 300.0 } else { 1100.0 };
+            }
+            if is_fighting_pros {
+                delta -= if nav_stuck { 400.0 } else { 1400.0 };
+            }
+        }
+        6 => {
+            if overlay_mode_active {
+                if is_enemy_flag_on_stand {
+                    delta -= 3100.0;
+                } else if matches_assigned_enemy {
+                    if is_fighting_pros && !nav_stuck {
+                        delta -= 5400.0;
+                    } else if is_own_dropped_flag {
+                        delta += 15400.0;
+                    } else {
+                        delta -= 14000.0;
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+    delta
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -2845,6 +2908,24 @@ mod tests {
         assert_eq!(super::ass_carrier_score_delta(6, 0, 2), 800.0);
         assert_eq!(super::ass_carrier_score_delta(4, 0, 2), 0.0);
         assert_eq!(super::ass_carrier_defender_enemy_score_delta(3, true, true, true), 1200.0);
+
+        // AICallback_ASS_R_FlagReturn (0x1009f860)
+        assert_eq!(
+            super::ass_flag_return_score_delta(1, 3, false, false, false, false, true, true, false, false),
+            5600.0
+        );
+        assert_eq!(
+            super::ass_flag_return_score_delta(2, 0, true, true, true, false, false, false, false, false),
+            -5600.0
+        );
+        assert_eq!(
+            super::ass_flag_return_score_delta(6, 0, true, false, false, false, false, true, true, false),
+            15400.0
+        );
+        assert_eq!(
+            super::ass_flag_return_score_delta(6, 0, true, false, true, false, false, true, false, false),
+            -5400.0
+        );
     }
 
     #[test]
