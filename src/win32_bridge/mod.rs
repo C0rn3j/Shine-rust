@@ -7013,6 +7013,72 @@ unsafe fn install_gl_extensions_fix(renderer: Handle) -> Result<(), String> {
     Ok(())
 }
 
+unsafe fn install_bump_guard(renderer: Handle) -> Result<(), String> {
+    verify_renderer(renderer)?;
+    let base = renderer.cast::<u8>();
+    let site = base.add(0x7284b);
+    let expected = [0x8b, 0x47, 0x04, 0x83, 0xf8, 0x03, 0x75, 0x0b];
+    if std::slice::from_raw_parts(site, expected.len()) != expected {
+        return Err("renderer bump dispatch instructions differ from baseline".into());
+    }
+    // EffectorDrawCb_20072800 dispatches texture_layer_count == 3 straight to
+    // OpenGLRenderBumpMappedSurface even when OGL_FEATURE_BUMP_DOT3 (0x2) is off
+    // (e.g. NV_register_combiners=1 with UseBumpmap=0) and g_apBump_tangent_light_vecs[0]
+    // is NULL, causing an access violation at 0x20075bcd. Fall back to the single-texture
+    // path (layer 0) when bump mapping is disabled or its tangent buffers are unallocated.
+    let bridge = VirtualAlloc(ptr::null_mut(), 64, 0x3000, 0x40).cast::<u8>();
+    if bridge.is_null() {
+        return Err(format!("renderer bump guard bridge allocation failed: {}", GetLastError()));
+    }
+    let bump_vecs0 = base.add(0x4ff560) as u32;
+    let mut code = vec![
+        0x8b, 0x47, 0x04,                   // 0x00: mov eax, [edi + 4]
+        0x83, 0xf8, 0x03,                   // 0x03: cmp eax, 3
+        0x75, 0x17,                         // 0x06: jne not_bump (0x1f)
+        0xf6, 0x86, 0x00, 0x43, 0x00, 0x00, 0x02, // 0x08: test byte ptr [esi + 0x4300], 2
+        0x74, 0x13,                         // 0x0f: jz fallback_single (0x24)
+        0x83, 0x3d,                         // 0x11: cmp dword ptr [g_apBump_tangent_light_vecs], 0
+    ];
+    code.extend_from_slice(&bump_vecs0.to_le_bytes());
+    code.extend_from_slice(&[
+        0x00,                               // (imm8 0)
+        0x74, 0x0a,                         // 0x18: jz fallback_single (0x24)
+        0xe9,                               // 0x1a: jmp bump_path (base + 0x72853)
+    ]);
+    let bump_jmp_end = code.len() + 4;
+    code.extend_from_slice(&(base.add(0x72853) as u32).wrapping_sub(bridge.add(bump_jmp_end) as u32).to_le_bytes());
+    code.push(0xe9);                        // 0x1f: not_bump: jmp dual_tex_check (base + 0x7285e)
+    let dual_jmp_end = code.len() + 4;
+    code.extend_from_slice(&(base.add(0x7285e) as u32).wrapping_sub(bridge.add(dual_jmp_end) as u32).to_le_bytes());
+    code.push(0xe9);                        // 0x24: fallback_single: jmp single_tex (base + 0x7286e)
+    let single_jmp_end = code.len() + 4;
+    code.extend_from_slice(&(base.add(0x7286e) as u32).wrapping_sub(bridge.add(single_jmp_end) as u32).to_le_bytes());
+    debug_assert_eq!(code.len(), 0x29);
+
+    ptr::copy_nonoverlapping(code.as_ptr(), bridge, code.len());
+    let mut old = 0;
+    if VirtualProtect(bridge.cast(), code.len(), 0x20, &mut old) == 0
+        || FlushInstructionCache(GetCurrentProcess(), bridge.cast(), code.len()) == 0
+    {
+        return Err(format!("renderer bump guard bridge setup failed: {}", GetLastError()));
+    }
+    if VirtualProtect(site.cast(), 6, 0x40, &mut old) == 0 {
+        return Err(format!("renderer bump guard protection failed: {}", GetLastError()));
+    }
+    let mut patch = [0xe9, 0, 0, 0, 0, 0x90];
+    patch[1..5].copy_from_slice(&(bridge as u32).wrapping_sub(site.add(5) as u32).to_le_bytes());
+    ptr::copy_nonoverlapping(patch.as_ptr(), site, patch.len());
+    let mut ignored = 0;
+    if VirtualProtect(site.cast(), 6, old, &mut ignored) == 0
+        || FlushInstructionCache(GetCurrentProcess(), site.cast(), 6) == 0
+    {
+        log("fatal: could not finalize renderer bump guard fix");
+        std::process::exit(1);
+    }
+    log("RendOGL bump mapping null guard installed");
+    Ok(())
+}
+
 unsafe fn install_master_host_patch(engine: Handle) -> Result<(), String> {
     use shine_launcher::engine::network::{master_host_patch, DEFAULT_MASTER_HOST, LEGACY_MASTER_HOST};
     verify_engine(engine)?;
@@ -8010,10 +8076,11 @@ pub fn main() {
         let fix_gl_extensions = !rust_renderer && replacement_enabled("SHINE_FIX_GL_EXTENSIONS");
         let fix_sparks_page = !rust_renderer && replacement_enabled("SHINE_FIX_SPARKS_DEP");
         let fix_water_source = !rust_renderer && replacement_enabled("SHINE_FIX_WATER_SOURCE");
+        let fix_bump_guard = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_GUARD");
         if rust_renderer {
             log("experimental Rust renderer selected; original renderer fixes skipped");
         }
-        if fix_gl_extensions || fix_sparks_page || fix_water_source {
+        if fix_gl_extensions || fix_sparks_page || fix_water_source || fix_bump_guard {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
@@ -8034,6 +8101,11 @@ pub fn main() {
                         log(&format!("RendOGL water source null guard not installed: {}; original renderer remains active", error));
                     }
                 }
+                if fix_bump_guard {
+                    if let Err(error) = install_bump_guard(renderer) {
+                        log(&format!("RendOGL bump mapping null guard not installed: {}; original renderer remains active", error));
+                    }
+                }
             }
             SetLastError(saved_error);
         }
@@ -8045,6 +8117,9 @@ pub fn main() {
         }
         if !fix_water_source {
             log("RendOGL water source null guard disabled");
+        }
+        if !fix_bump_guard {
+            log("RendOGL bump mapping null guard disabled");
         }
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if std::env::var_os("SHINE_TEST_DEBUG_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {
