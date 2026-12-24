@@ -980,6 +980,10 @@ impl LoadedMap {
                     continue;
                 }
                 let (variants, max_ttl) = match imp.weapon_idx {
+                    // Bullet hitscan weapons (Pistol, MachineGun, Shotgun, Rifle) all emit
+                    // SNAP_EVENT_BULLET_MARK (0x18 -> 5 in 0x1011b060); do not let Rifle's
+                    // cyan color [0.35, 0.85, 1.0] fall through into the plasma branch.
+                    Some(0 | 1 | 2 | 4) => (&self.impact_anims.smoke, 0.35f32),
                     Some(6) if !self.impact_anims.hb_exp.is_empty() => (&self.impact_anims.hb_exp, 0.45f32),
                     Some(5) if !self.impact_anims.rocket_exp.is_empty() => (&self.impact_anims.rocket_exp, 0.45f32),
                     Some(3) if !self.impact_anims.grenade_exp.is_empty() => (&self.impact_anims.grenade_exp, 0.45f32),
