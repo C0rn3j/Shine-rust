@@ -1261,7 +1261,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1004bb30,4bb30,EntityMoveTrajectoryWithCollision,929,__cdecl,False,True,decompiler-warning,
 1004bee0,4bee0,EntityMoveAttachedChildren,911,__stdcall,False,True,register-or-stack,extraout_EAX
 1004c270,4c270,EntityMovePhysicsIterative,873,__stdcall,False,True,decompiler-warning|structure-access,
-1004c5e0,4c5e0,EntityStepPushAndRotatePhysics,3845,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|structure-access|untyped-this,in_stack_00000024 in_stack_00000028 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000068 in_stack_0000006c in_stack_00000070 in_stack_00000074 in_stack_00000078 in_stack_0000007c in_stack_00000080 in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_0000009c in_stack_000000a0 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000dc in_stack_000000e0 in_stack_000000e8 in_stack_00001c6c in_stack_00001c70 in_stack_00001c74 in_stack_00001c78 in_stack_00001c7c
+1004c5e0,4c5e0,EntityStepPushAndRotatePhysics,3845,__thiscall,False,True,decompiler-warning|generic-parameter|register-or-stack|shared-stack-slot|untyped-this,in_stack_00000024 in_stack_00000028 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000068 in_stack_0000006c in_stack_00000070 in_stack_00000074 in_stack_00000078 in_stack_0000007c in_stack_00000080 in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_0000009c in_stack_000000a0 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000dc in_stack_000000e0 in_stack_000000e8 in_stack_00001c6c in_stack_00001c70 in_stack_00001c74 in_stack_00001c78 in_stack_00001c7c
 1004d4f0,4d4f0,EntityRunRotatingMovement,91,__stdcall,False,True,register-or-stack|structure-access,extraout_var
 1004d550,4d550,EntityApplyScaledGravityToPhysicsVelocity,35,__stdcall,False,True,generic-parameter,
 1004d580,4d580,ServerUpdateClientButtonState,83,__stdcall,False,True,,
@@ -1787,7 +1787,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10062df0,62df0,RegisterCSPowerupItemObjectMetadata,21,__cdecl,False,True,,
 10062e10,62e10,RegisterExitCallback_10062e20,12,__cdecl,False,True,,
 10062e20,62e20,ExitCallback_10062e20,31,__cdecl,False,True,,
-10062e40,62e40,SpawnItemEntityWithWaypointLink,496,__fastcall,False,True,decompiler-warning|structure-access,
+10062e40,62e40,SpawnItemEntityWithWaypointLink,496,__fastcall,False,True,decompiler-warning,
 10063030,63030,PickupOrActivateItemEntityWrapper,23,__thiscall,False,True,untyped-this,
 10063050,63050,CreateRegisteredAmmoBullets,155,__cdecl,False,True,generic-parameter,
 10063100,63100,RegisterEntityClass_ammo_bullets,35,__cdecl,False,True,,
@@ -1935,7 +1935,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10065c70,65c70,CSMedicalPackObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|untyped-this,
 10065c90,65c90,CSMedicalPackObjectDestruct,11,unknown,False,True,undefined-return,
 10065ca0,65ca0,TryPickupDefaultItemByEntity,236,__thiscall,False,True,untyped-this,
-10065d90,65d90,SpawnMedipackItemEntityWithWaypointLink,494,__fastcall,False,True,decompiler-warning|structure-access,
+10065d90,65d90,SpawnMedipackItemEntityWithWaypointLink,494,__fastcall,False,True,decompiler-warning,
 10065f80,65f80,CreateRegisteredWeaponPlasmagun,155,__cdecl,False,True,generic-parameter,
 10066030,66030,RegisterEntityClass_weapon_plasmagun,35,__cdecl,False,True,,
 10066060,66060,RegisterExitCallback_10066070,12,__cdecl,False,True,,
@@ -2050,7 +2050,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10068570,68570,ComputeRotatedEntityVectorsAndAngles,784,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
 10068880,68880,ComputeRotatedBasisAndWrapAngles,665,__thiscall,False,True,decompiler-warning|generic-parameter|untyped-this,
 10068b20,68b20,ServerObjectBakeRotationIntoBaseAngles,446,__fastcall,False,True,decompiler-warning|generic-parameter,
-10068ce0,68ce0,CEntity::ServerObjectUpdateAnglesFromAxisRotation,414,__thiscall,False,True,decompiler-warning|structure-access,
+10068ce0,68ce0,CSMovedObject::ServerObjectUpdateAnglesFromAxisRotation,414,__thiscall,False,True,decompiler-warning,
 10068e80,68e80,ClearEntityPhysicsVector4CC,17,__thiscall,False,True,untyped-this,
 10068ea0,68ea0,CreateRegisteredAcarLanding,155,__cdecl,False,True,generic-parameter,
 10068f50,68f50,RegisterEntityClass_acar_landing,35,__cdecl,False,True,,
@@ -2346,7 +2346,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006d8a0,6d8a0,PrintPausizeObjectFieldDescriptors,49,__thiscall,False,True,untyped-this,
 1006d8e0,6d8e0,DeletingDestructCSMGMCranObject,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
 1006d900,6d900,CSMovedGeomModelObject::DestructCSMGMCranObject,11,__thiscall,False,True,,
-1006d910,6d910,KranObjectSpawn,316,__fastcall,False,True,decompiler-warning|generic-parameter|structure-access,
+1006d910,6d910,KranObjectSpawn,316,__fastcall,False,True,decompiler-warning|generic-parameter,
 1006da50,6da50,CEntity::ResetKranEntityWhenInactive,48,__thiscall,False,True,,
 1006da80,6da80,ResetKranStateFlags,19,__thiscall,False,True,untyped-this,
 1006daa0,6daa0,KranObjectAdvanceState,552,__fastcall,False,True,decompiler-warning|generic-parameter,
@@ -3902,7 +3902,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100e79a0,e79a0,DeletingDestructIdealObjectType5,30,__thiscall,False,True,untyped-this,
 100e79c0,e79c0,DestructIdealObjectType5,101,__fastcall,False,True,,
 100e7a30,e7a30,UpdateIdealObjectCachedScore,1078,__thiscall,False,True,decompiler-warning|untyped-this,
-100e7e70,e7e70,CopyIdealObjectFieldIfSameType,146,__thiscall,False,True,structure-access|untyped-this,
+100e7e70,e7e70,CopyIdealObjectFieldIfSameType,146,__thiscall,False,True,untyped-this,
 100e7f10,e7f10,ParseIdealObjectRecalcFlagsKey,47,__thiscall,False,True,untyped-this,
 100e7f40,e7f40,DestroyOwnedIdealObjectAndUnlink,112,__fastcall,False,True,,
 100e7fb0,e7fb0,Catch@100e7fb0,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP

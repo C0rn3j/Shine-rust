@@ -1225,7 +1225,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101582e8,g_sCSMedicalPackObjectVtable,116,1015835c,15835c,10064730,ActivateBaseItemOnSpawn,void __thiscall ActivateBaseItemOnSpawn(void * this),False
 101582e8,g_sCSMedicalPackObjectVtable,120,10158360,158360,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 101582e8,g_sCSMedicalPackObjectVtable,124,10158364,158364,10064370,ItemHandleTouch,"void __thiscall ItemHandleTouch(void * this, int param_1, int param_2, int param_3)",False
-101582e8,g_sCSMedicalPackObjectVtable,128,10158368,158368,10065d90,SpawnMedipackItemEntityWithWaypointLink,void __fastcall SpawnMedipackItemEntityWithWaypointLink(CEntity * entity),False
+101582e8,g_sCSMedicalPackObjectVtable,128,10158368,158368,10065d90,SpawnMedipackItemEntityWithWaypointLink,void __fastcall SpawnMedipackItemEntityWithWaypointLink(CSMedicalPackObject * entity),False
 101582e8,g_sCSMedicalPackObjectVtable,132,1015836c,15836c,10064410,InvokeEntitySlot10064410,void __fastcall InvokeEntitySlot10064410(CEntity * entity),False
 101582e8,g_sCSMedicalPackObjectVtable,136,10158370,158370,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 101582e8,g_sCSMedicalPackObjectVtable,140,10158374,158374,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -2082,7 +2082,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015908c,g_sCSMGMCranObjectVtable,116,10159100,159100,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
 1015908c,g_sCSMGMCranObjectVtable,120,10159104,159104,1006da50,CEntity::ResetKranEntityWhenInactive,"void __thiscall ResetKranEntityWhenInactive(CEntity * this, CEntity * other, CEntity * activator)",False
 1015908c,g_sCSMGMCranObjectVtable,124,10159108,159108,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-1015908c,g_sCSMGMCranObjectVtable,128,1015910c,15910c,1006d910,KranObjectSpawn,void __fastcall KranObjectSpawn(CEntity * param_1),False
+1015908c,g_sCSMGMCranObjectVtable,128,1015910c,15910c,1006d910,KranObjectSpawn,void __fastcall KranObjectSpawn(CSMGMCranObject * param_1),False
 1015908c,g_sCSMGMCranObjectVtable,132,10159110,159110,1006daa0,KranObjectAdvanceState,void __fastcall KranObjectAdvanceState(int * param_1),False
 1015908c,g_sCSMGMCranObjectVtable,136,10159114,159114,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 1015908c,g_sCSMGMCranObjectVtable,140,10159118,159118,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -2705,7 +2705,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ac44,g_sCIdealCircumstanceObjectVtable,92,1015aca0,15aca0,100e7830,ResolveIdealObjectNOfPointsRefs,void __cdecl ResolveIdealObjectNOfPointsRefs(void),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,96,1015aca4,15aca4,100e7950,InvokeIdealObjectSlot34IfNonNull,"void __thiscall InvokeIdealObjectSlot34IfNonNull(void * this, CIdealObject * other)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,100,1015aca8,15aca8,100e8500,ClearIdealObjectReference100e8500,"void __thiscall ClearIdealObjectReference100e8500(void * this, CIdealObject * other)",False
-1015ac44,g_sCIdealCircumstanceObjectVtable,104,1015acac,15acac,100e7e70,CopyIdealObjectFieldIfSameType,"void __thiscall CopyIdealObjectFieldIfSameType(void * this, CIdealObject * other)",False
+1015ac44,g_sCIdealCircumstanceObjectVtable,104,1015acac,15acac,100e7e70,CopyIdealObjectFieldIfSameType,"void __thiscall CopyIdealObjectFieldIfSameType(void * this, CIdealCircumstance * other)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,108,1015acb0,15acb0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015ac44,g_sCIdealCircumstanceObjectVtable,112,1015acb4,15acb4,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,116,1015acb8,15acb8,100ed800,ApplyIdealObjectNamedFloatsFromList,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)",False
