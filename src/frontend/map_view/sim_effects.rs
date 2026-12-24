@@ -676,9 +676,10 @@ impl LoadedMap {
             }
             let dir = [dx / len, dy / len, dz / len];
             // Matches ClientSpawnRandomCurvedSpriteAndMark (0x10017ef0):
-            // P1 = impact + (muzzle - impact) * 0.5, P2 = impact + (muzzle - impact) * 0.25.
+            // P1 = start + dir * (len * 0.5) (_DAT_10156454),
+            // P2 = start + dir * (len * 0.25) (_DAT_10156440).
             let p1 = [pos[0] + dir[0] * (len * 0.5), pos[1] + dir[1] * (len * 0.5), pos[2] + dir[2] * (len * 0.5)];
-            let p2 = [pos[0] + dir[0] * (len * 0.75), pos[1] + dir[1] * (len * 0.75), pos[2] + dir[2] * (len * 0.75)];
+            let p2 = [pos[0] + dir[0] * (len * 0.25), pos[1] + dir[1] * (len * 0.25), pos[2] + dir[2] * (len * 0.25)];
             let ref_up = if dir[2].abs() < 0.9 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
             let rx = dir[1] * ref_up[2] - dir[2] * ref_up[1];
             let ry = dir[2] * ref_up[0] - dir[0] * ref_up[2];

@@ -979,6 +979,11 @@ impl LoadedMap {
                     }
                     continue;
                 }
+                if imp.weapon_idx == Some(7) {
+                    // Elektra (0x10017ef0) renders only the PulserRibbon curved sprite and
+                    // bullet-hole decal (no plasma burst on impact).
+                    continue;
+                }
                 let (variants, max_ttl) = match imp.weapon_idx {
                     // Bullet hitscan weapons (Pistol, MachineGun, Shotgun, Rifle) all emit
                     // SNAP_EVENT_BULLET_MARK (0x18 -> 5 in 0x1011b060); do not let Rifle's
@@ -4279,7 +4284,9 @@ impl LoadedMap {
                     for (c_idx, c) in curved.iter().enumerate() {
                         let age = (time_sec - c.start_time).clamp(0.0, c.duration);
                         let frac = (age / c.duration).clamp(0.0, 1.0);
-                        let disp = age + 0.5 * age * age;
+                        // PulserRibbon passes NULL accel_a/accel_b (0x10017ef0); control points
+                        // move at constant velocity v1/v2 (no 0.5 * age^2 acceleration term).
+                        let disp = age;
                         let c1 = [c.p1[0] + c.v1[0] * disp, c.p1[1] + c.v1[1] * disp, c.p1[2] + c.v1[2] * disp];
                         let c2 = [c.p2[0] + c.v2[0] * disp, c.p2[1] + c.v2[1] * disp, c.p2[2] + c.v2[2] * disp];
                         let half_w = (c.radius + c.radius_rate * age) * 0.5;
