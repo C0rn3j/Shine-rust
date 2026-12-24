@@ -1077,7 +1077,6 @@ register-or-stack,2005613c,unaff_EBP
 register-or-stack,2005691f,unaff_EBP
 register-or-stack,20056960,unaff_FS_OFFSET
 register-or-stack,20056a24,unaff_EBP
-register-or-stack,20056b90,unaff_EDI
 register-or-stack,20056f20,unaff_FS_OFFSET
 register-or-stack,20056fec,unaff_EBP
 register-or-stack,20057030,unaff_FS_OFFSET
@@ -1121,25 +1120,20 @@ register-or-stack,20070250,extraout_ST0 extraout_ST0_00 extraout_ST1 extraout_ST
 register-or-stack,20071d40,unaff_EBP unaff_EBX
 register-or-stack,20072930,unaff_EDI
 register-or-stack,20072c20,unaff_EDI
-register-or-stack,20073200,extraout_ECX unaff_EDI
+register-or-stack,20073200,extraout_ECX
 register-or-stack,20073ce0,unaff_FS_OFFSET
 register-or-stack,20074226,unaff_EBP
 register-or-stack,20074260,unaff_FS_OFFSET
 register-or-stack,2007477b,unaff_EBP
 register-or-stack,2007478f,unaff_EBP
-register-or-stack,200747d0,unaff_EBX
-register-or-stack,20074ca0,unaff_EDI
 register-or-stack,200751d2,unaff_EBP
 register-or-stack,200751e6,unaff_EBP
 register-or-stack,200752ea,unaff_EBP
 register-or-stack,20075534,unaff_EBP
-register-or-stack,200769d0,unaff_EBP unaff_EDI
-register-or-stack,20076d10,unaff_EDI
 register-or-stack,20077100,unaff_EBP unaff_ESI
 register-or-stack,200772e0,unaff_EDI unaff_ESI
 register-or-stack,20077f10,unaff_ESI unaff_retaddr
 register-or-stack,200782c0,unaff_EBP unaff_EBX unaff_ESI
-register-or-stack,20079850,unaff_EDI
 register-or-stack,20079f90,unaff_FS_OFFSET
 register-or-stack,2007a091,unaff_EBP
 register-or-stack,2007a0f0,unaff_FS_OFFSET
@@ -1167,8 +1161,6 @@ register-or-stack,200802f0,unaff_retaddr
 register-or-stack,20080740,unaff_FS_OFFSET
 register-or-stack,20080a89,unaff_EBP
 register-or-stack,20080ad0,extraout_ECX
-register-or-stack,20080c80,in_stack_00000009
-register-or-stack,20080f50,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02 extraout_ECX_03 unaff_EDI
 register-or-stack,20081d74,unaff_EBP
 register-or-stack,20081db0,unaff_FS_OFFSET
 register-or-stack,2008215b,unaff_EBP
@@ -1449,32 +1441,13 @@ shared-stack-slot,200772e0,stack[-104] local fVar14:/float@2007749f; local fVar1
 shared-stack-slot,200772e0,stack[-124] local fVar10:/float@20077939; local fVar9:/float@20077782
 shared-stack-slot,200772e0,stack[-128] local fVar7:/float@20077557; local fVar8:/float@20077d34
 shared-stack-slot,200782c0,stack[-128] local fVar14:/float@200785a3; local fVar15:/float@20078a24; local fVar16:/float@2007912c
-shared-stack-slot,20080f50,stack[-12] local uVar6:/uint@20080f89; local uVar7:/undefined4@200810a9
+shared-stack-slot,20080f50,stack[-12] local uVar5:/uint@20080f89; local uVar6:/undefined4@200810a9
 stack-cleanup,20014150,"void __thiscall ApplySmdMaterialSelections(OGLSmdModel * this, OGLSceneRenderEntry * entry) expected 4 at 200143aa: RET 0x8"
-stack-cleanup,20016940,undefined __stdcall SetMatrix4x4IdentitySmd(undefined4 matrix) expected 4 at 20016961: RET
-stack-cleanup,20016970,"undefined __stdcall MultiplyMatrix4x4TranslationSmd(undefined4 matrix, undefined4 translation) expected 8 at 200169d0: RET"
-stack-cleanup,200169e0,"undefined __stdcall MultiplyMatrix4x4RotateX_Smd(undefined4 matrix, undefined4 angle) expected 8 at 20016a4c: RET"
-stack-cleanup,20016a50,"undefined __stdcall MultiplyMatrix4x4RotateY_Smd(undefined4 matrix, undefined4 angle) expected 8 at 20016abe: RET"
-stack-cleanup,20016ac0,"undefined __stdcall MultiplyMatrix4x4RotateZ_Smd(undefined4 matrix, undefined4 angle) expected 8 at 20016b2c: RET"
-stack-cleanup,20016b30,"undefined __stdcall ExtractMatrix4x4AffineColumnsSmd(undefined4 affine_out, undefined4 matrix) expected 8 at 20016b7e: RET"
 stack-cleanup,20018e30,void __fastcall CullSmdBonesAndAssignFog(OGLSmdModel * model) expected 0 at 20018e9b: RET 0x4
 stack-cleanup,20018e30,void __fastcall CullSmdBonesAndAssignFog(OGLSmdModel * model) expected 0 at 200192cb: RET 0x4
-stack-cleanup,20019a70,"undefined __stdcall ExpandAffine12ToMatrix4x4(undefined4 affine, undefined4 matrix_out) expected 8 at 20019ad2: RET"
-stack-cleanup,20019ae0,"undefined __stdcall MultiplyAffine12Transforms(undefined4 left, undefined4 right, undefined4 result) expected 12 at 20019ba4: RET"
-stack-cleanup,2001a620,"undefined __stdcall TransformPointMatrix4x4Smd(undefined4 matrix, undefined4 point, undefined4 result) expected 12 at 2001a67b: RET"
-stack-cleanup,2001a680,"undefined __stdcall TransformPointAffine12Smd(undefined4 affine, undefined4 point, undefined4 result) expected 12 at 2001a6db: RET"
-stack-cleanup,2001c8c0,"undefined __stdcall QueuePackedRenderEntry(undefined4 render_element, undefined4 render_index, undefined4 key_source, undefined4 key_flags) expected 16 at 2001c900: RET"
-stack-cleanup,2001caa0,undefined __stdcall ConvertSmdVectorCoordinates(undefined4 vector) expected 4 at 2001caba: RET
-stack-cleanup,2001cac0,undefined __stdcall NegateVector3XZ(undefined4 vector) expected 4 at 2001cad8: RET
-stack-cleanup,2001cae0,"undefined __stdcall OrderVector3Bounds(undefined4 minimum, undefined4 maximum) expected 8 at 2001cb0d: RET"
 stack-cleanup,2001dd60,"void __thiscall InterpolateSmdRootTranslation(OGLSmdAnimationResource * this, OGLSmdBoneTrack * track, float current_time) expected 8 at 2001dde0: RET 0xc"
 stack-cleanup,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2) expected 8 at 2002019a: RET 0xc"
 stack-cleanup,200200c0,"undefined __thiscall LoadSmaBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 key_index, undefined4 param_2) expected 8 at 20020252: RET 0xc"
-stack-cleanup,20021b70,"undefined __stdcall MultiplyMatrix4x4Procedural(undefined4 result, undefined4 left, undefined4 right) expected 12 at 20021bed: RET"
-stack-cleanup,200228d0,"undefined __stdcall ScaleVector3Procedural(undefined4 vector, undefined4 scale, undefined4 result) expected 12 at 200228f4: RET"
-stack-cleanup,20027800,"void __stdcall BuildTerrainCollisionEdgePlane(int * plane_index_out, OGLTerrainCollisionMesh * collision_mesh, OGLTerrainCollisionFace * face, float * edge_start, float * edge_end) expected 20 at 20027918: RET"
-stack-cleanup,2002d060,"void __stdcall AdvanceParticleMotion(OGLParticle * particle, OGLParticleMotionConfig * stage_config) expected 8 at 2002d373: RET"
-stack-cleanup,2002d380,"void __stdcall ApplyParticleMovementStages(OGLParticle * particle, OGLParticleMotionConfig * stage_config) expected 8 at 2002d48e: RET"
 stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f83c: RET 0xc"
 stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f863: RET 0xc"
 stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f8aa: RET 0xc"
@@ -1483,10 +1456,8 @@ stack-cleanup,2002f950,"void __thiscall EmitSpriteQuadVertices(OGLPolyBlendRende
 stack-cleanup,20038780,"int __cdecl EffectorIndexScriptDeclarations(void * script_index, char * text, int file_index) expected 0 at 20038844: RET 0x8"
 stack-cleanup,200389d0,"int __cdecl EffectorScanAndReadScriptFiles(void * script_index, char * directory, int is_hardware) expected 0 at 200389fc: RET 0x8"
 stack-cleanup,200389d0,"int __cdecl EffectorScanAndReadScriptFiles(void * script_index, char * directory, int is_hardware) expected 0 at 20038d3d: RET 0x8"
-stack-cleanup,20038d40,void __cdecl EffectorsLoadScriptDirectory(int is_hardware) expected 0 at 20039020: RET 0x4
 stack-cleanup,20039570,"int __cdecl ParseEffectorScriptNameList(void * out_list, char * script_text) expected 0 at 20039633: RET 0x4"
 stack-cleanup,20039570,"int __cdecl ParseEffectorScriptNameList(void * out_list, char * script_text) expected 0 at 200396b2: RET 0x4"
-stack-cleanup,20039a10,"int __cdecl ParseEffectorWaveform(OGLEffectorWaveform * waveform, byte allow_default) expected 0 at 20039bc9: RET 0x8"
 stack-cleanup,20039bf0,"void __stdcall ParseEffectorVertexDeform(OGLEffector * effector, char * deform_type) expected 8 at 20039d8d: RET 0xc"
 stack-cleanup,20039bf0,"void __stdcall ParseEffectorVertexDeform(OGLEffector * effector, char * deform_type) expected 8 at 20039db5: RET 0xc"
 stack-cleanup,20039dc0,int __cdecl EffectorCompileLightStyle(OGLEffector * effector) expected 0 at 20039e70: RET 0xc
@@ -1495,82 +1466,7 @@ stack-cleanup,2003a3a0,int __cdecl EffectorCompileMaterial(OGLEffector * effecto
 stack-cleanup,2003a3a0,int __cdecl EffectorCompileMaterial(OGLEffector * effector) expected 0 at 2003a7ca: RET 0xc
 stack-cleanup,2003ab10,int __cdecl EffectorCompileParams(OGLEffector * effector) expected 0 at 2003bbbc: RET 0x8
 stack-cleanup,2003ab10,int __cdecl EffectorCompileParams(OGLEffector * effector) expected 0 at 2003bbd4: RET 0x8
-stack-cleanup,20041cb0,undefined __stdcall FindLastForwardSlashBasename(undefined4 path) expected 4 at 20041ccc: RET
-stack-cleanup,20041d90,"undefined __stdcall AppendExtensionIfMissing(undefined4 path, undefined4 suffix) expected 8 at 20041def: RET"
-stack-cleanup,20041df0,undefined __stdcall GetFileLengthPreservePosition(undefined4 file) expected 4 at 20041e24: RET
-stack-cleanup,20043ec0,"void __stdcall ApplyPositionWaveToTexcoords(OGLTexCoordModTurbulence * modifier, int texcoord_set) expected 8 at 20043f8c: RET"
-stack-cleanup,20044090,"undefined __stdcall OffsetVertexTexcoords(undefined4 offset, undefined4 texcoord_set) expected 8 at 200440e9: RET"
-stack-cleanup,20044670,"void __stdcall GenerateFogVertexTexcoords(float * output_texcoords, int output_stride) expected 8 at 200448fb: RET"
-stack-cleanup,200460b0,void __cdecl QueueLightmapIfStylesChanged(OGLBspSurfaceLightmap * pSurface) expected 0 at 200461ac: RET 0x4
-stack-cleanup,200461b0,void __cdecl ResetLightmapStylesAndRefresh(OGLLightmapRefreshFlags dwFlags) expected 0 at 20046396: RET 0x4
 stack-cleanup,200463a0,"void __thiscall InitializeLightMaterialColors(void * this, float * pMaterialColors) expected 4 at 200463e5: RET"
-stack-cleanup,20048100,"void __cdecl SubmitBspLeafSurfacesWithLightMask(OGLBspTraversalNode * pLeaf, uint dwLightMask) expected 0 at 20048179: RET 0x8"
-stack-cleanup,20049140,"undefined __stdcall TransformPointToClipCoordinates(undefined4 point, undefined4 modelview_matrix, undefined4 projection_matrix, undefined4 view_out, undefined4 clip_out) expected 20 at 200491b7: RET"
-stack-cleanup,200491c0,"undefined __stdcall ProjectClipPointToViewport(undefined4 clip, undefined4 param_2, undefined4 normalized_out, undefined4 viewport_out) expected 16 at 20049289: RET"
-stack-cleanup,2004c860,"undefined __stdcall SortRenderKeyPointerPairs(OGLRenderKeyPointerPair * pairs, undefined4 count) expected 8 at 2004c9f6: RET"
-stack-cleanup,2004f260,"undefined __stdcall InitializeCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer, undefined4 input_file) expected 8 at 2004f2ce: RET"
-stack-cleanup,2004f2d0,undefined __stdcall FlushCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer) expected 4 at 2004f327: RET
-stack-cleanup,20052060,"undefined __stdcall TextureShaderLexerCreateBuffer(undefined4 input_stream, undefined4 buffer_size) expected 8 at 2005213e: RET"
-stack-cleanup,20052140,undefined __stdcall TextureShaderLexerFlushBuffer(OGLTextureShaderLexerBuffer * buffer) expected 4 at 20052197: RET
-stack-cleanup,20056280,void __cdecl DrawDynamicLightDebugMarker(OGLDynamicLight * pLight) expected 0 at 200563a3: RET 0x4
-stack-cleanup,20056ef0,"void __thiscall BindTexture2DCached(OGLRenderer * this, OGLRenderer * renderer, uint texture_handle) expected 8 at 20056f1a: RET 0x4"
-stack-cleanup,200599d0,"undefined __stdcall ReadFromSharedImageMemoryCursor(undefined4 byte_count, undefined4 destination) expected 8 at 20059a00: RET"
-stack-cleanup,20059d20,undefined __stdcall GenerateNormalizationCubeMap(undefined4 face_size) expected 4 at 20059f99: RET
-stack-cleanup,2006bf10,"undefined __stdcall GenerateOpaqueRgbaTexturePixels(undefined4 param_1, undefined4 width, undefined4 height) expected 12 at 2006c09b: RET"
-stack-cleanup,2006f980,void __stdcall BeginEffectorRenderBuffers(OGLEffector * effector) expected 4 at 2006fbb1: RET
-stack-cleanup,20071cf0,"undefined __stdcall TransformSkyLocalPointToWorld(undefined4 local_point, undefined4 world_point_out) expected 8 at 20071d3c: RET"
-stack-cleanup,20072600,void __stdcall DrawEffectorLayerIndexedStrips(OGLEffectorLayer * layer) expected 4 at 20072659: RET
-stack-cleanup,20072600,void __stdcall DrawEffectorLayerIndexedStrips(OGLEffectorLayer * layer) expected 4 at 200726e2: RET
-stack-cleanup,200726f0,void __stdcall DrawEffectorLayerIndexedTriangles(OGLEffectorLayer * layer) expected 4 at 200727be: RET
-stack-cleanup,200726f0,void __stdcall DrawEffectorLayerIndexedTriangles(OGLEffectorLayer * layer) expected 4 at 200727e3: RET
-stack-cleanup,20072c20,"undefined __stdcall EmitTriangleIndicesAsStrips(undefined4 indices, undefined4 emit_index) expected 8 at 20072ce3: RET"
-stack-cleanup,20073030,"void __thiscall SelectOpenGLTextureUnitCached(OGLRenderer * this, OGLRenderer * renderer, int texture_unit) expected 8 at 20073067: RET 0x4"
-stack-cleanup,20073030,"void __thiscall SelectOpenGLTextureUnitCached(OGLRenderer * this, OGLRenderer * renderer, int texture_unit) expected 8 at 20073080: RET 0x4"
-stack-cleanup,20075320,undefined __stdcall NormalizeVector3ReturnLength(undefined4 vector) expected 4 at 20075359: RET
-stack-cleanup,20075320,undefined __stdcall NormalizeVector3ReturnLength(undefined4 vector) expected 4 at 20075376: RET
-stack-cleanup,2007c9b0,"void __stdcall UploadRgbaTextureWithMipmaps(uint target, int * pixels, int width, int height, int internal_format, OGLTextureInfo * texture_info) expected 24 at 2007cd0d: RET"
-stack-cleanup,2007cd10,"void __stdcall UpdateRgbaTextureWithMipmaps(byte * pixels, int width, int height) expected 12 at 2007ce8c: RET"
-stack-cleanup,2007ce90,"void __stdcall DownsampleIndexedTextureInPlace(OGLTextureInfo * texture_info, byte * pixels, int width, int height) expected 16 at 2007cfd5: RET"
-stack-cleanup,2007cfe0,"undefined __stdcall UploadIndexedTextureWithMipmaps(undefined4 target, OGLTextureInfo * texture_info, undefined4 pixels, undefined4 update_existing) expected 16 at 2007d0b3: RET"
-stack-cleanup,2007d230,"OGLTextureInfo * __stdcall FindOrAllocateTextureInfo(char * name, int requested_index, int variant_key, char * resolved_path_out) expected 16 at 2007d4f8: RET"
-stack-cleanup,2007d230,"OGLTextureInfo * __stdcall FindOrAllocateTextureInfo(char * name, int requested_index, int variant_key, char * resolved_path_out) expected 16 at 2007d691: RET"
-stack-cleanup,2007f510,"byte * __stdcall ConvertImageToTexturePayload(OGLImage * image, byte * texture_metadata, uint * payload_size_out) expected 12 at 2007f81f: RET"
-stack-cleanup,2007f510,"byte * __stdcall ConvertImageToTexturePayload(OGLImage * image, byte * texture_metadata, uint * payload_size_out) expected 12 at 2007f973: RET"
-stack-cleanup,20080460,undefined __stdcall BindGlobalTexture2DCached(undefined4 texture_handle) expected 4 at 20080493: RET
-stack-cleanup,200804a0,undefined __stdcall SetSecondTextureUnitEnabled(undefined4 enabled) expected 4 at 20080504: RET
-stack-cleanup,200804a0,undefined __stdcall SetSecondTextureUnitEnabled(undefined4 enabled) expected 4 at 20080577: RET
-stack-cleanup,20080580,undefined __stdcall SelectGlobalTextureUnitCached(undefined4 unit) expected 4 at 200805c1: RET
-stack-cleanup,20080580,undefined __stdcall SelectGlobalTextureUnitCached(undefined4 unit) expected 4 at 200805d8: RET
-stack-cleanup,200805e0,"void __thiscall SetTextureFilterByName(OGLRenderer * this, OGLRenderer * renderer, char * filter_name) expected 8 at 20080628: RET 0x4"
-stack-cleanup,200805e0,"void __thiscall SetTextureFilterByName(OGLRenderer * this, OGLRenderer * renderer, char * filter_name) expected 8 at 20080737: RET 0x4"
-stack-cleanup,20080ad0,"void __thiscall InitializeDefaultAndFogTextures(OGLRenderer * this, OGLRenderer * renderer) expected 4 at 20080c0a: RET"
-stack-cleanup,20080c80,"void __thiscall SetTextureEnvironmentModeCached(OGLRenderer * this, OGLRenderer * renderer, char env_mode, int texture_unit) expected 12 at 20080e73: RET 0x8"
-stack-cleanup,20082e00,"undefined __stdcall ComputeDxtSurfaceDataSize(OGLDdsSurfaceDesc2 * surface, undefined4 format_flags) expected 8 at 20082e2f: RET"
-stack-cleanup,20082e30,undefined __stdcall ComputeDecodedSurfaceRgbaSize(OGLDdsSurfaceDesc2 * surface) expected 4 at 20082e3e: RET
-stack-cleanup,200833c0,"undefined __stdcall BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out) expected 8 at 200834de: RET"
-stack-cleanup,200833c0,"undefined __stdcall BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out) expected 8 at 2008351b: RET"
-stack-cleanup,20083520,"undefined __stdcall BuildDxtInterpolatedAlphaPalette(undefined4 alpha_endpoints, undefined4 palette_out) expected 8 at 200835aa: RET"
-stack-cleanup,20083520,"undefined __stdcall BuildDxtInterpolatedAlphaPalette(undefined4 alpha_endpoints, undefined4 palette_out) expected 8 at 20083602: RET"
-stack-cleanup,200838f0,"undefined __stdcall SkipScriptWhitespaceAndDelimiters(undefined4 cursor, undefined4 delimiters) expected 8 at 2008392f: RET"
-stack-cleanup,20085100,undefined __stdcall OpenDefaultShineResourceFallback(undefined4 base_path) expected 4 at 20085177: RET
-stack-cleanup,200866d0,undefined __stdcall LoadImageFromFilePath(undefined4 path) expected 4 at 200866ed: RET
-stack-cleanup,200866d0,undefined __stdcall LoadImageFromFilePath(undefined4 path) expected 4 at 20086726: RET
-stack-cleanup,20086730,undefined __stdcall LoadImageFromFileStream(undefined4 file) expected 4 at 20086783: RET
-stack-cleanup,20086790,"undefined __stdcall LoadImageFromMemoryByFormatProbe(undefined4 data, undefined4 data_length) expected 8 at 200869d1: RET"
-stack-cleanup,20086790,"undefined __stdcall LoadImageFromMemoryByFormatProbe(undefined4 data, undefined4 data_length) expected 8 at 200869e2: RET"
-stack-cleanup,20086a80,"undefined __stdcall AccumulateRgb565ColorHistogram(undefined4 pixels, undefined4 param_2, undefined4 param_3) expected 12 at 20086b0f: RET"
-stack-cleanup,20086a80,"undefined __stdcall AccumulateRgb565ColorHistogram(undefined4 pixels, undefined4 param_2, undefined4 param_3) expected 12 at 20086b54: RET"
-stack-cleanup,20086b60,"undefined __stdcall BuildPaletteByHistogramBoxSplitting(undefined4 palette_out, undefined4 palette_count_inout, undefined4 reserve_transparent_index) expected 12 at 2008783b: RET"
-stack-cleanup,20088080,"undefined __stdcall MapPixelsToQuantizedPalette(undefined4 pixels, undefined4 pixel_count, undefined4 indices_out, undefined4 transparent_color) expected 16 at 20088252: RET"
-stack-cleanup,20088080,"undefined __stdcall MapPixelsToQuantizedPalette(undefined4 pixels, undefined4 pixel_count, undefined4 indices_out, undefined4 transparent_color) expected 16 at 2008828f: RET"
-stack-cleanup,20088c80,"undefined __stdcall ReadTargaHeader(undefined4 cursor, OGLTargaHeaderDecoded * header_out) expected 8 at 20088d65: RET"
-stack-cleanup,20088d70,"undefined __stdcall ReadTargaPaletteColor(undefined4 cursor, undefined4 color_out, undefined4 bits_per_entry) expected 12 at 20088db6: RET"
-stack-cleanup,20088d70,"undefined __stdcall ReadTargaPaletteColor(undefined4 cursor, undefined4 color_out, undefined4 bits_per_entry) expected 12 at 20088e3b: RET"
-stack-cleanup,2008ac70,"undefined __stdcall BuildPaletteNearestColorLookup(undefined4 palette_size, undefined4 palette_rgba, undefined1 param_3, undefined1 param_4, undefined1 param_5, undefined4 param_6, undefined4 param_7) expected 28 at 2008af7f: RET"
-stack-cleanup,2008b5e0,"undefined __stdcall InitializePaletteDistanceGrid(undefined4 distances, undefined4 param_2, undefined4 param_3, undefined4 param_4) expected 16 at 2008b5fd: RET"
-stack-cleanup,2008b63c,undefined __stdcall MsvcRegisterOnExitCallback(undefined4 callback) expected 4 at 2008b650: RET
-stack-cleanup,2008b63c,undefined __stdcall MsvcRegisterOnExitCallback(undefined4 callback) expected 4 at 2008b667: RET
-stack-cleanup,2008b9ba,"undefined __stdcall DllDisableThreadNotificationsOnAttach(undefined4 module, undefined4 reason) expected 8 at 2008b9d7: RET 0xc"
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4260 width=1 size=1228
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4261 width=1 size=1228
 structure-access,20002b80,20002c0b /ghidra-mcp/OGLSparksProcedure offset=4262 width=1 size=1228
@@ -1730,7 +1626,6 @@ structure-access,20070250,2007078f /ghidra-mcp/OGLFontGlyphMetricRaw offset=100 
 structure-access,20070250,200707b0 /ghidra-mcp/OGLFontGlyphMetricRaw offset=108 width=4 size=8
 structure-access,20076f50,20077044 /ghidra-mcp/OGLParticleMotionConfig offset=312 width=4 size=288
 structure-access,2007c2d0,2007c2fe /ghidra-mcp/OGLAllocatorVtable offset=16 width=4 size=12
-structure-access,20080ad0,20080b9a /ghidra-mcp/OGLRenderer offset=-1 width=1 size=19652
 structure-access,20083750,200837b0 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20083750,20083845 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20084af0,20084c26 /ghidra-mcp/OGLNamedColor offset=20 width=4 size=20
@@ -1885,12 +1780,12 @@ undefined-return,200161b2,undefined Catch@200161b2()
 undefined-return,200161c6,undefined Catch@200161c6()
 undefined-return,20016888,undefined Catch@20016888()
 undefined-return,2001689c,undefined Catch@2001689c()
-undefined-return,20016940,undefined __stdcall SetMatrix4x4IdentitySmd(undefined4 matrix)
-undefined-return,20016970,"undefined __stdcall MultiplyMatrix4x4TranslationSmd(undefined4 matrix, undefined4 translation)"
-undefined-return,200169e0,"undefined __stdcall MultiplyMatrix4x4RotateX_Smd(undefined4 matrix, undefined4 angle)"
-undefined-return,20016a50,"undefined __stdcall MultiplyMatrix4x4RotateY_Smd(undefined4 matrix, undefined4 angle)"
-undefined-return,20016ac0,"undefined __stdcall MultiplyMatrix4x4RotateZ_Smd(undefined4 matrix, undefined4 angle)"
-undefined-return,20016b30,"undefined __stdcall ExtractMatrix4x4AffineColumnsSmd(undefined4 affine_out, undefined4 matrix)"
+undefined-return,20016940,undefined __cdecl SetMatrix4x4IdentitySmd(undefined4 matrix)
+undefined-return,20016970,"undefined __cdecl MultiplyMatrix4x4TranslationSmd(undefined4 matrix, undefined4 translation)"
+undefined-return,200169e0,"undefined __cdecl MultiplyMatrix4x4RotateX_Smd(undefined4 matrix, undefined4 angle)"
+undefined-return,20016a50,"undefined __cdecl MultiplyMatrix4x4RotateY_Smd(undefined4 matrix, undefined4 angle)"
+undefined-return,20016ac0,"undefined __cdecl MultiplyMatrix4x4RotateZ_Smd(undefined4 matrix, undefined4 angle)"
+undefined-return,20016b30,"undefined __cdecl ExtractMatrix4x4AffineColumnsSmd(undefined4 affine_out, undefined4 matrix)"
 undefined-return,20017093,undefined Catch@20017093()
 undefined-return,200170a7,undefined Catch@200170a7()
 undefined-return,20017720,undefined Catch@20017720()
@@ -1899,10 +1794,10 @@ undefined-return,20017760,undefined __fastcall ReleaseSmdBoneRenderData(undefine
 undefined-return,200186e0,"undefined __thiscall UpdateSmdBoneHierarchyTransforms(void * this, OGLSmdBoneLink * bone_link, undefined4 param_2)"
 undefined-return,200192d0,undefined DrawModelStatusOverlay()
 undefined-return,200194e0,undefined ResetSmdRenderElementBaseVtable()
-undefined-return,20019a70,"undefined __stdcall ExpandAffine12ToMatrix4x4(undefined4 affine, undefined4 matrix_out)"
-undefined-return,20019ae0,"undefined __stdcall MultiplyAffine12Transforms(undefined4 left, undefined4 right, undefined4 result)"
-undefined-return,2001a620,"undefined __stdcall TransformPointMatrix4x4Smd(undefined4 matrix, undefined4 point, undefined4 result)"
-undefined-return,2001a680,"undefined __stdcall TransformPointAffine12Smd(undefined4 affine, undefined4 point, undefined4 result)"
+undefined-return,20019a70,"undefined __cdecl ExpandAffine12ToMatrix4x4(undefined4 affine, undefined4 matrix_out)"
+undefined-return,20019ae0,"undefined __cdecl MultiplyAffine12Transforms(undefined4 left, undefined4 right, undefined4 result)"
+undefined-return,2001a620,"undefined __cdecl TransformPointMatrix4x4Smd(undefined4 matrix, undefined4 point, undefined4 result)"
+undefined-return,2001a680,"undefined __cdecl TransformPointAffine12Smd(undefined4 affine, undefined4 point, undefined4 result)"
 undefined-return,2001ac40,undefined UpdateAndQueueSmdModel()
 undefined-return,2001b21d,undefined Catch@2001b21d()
 undefined-return,2001b231,undefined Catch@2001b231()
@@ -1919,7 +1814,7 @@ undefined-return,2001c7f0,undefined __fastcall ReallocateTArrayStride12(undefine
 undefined-return,2001c820,undefined __fastcall InitializeSmdRenderElementBase(undefined4 element)
 undefined-return,2001c840,"undefined __thiscall GrowTArrayStride4Count(void * this, undefined4 additional_count)"
 undefined-return,2001c890,undefined __fastcall ReallocateTArrayStride2(undefined4 array)
-undefined-return,2001c8c0,"undefined __stdcall QueuePackedRenderEntry(undefined4 render_element, undefined4 render_index, undefined4 key_source, undefined4 key_flags)"
+undefined-return,2001c8c0,"undefined __cdecl QueuePackedRenderEntry(undefined4 render_element, undefined4 render_index, undefined4 key_source, undefined4 key_flags)"
 undefined-return,2001c910,undefined __fastcall ReallocateTArrayStride32(undefined4 array)
 undefined-return,2001c940,undefined __fastcall ReallocateTArrayStride8(undefined4 array)
 undefined-return,2001c970,undefined __fastcall ReallocateTArrayStride4(undefined4 array)
@@ -1928,9 +1823,9 @@ undefined-return,2001c9d0,"undefined __thiscall GrowTArrayStride14Count(void * t
 undefined-return,2001ca20,undefined __fastcall ReallocateTArrayStride68(undefined4 array)
 undefined-return,2001ca50,undefined DeleteSmdRenderElementBase()
 undefined-return,2001ca70,undefined MsvcConstructArrayUnchecked()
-undefined-return,2001caa0,undefined __stdcall ConvertSmdVectorCoordinates(undefined4 vector)
-undefined-return,2001cac0,undefined __stdcall NegateVector3XZ(undefined4 vector)
-undefined-return,2001cae0,"undefined __stdcall OrderVector3Bounds(undefined4 minimum, undefined4 maximum)"
+undefined-return,2001caa0,undefined __cdecl ConvertSmdVectorCoordinates(undefined4 vector)
+undefined-return,2001cac0,undefined __cdecl NegateVector3XZ(undefined4 vector)
+undefined-return,2001cae0,"undefined __cdecl OrderVector3Bounds(undefined4 minimum, undefined4 maximum)"
 undefined-return,2001cb20,"undefined __stdcall QueueSmdBoneSelectedRenderEntry(undefined4 bone, undefined4 render_index, undefined4 geometry_bone)"
 undefined-return,2001cc80,undefined __fastcall DestroySmdAnimationActions(undefined4 actions)
 undefined-return,2001d000,"undefined __thiscall ParseSmdBoneKeyFrame(OGLSmdAnimationResource * this, undefined4 track, undefined4 param_2, undefined1 frame_index)"
@@ -1953,7 +1848,7 @@ undefined-return,20021950,undefined QuaternionToMatrix4x4Procedural()
 undefined-return,20021a70,undefined __fastcall DestroyProceduralMeshBranch(undefined4 branch)
 undefined-return,20021ac0,undefined __fastcall Vector3LengthProcedural(undefined4 vector)
 undefined-return,20021af0,undefined SetMatrix4x4Words()
-undefined-return,20021b70,"undefined __stdcall MultiplyMatrix4x4Procedural(undefined4 result, undefined4 left, undefined4 right)"
+undefined-return,20021b70,"undefined __cdecl MultiplyMatrix4x4Procedural(undefined4 result, undefined4 left, undefined4 right)"
 undefined-return,20021bf0,"undefined __thiscall InitializeProceduralCircularMesh(void * this, undefined4 param_1, undefined4 segments)"
 undefined-return,20021cf0,undefined DeleteProceduralCircularMesh()
 undefined-return,20021d10,"undefined __thiscall AppendProceduralMeshVertex(void * this, undefined4 normal, undefined4 param_2, undefined4 texcoord, undefined4 position)"
@@ -1969,7 +1864,7 @@ undefined-return,20022750,undefined AppendTArrayStride8TwoWordsProcedural()
 undefined-return,200227b0,"undefined __thiscall GrowTArrayStride12Count(void * this, undefined4 additional_count)"
 undefined-return,20022800,"undefined __thiscall GrowTArrayStride8Count(void * this, undefined4 additional_count)"
 undefined-return,20022870,undefined TransformPointMatrix4x4Procedural()
-undefined-return,200228d0,"undefined __stdcall ScaleVector3Procedural(undefined4 vector, undefined4 scale, undefined4 result)"
+undefined-return,200228d0,"undefined __cdecl ScaleVector3Procedural(undefined4 vector, undefined4 scale, undefined4 result)"
 undefined-return,20022900,undefined __fastcall NextProceduralRandomFraction(undefined4 state)
 undefined-return,20022980,undefined InitializeProceduralBranchObject()
 undefined-return,20022a70,undefined VirtualForwardSlot14()
@@ -2199,15 +2094,15 @@ undefined-return,20041b5a,undefined Catch@20041b5a()
 undefined-return,20041b80,"undefined __thiscall AppendUninitializedArrayByStride(void * this, undefined4 count, undefined4 param_2)"
 undefined-return,20041c7a,undefined Catch@20041c7a()
 undefined-return,20041c8e,undefined Catch@20041c8e()
-undefined-return,20041cb0,undefined __stdcall FindLastForwardSlashBasename(undefined4 path)
+undefined-return,20041cb0,undefined __cdecl FindLastForwardSlashBasename(undefined4 path)
 undefined-return,20041d00,undefined FormatIntoSharedStringBuffer()
 undefined-return,20041d50,undefined CopyPathBeforeExtensionLikeDot()
-undefined-return,20041d90,"undefined __stdcall AppendExtensionIfMissing(undefined4 path, undefined4 suffix)"
-undefined-return,20041df0,undefined __stdcall GetFileLengthPreservePosition(undefined4 file)
+undefined-return,20041d90,"undefined __cdecl AppendExtensionIfMissing(undefined4 path, undefined4 suffix)"
+undefined-return,20041df0,undefined __cdecl GetFileLengthPreservePosition(undefined4 file)
 undefined-return,20043800,undefined ApplyVertexWaveDeformPosition()
 undefined-return,20043a70,undefined DeformVerticesFromCenter()
 undefined-return,20043bc0,undefined ComputeEnvironmentMapTexcoords()
-undefined-return,20044090,"undefined __stdcall OffsetVertexTexcoords(undefined4 offset, undefined4 texcoord_set)"
+undefined-return,20044090,"undefined __cdecl OffsetVertexTexcoords(undefined4 offset, undefined4 texcoord_set)"
 undefined-return,200440f0,undefined RotateVertexTexcoords()
 undefined-return,20044410,undefined ComputeBatchVertexFogFactors()
 undefined-return,20044900,undefined LookupFogFactor()
@@ -2233,8 +2128,8 @@ undefined-return,20048720,undefined UpdateBspPotentialVisibility()
 undefined-return,200489f0,undefined OccludeBspWorld()
 undefined-return,20048c40,undefined CollectVisibleWorldAndSceneItems()
 undefined-return,20048dd0,undefined BuildViewFrustumSidePlanes()
-undefined-return,20049140,"undefined __stdcall TransformPointToClipCoordinates(undefined4 point, undefined4 modelview_matrix, undefined4 projection_matrix, undefined4 view_out, undefined4 clip_out)"
-undefined-return,200491c0,"undefined __stdcall ProjectClipPointToViewport(undefined4 clip, undefined4 param_2, undefined4 normalized_out, undefined4 viewport_out)"
+undefined-return,20049140,"undefined __cdecl TransformPointToClipCoordinates(undefined4 point, undefined4 modelview_matrix, undefined4 projection_matrix, undefined4 view_out, undefined4 clip_out)"
+undefined-return,200491c0,"undefined __cdecl ProjectClipPointToViewport(undefined4 clip, undefined4 param_2, undefined4 normalized_out, undefined4 viewport_out)"
 undefined-return,20049d80,undefined GetWindowsGLInitializedFlag()
 undefined-return,20049d90,undefined LoadModelByNameWithInvertedFlag()
 undefined-return,20049de5,undefined Catch@20049de5()
@@ -2264,7 +2159,7 @@ undefined-return,2004c220,undefined DrawEchoReplyOverlay()
 undefined-return,2004c2b0,"undefined __stdcall ParseNamedEffectorScriptFromRegistry(undefined4 name, undefined4 category)"
 undefined-return,2004c450,undefined FinalizeEffectorRenderLayersVirtual()
 undefined-return,2004c4f0,undefined FindOrCreateNamedTextureProcedureVirtual()
-undefined-return,2004c860,"undefined __stdcall SortRenderKeyPointerPairs(OGLRenderKeyPointerPair * pairs, undefined4 count)"
+undefined-return,2004c860,"undefined __cdecl SortRenderKeyPointerPairs(OGLRenderKeyPointerPair * pairs, undefined4 count)"
 undefined-return,2004ca00,undefined InitializeRenderElementBase()
 undefined-return,2004ca70,"undefined __stdcall AverageCurveVertexComponents(undefined4 left, undefined4 right, undefined4 result)"
 undefined-return,2004cb20,"undefined __stdcall TransposeCurveGrid65Stride(undefined4 width, undefined4 height, undefined4 grid)"
@@ -2276,15 +2171,15 @@ undefined-return,2004db10,undefined LexNvRegisterCombinerScript()
 undefined-return,2004ede0,undefined RefillCombinerLexerBuffer()
 undefined-return,2004f150,undefined RecomputeCombinerLexerState()
 undefined-return,2004f230,undefined LoadCurrentCombinerLexerBufferState()
-undefined-return,2004f260,"undefined __stdcall InitializeCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer, undefined4 input_file)"
-undefined-return,2004f2d0,undefined __stdcall FlushCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer)
+undefined-return,2004f260,"undefined __cdecl InitializeCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer, undefined4 input_file)"
+undefined-return,2004f2d0,undefined __cdecl FlushCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer)
 undefined-return,2004f330,undefined ParseNvRegisterCombinerScript()
 undefined-return,20050fd0,undefined TextureShaderLexerNextToken()
 undefined-return,20051be0,undefined TextureShaderLexerRefillBuffer()
 undefined-return,20051f50,undefined TextureShaderLexerRecoverPreviousState()
 undefined-return,20052030,undefined TextureShaderLexerLoadBufferState()
-undefined-return,20052060,"undefined __stdcall TextureShaderLexerCreateBuffer(undefined4 input_stream, undefined4 buffer_size)"
-undefined-return,20052140,undefined __stdcall TextureShaderLexerFlushBuffer(OGLTextureShaderLexerBuffer * buffer)
+undefined-return,20052060,"undefined __cdecl TextureShaderLexerCreateBuffer(undefined4 input_stream, undefined4 buffer_size)"
+undefined-return,20052140,undefined __cdecl TextureShaderLexerFlushBuffer(OGLTextureShaderLexerBuffer * buffer)
 undefined-return,200521a0,undefined SetTextureShaderLexerInput()
 undefined-return,200521b0,undefined ParseNvTextureShaderScript()
 undefined-return,20053360,undefined NvShaderScriptCb_20053360()
@@ -2399,9 +2294,9 @@ undefined-return,20058f80,undefined ParseHardwareEffectorSection()
 undefined-return,2005928c,undefined Catch@2005928c()
 undefined-return,200592a0,undefined Catch@200592a0()
 undefined-return,200592e0,undefined DeleteTextureLayer()
-undefined-return,200599d0,"undefined __stdcall ReadFromSharedImageMemoryCursor(undefined4 byte_count, undefined4 destination)"
+undefined-return,200599d0,"undefined __cdecl ReadFromSharedImageMemoryCursor(undefined4 byte_count, undefined4 destination)"
 undefined-return,20059ca0,undefined __stdcall GetOpenGLErrorString(undefined4 error_code)
-undefined-return,20059d20,undefined __stdcall GenerateNormalizationCubeMap(undefined4 face_size)
+undefined-return,20059d20,undefined __cdecl GenerateNormalizationCubeMap(undefined4 face_size)
 undefined-return,20059fc0,undefined UnloadOpenGLLibrariesAndClearFunctions()
 undefined-return,2005ac90,undefined __fastcall LoadOpenGLDriverLibraries(OGLRenderer * param_1)
 undefined-return,2005ae1f,undefined Catch@2005ae1f()
@@ -2446,7 +2341,7 @@ undefined-return,20066530,undefined __stdcall LogGlActiveTextureARB(undefined4 t
 undefined-return,200665a0,undefined __stdcall LogGlClientActiveTextureARB(undefined4 texture_unit)
 undefined-return,20066910,undefined GlLogCb_20066910()
 undefined-return,20067f10,undefined __stdcall SetOpenGLCallLoggingEnabled(undefined4 enabled)
-undefined-return,2006bf10,"undefined __stdcall GenerateOpaqueRgbaTexturePixels(undefined4 param_1, undefined4 width, undefined4 height)"
+undefined-return,2006bf10,"undefined __cdecl GenerateOpaqueRgbaTexturePixels(undefined4 param_1, undefined4 width, undefined4 height)"
 undefined-return,2006c0a0,undefined DownsampleRgbaTextureAndFreeSource()
 undefined-return,2006c470,undefined UploadGeneratedRgbaTextureWithMipmaps()
 undefined-return,2006dca0,undefined CopyThreeDwords()
@@ -2472,12 +2367,12 @@ undefined-return,2006f590,undefined FreeNvidiaRenderBuffers()
 undefined-return,2006f5f0,undefined __fastcall InitializeRenderBuffersAndLookupTables(OGLRenderer * param_1)
 undefined-return,200700d0,"undefined __stdcall BuildSkyboxFaceVertex(undefined4 face_s, undefined4 face_t, undefined4 face_index, undefined4 vertex_out)"
 undefined-return,20070250,undefined DrawSkyAndCloudLayers()
-undefined-return,20071cf0,"undefined __stdcall TransformSkyLocalPointToWorld(undefined4 local_point, undefined4 world_point_out)"
+undefined-return,20071cf0,"undefined __cdecl TransformSkyLocalPointToWorld(undefined4 local_point, undefined4 world_point_out)"
 undefined-return,200723b0,undefined DrawMeshUntexturedWhite()
 undefined-return,20072510,undefined DrawMeshNormalLines()
 undefined-return,20072930,undefined EffectorDrawCb_20072930()
 undefined-return,20072ba0,undefined EffectorDrawCb_20072ba0()
-undefined-return,20072c20,"undefined __stdcall EmitTriangleIndicesAsStrips(undefined4 indices, undefined4 emit_index)"
+undefined-return,20072c20,"undefined __cdecl EmitTriangleIndicesAsStrips(undefined4 indices, undefined4 emit_index)"
 undefined-return,20072cf0,undefined DrawEffectorStripsDualTexture()
 undefined-return,20072e90,undefined DrawEffectorTrianglesDualTexture()
 undefined-return,20073b10,undefined EffectorDrawCb_20073b10()
@@ -2492,7 +2387,7 @@ undefined-return,200751d2,undefined Catch@200751d2()
 undefined-return,200751e6,undefined Catch@200751e6()
 undefined-return,200752ea,undefined Catch@200752ea()
 undefined-return,200752fe,undefined Catch@200752fe()
-undefined-return,20075320,undefined __stdcall NormalizeVector3ReturnLength(undefined4 vector)
+undefined-return,20075320,undefined __cdecl NormalizeVector3ReturnLength(undefined4 vector)
 undefined-return,20075380,undefined RenderPortalViewAndSurfaces()
 undefined-return,20075534,undefined Catch@20075534()
 undefined-return,20075548,undefined Catch@20075548()
@@ -2542,11 +2437,11 @@ undefined-return,2007c43b,undefined Catch@2007c43b()
 undefined-return,2007c460,undefined ClearRendererResources()
 undefined-return,2007c531,undefined Catch@2007c531()
 undefined-return,2007c545,undefined Catch@2007c545()
-undefined-return,2007cfe0,"undefined __stdcall UploadIndexedTextureWithMipmaps(undefined4 target, OGLTextureInfo * texture_info, undefined4 pixels, undefined4 update_existing)"
+undefined-return,2007cfe0,"undefined __cdecl UploadIndexedTextureWithMipmaps(undefined4 target, OGLTextureInfo * texture_info, undefined4 pixels, undefined4 update_existing)"
 undefined-return,2007f9e0,undefined CreateTextureFromImageObject()
-undefined-return,20080460,undefined __stdcall BindGlobalTexture2DCached(undefined4 texture_handle)
-undefined-return,200804a0,undefined __stdcall SetSecondTextureUnitEnabled(undefined4 enabled)
-undefined-return,20080580,undefined __stdcall SelectGlobalTextureUnitCached(undefined4 unit)
+undefined-return,20080460,undefined __cdecl BindGlobalTexture2DCached(undefined4 texture_handle)
+undefined-return,200804a0,undefined __cdecl SetSecondTextureUnitEnabled(undefined4 enabled)
+undefined-return,20080580,undefined __cdecl SelectGlobalTextureUnitCached(undefined4 unit)
 undefined-return,20080740,undefined ReloadTextureRegistryAfterContextReset()
 undefined-return,20080a89,undefined Catch@20080a89()
 undefined-return,20080a9d,undefined Catch@20080a9d()
@@ -2575,12 +2470,12 @@ undefined-return,200824b0,undefined DecodeDdsFromSharedMemory()
 undefined-return,200825b0,undefined AllocateDdsDecodedImage()
 undefined-return,20082600,undefined DecodeDdsMipLevels()
 undefined-return,20082da0,undefined ComputeDxtBlockDataSize()
-undefined-return,20082e00,"undefined __stdcall ComputeDxtSurfaceDataSize(OGLDdsSurfaceDesc2 * surface, undefined4 format_flags)"
-undefined-return,20082e30,undefined __stdcall ComputeDecodedSurfaceRgbaSize(OGLDdsSurfaceDesc2 * surface)
-undefined-return,200833c0,"undefined __stdcall BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out)"
-undefined-return,20083520,"undefined __stdcall BuildDxtInterpolatedAlphaPalette(undefined4 alpha_endpoints, undefined4 palette_out)"
+undefined-return,20082e00,"undefined __cdecl ComputeDxtSurfaceDataSize(OGLDdsSurfaceDesc2 * surface, undefined4 format_flags)"
+undefined-return,20082e30,undefined __cdecl ComputeDecodedSurfaceRgbaSize(OGLDdsSurfaceDesc2 * surface)
+undefined-return,200833c0,"undefined __cdecl BuildDxtColorPalette(undefined4 rgb565_endpoints, undefined4 palette_out)"
+undefined-return,20083520,"undefined __cdecl BuildDxtInterpolatedAlphaPalette(undefined4 alpha_endpoints, undefined4 palette_out)"
 undefined-return,20083630,undefined SkipScriptComments()
-undefined-return,200838f0,"undefined __stdcall SkipScriptWhitespaceAndDelimiters(undefined4 cursor, undefined4 delimiters)"
+undefined-return,200838f0,"undefined __cdecl SkipScriptWhitespaceAndDelimiters(undefined4 cursor, undefined4 delimiters)"
 undefined-return,200839a0,undefined ExtractScriptAssignmentValue()
 undefined-return,20084e10,undefined ResourceFileFallbackOpenStub()
 undefined-return,20084e30,undefined InitializeResourceCacheEntryArray()
@@ -2588,7 +2483,7 @@ undefined-return,20084e50,undefined RegisterResourceCacheArrayCleanup()
 undefined-return,20084ea0,undefined DestructResourceCacheEntry()
 undefined-return,20084ee0,undefined ConstructResourceFileHandle()
 undefined-return,20085070,undefined ClearResourceFileCache()
-undefined-return,20085100,undefined __stdcall OpenDefaultShineResourceFallback(undefined4 base_path)
+undefined-return,20085100,undefined __cdecl OpenDefaultShineResourceFallback(undefined4 base_path)
 undefined-return,20085180,undefined GetResourceFileError()
 undefined-return,20085190,undefined GetResourceFileCacheEntry()
 undefined-return,200851b0,"undefined __thiscall OpenResourceFile(OGLResourceFileHandle * this, undefined4 access_mode)"
@@ -2614,13 +2509,13 @@ undefined-return,20086500,undefined ConstructImageBase()
 undefined-return,20086530,undefined DeleteImageBase()
 undefined-return,200865a0,undefined AllocateImagePixelBuffers()
 undefined-return,20086620,undefined FreeImageColorHashTable()
-undefined-return,200866d0,undefined __stdcall LoadImageFromFilePath(undefined4 path)
-undefined-return,20086730,undefined __stdcall LoadImageFromFileStream(undefined4 file)
-undefined-return,20086790,"undefined __stdcall LoadImageFromMemoryByFormatProbe(undefined4 data, undefined4 data_length)"
+undefined-return,200866d0,undefined __cdecl LoadImageFromFilePath(undefined4 path)
+undefined-return,20086730,undefined __cdecl LoadImageFromFileStream(undefined4 file)
+undefined-return,20086790,"undefined __cdecl LoadImageFromMemoryByFormatProbe(undefined4 data, undefined4 data_length)"
 undefined-return,200869f0,undefined InitializeColorQuantizationHistogram()
 undefined-return,20086a30,undefined FreeColorQuantizationBuffers()
-undefined-return,20086a80,"undefined __stdcall AccumulateRgb565ColorHistogram(undefined4 pixels, undefined4 param_2, undefined4 param_3)"
-undefined-return,20086b60,"undefined __stdcall BuildPaletteByHistogramBoxSplitting(undefined4 palette_out, undefined4 palette_count_inout, undefined4 reserve_transparent_index)"
+undefined-return,20086a80,"undefined __cdecl AccumulateRgb565ColorHistogram(undefined4 pixels, undefined4 param_2, undefined4 param_3)"
+undefined-return,20086b60,"undefined __cdecl BuildPaletteByHistogramBoxSplitting(undefined4 palette_out, undefined4 palette_count_inout, undefined4 reserve_transparent_index)"
 undefined-return,20087840,undefined __fastcall ComputeQuantizationBoxWeightedExtent(OGLQuantizationBox * param_1)
 undefined-return,200878b0,undefined __fastcall CountQuantizationBoxHistogram(OGLQuantizationBox * param_1)
 undefined-return,20087970,undefined TrimQuantizationBoxRedMinimum()
@@ -2630,7 +2525,7 @@ undefined-return,20087c00,undefined TrimQuantizationBoxGreenMaximum()
 undefined-return,20087ce0,undefined TrimQuantizationBoxBlueMinimum()
 undefined-return,20087dc0,undefined TrimQuantizationBoxBlueMaximum()
 undefined-return,20087ea0,undefined ComputeQuantizationBoxAverageColor()
-undefined-return,20088080,"undefined __stdcall MapPixelsToQuantizedPalette(undefined4 pixels, undefined4 pixel_count, undefined4 indices_out, undefined4 transparent_color)"
+undefined-return,20088080,"undefined __cdecl MapPixelsToQuantizedPalette(undefined4 pixels, undefined4 pixel_count, undefined4 indices_out, undefined4 transparent_color)"
 undefined-return,20088290,undefined DitherPixelsToQuantizedPalette()
 undefined-return,20088630,undefined QuantizeImagePixels()
 undefined-return,200886c0,undefined SetRgbColorOpaque()
@@ -2640,8 +2535,8 @@ undefined-return,20088830,undefined DestructTiffImage()
 undefined-return,20088870,undefined DestructTargaImage()
 undefined-return,20088880,undefined DeleteTargaImage()
 undefined-return,200888a0,undefined ConstructTargaImageFromMemory()
-undefined-return,20088c80,"undefined __stdcall ReadTargaHeader(undefined4 cursor, OGLTargaHeaderDecoded * header_out)"
-undefined-return,20088d70,"undefined __stdcall ReadTargaPaletteColor(undefined4 cursor, undefined4 color_out, undefined4 bits_per_entry)"
+undefined-return,20088c80,"undefined __cdecl ReadTargaHeader(undefined4 cursor, OGLTargaHeaderDecoded * header_out)"
+undefined-return,20088d70,"undefined __cdecl ReadTargaPaletteColor(undefined4 cursor, undefined4 color_out, undefined4 bits_per_entry)"
 undefined-return,20088e70,undefined ReadTargaPixel()
 undefined-return,20089070,undefined DestructJpegImage()
 undefined-return,20089080,undefined DeleteJpegImage()
@@ -2660,13 +2555,13 @@ undefined-return,2008a8c0,undefined DestructGifImage()
 undefined-return,2008a8d0,"undefined __thiscall ConstructPngImageFromMemory(OGLImage * this, undefined4 data, undefined4 param_2)"
 undefined-return,2008abf0,undefined DeletePngImage()
 undefined-return,2008ac10,undefined DestructPngImage()
-undefined-return,2008ac70,"undefined __stdcall BuildPaletteNearestColorLookup(undefined4 palette_size, undefined4 palette_rgba, undefined1 param_3, undefined1 param_4, undefined1 param_5, undefined4 param_6, undefined4 param_7)"
+undefined-return,2008ac70,"undefined __cdecl BuildPaletteNearestColorLookup(undefined4 palette_size, undefined4 palette_rgba, undefined1 param_3, undefined1 param_4, undefined1 param_5, undefined4 param_6, undefined4 param_7)"
 undefined-return,2008af80,undefined UpdateNearestPaletteLookupRedAxis()
 undefined-return,2008b150,undefined UpdateNearestPaletteLookupGreenAxis()
 undefined-return,2008b420,undefined UpdateNearestPaletteLookupBlueAxis()
-undefined-return,2008b5e0,"undefined __stdcall InitializePaletteDistanceGrid(undefined4 distances, undefined4 param_2, undefined4 param_3, undefined4 param_4)"
+undefined-return,2008b5e0,"undefined __cdecl InitializePaletteDistanceGrid(undefined4 distances, undefined4 param_2, undefined4 param_3, undefined4 param_4)"
 undefined-return,2008b600,undefined DeleteMsvcTypeInfo()
-undefined-return,2008b63c,undefined __stdcall MsvcRegisterOnExitCallback(undefined4 callback)
+undefined-return,2008b63c,undefined __cdecl MsvcRegisterOnExitCallback(undefined4 callback)
 undefined-return,2008b668,undefined MsvcAtExit()
 undefined-return,2008b680,undefined MsvcStackProbeAlloca()
 undefined-return,2008b6af,undefined MsvcConstructArrayWithUnwind()
@@ -2676,7 +2571,6 @@ undefined-return,2008b799,undefined MsvcArrayDestructionUnwindHandler()
 undefined-return,2008b7b1,undefined MsvcDestructArrayReverse()
 undefined-return,2008b838,undefined MsvcDllCrtAttachDetach()
 undefined-return,2008b8e3,undefined entry()
-undefined-return,2008b9ba,"undefined __stdcall DllDisableThreadNotificationsOnAttach(undefined4 module, undefined4 reason)"
 undefined-return,2008bad0,undefined Unwind@2008bad0()
 undefined-return,2008badb,undefined Unwind@2008badb()
 undefined-return,2008bae6,undefined Unwind@2008bae6()

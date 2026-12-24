@@ -1875,15 +1875,6 @@ generic-parameter,10068570,param_5
 generic-parameter,10068880,param_1
 generic-parameter,10068880,param_5
 generic-parameter,10068880,param_7
-generic-parameter,1006cbc0,param_1
-generic-parameter,1006cbc0,param_2
-generic-parameter,1006cbc0,param_3
-generic-parameter,1006f780,param_1
-generic-parameter,1006f780,param_2
-generic-parameter,1006f780,param_3
-generic-parameter,10070c00,param_1
-generic-parameter,10070c00,param_2
-generic-parameter,10070c00,param_3
 generic-parameter,10071b70,param_1
 generic-parameter,10071b70,param_2
 generic-parameter,10071b70,param_3
@@ -2545,7 +2536,7 @@ register-or-stack,1000b1ca,unaff_EBP
 register-or-stack,1000b770,unaff_FS_OFFSET
 register-or-stack,1000c140,unaff_FS_OFFSET
 register-or-stack,1000c25c,unaff_EBP
-register-or-stack,1000c350,unaff_EDI unaff_FS_OFFSET
+register-or-stack,1000c350,unaff_FS_OFFSET
 register-or-stack,1000c41f,unaff_EBP
 register-or-stack,1000c460,unaff_FS_OFFSET
 register-or-stack,1000c870,unaff_EBP
@@ -2571,9 +2562,7 @@ register-or-stack,100193ca,unaff_EBP
 register-or-stack,100198d1,unaff_EBP
 register-or-stack,1001a8a0,extraout_var
 register-or-stack,1001ae50,extraout_ECX
-register-or-stack,1001bc50,unaff_ESI
 register-or-stack,1001c130,unaff_EDI
-register-or-stack,1001d390,unaff_EDI
 register-or-stack,1001e08a,unaff_EBP
 register-or-stack,1001e0c0,unaff_EDI unaff_ESI unaff_FS_OFFSET
 register-or-stack,1001e1a7,unaff_EBP
@@ -2596,7 +2585,7 @@ register-or-stack,10025b20,extraout_ST0 extraout_ST1
 register-or-stack,10025ff8,unaff_EBP
 register-or-stack,10026610,unaff_EBX
 register-or-stack,10026700,unaff_EBX
-register-or-stack,10026810,unaff_EBX unaff_ESI
+register-or-stack,10026810,unaff_EBX
 register-or-stack,10026900,unaff_EBX
 register-or-stack,100269d0,unaff_EBX
 register-or-stack,10026aa0,unaff_EBX
@@ -2613,17 +2602,12 @@ register-or-stack,100303a0,extraout_EAX
 register-or-stack,10037390,unaff_ESI
 register-or-stack,10038d40,unaff_FS_OFFSET
 register-or-stack,1003a5b0,extraout_EAX
-register-or-stack,1003a9e0,unaff_retaddr
 register-or-stack,1003b520,unaff_EBX
 register-or-stack,1003bd78,unaff_EBP
 register-or-stack,1003bdc0,in_stack_00000010 in_stack_00000014 in_stack_00000018 in_stack_0000001c
-register-or-stack,1003e210,unaff_EDI
-register-or-stack,1003f080,unaff_EDI
 register-or-stack,1003f240,unaff_retaddr
-register-or-stack,1003f780,unaff_EDI
 register-or-stack,10042ae0,unaff_retaddr
 register-or-stack,10043c70,unaff_EBX unaff_retaddr
-register-or-stack,100447f0,unaff_DI
 register-or-stack,10044f50,unaff_EBX unaff_retaddr
 register-or-stack,10045250,unaff_EBX unaff_retaddr
 register-or-stack,10046664,unaff_EBP
@@ -3040,7 +3024,6 @@ register-or-stack,10131139,unaff_EBP
 register-or-stack,10131f20,unaff_FS_OFFSET
 register-or-stack,10132ab0,unaff_FS_OFFSET
 register-or-stack,10133620,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04
-register-or-stack,10133840,unaff_EDI
 register-or-stack,10133b60,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 extraout_EAX_09
 register-or-stack,101340e0,extraout_EAX extraout_EAX_00
 register-or-stack,10134490,unaff_EDI unaff_ESI
@@ -3050,17 +3033,14 @@ register-or-stack,10135100,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout
 register-or-stack,101358e0,extraout_EAX extraout_EAX_00 extraout_EAX_01
 register-or-stack,10135a20,extraout_EAX
 register-or-stack,10135af0,extraout_EAX
-register-or-stack,10135bf0,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 unaff_EBP
+register-or-stack,10135bf0,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03
 register-or-stack,10135fc0,extraout_EAX
 register-or-stack,101361a0,extraout_EAX
-register-or-stack,101362d0,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08 unaff_EDI
+register-or-stack,101362d0,extraout_EAX extraout_EAX_00 extraout_EAX_01 extraout_EAX_02 extraout_EAX_03 extraout_EAX_04 extraout_EAX_05 extraout_EAX_06 extraout_EAX_07 extraout_EAX_08
 register-or-stack,101369e0,unaff_ESI
 register-or-stack,10137160,extraout_EAX unaff_EDI
 register-or-stack,10138d50,unaff_EBP
 register-or-stack,10139e00,unaff_EBP unaff_EBX unaff_EDI
-register-or-stack,1013a350,unaff_EDI
-register-or-stack,1013a4e0,unaff_EDI
-register-or-stack,1013a550,unaff_EDI
 register-or-stack,1013aa10,unaff_ESI
 register-or-stack,1013ab00,unaff_retaddr
 register-or-stack,1013b998,unaff_EBP
@@ -3546,7 +3526,7 @@ register-or-stack,10155260,unaff_EBP
 shadowed-global,1019c6f8,_DstBuf_1019c6f8 inside 1019c6e8
 shadowed-global,103a9a60,g_sServerMoveClipWorkspace inside 103a9968
 shared-stack-slot,10001cc0,stack[-1688] local iVar10:/int@10001d97; local num_bits:/int@1000208b
-shared-stack-slot,1000ad30,stack[-36] local fVar20:/float@1000b09a; local iVar19:/int@1000af88
+shared-stack-slot,1000ad30,stack[-36] local fVar21:/float@1000b09a; local iVar20:/int@1000af88
 shared-stack-slot,10019c30,stack[-204] local _Str2:/char *@10019d3c; local arg3:/undefined1 *@10019c77
 shared-stack-slot,1001a550,stack[-20] local pszNewValue:/char *@1001a659; local value_00:/int@1001a6d6
 shared-stack-slot,1001a550,stack[0] local baseline:/ghidra-mcp/CUserCmd *@1001a700; local cmd:/ghidra-mcp/CUserCmd *@1001a738
@@ -3565,75 +3545,20 @@ shared-stack-slot,1013fe40,stack[-48] local iVar6:/int@1014007b; local text:/cha
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016ae: RET 0x10"
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 100016df: RET 0x10"
 stack-cleanup,10001600,"void __cdecl NetworkMessageParseDeltaObject(ShineSizeBuffer * msg, CEntityNetState * from_state, CEntityNetState * to_state, int obj_num, int bits_low, int bits_high) expected 0 at 10001981: RET 0x10"
-stack-cleanup,100020d0,"void __cdecl NetworkReadPlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 10002500: RET 0xc"
-stack-cleanup,10007bb0,"ClientSpriteObject * __cdecl ClientCreateTimedMediaEffect(float * origin, float * delta, float radius, float * color, float duration, float start_time, uint flags, int media_id) expected 0 at 10007cd1: RET 0x20"
-stack-cleanup,10008a90,"void __cdecl ClientPlayEntitySoundByIndex(int channel, int entity_num, int sound_index, int loop_or_attenuation) expected 0 at 10008b50: RET 0x10"
-stack-cleanup,10008d90,"void __cdecl ClientPlayGlobalSoundByIndex(int channel, int sound_index, int flags) expected 0 at 10008dc6: RET 0xc"
-stack-cleanup,1000a040,void __cdecl ClientResolveWeaponMedia(CItemDef * item_def) expected 0 at 1000a0af: RET 0x4
-stack-cleanup,1000a5d0,"void __cdecl ParsePipeDelimitedFloatVectors(CLightStyle * pStyle, char * pszSpec) expected 0 at 1000a7d2: RET 0x8"
-stack-cleanup,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, void * this_ptr, int trace_hit, float * pos, float radius) expected 16 at 1000ad1e: RET 0xc"
-stack-cleanup,1000df10,void __cdecl ClientTransitionSnapshotObjectState(CCObject * obj) expected 0 at 1000e05a: RET 0x4
-stack-cleanup,1000e350,CCObject * __cdecl ClientGetOrCreateObjectByNumber(int obj_num) expected 0 at 1000e43a: RET 0x4
 stack-cleanup,1000fbd0,void __cdecl ClientInitializeObjectAnimationState(CCObject * obj) expected 0 at 1000fc29: RET 0x8
-stack-cleanup,10011860,"void __cdecl ClientSpawnVectorSpriteEffect(float * origin, float * normal, int media_id) expected 0 at 100118df: RET 0xc"
-stack-cleanup,10011ec0,"void __cdecl ClientSpawnPlayerGibs(float * origin, int is_robot_lr300) expected 0 at 10011fec: RET 0x8"
-stack-cleanup,10013340,void __cdecl ClientFreeSpriteObject(ClientSpriteObject * sprite) expected 0 at 10013380: RET 0x4
 stack-cleanup,100149b0,"void __thiscall ClientQueueWeaponModelAndEffect(CClientGame * this, CCObject * view_obj, int model_id, CCObject * player_obj, int entity_state) expected 16 at 10014a7a: RET 0xc"
-stack-cleanup,10014a80,"void __thiscall ClientQueueFirstPersonWeaponModel(CClientGame * this, CClientGame * cg, CPlayerState * ps) expected 8 at 10014c29: RET 0x4"
 stack-cleanup,10017130,void __fastcall ClientUpdateWeaponProjectileObject(CCObject * obj) expected 0 at 100172a3: RET 0x4
-stack-cleanup,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, void * this_ptr, int level_id) expected 8 at 1001a238: RET 0x4"
-stack-cleanup,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, void * this_ptr, float dt) expected 8 at 1001bff6: RET 0x4"
 stack-cleanup,1001cd60,"void __thiscall ClientUpdateViewBobAndAngles(CClientInput * this, double * out_delta, double * angles) expected 8 at 1001d250: RET 0x4"
 stack-cleanup,1001cd60,"void __thiscall ClientUpdateViewBobAndAngles(CClientInput * this, double * out_delta, double * angles) expected 8 at 1001d303: RET 0x4"
-stack-cleanup,1001e380,"void __cdecl ClientParseSnapshotAreas(CClientSnapshot * old_snap, CClientSnapshot * new_snap) expected 0 at 1001e407: RET 0x8"
-stack-cleanup,10022ff0,"void __thiscall ClientDrawHudAtlasIcon(void * this, void * this_ptr, int x, int y) expected 12 at 10023572: RET 0x8"
 stack-cleanup,10025b20,"void __cdecl ClientRenderMapPreviewScene(undefined4 * viewport, int flags, undefined4 param_3, float fov, undefined4 param_5, float * angles) expected 0 at 10025de2: RET 0x14"
-stack-cleanup,1003a5d0,"void __thiscall UIWindowCopyString64c(void * this, void * this_ptr, char * src) expected 8 at 1003a5fb: RET 0x4"
-stack-cleanup,1003a7b0,"void __thiscall UIWindowCopyString854(void * this, void * this_ptr, char * src) expected 8 at 1003a7db: RET 0x4"
-stack-cleanup,1003a9e0,"uint __thiscall UITextEditTranslateKeyChar(void * this, void * this_ptr, uint key_char) expected 8 at 1003a9f4: RET 0x4"
-stack-cleanup,1003a9e0,"uint __thiscall UITextEditTranslateKeyChar(void * this, void * this_ptr, uint key_char) expected 8 at 1003a9f9: RET 0x4"
-stack-cleanup,1003ab00,"uint __thiscall UITextEditLookupCharMapping(void * this, void * this_ptr, uint ch) expected 8 at 1003ab19: RET 0x4"
 stack-cleanup,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * this, int nChildIndex, int nX, int nY, undefined4 param_4, undefined4 param_5, int * pOutPos, undefined4 param_7, undefined4 param_8, undefined4 param_9) expected 36 at 1003ac4e: RET 0x28"
 stack-cleanup,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * this, int nChildIndex, int nX, int nY, undefined4 param_4, undefined4 param_5, int * pOutPos, undefined4 param_7, undefined4 param_8, undefined4 param_9) expected 36 at 1003ac86: RET 0x28"
-stack-cleanup,1003b960,void __cdecl GetRendererGlyphOrCharWidth(undefined1 * pChar) expected 0 at 1003b976: RET 0x4
-stack-cleanup,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * this, void * this_ptr, undefined4 * desc1, undefined4 * desc2, undefined4 * desc3) expected 16 at 1003d5c5: RET 0xc"
-stack-cleanup,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, void * this_ptr, byte flag) expected 8 at 1003d87f: RET 0x4"
-stack-cleanup,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, void * this_ptr, int x, int y, int w, int h, char * text) expected 24 at 1003e97e: RET 0x14"
-stack-cleanup,10045e50,void __cdecl SetSystemOverlayStatusMessage(char * pszMessage) expected 0 at 10045e90: RET 0x4
-stack-cleanup,1004aaf0,void __cdecl EntitySanitizeOriginAndClampVelocity(CEntity * ent) expected 0 at 1004ab96: RET 0x4
-stack-cleanup,1004ac90,void __cdecl EntityMoveClientLinked(CEntity * ent) expected 0 at 1004acfb: RET 0x4
-stack-cleanup,1004ad00,"void __cdecl ApplyEntityVerticalGravityStep(CEntity * entity, float scale) expected 0 at 1004ad1c: RET 0x8"
-stack-cleanup,1004ad20,"void __cdecl ApplyEntityVerticalBuoyancyStep(CEntity * entity, float factor) expected 0 at 1004ad6a: RET 0x8"
-stack-cleanup,1004ad70,"ServerTraceResult * __cdecl EntityTraceMoveAndDispatchTouches(ServerTraceResult * out_trace, CEntity * ent, float * push) expected 0 at 1004aebb: RET 0xc"
-stack-cleanup,1004b630,void __cdecl EntityMoveIntegrateWithoutCollision(CEntity * ent) expected 0 at 1004b6a5: RET 0x4
-stack-cleanup,1004b6b0,void __cdecl EntityUpdateWaterContentsAndTransitionSound(CEntity * ent) expected 0 at 1004b718: RET 0x4
-stack-cleanup,1004c270,void __cdecl EntityMovePhysicsIterative(CEntity * ent) expected 0 at 1004c5d6: RET 0x4
 stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6) expected 24 at 1004c67b: RET 0x14"
 stack-cleanup,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6) expected 24 at 1004d4e2: RET 0x14"
-stack-cleanup,1004d4f0,void __cdecl EntityRunRotatingMovement(CEntity * ent) expected 0 at 1004d548: RET 0x4
-stack-cleanup,1004d580,"void __cdecl ServerUpdateClientButtonState(CEntity * ent, float * cmd) expected 0 at 1004d5d0: RET 0x8"
 stack-cleanup,10053880,void __cdecl ReturnVoidStub_10053880(void) expected 0 at 10053880: RET 0x14
-stack-cleanup,10054c30,"void __cdecl ServerBuildClientSnapshot(CEntity * client_ent, ShineSizeBuffer * msg) expected 0 at 1005514f: RET 0x8"
-stack-cleanup,10055470,void __cdecl ServerQueueClientKeepAlive(CClient * client) expected 0 at 100554da: RET 0x4
-stack-cleanup,100593a0,"int __cdecl SetEntityAreaPortalState(CEntity * ent, int bOpen) expected 0 at 100593c8: RET 0x8"
-stack-cleanup,10059530,"ServerTraceResult * __cdecl ServerTraceBoxAgainstTransformedObject(ServerTraceResult * out_trace, float * start, float * end, float * mins, float * maxs, int headnode, uint content_mask, float * origin, float * angles, CEntity * ent) expected 0 at 1005983d: RET 0x28"
-stack-cleanup,1005a090,void __cdecl ServerWorldUnlinkObject(CEntity * ent) expected 0 at 1005a0c9: RET 0x4
-stack-cleanup,1005a120,"ServerTraceResult * __cdecl ServerTraceSphereWorldAndObjects(ServerTraceResult * out_trace, float * start, float radius, float * end, CEntity * pass_ent, uint content_mask) expected 0 at 1005a21f: RET 0x18"
-stack-cleanup,1005a3d0,"ServerTraceResult * __cdecl ServerTraceSphereAgainstTransformedObject(ServerTraceResult * out_trace, float * start, float * end, float radius, int headnode, uint content_mask, float * origin, float * angles, CEntity * ent) expected 0 at 1005a6d5: RET 0x24"
-stack-cleanup,1005a6e0,"CEntity * __cdecl ServerTraceSphereStartSolidWorldObject(CEntity * ent, float * pos, float radius) expected 0 at 1005a726: RET 0xc"
-stack-cleanup,1005a6e0,"CEntity * __cdecl ServerTraceSphereStartSolidWorldObject(CEntity * ent, float * pos, float radius) expected 0 at 1005a72e: RET 0xc"
 stack-cleanup,1005a770,"ServerTraceResult * __thiscall ServerTraceBoxAgainstObjectsOnly(CWorld * this, ServerTraceResult * out_trace, float * start, float * mins, float * maxs, float * end, CEntity * pass_ent, EShineContentsFlags content_mask) expected 28 at 1005a8b8: RET 0x20"
 stack-cleanup,1005c490,void __thiscall ServerObjectCopyModelBounds(CEntity * this) expected 0 at 1005c4e7: RET 0x4
-stack-cleanup,10064af0,void __cdecl PrintEntityHierarchyTree10064af0(_iobuf * file) expected 0 at 10064b04: RET 0x4
-stack-cleanup,1006a950,"CEntity * __thiscall CreateRegisteredTriggerJumppad(void * this, int spawn_index, int key_count, int key_values) expected 12 at 1006a9bd: RET"
-stack-cleanup,1006a950,"CEntity * __thiscall CreateRegisteredTriggerJumppad(void * this, int spawn_index, int key_count, int key_values) expected 12 at 1006a9ea: RET"
-stack-cleanup,1006cbc0,"CSMovedGeomModelObject * __thiscall CreateRegisteredFuncButton(void * this, int param_1, int param_2, int param_3) expected 12 at 1006cc2d: RET"
-stack-cleanup,1006cbc0,"CSMovedGeomModelObject * __thiscall CreateRegisteredFuncButton(void * this, int param_1, int param_2, int param_3) expected 12 at 1006cc5a: RET"
-stack-cleanup,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3) expected 12 at 1006f7ed: RET"
-stack-cleanup,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3) expected 12 at 1006f81a: RET"
 stack-cleanup,10070330,"void __thiscall StartDoorMotionTowardFirstEndpoint(CSMGMDoorObject * this, CEntity * activator) expected 4 at 100704f3: RET"
-stack-cleanup,10070c00,"CSMGMDoorObject * __thiscall CreateRegisteredFuncPlat(void * this, int param_1, int param_2, int param_3) expected 12 at 10070c6d: RET"
-stack-cleanup,10070c00,"CSMGMDoorObject * __thiscall CreateRegisteredFuncPlat(void * this, int param_1, int param_2, int param_3) expected 12 at 10070c9a: RET"
 stack-cleanup,100710f0,"CEntity * __thiscall CreateDoorTriggerVolumeEntity(CSMGMDoorObject * this, float * mins, float * maxs) expected 8 at 10071217: RET"
 stack-cleanup,10071b70,"CSMGMRotDoorObject * __thiscall CreateRegisteredFuncDoorRotating(void * this, int param_1, int param_2, int param_3) expected 12 at 10071bdd: RET"
 stack-cleanup,10071b70,"CSMGMRotDoorObject * __thiscall CreateRegisteredFuncDoorRotating(void * this, int param_1, int param_2, int param_3) expected 12 at 10071c0a: RET"
@@ -3644,64 +3569,26 @@ stack-cleanup,100d7b30,"void __thiscall DumpIdealWorldStateToLogFile(CIdealWorld
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de126: RET 0x1c"
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de168: RET 0x1c"
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de188: RET 0x1c"
-stack-cleanup,100de3d0,"void __cdecl FormatIdealXDataShortDebugLine(char * pszOut, int * pXData) expected 0 at 100de616: RET 0x8"
 stack-cleanup,100e3110,void __cdecl InitializeIdealDebugLogDirectory(void) expected 0 at 100e32fb: RET 0x4
 stack-cleanup,100e3740,"void __cdecl ForwardToFunc100f8020(int param1, int param2) expected 0 at 100e3755: RET 0x8"
 stack-cleanup,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg) expected 4 at 100ea4e8: RET 0x8"
-stack-cleanup,100f7ae0,"void __cdecl UpdateButtonTransitionBits(ClientInputButton * pButtonState, int bPressed) expected 0 at 100f7af8: RET 0x8"
-stack-cleanup,100f7ae0,"void __cdecl UpdateButtonTransitionBits(ClientInputButton * pButtonState, int bPressed) expected 0 at 100f7b06: RET 0x8"
 stack-cleanup,100f7b10,"void __thiscall SelectBotWeaponIfOwned(CBotInputController * this, int nWeaponId, CPlayerState * pPlayerState) expected 8 at 100f7b53: RET 0xc"
-stack-cleanup,100f8000,void __cdecl ResetInputButtonState(ClientInputButton * pButton) expected 0 at 100f8011: RET 0x4
-stack-cleanup,10118b30,char * __cdecl FormatDollarPrefixedStringToRingBuffer(char * pszInput) expected 0 at 10118ba9: RET 0x4
-stack-cleanup,1011e900,"void __cdecl PlayerStateToClientEntityState(CPlayerState * pPlayerState, CEntityNetState * pEntityState, int bSnapOrigin) expected 0 at 1011eaf3: RET 0xc"
-stack-cleanup,1011f830,"int __cdecl CheckClientPickupTrajectoryOverlap(void * playerState, void * entState, int time) expected 0 at 1011f8c7: RET 0xc"
-stack-cleanup,1011f830,"int __cdecl CheckClientPickupTrajectoryOverlap(void * playerState, void * entState, int time) expected 0 at 1011f8d1: RET 0xc"
-stack-cleanup,1011f8e0,"void __cdecl PushPlayerStateEvent(EClientSnapshotEvent nEvent, int nEventParm, CPlayerState * pPlayerState) expected 0 at 1011f919: RET 0xc"
-stack-cleanup,1011f980,"void __cdecl ClipVelocityVector(float * pInVel, float * pNormal, float * pOutVel, float fOverbounce) expected 0 at 1011f9d2: RET 0x10"
-stack-cleanup,1011f980,"void __cdecl ClipVelocityVector(float * pInVel, float * pNormal, float * pOutVel, float fOverbounce) expected 0 at 1011f9eb: RET 0x10"
-stack-cleanup,10122530,"void __cdecl ApplyPlayerDeltaViewAngles(CPlayerState * ps, ShineMoveCommand * cmd) expected 0 at 101225c2: RET 0x8"
 stack-cleanup,10122960,void __cdecl StepPlayerMovementSimulation(int * pMoveParams) expected 0 at 10122a44: RET 0x4
-stack-cleanup,10126480,"void __cdecl AppendStringEntryToTArray103a98e8(int value, char * str) expected 0 at 10126562: RET 0x8"
-stack-cleanup,10128860,"void __cdecl CollectBspNodesInBoxRecursive(ShineBspNode * node, float * mins, float * maxs, int max_out, int unused, int * out_list, ShineCollisionPlane * plane, int flags) expected 0 at 101289cb: RET 0x20"
 stack-cleanup,101289d0,"void __cdecl BuildClippedBrushWinding(int param_1, int param_2, int param_3, int param_4, float * param_5, int param_6, int param_7, undefined4 param_8, int param_9, int * param_10, int * param_11) expected 0 at 10128cc3: RET 0x34"
 stack-cleanup,10128cd0,"int __cdecl ProjectClippedDecalOntoWorld(float * origin, float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, int maxPoints, int outPoints, void * p13, void * p14, void * p15, void * p16, void * p17, void * p18, void * p19, int p20, int p21, float p22, byte p23) expected 0 at 1012969d: RET 0x1c"
-stack-cleanup,1012abf0,"ServerTraceResult * __cdecl TraceTransformedBoxAgainstWorld(ServerTraceResult * out_trace, float * start, float * end, float * mins, float * maxs, int headnode, uint content_mask, float * origin, float * angles, CCObject * obj) expected 0 at 1012af17: RET 0x28"
-stack-cleanup,1012bdc0,"void __cdecl ExpandTraceBoundsByExtents(float * start, float radius, float * end, float * out_mins, float * out_maxs) expected 0 at 1012be2b: RET 0x14"
 stack-cleanup,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority) expected 4 at 1012e6fa: RET 0x8"
 stack-cleanup,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority) expected 4 at 1012e716: RET 0x8"
 stack-cleanup,101330e0,"void __thiscall CreateDirectInputDevice(void * this, undefined4 pGuid) expected 4 at 10133107: RET 0x8"
-stack-cleanup,101332c0,"int __thiscall GetDirectInputDeviceData(void * this, void * this_ptr, void * rgdod, uint * pdwInOut, uint dwFlags) expected 16 at 10133337: RET 0xc"
-stack-cleanup,10133ae0,"void __cdecl InvokeDirectInputCallback(undefined4 param_1, undefined4 param_2) expected 0 at 10133af3: RET 0x8"
-stack-cleanup,101357d0,uint __cdecl SyncSoundChannelWithEntity(CDirectSound3DChannel * channel) expected 0 at 101358d4: RET 0x4
-stack-cleanup,10135a20,"void __cdecl SetDirectSoundChannelVolume(CDirectSound3DChannel * channel, float volume) expected 0 at 10135ae0: RET 0x8"
-stack-cleanup,10135a20,"void __cdecl SetDirectSoundChannelVolume(CDirectSound3DChannel * channel, float volume) expected 0 at 10135ae7: RET 0x8"
 stack-cleanup,10135fc0,"void __cdecl CreateDirectSoundSecondaryBuffer(int nSize, int pFormat, int pWaveData) expected 0 at 101360a1: RET 0xc"
 stack-cleanup,10135fc0,"void __cdecl CreateDirectSoundSecondaryBuffer(int nSize, int pFormat, int pWaveData) expected 0 at 101360bc: RET 0xc"
 stack-cleanup,101369e0,"void __thiscall CreateDirectSoundBuffer(void * this, undefined4 pDsBufferDesc) expected 4 at 10136a3f: RET 0x8"
-stack-cleanup,10136b40,"int __thiscall ReplaceComInterfaceAtOffset4(void * this, void * this_ptr, int new_ptr) expected 8 at 10136b56: RET 0x4"
-stack-cleanup,10136f70,"void __thiscall SetDirectSound3DBufferPosition(void * this, void * this_ptr, float x, float y, float z, int apply) expected 20 at 10136fc2: RET 0x10"
-stack-cleanup,10137020,"void __thiscall SetDirectSound3DBufferConeOrientation(void * this, void * this_ptr, float x, float y, float z, int apply) expected 20 at 10137072: RET 0x10"
-stack-cleanup,101390e0,void __cdecl ClearDwordPtr(void * * ppOut) expected 0 at 101390ea: RET 0x4
-stack-cleanup,10139b70,"int __cdecl AllocateWaveOutBufferAndDoppler(undefined4 param_1, int pChannel, int pSoundData) expected 0 at 10139bb5: RET 0xc"
-stack-cleanup,10139b70,"int __cdecl AllocateWaveOutBufferAndDoppler(undefined4 param_1, int pChannel, int pSoundData) expected 0 at 10139bee: RET 0xc"
-stack-cleanup,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node) expected 8 at 1013a52a: RET 0x4"
-stack-cleanup,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node) expected 8 at 1013a546: RET 0x4"
 stack-cleanup,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist) expected 4 at 1013a8a6: RET 0x10"
 stack-cleanup,1013a890,"int __thiscall CheckA3DPortalDistanceThreshold(void * this, float dist) expected 4 at 1013a8ab: RET 0x10"
 stack-cleanup,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float dist) expected 4 at 1013a956: RET 0x10"
 stack-cleanup,1013a940,"int __thiscall CheckA3DGeometryDistanceThreshold(void * this, float dist) expected 4 at 1013a95b: RET 0x10"
-stack-cleanup,1013a960,"int __cdecl IsTriangleDegenerateSmall(float * v0, float * v1, float * v2) expected 0 at 1013a9f8: RET 0xc"
-stack-cleanup,1013a960,"int __cdecl IsTriangleDegenerateSmall(float * v0, float * v1, float * v2) expected 0 at 1013aa00: RET 0xc"
 stack-cleanup,1013ab00,void __thiscall EndAndFlushA3DGeometryList(void * this) expected 0 at 1013ab13: RET 0x4
-stack-cleanup,1013ad20,"int __thiscall RemoveA3DCachedSoundEntry(void * this, void * this_ptr, int handle) expected 8 at 1013ad5f: RET 0x4"
-stack-cleanup,1013ad20,"int __thiscall RemoveA3DCachedSoundEntry(void * this, void * this_ptr, int handle) expected 8 at 1013ad76: RET 0x4"
-stack-cleanup,1013aeb0,int __cdecl HashSoundChannelHandle(int nHandle) expected 0 at 1013aecc: RET 0x4
-stack-cleanup,1013aed0,"int __cdecl FindEntryInSoundHashBucket(int * bucket, int key, int * * out_entry) expected 0 at 1013aef4: RET 0xc"
-stack-cleanup,1013aed0,"int __cdecl FindEntryInSoundHashBucket(int * bucket, int key, int * * out_entry) expected 0 at 1013af03: RET 0xc"
-stack-cleanup,1013af40,undefined4 __cdecl ReleaseSoundEntryComObject(int * pEntry) expected 0 at 1013af6b: RET 0x4
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d6e: RET 0x18"
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d8b: RET 0x18"
-stack-cleanup,10150b2f,"void __cdecl CrtArrayDestructorLoop(undefined4 ptr, undefined4 elem_size, int count, void * dtor) expected 0 at 10150b8a: RET 0x10"
 structure-access,100065c0,10006696 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10007600,1000761f /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10009e90,10009ea4 /ghidra-mcp/CItemDef offset=100 width=4 size=100
@@ -5981,7 +5868,7 @@ undefined-return,101362d0,undefined DirectSound3DBackendPlay()
 undefined-return,10137470,undefined SetDirectXErrorCodeAndDescription()
 undefined-return,10138d50,undefined A3DSoundBackendInit()
 undefined-return,10139e00,undefined A3DSoundBackendPlay()
-undefined-return,1013af40,undefined4 __cdecl ReleaseSoundEntryComObject(int * pEntry)
+undefined-return,1013af40,undefined4 __stdcall ReleaseSoundEntryComObject(int * pEntry)
 undefined-return,1013b230,undefined DetectCpuAndCalibrateTimer()
 undefined-return,1013b5b0,undefined CpuReadVersionSignature()
 undefined-return,1013b620,undefined CpuHasMmx()
@@ -6905,17 +6792,17 @@ untyped-this,10003470,void __thiscall NetworkPublishMasterStatus(void * this)
 untyped-this,10003500,void __thiscall NetworkPublishMasterShutdownCandidate(void * this)
 untyped-this,10003590,void __thiscall NetworkBeginMasterListQuery(void * this)
 untyped-this,100040f0,"int __thiscall NetworkValidateGameMessageHeader(void * this, ShineNetworkSocket * socket, ShineSizeBuffer * message)"
-untyped-this,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, void * this_ptr, int trace_hit, float * pos, float radius)"
+untyped-this,1000ab60,"void __thiscall ClientTriggerSurfaceEffectAtPoint(void * this, int trace_hit, float * pos, float radius)"
 untyped-this,1000b300,"ClientMediaVariant * __thiscall ClientMediaGetVariant(void * this, EClientMediaId media_id, int variant_index, int require_precached, int allow_precache)"
 untyped-this,1000d240,"CMaterial * __thiscall ClientTraceHitSurfaceMaterial(void * this, float * start, float * end, float * mins, float * maxs)"
 untyped-this,1000f440,"void __thiscall ClientEmitEntitySpriteEffect(void * this, int nEffectId)"
 untyped-this,10012b70,"void __thiscall ClientDispatchPlayerStateSnapshotEvents(void * this, CPlayerState * new_ps, CPlayerState * old_ps)"
-untyped-this,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, void * this_ptr, int level_id)"
+untyped-this,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, int level_id)"
 untyped-this,1001bbb0,void * __thiscall ConstructRenderLightOrEffectParams(void * this)
 untyped-this,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, uint flags)"
 untyped-this,1001bc50,"void __thiscall StepViewWeaponBobOrSpring(void * this, float fDeltaTime)"
-untyped-this,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, void * this_ptr, float dt)"
-untyped-this,10022ff0,"void __thiscall ClientDrawHudAtlasIcon(void * this, void * this_ptr, int x, int y)"
+untyped-this,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, float dt)"
+untyped-this,10022ff0,"void __thiscall ClientDrawHudAtlasIcon(void * this, int x, int y)"
 untyped-this,10039b30,void __thiscall DetachUIElementFromWindow(void * this)
 untyped-this,10039b50,void __thiscall UpdateUIElementPulseSine(void * this)
 untyped-this,1003a000,void __thiscall ResetUIElementSelectionState(void * this)
@@ -6923,12 +6810,12 @@ untyped-this,1003a020,void __thiscall ClearUIElementFocusAndInvokeSelected(void 
 untyped-this,1003a040,void __thiscall InvokeSelectedUIElementAndClearFlag(void * this)
 untyped-this,1003a500,"void __thiscall DrawUIElementChildText(void * this, int nChildIndex, int nOffsetX, int nOffsetY, int nArg5, int nArg6, int nArg7, int nArg8, int nArg9, int nArg10)"
 untyped-this,1003a5b0,"int __thiscall MeasureUIElementTextOrWidth(void * this, int nArg)"
-untyped-this,1003a5d0,"void __thiscall UIWindowCopyString64c(void * this, void * this_ptr, char * src)"
+untyped-this,1003a5d0,"void __thiscall UIWindowCopyString64c(void * this, char * src)"
 untyped-this,1003a740,"void __thiscall DrawUIElementChildRect(void * this, int nChildIndex, int * pRect, int nUnk)"
-untyped-this,1003a7b0,"void __thiscall UIWindowCopyString854(void * this, void * this_ptr, char * src)"
+untyped-this,1003a7b0,"void __thiscall UIWindowCopyString854(void * this, char * src)"
 untyped-this,1003a860,void __thiscall RemoveUIElementAndNotifyClose(void * this)
-untyped-this,1003a9e0,"uint __thiscall UITextEditTranslateKeyChar(void * this, void * this_ptr, uint key_char)"
-untyped-this,1003ab00,"uint __thiscall UITextEditLookupCharMapping(void * this, void * this_ptr, uint ch)"
+untyped-this,1003a9e0,"uint __thiscall UITextEditTranslateKeyChar(void * this, uint key_char)"
+untyped-this,1003ab00,"uint __thiscall UITextEditLookupCharMapping(void * this, uint ch)"
 untyped-this,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * this, int nChildIndex, int nX, int nY, undefined4 param_4, undefined4 param_5, int * pOutPos, undefined4 param_7, undefined4 param_8, undefined4 param_9)"
 untyped-this,1003ac90,void __thiscall LoadUILocalizationLanguageConfig(void * this)
 untyped-this,1003ada0,"int __thiscall AttachUIWindowToContainer(void * this, void * pContainer, void * pWindow)"
@@ -6945,15 +6832,15 @@ untyped-this,1003d110,"void __thiscall SetUIButtonPressedAndInvokeCallback(void 
 untyped-this,1003d130,"void __thiscall HandleUITextImageControlRelease(void * this, int nArg1, int nArg2, int nArg3)"
 untyped-this,1003d190,"void __thiscall SetUIControlPressedFlagOnEnter(void * this, int key_code, int unused)"
 untyped-this,1003d1b0,"void __thiscall ClearUIControlPressedFlagAndInvokeOnEnter(void * this, int key_code)"
-untyped-this,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * this, void * this_ptr, undefined4 * desc1, undefined4 * desc2, undefined4 * desc3)"
-untyped-this,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, void * this_ptr, byte flag)"
+untyped-this,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * this, uint * desc1, uint * desc2, uint * desc3)"
+untyped-this,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, byte flag)"
 untyped-this,1003d940,"void __thiscall SetUIScrollbarValueAndUpdateThumb(void * this, int value)"
 untyped-this,1003daa0,"void __thiscall SetUIScrollbarRangeOrMax(void * this, int nValue)"
 untyped-this,1003de40,undefined4 * __thiscall ConstructUITextImageControl10156d54(void * this)
 untyped-this,1003de60,"void * __thiscall DeletingDestructUITextImage10156d54(void * this, uint flags)"
 untyped-this,1003de80,void __thiscall DestructUITextImageDerived10156d54(void * this)
 untyped-this,1003e060,"void __thiscall HandleUITextImageControlReleaseAndClick(void * this, int button, int x, int y)"
-untyped-this,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, void * this_ptr, int x, int y, int w, int h, char * text)"
+untyped-this,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, int x, int y, int w, int h, char * text)"
 untyped-this,1003ee40,"void * __thiscall DeletingDestructUIImage10156e54(void * this, uint flags)"
 untyped-this,1003ee80,void __thiscall DestructUIImageDerived10156e54(void * this)
 untyped-this,1003f070,"void __thiscall InvokeUIControlCallbackAt124(void * this, int button, int x, int y)"
@@ -7043,7 +6930,6 @@ untyped-this,1006a500,"void __thiscall PrintRadiusObjectFieldDescriptors(void * 
 untyped-this,1006a590,void * __thiscall ConstructCSCranPathCornerObject(void * this)
 untyped-this,1006a600,"void * __thiscall DeletingDestructCSCranPathCornerObject(void * this, uint flags)"
 untyped-this,1006a620,void __thiscall DestructCSCranPathCornerObject(void * this)
-untyped-this,1006a950,"CEntity * __thiscall CreateRegisteredTriggerJumppad(void * this, int spawn_index, int key_count, int key_values)"
 untyped-this,1006ab00,"void __thiscall PrintCSJumpPadTriggerObjectHierarchy(void * this, void * out)"
 untyped-this,1006ab90,"void __thiscall PrintCSJumpPadTriggerObjectFields(void * this, void * out)"
 untyped-this,1006b2d0,"undefined4 __thiscall ParseMoverObjectTwoKeyFields(void * this, int pKey, int pValue)"
@@ -7056,7 +6942,6 @@ untyped-this,1006bf40,"void __thiscall ReadMovedGeomModelExpFactorField(void * t
 untyped-this,1006bf80,void __thiscall ResolveMovedGeomModelExpFactorFields(void * this)
 untyped-this,1006c070,"int __thiscall ParseMovedGeomModelKeyValue(void * this, char * key, char * value)"
 untyped-this,1006c0e0,"void __thiscall PrintMangleAndEntityDescriptors1006c0e0(void * this, FILE * file)"
-untyped-this,1006cbc0,"CSMovedGeomModelObject * __thiscall CreateRegisteredFuncButton(void * this, int param_1, int param_2, int param_3)"
 untyped-this,1006cd40,"int __thiscall ReadServerMapCvarObjectFields(void * this, void * pArchive, void * pContext)"
 untyped-this,1006cd80,"void __thiscall PrintCSMGMButtonObjectFields(void * this, void * out)"
 untyped-this,1006cdc0,"void __thiscall PrintCSMGMButtonObjectHierarchy(void * this, void * out)"
@@ -7084,9 +6969,7 @@ untyped-this,1006f510,void __thiscall KranAdvanceState17To18(void * this)
 untyped-this,1006f550,void __thiscall KranAdvanceState18To19(void * this)
 untyped-this,1006f620,void __thiscall KranAdvanceState19To20(void * this)
 untyped-this,1006f720,void __thiscall KranAdvanceStateToIdle(void * this)
-untyped-this,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3)"
 untyped-this,1006f920,"void __thiscall PrintCSMGMDoorObjectHierarchy(void * this, void * out)"
-untyped-this,10070c00,"CSMGMDoorObject * __thiscall CreateRegisteredFuncPlat(void * this, int param_1, int param_2, int param_3)"
 untyped-this,10070e10,"void __thiscall PrintHeightObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,10071240,"void __thiscall HandleMoverBlockedEntity(void * this, CEntity * other)"
 untyped-this,10071290,void __thiscall SetMoverStateClosing(void * this)
@@ -7366,7 +7249,7 @@ untyped-this,101331d0,void __thiscall DestructDirectInputDevice(void * this)
 untyped-this,10133220,void __thiscall ReleaseDirectInputDevicePair(void * this)
 untyped-this,10133250,"void __thiscall BindDirectInputDeviceInterface(void * this, void * diDevice)"
 untyped-this,10133280,void __thiscall AcquireDirectInputDevice(void * this)
-untyped-this,101332c0,"int __thiscall GetDirectInputDeviceData(void * this, void * this_ptr, void * rgdod, uint * pdwInOut, uint dwFlags)"
+untyped-this,101332c0,"int __thiscall GetDirectInputDeviceData(void * this, void * rgdod, uint * pdwInOut, uint dwFlags)"
 untyped-this,10133340,"void __thiscall GetDirectInputDeviceState(void * this, uint bufferSize, void * data)"
 untyped-this,101333c0,"void __thiscall SetDirectInputCooperativeLevel(void * this, undefined4 hWnd, undefined4 dwFlags)"
 untyped-this,10133410,"void __thiscall SetDirectInputDataFormat(void * this, undefined4 pDataFormat)"
@@ -7403,7 +7286,7 @@ untyped-this,10136aa0,void __thiscall ConstructDirectSoundBufferWrapper(void * t
 untyped-this,10136ab0,"void * __thiscall DeletingDestructDirectSoundBuffer(void * this, uint flags)"
 untyped-this,10136ad0,void __thiscall ReleaseComInterfaceAtOffset4(void * this)
 untyped-this,10136af0,void __thiscall DestructDirectSoundBuffer(void * this)
-untyped-this,10136b40,"int __thiscall ReplaceComInterfaceAtOffset4(void * this, void * this_ptr, int new_ptr)"
+untyped-this,10136b40,"int __thiscall ReplaceComInterfaceAtOffset4(void * this, int new_ptr)"
 untyped-this,10136b60,"void __thiscall GetDirectSoundBufferCaps(void * this, void * dsbCaps)"
 untyped-this,10136bb0,"void __thiscall GetDirectSoundBufferStatus(void * this, uint * status)"
 untyped-this,10136c00,"void __thiscall SetDirectSoundBufferFormat(void * this, void * waveFormat)"
@@ -7418,9 +7301,9 @@ untyped-this,10136e30,void __thiscall DestructDirectSound3DBuffer(void * this)
 untyped-this,10136e80,"void __thiscall SetDirectSound3DBufferMaxDistance(void * this, float maxDistance, uint applyMode)"
 untyped-this,10136ed0,"void __thiscall SetDirectSound3DBufferMinDistance(void * this, float minDistance, uint applyMode)"
 untyped-this,10136f20,"void __thiscall SetDirectSound3DBufferMode(void * this, uint mode, uint applyMode)"
-untyped-this,10136f70,"void __thiscall SetDirectSound3DBufferPosition(void * this, void * this_ptr, float x, float y, float z, int apply)"
+untyped-this,10136f70,"void __thiscall SetDirectSound3DBufferPosition(void * this, float x, float y, float z, int apply)"
 untyped-this,10136fd0,"void __thiscall SetDirectSound3DBufferConeAngles(void * this, uint insideAngle, uint outsideAngle, uint applyMode)"
-untyped-this,10137020,"void __thiscall SetDirectSound3DBufferConeOrientation(void * this, void * this_ptr, float x, float y, float z, int apply)"
+untyped-this,10137020,"void __thiscall SetDirectSound3DBufferConeOrientation(void * this, float x, float y, float z, int apply)"
 untyped-this,10137080,"void __thiscall SetDirectSound3DBufferVelocity(void * this, float x, float y, float z, uint applyMode)"
 untyped-this,101370e0,void * __thiscall ConstructDirectSound3DListener(void * this)
 untyped-this,101370f0,"void * __thiscall DeletingDestructDirectSound3DListener(void * this, uint flags)"
@@ -7444,7 +7327,7 @@ untyped-this,10139c00,"int __thiscall AllocateWaveOutChannelSlot(void * this, in
 untyped-this,1013a330,"int __thiscall SetA3DInterfacePointer(void * this, void * a3dInterface)"
 untyped-this,1013a350,void __thiscall UpdateA3DBspGeometryCache(void * this)
 untyped-this,1013a470,int __thiscall CheckA3DListenerMovedSignificantly(void * this)
-untyped-this,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, void * this_ptr, int * bsp_node)"
+untyped-this,1013a4e0,"void __thiscall CollectA3DBspLeafNodes(void * this, int * bsp_node)"
 untyped-this,1013a550,void __thiscall RebuildA3DBspLeafList(void * this)
 untyped-this,1013a640,"int * __thiscall RenderA3DGeometryLeaf(void * this, int leaf_ptr)"
 untyped-this,1013a710,"int __thiscall SubmitA3DBspLeafTriangles(void * this, void * leafNode, int * outList)"
@@ -7456,7 +7339,7 @@ untyped-this,1013ab00,void __thiscall EndAndFlushA3DGeometryList(void * this)
 untyped-this,1013ab20,void __thiscall SortA3DBspLeavesByDistance(void * this)
 untyped-this,1013ac30,"int __thiscall FindA3DGeometryListCacheEntry(void * this, int key, int * outList)"
 untyped-this,1013aca0,"int __thiscall InsertA3DGeometryListCacheEntry(void * this, int key, int listPtr)"
-untyped-this,1013ad20,"int __thiscall RemoveA3DCachedSoundEntry(void * this, void * this_ptr, int handle)"
+untyped-this,1013ad20,"int __thiscall RemoveA3DCachedSoundEntry(void * this, int handle)"
 untyped-this,1013ad80,int __thiscall PruneExpiredA3DGeometryCache(void * this)
 untyped-this,1013ae40,void __thiscall ClearSoundSystemChannelArray(void * this)
 untyped-this,1013ae60,void __thiscall ClearA3DGeometryCache(void * this)
