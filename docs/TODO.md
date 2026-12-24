@@ -20,6 +20,8 @@
 - [ ] When having a solidly finished implementation, start ignoring `.ini` files and just use a singular `.toml` file for config
 - [x] Language selection (Game Options language selector, `Strings.ini`/`Interface.ini`/`credits.ini`/`Scripts` localization, and `Data/Localization/<Language>/` pack overrides)
 - [ ] Shadows - they're hella fucky even on the OG version though
+  - [ ] Player shadows render weirdly, as if projected out of the player
+  - [ ] Item shadows aren't there at all
 - [ ] Jumping and moving a tiny bit before landing and letting go of WSAD makes character "run" to the side for a small bit sometimes
 - [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
 - [ ] Jumping on elevators moving up is bad
@@ -38,14 +40,15 @@
 - [ ] Start matches in spectator mode
 - [ ] Gib blood spray does not seem to render all components, esp. the "fog" of blood
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
-- [ ] Grenade launcher projectile should generate smoke better, and also generate debris
+- [ ] Grenade launcher projectile should generate smoke better
 - [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
 - [ ] Grenade launcher projectile physics are wrong
-- [ ] Rocket launcher projectile does not generate debris on hit
+- [ ] Sniper rifle generates electric projectiles on hit
+- [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too
+- [ ] Elektra beam rendering is somewhat different from OG
 - [ ] Sonic does not render the expanding explosion on impact properly
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
-- [ ] One can walk through glass on one of the domination maps hiding the +100 medkit
 - [ ] Acid damage seems to be 5 health instead of 2 health and 2 armor (maybe armor halves it in OG?) on the same domination map
 - [ ] On that 3th map the water animation is a bit off
 - [ ] 4th map (Archaic Future) has acid rendering in mildly different color from OG and the liquid ripples are probably stronger than original?
