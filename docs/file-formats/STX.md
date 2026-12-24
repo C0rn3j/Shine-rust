@@ -41,6 +41,7 @@ All texture entries (everything except `Palette`) start with a 108-byte header:
 | `0x20` | 4 | `width` | Width in pixels |
 | `0x24` | 4 | `height` | Height in pixels |
 | `0x28` | 4 | `pixel_offset` | Start of pixel/palette data (normally `0x6c` / `108`) |
+| `0x2c` | 32 | Linked texture name | NUL-terminated; empty in all 3,613 sampled non-palette entries. [ShineMap](SLV.md#geometry) uses it to build the v50 `STexInfo` chain (`004345a0`, `004348f0`). |
 | `0x4c` | 4 | `format` | `0` = indexed 8-bit, `2` = RGB24, `3` = RGBA32, `10` = single legacy entry (see §3) |
 | `0x54` | 4 | `flags` | Bit `0` (`0x1`): embedded 1024-byte palette for format `0`. Bits `22..24` (`0x1c00000`): DXT1/DXT3/DXT5. Bits `0x2`/`0x8` (`0xa`): no mipmaps. |
 | `0x60` | 12 | Average RGB | Three `u32` values (`avg_r`, `avg_g`, `avg_b`) |

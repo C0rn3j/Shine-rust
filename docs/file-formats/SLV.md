@@ -30,6 +30,14 @@ level can therefore lack `SVisibility`, as `leonova.slv` does. `-onlyobj`
 allows object changes without rebuilding geometry or visibility. The
 guide describes authoring; it does not specify the binary layout.
 
+Compiler addresses (`004…`) below are from static analysis of
+`ShineTools_extract_hineT/ShineMap.exe`, SHA-256
+`de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0`.
+This build checks for version **50** at `0044c327` and writes it at
+`0044c5f5`. Its writer passes the texture, surface, fog and model arrays
+at `0044c8d6`, `0044c936`, `0044c9ee` and `0044cb6a`. The v51 layout
+comes from the loader and two files; their compiler is unidentified.
+
 ## Geometry
 
 Positions are Z-up. The following strides are in bytes. Integer fields are
@@ -43,19 +51,31 @@ its stride and that referenced ranges fit the target arrays.
 | `SIndexes` | 4 | Surface-local vertex index |
 | `SSurfaces` | 136 | See [Surfaces](#surfaces) |
 | `SLeafFaces` | 4 | Index into `SSurfaces` |
-| `SModels` | 56 | `+0/+12/+24` min, max and origin (`f32[3]` each), `+36` head node, `+40/+44` first surface/count, `+48/+52` inferred first brush/count |
+| `SModels` | 56 | `+0/+12/+24` min, max and origin (`f32[3]` each), `+36` head node, `+40/+44` first surface/count, `+48/+52` first brush/count |
 
 `20010150` expands v50 to v51 records and uses the vectors, flags and
-name. In **all 158,860 v50 records** the final word at `+72` is `-1`.
-Treat the preceding 32 bytes as the observed name slot and preserve the
-trailing word; its purpose is unknown. The v51 name region spans 64 bytes.
-`+36` is consistent with the editor's face `Value`: with `Light` set it
-specifies light quantity. All 3,132 records with flag `0x1` have a nonzero
-value, and the other 204 nonzero values are on sky materials with flags
-`0x4`. `CorLamp` has value 100, matching
-`SurfLight = 100` in `Effectors/Landa/MyFlare.ses`. `flare5` has both
-100 and 3000 in maps, so preserve the compiled value. Its units are
-unresolved.
+name. The v50 name occupies 32 bytes. `+72` is a signed **next
+`STexInfo` index**. `004345a0` reads a linked name at `+44` of the
+[STX entry header](STX.md#13-texture-entry-header-108-bytes--0x6c).
+`004348f0` substitutes that name into a copy of the input, recursively
+resolves it and stores the result at `00434c93`, or `-1` at `00434cb3`
+when unavailable. All 158,860 sampled v50 records have `-1`. The v51
+name region spans 64 bytes; do not read a link at `+72` there.
+
+`+36` is the integer light value. `0042f570` merges effector flags,
+defaults a zero value to 200 when `Light` is set and can import the
+effector's `SurfLight` (`00443230`, float at effector `+0x2114`).
+`00437e20` uses this value when creating surface lights. Preserve the
+compiled value: `flare5` has both 100 and 3000 in maps.
+
+All 3,132 records with bit `0x1` have nonzero values. Of the other 204
+nonzero values, six are `LampFlareN90` with flags zero and value 200.
+The other 198 have flags `0x4` and **all** equal the truncated Euclidean
+length of worldspawn `skycolor` RGB. `0043a640` reads `skycolor`
+separately from `suncolor` and can fall back to `SurfLight × SurfColor`.
+`00437ebd`–`00437ef0` computes the square root of the sum of squares,
+converts to integer and stores it at `+36` for a nonzero sky vector.
+
 Resolve texture names through [SES](SES.md) or an archive/entry in
 [STX](STX.md).
 
@@ -80,6 +100,7 @@ the 31 maps. The same bit can mean different things in the two columns.
 | `0x80` | Fog | Nodraw |
 | `0x100` | Curved | Hint |
 | `0x200` | | Skip |
+| `0x400` | | Fog surface (compiler) |
 | `0x800` | | Mirror |
 | `0x1000` | | Portal |
 | `0x2000` | | Curve Patch 2 |
@@ -90,10 +111,13 @@ the 31 maps. The same bit can mean different things in the two columns.
 | `0x40000` | Environment (EAX) | Curve Cap Out |
 | `0x80000` | Current 90 | Curve Invisible |
 | `0x100000` | Current 180 | Curve Matrix Inverse |
-| `0x200000` | Current 270 | |
+| `0x200000` | Current 270 | NoLightmap (compiler) |
 | `0x400000` | Current Up | |
+| `0x800000` | | TransHole (compiler) |
 | `0x01000000` | Origin | No fall damage (native simulation) |
+| `0x02000000` | Body (runtime) | Conditional trace skip (`SURF_SKIP_NON_PLAYER_TRACE` in Ghidra) |
 | `0x08000000` | Detail | |
+| `0x10000000` | Translucent (compiler-derived) | |
 | `0x20000000` | Ladder | |
 | `0x40000000` | No Reper Points (bot navigation) | |
 
@@ -105,6 +129,37 @@ the editor does not name: the observed OR masks are `0x780100eb` for
 brushes and `0x02bfed97` for texture info. In particular, compiled fog
 brushes combine Mist, Fog, Detail and `0x10000000`.
 
+The compiler derives some bits from others:
+
+- `0042f1c0` combines the sides' flags. `Trans` adds `0x18000000`
+  (Detail and translucent) and changes Solid to Window if present.
+- `00443230` maps `TransHole` and `NoLightmap` to effector surface
+  flags. `0042f570` merges those flags into `STexInfo`. `FogOnly`
+  adds `0x200410` (NoLightmap, fog surface and Trans); the fog surface
+  bit adds Fog and Detail to brush contents.
+- `00432234` bypasses lightmap allocation for `NoLightmap`. Across all
+  121,757 faces and patches the bit matches page `-1` exactly (5,272
+  records). Kinds 3 and 4 also have page `-1` without needing this bit.
+
+`WorldClipBoxTraceToBrush` (`10129e2e`–`10129e46`) checks the selected
+brush side's runtime surface flags at `+0x24` (disk `STexInfo +32`).
+If the tracer word at `+0x1e0` is zero and `0x02000000` is set, the
+function returns at `1012a16f` without recording the candidate hit.
+Otherwise `TransHole` can trigger the alpha-mask collision test
+(`10129e56`). The client and server trace paths at `1001230f`,
+`10059adb` and `1005a7ae` set this word (`103a9b48`) to the result of
+`content_mask == 0x02010103`. That is an exact player movement mask
+comparison, independent of the entity class.
+
+The conditional skip bit occurs on 9,666 texture records,
+9,654 of which also have `Nodraw`. It affects 6,117 brush sides on 914
+brushes; 149 of these brushes have a mixture of flagged and unflagged
+sides. Check the hit side individually. Only four `SSurfaces` reference a record
+with this bit: `Celestial.slv` faces 619–620 (`FireCtfBlueN01`) and
+711–712 (`FireCtfRedN01`). Do not treat it as another `Nodraw` bit.
+The similarly valued constant at `004436b0` writes effector `+0x54`;
+the surface flags merged at `0042f5ae` come from `+0x50`.
+
 ### Models
 
 `SObjects` is ASCII in all samples, with LF line endings and one final NUL.
@@ -114,8 +169,11 @@ map settings. An entity's `model` value such as `*1` selects an inline
 model by index; model zero is the world. The surface range directly indexes
 `SSurfaces` and the model ranges cover that array in order without gaps.
 `200123b0` expands bounds by one unit on each side and skips
-the last two words. Interpreted as brush ranges, these words partition
-`SBrushes` exactly in model order on every map, including two empty ranges.
+the last two words. The compiler confirms their meaning: `00435160`
+records the current surface and brush counts at `+40/+48` before
+`00435080` emits brushes. `004355c0` stores the head node and the two
+count deltas at `+44/+52`. Brush ranges partition `SBrushes` exactly
+in model order on every map, including two empty ranges.
 All world heads are 0; all 451 inline heads are negative leaf references
 (same encoding as node children; see `10127d50`).
 
@@ -143,10 +201,10 @@ and `ClientEffect`. Its separate `ModelMesh` describes a model surface.
 | `+12/+16/+20/+24` | First vertex, vertex count, first index, index count |
 | `+28/+32/+36/+40` | Alternate geometry, same four fields; `+40 == 0` disables it |
 | `+44` | `SLighting` page; `-1` for no page in these files |
-| `+48/+52/+56/+60` | Inferred page rectangle X, Y, width, height in texels; all zero on unlit records without a page |
+| `+48/+52/+56/+60` | Page rectangle X, Y, width, height in texels; all zero on records without a page |
 | `+64/+76/+88/+100` | Four `f32[3]` vectors, interpreted by kind below |
 | `+112/+116` | Count, then first record in `SLStyles`; ignore first when count ≤ 0 |
-| `+120` | Nonzero sets bit 0 at runtime surface offset 20. Observed 1 for kinds 1–3, 0 for 4; purpose unresolved |
+| `+120` | Texture UVs already normalized when nonzero. Sets bit 0 at runtime surface offset 20. Observed 1 for kinds 1–3, 0 for 4 |
 | `+124` | `SPlanes` index for faces; zero on the other kinds observed |
 | `+128/+132` | Kind-specific pair below |
 
@@ -157,6 +215,13 @@ throughout the corpus. In surface order, primary then alternate, the
 nonempty spans partition both arrays exactly. Vertex byte `+43` is 255
 on all 603,000 primary vertices and 0 on all 40,242 alternate vertices.
 Do not discard the alternate mesh based on that byte.
+
+`004396f0` dispatches indexed geometry and patches to `00439300` and
+`004394c0`. Their triangle/quad builders pass the surface to `00438b40`.
+When `+120` is zero, it divides each vertex's texture S and T by texture
+width and height respectively before solving the projection. Nonzero
+skips the division. This establishes the compiler's use of the flag;
+the sampled geometry never exercises the zero branch.
 
 1. **Face** (119,535). `+100` matches the indexed plane normal on every
    face. `+128` is zero or an effect link (all 1,098 nonzero links point
@@ -177,9 +242,12 @@ Do not discard the alternate mesh based on that byte.
 4. **Material effect** (1,233). Both geometry counts are zero. See below
    for the Flare interpretation.
 
-For lightmapped faces, `+64/+76/+88` fit a world origin `O` and world
-steps `U,V` per texel. With stored lightmap UV `(u,v)` and rectangle
-origin `(x,y)`, the inferred relation is:
+For lightmapped faces, `+64/+76/+88` hold a world origin `O` and world
+steps `U,V` per texel. `00431b60` allocates the rectangle, projects
+vertices, adds the page offset and half a texel, and divides by 128
+(`00431f1e`–`00431f5a`). `0042a249` onward copies the page, rectangle
+and basis into the disk face. With stored lightmap UV `(u,v)` and
+rectangle origin `(x,y)`, the approximate inverse is:
 
 ```
 position ≈ O + (128*u - x - 0.5)*U + (128*v - y - 0.5)*V
@@ -319,14 +387,20 @@ samples. Convert both angles by `2π/256` radians per unit; direction is
 ### Fog
 
 `SFog` has 45 records over 19 maps. Each 72-byte record has a 64-byte
-effector name, `i32` brush index at `+64` and apparent visible side at
-`+68` (4 or 5; no use confirmed in `2000f870`). As a brush-relative side
-index this selects `-Z` five times and `+Z` 40 times. All 45 referenced
+effector name, `i32` brush index at `+64` and `i32` visible side at
+`+68`. `0042e676` initializes it to `-1`. For a draw surface belonging
+to the brush, the compiler takes the difference between the source side
+pointer and the brush's first side pointer, divided by the **compiler**
+side stride (108). It skips ordinals greater than 6, warns on multiple
+visible sides and stores the last qualifying ordinal at `0042e7c9`.
+On disk, use `SBrushSides[firstSide + ordinal]` for a valid ordinal.
+The renderer's `2000f870` has no confirmed use of this field.
+It selects `-Z` five times and `+Z` 40 times. All 45 referenced
 brushes have contents `0x180000c0`. The [FogParms description](../ShineMap.md#params)
 defines `Axis = 1` as bottom-to-top and `-1` as top-to-bottom. Matching
 each name to the shipped SES gives **40/40** `+Z` sides with `Axis = 1`
-and **5/5** `-Z` sides with `Axis = -1`. This supports the side
-interpretation; the compiler's selection rule remains inferred.
+and **5/5** `-Z` sides with `Axis = -1`. This is a correlation; the
+compiler stores the side from geometry.
 For distances `d0..d5`
 from the brush's first six side planes, bounds are `(-d0,-d2,-d4)` to
 `(d1,d3,d5)`. The effector supplies color and density. `20010d30` adds
