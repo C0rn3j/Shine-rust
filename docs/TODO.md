@@ -25,7 +25,6 @@
 - [ ] Der Z Generator - jumping on elevator railing gets you stuck mid jump for a bit
 - [ ] Jumping on elevators moving up is bad
 - [x] Test Ultra setting with better graphics - add a new ultra setting or something, denoting it's higher than original (Added `Ultra` World Detail preset `world_detail = 3` / `CurveSubdivisions = 1.0` + `lod_bias = 100.0` in `slv_geometry.rs`, `settings.rs`, `render.rs`, and `input.rs`.)
-- [ ] Shooting out screens is one bullet only again instead of correct damage calc
 - [x] Getting stuck in the wall on metal refinery is still a thing (Added bounded `box_solid` seam-unstuck nudge in `step_player_with_actors` in `sim.rs`.)
 - [ ] A lot of ambient sounds are likely missing
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
@@ -35,16 +34,12 @@
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
 - [x] Fully working demo playback - very likely completely done
 - [ ] Fully working demo recording
-- [ ] Cooldown on death
-- [ ] Gib blood spray does not seem to render the blood the same way - it seems to be static 2D images instead of an actual 3D object that moves
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
 - [ ] Grenade launcher projectile should generate smoke better
 - [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
 - [ ] Grenade launcher projectile physics are wrong
-- [ ] Sniper rifle generates electric projectiles on hit
 - [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too
-- [ ] Elektra beam rendering is somewhat different from OG
-- [x] Render Sonic's cloud and expanding, colliding shockwaves on impact. [Native checks and remaining original-game comparisons](SONIC-EXPLOSION.md#native-implementation-and-checks)
+- [x] Elektra beam rendering is somewhat different from OG - maybe fixed
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented
 - [ ] On that 3th map the pool water level meeting the air seems to have acouple brown pixels that shouldn't be there
 - [ ] Acid damage seems to be 5 health instead of 2 health and 2 armor (maybe armor halves it in OG?) on the same domination map
