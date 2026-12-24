@@ -739,6 +739,7 @@ impl LoadedMap {
                 walk_timeout: 0.0,
                 combat_target: None,
                 combat_target_elapsed: 2.0,
+                fighting_pros_target: None,
                 strafe_side: (index & 1) != 0, deviation: Default::default(),
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0,

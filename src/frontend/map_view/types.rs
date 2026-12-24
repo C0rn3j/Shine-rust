@@ -3390,6 +3390,9 @@ pub struct BotActor {
     /// OG `AICallback_R_Fighting` (`0x100c26d0`) committed enemy target and time since switch.
     pub(super) combat_target: Option<Option<usize>>,
     pub(super) combat_target_elapsed: f32,
+    /// OG `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`) cached tactical waypoint and
+    /// remaining hold time so 30 Hz stepping does not oscillate across a Voronoi midpoint.
+    pub(super) fighting_pros_target: Option<([f32; 3], f32)>,
     pub(super) strafe_side: bool,
     pub(super) deviation: super::deviation::DeviationState,
     pub(super) teleport_cooldown: f32,

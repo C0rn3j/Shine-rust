@@ -1248,10 +1248,12 @@ impl LoadedMap {
                 if bot.combat_target != Some(new_id) {
                     bot.combat_target = Some(new_id);
                     bot.combat_target_elapsed = 0.0;
+                    bot.fighting_pros_target = None;
                 }
             } else {
                 bot.combat_target = None;
                 bot.combat_target_elapsed = 2.0;
+                bot.fighting_pros_target = None;
             }
             let mut wish = [0.0; 2];
             let mut trace_wp: Option<[f32; 3]> = None;
@@ -1353,22 +1355,41 @@ impl LoadedMap {
                                 }
                             }
                         } else if horizontal > engage_dist {
-                            // `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`): select tactical
-                            // flanking / high-ground waypoint within 12 hops of the bot and enemy.
-                            let tactical = if !self.bot_patrol_graph.is_empty() && target_dist > 1e-4 {
-                                let enemy_pos = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
-                                let enemy_fwd = [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist];
-                                crate::engine::bot_logic::select_fighting_pros_waypoint(
-                                    &self.bot_patrol_graph,
-                                    bot.feet,
-                                    bot.water_level > 0,
-                                    enemy_pos,
-                                    enemy_fwd,
-                                    &prof.fighting_pros,
-                                )
-                            } else {
-                                None
-                            };
+                            // `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`): cache the
+                            // chosen tactical waypoint (`pObj->aTarget_pos`) instead of re-running
+                            // dual 12-hop BFS at 30 Hz, which otherwise oscillates across the
+                            // Voronoi midpoint of two neighbors due to the `-200.0` current-node
+                            // penalty (`konst` `LR300_2`).
+                            let cached = bot.fighting_pros_target.and_then(|(wp, rem)| {
+                                let rem = rem - dt;
+                                if rem > 0.0 {
+                                    bot.fighting_pros_target = Some((wp, rem));
+                                    Some(wp)
+                                } else {
+                                    bot.fighting_pros_target = None;
+                                    None
+                                }
+                            });
+                            let tactical = cached.or_else(|| {
+                                if !self.bot_patrol_graph.is_empty() && target_dist > 1e-4 {
+                                    let enemy_pos = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
+                                    let enemy_fwd = [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist];
+                                    let picked = crate::engine::bot_logic::select_fighting_pros_waypoint(
+                                        &self.bot_patrol_graph,
+                                        bot.feet,
+                                        bot.water_level > 0,
+                                        enemy_pos,
+                                        enemy_fwd,
+                                        &prof.fighting_pros,
+                                    );
+                                    if let Some(wp) = picked {
+                                        bot.fighting_pros_target = Some((wp, 1.0));
+                                    }
+                                    picked
+                                } else {
+                                    None
+                                }
+                            });
                             if let Some(wp) = tactical {
                                 let wx = wp[0] - bot.feet[0];
                                 let wy = wp[1] - bot.feet[1];
