@@ -176,6 +176,64 @@ pub(super) fn predict_bot_projectile_aim(
     [pred[0] / len, pred[1] / len, pred[2] / len]
 }
 
+/// Resolves the lead aim point matching OG `AICallback_HYPERBLASTER_Fire_Check_1/2`
+/// (`0x100b1370`/`0x100b1b40`) and `AICallback_RLAUNCHER_Fire_Check_2/3` (`0x100b3840`/`0x100b40c0`).
+///
+/// - When `clamp_target_move` is true (rockets), clamps `predicted_pos` against world collision
+///   along `target_pos -> predicted_pos` (`0x100b3840` line 93).
+/// - Traces `start -> predicted_pos`; if clear (or hit within `48.0u` of `predicted_pos`),
+///   returns `predicted_pos`.
+/// - Otherwise tries midpoint `0.5 * (predicted_pos + target_pos)`.
+/// - Otherwise falls back to direct `target_pos`.
+pub(super) fn resolve_projectile_lead_aim_point(
+    start: [f32; 3],
+    target_pos: [f32; 3],
+    mut predicted_pos: [f32; 3],
+    clamp_target_move: bool,
+    mut trace_hit: impl FnMut([f32; 3], [f32; 3]) -> Option<[f32; 3]>,
+) -> [f32; 3] {
+    let within = |a: [f32; 3], b: [f32; 3], r: f32| {
+        let dx = a[0] - b[0];
+        let dy = a[1] - b[1];
+        let dz = a[2] - b[2];
+        dx * dx + dy * dy + dz * dz <= r * r
+    };
+    if clamp_target_move
+        && let Some(hit) = trace_hit(target_pos, predicted_pos)
+    {
+        predicted_pos = hit;
+    }
+    if match trace_hit(start, predicted_pos) {
+        None => true,
+        Some(hit) => within(hit, predicted_pos, 48.0),
+    } {
+        return predicted_pos;
+    }
+    let mid = [
+        0.5 * (predicted_pos[0] + target_pos[0]),
+        0.5 * (predicted_pos[1] + target_pos[1]),
+        0.5 * (predicted_pos[2] + target_pos[2]),
+    ];
+    if match trace_hit(start, mid) {
+        None => true,
+        Some(hit) => within(hit, mid, 48.0),
+    } {
+        return mid;
+    }
+    target_pos
+}
+
+/// Returns `true` when firing a rocket from `start` along `dir` is unsafe (on ladder or a solid
+/// wall lies closer than `120.0u` while the target is farther than `140.0u`), matching
+/// `AICallback_RLAUNCHER_Fire_Check_3` (`0x100b40c0`).
+pub(super) fn rocket_fire_blocked_for_safety(
+    on_ladder: bool,
+    target_dist: f32,
+    wall_hit_within_120: bool,
+) -> bool {
+    on_ladder || (target_dist > 140.0 && wall_hit_within_120)
+}
+
 /// Maps native `PickupKind` to the OG `EvaluateBotItemGoalScore` (`0x100c0d20`) item ID.
 pub(super) fn pickup_kind_to_og_item_id(kind: &PickupKind) -> u32 {
     match kind {
@@ -1385,30 +1443,13 @@ impl LoadedMap {
                     0.0
                 };
                 if aim_aligned && bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
-                    // OG `PlayWeaponChangeSoundAndClearPending` (`0x1011ab20`) &
-                    // `ClientStartWeaponSwitchAnimation` (`0x1000fee0`).
-                    if bot.active_weapon != weapon_idx {
-                        surface_sounds.push(("weapon/change.wav", start));
-                        bot.switch_animation_remaining = 0.35;
-                    }
-                    bot.active_weapon = weapon_idx;
                     let wdef = WEAPONS[weapon_idx];
                     let ammo_slot = if weapon_idx == 8 { 6 } else { weapon_idx };
                     let ammo_cost = if weapon_idx == 8 { rules.sonic_shot_size } else { wdef.ammo_per_shot };
-                    if ammo_cost > 0 {
-                        bot.ammo[ammo_slot] = (bot.ammo[ammo_slot] - ammo_cost).max(0);
-                    }
-                    let base_damage = 6 + i32::from(skill) / 3;
-                    let weapon_damage = if weapon_idx == 0 {
-                        base_damage
-                    } else {
-                        (rules.damages[weapon_idx] / 3).max(base_damage)
-                    };
-                    let base_dmg = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
-                    let damage = if bot.boomer_timer > 0.0 { base_dmg * 4 } else { base_dmg };
+                    let next_ammo = (bot.ammo[ammo_slot] - ammo_cost.max(0)).max(0);
                     let shot_seed = (self.last_time.get().to_bits())
                         ^ ((index as u32).wrapping_mul(0x45d9_f3b))
-                        ^ ((bot.ammo[ammo_slot] as u32).wrapping_mul(0x9e37_79b9))
+                        ^ ((next_ammo as u32).wrapping_mul(0x9e37_79b9))
                         ^ (shots.len() as u32);
                     let base_dir = if wdef.is_projectile && target_dist > 1e-4 {
                         let (tvel, ton_ground) = target_id
@@ -1427,7 +1468,7 @@ impl LoadedMap {
                         } else {
                             [0.0; 3]
                         };
-                        predict_bot_projectile_aim(
+                        let raw_pred_dir = predict_bot_projectile_aim(
                             start,
                             target_eye,
                             tvel,
@@ -1437,13 +1478,68 @@ impl LoadedMap {
                             wdef.projectile_speed,
                             self.gravity,
                             shot_seed,
-                        )
+                        );
+                        if weapon_idx == 5 || weapon_idx == 6 {
+                            let lead_dist = (target_dist / wdef.projectile_speed.max(1.0)) * wdef.projectile_speed;
+                            let predicted_pos = [
+                                start[0] + raw_pred_dir[0] * lead_dist,
+                                start[1] + raw_pred_dir[1] * lead_dist,
+                                start[2] + raw_pred_dir[2] * lead_dist,
+                            ];
+                            let resolved = resolve_projectile_lead_aim_point(
+                                start,
+                                target_eye,
+                                predicted_pos,
+                                weapon_idx == 5,
+                                |a, b| {
+                                    let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                                    let dist = len3(d);
+                                    if dist <= 1e-3 {
+                                        None
+                                    } else {
+                                        self.trace_ray(a, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                                    }
+                                },
+                            );
+                            let rd = [resolved[0] - start[0], resolved[1] - start[1], resolved[2] - start[2]];
+                            let rl = len3(rd).max(1e-6);
+                            [rd[0] / rl, rd[1] / rl, rd[2] / rl]
+                        } else {
+                            raw_pred_dir
+                        }
                     } else if target_dist > 1e-4 {
                         delta.map(|v| v / target_dist)
                     } else {
                         [bot.yaw.to_radians().cos(), bot.yaw.to_radians().sin(), 0.0]
                     };
                     let spread_dir = bot_apply_og_aim_and_spread(base_dir, weapon_idx, skill, rules, shot_seed);
+                    // Exact OG `AICallback_RLAUNCHER_Fire_Check_3` (`0x100b40c0`): refuse to fire
+                    // rockets from a ladder or directly into a wall closer than self-splash radius.
+                    let rocket_blocked = weapon_idx == 5
+                        && rocket_fire_blocked_for_safety(
+                            self.player_on_ladder(bot.feet),
+                            target_dist,
+                            self.trace_ray(start, spread_dir, 120.0).is_some(),
+                        );
+                    if !rocket_blocked {
+                    // OG `PlayWeaponChangeSoundAndClearPending` (`0x1011ab20`) &
+                    // `ClientStartWeaponSwitchAnimation` (`0x1000fee0`).
+                    if bot.active_weapon != weapon_idx {
+                        surface_sounds.push(("weapon/change.wav", start));
+                        bot.switch_animation_remaining = 0.35;
+                    }
+                    bot.active_weapon = weapon_idx;
+                    if ammo_cost > 0 {
+                        bot.ammo[ammo_slot] = next_ammo;
+                    }
+                    let base_damage = 6 + i32::from(skill) / 3;
+                    let weapon_damage = if weapon_idx == 0 {
+                        base_damage
+                    } else {
+                        (rules.damages[weapon_idx] / 3).max(base_damage)
+                    };
+                    let base_dmg = if impossible { weapon_damage * 3 / 2 } else { weapon_damage };
+                    let damage = if bot.boomer_timer > 0.0 { base_dmg * 4 } else { base_dmg };
                     if wdef.is_projectile && target_dist > 1e-4 {
                         let now_sec = self.last_time.get();
                         // InitializeGrenadeProjectile (0x1005e9e0): forward * w_grenade_speed + up * 100.
@@ -1509,6 +1605,7 @@ impl LoadedMap {
                             surface_sounds.push(("weapon/hyperblaster/start_1.wav", start));
                         }
                         bot.hyperblaster_stop_timer = Some(0.25);
+                    }
                     }
                 }
             } else {

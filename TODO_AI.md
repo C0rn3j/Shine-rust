@@ -53,14 +53,14 @@ Generated against `ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc
 - [x] `0x100b07c0` `RIFLE_Fire_Check` — `mv/sim_bots.rs::bot_weapon_fire_cooldown`
 - [x] `0x100b0aa0` `RIFLE_Fire_Check_1` — `mv/sim_bots.rs::bot_weapon_aim_dot_threshold`
 - [x] `0x100b0e60` `HYPERBLASTER_Fire_Check` — `mv/sim_bots.rs`
-- [ ] *(partial)* `0x100b1370` `HYPERBLASTER_Fire_Check_1` — `mv/sim_bots.rs` (continuous fire implemented; multi-ray suppressive box trace pending)
-- [ ] `0x100b1b40` `HYPERBLASTER_Fire_Check_2`
+- [x] `0x100b1370` `HYPERBLASTER_Fire_Check_1` — `mv/sim_bots.rs::resolve_projectile_lead_aim_point`
+- [x] `0x100b1b40` `HYPERBLASTER_Fire_Check_2` — `mv/sim_bots.rs::resolve_projectile_lead_aim_point`
 - [x] `0x100b2440` `GLAUNCHER_Fire_Check` — `mv/sim_bots.rs`
 - [x] `0x100b2720` `GLAUNCHER_Fire_Check_1` — `mv/sim_bots.rs`
 - [x] `0x100b2da0` `RLAUNCHER_Fire_Check` — `mv/sim_bots.rs, mv/types.rs`
 - [x] `0x100b30a0` `RLAUNCHER_Fire_Check_1` — `mv/sim_bots.rs, mv/types.rs`
-- [ ] `0x100b3840` `RLAUNCHER_Fire_Check_2`
-- [ ] `0x100b40c0` `RLAUNCHER_Fire_Check_3`
+- [x] `0x100b3840` `RLAUNCHER_Fire_Check_2` — `mv/sim_bots.rs::resolve_projectile_lead_aim_point` (target move clamp + lead LOS fallback)
+- [x] `0x100b40c0` `RLAUNCHER_Fire_Check_3` — `mv/sim_bots.rs::rocket_fire_blocked_for_safety` (ladder + 120u self-splash wall gate)
 - [x] `0x100b5840` `SUPERSONIC_Fire_Check` — `mv/sim_bots.rs::bot_weapon_fire_cooldown`
 - [x] `0x100b5b60` `PISTOL_Fire_Check` — `mv/sim_bots.rs::bot_weapon_fire_cooldown`
 - [x] `0x100b5f30` `ELEKTRA_Fire_Check` — `mv/sim_bots.rs, mv/tests.rs`

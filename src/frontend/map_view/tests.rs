@@ -820,6 +820,52 @@ fn og_recursive_path_on_af_finds_upper_floor_railgun_route() {
 }
 
 #[test]
+fn projectile_lead_aim_point_and_rocket_safety_match_og() {
+    use super::sim_bots::{resolve_projectile_lead_aim_point, rocket_fire_blocked_for_safety};
+
+    let start = [0.0, 0.0, 0.0];
+    let target = [300.0, 0.0, 0.0];
+    let pred = [300.0, 200.0, 0.0];
+
+    // Clear line to predicted point keeps full lead.
+    let clear = resolve_projectile_lead_aim_point(start, target, pred, false, |_, _| None);
+    assert_eq!(clear, pred);
+
+    // Blocked full lead falls back to midpoint when midpoint is clear.
+    let mid_expected = [300.0, 100.0, 0.0];
+    let mid = resolve_projectile_lead_aim_point(start, target, pred, false, |_, b| {
+        if (b[1] - 200.0).abs() < 1.0 {
+            Some([150.0, 100.0, 0.0])
+        } else {
+            None
+        }
+    });
+    assert_eq!(mid, mid_expected);
+
+    // Both full lead and midpoint blocked fall back to direct target.
+    let direct = resolve_projectile_lead_aim_point(start, target, pred, false, |_, b| {
+        Some([b[0] * 0.25, b[1] * 0.25, 0.0])
+    });
+    assert_eq!(direct, target);
+
+    // Rocket mode clamps predicted target movement against world geometry first.
+    let clamped = resolve_projectile_lead_aim_point(start, target, pred, true, |a, b| {
+        if a == target && b == pred {
+            Some([300.0, 80.0, 0.0])
+        } else {
+            None
+        }
+    });
+    assert_eq!(clamped, [300.0, 80.0, 0.0]);
+
+    // Rocket self-splash & ladder safety (`0x100b40c0`).
+    assert!(rocket_fire_blocked_for_safety(true, 400.0, false));
+    assert!(rocket_fire_blocked_for_safety(false, 250.0, true));
+    assert!(!rocket_fire_blocked_for_safety(false, 120.0, true));
+    assert!(!rocket_fire_blocked_for_safety(false, 300.0, false));
+}
+
+#[test]
 fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
