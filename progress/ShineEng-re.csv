@@ -2539,7 +2539,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10077fc0,AICallback_Baster_FightingDuel_GetTargetsFild,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100786e0,ScoreBotItemGoalVariantA,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100790a0,AICallback_R_Baster_BaseGetItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10079460,AICallback_R_Baster_TakeItem,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10079460,AICallback_R_Baster_TakeItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10079850,AICallback_R_Baster_Fighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1007a100,AICallback_R_Baster_BaseOrgCtrl,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1007a380,AICallback_R_Baster_Fighting_Control,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2564,7 +2564,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1007e710,AICallback_Mario_FightingDuel_GetTargetsFild,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1007ec00,ScoreBotItemGoalVariantB,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1007f4e0,AICallback_R_Mario_BaseGetItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1007f990,AICallback_R_Mario_TakeItem,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1007f990,AICallback_R_Mario_TakeItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1007fd30,AICallback_R_Mario_Fighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10080620,AICallback_R_Mario_BaseOrgCtrl,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10080850,AICallback_R_Mario_Fighting_Control,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2589,7 +2589,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10084e90,AICallback_Lr300_FightingDuel_GetTargetsFild,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10085450,EvaluateBotItemPickupScore,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10085e60,AICallback_R_Lr300_BaseGetItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10086230,AICallback_R_Lr300_TakeItem,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10086230,AICallback_R_Lr300_TakeItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100866c0,AICallback_R_Lr300_Fighting,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10087110,AICallback_R_Lr300_FightingEvas,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10087500,AICallback_R_Lr300_FightingPros,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2609,7 +2609,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1008a590,AICallback_Ron_FightingDuel_GetTargetsFild,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1008ab50,ScoreBotItemGoalVariantC,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1008b4d0,AICallback_R_Ron_BaseGetItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1008b8b0,AICallback_R_Ron_TakeItem,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1008b8b0,AICallback_R_Ron_TakeItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1008bc90,AICallback_R_Ron_Fighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1008c500,AICallback_R_Lr300_BaseOrgCtrl,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1008c740,AICallback_R_Ron_FightingEvas,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2630,7 +2630,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1008ff10,AICallback_Gregor_FightingDuel_GetTargetsFild,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10090640,ScoreBotItemGoalVariantD,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10091190,AICallback_R_Gregor_BaseGetItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10091550,AICallback_R_Gregor_TakeItem,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10091550,AICallback_R_Gregor_TakeItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10091900,AICallback_R_Gregor_Fighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10092160,AICallback_R_Gregor_FightingEvas,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10092550,AICallback_R_Gregor_FightingPros,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3080,7 +3080,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100aa190,IsVecWithinCubeAndSphere,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100aa230,EvaluateRocketDeviationDistancesWithGravity,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100aad70,ScoreRocketDeviationDirection,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100ab160,CollectNearbyRocketRefpoints,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100ab160,CollectNearbyRocketRefpoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ab340,AIRegister_RL_Deviation_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ab360,RegisterExitCallback_100ab370,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ab370,ExitCallback_100ab370,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3115,7 +3115,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100aeae0,AIRegister_C_EnemyPredict_Think,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100aeb00,RegisterExitCallback_100aeb10,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100aeb10,ExitCallback_100aeb10,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100aeb20,AICallback_C_EnemyPredict_Think,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100aeb20,AICallback_C_EnemyPredict_Think,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100aefd0,AIRegister_C_EnemyPredict_Init,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100aeff0,RegisterExitCallback_100af000,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100af000,ExitCallback_100af000,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3484,7 +3484,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100c23a0,AIRegister_R_TakeItem,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c23c0,RegisterExitCallback_100c23d0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c23d0,ExitCallback_100c23d0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100c23e0,AICallback_R_TakeItem,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100c23e0,AICallback_R_TakeItem,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c2690,AIRegister_R_Fighting,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c26b0,RegisterExitCallback_100c26c0,exit-registration,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100c26c0,ExitCallback_100c26c0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -3986,7 +3986,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100ead00,ExecuteIdealObjectActionQueue,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eaf93,Catch@100eaf93,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eafa7,Catch@100eafa7,catch,False,unknown,context,decompiler-warning|register-or-stack|undefined-return,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100eaff0,CIdealObject::ValidateIdealObjectSecondaryTarget,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100eaff0,CIdealObjective::ValidateIdealObjectSecondaryTarget,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb050,CIdealObjective::ValidateIdealObjectCachedTarget,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb0c0,ClearIdealObjectType3Refs,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100eb1f0,GetIdealObjectiveMemorySize,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -4375,7 +4375,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 101036e0,CReferenceMap::ScanNearbyNavigationTargets,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10104740,CReferenceMap::LinkSpecialEntitiesToWaypoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10104a20,CReferenceMap::CreateItemPickupWaypoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10104bb0,CReferenceMap::BuildMoverNavigationLinks,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10104bb0,CReferenceMap::BuildMoverNavigationLinks,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10105070,CReferenceMap::CheckWaypointLinkTraversable,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10105420,CWaypointNode::GetMoverWaypointZAtEndpoint,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10105460,CReferenceMap::CheckMoverWaypointLinkTraversable,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

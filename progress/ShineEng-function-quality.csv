@@ -2539,7 +2539,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10077fc0,77fc0,AICallback_Baster_FightingDuel_GetTargetsFild,1814,__cdecl,False,True,decompiler-warning,
 100786e0,786e0,ScoreBotItemGoalVariantA,2343,__cdecl,False,True,decompiler-warning,
 100790a0,790a0,AICallback_R_Baster_BaseGetItem,958,__cdecl,False,True,decompiler-warning,
-10079460,79460,AICallback_R_Baster_TakeItem,995,__cdecl,False,True,decompiler-warning|structure-access,
+10079460,79460,AICallback_R_Baster_TakeItem,995,__cdecl,False,True,decompiler-warning,
 10079850,79850,AICallback_R_Baster_Fighting,1407,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
 1007a100,7a100,AICallback_R_Baster_BaseOrgCtrl,638,unknown,False,True,decompiler-warning,
 1007a380,7a380,AICallback_R_Baster_Fighting_Control,386,unknown,False,True,decompiler-warning,
@@ -2564,7 +2564,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1007e710,7e710,AICallback_Mario_FightingDuel_GetTargetsFild,1260,__cdecl,False,True,decompiler-warning,
 1007ec00,7ec00,ScoreBotItemGoalVariantB,2109,__cdecl,False,True,decompiler-warning,
 1007f4e0,7f4e0,AICallback_R_Mario_BaseGetItem,1196,unknown,False,True,decompiler-warning,
-1007f990,7f990,AICallback_R_Mario_TakeItem,913,__cdecl,False,True,decompiler-warning|structure-access,
+1007f990,7f990,AICallback_R_Mario_TakeItem,913,__cdecl,False,True,decompiler-warning,
 1007fd30,7fd30,AICallback_R_Mario_Fighting,1593,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
 10080620,80620,AICallback_R_Mario_BaseOrgCtrl,557,unknown,False,True,decompiler-warning,
 10080850,80850,AICallback_R_Mario_Fighting_Control,386,unknown,False,True,decompiler-warning,
@@ -2589,7 +2589,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10084e90,84e90,AICallback_Lr300_FightingDuel_GetTargetsFild,1468,__cdecl,False,True,decompiler-warning,
 10085450,85450,EvaluateBotItemPickupScore,2425,__cdecl,False,True,decompiler-warning,
 10085e60,85e60,AICallback_R_Lr300_BaseGetItem,970,unknown,False,True,decompiler-warning,
-10086230,86230,AICallback_R_Lr300_TakeItem,509,unknown,False,True,decompiler-warning|structure-access,
+10086230,86230,AICallback_R_Lr300_TakeItem,509,unknown,False,True,decompiler-warning,
 100866c0,866c0,AICallback_R_Lr300_Fighting,1909,unknown,False,True,decompiler-warning,
 10087110,87110,AICallback_R_Lr300_FightingEvas,94,unknown,False,True,decompiler-warning,
 10087500,87500,AICallback_R_Lr300_FightingPros,86,__cdecl,False,True,decompiler-warning,
@@ -2609,7 +2609,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1008a590,8a590,AICallback_Ron_FightingDuel_GetTargetsFild,1472,__cdecl,False,True,decompiler-warning,
 1008ab50,8ab50,ScoreBotItemGoalVariantC,2282,__cdecl,False,True,decompiler-warning,
 1008b4d0,8b4d0,AICallback_R_Ron_BaseGetItem,992,unknown,False,True,decompiler-warning,
-1008b8b0,8b8b0,AICallback_R_Ron_TakeItem,988,__cdecl,False,True,decompiler-warning|structure-access,
+1008b8b0,8b8b0,AICallback_R_Ron_TakeItem,988,__cdecl,False,True,decompiler-warning,
 1008bc90,8bc90,AICallback_R_Ron_Fighting,1398,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
 1008c500,8c500,AICallback_R_Lr300_BaseOrgCtrl,576,unknown,False,True,decompiler-warning,
 1008c740,8c740,AICallback_R_Ron_FightingEvas,94,unknown,False,True,decompiler-warning,
@@ -2630,7 +2630,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1008ff10,8ff10,AICallback_Gregor_FightingDuel_GetTargetsFild,1836,__cdecl,False,True,decompiler-warning,
 10090640,90640,ScoreBotItemGoalVariantD,2736,__cdecl,False,True,decompiler-warning,
 10091190,91190,AICallback_R_Gregor_BaseGetItem,958,__cdecl,False,True,decompiler-warning,
-10091550,91550,AICallback_R_Gregor_TakeItem,935,__cdecl,False,True,decompiler-warning|structure-access,
+10091550,91550,AICallback_R_Gregor_TakeItem,935,__cdecl,False,True,decompiler-warning,
 10091900,91900,AICallback_R_Gregor_Fighting,1392,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000018
 10092160,92160,AICallback_R_Gregor_FightingEvas,94,unknown,False,True,decompiler-warning,
 10092550,92550,AICallback_R_Gregor_FightingPros,86,__cdecl,False,True,decompiler-warning,
@@ -3080,7 +3080,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100aa190,aa190,IsVecWithinCubeAndSphere,153,unknown,False,True,decompiler-warning,
 100aa230,aa230,EvaluateRocketDeviationDistancesWithGravity,2872,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000024
 100aad70,aad70,ScoreRocketDeviationDirection,996,unknown,False,True,decompiler-warning,
-100ab160,ab160,CollectNearbyRocketRefpoints,461,unknown,False,True,decompiler-warning|structure-access,
+100ab160,ab160,CollectNearbyRocketRefpoints,461,__cdecl,False,True,decompiler-warning,
 100ab340,ab340,AIRegister_RL_Deviation_Think,30,__cdecl,False,True,,
 100ab360,ab360,RegisterExitCallback_100ab370,12,__cdecl,False,True,,
 100ab370,ab370,ExitCallback_100ab370,10,__cdecl,False,True,,
@@ -3115,7 +3115,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100aeae0,aeae0,AIRegister_C_EnemyPredict_Think,30,__cdecl,False,True,,
 100aeb00,aeb00,RegisterExitCallback_100aeb10,12,__cdecl,False,True,,
 100aeb10,aeb10,ExitCallback_100aeb10,10,__cdecl,False,True,,
-100aeb20,aeb20,AICallback_C_EnemyPredict_Think,1183,__cdecl,False,True,decompiler-warning|structure-access,
+100aeb20,aeb20,AICallback_C_EnemyPredict_Think,1183,__cdecl,False,True,decompiler-warning,
 100aefd0,aefd0,AIRegister_C_EnemyPredict_Init,30,__cdecl,False,True,,
 100aeff0,aeff0,RegisterExitCallback_100af000,12,__cdecl,False,True,,
 100af000,af000,ExitCallback_100af000,10,__cdecl,False,True,,
@@ -3484,7 +3484,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100c23a0,c23a0,AIRegister_R_TakeItem,30,__cdecl,False,True,,
 100c23c0,c23c0,RegisterExitCallback_100c23d0,12,__cdecl,False,True,,
 100c23d0,c23d0,ExitCallback_100c23d0,10,__cdecl,False,True,,
-100c23e0,c23e0,AICallback_R_TakeItem,428,__cdecl,False,True,decompiler-warning|structure-access,
+100c23e0,c23e0,AICallback_R_TakeItem,428,__cdecl,False,True,decompiler-warning,
 100c2690,c2690,AIRegister_R_Fighting,30,__cdecl,False,True,,
 100c26b0,c26b0,RegisterExitCallback_100c26c0,12,__cdecl,False,True,,
 100c26c0,c26c0,ExitCallback_100c26c0,10,__cdecl,False,True,,
@@ -3986,7 +3986,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100ead00,ead00,ExecuteIdealObjectActionQueue,659,__fastcall,False,True,decompiler-warning,
 100eaf93,eaf93,Catch@100eaf93,20,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
 100eafa7,eafa7,Catch@100eafa7,66,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EBP
-100eaff0,eaff0,CIdealObject::ValidateIdealObjectSecondaryTarget,93,__thiscall,False,True,structure-access,
+100eaff0,eaff0,CIdealObjective::ValidateIdealObjectSecondaryTarget,93,__thiscall,False,True,,
 100eb050,eb050,CIdealObjective::ValidateIdealObjectCachedTarget,109,__thiscall,False,True,,
 100eb0c0,eb0c0,ClearIdealObjectType3Refs,270,__thiscall,False,True,untyped-this,
 100eb1f0,eb1f0,GetIdealObjectiveMemorySize,89,__fastcall,False,True,,
@@ -4375,7 +4375,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 101036e0,1036e0,CReferenceMap::ScanNearbyNavigationTargets,4185,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ST0
 10104740,104740,CReferenceMap::LinkSpecialEntitiesToWaypoints,724,__thiscall,False,True,decompiler-warning,
 10104a20,104a20,CReferenceMap::CreateItemPickupWaypoints,395,__thiscall,False,True,decompiler-warning,
-10104bb0,104bb0,CReferenceMap::BuildMoverNavigationLinks,1215,__thiscall,False,True,decompiler-warning|structure-access,
+10104bb0,104bb0,CReferenceMap::BuildMoverNavigationLinks,1215,__thiscall,False,True,decompiler-warning,
 10105070,105070,CReferenceMap::CheckWaypointLinkTraversable,940,__thiscall,False,True,decompiler-warning,
 10105420,105420,CWaypointNode::GetMoverWaypointZAtEndpoint,64,__thiscall,False,True,,
 10105460,105460,CReferenceMap::CheckMoverWaypointLinkTraversable,927,__thiscall,False,True,,

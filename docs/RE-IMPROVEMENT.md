@@ -25,11 +25,11 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,613 | 743 |
+| RE priority `review` | 2,612 | 743 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | 1 | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
-| `structure-access` | 224 | 92 |
+| `structure-access` | 205 | 92 |
 | `untyped-this` | 990 | 232 |
 | `undefined-return` | 1,344 | 758 |
 | `generic-parameter` | 1,171 | 464 |

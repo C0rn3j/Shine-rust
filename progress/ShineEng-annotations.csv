@@ -981,7 +981,6 @@ decompiler-warning,100aa230,Unknown calling convention -- yet parameter storage 
 decompiler-warning,100aad70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100aad70,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ab160,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100ab160,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100ab380,Could not find normalized switch variable to match jumptable
 decompiler-warning,100ab380,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100ab380,Type propagation algorithm not settling
@@ -4735,15 +4734,10 @@ structure-access,100710f0,1007115c /ghidra-mcp/CEntity offset=1152 width=4 size=
 structure-access,100710f0,10071162 /ghidra-mcp/CEntity offset=1176 width=4 size=1128
 structure-access,100710f0,10071168 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10075d60,10075d70 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,10079460,100794be /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,1007c870,1007c880 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,1007f990,1007f9e6 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,10082c40,10082c50 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,10086230,100862a1 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100886f0,10088700 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,1008b8b0,1008b90e /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,1008dd40,1008dd50 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
-structure-access,10091550,100915ae /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,10093090,1009344f /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,10093ea0,10093ebc /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,10093ea0,10093f97 /ghidra-mcp/CIdealObject offset=164 width=4 size=124
@@ -4781,18 +4775,11 @@ structure-access,100a36a0,100a376e /ghidra-mcp/CEntity offset=1288 width=4 size=
 structure-access,100a3900,100a3919 /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,100a3fd0,100a3fec /ghidra-mcp/CIdealObject offset=164 width=4 size=124
 structure-access,100a4760,100a477c /ghidra-mcp/CIdealObject offset=164 width=4 size=124
-structure-access,100ab160,100ab19b /ghidra-mcp/CIdealObject offset=136 width=4 size=124
-structure-access,100ab160,100ab1a8 /ghidra-mcp/CIdealObject offset=140 width=4 size=124
-structure-access,100ab160,100ab1b6 /ghidra-mcp/CIdealObject offset=144 width=4 size=124
-structure-access,100aeb20,100aeee6 /ghidra-mcp/CIdealObject offset=268 width=4 size=124
-structure-access,100aeb20,100aeeee /ghidra-mcp/CIdealObject offset=264 width=4 size=124
-structure-access,100aeb20,100aeef4 /ghidra-mcp/CIdealObject offset=264 width=4 size=124
 structure-access,100b7b80,100b7bc5 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100b7c90,100b7cfc /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100ba7a0,100ba7f8 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,100ba7a0,100ba839 /ghidra-mcp/CIdealObject offset=152 width=4 size=124
 structure-access,100c0710,100c087c /ghidra-mcp/CWaypointTargetDescriptor offset=20 width=4 size=20
-structure-access,100c23e0,100c2436 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100c26d0,100c2736 /ghidra-mcp/CIdealObject offset=140 width=4 size=124
 structure-access,100c89c0,100c8a06 /ghidra-mcp/CEntity offset=1264 width=4 size=1128
 structure-access,100ce580,100cfa5c /ghidra-mcp/ClientInputButton offset=12 width=4 size=8
@@ -4811,7 +4798,6 @@ structure-access,100d2a20,100d5d8b /ghidra-mcp/CEntity offset=1140 width=4 size=
 structure-access,100d2a20,100d6620 /ghidra-mcp/CEntity offset=1968 width=4 size=1128
 structure-access,100d2a20,100d6629 /ghidra-mcp/CEntity offset=1972 width=4 size=1128
 structure-access,100d2a20,100d6632 /ghidra-mcp/CEntity offset=1976 width=4 size=1128
-structure-access,100d69e0,100d6aa5 /ghidra-mcp/CEntity offset=1136 width=4 size=1128
 structure-access,100d69e0,100d6cd9 /ghidra-mcp/CEntity offset=1136 width=4 size=1128
 structure-access,100d69e0,100d6ceb /ghidra-mcp/CEntity offset=1136 width=4 size=1128
 structure-access,100d7740,100d777f /ghidra-mcp/CWaypointTargetDescriptor offset=20 width=4 size=20
@@ -4826,9 +4812,6 @@ structure-access,100e33a0,100e345e /ghidra-mcp/BuiltInAIProcedureEntry offset=12
 structure-access,100e5e60,100e5ff5 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100e7210,100e72dc /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
 structure-access,100e7210,100e7333 /ghidra-mcp/BuiltInAIProcedureEntry offset=12 width=4 size=12
-structure-access,100eaff0,100eaff4 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
-structure-access,100eaff0,100eb02a /ghidra-mcp/CIdealObject offset=160 width=4 size=124
-structure-access,100eaff0,100eb040 /ghidra-mcp/CIdealObject offset=160 width=4 size=124
 structure-access,100ed090,100ed0c0 /ghidra-mcp/CIdealObject offset=124 width=4 size=124
 structure-access,100f7b60,100f7b6d /ghidra-mcp/ClientInputButton offset=82 width=1 size=8
 structure-access,100f7b60,100f7b91 /ghidra-mcp/ClientInputButton offset=74 width=1 size=8
@@ -4840,9 +4823,6 @@ structure-access,100f7d50,100f7fc9 /ghidra-mcp/ClientInputButton offset=106 widt
 structure-access,100f7d50,100f7fd5 /ghidra-mcp/ClientInputButton offset=98 width=1 size=8
 structure-access,100f7d50,100f7fdd /ghidra-mcp/ClientInputButton offset=98 width=1 size=8
 structure-access,100fa550,100fa588 /ghidra-mcp/EntityFieldDescriptor offset=20 width=4 size=20
-structure-access,10104bb0,10104c77 /ghidra-mcp/CEntity offset=1224 width=4 size=1128
-structure-access,10104bb0,10104c90 /ghidra-mcp/CEntity offset=1224 width=4 size=1128
-structure-access,10104bb0,10104f4d /ghidra-mcp/CEntity offset=1224 width=4 size=1128
 structure-access,1010cc20,1010cdb1 /ghidra-mcp/CEntity offset=1140 width=4 size=1128
 structure-access,1010d5e0,1010dabc /ghidra-mcp/CEntity offset=1140 width=4 size=1128
 structure-access,1010d5e0,1010dae4 /ghidra-mcp/CEntity offset=1224 width=4 size=1128
