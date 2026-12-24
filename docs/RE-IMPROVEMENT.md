@@ -127,6 +127,23 @@ DLLs. Commit between milestones.
   `Type propagation algorithm not settling` warnings in `ShineEng` are resolved;
   remaining derived-slot wrap warnings in `CS_MGM_*` callers reflect base
   `CEntity::ppVtable` indexing past `sizeof(CSObjectVtable)`.
+- [x] Resolved all **136** virtual-method `stack-cleanup` ABI mismatches
+  (**99** across 89 functions in `ShineEng.dll`, including 40
+  `Print*HierarchyTree*` and 15 `DeletingDestruct*`, and **37** across 22
+  functions in `RendOGL.dll`, fixing `HandleHelpCommandLineArg`,
+  `UpdateTextureHandlePixelsVirtual`, `UpdateTextureRecordPixelsVirtual`,
+  `QueueFaceRenderElement*`, `QueueEffectQuad`, `RenderWorldFrame`, etc.)
+  with **0** remaining virtual-method `stack-cleanup` findings in either
+  DLL. Bound concrete class `this` namespaces (`44` `ShineEng` + `6`
+  `RendOGL` functions), upgraded `+0x0` vtable pointer types on **25**
+  existing class structs (`21` `ShineEng`, `4` `RendOGL`, including
+  `CIdealEvent.ppVtable` -> `CIdealObjectVtable *`), and created
+  inheritance-embedded `/ghidra-mcp/CSViewVoiceObject` (`1132B`) and
+  `/ghidra-mcp/CSTriggerPushObject` (`1988B`). Updated
+  [annotation_quality.py](../scripts/annotation_quality.py) (with regression
+  test in [test-annotation-quality.py](../scripts/test-annotation-quality.py))
+  so pure class-namespace qualification (`Foo` -> `Class::Foo`) does not
+  falsely flag `Foo` as stale.
 
 ## 3. Shared batch tools
 

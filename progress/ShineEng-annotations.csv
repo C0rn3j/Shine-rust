@@ -507,11 +507,6 @@ decompiler-warning,10056f10,Subroutine does not return
 decompiler-warning,10057005,Subroutine does not return
 decompiler-warning,10057019,Subroutine does not return
 decompiler-warning,10057200,Unknown calling convention -- yet parameter storage is locked
-decompiler-warning,10058730,"Removing unreachable block (ram,0x100589ca)"
-decompiler-warning,10058730,"Removing unreachable block (ram,0x100589d0)"
-decompiler-warning,10058730,"Removing unreachable block (ram,0x100589f4)"
-decompiler-warning,10058730,"Removing unreachable block (ram,0x10058a0a)"
-decompiler-warning,10058730,"Removing unreachable block (ram,0x10058a10)"
 decompiler-warning,10059060,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,1005948e,Subroutine does not return
 decompiler-warning,100594a2,Subroutine does not return
@@ -1643,10 +1638,6 @@ decompiler-warning,100e4240,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,100e4ee8,Subroutine does not return
 decompiler-warning,100e4f05,Subroutine does not return
 decompiler-warning,100e4f40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,100e69c0,"Removing unreachable block (ram,0x100e6a15)"
-decompiler-warning,100e69c0,"Removing unreachable block (ram,0x100e6a19)"
-decompiler-warning,100e69c0,"Removing unreachable block (ram,0x100e6a26)"
-decompiler-warning,100e69c0,"Removing unreachable block (ram,0x100e6a2a)"
 decompiler-warning,100e7940,Unknown calling convention -- yet parameter storage is locked
 decompiler-warning,100e7a30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,100e7fb0,Subroutine does not return
@@ -2092,7 +2083,6 @@ decompiler-warning,1014027e,Subroutine does not return
 decompiler-warning,10140292,Subroutine does not return
 decompiler-warning,10140540,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,10140d30,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,10140d30,Type propagation algorithm not settling
 decompiler-warning,10141690,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101416e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,101418e0,Globals starting with '_' overlap smaller symbols at the same address
@@ -2755,7 +2745,6 @@ placeholder-field,/ghidra-mcp/CIdealRule+116:<unnamed>,"9 sites; examples [1009b
 placeholder-field,/ghidra-mcp/CIdealWorld+1400:<unnamed>,"5 sites; examples [100c9f4b, 100ca5d3, 100ca5ed, 100ca666, 100ca687]"
 placeholder-field,/ghidra-mcp/CIdealWorld+5372:<unnamed>,"11 sites; examples [100ca2cc, 100ce206, 100d9f52, 100e8145, 100e814d]"
 placeholder-field,/ghidra-mcp/CIdealWorld+6772:<unnamed>,"5 sites; examples [100ca034, 100ca51c, 100ca537, 100ca749, 100ca778]"
-placeholder-field,/ghidra-mcp/CIdealWorld+6784:<unnamed>,"5 sites; examples [100ca2b7, 100d8fd7, 100da0ce, 100da19a, 100da1f7]"
 placeholder-field,/ghidra-mcp/CIdealWorld+6804:<unnamed>,"11 sites; examples [100ca058, 100ca4c2, 100ca4dd, 100ca7df, 100ca807]"
 placeholder-field,/ghidra-mcp/CIdealWorld+6816:<unnamed>,"5 sites; examples [100ca06a, 100ca494, 100ca4b0, 100ca82b, 100ca858]"
 placeholder-field,/ghidra-mcp/CNavPathState+32:<unnamed>,"13 sites; examples [100cbb25, 100cc2da, 100cc47d, 100cc5a8, 100cc6f8]"
@@ -3128,7 +3117,6 @@ register-or-stack,1004ff50,unaff_FS_OFFSET
 register-or-stack,100501bb,unaff_EBP
 register-or-stack,100501f0,unaff_FS_OFFSET
 register-or-stack,100509d7,unaff_EBP
-register-or-stack,10050a40,unaff_EBP
 register-or-stack,10051140,unaff_FS_OFFSET
 register-or-stack,10052c30,unaff_EDI
 register-or-stack,100532b2,unaff_EBP
@@ -3164,7 +3152,6 @@ register-or-stack,10056d80,unaff_FS_OFFSET
 register-or-stack,10056efc,unaff_EBP
 register-or-stack,10056f40,unaff_FS_OFFSET
 register-or-stack,10057005,unaff_EBP
-register-or-stack,10058730,unaff_EBX
 register-or-stack,10058c20,extraout_EAX
 register-or-stack,100593d0,unaff_FS_OFFSET
 register-or-stack,1005948e,unaff_EBP
@@ -3181,6 +3168,7 @@ register-or-stack,1005cbc4,unaff_EBP
 register-or-stack,1005cc00,unaff_FS_OFFSET
 register-or-stack,1005cc68,unaff_EBP
 register-or-stack,1005d0c7,unaff_EBP
+register-or-stack,10060090,in_stack_00000008
 register-or-stack,10060800,in_stack_00000008
 register-or-stack,10067120,unaff_ESI
 register-or-stack,1006755c,unaff_EBP
@@ -3193,8 +3181,6 @@ register-or-stack,1006a8c0,in_stack_00000008
 register-or-stack,1006abd0,in_stack_00000008
 register-or-stack,1006b3a0,in_stack_00000008
 register-or-stack,1006cde0,in_stack_00000008
-register-or-stack,1006d460,in_stack_00000008
-register-or-stack,1006d480,in_stack_00000004
 register-or-stack,1006d4b0,in_stack_00000004 in_stack_00000008
 register-or-stack,1006d8e0,in_stack_00000008
 register-or-stack,1006e090,unaff_retaddr
@@ -3334,7 +3320,7 @@ register-or-stack,100c26d0,in_stack_00000014
 register-or-stack,100c3170,extraout_ST0
 register-or-stack,100c42a0,unaff_EBX
 register-or-stack,100c6390,in_stack_00000008
-register-or-stack,100c7300,extraout_ECX in_stack_000000f9 unaff_ESI
+register-or-stack,100c7300,in_stack_00000105
 register-or-stack,100c7a90,in_stack_0000100c
 register-or-stack,100c9707,unaff_EBP
 register-or-stack,100c971b,unaff_EBP
@@ -3353,6 +3339,7 @@ register-or-stack,100cd65a,unaff_EBP
 register-or-stack,100d1a8e,unaff_EBP
 register-or-stack,100d66f6,unaff_EBP
 register-or-stack,100d7740,extraout_ST1
+register-or-stack,100d7b30,in_stack_00000008
 register-or-stack,100da66e,unaff_EBP
 register-or-stack,100dbe03,unaff_EBP
 register-or-stack,100dbe50,unaff_FS_OFFSET
@@ -3495,7 +3482,6 @@ register-or-stack,101304a7,unaff_EBP
 register-or-stack,10130621,unaff_EBP
 register-or-stack,1013082b,unaff_EBP
 register-or-stack,10130ad0,in_stack_00000008
-register-or-stack,10130b10,unaff_retaddr
 register-or-stack,10130b80,unaff_FS_OFFSET
 register-or-stack,10131139,unaff_EBP
 register-or-stack,10131f20,unaff_FS_OFFSET
@@ -3534,7 +3520,7 @@ register-or-stack,1013c894,unaff_EBP
 register-or-stack,1013d32c,unaff_EBP
 register-or-stack,1013dc03,unaff_EBP
 register-or-stack,1014027e,unaff_EBP
-register-or-stack,10140d30,in_stack_00000174 in_stack_00010394 unaff_EBX
+register-or-stack,10140d30,in_stack_00000180 in_stack_000103a0
 register-or-stack,10141b40,unaff_FS_OFFSET
 register-or-stack,10141e17,unaff_EBP
 register-or-stack,101424a0,unaff_EDI
@@ -4010,13 +3996,16 @@ shadowed-global,1019c6f8,_DstBuf_1019c6f8 inside 1019c6e8
 shadowed-global,103a9a60,g_sServerMoveClipWorkspace inside 103a9968
 shared-stack-slot,10001cc0,stack[-1688] local iVar10:/int@10001d97; local num_bits:/int@1000208b
 shared-stack-slot,1000ad30,stack[-36] local fVar20:/float@1000b09a; local iVar19:/int@1000af88
+shared-stack-slot,10019c30,stack[-204] local _Str2:/char *@10019d3c; local arg3:/undefined1 *@10019c77
 shared-stack-slot,1001a550,stack[-20] local pszNewValue:/char *@1001a659; local value_00:/int@1001a6d6
 shared-stack-slot,1001a550,stack[0] local baseline:/ghidra-mcp/CUserCmd *@1001a700; local cmd:/ghidra-mcp/CUserCmd *@1001a738
+shared-stack-slot,1001b2b0,stack[-1164] local _Count:/crtdefs.h/size_t@1001b35d; local uVar8:/undefined4@1001b3a8
+shared-stack-slot,1001b520,stack[-1164] local _Count:/crtdefs.h/size_t@1001b5cd; local uVar8:/undefined4@1001b618
 shared-stack-slot,10027120,stack[-64] local puVar11:/undefined1 *@100271bd; local puVar12:/undefined1 *@10027252
+shared-stack-slot,10027ce0,stack[-28] local pcVar9:/char *@10027cfe; local uVar10:/undefined4@10027e5a
 shared-stack-slot,1002e9e0,stack[-272] local pcVar5:/char *@1002ebb8; local puVar4:/undefined *@1002eac6
 shared-stack-slot,1003c650,stack[-48] local angles:/float *@1003c795; local pDrawDesc:/void *@1003c76a
 shared-stack-slot,1004c5e0,stack[7288] local fVar22:/float@1004cb3a; local in_stack_00001c78:/float@1004c5df
-shared-stack-slot,100d7b30,stack[-3504] local EVar33:/ghidra-mcp/EEntityFlags@100d7f5a; local pCVar34:/ghidra-mcp/CIdealObject *@100d9fcc
 shared-stack-slot,101013e0,stack[-2980] local ppCVar15:/ghidra-mcp/CEntity * *@10101dc5; local ppCVar16:/ghidra-mcp/CEntity * *@10101eb6
 shared-stack-slot,101131e0,stack[0] local fVar16:/float@10113926; local pfVar15:/float *@10113535
 shared-stack-slot,10134490,stack[-224] local iVar13:/int@1013457c; local pcVar12:/char *@10134542
@@ -4031,7 +4020,6 @@ stack-cleanup,10001990,"void __cdecl NetworkMessageWriteDeltaObject(ShineSizeBuf
 stack-cleanup,10001cc0,"void __cdecl NetworkWritePlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 100020ae: RET 0xc"
 stack-cleanup,10001cc0,"void __cdecl NetworkWritePlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 100020c5: RET 0xc"
 stack-cleanup,100020d0,"void __cdecl NetworkReadPlayerStateDelta(ShineSizeBuffer * msg, CPlayerState * from_ps, CPlayerState * to_ps) expected 0 at 10002500: RET 0xc"
-stack-cleanup,10003b00,undefined4 __cdecl ReturnZeroStub_10003b00(void) expected 0 at 10003b02: RET 0x8
 stack-cleanup,10007bb0,"ClientSpriteObject * __cdecl ClientCreateTimedMediaEffect(float * origin, float * delta, float radius, float * color, float duration, float start_time, uint flags, int media_id) expected 0 at 10007cd1: RET 0x20"
 stack-cleanup,10007f60,"void __thiscall ClientUpdateTrajectoryTrailEffects(CCObject * this, CCObject * obj, float trail_param) expected 8 at 10008060: RET 0x4"
 stack-cleanup,10007f60,"void __thiscall ClientUpdateTrajectoryTrailEffects(CCObject * this, CCObject * obj, float trail_param) expected 8 at 1000808a: RET 0x4"
@@ -4072,7 +4060,6 @@ stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId w
 stack-cleanup,10016c80,void __cdecl ClientInitializeWeaponMediaEntry(EWeaponId weapon_id) expected 0 at 10016ffc: RET 0x4
 stack-cleanup,10017130,void __fastcall ClientUpdateWeaponProjectileObject(CCObject * obj) expected 0 at 100172a3: RET 0x4
 stack-cleanup,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, void * this_ptr, int level_id) expected 8 at 1001a238: RET 0x4"
-stack-cleanup,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, void * this_ptr, byte flags) expected 8 at 1001bc3b: RET 0x4"
 stack-cleanup,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, void * this_ptr, float dt) expected 8 at 1001bff6: RET 0x4"
 stack-cleanup,1001cd60,"void __thiscall ClientUpdateViewBobAndAngles(CClientInput * this, double * out_delta, double * angles) expected 8 at 1001d250: RET 0x4"
 stack-cleanup,1001cd60,"void __thiscall ClientUpdateViewBobAndAngles(CClientInput * this, double * out_delta, double * angles) expected 8 at 1001d303: RET 0x4"
@@ -4087,23 +4074,9 @@ stack-cleanup,1003ab00,"uint __thiscall UITextEditLookupCharMapping(void * this,
 stack-cleanup,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * this, int nChildIndex, int nX, int nY, undefined4 param_4, undefined4 param_5, int * pOutPos, undefined4 param_7, undefined4 param_8, undefined4 param_9) expected 36 at 1003ac4e: RET 0x28"
 stack-cleanup,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * this, int nChildIndex, int nX, int nY, undefined4 param_4, undefined4 param_5, int * pOutPos, undefined4 param_7, undefined4 param_8, undefined4 param_9) expected 36 at 1003ac86: RET 0x28"
 stack-cleanup,1003b960,void __cdecl GetRendererGlyphOrCharWidth(undefined1 * pChar) expected 0 at 1003b976: RET 0x4
-stack-cleanup,1003c210,"void * __thiscall DeletingDestructUIWindow10156b5c(void * this, void * this_ptr, byte flags) expected 8 at 1003c22b: RET 0x4"
-stack-cleanup,1003d0f0,"void __cdecl IgnoreUIElementStub1003d0f0(void * arg1, void * arg2) expected 0 at 1003d0ff: RET 0x8"
-stack-cleanup,1003d110,void __fastcall SetUIButtonPressedAndInvokeCallback(void * control) expected 0 at 1003d12b: RET 0xc
-stack-cleanup,1003d190,"void __thiscall SetUIControlPressedFlagOnEnter(void * this, int key_code) expected 4 at 1003d1a5: RET 0x8"
 stack-cleanup,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * this, void * this_ptr, undefined4 * desc1, undefined4 * desc2, undefined4 * desc3) expected 16 at 1003d5c5: RET 0xc"
 stack-cleanup,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, void * this_ptr, byte flag) expected 8 at 1003d87f: RET 0x4"
-stack-cleanup,1003de60,"void * __thiscall DeletingDestructUITextImage10156d54(void * this, void * this_ptr, byte flags) expected 8 at 1003de7b: RET 0x4"
-stack-cleanup,1003e1f0,"void * __thiscall DeletingDestructUIWindow10156da0(void * this, void * this_ptr, byte flags) expected 8 at 1003e20b: RET 0x4"
 stack-cleanup,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, void * this_ptr, int x, int y, int w, int h, char * text) expected 24 at 1003e97e: RET 0x14"
-stack-cleanup,1003ee40,"void * __thiscall DeletingDestructUIImage10156e54(void * this, void * this_ptr, byte flags) expected 8 at 1003ee5b: RET 0x4"
-stack-cleanup,1003f070,void __fastcall InvokeUIControlCallbackAt124(void * control) expected 0 at 1003f07c: RET 0xc
-stack-cleanup,10043040,"void __thiscall SelectUIListBoxRowByYOffset(void * this, int x, int y) expected 8 at 10043074: RET 0xc"
-stack-cleanup,10043080,void __fastcall ClearUIListBoxFlagAt16dA(void * listbox) expected 0 at 10043087: RET 0xc
-stack-cleanup,10043940,"void __thiscall SelectUIMultiColumnListRowByYOffset(void * this, int x, int y) expected 8 at 10043974: RET 0xc"
-stack-cleanup,10043980,void __fastcall ClearUIMultiColumnListFlagAt179A(void * control) expected 0 at 10043987: RET 0xc
-stack-cleanup,10044cb0,"void __cdecl HandleUIScrollbarPointerPressWrapper(void * scrollbar, int x, int y) expected 0 at 10044cc4: RET 0xc"
-stack-cleanup,10044cd0,"void __cdecl StopUIScrollbarDraggingWrapper(void * scrollbar, int x, int y) expected 0 at 10044ce4: RET 0xc"
 stack-cleanup,10045e50,void __cdecl SetSystemOverlayStatusMessage(char * pszMessage) expected 0 at 10045e90: RET 0x4
 stack-cleanup,1004a2d0,"int __cdecl ServerBroadcastSoundMessage(char * sample, int channel, uint flags, CEntity * ent, float * origin, float * dir, float * extra_vec, float attenuation, float volume) expected 0 at 1004a2e8: RET 0x24"
 stack-cleanup,1004a2d0,"int __cdecl ServerBroadcastSoundMessage(char * sample, int channel, uint flags, CEntity * ent, float * origin, float * dir, float * extra_vec, float attenuation, float volume) expected 0 at 1004a2fa: RET 0x24"
@@ -4142,7 +4115,6 @@ stack-cleanup,10054c30,"void __cdecl ServerBuildClientSnapshot(CEntity * client_
 stack-cleanup,100551f0,int __cdecl ServerQueueClientSnapshotMessage(CClient * client) expected 0 at 1005539f: RET 0x4
 stack-cleanup,100551f0,int __cdecl ServerQueueClientSnapshotMessage(CClient * client) expected 0 at 100553c4: RET 0x4
 stack-cleanup,10055470,void __cdecl ServerQueueClientKeepAlive(CClient * client) expected 0 at 100554da: RET 0x4
-stack-cleanup,10057270,void __cdecl PrintHierarchyNodeTree10057270(FILE * stream) expected 0 at 10057284: RET 0x4
 stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 10058362: RET 0x4
 stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 10058371: RET 0x4
 stack-cleanup,10058350,char * __cdecl ResolveEntityModelOrInlineName(char * name) expected 0 at 100583e2: RET 0x4
@@ -4156,71 +4128,22 @@ stack-cleanup,1005a3d0,"ServerTraceResult * __cdecl ServerTraceSphereAgainstTran
 stack-cleanup,1005a6e0,"CEntity * __cdecl ServerTraceSphereStartSolidWorldObject(CEntity * ent, float * pos, float radius) expected 0 at 1005a726: RET 0xc"
 stack-cleanup,1005a6e0,"CEntity * __cdecl ServerTraceSphereStartSolidWorldObject(CEntity * ent, float * pos, float radius) expected 0 at 1005a72e: RET 0xc"
 stack-cleanup,1005a770,"ServerTraceResult * __thiscall ServerTraceBoxAgainstObjectsOnly(CWorld * this, ServerTraceResult * out_trace, float * start, float * mins, float * maxs, float * end, CEntity * pass_ent, EShineContentsFlags content_mask) expected 28 at 1005a8b8: RET 0x20"
-stack-cleanup,1005b860,"void * __thiscall AppendEntityRefListNode(void * this, void * node) expected 4 at 1005b875: RET 0x8"
-stack-cleanup,1005b860,"void * __thiscall AppendEntityRefListNode(void * this, void * node) expected 4 at 1005b8ae: RET 0x8"
-stack-cleanup,1005b860,"void * __thiscall AppendEntityRefListNode(void * this, void * node) expected 4 at 1005b8b4: RET 0x8"
 stack-cleanup,1005c490,void __thiscall ServerObjectCopyModelBounds(CEntity * this) expected 0 at 1005c4e7: RET 0x4
-stack-cleanup,1005c780,void __cdecl PrintEntityHierarchyTree1005c780(_iobuf * file) expected 0 at 1005c794: RET 0x4
-stack-cleanup,1005c8a0,"void * __thiscall DeletingDestructEngineObjectBase(void * this, void * this_ptr, byte flags) expected 8 at 1005c8bb: RET 0x4"
-stack-cleanup,1005db50,"void * __thiscall DeletingDestructInputObject(void * this, void * this_ptr, byte flags) expected 8 at 1005db6b: RET 0x4"
-stack-cleanup,1005dce0,"void * __thiscall DeletingDestructSystemServiceBase(void * this, void * this_ptr, byte flags) expected 8 at 1005dcfb: RET 0x4"
-stack-cleanup,1005df70,"void * __thiscall DeletingDestructWin32JoystickBase(void * this, void * this_ptr, byte flags) expected 8 at 1005df8b: RET 0x4"
-stack-cleanup,1005dfb0,"void * __thiscall DeletingDestructWin32TrackerBase(void * this, void * this_ptr, byte flags) expected 8 at 1005dfcb: RET 0x4"
-stack-cleanup,1005e110,void __cdecl PrintBaseSellObjectHierarchyTree(_iobuf * file) expected 0 at 1005e124: RET 0x4
-stack-cleanup,1005e2a0,void __thiscall ServerObjectUnlinkAndMarkRemoved(CEntity * this) expected 0 at 1005e2b6: RET 0xc
-stack-cleanup,1005e460,void __cdecl PrintBlasterSellObjectHierarchyTree(_iobuf * file) expected 0 at 1005e474: RET 0x4
-stack-cleanup,1005e990,void __cdecl PrintEntityHierarchyTree1005e990(_iobuf * file) expected 0 at 1005e9a4: RET 0x4
-stack-cleanup,1005f210,void __cdecl PrintEntityHierarchyTree1005f210(_iobuf * file) expected 0 at 1005f224: RET 0x4
-stack-cleanup,1005f920,void __cdecl PrintSonicSellFactoryHierarchyTree(_iobuf * file) expected 0 at 1005f934: RET 0x4
-stack-cleanup,10060070,void __cdecl PrintEntityHierarchyTree10060070(_iobuf * file) expected 0 at 10060084: RET 0x4
-stack-cleanup,10060090,"void * __thiscall DeletingDestructCSBoxObject(void * this, void * this_ptr, byte flags) expected 8 at 100600ab: RET 0x4"
-stack-cleanup,10060360,void __cdecl PrintEntityHierarchyTree10060360(_iobuf * file) expected 0 at 10060374: RET 0x4
-stack-cleanup,10060480,"void __thiscall UpdateTurretOrProjectileAimAngles(void * this, CEntity * target, float * dir) expected 8 at 100606ca: RET 0xc"
-stack-cleanup,10060480,"void __thiscall UpdateTurretOrProjectileAimAngles(void * this, CEntity * target, float * dir) expected 8 at 100606d5: RET 0xc"
-stack-cleanup,100607e0,void __cdecl PrintBuhhHierarchyTree(_iobuf * file) expected 0 at 100607f4: RET 0x4
-stack-cleanup,10060ba0,void __cdecl PrintVolumeBuhhHierarchyTree(_iobuf * file) expected 0 at 10060bb4: RET 0x4
-stack-cleanup,100637e0,void __cdecl PrintEntityHierarchyTree100637e0(_iobuf * file) expected 0 at 100637f4: RET 0x4
-stack-cleanup,10063e00,void __cdecl PrintEntityHierarchyTree10063e00(_iobuf * file) expected 0 at 10063e14: RET 0x4
-stack-cleanup,10064230,void __cdecl PrintEntityHierarchyTree10064230(_iobuf * file) expected 0 at 10064244: RET 0x4
 stack-cleanup,10064af0,void __cdecl PrintEntityHierarchyTree10064af0(_iobuf * file) expected 0 at 10064b04: RET 0x4
-stack-cleanup,10065610,void __cdecl PrintEntityHierarchyTree10065610(_iobuf * file) expected 0 at 10065624: RET 0x4
-stack-cleanup,10065c50,void __cdecl PrintEntityHierarchyTree10065c50(_iobuf * file) expected 0 at 10065c64: RET 0x4
-stack-cleanup,10066b10,void __cdecl PrintEntityHierarchyTree10066b10(_iobuf * file) expected 0 at 10066b24: RET 0x4
-stack-cleanup,100671f0,"int __thiscall TraceBotWeaponAimAndRecordHit(void * this, CEntity * target) expected 4 at 10067378: RET 0x8"
-stack-cleanup,1006a3d0,"void __thiscall AimEntityAtTargetByName1006a3d0(void * this, CEntity * target) expected 4 at 1006a42f: RET 0xc"
 stack-cleanup,1006a950,"CEntity * __thiscall CreateRegisteredTriggerJumppad(void * this, int spawn_index, int key_count, int key_values) expected 12 at 1006a9bd: RET"
 stack-cleanup,1006a950,"CEntity * __thiscall CreateRegisteredTriggerJumppad(void * this, int spawn_index, int key_count, int key_values) expected 12 at 1006a9ea: RET"
-stack-cleanup,1006ad80,"void __thiscall ApplyJumpPadImpulseToEntity(CEntity * this, CEntity * entity) expected 4 at 1006af3c: RET 0xc"
-stack-cleanup,1006b420,"void __thiscall TeleportEntityToTarget(void * this, CEntity * entity) expected 4 at 1006b6ab: RET 0xc"
-stack-cleanup,1006c150,"void __thiscall ApplyTriggerPushForceToEntity(void * this, void * entity) expected 4 at 1006c279: RET 0xc"
-stack-cleanup,1006c990,"void __thiscall CSMGMBreakableObjectDie(CSMGMBreakableObject * this, int inflictor, int damage, CEntity * attacker) expected 12 at 1006cab3: RET 0x14"
 stack-cleanup,1006cbc0,"CSMovedGeomModelObject * __thiscall CreateRegisteredFuncButton(void * this, int param_1, int param_2, int param_3) expected 12 at 1006cc2d: RET"
 stack-cleanup,1006cbc0,"CSMovedGeomModelObject * __thiscall CreateRegisteredFuncButton(void * this, int param_1, int param_2, int param_3) expected 12 at 1006cc5a: RET"
-stack-cleanup,1006d460,void __thiscall ButtonOnUse(CSMovedGeomModelObject * this) expected 0 at 1006d46f: RET 0x8
-stack-cleanup,1006d480,void __thiscall ButtonOnTouch(CSMovedGeomModelObject * this) expected 0 at 1006d4a9: RET 0xc
-stack-cleanup,1006da50,void __fastcall ResetKranEntityWhenInactive(CEntity * entity) expected 0 at 1006da6e: RET 0x8
-stack-cleanup,1006da50,void __fastcall ResetKranEntityWhenInactive(CEntity * entity) expected 0 at 1006da7d: RET 0x8
 stack-cleanup,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3) expected 12 at 1006f7ed: RET"
 stack-cleanup,1006f780,"CSMGMDoorObject * __thiscall CreateRegisteredFuncDoor(void * this, int param_1, int param_2, int param_3) expected 12 at 1006f81a: RET"
-stack-cleanup,10070200,"void __thiscall TriggerDoorLockedMessage(CSMGMDoorObject * this, CEntity * activator) expected 4 at 1007025c: RET 0xc"
 stack-cleanup,10070330,"void __thiscall StartDoorMotionTowardFirstEndpoint(CSMGMDoorObject * this, CEntity * activator) expected 4 at 100704f3: RET"
 stack-cleanup,10070c00,"CSMGMDoorObject * __thiscall CreateRegisteredFuncPlat(void * this, int param_1, int param_2, int param_3) expected 12 at 10070c6d: RET"
 stack-cleanup,10070c00,"CSMGMDoorObject * __thiscall CreateRegisteredFuncPlat(void * this, int param_1, int param_2, int param_3) expected 12 at 10070c9a: RET"
 stack-cleanup,100710f0,"CEntity * __thiscall CreateDoorTriggerVolumeEntity(CSMGMDoorObject * this, float * mins, float * maxs) expected 8 at 10071217: RET"
-stack-cleanup,10071220,void __fastcall StartMoverClosingIfIdle(CEntity * entity) expected 0 at 1007122f: RET 0x8
-stack-cleanup,100717f0,void __thiscall ToggleRotatingBrushMotion(CSMovedGeomModelObject * this) expected 0 at 1007189a: RET 0x8
-stack-cleanup,100717f0,void __thiscall ToggleRotatingBrushMotion(CSMovedGeomModelObject * this) expected 0 at 1007198f: RET 0x8
-stack-cleanup,100719a0,"void __thiscall HandleRotDoorBlockedDamage(CSMGMRotDoorObject * this, CEntity * blocker) expected 4 at 10071a1d: RET 0xc"
 stack-cleanup,10071b70,"CSMGMRotDoorObject * __thiscall CreateRegisteredFuncDoorRotating(void * this, int param_1, int param_2, int param_3) expected 12 at 10071bdd: RET"
 stack-cleanup,10071b70,"CSMGMRotDoorObject * __thiscall CreateRegisteredFuncDoorRotating(void * this, int param_1, int param_2, int param_3) expected 12 at 10071c0a: RET"
-stack-cleanup,100c63c0,int __fastcall ResetIdealXDataActiveFlagAndReturnNegOne(void * xdata) expected 0 at 100c63c7: RET 0x4
-stack-cleanup,100c6550,void __cdecl PrintIdealXDataHierarchyTree100c6550(_iobuf * file) expected 0 at 100c6564: RET 0x4
-stack-cleanup,100c7220,void __cdecl PrintIdealXDataHierarchyTree100c7220(_iobuf * file) expected 0 at 100c7234: RET 0x4
-stack-cleanup,100c7df0,void __cdecl PrintIdealXDataHierarchyTree100c7df0(_iobuf * file) expected 0 at 100c7e04: RET 0x4
-stack-cleanup,100c9650,void __cdecl PrintIdealXDataHierarchyTree100c9650(_iobuf * file) expected 0 at 100c9664: RET 0x4
 stack-cleanup,100c9cd0,"void __thiscall ResizeIdealTArray24(void * this, int nCount) expected 4 at 100c9d4f: RET 0x8"
 stack-cleanup,100c9cd0,"void __thiscall ResizeIdealTArray24(void * this, int nCount) expected 4 at 100c9d8f: RET 0x8"
-stack-cleanup,100ca360,void __cdecl PrintIdealXDataHierarchyTree100ca360(_iobuf * file) expected 0 at 100ca374: RET 0x4
 stack-cleanup,100cb520,"CIdealObject * __thiscall FindIdealObjectByName(CIdealWorld * this, char * name) expected 4 at 100cb568: RET 0xc"
 stack-cleanup,100d7b30,"void __thiscall DumpIdealWorldStateToLogFile(CIdealWorld * this, int nMode) expected 4 at 100da3fd: RET 0x8"
 stack-cleanup,100de0d0,"void __cdecl FindReachableWaypointsForTargetList(CWaypointNode * pStartNode, CWaypointNode * * ppTargetNodes, int nTargetCount, int unused4, int unused5, CNavPathState * pOutPath) expected 0 at 100de126: RET 0x1c"
@@ -4232,28 +4155,13 @@ stack-cleanup,100e33a0,char * __cdecl InternIdealStringWithEscapes(char * pszInp
 stack-cleanup,100e33a0,char * __cdecl InternIdealStringWithEscapes(char * pszInput) expected 0 at 100e3489: RET 0x4
 stack-cleanup,100e33a0,char * __cdecl InternIdealStringWithEscapes(char * pszInput) expected 0 at 100e34c4: RET 0x4
 stack-cleanup,100e3740,"void __cdecl ForwardToFunc100f8020(int param1, int param2) expected 0 at 100e3755: RET 0x8"
-stack-cleanup,100e7980,void __cdecl PrintIdealObjectHierarchyTree100e7980(_iobuf * file) expected 0 at 100e7994: RET 0x4
-stack-cleanup,100e8b10,void __cdecl PrintIdealObjectHierarchyTree100e8b10(_iobuf * file) expected 0 at 100e8b24: RET 0x4
-stack-cleanup,100e9770,void __cdecl PrintIdealObjectHierarchyTree100e9770(_iobuf * file) expected 0 at 100e9784: RET 0x4
 stack-cleanup,100ea420,"void __thiscall RunIdealObjectEventCallback(void * this, int eventArg) expected 4 at 100ea4e8: RET 0x8"
-stack-cleanup,100eb580,void __cdecl PrintIdealObjectHierarchyTree100eb580(_iobuf * file) expected 0 at 100eb594: RET 0x4
-stack-cleanup,100ebbb0,void __cdecl PrintIdealObjectHierarchyTree100ebbb0(_iobuf * file) expected 0 at 100ebbc4: RET 0x4
-stack-cleanup,100ec4a0,void __cdecl PrintIdealObjectHierarchyTree100ec4a0(_iobuf * file) expected 0 at 100ec4b4: RET 0x4
-stack-cleanup,100ed010,void __cdecl PrintIdealObjectHierarchyTree100ed010(_iobuf * file) expected 0 at 100ed024: RET 0x4
-stack-cleanup,100ed4b0,void __cdecl PrintIdealObjectHierarchyTree100ed4b0(_iobuf * file) expected 0 at 100ed4c4: RET 0x4
-stack-cleanup,100edcb0,"uint __thiscall CheckIdealObjectFlagOrSlotMatch(void * this, uint flags, void * slot, uint mask) expected 12 at 100edcbc: RET 0x8"
-stack-cleanup,100edcb0,"uint __thiscall CheckIdealObjectFlagOrSlotMatch(void * this, uint flags, void * slot, uint mask) expected 12 at 100edcd5: RET 0x8"
 stack-cleanup,100ee4a0,int __cdecl BuildIdealOperationType5Chain(undefined4 param_1) expected 0 at 100ee4bf: RET 0x4
 stack-cleanup,100ee4a0,int __cdecl BuildIdealOperationType5Chain(undefined4 param_1) expected 0 at 100ee4e9: RET 0x4
-stack-cleanup,100f6400,void __cdecl PrintIdealWorldHierarchyTree100f6400(_iobuf * file) expected 0 at 100f6414: RET 0x4
 stack-cleanup,100f7ae0,"void __cdecl UpdateButtonTransitionBits(ClientInputButton * pButtonState, int bPressed) expected 0 at 100f7af8: RET 0x8"
 stack-cleanup,100f7ae0,"void __cdecl UpdateButtonTransitionBits(ClientInputButton * pButtonState, int bPressed) expected 0 at 100f7b06: RET 0x8"
 stack-cleanup,100f7b10,"void __thiscall SelectBotWeaponIfOwned(CBotInputController * this, int nWeaponId, CPlayerState * pPlayerState) expected 8 at 100f7b53: RET 0xc"
 stack-cleanup,100f8000,void __cdecl ResetInputButtonState(ClientInputButton * pButton) expected 0 at 100f8011: RET 0x4
-stack-cleanup,100faac0,void __cdecl PrintIdealEventHierarchyTree100faac0(_iobuf * file) expected 0 at 100faad4: RET 0x4
-stack-cleanup,100fb4b0,void __cdecl PrintIdealHierarchyTree100fb4b0(_iobuf * file) expected 0 at 100fb4c4: RET 0x4
-stack-cleanup,10110f00,void __cdecl PrintEntityHierarchyTree10110f00(_iobuf * file) expected 0 at 10110f14: RET 0x4
-stack-cleanup,10111360,void __cdecl PrintFogEntityHierarchyTree10111360(_iobuf * file) expected 0 at 10111374: RET 0x4
 stack-cleanup,10118b30,char * __cdecl FormatDollarPrefixedStringToRingBuffer(char * pszInput) expected 0 at 10118ba9: RET 0x4
 stack-cleanup,1011e900,"void __cdecl PlayerStateToClientEntityState(CPlayerState * pPlayerState, CEntityNetState * pEntityState, int bSnapOrigin) expected 0 at 1011eaf3: RET 0xc"
 stack-cleanup,1011f830,"int __cdecl CheckClientPickupTrajectoryOverlap(void * playerState, void * entState, int time) expected 0 at 1011f8c7: RET 0xc"
@@ -4264,7 +4172,6 @@ stack-cleanup,1011f980,"void __cdecl ClipVelocityVector(float * pInVel, float * 
 stack-cleanup,10122530,"void __cdecl ApplyPlayerDeltaViewAngles(CPlayerState * ps, ShineMoveCommand * cmd) expected 0 at 101225c2: RET 0x8"
 stack-cleanup,10122960,void __cdecl StepPlayerMovementSimulation(int * pMoveParams) expected 0 at 10122a44: RET 0x4
 stack-cleanup,10126480,"void __cdecl AppendStringEntryToTArray103a98e8(int value, char * str) expected 0 at 10126562: RET 0x8"
-stack-cleanup,10127850,void __cdecl PrintHierarchyTree10127850(_iobuf * file) expected 0 at 10127864: RET 0x4
 stack-cleanup,10128860,"void __cdecl CollectBspNodesInBoxRecursive(ShineBspNode * node, float * mins, float * maxs, int max_out, int unused, int * out_list, ShineCollisionPlane * plane, int flags) expected 0 at 101289cb: RET 0x20"
 stack-cleanup,101289d0,"void __cdecl BuildClippedBrushWinding(int param_1, int param_2, int param_3, int param_4, float * param_5, int param_6, int param_7, undefined4 param_8, int param_9, int * param_10, int * param_11) expected 0 at 10128cc3: RET 0x34"
 stack-cleanup,10128cd0,"int __cdecl ProjectClippedDecalOntoWorld(float * origin, float p2, float p3, float p4, float p5, float p6, float p7, float p8, float p9, float p10, int maxPoints, int outPoints, void * p13, void * p14, void * p15, void * p16, void * p17, void * p18, void * p19, int p20, int p21, float p22, byte p23) expected 0 at 1012969d: RET 0x1c"
@@ -4280,11 +4187,7 @@ stack-cleanup,10133060,"void __thiscall InitializeDirectInputInterface(void * th
 stack-cleanup,10133060,"void __thiscall InitializeDirectInputInterface(void * this, void * this_ptr, int hInstance) expected 8 at 101330d1: RET 0x4"
 stack-cleanup,101330e0,"void __thiscall CreateDirectInputDevice(void * this, undefined4 pGuid) expected 4 at 10133107: RET 0x8"
 stack-cleanup,101332c0,"int __thiscall GetDirectInputDeviceData(void * this, void * this_ptr, void * rgdod, uint * pdwInOut, uint dwFlags) expected 16 at 10133337: RET 0xc"
-stack-cleanup,101335a0,"void * __thiscall DeletingDestructDirectInputManager(void * this, void * this_ptr, byte flags) expected 8 at 101335bb: RET 0x4"
-stack-cleanup,10133a40,"void * __thiscall DeletingDestructSoundSystemBase(void * this, void * this_ptr, byte flags) expected 8 at 10133a5b: RET 0x4"
 stack-cleanup,10133ae0,"void __cdecl InvokeDirectInputCallback(undefined4 param_1, undefined4 param_2) expected 0 at 10133af3: RET 0x8"
-stack-cleanup,10134360,"void * __thiscall DeletingDestructDirectSoundBackend(void * this, void * this_ptr, byte flags) expected 8 at 1013437b: RET 0x4"
-stack-cleanup,101350e0,"void * __thiscall DeletingDestructDirectSound3DBackend(void * this, void * this_ptr, byte flags) expected 8 at 101350fb: RET 0x4"
 stack-cleanup,101357d0,uint __cdecl SyncSoundChannelWithEntity(CDirectSound3DChannel * channel) expected 0 at 101358d4: RET 0x4
 stack-cleanup,10135a20,"void __cdecl SetDirectSoundChannelVolume(CDirectSound3DChannel * channel, float volume) expected 0 at 10135ae0: RET 0x8"
 stack-cleanup,10135a20,"void __cdecl SetDirectSoundChannelVolume(CDirectSound3DChannel * channel, float volume) expected 0 at 10135ae7: RET 0x8"
@@ -4332,24 +4235,11 @@ stack-cleanup,10145950,"void __cdecl GetConsoleAutocompleteItemColor(byte * entr
 stack-cleanup,10145950,"void __cdecl GetConsoleAutocompleteItemColor(byte * entry, uint * out_r, uint * out_g, uint * out_b) expected 0 at 101459cf: RET 0x10"
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d6e: RET 0x18"
 stack-cleanup,101459e0,"void __thiscall RenderConsoleAutocompletePopup(void * this, void * this_ptr, int start_idx, int count, int selected_idx, int * out_width) expected 20 at 10145d8b: RET 0x18"
-stack-cleanup,10147fe0,"void __thiscall HandleHelpCommandLineArg(void * this, int * this_ptr, undefined4 unused, int argv, int * arg_idx) expected 16 at 10148020: RET 0xc"
-stack-cleanup,1014aed0,void __cdecl PrintLightEntityHierarchyTree1014aed0(_iobuf * file) expected 0 at 1014aee4: RET 0x4
-stack-cleanup,1014b030,void __thiscall LightStyleToggleAndBroadcast(CSLightObject * this) expected 0 at 1014b05f: RET 0x8
-stack-cleanup,1014b030,void __thiscall LightStyleToggleAndBroadcast(CSLightObject * this) expected 0 at 1014b07e: RET 0x8
-stack-cleanup,1014b370,void __cdecl PrintVolumeEntityHierarchyTree1014b370(_iobuf * file) expected 0 at 1014b384: RET 0x4
-stack-cleanup,1014b460,void __fastcall SoundEmitterPlayOrToggle(CSSoundEmitter * this) expected 0 at 1014b489: RET 0x8
-stack-cleanup,1014b460,void __fastcall SoundEmitterPlayOrToggle(CSSoundEmitter * this) expected 0 at 1014b4c5: RET 0x8
-stack-cleanup,1014b460,void __fastcall SoundEmitterPlayOrToggle(CSSoundEmitter * this) expected 0 at 1014b4fb: RET 0x8
-stack-cleanup,1014ba10,void __cdecl PrintGravityEntityHierarchyTree1014ba10(_iobuf * file) expected 0 at 1014ba24: RET 0x4
-stack-cleanup,1014be50,void __cdecl PrintVoiceEntityHierarchyTree1014be50(_iobuf * file) expected 0 at 1014be64: RET 0x4
-stack-cleanup,1014bf10,"void __thiscall CheckPlayerFacingVoiceTrigger(void * this, CEntity * player) expected 4 at 1014c14d: RET 0xc"
-stack-cleanup,1014bf10,"void __thiscall CheckPlayerFacingVoiceTrigger(void * this, CEntity * player) expected 4 at 1014c160: RET 0xc"
 stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014eb20: RET 0x10"
 stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014eb6c: RET 0x10"
 stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014ebbc: RET 0x10"
 stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014ebcc: RET 0x10"
 stack-cleanup,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, void * this_ptr, char * section_name, char * sub_name, void * callback, undefined4 user_data) expected 20 at 1014ec15: RET 0x10"
-stack-cleanup,10150920,void __cdecl NoOpCallback_10150920(void) expected 0 at 10150920: RET 0x4
 stack-cleanup,10150b2f,"void __cdecl CrtArrayDestructorLoop(undefined4 ptr, undefined4 elem_size, int count, void * dtor) expected 0 at 10150b8a: RET 0x10"
 structure-access,100065c0,10006696 /ghidra-mcp/CEntity offset=1268 width=4 size=1128
 structure-access,10007600,1000761f /ghidra-mcp/CEntity offset=1268 width=4 size=1128
@@ -5607,7 +5497,6 @@ structure-access,100d7740,100d7824 /ghidra-mcp/CWaypointTargetDescriptor offset=
 structure-access,100d7740,100d7ae5 /ghidra-mcp/CWaypointTargetDescriptor offset=-12 width=4 size=20
 structure-access,100d7740,100d7aee /ghidra-mcp/CWaypointTargetDescriptor offset=-8 width=4 size=20
 structure-access,100d7740,100d7afd /ghidra-mcp/CWaypointTargetDescriptor offset=-4 width=4 size=20
-structure-access,100d7b30,100d8f97 /ghidra-mcp/CEntity offset=1296 width=4 size=1128
 structure-access,100e0480,100e049d /ghidra-mcp/CEntity offset=1296 width=4 size=1128
 structure-access,100e7e70,100e7e91 /ghidra-mcp/CIdealObject offset=208 width=4 size=124
 structure-access,100e7e70,100e7e9d /ghidra-mcp/CIdealObject offset=212 width=4 size=124
@@ -5849,7 +5738,6 @@ undefined-return,10003920,undefined NetworkPollNewConnection()
 undefined-return,100039f0,undefined NetworkCloseSocketRecord()
 undefined-return,10003a30,undefined NetworkReceiveSocketMessage()
 undefined-return,10003af0,undefined NetworkSocketHasNoPendingReliableBytesWrapper()
-undefined-return,10003b00,undefined4 __cdecl ReturnZeroStub_10003b00(void)
 undefined-return,10003b10,undefined NetworkSubsystemInitialize()
 undefined-return,10003db0,undefined NetworkSubsystemShutdown()
 undefined-return,10003e50,undefined NetworkSocketHasNoPendingReliableBytes()
@@ -8411,7 +8299,7 @@ untyped-this,1000f440,"void __thiscall ClientEmitEntitySpriteEffect(void * this,
 untyped-this,10012b70,"void __thiscall ClientDispatchPlayerStateSnapshotEvents(void * this, CPlayerState * new_ps, CPlayerState * old_ps)"
 untyped-this,1001a1f0,"void __thiscall ClientShutdownSoundAndMemory(void * this, void * this_ptr, int level_id)"
 untyped-this,1001bbb0,void * __thiscall ConstructRenderLightOrEffectParams(void * this)
-untyped-this,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, void * this_ptr, byte flags)"
+untyped-this,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, uint flags)"
 untyped-this,1001bc50,"void __thiscall StepViewWeaponBobOrSpring(void * this, float fDeltaTime)"
 untyped-this,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, void * this_ptr, float dt)"
 untyped-this,10022ff0,"void __thiscall ClientDrawHudAtlasIcon(void * this, void * this_ptr, int x, int y)"
@@ -8435,66 +8323,69 @@ untyped-this,1003ade0,void __thiscall NotifyActiveUIWindowAction(void * this)
 untyped-this,1003b220,void __thiscall UpdateUIContainerChildLayouts(void * this)
 untyped-this,1003ba00,"void __thiscall DrawUIElementSlotQuad(void * this, int nSlotIndex, int * pRect, void * pDrawDesc)"
 untyped-this,1003c0c0,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)"
-untyped-this,1003c210,"void * __thiscall DeletingDestructUIWindow10156b5c(void * this, void * this_ptr, byte flags)"
 untyped-this,1003c530,"void __thiscall UpdateUIWindowLayoutRects(void * this, undefined4 fWidth, undefined4 fHeight)"
 untyped-this,1003ca00,"void __thiscall UILabelSetText(void * this, char * text)"
 untyped-this,1003d0d0,void __thiscall ResetUITextImageControlState(void * this)
+untyped-this,1003d0f0,"void __thiscall IgnoreUIElementStub1003d0f0(void * this, int x, int y)"
+untyped-this,1003d110,"void __thiscall SetUIButtonPressedAndInvokeCallback(void * this, int button, int x, int y)"
 untyped-this,1003d130,"void __thiscall HandleUITextImageControlRelease(void * this, int nArg1, int nArg2, int nArg3)"
-untyped-this,1003d190,"void __thiscall SetUIControlPressedFlagOnEnter(void * this, int key_code)"
+untyped-this,1003d190,"void __thiscall SetUIControlPressedFlagOnEnter(void * this, int key_code, int unused)"
 untyped-this,1003d1b0,"void __thiscall ClearUIControlPressedFlagAndInvokeOnEnter(void * this, int key_code)"
 untyped-this,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * this, void * this_ptr, undefined4 * desc1, undefined4 * desc2, undefined4 * desc3)"
 untyped-this,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, void * this_ptr, byte flag)"
 untyped-this,1003d940,"void __thiscall SetUIScrollbarValueAndUpdateThumb(void * this, int value)"
 untyped-this,1003daa0,"void __thiscall SetUIScrollbarRangeOrMax(void * this, int nValue)"
 untyped-this,1003de40,undefined4 * __thiscall ConstructUITextImageControl10156d54(void * this)
-untyped-this,1003de60,"void * __thiscall DeletingDestructUITextImage10156d54(void * this, void * this_ptr, byte flags)"
+untyped-this,1003de60,"void * __thiscall DeletingDestructUITextImage10156d54(void * this, uint flags)"
 untyped-this,1003de80,void __thiscall DestructUITextImageDerived10156d54(void * this)
 untyped-this,1003e060,"void __thiscall HandleUITextImageControlReleaseAndClick(void * this, int button, int x, int y)"
-untyped-this,1003e1f0,"void * __thiscall DeletingDestructUIWindow10156da0(void * this, void * this_ptr, byte flags)"
 untyped-this,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, void * this_ptr, int x, int y, int w, int h, char * text)"
-untyped-this,1003ee40,"void * __thiscall DeletingDestructUIImage10156e54(void * this, void * this_ptr, byte flags)"
+untyped-this,1003ee40,"void * __thiscall DeletingDestructUIImage10156e54(void * this, uint flags)"
 untyped-this,1003ee80,void __thiscall DestructUIImageDerived10156e54(void * this)
+untyped-this,1003f070,"void __thiscall InvokeUIControlCallbackAt124(void * this, int button, int x, int y)"
 untyped-this,1003f5a0,"void * __thiscall ConstructUITextImageControlType1(void * this, int nX, int nY, int nW, int nH, char * pszText, int nFont)"
 untyped-this,1003f5e0,"void * __thiscall DeletingDestructUITextImageControl(void * this, byte bDeleteFlag)"
 untyped-this,1003f610,"void * __thiscall ConstructUITextImageControl(void * this, int nX, int nY, int nW, int nH, char * pszText, int nFont, int nType)"
 untyped-this,100408c0,"void __thiscall HandleUIMultiImageControlMouseEvent(void * this, int x, int y)"
 untyped-this,10042370,"void __thiscall UIChoiceControlAppendItem(void * this, char * label)"
-untyped-this,10043040,"void __thiscall SelectUIListBoxRowByYOffset(void * this, int x, int y)"
+untyped-this,10043040,"void __thiscall SelectUIListBoxRowByYOffset(void * this, int button, int x, int y)"
+untyped-this,10043080,"void __thiscall ClearUIListBoxFlagAt16dA(void * this, int button, int x, int y)"
 untyped-this,100430a0,"void __thiscall UpdateUIListBoxHoverRowByYOffset(void * this, int x, int y)"
 untyped-this,10043560,"void __thiscall AppendUIWrappedTextListColoredLine(void * this, char * text, float * color3, float * color1, float * color2)"
-untyped-this,10043940,"void __thiscall SelectUIMultiColumnListRowByYOffset(void * this, int x, int y)"
+untyped-this,10043940,"void __thiscall SelectUIMultiColumnListRowByYOffset(void * this, int button, int x, int y)"
+untyped-this,10043980,"void __thiscall ClearUIMultiColumnListFlagAt179A(void * this, int button, int x, int y)"
 untyped-this,100439a0,"void __thiscall UpdateUIMultiColumnListHoverRowByYOffset(void * this, int x, int y)"
+untyped-this,10044cb0,"void __thiscall HandleUIScrollbarPointerPressWrapper(void * this, int button, int x, int y)"
+untyped-this,10044cd0,"void __thiscall StopUIScrollbarDraggingWrapper(void * this, int button, int x, int y)"
 untyped-this,10047710,"void __thiscall DispatchClientSubObjectAction14(void * this, undefined4 param_1, undefined4 param_2, undefined4 param_3)"
 untyped-this,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * this, void * this_ptr, void * entity, float * move_vec, float * rot_vec, float dt, int param_6)"
 untyped-this,1004ff50,void __thiscall FreeGameRulesStringArray(void * this)
 untyped-this,10052c30,"void __thiscall PointerVectorAppend_10052c30(void * this, void * item)"
 untyped-this,10052c90,void __thiscall DynamicArrayFreeAndClear(void * this)
+untyped-this,10057270,"void __thiscall PrintHierarchyNodeTree10057270(void * this, FILE * stream)"
 untyped-this,1005a920,"void __thiscall RecordPlayerItemPickupEvent(void * this, int nEventType, int nItemId)"
 untyped-this,1005b650,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)"
-untyped-this,1005b860,"void * __thiscall AppendEntityRefListNode(void * this, void * node)"
 untyped-this,1005b8c0,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)"
 untyped-this,1005bd90,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)"
 untyped-this,1005bdc0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)"
 untyped-this,1005bde0,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)"
 untyped-this,1005c630,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)"
 untyped-this,1005c750,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)"
-untyped-this,1005c8a0,"void * __thiscall DeletingDestructEngineObjectBase(void * this, void * this_ptr, byte flags)"
+untyped-this,1005c8a0,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)"
 untyped-this,1005db10,"void * __thiscall DestroyEntityBase1005db10(void * this, byte flags)"
-untyped-this,1005db50,"void * __thiscall DeletingDestructInputObject(void * this, void * this_ptr, byte flags)"
+untyped-this,1005db50,"void * __thiscall DeletingDestructInputObject(void * this, uint flags)"
 untyped-this,1005dcd0,void __thiscall ConstructSystemServiceBase(void * this)
-untyped-this,1005dce0,"void * __thiscall DeletingDestructSystemServiceBase(void * this, void * this_ptr, byte flags)"
+untyped-this,1005dce0,"void * __thiscall DeletingDestructSystemServiceBase(void * this, uint flags)"
 untyped-this,1005dd00,void __thiscall DestructSystemServiceBase(void * this)
-untyped-this,1005df70,"void * __thiscall DeletingDestructWin32JoystickBase(void * this, void * this_ptr, byte flags)"
+untyped-this,1005df70,"void * __thiscall DeletingDestructWin32JoystickBase(void * this, uint flags)"
 untyped-this,1005df90,void __thiscall DestructWin32JoystickBase(void * this)
-untyped-this,1005dfb0,"void * __thiscall DeletingDestructWin32TrackerBase(void * this, void * this_ptr, byte flags)"
+untyped-this,1005dfb0,"void * __thiscall DeletingDestructWin32TrackerBase(void * this, uint flags)"
 untyped-this,1005dfd0,void __thiscall DestructWin32TrackerBase(void * this)
 untyped-this,1005dff0,"void __thiscall WriteEntityStartTimeField(void * this, void * writer)"
 untyped-this,1005e020,"void __thiscall ReadStartTimeEntityFields(void * this, void * pArchive, void * pContext)"
 untyped-this,1005f5f0,"void __thiscall HandleProjectileDamageAndKnockback(void * this, CEntity * target, void * plane, void * surface)"
 untyped-this,10060040,void * __thiscall ConstructCSBoxObject(void * this)
-untyped-this,10060090,"void * __thiscall DeletingDestructCSBoxObject(void * this, void * this_ptr, byte flags)"
 untyped-this,100600b0,void __thiscall DestructCSBoxObject(void * this)
-untyped-this,10060480,"void __thiscall UpdateTurretOrProjectileAimAngles(void * this, CEntity * target, float * dir)"
 untyped-this,10062ad0,"void __thiscall PrintItemCountObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,10063030,"bool __thiscall PickupOrActivateItemEntityWrapper(void * this, CEntity * activator)"
 untyped-this,10064440,void __thiscall InitializeBaseItemEntityOnSpawn(void * this)
@@ -8508,7 +8399,6 @@ untyped-this,10065ca0,"int __thiscall TryPickupDefaultItemByEntity(void * this, 
 untyped-this,10066b60,"bool __thiscall WeaponPickupTouch(void * this, CEntity * pPicker)"
 untyped-this,10067020,"int __thiscall ParseBotObjectKeyValue(void * this, char * key, char * value)"
 untyped-this,10067060,"void __thiscall PrintMangleObjectFieldDescriptors(void * this, FILE * file)"
-untyped-this,100671f0,"int __thiscall TraceBotWeaponAimAndRecordHit(void * this, CEntity * target)"
 untyped-this,10067d40,void * __thiscall ConstructBotObjectBase10158554(void * this)
 untyped-this,10067d90,"void * __thiscall DeletingDestructBotObjectBase10158554(void * this, uint flags)"
 untyped-this,10067db0,void __thiscall DestructBotObjectBase10158554(void * this)
@@ -8533,7 +8423,6 @@ untyped-this,10069d10,"int __thiscall ParseTriggerRadiusKeyValue(void * this, ch
 untyped-this,10069d70,"void __thiscall PrintEntityFieldsAndRadiusDescriptors(void * this, FILE * file)"
 untyped-this,1006a250,"undefined4 __thiscall ParsePathCornerTargetAndRadiusFields(void * this, int pKey, int pValue)"
 untyped-this,1006a2b0,"void __thiscall PrintAimTargetAndRadiusDescriptors(void * this, FILE * file)"
-untyped-this,1006a3d0,"void __thiscall AimEntityAtTargetByName1006a3d0(void * this, CEntity * target)"
 untyped-this,1006a4c0,"undefined4 __thiscall ParsePathCornerRadiusField(void * this, int pKey, int pValue)"
 untyped-this,1006a500,"void __thiscall PrintRadiusObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1006a590,void * __thiscall ConstructCSCranPathCornerObject(void * this)
@@ -8544,14 +8433,12 @@ untyped-this,1006b2d0,"undefined4 __thiscall ParseMoverObjectTwoKeyFields(void *
 untyped-this,1006b330,"void __thiscall PrintEntityDescriptors1006b330(void * this, FILE * file)"
 untyped-this,1006b3a0,"void * __thiscall DeletingDestructCSTeleportTriggerObject(void * this, uint flags)"
 untyped-this,1006b3d0,void __thiscall InitializeTriggerPushEntityOnSpawn(void * this)
-untyped-this,1006b420,"void __thiscall TeleportEntityToTarget(void * this, CEntity * entity)"
 untyped-this,1006b6b0,void __thiscall ResolveTeleporterDestination(void * this)
 untyped-this,1006bf10,"void __thiscall WriteMovedGeomExpFactorField(void * this, void * archive)"
 untyped-this,1006bf40,"void __thiscall ReadMovedGeomModelExpFactorField(void * this, void * reader, void * buf)"
 untyped-this,1006bf80,void __thiscall ResolveMovedGeomModelExpFactorFields(void * this)
 untyped-this,1006c070,"int __thiscall ParseMovedGeomModelKeyValue(void * this, char * key, char * value)"
 untyped-this,1006c0e0,"void __thiscall PrintMangleAndEntityDescriptors1006c0e0(void * this, FILE * file)"
-untyped-this,1006c150,"void __thiscall ApplyTriggerPushForceToEntity(void * this, void * entity)"
 untyped-this,1006cbc0,"CSMovedGeomModelObject * __thiscall CreateRegisteredFuncButton(void * this, int param_1, int param_2, int param_3)"
 untyped-this,1006cd40,"int __thiscall ReadServerMapCvarObjectFields(void * this, void * pArchive, void * pContext)"
 untyped-this,1006d840,"int __thiscall ParseKranKeyValue(void * this, char * key, char * value)"
@@ -8608,16 +8495,21 @@ untyped-this,10074ff0,void __thiscall PrecacheMovedGeomModelSounds(void * this)
 untyped-this,100c6340,void * __thiscall ConstructIdealXDataBase(void * this)
 untyped-this,100c6390,"void * __thiscall DeletingDestructIdealXDataBase(void * this, uint flags)"
 untyped-this,100c63b0,void __thiscall DestructIdealXDataBase(void * this)
+untyped-this,100c63c0,"int __thiscall ResetIdealXDataActiveFlagAndReturnNegOne(void * this, int arg1)"
+untyped-this,100c6550,"void __thiscall PrintIdealXDataHierarchyTree100c6550(void * this, _iobuf * file)"
 untyped-this,100c65a0,"int __thiscall DispatchIdealXDataAssTeamInfoCommand(void * this, int command)"
 untyped-this,100c6bb0,"void __thiscall ValidateIdealXDataEntitySlot(void * this, int nSlotIndex)"
 untyped-this,100c6e00,"void __thiscall SaveIdealXDataAssTeamInfoToFile(void * this, char * filename)"
 untyped-this,100c6ee0,"void __thiscall LoadIdealXDataAssTeamInfoFromFile(void * this, char * filename)"
+untyped-this,100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)"
 untyped-this,100c75c0,"int __thiscall DispatchIdealXDataBotSayCommand(void * this, int command)"
 untyped-this,100c7600,"int * __thiscall AddIdealStringTableEntry(void * this, char * pszKey, char * pszValue, char * pszComment)"
 untyped-this,100c7960,"void __thiscall SaveIdealXDataBotSayTable(void * this, char * filePath)"
 untyped-this,100c7a90,"void __thiscall LoadIdealXDataBotSayFromFile(void * this, char * filename)"
+untyped-this,100c7df0,"void __thiscall PrintIdealXDataHierarchyTree100c7df0(void * this, _iobuf * file)"
 untyped-this,100c7e50,"int __thiscall DispatchIdealXDataCtfTeamInfoCommand(void * this, int command)"
 untyped-this,100c8640,"void __thiscall SaveIdealXDataCtfTeamInfoToFile(void * this, char * filename)"
+untyped-this,100c9650,"void __thiscall PrintIdealXDataHierarchyTree100c9650(void * this, _iobuf * file)"
 untyped-this,100c96a0,"int __thiscall CallIdealXDataEnemyPredictProc(void * this, int procIndex)"
 untyped-this,100c99c0,"void __thiscall SaveIdealXDataEnemyPredictToFile(void * this, char * filePath)"
 untyped-this,100c9af0,"void __thiscall LoadIdealXDataEntriesFromFile100c9af0(void * this, char * filename)"
@@ -8627,6 +8519,7 @@ untyped-this,100c9c80,"void * __thiscall DeletingDestructIdealXDataEnemyPredict(
 untyped-this,100c9ca0,void __thiscall DestructIdealBucketTableBase(void * this)
 untyped-this,100c9cd0,"void __thiscall ResizeIdealTArray24(void * this, int nCount)"
 untyped-this,100c9da0,void __thiscall RelinkIdealTArrayListNodes(void * this)
+untyped-this,100ca360,"void __thiscall PrintIdealXDataHierarchyTree100ca360(void * this, _iobuf * file)"
 untyped-this,100caac0,"void __thiscall LoadBotIdealScriptFile(void * this, char * pszFileName)"
 untyped-this,100cac70,"void __thiscall ParseIdealScriptBlock(void * this, int pText, char bFlag)"
 untyped-this,100ccd10,"float __thiscall EvaluateIdealPerceptionScore(void * this, int pEntry)"
@@ -8707,7 +8600,6 @@ untyped-this,100ecfe0,"void __thiscall SerializeIdealObjectClassname(void * this
 untyped-this,100ed030,"void * __thiscall DeletingDestructIdealObjectType9(void * this, uint flags)"
 untyped-this,100ed800,"void __thiscall ApplyIdealObjectNamedFloatsFromList(void * this, void * list)"
 untyped-this,100ed980,"void __thiscall ParseIdealObjectScriptTokens(void * this, void * base, void * field_desc, char * text)"
-untyped-this,100edcb0,"uint __thiscall CheckIdealObjectFlagOrSlotMatch(void * this, uint flags, void * slot, uint mask)"
 untyped-this,100eead0,"void __thiscall LinkIdealObjectType5ToHashBucket(void * this, void * obj)"
 untyped-this,100eed40,"float __thiscall CIdealObjectGetIndexedFloatValue(void * this, int index)"
 untyped-this,100ef2d0,"bool __thiscall DetachAndDestroyOwnedIdealObject(void * this, void * * ppObj)"
@@ -8745,6 +8637,7 @@ untyped-this,100f5800,"int __thiscall FindIdealBucket8EntryByName(void * this, c
 untyped-this,100f58f0,"void __thiscall UnlinkIdealBucket8Entry(void * this, int entry, char mode)"
 untyped-this,100f6280,"void __thiscall WriteBotGroundAndAiFields(void * this, void * writer)"
 untyped-this,100f62b0,"void __thiscall ParseBotObjectThinModelKey(void * this, void * key, void * value)"
+untyped-this,100f6400,"void __thiscall PrintIdealWorldHierarchyTree100f6400(void * this, _iobuf * file)"
 untyped-this,100f6480,"void __thiscall PrintAiFileObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,100f6920,"int __thiscall SaveIdealObjectsMapFileInDir(void * this, char * base_dir)"
 untyped-this,100f69e0,"void __thiscall LoadIdealObjectsMapFileByName(void * this, char * base_dir)"
@@ -8755,6 +8648,7 @@ untyped-this,100f8340,void __thiscall ValidateIdealXDataTargetAndSource(void * t
 untyped-this,100f83c0,"void __thiscall FormatIdealEventTypeName(void * this, char * outBuffer)"
 untyped-this,100f9ff0,"void __thiscall SetIdealObjectTargetAndIds(void * this, CEntity * pTarget)"
 untyped-this,100fa070,"void __thiscall WriteIdealMapHeaderFile(void * this, void * file)"
+untyped-this,100faac0,"void __thiscall PrintIdealEventHierarchyTree100faac0(void * this, _iobuf * file)"
 untyped-this,100fabc0,"void * __thiscall DeletingDestructArraysAndBase100fabe0(void * this, uint flags)"
 untyped-this,100fad20,"void __thiscall UnlinkAndReleaseEventHeapNode(void * this, int node)"
 untyped-this,100fae00,"void __thiscall LinkEventHeapNodeToFreeList(void * this, int index)"
@@ -8802,6 +8696,7 @@ untyped-this,10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void *
 untyped-this,101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(void * this, void * node, void * alt_value)"
 untyped-this,10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)"
 untyped-this,101277c0,"void __thiscall PrintTypedFieldDescriptors(void * this, FILE * file, ShineTypedFieldDescriptor * fields)"
+untyped-this,10127850,"void __thiscall PrintHierarchyTree10127850(void * this, _iobuf * file)"
 untyped-this,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority)"
 untyped-this,1012eb20,"undefined4 __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)"
 untyped-this,1012ed00,void __thiscall UpdateSoftwareSoundDmaSamplePosition(void * this)
@@ -8857,26 +8752,25 @@ untyped-this,10133410,"void __thiscall SetDirectInputDataFormat(void * this, und
 untyped-this,10133460,"void __thiscall GetDirectInputDeviceProperty(void * this, undefined4 rguidProp, int pDiph)"
 untyped-this,101334e0,void __thiscall UnacquireDirectInputDevice(void * this)
 untyped-this,10133520,void __thiscall PollDirectInputDevice2(void * this)
-untyped-this,101335a0,"void * __thiscall DeletingDestructDirectInputManager(void * this, void * this_ptr, byte flags)"
+untyped-this,101335a0,"void * __thiscall DeletingDestructDirectInputManager(void * this, uint flags)"
 untyped-this,101335c0,void __thiscall DestructDirectInputManager(void * this)
 untyped-this,101337d0,void __thiscall AcquireDirectInputMouse(void * this)
 untyped-this,101337f0,void __thiscall UnacquireDirectInputMouse(void * this)
 untyped-this,10133a00,void * __thiscall ConstructDirectInputManager(void * this)
-untyped-this,10133a40,"void * __thiscall DeletingDestructSoundSystemBase(void * this, void * this_ptr, byte flags)"
+untyped-this,10133a40,"void * __thiscall DeletingDestructSoundSystemBase(void * this, uint flags)"
 untyped-this,10133a60,void __thiscall DestructDirectInputManagerDerived(void * this)
 untyped-this,10134020,void __thiscall ShutdownDirectInputManager(void * this)
 untyped-this,10134050,void __thiscall AcquireDirectInputMouseAndKeyboard(void * this)
 untyped-this,10134070,void __thiscall UnacquireDirectInputMouseAndKeyboard(void * this)
 untyped-this,10134280,"void __thiscall DeletingDestructDirectInputManagerThunk(void * this, void * arg, byte flags)"
 untyped-this,10134290,"void __thiscall DeletingDestructSoundSystemBaseThunk(void * this, void * arg, byte flags)"
-untyped-this,10134360,"void * __thiscall DeletingDestructDirectSoundBackend(void * this, void * this_ptr, byte flags)"
+untyped-this,10134360,"void * __thiscall DeletingDestructDirectSoundBackend(void * this, uint flags)"
 untyped-this,10134380,void __thiscall DestructDirectSoundBackend(void * this)
 untyped-this,101343f0,void __thiscall ReleaseDirectSoundAndComObjects(void * this)
 untyped-this,10134470,"void __thiscall ReinitializeDirectSoundDeviceIfReset(void * this, int reset_flag)"
 untyped-this,10134490,bool __thiscall InitializeDirectSoundDevice(void * this)
 untyped-this,10134c70,"void __thiscall TransferDirectSoundStereo16Buffer(void * this, int sampleFrames)"
 untyped-this,101350d0,void __thiscall DestructAudioDeviceBase(void * this)
-untyped-this,101350e0,"void * __thiscall DeletingDestructDirectSound3DBackend(void * this, void * this_ptr, byte flags)"
 untyped-this,10135ee0,void __thiscall ShutdownDirectSoundMixer(void * this)
 untyped-this,10135f40,void __thiscall DestructDirectSound3DBackend(void * this)
 untyped-this,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, void * this_ptr, int is_priority, int sound_data, int channel_index)"
@@ -8965,7 +8859,7 @@ untyped-this,10147290,void __thiscall UpdateConsoleActiveVisibility(void * this)
 untyped-this,101472e0,void __thiscall UpdateConsolePopupVisibility(void * this)
 untyped-this,10147920,"void * __thiscall DeletingDestructSystemInterface(void * this, uint flags)"
 untyped-this,10147940,void __thiscall DestructSystemInterface(void * this)
-untyped-this,10147fe0,"void __thiscall HandleHelpCommandLineArg(void * this, int * this_ptr, undefined4 unused, int argv, int * arg_idx)"
+untyped-this,10147fe0,"void __thiscall HandleHelpCommandLineArg(void * this, int argc, char * * argv, int * arg_idx)"
 untyped-this,101499c0,void * __thiscall ConstructHashBucket256(void * this)
 untyped-this,101499f0,"void * __thiscall DeletingDestructHashBucket256(void * this, uint flags)"
 untyped-this,10149ba0,"void * __thiscall RegistryConstructNamedTaggedEntry(void * this, uint key_id, int register_in_table, uint value, ushort tag_a, ushort tag_b)"
@@ -8991,7 +8885,6 @@ untyped-this,1014b8e0,"void __thiscall WriteMovedGeomGravityField(void * this, v
 untyped-this,1014baa0,"void __thiscall PrintGravityObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1014bd00,"void __thiscall WriteEntityVoiceField(void * this, void * archive)"
 untyped-this,1014beb0,"void __thiscall PrintVoiceObjectFieldDescriptors(void * this, FILE * file)"
-untyped-this,1014bf10,"void __thiscall CheckPlayerFacingVoiceTrigger(void * this, CEntity * player)"
 untyped-this,1014c9f0,"int * __thiscall NameTableFindOrAdd(void * this, char * text, int mode)"
 untyped-this,1014e980,"int __thiscall SaveIniConfigFile(void * this, char * pszFilename)"
 untyped-this,1014e9f0,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)"
@@ -9002,4 +8895,5 @@ untyped-this,1014f160,void __thiscall DestructConfigEngineObjectBase(void * this
 untyped-this,10150510,"void * __thiscall ConstructNamedColorEntry(void * this, char * pszName, void * pColorRgba)"
 untyped-this,10150540,"void * __thiscall ConstructColorRgba(void * this, float fR, float fG, float fB, float fA)"
 untyped-this,10150810,"void * __thiscall DeletingDestructPointerArray(void * this, uint flags)"
+untyped-this,10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)"
 untyped-this,10150930,"int __thiscall PointerArrayRemoveAt(void * this, int index)"

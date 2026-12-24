@@ -13,18 +13,22 @@ class QualityTests(unittest.TestCase):
     def test_layout_and_obsolete_names(self):
         old_fields = [{"name": "item", "offset": 4, "length": 8, "type": "/int[2]"},
                       {"name": "oldField", "offset": 12, "length": 4, "type": "/int"}]
-        old = dict(functions=[dict(address="1000", name="Obj::GetOld")],
+        old = dict(functions=[dict(address="1000", name="Obj::GetOld"),
+                              dict(address="1001", name="Qualified"),
+                              dict(address="1002", name="ObjA::Keep")],
                    globals=[dict(address="2000", name="g_old")],
                    structs=[dict(path="/Obj", size="16", fields=json.dumps(old_fields))],
                    enums=[dict(path="/Mode", values='{"OLD_MODE":1}')])
-        current = dict(functions=[dict(address="1000", name="Obj::GetNew")],
+        current = dict(functions=[dict(address="1000", name="Obj::GetNew"),
+                                  dict(address="1001", name="Obj::Qualified"),
+                                  dict(address="1002", name="ObjB::Keep")],
                        globals=[dict(address="2000", name="g_new")],
                        structs=[dict(path="/Obj", size=20, fields=[
                            dict(old_fields[0], offset=8, type="/float[2]"),
                            dict(old_fields[1], name="knownField", offset=16)])],
                        enums=[dict(path="/Mode", values={"MODE": 1})])
         drift, names = qa.changes(old, current)
-        self.assertEqual(names, {"Obj::GetOld", "GetOld", "oldField", "g_old", "OLD_MODE"})
+        self.assertEqual(names, {"Obj::GetOld", "GetOld", "ObjA::Keep", "oldField", "g_old", "OLD_MODE"})
         self.assertEqual({r["kind"] for r in drift},
                          {"structure-size", "field-offset", "removed-field", "added-field", "array-type"})
 

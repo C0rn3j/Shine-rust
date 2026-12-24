@@ -761,8 +761,6 @@ generic-parameter,20028e90,param_2
 generic-parameter,20028f60,param_1
 generic-parameter,200295c0,param_1
 generic-parameter,20029ec0,param_2
-generic-parameter,2002ba80,param_1
-generic-parameter,2002ba80,param_2
 generic-parameter,20032290,param_1
 generic-parameter,20032290,param_2
 generic-parameter,20035bd0,param_2
@@ -960,7 +958,6 @@ register-or-stack,2001ac40,extraout_EAX unaff_FS_OFFSET
 register-or-stack,2001b21d,unaff_EBP
 register-or-stack,2001b260,unaff_FS_OFFSET
 register-or-stack,2001b354,unaff_EBP
-register-or-stack,2001b770,in_stack_0000000c
 register-or-stack,2001cc80,unaff_FS_OFFSET
 register-or-stack,2001db40,unaff_FS_OFFSET
 register-or-stack,2001dd16,unaff_EBP
@@ -1001,7 +998,7 @@ register-or-stack,20028c70,unaff_FS_OFFSET
 register-or-stack,20028d2d,unaff_EBP
 register-or-stack,20028db6,unaff_EBP
 register-or-stack,20028e56,unaff_EBP
-register-or-stack,2002ba80,in_stack_0000000c unaff_EBP unaff_EBX unaff_retaddr
+register-or-stack,2002ba80,unaff_EBP unaff_EBX unaff_retaddr
 register-or-stack,2002c4ec,unaff_EBP
 register-or-stack,2002e860,unaff_FS_OFFSET
 register-or-stack,2002e8d7,unaff_EBP
@@ -1191,7 +1188,7 @@ register-or-stack,200751d2,unaff_EBP
 register-or-stack,200751e6,unaff_EBP
 register-or-stack,200752ea,unaff_EBP
 register-or-stack,20075534,unaff_EBP
-register-or-stack,200769d0,in_stack_00000008 unaff_EBP unaff_EDI
+register-or-stack,200769d0,unaff_EBP unaff_EDI
 register-or-stack,20076d10,unaff_EDI
 register-or-stack,20077100,unaff_EBP unaff_ESI
 register-or-stack,200772e0,unaff_EDI unaff_ESI
@@ -1508,14 +1505,6 @@ shared-stack-slot,200772e0,stack[-124] local fVar10:/float@20077939; local fVar9
 shared-stack-slot,200772e0,stack[-128] local fVar7:/float@20077557; local fVar8:/float@20077d34
 shared-stack-slot,200782c0,stack[-128] local fVar14:/float@200785a3; local fVar15:/float@20078a24; local fVar16:/float@2007912c
 shared-stack-slot,20080f50,stack[-12] local uVar6:/uint@20080f89; local uVar7:/undefined4@200810a9
-stack-cleanup,200039c0,"void __thiscall WriteWaterProcedureHeightSample(OGLWaterProcedure * this, float value, int y) expected 8 at 200039e3: RET 0xc"
-stack-cleanup,20003a70,"void __thiscall ApplyWaterProcedureDropInput(OGLWaterProcedure * this, byte flags) expected 4 at 20003b29: RET 0xc"
-stack-cleanup,200070b0,"void __thiscall ApplySparkProcedureSinglePixelInput(OGLSparksProcedure * this, int flags) expected 4 at 200070ed: RET 0xc"
-stack-cleanup,200070f0,"void __thiscall ApplySparkProcedureThreePixelInput(OGLSparksProcedure * this, int flags) expected 4 at 20007183: RET 0xc"
-stack-cleanup,20007190,"void __thiscall WriteSparkProcedurePixel(OGLSparksProcedure * this, int x, int y) expected 8 at 200071b5: RET 0xc"
-stack-cleanup,2000b030,void __fastcall StepGlassProcedureFixedTimestep(OGLGlassProcedure * this) expected 0 at 2000b03a: RET 0x4
-stack-cleanup,2000e260,void __cdecl RenderElementWriteDefaultFiveWords(uint * out_words) expected 0 at 2000e278: RET 0x4
-stack-cleanup,2000e280,void __cdecl RenderElementZeroThreeWords(uint * out_words) expected 0 at 2000e28e: RET 0x4
 stack-cleanup,20014150,"void __thiscall ApplySmdMaterialSelections(OGLSmdModel * this, OGLSceneRenderEntry * entry) expected 4 at 200143aa: RET 0x8"
 stack-cleanup,20016940,undefined __stdcall SetMatrix4x4IdentitySmd(undefined4 matrix) expected 4 at 20016961: RET
 stack-cleanup,20016970,"undefined __stdcall MultiplyMatrix4x4TranslationSmd(undefined4 matrix, undefined4 translation) expected 8 at 200169d0: RET"
@@ -1529,9 +1518,6 @@ stack-cleanup,20019a70,"undefined __stdcall ExpandAffine12ToMatrix4x4(undefined4
 stack-cleanup,20019ae0,"undefined __stdcall MultiplyAffine12Transforms(undefined4 left, undefined4 right, undefined4 result) expected 12 at 20019ba4: RET"
 stack-cleanup,2001a620,"undefined __stdcall TransformPointMatrix4x4Smd(undefined4 matrix, undefined4 point, undefined4 result) expected 12 at 2001a67b: RET"
 stack-cleanup,2001a680,"undefined __stdcall TransformPointAffine12Smd(undefined4 affine, undefined4 point, undefined4 result) expected 12 at 2001a6db: RET"
-stack-cleanup,2001b770,"int __thiscall GetSmdBoneAttachmentWorldPosition(OGLSmdModel * this, float * out_pos, char * bone_name) expected 8 at 2001b7c4: RET 0xc"
-stack-cleanup,2001b770,"int __thiscall GetSmdBoneAttachmentWorldPosition(OGLSmdModel * this, float * out_pos, char * bone_name) expected 8 at 2001b7f0: RET 0xc"
-stack-cleanup,2001b770,"int __thiscall GetSmdBoneAttachmentWorldPosition(OGLSmdModel * this, float * out_pos, char * bone_name) expected 8 at 2001b8bd: RET 0xc"
 stack-cleanup,2001c8c0,"undefined __stdcall QueuePackedRenderEntry(undefined4 render_element, undefined4 render_index, undefined4 key_source, undefined4 key_flags) expected 16 at 2001c900: RET"
 stack-cleanup,2001caa0,undefined __stdcall ConvertSmdVectorCoordinates(undefined4 vector) expected 4 at 2001caba: RET
 stack-cleanup,2001cac0,undefined __stdcall NegateVector3XZ(undefined4 vector) expected 4 at 2001cad8: RET
@@ -1555,13 +1541,6 @@ stack-cleanup,20027530,"int __stdcall FindOrAddTerrainPlaneFromTriangle(OGLTerra
 stack-cleanup,20027630,"int __stdcall FindOrAddTerrainCollisionPlane(OGLTerrainCollisionMesh * collision_mesh, float * normal, float distance, float * param_4, float * param_5, float * param_6) expected 24 at 200277ea: RET"
 stack-cleanup,20027630,"int __stdcall FindOrAddTerrainCollisionPlane(OGLTerrainCollisionMesh * collision_mesh, float * normal, float distance, float * param_4, float * param_5, float * param_6) expected 24 at 200277f4: RET"
 stack-cleanup,20027800,"void __stdcall BuildTerrainCollisionEdgePlane(int * plane_index_out, OGLTerrainCollisionMesh * collision_mesh, OGLTerrainCollisionFace * face, float * edge_start, float * edge_end) expected 20 at 20027918: RET"
-stack-cleanup,2002ba80,"OGLLightFlareInstance * __thiscall EmitLightFlareInstance(void * this, int param_1, int param_2) expected 8 at 2002bc19: RET 0xc"
-stack-cleanup,2002caa0,bool __fastcall UpdateAndCullParticleSpray(OGLParticleSpray * spray) expected 0 at 2002cac0: RET 0x4
-stack-cleanup,2002caa0,bool __fastcall UpdateAndCullParticleSpray(OGLParticleSpray * spray) expected 0 at 2002cad6: RET 0x4
-stack-cleanup,2002caa0,bool __fastcall UpdateAndCullParticleSpray(OGLParticleSpray * spray) expected 0 at 2002caf7: RET 0x4
-stack-cleanup,2002caa0,bool __fastcall UpdateAndCullParticleSpray(OGLParticleSpray * spray) expected 0 at 2002cc72: RET 0x4
-stack-cleanup,2002cc80,"int __thiscall CheckParticleElementVisible(void * this, void * arg1, void * context) expected 8 at 2002cc9a: RET 0xc"
-stack-cleanup,2002cc80,"int __thiscall CheckParticleElementVisible(void * this, void * arg1, void * context) expected 8 at 2002cca2: RET 0xc"
 stack-cleanup,2002d060,"void __stdcall AdvanceParticleMotion(OGLParticle * particle, OGLParticleMotionConfig * stage_config) expected 8 at 2002d373: RET"
 stack-cleanup,2002d380,"void __stdcall ApplyParticleMovementStages(OGLParticle * particle, OGLParticleMotionConfig * stage_config) expected 8 at 2002d48e: RET"
 stack-cleanup,2002f400,"float __stdcall ClampFloatToRange(float value, float minimum, float maximum) expected 12 at 2002f413: RET"
@@ -1572,10 +1551,6 @@ stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlen
 stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f8aa: RET 0xc"
 stack-cleanup,2002f6d0,"int __thiscall ComputeSpritePositionAndColor(OGLPolyBlendRenderElement * this, undefined entity, float * position_out, float * color_out) expected 0 at 2002f94a: RET 0xc"
 stack-cleanup,2002f950,"void __thiscall EmitSpriteQuadVertices(OGLPolyBlendRenderElement * this, undefined entity, float * position, uint packed_color, float * orient_basis) expected 0 at 20030311: RET 0x10"
-stack-cleanup,200305c0,int __stdcall ValidateEffectorTextureSequenceLinks(OGLEffector * effector) expected 4 at 2003065c: RET 0xc
-stack-cleanup,200305c0,int __stdcall ValidateEffectorTextureSequenceLinks(OGLEffector * effector) expected 4 at 20030666: RET 0xc
-stack-cleanup,200310d0,"void __thiscall QueueFaceRenderElement(OGLFaceRenderElement * this, OGLFaceRenderElement * face_element, OGLBspSurfaceLightmap * surface) expected 8 at 20031256: RET 0x4"
-stack-cleanup,20031260,"void __thiscall QueueFaceRenderElementWithDlights(OGLFaceRenderElement * this, OGLFaceRenderElement * face_element, OGLBspSurfaceLightmap * surface, void * dlight_list) expected 12 at 20031414: RET 0x8"
 stack-cleanup,20038780,"int __cdecl EffectorIndexScriptDeclarations(void * script_index, char * text, int file_index) expected 0 at 20038844: RET 0x8"
 stack-cleanup,200389d0,"int __cdecl EffectorScanAndReadScriptFiles(void * script_index, char * directory, int is_hardware) expected 0 at 200389fc: RET 0x8"
 stack-cleanup,200389d0,"int __cdecl EffectorScanAndReadScriptFiles(void * script_index, char * directory, int is_hardware) expected 0 at 20038d3d: RET 0x8"
@@ -1648,9 +1623,6 @@ stack-cleanup,20048fd0,undefined __stdcall ClassifyTransformedBoundsAgainstFrust
 stack-cleanup,20048fd0,undefined __stdcall ClassifyTransformedBoundsAgainstFrustum(undefined4 bounds) expected 4 at 20049134: RET
 stack-cleanup,20049140,"undefined __stdcall TransformPointToClipCoordinates(undefined4 point, undefined4 modelview_matrix, undefined4 projection_matrix, undefined4 view_out, undefined4 clip_out) expected 20 at 200491b7: RET"
 stack-cleanup,200491c0,"undefined __stdcall ProjectClipPointToViewport(undefined4 clip, undefined4 param_2, undefined4 normalized_out, undefined4 viewport_out) expected 16 at 20049289: RET"
-stack-cleanup,2004b660,"int __stdcall QueueEffectQuad(OGLEffector * effect, int x, int y, int width, int height) expected 20 at 2004b6b8: RET 0x18"
-stack-cleanup,2004b660,"int __stdcall QueueEffectQuad(OGLEffector * effect, int x, int y, int width, int height) expected 20 at 2004b7e9: RET 0x18"
-stack-cleanup,2004c490,"void __cdecl AdvanceAndBindAnimatedTextureLayer(OGLTextureLayer * layer, void * param_2, void * param_3) expected 0 at 2004c4eb: RET 0xc"
 stack-cleanup,2004c860,"undefined __stdcall SortRenderKeyPointerPairs(OGLRenderKeyPointerPair * pairs, undefined4 count) expected 8 at 2004c9f6: RET"
 stack-cleanup,2004f260,"undefined __stdcall InitializeCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer, undefined4 input_file) expected 8 at 2004f2ce: RET"
 stack-cleanup,2004f2d0,undefined __stdcall FlushCombinerLexerBuffer(OGLCombinerLexerBuffer * buffer) expected 4 at 2004f327: RET
@@ -1662,7 +1634,6 @@ stack-cleanup,20053910,"undefined __stdcall ParseOrRecordNvShaderScript(undefine
 stack-cleanup,20053910,"undefined __stdcall ParseOrRecordNvShaderScript(undefined4 script, undefined4 record_commands) expected 8 at 20053ce9: RET"
 stack-cleanup,20056280,void __cdecl DrawDynamicLightDebugMarker(OGLDynamicLight * pLight) expected 0 at 200563a3: RET 0x4
 stack-cleanup,20056ef0,"void __thiscall BindTexture2DCached(OGLRenderer * this, OGLRenderer * renderer, uint texture_handle) expected 8 at 20056f1a: RET 0x4"
-stack-cleanup,20058370,"void __thiscall RenderWorldFrame(OGLRenderer * this, undefined frame_input) expected 0 at 200585c0: RET 0x4"
 stack-cleanup,20059300,"undefined __stdcall ResampleTextureRgba(undefined4 destination, undefined4 destination_width, undefined4 destination_height, undefined4 source, undefined4 source_width, undefined4 source_height) expected 24 at 2005934d: RET"
 stack-cleanup,20059300,"undefined __stdcall ResampleTextureRgba(undefined4 destination, undefined4 destination_width, undefined4 destination_height, undefined4 source, undefined4 source_width, undefined4 source_height) expected 24 at 20059411: RET"
 stack-cleanup,20059300,"undefined __stdcall ResampleTextureRgba(undefined4 destination, undefined4 destination_width, undefined4 destination_height, undefined4 source, undefined4 source_width, undefined4 source_height) expected 24 at 200599c5: RET"
@@ -1730,10 +1701,6 @@ stack-cleanup,20073030,"void __thiscall SelectOpenGLTextureUnitCached(OGLRendere
 stack-cleanup,20073030,"void __thiscall SelectOpenGLTextureUnitCached(OGLRenderer * this, OGLRenderer * renderer, int texture_unit) expected 8 at 20073080: RET 0x4"
 stack-cleanup,20075320,undefined __stdcall NormalizeVector3ReturnLength(undefined4 vector) expected 4 at 20075359: RET
 stack-cleanup,20075320,undefined __stdcall NormalizeVector3ReturnLength(undefined4 vector) expected 4 at 20075376: RET
-stack-cleanup,200769d0,"void __thiscall DrawStripMeshOrDisplayList(OGLStripMesh * this, void * render_entry) expected 4 at 20076a32: RET 0x8"
-stack-cleanup,200769d0,"void __thiscall DrawStripMeshOrDisplayList(OGLStripMesh * this, void * render_entry) expected 4 at 20076b44: RET 0x8"
-stack-cleanup,20076f50,int __cdecl RenderParticlePointsOrLines(OGLParticleMotionConfig * stage_config) expected 0 at 200770ed: RET 0x8
-stack-cleanup,20076f50,int __cdecl RenderParticlePointsOrLines(OGLParticleMotionConfig * stage_config) expected 0 at 200770f5: RET 0x8
 stack-cleanup,2007c890,"void __stdcall ApplyTextureColorLookupTables(int width, int height, byte * rgba_pixels, int skip_palette_lut) expected 16 at 2007c8f3: RET"
 stack-cleanup,2007c890,"void __stdcall ApplyTextureColorLookupTables(int width, int height, byte * rgba_pixels, int skip_palette_lut) expected 16 at 2007c93e: RET"
 stack-cleanup,2007c890,"void __stdcall ApplyTextureColorLookupTables(int width, int height, byte * rgba_pixels, int skip_palette_lut) expected 16 at 2007c9a2: RET"
@@ -1763,13 +1730,6 @@ stack-cleanup,200805e0,"void __thiscall SetTextureFilterByName(OGLRenderer * thi
 stack-cleanup,200805e0,"void __thiscall SetTextureFilterByName(OGLRenderer * this, OGLRenderer * renderer, char * filter_name) expected 8 at 20080737: RET 0x4"
 stack-cleanup,20080ad0,"void __thiscall InitializeDefaultAndFogTextures(OGLRenderer * this, OGLRenderer * renderer) expected 4 at 20080c0a: RET"
 stack-cleanup,20080c80,"void __thiscall SetTextureEnvironmentModeCached(OGLRenderer * this, OGLRenderer * renderer, char env_mode, int texture_unit) expected 12 at 20080e73: RET 0x8"
-stack-cleanup,200812d0,"void __thiscall UpdateTextureHandlePixelsVirtual(OGLRenderer * this, OGLRenderer * renderer, uint gl_handle, byte * pixels, int width, int height) expected 20 at 20081323: RET 0x18"
-stack-cleanup,200812d0,"void __thiscall UpdateTextureHandlePixelsVirtual(OGLRenderer * this, OGLRenderer * renderer, uint gl_handle, byte * pixels, int width, int height) expected 20 at 20081352: RET 0x18"
-stack-cleanup,20081360,"void __thiscall UpdateTextureRecordPixelsVirtual(OGLRenderer * this, OGLRenderer * renderer, OGLTextureInfo * texture_info, byte * pixels, int width, int height, uint unused_param, int mode_tag, int is_indexed) expected 32 at 200813c4: RET 0x1c"
-stack-cleanup,20081360,"void __thiscall UpdateTextureRecordPixelsVirtual(OGLRenderer * this, OGLRenderer * renderer, OGLTextureInfo * texture_info, byte * pixels, int width, int height, uint unused_param, int mode_tag, int is_indexed) expected 32 at 2008143f: RET 0x1c"
-stack-cleanup,20081360,"void __thiscall UpdateTextureRecordPixelsVirtual(OGLRenderer * this, OGLRenderer * renderer, OGLTextureInfo * texture_info, byte * pixels, int width, int height, uint unused_param, int mode_tag, int is_indexed) expected 32 at 20081497: RET 0x1c"
-stack-cleanup,20081360,"void __thiscall UpdateTextureRecordPixelsVirtual(OGLRenderer * this, OGLRenderer * renderer, OGLTextureInfo * texture_info, byte * pixels, int width, int height, uint unused_param, int mode_tag, int is_indexed) expected 32 at 200814bf: RET 0x1c"
-stack-cleanup,20081360,"void __thiscall UpdateTextureRecordPixelsVirtual(OGLRenderer * this, OGLRenderer * renderer, OGLTextureInfo * texture_info, byte * pixels, int width, int height, uint unused_param, int mode_tag, int is_indexed) expected 32 at 20081518: RET 0x1c"
 stack-cleanup,20081680,"OGLVertexProgram * __stdcall FindOrCreateVertexProgram(char * name, int lookup_only) expected 8 at 200816f1: RET"
 stack-cleanup,20081680,"OGLVertexProgram * __stdcall FindOrCreateVertexProgram(char * name, int lookup_only) expected 8 at 200816ff: RET"
 stack-cleanup,20081680,"OGLVertexProgram * __stdcall FindOrCreateVertexProgram(char * name, int lookup_only) expected 8 at 200817c4: RET"
@@ -2188,7 +2148,6 @@ structure-access,20070250,200707b0 /ghidra-mcp/OGLFontGlyphMetricRaw offset=108 
 structure-access,20076f50,20077044 /ghidra-mcp/OGLParticleMotionConfig offset=312 width=4 size=288
 structure-access,2007c2d0,2007c2fe /ghidra-mcp/OGLAllocatorVtable offset=16 width=4 size=12
 structure-access,20080ad0,20080b9a /ghidra-mcp/OGLRenderer offset=-1 width=1 size=19652
-structure-access,20081360,20081372 /ghidra-mcp/OGLFontGlyphMetricRaw offset=28 width=4 size=8
 structure-access,20083750,200837b0 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20083750,20083845 /ghidra-mcp/OGLScriptKeyword offset=8 width=4 size=8
 structure-access,20084af0,20084c26 /ghidra-mcp/OGLNamedColor offset=20 width=4 size=20
@@ -3496,8 +3455,6 @@ untyped-this,20028c70,"undefined __thiscall GetByteArrayOffsetCheckedConst(void 
 untyped-this,20028e90,"undefined __thiscall RemoveByteArrayRange(void * this, undefined4 offset, undefined4 param_2)"
 untyped-this,20029ae0,"void __thiscall TracePatchCollisionWrapper(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)"
 untyped-this,20029b10,"void __thiscall TestBoxAgainstPatchWrapper(void * this, void * arg1, void * arg2, void * arg3, void * arg4)"
-untyped-this,2002ba80,"OGLLightFlareInstance * __thiscall EmitLightFlareInstance(void * this, int param_1, int param_2)"
-untyped-this,2002cc80,"int __thiscall CheckParticleElementVisible(void * this, void * arg1, void * context)"
 untyped-this,2002f450,"void __thiscall AddFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f480,"void __thiscall SubtractFourFloatComponents(void * this, float * out, float * rhs)"
 untyped-this,2002f4b0,"void __thiscall DivideFourFloatComponents(void * this, float * out, float divisor)"

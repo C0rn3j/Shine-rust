@@ -41,6 +41,8 @@ def changes(old, current):
     drift = []
     def rename(before, after):
         if before and before != after:
+            if "::" not in before and after and after.endswith("::" + before):
+                return
             obsolete.add(before)
             if "::" in before and before.split("::")[-1] != (after or "").split("::")[-1]:
                 obsolete.add(before.split("::")[-1])
