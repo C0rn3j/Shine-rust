@@ -2277,10 +2277,15 @@ impl LoadedMap {
                     // `R_*_TakeItem` (`case 6, subtype 2`) only subtracts `-80..-350`, so a positive
                     // `DOM_S_Check_Point` preempts `OB_TakeItem` (`TAKEITEM_END_NOT_MAIN`, verified
                     // on `dem_dom` Baster frame `00020.1` and `tmm_dom` LR300 `t=3.00s`).
+                    // Skip when `DOM_OB_OWNER_DEFENDER` is active (`dom_escort_owner.is_some()`):
+                    // `DOM_R_OWNER_DEFENDER` (`0x1009bee0`) only applies `-800.0` to cat-6 actions
+                    // and does not lock `dom_active_point`, so preempting causes a 1-tick flip
+                    // loop every 1.5s (`dem_dom` soak bot=2).
                     let dom_preempts_take_item = bot.active_pickup_target.is_some()
                         && bot.find_item_think_timer > 0.0
                         && bot.find_item_think_timer <= 2.5
-                        && best_dom_score > 350.0;
+                        && best_dom_score > 350.0
+                        && dom_escort_owner.is_none();
                     if dom_preempts_take_item {
                         None
                     } else {
