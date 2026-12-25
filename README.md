@@ -109,7 +109,9 @@ previews BSP/VIS/LIGHT plans with `--dry-run` and can [edit objects in a copy
 of a v50 SLV](docs/ShineMap-compiler.md#editing-objects-in-an-existing-v50-slv).
 It can also [check for leaks](docs/ShineMap-compiler.md#checking-for-leaks)
 and [export `.spt` portals](docs/ShineMap-compiler.md#exporting-visibility-portals)
-from brush maps. Writing new geometry to SLV remains open.
+from brush maps. [Collision-only SLV exports](docs/ShineMap-compiler.md#exporting-world-collision)
+support offline traces in ShineNative. They have no render surfaces and are
+not playable.
 
 The Windows builds above require the `i686-pc-windows-gnu` (`Shine.exe`) and `x86_64-pc-windows-gnu` (`ShineNative.exe`) Rust targets and MinGW toolchains.
 `ShineNative.exe` dynamically loads 64-bit `SDL3.dll`; place it next to the

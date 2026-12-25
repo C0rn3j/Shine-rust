@@ -89,6 +89,28 @@ have one cluster and zero portals. The file is input for VIS; no visibility
 rows or new SLV are emitted yet. Explicit flags, entity-zero geometry and
 the leak check limitations above apply. Original compiler comparison is pending.
 
+### Exporting world collision
+
+```sh
+cargo build --locked --release -p shinemap
+target/release/ShineMap --export-collision shinemap/tests/fixtures/room.map room-collision.slv
+```
+
+This writes a new [v50 archive](../shinemap/src/slv/collision.rs) for offline
+collision tests. Use a fresh path. Input must be sealed, with world brushes
+and point entities only. The compiler rejects patches, curved brushes, inline
+models and missing flood seeds. It uses explicit contents, fallback texture
+references (`-1`) and empty draw arrays. No lighting, visibility or render
+surfaces are generated. Do not install these files as playable maps.
+
+The compiler reads back every decoded entry before writing. To test the
+fixture through ShineNative's `PreparedLevel` reader and run point and box
+traces against all six walls, build the compiler as above and run:
+
+```sh
+SHINEMAP_BIN="$PWD/target/release/ShineMap" cargo test --locked -p shine-launcher --test shinemap_collision -- --ignored
+```
+
 ### Editing objects in an existing v50 SLV
 
 Run these commands from the repository root, editing `enter-objects.map`

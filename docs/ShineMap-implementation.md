@@ -22,8 +22,9 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   original compiler and TrenchBroom round trips remain open.
 - [ ] Resolve effector/material defaults and face overrides; load textures and SMD
   models. Evaluate sharing portable archive and format code with ShineNative.
-- [ ] Read and write v50 SPCK archives; test each decoded lump, compression,
-  bounds and version checks. Keep v51 separate until its producer is understood.
+- [x] Read and write v50 SPCK collision archives, checking each decoded payload
+  before output. Test compression, bounds and version checks.
+- [ ] Extend the writer to draw, VIS and LIGHT payloads. Keep v51 separate.
 - [x] Assign inline model keys and switched light styles; serialize `SObjects`
   for ordinary source entities. Special brush transformations remain open.
 - [x] Export editable entity source and implement standalone `+bsp -onlyobjs`
@@ -49,8 +50,10 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   six-wall room, overlapping solids, a slope and a two-axis grid cut.
 - [ ] Compare first-pass trees with the original after material resolution,
   including thin fragments and mixed contents.
-- [ ] Emit collision brushes, axial bevels, brush sides and leaf references to SLV.
-- [ ] Generate faces, texture projections, vertices, indices and world model.
+- [x] Emit collision brushes, axial bevels, brush sides, nodes, leaves, leaf
+  references and the world model to a [collision-only SLV](ShineMap-compiler.md#exporting-world-collision).
+  [Offline traces](../tests/shinemap_collision.rs) hit all six room boundaries.
+- [ ] Generate faces, texture projections, vertices, indices and model surface spans.
 - [ ] Write a minimal SLV with worldspawn and a player spawn. Load the sealed
   room in both engines and walk against each wall, floor and ceiling.
 

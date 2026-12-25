@@ -133,7 +133,7 @@
     "0x2ea50": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["shinemap/src/brush.rs::kind"],
       "evidence": ["shinemap/tests/brush.rs::adjacent_cubes_share_opposite_plane_indices"],
       "notes": "Axial and dominant-axis type classification for SPlanes."
@@ -256,7 +256,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp/portals.rs::portals"],
       "evidence": ["shinemap/tests/bsp.rs::sealed_room_fills_only_outside"],
-      "notes": "Construct leaf adjacency for both trees. Node bounds update pending."
+      "notes": "Construct leaf adjacency for both trees. Reconstruct second-pass cell bounds from portal vertices."
     },
     "0x313b0": {
       "implementation": "candidate",
@@ -354,13 +354,61 @@
       "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
       "notes": "Group light-prefixed classes by ASCII case-insensitive targetname, starting at style 32."
     },
+    "0x34fe0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/collision.rs::write_tree"],
+      "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip"],
+      "notes": "Reserve leaf zero with solid contents before writing the root."
+    },
     "0x35010": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
-      "rust": ["shinemap/src/brush.rs::encode_planes"],
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/brush.rs::encode_planes", "shinemap/src/slv/collision.rs::compile_collision"],
       "evidence": ["shinemap/tests/brush.rs::adjacent_cubes_share_opposite_plane_indices"],
-      "notes": "Encode only the decoded 20-byte SPlanes records. New BSP archive assembly pending."
+      "notes": "Encode 20-byte planes and assemble a collision-only archive with objects."
+    },
+    "0x35080": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/collision.rs::write_brushes"],
+      "evidence": ["shinemap/tests/collision.rs::sloping_detail_keeps_bevels_and_remapped_leaf_reference"],
+      "notes": "Reverse source brush order and emit collision sides with fallback texture indices."
+    },
+    "0x35160": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/collision.rs::write_brushes"],
+      "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip"],
+      "notes": "World model bounds from source brushes. Patches and inline models unsupported."
+    },
+    "0x35370": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/collision.rs::write_tree"],
+      "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip", "tests/shinemap_collision.rs::trace_compiled_room"],
+      "notes": "Write cluster, area, bounds, signed short leaf brush spans and combined contents. Empty face spans."
+    },
+    "0x354b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/collision.rs::write_tree"],
+      "evidence": ["tests/shinemap_collision.rs::trace_compiled_room"],
+      "notes": "Preorder node indices and complemented leaf references, with portal-derived integer bounds."
+    },
+    "0x355c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/collision.rs::write_brushes", "shinemap/src/slv/collision.rs::write_tree"],
+      "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip"],
+      "notes": "Single world head at zero, full brush span, empty draw span."
     },
     "0x370d0": {
       "implementation": "candidate",
@@ -390,9 +438,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv.rs::replace_text", "shinemap/src/slv.rs::compress"],
+      "rust": ["shinemap/src/slv.rs::replace_text", "shinemap/src/slv.rs::compress", "shinemap/src/slv.rs::archive"],
       "evidence": ["shinemap/tests/slv.rs::grows_and_shrinks_both_encodings", "shinemap/tests/slv.rs::shipped_object_roundtrips"],
-      "notes": "Rewrite SObjects in a copy of an existing v50 archive, retaining unrelated stored bytes. No general level writer or original game comparison."
+      "notes": "Rewrite SObjects in a copy or create a collision-only v50 archive with decoded readback. Original game comparison pending."
     },
     "0x4cfb0": {
       "implementation": "candidate",

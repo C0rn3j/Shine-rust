@@ -1,7 +1,9 @@
-//! Object-only editing of existing SBSP v50 levels.
+//! SBSP v50 archive output and object-only editing.
+mod collision;
 use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize};
 use crate::spck::{ResourceArchive, word};
+pub use collision::compile_collision;
 use std::collections::BTreeMap;
 
 pub const FILE_LIMIT: usize = 256 * 1024 * 1024;
@@ -47,6 +49,58 @@ fn compress(text: &[u8]) -> Vec<u8> {
         }
     }
     output
+}
+
+// Interleaved SPCK v1 records, with absolute previous/next directory offsets.
+fn archive(entries: &[(&str, Vec<u8>)]) -> Result<Vec<u8>, String> {
+    let mut bytes = b"SPCK".to_vec();
+    for field in [1u32, 0, entries.len() as u32, 20] {
+        bytes.extend(field.to_le_bytes());
+    }
+    let mut previous = u32::MAX;
+    for (i, (name, data)) in entries.iter().enumerate() {
+        let record = bytes.len();
+        if name.len() >= 64 || data.len() > FILE_LIMIT {
+            return Err(format!("invalid SLV entry {name}"));
+        }
+        let codec = if *name == "SHeader" { 0 } else { 2 };
+        let stored = if codec == 0 {
+            data.clone()
+        } else {
+            compress(data)
+        };
+        let payload = record + 88;
+        let end = payload + stored.len();
+        if end > FILE_LIMIT {
+            return Err("SLV exceeds file limit".into());
+        }
+        let next = if i + 1 == entries.len() {
+            u32::MAX
+        } else {
+            end as u32
+        };
+        bytes.extend_from_slice(name.as_bytes());
+        bytes.resize(record + 64, 0);
+        for field in [
+            stored.len() as u32,
+            payload as u32,
+            next,
+            previous,
+            0,
+            codec,
+        ] {
+            bytes.extend(field.to_le_bytes());
+        }
+        bytes.extend(stored);
+        previous = record as u32;
+    }
+    let parsed = open(&bytes)?;
+    for (name, data) in entries {
+        if lump(&parsed, name, data.len())? != *data {
+            return Err(format!("{name} readback mismatch"));
+        }
+    }
+    Ok(bytes)
 }
 
 fn lump(archive: &ResourceArchive<'_>, name: &str, limit: usize) -> Result<Vec<u8>, String> {

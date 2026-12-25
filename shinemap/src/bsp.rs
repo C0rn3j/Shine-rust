@@ -27,7 +27,7 @@ pub struct World {
     pub planes: PlaneTable,
     pub nodes: Vec<Node>,
     pub brushes: Vec<Brush>,
-    contents: Vec<i32>,
+    pub(crate) contents: Vec<i32>,
     structural_bounds: Option<Bounds>,
 }
 
@@ -38,9 +38,25 @@ struct SplitFace {
 }
 
 #[derive(Clone, Copy)]
-struct Bounds {
-    min: Point,
-    max: Point,
+pub(crate) struct Bounds {
+    pub(crate) min: Point,
+    pub(crate) max: Point,
+}
+
+impl Bounds {
+    pub(crate) fn empty() -> Self {
+        Self {
+            min: [f64::INFINITY; 3],
+            max: [f64::NEG_INFINITY; 3],
+        }
+    }
+
+    pub(crate) fn include(&mut self, p: Point) {
+        for (i, v) in p.into_iter().enumerate() {
+            self.min[i] = self.min[i].min(v);
+            self.max[i] = self.max[i].max(v);
+        }
+    }
 }
 
 #[derive(PartialEq)]
@@ -258,10 +274,7 @@ impl World {
         let mut world = Self::default();
         let mut faces = Vec::new();
         let mut brushes = Vec::new();
-        let mut bounds = Bounds {
-            min: [f64::INFINITY; 3],
-            max: [f64::NEG_INFINITY; 3],
-        };
+        let mut bounds = Bounds::empty();
         for (number, input) in source.iter().enumerate() {
             world.brushes.push(
                 Brush::build_indexed(input, &mut world.planes)
@@ -277,10 +290,8 @@ impl World {
             if contents & (0x0800_0000 | 0x100) != 0 {
                 continue;
             }
-            for axis in 0..3 {
-                bounds.min[axis] = bounds.min[axis].min(brush.mins[axis]);
-                bounds.max[axis] = bounds.max[axis].max(brush.maxs[axis]);
-            }
+            bounds.include(brush.mins);
+            bounds.include(brush.maxs);
             // Source brushes and collected faces each passed through a head insertion.
             for side in brush.sides.iter().rev() {
                 let Some(i) = side.source else { continue };

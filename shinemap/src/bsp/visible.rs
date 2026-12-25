@@ -17,6 +17,7 @@ pub struct VisibleFace {
 
 pub struct RebuiltWorld {
     pub world: World,
+    pub(crate) bounds: Vec<Bounds>,
     pub faces: Vec<VisibleFace>,
     pub portals: Vec<Portal>,
     pub clusters: usize,
@@ -121,20 +122,14 @@ impl World {
     }
 
     fn rebuild(&mut self, visible: &[VisibleFace]) -> Result<(), String> {
-        let mut bounds = Bounds {
-            min: [f64::INFINITY; 3],
-            max: [f64::NEG_INFINITY; 3],
-        };
+        let mut bounds = Bounds::empty();
         let mut faces = Vec::new();
         for face in visible {
             if self.contents[face.brush] & 0x0800_0000 != 0 {
                 continue;
             }
             for p in &face.points {
-                for (i, &v) in p.iter().enumerate() {
-                    bounds.min[i] = bounds.min[i].min(v);
-                    bounds.max[i] = bounds.max[i].max(v);
-                }
+                bounds.include(*p);
             }
             let side = &self.brushes[face.brush].sides[face.side];
             faces.push(SplitFace {
@@ -157,6 +152,33 @@ impl World {
             self.filter(i, contents, self.brushes[i].clone())?;
         }
         Ok(())
+    }
+
+    // Include exterior and solid-facing portals before pruning VIS links.
+    // The node arena allocates parents before children, so combine in reverse.
+    fn portal_bounds(&self, portals: &[Portal]) -> Vec<Bounds> {
+        let mut bounds = vec![Bounds::empty(); self.nodes.len()];
+        for portal in portals {
+            for id in portal.leaves {
+                if let Some(b) = bounds.get_mut(id) {
+                    for &p in &portal.points {
+                        b.include(p);
+                    }
+                }
+            }
+        }
+        for (id, node) in self.nodes.iter().enumerate().rev() {
+            if let Node::Split { children, .. } = node {
+                for &child in children {
+                    let b = bounds[child];
+                    if b.min[0].is_finite() {
+                        bounds[id].include(b.min);
+                        bounds[id].include(b.max);
+                    }
+                }
+            }
+        }
+        bounds
     }
 
     fn number_clusters(&mut self) -> Vec<usize> {
@@ -247,6 +269,7 @@ impl RebuiltWorld {
             return Err("rebuilt world has no open clusters".into());
         }
         let mut portals = world.portals()?;
+        let bounds = world.portal_bounds(&portals);
         portals.retain(|p| {
             p.split.is_some()
                 && p.leaves
@@ -262,6 +285,7 @@ impl RebuiltWorld {
         }
         Ok(Self {
             world,
+            bounds,
             faces,
             portals,
             clusters,

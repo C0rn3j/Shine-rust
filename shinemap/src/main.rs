@@ -17,6 +17,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
        ShineMap --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
        ShineMap --export-portals <source.map> <new.spt>  Rebuild a sealed world and write PRT1
+       ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
@@ -24,7 +25,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   +light [-extrawide] [-notrace]  Bake lighting into the SLV
 
 Select one or more stages. Options follow their stage.
-Only v50 object updates are implemented. Output paths must be new.
+Collision exports are not playable. All output paths must be new.
 Keep geometry unchanged; model counts, classes and origins are checked, brush shapes are not.";
 
 const MAP_LIMIT: usize = 64 * 1024 * 1024;
@@ -131,6 +132,15 @@ fn check_leaks(path: &Path, output: Option<&Path>) -> Result<(), String> {
     }
 }
 
+fn export_collision(path: &Path, output: &Path) -> Result<(), String> {
+    let bytes = read_file(path, MAP_LIMIT)?;
+    let entities =
+        shinemap::map::parse_map(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    let result = slv::compile_collision(&entities)?;
+    println!("Collision-only v50 SLV: no render surfaces or lighting.");
+    write_new(output, &result)
+}
+
 fn export_portals(path: &Path, output: &Path) -> Result<(), String> {
     let source = read_file(path, MAP_LIMIT)?;
     let entities =
@@ -180,11 +190,14 @@ fn main() -> ExitCode {
         };
         return finish(export_objects(Path::new(&base), Path::new(&output)));
     }
-    if args.next_if(|s| s == "--export-portals").is_some() {
+    if let Some(mode) = args.next_if(|s| s == "--export-portals" || s == "--export-collision") {
         let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
             eprintln!("{HELP}");
             return ExitCode::from(2);
         };
+        if mode == "--export-collision" {
+            return finish(export_collision(Path::new(&source), Path::new(&output)));
+        }
         return finish(export_portals(Path::new(&source), Path::new(&output)));
     }
     if args.next_if(|s| s == "--check-leaks").is_some() {
