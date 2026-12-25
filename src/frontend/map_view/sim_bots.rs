@@ -2886,7 +2886,7 @@ impl LoadedMap {
                                 && bot.nav_path_target.is_some_and(|t| {
                                     (t[0] - goal[0]).hypot(t[1] - goal[1]) < 32.0
                                 })
-                                && bot.nav_path_cursor + 1 >= bot.active_nav_path.len());
+                                && bot.nav_path_cursor >= bot.active_nav_path.len());
                         if dist3 < 250.0 && nav_done_or_arrived {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
@@ -3146,8 +3146,8 @@ impl LoadedMap {
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
                             let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
-                                && (next_wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
+                            if (wp[2] - bot.feet[2]).abs() < 64.0
+                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
                             {
                                 safe_limit += 1;
                             } else {
@@ -3157,7 +3157,7 @@ impl LoadedMap {
                         for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                             let wp = bot.active_nav_path[j];
                             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0 {
+                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
                                 let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
                                 if d_xy <= 1.0
                                     || self
@@ -3477,8 +3477,8 @@ impl LoadedMap {
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
                             let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
-                                && (next_wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
+                            if (wp[2] - bot.feet[2]).abs() < 64.0
+                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
                             {
                                 safe_limit += 1;
                             } else {
@@ -3488,7 +3488,7 @@ impl LoadedMap {
                         for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                             let wp = bot.active_nav_path[j];
                             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0 {
+                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
                                 let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
                                 if d_xy <= 1.0
                                     || self
@@ -3587,6 +3587,51 @@ impl LoadedMap {
                 }
             }
             if !nav_handled && !self.bot_patrol_graph.is_empty() {
+                let mut walk_sentence_score = 1.0
+                    + crate::engine::bot_logic::find_item_walk_sibling_score(
+                        (15.0 - bot.walk_timeout).max(0.0),
+                    );
+                if bot.active_pickup_target.is_some() {
+                    walk_sentence_score += crate::engine::bot_logic::take_item_walk_score_delta(
+                        bot.ideal_profile.take_item_proc,
+                        0.0,
+                    );
+                }
+                if selected.is_some() {
+                    walk_sentence_score += crate::engine::bot_logic::fighting_walk_score_delta(
+                        bot.ideal_profile.fighting_proc,
+                    );
+                }
+                if let Some((ctf_ref, (team, role, own_stand))) = ctf.zip(bot_ctf_role_info) {
+                    let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
+                    let carrying = matches!(
+                        ctf_ref.flags[enemy_idx],
+                        crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1
+                    );
+                    walk_sentence_score += if ctf_ref.assault {
+                        crate::engine::bot_logic::ass_main_walk_score_delta(carrying, 0)
+                    } else {
+                        crate::engine::bot_logic::ctf_main_walk_score_delta(carrying, 0)
+                    };
+                    if role == crate::engine::ctf::CtfRole::Carrier {
+                        walk_sentence_score += crate::engine::bot_logic::ctf_carrier_walk_score_delta(
+                            bot.ai.carrier_stuck_count,
+                        );
+                    } else if role == crate::engine::ctf::CtfRole::BaseDefender {
+                        let d_stand = (bot.feet[0] - own_stand[0])
+                            .hypot(bot.feet[1] - own_stand[1])
+                            .hypot(bot.feet[2] - own_stand[2]);
+                        walk_sentence_score +=
+                            crate::engine::bot_logic::ctf_base_defender_walk_score_delta(d_stand);
+                    }
+                }
+                if walk_sentence_score <= 0.0 {
+                    nav_handled = true;
+                    bot.patrol_target = None;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
+                } else {
                 nav_handled = true;
                 // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`) +
                 // `AICallback_S_Walk` (`0x100c5be0`, 15.0s timeout).
@@ -3721,44 +3766,6 @@ impl LoadedMap {
                         }
                         score += (pt.neighbors.len() as f32) * 20.0;
                         score += (pt.env_point_count as f32) * 0.5;
-                        if bot.active_pickup_target.is_some() {
-                            score += crate::engine::bot_logic::take_item_walk_score_delta(
-                                bot.ideal_profile.take_item_proc,
-                                0.0,
-                            );
-                        }
-                        if selected.is_some() {
-                            score += crate::engine::bot_logic::fighting_walk_score_delta(
-                                bot.ideal_profile.fighting_proc,
-                            );
-                        }
-                        if let Some((ctf_ref, (team, role, own_stand))) = ctf.zip(bot_ctf_role_info) {
-                            let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
-                            let carrying = matches!(
-                                ctf_ref.flags[enemy_idx],
-                                crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1
-                            );
-                            if ctf_ref.assault {
-                                score += crate::engine::bot_logic::ass_main_walk_score_delta(carrying, 0);
-                            } else {
-                                score += crate::engine::bot_logic::ctf_main_walk_score_delta(carrying, 0);
-                            }
-                            if role == crate::engine::ctf::CtfRole::Carrier {
-                                score += crate::engine::bot_logic::ctf_carrier_walk_score_delta(
-                                    bot.ai.carrier_stuck_count,
-                                );
-                            } else if role == crate::engine::ctf::CtfRole::BaseDefender {
-                                let d_stand = (bot.feet[0] - own_stand[0])
-                                    .hypot(bot.feet[1] - own_stand[1])
-                                    .hypot(bot.feet[2] - own_stand[2]);
-                                score += crate::engine::bot_logic::ctf_base_defender_walk_score_delta(d_stand);
-                            }
-                        }
-                        if bot.walk_timeout > 0.0 {
-                            score += crate::engine::bot_logic::find_item_walk_sibling_score(
-                                (6.0 - bot.walk_timeout).max(0.0),
-                            );
-                        }
                         for pos in 0..4 {
                             if score > top[pos].1 {
                                 for shift in (pos + 1..4).rev() {
@@ -3927,6 +3934,7 @@ impl LoadedMap {
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
+                }
                 }
             }
             if !nav_handled && !self.bot_spawns.is_empty() {
