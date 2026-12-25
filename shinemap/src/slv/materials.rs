@@ -26,6 +26,7 @@ pub(crate) struct Materials {
 #[derive(Default)]
 struct Effect {
     no_draw: bool,
+    contents: u32,
     filter: filter::Settings,
     sky: Sky,
     lm_res: u32,
@@ -122,7 +123,7 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
     Some([prefix, format!("{n:0width$}").as_bytes(), suffix].concat())
 }
 
-fn parse_effect(body: &[&[u8]]) -> Effect {
+fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
     let mut quoted_color = false;
@@ -182,8 +183,43 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                 .ok()
                 .filter(|x| x.is_finite())
         };
+        if section == b"shinemap" {
+            // v51 keyword table 004835f0, handler 0044c9e0. The v50
+            // parser stops on NoDraw; keep earlier directives and allow
+            // the missing image for this editor marker.
+            if key == b"nodraw" {
+                effect.no_draw = true;
+                if format == super::Format::V50 {
+                    section = b"";
+                    continue;
+                }
+            }
+            if format == super::Format::V51 {
+                match key {
+                    b"nodraw" => effect.flags |= 0x80,
+                    b"hint" => effect.flags |= 0x100,
+                    b"noimpact" => effect.flags |= 0x200,
+                    b"nodamage" => effect.flags |= 0x1000000,
+                    b"sky" => effect.flags |= 4,
+                    b"structural" => effect.contents |= 0x800,
+                    b"fog" => effect.contents |= 0x80000080,
+                    b"areaportal" => effect.contents |= 0x80008000,
+                    b"trans" => effect.contents |= 0x10000000,
+                    b"origin" => effect.contents |= 0x81000000,
+                    b"water" => effect.contents |= 0x80000020,
+                    b"slime" => effect.contents |= 0x80000010,
+                    b"lava" => effect.contents |= 0x80000008,
+                    b"nosolid" => effect.contents |= 0x80000000,
+                    b"playerclip" => {
+                        effect.contents |= 0x80010000;
+                        effect.flags |= 0x2000000;
+                    }
+                    b"monsterclip" => effect.contents |= 0x80020000,
+                    _ => (),
+                }
+            }
+        }
         match (section, key) {
-            (b"shinemap", b"nodraw") => effect.no_draw = true,
             (b"shinemap", b"lftype") => {
                 effect.filter.mode = match value {
                     b"color" => 1,
@@ -338,7 +374,12 @@ impl Materials {
         }
         self.filters.get(&texture_name(texture))
     }
-    fn scripts(&mut self, root: &Path, names: &BTreeSet<Vec<u8>>) -> Result<(), String> {
+    fn scripts(
+        &mut self,
+        root: &Path,
+        names: &BTreeSet<Vec<u8>>,
+        format: super::Format,
+    ) -> Result<(), String> {
         let mut stack = vec![root.to_owned()];
         let mut paths = Vec::new();
         while let Some(dir) = stack.pop() {
@@ -384,7 +425,7 @@ impl Materials {
                     .ok_or_else(|| format!("{}: unterminated effector", path.display()))?;
                 self.effects
                     .entry(w[1].to_vec())
-                    .or_insert_with(|| parse_effect(&body[..end]));
+                    .or_insert_with(|| parse_effect(&body[..end], format));
             }
         }
         Ok(())
@@ -403,6 +444,7 @@ impl Materials {
     pub(super) fn load(
         dir: &Path,
         entities: &[Entity<'_>],
+        format: super::Format,
         follow_links: bool,
     ) -> Result<Self, String> {
         let names: BTreeSet<_> = entities
@@ -420,7 +462,7 @@ impl Materials {
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        Self::load_names(dir, &names, &names, &names, follow_links)
+        Self::load_names(dir, &names, &names, &names, format, follow_links)
     }
 
     pub(crate) fn sky(&self, name: &[u8]) -> Sky {
@@ -487,7 +529,12 @@ impl Materials {
         ])
     }
 
-    pub fn from_disk(dir: &Path, textures: &[u8], surfaces: &[u8]) -> Result<Self, String> {
+    pub fn from_disk(
+        dir: &Path,
+        textures: &[u8],
+        surfaces: &[u8],
+        format: super::Format,
+    ) -> Result<Self, String> {
         let records = textures.as_chunks::<{ super::TEX_SIZE }>().0;
         // load_names adds filter images after resolving the SES definitions.
         let names = records.iter().map(|t| texture_name(t)).collect();
@@ -504,7 +551,7 @@ impl Materials {
             .filter(|t| word(&t[..], 32) & 1 != 0 || word(&t[..], 36) != 0)
             .map(|t| texture_name(t))
             .collect();
-        Self::load_names(dir, &names, &images, &visible, false)
+        Self::load_names(dir, &names, &images, &visible, format, false)
     }
 
     fn load_names(
@@ -512,6 +559,7 @@ impl Materials {
         names: &BTreeSet<Vec<u8>>,
         images: &BTreeSet<Vec<u8>>,
         visible: &BTreeSet<Vec<u8>>,
+        format: super::Format,
         follow_links: bool,
     ) -> Result<Self, String> {
         let mut result = Self::default();
@@ -520,7 +568,7 @@ impl Materials {
             .map(|p| p.join("Effectors"))
             .filter(|p| p.is_dir())
         {
-            result.scripts(&root, names)?;
+            result.scripts(&root, names, format)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
         for name in visible {
@@ -645,6 +693,14 @@ impl Materials {
                 let name = face.material.to_ascii_lowercase();
                 let mut fields = self.defaults_for(face);
                 if let Some(effect) = self.effects.get(&name) {
+                    // 00430fe0 applies the effector after source flags.
+                    if effect.contents & 0x800 != 0 {
+                        fields[0] &= !0x0800_0000;
+                    }
+                    fields[0] |= effect.contents as i32;
+                    if effect.contents & 0x80000000 != 0 {
+                        fields[0] &= !1;
+                    }
                     fields[1] |= effect.flags;
                     if fields[1] & 1 != 0 {
                         if fields[2] == 0 {
@@ -702,9 +758,9 @@ fn standalone_light_only_requires_images_for_referenced_emitters() {
     records[super::TEX_SIZE + 40..][..4].copy_from_slice(b"wall");
     let mut surface = [0u8; 136];
     assert!(
-        matches!(Materials::from_disk(&dir,&records,&surface),Err(msg) if msg=="missing e1u1.stx")
+        matches!(Materials::from_disk(&dir,&records,&surface,super::Format::V50),Err(msg) if msg=="missing e1u1.stx")
     );
     surface[0] = 1;
-    Materials::from_disk(&dir, &records, &surface).unwrap();
+    Materials::from_disk(&dir, &records, &surface, super::Format::V50).unwrap();
     fs::remove_dir_all(root).unwrap();
 }

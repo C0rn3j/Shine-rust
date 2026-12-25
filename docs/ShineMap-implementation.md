@@ -230,14 +230,14 @@ Five accompanying archives are v50; `ht_dm2` is a reconstruction.
 | Source | Brushes | Patches | v50 BSP compared with accompanying SLV |
 |---|---:|---:|---|
 | MaxRoom | 105 | 0 | 618 surfaces in both; animated `site` first vertex UV matches |
-| ht_dm2 | 1136 | 21 | 4213 surfaces in both; identical decoded `SPlanes`, `SNodes`, `SLeafs` and `SIndexes` |
+| ht_dm2 | 1136 | 21 | 4213 surfaces in both; the fresh v50 compiler run below emits 4227 |
 | customs | 1228 | 0 | 5071 surfaces in both |
-| ruscus58 | 368 | 0 | 2371 surfaces vs 2373 archived; all 3864 plane records match |
-| terzon01 | 465 | 0 | 2427 surfaces vs 2457 archived; 1654 clusters vs 1665 |
+| ruscus58 | 368 | 0 | 2373 surfaces in both; all 3864 plane records match |
+| terzon01 | 465 | 0 | 2443 surfaces vs 2457 archived; 1665 clusters in both |
 | ht_dm1 | 1335 | 207 | Built without `--textures`; missing `fenix.stx` and no matching SLV |
 
-All five builds with references matched decoded `SObjects` and `SBrushes`.
-All except `terzon01` also matched `SLeafBrushes`. Keep these comparisons separate from exact compiler
+All five builds with references matched decoded `SObjects`, `SBrushes`
+and `SLeafBrushes`. Keep these comparisons separate from exact compiler
 fixtures: the original build settings and asset revisions are uncertain.
 
 ShineNative loaded all six `+bsp +vis -fast -threads 4 +light -threads 4`
@@ -254,9 +254,17 @@ community archive, both with the original v50 PRT1 and from Rust BSP.
 A fresh original v50 BSP build reproduced the archived planes, nodes,
 leaves, brush sides, surfaces and indices. Of its 2,821 portal records,
 156 lines differ from Rust in winding coordinates. All portal endpoint
-IDs and vertex counts agree. All 3,266 brush-side plane indices agree,
-but 3,229 texture indices differ. Set `SHINEMAP_RUSCUS58_MAP` to the
+IDs and vertex counts agree. All 3,266 brush sides, 4,016 leaf-face
+references and 2,136 texture records match the original BSP byte-for-byte.
+LIGHT changes five sky records, matching the distributed texture table.
+Vertex and index counts still differ on 620 surfaces. Set
+`SHINEMAP_RUSCUS58_TEXTURES` to the overlaid texture directory and `SHINEMAP_RUSCUS58_MAP` to the
 source file for `v50_ruscus58_planes_and_visibility` (VIS in release only).
+Fresh Wine runs on the `ht_dm2` reconstruction match Rust's texture
+tables in both versions (1,445 v50 and 1,594 v51 records), plus all
+2,764 v50 planes and 7,887 v50 brush sides. Set `SHINEMAP_HT_DM2`
+to the directory containing `source.map` and `Data/Textures` for
+`community_group_and_pivot_order`.
 ShineNative loaded the traced v50 rebuild, and a full-source `-onlyobjs`
 update with unchanged inputs preserved its archive bytes.
 Standalone exact VIS measurements on the same saved portal inputs,

@@ -119,6 +119,43 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
 }
 
 #[test]
+#[ignore = "requires SHINEMAP_HT_DM2 containing source.map and overlaid Data/Textures"]
+fn community_group_and_pivot_order() {
+    use shinemap::slv::Format;
+    let root = PathBuf::from(env::var_os("SHINEMAP_HT_DM2").unwrap());
+    let src = fs::read(root.join("source.map")).unwrap();
+    let entities = parse_map(&src).unwrap();
+    for (format, expected) in [
+        (Format::V50, 0xa0427fc42f2245d5),
+        (Format::V51, 0x2cc5997cffbcffd3),
+    ] {
+        let output = compile_with_options(
+            &entities,
+            Some(&root.join("Data/Textures")),
+            Stages::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let records = decoded(&output);
+        let hash = |name: &str| {
+            records[name.as_bytes()]
+                .iter()
+                .fold(0xcbf29ce484222325u64, |h, &b| {
+                    (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+                })
+        };
+        assert_eq!(hash("STexInfo"), expected, "{format:?}");
+        if format == Format::V50 {
+            assert_eq!(hash("SBrushSides"), 0xaf3b4fa4316aa6f7);
+        }
+    }
+}
+
+#[test]
 #[ignore = "requires SHINEMAP_RUSCUS58_MAP pointing to the community source"]
 fn v50_ruscus58_planes_and_visibility() {
     let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
@@ -142,6 +179,26 @@ fn v50_ruscus58_planes_and_visibility() {
         })
     };
     assert_eq!(hash(&planes), 0xf2074a7fb9e3da7b);
+    let faces = file.read(b"SLeafFaces", 1 << 20).unwrap().unwrap();
+    assert_eq!(hash(&faces), 0xa67d6de44474861f);
+    if let Some(dir) = env::var_os("SHINEMAP_RUSCUS58_TEXTURES") {
+        let bsp = compile_with_options(
+            &entities,
+            Some(std::path::Path::new(&dir)),
+            Stages::default(),
+            BspOptions::default(),
+        )
+        .unwrap();
+        let bsp = ResourceArchive::parse(&bsp).unwrap();
+        // Original v50 BSP, before LIGHT updates the five sky records.
+        for (name, expected) in [
+            ("STexInfo", 0x4cd8c4667a82180a),
+            ("SBrushSides", 0xae3ce8f72916f056),
+        ] {
+            let data = bsp.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
+            assert_eq!(hash(&data), expected, "{name}");
+        }
+    }
     if stages.vis.is_some() {
         let vis = file.read(b"SVisibility", 1 << 22).unwrap().unwrap();
         assert_eq!(hash(&vis), 0x01b6e64fe15a9218);

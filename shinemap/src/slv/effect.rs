@@ -77,7 +77,7 @@ pub(super) fn append(
         };
         let record = draw.texture(&face, draw::projection([1., 0., 0.], face.texture))?;
         let color = materials.emission(&record);
-        let texture = *unique.entry(record.clone()).or_insert_with(|| {
+        let texture = *unique.entry(draw::texture_key(&record)).or_insert_with(|| {
             let i = (draw.textures.len() / super::TEX_SIZE) as i32;
             draw.textures.extend(record);
             i

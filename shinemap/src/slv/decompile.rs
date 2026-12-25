@@ -62,6 +62,17 @@ fn projection(
     if !result.iter().all(|v| v.is_finite()) {
         result[2..].copy_from_slice(&[0., 1., 1.]);
     }
+    // The compiler stores sine and cosine at different precision. atan2
+    // can consequently miss a whole-degree rotation by a few ULPs.
+    // Accept a reconstructed angle only if both scaled axes match.
+    let angle = result[2];
+    for candidate in [angle, angle.round(), angle.round().rem_euclid(360.)] {
+        let mut trial = result;
+        trial[2] = candidate;
+        if draw::projection(n, trial) == rows {
+            return Ok(trial);
+        }
+    }
     let check = draw::projection(n, result);
     if (0..2).any(|i| (0..3).any(|j| (check[i][j] - rows[i][j]).abs() > 1e-5)) {
         stats.approximations += 1;

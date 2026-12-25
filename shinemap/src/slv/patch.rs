@@ -132,7 +132,7 @@ fn intern(
 ) -> Result<i32, String> {
     let record = texture(draw, patch)?;
     let textures = &mut draw.textures;
-    let texture = *unique.entry(record.clone()).or_insert_with(|| {
+    let texture = *unique.entry(draw::texture_key(&record)).or_insert_with(|| {
         let id = (textures.len() / super::TEX_SIZE) as i32;
         // v51 00431480 folds brush names, but 00431130 passes source
         // patch names unchanged. 00438530 compares without regard to case,

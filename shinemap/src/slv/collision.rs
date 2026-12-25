@@ -391,8 +391,12 @@ fn compile(
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
     if let Some(dir) = textures {
-        materials =
-            super::materials::Materials::load(dir, entities, bsp.format == super::Format::V50)?;
+        materials = super::materials::Materials::load(
+            dir,
+            entities,
+            bsp.format,
+            bsp.format == super::Format::V50,
+        )?;
         materials.apply(resolved.to_mut());
     }
     let mut planes = crate::brush::PlaneTable::default();
@@ -406,17 +410,24 @@ fn compile(
         let remove = |faces: &[crate::map::Face<'_>]| skip(faces) || curve(faces);
         // v51 drops group_info after parsing its sides, so their planes and
         // textures remain in the global tables even without a runtime model.
-        let preload_groups = bsp.format == super::Format::V51
-            && resolved.iter().skip(1).any(|e| {
-                terrain_group(e)
-                    || (e.group_info() && (!e.brushes.is_empty() || !e.patches.is_empty()))
-            });
+        let preload_groups = resolved.iter().skip(1).any(|e| {
+            e.world_geometry()
+                || (bsp.format == super::Format::V51
+                    && e.group_info()
+                    && (!e.brushes.is_empty() || !e.patches.is_empty()))
+        });
         if preload_groups || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
             let mut unique = std::collections::HashMap::new();
-            for (entity, raw) in resolved.to_mut().iter_mut().zip(original.to_mut()) {
+            for (index, (entity, raw)) in resolved
+                .to_mut()
+                .iter_mut()
+                .zip(original.to_mut())
+                .enumerate()
+            {
                 let mut next_patch = 0;
+                let mut ids = Vec::new();
                 for (i, faces) in entity.brushes.iter().enumerate() {
                     super::patch::register_through(
                         &mut draw,
@@ -425,15 +436,18 @@ fn compile(
                         &mut next_patch,
                         i,
                     )?;
-                    for face in faces {
-                        let (_, plane) =
-                            planes.intern(crate::brush::Plane::from_points(face.points)?)?;
-                        draw.source_texture(
+                    let mut side_ids = Vec::with_capacity(faces.len());
+                    for (face, source) in faces.iter().zip(&raw.brushes[i]) {
+                        let (_, plane) = planes.intern_source(face.points)?;
+                        side_ids.push(draw.source_texture(
                             &mut unique,
                             face,
                             super::draw::projection(plane.normal, face.texture),
-                            face.overrides.unwrap_or_default(),
-                        )?;
+                            materials.defaults_for(source),
+                        )?);
+                    }
+                    if !remove(faces) {
+                        ids.push(side_ids);
                     }
                     if !skip(faces) && !crate::brush::is_origin(faces) {
                         let brush = crate::brush::Brush::build_indexed(faces, &mut planes)?;
@@ -458,8 +472,29 @@ fn compile(
                 raw.brushes
                     .retain(|_| !remove(resolved_brushes.next().unwrap()));
                 entity.brushes.retain(|faces| !remove(faces));
+                if index != 0 && render {
+                    super::inline::preload_pivot(
+                        index,
+                        entity,
+                        raw,
+                        &materials,
+                        &mut planes,
+                        &mut draw,
+                        &mut unique,
+                    )?;
+                }
                 if bsp.format == super::Format::V51 && terrain_group(entity) {
                     terrain_sides(entity, &mut draw, &mut unique)?;
+                    ids.iter_mut().for_each(Vec::clear);
+                }
+                // Match move_world_geometry and the v51 group removal below.
+                // Reusing the IDs is essential when SES changed the stored
+                // record so that the next identical raw side missed lookup.
+                if index != 0 && entity.world_geometry() {
+                    draw.source_ids[0].extend(ids.drain(..).rev());
+                }
+                if index == 0 || bsp.format != super::Format::V51 || !entity.editor_group() {
+                    draw.source_ids.push(ids);
                 }
             }
         }
@@ -543,6 +578,7 @@ fn compile(
         render,
         &mut level.world.planes,
         bsp,
+        &draw.source_ids,
     )?;
     let mut planes = level.world.planes.encode_planes();
     // ComputePlaneBasisVectors (0042c5c0 / 0042dc10) clears tiny normal

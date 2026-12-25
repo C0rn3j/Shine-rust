@@ -168,7 +168,8 @@ mod tests {
 
     #[test]
     fn first_diffuse_layer_owns_alpha() {
-        let effect=super::super::parse_effect(&super::super::tokens(b"shinemap ( lftype = alphacolor ) layer '0' ( map = $lightmap alphagen 'fixed' ( 0.1 ) ) layer '1' ( map = t01/glass alphagen 'fixed' ( 0.5 ) ) layer '2' ( map = t01/fire alphagen 'fixed' ( 1 ) )"));
+        let body = super::super::tokens(b"shinemap ( lftype = alphacolor ) layer '0' ( map = $lightmap alphagen 'fixed' ( 0.1 ) ) layer '1' ( map = t01/glass alphagen 'fixed' ( 0.5 ) ) layer '2' ( map = t01/fire alphagen 'fixed' ( 1 ) )");
+        let effect = super::super::parse_effect(&body, crate::slv::Format::V50);
         assert_eq!(effect.filter.mode, 3);
         assert_eq!(effect.image, b"t01/glass");
         assert_eq!(effect.filter.alpha, Some(127));

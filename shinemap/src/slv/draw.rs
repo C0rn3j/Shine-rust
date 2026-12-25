@@ -18,6 +18,8 @@ pub(super) struct Draw {
     pub fog: Vec<u8>,
     pub links: Vec<Vec<i32>>,
     pub side_textures: Vec<Vec<i32>>,
+    // Per entity, brush and original face, before sorting axial sides.
+    pub source_ids: Vec<Vec<Vec<i32>>>,
 }
 
 // Axis table at 00463874: strict greatest dot product, ties Z, X, Y.
@@ -30,20 +32,42 @@ pub(super) fn projection(normal: Point, [s, t, angle, sx, sy]: [f32; 5]) -> [[f3
     } else {
         (0, 2)
     };
-    let (sin, cos) = match angle.rem_euclid(360.) {
+    let (sin, cos) = match angle {
         0. => (0., 1.),
         90. => (1., 0.),
         180. => (0., -1.),
         270. => (-1., 0.),
-        _ => angle.to_radians().sin_cos(),
+        _ => {
+            // 004348f0 / 00438530: fsin uses the live angle, fcos
+            // reloads radians after a float store. 1/180 is a float.
+            let radians = f64::from(angle) * f64::from(1f32 / 180.) * std::f64::consts::PI;
+            (radians.sin() as f32, f64::from(radians as f32).cos() as f32)
+        }
     };
     let mut axes = [[0., 0., 0., s], [0., 0., 0., t]];
-    for (row, (u, v, scale)) in axes.iter_mut().zip([(cos, sin, sx), (sin, -cos, sy)]) {
+    for (row, (u, v, scale)) in axes.iter_mut().zip([(1., 0., sx), (0., -1., sy)]) {
         let divisor = if scale == 0. { 1. } else { scale };
-        row[a] = u / divisor;
-        row[b] = v / divisor;
+        // The original rotates the two basis components, then divides
+        // all three coordinates. A negative scale also negates zero.
+        row[a] = cos * u - sin * v;
+        row[b] = sin * u + cos * v;
+        for component in &mut row[..3] {
+            *component /= divisor;
+        }
     }
     axes
+}
+
+// Texture lookup compares floats numerically, but disk records preserve
+// the sign of zero from the first side that introduced the projection.
+pub(super) fn texture_key(record: &[u8]) -> Vec<u8> {
+    let mut key = record.to_vec();
+    for word in key[..32].as_chunks_mut::<4>().0 {
+        if *word == (-0f32).to_le_bytes() {
+            word.fill(0);
+        }
+    }
+    key
 }
 
 pub(super) fn floats(
@@ -82,25 +106,20 @@ impl Draw {
         fields: [i32; 3],
     ) -> Result<i32, String> {
         let record = self.texture(face, axes)?;
-        let lookup = if fields == face.overrides.unwrap_or_default() {
-            None
-        } else {
-            Some(self.texture(
-                &Face {
-                    overrides: Some(fields),
-                    ..face.clone()
-                },
-                axes,
-            )?)
-        };
-        if let Some(&id) = unique.get(lookup.as_ref().unwrap_or(&record)) {
+        // The default power of 200 is applied *after* lookup. A second
+        // zero-power light must miss even when the stored axes match.
+        let mut lookup = texture_key(&record);
+        lookup[32..36].copy_from_slice(&fields[1].to_le_bytes());
+        lookup[36..40].copy_from_slice(&fields[2].to_le_bytes());
+        if let Some(&id) = unique.get(&lookup) {
             return Ok(id);
         }
         let id = (self.textures.len() / super::TEX_SIZE) as i32;
         if id >= 32768 {
             return Err("too many texture records".into());
         }
-        unique.entry(record.clone()).or_insert(id);
+        lookup[32..40].copy_from_slice(&record[32..40]);
+        unique.entry(lookup).or_insert(id);
         self.textures.extend(record);
         Ok(id)
     }
@@ -114,7 +133,12 @@ impl Draw {
         }
         let [_, flags, value] = face.overrides.unwrap_or_default();
         let mut record = Vec::with_capacity(super::TEX_SIZE);
-        floats(&mut record, axes.into_iter().flatten())?;
+        for component in axes.into_iter().flatten() {
+            if !component.is_finite() {
+                return Err("nonfinite texture component".into());
+            }
+            record.extend(component.to_le_bytes());
+        }
         words(&mut record, texture_fields(flags, value));
         record.extend(face.material);
         // v51 brush spelling and lookup key. Source patches restore their
@@ -187,14 +211,13 @@ impl Draw {
             links: vec![Vec::new(); world.nodes.len()],
             ..self
         };
-        let preloaded = !draw.textures.is_empty();
         let mut unique: HashMap<_, _> = draw
             .textures
             .as_chunks::<{ super::TEX_SIZE }>()
             .0
             .iter()
             .enumerate()
-            .map(|(i, t)| (t.to_vec(), i as i32))
+            .map(|(i, t)| (texture_key(t), i as i32))
             .collect();
         let mut next_patch = 0;
         for (i, brush) in world.brushes.iter().enumerate() {
@@ -209,17 +232,33 @@ impl Draw {
             ordered.sort_by_key(|(_, s)| s.source);
             for (j, side) in ordered {
                 let k = side.source.unwrap();
-                if world.contents[i] & 0x30000 != 0 {
-                    continue;
-                }
                 let face = &source[i][k];
                 let axes = projection(side.plane.normal, face.texture);
-                let fields = if preloaded {
-                    face.overrides.unwrap_or_default()
+                let id = if let Some(ids) = draw.source_ids.first() {
+                    if let Some(&id) = ids[i].get(k) {
+                        id
+                    } else {
+                        // Terrain remaps the material after parsing.
+                        draw.source_texture(
+                            &mut unique,
+                            face,
+                            axes,
+                            face.overrides.unwrap_or_default(),
+                        )?
+                    }
                 } else {
-                    materials.defaults_for(&raw[i][k])
+                    draw.source_texture(
+                        &mut unique,
+                        face,
+                        axes,
+                        materials.defaults_for(&raw[i][k]),
+                    )?
                 };
-                ids[j] = draw.source_texture(&mut unique, face, axes, fields)?;
+                // ParseBrushSides registers even clip materials. Only
+                // after winding construction does 0042fda0 clear the ID.
+                if world.contents[i] & 0x30000 == 0 {
+                    ids[j] = id;
+                }
             }
             if let Some(first) = brush
                 .sides
@@ -418,6 +457,38 @@ impl Draw {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn raw_emission_and_signed_texture_axes() {
+        let face = Face {
+            material: b"probe/light_001",
+            points: [[0.; 3]; 3],
+            overrides: Some([64, 1, 0]),
+            texture: [0., 0., 0., -1., -1.],
+        };
+        let axes = projection([0., 0., 1.], face.texture);
+        let mut draw = Draw::default();
+        let mut unique = HashMap::new();
+        for id in 0..2 {
+            assert_eq!(
+                draw.source_texture(&mut unique, &face, axes, [64, 1, 0])
+                    .unwrap(),
+                id
+            );
+        }
+        assert_eq!(&draw.textures[4..8], &(-0f32).to_le_bytes());
+        let positive = axes.map(|row| row.map(|v| if v == 0. { 0. } else { v }));
+        assert_eq!(
+            draw.source_texture(&mut unique, &face, positive, [64, 1, 200])
+                .unwrap(),
+            0
+        );
+        let axes = projection(
+            [0., 0., 1.],
+            [-1851., 215., 179.99998, 70711. / 100000., 1.],
+        );
+        assert_eq!(axes[0][1].to_bits(), (2.6904496e-7f32).to_bits());
+    }
+
     #[test]
     fn texture_axes_rotation_scale_and_offsets() {
         assert_eq!(

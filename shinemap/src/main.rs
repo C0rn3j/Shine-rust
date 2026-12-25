@@ -110,10 +110,11 @@ fn diagnostic_map<'a>(
     path: &Path,
     source: &'a [u8],
     textures: Option<&Path>,
+    format: slv::Format,
 ) -> Result<Vec<shinemap::map::Entity<'a>>, String> {
     let mut entities = build_input(path, source, false)?;
     if let Some(dir) = textures {
-        slv::resolve_materials(dir, &mut entities)?;
+        slv::resolve_materials_as(dir, &mut entities, format)?;
     }
     shinemap::map::move_world_geometry(&mut entities)?;
     Ok(entities)
@@ -121,7 +122,7 @@ fn diagnostic_map<'a>(
 
 fn check_map(path: &Path, geometry: bool, textures: Option<&Path>) -> Result<(), String> {
     let source = read_source(path)?;
-    let entities = diagnostic_map(path, &source, textures)?;
+    let entities = diagnostic_map(path, &source, textures, slv::Format::V50)?;
     if geometry {
         use shinemap::bsp::{Node, World};
         let mut world = World::build(&entities[0].brushes)
@@ -175,7 +176,7 @@ fn check_leaks(path: &Path, output: Option<&Path>, textures: Option<&Path>) -> R
         portals::{Flood, line_file},
     };
     let source = read_source(path)?;
-    let entities = diagnostic_map(path, &source, textures)?;
+    let entities = diagnostic_map(path, &source, textures, slv::Format::V50)?;
     let mut world = World::build(&entities[0].brushes)?;
     let portals = world.portals()?;
     println!("world portals={}", portals.len());
@@ -273,7 +274,7 @@ fn export_collision(
     format: slv::Format,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
-    let entities = diagnostic_map(path, &bytes, textures)?;
+    let entities = diagnostic_map(path, &bytes, textures, format)?;
     let result = slv::compile_collision_as(&entities, format)?;
     println!(
         "Collision-only v{} SLV: no render surfaces or lighting.",
@@ -289,7 +290,7 @@ fn export_portals(
     format: slv::Format,
 ) -> Result<(), String> {
     let source = read_source(path)?;
-    let entities = diagnostic_map(path, &source, textures)?;
+    let entities = diagnostic_map(path, &source, textures, format)?;
     use shinemap::bsp::visible::RebuiltWorld;
     let rebuilt = match format {
         slv::Format::V50 => RebuiltWorld::build(&entities)?,

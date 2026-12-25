@@ -272,7 +272,7 @@ pub(crate) fn brush_contents(faces: &[Face<'_>], full_detail: bool) -> i32 {
         if full_detail {
             value &= !0x0800_0000;
         }
-        if value & 0x303ff == 0 {
+        if value & 0x303ff == 0 && value >= 0 {
             value |= 1;
         }
         if value & 0x80 != 0 {

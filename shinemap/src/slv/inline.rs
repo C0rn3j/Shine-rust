@@ -58,6 +58,43 @@ pub(super) fn local_face<'a>(face: &Face<'a>, pivot: [f32; 3]) -> Result<Face<'a
     })
 }
 
+// 00430050 translates the entity's linked brush list before the next
+// entity is parsed. Its local planes and texture IDs therefore precede
+// any later func_group that gets folded into the world model.
+pub(super) fn preload_pivot(
+    index: usize,
+    entity: &Entity<'_>,
+    raw: &Entity<'_>,
+    materials: &super::materials::Materials,
+    planes: &mut PlaneTable,
+    draw: &mut Draw,
+    unique: &mut HashMap<Vec<u8>, i32>,
+) -> Result<(), String> {
+    if entity.brushes.is_empty() || entity.world_geometry() {
+        return Ok(());
+    }
+    let pivot = origin(index, entity)?;
+    if pivot == [0.; 3] {
+        return Ok(());
+    }
+    for (faces, original) in entity.brushes.iter().zip(&raw.brushes).rev() {
+        if is_origin(faces) {
+            continue;
+        }
+        let brush = Brush::build_indexed(faces, planes)?;
+        for side in &brush.sides {
+            planes.translate(side.plane_index, pivot.map(f64::from))?;
+            let Some(k) = side.source else { continue };
+            let mut face = local_face(&faces[k], pivot)?;
+            let fields = materials.defaults_for(&original[k]);
+            face.overrides = Some(fields);
+            let axes = draw::projection(side.plane.normal, face.texture);
+            draw.source_texture(unique, &face, axes, fields)?;
+        }
+    }
+    Ok(())
+}
+
 // 004327d0 prepends copies of the output brushes. Surface references
 // likewise form a reversed list. 0042c260 leaves cluster, area and bounds zero.
 fn finish(
@@ -101,6 +138,7 @@ fn finish(
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn append(
     entries: &mut [Entry],
     entities: &[Entity<'_>],
@@ -109,6 +147,7 @@ pub(super) fn append(
     render: bool,
     planes: &mut PlaneTable,
     options: super::BspOptions,
+    preloaded: &[Vec<Vec<i32>>],
 ) -> Result<(), String> {
     let mut source = Vec::new();
     let mut models = Vec::new();
@@ -170,7 +209,7 @@ pub(super) fn append(
         .0
         .iter()
         .enumerate()
-        .map(|(i, data)| (data.to_vec(), i as i32))
+        .map(|(i, data)| (draw::texture_key(data), i as i32))
         .collect();
     for (index, range, pivot) in models {
         // ParseMapBrush registers the source planes and textures before
@@ -187,11 +226,16 @@ pub(super) fn append(
             super::patch::register_through(&mut draw, &mut unique, entity, &mut next_patch, i)?;
             // Register bevels before the next brush, in source order.
             Brush::build_indexed(faces, planes)?;
-            let mask = crate::bsp::brush_contents(faces, options.full_detail);
+            if let Some(brushes) = preloaded.get(index) {
+                if !is_origin(faces) {
+                    source_ids.push(brushes[i].clone());
+                }
+                continue;
+            }
             let mut ids = Vec::new();
             for (face, raw) in faces.iter().zip(raw) {
                 let plane = Plane::from_points(face.points)?;
-                if render && mask & 0x30000 == 0 {
+                if render {
                     ids.push(draw.source_texture(
                         &mut unique,
                         face,
@@ -269,15 +313,14 @@ pub(super) fn append(
                         tex = *ids
                             .get(k)
                             .ok_or("missing source texture for inline brush")?;
+                    } else if side.source.is_none() {
+                        // The synthesized bevel has an empty texture
+                        // definition. Re-interning it at the pivot returns 0.
+                        tex = 0;
                     } else {
-                        let normal = if side.source.is_some() {
-                            side.plane.normal
-                        } else {
-                            Plane::from_points(face.points)?.normal
-                        };
-                        let axes = draw::projection(normal, face.texture);
+                        let axes = draw::projection(side.plane.normal, face.texture);
                         let record = draw.texture(face, axes)?;
-                        tex = *unique.entry(record.clone()).or_insert_with(|| {
+                        tex = *unique.entry(draw::texture_key(&record)).or_insert_with(|| {
                             let id = (draw.textures.len() / super::TEX_SIZE) as i32;
                             draw.textures.extend(record);
                             id

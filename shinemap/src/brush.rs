@@ -32,6 +32,30 @@ pub struct PlaneTable {
 }
 
 impl PlaneTable {
+    pub(crate) fn intern_source(&mut self, points: [[f32; 3]; 3]) -> Result<(u16, Plane), String> {
+        let (plane, distance) = Plane::source_plane(points)?;
+        self.intern_stored(plane, distance)
+    }
+
+    fn intern_stored(&mut self, plane: Plane, distance: f32) -> Result<(u16, Plane), String> {
+        let previous_count = self.planes.len();
+        let (index, plane) = self.intern(plane)?;
+        if index as usize >= previous_count {
+            self.disk_distances[index as usize] = distance;
+            self.disk_distances[(index ^ 1) as usize] = -distance;
+        }
+        Ok((index, plane))
+    }
+
+    pub(crate) fn translate(&mut self, index: u16, pivot: Point) -> Result<(), String> {
+        let disk = self.stored_plane(index as usize);
+        let distance = snap(stored(disk.distance - dot(disk.normal, pivot)));
+        let mut plane = self.planes[index as usize];
+        plane.distance = snap(plane.distance - dot(plane.normal, pivot));
+        self.intern_stored(plane, distance as f32)?;
+        Ok(())
+    }
+
     pub(crate) fn stored_plane(&self, index: usize) -> Plane {
         Plane {
             normal: self.planes[index].normal.map(stored),
@@ -302,14 +326,9 @@ fn validate_planes(
 ) -> Result<Vec<(u16, Plane)>, String> {
     let mut planes = Vec::new();
     for (i, face) in faces.iter().enumerate() {
-        let (plane, distance) =
-            Plane::source_plane(face.points).map_err(|e| format!("face {i}: {e}"))?;
-        let previous_count = table.planes.len();
-        let (index, plane) = table.intern(plane)?;
-        if index as usize >= previous_count {
-            table.disk_distances[index as usize] = distance;
-            table.disk_distances[(index ^ 1) as usize] = -distance;
-        }
+        let (index, plane) = table
+            .intern_source(face.points)
+            .map_err(|e| format!("face {i}: {e}"))?;
         for (j, &(previous, _)) in planes.iter().enumerate() {
             if index == previous {
                 return Err(format!("face {i}: duplicate of plane {j}"));

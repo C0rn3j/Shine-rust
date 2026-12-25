@@ -347,11 +347,14 @@ impl Output<'_> {
                 overrides: None,
             };
             let record = draw.texture(&face, draw::projection([1., 0., 0.], face.texture))?;
-            let texture = *self.unique.entry(record.clone()).or_insert_with(|| {
-                let index = (draw.textures.len() / super::TEX_SIZE) as i32;
-                draw.textures.extend(record);
-                index
-            });
+            let texture = *self
+                .unique
+                .entry(draw::texture_key(&record))
+                .or_insert_with(|| {
+                    let index = (draw.textures.len() / super::TEX_SIZE) as i32;
+                    draw.textures.extend(record);
+                    index
+                });
             if texture >= 32768 {
                 return Err("too many texture records".into());
             }

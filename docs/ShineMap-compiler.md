@@ -435,6 +435,18 @@ Inline brush models have a separate leaf and local planes relative to the
 origin or explicit origin brush. A moving brush cannot seal a world leak.
 The source plane and texture tables retain the original records when a
 pivot adds local ones. Both shifts use unrotated, unscaled texture axes.
+The compiler registers clip materials before clearing their side indices.
+It registers group sides in source order and translates a moving model's
+planes and textures before parsing the next group. Texture lookup compares
+signed zeros equally but preserves their bits on disk. It compares raw
+flags and power before applying SES and the default light power of 200,
+so repeated zero-power light sides can produce identical records.
+Only literal 0, 90, 180 and 270 degrees bypass trigonometry. The sine
+uses the live angle; cosine uses radians rounded to float.
+
+In the SES `ShineMap` block, v50 stops processing directives at `NoDraw`
+but retains earlier flags. v51 recognizes `NoDraw`, clip types, solid and
+liquid contents, and structural and surface flags (`0044c9e0`).
 Each model groups its own materials before packing into a shared lightmap atlas.
 World patch surfaces retain the control grid, normalized UVs, smoothed normals
 and shared bounds for connected grids. Subdivision determines which open
@@ -629,8 +641,8 @@ six maps. ShineNative loaded all six after `+light -notrace`. The rounded
 SPRT1 export for `customs` includes a five-point boundary whose first
 three points are collinear. The reader retries with the largest triangle
 in the fan, as it does for narrow portal openings. For `terzon01`, Wine
-reported 11,892 active portals on the rounded export and 11,888 on the
-earlier export; both runs merged 204 leaves.
+reported 11,880 active portals and 211 merged leaves after the near-coplanar
+routing fix. Older exports produced 11,892 or 11,888 and 204 merged leaves.
 
 Exact VIS comparisons used identical Rust-generated BSP and SPRT1 inputs
 with original v51 `+vis -threads 1` under Wine and Rust `+vis -threads 4`.
