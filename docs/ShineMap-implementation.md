@@ -1,0 +1,86 @@
+# ShineMap Rust implementation checklist
+
+Goal: compile TrenchBroom-authored levels into v50 SLVs playable in the
+original game and ShineNative. See the [compiler research](ShineMap-compiler.md),
+[SLV records](file-formats/SLV.md) and [guide audit](ShineMap-audit.md).
+Check items for the specific capability tested. Track original-game comparisons
+separately. Live `/ShineMap.exe` in Ghidra is authoritative for static analysis;
+the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
+
+## 1. Compiler foundation and object-only updates
+
+- [x] Standalone Cargo package, CLI tests and CI builds for Windows, Linux and macOS.
+- [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
+- [ ] Complete per-stage switches, values, defaults and error diagnostics.
+- [ ] Resolve `shinemap.ini`, input paths, data directories, cache, logs and outputs.
+- [ ] Tokenize map source with line tracking, quoted strings, comments and lookahead.
+- [ ] Support bounded `$include` expansion and report include chains.
+- [ ] Read entities, ordered key/value pairs and classic brush faces with texture parameters.
+- [ ] Read `patchDef2` dimensions, control points and UVs in compiler order.
+- [ ] Resolve effector/material defaults and face overrides; load textures and SMD
+  models. Evaluate sharing portable archive and format code with ShineNative.
+- [ ] Read and write v50 SPCK archives; test each decoded lump, compression,
+  bounds and version checks. Keep v51 separate until its producer is understood.
+- [ ] Assign inline model keys and switched light styles; serialize `SObjects`.
+- [ ] Implement `+bsp -onlyobjs` on a copy. Detect incompatible geometry,
+  preserve other lumps and verify the updated entities in both engines.
+
+## 2. First playable room
+
+- [ ] Build planes and windings; clip brushes and reject degenerate, duplicate
+  and mirrored sides. Test near-threshold geometry.
+- [ ] Split structural brushes, construct BSP nodes and leaves, and classify solids.
+- [ ] Emit collision brushes, axial bevels, brush sides and leaf references.
+- [ ] Generate faces, texture projections, vertices, indices and world model.
+- [ ] Write a minimal SLV with worldspawn and a player spawn. Load the sealed
+  room in both engines and walk against each wall, floor and ceiling.
+
+## 3. Complete BSP
+
+- [ ] Generate portals, flood from entities, fill outside space and diagnose
+  leaks with `.lin` output. Test one deliberate leak and a sealed control.
+- [ ] Handle detail, origin, area portals, fog volumes, sky, clip, ladder and
+  other brush and face flags from the guide.
+- [ ] Build curved brushes, Bézier patches, embedded map models and inline
+  brush models. Test a rotating object and a moving door.
+- [ ] Merge, subdivide and weld surfaces; repair T-junctions and compare
+  equal-score splits, bounds and edge continuity.
+- [ ] Emit `.spt` portal data and validate compiler diagnostics and logs.
+
+## 4. VIS
+
+- [ ] Load SLV and SPT independently; validate clusters and directed portals.
+- [ ] Implement fast visibility, full portal flow and sorting controls.
+- [ ] Compute visibility and hearability sets, compress rows and update
+  `SVisibility`. Compare decoded rows across a U-shaped corridor and a door.
+
+## 5. LIGHT
+
+- [ ] Build trace geometry, inline origins and material-aware occlusion.
+- [ ] Implement point, spot, area and sun/sky sources; verify attenuation,
+  shadowing, transmitted light and reflected-light behavior.
+- [ ] Sample surfaces and curves, including enhanced sampling and edge filtering.
+- [ ] Pack lightmap pages and style spans; test page rollover and switched lights.
+- [ ] Bake grid samples and verify the resulting lighting lumps in both engines.
+- [ ] Establish a single-worker baseline before parallelizing VIS/LIGHT;
+  compare deterministic output across worker counts and check rounding differences.
+
+## 6. TrenchBroom integration (can overlap milestone 2)
+
+- [ ] Verify the exported `.map` dialect with a checked-in minimal room.
+- [ ] Supply game configuration and entity definitions (`.fgd`) with keys,
+  defaults, spawn flags, targets and model previews where available.
+- [ ] Expose textures, effector previews and brush/surface flags; verify a
+  save/reopen round trip preserves names, UVs and flags.
+- [ ] Configure compile and launch profiles for all three platforms. Exercise
+  paths with spaces and surface compiler errors in the editor.
+
+## 7. Differential tests and regression maps
+
+- [ ] In a staged installation, compile identical fixtures with the selected
+  original compiler and Rust. Record inputs, settings, versions and diagnostics.
+- [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
+  standalone reruns. Explain tolerated numeric differences.
+- [ ] Compare collision traces, visibility, lighting and gameplay in both engines.
+- [ ] Once SLV output is understood, build the [EffectLab test rooms](ShineMap-audit.md#deferred-effectlabslv-test-map)
+  and automate fixed-camera and gameplay regression checks.
