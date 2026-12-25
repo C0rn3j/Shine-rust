@@ -1163,6 +1163,7 @@ impl Sdl3Window {
                     feet_pos: feet,
                     velocity: [0.0; 3],
                     on_ground: false,
+                    knockback_time: 0.,
                     noclip: false,
                     god: false,
                     notarget: false,

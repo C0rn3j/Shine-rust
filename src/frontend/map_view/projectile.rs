@@ -101,6 +101,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         Some(target::Targets::new(data, Path::new(output))?)
     } else { None };
     let initial_lifts = map.lifts.clone();
+    let frame_dt = dt as f32;
     for (id, mut shot, feet) in shots {
         if let Some(targets) = &mut targets {
             targets.prepare(&mut map, data, feet.as_ref())?;
@@ -137,6 +138,8 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
                 targets.record(&mut map, &shot, id, tick, event)?;
                 if event == "explode" && shot.weapon_idx == 8 {
                     targets.cloud(&mut map, &shot, id, tick, dt, deferred.contains(&id))?;
+                } else if event == "explode" && let Some(target) = &feet {
+                    targets.follow(&mut map, id, tick, target.steps, frame_dt)?;
                 }
             }
             let [vx, vy, vz] = shot.vel;

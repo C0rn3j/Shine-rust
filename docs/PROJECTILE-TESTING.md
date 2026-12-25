@@ -68,6 +68,9 @@ python3 scripts/compare-projectiles.py --scenarios tests/projectiles/sonic.txt \
     --reference tests/projectiles/sonic-reference --out /tmp/physics-sonic
 python3 scripts/compare-projectiles.py --scenarios tests/projectiles/moving.txt \
     --reference tests/projectiles/moving-reference --out /tmp/physics-moving
+python3 scripts/compare-projectiles.py --scenarios tests/projectiles/landing.txt \
+    --rates 10,20,30,40,60,100,120 \
+    --reference tests/projectiles/landing-reference --out /tmp/physics-landing
 python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/refinery.txt \
     --reference tests/projectiles/refinery-reference --out /tmp/physics-crane
 python3 scripts/compare-projectiles.py --scenarios tests/projectiles/rotating.txt \
@@ -114,6 +117,21 @@ and velocity errors were 0.007533 and 0.006777 respectively.
 seconds, position and outgoing velocity. Time is summed over dispatches,
 including split frames. It identifies the end of the contact dispatch,
 not the fractional time inside it.
+
+### Post-impact movement
+
+Append a command count (1–2000) after `vx vy vz armor` for a non-Sonic
+target. The actor drifts until explosion, then receives one neutral movement
+command per frame. The dedicated server calls `ServerProcessClientMoveCommand`
+and preserves movement flags and timer between commands. Native uses the
+shared player/bot movement solver. Each side resolves terrain independently.
+
+`landing.txt` covers grounded rocket knockback, an armored fall, a blaster
+impact, diagonal splash and a wall collision. Each shot runs 60 follow-up
+commands. Two original runs agreed at each of seven rates. Across 2,345
+target samples (2,100 after explosion), maximum position error was 0.001890
+units and maximum velocity error was 0.004360 units/s. The suite uses
+standing actors on Enter with no directional input or AI decisions.
 
 ### Moving and armored actors
 

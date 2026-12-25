@@ -3400,6 +3400,7 @@ pub struct BotActor {
     pub respawn_timer: f32,
     pub velocity: [f32; 3],
     pub on_ground: bool,
+    pub knockback_time: f32,
     pub fire_cooldown: f32,
     pub(super) fire_burst_elapsed: f32,
     pub(super) fire_pause_remaining: f32,

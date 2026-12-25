@@ -802,6 +802,7 @@ impl LoadedMap {
                 self.bots.len(), feet[0], feet[1], feet[2]
             ));
             self.bots.push(BotActor { roster: entry.clone(), logic, ideal_profile, feet, yaw, health: 100, armor: 0,
+                knockback_time: 0.,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_burst_elapsed: 0.0, fire_pause_remaining: 0.0, fire_animation_remaining: 0.0, aiming: false, aim_pitch: 0.0, switch_animation_remaining: 0.0, reload_sound_timer: None, hyperblaster_stop_timer: None,
@@ -1232,7 +1233,7 @@ impl LoadedMap {
         is_self: bool,
         player_boomer: bool,
         rules: &WeaponRulesOverrides,
-    ) -> Option<(i32, [f32; 3])> {
+    ) -> Option<(i32, [f32; 3], f32)> {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 {
             return None;
         }
@@ -1270,7 +1271,8 @@ impl LoadedMap {
         // RespawnClientEntity initializes mass to 100.
         let kick = (raw * rules.tct_buhhh_kick_factor).trunc();
         let accel = (rules.tct_knockback_factor * kick * push_scale) / 100.0;
-        Some((raw as i32, dir.map(|v| v * accel)))
+        let duration = if kick > 0. { (kick * 2.).clamp(50., 200.) * 0.001 } else { 0. };
+        Some((raw as i32, dir.map(|v| v * accel), duration))
     }
 
     pub fn damage_bots_splash_with_rules(
@@ -1284,17 +1286,18 @@ impl LoadedMap {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return Vec::new(); }
         let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0 || !b.gibbed)
             .filter_map(|(index, bot)| {
-                let (amount, impulse) = self.player_splash_damage_and_knockback(
+                let (amount, impulse, duration) = self.player_splash_damage_and_knockback(
                     origin, radius, damage, bot.feet, attacker_bot == Some(index),
                     bot.boomer_timer > 0.0, rules,
                 )?;
-                Some((index, amount, impulse))
+                Some((index, amount, impulse, duration))
             }).collect();
         let mut splatters = Vec::new();
         let mut bot_kills = Vec::new();
-        for (index, amount, impulse) in hits {
+        for (index, amount, impulse, duration) in hits {
             let robotic = self.bots[index].is_robotic();
             let bot = &mut self.bots[index];
+            if bot.knockback_time == 0. { bot.knockback_time = duration; }
             for (v, dv) in bot.velocity.iter_mut().zip(impulse) { *v += dv; }
             if impulse[2] > 50.0 {
                 bot.on_ground = false;
@@ -2659,10 +2662,10 @@ impl LoadedMap {
                     && feet[1] + PLAYER_RADIUS >= bounds_min[1]
                     && feet[1] - PLAYER_RADIUS <= bounds_max[1];
                 let riding = direction == [0.0, 0.0, 1.0] && overlaps && velocity[2] <= 0.0
-                    && feet[2] >= top - 2.0 && feet[2] <= top - 0.7;
+                    && feet[2] >= top - 2.0 && feet[2] <= top + 0.25;
                 let caught = direction == [0.0, 0.0, 1.0] && overlaps && offset > old
                     && feet[2] >= top - 2.0 && feet[2] <= top + offset - old;
-                let z = if riding { feet[2] + offset - old } else { feet[2].max(top - 0.95 + offset - old) };
+                let z = if riding { feet[2] + offset - old } else { feet[2].max(top + 0.0125 + offset - old) };
                 (riding || caught, z)
             };
             // Match OG EntityMovePusherChain (0x1004b3c0) + EntityTryPushMoveWithRollback
@@ -3399,8 +3402,8 @@ impl LoadedMap {
     pub(super) fn trace_player_box(&self, start: [f32; 3], end: [f32; 3], actors: &[[f32; 3]])
         -> Result<crate::renderer::formats::slv::BrushTrace, crate::renderer::formats::slv::SlvError>
     {
-        let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 1.0];
-        let max = [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT - 1.0];
+        let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 0.0];
+        let max = [PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT];
         let mut result = self.trace_world_box(start, end, min, max)?;
         // Keep damage rays separate: they check world occlusion up to the pane.
         let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 1.0);
@@ -3526,8 +3529,14 @@ impl LoadedMap {
         pitch_deg: f32,
         dt: f32,
     ) {
+        self.step_player_timed(feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, dt, &mut 0.);
+    }
+
+    pub fn step_player_timed(&self, feet: &mut [f32; 3], velocity: &mut [f32; 3],
+        on_ground: &mut bool, wish_xy: [f32; 2], jump: bool, sprint: bool,
+        pitch_deg: f32, dt: f32, knockback_time: &mut f32) {
         let actors: Vec<_> = self.bots.iter().filter(|bot| bot.health > 0).map(|bot| bot.feet).collect();
-        self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, dt, &actors);
+        self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump, sprint, pitch_deg, dt, &actors, knockback_time);
     }
 
     pub(super) fn step_player_with_actors(
@@ -3541,10 +3550,30 @@ impl LoadedMap {
         pitch_deg: f32,
         dt: f32,
         actors: &[[f32; 3]],
+        knockback_time: &mut f32,
     ) {
+        // StepPlayerMovementSimulation (10122960) caps each command slice.
+        let mut dt = dt.min(1.);
+        while dt > 0.066 {
+            self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump,
+                _sprint, pitch_deg, 0.066, actors, knockback_time);
+            dt -= 0.066;
+        }
+        *knockback_time = (*knockback_time - dt).max(0.);
+        let kicked = *knockback_time > 0.;
         let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
         let water_level = if on_ladder { 0 } else { self.player_water_level(*feet) };
         let swimming = water_level >= 2;
+        // PlayerCategorizeGroundTrace runs before friction as well as after
+        // movement. A blast can invalidate the preceding frame's contact.
+        if !on_ladder && !swimming {
+            let below = [feet[0], feet[1], feet[2] - 0.25];
+            if let Ok(hit) = self.trace_player_box(*feet, below, actors) {
+                let separating = velocity[2] > 0. &&
+                    (0..3).map(|i| velocity[i] * hit.normal[i]).sum::<f32>() > 10.;
+                *on_ground = !hit.all_solid && hit.fraction < 1. && hit.normal[2] >= 0.7 && !separating;
+            }
+        }
         // Exact OG `ShineEng.dll` water physics cvars (`RegisterVariablesOnce_1011e730`):
         // `pl_WaterFriction = 1.0`, `pl_WaterAccelerate = 4.0`, `pl_SwimScale = 0.5`,
         // `pl_WadeScale = 0.7`, `pl_waterjump_factor = 0.1`.
@@ -3608,7 +3637,7 @@ impl LoadedMap {
             if *on_ground {
                 // OG PlayerApplyMovementFriction (0x1011f9f0): skip ground friction on SURF_SLICK (0x02).
                 let (_, ground_flags, _) = self.ground_surface_info(*feet);
-                if (ground_flags & SURF_SLICK) == 0 {
+                if !kicked && (ground_flags & SURF_SLICK) == 0 {
                     let below = [feet[0], feet[1], feet[2] - 0.25];
                     let normal = self.trace_player_box(*feet, below, actors).ok()
                         .filter(|hit| !hit.all_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
@@ -3617,7 +3646,7 @@ impl LoadedMap {
                 }
             }
             let wade_scale = if water_level == 1 { OG_WADE_SCALE } else { 1.0 };
-            let (speed, acceleration) = if *on_ground {
+            let (speed, acceleration) = if *on_ground && !kicked {
                 (self.movement.player_speed.min(self.movement.max_speed) * wade_scale, self.movement.acceleration)
             } else {
                 (self.movement.player_speed.min(self.movement.max_air_speed) * wade_scale, self.movement.air_acceleration)
@@ -3643,8 +3672,6 @@ impl LoadedMap {
         // Sweep as a single vector, allowing the candidate slide solver to
         // preserve tangential velocity rather than blocking each axis in turn.
         // Keep the sampled fallback for invalid/unavailable collision data.
-        // Use the same vertical inset (1.0..PLAYER_HEIGHT-1.0) as trace_player_box
-        // so standing flush on a floor does not falsely trigger sideways unstuck.
         if self.trace_player_box(*feet, *feet, actors).is_ok_and(|h| h.all_solid) {
             'unstuck: for dist in [1.0f32, 2.0, 4.0] {
                 for (dx, dy, dz) in [
@@ -3677,18 +3704,39 @@ impl LoadedMap {
         let ground_plane = (ground.fraction < 1.0 && !ground.all_solid).then_some(ground.normal);
         if *on_ground && !on_ladder {
             if let Some(normal) = ground_plane.filter(|n| n[2] >= 0.7) {
-                project_ground_velocity(&mut swept_velocity, normal);
+                if kicked && !swimming {
+                    swept_velocity[2] -= self.gravity * dt;
+                    let speed = swept_velocity.iter().map(|v| v*v).sum::<f32>().sqrt();
+                    let dot = (0..3).map(|i| swept_velocity[i] * normal[i]).sum::<f32>();
+                    if dot < 0. {
+                        for i in 0..3 { swept_velocity[i] -= dot * 1.001 * normal[i]; }
+                        let len = swept_velocity.iter().map(|v| v*v).sum::<f32>().sqrt();
+                        if len > 0. { swept_velocity = swept_velocity.map(|v| v / len * speed); }
+                    }
+                } else {
+                    project_ground_velocity(&mut swept_velocity, normal);
+                }
                 // Collision overbounce can leave a tiny separating velocity.
                 // A grounded actor must not accumulate it into recurring hops.
                 // Real jumps cleared on_ground above and are not affected.
                 let separating = (0..3).map(|i| swept_velocity[i] * normal[i]).sum::<f32>();
-                if separating > 0.0 && separating <= 10.0 {
+                if normal[2] < 0.99 && separating > 0.0 && separating <= 10.0 {
                     for i in 0..3 { swept_velocity[i] -= separating * normal[i]; }
                 }
             }
         }
         let gravity = if on_ladder || swimming || *on_ground { 0.0 } else { self.gravity };
-        step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
+        // PlayerWalkMoveCandidate only slides if there is lateral motion.
+        if !*on_ground || swept_velocity[0] != 0. || swept_velocity[1] != 0. {
+            let incoming = swept_velocity;
+            step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
+            // While the movement timer runs, the slide constrains position
+            // but the next command retains the incoming impulse and gravity.
+            if kicked && !*on_ground && !swimming && !on_ladder {
+                swept_velocity = incoming;
+                swept_velocity[2] -= gravity * dt;
+            }
+        }
         let probe = [swept_feet[0], swept_feet[1], swept_feet[2] - 0.25];
         let ground = trace(swept_feet, probe);
         if !trace_failed && !ground.all_solid {
@@ -3718,27 +3766,14 @@ impl LoadedMap {
                             swept_velocity[2] = 0.0;
                         }
                     }
-                } else if ground.fraction >= 1.0 || ground.normal[2] >= 0.99 {
-                    swept_velocity[2] = 0.0;
                 }
             }
-            let was_on_ground = *on_ground;
             *feet = swept_feet;
             *velocity = swept_velocity;
             let separating = swept_velocity[2] > 0.0 &&
                 (0..3).map(|i| swept_velocity[i] * ground.normal[i]).sum::<f32>() > 10.0;
             *on_ground = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
-            if !was_on_ground && *on_ground && wish_xy == [0.0, 0.0] {
-                let (_, ground_flags, _) = self.ground_surface_info(*feet);
-                if (ground_flags & SURF_SLICK) == 0 {
-                    if velocity[0].hypot(velocity[1]) <= 20.0 {
-                        velocity[0] = 0.0;
-                        velocity[1] = 0.0;
-                    } else {
-                        apply_ground_friction(velocity, ground.normal, self.movement, dt);
-                    }
-                }
-            }
+            // Landing categorizes the next command; friction runs at its start.
             velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
             return;
         }

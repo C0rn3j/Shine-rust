@@ -311,9 +311,9 @@ impl Sdl3Window {
                 sess.on_ground = false;
                 map.step_flying_player(&mut sess.feet_pos, &mut sess.velocity, dt);
             } else {
-                map.step_player(
+                map.step_player_timed(
                     &mut sess.feet_pos, &mut sess.velocity, &mut sess.on_ground,
-                    wish, jump, sprint, self.cam_pitch, dt,
+                    wish, jump, sprint, self.cam_pitch, dt, &mut sess.knockback_time,
                 );
             }
             if !sess.fly && jump && was_on_ground && !sess.on_ground {
@@ -1741,7 +1741,7 @@ impl Sdl3Window {
                         _ => unreachable!(),
                     };
                     let splash_dmg_in = if owner_boomer { base_splash_dmg * 4 } else { base_splash_dmg };
-                    if let Some((raw_splash, vel_delta)) = map.player_splash_damage_and_knockback(
+                    if let Some((raw_splash, vel_delta, duration)) = map.player_splash_damage_and_knockback(
                         exp_pos,
                         splash_r,
                         splash_dmg_in,
@@ -1750,6 +1750,7 @@ impl Sdl3Window {
                         sess.boomer_timer > 0.0,
                         &sess.weapon_rules,
                     ) {
+                        if sess.knockback_time == 0. { sess.knockback_time = duration; }
                         sess.velocity[0] += vel_delta[0];
                         sess.velocity[1] += vel_delta[1];
                         sess.velocity[2] += vel_delta[2];

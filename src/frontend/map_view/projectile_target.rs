@@ -48,6 +48,7 @@ impl FlightSegment {
 }
 
 pub(super) struct Target {
+    pub(super) steps: u64,
     feet: [f32; 3],
     velocity: Option<[f32; 3]>,
     armor: i32,
@@ -55,11 +56,15 @@ pub(super) struct Target {
 
 pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<Target>)> {
     let fields = line.split_whitespace().collect::<Vec<_>>();
-    if matches!(fields.len(), 11 | 15) && fields[1] == "fire" {
+    if matches!(fields.len(), 11 | 15 | 16) && fields[1] == "fire" {
         let (id, shot) = scenario(&fields[..8].join(" "))?;
         let feet: [f32; 3] = [fields[8].parse().ok()?, fields[9].parse().ok()?, fields[10].parse().ok()?];
-        let mut target = Target { feet, velocity: None, armor: 0 };
-        if fields.len() == 15 {
+        let mut target = Target { feet, velocity: None, armor: 0, steps: 0 };
+        if fields.len() == 16 {
+            target.steps = fields[15].parse().ok()?;
+            if shot.weapon_idx == 8 || !(1..=2000).contains(&target.steps) { return None; }
+        }
+        if fields.len() >= 15 {
             let v: [f32; 3] = [fields[11].parse().ok()?, fields[12].parse().ok()?, fields[13].parse().ok()?];
             target.armor = fields[14].parse().ok()?;
             if !v.iter().all(|x| x.is_finite()) || !(0..=200).contains(&target.armor) { return None; }
@@ -104,6 +109,7 @@ impl Targets {
         bot.armor = target.armor;
         bot.velocity = target.velocity.unwrap_or_default();
         bot.on_ground = true;
+        bot.knockback_time = 0.;
         Ok(())
     }
 
@@ -119,6 +125,21 @@ impl Targets {
         let bot = &map.bots[0];
         let [x,y,z] = bot.feet;
         format!(",{x},{y},{z},{}", bot.on_ground as u8)
+    }
+
+    pub(super) fn follow(&mut self, map: &mut LoadedMap, id: i64, tick: u64, steps: u64, dt: f32) -> std::io::Result<()> {
+        let bot = &map.bots[0];
+        let (mut feet, mut velocity, mut ground) = (bot.feet, bot.velocity, bot.on_ground);
+        let mut timer = bot.knockback_time;
+        for frame in 1..=steps {
+            map.step_player_with_actors(&mut feet, &mut velocity, &mut ground, [0.; 2], false, false, 0., dt, &[], &mut timer);
+            let bot = &mut map.bots[0];
+            bot.feet = feet;
+            bot.velocity = velocity;
+            bot.on_ground = ground;
+            self.sample(map, id, tick + frame)?;
+        }
+        Ok(())
     }
 
     pub(super) fn record(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, event: &str) -> std::io::Result<()> {

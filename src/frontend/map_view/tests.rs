@@ -1143,6 +1143,7 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         respawn_timer: 0.0,
         velocity: [0.0; 3],
         on_ground: true,
+        knockback_time: 0.,
         fire_cooldown: 0.0,
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
@@ -1345,6 +1346,7 @@ fn sonic_shockwave_impulse_matches_og() {
         respawn_timer: 0.0,
         velocity: [0.0; 3],
         on_ground: true,
+        knockback_time: 0.,
         fire_cooldown: 0.0,
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
@@ -3766,6 +3768,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         respawn_timer: 0.0,
         velocity: [0.0; 3],
         on_ground: true,
+        knockback_time: 0.,
         fire_cooldown: 0.0,
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
@@ -6185,6 +6188,7 @@ fn bot_progressive_body_blood_thresholds_and_reset() {
         respawn_timer: 0.0,
         velocity: [0.0; 3],
         on_ground: true,
+        knockback_time: 0.,
         fire_cooldown: 0.0,
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
@@ -6474,6 +6478,7 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
         respawn_timer: 0.0,
         velocity: [0.0; 3],
         on_ground: true,
+        knockback_time: 0.,
         fire_cooldown: 0.0,
         fire_burst_elapsed: 0.0,
         fire_pause_remaining: 0.0,
@@ -6585,13 +6590,14 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
     self_rules.tct_self_radius_damage_factor = 0.5;
     let feet = [100.0, 0.0, 0.0];
     // Explosion at x=34 is 50u from player AABB min face (x=84); r=100, dmg=100 -> 0.75 * 100 = 75.
-    let (enemy_dmg, enemy_vel) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, false, false, &self_rules).unwrap();
+    let (enemy_dmg, enemy_vel, duration) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, false, false, &self_rules).unwrap();
+    assert!((0.05..=0.2).contains(&duration));
     assert_eq!(enemy_dmg, 75);
     assert!(enemy_vel[0] > 0.0);
-    let (self_dmg, self_vel) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, true, true, &self_rules).unwrap();
+    let (self_dmg, self_vel, _) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, true, true, &self_rules).unwrap();
     assert_eq!(self_dmg, 37, "self splash applies 0.5x factor and _ftol (37.5 -> 37), ignoring own Boomer");
     assert!(self_vel[0] > enemy_vel[0], "Arcade self rocket-jump push uses 1600/200 scale");
-    let (boomer_enemy_dmg, _) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, false, true, &self_rules).unwrap();
+    let (boomer_enemy_dmg, _, _) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, false, true, &self_rules).unwrap();
     assert_eq!(boomer_enemy_dmg, 150, "enemy splash doubles incoming damage when player has Boomer");
 
     // 11. Thick func_breakable does not self-occlude splash when LOS stops before closest face.

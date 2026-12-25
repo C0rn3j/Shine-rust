@@ -23,6 +23,8 @@ struct Shot {
 }
 
 struct Motion {
+    pm: [u32; 2],
+    steps: u32,
     pos: [f32; 3],
     vel: [f32; 3],
     armor: i16,
@@ -91,7 +93,9 @@ fn parse(line: &str) -> Option<Shot> {
         let vel: [f32;3] = [first.parse().ok()?, fields.next()?.parse().ok()?, fields.next()?.parse().ok()?];
         let armor: i16 = fields.next()?.parse().ok()?;
         if !vel.iter().all(|v| v.is_finite()) || !(0..=200).contains(&armor) { return None; }
-        Some(Motion { pos: target?, vel, armor, health: 500., grounded: true, time: 0. })
+        let steps = fields.next().map_or(Some(0), |s| s.parse().ok())?;
+        if steps > 2000 || (steps > 0 && kind == 16) { return None; }
+        Some(Motion { pm: [0; 2], steps, pos: target?, vel, armor, health: 500., grounded: true, time: 0. })
     } else { None };
     fields.next().is_none().then_some(Shot {
         motion,
@@ -228,6 +232,22 @@ pub(super) unsafe fn frame(base: usize) {
     let mut guard = RUN.lock().unwrap();
     let run = guard.as_mut().unwrap();
     if run.active != 0 {
+        return;
+    }
+    if let Some(m) = run.motion.as_mut().filter(|m| m.steps > 0) {
+        let e = run.target;
+        let now = *((base + 0x337a08) as *const f32);
+        let dt = f64::from_bits(FIXED_DT_BITS.load(Ordering::Relaxed)) as f32;
+        run.restore_target(now, 0.);
+        run.motion.as_mut().unwrap().steps -= 1;
+        let ps = *((e + 0x358) as *const usize);
+        *((ps + 0xc) as *mut f32) = now - dt;
+        let mut cmd = [0u32; 16];
+        cmd[0] = now.to_bits();
+        let step: unsafe extern "stdcall" fn(usize, *mut u32) = std::mem::transmute(base + 0x4d940);
+        drop(guard);
+        step(e, cmd.as_mut_ptr());
+        RUN.lock().unwrap().as_mut().unwrap().record_target("");
         return;
     }
     let mut players = Vec::new();
@@ -368,6 +388,9 @@ impl Run {
         for i in 0..3 { m.pos[i] += m.vel[i] * dt; }
         m.time = time;
         pin(e, m.pos);
+        // Keep autonomous bot commands from consuming the knockback timer
+        // between our neutral commands (dwPm_flags, flPm_time).
+        if m.steps > 0 { *((ps + 0x18) as *mut [u32; 2]) = m.pm; }
         *((e + 0x28) as *mut [f32;3]) = m.vel;
         *((ps + 0xbc) as *mut [f32;3]) = m.vel;
         *((e + 0x4c) as *mut f32) = m.health;
@@ -425,6 +448,8 @@ impl Run {
             let mut motion = String::new();
             if let Some(m) = &mut self.motion {
                 m.vel = [vx,vy,vz];
+                let ps = *((e + 0x358) as *const usize);
+                m.pm = *((ps + 0x18) as *const [u32; 2]);
                 m.health = health;
                 m.armor = armor;
                 m.grounded = *((e + 0x48) as *const u32) & 0x200 != 0;

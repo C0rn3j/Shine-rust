@@ -1,0 +1,18 @@
+{
+  "native_sha256": "f42e31f8f35311b51b1a6fdacbe847a3e3126ba2bccfadf9bc58fc0aab3e0ed3",
+  "rates": [
+    10,
+    20,
+    30,
+    40,
+    60,
+    100,
+    120
+  ],
+  "map_name": "enter",
+  "position_tolerance": 0.01,
+  "velocity_tolerance": 0.01,
+  "reference": null,
+  "original_runs": 2,
+  "launcher_sha256": "473ae8eeb8b91f290dfdb2770c8fcfa449cb7c36a0f3b6d891a552ddc222505d"
+}

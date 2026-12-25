@@ -96,6 +96,19 @@ class ProjectileComparison(unittest.TestCase):
             change[i] -= 1
             self.assertTrue(tool["compare_target"](end, change, .01)["failed"])
 
+    def test_landing_requires_complete_post_impact_motion(self):
+        self.path.write_text("1 fire rocket -32 -128 4 0 0 64 -128 4 0 0 0 0 2\n")
+        self.assertEqual(tool["scenarios"](self.path)[1][1][-1], 2)
+        initial = {1: (500., 0., 0., 0., 0., 64., -128., 4., 1.)}
+        for count in (3, 4, 5):
+            self.path.write_text("".join(f"1,{i},500,0,0,0,0,64,-128,4,1\n" for i in range(count)))
+            def read():
+                return tool["target_states"](self.path, {1}, {1: self.track}, moving=initial, steps={1: 2})
+            if count == 4:
+                self.assertEqual(len(read()[1]), count)
+            else:
+                self.assertRaises(ValueError, read)
+
     def test_sonic_requires_delayed_samples_and_compares_clocks(self):
         rows = "1,0,500,0,0,0,0\n1,1,500,0,0,0,0,17,14\n"
         self.path.write_text(rows)

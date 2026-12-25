@@ -757,6 +757,7 @@ impl LoadedMap {
                         0.0,
                         dt,
                         &[],
+                        &mut bot.knockback_time,
                     );
                 }
                 // Fallback until objective/event execution is ported: treat the
@@ -3472,7 +3473,7 @@ impl LoadedMap {
                 }
             }
             self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
-                wish, bot_jump, false, bot_pitch, dt, &solid_actors);
+                wish, bot_jump, false, bot_pitch, dt, &solid_actors, &mut bot.knockback_time);
             if !was_on_ground && bot.on_ground {
                 let (ground_normal, ground_flags, ground_mat) = self.ground_surface_info(bot.feet);
                 // ComputePlayerCrashLandDamage (0x10121b00) -> ServerProcessRecentPlayerEvents (0x1004d5e0):
