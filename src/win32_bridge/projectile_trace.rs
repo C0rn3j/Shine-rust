@@ -54,6 +54,15 @@ struct Run {
 }
 
 static RUN: Mutex<Option<Run>> = Mutex::new(None);
+
+unsafe extern "C" fn gib_actor<const SOURCE: usize>(actor: usize) {
+    let base = ENGINE_BASE.load(Ordering::Relaxed);
+    let now = *((base + SERVER_GAME_TIME_RVA) as *const f32);
+    let mut file = std::fs::OpenOptions::new().append(true).create(true).open("events.txt").unwrap();
+    writeln!(file, "{now} {SOURCE}").unwrap();
+    let original: unsafe extern "C" fn(usize) = std::mem::transmute(base + 0x116c00);
+    original(actor);
+}
 static ENABLED: AtomicBool = AtomicBool::new(false);
 
 pub(super) fn fail<T>(error: String) -> T {
@@ -160,9 +169,16 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         return Err("empty scenario".into());
     }
     let churn = std::env::var_os("SHINE_PROJECTILE_CHURN").is_some();
-    if churn && (shots.len() != 1 || shots.iter().any(|s|
-        !(1..=3).contains(&s.id) || s.kind != 16 || s.target.is_none() || s.motion.is_some())) {
-        return Err("churn requires one stationary Sonic trial per server".into());
+    if churn && shots.iter().any(|s|
+        !(1..=3).contains(&s.id) || s.kind != 16 || s.target.is_none() || s.motion.is_some()) {
+        return Err("churn requires stationary Sonic trials".into());
+    }
+    if churn && shots.len() > 1 {
+        File::create("events.txt").map_err(|e| e.to_string())?;
+        // Respawn, player death and body queue callbacks respectively.
+        install_call_hook(engine, 0x116cb6, [0xe8,0x45,0xff,0xff,0xff], gib_actor::<1> as *const ())?;
+        install_call_hook(engine, 0x116e32, [0xe8,0xc9,0xfd,0xff,0xff], gib_actor::<2> as *const ())?;
+        install_call_hook(engine, 0x117567, [0xe8,0x94,0xf6,0xff,0xff], gib_actor::<3> as *const ())?;
     }
     let bots = if shots.iter().any(|s| s.target.is_some()) {
         2
@@ -263,6 +279,9 @@ pub(super) unsafe fn frame(base: usize) {
         RUN.lock().unwrap().as_mut().unwrap().record_target("");
         return;
     }
+    if run.churn {
+        for &(entity, position) in &run.poses { pin(entity, position); }
+    }
     let mut players = Vec::new();
     if run.bots != 0 {
         let table = *((base + 0x2a83c0) as *const *const usize);
@@ -296,6 +315,9 @@ pub(super) unsafe fn frame(base: usize) {
     if run.churn && !run.shots.as_slice().is_empty() {
         let now = *((base + SERVER_GAME_TIME_RVA) as *const f32);
         if run.churn_start.is_none() {
+            let destroy: unsafe extern "thiscall" fn(usize) = std::mem::transmute(base + 0x5ad50);
+            for entity in run.held.drain(..) { destroy(entity); }
+            run.released = 0;
             run.churn_start = Some(now);
         }
         let elapsed = now - run.churn_start.unwrap();

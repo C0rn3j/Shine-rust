@@ -8,11 +8,12 @@ pub(crate) struct EntitySlots {
     pub(crate) time: f32,
     free: Vec<(usize, f32)>,
     used: Vec<usize>,
+    gib_events: Vec<(usize, f32)>,
 }
 
 impl Default for EntitySlots {
     fn default() -> Self {
-        Self { time: 1.1, free: (1..1024).rev().map(|i| (i, 0.)).collect(), used: Vec::new() }
+        Self { time: 1.1, free: (1..1024).rev().map(|i| (i, 0.)).collect(), used: Vec::new(), gib_events: Vec::new() }
     }
 }
 
@@ -30,7 +31,18 @@ impl EntitySlots {
             free.push((index, time));
         }
         free.reverse();
-        (free.len() >= 2).then_some(Self { time: 0., free, used: Vec::new() })
+        (free.len() >= 2).then_some(Self { time: 0., free, used: Vec::new(), gib_events: Vec::new() })
+    }
+
+    // SpawnPlayerGibVoiceEvent creates a network entity even with effects disabled.
+    pub(crate) fn gib_event(&mut self) {
+        if let Some(slot) = self.allocate(self.time) {
+            self.gib_events.push((slot, self.time));
+        }
+    }
+
+    pub(super) fn rebuild_order(&mut self) {
+        self.free.sort_unstable_by_key(|&(slot, _)| std::cmp::Reverse(slot));
     }
 
     pub(crate) fn allocate(&mut self, now: f32) -> Option<usize> {
@@ -50,6 +62,10 @@ impl EntitySlots {
 
     pub(crate) fn finish_frame(&mut self, now: f32, alive: impl Iterator<Item = usize>) {
         let mut keep = [false; 1024];
+        self.gib_events.retain(|&(slot, start)| {
+            keep[slot] = now - start <= 0.3;
+            keep[slot]
+        });
         for slot in alive { keep[slot] = true; }
         self.used.sort_unstable();
         self.used.retain(|&slot| {
@@ -561,6 +577,23 @@ impl LoadedMap {
 mod tests {
     use super::*;
     use SonicStage::*;
+
+    #[test]
+    fn gib_event_expires_on_first_frame_past_300ms_then_cools_down() {
+        let mut pool = EntitySlots::default();
+        pool.time = 11.483331;
+        pool.gib_event();
+        for _ in 0..18 {
+            pool.time += 1. / 60.;
+            pool.finish_frame(pool.time, std::iter::empty());
+            assert_eq!(pool.used, [1]);
+        }
+        pool.time += 1. / 60.;
+        pool.finish_frame(pool.time, std::iter::empty());
+        assert!(pool.used.is_empty());
+        assert_eq!(pool.allocate(13.7), Some(2));
+        assert_eq!(pool.allocate(13.81), Some(1));
+    }
 
     #[test]
     fn sonic_live_slot_reuse_skips_only_the_already_visited_frame() {

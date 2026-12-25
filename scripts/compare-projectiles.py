@@ -185,7 +185,7 @@ def within_window(tracks, dt, seconds):
 
 
 def capture(stage, dest, args, dt):
-    if args.churn:
+    if args.churn and not args.continuous:
         # Isolate world effects, trigger state and allocator history.
         parts = []
         for line in args.scenarios.read_text().splitlines():
@@ -233,6 +233,8 @@ def capture_server(stage, dest, args, dt):
                 shutil.copyfile(trace, dest.with_suffix(".partial.csv"))
             raise
     shutil.copyfile(trace, dest)
+    if args.continuous:
+        shutil.move(folder / "events.txt", dest.with_suffix(".events.txt"))
     if slots.exists():
         shutil.copyfile(slots, dest.with_suffix(".slots.txt"))
     if hits.is_file():
@@ -289,11 +291,14 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--plots", action="store_true")
     p.add_argument("--churn", action="store_true", help="Run the three independent Sonic entity reuse trials")
+    p.add_argument("--continuous", action="store_true", help="Keep the same server across churn trials")
     p.add_argument("--reference", type=Path, help="Reuse a previous capture without Wine")
     p.add_argument("--data", type=Path, default=AI["DEFAULT_DATA_DIR"])
     p.add_argument("--native", type=Path, default=AI["DEFAULT_SHINE_NATIVE"])
     p.add_argument("--exe", type=Path, default=AI["DEFAULT_SHINE_EXE"])
     args = p.parse_args()
+    if args.continuous and not args.churn:
+        p.error("--continuous requires --churn")
     rates = list(map(int, args.rates.split(",")))
     if (not re.fullmatch(r"[a-zA-Z0-9_-]+", args.map) or not 0 < args.seconds <= 60
             or not all(10 <= hz <= 500 for hz in rates) or args.repeat < 1
@@ -311,6 +316,8 @@ def main():
         if list(cases) != [1, 2, 3] or any(kind != "sonic" or len(v) != 8 for kind, v in cases.values()):
             p.error("--churn requires three Sonic target shots numbered 1, 2, 3")
         identity["churn"] = 1
+        if args.continuous:
+            identity["continuous"] = True
     if any(len(values) != 6 for _, values in cases.values()):
         identity["rules"] = digest(data / "Scripts/DMRules.scr")
     if args.reference:
@@ -340,6 +347,8 @@ def main():
                 source = args.reference / og.name
                 if targets:
                     shutil.copyfile(source.with_suffix(".hits.csv"), og.with_suffix(".hits.csv"))
+                    if args.continuous:
+                        shutil.copyfile(source.with_suffix(".events.txt"), og.with_suffix(".events.txt"))
                     if not args.churn and source.with_suffix(".slots.txt").exists():
                         shutil.copyfile(source.with_suffix(".slots.txt"), og.with_suffix(".slots.txt"))
                 if source.is_file():
@@ -352,6 +361,8 @@ def main():
                 for n in range(1, args.repeat):
                     other = out / f"og-{hz}-{n}.csv"
                     capture(stage, other, args, dt)
+                    if args.continuous and digest(og.with_suffix(".events.txt")) != digest(other.with_suffix(".events.txt")):
+                        raise ValueError(f"OG actor callbacks differ at {hz} Hz")
                     if og.with_suffix(".slots.txt").exists() and digest(og.with_suffix(".slots.txt")) != digest(other.with_suffix(".slots.txt")):
                         raise ValueError(f"OG pre-launch allocator states differ at {hz} Hz")
                     if digest(og) != digest(other):
@@ -368,6 +379,8 @@ def main():
                 expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, observed, moving, steps, args.churn)
             clock = out / f"launch-{hz}.txt"
             clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
+            if args.continuous:
+                shutil.copyfile(og.with_suffix(".events.txt"), clock.with_suffix(".events.txt"))
             if args.churn:
                 if og.with_suffix(".slots.txt").exists():
                     raise ValueError("unexpected allocator snapshot during churn")
@@ -380,7 +393,7 @@ def main():
             native = out / f"native-{hz}.csv"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
                             native, stage / "Data" if not args.reference else data, args.map, str(dt),
-                            str(args.seconds), clock, *(["--churn"] if args.churn else [])], cwd=out, check=True, timeout=90)
+                            str(args.seconds), clock, *(["--continuous" if args.continuous else "--churn"] if args.churn else [])], cwd=out, check=True, timeout=90)
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             if targets:

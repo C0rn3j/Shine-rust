@@ -14,6 +14,7 @@ pub(super) fn begin_player_death(
     sess.deaths = sess.deaths.saturating_add(1);
     map.drop_weapon_at(sess.feet_pos, sess.active_weapon, sess.ammo[sess.active_weapon]);
     sess.death_gibbed = sess.health <= -50;
+    if sess.death_gibbed { map.entity_slots.gib_event(); }
     if options.show_blood && sess.death_gibbed && options.gibs {
         map.spawn_player_gibs_ex(sess.feet_pos, robot);
         let [x, y, z] = sess.feet_pos;
@@ -1967,6 +1968,7 @@ impl Sdl3Window {
             for bot in &mut map.bots {
                 let source = [bot.feet[0], bot.feet[1], bot.feet[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
                 if bot.take_gibbed() {
+                    map.entity_slots.gib_event();
                     let is_robot = bot.is_robotic();
                     let model = bot.roster.option(b"m").unwrap_or(&bot.roster.logic);
                     let sound = if is_robot { "gurp1.wav" } else { "drown.wav" };
@@ -1986,6 +1988,7 @@ impl Sdl3Window {
                 }
             }
             for (pos, is_robot) in map.take_gibbed_corpses() {
+                map.entity_slots.gib_event();
                 let source = [pos[0], pos[1], pos[2] + crate::frontend::map_view::PLAYER_EYE_HEIGHT];
                 let (model, sound): (&[u8], &str) = if is_robot { (b"lr300", "gurp1.wav") } else { (b"default", "drown.wav") };
                 let (l, r) = self.sfx.spatial_gains(source, 1000.0);

@@ -224,7 +224,31 @@ Two captures agreed byte for byte at each rate. All 21 comparisons passed
 across 1,249 target rows. This covers controlled churn. In an exploratory
 continuous 60 Hz run an additional temporary server object at (864,703,-256)
 occupied index 51 and shifted the next projectile to 52. The cloud still
-reused index 48. Ambient server objects remain outside the native pool.
+reused index 48.
+
+### Continuous Sonic churn
+
+```sh
+python3 scripts/compare-projectiles.py --churn --continuous \
+    --scenarios tests/projectiles/churn.txt --rates 20,30,60,72,120,125,144 \
+    --reference tests/projectiles/continuous-reference --out /tmp/physics-continuous
+```
+
+Each rate runs three shots in one server process. Both sides reorder free
+indices before each group of drops, preserving cooldowns. The actor input
+file contains only server time and callback source (1: player reset, 2:
+death, 3: corpse). It supplies no index, lifetime or free-list snapshot.
+The live pool reserves a temporary entity for gib events independently
+of sound and blood settings. Expiry occurs on the first frame past 300 ms;
+the normal two-second reuse cooldown starts then.
+
+The object at (864,703,-256) was event 47, parameter 0, emitted by
+`CommitPlayerEntityRespawnState` via `SpawnPlayerGibVoiceEvent` at
+11.483331 s. At 60 Hz the second shot's projectile/cloud offsets are
+4/0. At 72 Hz the same callback occurs before the rebuild, at 9.933367 s,
+and offsets are 3/0. Two captures per rate agreed byte for byte. All 21
+comparisons passed over 1,250 target rows. This tests scheduling given
+actor callbacks; it does not predict when autonomous bots cause them.
 
 ## What the comparison caught
 

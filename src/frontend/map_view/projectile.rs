@@ -65,9 +65,22 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
     }
     let mut starts = std::collections::HashMap::<i64, f32>::new();
     let mut snapshots = std::collections::HashMap::<i64, super::EntitySlots>::new();
-    let churn = matches!(extra, [_, flag] if flag == "--churn");
+    let continuous = matches!(extra, [_, flag] if flag == "--continuous");
+    let churn = continuous || matches!(extra, [_, flag] if flag == "--churn");
+    let mut callbacks = std::collections::VecDeque::new();
     let extra = if churn { &extra[..1] } else { extra };
     if let [file] = extra {
+        if continuous {
+            for line in std::fs::read_to_string(Path::new(file).with_extension("events.txt"))?.lines() {
+                let (time, source) = line.split_once(' ').ok_or("missing actor callback")?;
+                let time = time.parse::<f32>()?;
+                if !matches!(source, "1" | "2" | "3") || !time.is_finite() || time < 1.1
+                    || callbacks.back().is_some_and(|&last| last > time) {
+                    return Err("invalid actor callback".into());
+                }
+                callbacks.push_back(time);
+            }
+        }
         let slots = Path::new(file).with_extension("slots.txt");
         if churn && slots.exists() { return Err("churn trials cannot import slots".into()); }
         if slots.exists() {
@@ -118,20 +131,42 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
         }
         map.lifts.clone_from(&initial_lifts);
-        map.entity_slots = snapshots.remove(&id).unwrap_or_default();
+        if !continuous { map.entity_slots = snapshots.remove(&id).unwrap_or_default(); }
         let mut released = String::new();
         if churn {
-            // Independent ordered pool per trial. Exercise the live drop and
-            // expiry paths away from the shooter, leaving two drops alive.
+            // The server removes the previous trial's entities three seconds
+            // before rebuilding its free list. Preserve recent event cooldowns.
             let delay = match id { 1 => 0.5, 2 => 1.85, 3 => 2.2, _ => return Err("unknown churn trial".into()) };
             map.pickups.retain(|p| p.entity_slot.is_none());
-            map.entity_slots.time = shot.spawn_time - delay;
+            let setup = shot.spawn_time - delay;
+            if continuous && (!(0.002..=0.1).contains(&frame_dt) || !(4.0..=3600.).contains(&setup)) {
+                return Err("invalid continuous churn clock".into());
+            }
+            let advance = |map: &mut LoadedMap, until: f32, events: &mut std::collections::VecDeque<f32>| {
+                let pool = &mut map.entity_slots;
+                while pool.time + frame_dt * 0.5 < until {
+                    pool.time += frame_dt;
+                    while events.front().is_some_and(|&time| time <= pool.time + frame_dt * 0.5) {
+                        events.pop_front();
+                        pool.gib_event();
+                    }
+                    pool.finish_frame(pool.time, map.pickups.iter().filter_map(|p| p.entity_slot));
+                }
+            };
+            if continuous {
+                map.entity_slots.time = setup - 3.;
+                map.entity_slots.finish_frame(setup - 3., std::iter::empty());
+                advance(&mut map, setup, &mut callbacks);
+                map.entity_slots.rebuild_order();
+            }
+            map.entity_slots.time = setup;
             let first = map.pickups.len();
             for _ in 0..3 { map.drop_weapon_at([1408., 320., -224.], 5, 1); }
             if map.pickups.len() != first + 3 { return Err("churn allocation failed".into()); }
             released = format!(" {}", map.pickups[first].entity_slot.unwrap());
             map.pickups[first].despawn_timer = Some(0.);
             map.step_pickups([1e6; 3], 100, 0, 0.);
+            if continuous { advance(&mut map, shot.spawn_time, &mut callbacks); }
             map.entity_slots.time = shot.spawn_time;
         }
         let projectile = map.entity_slots.allocate(shot.spawn_time).ok_or("no projectile slot")?;
@@ -164,6 +199,10 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
                 targets.record(&mut map, &shot, id, tick, event)?;
                 if event == "explode" && shot.weapon_idx == 8 {
                     let slot = targets.cloud(&mut map, &shot, id, tick, dt, projectile)?;
+                    if continuous {
+                        map.entity_slots.time = shot.clock.now;
+                        map.entity_slots.release(projectile);
+                    }
                     writeln!(allocations, "{id} {projectile} {slot}{released}")?;
                 } else if event == "explode" && let Some(target) = &feet {
                     targets.follow(&mut map, id, tick, target.steps, frame_dt)?;
@@ -176,6 +215,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             }
         }
     }
+    if !callbacks.is_empty() { return Err("unconsumed actor callbacks".into()); }
     out.flush()?;
     Ok(())
 }
