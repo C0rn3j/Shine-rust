@@ -321,8 +321,10 @@ impl Tracer<'_> {
     fn trace(&mut self, start: Point, end: Point, point: bool) -> Option<Point> {
         self.transmission = [1.; 3];
         self.pending.clear();
-        self.pending.push((0, start, end));
-        while let Some((id, a, b)) = self.pending.pop() {
+        // Descend directly through single-child tests and the near side
+        // of a split. Only deferred far segments need stack storage.
+        let (mut id, mut a, mut b) = (0, start, end);
+        loop {
             match &self.scene.world.nodes[id] {
                 Node::Leaf(leaf) => {
                     if leaf.cluster.is_none() {
@@ -353,6 +355,7 @@ impl Tracer<'_> {
                             return Some(p);
                         }
                     }
+                    (id, a, b) = self.pending.pop()?;
                 }
                 Node::Split {
                     plane,
@@ -361,19 +364,17 @@ impl Tracer<'_> {
                     let plane = self.world.planes.planes()[*plane as usize];
                     let da = plane.signed(a);
                     if point {
-                        if da <= 0. {
+                        if da == 0. {
                             self.pending.push((*back, a, b));
                         }
-                        if da >= 0. {
-                            self.pending.push((*front, a, b));
-                        }
+                        id = if da < 0. { *back } else { *front };
                         continue;
                     }
                     let db = plane.signed(b);
                     if da >= -0.1 && db >= -0.1 {
-                        self.pending.push((*front, a, b));
+                        id = *front;
                     } else if da < 0.1 && db < 0.1 {
-                        self.pending.push((*back, a, b));
+                        id = *back;
                     } else {
                         let mid = add(a, scale(sub(b, a), da / (da - db)));
                         let (near, far) = if da < 0. {
@@ -382,12 +383,12 @@ impl Tracer<'_> {
                             (front, back)
                         };
                         self.pending.push((*far, mid, b));
-                        self.pending.push((*near, a, mid));
+                        id = *near;
+                        b = mid;
                     }
                 }
             }
         }
-        None
     }
 
     fn open(&mut self, p: Point) -> bool {
@@ -403,8 +404,7 @@ impl Tracer<'_> {
         mut emit: impl FnMut(Point, Point),
     ) {
         let mut count = 0;
-        for i in (0..self.sources.styles[&style].len()).rev() {
-            let light = &self.sources.styles[&style][i];
+        for light in self.scene.sources.styles[&style].iter().rev() {
             let Some((dir, color)) = light.evaluate(p, normal) else {
                 continue;
             };
