@@ -538,9 +538,27 @@ polar 128 have azimuth zero. This matches the signed truncation range
     `0044b140 AppendSmdVertex`, `0044b1e0 AppendSmdTexCoord`,
     `0044b260..0044b370 AppendSmdArrayEntry{A..G}`,
     `0044bce0 SwapSlvVersion50Endianness`.
-* **Additional `/ghidra-mcp/*` structs created (40 total)**:
+* **Additional `/ghidra-mcp/*` structs created (46 total)**:
   `DynArray` (12 B), `CMaterial` (100 B), `CResFileEntry` (92 B),
-  `CImageFile` (44 B), `CurvePatchHeader` (76 B), `TJunctionEdge` (80 B).
+  `CImageFile` (44 B), `CImagePng` (52 B), `CurvePatchHeader` (76 B),
+  `CurveVertex` (20 B), `TJunctionEdge` (80 B), `TJunctionVertex` (24 B),
+  `CResFile` (2072 B / `0x818`), `CSmdModel` (400 B), `CIniFile` (28 B).
+* **Globals & prototypes cleaned up in Ghidra**:
+  Named and typed 13 key globals (`g_nCurveVertices`, `g_nCurvePatches`,
+  `g_ppMaterials`, `g_nMaterialCount`, `g_nMaterialCapacity`,
+  `g_nImageDecodeError`, `g_nWorkerThreads`, `g_pActiveSmdResFile`,
+  `g_nAllocatedBytes`, `g_nLastTimerSecond`, `g_nProgressBarValue`,
+  `g_nConsoleLogRow`, `g_nStartTimerSecond`) and applied typed struct
+  pointer prototypes to 21 core functions (`ClassifyBrushMostlySide`,
+  `ComputeBrushVolume`, `FilterBrushIntoTreeRecursive`,
+  `ProjectCurvedPatchUvs`, `ConvertCurvedBrushToPatches`,
+  `InvertBakeMeshRows`, `CreatePatchDrawSurface`, `AllocateMapDrawSurface`,
+  `NumberBspClustersRecursive`, `FreeBspPortal`, `RemovePortalFromNode`,
+  `FloodAreaNodeRecursive`, `FindAndFloodAreasRecursive`,
+  `FillOutsideNodesRecursive`, `FindOrCreateMaterial`,
+  `InsertTJunctionVertex`, `BuildBaseNodePortalWinding`,
+  `LoadImageFileFromDisk`, `DecodeImageBuffer`, `LoadSmdModelForMap`,
+  `DestroyDynArray`).
 
 ### Remaining tests
 
