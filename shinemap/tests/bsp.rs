@@ -1,3 +1,4 @@
+use shinemap::bsp::visible::RebuiltWorld;
 use shinemap::{
     bsp::{
         Node, World,
@@ -82,6 +83,95 @@ fn room() -> Vec<Vec<Face<'static>>> {
 }
 
 #[test]
+fn second_pass_keeps_only_inner_faces() {
+    let mut entities = parse_map(b"{classname worldspawn}{origin \"80 80 80\"}").unwrap();
+    entities[0].brushes = room();
+    let result = RebuiltWorld::build(&entities).unwrap();
+    assert_eq!(result.faces.len(), 6);
+    for face in &result.faces {
+        assert_eq!(face.points.len(), 4);
+        assert!(face.points.iter().flatten().all(|&x| x == 16. || x == 144.));
+    }
+    assert_eq!(result.world.nodes.len(), 13);
+    assert_eq!(result.areas, 1);
+    assert_eq!(result.portal_file().unwrap(), "PRT1\n1\n0\n");
+    entities[0].brushes.pop();
+    assert!(
+        RebuiltWorld::build(&entities)
+            .err()
+            .unwrap()
+            .contains("leak")
+    );
+}
+
+#[test]
+fn split_room_merges_fragments_and_exports_one_portal() {
+    let mut entities = parse_map(b"{classname worldspawn}{origin \"10 80 80\"}").unwrap();
+    entities[0].brushes = room();
+    for face in entities[0].brushes.iter_mut().flatten() {
+        for point in &mut face.points {
+            point[0] -= 80.;
+        }
+    }
+    let result = RebuiltWorld::build(&entities).unwrap();
+    assert_eq!(result.faces.len(), 6);
+    assert!(result.faces.iter().all(|f| f.points.len() == 4));
+    assert_eq!(result.areas, 1);
+    assert_eq!(
+        result.world.leaf_at([10., 80., 80.]).unwrap().cluster,
+        Some(0)
+    );
+    assert_eq!(
+        result.world.leaf_at([-10., 80., 80.]).unwrap().cluster,
+        Some(1)
+    );
+    let text = result.portal_file().unwrap();
+    assert!(text.starts_with("PRT1\n2\n1\n4 0 1 "), "{text}");
+    for y in [16, 144] {
+        for z in [16, 144] {
+            assert!(text.contains(&format!("(0 {y} {z} )")));
+        }
+    }
+}
+
+#[test]
+fn area_portal_separates_floods_but_retains_vis_links() {
+    let mut entities = parse_map(b"{classname worldspawn}{origin \"40 80 80\"}").unwrap();
+    entities[0].brushes = room();
+    let mut divider = block([76., 16., 16.], [84., 144., 144.]);
+    for face in &mut divider {
+        face.overrides = Some([0x1000_8000, 0, 0]);
+    }
+    entities[0].brushes.push(divider);
+    let result = RebuiltWorld::build(&entities).unwrap();
+    assert_eq!(
+        (result.areas, result.clusters, result.portals.len()),
+        (2, 3, 2)
+    );
+    assert_eq!(result.portal_areas[&6], [0, 1]);
+    assert_ne!(
+        result.world.leaf_at([40., 80., 80.]).unwrap().area,
+        result.world.leaf_at([120., 80., 80.]).unwrap().area
+    );
+    assert!(result.portal_file().unwrap().starts_with("PRT1\n3\n2\n"));
+}
+
+#[test]
+fn detail_reaches_leaf_without_blocking_cluster() {
+    let mut entities = parse_map(b"{classname worldspawn}{origin \"80 80 80\"}").unwrap();
+    entities[0].brushes = room();
+    let mut clip = block([32.; 3], [48.; 3]);
+    clip[0].overrides = Some([0x10000, 0, 0]);
+    entities[0].brushes.push(clip);
+    let result = RebuiltWorld::build(&entities).unwrap();
+    let leaf = result.world.leaf_at([40.; 3]).unwrap();
+    assert_eq!(leaf.brushes, [6]);
+    assert!(!leaf.opaque);
+    assert_eq!(leaf.cluster, Some(0));
+    assert_eq!(result.faces.len(), 6);
+}
+
+#[test]
 fn room_walls_enclose_empty_space() {
     let world = World::build(&room()).unwrap();
     assert!(!world.leaf_at([80.; 3]).unwrap().opaque);
@@ -161,11 +251,26 @@ fn cli_reports_leak_and_protects_existing_trail() {
             .unwrap()
     };
     let trail = dir.join("room.lin");
+    let export = |output: &str| {
+        Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args(["--export-portals", "room.map", output])
+            .output()
+            .unwrap()
+    };
     assert!(run(&walls).status.success());
     assert!(!trail.exists());
+    assert!(export("room.spt").status.success());
+    assert!(!export("room.spt").status.success());
+    assert_eq!(
+        fs::read_to_string(dir.join("room.spt")).unwrap(),
+        "PRT1\n1\n0\n"
+    );
     walls.pop();
     let leak = run(&walls);
     assert_eq!(leak.status.code(), Some(1));
+    assert!(!export("leak.spt").status.success());
+    assert!(!dir.join("leak.spt").exists());
     assert!(String::from_utf8_lossy(&leak.stderr).contains("leak from entity 1"));
     assert!(
         fs::read_to_string(&trail)

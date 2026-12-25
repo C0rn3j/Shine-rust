@@ -1,5 +1,6 @@
 //! First world face BSP and structural brush filtering.
 pub mod portals;
+pub mod visible;
 use crate::brush::{Brush, Plane, PlaneTable, Point, Side, bounds};
 use crate::map::Face;
 use std::collections::HashSet;
@@ -8,6 +9,8 @@ const EPS: f64 = 0.1;
 
 #[derive(Debug, Default)]
 pub struct Leaf {
+    pub cluster: Option<usize>,
+    pub area: Option<usize>,
     pub opaque: bool,
     pub area_portal: bool,
     pub brushes: Vec<usize>,
@@ -24,6 +27,7 @@ pub struct World {
     pub planes: PlaneTable,
     pub nodes: Vec<Node>,
     pub brushes: Vec<Brush>,
+    contents: Vec<i32>,
     structural_bounds: Option<Bounds>,
 }
 
@@ -265,6 +269,7 @@ impl World {
             );
             let brush = &world.brushes[number];
             let contents = contents(input);
+            world.contents.push(contents);
             if contents & 0x01000000 != 0 {
                 return Err(format!("brush {number}: origin brush in worldspawn"));
             }
@@ -340,6 +345,9 @@ impl World {
             match &mut self.nodes[id] {
                 Node::Leaf(leaf) => {
                     leaf.brushes.push(number);
+                    if contents & 0x0800_0000 != 0 {
+                        continue;
+                    }
                     leaf.opaque |= contents & 0x10000000 == 0;
                     leaf.area_portal = !leaf.opaque && (leaf.area_portal || contents & 0x8000 != 0);
                 }

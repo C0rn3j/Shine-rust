@@ -42,6 +42,30 @@
       "evidence": ["shinemap/tests/bsp.rs::solid_overrides_area_portal"],
       "notes": "Iterative structural brush insertion with source indices, opaque and area portal flags."
     },
+    "0x2140": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::build", "shinemap/src/bsp.rs::filter"],
+      "evidence": ["shinemap/tests/bsp.rs::detail_reaches_leaf_without_blocking_cluster"],
+      "notes": "Filter detail references after area flooding without changing opacity."
+    },
+    "0x29a00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::exposed"],
+      "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
+      "notes": "Route coplanar sides outward and split other polygons at 0.1 tolerance."
+    },
+    "0x29ae0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::visible_faces"],
+      "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
+      "notes": "Collect exposed source sides. Texture info, draw surfaces and reversed fog sides pending."
+    },
     "0x2bc60": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -64,7 +88,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp.rs::build", "shinemap/src/bsp.rs::build_tree"],
       "evidence": ["shinemap/tests/bsp.rs::room_walls_enclose_empty_space"],
-      "notes": "Initial structural face bounds and iterative tree construction. Visible face rebuild pending."
+      "notes": "Iterative tree construction for both structural and visible faces."
     },
     "0x2c120": {
       "implementation": "candidate",
@@ -73,6 +97,30 @@
       "rust": ["shinemap/src/bsp.rs::build"],
       "evidence": ["shinemap/tests/bsp.rs::clip_and_detail_do_not_partition_world"],
       "notes": "Collect even-indexed structural split faces with explicit priorities, excluding bevels."
+    },
+    "0x2c1d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::rebuild"],
+      "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
+      "notes": "Use visible structural faces with zero priority for the second tree."
+    },
+    "0x2c280": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::merge"],
+      "evidence": ["shinemap/tests/bsp.rs::split_room_merges_fragments_and_exports_one_portal"],
+      "notes": "Incrementally expand visible hull across clipping fragments."
+    },
+    "0x2c680": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::number_clusters"],
+      "evidence": ["shinemap/tests/bsp.rs::split_room_merges_fragments_and_exports_one_portal"],
+      "notes": "Number nonopaque leaves in front-first traversal order."
     },
     "0x2e8d0": {
       "implementation": "candidate",
@@ -208,7 +256,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp/portals.rs::portals"],
       "evidence": ["shinemap/tests/bsp.rs::sealed_room_fills_only_outside"],
-      "notes": "Construct first-pass leaf adjacency. No second tree or node bounds update yet."
+      "notes": "Construct leaf adjacency for both trees. Node bounds update pending."
     },
     "0x313b0": {
       "implementation": "candidate",
@@ -226,6 +274,14 @@
       "evidence": ["shinemap/tests/bsp.rs::no_seed_does_not_fill_world"],
       "notes": "Skip world, planet and near-zero origins. Offset samples one unit upward."
     },
+    "0x31640": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::assign_areas"],
+      "evidence": ["shinemap/tests/bsp.rs::area_portal_separates_floods_but_retains_vis_links"],
+      "notes": "Stop at area portal leaves and track adjacent areas per brush. Reject more than two areas."
+    },
     "0x317f0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -233,6 +289,30 @@
       "rust": ["shinemap/src/bsp/portals.rs::flood"],
       "evidence": ["shinemap/tests/bsp.rs::sealed_room_fills_only_outside"],
       "notes": "On successful flood mark unreachable open leaves opaque in memory."
+    },
+    "0x32290": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::portal_file"],
+      "evidence": ["shinemap/tests/bsp.rs::split_room_merges_fragments_and_exports_one_portal"],
+      "notes": "Oriented cluster pairs, integer snapping and decimal coordinates. Within-cluster portal ordering unverified."
+    },
+    "0x32580": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/main.rs::export_portals", "shinemap/src/bsp/visible.rs::portal_file"],
+      "evidence": ["shinemap/tests/bsp.rs::cli_reports_leak_and_protects_existing_trail"],
+      "notes": "Write PRT1 with cluster and portal counts to an explicit new output path."
+    },
+    "0x32650": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::build"],
+      "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
+      "notes": "Sealed world path through detail insertion. Draw surfaces, effects and final model emission pending."
     },
     "0x32880": {
       "implementation": "candidate",

@@ -108,15 +108,15 @@ pub struct Brush {
     pub sides: Vec<Side>,
 }
 
-fn sub(a: Point, b: Point) -> Point {
+pub(crate) fn sub(a: Point, b: Point) -> Point {
     from_fn(|i| a[i] - b[i])
 }
 
-fn dot(a: Point, b: Point) -> f64 {
+pub(crate) fn dot(a: Point, b: Point) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-fn cross(a: Point, b: Point) -> Point {
+pub(crate) fn cross(a: Point, b: Point) -> Point {
     [
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -124,7 +124,7 @@ fn cross(a: Point, b: Point) -> Point {
     ]
 }
 
-fn unit(v: Point) -> Result<Point, String> {
+pub(crate) fn unit(v: Point) -> Result<Point, String> {
     let length = dot(v, v).sqrt();
     if length == 0. || !length.is_finite() {
         return Err("degenerate plane".into());

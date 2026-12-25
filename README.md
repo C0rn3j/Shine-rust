@@ -17,8 +17,7 @@
 
 Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.
 
-Subsystem notes, research and handoffs are in [docs/](docs/README.md), including
-the current [movement and collision findings](docs/PHYSICS-RE.md).
+https://github.com/C0rn3j/Shine-rust/releases/tag/v0.0.2
 
 This repo does two separate things:
  * It completely rebuilds the game in 64-bit via SDL3, OpenGL and Rust, for Windows and Linux
@@ -108,7 +107,9 @@ builds with `cargo build --locked --release --bin ShineMap`. On GitHub, select
 (MSVC) and macOS ARM64. It checks classic `.map` syntax with `--check`,
 previews BSP/VIS/LIGHT plans with `--dry-run` and can [edit objects in a copy
 of a v50 SLV](docs/ShineMap-compiler.md#editing-objects-in-an-existing-v50-slv).
-Building new geometry remains open.
+It can also [check for leaks](docs/ShineMap-compiler.md#checking-for-leaks)
+and [export `.spt` portals](docs/ShineMap-compiler.md#exporting-visibility-portals)
+from brush maps. Writing new geometry to SLV remains open.
 
 The Windows builds above require the `i686-pc-windows-gnu` (`Shine.exe`) and `x86_64-pc-windows-gnu` (`ShineNative.exe`) Rust targets and MinGW toolchains.
 `ShineNative.exe` dynamically loads 64-bit `SDL3.dll`; place it next to the

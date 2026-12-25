@@ -59,15 +59,17 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Generate first-pass portals, flood from entities, fill unoccupied leaves
   and diagnose leaks with optional `.lin` output. [Tests](../shinemap/tests/bsp.rs)
   cover a sealed room, missing ceiling, player clip and absent seeds.
-- [ ] Compare portal geometry and leak paths with the original compiler and
-  repeat portal construction after the visible-face rebuild.
+- [x] Clip sides into the filled tree, merge visible fragments and rebuild the
+  BSP and portals. Number clusters, flood areas and insert detail brushes.
+- [ ] Compare portal geometry, cluster order and leak paths with the original compiler.
 - [ ] Handle detail, origin, area portals, fog volumes, sky, clip, ladder and
   other brush and face flags from the guide.
 - [ ] Build curved brushes, Bézier patches, embedded map models and inline
   brush models. Test a rotating object and a moving door.
 - [ ] Merge, subdivide and weld surfaces; repair T-junctions and compare
   equal-score splits, bounds and edge continuity.
-- [ ] Emit `.spt` portal data and validate compiler diagnostics and logs.
+- [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
+- [ ] Validate compiler diagnostics and logs.
 
 ## 4. VIS
 

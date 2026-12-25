@@ -1,0 +1,315 @@
+//! Visible brush polygons, second face BSP, cluster and portal output.
+use super::{
+    Bounds, EPS, Node, Point, Side, SplitFace, World,
+    portals::{Flood, Portal},
+};
+use crate::{
+    brush::{cross, dot, sub, unit},
+    map::Entity,
+};
+use std::{collections::BTreeMap, fmt::Write};
+
+pub struct VisibleFace {
+    pub brush: usize,
+    pub side: usize,
+    pub points: Vec<Point>,
+}
+
+pub struct RebuiltWorld {
+    pub world: World,
+    pub faces: Vec<VisibleFace>,
+    pub portals: Vec<Portal>,
+    pub clusters: usize,
+    pub areas: usize,
+    /// Area portal brush index to adjacent areas, in flood order.
+    pub portal_areas: BTreeMap<usize, Vec<usize>>,
+}
+
+// Extend the convex outline in winding order, discarding the chain of
+// edges visible from the incoming point (including collinear edges).
+fn merge(hull: &mut Vec<Point>, points: Vec<Point>, normal: Point) -> Result<(), String> {
+    if hull.is_empty() {
+        *hull = points;
+        return Ok(());
+    }
+    for point in points {
+        let n = hull.len();
+        let mut outside = false;
+        let mut facing = Vec::with_capacity(n);
+        for i in 0..n {
+            let edge = sub(hull[(i + 1) % n], hull[i]);
+            let outward = cross(normal, unit(edge).unwrap_or([0.; 3]));
+            let d = dot(outward, sub(point, hull[i]));
+            outside |= d >= EPS;
+            facing.push(d >= -EPS);
+        }
+        if !outside {
+            continue;
+        }
+        let Some(start) = (0..n).find(|&i| !facing[i] && facing[(i + 1) % n]) else {
+            continue;
+        };
+        let mut next = vec![point];
+        for step in 0..n {
+            let i = (start + 2 + step) % n;
+            if !facing[(i + n - 1) % n] || !facing[i] {
+                next.push(hull[i]);
+            }
+        }
+        if next.len() > 128 {
+            return Err("visible winding exceeds 128 points".into());
+        }
+        *hull = next;
+    }
+    Ok(())
+}
+
+impl World {
+    fn exposed(&self, side: &Side) -> Result<Vec<Point>, String> {
+        let mut pending = vec![(0, side.winding.clone())];
+        let mut scratch = Vec::new();
+        let mut hull = Vec::new();
+        while let Some((id, points)) = pending.pop() {
+            match &self.nodes[id] {
+                Node::Leaf(leaf) => {
+                    if !leaf.opaque {
+                        merge(&mut hull, points, side.plane.normal)?;
+                    }
+                }
+                Node::Split { plane, children } if *plane == side.plane_index & !1 => {
+                    pending.push((children[side.plane_index as usize & 1], points));
+                }
+                Node::Split { plane, children } => {
+                    for child in [1, 0] {
+                        let mut part = points.clone();
+                        self.planes.planes()[*plane as usize ^ (1 - child)].clip(
+                            &mut part,
+                            &mut scratch,
+                            EPS,
+                        )?;
+                        if part.len() >= 3 {
+                            pending.push((children[child], part));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(hull)
+    }
+
+    fn visible_faces(&self) -> Result<Vec<VisibleFace>, String> {
+        let mut faces = Vec::new();
+        for (brush, b) in self.brushes.iter().enumerate() {
+            if self.contents[brush] & (0x30000 | 0x100) != 0 {
+                continue;
+            }
+            for (side, s) in b.sides.iter().enumerate().rev() {
+                if s.source.is_none() {
+                    continue;
+                }
+                let points = self.exposed(s)?;
+                if points.len() >= 3 {
+                    faces.push(VisibleFace {
+                        brush,
+                        side,
+                        points,
+                    });
+                }
+            }
+        }
+        Ok(faces)
+    }
+
+    fn rebuild(&mut self, visible: &[VisibleFace]) -> Result<(), String> {
+        let mut bounds = Bounds {
+            min: [f64::INFINITY; 3],
+            max: [f64::NEG_INFINITY; 3],
+        };
+        let mut faces = Vec::new();
+        for face in visible {
+            if self.contents[face.brush] & 0x0800_0000 != 0 {
+                continue;
+            }
+            for p in &face.points {
+                for (i, &v) in p.iter().enumerate() {
+                    bounds.min[i] = bounds.min[i].min(v);
+                    bounds.max[i] = bounds.max[i].max(v);
+                }
+            }
+            let side = &self.brushes[face.brush].sides[face.side];
+            faces.push(SplitFace {
+                index: side.plane_index & !1,
+                priority: 0,
+                points: face.points.clone(),
+            });
+        }
+        if faces.is_empty() {
+            return Err("no exposed structural faces".into());
+        }
+        self.nodes.clear();
+        self.structural_bounds = Some(bounds);
+        self.build_tree(bounds, faces)?;
+        for i in 0..self.brushes.len() {
+            let contents = self.contents[i];
+            if contents & 0x0800_0100 != 0 {
+                continue;
+            }
+            self.filter(i, contents, self.brushes[i].clone())?;
+        }
+        Ok(())
+    }
+
+    fn number_clusters(&mut self) -> Vec<usize> {
+        let mut order = Vec::new();
+        let mut stack = vec![0];
+        while let Some(id) = stack.pop() {
+            match &mut self.nodes[id] {
+                Node::Split { children, .. } => stack.extend([children[1], children[0]]),
+                Node::Leaf(l) if !l.opaque => {
+                    l.cluster = Some(order.len());
+                    order.push(id);
+                }
+                _ => (),
+            }
+        }
+        order
+    }
+
+    fn assign_areas(
+        &mut self,
+        order: &[usize],
+        portals: &[Portal],
+    ) -> Result<(usize, BTreeMap<usize, Vec<usize>>), String> {
+        let mut portal_areas = BTreeMap::<usize, Vec<usize>>::new();
+        let mut links = vec![Vec::new(); self.nodes.len()];
+        for p in portals {
+            let [a, b] = p.leaves;
+            links[a].push(b);
+            links[b].push(a);
+        }
+        let mut count = 0;
+        for &seed in order {
+            if !matches!(&self.nodes[seed],Node::Leaf(l) if !l.area_portal && l.area.is_none()) {
+                continue;
+            }
+            let mut stack = vec![seed];
+            while let Some(id) = stack.pop() {
+                let Node::Leaf(l) = &mut self.nodes[id] else {
+                    continue;
+                };
+                if l.area_portal {
+                    l.area.get_or_insert(count);
+                    for &brush in &l.brushes {
+                        if self.contents[brush] & 0x8000 == 0 {
+                            continue;
+                        }
+                        let adjacent = portal_areas.entry(brush).or_default();
+                        if !adjacent.contains(&count) {
+                            if adjacent.len() == 2 {
+                                return Err(format!(
+                                    "area portal brush {brush} touches more than two areas"
+                                ));
+                            }
+                            adjacent.push(count);
+                        }
+                    }
+                    continue;
+                }
+                if l.area.is_some() {
+                    continue;
+                }
+                l.area = Some(count);
+                stack.extend(&links[id]);
+            }
+            count += 1;
+        }
+        Ok((count, portal_areas))
+    }
+}
+
+impl RebuiltWorld {
+    pub fn build(entities: &[Entity<'_>]) -> Result<Self, String> {
+        let mut world = World::build(&entities.first().ok_or("missing worldspawn")?.brushes)?;
+        let initial = world.portals()?;
+        match world.flood(&initial, entities)? {
+            Flood::Sealed { .. } => (),
+            Flood::NoSeed => return Err("no usable entity origin in open space".into()),
+            Flood::Leak { entity, .. } => {
+                return Err(format!("leak from entity {entity}; use --check-leaks"));
+            }
+        }
+        drop(initial);
+        let faces = world.visible_faces()?;
+        world.rebuild(&faces)?;
+        let order = world.number_clusters();
+        let clusters = order.len();
+        if clusters == 0 {
+            return Err("rebuilt world has no open clusters".into());
+        }
+        let mut portals = world.portals()?;
+        portals.retain(|p| {
+            p.split.is_some()
+                && p.leaves
+                    .iter()
+                    .all(|&id| matches!(&world.nodes[id],Node::Leaf(l) if !l.opaque))
+        });
+        let (areas, portal_areas) = world.assign_areas(&order, &portals)?;
+        for i in 0..world.brushes.len() {
+            let contents = world.contents[i];
+            if contents & 0x0800_0100 == 0x0800_0000 {
+                world.filter(i, contents, world.brushes[i].clone())?;
+            }
+        }
+        Ok(Self {
+            world,
+            faces,
+            portals,
+            clusters,
+            areas,
+            portal_areas,
+        })
+    }
+
+    pub fn portal_file(&self) -> Result<String, String> {
+        let mut text = format!("PRT1\n{}\n{}\n", self.clusters, self.portals.len());
+        let mut degree = vec![0; self.clusters];
+        let cluster = |id: usize| match &self.world.nodes[id] {
+            Node::Leaf(l) => l.cluster.unwrap(),
+            _ => unreachable!(),
+        };
+        let mut ordered: Vec<_> = self.portals.iter().collect();
+        ordered.sort_by_key(|p| cluster(p.leaves[0]));
+        for portal in ordered {
+            let mut ends = portal.leaves.map(cluster);
+            for id in ends {
+                degree[id] += 1;
+                if degree[id] > 128 {
+                    return Err(format!("cluster {id} exceeds 128 portals"));
+                }
+            }
+            let points = &portal.points;
+            let normal = unit(cross(sub(points[2], points[0]), sub(points[1], points[0])))?;
+            let Node::Split { plane, .. } = self.world.nodes[portal.split.unwrap()] else {
+                unreachable!()
+            };
+            if dot(normal, self.world.planes.planes()[plane as usize].normal) < 0.99 {
+                ends.swap(0, 1);
+            }
+            write!(text, "{} {} {} ", points.len(), ends[0], ends[1]).unwrap();
+            for point in points {
+                text.push('(');
+                for &v in point {
+                    let rounded = (v + 0.5).floor();
+                    if (v - rounded).abs() < 0.001 {
+                        write!(text, "{} ", rounded as i32).unwrap();
+                    } else {
+                        write!(text, "{v:.6} ").unwrap();
+                    }
+                }
+                text.push_str(") ");
+            }
+            text.push('\n');
+        }
+        Ok(text)
+    }
+}

@@ -69,6 +69,26 @@ first traversal can choose a different route from the original recursive
 flood. Results depend on explicit contents and flags until material lookup
 is implemented. Only entity zero contributes world geometry.
 
+### Exporting visibility portals
+
+```sh
+ShineMap --export-portals room.map room.spt
+```
+
+Use a fresh output filename. The [second BSP pass](../shinemap/src/bsp/visible.rs)
+requires a successful flood. It clips brush sides against the filled tree,
+combines exposed fragments into convex polygons and rebuilds the tree from
+visible structural sides. It numbers open leaves front first, floods areas
+up to area portal brushes, and inserts detail brushes without changing
+cluster assignments. An area portal touching more than two areas is an
+error here; the original warns.
+
+The `PRT1` text contains cluster and portal counts followed by one polygon
+per connection between open leaves. A single convex room can legitimately
+have one cluster and zero portals. The file is input for VIS; no visibility
+rows or new SLV are emitted yet. Explicit flags, entity-zero geometry and
+the leak check limitations above apply. Original compiler comparison is pending.
+
 ### Editing objects in an existing v50 SLV
 
 Run these commands from the repository root, editing `enter-objects.map`

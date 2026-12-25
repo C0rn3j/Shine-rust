@@ -16,6 +16,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
        ShineMap --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
+       ShineMap --export-portals <source.map> <new.spt>  Rebuild a sealed world and write PRT1
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
@@ -130,6 +131,21 @@ fn check_leaks(path: &Path, output: Option<&Path>) -> Result<(), String> {
     }
 }
 
+fn export_portals(path: &Path, output: &Path) -> Result<(), String> {
+    let source = read_file(path, MAP_LIMIT)?;
+    let entities =
+        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+    let rebuilt = shinemap::bsp::visible::RebuiltWorld::build(&entities)?;
+    println!(
+        "visible faces={}, clusters={}, portals={}, areas={}",
+        rebuilt.faces.len(),
+        rebuilt.clusters,
+        rebuilt.portals.len(),
+        rebuilt.areas
+    );
+    write_new(output, rebuilt.portal_file()?.as_bytes())
+}
+
 fn finish(result: Result<(), String>) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -163,6 +179,13 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         };
         return finish(export_objects(Path::new(&base), Path::new(&output)));
+    }
+    if args.next_if(|s| s == "--export-portals").is_some() {
+        let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish(export_portals(Path::new(&source), Path::new(&output)));
     }
     if args.next_if(|s| s == "--check-leaks").is_some() {
         if !(1..=2).contains(&args.len()) {
