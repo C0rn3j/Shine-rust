@@ -4,6 +4,10 @@
 //! without bots. Exit after last removal. CSV: id,tick,dt,event,x,y,z,vx,vy,vz,server_time.
 //! Each movement dispatch (including think splits) gets one row. `explode`
 //! denotes removal, including sky/expiry. Use SHINE_MAX_FRAMES as a safety cap.
+//! `id fire kind x y z yaw pitch [tx ty tz]` adds its own bot(s) after
+//! the map command. Positions are feet, pitch positive up.
+//! Target rows go to hits.csv: id,tick,health,armor,vx,vy,vz.
+//! Samples end at projectile removal, before delayed sonic shockwave damage.
 
 use super::*;
 use std::io::BufWriter;
@@ -13,6 +17,8 @@ struct Shot {
     kind: i32,
     init: usize,
     state: [f32; 6],
+    fire: bool,
+    target: Option<[f32; 3]>,
 }
 
 struct Run {
@@ -22,6 +28,11 @@ struct Run {
     id: i32,
     tick: u32,
     grenade: bool,
+    firing: usize,
+    target: usize,
+    hits: Option<File>,
+    bots: usize,
+    poses: Vec<(usize, [f32; 3])>,
 }
 
 static RUN: Mutex<Option<Run>> = Mutex::new(None);
@@ -36,7 +47,9 @@ fn parse(line: &str) -> Option<Shot> {
     let mut fields = line.split_whitespace();
     let id = fields.next()?.parse().ok()?;
     // Registry entries at 1005e8b0, 1005f130, 1005e380 and 1005f840.
-    let (kind, init) = match fields.next()? {
+    let first = fields.next()?;
+    let fire = first == "fire";
+    let (kind, init) = match if fire { fields.next()? } else { first } {
         "grenade" => (12, 0x5e9e0),
         "rocket" => (11, 0x5f260),
         "blaster" => (15, 0x5e4b0),
@@ -44,13 +57,27 @@ fn parse(line: &str) -> Option<Shot> {
         _ => return None,
     };
     let mut state = [0f32; 6];
-    for v in &mut state {
+    for v in &mut state[..if fire { 5 } else { 6 }] {
         *v = fields.next()?.parse().ok()?;
         if !v.is_finite() {
             return None;
         }
     }
+    let target = if fire && fields.clone().next().is_some() {
+        let mut pos = [0f32; 3];
+        for v in &mut pos {
+            *v = fields.next()?.parse().ok()?;
+            if !v.is_finite() {
+                return None;
+            }
+        }
+        Some(pos)
+    } else {
+        None
+    };
     fields.next().is_none().then_some(Shot {
+        fire,
+        target,
         id,
         kind,
         init,
@@ -77,10 +104,17 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         (0x5e9e0, &[0x83, 0xec, 0x20]),
         (0x5f260, &[0x51, 0x53, 0x55, 0x56]),
         (0x5e4b0, &[0x83, 0xec, 8]),
+        (0x11c230, &[0x83, 0xec, 0x3c, 0x53, 0x56, 0x57]),
+        (0x11cec0, &[0xa1]),
+        (0x11d460, &[0x83, 0xec, 0x40, 0xa1]),
+        (0x11d8f0, &[0x83, 0xec, 0x3c, 0x53, 0x56, 0x57]),
     ] {
         if std::slice::from_raw_parts((base + rva) as *const u8, bytes.len()) != bytes {
             return Err(format!("unexpected code at RVA {rva:x}"));
         }
+    }
+    if ptr::read_unaligned((base + 0x11cec1) as *const usize) != base + 0x190d4c {
+        return Err("unexpected rocket frame guard".into());
     }
     let text = std::fs::read_to_string(input).map_err(|e| e.to_string())?;
     let mut shots = Vec::new();
@@ -98,6 +132,18 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
     if shots.is_empty() {
         return Err("empty scenario".into());
     }
+    let bots = if shots.iter().any(|s| s.target.is_some()) {
+        2
+    } else if shots.iter().any(|s| s.fire) {
+        1
+    } else {
+        0
+    };
+    let hits = if bots == 2 {
+        Some(File::create("hits.csv").map_err(|e| e.to_string())?)
+    } else {
+        None
+    };
     let output = BufWriter::new(File::create(output).map_err(|e| e.to_string())?);
     install_call_hook(
         engine,
@@ -118,9 +164,27 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         id: 0,
         tick: 0,
         grenade: false,
+        firing: 0,
+        target: 0,
+        hits,
+        bots,
+        poses: Vec::new(),
     });
     ENABLED.store(true, Ordering::Release);
     Ok(true)
+}
+
+pub(super) unsafe fn add_bots(base: usize) {
+    if !ENABLED.load(Ordering::Acquire) {
+        return;
+    }
+    let count = RUN.lock().unwrap().as_ref().unwrap().bots;
+    if count > 0 {
+        append_console_command(base, c"bot Baster t=1 s=0 n=Shooter\n");
+    }
+    if count > 1 {
+        append_console_command(base, c"bot LR300 t=2 s=0 n=Target\n");
+    }
 }
 
 pub(super) unsafe fn frame(base: usize) {
@@ -138,10 +202,75 @@ pub(super) unsafe fn frame(base: usize) {
     if run.active != 0 {
         return;
     }
+    let mut players = Vec::new();
+    if run.bots != 0 {
+        let table = *((base + 0x2a83c0) as *const *const usize);
+        for i in 1..*((base + 0x337e70) as *const usize) {
+            let e = *table.add(i);
+            // 1005fb90 creates a separate VolumeBuhh object. Its delayed
+            // wind (10062090) can redirect the next shot long after removal.
+            if e != 0 && *(e as *const usize) == base + 0x157db0 && !run.shots.as_slice().is_empty()
+            {
+                return;
+            }
+            if e != 0
+                && *((e + 0x358) as *const usize) != 0
+                && *((*(e as *const usize) + 0x84) as *const usize) == base + 0xf6850
+            {
+                players.push(e);
+            }
+        }
+        if players.len() != run.bots {
+            if *((base + SERVER_GAME_TIME_RVA) as *const f32) > 3.0 {
+                return fail(format!("expected {} bots, got {}", run.bots, players.len()));
+            }
+            return;
+        }
+        for &e in &players {
+            *((e + 0x34) as *mut f32) = 0.0;
+            *((e + 0x87) as *mut u8) = 0;
+            link(e);
+        }
+    }
     let Some(shot) = run.shots.next() else {
         log("projectile trace complete");
         std::process::exit(0);
     };
+    run.id = shot.id;
+    run.tick = 0;
+    run.grenade = shot.kind == 12;
+    run.target = 0;
+    run.poses.clear();
+    if shot.fire {
+        let shooter = players[0];
+        let [x, y, z, yaw, pitch, _] = shot.state;
+        let ps = pose(shooter, [x, y, z], [-pitch, yaw, 0.0]);
+        run.poses.push((shooter, [x, y, z]));
+        if let Some(position) = shot.target {
+            run.target = players[1];
+            pose(run.target, position, [0.0, yaw + 180.0, 0.0]);
+            run.poses.push((run.target, position));
+        }
+        let (weapon, rva) = match shot.kind {
+            12 => (3, 0x11c230),
+            11 => (5, 0x11cec0),
+            15 => (6, 0x11d460),
+            _ => (8, 0x11d8f0),
+        };
+        *((ps + 0x168) as *mut i16) = weapon;
+        *((ps + 0x160) as *mut i32) = weapon as i32;
+        *((ps + 0x1e4) as *mut [i16; 16]) = [100; 16];
+        run.firing = shooter;
+        // SpawnOwnedProjectileEntity immediately dispatches movement, even
+        // with zero lag compensation. Release the lock for that callback.
+        drop(guard);
+        let fire: unsafe extern "C" fn(usize) = std::mem::transmute(base + rva);
+        fire(shooter);
+        if RUN.lock().unwrap().as_ref().unwrap().firing != 0 {
+            return fail(format!("no projectile from shot {}", shot.id));
+        }
+        return;
+    }
     // SpawnOwnedProjectileEntity (1011c3c0) allocates through the server index.
     let create: unsafe extern "thiscall" fn(usize, i32, i32, i32) -> usize =
         std::mem::transmute(base + 0x57040);
@@ -160,14 +289,44 @@ pub(super) unsafe fn frame(base: usize) {
     init(ent);
     *((ent + 0x1c) as *mut [f32; 6]) = shot.state;
     *((ent + 0x2f0) as *mut [f32; 6]) = shot.state;
+    link(ent);
+    run.active = ent;
+    run.row(base, 0.0, "spawn");
+}
+
+unsafe fn link(ent: usize) {
     let link: unsafe extern "thiscall" fn(usize) =
         std::mem::transmute(*((*(ent as *const usize) + 0x98) as *const usize));
     link(ent);
-    run.active = ent;
-    run.id = shot.id;
-    run.tick = 0;
-    run.grenade = shot.kind == 12;
-    run.row(base, 0.0, "spawn");
+}
+
+unsafe fn pin(ent: usize, origin: [f32; 3]) {
+    let ps = *((ent + 0x358) as *const usize);
+    for (offset, value) in [
+        (ent + 0x1c, origin),
+        (ps + 0xa4, origin),
+        (ent + 0x28, [0.; 3]),
+        (ps + 0xbc, [0.; 3]),
+    ] {
+        *(offset as *mut [f32; 3]) = value;
+    }
+    // Standing bounds from 10117a80, feet at origin.
+    *((ent + 0x6c) as *mut [f32; 6]) = [-16., -16., 0., 16., 16., 64.];
+    *((ent + 0x87) as *mut u8) = 3;
+    link(ent);
+}
+
+unsafe fn pose(ent: usize, origin: [f32; 3], angles: [f32; 3]) -> usize {
+    let ps = *((ent + 0x358) as *const usize);
+    *((ent + 0x5c) as *mut [f32; 3]) = angles;
+    *((ps + 0x124) as *mut [f32; 3]) = angles;
+    *((ent + 0x390) as *mut f32) = 0.0;
+    *((ent + 0x4c) as *mut f32) = 500.;
+    *((ps + 0x164) as *mut i16) = 500;
+    *((ps + 0x16c) as *mut i16) = 0;
+    *((ps + 0x1a4) as *mut [f32; 16]) = [0.; 16];
+    pin(ent, origin);
+    ps
 }
 
 impl Run {
@@ -197,6 +356,20 @@ impl Run {
         {
             return fail(e.to_string());
         }
+        if self.target != 0 {
+            let e = self.target;
+            let health = *((e + 0x4c) as *const f32);
+            let armor = *((*((e + 0x358) as *const usize) + 0x16c) as *const i16);
+            let [vx, vy, vz] = *((e + 0x28) as *const [f32; 3]);
+            if let Err(e) = writeln!(
+                self.hits.as_mut().unwrap(),
+                "{},{},{health},{armor},{vx},{vy},{vz}",
+                self.id,
+                self.tick
+            ) {
+                return fail(e.to_string());
+            }
+        }
         self.tick += 1;
     }
 }
@@ -213,6 +386,23 @@ unsafe fn dispatch(world: usize, ent: usize, rva: usize) {
     let original: unsafe extern "thiscall" fn(usize, usize) = std::mem::transmute(base + rva);
     let start = *((ent + 0x2e8) as *const f32);
     let dt = *((base + 0x34d840) as *const f64);
+    {
+        let mut guard = RUN.lock().unwrap();
+        if let Some(run) = guard.as_mut().filter(|r| {
+            r.firing != 0
+                && *((ent + 0x68) as *const usize) == r.firing
+                && *((ent + 0x2dc) as *const i32) == 7
+        }) {
+            run.active = ent;
+            run.firing = 0;
+            run.row(base, 0.0, "spawn");
+        }
+        if let Some(run) = guard.as_ref().filter(|r| r.active == ent) {
+            for &(bot, pos) in &run.poses {
+                pin(bot, pos);
+            }
+        }
+    }
     original(world, ent);
     // EntityRunMovementByType destroys removed objects only after this call.
     let mut guard = RUN.lock().unwrap();
@@ -220,6 +410,10 @@ unsafe fn dispatch(world: usize, ent: usize, rva: usize) {
         return;
     };
     let removed = *((ent + 0x39c) as *const i32) != 0;
+    // The synchronous zero-offset launch dispatch is already tick zero.
+    if dt == 0.0 && !removed {
+        return;
+    }
     let event = if removed {
         "explode"
     } else if *((ent + 0x2e4) as *const i32) == 0 {

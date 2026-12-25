@@ -159,6 +159,7 @@ unsafe extern "thiscall" fn advance_engine_frame_clock_hook(
                     cmds.as_bytes().len()
                 ));
                 append_console_command(base, &cmds);
+                projectile_trace::add_bots(base);
             }
         }
     }
