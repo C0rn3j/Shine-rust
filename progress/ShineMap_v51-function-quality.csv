@@ -227,7 +227,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0043c9a0,3c9a0,MergeVisPortals,425,unknown,False,True,undefined-return,
 0043cb50,3cb50,BuildClusterHearability,493,__stdcall,False,True,,
 0043cd40,3cd40,ParseVisibilityOptions,490,unknown,False,True,undefined-return,
-0043cf30,3cf30,FUN_0043cf30,1395,unknown,False,True,register-or-stack,in_stack_fffff378
+0043cf30,3cf30,CompileVisibility,1395,unknown,False,True,register-or-stack|undefined-return,in_stack_fffff378
 0043d4b0,3d4b0,ComputeFacetTextureProjection,810,__cdecl,False,True,decompiler-warning|structure-access,
 0043d7e0,3d7e0,BuildTriangleFacet,493,__cdecl,False,True,decompiler-warning,
 0043d9d0,3d9d0,BuildQuadFacet,593,__cdecl,False,True,decompiler-warning,
@@ -278,7 +278,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00444b50,44b50,DecodeImageBuffer,464,unknown,False,True,undefined-return,
 00444d20,44d20,CImageJpeg_Destroy,11,__fastcall,False,True,,
 00444d30,44d30,CImageFile::CImageJpeg_Delete,30,__thiscall,False,True,untyped-this,
-00444d50,44d50,FUN_00444d50,701,unknown,False,True,register-or-stack,in_stack_0000002c in_stack_00000030 in_stack_00000034 in_stack_00004e68
+00444d50,44d50,CImageJpeg::CImageJpeg_DecodeBuffer,701,unknown,False,True,register-or-stack|undefined-return,in_stack_0000002c in_stack_00000030 in_stack_00000034 in_stack_00004e68
 00445010,45010,CImagePcx_Destroy,11,__fastcall,False,True,,
 00445020,45020,CImageFile::CImagePcx_Delete,30,__thiscall,False,True,untyped-this,
 00445040,45040,CImageFile::CImagePcx_DecodeBuffer,639,__thiscall,False,True,decompiler-warning|untyped-this,
@@ -299,7 +299,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00446ef0,46ef0,FUN_00446ef0,7,unknown,False,True,,
 00446f30,46f30,FUN_00446f30,89,unknown,False,True,,
 00446fd0,46fd0,FUN_00446fd0,30,unknown,False,True,,
-00446ff0,46ff0,FUN_00446ff0,350,unknown,False,True,,
+00446ff0,46ff0,BuildProcTreeBranches,350,unknown,False,True,undefined-return,
 00447150,47150,FUN_00447150,89,unknown,False,True,,
 004471b0,471b0,FUN_004471b0,230,unknown,False,True,,
 004472c0,472c0,FUN_004472c0,27,unknown,False,True,,
@@ -365,8 +365,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0044bf30,4bf30,ParseEffectorLayer,2624,__stdcall,False,True,,
 0044c9e0,4c9e0,ParseEffectorLightingSettings,1087,__stdcall,False,True,decompiler-warning|structure-access,
 0044cea0,4cea0,BakeEffectorManager::ParseEffectorBody,367,__thiscall,False,True,untyped-this,
-0044d040,4d040,FUN_0044d040,1311,unknown,False,True,decompiler-warning,
-0044d590,4d590,FUN_0044d590,192,unknown,False,True,,
+0044d040,4d040,ParseTreeClientEffect,1311,unknown,False,True,decompiler-warning|undefined-return,
+0044d590,4d590,ParseClientEffect,192,unknown,False,True,undefined-return,
 0044d650,4d650,LoadEffectorSequenceTexture,526,__stdcall,False,True,,
 0044d8b0,4d8b0,FindOrCreateMaterial,341,__cdecl,False,True,,
 0044da10,4da10,SkipEffectorComments,431,__cdecl,False,True,,
@@ -385,7 +385,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00450400,50400,FUN_00450400,30,unknown,False,True,,
 00450420,50420,FUN_00450420,94,unknown,False,True,,
 00450480,50480,FUN_00450480,7,unknown,False,True,,
-004504c0,504c0,FUN_004504c0,881,unknown,False,True,no-references|register-or-stack,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
+004504c0,504c0,CModelMD3::mfLoad,881,unknown,False,True,no-references|register-or-stack|undefined-return,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
 00450c10,50c10,FUN_00450c10,688,unknown,False,True,decompiler-warning|register-or-stack,extraout_EAX
 00450ec0,50ec0,AddWorldModels,581,unknown,False,True,decompiler-warning|undefined-return,
 00451110,51110,InitializeSmdModelObject,165,__fastcall,False,True,,
@@ -442,7 +442,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00459290,59290,FUN_00459290,259,unknown,False,True,,
 004593a0,593a0,FUN_004593a0,558,unknown,False,True,,
 004595d0,595d0,FUN_004595d0,1093,unknown,False,True,decompiler-warning,
-00459a20,59a20,FUN_00459a20,903,unknown,False,True,,
+00459a20,59a20,SplitVolumeWinding,903,unknown,False,True,undefined-return,
 00459db0,59db0,FUN_00459db0,269,unknown,False,True,,
 00459ec0,59ec0,FUN_00459ec0,232,unknown,False,True,,
 00459fb0,59fb0,FUN_00459fb0,851,unknown,False,True,decompiler-warning,
@@ -453,20 +453,20 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0045b790,5b790,FUN_0045b790,1795,unknown,False,True,decompiler-warning,
 0045bea0,5bea0,FUN_0045bea0,456,unknown,False,True,,
 0045c070,5c070,FUN_0045c070,901,unknown,False,True,,
-0045c400,5c400,FUN_0045c400,910,unknown,False,True,decompiler-warning|structure-access,
-0045c790,5c790,FUN_0045c790,709,unknown,False,True,,
-0045ca60,5ca60,FUN_0045ca60,421,unknown,False,True,,
+0045c400,5c400,LinkVolumeLightSurfaces,910,unknown,False,True,decompiler-warning|structure-access|undefined-return,
+0045c790,5c790,ChopVolumeWinding,709,unknown,False,True,undefined-return,
+0045ca60,5ca60,ChopVolumeWindingWithBrush,421,unknown,False,True,undefined-return,
 0045cc10,5cc10,FUN_0045cc10,501,unknown,False,True,decompiler-warning|register-or-stack,extraout_ST0 in_stack_00012220 in_stack_00012224 in_stack_00012228
 0045ce10,5ce10,FUN_0045ce10,296,unknown,False,True,decompiler-warning,
-0045cf40,5cf40,FUN_0045cf40,1421,unknown,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00
+0045cf40,5cf40,CalcVisibleLightmapPixelArea,1421,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ST0 extraout_ST0_00
 0045d4d0,5d4d0,FUN_0045d4d0,639,unknown,False,True,decompiler-warning,
 0045d750,5d750,FUN_0045d750,2126,unknown,False,True,decompiler-warning,
 0045dfa0,5dfa0,FUN_0045dfa0,2769,unknown,False,True,decompiler-warning,
-0045ea80,5ea80,FUN_0045ea80,263,unknown,False,True,decompiler-warning,
+0045ea80,5ea80,StoreVolumeLightmaps,263,unknown,False,True,decompiler-warning|undefined-return,
 0045eb90,5eb90,FUN_0045eb90,166,unknown,False,True,decompiler-warning,
-0045ec40,5ec40,FUN_0045ec40,1925,unknown,False,True,decompiler-warning,
-0045f3d0,5f3d0,FUN_0045f3d0,7287,unknown,False,True,decompiler-warning|register-or-stack|shared-stack-slot,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 in_stack_00000068 in_stack_0000006c in_stack_0000007c in_stack_00000080 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_00000098 in_stack_0000009c in_stack_000000a0 in_stack_000000a4 in_stack_000000a8 in_stack_000000ac in_stack_000000b0 in_stack_000000b4 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000c8 in_stack_000000d8 in_stack_000000dc in_stack_000000e0 in_stack_000000e4 in_stack_000000e8 in_stack_000000ec in_stack_000000f0 in_stack_000000f4 in_stack_000000f8 in_stack_000000fc in_stack_00000720 in_stack_00000724
-00461050,61050,FUN_00461050,1618,unknown,False,True,register-or-stack,in_stack_00000018 in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000228 in_stack_000064a4 in_stack_000064a8 in_stack_000064ac in_stack_000064b0
+0045ec40,5ec40,FilterVolumeLightmapSample,1925,unknown,False,True,decompiler-warning|undefined-return,
+0045f3d0,5f3d0,LightSurfaceWithVolume,7287,unknown,False,True,decompiler-warning|register-or-stack|shared-stack-slot|undefined-return,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 in_stack_00000068 in_stack_0000006c in_stack_0000007c in_stack_00000080 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_00000098 in_stack_0000009c in_stack_000000a0 in_stack_000000a4 in_stack_000000a8 in_stack_000000ac in_stack_000000b0 in_stack_000000b4 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000c8 in_stack_000000d8 in_stack_000000dc in_stack_000000e0 in_stack_000000e4 in_stack_000000e8 in_stack_000000ec in_stack_000000f0 in_stack_000000f4 in_stack_000000f8 in_stack_000000fc in_stack_00000720 in_stack_00000724
+00461050,61050,SplitLightVolume,1618,unknown,False,True,register-or-stack|undefined-return,in_stack_00000018 in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000228 in_stack_000064a4 in_stack_000064a8 in_stack_000064ac in_stack_000064b0
 004616b0,616b0,FUN_004616b0,349,unknown,False,True,,
 00461810,61810,FUN_00461810,352,unknown,False,True,register-or-stack,in_stack_00003044
 00461970,61970,FUN_00461970,3042,unknown,False,True,decompiler-warning,
@@ -475,18 +475,18 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00462700,62700,FUN_00462700,745,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00000058 in_stack_0000005c in_stack_00000060
 004629f0,629f0,FUN_004629f0,232,unknown,False,True,,
 00462ae0,62ae0,FUN_00462ae0,3365,unknown,False,True,decompiler-warning|register-or-stack,in_stack_000002c8 in_stack_000002cc in_stack_000002d0 in_stack_000002ec in_stack_000002f0 in_stack_00000304 in_stack_00000308 in_stack_00003300
-00463840,63840,FUN_00463840,177,unknown,False,True,,
-00463900,63900,FUN_00463900,133,unknown,False,True,,
-00463ce0,63ce0,FUN_00463ce0,443,unknown,False,True,decompiler-warning,
-00463ea0,63ea0,FUN_00463ea0,1104,unknown,False,True,decompiler-warning,
+00463840,63840,ReportLightsInSolid,177,unknown,False,True,undefined-return,
+00463900,63900,DoForcedTraceLight,133,unknown,False,True,undefined-return,
+00463ce0,63ce0,RunVolumeLightingPasses,443,unknown,False,True,decompiler-warning|undefined-return,
+00463ea0,63ea0,CreateVolumeObjectLights,1104,unknown,False,True,decompiler-warning|undefined-return,
 004642f0,642f0,FUN_004642f0,1655,unknown,False,True,decompiler-warning|register-or-stack,extraout_ST0
-00464970,64970,FUN_00464970,1696,unknown,False,True,decompiler-warning|structure-access,
+00464970,64970,CreateVolumeSurfaceLights,1696,unknown,False,True,decompiler-warning|structure-access|undefined-return,
 00465010,65010,FUN_00465010,315,unknown,False,True,register-or-stack,unaff_EDI unaff_ESI
-00465150,65150,FUN_00465150,2129,unknown,False,True,decompiler-warning|structure-access,
+00465150,65150,CreateVolumeSkyLights,2129,unknown,False,True,decompiler-warning|structure-access|undefined-return,
 004659b0,659b0,FUN_004659b0,274,unknown,False,True,,
 00465ad0,65ad0,FUN_00465ad0,301,unknown,False,True,decompiler-warning,
-00465c00,65c00,FUN_00465c00,1268,unknown,False,True,,
-00466100,66100,FUN_00466100,1113,unknown,False,True,decompiler-warning,
+00465c00,65c00,LoadVolumeLightPortals,1268,unknown,False,True,undefined-return,
+00466100,66100,CompileVolumeLighting,1113,unknown,False,True,decompiler-warning|undefined-return,
 00466560,66560,FUN_00466560,16,unknown,False,True,,
 00466570,66570,FUN_00466570,16,unknown,False,True,,
 00466580,66580,FUN_00466580,36,unknown,False,True,,

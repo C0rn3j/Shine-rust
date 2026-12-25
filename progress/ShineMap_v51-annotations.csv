@@ -809,6 +809,28 @@ structure-access,00465150,004656ad /ghidra-mcp/BakeEffector offset=8568 width=4 
 structure-access,00465150,004656b4 /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
 structure-access,00465150,004656c0 /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
 structure-access,00474dbc,00474dd3 /WinDef.h/HINSTANCE__ offset=60 width=4 size=4
+undefined-global,01e022e4,g_bShowTerrainSeams
+undefined-global,01e02724,g_bRunVolumeLighting
+undefined-global,01fb2d20,g_bUseVolumeLighting
+undefined-global,037a8bac,g_bNoStitching
+undefined-global,037a8bb0,g_bNoFilter
+undefined-global,037a8bb4,g_bNoBackfaceCulling
+undefined-global,037a8bb8,g_bAccurateFilter
+undefined-global,037a8bbc,g_bTraceLight
+undefined-global,037a8bc0,g_nRadiosityBounces
+undefined-global,037a8c1c,g_nSlvLightingBytes
+undefined-global,037a8c20,g_nSlvGridPoints
+undefined-global,037a8c24,g_nSlvLightStyles
+undefined-global,048a8c28,g_nSlvIndexes
+undefined-global,048a8c2c,g_nSlvVisibilityBytes
+undefined-global,04a28c34,g_nSlvLightStyleDataBytes
+undefined-global,04b68c44,g_nSlvLeafBrushes
+undefined-global,08dabc4c,g_nSlvFogs
+undefined-global,0922d450,g_nSlvVertexes
+undefined-global,0922d458,g_nSlvBrushes
+undefined-global,0a82d460,g_nSlvTexInfos
+undefined-global,0b07b468,g_nSlvPlanes
+undefined-global,0b07b46c,g_nSlvLeafFaces
 undefined-return,00401000,undefined AllocateMapBrush()
 undefined-return,00401110,undefined CopyMapBrush()
 undefined-return,00402330,undefined WriteDebugMapFile()
@@ -842,6 +864,7 @@ undefined-return,0043b7c0,undefined LoadPortalFile()
 undefined-return,0043c330,undefined MergeVisLeaves()
 undefined-return,0043c9a0,undefined MergeVisPortals()
 undefined-return,0043cd40,undefined ParseVisibilityOptions()
+undefined-return,0043cf30,undefined CompileVisibility()
 undefined-return,0043e390,undefined ComputeLightGridBounds()
 undefined-return,0043fb10,undefined TraceSurfaceLightmap()
 undefined-return,00442060,undefined CreateObjectLights()
@@ -851,7 +874,29 @@ undefined-return,004433f0,undefined ParseLightingOptions()
 undefined-return,004437f0,undefined CompileLighting()
 undefined-return,00444ac0,undefined LoadImageFileFromDisk()
 undefined-return,00444b50,undefined DecodeImageBuffer()
+undefined-return,00444d50,undefined CImageJpeg_DecodeBuffer()
+undefined-return,00446ff0,undefined BuildProcTreeBranches()
+undefined-return,0044d040,undefined ParseTreeClientEffect()
+undefined-return,0044d590,undefined ParseClientEffect()
+undefined-return,004504c0,undefined mfLoad()
 undefined-return,00450ec0,undefined AddWorldModels()
+undefined-return,00459a20,undefined SplitVolumeWinding()
+undefined-return,0045c400,undefined LinkVolumeLightSurfaces()
+undefined-return,0045c790,undefined ChopVolumeWinding()
+undefined-return,0045ca60,undefined ChopVolumeWindingWithBrush()
+undefined-return,0045cf40,undefined CalcVisibleLightmapPixelArea()
+undefined-return,0045ea80,undefined StoreVolumeLightmaps()
+undefined-return,0045ec40,undefined FilterVolumeLightmapSample()
+undefined-return,0045f3d0,undefined LightSurfaceWithVolume()
+undefined-return,00461050,undefined SplitLightVolume()
+undefined-return,00463840,undefined ReportLightsInSolid()
+undefined-return,00463900,undefined DoForcedTraceLight()
+undefined-return,00463ce0,undefined RunVolumeLightingPasses()
+undefined-return,00463ea0,undefined CreateVolumeObjectLights()
+undefined-return,00464970,undefined CreateVolumeSurfaceLights()
+undefined-return,00465150,undefined CreateVolumeSkyLights()
+undefined-return,00465c00,undefined LoadVolumeLightPortals()
+undefined-return,00466100,undefined CompileVolumeLighting()
 undefined-return,00467530,undefined ReadSlvArchive_v50_v51()
 undefined-return,004681c0,undefined UpdateConsoleBspStats()
 undefined-return,00469fd0,undefined AbortCompilerFormatted()

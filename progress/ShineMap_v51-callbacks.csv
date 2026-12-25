@@ -401,7 +401,7 @@ va,rva,source,label,table,offset,target,function,thunk
 0047d4bc,7d4bc,pointer,PTR_FUN_0047d4bc,,,00450400,FUN_00450400,False
 0047d4c0,7d4c0,aligned-word,,,,004503f0,,
 0047d4c4,7d4c4,aligned-word,,,,00450840,,
-0047d4c8,7d4c8,aligned-word,,,,004504c0,FUN_004504c0,False
+0047d4c8,7d4c8,aligned-word,,,,004504c0,CModelMD3::mfLoad,False
 0047d4cc,7d4cc,pointer,PTR_LAB_0047d4cc,,,004504a0,,
 0047d4d0,7d4d0,aligned-word,,,,004503f0,,
 0047d4d4,7d4d4,aligned-word,,,,00450490,,

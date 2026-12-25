@@ -84,7 +84,9 @@ address,rva,name,type,size,xref_count,comment
 01c8000c,188000c,g_nMapPlanes,/int,4,8,
 01e0009c,1a0009c,g_aLightmapSkyline,/int[128],512,8,
 01e01ad8,1a01ad8,g_bSkipTJunctions,/int,4,7,
+01e022e4,1a022e4,g_bShowTerrainSeams,/undefined4,4,3,v51 BSP -showseams flag (shows seams on terrain).
 01e022f0,1a022f0,g_nCurrentObject,/int,4,7,
+01e02724,1a02724,g_bRunVolumeLighting,/undefined4,4,4,v51 compiler stage flag for ShineMap - VLIGHT.
 01e2bc5c,1a2bc5c,g_pUncompressedPvs,/byte *32,4,5,
 01eabc90,1aabc90,g_nVisibilityClusters,/int,4,32,
 01eabca0,1aabca0,g_nClusterRowBytes,/int,4,6,
@@ -95,19 +97,39 @@ address,rva,name,type,size,xref_count,comment
 01f32cf4,1b32cf4,g_pBakeTraceNodes,/ghidra-mcp/BakeTraceNode *32,4,4,
 01f32cf8,1b32cf8,g_pNextTraceNode,/ghidra-mcp/BakeTraceNode *32,4,4,
 01f32d14,1b32d14,g_bNoSurfaceTrace,/int,4,3,
+01fb2d20,1bb2d20,g_bUseVolumeLighting,/undefined4,4,2,v51 LIGHT flag set by -vol* or -new; routes +light/+rad to CompileVolumeLighting.
 021333f4,1d333f4,g_nImageDecodeError,/int,4,9,"[v50 consensus 3/3] Last CImageFile decode error code (3 = unsupported format, try next decoder)."
 021434f0,1d434f0,g_ppBakeEffectors,/ghidra-mcp/BakeEffector *32 *32,4,8,
 021437e4,1d437e4,g_pWhiteBakeTexture,/ghidra-mcp/BakeTexture *32,4,7,
 02143970,1d43970,g_nBakeEffectors,/int,4,5,
 02143f80,1d43f80,g_nBakeTextures,/int,4,11,
-037a8c18,33a8c18,g_nSlvLightStyleBytes,/int,4,6,
+037a8bac,33a8bac,g_bNoStitching,/undefined4,4,4,v51 LIGHT/VLIGHT -nostitching flag (skips stitching in CalcVisibleLightmapPixelArea).
+037a8bb0,33a8bb0,g_bNoFilter,/undefined4,4,2,v51 LIGHT/VLIGHT -nofilter flag (disables filtering in FilterVolumeLightmapSample).
+037a8bb4,33a8bb4,g_bNoBackfaceCulling,/undefined4,4,3,v51 LIGHT/VLIGHT -nobackfaceculling flag.
+037a8bb8,33a8bb8,g_bAccurateFilter,/undefined4,4,3,v51 LIGHT/VLIGHT -accuratefilter flag.
+037a8bbc,33a8bbc,g_bTraceLight,/undefined4,4,4,v51 LIGHT/VLIGHT -tracelight flag (forces TraceSurfaceLightmap in DoForcedTraceLight).
+037a8bc0,33a8bc0,g_nRadiosityBounces,/undefined4,4,4,v51 LIGHT/VLIGHT -radiosity <int> bounce count for SurfaceRadiosity.
+037a8c18,33a8c18,g_nSlvObjectBytes,/int,4,6,Byte count of SObjects lump (corrected from consensus match g_nSlvLightStyleBytes).
+037a8c1c,33a8c1c,g_nSlvLightingBytes,/undefined4,4,8,Byte count of SLighting lump.
+037a8c20,33a8c20,g_nSlvGridPoints,/undefined4,4,8,Count of SGridPoints (8 B entries).
+037a8c24,33a8c24,g_nSlvLightStyles,/undefined4,4,8,Count of SLStyles (0x18 B entries).
+048a8c28,44a8c28,g_nSlvIndexes,/undefined4,4,23,Count of SIndexes (4 B uint32 entries).
+048a8c2c,44a8c2c,g_nSlvVisibilityBytes,/undefined4,4,4,Byte count of SVisibility lump.
 04a28c30,4628c30,g_nSlvModels,/int,4,12,
+04a28c34,4628c34,g_nSlvLightStyleDataBytes,/undefined4,4,7,Byte count of SLStyleData lump.
 04a28c38,4628c38,g_nSlvSurfaces,/int,4,59,
 04b68c40,4768c40,g_nMapObjects,/int,4,47,
-07b20c48,7720c48,g_nGridPoints,/int,4,11,
+04b68c44,4768c44,g_nSlvLeafBrushes,/undefined4,4,10,Count of SLeafBrushes (4 B entries).
+07b20c48,7720c48,g_SlvIndexes,/int,4,11,SIndexes array buffer (corrected from consensus match g_nGridPoints).
 07dabc48,79abc48,g_nSlvNodes,/int,4,11,
+08dabc4c,89abc4c,g_nSlvFogs,/undefined4,4,12,Count of SFog (0x48 B entries).
+0922d450,8e2d450,g_nSlvVertexes,/undefined4,4,29,Count of SVertexes (0x2c B entries).
 0922d454,8e2d454,g_nSlvBrushSides,/int,4,10,
+0922d458,8e2d458,g_nSlvBrushes,/undefined4,4,17,Count of SBrushes (0xc B entries).
+0a82d460,a42d460,g_nSlvTexInfos,/undefined4,4,11,Count of STexInfo (0x4c B v50 / 0x68 B v51 entries).
 0a82d464,a42d464,g_nSlvLeaves,/int,4,11,
+0b07b468,ac7b468,g_nSlvPlanes,/undefined4,4,6,Count of SPlanes (0x14 B entries).
+0b07b46c,ac7b46c,g_nSlvLeafFaces,/undefined4,4,10,Count of SLeafFaces (4 B entries).
 ffdff000,ff9ff000,ExceptionList,/void *32,4,196,
 ffdff004,ff9ff004,StackBase,/void *32,4,0,
 ffdff008,ff9ff008,StackLimit,/void *32,4,0,

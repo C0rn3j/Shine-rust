@@ -67,20 +67,52 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   `MergeVisPortals` perform leaf and coplanar portal merging; `0043aa40`
   `FindPortalSeparators` computes separating planes (`Max seperators`);
   `0043b090` `ReportPassageMemory` logs passage stats.
-- **LIGHT CLI & pipeline additions:** `004433f0` `ParseLightingOptions` adds
-  `-novertex`/`-novertexlighting`, `-nogrid`/`-nogridlighting`,
-  `-nostitching`, `-nofilter`, `-accuratefilter`, `-nobackfaceculling`,
-  `-tracelight` and `-radiosity <int>`. `004432a0` `BakeWorldLighting`
-  applies worldspawn `_color * ambient`, logs ambient and max light style,
-  and dispatches `TraceWorldGridPoints` (`0043e6c0`) and
-  `TraceSurfaceLightmap` (`0043fb10`). `004431d0`
-  `BakeWorldLighting_Secondary` additionally dispatches `VertexLighting`
-  and `MapModelsLighting`.
-- **Other additions:** Procedural tree code (`ProcTree/Branches.cpp`,
-  `00446ff0`), MD3 model loading (`CModelMD3::mfLoad`), Intel JPEG library
-  (`00444d50`), `00402330` `WriteDebugMapFile` (`worldspawn`, `notexture`),
-  and `00432550` `ExpandBrushesForDebug` (expands brush planes outward by
-  `16 * (|nx|+|ny|+|nz|)`, writes `expanded.map`, and aborts).
+- **LIGHT & new Volume Lighting (`VLIGHT`) pipeline:** `004433f0`
+  `ParseLightingOptions` adds `-novertex`/`-novertexlighting`,
+  `-nogrid`/`-nogridlighting`, `-nostitching`, `-nofilter`, `-accuratefilter`,
+  `-nobackfaceculling`, `-tracelight`, `-radiosity <int>`, `-vol*` (4-char
+  prefix) and `-new`. When `-vol*` or `-new` is passed with `+light` or
+  `+rad*`, `00435a60` `RunShineMapCompiler` routes the lighting stage to the
+  new **Volume Lighting** engine (`ShineMap - VLIGHT`, `00466100`
+  `CompileVolumeLighting`) instead of the v50 raytraced `CompileLighting`
+  (`004437f0`):
+  - `00465c00` `LoadVolumeLightPortals` reads the 4-field portal header and
+    hint state; `0045c400` `LinkVolumeLightSurfaces` builds facets;
+    `00463ea0`/`00464970`/`00465150` create object, surface/flare and sky
+    lights; `00463ce0` `RunVolumeLightingPasses` runs `FloodLight`
+    (`00463820`), `g_nRadiosityBounces` (`-radiosity <int>`) passes of
+    `SurfaceRadiosity` (`00463990`), `0045ea80` `StoreVolumeLightmaps`, and
+    `00463900` `DoForcedTraceLight` fallback to `TraceSurfaceLightmap`.
+  - Flag effects: `-nostitching` (`037a8bac`) skips the stitching helper in
+    `0045cf40` `CalcVisibleLightmapPixelArea`; `-nofilter` (`037a8bb0`) and
+    `-accuratefilter` (`037a8bb8`) control filtering in `0045ec40`
+    `FilterVolumeLightmapSample`; `-nobackfaceculling` (`037a8bb4`) disables
+    backface culling in `00461970`; `-tracelight` (`037a8bbc`) forces
+    `TraceSurfaceLightmap` in `00463900` and gates `0045f3d0`
+    `LightSurfaceWithVolume`.
+  - Legacy raytraced path: `004432a0` `BakeWorldLighting` applies
+    worldspawn `_color * ambient`, logs ambient and max light style, and
+    dispatches `TraceWorldGridPoints` (`0043e6c0`) and `TraceSurfaceLightmap`
+    (`0043fb10`). `004431d0` `BakeWorldLighting_Secondary` (called by
+    `CompileVolumeLighting`) dispatches `VertexLighting` and
+    `MapModelsLighting`.
+- **BSP `-showseams` flag:** `00434ce0` `ParseBspOptions` adds `-showseams`
+  (`01e022e4`), printing `"Showing seams on terrain."` and read in
+  `00437cc0` `SetTerrainTextures`.
+- **Other additions:** Procedural trees are parsed as a `Tree`
+  `ClientEffect` in Effector files (`0044d590` `ParseClientEffect`,
+  `0044d040` `ParseTreeClientEffect`, `00446ff0` `BuildProcTreeBranches`
+  from `ProcTree/Branches.cpp`). `CModelMD3::mfLoad` (`004504c0`,
+  `Md3Model.cpp`) is linked in with zero callers (dead code). JPEG decoding
+  (`00444d50` `CImageJpeg::CImageJpeg_DecodeBuffer`, called by `00444b50`
+  `DecodeImageBuffer`) switched to Intel JPEG Library (`ijl15.dll`:
+  `ijlInit`/`ijlRead`/`ijlFree`). Debug helpers: `00402330`
+  `WriteDebugMapFile` (`worldspawn`, `notexture`) and `00432550`
+  `ExpandBrushesForDebug` (expands brush planes outward by
+  `16 * (|nx|+|ny|+|nz|)`, writes `expanded.map`, and aborts). Also linked in
+  is skeletal animation / `SMA` file loading (`004554f0`–`004595d0`:
+  `MAHeader`, `MAActions`, `MABones`, `MAKeyFrames`, `MABoneNames`,
+  `MAParams`, `MAAliases`, `MAAliasGroups`).
 
 ## Rust CLI
 
