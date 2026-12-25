@@ -30,7 +30,7 @@ fn linked_and_standalone_flares() {
         &room,
         Some(&dir),
         Stages {
-            vis: Some((false, false)),
+            vis: Some(Default::default()),
             light: Some(Default::default()),
         },
     )

@@ -54,12 +54,25 @@ struct Scene<'a> {
     world: &'a World,
     sources: Sources,
     no_trace: bool,
-    pending: Vec<(usize, Point, Point)>,
     detail: Vec<Facet>,
     leaf_facets: Vec<Vec<usize>>,
     patch_links: usize,
     origins: Vec<Point>,
+}
+
+// Each worker has a private traversal stack and patch exclusion. The scene
+// is immutable once the emitters and patch facets have been collected.
+struct Tracer<'a> {
+    scene: &'a Scene<'a>,
+    pending: Vec<(usize, Point, Point)>,
     excluded: Option<usize>,
+}
+
+impl<'a> std::ops::Deref for Tracer<'a> {
+    type Target = Scene<'a>;
+    fn deref(&self) -> &Self::Target {
+        self.scene
+    }
 }
 
 // Opaque detail brushes never split the BSP. Index their convex faces by
@@ -135,13 +148,23 @@ impl Scene<'_> {
         Ok(())
     }
 
+    fn tracer(&self, excluded: Option<usize>) -> Tracer<'_> {
+        Tracer {
+            scene: self,
+            pending: Vec::new(),
+            excluded,
+        }
+    }
+}
+
+impl Tracer<'_> {
     // 004399d0, 00439a90. A point on a split belongs to both sides.
     // A ray in the tolerance band goes to the front child first.
     fn trace(&mut self, start: Point, end: Point, point: bool) -> Option<Point> {
         self.pending.clear();
         self.pending.push((0, start, end));
         while let Some((id, a, b)) = self.pending.pop() {
-            match &self.world.nodes[id] {
+            match &self.scene.world.nodes[id] {
                 Node::Leaf(leaf) => {
                     if leaf.cluster.is_none() {
                         return Some(a);
@@ -273,6 +296,7 @@ pub enum Sampling {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct LightOptions {
+    pub workers: crate::Workers,
     pub sampling: Sampling,
     pub no_trace: bool,
     pub border: bool,
@@ -281,6 +305,7 @@ pub struct LightOptions {
 impl From<(bool, bool)> for LightOptions {
     fn from((wide, no_trace): (bool, bool)) -> Self {
         Self {
+            workers: Default::default(),
             sampling: if wide {
                 Sampling::ExtraWide
             } else {
@@ -351,12 +376,10 @@ pub(crate) fn bake_with_materials(
         world: &level.world,
         sources: Sources::new(entities, &level.world)?,
         no_trace: options.no_trace,
-        pending: Vec::new(),
         detail: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],
         patch_links: 0,
         origins,
-        excluded: None,
     };
     scene.index_detail(level, &entities[0])?;
     let mut atlas = atlas::Atlas::allocate(
@@ -367,8 +390,8 @@ pub(crate) fn bake_with_materials(
         &mut vertices,
         materials,
     )?;
-    let grid = scene.grid(model)?;
-    atlas.render(&mut scene, &mut surfaces, &vertices, options)?;
+    let grid = scene.grid(model, options.workers)?;
+    atlas.render(&scene, &mut surfaces, &vertices, options)?;
     entries.retain(|e| {
         !matches!(
             e.0,

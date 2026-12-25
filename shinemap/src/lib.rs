@@ -10,3 +10,5 @@ mod smd_pose;
 #[path = "../../shared/spck.rs"]
 pub mod spck;
 pub mod vis;
+mod workers;
+pub use workers::Workers;

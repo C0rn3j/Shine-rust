@@ -1,0 +1,83 @@
+//! Bounded parallel work with deterministic, ordered output.
+use std::{sync::mpsc::sync_channel, thread};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Workers(u8);
+
+impl Default for Workers {
+    fn default() -> Self {
+        Self(1)
+    }
+}
+
+impl Workers {
+    pub fn new(count: usize) -> Result<Self, String> {
+        if !(1..=16).contains(&count) {
+            return Err("expected -threads count from 1 to 16".into());
+        }
+        Ok(Self(count as u8))
+    }
+
+    // Each worker owns at most one unpublished result. Dropping receivers
+    // on an error wakes blocked senders before the scope joins the workers.
+    pub(crate) fn ordered<T: Send>(
+        self,
+        count: usize,
+        compute: impl Fn(usize) -> Result<T, String> + Sync,
+        mut publish: impl FnMut(usize, T) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let n = usize::from(self.0).min(count);
+        if n < 2 {
+            for i in 0..count {
+                publish(i, compute(i)?)?;
+            }
+            return Ok(());
+        }
+        thread::scope(|scope| {
+            let mut receivers = Vec::with_capacity(n);
+            for worker in 0..n {
+                let (send, recv) = sync_channel(0);
+                let compute = &compute;
+                thread::Builder::new()
+                    .spawn_scoped(scope, move || {
+                        for i in (worker..count).step_by(n) {
+                            if send.send(compute(i)).is_err() {
+                                break;
+                            }
+                        }
+                    })
+                    .map_err(|e| format!("cannot start compiler worker: {e}"))?;
+                receivers.push(recv);
+            }
+            for i in 0..count {
+                let result = receivers[i % n]
+                    .recv()
+                    .map_err(|_| "compiler worker stopped")??;
+                publish(i, result)?;
+            }
+            Ok(())
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn stops_on_first_ordered_error() {
+        let mut seen = Vec::new();
+        let err = Workers::new(4)
+            .unwrap()
+            .ordered(
+                100,
+                |i| if i >= 6 { Err(i.to_string()) } else { Ok(i) },
+                |_, i| {
+                    seen.push(i);
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+        assert_eq!(err, "6");
+        assert_eq!(seen, [0, 1, 2, 3, 4, 5]);
+    }
+}

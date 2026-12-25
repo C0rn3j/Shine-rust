@@ -319,73 +319,151 @@ impl Atlas {
 
     pub fn render(
         &mut self,
-        scene: &mut Scene<'_>,
+        scene: &Scene<'_>,
         surfaces: &mut [u8],
         vertices: &[u8],
         options: LightOptions,
     ) -> Result<(), String> {
-        let extra = options.sampling != Sampling::Normal;
-        let styles: Vec<_> = scene.sources.styles.keys().copied().collect();
-        for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
-            let [page, x, y, w, h] = [44, 48, 52, 56, 60].map(|i| word(s, i) as usize);
-            if page == u32::MAX as usize {
-                continue;
-            }
-            let translation = scene.origins[index];
-            scene.excluded = Some(index);
-            let positions = if word(s, 8) == 2 {
-                let mesh = Mesh::from_disk(s, &vertices[span(s, vertices)?], 20.)?;
-                if (w, h) != (mesh.columns.len(), mesh.rows.len()) {
-                    return Err("patch lightmap size mismatch".into());
+        // Workers only read surface records. Defer updating their style
+        // spans so no worker needs to hold a lock or copy the surface table.
+        let inputs = surfaces.as_chunks::<136>().0;
+        let mut spans = Vec::new();
+        options.workers.ordered(
+            inputs.len(),
+            |index| {
+                let s = &inputs[index];
+                if word(s, 44) == u32::MAX {
+                    return Ok(Vec::new());
                 }
-                mesh.samples(extra)
-                    .into_iter()
-                    .map(|(p, n)| {
-                        // BuildOrthonormalBasis, 0044f600.
-                        let seed = [n[2], -n[0], n[1]];
-                        let u = normalized(sub(seed, scale(n, dot(seed, n))));
-                        let v = cross(u, n);
-                        scene.sample(add(add(p, n), translation), u, v, n)
-                    })
-                    .collect()
-            } else {
-                scene.samples(s, translation, w, h, extra)
-            };
-            for &style in &styles {
-                let mut colors = Vec::with_capacity(positions.len());
-                for &p in &positions {
-                    let mut color = BLACK;
-                    if let Some((p, n)) = p {
-                        color = scene.sources.ambient;
-                        scene.contributions(p, Some(n), style, |_, c| color = add(color, c));
+                scene
+                    .tracer(Some(index))
+                    .bake_surface(index, s, vertices, options)
+            },
+            |index, rects| {
+                let page = word(&inputs[index], 44) as usize;
+                let first = self.styles.len() / 24;
+                for Rect {
+                    style,
+                    x,
+                    y,
+                    w,
+                    h,
+                    pixels,
+                } in rects
+                {
+                    if style == 0 {
+                        for (j, row) in pixels.chunks_exact(w * 3).enumerate() {
+                            let start = page * PAGE + ((y + j) * SIZE + x) * 3;
+                            self.pages[start..start + row.len()].copy_from_slice(row);
+                        }
+                        continue;
                     }
-                    colors.push(color);
+                    if self.styles.len() + 24 > 32 << 20
+                        || self.data.len() + pixels.len() > 32 << 20
+                    {
+                        return Err("light style lump exceeds runtime limit".into());
+                    }
+                    for v in [style, x, y, w, h, self.data.len()] {
+                        self.styles.extend((v as i32).to_le_bytes());
+                    }
+                    self.data.extend(pixels);
                 }
-                filter(&mut colors, &positions, w, h, options.sampling);
-                if style == 0 {
-                    for j in 0..h {
-                        let start = page * PAGE + ((y + j) * SIZE + x) * 3;
-                        for i in 0..w {
-                            let at = start + i * 3;
-                            let rgb = if options.border
-                                && (i == 0 || j == 0 || i + 1 == w || j + 1 == h)
-                            {
+                let count = self.styles.len() / 24 - first;
+                if count > 0 {
+                    spans.push((index, first, count));
+                }
+                Ok(())
+            },
+        )?;
+        for (index, first, count) in spans {
+            let s = &mut surfaces[index * 136..][..136];
+            put(s, 112, count as u32);
+            put(s, 116, first as u32);
+        }
+        Ok(())
+    }
+}
+
+struct Rect {
+    style: usize,
+    x: usize,
+    y: usize,
+    w: usize,
+    h: usize,
+    pixels: Vec<u8>,
+}
+
+impl Tracer<'_> {
+    fn bake_surface(
+        &mut self,
+        index: usize,
+        s: &[u8],
+        vertices: &[u8],
+        options: LightOptions,
+    ) -> Result<Vec<Rect>, String> {
+        let extra = options.sampling != Sampling::Normal;
+        let [x, y, w, h] = [48, 52, 56, 60].map(|i| word(s, i) as usize);
+        let scene = self.scene;
+        let translation = scene.origins[index];
+        let positions = if word(s, 8) == 2 {
+            let mesh = Mesh::from_disk(s, &vertices[span(s, vertices)?], 20.)?;
+            if (w, h) != (mesh.columns.len(), mesh.rows.len()) {
+                return Err("patch lightmap size mismatch".into());
+            }
+            mesh.samples(extra)
+                .into_iter()
+                .map(|(p, n)| {
+                    // BuildOrthonormalBasis, 0044f600.
+                    let seed = [n[2], -n[0], n[1]];
+                    let u = normalized(sub(seed, scale(n, dot(seed, n))));
+                    let v = cross(u, n);
+                    self.sample(add(add(p, n), translation), u, v, n)
+                })
+                .collect()
+        } else {
+            self.samples(s, translation, w, h, extra)
+        };
+        let mut rects = Vec::new();
+        for &style in scene.sources.styles.keys() {
+            let mut colors = Vec::with_capacity(positions.len());
+            for &p in &positions {
+                let mut color = BLACK;
+                if let Some((p, n)) = p {
+                    color = scene.sources.ambient;
+                    self.contributions(p, Some(n), style, |_, c| color = add(color, c));
+                }
+                colors.push(color);
+            }
+            filter(&mut colors, &positions, w, h, options.sampling);
+            if style == 0 {
+                let mut pixels = Vec::with_capacity(w * h * 3);
+                for j in 0..h {
+                    for i in 0..w {
+                        let rgb =
+                            if options.border && (i == 0 || j == 0 || i + 1 == w || j + 1 == h) {
                                 [255, 0, 0]
                             } else {
                                 lightmap_rgb(colors[j * w + i])
                             };
-                            self.pages[at..at + 3].copy_from_slice(&rgb);
-                        }
+                        pixels.extend(rgb);
                     }
-                } else {
-                    self.write_style(s, style, &colors[..w * h])?;
                 }
+                rects.push(Rect {
+                    style,
+                    x,
+                    y,
+                    w,
+                    h,
+                    pixels,
+                });
+            } else if let Some(rect) = Self::style_rect(s, style, &colors[..w * h]) {
+                rects.push(rect);
             }
         }
-        Ok(())
+        Ok(rects)
     }
 
-    fn write_style(&mut self, s: &mut [u8], style: usize, colors: &[Point]) -> Result<(), String> {
+    fn style_rect(s: &[u8], style: usize, colors: &[Point]) -> Option<Rect> {
         let [x, y, w, h] = [48, 52, 56, 60].map(|i| word(s, i) as usize);
         let (mut left, mut top, mut right, mut bottom) = (w, h, 0, 0);
         for (i, &c) in colors.iter().enumerate() {
@@ -397,38 +475,26 @@ impl Atlas {
             }
         }
         if right == 0 {
-            return Ok(());
+            return None;
         }
-        let count = word(s, 112);
-        if count == 0 {
-            put(s, 116, (self.styles.len() / 24) as u32);
-        }
-        put(s, 112, count + 1);
-        if self.styles.len() + 24 > 32 << 20
-            || self.data.len() + 3 * (right - left) * (bottom - top) > 32 << 20
-        {
-            return Err("light style lump exceeds runtime limit".into());
-        }
-        for v in [
-            style,
-            x + left,
-            y + top,
-            right - left,
-            bottom - top,
-            self.data.len(),
-        ] {
-            self.styles.extend((v as i32).to_le_bytes());
-        }
+        let mut pixels = Vec::with_capacity(3 * (right - left) * (bottom - top));
         for j in top..bottom {
             for c in &colors[j * w + left..j * w + right] {
-                self.data.extend(lightmap_rgb(*c));
+                pixels.extend(lightmap_rgb(*c));
             }
         }
-        Ok(())
+        Some(Rect {
+            style,
+            x: x + left,
+            y: y + top,
+            w: right - left,
+            h: bottom - top,
+            pixels,
+        })
     }
 }
 
-impl Scene<'_> {
+impl Tracer<'_> {
     fn sample(&mut self, p: Point, u: Point, v: Point, n: Point) -> Option<(Point, Point)> {
         let offsets = [
             (0, 0),

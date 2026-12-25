@@ -26,6 +26,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
+  -threads N                  After +vis or +light, select 1–16 workers (default 1)
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
 Collision exports are not playable. All output paths must be new.
@@ -165,18 +166,16 @@ fn update_vis(
     base: &Path,
     output: &Path,
     portals: &Path,
-    fast: bool,
-    no_sort: bool,
+    options: shinemap::vis::VisOptions,
     lighting: Option<shinemap::light::LightOptions>,
     textures: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_file(base, slv::FILE_LIMIT)?;
     let text = read_file(portals, MAP_LIMIT)?;
-    let vis = slv::update_visibility(
+    let vis = slv::update_visibility_with_options(
         &bytes,
         std::str::from_utf8(&text).map_err(|_| "invalid portal text")?,
-        fast,
-        no_sort,
+        options,
     )?;
     if let Some(options) = lighting {
         write_new(output, &slv::relight_with_options(&vis, options, textures)?)
@@ -354,7 +353,7 @@ fn main() -> ExitCode {
                 let mut stages = slv::Stages::default();
                 for pass in rest {
                     match *pass {
-                        Pass::Vis { fast, no_sort } => stages.vis = Some((fast, no_sort)),
+                        Pass::Vis(options) => stages.vis = Some(options),
                         Pass::Light(options) => stages.light = Some(options),
                         Pass::Bsp { .. } => unreachable!(),
                     }
@@ -377,7 +376,7 @@ fn main() -> ExitCode {
                     dir.as_deref().map(Path::new),
                 ));
             }
-            ([Pass::Vis { fast, no_sort }, rest @ ..], None, Some((base, out)), dir)
+            ([Pass::Vis(options), rest @ ..], None, Some((base, out)), dir)
                 if dir.is_none() || !rest.is_empty() =>
             {
                 let lighting = match rest {
@@ -389,8 +388,7 @@ fn main() -> ExitCode {
                     Path::new(&base),
                     Path::new(&out),
                     &plan.map,
-                    *fast,
-                    *no_sort,
+                    *options,
                     lighting,
                     dir.as_deref().map(Path::new),
                 ));

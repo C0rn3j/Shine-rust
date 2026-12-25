@@ -1,11 +1,12 @@
 use shinemap::light::{LightOptions, Sampling};
+use shinemap::{Workers, vis::VisOptions};
 use std::{ffi::OsString, path::PathBuf};
 
 // Declaration order is execution order in RunShineMapCompiler (00433470).
 #[derive(Debug, PartialEq, Eq)]
 pub enum Pass {
     Bsp { only_objects: bool },
-    Vis { fast: bool, no_sort: bool },
+    Vis(VisOptions),
     Light(LightOptions),
 }
 
@@ -18,7 +19,8 @@ impl CompilePlan {
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self, String> {
         let mut passes = Vec::new();
         let mut map = None;
-        for arg in args {
+        let mut args = args.into_iter();
+        while let Some(arg) = args.next() {
             if map.is_some() {
                 return Err("expected exactly one map argument at the end".into());
             }
@@ -27,18 +29,28 @@ impl CompilePlan {
                 Some("+bsp") => Pass::Bsp {
                     only_objects: false,
                 },
-                Some("+vis") => Pass::Vis {
-                    fast: false,
-                    no_sort: false,
-                },
+                Some("+vis") => Pass::Vis(VisOptions::default()),
                 Some("+light") => Pass::Light(LightOptions::default()),
                 Some("") => return Err("empty map name".into()),
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
                 Some(s) if s.starts_with('-') => {
                     match (passes.last_mut(), s) {
                         (Some(Pass::Bsp { only_objects }), "-onlyobjs") => *only_objects = true,
-                        (Some(Pass::Vis { fast, .. }), "-fast") => *fast = true,
-                        (Some(Pass::Vis { no_sort, .. }), "-nosort") => *no_sort = true,
+                        (Some(Pass::Vis(o)), "-fast") => o.fast = true,
+                        (Some(Pass::Vis(o)), "-nosort") => o.no_sort = true,
+                        (
+                            Some(
+                                Pass::Vis(VisOptions { workers, .. })
+                                | Pass::Light(LightOptions { workers, .. }),
+                            ),
+                            "-threads",
+                        ) => {
+                            let count = args
+                                .next()
+                                .and_then(|v| v.to_str()?.parse().ok())
+                                .ok_or("missing or invalid -threads count")?;
+                            *workers = Workers::new(count)?;
+                        }
                         (Some(Pass::Light(o)), "-extra") => {
                             if o.sampling == Sampling::Normal {
                                 o.sampling = Sampling::Extra
@@ -69,7 +81,7 @@ impl CompilePlan {
         }
         passes.sort_by_key(|pass| match pass {
             Pass::Bsp { .. } => 0,
-            Pass::Vis { .. } => 1,
+            Pass::Vis(_) => 1,
             Pass::Light(_) => 2,
         });
         Ok(Self {
@@ -92,7 +104,11 @@ mod tests {
                 "-extra",
                 "-border",
                 "-notrace",
+                "-threads",
+                "4",
                 "+vis",
+                "-threads",
+                "2",
                 "-FAST",
                 "-nosort",
                 "+bsp",
@@ -107,11 +123,13 @@ mod tests {
             plan.passes,
             [
                 Pass::Bsp { only_objects: true },
-                Pass::Vis {
+                Pass::Vis(VisOptions {
+                    workers: Workers::new(2).unwrap(),
                     fast: true,
                     no_sort: true
-                },
+                }),
                 Pass::Light(LightOptions {
+                    workers: Workers::new(4).unwrap(),
                     sampling: Sampling::ExtraWide,
                     border: true,
                     no_trace: true
@@ -123,13 +141,7 @@ mod tests {
     #[test]
     fn standalone_vis_does_not_schedule_bsp() {
         let plan = CompilePlan::parse(["+vis", "enter"].map(OsString::from)).unwrap();
-        assert_eq!(
-            plan.passes,
-            [Pass::Vis {
-                fast: false,
-                no_sort: false
-            }]
-        );
+        assert_eq!(plan.passes, [Pass::Vis(VisOptions::default())]);
     }
 
     #[test]
@@ -143,6 +155,9 @@ mod tests {
             "+bsp +BSP map",
             "+light map extra",
             "-fast +vis map",
+            "+light -threads 0 map",
+            "+vis -threads 17 map",
+            "+light -threads map",
         ] {
             assert!(
                 CompilePlan::parse(args.split_whitespace().map(OsString::from)).is_err(),

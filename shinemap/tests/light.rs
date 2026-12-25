@@ -223,6 +223,56 @@ fn canopy() -> shinemap::map::Patch<'static> {
     }
 }
 
+#[test]
+fn parallel_grid_and_patch_styles_match_serial_archive() {
+    let mut e = room(
+        br#"{ classname light origin "80 80 120" light 40 }
+        { classname light origin "48 48 120" light 80 style 3 }
+        { classname light origin "96 96 100" light 10 style 4 }"#,
+    );
+    e[0].patches.push(canopy());
+    // More than one grid batch, plus independently baked style rectangles.
+    for face in e[0].brushes.iter_mut().flatten() {
+        for p in &mut face.points {
+            *p = p.map(|x| 80. + (x - 80.) * 4.);
+        }
+    }
+    let build = |n| {
+        let workers = shinemap::Workers::new(n).unwrap();
+        let options = shinemap::light::LightOptions {
+            workers,
+            sampling: shinemap::light::Sampling::ExtraWide,
+            ..Default::default()
+        };
+        compile_world(
+            &e,
+            None,
+            Stages {
+                vis: Some(shinemap::vis::VisOptions {
+                    workers,
+                    ..Default::default()
+                }),
+                light: Some(options),
+            },
+        )
+        .unwrap()
+    };
+    let serial = build(1);
+    let archive = ResourceArchive::parse(&serial).unwrap();
+    assert!(
+        archive
+            .read(b"SGridPoints", 1 << 20)
+            .unwrap()
+            .unwrap()
+            .len()
+            > 128 * 8
+    );
+    assert!(archive.find(b"SLStyles").is_some());
+    for n in [2, 4, 16] {
+        assert!(serial == build(n), "archive changed with {n} workers");
+    }
+}
+
 fn patch_surface(l: &Lumps) -> &[u8] {
     l["SSurfaces"]
         .as_chunks::<136>()

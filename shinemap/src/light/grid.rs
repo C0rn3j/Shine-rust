@@ -1,6 +1,6 @@
 use super::*;
 
-impl Scene<'_> {
+impl Tracer<'_> {
     // 0043ca32: move solid samples to the first open corner of an
     // expanding cube. A completely buried sample stays all zero.
     fn grid_position(&mut self, p: Point) -> Option<Point> {
@@ -17,8 +17,10 @@ impl Scene<'_> {
         }
         None
     }
+}
 
-    pub(super) fn grid(&mut self, model: &[u8]) -> Result<Vec<u8>, String> {
+impl Scene<'_> {
+    pub(super) fn grid(&self, model: &[u8], workers: crate::Workers) -> Result<Vec<u8>, String> {
         // 0043d0e0 uses disk bounds directly. Match the runtime's one-unit
         // expansion (200123b0, 2000fca0) so boundary maps pass its size check.
         let min = vector(model, 0);
@@ -44,36 +46,49 @@ impl Scene<'_> {
                 .ok_or("light grid exceeds 16 MiB")?;
         }
         let mut bytes = Vec::with_capacity(count * 8);
-        let mut lights = Vec::new();
-        for index in 0..count {
-            let xyz = [
-                index % dims[0],
-                index / dims[0] % dims[1],
-                index / dims[0] / dims[1],
-            ];
-            let p = from_fn(|i| origin[i] + xyz[i] as f64 * step[i]);
-            let Some(p) = self.grid_position(p) else {
-                bytes.extend([0; 8]);
-                continue;
-            };
-            lights.clear();
-            let mut sum = BLACK;
-            self.contributions(p, None, 0, |dir, color| {
-                sum = add(sum, scale(dir, length(color)));
-                lights.push((dir, color));
-            });
-            let direction = normalized(sum);
-            let mut ambient = self.sources.ambient;
-            let mut direct = BLACK;
-            for &(dir, color) in &lights {
-                let weight = dot(direction, dir).max(0.);
-                direct = add(direct, scale(color, weight));
-                ambient = add(ambient, scale(color, 0.25 * (1. - weight)));
-            }
-            bytes.extend(rgb(add(ambient, scale(direct, 0.25))));
-            bytes.extend(rgb(direct));
-            bytes.extend(angles(normalized(direction)));
-        }
+        const BATCH: usize = 128;
+        workers.ordered(
+            count.div_ceil(BATCH),
+            |batch| {
+                let mut tracer = self.tracer(None);
+                let mut bytes = Vec::with_capacity(BATCH * 8);
+                let mut lights = Vec::new();
+                for index in batch * BATCH..((batch + 1) * BATCH).min(count) {
+                    let xyz = [
+                        index % dims[0],
+                        index / dims[0] % dims[1],
+                        index / dims[0] / dims[1],
+                    ];
+                    let p = from_fn(|i| origin[i] + xyz[i] as f64 * step[i]);
+                    let Some(p) = tracer.grid_position(p) else {
+                        bytes.extend([0; 8]);
+                        continue;
+                    };
+                    lights.clear();
+                    let mut sum = BLACK;
+                    tracer.contributions(p, None, 0, |dir, color| {
+                        sum = add(sum, scale(dir, length(color)));
+                        lights.push((dir, color));
+                    });
+                    let direction = normalized(sum);
+                    let mut ambient = self.sources.ambient;
+                    let mut direct = BLACK;
+                    for &(dir, color) in &lights {
+                        let weight = dot(direction, dir).max(0.);
+                        direct = add(direct, scale(color, weight));
+                        ambient = add(ambient, scale(color, 0.25 * (1. - weight)));
+                    }
+                    bytes.extend(rgb(add(ambient, scale(direct, 0.25))));
+                    bytes.extend(rgb(direct));
+                    bytes.extend(angles(normalized(direction)));
+                }
+                Ok(bytes)
+            },
+            |_, chunk| {
+                bytes.extend(chunk);
+                Ok(())
+            },
+        )?;
         Ok(bytes)
     }
 }

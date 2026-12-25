@@ -28,6 +28,17 @@ fn clipping_blocks_offset_doorway_but_keeps_hearability() {
         let fast = compile(&corridor(64), 4, true, no_sort).unwrap();
         assert_eq!(&fast[36..], &[15; 8]);
         assert_eq!(compile(&corridor(0), 4, false, no_sort).unwrap(), fast);
+        for (fast, expected) in [(true, &fast), (false, &full)] {
+            let options = shinemap::vis::VisOptions {
+                fast,
+                no_sort,
+                workers: shinemap::Workers::new(4).unwrap(),
+            };
+            assert_eq!(
+                shinemap::vis::compile_with_options(&corridor(64), 4, options).unwrap(),
+                *expected
+            );
+        }
     }
 }
 
@@ -87,7 +98,7 @@ fn standalone_and_combined_cli_match() {
     run(&["--output", "base.slv", "+bsp", map]);
     run(&["--export-portals", map, "test.spt"]);
     run(&[
-        "--from", "base.slv", "--output", "vis.slv", "+vis", "-nosort", "test.spt",
+        "--from", "base.slv", "--output", "vis.slv", "+vis", "-nosort", "-threads", "2", "test.spt",
     ]);
     run(&["--output", "both.slv", "+bsp", "+vis", "-fast", map]);
     assert_eq!(

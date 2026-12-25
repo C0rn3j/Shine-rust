@@ -103,8 +103,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
 - [x] Bake grid samples and load a lit room in both ShineNative renderers.
 - [ ] Verify the resulting lighting lumps in the original game.
-- [ ] Establish a single-worker baseline before parallelizing VIS/LIGHT;
-  compare deterministic output across worker counts and check rounding differences.
+- [x] Compare serial and parallel VIS/LIGHT archives, including patch lighting,
+  switched styles and grid batches at 1, 2, 4 and 16 workers.
 
 ## 6. TrenchBroom integration (can overlap milestone 2)
 

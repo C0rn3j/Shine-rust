@@ -6,6 +6,13 @@ const EPS: f64 = 0.1;
 const LIMIT: usize = 4 * 1024 * 1024;
 const MAX_CLUSTERS: usize = 32768;
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VisOptions {
+    pub fast: bool,
+    pub no_sort: bool,
+    pub workers: crate::Workers,
+}
+
 #[derive(Clone, Default)]
 struct Bits(Vec<u64>);
 impl Bits {
@@ -261,8 +268,23 @@ impl Graph {
         Ok(visible)
     }
 
-    fn visibility(&self, fast: bool, no_sort: bool) -> Result<Vec<Bits>, String> {
-        let mut rows: Vec<_> = self.portals.iter().map(|p| self.reachable(p)).collect();
+    fn visibility(
+        &self,
+        VisOptions {
+            fast,
+            no_sort,
+            workers,
+        }: VisOptions,
+    ) -> Result<Vec<Bits>, String> {
+        let mut rows = Vec::with_capacity(self.portals.len());
+        workers.ordered(
+            self.portals.len(),
+            |i| Ok(self.reachable(&self.portals[i])),
+            |_, row| {
+                rows.push(row);
+                Ok(())
+            },
+        )?;
         if !fast {
             let mut order: Vec<_> = (0..rows.len()).collect();
             if !no_sort {
@@ -275,19 +297,27 @@ impl Graph {
             }
         }
         let mut pvs = Vec::new();
-        for (cluster, out) in self.outgoing.iter().enumerate() {
-            let mut bits = Bits::new(self.outgoing.len());
-            bits.set(cluster);
-            let mut portals = Bits::new(self.portals.len());
-            for &id in out {
-                portals.union(&rows[id]);
-                portals.set(id);
-            }
-            for id in portals.members() {
-                bits.set(self.portals[id].to);
-            }
-            pvs.push(bits);
-        }
+        workers.ordered(
+            self.outgoing.len(),
+            |cluster| {
+                let out = &self.outgoing[cluster];
+                let mut bits = Bits::new(self.outgoing.len());
+                bits.set(cluster);
+                let mut portals = Bits::new(self.portals.len());
+                for &id in out {
+                    portals.union(&rows[id]);
+                    portals.set(id);
+                }
+                for id in portals.members() {
+                    bits.set(self.portals[id].to);
+                }
+                Ok(bits)
+            },
+            |_, bits| {
+                pvs.push(bits);
+                Ok(())
+            },
+        )?;
         Ok(pvs)
     }
 }
@@ -376,38 +406,58 @@ fn compress_row(out: &mut Vec<u8>, bits: &Bits, count: usize) {
     }
 }
 
-fn encode(pvs: &[Bits]) -> Result<Vec<u8>, String> {
+fn encode(pvs: &[Bits], workers: crate::Workers) -> Result<Vec<u8>, String> {
     let n = pvs.len();
     let mut out = (n as u32).to_le_bytes().to_vec();
     out.resize(4 + 8 * n, 0);
-    for kind in 0..2 {
-        for (i, row) in pvs.iter().enumerate() {
-            let pos = 4 + 8 * i + 4 * kind;
-            let offset = out.len() as u32;
-            out[pos..pos + 4].copy_from_slice(&offset.to_le_bytes());
-            if kind == 0 {
-                compress_row(&mut out, row, n);
-            } else {
-                let mut phs = Bits::new(n);
-                for j in row.members() {
-                    phs.union(&pvs[j]);
-                }
-                compress_row(&mut out, &phs, n);
-            }
-            if out.len() > LIMIT {
-                return Err("SVisibility exceeds 4 MiB".into());
-            }
+    let mut append = |pos: usize, row: &Bits| {
+        let offset = out.len() as u32;
+        out[pos..pos + 4].copy_from_slice(&offset.to_le_bytes());
+        compress_row(&mut out, row, n);
+        if out.len() > LIMIT {
+            return Err("SVisibility exceeds 4 MiB".to_owned());
         }
+        Ok(())
+    };
+    for (i, row) in pvs.iter().enumerate() {
+        append(4 + 8 * i, row)?;
     }
+    workers.ordered(
+        n,
+        |i| {
+            let mut phs = Bits::new(n);
+            for j in pvs[i].members() {
+                phs.union(&pvs[j]);
+            }
+            Ok(phs)
+        },
+        |i, phs| append(8 + 8 * i, &phs),
+    )?;
     Ok(out)
 }
 
 pub fn compile(text: &str, clusters: usize, fast: bool, no_sort: bool) -> Result<Vec<u8>, String> {
+    compile_with_options(
+        text,
+        clusters,
+        VisOptions {
+            fast,
+            no_sort,
+            ..Default::default()
+        },
+    )
+}
+
+pub fn compile_with_options(
+    text: &str,
+    clusters: usize,
+    options: VisOptions,
+) -> Result<Vec<u8>, String> {
     let graph = Graph::parse(text)?;
     if graph.outgoing.len() != clusters {
         return Err("portal and BSP cluster counts differ".into());
     }
-    encode(&graph.visibility(fast, no_sort)?)
+    encode(&graph.visibility(options)?, options.workers)
 }
 
 #[cfg(test)]
@@ -465,7 +515,13 @@ mod tests {
                 assert!(bits.has(i));
                 pvs.push(bits);
             }
-            assert!(encode(&pvs).unwrap() == data, "{}", path.display());
+            for n in [1, 4] {
+                assert!(
+                    encode(&pvs, crate::Workers::new(n).unwrap()).unwrap() == data,
+                    "{}",
+                    path.display()
+                );
+            }
             files += 1;
             rows += n;
         }

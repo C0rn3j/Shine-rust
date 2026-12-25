@@ -97,7 +97,7 @@ fn check(name: &str, expected: u64) {
                 })
                 .collect::<String>()
                 .replace("80 80 80", "10 80 80");
-            stages.vis = Some((false, false));
+            stages.vis = Some(Default::default());
         }
         "rotate" => src = src.replace("0 0 0 0.5 0.5", "13 -7 33 0.5 0.5"),
         "lit" | "wide" | "point" | "extra" | "border" => {
@@ -105,8 +105,9 @@ fn check(name: &str, expected: u64) {
             src += &format!(
                 "{{\n\"classname\" \"light\"\n\"origin\" \"45 52 96\"\n\"light\" \"{intensity}\"\n\"_color\" \"1 .3 .12\"\n}}\n"
             );
-            stages.vis = (name != "point").then_some((false, false));
+            stages.vis = (name != "point").then(Default::default);
             stages.light = Some(LightOptions {
+                workers: Default::default(),
                 sampling: match name {
                     "wide" => Sampling::ExtraWide,
                     "extra" => Sampling::Extra,
@@ -145,6 +146,21 @@ fn check(name: &str, expected: u64) {
     let output =
         compile_world(&parse_map(src.as_bytes()).unwrap(), Some(&textures), stages).unwrap();
     compare(name, &output, expected);
+    if stages.light.is_some() || stages.vis.is_some() {
+        let workers = shinemap::Workers::new(4).unwrap();
+        if let Some(o) = &mut stages.light {
+            o.workers = workers;
+        }
+        if let Some(o) = &mut stages.vis {
+            o.workers = workers;
+        }
+        let parallel =
+            compile_world(&parse_map(src.as_bytes()).unwrap(), Some(&textures), stages).unwrap();
+        assert!(
+            output == parallel,
+            "{name}: output changed with four workers"
+        );
+    }
     if let Some(options) = stages.light {
         compare(
             name,

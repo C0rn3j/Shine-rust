@@ -21,7 +21,10 @@ fn compile(entities: &[Entity<'_>], light: Option<(bool, bool)>) -> Vec<u8> {
         entities,
         None,
         Stages {
-            vis: Some((true, false)),
+            vis: Some(shinemap::vis::VisOptions {
+                fast: true,
+                ..Default::default()
+            }),
             light: light.map(Into::into),
         },
     )

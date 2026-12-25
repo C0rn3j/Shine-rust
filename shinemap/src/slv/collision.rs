@@ -174,8 +174,7 @@ pub fn compile_bsp(entities: &[Entity<'_>], textures: Option<&Path>) -> Result<V
 
 #[derive(Default, Clone, Copy)]
 pub struct Stages {
-    /// (fast, no_sort)
-    pub vis: Option<(bool, bool)>,
+    pub vis: Option<crate::vis::VisOptions>,
     pub light: Option<crate::light::LightOptions>,
 }
 
@@ -267,8 +266,9 @@ fn compile(
         &entries.iter().find(|e| e.0 == "SObjects").unwrap().1,
         models,
     )?;
-    if let Some((fast, no_sort)) = stages.vis {
-        let data = crate::vis::compile(&level.portal_file()?, level.clusters, fast, no_sort)?;
+    if let Some(options) = stages.vis {
+        let data =
+            crate::vis::compile_with_options(&level.portal_file()?, level.clusters, options)?;
         entries.push(("SVisibility", data));
     }
     if let Some(options) = stages.light {

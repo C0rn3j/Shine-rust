@@ -27,6 +27,13 @@ filesystem operations. Use `--help` for the supported subset. The compiler
 requires explicit stages, rejects duplicate stages and misplaced options
 (exit 2), and reports compilation errors with exit 1.
 
+Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
+`+bsp +vis -threads 2 +light -threads 4 room.map`. VIS parallelizes portal
+reachability and PVS/PHS assembly. Exact portal flow stays serial because it
+uses earlier results to prune later searches. LIGHT distributes grid batches
+and surface sampling. Each worker has its own trace stack and excluded surface.
+The compiler writes results in input order, including switched light spans.
+
 `--check` reads one explicit file (up to 64 MiB) and counts entities, brushes,
 faces and patches. The [source parser](../shinemap/src/map.rs) preserves legacy
 bytes and accepts classic five-parameter faces with optional three-integer
@@ -945,8 +952,8 @@ from `Bin` with the stages above and each map stem, and retain the logs in
 `Data/Maps` on a second test run, with the export variable unset, to check
 every byte and report the first divergent lump and offset.
 
-Further differential tests should cover leaks, inline brushes, clipping at
+Further differential tests should cover leaks, multi-brush models, clipping at
 exact thresholds, filtering at page edges, end-to-end texture projection and x87
 rounding. Start with one worker: the original uses globals for the current
-style and excluded surface. For parallel Rust workers keep these local
-and assemble style spans in surface order.
+style and excluded surface. Rust texture-aware relighting of `esut`, `prayer`
+and `trial` produced byte-identical archives with one and four workers.

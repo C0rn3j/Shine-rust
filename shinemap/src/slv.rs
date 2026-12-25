@@ -258,6 +258,22 @@ pub fn update_visibility(
     fast: bool,
     no_sort: bool,
 ) -> Result<Vec<u8>, String> {
+    update_visibility_with_options(
+        bytes,
+        portals,
+        crate::vis::VisOptions {
+            fast,
+            no_sort,
+            ..Default::default()
+        },
+    )
+}
+
+pub fn update_visibility_with_options(
+    bytes: &[u8],
+    portals: &str,
+    options: crate::vis::VisOptions,
+) -> Result<Vec<u8>, String> {
     let archive = open(bytes)?;
     let leaves = lump(&archive, "SLeafs", 65536 * 48)?;
     let (records, tail) = leaves.as_chunks::<48>();
@@ -274,7 +290,7 @@ pub fn update_visibility(
     if ids.iter().copied().ne(0..ids.len()) {
         return Err("invalid BSP cluster sequence".into());
     }
-    let data = crate::vis::compile(portals, ids.len(), fast, no_sort)?;
+    let data = crate::vis::compile_with_options(portals, ids.len(), options)?;
     let name = b"SVisibility";
     let count = archive
         .entries()
