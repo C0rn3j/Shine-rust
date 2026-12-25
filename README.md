@@ -17,14 +17,14 @@
 
 Hired Team: Trial Gold (2001) is a game from my childhood - I didn't want it to be lost to the ether.
 
-https://github.com/C0rn3j/Shine-rust/releases/tag/v0.0.2
 
-This repo does two separate things:
- * It completely rebuilds the game in 64-bit via SDL3, OpenGL and Rust, for Windows and Linux
+This repo [provides](https://github.com/C0rn3j/Shine-rust/releases) multiple things:
+ * Completely rebuilt game in 64-bit via SDL3, OpenGL 1.1 and OpenGL 3.3 Core (shim) in Rust, for Windows, Linux and macOS
    * This is WIP at this point, not yet an authentic experience
- * It modifies the existing game by means of replacing `Shine.exe` in a 2.20 copy (latest patch) of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust
+ * Modified `Shine.exe` for the latest 2.20 patched copy of the game, which hooks into the C++ DLLs, and rewrites/patches portions of them in Rust to implement various fixes
    * There's also debug modes for replacing `RendOGL.dll` and optionally even `ShineEng.dll` fully in Rust, which is only useful for development
    * This is highly inadvisable to use for multiplayer due to severe security issues(*some* of which are patched out by this project), but it *does* work with it
+ * Rewritten [tooling](https://github.com/C0rn3j/Shine-rust/releases/tag/tools) for asset packing/unpacking and level editing
 
 The modified `Shine.exe`:
 * Removes the check which requires an optical drive with an inserted disc that contains a HTT.EXE file
