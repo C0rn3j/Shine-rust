@@ -3024,7 +3024,7 @@ fn translucent_depth_uses_view_and_moving_brush_transforms() {
         trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
         direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
         phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
-        waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0.,
+        waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0., train_time: 0., train_leg: None,
         damage: 0., damage_cooldown: 0.,
         portal_areas: None, portal_open: false };
     let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);

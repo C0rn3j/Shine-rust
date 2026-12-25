@@ -36,6 +36,17 @@ class ProjectileComparison(unittest.TestCase):
         r = tool["compare"](self.track, [a], .01, .01)
         self.assertEqual(r["first"], (b, None))
 
+    def test_contact_report_uses_dispatch_time_and_rebound(self):
+        a, b = self.track
+        hit = b._replace(tick=2, event="bounce", dt=.01, vel=(-4, 5, 6))
+        track = [a, b._replace(dt=.04), hit]
+        result = tool["compare"](track, track, .01, .01)
+        for side in ("original", "native"):
+            contact, = result["contacts"][side]
+            self.assertAlmostEqual(contact["seconds"], .05)
+            self.assertEqual(contact["velocity"], hit.vel)
+            self.assertEqual(contact["tick"], 2)
+
     def test_incomplete_or_wrong_rate(self):
         for dt, duration in ((.05, 2), (.025, .025)):
             with self.assertRaises(ValueError):

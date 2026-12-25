@@ -2425,8 +2425,11 @@ impl LoadedMap {
     }
 
     pub(super) fn step_trace_lifts(&mut self, time: f32, dt: f32) {
+        // The dedicated server has simulated 0.3 s at the first launch (1.1).
+        self.set_rotator_time(time - 0.8);
         let elapsed = (time - 1.2).clamp(0.0, dt);
-        if elapsed > 0.0 && !self.lifts.is_empty() {
+        let elapsed = if elapsed > dt - 1e-5 { dt } else { elapsed };
+        if elapsed > 1e-6 && !self.lifts.is_empty() {
             self.step_lifts(&mut [1e6; 3], &mut [0.0; 3], elapsed);
         }
     }
@@ -2452,6 +2455,9 @@ impl LoadedMap {
                 let prev_offset = lift.offset;
                 let prev_waypoint_idx = lift.waypoint_idx;
                 let prev_waypoint_wait = lift.waypoint_wait;
+                let prev_leg = lift.train_leg;
+                let now = lift.train_time;
+                lift.train_time += dt;
                 let old_translation = lift.translation();
                 let old_cur_max: [f32; 3] = std::array::from_fn(|i| prev_bounds_max[i] + prev_direction[i] * prev_offset);
                 let set_leg_from = |lift: &mut Lift| {
@@ -2488,7 +2494,8 @@ impl LoadedMap {
                 ];
                 if lift.waypoint_wait > 0.0 {
                     lift.waypoint_wait = (lift.waypoint_wait - dt).max(0.0);
-                    if lift.waypoint_wait == 0.0 {
+                    if lift.waypoint_wait < dt * 0.01 {
+                        lift.waypoint_wait = 0.0;
                         let prev_idx = lift.waypoint_idx;
                         let next_idx = (prev_idx + 1) % lift.waypoints.len();
                         teleported = lift.waypoints[next_idx].teleport;
@@ -2501,8 +2508,18 @@ impl LoadedMap {
                     }
                 } else {
                     let old = lift.offset;
+                    // StepMoverTowardTarget (10073870) schedules a final
+                    // tenth of a second only if integration left a residual.
+                    // Track the origin separately: accumulating displacement
+                    // from zero loses float rounding at the model origin.
+                    let (deadline, mut origin) = lift.train_leg.unwrap_or_else(|| {
+                        (now + (lift.distance - old) / lift.speed, lift.translation())
+                    });
+                    let elapsed = (dt - (lift.train_time - deadline).max(0.)).max(0.);
+                    for i in 0..3 { origin[i] += lift.direction[i] * lift.speed * elapsed; }
+                    lift.train_leg = Some((deadline, origin));
                     lift.offset = (old + lift.speed * dt).min(lift.distance);
-                    if lift.offset >= lift.distance {
+                    if lift.distance - lift.offset < lift.speed * dt * 0.01 {
                         let prev_idx = lift.waypoint_idx;
                         let dest_idx = (prev_idx + 1) % lift.waypoints.len();
                         let step_delta = [
@@ -2513,10 +2530,12 @@ impl LoadedMap {
                         lift.bounds_min = std::array::from_fn(|i| lift.bounds_min[i] + step_delta[i]);
                         lift.bounds_max = std::array::from_fn(|i| lift.bounds_max[i] + step_delta[i]);
                         lift.waypoint_idx = dest_idx;
+                        lift.train_leg = None;
                         let wait = lift.waypoints[dest_idx].wait;
                         if wait > 0.0 {
                             lift.offset = 0.0;
-                            lift.waypoint_wait = wait;
+                            let exact = (0..3).all(|i| origin[i] == lift.bounds_min[i] - lift.initial_bounds_min[i]);
+                            lift.waypoint_wait = wait + if exact { 0. } else { 0.1 };
                             if let Some(path) = &lift.sounds.sound_stop {
                                 sounds.one_shots.push((path.clone(), center));
                             }
@@ -2594,6 +2613,8 @@ impl LoadedMap {
                         lift.offset = prev_offset;
                         lift.waypoint_idx = prev_waypoint_idx;
                         lift.waypoint_wait = prev_waypoint_wait;
+                        lift.train_leg = prev_leg;
+                        lift.train_time = now;
                         if lift.damage > 0.0 && lift.damage_cooldown <= 0.0 {
                             lift.damage_cooldown = 0.5;
                             sounds.crush_damage = sounds.crush_damage.max(lift.damage.round() as i32);
@@ -3459,14 +3480,19 @@ impl LoadedMap {
             merge(self.collision.trace_world_brushes(local_start, local_end, min, max, lift.first_node, mask)?, Some(lift));
         }
         for rot in &self.rotators {
-            let mut local_min = [f32::INFINITY; 3];
-            let mut local_max = [f32::NEG_INFINITY; 3];
-            for corner in 0..8 {
-                let offset = std::array::from_fn(|i| if corner & (1 << i) == 0 { min[i] } else { max[i] });
-                let rotated = rot.rotate_vector(offset, self.rotator_time, true);
-                for i in 0..3 {
-                    local_min[i] = local_min[i].min(rotated[i]);
-                    local_max[i] = local_max[i].max(rotated[i]);
+            // Transform the sweep into model space, keeping the projectile
+            // cube axis-aligned in that space.
+            let (mut local_min, mut local_max) = (min, max);
+            if mask != super::projectile::PROJECTILE_MASK {
+                local_min = [f32::INFINITY; 3];
+                local_max = [f32::NEG_INFINITY; 3];
+                for corner in 0..8 {
+                    let offset = std::array::from_fn(|i| if corner & (1 << i) == 0 { min[i] } else { max[i] });
+                    let rotated = rot.rotate_vector(offset, self.rotator_time, true);
+                    for i in 0..3 {
+                        local_min[i] = local_min[i].min(rotated[i]);
+                        local_max[i] = local_max[i].max(rotated[i]);
+                    }
                 }
             }
             let local_start = rot.local_point(start, self.rotator_time);

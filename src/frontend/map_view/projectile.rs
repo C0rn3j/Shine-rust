@@ -151,6 +151,9 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
 }
 
 pub(super) const SONIC_HALF_EXTENT: f32 = 4.;
+// Server projectile initializers use a distinct mask. Player-only clip
+// surfaces (including the bevel beside Enter's mirror) must be skipped.
+pub(super) const PROJECTILE_MASK: u32 = 0x0203_0103;
 
 /// EntityRunMovementByType splits a server frame at scheduled thinks.
 /// Keep the server clock in f32: its rounding affects both splits and fuses.
@@ -291,6 +294,26 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
         }
         return Teleport;
     }
+    if proj.bounce {
+        // A pusher may have entered the grenade's bounds since the previous
+        // dispatch. Move the sweep start along with it, leaving the ballistic
+        // endpoint anchored to the last bounce.
+        let mask = PROJECTILE_MASK;
+        for lift in &map.lifts {
+            if lift.waypoints.is_empty() || lift.waypoint_wait > 0. { continue; }
+            let shift = lift.translation();
+            let local = std::array::from_fn(|i| proj.pos[i] - shift[i]);
+            let inside = |p| map.collision.trace_world_brushes(
+                p, p, [-4.; 3], [4.; 3], lift.first_node, mask,
+            ).is_ok_and(|h| h.start_solid);
+            if inside(local) {
+                let push = lift.direction.map(|d| d * lift.speed * dt);
+                if !inside(std::array::from_fn(|i| local[i] + push[i])) {
+                    for (p, delta) in proj.pos.iter_mut().zip(push) { *p += delta; }
+                }
+            }
+        }
+    }
     let delta = std::array::from_fn::<_, 3, _>(|i| next_pos[i] - proj.pos[i]);
     let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
     // Arcade w_missile_size is 8; the original blaster uses half
@@ -301,7 +324,7 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
         } else {
             4.
         };
-        match map.trace_world_box(proj.pos, next_pos, [-half; 3], [half; 3]) {
+        match map.trace_box_mask(proj.pos, next_pos, [-half; 3], [half; 3], PROJECTILE_MASK).map(|p| p.0) {
             Ok(hit) if hit.start_solid || hit.fraction < 1.0 => {
                 // 0x1004ad70 stores the trace endpoint before dispatching
                 // touches even when start_solid alone triggered the touch.
@@ -381,7 +404,7 @@ impl FlightSegment {
         if proj.bounce {
             // Match EntityMoveTrajectoryWithCollision (0x1004bb30) & GrenadeBounceTouchCallback (0x1005ecd0).
             let trace = map.trace_box_surface(
-                proj.pos, next_pos, [-4.0; 3], [4.0; 3], super::types::CONTENTS_SOLID_MASK,
+                proj.pos, next_pos, [-4.0; 3], [4.0; 3], PROJECTILE_MASK,
             );
             if let Ok((hit, _, surface)) = trace
                 && hit.fraction < 1.0
@@ -415,7 +438,7 @@ impl FlightSegment {
                 c.velocity = proj.vel;
                 c.epoch = c.now;
                 return Bounce;
-            } else if map.point_solid(next_pos) {
+            } else if trace.is_err() && map.point_solid(next_pos) {
                 proj.clock.anchored = false;
                 let mut hit_floor = false;
                 for axis in 0..3 {

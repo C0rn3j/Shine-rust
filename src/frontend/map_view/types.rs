@@ -1658,6 +1658,9 @@ pub(super) struct Lift {
     pub(super) waypoints: Vec<TrainWaypoint>,
     pub(super) waypoint_idx: usize,
     pub(super) waypoint_wait: f32,
+    /// Single-precision server time, leg deadline and integrated brush origin.
+    pub(super) train_time: f32,
+    pub(super) train_leg: Option<(f32, [f32; 3])>,
     /// Block/crush damage from `dmg` keyvalue (OG `func_train` defaults to 100.0 unless spawnflags & 4).
     pub(super) damage: f32,
     /// Cooldown until next blocked damage tick (OG `HandleTrainBlockedDamage`: 0.5s).

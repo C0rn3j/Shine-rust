@@ -12,7 +12,7 @@ impl FlightSegment {
             self.bot_distance / self.distance.max(1e-6)
         } else { 1. };
         if shot.bounce {
-            if let Ok(wall) = map.trace_world_box(shot.pos, self.next_pos, [-4.; 3], [4.; 3]) {
+            if let Ok((wall, _)) = map.trace_box_mask(shot.pos, self.next_pos, [-4.; 3], [4.; 3], super::PROJECTILE_MASK) {
                 limit = wall.fraction;
             }
         }

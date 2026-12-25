@@ -139,7 +139,17 @@ def compare(original, native, pos_tol, vel_tol):
     if first is None and len(original) != len(native):
         i = min(len(original), len(native))
         first = (next(iter(original[i:]), None), next(iter(native[i:]), None))
+    def contacts(track):
+        elapsed = 0.
+        events = []
+        for sample in track:
+            elapsed += sample.dt
+            if sample.event in ("bounce", "explode"):
+                events.append(dict(tick=sample.tick, seconds=elapsed, event=sample.event,
+                                   position=sample.pos, velocity=sample.vel))
+        return events
     return dict(first=first, max_position=max_pos, max_velocity=max_vel,
+                contacts=dict(original=contacts(original), native=contacts(native)),
                 launch_position_error=math.dist(original[0].pos, native[0].pos),
                 launch_velocity_error=math.dist(original[0].vel, native[0].vel),
                 samples=[len(original), len(native)])

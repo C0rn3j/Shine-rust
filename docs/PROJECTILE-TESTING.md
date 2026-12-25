@@ -70,6 +70,12 @@ python3 scripts/compare-projectiles.py --scenarios tests/projectiles/moving.txt 
     --reference tests/projectiles/moving-reference --out /tmp/physics-moving
 python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/refinery.txt \
     --reference tests/projectiles/refinery-reference --out /tmp/physics-crane
+python3 scripts/compare-projectiles.py --scenarios tests/projectiles/rotating.txt \
+    --rates 10,20,30,40,60,100,120 \
+    --reference tests/projectiles/rotating-reference --out /tmp/physics-mirror
+python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/waypoints.txt \
+    --rates 10,20,30,40,60,100,120 \
+    --reference tests/projectiles/waypoints-reference --out /tmp/physics-waypoints
 ```
 
 Omit `--reference` to capture again. `id fire kind x y z yaw pitch [tx ty tz]`
@@ -84,7 +90,30 @@ At 20, 60 and 120 Hz all 36 launches and trajectories matched, as did
 and zero armor. Direct rocket, HyperBlaster and grenade impacts left 411,
 484 and 391 health. Three lateral rocket offsets left 418, 439 and 500.
 The comparator checks health and armor exactly and velocity within tolerance
-through removal. Rotating surfaces and crane waypoint transitions remain unverified.
+through removal.
+
+### Rotating and translating brushes
+
+`rotating.txt` fires across Enter's rotating mirror from three directions.
+`waypoints.txt` runs sequentially on Refinery. The crane descends, waits at
+the lower corner, then returns. Preserve shot order: each launch inherits the
+level clock. At 20 Hz the return-leg grenade (shot 9) rebounds at Z=105.98846
+with vertical velocity -329.34338. At 120 Hz shot 2 also exercises the
+descending train pushing into a grenade before its next sweep.
+
+The original crane reached Z=25 exactly at 10 Hz. At 20 Hz the integrated
+origin was 25.000172, causing `StepMoverTowardTarget` to schedule one more
+0.1 s correction before the five-second wait. The difference shifts the
+return leg by four units. These captures cover the first turnaround only.
+Enter's mirror uses the dedicated level's measured phase (0.3 seconds of
+rotation at server time 1.1); the live renderer uses its own clock.
+All 91 comparisons passed over 7,618 dispatch samples. Maximum position
+and velocity errors were 0.007533 and 0.006777 respectively.
+
+`report.json` lists each side's contacts with the dispatch tick, elapsed
+seconds, position and outgoing velocity. Time is summed over dispatches,
+including split frames. It identifies the end of the contact dispatch,
+not the fractional time inside it.
 
 ### Moving and armored actors
 

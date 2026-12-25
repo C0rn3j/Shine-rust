@@ -1,0 +1,14 @@
+{
+  "native_sha256": "0d9d0f46addadd01a6294154fab51f772707d1b08d3f827979174d71871875ed",
+  "rates": [
+    20,
+    60,
+    120
+  ],
+  "map_name": "Refinery",
+  "position_tolerance": 0.01,
+  "velocity_tolerance": 0.01,
+  "reference": null,
+  "original_runs": 2,
+  "launcher_sha256": "61745db80c3cb87cce1a8c4b9b1dce52996921d6ac9f14229d4dfe8a0c9f5f54"
+}
