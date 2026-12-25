@@ -24,7 +24,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   models. Evaluate sharing portable archive and format code with ShineNative.
 - [ ] Read and write v50 SPCK archives; test each decoded lump, compression,
   bounds and version checks. Keep v51 separate until its producer is understood.
-- [ ] Assign inline model keys and switched light styles; serialize `SObjects`.
+- [x] Assign inline model keys and switched light styles; serialize `SObjects`
+  for ordinary source entities. Special brush transformations remain open.
 - [ ] Implement `+bsp -onlyobjs` on a copy. Detect incompatible geometry,
   preserve other lumps and verify the updated entities in both engines.
 

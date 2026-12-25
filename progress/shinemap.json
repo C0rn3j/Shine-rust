@@ -58,6 +58,22 @@
       "evidence": ["shinemap/tests/map.rs::preserves_legacy_bytes_comments_and_duplicate_keys"],
       "notes": "Byte-oriented map lexer with lookahead. Accepts adjacent delimiters; rejects $include until path handling is implemented."
     },
+    "0x34e40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["shinemap/src/objects.rs::serialize"],
+      "evidence": ["shinemap/src/objects.rs::model_numbering_and_property_order"],
+      "notes": "Assign consecutive inline keys to non-world geometry in source order. No special brush transformations."
+    },
+    "0x34eb0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["shinemap/src/objects.rs::assign_style"],
+      "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
+      "notes": "Group light-prefixed classes by ASCII case-insensitive targetname, starting at style 32."
+    },
     "0x370d0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -81,6 +97,30 @@
       "rust": ["shinemap/src/map.rs::parse_property"],
       "evidence": ["shinemap/tests/map.rs::preserves_legacy_bytes_comments_and_duplicate_keys"],
       "notes": "Read key/value pairs with same-line and length checks. Preserve source order for later entity processing."
+    },
+    "0x4d280": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["shinemap/src/objects.rs::serialize"],
+      "evidence": ["shinemap/src/objects.rs::model_numbering_and_property_order"],
+      "notes": "LF-terminated quoted fields in reverse source order and one final NUL; preserve non-ASCII bytes."
+    },
+    "0x4d490": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["shinemap/src/objects.rs::set"],
+      "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
+      "notes": "Update last matching source property or add a new head entry."
+    },
+    "0x4d530": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["shinemap/src/objects.rs::get"],
+      "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
+      "notes": "Exact key match from the head of the property list."
     }
   },
   "structs": {}
