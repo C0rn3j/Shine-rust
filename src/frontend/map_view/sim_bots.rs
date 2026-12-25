@@ -24,6 +24,12 @@ fn ai_trace_enabled() -> bool {
     })
 }
 
+// ApplyBotArrivalBraking (100dcaa0) acts on 3D speed before the movement command.
+pub(super) fn apply_arrival_braking(velocity: &mut [f32; 3]) {
+    let speed = velocity.iter().map(|v| v*v).sum::<f32>().sqrt();
+    *velocity = if speed <= 120. { [0.; 3] } else { velocity.map(|v| v * ((speed - 120.) / speed)) };
+}
+
 fn ai_trace_step_sec() -> f32 {
     static STEP: std::sync::OnceLock<f32> = std::sync::OnceLock::new();
     *STEP.get_or_init(|| {

@@ -3747,7 +3747,9 @@ impl LoadedMap {
         let ground_plane = (ground.fraction < 1.0 && !ground.all_solid).then_some(ground.normal);
         if *on_ground && !on_ladder {
             if let Some(normal) = ground_plane.filter(|n| n[2] >= 0.7) {
-                if (kicked || (normal[2] == 1. && wish_xy != [0.; 2])) && !swimming {
+                // A wind impulse can carry the actor across a flat floor
+                // even when the movement command has neutral axes.
+                if (kicked || (normal[2] == 1. && (swept_velocity[0] != 0. || swept_velocity[1] != 0.))) && !swimming {
                     if kicked { swept_velocity[2] -= self.gravity * dt; }
                     let speed = swept_velocity.iter().map(|v| v*v).sum::<f32>().sqrt();
                     let dot = (0..3).map(|i| swept_velocity[i] * normal[i]).sum::<f32>();

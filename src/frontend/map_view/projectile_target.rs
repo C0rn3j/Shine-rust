@@ -50,7 +50,7 @@ impl FlightSegment {
 pub(super) struct Target {
     shooter: [f32; 3],
     pub(super) steps: u64,
-    steering: i8,
+    pub(super) steering: i8,
     feet: [f32; 3],
     velocity: Option<[f32; 3]>,
     armor: i32,
@@ -87,15 +87,86 @@ pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<Target>)> {
 }
 
 pub(super) struct Targets {
+    commands: Option<BotCommands>,
     output: File,
     rules: WeaponRulesOverrides,
     moving: bool,
 }
 
+struct BotCommands {
+    safe: [f32; 3],
+    queue: std::collections::VecDeque<[f32; 6]>,
+    previous: f32,
+}
+
+impl BotCommands {
+    fn advance(&mut self, map: &mut LoadedMap, now: f32, pinned: bool) -> std::io::Result<()> {
+        while self.queue.front().is_some_and(|c| c[0] <= now + 0.0001) {
+            let [time, forward, right, _, yaw, brakes] = self.queue.pop_front().unwrap();
+            let dt = time - self.previous;
+            if dt < 0. || dt > 0.11 { return Err(std::io::Error::other("invalid bot command interval")); }
+            // ServerProcessClientMoveCommand leaves flCommand_time unchanged
+            // for sub-millisecond remainders after an AI think.
+            if dt < 0.001 { continue; }
+            self.previous = time;
+            let bot = &map.bots[0];
+            let (mut feet, mut velocity, mut ground) = (bot.feet, bot.velocity, bot.on_ground);
+            let mut knock = bot.knockback_time;
+            let mut land = bot.landing_time;
+            if pinned {
+                feet = self.safe;
+                velocity = [0.; 3];
+                ground = false;
+                knock = 0.;
+            }
+            for _ in 0..brakes as usize { super::super::sim_bots::apply_arrival_braking(&mut velocity); }
+            let (s, c) = yaw.to_radians().sin_cos();
+            let len = forward.hypot(right).max(1.);
+            let wish = [(forward*c + right*s)/len, (forward*s - right*c)/len];
+            let speed = map.movement.player_speed;
+            map.movement.player_speed *= forward.abs().max(right.abs()) / 127.;
+            map.step_player_with_actors(&mut feet, &mut velocity, &mut ground, wish, false, false, 0., dt, &[], &mut knock, &mut land);
+            map.movement.player_speed = speed;
+            self.safe = feet;
+            if !pinned {
+                let bot = &mut map.bots[0];
+                bot.feet = feet;
+                bot.velocity = velocity;
+                bot.on_ground = ground;
+                bot.knockback_time = knock;
+                bot.landing_time = land;
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Targets {
+    pub(super) fn load_commands(&mut self, path: &Path) -> std::io::Result<()> {
+        let text = std::fs::read_to_string(path)?;
+        let mut lines = text.lines();
+        let parse = |line: &str| line.split_whitespace().map(|x| x.parse::<f32>().ok()
+            .filter(|v| v.is_finite()).ok_or_else(|| std::io::Error::other("invalid command value")))
+            .collect::<std::io::Result<Vec<_>>>();
+        let mut safe: [f32; 3] = parse(lines.next().unwrap_or(""))?.try_into().map_err(|_| std::io::Error::other("invalid bot spawn"))?;
+        // Last valid origin is saved before the final slice of the second
+        // 100 ms spawn command (66 ms + 34 ms).
+        safe[2] -= 400. * (0.1_f32 + 0.066).powi(2);
+        let mut queue = std::collections::VecDeque::new();
+        for line in lines {
+            let cmd: [f32; 6] = parse(line)?.try_into().map_err(|_| std::io::Error::other("invalid bot command"))?;
+            if !(0. ..=2.).contains(&cmd[5]) || cmd[5].fract() != 0. { return Err(std::io::Error::other("invalid brake count")); }
+            if cmd[3] != 0. || cmd[1..3].iter().any(|v| !(-128.0..=127.0).contains(v)) { return Err(std::io::Error::other("unsupported bot axes")); }
+            if cmd[0] > 1.1001 { queue.push_back(cmd); }
+        }
+        self.commands = Some(BotCommands { safe, queue, previous: 1.1 });
+        Ok(())
+    }
+
     pub(super) fn new(data: &Path, output: &Path) -> std::io::Result<Self> {
         let script = std::fs::read(data.join("Scripts/DMRules.scr"))?;
         Ok(Self {
+            commands: None,
             moving: false,
             output: File::create(output.with_extension("hits.csv"))?,
             rules: parse_weapon_rules_from_script(&script, "Arcade"),
@@ -144,13 +215,22 @@ impl Targets {
         let mut timer = bot.knockback_time;
         let mut landing = 0.;
         let mut triggered = false;
+        if let Some(cmd) = &mut self.commands {
+            while cmd.queue.front().is_some_and(|c| c[0] <= now + 0.0001) {
+                cmd.previous = cmd.queue.pop_front().unwrap()[0];
+            }
+        }
         for frame in 1..=target.steps {
             if target.steering >= 4 {
                 // First observation runs at the end of the impact frame.
                 if frame > 1 {
                     now += dt;
                     map.set_sim_time(now);
-                    map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                    if let Some(cmd) = &mut self.commands {
+                        cmd.advance(map, now, false)?;
+                    } else {
+                        map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                    }
                 }
                 map.entity_slots.time = now;
                 map.entity_slots.finish_frame(now, map.pickups.iter().filter_map(|p| p.entity_slot));
@@ -214,10 +294,21 @@ impl Targets {
         let mut tick = tick;
         let mut previous = shot.clock.now;
         map.entity_slots.time = shot.clock.now;
+        if let Some(cmd) = &mut self.commands {
+            cmd.advance(map, shot.clock.now, true)?;
+        }
         for frame in 0..= (60. / dt).ceil() as u64 {
             if target.steering == 4 && frame > 0 {
                 map.set_sim_time(map.entity_slots.time + dt);
-                map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                if let Some(cmd) = &mut self.commands {
+                    if frame == 1 {
+                        map.bots[0].feet = cmd.safe;
+                        map.bots[0].on_ground = false;
+                    }
+                    cmd.advance(map, map.entity_slots.time + dt, false)?;
+                } else {
+                    map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                }
                 map.entity_slots.time += dt;
                 map.entity_slots.finish_frame(map.entity_slots.time, std::iter::once(cloud.slot)
                     .chain(map.pickups.iter().filter_map(|p| p.entity_slot)));

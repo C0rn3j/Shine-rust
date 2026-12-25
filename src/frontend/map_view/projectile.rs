@@ -68,7 +68,8 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
     let continuous = matches!(extra, [_, flag] if flag == "--continuous");
     let churn = continuous || matches!(extra, [_, flag] if flag == "--churn");
     let mut callbacks = std::collections::VecDeque::new();
-    let extra = if churn { &extra[..1] } else { extra };
+    let replay = matches!(extra, [_, flag] if flag == "--bot-inputs");
+    let extra = if churn || replay { &extra[..1] } else { extra };
     if let [file] = extra {
         if continuous {
             for line in std::fs::read_to_string(Path::new(file).with_extension("events.txt"))?.lines() {
@@ -121,6 +122,13 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
     let mut targets = if shots.iter().any(|(_, _, feet)| feet.is_some()) {
         Some(target::Targets::new(data, Path::new(output))?)
     } else { None };
+    if replay {
+        if shots.len() != 1 || !shots[0].2.as_ref().is_some_and(|t| t.steering == 4) || !snapshots.is_empty() {
+            return Err("command replay requires one surviving bot and no slot snapshot".into());
+        }
+        targets.as_mut().ok_or("missing replay target")?
+            .load_commands(&Path::new(&extra[0]).with_extension("commands"))?;
+    }
     let initial_lifts = map.lifts.clone();
     let frame_dt = dt as f32;
     for (id, mut shot, feet) in shots {

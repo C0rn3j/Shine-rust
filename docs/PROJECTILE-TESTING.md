@@ -315,6 +315,27 @@ target is near the (-160,64,32) spawn; native is near (72,-233,4).
 Native starts the bot simulation at impact without the server's earlier AI
 history, and does not simulate the shooter as a second autonomous bot.
 
+### Isolating movement from bot decisions
+
+Add `--bot-inputs` to the surviving rocket or Sonic commands above and use a
+fresh output directory. This diagnostic replays the target spawn, command
+times, axes, yaw and arrival-braking counts from `og-<rate>.bot-moves.txt`.
+The original records both actors, including before/after positions, fallback
+origin and velocity for inspection. Only the selected inputs go into
+`launch-<rate>.commands`. Autonomous runs ignore this file.
+
+The spawn calculation assumes two 100 ms free-fall commands on Enter. For
+the pinned Sonic target the original repeatedly falls back to the saved
+origin during movement; there is only one spawn. At 60 Hz the first pinned
+command starts at (80, -224, 4) and ends at (-160, 64, 21.866488).
+Arrival braking (`100dcaa0`) reduces 3D speed by up to 120 before movement.
+The diagnostic reproduces the effect when requested by the capture; native
+navigation still needs to predict those requests independently.
+
+At 0.01 tolerance all three rocket input replays and Sonic at 60 Hz pass.
+Sonic first differs at sample 20 at 20 Hz and sample 57 at 120 Hz.
+These six diagnostics are counted separately from autonomous results.
+
 ## What the comparison caught
 
 The original native motion failed 48 of the 84 standard comparisons. The

@@ -8,6 +8,17 @@ tool = runpy.run_path(str(Path(__file__).with_name("compare-projectiles.py")))
 
 
 class ProjectileComparison(unittest.TestCase):
+    def test_bot_replay_excludes_observed_positions_and_velocities(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "moves"
+            def row(actor, spawn):
+                return f"{actor} {spawn} 1.2 1.1 1.3 -80 0 0 -90 1.2 4 5 6 " + "999 " * 10 + "1\n"
+            path.write_text(row(1, 1) + row(2, 1) + row(1, 0) + row(2, 0))
+            self.assertEqual(tool["bot_inputs"](path), "4 5 6\n1.2 -80 0 0 -90 1\n")
+            path.write_text(row(1, 1) + row(1, 1))
+            with self.assertRaises(ValueError):
+                tool["bot_inputs"](path)
+
     def test_cloud_schedule_checks_later_dispatches_despite_motion_difference(self):
         samples = {0: (), 1: (400, 1., .01), 2: (390, 1.1, .02)}
         actual = {**samples, 1: (300, 1., .01)}

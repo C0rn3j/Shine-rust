@@ -56,6 +56,42 @@ struct Run {
 }
 
 static RUN: Mutex<Option<Run>> = Mutex::new(None);
+static BRAKES: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+
+unsafe extern "thiscall" fn observe_arrival(world: usize) -> bool {
+    let original: unsafe extern "thiscall" fn(usize) -> bool =
+        std::mem::transmute(ENGINE_BASE.load(Ordering::Relaxed) + 0xdcaa0);
+    let applied = original(world);
+    if applied { BRAKES.lock().unwrap().push(world - 0x524); }
+    applied
+}
+
+unsafe extern "stdcall" fn observe_bot_move<const SPAWN: bool>(actor: usize, cmd: *mut u32) {
+    let base = ENGINE_BASE.load(Ordering::Relaxed);
+    let ps = *((actor + 0x358) as *const usize);
+    let before = *((actor + 0x1c) as *const [f32; 3]);
+    let safe = *((ps + 0xb0) as *const [f32; 3]);
+    let index = *((actor + 0x2a8) as *const i32);
+    let mut brakes = BRAKES.lock().unwrap();
+    let count = brakes.iter().filter(|&&e| e == actor).count();
+    brakes.retain(|&e| e != actor);
+    drop(brakes);
+    let axes = *((cmd as usize + 10) as *const [i8; 3]);
+    let buttons = *((cmd as usize + 14) as *const u16);
+    let velocity = *((actor + 0x28) as *const [f32; 3]);
+    let time = f32::from_bits(*cmd);
+    let previous = *((ps + 0xc) as *const f32);
+    let next = *((actor + 0x34) as *const f32);
+    let step: unsafe extern "stdcall" fn(usize, *mut u32) = std::mem::transmute(base + 0x4d940);
+    step(actor, cmd);
+    let after = *((actor + 0x1c) as *const [f32; 3]);
+    let yaw = *((ps + 0x128) as *const f32);
+    let now = *((base + SERVER_GAME_TIME_RVA) as *const f32);
+    let mut file = std::fs::OpenOptions::new().append(true).create(true).open("bot-moves.txt").unwrap();
+    writeln!(file,"{index} {} {time} {previous} {next} {} {} {} {yaw} {now} {} {} {} {} {} {} {} {} {} {buttons} {} {} {} {count}",
+        SPAWN as u8, axes[0], axes[1], axes[2], before[0], before[1], before[2],
+        safe[0], safe[1], safe[2], after[0], after[1], after[2], velocity[0], velocity[1], velocity[2]).unwrap();
+}
 
 unsafe extern "C" fn gib_actor<const SOURCE: usize>(actor: usize) {
     let base = ENGINE_BASE.load(Ordering::Relaxed);
@@ -178,6 +214,13 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         return Err("empty scenario".into());
     }
     let churn = std::env::var_os("SHINE_PROJECTILE_CHURN").is_some();
+    if shots.iter().any(|s| s.motion.as_ref().is_some_and(|m| m.steering >= 4)) {
+        File::create("bot-moves.txt").map_err(|e| e.to_string())?;
+        install_call_hook(engine, 0xd2b53, [0xe8,0x48,0x9f,0,0], observe_arrival as *const ())?;
+        install_call_hook(engine, 0xe288f, [0xe8,0x0c,0xa2,0xff,0xff], observe_arrival as *const ())?;
+        install_call_hook(engine, 0xf681d, [0xe8,0x1e,0x71,0xf5,0xff], observe_bot_move::<false> as *const ())?;
+        install_call_hook(engine, 0x117dc4, [0xe8,0x77,0x5b,0xf3,0xff], observe_bot_move::<true> as *const ())?;
+    }
     if churn && shots.iter().any(|s|
         !(1..=3).contains(&s.id) || s.kind != 16 || s.target.is_none() || s.motion.is_some()) {
         return Err("churn requires stationary Sonic trials".into());

@@ -141,6 +141,21 @@ def compare_target(og, native, velocity_tol, position_tol=.01):
                 or abs(og[0]-native[0]) > (.001 if delayed else 0) or error > velocity_tol)
 
 
+def bot_inputs(path):
+    """Keep spawn, command inputs and AI brake counts. Exclude movement outcomes."""
+    rows = [line.split() for line in path.read_text().splitlines()]
+    if any(len(r) != 24 for r in rows):
+        raise ValueError(f"{path}: malformed movement trace")
+    shooter, target = [r for r in rows if r[1] == "1"]
+    if shooter[0] == target[0]:
+        raise ValueError("missing distinct bot spawns")
+    inputs = [" ".join(target[10:13])]
+    for r in rows:
+        if r[0] == target[0] and r[1] == "0":
+            inputs.append(" ".join([r[2], *r[5:9], r[23]]))
+    return "\n".join(inputs) + "\n"
+
+
 def cloud_schedule(samples, actual, impact):
     """Check every think even after an actor state has diverged."""
     expected = [samples[i][-2:] for i in range(impact + 1, len(samples))]
@@ -248,6 +263,8 @@ def capture_server(stage, dest, args, dt):
                 shutil.copyfile(trace, dest.with_suffix(".partial.csv"))
             raise
     shutil.copyfile(trace, dest)
+    if (folder / "bot-moves.txt").exists():
+        shutil.move(folder / "bot-moves.txt", dest.with_suffix(".bot-moves.txt"))
     if args.continuous:
         shutil.move(folder / "events.txt", dest.with_suffix(".events.txt"))
     if slots.exists():
@@ -307,6 +324,7 @@ def main():
     p.add_argument("--plots", action="store_true")
     p.add_argument("--churn", action="store_true", help="Run the three independent Sonic entity reuse trials")
     p.add_argument("--continuous", action="store_true", help="Keep the same server across churn trials")
+    p.add_argument("--bot-inputs", action="store_true", help="Diagnostic replay of target commands instead of autonomous decisions")
     p.add_argument("--reference", type=Path, help="Reuse a previous capture without Wine")
     p.add_argument("--data", type=Path, default=AI["DEFAULT_DATA_DIR"])
     p.add_argument("--native", type=Path, default=AI["DEFAULT_SHINE_NATIVE"])
@@ -329,6 +347,8 @@ def main():
         moving[k] = (30., *moving[k][1:])
     if autonomous and (len(cases) != 1 or args.churn):
         p.error("production bot trials require a fresh single-shot server")
+    if args.bot_inputs and not autonomous - triggers:
+        p.error("--bot-inputs requires a surviving production bot")
     data = args.data.resolve()
     level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
     identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
@@ -349,7 +369,7 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True)
     (out / "identity.json").write_text(json.dumps(identity, indent=2))
-    metadata = dict(native_sha256=digest(args.native), rates=rates, map_name=args.map,
+    metadata = dict(native_sha256=digest(args.native), rates=rates, map_name=args.map, bot_inputs=args.bot_inputs,
                     position_tolerance=args.position, velocity_tolerance=args.velocity,
                     reference=str(args.reference) if args.reference else None,
                     original_runs=0 if args.reference else args.repeat,
@@ -368,6 +388,8 @@ def main():
                 source = args.reference / og.name
                 if targets:
                     shutil.copyfile(source.with_suffix(".hits.csv"), og.with_suffix(".hits.csv"))
+                    if args.bot_inputs:
+                        shutil.copyfile(source.with_suffix(".bot-moves.txt"), og.with_suffix(".bot-moves.txt"))
                     if args.continuous:
                         shutil.copyfile(source.with_suffix(".events.txt"), og.with_suffix(".events.txt"))
                     if not args.churn and source.with_suffix(".slots.txt").exists():
@@ -382,6 +404,8 @@ def main():
                 for n in range(1, args.repeat):
                     other = out / f"og-{hz}-{n}.csv"
                     capture(stage, other, args, dt)
+                    if autonomous and digest(og.with_suffix(".bot-moves.txt")) != digest(other.with_suffix(".bot-moves.txt")):
+                        raise ValueError(f"OG bot commands differ at {hz} Hz")
                     if args.continuous and digest(og.with_suffix(".events.txt")) != digest(other.with_suffix(".events.txt")):
                         raise ValueError(f"OG actor callbacks differ at {hz} Hz")
                     if og.with_suffix(".slots.txt").exists() and digest(og.with_suffix(".slots.txt")) != digest(other.with_suffix(".slots.txt")):
@@ -400,6 +424,8 @@ def main():
                 expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, observed, moving, steps, args.churn, triggers)
             clock = out / f"launch-{hz}.txt"
             clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
+            if args.bot_inputs:
+                clock.with_suffix(".commands").write_text(bot_inputs(og.with_suffix(".bot-moves.txt")))
             if args.continuous:
                 shutil.copyfile(og.with_suffix(".events.txt"), clock.with_suffix(".events.txt"))
             if args.churn or autonomous:
@@ -414,7 +440,8 @@ def main():
             native = out / f"native-{hz}.csv"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
                             native, stage / "Data" if not args.reference else data, args.map, str(dt),
-                            str(args.seconds), clock, *(["--continuous" if args.continuous else "--churn"] if args.churn else [])], cwd=out, check=True, timeout=90)
+                            str(args.seconds), clock, *(["--bot-inputs"] if args.bot_inputs else
+                            ["--continuous" if args.continuous else "--churn"] if args.churn else [])], cwd=out, check=True, timeout=90)
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             if targets:
