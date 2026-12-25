@@ -1,5 +1,8 @@
 # Projectile comparison
 
+See the [testing handoff](PROJECTILE-HANDOFF.md) for the full regression
+command, expected results and the separate autonomous AI checks.
+
 Run from `shine-rust/` with the selected `../Bin/ShineEng.dll`, extracted
 `../NMG/HTT/Data`, MinGW and Wine. Choose a new output directory for each run.
 
@@ -343,7 +346,8 @@ stationary falls from rebounding indefinitely.
 
 Fresh production captures also write `og-<rate>.controls.txt`: entity,
 command time, control bits masked by `0x12200` (hex), airborne bit, path
-cursor and count, command axes and pre-command position. This file is
+cursor and count, command axes, pre-command position, then `none` or the
+main objective name, movement mode and item, enemy or objective position. This file is
 diagnostic only. The first nonzero masked controls for the rocket target
 occur at 1.8, 1.5 and 1.4 seconds at 20, 60 and 120 Hz, with path counts
 3, 21 and 0 respectively. At 120 Hz the bot brakes with neutral axes.
