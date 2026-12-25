@@ -32,10 +32,17 @@ fn tess_size_preserves_primary_face_and_writes_local_indices() {
     };
     fs::write(&script, b".Effector 'grid' ( Params ( TessSize = 64 ) )").unwrap();
     let output = compile(Format::V50).unwrap();
-    assert_eq!(
-        convert(&output, Format::V51).unwrap(),
-        compile(Format::V51).unwrap()
+    let converted = convert(&output, Format::V51).unwrap();
+    let built = compile(Format::V51).unwrap();
+    for key in ["SSurfaces", "SIndexes", "SVertexes"] {
+        assert_eq!(read(&converted, key), read(&built, key));
+    }
+    assert!(
+        read(&converted, "STexInfo")
+            .windows(5)
+            .any(|s| s == b"Grid\0")
     );
+    assert!(read(&built, "STexInfo").windows(5).any(|s| s == b"grid\0"));
     let s = read(&output, "SSurfaces");
     assert_eq!(
         [12, 16, 20, 24, 28, 32, 36, 40].map(|i| int(&s, i)),

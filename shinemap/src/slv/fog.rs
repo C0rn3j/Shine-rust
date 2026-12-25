@@ -301,6 +301,9 @@ pub(super) fn partition<'a>(
         let end = records.len() + 64;
         records.extend(name);
         records.resize(end, 0);
+        if options.format == super::Format::V51 {
+            records[end - 64..end].make_ascii_lowercase();
+        }
         words(records, [(world.brushes.len() - 1 - i) as i32, visible]);
     }
     Ok(parts)

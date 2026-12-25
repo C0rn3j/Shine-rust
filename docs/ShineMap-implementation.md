@@ -132,8 +132,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 85 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 85 v50 and 22 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
+- [x] Read v51 SPRT1 with zero portal flags and validate against four corridors.
+- [ ] Resolve v51 patch subdivision, fog side indices, T-junction ordering,
+  lighting differences and nonzero SPRT1 flags.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.
 - [ ] Compare collision traces, visibility, lighting and gameplay in both engines.

@@ -1,4 +1,4 @@
-//! PRT1 directed portal flow and v50 SVisibility encoding.
+//! PRT1 and SPRT1 directed portal flow and SVisibility encoding.
 use crate::brush::{Plane, Point, cross, dot, sub, unit};
 use std::array::from_fn;
 
@@ -92,15 +92,41 @@ impl<'a> Tokens<'a> {
             .parse()
             .map_err(|_| "invalid portal count or index".into())
     }
+    fn winding(&mut self, len: usize) -> Result<Vec<Point>, String> {
+        if !(3..=128).contains(&len) {
+            return Err("invalid winding size".into());
+        }
+        let mut points = vec![[0.; 3]; len];
+        for point in &mut points {
+            self.expect("(")?;
+            for v in point {
+                let value = self
+                    .take()?
+                    .parse::<f32>()
+                    .map_err(|_| "invalid portal coordinate")?;
+                if !value.is_finite() || value.abs() > 1_000_000. {
+                    return Err("invalid portal coordinate".into());
+                }
+                *v = f64::from(value);
+            }
+            self.expect(")")?;
+        }
+        Ok(points)
+    }
 }
 
 impl Graph {
     fn parse(text: &str) -> Result<Self, String> {
         let mut input = Tokens(text);
-        input.expect("PRT1")?;
+        let extended = match input.take()? {
+            "PRT1" => false,
+            "SPRT1" => true,
+            _ => return Err("expected PRT1 or SPRT1 in portal file".into()),
+        };
         let count = input.number()?;
         let n = input.number()?;
-        if !(1..=MAX_CLUSTERS).contains(&count) || n > 16384 {
+        let faces = if extended { input.number()? } else { 0 };
+        if !(1..=MAX_CLUSTERS).contains(&count) || n > 16384 || faces > 0x20000 {
             return Err("invalid cluster or portal count".into());
         }
         let mut outgoing = vec![Vec::new(); count];
@@ -109,24 +135,13 @@ impl Graph {
             let len = input.number()?;
             let a = input.number()?;
             let b = input.number()?;
-            if !(3..=128).contains(&len) || a >= count || b >= count || a == b {
+            if a >= count || b >= count || a == b {
                 return Err(format!("invalid portal {i}"));
             }
-            let mut points = vec![[0.; 3]; len];
-            for point in &mut points {
-                input.expect("(")?;
-                for v in point {
-                    let value = input
-                        .take()?
-                        .parse::<f32>()
-                        .map_err(|_| "invalid portal coordinate")?;
-                    if !value.is_finite() || value.abs() > 1_000_000. {
-                        return Err("invalid portal coordinate".into());
-                    }
-                    *v = f64::from(value);
-                }
-                input.expect(")")?;
+            if extended && input.number()? != 0 {
+                return Err(format!("unsupported SPRT1 flag on portal {i}"));
             }
+            let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.
             let normal = unit(cross(sub(points[1], points[0]), sub(points[2], points[0])))?;
             let plane = Plane {
@@ -161,6 +176,15 @@ impl Graph {
                     radius,
                 });
             }
+        }
+        // SPRT1 appends single-cluster boundary faces. They do not form
+        // graph edges. Validate the complete tail before accepting the file.
+        for i in 0..faces {
+            let len = input.number()?;
+            if input.number()? >= count {
+                return Err(format!("invalid cluster on SPRT1 face {i}"));
+            }
+            input.winding(len)?;
         }
         if !input.0.trim_ascii().is_empty() {
             return Err("trailing portal data".into());

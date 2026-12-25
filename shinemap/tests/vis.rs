@@ -43,6 +43,31 @@ fn clipping_blocks_offset_doorway_but_keeps_hearability() {
 }
 
 #[test]
+fn sprt1_validates_boundary_faces_without_adding_connections() {
+    let polygon = "(0 0 0)(0 16 0)(0 16 16)";
+    let original = format!("PRT1 2 1 3 0 1 {polygon}");
+    let extended = format!("SPRT1\r\n2 1 1\n3 0 1 0 {polygon}\n3 1 {polygon}");
+    assert_eq!(
+        compile(&original, 2, false, false).unwrap(),
+        compile(&extended, 2, false, false).unwrap()
+    );
+    assert_eq!(
+        compile("SPRT1 1 0 0", 1, false, false).unwrap(),
+        compile("PRT1 1 0", 1, false, false).unwrap()
+    );
+    for bad in [
+        extended.replace("3 0 1 0", "3 0 1 1"),
+        extended.replace("3 1 (", "3 2 ("),
+        extended.replace("2 1 1", "2 1 2"),
+        extended.replace("2 1 1", "2 1 0"),
+        extended.replace("3 1 (", "129 1 ("),
+        extended.replace("3 1 (0", "3 1 (NaN"),
+    ] {
+        assert!(compile(&bad, 2, false, false).is_err(), "{bad}");
+    }
+}
+
+#[test]
 fn malformed_portals_are_rejected() {
     for input in [
         "PRT1 1 0",

@@ -1,4 +1,4 @@
-//! Decoded references from ShineMap.exe de64f7d6 under Wine.
+//! Decoded Wine references from v50 de64f7d6 and v51 3d07660b.
 use shinemap::{
     light::{LightOptions, Sampling},
     map::parse_map,
@@ -17,10 +17,19 @@ fn decoded(bytes: &[u8]) -> BTreeMap<Vec<u8>, Vec<u8>> {
     result
 }
 
+fn reference_dir(name: &str) -> Option<PathBuf> {
+    env::var_os(if name.starts_with("v51") {
+        "SHINEMAP_V51_REFERENCE_DIR"
+    } else {
+        "SHINEMAP_REFERENCE_DIR"
+    })
+    .map(PathBuf::from)
+}
+
 fn compare(name: &str, bytes: &[u8], expected: u64) {
     let lumps = decoded(bytes);
-    if let Some(dir) = env::var_os("SHINEMAP_REFERENCE_DIR") {
-        let original = decoded(&fs::read(PathBuf::from(dir).join(format!("{name}.slv"))).unwrap());
+    if let Some(dir) = reference_dir(name) {
+        let original = decoded(&fs::read(dir.join(format!("{name}.slv"))).unwrap());
         assert!(
             original.keys().eq(lumps.keys()),
             "{name}: entry set differs"
@@ -192,6 +201,7 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        "mixed" => src = src.replacen("a_city_1/Vil1", "A_CITY_1/VIL1", 1),
         "bendhall" | "zigzag" | "gauntlet" | "longhall" => {
             src = corridor(match name {
                 "bendhall" => 1,
@@ -391,7 +401,13 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
 }
 
 fn check(name: &str, expected: u64) {
-    let (src, mut stages, bsp) = inputs(name);
+    let (src, mut stages, mut bsp) = inputs(name.strip_prefix("v51").unwrap_or(name));
+    let portals_dir = if name.starts_with("v51") {
+        bsp.format = shinemap::slv::Format::V51;
+        "SHINEMAP_V51_PORTAL_DIR"
+    } else {
+        "SHINEMAP_PORTAL_DIR"
+    };
     if let Some(dir) = env::var_os("SHINEMAP_FIXTURE_DIR") {
         use std::io::Write;
         fs::File::create_new(PathBuf::from(dir).join(format!("{name}.map")))
@@ -410,7 +426,7 @@ fn check(name: &str, expected: u64) {
     .unwrap();
     compare(name, &output, expected);
     if stages.vis.is_some()
-        && let Some(dir) = env::var_os("SHINEMAP_PORTAL_DIR")
+        && let Some(dir) = env::var_os(portals_dir)
     {
         let portals = fs::read_to_string(PathBuf::from(dir).join(format!("{name}.spt"))).unwrap();
         let rebuilt = shinemap::slv::update_visibility(&output, &portals, false, false).unwrap();
@@ -419,8 +435,8 @@ fn check(name: &str, expected: u64) {
             "{name}: standalone VIS from original portals differs"
         );
     }
-    if let Some(dir) = env::var_os("SHINEMAP_REFERENCE_DIR") {
-        let reference = fs::read(PathBuf::from(dir).join(format!("{name}.slv"))).unwrap();
+    if let Some(dir) = reference_dir(name) {
+        let reference = fs::read(dir.join(format!("{name}.slv"))).unwrap();
         let mut restored = compile_with_options(
             &parse_map(src.as_bytes()).unwrap(),
             Some(&textures),
@@ -463,6 +479,37 @@ fn check(name: &str, expected: u64) {
             &relight_with_options(&output, options, Some(&textures)).unwrap(),
             expected,
         );
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_v51_compiler() {
+    for (name, expected) in [
+        ("v51room", 0x496349920e89906d),
+        ("v51mixed", 0x496349920e89906d),
+        ("v51bendhall", 0x3cd4d57e84a71cc5),
+        ("v51zigzag", 0xef5886c5c5b5d7a4),
+        ("v51gauntlet", 0x5603b4c675ca9ae6),
+        ("v51longhall", 0x7145969ce18891f5),
+        ("v51door", 0xd1ea923f846f4f1f),
+        ("v51pivot", 0x50104421a5e819ba),
+        ("v51hinge", 0x76f4719ba2cdeaad),
+        ("v51diagdoor", 0xca2e7768e3a5024),
+        ("v51diagpair", 0xa0c3ffc307c5e651),
+        ("v51diagthree", 0xe67827619710d2e2),
+        ("v51tess64", 0x2398e78ef7ebe6ce),
+        ("v51tess128", 0xce5534dee7f3d89b),
+        ("v51tessdiag", 0x405938d124e702a2),
+        ("v51tesspivot", 0x87fbbab1d85bcd26),
+        ("v51tessdoor", 0x2a7bd93f00e067d),
+        ("v51mesh", 0xeeebc655e9f075f6),
+        ("v51angles", 0x7ad3f290fda3b474),
+        ("v51player", 0x5acbc4bcf6685745),
+        ("v51lampdoor", 0x9d450da27c61c740),
+        ("v51doorlight1", 0x47c64ccfbf33e6fa),
+    ] {
+        check(name, expected);
     }
 }
 

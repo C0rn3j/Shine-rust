@@ -157,6 +157,7 @@ pub(super) fn append(
         return Err("more than 1024 models".into());
     }
     let mut draw = Draw {
+        format: options.format,
         vertices: mem::take(lump(entries, "SVertexes")),
         indices: mem::take(lump(entries, "SIndexes")),
         surfaces: mem::take(lump(entries, "SSurfaces")),
@@ -181,7 +182,8 @@ pub(super) fn append(
             for face in faces {
                 let plane = Plane::from_points(face.points)?;
                 if render && mask & 0x30000 == 0 {
-                    let record = draw::texture(face, draw::projection(plane.normal, face.texture))?;
+                    let record =
+                        draw.texture(face, draw::projection(plane.normal, face.texture))?;
                     unique.entry(record.clone()).or_insert_with(|| {
                         let id = (draw.textures.len() / super::TEX_SIZE) as i32;
                         draw.textures.extend(record);
@@ -249,7 +251,7 @@ pub(super) fn append(
                         Plane::from_points(face.points)?.normal
                     };
                     let axes = draw::projection(normal, face.texture);
-                    let record = draw::texture(face, axes)?;
+                    let record = draw.texture(face, axes)?;
                     tex = *unique.entry(record.clone()).or_insert_with(|| {
                         let id = (draw.textures.len() / super::TEX_SIZE) as i32;
                         draw.textures.extend(record);

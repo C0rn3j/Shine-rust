@@ -1,4 +1,4 @@
-//! Unlit planar world surfaces for SBSP 50.
+//! Unlit planar world surfaces for SBSP 50 and 51.
 use super::{collision::words, materials::Materials};
 use crate::{
     brush::{Point, cross, dot, sub},
@@ -9,6 +9,7 @@ use std::{array::from_fn, collections::HashMap};
 
 #[derive(Default)]
 pub(super) struct Draw {
+    pub format: super::Format,
     pub textures: Vec<u8>,
     pub vertices: Vec<u8>,
     pub indices: Vec<u8>,
@@ -58,30 +59,37 @@ pub(super) fn floats(
     Ok(())
 }
 
-pub(super) fn texture(face: &Face<'_>, axes: [[f32; 4]; 2]) -> Result<Vec<u8>, String> {
-    if face.material.is_empty() || face.material.len() > 63 || face.material.contains(&0) {
-        return Err(format!(
-            "invalid material name (expected 1–63 bytes): {}",
-            String::from_utf8_lossy(face.material)
-        ));
+impl Draw {
+    pub(super) fn texture(&self, face: &Face<'_>, axes: [[f32; 4]; 2]) -> Result<Vec<u8>, String> {
+        if face.material.is_empty() || face.material.len() > 63 || face.material.contains(&0) {
+            return Err(format!(
+                "invalid material name (expected 1–63 bytes): {}",
+                String::from_utf8_lossy(face.material)
+            ));
+        }
+        let [_, flags, value] = face.overrides.unwrap_or_default();
+        let mut record = Vec::with_capacity(super::TEX_SIZE);
+        floats(&mut record, axes.into_iter().flatten())?;
+        words(
+            &mut record,
+            [
+                flags,
+                if flags & 1 != 0 && value == 0 {
+                    200
+                } else {
+                    value
+                },
+            ],
+        );
+        record.extend(face.material);
+        // The v51 writer folds names before texture interning. Archive
+        // conversion bypasses this path to preserve the original spelling.
+        if self.format == super::Format::V51 {
+            record[40..].make_ascii_lowercase();
+        }
+        record.resize(super::TEX_SIZE, 0);
+        Ok(record)
     }
-    let [_, flags, value] = face.overrides.unwrap_or_default();
-    let mut record = Vec::with_capacity(super::TEX_SIZE);
-    floats(&mut record, axes.into_iter().flatten())?;
-    words(
-        &mut record,
-        [
-            flags,
-            if flags & 1 != 0 && value == 0 {
-                200
-            } else {
-                value
-            },
-        ],
-    );
-    record.extend(face.material);
-    record.resize(super::TEX_SIZE, 0);
-    Ok(record)
 }
 
 // Try alternating diagonals starting at each corner before a center fan.
@@ -136,6 +144,7 @@ impl Draw {
         let entity = &entities[0];
         let source = &entity.brushes;
         let mut draw = Self {
+            format: options.format,
             links: vec![Vec::new(); world.nodes.len()],
             ..Self::default()
         };
@@ -155,7 +164,7 @@ impl Draw {
                     continue;
                 }
                 let face = &source[i][k];
-                let record = texture(face, projection(side.plane.normal, face.texture))?;
+                let record = draw.texture(face, projection(side.plane.normal, face.texture))?;
                 ids[j] = *unique.entry(record.clone()).or_insert_with(|| {
                     let id = (draw.textures.len() / super::TEX_SIZE) as i32;
                     draw.textures.extend(record);

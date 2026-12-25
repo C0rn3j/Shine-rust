@@ -99,7 +99,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced all 85 original fixture files byte-for-byte. Other compiler
+copied. This reproduced 85 v50 and 22 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -308,6 +308,14 @@ input portal order. The [Rust implementation](../shinemap/src/vis.rs) uses
 an explicit traversal stack and f64 clipping. The corpus test reconstructs
 the complete decoded visibility lump from **existing** PVS rows. It checks
 hearability, offsets and compression independently of portal flow.
+
+Standalone VIS also accepts the observed v51 `SPRT1` variant. Its header
+adds a boundary face count after the cluster and portal counts. Each portal
+has an additional integer after the two cluster IDs. All four reference
+corridors use zero; Rust rejects other values until their semantics are
+known. Each trailing face contains a vertex count, one cluster ID and a
+winding. Rust checks these records without adding graph edges. Portal
+export still writes `PRT1`.
 
 ### Baking lighting
 
@@ -1118,7 +1126,32 @@ For `lmrelit`, copy `lmlit.slv` to `lmrelit.slv`, set `LMResolution=16`
 and run `ShineMap.exe +light lmrelit`. Only `SLighting` changed among
 decoded entries. These tests use a disposable installation.
 
-When `SHINEMAP_REFERENCE_DIR` is set, the test
+### v51 executable comparisons
+
+`original_v51_compiler` uses the ShineRadiant executable and its adjacent
+DLLs in a separate staged `Bin`. Run `+bsp` for the `v51*` inputs, adding
+`+vis` for `v51bendhall`, `v51zigzag`, `v51gauntlet` and `v51longhall`,
+or `+light -threads 1` for `v51doorlight1`. Set `SHINEMAP_V51_REFERENCE_DIR`
+to the resulting `Data/Maps` and `SHINEMAP_V51_PORTAL_DIR` to the staged
+`Bin/TempShineMap`. The four original SPRT1 files reproduce the visibility
+entries through standalone VIS. On a single-cluster room with zero portals,
+the v51 executable faulted during VIS under Wine (division by zero at
+`0043b106`); Rust retains support for this case.
+
+New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
+`v51mixed` changes the case of one repeated brush material and gives
+identical decoded entries to `v51room`. Conversion preserves existing bytes.
+
+The 22 matches cover selected rooms, corridors, inline geometry, tessellation,
+embedded meshes and flares. Additional probes still differ: `arch` has a
+9×11 patch rectangle in v51 versus 9×9 in Rust; `fogbox` differs at
+`SFog+68`; `joinedge` differs in vertices and indices. The `lit` room
+compiled with `+bsp +light -threads 1` differs at two lightmap bytes.
+Enhanced sampling and switched flare styles also need further comparison.
+
+### Running comparisons
+
+When `SHINEMAP_REFERENCE_DIR` (v50) or `SHINEMAP_V51_REFERENCE_DIR` (v51) is set, the test
 also checks every byte of the legacy build after restoring unused padding,
 including compressed data and offsets. Logs are excluded.
 
