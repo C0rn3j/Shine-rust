@@ -214,6 +214,14 @@ All four successful BSP builds matched decoded `SObjects`, `SBrushes`
 and `SLeafBrushes`. Keep these comparisons separate from exact compiler
 fixtures: the original build settings and asset revisions are uncertain.
 
+ShineNative loaded all four `+bsp +vis -fast -threads 4 +light -threads 4`
+outputs. Decoded `SVisibility` matched MaxRoom with either VIS mode and
+`ht_dm2` with `-fast` only (161,255 bytes vs 122,809 for exact VIS).
+MaxRoom also loaded after a full exact VIS build. `customs` and `ruscus58`
+exceeded a 45-second `+bsp +vis` test budget in exact mode; their fast
+visibility differed from the archives. Both completed `+bsp +light` within
+that budget.
+
 ### Compiler fixtures
 
 - [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
