@@ -328,18 +328,22 @@ fn v51_community_visibility() {
         ),
     ] {
         let text = std::fs::read_to_string(dir.join(format!("{name}.spt"))).unwrap();
-        // The pre-rounding SPRT1 has distinct Wine results. Choose its
-        // reference by input bytes, never by the computed visibility.
+        // Earlier winding precision and group registration order produced
+        // different sidecars. Select Wine results by input bytes.
         let input_hash = text
             .bytes()
             .filter(|&b| b != b'\r')
             .fold(0xcbf29ce484222325u64, |h, b| {
                 (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
             });
-        let (plain, merged, direct) = if name == "ruscus58" && input_hash == 0x909ea0777593ee8a {
-            (0x47fabd3f383737ab, 0x13810094aab59e26, 0x6db433195730a91c)
-        } else {
-            (plain, merged, direct)
+        let (plain, merged, direct) = match (name, input_hash) {
+            ("ruscus58", 0x909ea0777593ee8a) => {
+                (0x47fabd3f383737ab, 0x13810094aab59e26, 0x6db433195730a91c)
+            }
+            ("ht_dm2", 0x8fa5ba6914a2b5dd) => {
+                (0x5897337ae15bccd0, 0xa8f795a1ae80774b, 0xa3bd20f16854f401)
+            }
+            _ => (plain, merged, direct),
         };
         for (merge, no_passage, expected) in [
             (false, false, plain),
