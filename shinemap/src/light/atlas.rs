@@ -492,7 +492,12 @@ impl Tracer<'_> {
             self.samples(s, translation, w, h, extra, spacing)
         };
         let mut rects = Vec::new();
-        for &style in scene.sources.styles.keys() {
+        for (&style, lights) in &scene.sources.styles {
+            // 0043b9c0 checks the style list before evaluating sunlight or
+            // ambient. Grid samples are independent of this early exit.
+            if options.legacy_bugs && lights.is_empty() {
+                continue;
+            }
             let mut colors = Vec::with_capacity(positions.len());
             for &p in &positions {
                 let mut color = BLACK;

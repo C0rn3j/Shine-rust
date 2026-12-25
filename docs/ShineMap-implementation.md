@@ -105,6 +105,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 - [x] Build BSP and opaque detail shadows, with inline model origins.
 - [x] Implement point, spot, area and sun/sky sources; test attenuation and shadows.
+- [x] Apply SES sky defaults and `NoSkyLight`; compare three original sky fixtures.
 - [x] Sample surfaces and curves, including enhanced sampling and edge filtering.
 - [x] Relight archived v50 and v51 geometry and test STX and SES emitter colors.
 - [x] Compare point effect colors with shipped levels and test fixed-color flare styles.
@@ -129,7 +130,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 82 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 85 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

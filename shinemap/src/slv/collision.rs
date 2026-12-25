@@ -318,7 +318,8 @@ fn compile(
     if render {
         crate::light::layout(&level.world, &mut entries, &materials, bsp.lm_resolution)?;
     }
-    if let Some(options) = stages.light {
+    if let Some(mut options) = stages.light {
+        options.legacy_bugs |= bsp.legacy_bugs;
         // Allocate styles once across the final world and inline spans.
         // The archive builder above places STexInfo before SSurfaces.
         let mut records = entries.iter_mut();

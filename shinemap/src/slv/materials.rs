@@ -20,6 +20,7 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
+    sky: Sky,
     lm_res: u32,
     tess_size: u32,
     color: Option<[f64; 3]>,
@@ -88,8 +89,17 @@ fn tokens(mut input: &[u8]) -> Vec<&[u8]> {
     out
 }
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Sky {
+    pub disabled: bool,
+    pub direction: [f64; 3],
+    pub sun: [f64; 3],
+    pub diffuse: [f64; 3],
+}
+
 fn parse_effect(body: &[&[u8]]) -> Effect {
     let mut effect = Effect::default();
+    let mut surf_light = 0.;
     let mut section = &[][..];
     let mut depth = 0;
     let mut explicit = false;
@@ -142,6 +152,38 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
             }
             (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
             (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
+            (b"shinemap", b"noskylight") => effect.sky.disabled = true,
+            (b"shinemap", b"sunparms") => {
+                // 00443444: missing trailing fields remain zero.
+                let mut fields = [0f32; 6];
+                let values = rest
+                    .strip_prefix(&[b"=".as_slice()])
+                    .unwrap_or(rest)
+                    .iter()
+                    .skip_while(|&&s| matches!(s, b"(" | b"{"))
+                    .flat_map(|s| s.split(u8::is_ascii_whitespace))
+                    .filter(|s| !s.is_empty());
+                for (field, token) in fields.iter_mut().zip(values) {
+                    let Some(v) = std::str::from_utf8(token)
+                        .ok()
+                        .and_then(|s| s.parse::<f32>().ok())
+                        .filter(|v| v.is_finite())
+                    else {
+                        break;
+                    };
+                    *field = v;
+                }
+                let [r, g, b, intensity, az, el] = fields;
+                let peak = r.max(g).max(b);
+                if peak != 0. {
+                    effect.sky.sun = [r, g, b].map(|x| f64::from(x / peak * intensity));
+                }
+                let angles = [az, el].map(|x| {
+                    (f64::from(x) * f64::from(1f32 / 180.) * std::f64::consts::PI).sin_cos()
+                });
+                let [(sa, ca), (se, ce)] = angles;
+                effect.sky.direction = [ca * ce, sa * ce, se].map(|x| f64::from(x as f32));
+            }
             (b"shinemap", b"lmres") => effect.lm_res = number().unwrap_or_default() as u32,
             (b"shinemap", b"transhole") => effect.flags |= 0x800000,
             (b"shinemap", b"surfcolor") | (b"flare", b"rgbstyle")
@@ -179,10 +221,8 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                 }
             }
             (b"shinemap", b"surflight") => {
-                effect.value = std::str::from_utf8(value)
-                    .ok()
-                    .and_then(|s| s.parse::<f32>().ok())
-                    .unwrap_or_default() as i32
+                surf_light = number().unwrap_or_default();
+                effect.value = surf_light as i32;
             }
             (b"params", b"skybox") => effect.flags |= 4,
             (b"params", b"tesssize") => effect.tess_size = number().unwrap_or_default() as u32,
@@ -196,6 +236,11 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
             }
             _ => (),
         }
+    }
+    if let Some(rgb) = effect.color
+        && rgb.iter().sum::<f64>() != 0.
+    {
+        effect.sky.diffuse = rgb.map(|c| f64::from(c as f32 * surf_light));
     }
     effect
 }
@@ -279,7 +324,14 @@ impl Materials {
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        Self::load_names(dir, names)
+        Self::load_names(dir, &names, &names)
+    }
+
+    pub(crate) fn sky(&self, name: &[u8]) -> Sky {
+        self.effects
+            .get(&name.to_ascii_lowercase())
+            .map(|e| e.sky)
+            .unwrap_or_default()
     }
 
     pub(crate) fn lightmap_step(&self, texture: &[u8], default: Option<u8>) -> f64 {
@@ -340,31 +392,33 @@ impl Materials {
     }
 
     pub fn from_disk(dir: &Path, textures: &[u8]) -> Result<Self, String> {
-        Self::load_names(
-            dir,
-            textures
-                .as_chunks::<{ super::TEX_SIZE }>()
-                .0
-                .iter()
-                // Standalone LIGHT already has projected UVs and contents.
-                // Only emitting materials need the original image's RGB.
-                .filter(|t| word(&t[..], 32) & 1 != 0 || word(&t[..], 36) != 0)
-                .map(|t| texture_name(t))
-                .collect(),
-        )
+        let records = textures.as_chunks::<{ super::TEX_SIZE }>().0;
+        // All materials can supply LMRes or sky settings. Only emitting
+        // materials need the original image's RGB during standalone LIGHT.
+        let names = records.iter().map(|t| texture_name(t)).collect();
+        let images = records
+            .iter()
+            .filter(|t| word(&t[..], 32) & 1 != 0 || word(&t[..], 36) != 0)
+            .map(|t| texture_name(t))
+            .collect();
+        Self::load_names(dir, &names, &images)
     }
 
-    fn load_names(dir: &Path, names: BTreeSet<Vec<u8>>) -> Result<Self, String> {
+    fn load_names(
+        dir: &Path,
+        names: &BTreeSet<Vec<u8>>,
+        images: &BTreeSet<Vec<u8>>,
+    ) -> Result<Self, String> {
         let mut result = Self::default();
         if let Some(root) = dir
             .parent()
             .map(|p| p.join("Effectors"))
             .filter(|p| p.is_dir())
         {
-            result.scripts(&root, &names)?;
+            result.scripts(&root, names)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
-        for name in &names {
+        for name in images {
             let image = result
                 .effects
                 .get(name)

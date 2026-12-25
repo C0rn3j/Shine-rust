@@ -303,6 +303,8 @@ pub enum Sampling {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LightOptions {
+    /// Skip lightmap styles without local sources, as in 0043b9c0.
+    pub legacy_bugs: bool,
     pub workers: crate::Workers,
     pub sampling: Sampling,
     pub no_trace: bool,
@@ -316,6 +318,7 @@ pub struct LightOptions {
 impl Default for LightOptions {
     fn default() -> Self {
         Self {
+            legacy_bugs: false,
             workers: Default::default(),
             sampling: Sampling::Normal,
             no_trace: false,
@@ -414,7 +417,7 @@ pub(crate) fn bake_with_materials(
     }
     let mut scene = Scene {
         world: &level.world,
-        sources: Sources::new(entities, &level.world, options)?,
+        sources: Sources::new(entities, &level.world, options, materials)?,
         no_trace: options.no_trace,
         detail: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],

@@ -164,6 +164,61 @@ fn area_emitter_and_sunlight() {
 }
 
 #[test]
+fn sky_effector_defaults_and_world_overrides_survive_relighting() {
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("shinemap-sky-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let textures = root.join("Textures");
+    fs::create_dir(&textures).unwrap();
+    fs::create_dir(root.join("Effectors")).unwrap();
+    let script = root.join("Effectors/sky.ses");
+    let mut e = room(b"");
+    for face in e[0].brushes.iter_mut().flatten() {
+        face.material = b"stone";
+    }
+    let ceiling = &mut e[0].brushes[5][4];
+    ceiling.material = b"Day";
+    ceiling.overrides = Some([1, 4, 0]);
+    let bake = |entities: &[Entity<'_>], settings: &str| {
+        fs::write(
+            &script,
+            format!(".Effector 'day' ( ShineMap ( {settings} ) )"),
+        )
+        .unwrap();
+        let bytes = compile_world(
+            entities,
+            Some(&textures),
+            Stages {
+                vis: None,
+                light: Some(Default::default()),
+            },
+        )
+        .unwrap();
+        let relit =
+            shinemap::slv::relight_with_textures(&bytes, false, false, Some(&textures)).unwrap();
+        assert!(bytes == relit);
+        let file = ResourceArchive::parse(&bytes).unwrap();
+        let lumps = ["SSurfaces", "SLighting"]
+            .into_iter()
+            .map(|name| (name, file.read(name.as_bytes(), 1 << 20).unwrap().unwrap()))
+            .collect();
+        pixel(&lumps, floor(&lumps), 4, 4)
+    };
+    let sun = "SunParms = '1 3 5 100 0 90'";
+    assert_eq!(bake(&e, sun), [20, 60, 100]);
+    assert_eq!(bake(&e, "NoSkyLight SunParms (1 3 5 100 0 90)"), [0; 3]);
+    e[0].properties.push((b"suncolor", b"32 64 96"));
+    assert_eq!(bake(&e, sun), [32, 64, 96]);
+    e[0].properties.pop();
+    let diffuse = "SurfLight = 80 SurfColor (0 1 0)";
+    let green = bake(&e, diffuse);
+    assert!(green[1] > 0 && green[0] == 0 && green[2] == 0);
+    e[0].properties.push((b"skycolor", b"80 0 0"));
+    assert_eq!(bake(&e, diffuse), [green[1], 0, 0]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn spot_cone_is_surface_only_and_linear_light_uses_distance() {
     let e = room(
         br#"{ classname light origin "80 80 80" light 40 target aim radius 16 }

@@ -79,13 +79,17 @@ ShineNative loaded all 62 converted and restored files. We lack the v51
 compiler and original sources to compare recompilation from `.map`.
 
 `--legacy-bugs` on a new BSP enables the fog defect described below and
-the original directory order. The LZSS encoder follows `00451710` in both
+the original directory order. For combined or standalone LIGHT it skips
+lightmap styles with no local sources, matching `0043b9c0`. This can leave
+a sun-only room with black surface lightmaps and a lit grid. By default
+Rust still evaluates ambient and sunlight for those surfaces.
+The LZSS encoder follows `00451710` in both
 modes. `00451170` leaves the word at SPCK offset 8 unwritten; directory
 names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced all 82 original fixture files byte-for-byte. Other compiler
+copied. This reproduced all 85 original fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -722,6 +726,11 @@ test is any absolute component above 0.001. Both paths check world
 `skycolor`, falling back to `SurfLight * SurfColor` when the intensity
 and sum of color components are nonzero.
 
+Rust uses the first sky face of each world brush and honors `NoSkyLight`
+per brush. It does not emulate the order-dependent early exit for mixed
+effectors. Standalone LIGHT reads SES settings for all referenced materials
+when `--textures` is supplied, including non-emitting skies and `LMRes`.
+
 `0043ad90` traces 8192 units toward the sun. If its hit position lies
 inside any sky box (inclusive), retrace to that position and multiply
 sun RGB by the **second** trace's transmission. No matching box gives black.
@@ -1074,6 +1083,12 @@ bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
 `0043b9c0` writes a shared `g_nBakeStyle` read by `0043aee0`, a possible
 cause for the style differences. Rust standalone LIGHT reproduced all eleven
 lit references in this group.
+
+`original_sky_settings` compares `sunup`, `sundown` and `sungreen`.
+For each `+bsp +light` run, install only its matching exported `.ses` in
+the disposable `Data/Effectors` directory. They share the `TestDay` name.
+Use parentheses for `SunParms (1 3 5 100 0 90)` and `SurfColor (0 1 0)`;
+the original reported script errors with quoted vectors after `=`.
 
 `original_ini_settings` adds 28 CLI builds and one standalone relight.
 For each exported `.map`,

@@ -102,8 +102,17 @@ fn cli_conversion_requires_explicit_target_and_fresh_output() {
     ]));
     assert!(!run(&[
         "--legacy-bugs",
+        "--padding-from",
+        "base.slv",
         "--output",
         "old.slv",
+        "+light",
+        "base.slv"
+    ]));
+    assert!(run(&[
+        "--legacy-bugs",
+        "--output",
+        "relit.slv",
         "+light",
         "base.slv"
     ]));

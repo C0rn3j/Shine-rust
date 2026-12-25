@@ -898,6 +898,14 @@
       "evidence": ["shinemap/tests/light.rs::unequal_patch_spans_and_translucent_shadow_bypass"],
       "notes": "Opaque facet intersection. Effector transmission still pending."
     },
+    "0x3a640": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/sources.rs::new"],
+      "evidence": ["shinemap/tests/parity.rs::original_sky_settings", "shinemap/tests/light.rs::sky_effector_defaults_and_world_overrides_survive_relighting"],
+      "notes": "World and planet sun selection, SunParms and diffuse sky defaults. Mixed-effector early exit and inline skies remain unverified."
+    },
     "0x3aee0": {
       "implementation": "candidate",
       "verification": "unverified",

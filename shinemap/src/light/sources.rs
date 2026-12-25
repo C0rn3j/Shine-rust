@@ -98,6 +98,7 @@ impl Sources {
         entities: &[Entity<'_>],
         world: &World,
         options: LightOptions,
+        materials: &Materials,
     ) -> Result<Self, String> {
         let point_scale = f64::from(7500. * options.point_scale);
         let area_scale = f64::from(0.75 * options.area_scale);
@@ -167,12 +168,16 @@ impl Sources {
                 });
         }
         let mut sky = Vec::new();
+        let mut fallback_sky = Default::default();
         for (faces, brush) in w.brushes.iter().zip(&world.brushes) {
-            if faces
+            if let Some(face) = faces
                 .iter()
-                .any(|f| f.overrides.unwrap_or_default()[1] & 4 != 0)
+                .find(|f| f.overrides.unwrap_or_default()[1] & 4 != 0)
             {
-                sky.push((brush.mins, brush.maxs));
+                fallback_sky = materials.sky(face.material);
+                if !fallback_sky.disabled {
+                    sky.push((brush.mins, brush.maxs));
+                }
             }
         }
         let (direction, sun) = if let Some(planet) = entities.iter().find(|e| {
@@ -184,8 +189,22 @@ impl Sources {
                 vec3(planet, b"suncolor"),
             )
         } else {
-            (vec3(w, b"sunorg"), vec3(w, b"suncolor"))
+            let dir = vec3(w, b"sunorg");
+            let color = vec3(w, b"suncolor");
+            (
+                if present(dir) {
+                    dir
+                } else {
+                    fallback_sky.direction
+                },
+                if present(color) {
+                    color
+                } else {
+                    fallback_sky.sun
+                },
+            )
         };
+        let sky_color = vec3(w, b"skycolor");
         Ok(Self {
             point_scale,
             area_scale,
@@ -198,7 +217,11 @@ impl Sources {
                 [0.45, 0.30, 0.90]
             }),
             sun: if present(sun) { sun } else { BLACK },
-            sky_color: vec3(w, b"skycolor"),
+            sky_color: if present(sky_color) {
+                sky_color
+            } else {
+                fallback_sky.diffuse
+            },
         })
     }
 

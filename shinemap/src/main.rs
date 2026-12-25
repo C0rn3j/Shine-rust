@@ -33,7 +33,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -threads N                  After +vis or +light, select 1–16 workers (default 1)
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              New BSP or collision export (default 50); required for conversion
-  --legacy-bugs               Reproduce the original fog patch endpoint overwrite in +bsp
+  --legacy-bugs               Reproduce BSP fog endpoint and LIGHT empty-style bugs
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
@@ -347,10 +347,12 @@ fn main() -> ExitCode {
     let build = rest.iter().any(|s| s.eq_ignore_ascii_case("+bsp"))
         && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
     if !build
-        && (legacy_bugs || (format.is_some() && !rest.iter().any(|s| s == "--export-collision")))
+        && (padding.is_some()
+            || (legacy_bugs && !rest.iter().any(|s| s.eq_ignore_ascii_case("+light")))
+            || (format.is_some() && !rest.iter().any(|s| s == "--export-collision")))
     {
         eprintln!(
-            "--legacy-bugs requires a new BSP; use --convert to change an existing SLV's format"
+            "--legacy-bugs requires BSP or LIGHT; --padding-from requires a new BSP; use --convert to change an existing SLV's format"
         );
         return ExitCode::from(2);
     }
@@ -459,6 +461,9 @@ fn main() -> ExitCode {
     }
     if let Some(Pass::Bsp { options, .. }) = plan.passes.first_mut() {
         options.format = format;
+        options.legacy_bugs = legacy_bugs;
+    }
+    if let Some(Pass::Light(options)) = plan.passes.last_mut() {
         options.legacy_bugs = legacy_bugs;
     }
     if !dry_run {

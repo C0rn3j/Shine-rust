@@ -214,13 +214,13 @@ fn models(
 
 type DetailSides = HashMap<(u32, u32), Vec<(usize, usize)>>;
 
-fn brushes(
+fn brushes<'a>(
     file: &ResourceArchive<'_>,
     world: &mut World,
-    entity: &mut Entity<'_>,
+    entity: &mut Entity<'a>,
     brushes: &[u8],
     count: usize,
-    textures: &[u8],
+    textures: &'a [u8],
 ) -> Result<DetailSides, String> {
     let sides = records::<8>(file, "SBrushSides", 65536)?;
     let mut detail = DetailSides::new();
@@ -274,10 +274,18 @@ fn brushes(
                 source: Some(j),
                 winding: Vec::new(),
             });
-            // Only the surface flags are consumed by Sources and index_detail.
+            // Sky fallback needs the material even on a non-emitting side.
+            let material = if flags & 4 != 0 {
+                textures[t as usize * TEX_SIZE + 40..(t as usize + 1) * TEX_SIZE]
+                    .split(|&b| b == 0)
+                    .next()
+                    .unwrap()
+            } else {
+                b""
+            };
             faces.push(Face {
                 points: [[0.; 3]; 3],
-                material: b"",
+                material,
                 texture: [0.; 5],
                 overrides: Some([contents, flags, 0]),
             });
@@ -634,7 +642,7 @@ pub fn relight_with_options(
         .unwrap_or_default();
     let mut entries = vec![
         ("SModels", model),
-        ("STexInfo", texture),
+        ("STexInfo", texture.clone()),
         ("SSurfaces", surface),
         ("SVertexes", vertex),
     ];

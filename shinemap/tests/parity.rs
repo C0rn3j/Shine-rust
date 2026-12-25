@@ -88,6 +88,85 @@ fn corridor(count: i32) -> String {
     src
 }
 
+#[test]
+#[ignore = "requires installed a_city_1.stx"]
+fn original_sky_settings() {
+    use std::io::Write;
+    let dir = env::temp_dir().join(format!("shinemap-sky-parity-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let textures = dir.join("Textures");
+    let effects = dir.join("Effectors");
+    fs::create_dir(&textures).unwrap();
+    fs::create_dir(&effects).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let city = fs::read_dir(data.join("Textures"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().eq_ignore_ascii_case("a_city_1.stx"))
+        .unwrap();
+    fs::copy(city.path(), textures.join("a_city_1.stx")).unwrap();
+    let src = inputs("room").0.replace("a_city_1/SR1", "TestDay");
+    let entities = parse_map(src.as_bytes()).unwrap();
+    let light = LightOptions {
+        legacy_bugs: true,
+        ..Default::default()
+    };
+    for (name, settings, hash) in [
+        ("sunup", "SunParms (1 3 5 100 0 90)", 0xd0a99dd7db7e3327),
+        (
+            "sundown",
+            "NoSkyLight\n SunParms (1 3 5 100 0 90)",
+            0x7c34bb222ac4ddf7,
+        ),
+        (
+            "sungreen",
+            "SurfLight = 80\n SurfColor (0 1 0)",
+            0xa87ab1dbdad87804,
+        ),
+    ] {
+        let script = format!(
+            ".StartScript\n.Effector 'TestDay'\n(\n ShineMap\n (\n MapTexture = a_city_1/SR1\n {settings}\n )\n Params\n (\n SkyBox = T99/SKY02\n )\n)\n.EndScript\n"
+        );
+        fs::write(effects.join("sky.ses"), &script).unwrap();
+        if let Some(root) = env::var_os("SHINEMAP_FIXTURE_DIR") {
+            let root = PathBuf::from(root);
+            fs::File::create_new(root.join(format!("{name}.map")))
+                .unwrap()
+                .write_all(src.as_bytes())
+                .unwrap();
+            fs::File::create_new(root.join(format!("{name}.ses")))
+                .unwrap()
+                .write_all(script.as_bytes())
+                .unwrap();
+        }
+        let mut bytes = compile_with_options(
+            &entities,
+            Some(&textures),
+            Stages {
+                vis: None,
+                light: Some(light),
+            },
+            BspOptions {
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        compare(name, &bytes, hash);
+        compare(
+            name,
+            &relight_with_options(&bytes, light, Some(&textures)).unwrap(),
+            hash,
+        );
+        if let Some(root) = env::var_os("SHINEMAP_REFERENCE_DIR") {
+            let original = fs::read(PathBuf::from(root).join(format!("{name}.slv"))).unwrap();
+            shinemap::slv::restore_padding(&mut bytes, &original).unwrap();
+            assert!(bytes == original, "{name} archive differs");
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
 fn inputs(name: &str) -> (String, Stages, BspOptions) {
     let mut src = include_str!("fixtures/room.map")
         .replace("stone", "a_city_1/Vil1")
