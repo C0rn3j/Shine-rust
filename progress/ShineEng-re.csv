@@ -5067,7 +5067,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1011ae80,FireWeaponMachineGunThunk,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011ae90,OnMachineGunReadyEvent,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011aeb0,FireWeaponMachineGun,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1011b060,ServerFireHitscanAndSpawnImpact,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1011b060,ServerFireHitscanAndSpawnImpact,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011bf20,AdjustWeaponAimForScreenPosition,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011c010,StopMachineGunFireAnim,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1011c060,PlayMachineGunIdleAndReady,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

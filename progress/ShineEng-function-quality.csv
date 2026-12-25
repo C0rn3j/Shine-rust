@@ -5067,7 +5067,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1011ae80,11ae80,FireWeaponMachineGunThunk,12,__cdecl,False,True,,
 1011ae90,11ae90,OnMachineGunReadyEvent,28,__cdecl,False,True,,
 1011aeb0,11aeb0,FireWeaponMachineGun,425,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000030
-1011b060,11b060,ServerFireHitscanAndSpawnImpact,2896,__cdecl,False,True,decompiler-warning|generic-parameter,
+1011b060,11b060,ServerFireHitscanAndSpawnImpact,2896,__cdecl,False,True,decompiler-warning,
 1011bf20,11bf20,AdjustWeaponAimForScreenPosition,235,__cdecl,False,True,decompiler-warning|generic-parameter,
 1011c010,11c010,StopMachineGunFireAnim,70,__cdecl,False,True,,
 1011c060,11c060,PlayMachineGunIdleAndReady,51,__cdecl,False,True,,

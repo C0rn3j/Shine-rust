@@ -3,7 +3,6 @@ decompiler-warning,00401000,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00401040,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004010a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401110,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00401260,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401350,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401570,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00401ef0,Globals starting with '_' overlap smaller symbols at the same address
@@ -96,6 +95,7 @@ decompiler-warning,0042e200,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0042e200,Subroutine does not return
 decompiler-warning,0042e5a0,Subroutine does not return
 decompiler-warning,0042e8d0,Subroutine does not return
+decompiler-warning,0042e8d0,Type propagation algorithm not settling
 decompiler-warning,0042ea50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042eb40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042eb40,Subroutine does not return
@@ -118,6 +118,7 @@ decompiler-warning,00430900,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00430900,Subroutine does not return
 decompiler-warning,00430b80,Subroutine does not return
 decompiler-warning,00430d20,Subroutine does not return
+decompiler-warning,00430d20,Type propagation algorithm not settling
 decompiler-warning,004310d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00431230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00431410,Globals starting with '_' overlap smaller symbols at the same address
@@ -130,6 +131,7 @@ decompiler-warning,004320d0,Subroutine does not return
 decompiler-warning,00432290,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00432290,Type propagation algorithm not settling
 decompiler-warning,00432580,Subroutine does not return
+decompiler-warning,00432650,Subroutine does not return
 decompiler-warning,00432880,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00432e10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00433470,Globals starting with '_' overlap smaller symbols at the same address
@@ -142,6 +144,8 @@ decompiler-warning,004344b0,Subroutine does not return
 decompiler-warning,004345a0,Subroutine does not return
 decompiler-warning,004348f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004348f0,Subroutine does not return
+decompiler-warning,00434cd0,Type propagation algorithm not settling
+decompiler-warning,00434d90,Type propagation algorithm not settling
 decompiler-warning,00434eb0,Subroutine does not return
 decompiler-warning,00434fe0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00435080,Subroutine does not return
@@ -189,6 +193,9 @@ decompiler-warning,0043d5e0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0043d8e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043ec70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043f240,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043f9a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043f9c0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043f9f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043fa20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00440570,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00440960,Globals starting with '_' overlap smaller symbols at the same address
@@ -212,6 +219,7 @@ decompiler-warning,004495c0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00449630,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004496a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00449aa0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044a000,Subroutine does not return
 decompiler-warning,0044a470,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044a9f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044b390,Could not find normalized switch variable to match jumptable
@@ -220,10 +228,12 @@ decompiler-warning,0044c260,Subroutine does not return
 decompiler-warning,0044cfb0,Subroutine does not return
 decompiler-warning,0044d090,Subroutine does not return
 decompiler-warning,0044d280,Subroutine does not return
+decompiler-warning,0044d710,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044dfb0,Subroutine does not return
 decompiler-warning,0044e430,"Removing unreachable block (ram,0x0044e439)"
 decompiler-warning,0044e4e0,Subroutine does not return
 decompiler-warning,0044e610,Subroutine does not return
+decompiler-warning,0044e6a0,Subroutine does not return
 decompiler-warning,0044e8a0,Subroutine does not return
 decompiler-warning,0044e990,Subroutine does not return
 decompiler-warning,0044eb00,Subroutine does not return
@@ -235,7 +245,6 @@ decompiler-warning,0044fed0,Subroutine does not return
 decompiler-warning,0044ff10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044ffa0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00450000,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004500f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00450230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004502a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004502a0,Subroutine does not return
@@ -244,6 +253,7 @@ decompiler-warning,004506e0,Subroutine does not return
 decompiler-warning,00450c30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00450c30,Subroutine does not return
 decompiler-warning,00450fa0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004527b0,Subroutine does not return
 decompiler-warning,00452860,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00453250,Subroutine does not return
 decompiler-warning,00453480,Globals starting with '_' overlap smaller symbols at the same address
@@ -311,6 +321,7 @@ decompiler-warning,00454582,Could not recover jumptable at 0x004545ec. Too many 
 decompiler-warning,00454582,Treating indirect jump as call
 decompiler-warning,004562ad,Subroutine does not return
 decompiler-warning,0045646c,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045646c,Subroutine does not return
 decompiler-warning,00456581,Subroutine does not return
 decompiler-warning,004565b7,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00456de3,Globals starting with '_' overlap smaller symbols at the same address
@@ -333,177 +344,39 @@ decompiler-warning,0045ec50,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0045f410,Could not recover jumptable at 0x0045f410. Too many branches
 decompiler-warning,0045f410,Treating indirect jump as call
 decompiler-warning,0045f416,Variable defined which should be unmapped: param_1
-generic-parameter,00401fe0,param_1
-generic-parameter,00401fe0,param_2
-generic-parameter,00402140,param_1
-generic-parameter,00402140,param_2
-generic-parameter,00429ae0,param_1
-generic-parameter,00429ae0,param_2
-generic-parameter,0042b050,param_1
-generic-parameter,0042b050,param_2
-generic-parameter,0042b050,param_3
-generic-parameter,0042b050,param_4
-generic-parameter,0042d820,param_1
-generic-parameter,0042e8d0,param_1
-generic-parameter,0042ea50,param_1
-generic-parameter,0042eb40,param_1
-generic-parameter,0042eb40,param_2
-generic-parameter,0042eb40,param_3
-generic-parameter,0042eb40,param_4
-generic-parameter,0042ed40,param_1
-generic-parameter,0042edb0,param_1
-generic-parameter,0042edb0,param_2
-generic-parameter,0042ef30,param_1
-generic-parameter,0042ef30,param_2
-generic-parameter,0042ef30,param_3
-generic-parameter,0042f1c0,param_1
-generic-parameter,0042f570,param_1
-generic-parameter,0042f570,param_2
-generic-parameter,00431780,param_1
-generic-parameter,00431850,param_1
-generic-parameter,00431b60,param_1
-generic-parameter,00433cf0,param_1
-generic-parameter,00433da0,param_1
-generic-parameter,00433da0,param_2
-generic-parameter,004344b0,param_1
-generic-parameter,004344b0,param_2
-generic-parameter,004344b0,param_3
-generic-parameter,004344b0,param_4
-generic-parameter,004345a0,param_1
-generic-parameter,004348f0,param_1
-generic-parameter,004348f0,param_2
-generic-parameter,004348f0,param_3
-generic-parameter,004348f0,param_4
-generic-parameter,004348f0,param_5
-generic-parameter,00435080,param_1
-generic-parameter,00435660,param_1
-generic-parameter,00435660,param_2
-generic-parameter,00435660,param_3
-generic-parameter,00435660,param_4
-generic-parameter,00435660,param_5
-generic-parameter,00435660,param_6
-generic-parameter,00435a30,param_1
-generic-parameter,00435a30,param_2
-generic-parameter,00435a30,param_3
-generic-parameter,00435a30,param_4
-generic-parameter,00435a30,param_5
-generic-parameter,00436520,param_1
-generic-parameter,00436520,param_2
-generic-parameter,0044c260,param_1
-generic-parameter,0044c5c0,param_1
-generic-parameter,004500f0,param_1
-generic-parameter,004501a0,param_1
-generic-parameter,004501a0,param_2
-generic-parameter,004501a0,param_3
-generic-parameter,00450230,param_1
-generic-parameter,00450230,param_2
-generic-parameter,004502a0,param_1
-generic-parameter,004502a0,param_2
-generic-parameter,004502a0,param_3
-generic-parameter,004502a0,param_4
-generic-parameter,00450580,param_1
-generic-parameter,004506e0,param_1
-generic-parameter,004506e0,param_2
-generic-parameter,004506e0,param_3
-generic-parameter,004506e0,param_4
-generic-parameter,004506e0,param_5
-generic-parameter,004506e0,param_6
-generic-parameter,00450c30,param_1
-generic-parameter,00450c30,param_2
-generic-parameter,00450c30,param_3
-generic-parameter,00450c30,param_4
-generic-parameter,00450fa0,param_1
-generic-parameter,00450fa0,param_2
-generic-parameter,00450fa0,param_3
-generic-parameter,00453480,param_1
-generic-parameter,00453480,param_2
-generic-parameter,00453480,param_3
-generic-parameter,004536a1,param_1
-generic-parameter,004536df,param_1
-generic-parameter,00453b0f,param_1
-generic-parameter,00453e19,param_1
-generic-parameter,00454674,param_1
-generic-parameter,004546b6,param_1
-generic-parameter,004546b6,param_2
-generic-parameter,00454741,param_1
-generic-parameter,00454e18,param_1
-generic-parameter,00454e18,param_2
-generic-parameter,00454e18,param_3
-generic-parameter,00454e18,param_4
-generic-parameter,00454e18,param_5
-generic-parameter,00455302,param_1
-generic-parameter,0045655c,param_1
-generic-parameter,004570fc,param_1
-generic-parameter,00458180,param_1
-generic-parameter,00458180,param_2
-generic-parameter,00458180,param_3
-generic-parameter,00458180,param_4
-generic-parameter,00458a70,param_1
-generic-parameter,00458a70,param_2
-generic-parameter,00458a70,param_3
-generic-parameter,00459ba7,param_1
-generic-parameter,00459ba7,param_2
-generic-parameter,00459ba7,param_3
-generic-parameter,00459ba7,param_4
-generic-parameter,00459ba7,param_5
-generic-parameter,00459ba7,param_6
-generic-parameter,00459c9b,param_1
-generic-parameter,00459c9b,param_2
-generic-parameter,00459c9b,param_3
-generic-parameter,00459c9b,param_4
-generic-parameter,00459c9b,param_5
-generic-parameter,0045c770,param_1
-generic-parameter,0045c770,param_2
-generic-parameter,0045c770,param_3
-generic-parameter,0045c770,param_4
-generic-parameter,0045c7e0,param_1
-generic-parameter,0045c7e0,param_2
-generic-parameter,0045c7e0,param_3
-generic-parameter,0045c7e0,param_4
-generic-parameter,0045d6f0,param_1
-generic-parameter,0045d6f0,param_2
-generic-parameter,0045e328,param_1
-generic-parameter,0045e328,param_2
-missing-callback,00460348,PTR_LAB_00460348 -> 0043e4f0
-missing-callback,00460364,PTR_LAB_00460364 -> 0044a000
-missing-callback,00460368,PTR_LAB_00460368 -> 00446d70
-missing-callback,00460370,PTR_LAB_00460370 -> 00446d60
-missing-callback,00462004,PTR_LAB_00462004 -> 0043f9a0
-missing-callback,00462008,PTR_LAB_00462008 -> 0043f9f0
-missing-callback,0046200c,PTR_LAB_0046200c -> 00441020
-missing-callback,00462010,PTR_LAB_00462010 -> 00441030
-missing-callback,00462014,PTR_LAB_00462014 -> 00441040
-missing-callback,00462018,PTR_LAB_00462018 -> 00441050
-missing-callback,0046201c,PTR_LAB_0046201c -> 00441060
-missing-callback,00462020,PTR_LAB_00462020 -> 00443930
-missing-callback,00462024,PTR_LAB_00462024 -> 00444010
-missing-callback,00462028,PTR_s_j;httF_00462028 -> 0044d6f0
-missing-callback,00462034,PTR_LAB_00462034 -> 0045478f
-missing-callback,00462038,PTR_LAB_00462038 -> 0045511e
-missing-callback,00462040,PTR_LAB_00462040 -> 0045d4a9
-missing-callback,004680fc,PTR_LAB_004680fc -> 0045365d
-missing-callback,00468100,PTR_LAB_00468100 -> 0045365d
+pointer-stride,00401260,00401279 /float10 element=10 step=64
+pointer-stride,00401260,00401326 /float10 element=10 step=64
+pointer-stride,00401570,00401ae9 /float10 element=10 step=64
+pointer-stride,00401570,00401b05 /float10 element=10 step=64
+register-or-stack,00401260,unaff_EDI
 register-or-stack,00401480,unaff_EBP unaff_EDI
-register-or-stack,00401570,extraout_ECX extraout_ECX_00 extraout_EDX extraout_EDX_00 unaff_EDI unaff_ESI
+register-or-stack,00401570,extraout_ST0 unaff_EDI unaff_ESI
 register-or-stack,00426b60,in_stack_00000020 in_stack_00000024 in_stack_00000028 in_stack_0000002c in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000098 in_stack_000000a4 in_stack_000000ec in_stack_000000f0 in_stack_00000104 in_stack_00000108 in_stack_0000017c in_stack_00000180 in_stack_00000194 in_stack_00000198 in_stack_00001290 in_stack_00001294
+register-or-stack,00427bb0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 register-or-stack,00428a40,in_stack_00000004
+register-or-stack,004296f0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI unaff_ESI
 register-or-stack,0042a360,unaff_EDI unaff_ESI
+register-or-stack,0042acd0,extraout_EAX
 register-or-stack,0042b730,unaff_EDI
+register-or-stack,0042b850,unaff_EDI unaff_ESI
+register-or-stack,0042bc60,extraout_ST0 unaff_EDI unaff_ESI
 register-or-stack,0042c990,unaff_EDI unaff_ESI
 register-or-stack,0042d230,unaff_EDI
 register-or-stack,0042d3d0,in_stack_00003820
 register-or-stack,0042d820,unaff_EBP unaff_EDI
 register-or-stack,0042da20,in_stack_00001030 in_stack_00001034 in_stack_00001038 in_stack_0000103c in_stack_00001040
-register-or-stack,0042edb0,unaff_EDI unaff_ESI
-register-or-stack,0042ef30,unaff_EDI unaff_ESI
-register-or-stack,0042f290,unaff_EDI unaff_ESI
+register-or-stack,0042e200,extraout_EAX extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,0042edb0,extraout_ST0 extraout_ST0_00 unaff_EBX unaff_EDI unaff_ESI
+register-or-stack,0042ef30,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,0042f290,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 register-or-stack,0042f9b0,unaff_EDI unaff_ESI
-register-or-stack,00430050,unaff_EDI unaff_ESI
+register-or-stack,00430050,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 register-or-stack,00430900,unaff_EDI unaff_ESI
 register-or-stack,00430ac0,unaff_EDI unaff_ESI
-register-or-stack,00430b80,extraout_ECX extraout_ECX_00 extraout_EDX
-register-or-stack,00430d20,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_EDX extraout_EDX_00
-register-or-stack,00432290,unaff_EDI
+register-or-stack,00430b80,extraout_EAX
+register-or-stack,004319c0,extraout_EAX
+register-or-stack,00431b60,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,00432290,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI unaff_ESI
 register-or-stack,00433470,unaff_EDI
 register-or-stack,00433cf0,unaff_EDI
 register-or-stack,00433e40,unaff_EDI
@@ -511,18 +384,29 @@ register-or-stack,004348f0,unaff_EDI unaff_ESI
 register-or-stack,00435a30,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,00435d30,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,00436990,unaff_EDI
+register-or-stack,00437860,extraout_ST0 unaff_EDI
+register-or-stack,004394c0,extraout_EAX
+register-or-stack,00439e10,unaff_EBX unaff_EDI
+register-or-stack,0043b9c0,extraout_EAX
 register-or-stack,0043c990,extraout_ST0
-register-or-stack,0043e740,extraout_EAX
-register-or-stack,00441070,extraout_ECX extraout_ECX_00
+register-or-stack,0043d0e0,extraout_ST0 extraout_ST0_00 in_stack_ffffffec unaff_ESI
 register-or-stack,00443720,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02
 register-or-stack,00443980,unaff_EDI
-register-or-stack,00445730,unaff_EDI
+register-or-stack,00445730,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI
+register-or-stack,00446830,extraout_EAX
+register-or-stack,00447120,in_stack_ffffffbc in_stack_ffffffc0
+register-or-stack,0044a000,unaff_EBP unaff_EDI
+register-or-stack,0044bce0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12 unaff_EDI
+register-or-stack,0044c5c0,unaff_EDI
 register-or-stack,0044e6a0,in_stack_fffffc00
 register-or-stack,00453646,extraout_ECX
 register-or-stack,004536b0,unaff_retaddr
+register-or-stack,004536df,extraout_EAX extraout_EAX_00 extraout_ST0 in_stack_00000008 in_stack_0000000a unaff_EBX unaff_ESI
+register-or-stack,00453b0f,extraout_EAX extraout_EAX_00 extraout_ST0 in_stack_00000008 in_stack_0000000a unaff_EBX unaff_ESI
+register-or-stack,00454453,extraout_EAX
 register-or-stack,00454741,unaff_EBP
 register-or-stack,0045474a,unaff_EBP
-register-or-stack,0045494d,extraout_ST0 unaff_retaddr
+register-or-stack,0045494d,extraout_ST0
 register-or-stack,00454e18,unaff_EBP unaff_EBX unaff_EDI unaff_ESI unaff_retaddr
 register-or-stack,00455814,unaff_EBP
 register-or-stack,0045588a,extraout_ECX
@@ -534,6 +418,7 @@ register-or-stack,00457eec,extraout_var
 register-or-stack,004582ee,extraout_var
 register-or-stack,004587a4,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,0045881c,extraout_var extraout_var_00 extraout_var_01 extraout_var_02 extraout_var_03 extraout_var_04 extraout_var_05 extraout_var_06 extraout_var_07
+register-or-stack,00458a70,extraout_EAX
 register-or-stack,00458c41,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02 extraout_ECX_03
 register-or-stack,00459c9b,unaff_retaddr
 register-or-stack,0045b3d0,extraout_var
@@ -579,18 +464,9 @@ register-or-stack,0045f9d0,unaff_EBP
 register-or-stack,0045f9f0,unaff_EBP
 register-or-stack,0045f9fe,unaff_EBP
 register-or-stack,0045fa20,unaff_EBP
-shared-stack-slot,0042d3d0,stack[0] local iVar21:/int@0042d3f8; local piVar22:/int *@0042d6c2
+shared-stack-slot,0042d3d0,stack[0] local iVar19:/int@0042d3f8; local piVar20:/int *@0042d6c2
 shared-stack-slot,0044f330,stack[-36] local CVar6:/wincon.h/COORD@0044f3db; local dwBufferSize:/wincon.h/COORD@0044f3a0
 shared-stack-slot,0045ce49,stack[-112] local iVar7:/int@0045cebd; local pbVar8:/byte *@0045d14e
-stack-cleanup,00459c9b,"undefined __fastcall __math_exit(undefined4 param_1, uint param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5) expected 12 at 00459cbf: RET"
-stack-cleanup,00459c9b,"undefined __fastcall __math_exit(undefined4 param_1, uint param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5) expected 12 at 00459cc4: RET"
-structure-access,0042e8d0,0042e957 /mbstring.h/_iobuf offset=72 width=4 size=32
-structure-access,0042e8d0,0042e95e /mbstring.h/_iobuf offset=80 width=4 size=32
-structure-access,0042e8d0,0042e975 /mbstring.h/_iobuf offset=72 width=4 size=32
-structure-access,0042e8d0,0042e986 /mbstring.h/_iobuf offset=72 width=4 size=32
-structure-access,0042e8d0,0042e9a0 /mbstring.h/_iobuf offset=44 width=4 size=32
-structure-access,0042e8d0,0042e9da /mbstring.h/_iobuf offset=72 width=4 size=32
-structure-access,0042e8d0,0042e9f0 /mbstring.h/_iobuf offset=76 width=4 size=32
 structure-access,00436990,00436e29 /ghidra-mcp/VisPortal offset=96 width=4 size=60
 structure-access,00436990,00436e3d /ghidra-mcp/VisPortal offset=96 width=4 size=60
 structure-access,00436990,00436e53 /ghidra-mcp/VisPortal offset=96 width=4 size=60
@@ -631,109 +507,3 @@ structure-access,0043b6d0,0043b97d /ghidra-mcp/BakeVertex offset=80 width=4 size
 structure-access,0043b6d0,0043b982 /ghidra-mcp/BakeVertex offset=80 width=4 size=44
 structure-access,00443c80,00443d0d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
 structure-access,00443c80,00443d8d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
-undefined-return,00401fe0,"undefined __cdecl FilterStructuralBrushesIntoTree(int param_1, undefined4 * param_2)"
-undefined-return,00402140,"undefined __cdecl FilterDetailBrushesIntoTree(int param_1, undefined4 * param_2)"
-undefined-return,00428a40,undefined __stdcall BuildPatchDrawSurfaces(void)
-undefined-return,00429ae0,"undefined __cdecl ClipBrushSidesIntoTree(int param_1, undefined4 * param_2)"
-undefined-return,0042b050,"undefined __thiscall CRect(CRect * this, int param_1, int param_2, int param_3, int param_4)"
-undefined-return,0042b9d0,undefined __stdcall WeldTessellationVertices(void)
-undefined-return,0042c7e0,undefined __stdcall AddWorldModels(void)
-undefined-return,0042c990,undefined __stdcall AddWorldEffects(void)
-undefined-return,0042d820,undefined __cdecl FixTJunctions(int param_1)
-undefined-return,0042e5a0,undefined __stdcall AssignFogToDrawSurfaces(void)
-undefined-return,0042e8d0,undefined __cdecl WriteLeakTrail(int param_1)
-undefined-return,0042ea50,undefined4 __cdecl ClassifyPlaneNormal(float * param_1)
-undefined-return,0042ed40,undefined __cdecl SnapAxialNormal(float * param_1)
-undefined-return,0042f570,"undefined __cdecl ApplyEffectorToTextureInfo(int param_1, uint * param_2)"
-undefined-return,0042f9b0,undefined __stdcall ParseBrushSides(void)
-undefined-return,00430050,undefined4 __stdcall ParseMapObject(void)
-undefined-return,00431780,undefined __cdecl FloodBspAreas(undefined4 * param_1)
-undefined-return,00431850,undefined __cdecl FillOutsideTree(int * param_1)
-undefined-return,00431b60,undefined __cdecl ComputeSurfaceLightmapProjection(float param_1)
-undefined-return,00432650,undefined __stdcall CompileWorldModel(void)
-undefined-return,004327d0,undefined __stdcall CompileInlineModel(void)
-undefined-return,00432e10,undefined __stdcall LoadCompilerSettings(void)
-undefined-return,00433cf0,undefined __cdecl OpenMapScript(char * param_1)
-undefined-return,00433da0,"undefined __cdecl OpenMemoryScript(undefined4 param_1, int param_2)"
-undefined-return,00433e30,undefined __stdcall UnreadScriptToken(void)
-undefined-return,00434460,undefined4 __stdcall HasTokenOnLine(void)
-undefined-return,004344b0,"undefined __cdecl ParseFloatVector(undefined4 param_1, undefined4 param_2, int param_3, float * param_4)"
-undefined-return,00434e40,undefined __stdcall AssignInlineModelKeys(void)
-undefined-return,00434fe0,undefined __stdcall InitializeBspOutputCounters(void)
-undefined-return,00435010,undefined __stdcall FinishBspArchive(void)
-undefined-return,00435080,undefined __cdecl EmitSlvBrushesAndSides(int * param_1)
-undefined-return,00435160,undefined __stdcall BeginSlvModelRecord(void)
-undefined-return,00436520,"undefined __cdecl ComputePortalPlane(int param_1, float * param_2)"
-undefined-return,00436ee0,undefined __stdcall BuildClusterHearability(void)
-undefined-return,004377e0,undefined __stdcall CountLightmapPages(void)
-undefined-return,00437e20,undefined __stdcall CreateSurfaceLightsAndFlares(void)
-undefined-return,00438470,undefined __stdcall CreateObjectLights(void)
-undefined-return,00438a80,undefined __stdcall AssignInlineSurfaceOrigins(void)
-undefined-return,004396f0,undefined __stdcall BuildLightingFacets(void)
-undefined-return,004399a0,undefined __stdcall BuildLightingTraceData(void)
-undefined-return,0043d0e0,undefined __stdcall ComputeLightGridBounds(void)
-undefined-return,0043d180,undefined __stdcall BakeWorldLighting(void)
-undefined-return,0044c260,undefined __cdecl ReadSlvVersion50Archive(char * param_1)
-undefined-return,0044c5c0,undefined __cdecl WriteSlvVersion50Archive(char * param_1)
-undefined-return,0044d090,undefined __stdcall ParseSlvObjectText(void)
-undefined-return,004501a0,"undefined __cdecl ComputeWindingBounds(int * param_1, undefined4 * param_2, float * param_3)"
-undefined-return,00450230,"undefined __cdecl AverageWindingPoints(int * param_1, float * param_2)"
-undefined-return,004506e0,"undefined __cdecl SplitWindingByPlane(uint * param_1, float * param_2, float param_3, float param_4, undefined4 * param_5, undefined4 * param_6)"
-undefined-return,00450c30,"undefined __cdecl ClipWindingInPlace(undefined4 * param_1, float * param_2, undefined4 * param_3, float param_4)"
-undefined-return,00450fa0,"undefined4 __cdecl ClassifyWindingAgainstPlane(int * param_1, float * param_2, float param_3)"
-undefined-return,00453250,undefined RunIndexedWorkerLoop()
-undefined-return,00453480,"undefined __cdecl RunWorkerThreads(undefined4 param_1, undefined4 param_2, LPTHREAD_START_ROUTINE param_3)"
-undefined-return,00453e19,undefined4 __cdecl __fclose_lk(FILE * param_1)
-undefined-return,00454674,undefined __cdecl __global_unwind2(PVOID param_1)
-undefined-return,004546b6,"undefined __cdecl __local_unwind2(int param_1, int param_2)"
-undefined-return,00454741,undefined __fastcall __NLG_Notify1(undefined4 param_1)
-undefined-return,00454e18,"undefined4 __cdecl __setjmp3(undefined4 * param_1, int param_2, void * param_3, undefined4 param_4, undefined4 param_5)"
-undefined-return,0045646c,undefined __stdcall entry(void)
-undefined-return,00458a70,"undefined __stdcall __CallSettingFrame@12(undefined4 param_1, undefined4 param_2, int param_3)"
-undefined-return,00459c9b,"undefined __fastcall __math_exit(undefined4 param_1, uint param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5)"
-undefined-return,0045c770,"undefined8 __stdcall __aulldiv(uint param_1, uint param_2, uint param_3, uint param_4)"
-undefined-return,0045c7e0,"undefined8 __stdcall __aullrem(uint param_1, uint param_2, uint param_3, uint param_4)"
-undefined-return,0045e328,"undefined __cdecl ___add_12(uint * param_1, uint * param_2)"
-undefined-return,0045f660,undefined __stdcall Unwind@0045f660(void)
-undefined-return,0045f680,undefined __stdcall Unwind@0045f680(void)
-undefined-return,0045f6a0,undefined __stdcall Unwind@0045f6a0(void)
-undefined-return,0045f6ab,undefined __stdcall Unwind@0045f6ab(void)
-undefined-return,0045f6b6,undefined __stdcall Unwind@0045f6b6(void)
-undefined-return,0045f6c1,undefined __stdcall Unwind@0045f6c1(void)
-undefined-return,0045f6cc,undefined __stdcall Unwind@0045f6cc(void)
-undefined-return,0045f6f0,undefined __stdcall Unwind@0045f6f0(void)
-undefined-return,0045f710,undefined __stdcall Unwind@0045f710(void)
-undefined-return,0045f730,undefined __stdcall Unwind@0045f730(void)
-undefined-return,0045f750,undefined __stdcall Unwind@0045f750(void)
-undefined-return,0045f770,undefined __stdcall Unwind@0045f770(void)
-undefined-return,0045f790,undefined __stdcall Unwind@0045f790(void)
-undefined-return,0045f79e,undefined __stdcall Unwind@0045f79e(void)
-undefined-return,0045f7c0,undefined __stdcall Unwind@0045f7c0(void)
-undefined-return,0045f7c8,undefined __stdcall Unwind@0045f7c8(void)
-undefined-return,0045f7d6,undefined __stdcall Unwind@0045f7d6(void)
-undefined-return,0045f7e4,undefined __stdcall Unwind@0045f7e4(void)
-undefined-return,0045f7f2,undefined __stdcall Unwind@0045f7f2(void)
-undefined-return,0045f800,undefined __stdcall Unwind@0045f800(void)
-undefined-return,0045f80e,undefined __stdcall Unwind@0045f80e(void)
-undefined-return,0045f81c,undefined __stdcall Unwind@0045f81c(void)
-undefined-return,0045f840,undefined __stdcall Unwind@0045f840(void)
-undefined-return,0045f84e,undefined __stdcall Unwind@0045f84e(void)
-undefined-return,0045f85c,undefined __stdcall Unwind@0045f85c(void)
-undefined-return,0045f86a,undefined __stdcall Unwind@0045f86a(void)
-undefined-return,0045f878,undefined __stdcall Unwind@0045f878(void)
-undefined-return,0045f886,undefined __stdcall Unwind@0045f886(void)
-undefined-return,0045f894,undefined __stdcall Unwind@0045f894(void)
-undefined-return,0045f8b0,undefined __stdcall Unwind@0045f8b0(void)
-undefined-return,0045f8d0,undefined __stdcall Unwind@0045f8d0(void)
-undefined-return,0045f8f0,undefined __stdcall Unwind@0045f8f0(void)
-undefined-return,0045f910,undefined __stdcall Unwind@0045f910(void)
-undefined-return,0045f918,undefined __stdcall Unwind@0045f918(void)
-undefined-return,0045f930,undefined __stdcall Unwind@0045f930(void)
-undefined-return,0045f950,undefined __stdcall Unwind@0045f950(void)
-undefined-return,0045f970,undefined __stdcall Unwind@0045f970(void)
-undefined-return,0045f990,undefined __stdcall Unwind@0045f990(void)
-undefined-return,0045f9b0,undefined __stdcall Unwind@0045f9b0(void)
-undefined-return,0045f9d0,undefined __stdcall Unwind@0045f9d0(void)
-undefined-return,0045f9f0,undefined __stdcall Unwind@0045f9f0(void)
-undefined-return,0045f9fe,undefined __stdcall Unwind@0045f9fe(void)
-undefined-return,0045fa20,undefined __stdcall Unwind@0045fa20(void)

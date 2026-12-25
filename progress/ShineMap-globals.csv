@@ -53,6 +53,9 @@ address,rva,name,type,size,xref_count,comment
 00464028,64028,g_flPointLightScale,/float,4,8,
 0046402c,6402c,g_aBakeSunDirection,/float[3],12,13,
 0046403c,6403c,g_aGridSpacing,/float[3],12,6,
+00468090,68090,g_nWorkerThreads,/int,4,53,"Number of compiler worker threads (1..32, -1 triggers auto-detect)."
+00469c28,69c28,g_nCurveVertices,/int,4,971,Count of curve control points written to g_aCurveVertices.
+00469c2c,69c2c,g_nCurvePatches,/int,4,43,Count of curved-brush patches generated into 00469638.
 0049c470,9c470,g_nTessTriangles,/int,4,9,
 0049c474,9c474,g_nTessVertices,/int,4,6,
 015db484,11db484,g_nMapDrawSurfaces,/int,4,22,
@@ -95,11 +98,16 @@ address,rva,name,type,size,xref_count,comment
 01fcf1b4,1bcf1b4,g_bNoTrace,/int,4,5,
 01fcf1b8,1bcf1b8,g_aBakeSunColor,/float[3],12,5,
 01fcf1c4,1bcf1c4,g_aBakeSkyColor,/float[3],12,12,
+01fcf460,1bcf460,g_nImageDecodeError,/int,4,9,"Last CImageFile decode error code (3 = unsupported format, try next decoder)."
 01fdf618,1bdf618,g_ppBakeEffectors,/ghidra-mcp/BakeEffector * *,4,8,
 01fdf90c,1bdf90c,g_pWhiteBakeTexture,/ghidra-mcp/BakeTexture *,4,7,
 01fdfa98,1bdfa98,g_nBakeEffectors,/int,4,5,
 01fdfa9c,1bdfa9c,g_nBakeEffectorCapacity,/int,4,2,
+01fdfab0,1bdfab0,g_ppMaterials,/ghidra-mcp/CMaterial * *,4,8,Dynamic array of CMaterial* entries populated by FindOrCreateMaterial.
+01fdfab4,1bdfab4,g_nMaterialCount,/int,4,6,Number of entries in g_ppMaterials.
+01fdfab8,1bdfab8,g_nMaterialCapacity,/int,4,4,Allocated capacity of g_ppMaterials.
 01fe00a8,1be00a8,g_nBakeTextures,/int,4,12,
+01fe2510,1be2510,g_pActiveSmdResFile,/ghidra-mcp/CResFile *,4,28,Currently open CResFile archive for SMD model loading.
 01fe2708,1be2708,g_nSlvLightStyleBytes,/int,4,8,
 03062710,2c62710,g_nGridPoints,/int,4,7,
 06b9a730,679a730,g_nSlvBrushSides,/int,4,10,
@@ -110,6 +118,11 @@ address,rva,name,type,size,xref_count,comment
 0729cf4c,6e9cf4c,g_nSlvLightStyles,/int,4,6,
 0839cf50,7f9cf50,g_nSlvNodes,/int,4,11,
 0841cf5c,801cf5c,g_nSlvModels,/int,4,12,
+097d9054,93d9054,g_nLastTimerSecond,/int,4,15,Last elapsed second rendered in the console timer.
+097d9058,93d9058,g_nAllocatedBytes,/int,4,19,Tracked compiler heap bytes currently in use.
+097e6504,93e6504,g_nProgressBarValue,/int,4,5,Last progress bar value rendered (0..256).
+097e6508,93e6508,g_nConsoleLogRow,/int,4,17,Current output row in the console status box.
+097e6510,93e6510,g_nStartTimerSecond,/int,4,7,Compiler start timestamp in seconds.
 ffdff000,ff9ff000,ExceptionList,/void *32,4,135,
 ffdff004,ff9ff004,StackBase,/void *32,4,0,
 ffdff008,ff9ff008,StackLimit,/void *32,4,0,
