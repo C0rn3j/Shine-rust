@@ -497,13 +497,28 @@ polar 128 have azimuth zero. This matches the signed truncation range
   `DrawConsoleVerticalLine`, `ScrollConsoleRegion`),
   `00452860 InitializeConsoleUi`, `00452a10 PrintConsoleStatusMessage`,
   `00452f70 UpdateConsoleProgressBar`, `00453070 WriteFormattedLogLine`.
-* **Remaining unnamed app functions (~84 / 444)**: internal C++ image
-  decoders (`0043d8e0..0043f240`, JPEG/PNG/TGA/BMP wrappers), internal SMD
+* **`CImageFile` image decoder hierarchy (`0043d8e0..0043f240`)**:
+  `0043e6d0 LoadImageFileFromDisk` reads the file and calls
+  `0043e740 DecodeImageBuffer`, which tries decoders in order: **PNG**
+  (`0043eee0`), **GIF** (`0043d8e0`), **PCX** (`0043ec70`), **JPEG**
+  (`0043e960`), and **TGA** (`0043f240`). Base class methods:
+  `0043e4c0 Initialize`, `0043e590 Destroy`, `0043e620 AllocatePixels`,
+  `0043e680 SetError`.
+* **Path, endian & string utilities (`cmdlib`-style)**:
+  `0044e430 ExpandGameRelativePath`, `0044e480 CompareStringsPrefixNoCase`,
+  `0044e570 StripExtensionInPlace`, `0044e5b0 ExtractFileName`,
+  `0044e610 AbortCompilerFormatted`,
+  `0044e750/60/70 Little{Short,Long,Float}Identity`,
+  `0044e780 ConvertBackslashesToSlashes`,
+  `0044e7b0 ConvertSlashesToBackslashes`, `0044e7e0 ExtractFileBaseName`,
+  `0044e800 StripFileExtension`, `0044e840 SetDefaultFileExtension`,
+  `0044eb00 DuplicateCompilerString`.
+* **Remaining unnamed app functions (~50 / 444)**: internal SMD
   vector/bone helpers (`00447270`, `00448b40..00449630`,
-  `0044a470..0044b370`, `0044bce0`), INI/string/file-path plumbing
-  (`0044d760..0044e840`, `0044f400..0044f5f0`), and a few small misc helpers
-  (`0042a940`, `00443ff0`, `004453b0`, `004453e0`, `0044cde0`, `00451470`,
-  `004515b0`, `00452790`).
+  `0044a470..0044b370`, `0044bce0`), low-level INI/file/C++ helper stubs
+  (`0044d760..0044d8a0`, `0044dfb0..0044e4e0`, `0044f400..0044f5f0`), and a
+  few small misc helpers (`0042a940`, `00443ff0`, `004453b0`, `004453e0`,
+  `0044cde0`, `00451470`, `004515b0`, `00452790`).
 
 ### Remaining tests
 
