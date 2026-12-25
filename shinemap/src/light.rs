@@ -50,7 +50,27 @@ fn vector(bytes: &[u8], offset: usize) -> Point {
     from_fn(|i| f32::from_bits(word(bytes, offset + 4 * i)) as f64)
 }
 
+// 0043c5ee: Wine's single-worker path rounds the quotient and product
+// with 64 significand bits. For a peak red channel, the product can land
+// one ulp below 255. Cancel the exponent and scale the quotient to [2^63,
+// 2^64); 255 has an extended-precision half-ulp of 2^-57.
+fn scaled_red(red: f64, max: f64, extended: bool) -> u8 {
+    if !extended || red != max || !max.is_finite() {
+        return (red * (255. / max)) as u8;
+    }
+    let m = u128::from(((max as f32).to_bits() & 0x7fffff) | 0x800000);
+    let shift = if m > 255 << 16 { 80 } else { 79 };
+    let target = 255u128 << shift;
+    let product = ((target + m / 2) / m) * m;
+    if product + (1 << (shift - 57)) < target {
+        254
+    } else {
+        255
+    }
+}
+
 struct Scene<'a> {
+    x87: bool,
     world: &'a World,
     sources: Sources,
     no_trace: bool,
@@ -66,6 +86,7 @@ struct Tracer<'a> {
     scene: &'a Scene<'a>,
     pending: Vec<(usize, Point, Point)>,
     excluded: Option<usize>,
+    transmission: [f32; 3],
 }
 
 impl<'a> std::ops::Deref for Tracer<'a> {
@@ -81,6 +102,59 @@ struct Facet {
     plane: Plane,
     edges: Vec<Plane>,
     patch: Option<usize>,
+    filter: Option<Box<SurfaceFilter>>,
+}
+
+struct SurfaceFilter {
+    material: std::sync::Arc<crate::slv::materials::Filter>,
+    axes: [[f64; 4]; 2],
+}
+
+impl SurfaceFilter {
+    // 00438b40 fits a zero-bias projection to three stored UVs. Moving
+    // the whole-repeat UV offset into the normal matters because the
+    // trace samples 0.1 units in front of the plane. On a singular plane
+    // through the origin retain the BSP's affine texture projection.
+    fn planar(
+        material: &std::sync::Arc<crate::slv::materials::Filter>,
+        texture: &[u8],
+        vertices: &[[u8; 44]],
+        normalized: bool,
+    ) -> Self {
+        let a = vector(&vertices[0], 0);
+        let b = vector(&vertices[1], 0);
+        let mut axes =
+            from_fn(|i| from_fn(|j| f64::from(f32::from_bits(word(texture, i * 16 + j * 4)))));
+        for c in &vertices[2..] {
+            let p = vector(c, 0);
+            let rows = [cross(b, p), cross(p, a), cross(a, b)];
+            let det = dot(a, rows[0]);
+            if det.abs() < 1e-8 {
+                continue;
+            }
+            for (k, axis) in axes.iter_mut().enumerate() {
+                let uv = [&vertices[0], &vertices[1], c]
+                    .map(|v| f64::from(f32::from_bits(word(v, 12 + 4 * k))));
+                let scale = if normalized {
+                    material.dimension(k)
+                } else {
+                    1.
+                };
+                *axis = from_fn(|j| {
+                    if j == 3 {
+                        0.
+                    } else {
+                        f64::from((dot(uv, rows.map(|r| r[j])) * scale / det) as f32)
+                    }
+                });
+            }
+            break;
+        }
+        Self {
+            material: material.clone(),
+            axes,
+        }
+    }
 }
 
 impl Facet {
@@ -101,6 +175,7 @@ impl Facet {
             plane,
             edges,
             patch,
+            filter: None,
         }
     }
 
@@ -124,6 +199,7 @@ impl Scene<'_> {
         &mut self,
         level: &RebuiltWorld,
         worldspawn: &Entity<'_>,
+        materials: &Materials,
     ) -> Result<(), String> {
         for face in &level.faces {
             if self.world.contents[face.brush] & 0x1800_0000 != 0x0800_0000 {
@@ -134,7 +210,11 @@ impl Scene<'_> {
             let flags = worldspawn.brushes[face.brush][source]
                 .overrides
                 .unwrap_or_default()[1];
-            if flags & 0x80 != 0 {
+            if flags & 0x80 != 0
+                || materials
+                    .filter(worldspawn.brushes[face.brush][source].material)
+                    .is_some()
+            {
                 continue;
             }
             let points = &face.points;
@@ -148,11 +228,77 @@ impl Scene<'_> {
         Ok(())
     }
 
+    // Index the same serialized world polygons for combined and standalone
+    // LIGHT, with the same stored UVs and polygon boundaries.
+    fn index_filters(
+        &mut self,
+        materials: &Materials,
+        textures: &[u8],
+        surfaces: &[u8],
+        vertices: &[u8],
+        count: usize,
+    ) -> Result<(), String> {
+        let textures = textures.as_chunks::<TEX_SIZE>().0;
+        let vertices = vertices.as_chunks::<44>().0;
+        for s in surfaces.as_chunks::<136>().0.iter().take(count) {
+            if word(s, 8) != 1 {
+                continue;
+            }
+            let t = textures
+                .get(word(s, 0) as usize)
+                .ok_or("invalid lighting texture")?;
+            let Some(material) = materials.texture_filter(t) else {
+                continue;
+            };
+            let plane_index = word(s, 124);
+            let plane = *self
+                .world
+                .planes
+                .planes()
+                .get(plane_index as usize)
+                .ok_or("invalid filter plane")?;
+            let side = crate::brush::Side {
+                plane_index: plane_index as u16,
+                plane,
+                source: None,
+                winding: Vec::new(),
+            };
+            let first = word(s, 12) as usize;
+            let mut n = word(s, 16) as usize;
+            if !(3..=257).contains(&n) {
+                return Err("invalid filter polygon".into());
+            }
+            if word(s, 24) as usize == 3 * (n - 1) {
+                n -= 1;
+            }
+            let polygon = vertices
+                .get(first..)
+                .and_then(|v| v.get(..n))
+                .ok_or("invalid filter vertices")?;
+            let points: Vec<_> = polygon.iter().map(|v| vector(v, 0)).collect();
+            let mut facet = Facet::new(plane, &points, None);
+            facet.filter = Some(Box::new(SurfaceFilter::planar(
+                material,
+                t,
+                polygon,
+                word(s, 120) != 0,
+            )));
+            let index = self.detail.len();
+            self.detail.push(facet);
+            self.world.visit_open(&side, &points, |id, _| {
+                self.leaf_facets[id].push(index);
+                Ok(())
+            })?;
+        }
+        Ok(())
+    }
+
     fn tracer(&self, excluded: Option<usize>) -> Tracer<'_> {
         Tracer {
             scene: self,
             pending: Vec::new(),
             excluded,
+            transmission: [1.; 3],
         }
     }
 }
@@ -161,6 +307,7 @@ impl Tracer<'_> {
     // 004399d0, 00439a90. A point on a split belongs to both sides.
     // A ray in the tolerance band goes to the front child first.
     fn trace(&mut self, start: Point, end: Point, point: bool) -> Option<Point> {
+        self.transmission = [1.; 3];
         self.pending.clear();
         self.pending.push((0, start, end));
         while let Some((id, a, b)) = self.pending.pop() {
@@ -170,14 +317,26 @@ impl Tracer<'_> {
                         return Some(a);
                     }
                     if !point && !self.leaf_facets[id].is_empty() {
-                        let hit = self.leaf_facets[id]
-                            .iter()
-                            .filter(|&&i| {
-                                self.excluded.is_none() || self.detail[i].patch != self.excluded
-                            })
-                            .filter_map(|&i| self.detail[i].hit(start, end))
-                            .filter(|&(_, p)| dot(sub(p, a), sub(p, b)) <= 0.)
-                            .min_by(|a, b| a.0.total_cmp(&b.0));
+                        let mut hit = None;
+                        for &i in &self.scene.leaf_facets[id] {
+                            let facet = &self.scene.detail[i];
+                            if self.excluded.is_some() && self.excluded == facet.patch {
+                                continue;
+                            }
+                            let Some((t, p)) = facet.hit(start, end) else {
+                                continue;
+                            };
+                            if dot(sub(p, a), sub(p, b)) > 0. {
+                                continue;
+                            }
+                            if let Some(filter) = &facet.filter {
+                                let uv = filter.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
+                                let factor = filter.material.factor(uv);
+                                self.transmission = from_fn(|k| self.transmission[k] * factor[k]);
+                            } else if hit.is_none_or(|(old, _)| t < old) {
+                                hit = Some((t, p));
+                            }
+                        }
                         if let Some((_, p)) = hit {
                             return Some(p);
                         }
@@ -241,6 +400,13 @@ impl Tracer<'_> {
             {
                 continue;
             }
+            // 0043c700 tests blockage only. Surface lighting (0043aee0)
+            // also multiplies by the accumulated transmission.
+            let color = if normal.is_some() && !self.no_trace {
+                from_fn(|k| color[k] * f64::from(self.transmission[k]))
+            } else {
+                color
+            };
             emit(dir, color);
             count += 1;
             if normal.is_none() && count == 1023 {
@@ -260,7 +426,10 @@ impl Tracer<'_> {
                 .iter()
                 .any(|&(lo, hi)| (0..3).all(|k| hit[k] >= lo[k] - 1. && hit[k] <= hi[k] + 1.))
         {
-            emit(dir, scale(self.sources.sun, cosine));
+            emit(
+                dir,
+                from_fn(|k| self.sources.sun[k] * cosine * f64::from(self.transmission[k])),
+            );
         }
     }
 }
@@ -303,6 +472,8 @@ pub enum Sampling {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LightOptions {
+    /// Emulate extended precision when packing saturated red samples.
+    pub x87: bool,
     /// Skip lightmap styles without local sources, as in 0043b9c0.
     pub legacy_bugs: bool,
     pub workers: crate::Workers,
@@ -318,6 +489,7 @@ pub struct LightOptions {
 impl Default for LightOptions {
     fn default() -> Self {
         Self {
+            x87: false,
             legacy_bugs: false,
             workers: Default::default(),
             sampling: Sampling::Normal,
@@ -416,6 +588,7 @@ pub(crate) fn bake_with_materials(
             .fill(origin);
     }
     let mut scene = Scene {
+        x87: options.x87,
         world: &level.world,
         sources: Sources::new(entities, &level.world, options, materials)?,
         no_trace: options.no_trace,
@@ -424,7 +597,14 @@ pub(crate) fn bake_with_materials(
         patch_links: 0,
         origins,
     };
-    scene.index_detail(level, &entities[0])?;
+    scene.index_detail(level, &entities[0], materials)?;
+    scene.index_filters(
+        materials,
+        textures,
+        &surfaces,
+        &vertices,
+        word(model, 44) as usize,
+    )?;
     let mut atlas = atlas::Atlas::allocate(
         &mut scene,
         textures,

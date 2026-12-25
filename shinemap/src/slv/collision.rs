@@ -298,6 +298,7 @@ fn compile(
     let text = serialize(&resolved)?;
     if resolved.iter().skip(1).any(|e| e.world_geometry()) {
         crate::map::move_world_geometry(resolved.to_mut())?;
+        crate::map::move_world_geometry(original.to_mut())?;
     }
     let entities = &resolved[..];
     let world = entities.first().ok_or("missing worldspawn")?;
@@ -317,7 +318,14 @@ fn compile(
     }
     let mut out = Collision::default();
     if render {
-        draw = draw.build(&level, entities, &materials, textures, bsp)?;
+        draw = draw.build(
+            &level,
+            entities,
+            &original[0].brushes,
+            &materials,
+            textures,
+            bsp,
+        )?;
     }
     out.write_brushes(&level, &draw, world)?;
     out.write_tree(&level, &mut draw)?;

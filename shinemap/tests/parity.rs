@@ -211,6 +211,36 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        name if name.starts_with("filter") || name.starts_with("lf") => {
+            let detail = inputs("keepdetail").0;
+            let start = detail.rfind("\n{\n(").unwrap();
+            let end = start + detail[start..].find("\n}\n}").unwrap() + 2;
+            let material = match name {
+                "filterglass" | "filterglasssolid" | "lfglass16" | "lfglass0" => "TlN01",
+                "filterred2" => "Probered",
+                "filteralpha2" => "Probealpha",
+                "filterboth2" => "Probeboth",
+                "filterhdr2" => "Probehdr",
+                "filterpix2" => "Probepix",
+                "lftint0" | "lftint16" => "TlN07",
+                "lfuniform0" | "lfuniform16" => "LightingN17",
+                "filterclear" | "lfsolid0" | "lfsolid16" => "a_city_1/Vil1",
+                _ => unreachable!(),
+            };
+            let mut brush = detail[start..end].replace("a_city_1/Vil1", material);
+            if !name.ends_with('0') && !name.ends_with("solid") {
+                brush = brush.replace("134217729 0 0", "134217729 16 0");
+            }
+            src = inputs("lit").0;
+            src.insert_str(src.find("\n}\n}\n{").unwrap() + 2, &brush);
+            if name.starts_with("filter") {
+                src = src.replace("\"60\"", "\"17\"");
+            }
+            stages.light = Some(LightOptions {
+                x87: true,
+                ..Default::default()
+            });
+        }
         name if name.starts_with("cap") => {
             let (base, sides) = name[3..].split_once('s').unwrap();
             src = inputs(if base.is_empty() { "keepdetail" } else { base })
@@ -584,7 +614,20 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
 }
 
 fn check(name: &str, expected: u64) {
-    let (src, mut stages, mut bsp) = inputs(name.strip_prefix("v51").unwrap_or(name));
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    check_with_textures(name, expected, textures);
+}
+
+fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
+    let (src, mut stages, mut bsp) = inputs(match name {
+        "v51light" => "lit",
+        _ => name.strip_prefix("v51").unwrap_or(name),
+    });
+    if matches!(name, "v51light" | "v51border" | "v51point") {
+        stages.vis = None;
+        stages.light.as_mut().unwrap().x87 = true;
+    }
     let portals_dir = if name.starts_with("v51") {
         bsp.format = shinemap::slv::Format::V51;
         "SHINEMAP_V51_PORTAL_DIR"
@@ -598,8 +641,6 @@ fn check(name: &str, expected: u64) {
             .write_all(src.as_bytes())
             .unwrap();
     }
-    let textures =
-        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
     let output = compile_with_options(
         &parse_map(src.as_bytes()).unwrap(),
         Some(&textures),
@@ -667,8 +708,62 @@ fn check(name: &str, expected: u64) {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_filters() {
+    let dir = env::temp_dir().join(format!("shinemap-filter-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let textures = dir.join("Textures");
+    let effects = dir.join("Effectors");
+    fs::create_dir(&textures).unwrap();
+    fs::create_dir(&effects).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    for entry in fs::read_dir(data.join("Textures")).unwrap().flatten() {
+        if entry.file_name().eq_ignore_ascii_case("a_city_1.stx") {
+            fs::copy(entry.path(), textures.join("a_city_1.stx")).unwrap();
+        }
+    }
+    for (name, settings, hash) in [
+        (
+            "red",
+            "LFType = Color\nSurfColor ( 1 0.5 0.25 )",
+            0x62f7a6bbbb2d09d,
+        ),
+        ("alpha", "LFType = Alpha", 0xe0b4097f97d5067a),
+        (
+            "both",
+            "LFType = ColorAlpha\nSurfColor ( 0.5 1 1 )",
+            0xdf6cc4230ac709c0,
+        ),
+        (
+            "hdr",
+            "LFType = Color\nLFNormalizedColor\nLFScale = 0.5",
+            0xda62f7a5127a912d,
+        ),
+        ("pix", "LFType = Color\nLFPerPixel", 0xed62096a8241f25a),
+    ] {
+        let script = format!(
+            ".StartScript\n.Effector 'Probe{name}'\n(\n ShineMap\n (\n {settings}\n )\n Layer '0'\n (\n Map = a_city_1/Vil1\n AlphaGen 'Fixed' ( 0.5 )\n )\n)\n.EndScript\n"
+        );
+        fs::write(effects.join("probe.ses"), &script).unwrap();
+        let fixture = format!("filter{name}2");
+        if let Some(root) = env::var_os("SHINEMAP_FIXTURE_DIR") {
+            use std::io::Write;
+            fs::File::create_new(PathBuf::from(root).join(format!("{fixture}.ses")))
+                .unwrap()
+                .write_all(script.as_bytes())
+                .unwrap();
+        }
+        check_with_textures(&fixture, hash, textures.clone());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_v51_compiler() {
     for (name, expected) in [
+        ("v51light", 0x314445e49a1aaed6),
+        ("v51border", 0x1faceff4d569cbe9),
+        ("v51point", 0x1804db1d27a648e3),
         ("v51room", 0x496349920e89906d),
         ("v51mixed", 0x496349920e89906d),
         ("v51bendhall", 0x3cd4d57e84a71cc5),
@@ -956,6 +1051,17 @@ fn original_ini_settings() {
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_compiler() {
     for (name, expected) in [
+        ("filterglass", 0x8f757078ddaf3876),
+        ("filterglasssolid", 0x65d6f47f05b90246),
+        ("filterclear", 0xb1da04d3d4051101),
+        ("lfglass0", 0xe805efc9a8a5a252),
+        ("lfglass16", 0xfe0798dfe4dacaee),
+        ("lftint0", 0x6cc4a81cf0e8564),
+        ("lftint16", 0x8a7fe132fe78eb88),
+        ("lfuniform0", 0x8b160106900e70e9),
+        ("lfuniform16", 0xcda6c4ea851f7325),
+        ("lfsolid0", 0xcf5adf1002370ae8),
+        ("lfsolid16", 0xbaac19ad3ccd2b70),
         ("room", 0x897d2938ae49b14e),
         ("arc02", 0x724b6c1c35644f90),
         ("caps0", 0xde3888331a568bfa),

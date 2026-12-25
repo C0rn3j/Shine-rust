@@ -6,14 +6,14 @@ fn stored(v: Point) -> Point {
 
 // 0043ceca / 0043cf79 keep the first product on the FPU stack, then
 // reload the scale and store the remaining products as floats.
-fn grid_rgb(v: Point) -> [u8; 3] {
+fn grid_rgb(v: Point, extended: bool) -> [u8; 3] {
     let [r, g, b] = stored(v);
     let max = peak([r, g, b]);
     if max <= 255. {
         return [r, g, b].map(|c| c as u8);
     }
     let factor = 255. / max;
-    let red = (factor * r) as u8;
+    let red = scaled_red(r, max, extended);
     [
         red,
         (factor as f32 * g as f32) as u8,
@@ -103,8 +103,8 @@ impl Scene<'_> {
                         ambient[1] = f64::from(ambient[1] as f32);
                         ambient[2] = f64::from(ambient[2] as f32);
                     }
-                    bytes.extend(grid_rgb(add(ambient, scale(direct, 0.25))));
-                    bytes.extend(grid_rgb(direct));
+                    bytes.extend(grid_rgb(add(ambient, scale(direct, 0.25)), self.x87));
+                    bytes.extend(grid_rgb(direct, self.x87));
                     bytes.extend(angles(normalized(stored(direction))));
                 }
                 Ok(bytes)

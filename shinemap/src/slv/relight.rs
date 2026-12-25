@@ -274,8 +274,8 @@ fn brushes<'a>(
                 source: Some(j),
                 winding: Vec::new(),
             });
-            // Sky fallback needs the material even on a non-emitting side.
-            let material = if flags & 4 != 0 {
+            // Sky and transmission both need the original material.
+            let material = if (t as i32) >= 0 {
                 textures[t as usize * TEX_SIZE + 40..(t as usize + 1) * TEX_SIZE]
                     .split(|&b| b == 0)
                     .next()

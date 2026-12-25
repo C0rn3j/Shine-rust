@@ -99,6 +99,7 @@ impl CompilePlan {
                         (Some(Pass::Light(o)), "-extrawide") => o.sampling = Sampling::ExtraWide,
                         (Some(Pass::Light(o)), "-border") => o.border = true,
                         (Some(Pass::Light(o)), "-notrace") => o.no_trace = true,
+                        (Some(Pass::Light(o)), "-x87") => o.x87 = true,
                         _ => return Err(format!("unsupported or misplaced option: {s}")),
                     }
                     continue;

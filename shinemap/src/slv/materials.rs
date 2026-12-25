@@ -1,8 +1,10 @@
-//! Resolve the subset of SES and STX metadata used before BSP construction.
+//! Resolve SES and STX metadata for BSP and LIGHT.
+mod filter;
 use crate::{
     map::Entity,
     spck::{ResourceArchive, word},
 };
+pub(crate) use filter::Filter;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -16,10 +18,12 @@ pub(crate) struct Materials {
     defaults: BTreeMap<Vec<u8>, [i32; 3]>,
     effects: BTreeMap<Vec<u8>, Effect>,
     colors: BTreeMap<Vec<u8>, [f64; 3]>,
+    filters: BTreeMap<Vec<u8>, std::sync::Arc<Filter>>,
 }
 
 #[derive(Default)]
 struct Effect {
+    filter: filter::Settings,
     sky: Sky,
     lm_res: u32,
     tess_size: u32,
@@ -97,12 +101,32 @@ pub(crate) struct Sky {
     pub diffuse: [f64; 3],
 }
 
+fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
+    let (prefix, range) = pattern.split_at(pattern.iter().position(|&b| b == b'#')?);
+    let width = range.iter().take_while(|&&b| b == b'#').count();
+    if width > 9 {
+        return None;
+    }
+    let (first, rest) = range[width..].split_at(range[width..].iter().position(|&b| b == b'_')?);
+    let rest = &rest[1..];
+    let (last, suffix) = rest.split_at(rest.iter().take_while(|c| c.is_ascii_digit()).count());
+    let number = |s: &[u8]| std::str::from_utf8(s).ok()?.parse::<u32>().ok();
+    let n = number(first)?;
+    if n > number(last)? || !prefix.contains(&b'/') {
+        return None;
+    }
+    Some([prefix, format!("{n:0width$}").as_bytes(), suffix].concat())
+}
+
 fn parse_effect(body: &[&[u8]]) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
     let mut section = &[][..];
     let mut depth = 0;
     let mut explicit = false;
+    let mut layer = 0;
+    let mut image_layer = None;
+    let mut sequence = None;
     for (i, &key) in body.iter().enumerate() {
         match key {
             b"(" | b"{" => {
@@ -118,11 +142,25 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
         if depth == 0 {
             if [b"shinemap".as_slice(), b"params", b"layer"].contains(&key) {
                 section = key;
+                if key == b"layer" {
+                    layer += 1;
+                    if image_layer.is_none() {
+                        effect.filter.alpha = None;
+                    }
+                }
             } else if key == b"flare" {
                 effect.flare = true;
                 section = key;
             }
             continue;
+        }
+        if depth == 2
+            && section == b"layer"
+            && key == b"maps"
+            && sequence.is_none()
+            && body.get(i + 1) == Some(&b"=".as_slice())
+        {
+            sequence = body.get(i + 2).and_then(|v| first_frame(v));
         }
         if depth != 1 {
             continue;
@@ -140,6 +178,27 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                 .filter(|x| x.is_finite())
         };
         match (section, key) {
+            (b"shinemap", b"lftype") => {
+                effect.filter.mode = match value {
+                    b"color" => 1,
+                    b"alpha" => 2,
+                    b"alphacolor" | b"coloralpha" => 3,
+                    _ => 0,
+                }
+            }
+            (b"shinemap", b"lfscale") => effect.filter.scale = number(),
+            (b"shinemap", b"lfnormalizedcolor") => effect.filter.normalize = true,
+            (b"shinemap", b"lfperpixel") => effect.filter.per_pixel = true,
+            (b"layer", b"alphagen")
+                if value == b"fixed" && image_layer.is_none_or(|n| n == layer) =>
+            {
+                effect.filter.alpha = rest
+                    .iter()
+                    .take(6)
+                    .find_map(|s| std::str::from_utf8(s).ok()?.parse::<f32>().ok())
+                    .filter(|v| v.is_finite())
+                    .map(|v| (v * 255.) as u8);
+            }
             (b"flare", b"offset") => effect.offset = number().unwrap_or_default(),
             (b"flare", b"nobreakable") => effect.no_break = true,
             (b"flare", b"rgbstyle") if value == b"lightstyle" => {
@@ -231,11 +290,20 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                 effect.image = value.to_vec();
                 explicit = true;
             }
-            (b"layer", b"map") if !explicit && effect.image.is_empty() && value.contains(&b'/') => {
-                effect.image = value.to_vec()
+            (b"layer", b"map") if image_layer.is_none() && value.contains(&b'/') => {
+                image_layer = Some(layer);
+                if !explicit {
+                    effect.image = value.to_vec();
+                }
             }
             _ => (),
         }
+    }
+    if effect.filter.mode != 0
+        && effect.image.is_empty()
+        && let Some(image) = sequence
+    {
+        effect.image = image;
     }
     if let Some(rgb) = effect.color
         && rgb.iter().sum::<f64>() != 0.
@@ -246,6 +314,18 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
 }
 
 impl Materials {
+    pub(crate) fn filter(&self, name: &[u8]) -> Option<&std::sync::Arc<Filter>> {
+        if self.filters.is_empty() {
+            return None;
+        }
+        self.filters.get(&name.to_ascii_lowercase())
+    }
+    pub(crate) fn texture_filter(&self, texture: &[u8]) -> Option<&std::sync::Arc<Filter>> {
+        if self.filters.is_empty() {
+            return None;
+        }
+        self.filters.get(&texture_name(texture))
+    }
     fn scripts(&mut self, root: &Path, names: &BTreeSet<Vec<u8>>) -> Result<(), String> {
         let mut stack = vec![root.to_owned()];
         let mut paths = Vec::new();
@@ -393,8 +473,7 @@ impl Materials {
 
     pub fn from_disk(dir: &Path, textures: &[u8]) -> Result<Self, String> {
         let records = textures.as_chunks::<{ super::TEX_SIZE }>().0;
-        // All materials can supply LMRes or sky settings. Only emitting
-        // materials need the original image's RGB during standalone LIGHT.
+        // load_names adds filter images after resolving the SES definitions.
         let names = records.iter().map(|t| texture_name(t)).collect();
         let images = records
             .iter()
@@ -418,7 +497,11 @@ impl Materials {
             result.scripts(&root, names)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
-        for name in images {
+        for name in names {
+            let filtered = result.effects.get(name).is_some_and(|e| e.filter.mode != 0);
+            if !filtered && !images.contains(name) {
+                continue;
+            }
             let image = result
                 .effects
                 .get(name)
@@ -432,6 +515,8 @@ impl Materials {
                     key.to_vec(),
                     image == name,
                 ));
+            } else if filtered {
+                result.filters.insert(name.clone(), Default::default());
             }
         }
         let mut archives = BTreeMap::new();
@@ -453,6 +538,7 @@ impl Materials {
                 return Err("ambiguous STX archive names".into());
             }
         }
+        let mut budget = 256 * 1024 * 1024;
         for (stem, entries) in needed {
             let path = archives
                 .get(&stem)
@@ -478,6 +564,10 @@ impl Materials {
                 result.sizes.insert(name.clone(), size.map(f64::from));
                 // 00445730 and 00437e20: normalize STX average RGB by peak.
                 let rgb = [0x60, 0x64, 0x68].map(|i| word(&data, i) as f32 * (1.0 / 255.0));
+                if let Some(e) = result.effects.get(name).filter(|e| e.filter.mode != 0) {
+                    let filter = Filter::load(e, &archive, &data, rgb, &mut budget)?;
+                    result.filters.insert(name.clone(), filter.into());
+                }
                 let peak = rgb.into_iter().fold(0f32, f32::max);
                 if peak > 0. {
                     result

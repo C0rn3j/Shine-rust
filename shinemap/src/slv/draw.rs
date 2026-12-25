@@ -137,6 +137,7 @@ impl Draw {
         self,
         level: &RebuiltWorld,
         entities: &[crate::map::Entity<'_>],
+        raw: &[Vec<Face<'_>>],
         materials: &Materials,
         textures: Option<&std::path::Path>,
         options: super::BspOptions,
@@ -148,6 +149,7 @@ impl Draw {
             links: vec![Vec::new(); world.nodes.len()],
             ..self
         };
+        let preloaded = !draw.textures.is_empty();
         let mut unique: HashMap<_, _> = draw
             .textures
             .as_chunks::<{ super::TEX_SIZE }>()
@@ -171,12 +173,34 @@ impl Draw {
                     continue;
                 }
                 let face = &source[i][k];
-                let record = draw.texture(face, projection(side.plane.normal, face.texture))?;
-                ids[j] = *unique.entry(record.clone()).or_insert_with(|| {
+                let axes = projection(side.plane.normal, face.texture);
+                let record = draw.texture(face, axes)?;
+                // 0042f9b0 looks up the original flags before applying SES
+                // to the stored record. An earlier NoLightmap side may
+                // therefore no longer match the next source side.
+                let fields = materials.defaults_for(&raw[i][k]);
+                let lookup = if preloaded || fields == face.overrides.unwrap_or_default() {
+                    record.clone()
+                } else {
+                    draw.texture(
+                        &Face {
+                            overrides: Some(fields),
+                            ..face.clone()
+                        },
+                        axes,
+                    )?
+                };
+                ids[j] = if let Some(&id) = unique.get(&lookup) {
+                    id
+                } else {
                     let id = (draw.textures.len() / super::TEX_SIZE) as i32;
+                    if id >= 32768 {
+                        return Err("too many texture records".into());
+                    }
+                    unique.entry(record.clone()).or_insert(id);
                     draw.textures.extend(record);
                     id
-                });
+                };
             }
             if let Some(first) = brush
                 .sides

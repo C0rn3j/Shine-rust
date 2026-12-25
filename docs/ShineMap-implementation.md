@@ -125,7 +125,17 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Sample surfaces and curves, including enhanced sampling and edge filtering.
 - [x] Relight archived v50 and v51 geometry and test STX and SES emitter colors.
 - [x] Compare point effect colors with shipped levels and test fixed-color flare styles.
-- [ ] Verify material-aware transmission, reflected light and flare intensity in game.
+- [x] Apply SES `LFType` Color, Alpha and ColorAlpha to world planar
+  shadow hits during compilation and standalone LIGHT. Compare fixed alpha,
+  normalized color, scale, sequence frame zero and per-pixel STX samples
+  against v50. Grid point sources test blockage only.
+- [x] Add `+light -x87` for the saturated red rounding observed with
+  original `+light -threads 1` under Wine. Rust worker count is independent.
+  Use this option for `filter*`, `lf*`, `v51light`, `v51border` and `v51point`
+  references (`+bsp +light`, no VIS; add `-border` for `v51border`).
+- [ ] Extend transmission to patches and inline meshes. Check singular
+  projection planes (currently fall back to BSP texture axes), reflected
+  light and flare intensity in game.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
 - [x] Apply global `LMResolution` and material `LMRes` overrides. Validate
   archived rectangles and retain BSP layout during standalone LIGHT.
@@ -146,7 +156,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 184 v50 and 22 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 200 v50 and 25 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Read v51 SPRT1 with zero portal flags and validate against four corridors.
 - [ ] Resolve v51 patch subdivision, fog side indices, T-junction ordering,

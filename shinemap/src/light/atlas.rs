@@ -7,7 +7,7 @@ const PAGE: usize = SIZE * SIZE * 3;
 
 // 0043c5ee: the sample buffer is f32. Red stays on the FPU stack until
 // truncation; green and blue are stored back after the double-precision scale.
-fn lightmap_rgb(color: Point) -> [u8; 3] {
+fn lightmap_rgb(color: Point, extended: bool) -> [u8; 3] {
     let v = color.map(|x| f64::from(x as f32));
     let max = peak(v);
     if max <= 255. {
@@ -15,7 +15,7 @@ fn lightmap_rgb(color: Point) -> [u8; 3] {
     }
     let scale = 255. / max;
     [
-        (v[0] * scale) as u8,
+        scaled_red(v[0], max, extended),
         (v[1] * scale) as f32 as u8,
         (v[2] * scale) as f32 as u8,
     ]
@@ -516,7 +516,7 @@ impl Tracer<'_> {
                             if options.border && (i == 0 || j == 0 || i + 1 == w || j + 1 == h) {
                                 [255, 0, 0]
                             } else {
-                                lightmap_rgb(colors[j * w + i])
+                                lightmap_rgb(colors[j * w + i], options.x87)
                             };
                         pixels.extend(rgb);
                     }
@@ -529,14 +529,14 @@ impl Tracer<'_> {
                     h,
                     pixels,
                 });
-            } else if let Some(rect) = Self::style_rect(s, style, &colors[..w * h]) {
+            } else if let Some(rect) = Self::style_rect(s, style, &colors[..w * h], options.x87) {
                 rects.push(rect);
             }
         }
         Ok(rects)
     }
 
-    fn style_rect(s: &[u8], style: usize, colors: &[Point]) -> Option<Rect> {
+    fn style_rect(s: &[u8], style: usize, colors: &[Point], extended: bool) -> Option<Rect> {
         let [x, y, w, h] = [48, 52, 56, 60].map(|i| word(s, i) as usize);
         let (mut left, mut top, mut right, mut bottom) = (w, h, 0, 0);
         for (i, &c) in colors.iter().enumerate() {
@@ -553,7 +553,7 @@ impl Tracer<'_> {
         let mut pixels = Vec::with_capacity(3 * (right - left) * (bottom - top));
         for j in top..bottom {
             for c in &colors[j * w + left..j * w + right] {
-                pixels.extend(lightmap_rgb(*c));
+                pixels.extend(lightmap_rgb(*c, extended));
             }
         }
         Some(Rect {
