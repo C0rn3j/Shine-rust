@@ -400,6 +400,76 @@ azimuth is 128, no polar value exceeds 128, and all 90,120 records with
 polar 128 have azimuth zero. This matches the signed truncation range
 `-127..127` for azimuth and the explicit pole branches.
 
+### Newly recovered subsystems (curve, effector, geometry, utilities)
+
+* **Curved brush → patch conversion (`00427d70 ConvertCurvedBrushToPatches`)**:
+  triggered when `MapBrush::dwContents & 0x100`. Calls
+  `00426b60 BuildCurvedBrushPatch`, which classifies brush sides by surface
+  flags `0x2000` (type A), `0x4000` (type B), and `0x48000` (type C; mask
+  `0x4e000`, plus `0x100000` modifier) and dispatches to **41 specialized
+  builders** (`004022a0` 6B, `00425f10` flag `0x48000`, `00402cd0..00405590`
+  three 4B cylinder/arch cases, `00406a10..0040f630` twelve 5B/5B-alt cases,
+  `004102c0..0041a2d0` twelve 2A orthogonal-pair cases, `0041b170..004250c0`
+  twelve 2A+1B corner/cap cases). Output control points (`xyz` + arc-length
+  `st`, stride `0x14`) are written to `00469c30` via six helpers
+  (`00402840 AverageFourPoints`, `004028c0 WriteCurveVertexArcU`,
+  `00402950 WriteCurveVertexArcUV`, `00402a30 WriteCurveMidpointArcU`,
+  `00402ae0 WriteCurveMidpointArcUV`, `00402be0 WriteCurveQuadCenterArcUV`).
+  `00427bb0 ProjectCurvedPatchUvs` applies planar texinfo UVs and shifts by
+  `floor(min_uv)` when `0x48000` is set.
+* **Brush/BSP/surface/T-junction helpers**:
+  `004011c0 ClassifyBrushMostlySide`, `00401260 ComputeBrushVolume`,
+  `00401570 SplitBrushByPlane` (rejects pieces with volume `< 1.0`),
+  `00401ef0 FilterBrushIntoTreeRecursive`, `00428190 InvertBakeMeshRows`,
+  `00428250 ComputePatchMeshNormals`, `00428710 SmoothPatchMeshCorners`
+  (quadratic `(p[-1] + 2p + p[+1]) * 0.25` along both axes),
+  `00428860 CreatePatchDrawSurface`, `004289f0 FloodPatchGroupRecursive`,
+  `00428e30 LerpBakeVertex`, `00428ef0 SubdivideBakeMesh`,
+  `004296b0 AllocateMapDrawSurface` (`MAX_MAP_DRAW_SURFS` = `0x20000`),
+  `004296f0 CreateDrawSurfaceForSide` (`numpoints <= 64`),
+  `00429a00 ClipSideWindingIntoTreeRecursive`,
+  `00429bd0 ExtractDrawSurfaceWinding`, `00429e80 AddSurfacePointToLeaves`,
+  `0042a100 AddSurfaceWindingToLeaves`, `0042a680 IsTriangleDegenerate`
+  (`cross_len < 10.0`), `0042a750 TriangulateFaceAroundCenter`
+  (`MAX_MAP_DRAW_VERTS` = `0x80000`, `MAX_MAP_DRAW_INDEXES` = `0x80000`),
+  `0042c280 AddWindingToVisibleWinding`, `0042c5c0 ComputePlaneBasisVectors`,
+  `0042c680 NumberBspClustersRecursive`, `0042cd10 InsertTJunctionVertex`
+  (dedup tolerance `0.25`), `0042cde0 FindOrCreateTJunctionEdge`,
+  `0042d0f0 CheckPointsCollinear` (tolerance `0.1`),
+  `0042d230 RegisterPatchTJunctionEdges`, `0042e000 SplitFogPatchByPlanes`,
+  `0042e8c0 NoOpStub`, `00430800 FreeBspPortal`,
+  `00430880 RemovePortalFromNode`, `00430ac0 BuildBaseNodePortalWinding`,
+  `00431640 FloodAreaNodeRecursive`, `00431730 FindAndFloodAreasRecursive`,
+  `004317f0 FillOutsideNodesRecursive`, `00433360 ReadIniFloatSetting`,
+  `004333a0 ReadIniBoolSetting`, `00434850 SelectTextureAxisFromNormal`,
+  `00435620 CountSetBits`.
+* **Effector & material parsing**:
+  `00440770 ParseEffectorWaveGen` (`Sin`, `Square`, `Triangle`, `SawTooth`,
+  `InverseSawTooth`/`InvSawTooth`, `Hill`, `InverseHill`/`InvHill`),
+  `00440960 ParseEffectorDeformVertexes` (`Bulge`, `Wave`, `Squeeze`, max 4),
+  `00440ac0 ParseEffectorMaterial` (`Stone`, `Glass`, `Wood`, `Water`,
+  `HotLava`, `Metal`, `Poison`, `Soft`, `Friction`),
+  `00442300 ParseEffectorTexMod` (max 4 stages; `00441d40` Turbulence,
+  `00441e50` Scale, `00441f20` Scroll/ConstScroll, `00441ff0` Stretch,
+  `00442120` Transform, `00442230` Rotate),
+  `00442540 ParseEffectorSequence`, `00443720 LoadEffectorSequenceTexture`,
+  `00443980 FindOrCreateMaterial` (100-byte `CMaterial` record).
+* **Asset, winding, memory, and thread utilities**:
+  `00446710 LoadTextureImageFromDisk`, `00446830 LoadSmdModelForMap`,
+  `004469d0 InitializeSmdModelObject`, `0044e090 GetTimerSeconds`,
+  `0044e0b0 ResolveCompilerDataPath`, `0044e8a0 AllocateCompilerMemory`,
+  `0044e970 ReallocateCompilerMemory`, `0044ea70 FreeCompilerMemory`,
+  `0044fe50 AllocateWinding`, `0044fed0 FreeWinding` (double-free guard
+  `0xdeaddead`), `0044ff10 CheckWindingTiny` (edges `> 0.2`),
+  `0044ffa0 CheckWindingHuge` (bounds `±32768.0`), `00450620 ReverseWinding`,
+  `00453430 DetectWorkerThreadCount` (`1..32`, fallback `1`).
+* **Remaining unnamed app functions (138 / 444)**: mostly internal C++
+  image decoders (`0043d8e0..0043f240`, JPEG/PNG/TGA/BMP wrappers), SMD/STX
+  stream & archive helpers (`00446a80..0044b390`, `00451040..00452350`),
+  INI/file/console plumbing (`0044d760..0044f5f0`, `00452790..00453070`), and a
+  few large fog/T-junction helpers (`0042a940`, `0042d3d0`, `0042da20`,
+  `0042e200`).
+
 ### Remaining tests
 
 For a Rust port, compare decoded records at each stage. Start with a
