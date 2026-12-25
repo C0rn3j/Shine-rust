@@ -463,12 +463,47 @@ polar 128 have azimuth zero. This matches the signed truncation range
   `0xdeaddead`), `0044ff10 CheckWindingTiny` (edges `> 0.2`),
   `0044ffa0 CheckWindingHuge` (bounds `±32768.0`), `00450620 ReverseWinding`,
   `00453430 DetectWorkerThreadCount` (`1..32`, fallback `1`).
-* **Remaining unnamed app functions (138 / 444)**: mostly internal C++
-  image decoders (`0043d8e0..0043f240`, JPEG/PNG/TGA/BMP wrappers), SMD/STX
-  stream & archive helpers (`00446a80..0044b390`, `00451040..00452350`),
-  INI/file/console plumbing (`0044d760..0044f5f0`, `00452790..00453070`), and a
-  few large fog/T-junction helpers (`0042a940`, `0042d3d0`, `0042da20`,
-  `0042e200`).
+* **Fog, T-junction & math helpers**:
+  `0042d3d0 FixSurfaceTJunctions`, `0042da20 SplitPatchByPlane`,
+  `0042e200 SplitFogFaceByPlanes`, `0044f600 BuildOrthonormalBasis`,
+  `0044f850 InvertMatrix4x4`, `0044fda0 MultiplyMatrix4x4`,
+  `00450000 ComputeWindingPlane`.
+* **SMD model & `CResFile` archive loader**:
+  `00449aa0 ParseSmdModelArchive` reads these archive entries and validates
+  exact record sizes against `MModelInfo` (`0xa4` v0, `0xa8` v1):
+  `MVertexes` (40 B), `MTexCoords` (8 B), `MBones` (284 B v0 / 292 B v1 /
+  324 B v2), `MBoneEffectors`, `MNameEffectors` (64 B), `MFaces` (16 B),
+  `MChilds` (2 B), `MParents` (2 B), `MWeights` (8 B), `MJoints` (32 B),
+  `MRendCmds` (2 B), `MDepends` (14 B). Supporting functions:
+  `00446a80 DeleteSmdModelObject`, `00446aa0 DestroySmdModelObject`,
+  `00446d90 DestroySmdMesh`, `00447090 DestroySmdSubmesh`,
+  `00447120 LoadSmdNodes`, `004471f0 LoadSmdLinks`,
+  `004473d0 BindSmdModelSkin`, `004474b0 LoadSmdBonesV0`,
+  `00447bc0 LoadSmdBonesV1`, `00448370 LoadSmdBonesV2`,
+  `004496a0 BuildSmdModelFromLumps`, `0044b390 DecomposeMatrixToEuler`,
+  `0044bbd0 DecomposeMatrixTransform`.
+  `CResFile` (`0x818` bytes, `00451040..00452350`) handles all `.slv`/`.stx`/`.smd`
+  archive I/O: `Initialize`, `Destroy`, `GetErrorMessage`, `OpenArchive`,
+  `CloseArchive`, `BuildDirectoryTable`, `ReadEntryById`,
+  `DecompressEntryData`, `ReadEntryByName`, `ReadRawEntryById`,
+  `ReadRawEntryByName`, `ReadPartialEntryById`, `ReadPartialEntryByName`,
+  `GetEntryBuffer`, `AddEntry`, `FlushArchive`.
+* **Image conversion, INI & console UI helpers**:
+  `00445fc0 ResizeBakeTextureBuffer`, `00446350 ConvertImageToBakeTexture`,
+  `0044dee0 LookupIniString`, `0044ec00..0044f330` console drawing helpers
+  (`RestoreConsoleState`, `SetConsoleCursorPos`, `SetConsoleForegroundColor`,
+  `SetConsoleBackgroundColor`, `WriteColoredConsoleText`,
+  `FillConsoleCharacter`, `DrawConsoleBox`, `DrawConsoleHorizontalLine`,
+  `DrawConsoleVerticalLine`, `ScrollConsoleRegion`),
+  `00452860 InitializeConsoleUi`, `00452a10 PrintConsoleStatusMessage`,
+  `00452f70 UpdateConsoleProgressBar`, `00453070 WriteFormattedLogLine`.
+* **Remaining unnamed app functions (~84 / 444)**: internal C++ image
+  decoders (`0043d8e0..0043f240`, JPEG/PNG/TGA/BMP wrappers), internal SMD
+  vector/bone helpers (`00447270`, `00448b40..00449630`,
+  `0044a470..0044b370`, `0044bce0`), INI/string/file-path plumbing
+  (`0044d760..0044e840`, `0044f400..0044f5f0`), and a few small misc helpers
+  (`0042a940`, `00443ff0`, `004453b0`, `004453e0`, `0044cde0`, `00451470`,
+  `004515b0`, `00452790`).
 
 ### Remaining tests
 
