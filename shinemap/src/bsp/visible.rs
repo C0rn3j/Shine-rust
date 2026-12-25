@@ -1,6 +1,6 @@
 //! Visible brush polygons, second face BSP, cluster and portal output.
 use super::{
-    Bounds, EPS, Node, Point, Side, SplitFace, World,
+    Bounds, EPS, Location, Node, Point, Side, SplitFace, World, classify,
     portals::{Flood, Portal},
 };
 use crate::{
@@ -93,15 +93,23 @@ impl World {
                     pending.push((children[side.plane_index as usize & 1], points));
                 }
                 Node::Split { plane, children } => {
-                    for child in [1, 0] {
-                        let mut part = points.clone();
-                        self.planes.planes()[*plane as usize ^ (1 - child)].clip(
-                            &mut part,
-                            &mut scratch,
-                            EPS,
-                        )?;
-                        if part.len() >= 3 {
-                            pending.push((children[child], part));
+                    // SplitWindingByPlane (004506e0) sends a winding with no
+                    // front points to the back, including entirely on-plane cuts.
+                    match classify(self.planes.planes()[*plane as usize], &points) {
+                        Location::Front => pending.push((children[0], points)),
+                        Location::Back | Location::On => pending.push((children[1], points)),
+                        Location::Crossing => {
+                            for child in [1, 0] {
+                                let mut part = points.clone();
+                                self.planes.planes()[*plane as usize ^ (1 - child)].clip(
+                                    &mut part,
+                                    &mut scratch,
+                                    EPS,
+                                )?;
+                                if part.len() >= 3 {
+                                    pending.push((children[child], part));
+                                }
+                            }
                         }
                     }
                 }
@@ -274,6 +282,47 @@ impl World {
         }
         Ok((count, portal_areas))
     }
+}
+
+#[test]
+fn near_coplanar_winding_visits_only_the_back_leaf() {
+    let mut world = World::default();
+    let (plane, _) = world
+        .planes
+        .intern(crate::brush::Plane {
+            normal: [1., 0., 0.],
+            distance: 0.,
+        })
+        .unwrap();
+    world.nodes = vec![
+        Node::Split {
+            plane,
+            children: [1, 2],
+        },
+        Node::Leaf(Default::default()),
+        Node::Leaf(Default::default()),
+    ];
+    let (plane_index, plane) = world
+        .planes
+        .intern(crate::brush::Plane {
+            normal: [0., 0., 1.],
+            distance: 0.,
+        })
+        .unwrap();
+    let side = Side {
+        plane_index,
+        plane,
+        source: Some(0),
+        winding: vec![[-0.05, 0., 0.], [0.05, 8., 0.], [0.05, 0., 0.]],
+    };
+    let mut visits = Vec::new();
+    world
+        .visit_open(&side, &side.winding, |id, points| {
+            visits.push((id, points));
+            Ok(())
+        })
+        .unwrap();
+    assert_eq!(visits, [(2, side.winding)]);
 }
 
 impl RebuiltWorld {
