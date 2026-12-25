@@ -113,6 +113,8 @@ from brush maps. [Compile a textured room](docs/ShineMap-compiler.md#compiling-a
 with `+bsp` for ShineNative. Add [`+vis`](docs/ShineMap-compiler.md#compiling-visibility)
 to calculate visibility and hearability, and [`+light`](docs/ShineMap-compiler.md#baking-lighting)
 to bake lightmaps, switched styles and grid lighting.
+With `--textures Data/Textures`, `+bsp` also reads rigid `map_model` meshes
+from `Data/models` and lamp effects from `Data/Effectors`.
 [Collision-only SLV exports](docs/ShineMap-compiler.md#exporting-world-collision)
 support offline traces in ShineNative. They have no render surfaces and are
 not playable.

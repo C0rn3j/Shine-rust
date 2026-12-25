@@ -2,79 +2,10 @@
 //! This is not the original animation evaluator.
 use super::resource::ResourceArchive;
 
-/// Renderer-space bone components. Base rotations must already have been
-/// decomposed and converted by the SMD loader; disk matrices are not these.
-#[derive(Debug, Clone)]
-pub struct PoseBone {
-    pub parent: Option<usize>,
-    pub flags: u32,
-    pub base_translation: [f32; 3],
-    pub base_rotation: [f32; 3],
-}
-
-/// Build hierarchy matrices in the original renderer's six Euler orders.
-/// Components are [Y, Z, X] angles in degrees, as used at 0x200186e0.
-pub fn pose_matrices(bones: &[PoseBone], animated: &[([f32; 3], [f32; 3])])
-    -> Result<Vec<[f32; 16]>, &'static str>
-{
-    if bones.len() != animated.len() || bones.len() > 64 { return Err("invalid pose size"); }
-    let identity = [1.,0.,0.,0., 0.,1.,0.,0., 0.,0.,1.,0., 0.,0.,0.,1.];
-    fn mul(a: &[f32;16], b: &[f32;16]) -> [f32;16] {
-        let mut out = [0.;16];
-        for c in 0..4 { for r in 0..4 {
-            out[c*4+r] = (0..4).map(|k| a[k*4+r] * b[c*4+k]).sum();
-        }}
-        out
-    }
-    fn visit(i: usize, bones: &[PoseBone], animated: &[([f32;3],[f32;3])],
-             result: &mut [[f32;16]], state: &mut [u8], identity: &[f32;16])
-        -> Result<(), &'static str>
-    {
-        if state[i] == 2 { return Ok(()); }
-        if state[i] == 1 { return Err("cyclic pose hierarchy"); }
-        state[i] = 1;
-        let bone = &bones[i];
-        let mut m = if let Some(parent) = bone.parent {
-            if parent >= bones.len() { return Err("pose parent out of bounds"); }
-            visit(parent, bones, animated, result, state, identity)?;
-            result[parent]
-        } else { *identity };
-        let (rotation, translation) = animated[i];
-        if bone.base_translation.iter().chain(bone.base_rotation.iter())
-            .chain(rotation.iter()).chain(translation.iter()).any(|x| !x.is_finite()) {
-            return Err("nonfinite pose component");
-        }
-        if bone.flags & 8 != 0 {
-            let mut t = *identity;
-            for axis in 0..3 { t[12+axis] = bone.base_translation[axis] + translation[axis]; }
-            m = mul(&m, &t);
-        }
-        let order: &[usize] = match bone.flags & 7 {
-            0 | 7 => &[], 1 => &[0,1,2], 2 => &[2,0,1],
-            3 => &[1,2,0], 4 => &[2,1,0], 5 => &[0,2,1], 6 => &[1,0,2],
-            _ => unreachable!(),
-        };
-        for &component in order {
-            let (s,c) = (bone.base_rotation[component] + rotation[component]).to_radians().sin_cos();
-            let mut r = *identity;
-            match component {
-                0 => { r[0]=c; r[2]=-s; r[8]=s; r[10]=c; } // Y
-                1 => { r[0]=c; r[1]=s; r[4]=-s; r[5]=c; } // Z
-                2 => { r[5]=c; r[6]=s; r[9]=-s; r[10]=c; } // X
-                _ => unreachable!(),
-            }
-            m = mul(&m, &r);
-        }
-        if m.iter().any(|v| !v.is_finite()) { return Err("nonfinite pose matrix"); }
-        result[i] = m;
-        state[i] = 2;
-        Ok(())
-    }
-    let mut result = vec![identity; bones.len()];
-    let mut state = vec![0; bones.len()];
-    for i in 0..bones.len() { visit(i, bones, animated, &mut result, &mut state, &identity)?; }
-    Ok(result)
-}
+#[path = "../../../shared/smd_pose.rs"]
+mod smd_pose;
+pub use smd_pose::{PoseBone, pose_matrices};
+use smd_pose::rigid_bind_components;
 
 /// Select an attachment only when the submitted entity requests one and both
 /// registry and pose indices are valid. Index zero is the null model.
@@ -229,35 +160,6 @@ fn f32_at(b: &[u8], p: usize) -> f32 {
 }
 fn u32_at(b: &[u8], p: usize) -> u32 {
     u32::from_le_bytes(b[p..p + 4].try_into().unwrap())
-}
-
-/// Supported rigid subset of the original XYZ matrix decomposition.
-/// Reject scale, shear and reflection rather than guessing.
-fn rigid_bind_components(m: &[f32; 16], offset: [f32; 3], scale: f32)
-    -> Option<([f32; 3], [f32; 3])>
-{
-    if m.iter().chain(offset.iter()).any(|x| !x.is_finite()) || !scale.is_finite() { return None; }
-    let columns = [[m[0],m[1],m[2]], [m[4],m[5],m[6]], [m[8],m[9],m[10]]];
-    let dot = |a: [f32;3], b: [f32;3]| -> f32 { (0..3).map(|i| a[i]*b[i]).sum() };
-    for i in 0..3 {
-        if (dot(columns[i], columns[i]) - 1.).abs() > 0.002 { return None; }
-        for j in 0..i { if dot(columns[i], columns[j]).abs() > 0.002 { return None; } }
-    }
-    let a = columns[0]; let b = columns[1]; let c = columns[2];
-    let det = a[0]*(b[1]*c[2]-b[2]*c[1])
-        - b[0]*(a[1]*c[2]-a[2]*c[1]) + c[0]*(a[1]*b[2]-a[2]*b[1]);
-    if (det - 1.).abs() > 0.004 { return None; }
-    let sy = (-m[2]).clamp(-1.,1.);
-    let cy = (1. - sy*sy).sqrt();
-    let (x, y, z) = if cy < 0.001 {
-        ((-m[9]).atan2(m[5]).to_degrees(), if sy > 0. { 90. } else { -90. }, 0.)
-    } else {
-        (m[6].atan2(m[10]).to_degrees(), sy.atan2(cy).to_degrees(), m[1].atan2(m[0]).to_degrees())
-    };
-    let t = [m[12]+offset[0], m[13]+offset[1], m[14]+offset[2]];
-    let pos = [-t[2]*scale, -t[0]*scale, t[1]*scale];
-    let rot = [-x, y, -z];
-    if pos.iter().chain(rot.iter()).all(|v| v.is_finite()) { Some((pos,rot)) } else { None }
 }
 
 impl Skeleton {

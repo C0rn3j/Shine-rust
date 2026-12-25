@@ -11,7 +11,7 @@ use crate::{
 use std::collections::HashMap;
 
 // 0042acd0 / 00429e80: visit both children within 0.1 of the split.
-fn link(
+pub(super) fn link(
     level: &RebuiltWorld,
     links: &mut [Vec<i32>],
     surface: i32,

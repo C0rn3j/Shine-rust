@@ -217,10 +217,13 @@ fn compile(
     }
     let mut out = Collision::default();
     let mut draw = if render {
-        Draw::build(&level, world, &materials)?
+        Draw::build(&level, entities, &materials, textures)?
     } else {
         Draw::default()
     };
+    if stages.light.is_some() {
+        super::effect::assign_styles(&mut draw, &materials);
+    }
     out.write_brushes(&level, &draw)?;
     out.write_tree(&level, &mut draw)?;
     let mut entries = vec![

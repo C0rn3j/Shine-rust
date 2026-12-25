@@ -47,7 +47,7 @@ impl Atlas {
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
             // Triangle meshes and effects carry no baked page. Retain their
             // original metadata and vertex colors during standalone LIGHT.
-            if matches!(word(s, 8), 3 | 4) && word(s, 44) == u32::MAX {
+            if word(s, 8) == 3 && word(s, 44) == u32::MAX {
                 continue;
             }
             let id = word(s, 0) as usize;
@@ -55,6 +55,19 @@ impl Atlas {
                 return Err("invalid surface texture".into());
             }
             let tex = &textures[id * 76..][..76];
+            let flare = materials.flare(tex).is_some();
+            if word(s, 8) == 4 && word(s, 44) == u32::MAX {
+                let style = word(s, 132) as usize;
+                if flare || (128..256).contains(&style) {
+                    scene.sources.flare(
+                        style,
+                        vector(s, 64),
+                        vector(s, 76),
+                        word(tex, 36) as i32,
+                    )?;
+                }
+                continue;
+            }
             let flags = word(tex, 32);
             let range = span(s, vertices)?;
             let value = word(tex, 36) as i32;
@@ -65,15 +78,17 @@ impl Atlas {
             };
             match word(s, 8) {
                 1 => {
-                    scene.sources.emitter(
-                        emission,
-                        vertices[range]
-                            .as_chunks::<44>()
-                            .0
-                            .iter()
-                            .map(|v| add(vector(v, 0), scene.origins[index])),
-                        vector(s, 100),
-                    )?;
+                    if !flare && word(s, 128) == 0 {
+                        scene.sources.emitter(
+                            emission,
+                            vertices[range]
+                                .as_chunks::<44>()
+                                .0
+                                .iter()
+                                .map(|v| add(vector(v, 0), scene.origins[index])),
+                            vector(s, 100),
+                        )?;
+                    }
                     s[64..100].fill(0);
                 }
                 2 => {

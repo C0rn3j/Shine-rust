@@ -106,8 +106,8 @@ must resolve in loose STX archives. The [material reader](../shinemap/src/slv/ma
 uses STX contents, flags and light values unless the face explicitly overrides
 them. It scans a sibling `Effectors/` tree in sorted path order for named SES
 scripts, using `MapTexture` or a direct layer map for dimensions. It recognizes
-`NoLightmap`, `TransHole`, `SurfLight`, `FogOnly`, `SkyBox` and basic flare
-flags. Unmapped names and builds without `--textures` use 64×64 dimensions.
+`NoLightmap`, `TransHole`, `SurfLight`, `FogOnly`, `SkyBox` and selected
+`Flare` settings. Unmapped names and builds without `--textures` use 64×64 dimensions.
 Linked STX names, complex layer selection and filtered light transmission
 remain open. Script ordering can differ from the original directory scan.
 
@@ -134,6 +134,35 @@ single brush to the world and gets a sequential `style` starting at 1.
 Convex fog volumes split planar faces and add reversed boundaries and `SFog`
 records. Patch splitting at fog boundaries and original-game fog rendering
 remain unverified.
+
+### Embedding models and effects
+
+Append these entities to the room fixture and compile with `--textures`
+pointing to the installed `Data/Textures` directory:
+
+```
+{ classname map_model model players/baster.smd origin "64 64 60" angle 270 }
+{ classname map_effect clefname LampFlareN90 origin "80 80 80" }
+```
+
+The [SMD reader](../shinemap/src/slv/mesh.rs) looks under the sibling
+`models/` directory, matching components case-insensitively. Missing assets,
+ambiguous names, symlink components and nonrigid bind matrices fail the build.
+Each drawable bone supplies a kind-3 mesh with its first skin, local indices,
+split UV seams and no baked page. Nonzero `angle` overrides `angles`.
+The [installed-data test](../shinemap/tests/mesh.rs) compares 193 meshes
+from five maps. Material names, UVs and indices matched exactly; maximum
+position error was 0.000245 units. `Cross.slv` needs `decor/viz01.smd`,
+which was absent locally.
+
+The [effect writer](../shinemap/src/slv/effect.rs) uses `clefname` for
+standalone effects. It also appends kind-4 records for planar world faces
+with SES flares. Cached `0042a940` computes the vertex mean plus the normal
+times `Offset` (default 1), copies fog and texture indices, and links the
+face at +128. LIGHT assigns up to 128 breakable styles starting at 128
+and uses point emission. The comparison covers position, RGB and direction
+for 135 standalone records in seven levels. Inline flares, complete SES
+validation and original-game light intensity remain unverified.
 
 ### Compiling visibility
 
@@ -227,7 +256,9 @@ recover source brushes. Keep the world first and preserve inline models;
 try changing the world message or moving a pickup. The update replaces
 the entire object list. It accepts a matching classic map source too, with
 sequential `*N` assignment for geometry after worldspawn. The compiler
-checks model indices, counts, classes and exact `origin` strings but cannot catch changed shapes
+checks model indices, counts, classes and exact `origin` strings. It rejects
+changed `map_model` and `map_effect` assets, transforms or ordering.
+It cannot catch changed shapes
 or swaps between identical classes. Avoid geometry, origin-brush and
 switched light changes: style numbers are reassigned in entity order and
 the existing geometry, visibility and baked lighting stay unchanged.

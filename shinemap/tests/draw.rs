@@ -2,6 +2,72 @@ use shinemap::{map::parse_map, slv::compile_bsp, spck::ResourceArchive};
 use std::{fs, path::Path, process::Command};
 
 const ROOM: &[u8] = include_bytes!("fixtures/room.map");
+
+#[test]
+fn linked_and_standalone_flares() {
+    use shinemap::slv::{Stages, compile_world, relight_with_textures};
+    let root = std::env::temp_dir().join(format!("shinemap-flare-{}", std::process::id()));
+    let dir = root.join("Textures");
+    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir_all(root.join("Effectors")).unwrap();
+    fs::write(
+        root.join("Effectors/lamp.ses"),
+        b".Effector 'lamp' (Flare ( Flare = halo RgbStyle 'Fixed' (.9 .5 0 .5) Offset = 4 ))",
+    )
+    .unwrap();
+    let mut room = parse_map(ROOM).unwrap();
+    for face in room[0].brushes.iter_mut().flatten() {
+        face.material = if face.material == b"a_city_1/SR1" {
+            b"Lamp"
+        } else {
+            b"stone"
+        };
+    }
+    room.extend(
+        parse_map(br#"{classname map_effect clefname Lamp origin "80 80 80" angle 30}"#).unwrap(),
+    );
+    let output = compile_world(
+        &room,
+        Some(&dir),
+        Stages {
+            vis: Some((false, false)),
+            light: Some((false, false)),
+        },
+    )
+    .unwrap();
+    let surfaces = read(&output, "SSurfaces");
+    let records = surfaces.as_chunks::<136>().0;
+    let face = records
+        .iter()
+        .find(|r| int(&r[..], 8) == 1 && int(&r[..], 128) != 0)
+        .unwrap();
+    let linked = &records[int(face, 128) as usize];
+    assert_eq!(int(linked, 0), int(face, 0));
+    let effects: Vec<_> = records.iter().filter(|r| int(&r[..], 8) == 4).collect();
+    assert_eq!(effects.len(), 2);
+    let xyz = |r: &[u8], i: usize| [0, 4, 8].map(|k| f32::from_bits(int(r, i + k) as u32));
+    assert_eq!(xyz(effects[0], 64), [80.; 3]);
+    assert_eq!(xyz(effects[0], 100), [0., 30., 0.]);
+    assert_eq!(xyz(linked, 64), [80., 80., 140.]);
+    assert_eq!(xyz(linked, 100), [0., 0., -1.]);
+    assert_eq!(int(linked, 132), 129);
+    assert_eq!(int(effects[0], 132), 128);
+    for r in effects {
+        assert_eq!(int(r, 44), -1);
+        assert_eq!(xyz(r, 76), [1., 5. / 9., 0.]);
+    }
+    assert!(!read(&output, "SLStyles").is_empty());
+    let relit = relight_with_textures(&output, false, false, Some(&dir)).unwrap();
+    assert_eq!(read(&relit, "SLStyles"), read(&output, "SLStyles"));
+    assert_eq!(read(&relit, "SSurfaces"), surfaces);
+    room.last_mut().unwrap().properties.push((b"angle", b"90"));
+    assert!(
+        shinemap::slv::update_objects(&output, &room)
+            .unwrap_err()
+            .contains("rebuild geometry")
+    );
+    fs::remove_dir_all(root).unwrap();
+}
 fn read(bytes: &[u8], name: &str) -> Vec<u8> {
     ResourceArchive::parse(bytes)
         .unwrap()

@@ -1,0 +1,163 @@
+use shinemap::{
+    map::parse_map,
+    slv::{compile_bsp, object_text},
+    spck::ResourceArchive,
+};
+use std::{fs, path::PathBuf};
+
+fn word(b: &[u8], i: usize) -> usize {
+    u32::from_le_bytes(b[i..i + 4].try_into().unwrap()) as usize
+}
+fn f(b: &[u8], i: usize) -> f32 {
+    f32::from_bits(word(b, i) as u32)
+}
+type Mesh = (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>);
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with retail maps and effectors"]
+fn compare_point_effects() {
+    fn effects(bytes: &[u8]) -> Vec<[u8; 48]> {
+        let a = ResourceArchive::parse(bytes).unwrap();
+        let read = |k: &[u8]| a.read(k, 1 << 26).unwrap().unwrap();
+        let t = read(b"STexInfo");
+        read(b"SSurfaces")
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .filter(|s| {
+                let i = word(&s[..], 0) * 76 + 40;
+                word(&s[..], 8) == 4
+                    && matches!(
+                        t[i..i + 32].split(|&v| v == 0).next().unwrap(),
+                        b"LampFlareN90" | b"CoronaN02"
+                    )
+            })
+            .map(|s| s[64..112].try_into().unwrap())
+            .collect()
+    }
+    let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let mut count = 0;
+    for level in [
+        "af",
+        "prayer",
+        "Cross",
+        "Guards",
+        "Orcstone",
+        "Summoning",
+        "towers",
+    ] {
+        let bytes = fs::read(root.join(format!("Maps/{level}.slv"))).unwrap();
+        let objects = object_text(&bytes).unwrap();
+        let mut room = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+        for face in room[0].brushes.iter_mut().flatten() {
+            for p in face.points.iter_mut().flatten() {
+                *p = (*p - 80.) * 128.;
+            }
+        }
+        room.extend(
+            parse_map(objects.strip_suffix(&[0]).unwrap())
+                .unwrap()
+                .into_iter()
+                .filter(|e| {
+                    e.properties
+                        .contains(&(b"classname".as_slice(), b"map_effect".as_slice()))
+                }),
+        );
+        let output = compile_bsp(&room, Some(&root.join("Textures"))).unwrap();
+        let a = effects(&bytes);
+        let b = effects(&output);
+        assert_eq!(a.len(), b.len(), "{level}");
+        for (i, (x, y)) in a.iter().zip(&b).enumerate() {
+            for k in (0..48).step_by(4) {
+                assert!(
+                    (f(x, k) - f(y, k)).abs() < 0.00001,
+                    "{level} effect {i} +{k}: {} vs {}",
+                    f(x, k),
+                    f(y, k)
+                );
+            }
+        }
+        count += b.len();
+    }
+    assert_eq!(count, 135);
+}
+fn meshes(bytes: &[u8]) -> Vec<Mesh> {
+    let file = ResourceArchive::parse(bytes).unwrap();
+    let read = |k: &[u8]| file.read(k, 1 << 26).unwrap().unwrap();
+    let t = read(b"STexInfo");
+    let vertices = read(b"SVertexes");
+    let indices = read(b"SIndexes");
+    read(b"SSurfaces")
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .filter(|s| word(&s[..], 8) == 3)
+        .map(|s| {
+            let tex = word(s, 0) * 76;
+            let v = word(s, 12) * 44;
+            let i = word(s, 20) * 4;
+            assert_eq!(word(s, 44), u32::MAX as usize);
+            assert_eq!(word(s, 120), 1);
+            (
+                t[tex + 40..tex + 72].to_vec(),
+                s[64..104].to_vec(),
+                vertices[v..v + word(s, 16) * 44].to_vec(),
+                indices[i..i + word(s, 24) * 4].to_vec(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with retail maps and models"]
+fn compare_embedded_models() {
+    let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let mut total = 0;
+    for level in ["blade", "ruiner", "prayer", "rng", "run_ctf"] {
+        let bytes = fs::read(root.join(format!("Maps/{level}.slv"))).unwrap();
+        let objects = object_text(&bytes).unwrap();
+        let mut room = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+        // Enclose the archived origins without moving the models themselves.
+        for face in room[0].brushes.iter_mut().flatten() {
+            for p in face.points.iter_mut().flatten() {
+                *p = (*p - 80.) * 64.;
+            }
+        }
+        room.extend(
+            parse_map(objects.strip_suffix(&[0]).unwrap())
+                .unwrap()
+                .into_iter()
+                .filter(|e| {
+                    e.properties
+                        .contains(&(b"classname".as_slice(), b"map_model".as_slice()))
+                }),
+        );
+        let output = compile_bsp(&room, Some(&root.join("Textures"))).unwrap();
+        let original = meshes(&bytes);
+        let rebuilt = meshes(&output);
+        assert_eq!(original.len(), rebuilt.len(), "{level}");
+        let mut max_error = [0f32; 3];
+        for (i, (a, b)) in original.iter().zip(&rebuilt).enumerate() {
+            assert_eq!(a.0, b.0, "{level} material {i}");
+            assert_eq!(a.3, b.3, "{level} triangles {i}");
+            assert_eq!(a.2.len(), b.2.len());
+            for k in (0..40).step_by(4) {
+                max_error[0] = max_error[0].max((f(&a.1, k) - f(&b.1, k)).abs());
+            }
+            for (p, q) in a.2.as_chunks::<44>().0.iter().zip(b.2.as_chunks::<44>().0) {
+                assert_eq!(p[12..20], q[12..20], "{level} uv {i}");
+                for k in [0, 4, 8, 28, 32, 36] {
+                    let group = if k < 12 { 1 } else { 2 };
+                    max_error[group] = max_error[group].max((f(p, k) - f(q, k)).abs());
+                }
+            }
+        }
+        total += original.len();
+        eprintln!(
+            "{level}: {} meshes; max bounds/position/normal differences {max_error:?}",
+            original.len()
+        );
+        assert!(max_error[0] < 0.002 && max_error[1] < 0.002 && max_error[2] < 0.0001);
+    }
+    assert_eq!(total, 193);
+}

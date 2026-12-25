@@ -24,10 +24,15 @@ struct Effect {
     flags: i32,
     value: i32,
     flare: bool,
+    fixed: Option<[f64; 3]>,
+    texture_rgb: bool,
+    offset: f32,
+    style: u32,
+    no_break: bool,
     image: Vec<u8>,
 }
 
-fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
+pub(super) fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
     fs::File::open(path)
         .and_then(|f| f.take(limit as u64 + 1).read_to_end(&mut bytes))
@@ -103,7 +108,7 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                 section = key;
             } else if key == b"flare" {
                 effect.flare = true;
-                section = b"";
+                section = key;
             }
             continue;
         }
@@ -115,11 +120,32 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
             .get(usize::from(rest.first() == Some(&b"=".as_slice())))
             .copied()
             .unwrap_or_default();
+        let number = || {
+            std::str::from_utf8(value)
+                .ok()?
+                .parse::<f32>()
+                .ok()
+                .filter(|x| x.is_finite())
+        };
         match (section, key) {
+            (b"flare", b"offset") => effect.offset = number().unwrap_or_default(),
+            (b"flare", b"nobreakable") => effect.no_break = true,
+            (b"flare", b"rgbstyle") if value == b"lightstyle" => {
+                effect.style = rest
+                    .iter()
+                    .take(5)
+                    .find_map(|s| std::str::from_utf8(s).ok()?.parse::<u8>().ok())
+                    .unwrap_or_default()
+                    .into();
+            }
+            (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
             (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
             (b"shinemap", b"transhole") => effect.flags |= 0x800000,
-            (b"shinemap", b"surfcolor") => {
+            (b"shinemap", b"surfcolor") | (b"flare", b"rgbstyle")
+                if key == b"surfcolor" || value == b"fixed" =>
+            {
                 let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
+                let args = if key == b"rgbstyle" { &args[1..] } else { args };
                 let mut components = args
                     .iter()
                     .skip_while(|&&s| matches!(s, b"(" | b"{"))
@@ -139,7 +165,14 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                     true
                 }) && rgb != [0.; 3]
                 {
-                    effect.color = Some(rgb);
+                    if key == b"rgbstyle" {
+                        let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
+                        if peak > 0. {
+                            effect.fixed = Some(rgb.map(|x| x / peak));
+                        }
+                    } else {
+                        effect.color = Some(rgb);
+                    }
                 }
             }
             (b"shinemap", b"surflight") => {
@@ -230,6 +263,10 @@ impl Materials {
                     .flatten()
                     .map(|f| f.material)
                     .chain(e.patches.iter().map(|p| p.material))
+                    .chain(
+                        e.class_is(b"map_effect")
+                            .then(|| super::mesh::field(e, b"clefname")),
+                    )
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
@@ -242,11 +279,48 @@ impl Materials {
             if let Some(color) = effect.color {
                 return color;
             }
-            if effect.flare {
-                return [1.; 3];
+            if effect.flare && !effect.texture_rgb {
+                return effect.fixed.unwrap_or([1.; 3]);
             }
         }
         self.colors.get(&name).copied().unwrap_or([1.; 3])
+    }
+
+    pub(crate) fn flare(&self, texture: &[u8]) -> Option<([f64; 3], f32, u32, bool)> {
+        let name = texture_name(texture);
+        let e = self.effects.get(&name).filter(|e| e.flare)?;
+        let rgb = if e.texture_rgb {
+            self.colors.get(&name).copied()
+        } else {
+            e.fixed
+        };
+        Some((
+            rgb.unwrap_or([1.; 3]),
+            if e.offset == 0. { 1. } else { e.offset },
+            e.style,
+            e.no_break,
+        ))
+    }
+
+    pub(super) fn point_effect(&self, name: &[u8]) -> Result<[i32; 3], String> {
+        let e = self
+            .effects
+            .get(&name.to_ascii_lowercase())
+            .ok_or_else(|| {
+                format!(
+                    "map_effect: unknown clefname {} (check --textures and Effectors)",
+                    String::from_utf8_lossy(name)
+                )
+            })?;
+        Ok([
+            0,
+            e.flags,
+            if e.flare && e.value == 0 {
+                200
+            } else {
+                e.value
+            },
+        ])
     }
 
     pub fn from_disk(dir: &Path, textures: &[u8]) -> Result<Self, String> {

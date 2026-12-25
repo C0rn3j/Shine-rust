@@ -45,7 +45,10 @@ pub(super) fn projection(normal: Point, [s, t, angle, sx, sy]: [f32; 5]) -> [[f3
     axes
 }
 
-fn floats(bytes: &mut Vec<u8>, values: impl IntoIterator<Item = f32>) -> Result<(), String> {
+pub(super) fn floats(
+    bytes: &mut Vec<u8>,
+    values: impl IntoIterator<Item = f32>,
+) -> Result<(), String> {
     for v in values {
         if !v.is_finite() {
             return Err("nonfinite surface component".into());
@@ -125,10 +128,12 @@ fn triangulate(points: &mut Vec<Point>) -> Result<Vec<i32>, String> {
 impl Draw {
     pub fn build(
         level: &RebuiltWorld,
-        entity: &crate::map::Entity<'_>,
+        entities: &[crate::map::Entity<'_>],
         materials: &Materials,
+        textures: Option<&std::path::Path>,
     ) -> Result<Self, String> {
         let world = &level.world;
+        let entity = &entities[0];
         let source = &entity.brushes;
         let mut draw = Self {
             links: vec![Vec::new(); world.nodes.len()],
@@ -194,6 +199,8 @@ impl Draw {
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
         super::patch::append(&mut draw, &mut unique, &entity.patches, Some(level))?;
+        super::mesh::append(&mut draw, &mut unique, level, entities, textures)?;
+        super::effect::append(&mut draw, &mut unique, level, entities, materials)?;
         if draw.surfaces.is_empty() {
             return Err("world has no drawable faces".into());
         }

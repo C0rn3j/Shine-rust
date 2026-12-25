@@ -67,6 +67,29 @@ fn present(v: Point) -> bool {
 }
 
 impl Sources {
+    // 0043818f: kind-4 flares use the same point scale as light entities.
+    pub fn flare(
+        &mut self,
+        style: usize,
+        origin: Point,
+        color: Point,
+        value: i32,
+    ) -> Result<(), String> {
+        if style > 255 || !origin.iter().chain(&color).all(|x| x.is_finite()) {
+            return Err("invalid flare light".into());
+        }
+        self.styles.entry(style).or_default().push(Light {
+            origin,
+            color,
+            kind: Kind::Local {
+                intensity: (fallback(value as f64, 200.) * 7500.) as i32 as f64,
+                linear: false,
+                cone: None,
+            },
+        });
+        Ok(())
+    }
+
     // 00438470 and 0043a640. Mirror objects::serialize's switched groups,
     // since the input entities still carry their original style properties.
     pub fn new(entities: &[Entity<'_>], world: &World) -> Result<Self, String> {

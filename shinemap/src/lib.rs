@@ -5,6 +5,8 @@ pub mod light;
 pub mod map;
 pub mod objects;
 pub mod slv;
+#[path = "../../shared/smd_pose.rs"]
+mod smd_pose;
 #[path = "../../shared/spck.rs"]
 pub mod spck;
 pub mod vis;

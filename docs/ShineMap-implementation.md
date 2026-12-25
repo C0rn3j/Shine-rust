@@ -21,7 +21,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   The [parser tests](../shinemap/tests/map.rs) exercise synthetic inputs;
   original compiler and TrenchBroom round trips remain open.
 - [x] Load loose STX dimensions and defaults, face overrides and selected SES flags.
-- [ ] Resolve linked textures, remaining effector directives and SMD models.
+- [ ] Resolve linked textures and remaining effector directives.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
 - [x] Add VIS payloads to new and existing v50 archives. Keep v51 separate.
@@ -73,7 +73,9 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Emit world Bézier patches and inline brush models with pivot translation.
 - [x] Build inline patches and move group and area portal geometry into the world.
 - [x] Split planar faces at convex fog volumes and write `SFog` records.
-- [ ] Build curved brushes, fog-split patches and embedded map models.
+- [x] Embed rigid `map_model` meshes and link their vertices to open leaves.
+- [x] Emit `map_effect` and planar world flares, including face references.
+- [ ] Build curved brushes, fog-split patches and inline flares.
   Test a rotating object and a moving door.
 - [x] Repair T-junctions between exactly collinear snapped planar world edges.
 - [ ] Merge, subdivide and weld surfaces; compare tolerant T-junction repair and
@@ -95,7 +97,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Implement point, spot, area and sun/sky sources; test attenuation and shadows.
 - [x] Sample surfaces and curves, including enhanced sampling and edge filtering.
 - [x] Relight archived v50 geometry and test STX and SES emitter colors.
-- [ ] Verify material-aware transmission, reflected light and flare colors.
+- [x] Compare point effect colors with shipped levels and test fixed-color flare styles.
+- [ ] Verify material-aware transmission, reflected light and flare intensity in game.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
 - [x] Bake grid samples and load a lit room in both ShineNative renderers.
 - [ ] Verify the resulting lighting lumps in the original game.

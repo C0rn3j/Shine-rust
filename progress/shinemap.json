@@ -98,6 +98,22 @@
       "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
       "notes": "Collect exposed source sides for planar surfaces. Fog partitioning adds reversed sides."
     },
+    "0x29c30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/mesh.rs::emit"],
+      "evidence": ["shinemap/tests/mesh.rs::compare_embedded_models"],
+      "notes": "Kind-3 records, normalized UVs, local indices and full bounds diagonal."
+    },
+    "0x29de0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/effect.rs::write"],
+      "evidence": ["shinemap/tests/mesh.rs::compare_point_effects"],
+      "notes": "Kind-4 vectors, fog, texture and page fields."
+    },
     "0x29e80": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -145,6 +161,14 @@
       "rust": ["shinemap/src/slv/draw.rs::triangulate"],
       "evidence": ["shinemap/src/slv/draw.rs::alternating_indices_and_small_face_center"],
       "notes": "Center fan fallback with projected center UVs for planar faces."
+    },
+    "0x2a940": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/effect.rs::append"],
+      "evidence": ["shinemap/tests/draw.rs::linked_and_standalone_flares"],
+      "notes": "Face-linked flare position, normal, color and fog. Planar world faces only."
     },
     "0x2bc60": {
       "implementation": "candidate",
@@ -201,6 +225,22 @@
       "rust": ["shinemap/src/bsp/visible.rs::number_clusters"],
       "evidence": ["shinemap/tests/bsp.rs::split_room_merges_fragments_and_exports_one_portal"],
       "notes": "Number nonopaque leaves in front-first traversal order."
+    },
+    "0x2c7e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/mesh.rs::append"],
+      "evidence": ["tests/shinemap_lighting.rs::load_embedded_mesh_and_flares"],
+      "notes": "Loose map_model SMD lookup. Missing models are fatal."
+    },
+    "0x2c990": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/effect.rs::append"],
+      "evidence": ["shinemap/tests/mesh.rs::compare_point_effects"],
+      "notes": "Standalone map_effect placement and SES color. Client effect validation incomplete."
     },
     "0x2d3d0": {
       "implementation": "candidate",
@@ -694,9 +734,9 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv/materials.rs::emission", "shinemap/src/light/sources.rs::emitter"],
-      "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults"],
-      "notes": "Area emission from SurfColor and normalized STX RGB. Flare generation pending."
+      "rust": ["shinemap/src/slv/materials.rs::emission", "shinemap/src/light/sources.rs::emitter", "shinemap/src/light/sources.rs::flare", "shinemap/src/slv/effect.rs::assign_styles"],
+      "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults", "shinemap/tests/draw.rs::linked_and_standalone_flares"],
+      "notes": "Area emission from SurfColor and normalized STX RGB; point emission and style allocation for flares."
     },
     "0x38470": {
       "implementation": "candidate",
@@ -793,6 +833,30 @@
       "rust": ["shinemap/src/slv/materials.rs::parse_effect"],
       "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults"],
       "notes": "Read NoLightmap, TransHole, SurfLight and MapTexture. Additional lighting directives pending."
+    },
+    "0x4a000": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/mesh.rs::emit"],
+      "evidence": ["shinemap/tests/mesh.rs::compare_embedded_models"],
+      "notes": "One mesh per drawable bone with vertex duplication at UV seams."
+    },
+    "0x4a470": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/mesh.rs::transform", "shinemap/src/slv/mesh.rs::emit"],
+      "evidence": ["shinemap/tests/mesh.rs::compare_embedded_models"],
+      "notes": "Rigid placement and bounds. Corpus covers yaw and translation."
+    },
+    "0x4a9f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shared/smd_pose.rs::pose_matrices"],
+      "evidence": ["shinemap/tests/mesh.rs::compare_embedded_models"],
+      "notes": "Shared six-order rigid hierarchy evaluator used in bind pose."
     },
     "0x4bc80": {
       "implementation": "candidate",

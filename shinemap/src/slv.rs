@@ -1,10 +1,12 @@
 //! SBSP v50 archive output and object-only editing.
 mod collision;
 mod draw;
+mod effect;
 mod fog;
 mod inline;
 mod junction;
 pub(crate) mod materials;
+mod mesh;
 pub(crate) mod patch;
 mod relight;
 use crate::map::{Entity, parse_map};
@@ -66,6 +68,17 @@ fn compress(text: &[u8]) -> Vec<u8> {
 
 // Interleaved SPCK v1 records, with absolute previous/next directory offsets.
 fn archive(entries: &[(&str, Vec<u8>)]) -> Result<Vec<u8>, String> {
+    let bytes = pack(entries)?;
+    let parsed = open(&bytes)?;
+    for (name, data) in entries {
+        if lump(&parsed, name, data.len())? != *data {
+            return Err(format!("{name} readback mismatch"));
+        }
+    }
+    Ok(bytes)
+}
+
+fn pack(entries: &[(&str, Vec<u8>)]) -> Result<Vec<u8>, String> {
     let mut bytes = b"SPCK".to_vec();
     for field in [1u32, 0, entries.len() as u32, 20] {
         bytes.extend(field.to_le_bytes());
@@ -106,12 +119,6 @@ fn archive(entries: &[(&str, Vec<u8>)]) -> Result<Vec<u8>, String> {
         }
         bytes.extend(stored);
         previous = record as u32;
-    }
-    let parsed = open(&bytes)?;
-    for (name, data) in entries {
-        if lump(&parsed, name, data.len())? != *data {
-            return Err(format!("{name} readback mismatch"));
-        }
     }
     Ok(bytes)
 }
@@ -164,7 +171,13 @@ struct Binding<'a> {
     origin: &'a [u8],
 }
 
-fn model_bindings(text: &[u8], count: usize) -> Result<BTreeMap<usize, Binding<'_>>, String> {
+#[derive(Debug, PartialEq)]
+struct Bindings<'a> {
+    inline: BTreeMap<usize, Binding<'a>>,
+    embedded: Vec<[&'a [u8]; 5]>,
+}
+
+fn model_bindings(text: &[u8], count: usize) -> Result<Bindings<'_>, String> {
     let source = text
         .strip_suffix(&[0])
         .ok_or("missing SObjects terminator")?;
@@ -173,7 +186,23 @@ fn model_bindings(text: &[u8], count: usize) -> Result<BTreeMap<usize, Binding<'
         return Err("first entity must be worldspawn".into());
     }
     let mut bindings = BTreeMap::new();
+    let mut embedded = Vec::new();
     for entity in &entities[1..] {
+        let class = key(entity, b"classname");
+        if class.eq_ignore_ascii_case(b"map_model") || class.eq_ignore_ascii_case(b"map_effect") {
+            let asset = if class.eq_ignore_ascii_case(b"map_model") {
+                key(entity, b"model")
+            } else {
+                key(entity, b"clefname")
+            };
+            embedded.push([
+                class,
+                asset,
+                key(entity, b"origin"),
+                key(entity, b"angle"),
+                key(entity, b"angles"),
+            ]);
+        }
         if let Some(suffix) = key(entity, b"model").strip_prefix(b"*") {
             let index = std::str::from_utf8(suffix)
                 .ok()
@@ -192,7 +221,10 @@ fn model_bindings(text: &[u8], count: usize) -> Result<BTreeMap<usize, Binding<'
     if bindings.len() + 1 != count {
         return Err("inline model count differs from SModels".into());
     }
-    Ok(bindings)
+    Ok(Bindings {
+        inline: bindings,
+        embedded,
+    })
 }
 
 pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
@@ -204,7 +236,12 @@ pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, 
     let count = models.len() / MODEL_SIZE;
     let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
     let new = serialize(entities)?;
-    if model_bindings(&old, count)? != model_bindings(&new, count)? {
+    let before = model_bindings(&old, count)?;
+    let after = model_bindings(&new, count)?;
+    if before.embedded != after.embedded {
+        return Err("embedded model or effect changed; rebuild geometry".into());
+    }
+    if before.inline != after.inline {
         return Err("inline model classes or origins changed; rebuild geometry".into());
     }
     let result = replace_lump(bytes, &archive, b"SObjects", &new)?;
