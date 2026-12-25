@@ -14,7 +14,8 @@ IMPLEMENTATION = {"candidate", "guard_only", "intentional_bypass", "fully_implem
 VERIFICATION = {"unverified", "oracle_sampled", "guard_tested", "installation_tested"}
 DEPLOYMENT = {"test_only", "native_scaffold", "partial_call_sites", "vtable_slots", "in_function_guard", "fully_replaced"}
 MANIFESTS = (ROOT / "progress/shineeng.json", ROOT / "progress/opengl.json",
-             ROOT / "progress/shinemap_v50.json", ROOT / "progress/shinemap_v51.json")
+             ROOT / "progress/shinemap_v50.json", ROOT / "progress/shinemap_v51.json",
+             ROOT / "progress/shineradiant.json")
 
 
 def fail(message):

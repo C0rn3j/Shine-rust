@@ -137,8 +137,8 @@ def percent(value):
 
 def summary_svg(results, modules):
     average = results["high"]["playback"]["average"]
-    # Keep the runtime DLL metric comparable across compiler inventory updates.
-    runtime = [v for name, v in modules.items() if not name.startswith("ShineMap")]
+    # Keep the runtime DLL metric comparable across compiler and editor inventory updates.
+    runtime = [v for name, v in modules.items() if not name.startswith(("ShineMap", "ShineRadiant"))]
     named = sum(v["milestones"]["identified"] for v in runtime)
     total = sum(v["functions"] for v in runtime)
     metrics = [("High · exact pixels", average["exact"]),
@@ -233,7 +233,7 @@ compiler helpers. A name alone gives no assurance of correct behavior. Review co
            for v in modules.values())] for key in MILESTONES]))
     parts.append("""<h2>Rust implementation</h2>
 <p>Tracked functions have a Rust manifest entry. Candidates, guards and bypasses count as tracked.
-These counts cover the engine, renderer and map compiler and cannot measure overall game completion.</p>""")
+These counts cover the engine, renderer, map compilers and editor and cannot measure overall game completion.</p>""")
     parts.append(table(["Program", "Tracked / functions", "Tracked share", "Fully implemented"],
                        [(dll, f'{v["tracked"]} / {v["functions"]:,}', bar(100 * v["tracked"] / v["functions"]),
                          v["implementation"].get("fully_implemented", 0)) for dll, v in modules.items()]))
@@ -268,7 +268,8 @@ def main():
     modules = {"ShineEng": inventory("ShineEng", "shineeng.json", args.progress_dir),
                "RendOGL": inventory("RendOGL", "opengl.json", args.progress_dir),
                "ShineMap_v50": inventory("ShineMap_v50", "shinemap_v50.json", args.progress_dir),
-               "ShineMap_v51": inventory("ShineMap_v51", "shinemap_v51.json", args.progress_dir)}
+               "ShineMap_v51": inventory("ShineMap_v51", "shinemap_v51.json", args.progress_dir),
+               "ShineRadiant": inventory("ShineRadiant", "shineradiant.json", args.progress_dir)}
     html = render(data, results, modules)
     args.out.mkdir(parents=True, exist_ok=True)
     for filename in ("index.html", "progress.html"):

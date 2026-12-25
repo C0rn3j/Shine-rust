@@ -3,7 +3,7 @@
 From `shine-rust/` on Linux, use the running project with scripting enabled
 (`GHIDRA_MCP_ALLOW_SCRIPTS=1`). The helper uses `GHIDRA_MCP_URL` or
 `http://127.0.0.1:8089`. Select `/ShineEng.dll`, `/RendOGL.dll`,
-`/ShineMap_v50.exe` or `/ShineMap_v51.exe`. The helper checks the executable
+`/ShineMap_v50.exe`, `/ShineMap_v51.exe` or `/ShineRadiant.exe`. The helper checks the executable
 path and Ghidra hash against the selected `Bin/` DLL or the corresponding
 [compiler baseline](../../docs/ShineMap-compiler.md). Each project path
 has its own cache directory. A Python

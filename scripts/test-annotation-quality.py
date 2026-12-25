@@ -94,7 +94,7 @@ class QualityTests(unittest.TestCase):
                 result = qa.compare("RendOGL", root, root, "test", [])
             self.assertCountEqual([(h["program"], h["key"], h["kind"]) for h in result["stale"]],
                                   [("ShineEng", "2", "bookmark"), ("ShineMap_v50", "2", "bookmark"),
-                                   ("ShineMap_v51", "2", "bookmark")])
+                                   ("ShineMap_v51", "2", "bookmark"), ("ShineRadiant", "2", "bookmark")])
 
     def test_initial_inventory_requires_no_existing_exports(self):
         with patch.object(qa, "git", return_value="progress/shinemap_v51.json\n"):
@@ -102,6 +102,11 @@ class QualityTests(unittest.TestCase):
         with patch.object(qa, "git", return_value="progress/ShineMap_v51-globals.csv\n"):
             with self.assertRaisesRegex(ValueError, "Missing baseline"):
                 qa.baseline("ShineMap_v51", "HEAD")
+        with patch.object(qa, "git", return_value="progress/shineradiant.json\n"):
+            self.assertEqual(qa.baseline("ShineRadiant", "HEAD")["functions"], [])
+        with patch.object(qa, "git", return_value="progress/ShineRadiant-globals.csv\n"):
+            with self.assertRaisesRegex(ValueError, "Missing baseline"):
+                qa.baseline("ShineRadiant", "HEAD")
 
     def test_new_warning_separate_from_backlog(self):
         old = dict(functions=[], globals=[], enums=[], structs=[], annotations=[

@@ -25,12 +25,14 @@ PROGRAMS = {
     "RendOGL": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
     "ShineMap_v50": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
     "ShineMap_v51": "3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02",
+    "ShineRadiant": "e1fb325cb4a069ca86f2c15c98b474c48649b8db31045d28a8b21faf08c1b5a2",
 }
 BINARIES = {
     "/ShineEng.dll": ROOT / "Bin/ShineEng.dll",
     "/RendOGL.dll": ROOT / "Bin/RendOGL.dll",
     "/ShineMap_v50.exe": ROOT / "Shine-archive/tools/ShineTools_extracted/ShineMap.exe",
     "/ShineMap_v51.exe": ROOT / "Bin/srad/ShineRadiant/ShineMap.exe",
+    "/ShineRadiant.exe": ROOT / "Bin/srad/ShineRadiant/ShineRadiant.exe",
 }
 REPORTS = {"audit": "AuditFunctionBoundaries", "validate": "ValidateAnnotations",
            "inventory": "ExportAnalysis", "stale": "AuditStaleReferences"}
