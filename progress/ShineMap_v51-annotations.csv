@@ -69,10 +69,13 @@ decompiler-warning,0042b100,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0042bca0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042bd70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042bf60,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042c310,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042c700,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042ce10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042cf90,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042d1f0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042d220,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042d5c0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042d8d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042dc10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042ddf0,Globals starting with '_' overlap smaller symbols at the same address
@@ -82,6 +85,7 @@ decompiler-warning,0042e4b0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0042e790,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042edd0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042f560,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042fc80,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,0042fe10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042ff00,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00430100,Globals starting with '_' overlap smaller symbols at the same address
@@ -95,15 +99,21 @@ decompiler-warning,00431ea0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00432280,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00432550,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004328a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004328a0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00432cb0,Type propagation algorithm not settling
 decompiler-warning,00433100,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00433290,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00433330,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00433330,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,004338d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00433ae0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00434210,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00434210,Type propagation algorithm not settling
 decompiler-warning,00434530,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00434530,Type propagation algorithm not settling
+decompiler-warning,004349b0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
+decompiler-warning,00434ab0,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
+decompiler-warning,00434c30,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00434ce0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00435300,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00435a60,Globals starting with '_' overlap smaller symbols at the same address
@@ -117,6 +127,7 @@ decompiler-warning,00437af0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00437cc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00438530,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00438840,Type propagation algorithm not settling
+decompiler-warning,00438900,"Struct ""BspBuildTree"": ignoring multiple overlapping fields"
 decompiler-warning,00438900,Type propagation algorithm not settling
 decompiler-warning,004391e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004395a0,Globals starting with '_' overlap smaller symbols at the same address
@@ -353,6 +364,9 @@ decompiler-warning,0047b660,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0047b730,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0047bed0,Could not recover jumptable at 0x0047bed0. Too many branches
 decompiler-warning,0047bed0,Treating indirect jump as call
+placeholder-field,/ghidra-mcp/BakeEffector+8560:aReserved2170_v51,"59 sites; examples [00427e7a, 004280e8, 0042df9c, 0043d4b7, 0043e212]"
+placeholder-field,/ghidra-mcp/BspBuildNode+84:aReserved54_v51,"89 sites; examples [0042dce3, 0042dcfa, 0042dd05, 0042dd15, 0042dd25]"
+placeholder-field,/ghidra-mcp/BspSplitFace+20:nField14_v51,"10 sites; examples [0042d305, 0042d407, 0042d428, 0042d44b, 0042d476]"
 register-or-stack,004014c0,unaff_EBP unaff_EDI
 register-or-stack,004015c0,extraout_ST0 unaff_EDI unaff_ESI
 register-or-stack,00402330,unaff_EBP unaff_EBX
@@ -497,115 +511,20 @@ register-or-stack,0047c7b0,unaff_EBP
 shared-stack-slot,00429970,stack[0] local iVar17:/int@00429dc6; local puVar16:/undefined4 *@00429a19
 shared-stack-slot,0042e790,stack[0] local iVar20:/int@0042e7b8; local piVar21:/int *@0042ea80
 shared-stack-slot,0042edd0,stack[0] local iVar21:/int@0042edf3; local iVar22:/int@0042ef20
-shared-stack-slot,00434210,stack[-84] local fVar9:/float@004342e5; local puVar10:/undefined *@0043430d
+shared-stack-slot,00434210,stack[-84] local puVar10:/undefined *@0043430d; local uVar9:/undefined4@004342e5
 shared-stack-slot,0045f3d0,stack[0] local fVar28:/float@00460304; local puVar27:/uint *@0045fc83
 shared-stack-slot,0046acc0,stack[-36] local CVar6:/wincon.h/COORD@0046ad6b; local dwBufferSize:/wincon.h/COORD@0046ad30
-structure-access,00427e50,00427e7a /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,00428010,004280e8 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,0042d1f0,0042d205 /ghidra-mcp/BspBuildTree offset=112 width=4 size=112
-structure-access,0042d220,0042d305 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d390,0042d407 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d390,0042d428 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d390,0042d44b /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d390,0042d476 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d390,0042d4a9 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d390,0042d4c3 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d5c0,0042d5f5 /ghidra-mcp/BspBuildTree offset=112 width=4 size=112
-structure-access,0042d5c0,0042d62e /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d5c0,0042d682 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042d5c0,0042d6d0 /ghidra-mcp/BspBuildTree offset=112 width=4 size=112
-structure-access,0042d7f0,0042d83e /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
-structure-access,0042dcd0,0042dce3 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,0042dcd0,0042dcfa /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,0042dcd0,0042dd05 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,0042dcd0,0042dd15 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,0042dcd0,0042dd25 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,0042ddf0,0042df9c /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,0042fc80,0042fd0a /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,0042fc80,0042fd11 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,0042fc80,0042fd28 /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,0042fc80,0042fd39 /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,0042fc80,0042fd8d /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,0042fc80,0042fda3 /ghidra-mcp/BspBuildNode offset=88 width=4 size=84
-structure-access,004328a0,004329d5 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,004328a0,004329db /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432b10,00432b20 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432cbb /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432ec1 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432ec7 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432ecd /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432ed3 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432ef6 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f00 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f06 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f0c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f43 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f49 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f4f /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f55 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f78 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f7e /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f84 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00432f8a /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00433013 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00433019 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,0043301f /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00433025 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,0043304a /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00433050 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00433056 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,0043305c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,0043307c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,0043308a /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00433090 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,00433096 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,004330bb /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,004330c1 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,004330c7 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,004330cd /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,004330e7 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00432cb0,004330f0 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00433100,00433129 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,004332d0,004332d7 /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,004332d0,004332f6 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,004332d0,004332fb /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,00433330,0043343a /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,00433330,0043343d /ghidra-mcp/BspBuildNode offset=88 width=4 size=84
-structure-access,00433330,00433458 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00433330,0043345d /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,00433560,004335a6 /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,00433560,004335ac /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,00433560,004335c7 /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,00433560,004335cd /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,00433560,004335d3 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00433560,004335de /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,00433650,0043367c /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,004336a0,004336de /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,00433710,0043372e /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,00433770,004337bc /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
-structure-access,00434210,0043424b /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00434210,004342d5 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,00434210,004342e1 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,00434210,004342e5 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,00434530,00434566 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00434530,004345b4 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,00434530,0043479f /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,00438840,00438860 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00438840,00438897 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00438840,0043889e /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00438900,00438924 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00438900,0043895c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
-structure-access,00438ef0,00438f28 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
-structure-access,00438ef0,00438f2d /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
-structure-access,0043b7c0,0043bc8e /ghidra-mcp/VisPortal offset=76 width=4 size=60
-structure-access,0043b7c0,0043bc94 /ghidra-mcp/VisPortal offset=80 width=4 size=60
-structure-access,0043b7c0,0043bcec /ghidra-mcp/VisPortal offset=124 width=4 size=60
-structure-access,0043b7c0,0043bd00 /ghidra-mcp/VisPortal offset=124 width=4 size=60
-structure-access,0043b7c0,0043bd15 /ghidra-mcp/VisPortal offset=124 width=4 size=60
-structure-access,0043b7c0,0043bd27 /ghidra-mcp/VisPortal offset=124 width=4 size=60
-structure-access,0043b7c0,0043bd62 /ghidra-mcp/VisPortal offset=104 width=4 size=60
-structure-access,0043d4b0,0043d4b7 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,0043e160,0043e212 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
+structure-access,0042d1f0,0042d202 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
+structure-access,0042d5c0,0042d5f2 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
+structure-access,0042d5c0,0042d6d6 /ghidra-mcp/BspBuildTree offset=116 width=4 size=116
+structure-access,004328a0,004328c3 /ghidra-mcp/BspBuildTree offset=-8 width=4 size=116
+structure-access,0043b7c0,0043bc8e /ghidra-mcp/VisPortal offset=76 width=4 size=76
+structure-access,0043b7c0,0043bc94 /ghidra-mcp/VisPortal offset=80 width=4 size=76
+structure-access,0043b7c0,0043bcec /ghidra-mcp/VisPortal offset=124 width=4 size=76
+structure-access,0043b7c0,0043bd00 /ghidra-mcp/VisPortal offset=124 width=4 size=76
+structure-access,0043b7c0,0043bd15 /ghidra-mcp/VisPortal offset=124 width=4 size=76
+structure-access,0043b7c0,0043bd27 /ghidra-mcp/VisPortal offset=124 width=4 size=76
+structure-access,0043b7c0,0043bd62 /ghidra-mcp/VisPortal offset=104 width=4 size=76
 structure-access,0043f820,0043f92a /ghidra-mcp/BakeVertex offset=48 width=4 size=44
 structure-access,0043f820,0043f941 /ghidra-mcp/BakeVertex offset=52 width=4 size=44
 structure-access,0043f820,0043f958 /ghidra-mcp/BakeVertex offset=72 width=4 size=44
@@ -635,120 +554,11 @@ structure-access,0043f820,0043fac7 /ghidra-mcp/BakeVertex offset=76 width=4 size
 structure-access,0043f820,0043facc /ghidra-mcp/BakeVertex offset=76 width=4 size=44
 structure-access,0043f820,0043facf /ghidra-mcp/BakeVertex offset=80 width=4 size=44
 structure-access,0043f820,0043fad4 /ghidra-mcp/BakeVertex offset=80 width=4 size=44
-structure-access,00440940,00440eaf /ghidra-mcp/BakeEffector offset=8580 width=4 size=8560
-structure-access,00440940,00440eb6 /ghidra-mcp/BakeEffector offset=8584 width=4 size=8560
-structure-access,00440940,00440ec2 /ghidra-mcp/BakeEffector offset=8588 width=4 size=8560
-structure-access,00440940,00440f30 /ghidra-mcp/BakeEffector offset=8568 width=4 size=8560
-structure-access,00440940,00440f38 /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
-structure-access,00440940,00440f44 /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
-structure-access,004413b0,004413b9 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
-structure-access,004413b0,004413bf /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,004413b0,004413d5 /ghidra-mcp/BakeEffector offset=8616 width=4 size=8560
-structure-access,004413b0,00441420 /ghidra-mcp/BakeEffector offset=8608 width=4 size=8560
-structure-access,004413b0,0044164b /ghidra-mcp/BakeEffector offset=8604 width=4 size=8560
-structure-access,004413b0,00441669 /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
-structure-access,004413b0,00441675 /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
-structure-access,004413b0,0044169b /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
-structure-access,004413b0,004416c8 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
-structure-access,004413b0,004416ec /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,004416fb /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,00441717 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,00441730 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,0044173b /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,0044174b /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,00441768 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,00441773 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,00441783 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,0044179b /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,004417a8 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004413b0,004417b5 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004417d0,00441889 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004417d0,00441909 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
-structure-access,004417d0,00441929 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004417d0,00441938 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004417d0,00441945 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004417d0,00441951 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,00441970,00441993 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,00441970,0044199f /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,00441970,004419ab /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,00441970,004419b8 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,00441b80,00441bed /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
-structure-access,004423e0,00442701 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,004423e0,00442858 /ghidra-mcp/BakeEffector offset=8560 width=4 size=8560
-structure-access,004423e0,004428b3 /ghidra-mcp/BakeEffector offset=8564 width=4 size=8560
-structure-access,004423e0,0044291f /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,004429f0,00442b7d /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
 structure-access,00449410,0044950a /ghidra-mcp/BakeTextureSlot offset=-308 width=4 size=308
 structure-access,00449410,00449518 /ghidra-mcp/BakeTextureSlot offset=-304 width=4 size=308
-structure-access,00449410,00449573 /ghidra-mcp/BakeEffector offset=8620 width=4 size=8560
-structure-access,00449410,00449579 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,00449410,00449581 /ghidra-mcp/BakeEffector offset=8616 width=4 size=8560
-structure-access,00449410,0044958c /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8620 width=1 size=8560
-structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8621 width=1 size=8560
-structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8622 width=1 size=8560
-structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8623 width=1 size=8560
-structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8616 width=1 size=8560
-structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8617 width=1 size=8560
-structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8618 width=1 size=8560
-structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8619 width=1 size=8560
-structure-access,00449410,004495ae /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,00449410,004495bd /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8600 width=1 size=8560
-structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8601 width=1 size=8560
-structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8602 width=1 size=8560
-structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8603 width=1 size=8560
-structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8560 width=1 size=8560
-structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8561 width=1 size=8560
-structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8562 width=1 size=8560
-structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8563 width=1 size=8560
-structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8564 width=1 size=8560
-structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8565 width=1 size=8560
-structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8566 width=1 size=8560
-structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8567 width=1 size=8560
 structure-access,00449950,00449ad9 /ghidra-mcp/BakeTextureSlot offset=-308 width=4 size=308
-structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8592 width=1 size=8560
-structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8593 width=1 size=8560
-structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8594 width=1 size=8560
-structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8595 width=1 size=8560
-structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8592 width=1 size=8560
-structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8593 width=1 size=8560
-structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8594 width=1 size=8560
-structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8595 width=1 size=8560
-structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8592 width=1 size=8560
-structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8593 width=1 size=8560
-structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8594 width=1 size=8560
-structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8595 width=1 size=8560
-structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8596 width=1 size=8560
-structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8597 width=1 size=8560
-structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8598 width=1 size=8560
-structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8599 width=1 size=8560
-structure-access,0044c9e0,0044cc10 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8604 width=1 size=8560
-structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8605 width=1 size=8560
-structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8606 width=1 size=8560
-structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8607 width=1 size=8560
-structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8608 width=1 size=8560
-structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8609 width=1 size=8560
-structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8610 width=1 size=8560
-structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8611 width=1 size=8560
-structure-access,0044c9e0,0044cc37 /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
-structure-access,0044c9e0,0044cd8c /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
-structure-access,0044c9e0,0044cd9a /ghidra-mcp/BakeEffector offset=8568 width=4 size=8560
-structure-access,0044c9e0,0044cdaa /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
-structure-access,0044c9e0,0044cdd2 /ghidra-mcp/BakeEffector offset=8580 width=4 size=8560
-structure-access,0044c9e0,0044cdde /ghidra-mcp/BakeEffector offset=8584 width=4 size=8560
-structure-access,0044c9e0,0044cdec /ghidra-mcp/BakeEffector offset=8588 width=4 size=8560
 structure-access,0044dbc0,0044dc4d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
 structure-access,0044dbc0,0044dccd /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
-structure-access,0045c400,0045c477 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
-structure-access,00464970,00464b1d /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
-structure-access,00465150,004655f7 /ghidra-mcp/BakeEffector offset=8580 width=4 size=8560
-structure-access,00465150,004655ff /ghidra-mcp/BakeEffector offset=8584 width=4 size=8560
-structure-access,00465150,0046560a /ghidra-mcp/BakeEffector offset=8588 width=4 size=8560
-structure-access,00465150,004656ad /ghidra-mcp/BakeEffector offset=8568 width=4 size=8560
-structure-access,00465150,004656b4 /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
-structure-access,00465150,004656c0 /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
 structure-access,00474dbc,00474dd3 /WinDef.h/HINSTANCE__ offset=60 width=4 size=4
 undefined-return,00401000,undefined AllocateMapBrush()
 undefined-return,00401110,undefined CopyMapBrush()
@@ -795,6 +605,7 @@ undefined-return,004395a0,undefined ClipPortalBySeparators()
 undefined-return,00439970,undefined RecursePortalFlow()
 undefined-return,00439f70,undefined FloodPortalCandidates()
 undefined-return,0043a270,undefined RecursiveLeafFlow()
+undefined-return,0043a7f0,undefined ClipVisWindingInPlace()
 undefined-return,0043aa40,undefined FindPortalSeparators()
 undefined-return,0043b090,undefined ReportPassageMemory()
 undefined-return,0043b260,undefined CountClusterVisibilityBits()
@@ -821,6 +632,7 @@ undefined-return,004431d0,undefined BakeWorldLighting_Secondary()
 undefined-return,004432a0,undefined BakeWorldLighting()
 undefined-return,004433f0,undefined ParseLightingOptions()
 undefined-return,004437f0,undefined CompileLighting()
+undefined-return,004448b0,undefined CImageGif_Destroy()
 undefined-return,004449e0,undefined CImageFile_AllocatePixels()
 undefined-return,00444ac0,undefined LoadImageFileFromDisk()
 undefined-return,00444b50,undefined DecodeImageBuffer()
@@ -856,17 +668,36 @@ undefined-return,00447b80,undefined ProcTree_AppendMeshArrayB()
 undefined-return,00447be0,undefined ProcTree_AppendMeshArrayC()
 undefined-return,00447c30,undefined ProcTree_AppendMeshArrayD()
 undefined-return,00447c80,undefined ProcTree_AppendMeshArrayE()
+undefined-return,00447cd0,undefined ProcTree_SetParamA()
+undefined-return,00447cf0,undefined ProcTree_SetParamB()
 undefined-return,00447d10,undefined ProcTree_GenerateRandom()
 undefined-return,00447e00,undefined ProcTree_Delete()
 undefined-return,00447e20,undefined ProcTree_Generate()
 undefined-return,00448310,undefined ProcTree_Destroy()
+undefined-return,00448390,undefined ProcTree_SetParamC()
+undefined-return,004483b0,undefined ProcTree_SetParamD()
+undefined-return,004483f0,undefined ProcTree_SetParamE()
+undefined-return,00448410,undefined ProcTree_SetParamF()
+undefined-return,00448440,undefined ProcTree_SetParamG()
+undefined-return,00448460,undefined ProcTree_SetParamH()
+undefined-return,00448480,undefined ProcTree_SetParamI()
+undefined-return,004484a0,undefined ProcTree_SetParamJ()
+undefined-return,004484c0,undefined ProcTree_SetParamK()
+undefined-return,004484e0,undefined ProcTree_SetParamL()
 undefined-return,00448500,undefined ProcTree_BuildLightingFacets()
+undefined-return,00448cc0,undefined ProcTree_BranchVtableHelper()
 undefined-return,00448de0,undefined ProcTree_RandomRange()
+undefined-return,00448e20,undefined ProcTree_StaticInitHelper()
 undefined-return,00448f30,undefined ProcTree_SampleBranchNoise()
 undefined-return,00448fc0,undefined ProcTree_PerlinNoise()
+undefined-return,00449110,undefined Effector_StaticInitA()
+undefined-return,00449160,undefined Effector_StaticInitB()
 undefined-return,0044d040,undefined ParseTreeClientEffect()
 undefined-return,0044d590,undefined ParseClientEffect()
+undefined-return,0044d860,undefined Effector_StaticInitC()
 undefined-return,0044def0,undefined Sma_ParseBoneFlag()
+undefined-return,0044dff0,undefined RegisterNamedEffectorColors_Init()
+undefined-return,0044e000,undefined RegisterNamedEffectorColors()
 undefined-return,004503c0,undefined SmdModel_InitDefaults()
 undefined-return,00450400,undefined SmdModel_Delete()
 undefined-return,00450420,undefined SmdModel_Destroy()
@@ -881,6 +712,7 @@ undefined-return,00455340,undefined Sma_NormalizeNormal()
 undefined-return,004553a0,undefined Sma_UpdateAnimation()
 undefined-return,004554f0,undefined Sma_EmitModelSurfaces()
 undefined-return,00455f60,undefined Sma_EvaluateBoneHierarchy()
+undefined-return,00456900,undefined Sma_StaticInit()
 undefined-return,00456970,undefined Sma_FreeAnimData()
 undefined-return,00456a70,undefined Sma_DeleteActionList()
 undefined-return,00456a90,undefined Sma_FreeActionArrays()
@@ -965,12 +797,16 @@ undefined-return,00469fd0,undefined AbortCompilerFormatted()
 undefined-return,0046af90,undefined VL_ClipLightVolumeHelper()
 undefined-return,0046b200,undefined VL_ClipLightVolumeSubA()
 undefined-return,0046b290,undefined VL_ClipLightVolumeSubB()
+undefined-return,0046b5d0,undefined Sma_MatrixMathHelper()
 undefined-return,0046e790,undefined PrintConsoleStatusMessage()
 undefined-return,0046eaf0,undefined PrintVerboseMessage()
 undefined-return,0046ed20,undefined UpdateConsoleProgressBar()
+undefined-return,0046f3e8,undefined crt_exit()
 undefined-return,0046f438,undefined crt_fclose()
 undefined-return,0046f4b5,undefined crt_fprintf()
+undefined-return,0046f4f1,undefined crt_fsopen()
 undefined-return,0046f522,undefined crt_fopen()
+undefined-return,0046f660,undefined crt_memmove()
 undefined-return,0047c120,undefined Unwind@0047c120()
 undefined-return,0047c140,undefined Unwind@0047c140()
 undefined-return,0047c160,undefined Unwind@0047c160()
@@ -1027,7 +863,6 @@ undefined-return,0047c6e0,undefined Unwind@0047c6e0()
 untyped-this,0042c2d0,"Color4f * __thiscall CopyRect4(void * this, Color4f * outCopy, Color4f * src)"
 untyped-this,00443c50,"CImageFile * __thiscall CImageGif_DecodeBuffer(void * this, char * data, uint size)"
 untyped-this,00444850,"CImageFile * __thiscall CImageGif_Delete(void * this, byte deleteFlags)"
-untyped-this,00444d30,"CImageFile * __thiscall CImageJpeg_Delete(void * this, byte deleteFlags)"
 untyped-this,00445020,"CImageFile * __thiscall CImagePcx_Delete(void * this, byte deleteFlags)"
 untyped-this,00445040,"CImageFile * __thiscall CImagePcx_DecodeBuffer(void * this, char * data, int size)"
 untyped-this,004452c0,"CImagePng * __thiscall CImagePng_DecodeBuffer(void * this, byte * data, uint size)"

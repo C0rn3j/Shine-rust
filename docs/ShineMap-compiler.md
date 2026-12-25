@@ -66,15 +66,21 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   using the vertex normal and a 9-tap orthonormal jitter pattern to escape
   solids, then writes switched style spans (`SLStyles`/`SLStyleData`) via
   `00441f60`.
-- **VIS hint portals, separators & merging:** `0043b7c0` `LoadPortalFile`
-  reads a 4-field header (`magic`, `clusters`, `portals`, `faces`) and a
-  per-portal hint state line; `VisPortal` grew from `0x3c` (60 B) to `0x4c`
-  (76 B) and `VisCluster` grew from `0x208` (520 B) to `0x20c` (524 B,
-  merged parent cluster index at `+4`). `0043cd40` `ParseVisibilityOptions`
-  adds `-merge` and `-delprt`; `0043c330` `MergeVisLeaves` and `0043c9a0`
-  `MergeVisPortals` perform leaf and coplanar portal merging; `0043aa40`
-  `FindPortalSeparators` computes separating planes (`Max seperators`);
-  `0043b090` `ReportPassageMemory` logs passage stats.
+- **VIS hint portals, separators & merging:** `004349b0` `WritePortalFile`
+  and `00434210` `WriteTreePortalRecords` write `SPRT1` with a 4-field
+  header (`magic`, `clusters`, `portals`, `faces`) and a per-portal `hint`
+  boolean (`0` or `1` from `BspBuildPortal+0x30`) after the two cluster
+  IDs. `0043b7c0` `LoadPortalFile` reads that hint flag into
+  `VisPortal+0x04` (both directed halves; max 31 vertices checked at
+  `0043b7c0` after the 128 check); `VisPortal` grew from `0x3c` (60 B) to
+  `0x4c` (76 B) and `VisCluster` grew from `0x208` (520 B) to `0x20c`
+  (524 B, merged parent cluster index at `+4`). `0043cd40`
+  `ParseVisibilityOptions` adds `-merge` and `-delprt`. `0043c330`
+  `MergeVisLeaves` refuses to merge clusters separated by a hint portal
+  (`VisPortal+0x04 != 0`); `0043c9a0` `MergeVisPortals` merges coplanar
+  adjacent portals, bitwise-ORs their hint flags, and recomputes bounding
+  spheres. `0043aa40` `FindPortalSeparators` computes separating planes
+  (`Max seperators`); `0043b090` `ReportPassageMemory` logs passage stats.
 - **LIGHT & new Volume Lighting (`VLIGHT`) pipeline:** `004433f0`
   `ParseLightingOptions` adds `-novertex`/`-novertexlighting`,
   `-nogrid`/`-nogridlighting`, `-nostitching`, `-nofilter`, `-accuratefilter`,
