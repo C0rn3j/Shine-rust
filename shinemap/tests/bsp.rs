@@ -464,6 +464,16 @@ fn cli_reports_leak_and_protects_existing_trail() {
     assert!(!export("leak.spt").status.success());
     assert!(!dir.join("leak.spt").exists());
     assert!(String::from_utf8_lossy(&leak.stderr).contains("leak from entity 1"));
+    let v51 = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .current_dir(&dir)
+        .args(["--format", "51", "--check-leaks", "room.map", "v51.lin"])
+        .output()
+        .unwrap();
+    assert_eq!(v51.status.code(), Some(1));
+    assert_eq!(
+        fs::read(dir.join("v51.lin")).unwrap(),
+        fs::read(&trail).unwrap()
+    );
     assert!(
         fs::read_to_string(&trail)
             .unwrap()

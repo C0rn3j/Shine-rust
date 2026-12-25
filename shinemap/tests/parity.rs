@@ -465,7 +465,9 @@ fn v51_community_visibility() {
             ("ruscus58", 0x909ea0777593ee8a) => {
                 (0x47fabd3f383737ab, 0x13810094aab59e26, 0x6db433195730a91c)
             }
-            ("ht_dm2", 0x8fa5ba6914a2b5dd) => {
+            // Fresh Wine runs with all four exterior boundary faces
+            // restored give the same three rows of hashes as before.
+            ("ht_dm2", 0x8fa5ba6914a2b5dd | 0x1f55ddbbd0149d0a) => {
                 (0x5897337ae15bccd0, 0xa8f795a1ae80774b, 0xa3bd20f16854f401)
             }
             _ => (plain, merged, direct),

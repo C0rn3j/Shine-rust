@@ -276,6 +276,13 @@ stores −31073 to 31073 in v50 and 99999 to −99999 in v51. Both versions of `
 loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
+For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
+`--legacy-bugs +light -x87` differs from Wine in 47 of 196,608 `SLighting`
+bytes and 47 of 42,768 `SGridPoints` bytes in v50. v51 differs in 158
+lighting bytes, 63 grid bytes and 12 of 129,492 `SVertexes` bytes (RGB
+on four vertices). All other decoded entries match. These comparisons
+use the overlaid textures and effectors.
+
 For `ht_dm2`, v50 fast VIS on the fresh Wine portals reproduces the
 combined Rust result. It differs from the distributed 161,255-byte
 visibility table at 235 bytes. Moving groups before plane registration
@@ -306,6 +313,9 @@ after clipping patch triangles and testing subdivided grid points.
 Set `SHINEMAP_HT_DM2`
 to the directory containing `source.map` and `Data/Textures` for
 `community_group_and_pivot_order`.
+Using the fresh v51 sidecar with 3,415 boundary faces, Rust matched
+Wine's complete `SVisibility` in default (123,355 bytes), `-merge`
+(127,915) and `-merge -nopassage` (128,705) modes.
 ShineNative loaded the traced v50 rebuild, and a full-source `-onlyobjs`
 update with unchanged inputs preserved its archive bytes.
 
