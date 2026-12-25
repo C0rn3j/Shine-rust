@@ -728,6 +728,7 @@ impl LoadedMap {
                 bot.on_ground = false;
                 let wdef = WEAPONS[5];
                 projectiles.push(Projectile {
+                    clock: Default::default(),
                     weapon_idx: 5,
                     pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
                     vel: [0.0, 0.0, -wdef.projectile_speed],
@@ -1592,6 +1593,7 @@ impl LoadedMap {
                         let up = cross3(right, spread_dir);
                         let loft = if weapon_idx == 3 { 100.0 } else { 0.0 };
                         projectiles.push(Projectile {
+                            clock: Default::default(),
                             weapon_idx,
                             pos: if weapon_idx == 8 { start.map(f32::round) } else { start },
                             vel: if weapon_idx == 8 { spread_dir.map(|v| (v * rules.sonic_speed).round()) } else { [
@@ -1724,6 +1726,7 @@ impl LoadedMap {
                         let now_sec = self.last_time.get();
                         bot.ammo[widx] = (bot.ammo[widx] - wdef.ammo_per_shot).max(0);
                         projectiles.push(Projectile {
+                            clock: Default::default(),
                             weapon_idx: widx,
                             pos: start,
                             vel: [dir[0] * wdef.projectile_speed, dir[1] * wdef.projectile_speed, dir[2] * wdef.projectile_speed],

@@ -40,7 +40,8 @@
 - [ ] Pistol casing smoke should be way more subtle, same as OG version
 - [ ] Grenade launcher projectile should generate smoke better
 - [ ] Grenade launcher explosion is missing the explosion portion (sparks are supposed to be there but aren't all of it)
-- [ ] Grenade launcher projectile physics are wrong
+- [x] Match grenade free flight, static bounces, settling and fuse timing in the [projectile comparison suite](PROJECTILE-TESTING.md).
+- [ ] Extend projectile comparisons to firing offsets, moving platforms, actor hits, damage and knockback.
 - [ ] Elektra beam seems mildly off and does not render beam from enemy players - OG game has it weirdly off in a different way too
 - [x] Elektra beam rendering is somewhat different from OG - maybe fixed
 - [x] Swimming in The Metal Guards toxic watter is nonexistent it's treated as normal movement more or less - maybe implemented

@@ -1249,6 +1249,7 @@ impl Sdl3Window {
                         // InitializeGrenadeProjectile (0x1005e9e0): forward * w_grenade_speed + up * 100.
                         let loft = if is_grenade { 100.0 } else { 0.0 };
                         sess.projectiles.push(crate::frontend::map_view::Projectile {
+                            clock: Default::default(),
                             weapon_idx: widx,
                             pos: if widx == 8 { spawn_pos.map(f32::round) } else { spawn_pos },
                             vel: if widx == 8 { dir.map(|x| (x * sess.weapon_rules.sonic_speed).round()) } else { [
@@ -1498,7 +1499,17 @@ impl Sdl3Window {
             // SOLID_BSP target AFTER detonation splash if it survived.
             let mut direct_bsp_hits: Vec<(usize, bool, usize, i32)> = Vec::new();
             let drained_projectiles = std::mem::take(&mut sess.projectiles);
-            for mut proj in drained_projectiles {
+            let mut shots = drained_projectiles.into_iter();
+            let mut remainder = None;
+            while let Some(mut proj) = remainder.take().or_else(|| shots.next()) {
+                let dt = proj.dispatch_time(dt);
+                let mut keep = |shot: crate::frontend::map_view::Projectile| {
+                    if shot.clock.has_remainder() {
+                        remainder = Some(shot);
+                    } else {
+                        next_projectiles.push(shot);
+                    }
+                };
                 proj.in_water = (map.point_contents(proj.pos) & 0x38) != 0;
                 if matches!(proj.weapon_idx, 3 | 5) && now_sec >= proj.next_trail_time {
                     if proj.in_water {
@@ -1512,7 +1523,6 @@ impl Sdl3Window {
                 use crate::frontend::map_view::projectile::{begin_step, Contact, ProjectileStep};
                 let old_pos = proj.pos;
                 let flight = match begin_step(map, &mut proj, dt) {
-                    ProjectileStep::Removed => continue,
                     ProjectileStep::Fuse => {
                         map.trigger_surface_flare_at_point(proj.pos, 30.0, now_sec);
                         map.project_surface_mark(proj.pos, [0.0, 0.0, 1.0], 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
@@ -1526,11 +1536,11 @@ impl Sdl3Window {
                         self.sfx.play_at("misc/tele_out.wav", proj.pos, 0.8);
                         map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, old_pos, None, now_sec);
                         map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, proj.pos, None, now_sec);
-                        next_projectiles.push(proj);
+                        keep(proj);
                         continue;
                     }
                     ProjectileStep::Settled => {
-                        next_projectiles.push(proj);
+                        keep(proj);
                         continue;
                     }
                     ProjectileStep::Flight(segment) => segment,
@@ -1557,7 +1567,7 @@ impl Sdl3Window {
                     } else {
                         match flight.finish(map, &mut proj) {
                             Contact::Sky => {}
-                            Contact::Move => next_projectiles.push(proj),
+                            Contact::Move => keep(proj),
                             _ => explosions.push((8, proj.pos, proj.color, proj.owner_bot)),
                         }
                     }
@@ -1744,14 +1754,14 @@ impl Sdl3Window {
                             explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                         }
                         Contact::Expired => {
-                            map.spawn_explosion_sprays(next_pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
-                            explosions.push((proj.weapon_idx, next_pos, proj.color, proj.owner_bot));
+                            map.spawn_explosion_sprays(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
+                            explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
                         }
                         contact => {
                             if matches!(contact, Contact::Bounce) {
                                 self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
                             }
-                            next_projectiles.push(proj);
+                            keep(proj);
                         }
                     }
                 }

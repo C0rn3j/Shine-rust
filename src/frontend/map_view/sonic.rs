@@ -331,6 +331,9 @@ impl SonicCloud {
                 _ => continue,
             };
             shot.vel = add_scaled(shot.vel, impulse, 1.);
+            if impulse != [0.; 3] {
+                shot.clock.reset_trajectory();
+            }
         }
     }
 

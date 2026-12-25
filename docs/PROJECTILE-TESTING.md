@@ -1,0 +1,91 @@
+# Projectile comparison
+
+Run from `shine-rust/` with the selected `../Bin/ShineEng.dll`, extracted
+`../NMG/HTT/Data`, MinGW and Wine. Choose a new output directory for each run.
+
+```sh
+cargo build --release --bin Shine --target i686-pc-windows-gnu
+cargo build --release --bin ShineNative
+python3 scripts/compare-projectiles.py --rates 10,20,30,60,120,240 \
+    --repeat 2 --plots --out /tmp/physics-original
+```
+
+The runner stages the replacement launcher and selected DLLs in a disposable
+directory, links the data assets, isolates Cache, Save and the Wine prefix,
+and runs a dedicated Deathmatch server without a display. Repeated original
+captures must agree before the runner compares the native simulation.
+`--repeat 1` skips the repeatability check. `--native` and `--exe` select
+alternate builds.
+
+To recheck a native build against a saved capture without Wine:
+
+```sh
+python3 scripts/compare-projectiles.py --reference tests/projectiles/reference \
+    --rates 10,20,30,60,120,240 --out /tmp/physics-recheck
+```
+
+The map, scenario file, engine SHA-256 and duration must match. Select rates
+present in the capture. `identity.json` records these inputs; `run.json`
+records the executable hashes, rates and tolerances for the run.
+The checked-in compressed CSVs contain 6,510 original samples. Each matched
+three additional captures byte for byte. An uncompressed run directory such
+as `/tmp/physics-original` works as a reference too.
+
+## Scenarios and results
+
+`--scenarios tests/projectiles/enter.txt --map enter --seconds 4` selects the
+default suite. Each line is `id kind x y z vx vy vz` in Z-up world coordinates
+and units per second. Use a unique positive integer ID and `grenade`, `rocket`,
+`blaster` or `sonic`. The suite covers vertical drops, horizontal flight,
+oblique impacts and the ramp near `(430, -360)`. The coordinates are map-specific.
+
+Each `og-HZ.csv` and `native-HZ.csv` contains headerless
+`id,tick,dt,event,x,y,z,vx,vy,vz` samples. The original adds `server_time`.
+Tick zero records the initial state. The runner passes only each shot's
+launch time to the native clock via `launch-HZ.txt`. All later samples are
+computed independently. This matters because the server accumulates time in
+single precision, and the grenade fuse checks a strict deadline.
+Ticks count movement dispatches: `EntityRunMovementByType` (0x1005b3a0)
+can split a frame at the next scheduled think. `explode` in the OG capture
+means the engine marked the projectile for removal; it cannot distinguish
+sky removal or silent expiry from detonation.
+`report.json` gives the first differing pair, sample counts and maximum
+Euclidean errors over aligned samples. A missing sample appears as `null`.
+`--plots` adds per-shot SVGs with XY and XZ projections and error over time.
+The default absolute tolerances are `--position 0.01` world units and
+`--velocity 0.01` units per second. Event and tick must match exactly.
+Any discrepancy or invalid run exits nonzero. Run
+`python3 scripts/test-compare-projectiles.py` to test the comparison logic.
+
+These are controlled initial-state tests. They isolate projectile motion from
+weapon aiming, muzzle placement, AI and network interpolation. They do not
+establish damage, knockback, moving brush, actor or visual parity.
+
+## What the comparison caught
+
+The original native motion failed 48 of the 84 standard comparisons. The
+five grenade and three rocket shots diverged at every tested rate. For
+example, at 20 Hz the first grenade fell from Z=100 to 98 in one step;
+the original reached 99. The horizontal rocket stopped at X=103 in native
+and X=123.9875 in the original.
+
+- `ClientEvaluateTrajectory` (0x1000d8b0) evaluates a ballistic arc from its
+  launch or last bounce. `EntityMoveTrajectoryWithCollision` (0x1004bb30)
+  reflects velocity evaluated at the fractional hit time, then starts the
+  next arc at the end of the dispatch.
+- `GrenadeFuseThink` (0x1005ec70) reschedules at 0.1 s intervals. It checks
+  for time strictly beyond the delay. The original 20 Hz shots lasted
+  between 2.2 and 2.3 seconds. Settling skips that dispatch's think.
+- Rockets sweep a box with four-unit half-extents in the shipped DM profile.
+  `EntityTraceMoveAndDispatchTouches` (0x1004ad70) uses the trace endpoint
+  even on a start-solid touch.
+- `TraceBspNodeRecursive` (0x1012a5e0) uses hull extents at BSP partitions.
+  At 60 Hz the first grenade still clears the floor at dispatch 109
+  (Z=8.003658); entering a leaf early caused a premature bounce.
+
+The original launcher creates one shot at a time in a botless server,
+using worldspawn as owner and restoring the requested position and velocity
+after weapon initialization. Later shots inherit the running server's clock
+and any map changes. Use separate runs for scenarios that modify the map.
+The native trace starts from the loaded map without simulating other actors.
+Compare the same rules and initial geometry when adding scenarios.

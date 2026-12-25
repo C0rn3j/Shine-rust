@@ -35,6 +35,7 @@ fn scenario(line: &str) -> Option<(i64, Projectile)> {
     Some((
         id,
         Projectile {
+            clock: Default::default(),
             weapon_idx,
             pos,
             vel,
@@ -52,7 +53,6 @@ fn scenario(line: &str) -> Option<(i64, Projectile)> {
 
 fn trace_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'static str> {
     match begin_step(map, proj, dt) {
-        Removed => None,
         Fuse => Some("explode"),
         Teleport => Some("move"),
         Settled => Some("rest"),
@@ -71,7 +71,8 @@ fn trace_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'stati
                 return Some("explode");
             }
             match segment.finish(map, proj) {
-                Contact::Sky => None,
+                // The server trace observes removal, including sky and expiry.
+                Contact::Sky => Some("explode"),
                 Contact::Solid | Contact::Wall | Contact::Expired => Some("explode"),
                 Contact::Bounce => Some("bounce"),
                 Contact::Rest => Some("rest"),
@@ -83,19 +84,32 @@ fn trace_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'stati
 
 /// Run each shot independently against the initial map, without spawning actors.
 pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>> {
-    let [input, output, data, name, dt, seconds] = args else {
+    let [input, output, data, name, dt, seconds, extra @ ..] = args else {
         return Err("Usage: ShineNative --projectile-trace <scenarios.txt> <native.csv> <Data directory> <map> <dt> <seconds>".into());
     };
-    let dt: f32 = dt.to_string_lossy().parse()?;
-    let seconds: f32 = seconds.to_string_lossy().parse()?;
-    let ticks = (seconds / dt).ceil();
+    let dt: f64 = dt.to_string_lossy().parse()?;
+    let seconds: f64 = seconds.to_string_lossy().parse()?;
+    let ticks = (seconds / dt - 1e-9).ceil().max(1.);
     if !dt.is_finite()
         || dt <= 0.
         || seconds <= 0.
         || !ticks.is_finite()
-        || ticks >= u32::MAX as f32
+        || !seconds.is_finite()
+        || ticks >= u32::MAX as f64
     {
         return Err("expected positive finite dt and seconds and a tick count fitting u32".into());
+    }
+    let mut starts = std::collections::HashMap::<i64, f32>::new();
+    if let [file] = extra {
+        for line in std::fs::read_to_string(file)?.lines() {
+            let (id, value) = line.split_once(' ').ok_or("invalid launch clock")?;
+            let time = value.parse::<f32>()?;
+            if !time.is_finite() || starts.insert(id.parse()?, time).is_some() {
+                return Err("invalid or duplicate launch time".into());
+            }
+        }
+    } else if !extra.is_empty() {
+        return Err("only one launch clock file is supported".into());
     }
     let scenarios = std::fs::read_to_string(input)?;
     let shots = scenarios
@@ -115,7 +129,22 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
     )?;
     let mut out = BufWriter::new(std::fs::File::create(output)?);
     for (id, mut shot) in shots {
-        for tick in 0..=ticks as u32 {
+        if !extra.is_empty() {
+            shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
+        }
+        let mut frame = 0;
+        for tick in 0u64.. {
+            let dt = if tick == 0 {
+                0.
+            } else {
+                if !shot.clock.has_remainder() {
+                    if frame >= ticks as u32 {
+                        break;
+                    }
+                    frame += 1;
+                }
+                shot.dispatch_time(dt as f32)
+            };
             let event = if tick == 0 {
                 "spawn"
             } else if let Some(event) = trace_step(&map, &mut shot, dt) {
@@ -137,16 +166,77 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
 
 pub(super) const SONIC_HALF_EXTENT: f32 = 4.;
 
+/// EntityRunMovementByType splits a server frame at scheduled thinks.
+/// Keep the server clock in f32: its rounding affects both splits and fuses.
+#[derive(Clone, Debug, Default)]
+pub struct ProjectileClock {
+    started: bool,
+    previous: f32,
+    end: f32,
+    now: f32,
+    next: f32,
+    remaining: f32,
+    origin: [f32; 3],
+    velocity: [f32; 3],
+    epoch: f32,
+    anchored: bool,
+    settled: bool,
+    due: bool,
+}
+
+impl ProjectileClock {
+    pub(super) fn reset_trajectory(&mut self) {
+        self.anchored = false;
+        self.settled = false;
+    }
+    pub(crate) fn has_remainder(&self) -> bool {
+        self.remaining > 0.
+    }
+}
+
+impl Projectile {
+    pub(crate) fn dispatch_time(&mut self, dt: f32) -> f32 {
+        let c = &mut self.clock;
+        if !c.started {
+            c.started = true;
+            c.end = self.spawn_time;
+            c.next = (self.spawn_time as f64 + 0.1) as f32;
+        }
+        let available = if c.has_remainder() {
+            std::mem::take(&mut c.remaining)
+        } else {
+            c.previous = c.end;
+            c.end += dt;
+            dt
+        };
+        c.now = c.end;
+        let scheduled = matches!(self.weapon_idx, 3 | 5);
+        if scheduled && c.next < c.end && c.end - c.next < available {
+            c.remaining = c.end - c.next;
+            c.now = c.next;
+        }
+        c.due = scheduled && c.next as f64 <= c.now as f64 + 0.001;
+        available - c.remaining
+    }
+
+    fn think(&mut self) -> bool {
+        if !self.clock.due {
+            return false;
+        }
+        self.clock.next = (self.clock.now as f64 + 0.1) as f32;
+        self.clock.now as f64
+            > self.spawn_time as f64 + Self::initial_lifetime(self.weapon_idx) as f64
+    }
+}
+
 pub(crate) enum ProjectileStep {
     Fuse,
     Settled,
     Teleport,
-    Removed,
     Flight(FlightSegment),
 }
 
 pub(crate) struct FlightSegment {
-    gravity_step: f32,
     pub next_pos: [f32; 3],
     pub delta: [f32; 3],
     pub distance: f32,
@@ -175,36 +265,33 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
         proj.ttl -= dt;
         (dt, false)
     };
-    let settled = proj.bounce
-        && proj.vel == [0.0; 3]
-        && matches!(
-            map.trace_world_box(
-                proj.pos,
-                [proj.pos[0], proj.pos[1], proj.pos[2] - 1.0],
-                [-4.0; 3],
-                [4.0; 3],
-            ),
-            Ok(hit) if hit.start_solid || hit.fraction < 1.0
-        );
-    if !settled {
-        proj.vel[2] -= proj.gravity * step_dt;
+    if proj.clock.settled {
+        return if proj.think() { Fuse } else { Settled };
     }
-    if !matches!(proj.weapon_idx, 6 | 8) && proj.ttl <= 0.0 {
-        return if proj.bounce { Fuse } else { Removed };
+    if proj.weapon_idx == 5 && proj.think() {
+        return Fuse;
     }
-    if settled {
-        return Settled;
-    }
-    let next_pos = [
-        proj.pos[0] + proj.vel[0] * step_dt,
-        proj.pos[1] + proj.vel[1] * step_dt,
-        // ClientEvaluateTrajectory (0x1000d8b0), ballistic kind 6.
-        proj.pos[2] + (proj.vel[2] + 0.5 * proj.gravity * step_dt) * step_dt,
-    ];
+    let next_pos = if proj.bounce {
+        let c = &mut proj.clock;
+        if !c.anchored {
+            c.epoch = c.previous;
+            c.origin = proj.pos;
+            c.velocity = proj.vel;
+            c.anchored = true;
+        }
+        let t = c.now - c.epoch;
+        proj.vel[2] = c.velocity[2] - t * proj.gravity;
+        let mut pos = std::array::from_fn(|i| c.origin[i] + t * c.velocity[i]);
+        pos[2] -= t * t * proj.gravity * 0.5;
+        pos
+    } else {
+        std::array::from_fn(|i| proj.pos[i] + proj.vel[i] * step_dt)
+    };
     // Projectiles enter `trigger_teleport` (`TeleportEntityToTarget` 0x1006b420):
     // non-player entities redirect velocity horizontally along dest_yaw clamped to
     // max_speed (or zero if max_speed <= 0) and play tele_in / tele_out sounds.
     if let Some(tp) = map.check_teleport_segment(proj.pos, next_pos, 4.0) {
+        proj.clock.anchored = false;
         proj.pos = tp.dest_origin;
         if let Some(max_spd) = tp.max_speed.filter(|&s| s > 0.0) {
             let cur_spd =
@@ -230,11 +317,9 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
         };
         match map.trace_world_box(proj.pos, next_pos, [-half; 3], [half; 3]) {
             Ok(hit) if hit.start_solid || hit.fraction < 1.0 => {
-                let fraction = if hit.start_solid {
-                    0.0
-                } else {
-                    hit.fraction.clamp(0.0, 1.0)
-                };
+                // 0x1004ad70 stores the trace endpoint before dispatching
+                // touches even when start_solid alone triggered the touch.
+                let fraction = hit.fraction.clamp(0.0, 1.0);
                 Some(std::array::from_fn(|i| proj.pos[i] + delta[i] * fraction))
             }
             Ok(_) => None,
@@ -257,7 +342,6 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
         [0.0, 0.0, 1.0]
     };
     Flight(FlightSegment {
-        gravity_step: proj.gravity * step_dt,
         next_pos,
         delta,
         distance,
@@ -284,6 +368,13 @@ impl FlightSegment {
         if brk_first { (brk, None) } else { (None, btn) }
     }
     pub(crate) fn finish(&self, map: &LoadedMap, proj: &mut Projectile) -> Contact {
+        let contact = self.resolve(map, proj);
+        if proj.bounce && matches!(contact, Contact::Move | Contact::Bounce) && proj.think() {
+            return Contact::Expired;
+        }
+        contact
+    }
+    fn resolve(&self, map: &LoadedMap, proj: &mut Projectile) -> Contact {
         use Contact::*;
         let Self {
             next_pos,
@@ -294,7 +385,8 @@ impl FlightSegment {
         } = *self;
         if let Some(hit) = wall_hit {
             if (proj.weapon_idx == 8 && map.sonic_sky(proj.pos, next_pos))
-                || (proj.weapon_idx != 8 && map.trace_world_sky_hit(proj.pos, next_pos)) {
+                || (proj.weapon_idx != 8 && map.trace_world_sky_hit(proj.pos, next_pos))
+            {
                 return Sky;
             }
             proj.pos = hit;
@@ -313,15 +405,23 @@ impl FlightSegment {
                 let frac = hit.fraction.clamp(0.0, 1.0);
                 let hit_pos: [f32; 3] = std::array::from_fn(|i| proj.pos[i] + delta[i] * frac);
                 // 0x1004bb30 evaluates velocity at the fractional impact time.
-                proj.vel[2] += self.gravity_step * (1.0 - frac);
+                let c = &mut proj.clock;
+                let impact = c.previous + (c.now - c.previous) * frac;
+                proj.vel[2] = c.velocity[2] - (impact - c.epoch) * proj.gravity;
                 if crate::frontend::map_view::Projectile::bounce_grenade(&mut proj.vel, n) {
                     proj.pos = hit_pos;
+                    c.anchored = false;
+                    c.settled = true;
                     return Rest;
                 } else {
                     proj.pos = std::array::from_fn(|i| hit_pos[i] + n[i]);
                 }
+                c.origin = proj.pos;
+                c.velocity = proj.vel;
+                c.epoch = c.now;
                 return Bounce;
             } else if map.point_solid(next_pos) {
+                proj.clock.anchored = false;
                 let mut hit_floor = false;
                 for axis in 0..3 {
                     let mut probe = proj.pos;
@@ -341,6 +441,7 @@ impl FlightSegment {
                     .sqrt();
                 if hit_floor && speed < 40.0 {
                     proj.vel = [0.0; 3];
+                    proj.clock.settled = true;
                     return Rest;
                 }
                 return Bounce;
@@ -376,17 +477,41 @@ mod tests {
     }
 
     #[test]
+    fn scheduled_think_splits_frame_and_preserves_remainder() {
+        let (_, mut shot) = scenario("1 grenade 0 0 10 0 0 0").unwrap();
+        assert_eq!(shot.dispatch_time(0.06), 0.06);
+        assert!(!shot.think());
+        let first = shot.dispatch_time(0.06);
+        assert!((first - 0.04).abs() < 1e-6);
+        assert!(shot.clock.due && shot.clock.has_remainder());
+        assert!(!shot.think());
+        let second = shot.dispatch_time(0.06);
+        assert!((first + second - 0.06).abs() < 1e-6);
+        assert!(!shot.clock.due && !shot.clock.has_remainder());
+    }
+
+    #[test]
     fn enter_floor_contacts_and_fuse() {
         let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else {
             return;
         };
         let data = Path::new(&dir);
         let map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let (_, mut sonic) = scenario("1 sonic -32 -128 60 0 0 -500").unwrap();
+        for _ in 0..13 {
+            let dt = sonic.dispatch_time(0.008);
+            assert_eq!(trace_step(&map, &mut sonic, dt), Some("move"));
+        }
+        assert_eq!(sonic.pos[2], 8.);
+        let dt = sonic.dispatch_time(0.008);
+        assert_eq!(trace_step(&map, &mut sonic, dt), Some("explode"));
+        assert_eq!(sonic.pos[2], 4.);
         for kind in ["grenade", "rocket", "blaster", "sonic"] {
             let (_, mut shot) = scenario(&format!("1 {kind} -32 -128 60 0 0 -100")).unwrap();
             let mut events = Vec::new();
             for _ in 0..250 {
-                let event = trace_step(&map, &mut shot, 0.01).unwrap();
+                let dt = shot.dispatch_time(0.01);
+                let event = trace_step(&map, &mut shot, dt).unwrap();
                 events.push(event);
                 if event == "explode" {
                     break;

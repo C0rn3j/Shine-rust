@@ -37,10 +37,23 @@ class ProjectileComparison(unittest.TestCase):
         self.assertEqual(r["first"], (b, None))
 
     def test_incomplete_or_wrong_rate(self):
-        for dt, duration in ((.05, 2), (.1, .1)):
+        for dt, duration in ((.05, 2), (.025, .025)):
             with self.assertRaises(ValueError):
                 tool["validate_duration"]({1: self.track}, dt, duration)
         tool["validate_duration"]({1: self.track}, .05, .05)
+
+    def test_window_keeps_scheduled_substeps(self):
+        a, b = self.track
+        track = [a, b._replace(dt=.04), b._replace(dt=.01, tick=2), b._replace(tick=3)]
+        tool["within_window"]({1: track}, .05, .05)
+        self.assertEqual(len(track), 3)
+
+    def test_capture_launch_time_only(self):
+        self.path.write_text(self.spawn.strip() + ",1.1\n" + self.motion.strip() + ",1.15\n")
+        starts = {}
+        parsed = tool["read_trace"](self.path, {1: ("rocket", (1, 2, 3, 4, 5, 6))}, starts)
+        self.assertEqual(starts, {1: 1.1})
+        self.assertEqual(parsed[1], self.track)
 
     def test_identical_and_plot(self):
         self.assertIsNone(tool["compare"](self.track, self.track, 0, 0)["first"])

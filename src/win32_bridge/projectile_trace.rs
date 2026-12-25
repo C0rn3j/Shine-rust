@@ -1,7 +1,7 @@
 //! Disposable -dedicated run: SHINE_DETERMINISTIC=1, SHINE_STARTUP_CMDS="sv_GameType DM;lev af Deathmatch",
 //! SHINE_PROJECTILE_SCENARIO=scenarios.txt, SHINE_PROJECTILE_TRACE_OG=og.csv.
 //! One `id grenade|rocket|blaster|sonic x y z vx vy vz` per line. Launch sequentially
-//! without bots. Exit after last removal. CSV: id,tick,dt,event,x,y,z,vx,vy,vz.
+//! without bots. Exit after last removal. CSV: id,tick,dt,event,x,y,z,vx,vy,vz,server_time.
 //! Each movement dispatch (including think splits) gets one row. `explode`
 //! denotes removal, including sky/expiry. Use SHINE_MAX_FRAMES as a safety cap.
 
@@ -188,8 +188,10 @@ impl Run {
         let [vx, vy, vz] = velocity;
         if let Err(e) = writeln!(
             self.output,
-            "{},{},{dt},{event},{x},{y},{z},{vx},{vy},{vz}",
-            self.id, self.tick
+            "{},{},{dt},{event},{x},{y},{z},{vx},{vy},{vz},{}",
+            self.id,
+            self.tick,
+            *((base + SERVER_GAME_TIME_RVA) as *const f32)
         )
         .and_then(|_| self.output.flush())
         {

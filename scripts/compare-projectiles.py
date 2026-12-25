@@ -2,6 +2,7 @@
 """Compare fixed-step server and live native projectile motion on a shipped map."""
 import argparse
 import csv
+import gzip
 import hashlib
 import json
 import math
@@ -44,12 +45,18 @@ def scenarios(path):
     return cases
 
 
-def read_trace(path, cases):
+def read_trace(path, cases, starts=None):
     tracks = {key: [] for key in cases}
     with path.open(newline="") as stream:
         for line, row in enumerate(csv.reader(stream), 1):
             key, tick, dt, event, *xyz = row
             track = tracks[int(key)]
+            if len(xyz) == 7:
+                time = float(xyz.pop())
+                if not math.isfinite(time):
+                    raise ValueError(f"{path}:{line}: invalid clock")
+                if starts is not None and event == "spawn":
+                    starts[int(key)] = time
             values = tuple(map(float, xyz))
             sample = Sample(int(tick), float(dt), event, values[:3], values[3:])
             if (len(values) != 6 or not all(map(math.isfinite, (*values, sample.dt)))
@@ -84,10 +91,22 @@ def compare(original, native, pos_tol, vel_tol):
 
 def validate_duration(tracks, dt, seconds):
     for key, track in tracks.items():
-        if any(abs(s.dt-dt) > 1e-6 for s in track[1:]):
+        if any(not 0 < s.dt <= dt+1e-6 for s in track[1:]):
             raise ValueError(f"{key}: simulation step differs from requested {dt}")
-        if track[-1].event != "explode" and track[-1].tick < math.floor(seconds/dt):
+        if track[-1].event != "explode" and sum(s.dt for s in track) < seconds-1e-5:
             raise ValueError(f"{key}: incomplete trace ending at {track[-1]}")
+
+
+def within_window(tracks, dt, seconds):
+    """OG runs to removal so subsequent launch times are stable across windows."""
+    horizon = math.ceil(seconds/dt - 1e-7)*dt
+    for track in tracks.values():
+        elapsed = 0.
+        for i, sample in enumerate(track):
+            elapsed += sample.dt
+            if elapsed >= horizon - 1e-9:
+                del track[i+1:]
+                break
 
 
 def capture(stage, dest, args, dt):
@@ -99,12 +118,17 @@ def capture(stage, dest, args, dt):
            if k not in ("DISPLAY", "WAYLAND_DISPLAY") and not k.startswith("SHINE_")}
     env.update(WINEPREFIX=str(stage / "wineprefix"), WINEDLLOVERRIDES="mscoree,mshtml=",
                WINEDEBUG="-all", SHINE_DETERMINISTIC_RNG="const:16383",
-               SHINE_FIXED_DT=str(dt), SHINE_STOP_AT_TIME=str(2 + args.seconds),
+               SHINE_FIXED_DT=str(dt), SHINE_MAX_FRAMES=str(int(5 + (2 + 65*len(scenarios(args.scenarios))) / dt)),
                SHINE_STARTUP_CMDS=f"sv_GameType DM; lev {args.map} Deathmatch",
                SHINE_PROJECTILE_SCENARIO="scenarios.txt", SHINE_PROJECTILE_TRACE_OG="og.csv")
     with dest.with_suffix(".log").open("w") as log:
-        subprocess.run(["wine", "Shine.exe", "-dedicated"], cwd=folder, env=env,
-                       stdout=log, stderr=subprocess.STDOUT, timeout=90, check=True)
+        try:
+            subprocess.run(["wine", "Shine.exe", "-dedicated"], cwd=folder, env=env,
+                           stdout=log, stderr=subprocess.STDOUT, timeout=90, check=True)
+        except subprocess.SubprocessError:
+            if trace.exists():
+                shutil.copyfile(trace, dest.with_suffix(".partial.csv"))
+            raise
     shutil.copyfile(trace, dest)
 
 
@@ -188,7 +212,7 @@ def main():
     (out / "run.json").write_text(json.dumps(metadata, indent=2))
     shutil.copyfile(args.scenarios, out / "scenarios.txt")
     results = {}
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
         stage = Path(tmp)
         if not args.reference:
             AI["stage_og_dir"](stage, args.exe, data)
@@ -196,19 +220,29 @@ def main():
             dt = 1 / hz
             og = out / f"og-{hz}.csv"
             if args.reference:
-                shutil.copyfile(args.reference / og.name, og)
+                source = args.reference / og.name
+                if source.is_file():
+                    shutil.copyfile(source, og)
+                else:
+                    with gzip.open(str(source)+".gz", "rb") as stream, og.open("wb") as target:
+                        shutil.copyfileobj(stream, target)
             else:
                 capture(stage, og, args, dt)
                 for n in range(1, args.repeat):
                     other = out / f"og-{hz}-{n}.csv"
                     capture(stage, other, args, dt)
-                    if read_trace(og, cases) != read_trace(other, cases):
+                    if digest(og) != digest(other):
                         raise ValueError(f"OG runs differ at {hz} Hz")
-            original = read_trace(og, cases)
+            starts = {}
+            original = read_trace(og, cases, starts)
+            within_window(original, dt, args.seconds)
             validate_duration(original, dt, args.seconds)
+            clock = out / f"launch-{hz}.txt"
+            clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
             native = out / f"native-{hz}.csv"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
-                            native, data, args.map, str(dt), str(args.seconds)], check=True, timeout=90)
+                            native, stage / "Data" if not args.reference else data, args.map, str(dt),
+                            str(args.seconds), clock], cwd=out, check=True, timeout=90)
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             for key, (kind, _) in cases.items():

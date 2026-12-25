@@ -1107,9 +1107,17 @@
       ],
       "notes": "Models the 93 server/weapon/tactical/AI/respawn console variable defaults and flags."
     },
+    "0x4ad70": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/projectile.rs::begin_step"],
+      "evidence": ["docs/PROJECTILE-TESTING.md", "src/frontend/map_view/projectile.rs::enter_floor_contacts_and_fuse"],
+      "notes": "Linear projectile trace endpoints, including start-solid contact. Does not cover general entity callbacks."
+    },
     "0x4bb30": {
       "implementation": "candidate",
-      "verification": "unverified",
+      "verification": "oracle_sampled",
       "deployment": "native_scaffold",
       "rust": [
         "src/frontend/map_view/projectile.rs::begin_step",
@@ -1331,6 +1339,14 @@
       ],
       "notes": "Models empty sentinel state in native storage without raw intrusive linked-list pointers."
     },
+    "0x5b3a0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/projectile.rs::dispatch_time"],
+      "evidence": ["docs/PROJECTILE-TESTING.md", "scripts/compare-projectiles.py"],
+      "notes": "Grenade and missile scheduled movement splits. Other entity movement types are outside this comparison."
+    },
     "0x5ccb0": {
       "implementation": "candidate",
       "verification": "oracle_sampled",
@@ -1388,6 +1404,22 @@
         "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "HyperBlaster detonation calls ApplyRadiusDamageToEntities with radius 20.0 and w_hyperblaster_damage."
+    },
+    "0x5ec70": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/projectile.rs::think"],
+      "evidence": ["docs/PROJECTILE-TESTING.md", "scripts/compare-projectiles.py"],
+      "notes": "Default grenade fuse deadline and rescheduling; excludes AI notifications."
+    },
+    "0x5f470": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/types.rs::initial_lifetime", "src/frontend/map_view/projectile.rs::think"],
+      "evidence": ["src/frontend/map_view/types.rs::blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults"],
+      "notes": "Missile expiry checks after 60 seconds; standard flight cases hit geometry before expiry."
     },
     "0x5f5f0": {
       "implementation": "candidate",
@@ -2596,6 +2628,14 @@
         "src/frontend/map_view/tests.rs::refinery_glass_uses_entity_origin_for_collision_and_damage"
       ],
       "notes": "Conservative swept-bounds BSP traversal gathers and deduplicates masked brushes and aggregates the earliest trace. Native player sweeps and occupancy checks include intact func_breakable submodels at their entity origins. Original recursive traversal ordering and material filters are not modeled."
+    },
+    "0x12a5e0": {
+      "implementation": "candidate",
+      "verification": "oracle_sampled",
+      "deployment": "native_scaffold",
+      "rust": ["src/renderer/formats/slv.rs::trace_world_brushes_with_texinfo"],
+      "evidence": ["docs/PROJECTILE-TESTING.md", "scripts/compare-projectiles.py"],
+      "notes": "Tests projected hull extents against BSP partitions. Still traverses whole segments iteratively."
     },
     "0x12c150": {
       "implementation": "candidate",

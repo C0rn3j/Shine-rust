@@ -489,9 +489,6 @@ impl CollisionData {
             || !min[i].is_finite() || !max[i].is_finite() || min[i] > max[i]) {
             return Err(SlvError::InvalidReference("trace box"));
         }
-        // Match ComputeSweptBoxBounds (0x1012b130): pad swept query AABB by 1.0 unit per axis.
-        let sweep_min = std::array::from_fn(|i| start[i].min(end[i]) + min[i] - 1.0);
-        let sweep_max = std::array::from_fn(|i| start[i].max(end[i]) + max[i] + 1.0);
         let mut pending = vec![first_node];
         let mut nodes_seen = vec![false; self.nodes.len()];
         let mut brushes_seen = vec![false; self.brushes.len()];
@@ -504,9 +501,16 @@ impl CollisionData {
                 nodes_seen[i] = true;
                 let node = &self.nodes[i];
                 let plane = self.planes.get(node.plane).ok_or(SlvError::InvalidReference("node plane"))?;
-                let (lo, hi) = box_plane_range(sweep_min, sweep_max, plane.normal);
-                if hi >= plane.distance { pending.push(node.children[0]); }
-                if lo <= plane.distance { pending.push(node.children[1]); }
+                // TraceBspNodeRecursive (1012a5e0) tests the two endpoint
+                // projections against the hull extent. Padding the BSP walk
+                // visits brushes early enough for their entry epsilon to
+                // cause a bounce while the entire hull is still outside.
+                let (lo, hi) = box_plane_range(min, max, plane.normal);
+                let project = |p: [f32; 3]| (0..3).map(|i| p[i] * plane.normal[i]).sum::<f32>();
+                let a = project(start);
+                let b = project(end);
+                if a.max(b) + hi >= plane.distance { pending.push(node.children[0]); }
+                if a.min(b) + lo < plane.distance { pending.push(node.children[1]); }
                 continue;
             }
             let leaf = self.leaves.get(index(!current, self.leaves.len(), "node leaf")?)

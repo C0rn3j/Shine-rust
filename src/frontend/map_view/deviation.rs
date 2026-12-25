@@ -73,7 +73,7 @@ impl LoadedMap {
                         self.trace_world_box(pos, [pos[0], pos[1], pos[2] - 1.0], [-4.0; 3], [4.0; 3]),
                         Ok(hit) if hit.start_solid || hit.fraction < 1.0
                     );
-                let half = if grenade { 4.0 } else { 0.0 };
+                let half = 4.0;
                 for step in 1..=STEPS {
                     let time = (step - 1) as f32 * TICK;
                     let dt = (end - time).min(TICK);
@@ -96,6 +96,7 @@ impl LoadedMap {
                                 path[step] = pos;
                                 break;
                             }
+                            vel[2] += p.gravity * dt * (1.0 - f);
                             settled = Projectile::bounce_grenade(&mut vel, hit.normal);
                             if !settled {
                                 pos = advance(pos, hit.normal, 1.0);
@@ -490,6 +491,7 @@ mod tests {
         let feet = bot.feet;
         let pos = advance(feet, [0.0, 0.0, 40.0], 1.0);
         let mut shot = Projectile {
+            clock: Default::default(),
             weapon_idx: 5,
             pos,
             vel: [0.0, 0.0, -600.0],

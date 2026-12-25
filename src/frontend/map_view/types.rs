@@ -2052,6 +2052,7 @@ impl DominationClock {
 
 #[derive(Clone, Debug)]
 pub struct Projectile {
+    pub clock: super::projectile::ProjectileClock,
     pub weapon_idx: usize,
     pub pos: [f32; 3],
     pub vel: [f32; 3],
@@ -2088,6 +2089,8 @@ impl Projectile {
             3 => 2.2,
             // InitializeBlasterProjectile schedules detonation at server time + 60.
             6 | 8 => 60.0,
+            // ExpireProjectileAfter60Seconds (0x1005f470), checked every 0.1 s.
+            5 => 60.0,
             _ => 4.0,
         }
     }
@@ -2146,8 +2149,8 @@ pub(super) fn grenade_bounce_matches_og_restitution_and_speed_settle() {
 pub(super) fn blaster_lifetime_limits_last_step_and_preserves_other_weapon_defaults() {
     assert_eq!(Projectile::initial_lifetime(6), 60.0);
     assert_eq!(Projectile::initial_lifetime(3), 2.2);
-    assert_eq!(Projectile::initial_lifetime(5), 4.0);
-    let mut projectile = Projectile { weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
+    assert_eq!(Projectile::initial_lifetime(5), 60.0);
+    let mut projectile = Projectile { clock: Default::default(), weapon_idx: 6, pos: [0.0; 3], vel: [0.0; 3],
         gravity: 0.0, bounce: false, color: [0.0; 3], ttl: 60.0, in_water: false, spawn_time: 0.0, next_trail_time: 0.0, owner_bot: None };
     assert_eq!(projectile.blaster_step_time(59.5), (59.5, false));
     assert_eq!(projectile.blaster_step_time(1.0), (0.5, true));
