@@ -361,7 +361,7 @@ impl SonicCloud {
         armor: Option<&mut i32>,
         dt: f32,
         rules: &WeaponRulesOverrides,
-    ) -> (i32, f32) {
+    ) -> (i32, f32, f32) {
         let point = [feet[0], feet[1], feet[2] + PLAYER_HEIGHT * 0.5];
         let clear = |a, b| clear_path(map, a, b);
         let (impulse, mut damage) = match event {
@@ -380,7 +380,7 @@ impl SonicCloud {
                 dt,
                 rules,
             ),
-            _ => return (0, 0.),
+            _ => return (0, 0., 0.),
         };
         *velocity = add_scaled(*velocity, impulse, 1.);
         // 10061cc0 and 10062090 clear FL_ONGROUND only for toss/bounce
@@ -388,6 +388,11 @@ impl SonicCloud {
         if self.owner.map_or(0, |i| i + 1) == slot {
             damage *= rules.tct_self_radius_damage_factor;
         }
+        // ApplyEntityDamageAndKnockback (101131e0) starts PMF_TIME_KNOCKBACK
+        // even with zero direction. Compute it before armor and health rounding.
+        let duration = if damage > 0. {
+            (damage.trunc() * 2.).clamp(50., 200.) * 0.001
+        } else { 0. };
         // 101131e0 passes the truncated individual pulse to armor, then
         // deducts the integer absorption from the original float damage.
         if let Some(armor) = armor {
@@ -406,6 +411,7 @@ impl SonicCloud {
             } else {
                 0.
             },
+            duration,
         )
     }
 
@@ -503,7 +509,7 @@ impl SonicCloud {
             }
             let (mut vel, mut ground) = (bot.velocity, bot.on_ground);
             let mut armor = bot.armor;
-            let (damage, _) = self.affect(
+            let (damage, _, duration) = self.affect(
                 map,
                 event,
                 i + 1,
@@ -515,6 +521,9 @@ impl SonicCloud {
                 rules,
             );
             let bot = &mut map.bots[i];
+            if bot.knockback_time == 0. && bot.landing_time == 0. {
+                bot.knockback_time = duration;
+            }
             bot.armor = armor;
             bot.velocity = vel;
             bot.on_ground = ground;
@@ -741,8 +750,11 @@ mod tests {
             bot.on_ground = false;
             bot.health = 1000;
             bot.armor = 0;
+            bot.knockback_time = 0.;
             c.bots(&mut map, Damage, 0.05, &r, &mut [true]);
             assert!(map.bots[0].health < 1000);
+            assert!((0.05..=0.2).contains(&map.bots[0].knockback_time));
+            map.bots[0].knockback_time = 0.012;
             c.bots(&mut map, Burst, 0.05, &r, &mut [true]);
             assert_eq!(map.bots[0].velocity, [0.; 3]);
             map.bots[0].on_ground = true;
@@ -756,6 +768,7 @@ mod tests {
             map.bots[0].health = 1;
             c.owner = Some(0);
             c.bots(&mut map, Damage, 0.05, &r, &mut credit);
+            assert_eq!(map.bots[0].knockback_time, 0.012);
             assert!(map.bots[0].health <= 0);
             assert_eq!(map.bots[0].frags, before - 1);
             assert!(!credit[0]);

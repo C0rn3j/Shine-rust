@@ -248,7 +248,7 @@ def capture_server(stage, dest, args, dt):
     env = {k: v for k, v in os.environ.items()
            if k not in ("DISPLAY", "WAYLAND_DISPLAY") and not k.startswith("SHINE_")}
     env.update(WINEPREFIX=str(stage / "wineprefix"), WINEDLLOVERRIDES="mscoree,mshtml=",
-               WINEDEBUG="-all", SHINE_DETERMINISTIC_RNG="const:16383",
+               WINEDEBUG="-all", SHINE_DETERMINISTIC_RNG="const:16383", SHINE_BOT_CONTROL_LOG="1",
                SHINE_FIXED_DT=str(dt), SHINE_MAX_FRAMES=str(int(5 + (2 + 65*len(cases)) / dt) + follow_frames),
                SHINE_STARTUP_CMDS=f"sv_GameType DM; lev {args.map} Deathmatch",
                SHINE_PROJECTILE_SCENARIO="scenarios.txt", SHINE_PROJECTILE_TRACE_OG="og.csv")
@@ -265,6 +265,8 @@ def capture_server(stage, dest, args, dt):
     shutil.copyfile(trace, dest)
     if (folder / "bot-moves.txt").exists():
         shutil.move(folder / "bot-moves.txt", dest.with_suffix(".bot-moves.txt"))
+    if (folder / "controls.txt").exists():
+        shutil.move(folder / "controls.txt", dest.with_suffix(".controls.txt"))
     if args.continuous:
         shutil.move(folder / "events.txt", dest.with_suffix(".events.txt"))
     if slots.exists():

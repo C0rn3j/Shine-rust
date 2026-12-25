@@ -81,6 +81,14 @@ unsafe extern "stdcall" fn observe_bot_move<const SPAWN: bool>(actor: usize, cmd
     let velocity = *((actor + 0x28) as *const [f32; 3]);
     let time = f32::from_bits(*cmd);
     let previous = *((ps + 0xc) as *const f32);
+    if !SPAWN && std::env::var_os("SHINE_BOT_CONTROL_LOG").is_some() {
+        let w = actor + 0x524;
+        if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open("controls.txt") {
+            let _ = writeln!(f, "{index} {time} {:x} {:x} {} {} {axes:?} {before:?}",
+                *((w + 0x1404) as *const u32) & 0x12200, *((w + 0x56c) as *const u8) & 8,
+                *((w + 0x13b4) as *const u16), *((w + 0x13b6) as *const u16));
+        }
+    }
     let next = *((actor + 0x34) as *const f32);
     let step: unsafe extern "stdcall" fn(usize, *mut u32) = std::mem::transmute(base + 0x4d940);
     step(actor, cmd);

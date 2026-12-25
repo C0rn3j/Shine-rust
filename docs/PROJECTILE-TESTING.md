@@ -332,9 +332,22 @@ Arrival braking (`100dcaa0`) reduces 3D speed by up to 120 before movement.
 The diagnostic reproduces the effect when requested by the capture; native
 navigation still needs to predict those requests independently.
 
-At 0.01 tolerance all three rocket input replays and Sonic at 60 Hz pass.
-Sonic first differs at sample 20 at 20 Hz and sample 57 at 120 Hz.
-These six diagnostics are counted separately from autonomous results.
+At 0.01 tolerance all six input replays pass. These diagnostics are counted
+separately from autonomous results. At 20 Hz, Sonic damage starts a 50 ms
+movement timer even without a directional kick. At sample 20 the first wall
+slide retains the incoming horizontal velocity because the command leaves
+about 48 ns on that timer. At 120 Hz, sample 57 depends on vertical rebound
+after ground friction stops horizontal drift. Native preserves this response
+within the 0.25-unit ground probe; the cutoff is an approximation to keep
+stationary falls from rebounding indefinitely.
+
+Fresh production captures also write `og-<rate>.controls.txt`: entity,
+command time, control bits masked by `0x12200` (hex), airborne bit, path
+cursor and count, command axes and pre-command position. This file is
+diagnostic only. The first nonzero masked controls for the rocket target
+occur at 1.8, 1.5 and 1.4 seconds at 20, 60 and 120 Hz, with path counts
+3, 21 and 0 respectively. At 120 Hz the bot brakes with neutral axes.
+Sonic has 21 path entries at 1.4 seconds at all three rates.
 
 ## What the comparison caught
 

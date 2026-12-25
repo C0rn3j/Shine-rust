@@ -1849,8 +1849,11 @@ impl Sdl3Window {
                 }
                 cloud.bots(map, event, dt, &sess.weapon_rules, &mut alive_before_player_fire);
                 if sess.health > 0 && !sess.noclip {
-                    let (raw, quake) = cloud.affect(map, event, 0, sess.feet_pos, &mut sess.velocity,
+                    let (raw, quake, duration) = cloud.affect(map, event, 0, sess.feet_pos, &mut sess.velocity,
                         &mut sess.on_ground, (!sess.god).then_some(&mut sess.armor), dt, &sess.weapon_rules);
+                    if sess.knockback_time == 0. && sess.landing_time == 0. {
+                        sess.knockback_time = duration;
+                    }
                     if quake > 0.0 {
                         // Approximate conversion from player-state flQuakeKick to native view recoil.
                         sess.recoil_kick = sess.recoil_kick.max((quake / 400.0).min(8.0));
