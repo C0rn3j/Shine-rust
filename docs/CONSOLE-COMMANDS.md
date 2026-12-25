@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **77 have no ShineNative console handler**
-(74 functional commands and 3 original no-ops). The other 17 have a dispatch
+Of **94 original command names**, **71 have no ShineNative console handler**.
+The other 23 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,14 +21,14 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (74)
+### Missing functional commands (71)
 
 - [ ] Command buffer and scripts: `ParseCommandLine`, `exec`, `alias`, `cmd`, `wait`
 - [ ] Bindings and hardware: `bind`, `unbind`, `isbinded`, `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Map listing, loading and rotation: `dir`, `lev`, `mapsloop`, `nextmap`, `restart`, `changelevel`
 - [ ] Match and saves: `pause`, `savegame`, `loadgame`
 - [ ] Cheats: `god`, `notarget`, `fly` (`god` currently appears only in autocomplete)
-- [ ] Weapons and zoom: `weapprev`, `weapnext`, `weapon`, `zoomon`, `zoomoff`
+- [ ] Zoom: `zoomon`, `zoomoff`
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
 - [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
 - [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `ping`, `net_stats`
@@ -41,20 +41,23 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [ ] Waypoint tools: `build_all_rmaps`, `buildrmap`, `loadrmap`, `savermap`, `RecalcJumpPads`, `ClearMGMFrames`
 - [ ] Memory and cache: `statmem`, `ClearCache`
 
-### Missing compatibility names (3)
+### Implemented compatibility names (3)
 
-- [ ] `path`, `load`, `save` all register the same immediate return (`RET` at
-  `0x100041f0`). Recognize them silently for parity. Actual saves use
+- [x] `path`, `load`, `save` all register the same immediate return (`RET` at
+  `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Names with native handlers (17)
+### Functional names with native handlers (20)
+
+- [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
+  (see below). Network forwarding is still pending.
+- [x] `echo`: case-insensitive, with quoted arguments.
 
 Known gaps to address:
 
 - [ ] `spawn`: implement the server sign-on step. Native currently treats it as `respawn`.
 - [ ] `give`: support individual items and original cheat restrictions beyond `give all`.
 - [ ] `cd`: add bare-command help, `on`, `off`, `reset`, `remap`, `close`, `eject` and `info` from `MciCdConsoleCommand`. Define how disc operations work with file-backed music.
-- [ ] `echo`: accept mixed-case commands and use the original argument parser. Native requires the literal lowercase prefix `echo `.
 - [ ] `status`, `name`, `disconnect`: cover server/client reporting, name queries and network updates, and connection teardown. Native handles local state.
 
 Other handlers to verify against original behavior: `quit`, `version`,
@@ -65,7 +68,7 @@ original spellings `lev`, `dir` and `color`.
 
 ## General & Match Commands
 - `help`: Prints a short selection of commands.
-- `echo <text>`: Prints text to the console.
+- `echo [text ...]`: Prints arguments separated by spaces. Quotes preserve internal spacing; bare `echo` prints a blank line.
 - `maps`: Lists discovered original and custom maps.
 - `version`: Prints the `ShineNative` runtime version string.
 - `status`: Prints resolution, fullscreen state, profile and map counts.
@@ -75,6 +78,8 @@ original spellings `lev`, `dir` and `color`.
 - `disconnect`: Leaves the current match and returns to the main menu.
 - `respawn` / `spawn`: Moves a living player to a map spawn point. After death, hold attack past the two-second cooldown to respawn. Release attack and jump before firing or jumping again.
 - `kill`: Suicides the local player.
+- `weapon <0-8>`: Selects an owned weapon by zero-based ID (`0` is the pistol). Direct selection allows an empty weapon.
+- `weapnext` / `weapprev`: Cycle forward or backward through owned weapons with enough ammo to fire, wrapping at either end. Selection uses the normal holster animation and queues while busy.
 - `drop [weapon]`: Drops the active weapon (or specified weapon).
 - `usemedipack`: Uses a carried medipack (tactical mode).
 - `writeconfig`: Saves current settings to disk.

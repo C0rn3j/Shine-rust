@@ -30,6 +30,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("cl_color", ConsoleItemKind::ArchiveCvar),
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
     ("disconnect", ConsoleItemKind::Command),
+    ("echo", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
     ("fraglimit", ConsoleItemKind::ClientCvar),
     ("g_forcerespawn", ConsoleItemKind::ClientCvar),
@@ -37,12 +38,14 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("god", ConsoleItemKind::Command),
     ("help", ConsoleItemKind::Command),
     ("kill", ConsoleItemKind::Command),
+    ("load", ConsoleItemKind::Command),
     ("map", ConsoleItemKind::Command),
     ("maps", ConsoleItemKind::Command),
     ("model", ConsoleItemKind::ArchiveCvar),
     ("name", ConsoleItemKind::ArchiveCvar),
     ("noclip", ConsoleItemKind::Command),
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
+    ("path", ConsoleItemKind::Command),
     ("playdemo", ConsoleItemKind::Command),
     ("pointsofvictory", ConsoleItemKind::ClientCvar),
     ("quit", ConsoleItemKind::Command),
@@ -69,9 +72,13 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_wave_scale", ConsoleItemKind::ClientCvar),
     ("r_zfar", ConsoleItemKind::ClientCvar),
     ("r_znear", ConsoleItemKind::ClientCvar),
+    ("save", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
     ("timedemo", ConsoleItemKind::Command),
     ("timelimit", ConsoleItemKind::ClientCvar),
+    ("weapnext", ConsoleItemKind::Command),
+    ("weapon", ConsoleItemKind::Command),
+    ("weapprev", ConsoleItemKind::Command),
     ("writeconfig", ConsoleItemKind::Command),
 ];
 
@@ -277,7 +284,40 @@ impl Sdl3Window {
             let rest = lower.strip_prefix(name)?;
             (rest.is_empty() || rest.starts_with(' ')).then(|| cmd[name.len()..].trim())
         };
-        if lower == "clear" {
+        let verb = lower.split_ascii_whitespace().next().unwrap_or_default();
+        if matches!(verb, "path" | "load" | "save") {
+            // All three original registrations share the empty callback at 0x100041f0.
+            return;
+        } else if matches!(verb, "weapon" | "weapnext" | "weapprev") {
+            let Some(sess) = self.game_session.as_mut() else {
+                self.push_console_line("Not in a map.");
+                return;
+            };
+            if sess.health <= 0 {
+                return;
+            }
+            let target = if verb == "weapon" {
+                let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
+                let id = args.get(1).and_then(|arg| std::str::from_utf8(arg).ok()?.parse::<usize>().ok());
+                if args.len() != 2 || !id.is_some_and(|i| i < sess.owned_weapons.len()) {
+                    self.push_console_line("Usage: weapon <0-8>");
+                    return;
+                }
+                id
+            } else {
+                cycle_owned_weapon_with_ammo(
+                    &sess.owned_weapons, &sess.ammo, sess.active_weapon,
+                    verb == "weapnext", &sess.weapon_rules,
+                )
+            };
+            if let Some(target) = target {
+                let ft = self.active_map.as_ref()
+                    .map_or(0.033, |map| map.view_weapon_frame_time(sess.active_weapon));
+                if request_weapon_switch(sess, target, ft) {
+                    sess.weapon_bar_highlight_timer = 1.5;
+                }
+            }
+        } else if lower == "clear" {
             self.console_lines.clear();
         } else if let Some(arg) = lower.strip_prefix("hand ") {
             if let Ok(h) = arg.trim().parse::<u8>() && h <= 2 {
@@ -351,8 +391,9 @@ impl Sdl3Window {
             }
         } else if lower == "quit" || lower == "exit" {
             loop_state.quit_requested = true;
-        } else if let Some(rest) = cmd.strip_prefix("echo ") {
-            self.push_console_line(rest.to_string());
+        } else if verb == "echo" {
+            let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
+            self.push_console_line(args[1..].join(&b' '));
         } else if lower.starts_with("playdemo ") {
             self.start_demo(Path::new(cmd[9..].trim()));
         } else if lower.starts_with("map ") {

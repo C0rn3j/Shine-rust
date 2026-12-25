@@ -242,6 +242,41 @@ fn staged_demo_playback() {
 #[test]
 #[cfg(target_os = "linux")]
 #[ignore = "requires a staged game root, isolated XDG directories and an SDL display"]
+fn staged_console_commands() {
+    let mut engine = staged_engine();
+    let mut window = Sdl3Window::open("Console", 800, 600, false, 24, 8).unwrap();
+    let mut run = |w: &mut Sdl3Window, cmd: &str| {
+        w.console_input = cmd.into();
+        w.execute_console_line(&mut MainLoopState::default(), &mut engine);
+    };
+    for cmd in ["path", "LOAD slot", "save slot"] {
+        run(&mut window, cmd);
+        assert_eq!(window.console_lines.last().unwrap(), format!("> {cmd}").as_bytes());
+    }
+    run(&mut window, "EcHo   \"one  two\" three");
+    assert_eq!(window.console_lines.last().unwrap(), b"one  two three");
+    run(&mut window, "echo");
+    assert!(window.console_lines.last().unwrap().is_empty());
+    run(&mut window, "map enter");
+    let s = window.game_session.as_mut().unwrap();
+    s.active_weapon = 0;
+    s.owned_weapons = [true, true, true, true, false, false, false, false, false];
+    s.ammo = [0, 0, 20, 10, 0, 0, 0, 0, 0];
+    s.weapon_switch = None;
+    for cmd in ["weapon 8", "weapon 9", "weapon -1", "weapon 2 3", "weapon"] {
+        run(&mut window, cmd);
+        assert_eq!(window.game_session.as_ref().unwrap().weapon_switch, None);
+    }
+    for (cmd, target) in [("WEAPNEXT", 2), ("weapprev", 3), ("weapon \"1\"", 1)] {
+        run(&mut window, cmd);
+        assert_eq!(window.game_session.as_ref().unwrap().weapon_switch,
+            Some(super::session::WeaponSwitchState::Holster { target, elapsed: 0.0 }));
+    }
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+#[ignore = "requires a staged game root, isolated XDG directories and an SDL display"]
 fn staged_death_cooldown() {
     let mut engine = staged_engine();
     let mut window = Sdl3Window::open("Respawn", 800, 600, false, 24, 8).unwrap();

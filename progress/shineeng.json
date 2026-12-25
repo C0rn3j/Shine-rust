@@ -178,6 +178,14 @@
       "switch": "SHINE_REPLACE_NETWORK_HELPERS",
       "notes": "Default-on at the scanned port range call site, sampled against DLL and exercised through scanner under Wine. Other callers remain DLL; interactive multiplayer untested."
     },
+    "0x41f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Only the path, load and save console registrations: accept silently like the shared RET callback."
+    },
     "0x4890": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2235,6 +2243,14 @@
       ],
       "notes": "Models CommandBufferExecutePending splitting at unquoted semicolons or newlines and stopping on abort flag. ShineNative reports unknown console commands immediately and leaves the buffer untouched."
     },
+    "0x124060": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Echo tokenized arguments as one native console line."
+    },
     "0x124270": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2877,6 +2893,30 @@
       ],
       "switch": "SHINE_FIX_STATUS",
       "notes": "Local status output's second formatting pass is literal and bounded. Actual handler tested with local and remote output and zero or one synthetic player. Initial vsprintf remains unbounded."
+    },
+    "0x141380": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/session.rs::request_weapon_switch"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local weapon selection only. Reject invalid IDs; no client forwarding."
+    },
+    "0x141420": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/session.rs::cycle_owned_weapon_with_ammo"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local weapprev over nine native weapons; no client forwarding."
+    },
+    "0x141560": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/session.rs::cycle_owned_weapon_with_ammo"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local weapnext over nine native weapons; no client forwarding."
     },
     "0x144900": {
       "implementation": "candidate",

@@ -1917,7 +1917,7 @@ pub enum CommandExecutionOutcome {
     UnknownCommand(Vec<u8>),
 }
 
-fn tokenize_console_command(line: &[u8]) -> Vec<Vec<u8>> {
+pub(crate) fn tokenize_console_command(line: &[u8]) -> Vec<Vec<u8>> {
     let mut args = Vec::new();
     let mut i = 0;
     while i < line.len() {
