@@ -1,3 +1,8 @@
+[workspace]
+members = ["shinemap"]
+default-members = [".", "shinemap"]
+resolver = "3"
+
 [package]
 name = "shine-launcher"
 version = "0.1.0"

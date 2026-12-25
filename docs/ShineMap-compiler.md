@@ -8,6 +8,24 @@ interpretations. See the [authoring guide](ShineMap.md) for map semantics and
 [SLV](file-formats/SLV.md) for disk records. This executable reads and writes
 version 50. The producer of version 51 is unknown.
 
+## Rust CLI scaffold
+
+The [ShineMap package](../shinemap/src/main.rs) uses only the standard
+library. From the repository root:
+
+```sh
+cargo test --locked -p shinemap
+cargo build --locked --release --bin ShineMap
+cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide "Test Room.map"
+```
+
+`--dry-run` is a Rust-only preview of stage order and options. It accepts a
+single trailing map name or path, preserves its spelling and performs no
+filesystem operations. Use `--help` for the supported subset. The scaffold
+requires explicit stages, rejects duplicate stages and misplaced options
+(exit 2), and fails actual compilation (exit 1). Settings, path resolution,
+map parsing, pass execution and SLV output remain open.
+
 ## Stage boundaries
 
 Start at `00433470 RunShineMapCompiler`. Settings load at `00432e10`.

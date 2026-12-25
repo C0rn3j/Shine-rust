@@ -1,6 +1,39 @@
 {
   "schema": 1,
   "sha256": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
-  "functions": {},
+  "functions": {
+    "0x32880": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/plan.rs::parse"],
+      "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
+      "notes": "BSP option planning only: -onlyobjs."
+    },
+    "0x33470": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/main.rs::main", "shinemap/src/plan.rs::parse"],
+      "evidence": ["shinemap/src/plan.rs::stage_order_and_options", "shinemap/tests/cli.rs::compilation_cannot_report_success"],
+      "notes": "Plans selected passes in BSP, VIS, LIGHT order. No settings, asset loading, compilation or output yet."
+    },
+    "0x370d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/plan.rs::parse"],
+      "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
+      "notes": "VIS option planning only: -fast and -nosort."
+    },
+    "0x3d2a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/plan.rs::parse"],
+      "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
+      "notes": "LIGHT option planning only: -extrawide and -notrace."
+    }
+  },
   "structs": {}
 }
