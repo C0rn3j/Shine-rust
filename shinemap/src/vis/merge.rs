@@ -98,7 +98,7 @@ impl Graph {
                         let hint = self.portals[second].hint;
                         let portal = &mut self.portals[first];
                         portal.hint |= hint;
-                        (portal.center, portal.radius) = sphere(&points);
+                        (portal.center, portal.radius) = sphere(&points, true);
                         portal.winding = points;
                         links.remove(j);
                         continue 'again;
@@ -234,7 +234,7 @@ mod tests {
             assert!(p.hint);
             assert_eq!(p.winding.len(), 4);
             assert_eq!(p.center, [0., 6., 4.]);
-            assert_eq!(p.radius, 52f64.sqrt());
+            assert_eq!(p.radius, f64::from(52f32.sqrt()));
         }
     }
 

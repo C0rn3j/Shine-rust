@@ -282,10 +282,10 @@ archive. `customs` exceeded a 250-second exact VIS test budget.
   Match eight corridor visibility results and six community merge counts.
 - [x] Implement v51 passage filtering, `-nopassage`, `[VIS] NoPassage`,
   separate directional separator caches and original flood-size tie ordering.
-  Match MaxRoom and `ht_dm2` with and without merging in passage mode.
-- [ ] Resolve remaining `ruscus58` passage differences (four missing PVS
-  bits without merging, two with merging) and direct `-merge -nopassage`
-  differences on `ht_dm2` and `ruscus58`.
+  Match MaxRoom, `ht_dm2` and `ruscus58` with and without merging in
+  passage mode after applying the original float stores during clipping.
+- [x] Match direct `-merge -nopassage` on the same three maps by checking
+  all valid separator vertices during recursive clipping.
 - [ ] Resolve v51 fog side indices and lighting differences.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

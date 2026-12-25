@@ -555,7 +555,7 @@ standalone command checks the cluster count and retains unrelated stored
 payloads. Use an SPT from the same BSP build: equal counts cannot prove that
 the geometry matches. `-fast` skips separator clipping; `-nosort` retains
 input portal order. The [Rust implementation](../shinemap/src/vis.rs) uses
-an explicit traversal stack and f64 clipping. The corpus test reconstructs
+an explicit traversal stack and version-specific clipping. The corpus test reconstructs
 the complete decoded visibility lump from **existing** PVS rows. It checks
 hearability, offsets and compression independently of portal flow.
 
@@ -580,6 +580,12 @@ graph exceeds this limit.
 
 Both v51 paths use 32-point clipping buffers and the parent source
 winding to construct separators. They cache each direction separately.
+Portal planes use edges based at the second point (`0043b140`).
+Clipping classifies vertices before storing signed distances as floats.
+It retains the intersection fraction at higher precision until storing
+the new coordinates (`004391e0`, `0043a7f0`). Passage construction takes
+the first valid separator per edge; recursive clipping considers all
+valid pass vertices (`00439915`).
 If the first candidate is rejected partway through, subsequent siblings
 reuse only the planes collected before rejection. Continuing the list
 would hide clusters visible in the original output.
@@ -610,19 +616,10 @@ six maps.
 
 Exact VIS comparisons used identical Rust-generated BSP and SPRT1 inputs
 with original v51 `+vis -threads 1` under Wine and Rust `+vis -threads 4`.
-Cells show differing PVS / PHS rows; **match** means byte-identical
-decoded `SVisibility`.
-
-| Map | Default | `-merge` | `-merge -nopassage` |
-|---|---:|---:|---:|
-| MaxRoom | match | match | match |
-| `ht_dm2` | match | match | 24 / 12 |
-| `ruscus58` | 2 / 0 | 1 / 0 | 95 / 8 |
-
-Rust misses bits 598 and 599 of `ruscus58` row 25 in both passage runs.
-Without merging it also misses bits 589 and 628 of row 298. The release
-test `v51_community_passage_visibility` checks the four matching passage
-results with one Rust worker using `SHINEMAP_COMMUNITY_SPRT_DIR`.
+MaxRoom, `ht_dm2` and `ruscus58` each matched decoded `SVisibility`
+byte-for-byte in default, `-merge` and `-merge -nopassage` modes.
+The release test `v51_community_visibility` checks these nine results
+with one Rust worker using `SHINEMAP_COMMUNITY_SPRT_DIR`.
 These comparisons isolate VIS from source-map and BSP differences.
 
 `--format 51 --export-portals` writes SPRT1 with Windows line endings.

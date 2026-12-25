@@ -54,7 +54,7 @@ impl Graph {
                     separators.reset();
                     let end = from.winding.len() + to.winding.len();
                     while let Some(plane) =
-                        separators.next_until::<true>(&from.winding, &to.winding, end)?
+                        separators.next_until::<true, true>(&from.winding, &to.winding, end)?
                     {
                         separators.planes.push(plane);
                     }
