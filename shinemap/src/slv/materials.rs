@@ -20,6 +20,7 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
+    lm_res: u32,
     tess_size: u32,
     color: Option<[f64; 3]>,
     flags: i32,
@@ -141,6 +142,7 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
             }
             (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
             (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
+            (b"shinemap", b"lmres") => effect.lm_res = number().unwrap_or_default() as u32,
             (b"shinemap", b"transhole") => effect.flags |= 0x800000,
             (b"shinemap", b"surfcolor") | (b"flare", b"rgbstyle")
                 if key == b"surfcolor" || value == b"fixed" =>
@@ -278,6 +280,13 @@ impl Materials {
             .map(|s| s.to_ascii_lowercase())
             .collect();
         Self::load_names(dir, names)
+    }
+
+    pub(crate) fn lightmap_step(&self, texture: &[u8], default: Option<u8>) -> f64 {
+        match self.effects.get(&texture_name(texture)).map(|e| e.lm_res) {
+            None | Some(0) => f64::from(default.unwrap_or(16).clamp(2, 64)),
+            Some(step) => f64::from(step),
+        }
     }
 
     pub fn emission(&self, texture: &[u8]) -> [f64; 3] {

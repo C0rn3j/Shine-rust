@@ -108,12 +108,124 @@ impl Mesh {
             }
         }
         let samples: Vec<_> = self.points.into_iter().zip(normals(&patch)).collect();
-        if !wide {
-            return samples;
-        }
-        let vertical = double_and_transpose(&samples, width);
-        double_and_transpose(&vertical, height)
+        expand_samples(samples, width, height, wide)
     }
+}
+
+fn expand_samples(
+    samples: Vec<(Point, Point)>,
+    width: usize,
+    height: usize,
+    wide: bool,
+) -> Vec<(Point, Point)> {
+    if !wide {
+        return samples;
+    }
+    let vertical = double_and_transpose(&samples, width);
+    double_and_transpose(&vertical, height)
+}
+
+// Some shipped patch grids (including even dimensions in both v51 maps)
+// differ from 00428ef0. Even control ordinals mark the ends of each
+// quadratic span in atlas space. Interior controls need not lie on the curve.
+fn weights(knots: &[usize], count: usize) -> Result<Vec<(usize, Point)>, String> {
+    if count < 2
+        || knots.len() < 2
+        || knots.first() != Some(&0)
+        || knots.last() != Some(&(count - 1))
+        || knots.windows(2).any(|p| p[0] >= p[1])
+    {
+        return Err("invalid patch lightmap endpoints".into());
+    }
+    let mut result = Vec::with_capacity(count);
+    for (i, pair) in knots.windows(2).enumerate() {
+        for j in pair[0]..pair[1] {
+            let t = (j - pair[0]) as f64 / (pair[1] - pair[0]) as f64;
+            result.push((2 * i, [(1. - t) * (1. - t), 2. * t * (1. - t), t * t]));
+        }
+    }
+    result.push((2 * (knots.len() - 2), [0., 0., 1.]));
+    Ok(result)
+}
+
+// Compatibility approximation for an archived grid. The v51 compiler's
+// subdivision and normal generation have not been recovered.
+pub(super) fn archived_samples(
+    s: &[u8],
+    vertices: &[u8],
+    wide: bool,
+) -> Result<Vec<(Point, Point)>, String> {
+    let [w, h] = [56, 60].map(|i| word(s, i) as usize);
+    let width = word(s, 128) as usize;
+    let axis = |k: usize, stride: usize, count: usize| {
+        let origin = f64::from(word(s, 48 + 4 * k));
+        let mut knots = Vec::new();
+        for j in (0..word(s, 128 + 4 * k) as usize).step_by(2) {
+            let uv = f32::from_bits(word(vertices, j * stride * 44 + 20 + 4 * k));
+            let pos = f64::from(uv) * 128. - origin - 0.5;
+            if !pos.is_finite() || pos < 0. || pos.fract() != 0. {
+                return Err("invalid patch lightmap coordinate".into());
+            }
+            knots.push(pos as usize);
+        }
+        weights(&knots, count)
+    };
+    let xs = axis(0, 1, w)?;
+    let ys = axis(1, width, h)?;
+    let mut samples = Vec::with_capacity(w * h);
+    for (y, wy) in ys {
+        for &(x, wx) in &xs {
+            let (mut p, mut n) = (BLACK, BLACK);
+            for (j, b) in wy.into_iter().enumerate() {
+                for (i, a) in wx.into_iter().enumerate() {
+                    let offset = ((y + j) * width + x + i) * 44;
+                    p = add(p, scale(vector(vertices, offset), a * b));
+                    n = add(n, scale(vector(vertices, offset + 28), a * b));
+                }
+            }
+            samples.push((p, normalized(n)));
+        }
+    }
+    Ok(expand_samples(samples, w, h, wide))
+}
+
+#[test]
+fn archived_even_patch_uses_span_endpoints() {
+    let mut surface = [0u8; 136];
+    for (offset, value) in [(48, 10u32), (52, 8), (56, 6), (60, 4), (128, 5), (132, 3)] {
+        surface[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    let mut vertices = Vec::new();
+    for (y, v) in [0., 3., 3.].into_iter().enumerate() {
+        for (x, u) in [0., 1., 2., 5., 5.].into_iter().enumerate() {
+            let record = [
+                x as f32,
+                y as f32,
+                0.,
+                0.,
+                0.,
+                (10.5 + u) / 128.,
+                (8.5 + v) / 128.,
+                0.,
+                0.,
+                1.,
+                0.,
+            ];
+            vertices.extend(record.into_iter().flat_map(f32::to_le_bytes));
+        }
+    }
+    let samples = archived_samples(&surface, &vertices, false).unwrap();
+    assert_eq!(samples.len(), 24);
+    assert_eq!(samples[2].0, [2., 0., 0.]);
+    assert_eq!(samples[23], ([4., 2., 0.], [0., 0., 1.]));
+    assert_eq!(
+        archived_samples(&surface, &vertices, true).unwrap().len(),
+        96
+    );
+    assert!(weights(&[0, 0, 5], 6).is_err());
+    assert!(weights(&[0, 2, 7], 6).is_err());
+    vertices[20..24].copy_from_slice(&f32::NAN.to_le_bytes());
+    assert!(archived_samples(&surface, &vertices, false).is_err());
 }
 
 // 0043b6d0: copy the endpoints, generate two samples per interval,

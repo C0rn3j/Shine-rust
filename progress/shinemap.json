@@ -568,7 +568,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/light/atlas.rs::project"],
       "evidence": ["shinemap/tests/light.rs::room_projection_point_falloff_vertex_and_grid"],
-      "notes": "Dominant-axis lightmap basis and vertex half-texel coordinates."
+      "notes": "Dominant-axis lightmap basis and half-texel coordinates with stored reciprocal scale and material LMRes override."
     },
     "0x32290": {
       "implementation": "candidate",
@@ -616,7 +616,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/ini.rs::apply"],
       "evidence": ["shinemap/tests/parity.rs::original_ini_settings"],
-      "notes": "Read explicit stage defaults including FogTess and light multipliers. LMResolution and other settings pending."
+      "notes": "Read explicit stage defaults including FogTess, LMResolution and light multipliers. Other settings pending."
     },
     "0x333a0": {
       "implementation": "candidate",
@@ -912,7 +912,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/light/atlas.rs::render", "shinemap/src/light/atlas.rs::filter"],
       "evidence": ["shinemap/tests/light.rs::grouped_style_crop_and_grid_exclusion", "tests/shinemap_lighting.rs::load_lit_room"],
-      "notes": "Sample pages and style rectangles with optional extra-wide filtering."
+      "notes": "Sample stored pages and style rectangles with per-material sample offsets and optional extra-wide filtering."
     },
     "0x3c990": {
       "implementation": "candidate",
@@ -952,7 +952,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/materials.rs::parse_effect"],
       "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults"],
-      "notes": "Read NoLightmap, TransHole, SurfLight and MapTexture. Additional lighting directives pending."
+      "notes": "Read NoLightmap, TransHole, LMRes, SurfLight and MapTexture. Additional lighting directives pending."
     },
     "0x4a000": {
       "implementation": "candidate",

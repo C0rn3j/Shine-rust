@@ -265,7 +265,12 @@ impl Tracer<'_> {
     }
 }
 
-pub(crate) fn layout(world: &World, entries: &mut [(&str, Vec<u8>)]) -> Result<(), String> {
+pub(crate) fn layout(
+    world: &World,
+    entries: &mut [(&str, Vec<u8>)],
+    materials: &Materials,
+    resolution: Option<u8>,
+) -> Result<(), String> {
     let (mut textures, mut surfaces, mut vertices, mut models) = (None, None, None, None);
     for (name, data) in entries {
         match *name {
@@ -276,12 +281,14 @@ pub(crate) fn layout(world: &World, entries: &mut [(&str, Vec<u8>)]) -> Result<(
             _ => (),
         }
     }
-    atlas::Atlas::layout(
+    atlas::Layout::layout(
         world,
         models.ok_or("missing SModels")?,
         textures.ok_or("missing STexInfo")?,
         surfaces.ok_or("missing SSurfaces")?,
         vertices.ok_or("missing SVertexes")?,
+        materials,
+        resolution,
     )?;
     Ok(())
 }
@@ -302,6 +309,8 @@ pub struct LightOptions {
     pub border: bool,
     pub point_scale: f32,
     pub area_scale: f32,
+    /// LIGHT sample offset spacing. BSP owns the stored atlas layout.
+    pub lm_resolution: Option<u8>,
 }
 
 impl Default for LightOptions {
@@ -313,6 +322,7 @@ impl Default for LightOptions {
             border: false,
             point_scale: 1.,
             area_scale: 1.,
+            lm_resolution: None,
         }
     }
 }
@@ -414,11 +424,11 @@ pub(crate) fn bake_with_materials(
     scene.index_detail(level, &entities[0])?;
     let mut atlas = atlas::Atlas::allocate(
         &mut scene,
-        model,
         textures,
         &mut surfaces,
         &mut vertices,
         materials,
+        options.lm_resolution,
     )?;
     let grid = scene.grid(model, options.workers)?;
     atlas.render(&scene, &mut surfaces, &vertices, options)?;

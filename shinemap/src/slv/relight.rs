@@ -470,13 +470,23 @@ fn write(
         count += 1;
         Ok(())
     };
+    // Keep an existing bake in place when its entry set is unchanged.
+    // The original interleaves SLighting and SGridPoints with other lumps.
+    let lighting = ["SLighting", "SGridPoints", "SLStyles", "SLStyleData"];
+    let same_set = lighting.iter().all(|name| {
+        file.entries()
+            .iter()
+            .any(|e| e.name.eq_ignore_ascii_case(name.as_bytes()))
+            == baked.iter().any(|(key, _)| key == name)
+    });
     let mut offset = word(bytes, 16) as usize;
     for e in file.entries() {
         let record = &bytes[offset..offset + 88];
         offset = word(record, 72) as usize;
-        if ["SLighting", "SGridPoints", "SLStyles", "SLStyleData"]
-            .iter()
-            .any(|s| e.name.eq_ignore_ascii_case(s.as_bytes()))
+        if !same_set
+            && lighting
+                .iter()
+                .any(|s| e.name.eq_ignore_ascii_case(s.as_bytes()))
         {
             continue;
         }
@@ -495,7 +505,7 @@ fn write(
         }
     }
     for &(name, ref data) in baked {
-        if matches!(name, "SSurfaces" | "SVertexes") {
+        if same_set || matches!(name, "SSurfaces" | "SVertexes") {
             continue;
         }
         let mut record = [0; 88];

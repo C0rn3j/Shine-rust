@@ -206,6 +206,8 @@ pub struct BspOptions {
     pub no_fog: bool,
     /// Maximum grid spacing for fogged planar faces; zero uses SES alone.
     pub fog_tess: u32,
+    /// Planar lightmap spacing in world units. Defaults to 16.
+    pub lm_resolution: Option<u8>,
     pub no_tjunctions: bool,
 }
 
@@ -313,6 +315,9 @@ fn compile(
             crate::vis::compile_with_options(&level.portal_file()?, level.clusters, options)?;
         entries.push(("SVisibility", data));
     }
+    if render {
+        crate::light::layout(&level.world, &mut entries, &materials, bsp.lm_resolution)?;
+    }
     if let Some(options) = stages.light {
         // Allocate styles once across the final world and inline spans.
         // The archive builder above places STexInfo before SSurfaces.
@@ -321,8 +326,6 @@ fn compile(
         let surfaces = &mut records.find(|e| e.0 == "SSurfaces").unwrap().1;
         super::effect::assign_styles(surfaces, textures, &materials);
         crate::light::bake_with_materials(&mut entries, entities, &level, options, &materials)?;
-    } else if render {
-        crate::light::layout(&level.world, &mut entries)?;
     }
     if bsp.format == super::Format::V50 {
         let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;

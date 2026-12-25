@@ -37,8 +37,27 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
             )
         };
         let enabled = || boolean(value).ok_or_else(invalid);
+        let number = || {
+            std::str::from_utf8(value)
+                .ok()
+                .and_then(|v| v.parse::<f32>().ok())
+                .filter(|v| v.is_finite())
+                .ok_or_else(invalid)
+        };
         for pass in passes.iter_mut() {
             match (pass, section.as_slice(), key.as_slice()) {
+                (
+                    Pass::Bsp {
+                        only_objects: false,
+                        options: shinemap::slv::BspOptions { lm_resolution, .. },
+                    }
+                    | Pass::Light(shinemap::light::LightOptions { lm_resolution, .. }),
+                    b"light",
+                    b"lmresolution",
+                ) => {
+                    let v = number()?;
+                    *lm_resolution = (v != 0.).then(|| v.clamp(2., 64.) as u8);
+                }
                 (
                     Pass::Bsp {
                         only_objects: false,
@@ -71,11 +90,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
                 (Pass::Vis(o), b"vis", b"fast") => o.fast |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
                 (Pass::Light(o), b"light", b"scalepointlight" | b"scalearealight") => {
-                    let factor = std::str::from_utf8(value)
-                        .ok()
-                        .and_then(|v| v.parse::<f32>().ok())
-                        .filter(|v| v.is_finite())
-                        .ok_or_else(invalid)?;
+                    let factor = number()?;
                     // 00432e10 ignores zero in the INI, unlike -point or -area.
                     if factor != 0. {
                         let scale = if key == b"scalepointlight" {

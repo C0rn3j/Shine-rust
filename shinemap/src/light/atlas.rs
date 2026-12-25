@@ -4,7 +4,6 @@ use std::collections::HashMap;
 
 const SIZE: usize = 128;
 const PAGE: usize = SIZE * SIZE * 3;
-const STEP: f64 = 16.;
 
 // 0043c5ee: the sample buffer is f32. Red stays on the FPU stack until
 // truncation; green and blue are stored back after the double-precision scale.
@@ -26,7 +25,13 @@ pub(super) struct Atlas {
     pub pages: Vec<u8>,
     pub styles: Vec<u8>,
     pub data: Vec<u8>,
+    steps: Vec<f64>,
+}
+
+// BSP only needs rectangle coordinates. Allocate pixel buffers during LIGHT.
+pub(super) struct Layout {
     skyline: [usize; SIZE],
+    page: usize,
 }
 
 fn put(record: &mut [u8], offset: usize, value: u32) {
@@ -43,16 +48,50 @@ fn span(s: &[u8], vertices: &[u8]) -> Result<std::ops::Range<usize>, String> {
 }
 
 impl Atlas {
+    fn new() -> Self {
+        Self {
+            pages: Vec::new(),
+            styles: Vec::new(),
+            data: Vec::new(),
+            steps: Vec::new(),
+        }
+    }
+
     pub fn allocate(
         scene: &mut Scene<'_>,
-        models: &[u8],
         textures: &[u8],
         surfaces: &mut [u8],
         vertices: &mut [u8],
         materials: &Materials,
+        resolution: Option<u8>,
     ) -> Result<Self, String> {
-        let atlas = Self::layout(scene.world, models, textures, surfaces, vertices)?;
+        // Standalone LIGHT reuses BSP's stored rectangles, even if the
+        // current INI would lay out the same faces at another resolution.
+        let mut atlas = Self::new();
+        let mut pages = 1;
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
+            atlas.steps.push(16.);
+            let page = word(s, 44);
+            if page != u32::MAX {
+                let [x, y, w, h] = [48, 52, 56, 60].map(|i| word(s, i) as usize);
+                if page as usize >= 0x1000000 / PAGE
+                    || !(1..=SIZE).contains(&w)
+                    || !(1..=SIZE).contains(&h)
+                    || x > SIZE - w
+                    || y > SIZE - h
+                {
+                    return Err(format!("invalid lightmap rectangle on surface {index}"));
+                }
+                if word(s, 8) == 1
+                    && [64, 76, 88]
+                        .into_iter()
+                        .flat_map(|i| vector(s, i))
+                        .any(|x| !x.is_finite())
+                {
+                    return Err(format!("invalid lightmap projection on surface {index}"));
+                }
+                pages = pages.max(page as usize + 1);
+            }
             // Triangle meshes and effects carry no baked page. Retain their
             // original metadata and vertex colors during standalone LIGHT.
             if word(s, 8) == 3 && word(s, 44) == u32::MAX {
@@ -77,6 +116,8 @@ impl Atlas {
                 continue;
             }
             let flags = word(tex, 32);
+            atlas.steps[index] = materials.lightmap_step(tex, resolution);
+            s[112..120].fill(0);
             let range = span(s, vertices)?;
             let value = word(tex, 36) as i32;
             let emission = Emission {
@@ -106,6 +147,7 @@ impl Atlas {
                 _ => return Err("lighting requires planar faces or quadratic patches".into()),
             }
         }
+        atlas.pages.resize(pages * PAGE, 0);
         // 0043b5b0: planar vertex colors are evaluated without tracing.
         for (index, s) in surfaces
             .as_chunks::<136>()
@@ -129,7 +171,9 @@ impl Atlas {
         }
         Ok(atlas)
     }
+}
 
+impl Layout {
     // 004320d0 prepends each surface to its material's list, then visits
     // materials in first-seen order. BSP writes the layout even without LIGHT.
     pub fn layout(
@@ -138,12 +182,12 @@ impl Atlas {
         textures: &[u8],
         surfaces: &mut [u8],
         vertices: &mut [u8],
-    ) -> Result<Self, String> {
+        materials: &Materials,
+        resolution: Option<u8>,
+    ) -> Result<(), String> {
         let mut atlas = Self {
-            pages: vec![0; PAGE],
-            styles: Vec::new(),
-            data: Vec::new(),
             skyline: [0; SIZE],
+            page: 0,
         };
         let mut groups = Vec::<Vec<usize>>::new();
         let mut names = HashMap::new();
@@ -197,10 +241,16 @@ impl Atlas {
                     .planes()
                     .get(word(s, 124) as usize)
                     .ok_or("invalid face plane")?;
-                atlas.project(s, vertices, *plane)?;
+                let tex = &textures[word(s, 0) as usize * TEX_SIZE..];
+                atlas.project(
+                    s,
+                    vertices,
+                    *plane,
+                    materials.lightmap_step(tex, resolution),
+                )?;
             }
         }
-        Ok(atlas)
+        Ok(())
     }
 
     fn pack(&mut self, w: usize, h: usize) -> Result<[usize; 2], String> {
@@ -212,10 +262,10 @@ impl Atlas {
             }
         }
         if y + h > SIZE {
-            if self.pages.len() + PAGE > 0x1000000 {
+            if (self.page + 2) * PAGE > 0x1000000 {
                 return Err("lightmaps exceed 16 MiB".into());
             }
-            self.pages.resize(self.pages.len() + PAGE, 0);
+            self.page += 1;
             self.skyline.fill(0);
             (x, y) = (0, 0);
         }
@@ -225,10 +275,7 @@ impl Atlas {
 
     fn rectangle(&mut self, s: &mut [u8], w: usize, h: usize) -> Result<[usize; 2], String> {
         let xy = self.pack(w, h)?;
-        for (k, v) in [self.pages.len() / PAGE - 1, xy[0], xy[1], w, h]
-            .into_iter()
-            .enumerate()
-        {
+        for (k, v) in [self.page, xy[0], xy[1], w, h].into_iter().enumerate() {
             put(s, 44 + 4 * k, v as u32);
         }
         Ok(xy)
@@ -259,6 +306,7 @@ impl Atlas {
         s: &mut [u8],
         vertices: &mut [u8],
         plane: crate::brush::Plane,
+        spacing: f64,
     ) -> Result<(), String> {
         let n = plane.normal;
         let [x, y, z] = n.map(f64::abs);
@@ -281,17 +329,22 @@ impl Atlas {
         for v in vertices[primary.clone()].as_chunks::<44>().0 {
             let p = vector(v, 0);
             for i in 0..3 {
-                lo[i] = lo[i].min((p[i] / STEP).floor() * STEP);
-                hi[i] = hi[i].max((p[i] / STEP).ceil() * STEP);
+                lo[i] = lo[i].min((p[i] / spacing).floor() * spacing);
+                hi[i] = hi[i].max((p[i] / spacing).ceil() * spacing);
             }
         }
-        let extent = axes.map(|i| (hi[i] - lo[i]) / STEP + 1.);
+        let extent = axes.map(|i| (hi[i] - lo[i]) / spacing + 1.);
         let [w, h] = extent.map(|e| (e as usize).clamp(1, SIZE));
         let xy = self.rectangle(s, w, h)?;
         lo[major] -= plane.signed(lo) / n[major];
         let mut basis = [lo, BLACK, BLACK];
         for (i, axis) in axes.into_iter().enumerate() {
-            let step = STEP * (extent[i] / SIZE as f64).max(1.);
+            // 00431b60 stores the reciprocal scale before projecting UVs.
+            let mut inv = (1. / spacing) as f32;
+            if extent[i] > SIZE as f64 {
+                inv = (f64::from(inv) * SIZE as f64 / extent[i]) as f32;
+            }
+            let step = 1. / f64::from(inv);
             basis[i + 1][axis] = step;
             basis[i + 1][major] = -step * n[axis] / n[major];
             for range in [primary.clone(), alt.clone()] {
@@ -302,7 +355,8 @@ impl Atlas {
                     .0
                 {
                     let uv =
-                        ((vector(v, 0)[axis] - lo[axis]) / step + xy[i] as f64 + 0.5) / SIZE as f64;
+                        ((vector(v, 0)[axis] - lo[axis]) * f64::from(inv) + xy[i] as f64 + 0.5)
+                            / SIZE as f64;
                     put(v, 20 + 4 * i, (uv as f32).to_bits());
                 }
             }
@@ -316,7 +370,9 @@ impl Atlas {
         }
         Ok(())
     }
+}
 
+impl Atlas {
     pub fn render(
         &mut self,
         scene: &Scene<'_>,
@@ -335,9 +391,13 @@ impl Atlas {
                 if word(s, 44) == u32::MAX {
                     return Ok(Vec::new());
                 }
-                scene
-                    .tracer(Some(index))
-                    .bake_surface(index, s, vertices, options)
+                scene.tracer(Some(index)).bake_surface(
+                    index,
+                    s,
+                    vertices,
+                    options,
+                    self.steps[index],
+                )
             },
             |index, rects| {
                 let page = word(&inputs[index], 44) as usize;
@@ -400,17 +460,21 @@ impl Tracer<'_> {
         s: &[u8],
         vertices: &[u8],
         options: LightOptions,
+        spacing: f64,
     ) -> Result<Vec<Rect>, String> {
         let extra = options.sampling != Sampling::Normal;
         let [x, y, w, h] = [48, 52, 56, 60].map(|i| word(s, i) as usize);
         let scene = self.scene;
         let translation = scene.origins[index];
         let positions = if word(s, 8) == 2 {
-            let mesh = Mesh::from_disk(s, &vertices[span(s, vertices)?], 20.)?;
-            if (w, h) != (mesh.columns.len(), mesh.rows.len()) {
-                return Err("patch lightmap size mismatch".into());
-            }
-            mesh.samples(extra)
+            let controls = &vertices[span(s, vertices)?];
+            let mesh = Mesh::from_disk(s, controls, 20.)?;
+            let samples = if (w, h) == (mesh.columns.len(), mesh.rows.len()) {
+                mesh.samples(extra)
+            } else {
+                super::patch::archived_samples(s, controls, extra)?
+            };
+            samples
                 .into_iter()
                 .map(|(p, n)| {
                     // 0043b9c0 loads BakeVertex floats, then stores the
@@ -421,11 +485,11 @@ impl Tracer<'_> {
                     let seed = [n[2], -n[0], n[1]];
                     let u = normalized(sub(seed, scale(n, dot(seed, n))));
                     let v = cross(u, n);
-                    self.sample(add(origin, translation), u, v, n)
+                    self.sample(add(origin, translation), u, v, n, spacing)
                 })
                 .collect()
         } else {
-            self.samples(s, translation, w, h, extra)
+            self.samples(s, translation, w, h, extra, spacing)
         };
         let mut rects = Vec::new();
         for &style in scene.sources.styles.keys() {
@@ -499,7 +563,14 @@ impl Tracer<'_> {
 }
 
 impl Tracer<'_> {
-    fn sample(&mut self, p: Point, u: Point, v: Point, n: Point) -> Option<(Point, Point)> {
+    fn sample(
+        &mut self,
+        p: Point,
+        u: Point,
+        v: Point,
+        n: Point,
+        spacing: f64,
+    ) -> Option<(Point, Point)> {
         let offsets = [
             (0, 0),
             (-1, -1),
@@ -513,7 +584,12 @@ impl Tracer<'_> {
         ];
         offsets
             .into_iter()
-            .map(|(a, b)| add(p, add(scale(u, a as f64 / STEP), scale(v, b as f64 / STEP))))
+            .map(|(a, b)| {
+                add(
+                    p,
+                    add(scale(u, a as f64 / spacing), scale(v, b as f64 / spacing)),
+                )
+            })
             .find(|&q| self.no_trace || self.open(q))
             .map(|q| (q, n))
     }
@@ -525,6 +601,7 @@ impl Tracer<'_> {
         w: usize,
         h: usize,
         wide: bool,
+        spacing: f64,
     ) -> Vec<Option<(Point, Point)>> {
         let [origin, mut u, mut v, n] = [64, 76, 88, 100].map(|i| vector(s, i));
         let mut base = add(add(origin, n), translation);
@@ -540,7 +617,7 @@ impl Tracer<'_> {
         for y in 0..h * factor {
             for x in 0..w * factor {
                 let p = add(base, add(scale(u, x as f64), scale(v, y as f64)));
-                samples.push(self.sample(p, u, v, n));
+                samples.push(self.sample(p, u, v, n, spacing));
             }
         }
         samples

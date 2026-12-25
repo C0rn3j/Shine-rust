@@ -395,6 +395,73 @@ fn original_ini_settings() {
     let textures =
         PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
     for (name, base, settings, expected) in [
+        ("lm8", "room", "[LIGHT]\nLMResolution=8", 0x4c1038852fc86816),
+        (
+            "lm32",
+            "room",
+            "[LIGHT]\nLMResolution=32",
+            0xbd23eefe1c240ceb,
+        ),
+        (
+            "lmarch",
+            "arch",
+            "[LIGHT]\nLMResolution=8",
+            0x69ce7c56696ada88,
+        ),
+        (
+            "lmmin",
+            "room",
+            "[LIGHT]\nLMResolution=1",
+            0x20b44c9a3375165e,
+        ),
+        (
+            "lmmax",
+            "room",
+            "[LIGHT]\nLMResolution=100",
+            0x5fecdeb2cf06ae35,
+        ),
+        (
+            "lmfrac",
+            "room",
+            "[LIGHT]\nLMResolution=11.9",
+            0x26339383f166e2ef,
+        ),
+        (
+            "lmoverride",
+            "room",
+            "[LIGHT]\nLMResolution=8",
+            0x80089d7cbcc16b20,
+        ),
+        (
+            "lmcurve",
+            "arch",
+            "[LIGHT]\nLMResolution=32",
+            0x1e328ef1ebc4d4fa,
+        ),
+        (
+            "lmtess",
+            "tess64",
+            "[LIGHT]\nLMResolution=8",
+            0xbd73a1898a8f0629,
+        ),
+        (
+            "lmdoor",
+            "door",
+            "[LIGHT]\nLMResolution=8",
+            0xdb40284042abc532,
+        ),
+        (
+            "lmwide",
+            "wide",
+            "[LIGHT]\nLMResolution=32",
+            0xad4dfbf90ac5f3c7,
+        ),
+        (
+            "lmlit",
+            "lit",
+            "[LIGHT]\nLMResolution=8",
+            0x5f972a9697732874,
+        ),
         ("foggrid", "fogbox", "[BSP]\nFogTess=64", 0x57ba46a6cc150902),
         (
             "fogfine",
@@ -467,7 +534,13 @@ fn original_ini_settings() {
         ),
         ("cliarea", "lit", "[LIGHT]", 0xd67d700c5ff368a4),
     ] {
-        let (mut src, stages, _) = inputs(base);
+        let (mut src, mut stages, _) = inputs(base);
+        if name == "lmoverride" {
+            src = src.replace("a_city_1/SR1", "T12/HOLE01A2");
+        }
+        if name == "lmcurve" {
+            stages.light = Some(Default::default());
+        }
         if matches!(name, "iniarea" | "cliarea") {
             src = src.replace(
                 "a_city_1/SR1 0 0 0 0.5 0.5",
@@ -506,6 +579,7 @@ fn original_ini_settings() {
             cmd.arg("+vis");
         }
         let flags: &[&str] = match name {
+            "lmwide" => &["-extrawide"],
             "clipoint" => &["-point", "3"],
             "cliarea" => &["-area", "2"],
             _ => &[],
@@ -540,6 +614,18 @@ fn original_ini_settings() {
                 String::from_utf8_lossy(&result.stderr)
             );
             compare(name, &fs::read(relit).unwrap(), expected);
+            if name == "lmlit" {
+                // Changing the LIGHT setting changes sample offsets only.
+                // BSP's 8-unit rectangles and projection axes survive.
+                let mut rebaked =
+                    relight_with_options(&bytes, Default::default(), Some(&textures)).unwrap();
+                compare("lmrelit", &rebaked, 0x94ac2ae6672fdb88);
+                if let Some(root) = env::var_os("SHINEMAP_REFERENCE_DIR") {
+                    let original = fs::read(PathBuf::from(root).join("lmrelit.slv")).unwrap();
+                    shinemap::slv::restore_padding(&mut rebaked, &original).unwrap();
+                    assert!(rebaked == original, "lmrelit archive differs");
+                }
+            }
         }
         if let Some(path) = reference {
             assert!(

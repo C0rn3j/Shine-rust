@@ -32,6 +32,43 @@ fn compile(entities: &[Entity<'_>], light: Option<(bool, bool)>) -> Vec<u8> {
 }
 
 #[test]
+fn standalone_light_keeps_bsp_spacing_in_both_formats() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options};
+    for format in [Format::V50, Format::V51] {
+        let bytes = compile_with_options(
+            &room(),
+            None,
+            Stages::default(),
+            BspOptions {
+                format,
+                lm_resolution: Some(8),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let lit = relight(&bytes, false, false).unwrap();
+        let surfaces = |data: &[u8]| {
+            ResourceArchive::parse(data)
+                .unwrap()
+                .read(b"SSurfaces", 1 << 20)
+                .unwrap()
+                .unwrap()
+        };
+        let before = surfaces(&bytes);
+        let after = surfaces(&lit);
+        for (a, b) in before
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .zip(after.as_chunks::<136>().0)
+        {
+            assert_eq!(u32::from_le_bytes(a[56..60].try_into().unwrap()), 17);
+            assert_eq!(&a[44..100], &b[44..100]);
+        }
+    }
+}
+
+#[test]
 fn relight_matches_full_build_and_removes_obsolete_styles() {
     let mut entities = room();
     let unlit = compile(&entities, None);
@@ -141,6 +178,12 @@ fn reject_bad_disk_links_and_unsupported_geometry() {
         ("SSurfaces", 8, 2),
         ("SSurfaces", 8, 5),
         ("SSurfaces", 8, 4),
+        ("SSurfaces", 44, 1000),
+        ("SSurfaces", 48, u32::MAX),
+        ("SSurfaces", 52, 128),
+        ("SSurfaces", 56, 0),
+        ("SSurfaces", 60, u32::MAX),
+        ("SSurfaces", 76, f32::NAN.to_bits()),
         ("SSurfaces", 124, u32::MAX),
         ("SPlanes", 0, f32::NAN.to_bits()),
         ("SVertexes", 0, f32::INFINITY.to_bits()),

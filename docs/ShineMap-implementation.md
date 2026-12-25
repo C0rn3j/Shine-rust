@@ -12,7 +12,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Standalone Cargo package, CLI tests and CI builds for Windows, Linux and macOS.
 - [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
 - [ ] Complete per-stage switches, values, defaults and error diagnostics.
-- [x] Read explicit `--ini` BSP, VIS and LIGHT settings and compare 16 builds.
+- [x] Read explicit `--ini` BSP, VIS and LIGHT settings and compare 28 builds.
 - [ ] Resolve remaining settings, input paths, data directories, cache, logs and outputs.
 - [x] Tokenize map source with line tracking, quoted strings, comments and lookahead.
 - [x] Support bounded file-relative `$include` expansion and report include chains.
@@ -110,6 +110,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compare point effect colors with shipped levels and test fixed-color flare styles.
 - [ ] Verify material-aware transmission, reflected light and flare intensity in game.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
+- [x] Apply global `LMResolution` and material `LMRes` overrides. Validate
+  archived rectangles and retain BSP layout during standalone LIGHT.
 - [x] Bake grid samples and load a lit room in both ShineNative renderers.
 - [ ] Verify the resulting lighting lumps in the original game.
 - [x] Compare serial and parallel VIS/LIGHT archives, including patch lighting,
@@ -127,7 +129,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compile 69 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 82 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.
