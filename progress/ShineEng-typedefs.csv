@@ -22,7 +22,7 @@ path,target,size,pointee,component_offset,uses
 /WinDef.h/HMENU,/WinDef.h/HMENU__ *,4,/WinDef.h/HMENU__,,
 /WinDef.h/HMODULE,/WinDef.h/HINSTANCE,4,/WinDef.h/HINSTANCE__,,
 /WinDef.h/HPALETTE,/WinDef.h/HPALETTE__ *,4,/WinDef.h/HPALETTE__,,"[{""kind"":""parameter"",""name"":""param_2"",""rva"":""45c00"",""storage"":""Stack[0x8]:4"",""va"":""10045c00""}]"
-/WinDef.h/HWND,/WinDef.h/HWND__ *,4,/WinDef.h/HWND__,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""45c00"",""storage"":""Stack[0x4]:4"",""va"":""10045c00""},{""kind"":""parameter"",""name"":""param_1"",""rva"":""12dfb0"",""storage"":""Stack[0x4]:4"",""va"":""1012dfb0""},{""kind"":""parameter"",""name"":""param_1"",""rva"":""131180"",""storage"":""Stack[0x4]:4"",""va"":""10131180""}]"
+/WinDef.h/HWND,/WinDef.h/HWND__ *,4,/WinDef.h/HWND__,,"[{""kind"":""parameter"",""name"":""param_1"",""rva"":""45c00"",""storage"":""Stack[0x4]:4"",""va"":""10045c00""},{""kind"":""parameter"",""name"":""hWnd"",""rva"":""12dfb0"",""storage"":""Stack[0x4]:4"",""va"":""1012dfb0""},{""kind"":""parameter"",""name"":""hWnd"",""rva"":""131180"",""storage"":""Stack[0x4]:4"",""va"":""10131180""}]"
 /WinDef.h/LPARAM,/basetsd.h/LONG_PTR,4,,,
 /WinDef.h/LPCVOID,/void *,4,/void,,
 /WinDef.h/LPDWORD,/WinDef.h/DWORD *,4,/WinDef.h/DWORD,,

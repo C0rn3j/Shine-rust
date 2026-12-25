@@ -47,7 +47,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156b10,g_sUIControlVtable,0,10156b10,156b10,1003c100,UIControl::UIControlDeletingDestructor,"void * __thiscall UIControlDeletingDestructor(UIControl * this, byte param_1)",False
 10156b10,g_sUIControlVtable,4,10156b14,156b14,1003c140,UIComponentInvokeUpdateCallback,void __fastcall UIComponentInvokeUpdateCallback(int param_1),False
 10156b10,g_sUIControlVtable,8,10156b18,156b18,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
-10156b10,g_sUIControlVtable,12,10156b1c,156b1c,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int param_1, int param_2, int param_3)",False
+10156b10,g_sUIControlVtable,12,10156b1c,156b1c,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
 10156b10,g_sUIControlVtable,16,10156b20,156b20,1003c130,ReturnVoidStub_1003c130,"void __stdcall ReturnVoidStub_1003c130(int arg1, int arg2, int arg3)",False
 10156b10,g_sUIControlVtable,20,10156b24,156b24,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156b10,g_sUIControlVtable,24,10156b28,156b28,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -92,7 +92,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156bd0,g_sUILabelVtable,0,10156bd0,156bd0,1003c800,UILabelDeletingDestructor,"void * __thiscall UILabelDeletingDestructor(void * this, byte param_1)",False
 10156bd0,g_sUILabelVtable,4,10156bd4,156bd4,1003c8c0,UILabelDraw,void __thiscall UILabelDraw(void * this),False
 10156bd0,g_sUILabelVtable,8,10156bd8,156bd8,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
-10156bd0,g_sUILabelVtable,12,10156bdc,156bdc,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int param_1, int param_2, int param_3)",False
+10156bd0,g_sUILabelVtable,12,10156bdc,156bdc,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
 10156bd0,g_sUILabelVtable,16,10156be0,156be0,1003c130,ReturnVoidStub_1003c130,"void __stdcall ReturnVoidStub_1003c130(int arg1, int arg2, int arg3)",False
 10156bd0,g_sUILabelVtable,20,10156be4,156be4,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156bd0,g_sUILabelVtable,24,10156be8,156be8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -130,7 +130,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156c68,g_sUIControlVtable_10156c68,0,10156c68,156c68,1003d810,UIControl::UIControlDeletingDestructor,"void * __thiscall UIControlDeletingDestructor(UIControl * this, byte param_1)",False
 10156c68,g_sUIControlVtable_10156c68,4,10156c6c,156c6c,1003c140,UIComponentInvokeUpdateCallback,void __fastcall UIComponentInvokeUpdateCallback(int param_1),False
 10156c68,g_sUIControlVtable_10156c68,8,10156c70,156c70,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
-10156c68,g_sUIControlVtable_10156c68,12,10156c74,156c74,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int param_1, int param_2, int param_3)",False
+10156c68,g_sUIControlVtable_10156c68,12,10156c74,156c74,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
 10156c68,g_sUIControlVtable_10156c68,16,10156c78,156c78,1003c130,ReturnVoidStub_1003c130,"void __stdcall ReturnVoidStub_1003c130(int arg1, int arg2, int arg3)",False
 10156c68,g_sUIControlVtable_10156c68,20,10156c7c,156c7c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156c68,g_sUIControlVtable_10156c68,24,10156c80,156c80,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -149,8 +149,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156cb4,g_sUIScrollbarVtable,0,10156cb4,156cb4,1003d830,UIScrollbarDeletingDestructor,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte param_1)",False
 10156cb4,g_sUIScrollbarVtable,4,10156cb8,156cb8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156cb4,g_sUIScrollbarVtable,8,10156cbc,156cbc,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
-10156cb4,g_sUIScrollbarVtable,12,10156cc0,156cc0,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int param_1, int param_2, int param_3)",False
-10156cb4,g_sUIScrollbarVtable,16,10156cc4,156cc4,1003dc90,UIScrollbarStopDragging,"void __thiscall UIScrollbarStopDragging(void * this, int param_1, int param_2, int param_3)",False
+10156cb4,g_sUIScrollbarVtable,12,10156cc0,156cc0,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int nButton, int nX, int nY)",False
+10156cb4,g_sUIScrollbarVtable,16,10156cc4,156cc4,1003dc90,UIScrollbarStopDragging,"void __thiscall UIScrollbarStopDragging(void * this, int nButton, int nX, int nY)",False
 10156cb4,g_sUIScrollbarVtable,20,10156cc8,156cc8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156cb4,g_sUIScrollbarVtable,24,10156ccc,156ccc,1003dca0,ClearUIControlHoverAndDragFlags,void __fastcall ClearUIControlHoverAndDragFlags(void * control),False
 10156cb4,g_sUIScrollbarVtable,28,10156cd0,156cd0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
@@ -170,7 +170,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156d08,g_sUIImageControlVtable,0,10156d08,156d08,1003dcb0,UIImageControlDeletingDestructor,"void * __thiscall UIImageControlDeletingDestructor(void * this, byte param_1)",False
 10156d08,g_sUIImageControlVtable,4,10156d0c,156d0c,1003dd50,UIImageControlDraw,void __thiscall UIImageControlDraw(void * this),False
 10156d08,g_sUIImageControlVtable,8,10156d10,156d10,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
-10156d08,g_sUIImageControlVtable,12,10156d14,156d14,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int param_1, int param_2, int param_3)",False
+10156d08,g_sUIImageControlVtable,12,10156d14,156d14,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
 10156d08,g_sUIImageControlVtable,16,10156d18,156d18,1003c130,ReturnVoidStub_1003c130,"void __stdcall ReturnVoidStub_1003c130(int arg1, int arg2, int arg3)",False
 10156d08,g_sUIImageControlVtable,20,10156d1c,156d1c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156d08,g_sUIImageControlVtable,24,10156d20,156d20,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -329,8 +329,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156f84,g_sUIWrappedTextListScrollbarVtable,0,10156f84,156f84,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,4,10156f88,156f88,10040450,UIControlDrawWindowImages_10040450,void __thiscall UIControlDrawWindowImages_10040450(void * this),False
 10156f84,g_sUIWrappedTextListScrollbarVtable,8,10156f8c,156f8c,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
-10156f84,g_sUIWrappedTextListScrollbarVtable,12,10156f90,156f90,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int param_1, int param_2, int param_3)",False
-10156f84,g_sUIWrappedTextListScrollbarVtable,16,10156f94,156f94,1003dc90,UIScrollbarStopDragging,"void __thiscall UIScrollbarStopDragging(void * this, int param_1, int param_2, int param_3)",False
+10156f84,g_sUIWrappedTextListScrollbarVtable,12,10156f90,156f90,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int nButton, int nX, int nY)",False
+10156f84,g_sUIWrappedTextListScrollbarVtable,16,10156f94,156f94,1003dc90,UIScrollbarStopDragging,"void __thiscall UIScrollbarStopDragging(void * this, int nButton, int nX, int nY)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,20,10156f98,156f98,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156f84,g_sUIWrappedTextListScrollbarVtable,24,10156f9c,156f9c,1003dca0,ClearUIControlHoverAndDragFlags,void __fastcall ClearUIControlHoverAndDragFlags(void * control),False
 10156f84,g_sUIWrappedTextListScrollbarVtable,28,10156fa0,156fa0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
@@ -494,7 +494,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157220,g_sUIWrappedTextListVtable,0,10157220,157220,10045050,UIWrappedTextList::UIWrappedTextListScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScalarDeletingDestructor(UIWrappedTextList * this, byte param_1)",False
 10157220,g_sUIWrappedTextListVtable,4,10157224,157224,10045140,DrawUIControlWithUpdateCallback,void __fastcall DrawUIControlWithUpdateCallback(void * control),False
 10157220,g_sUIWrappedTextListVtable,8,10157228,157228,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
-10157220,g_sUIWrappedTextListVtable,12,1015722c,15722c,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int param_1, int param_2, int param_3)",False
+10157220,g_sUIWrappedTextListVtable,12,1015722c,15722c,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
 10157220,g_sUIWrappedTextListVtable,16,10157230,157230,1003c130,ReturnVoidStub_1003c130,"void __stdcall ReturnVoidStub_1003c130(int arg1, int arg2, int arg3)",False
 10157220,g_sUIWrappedTextListVtable,20,10157234,157234,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10157220,g_sUIWrappedTextListVtable,24,10157238,157238,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -3258,8 +3258,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bcc8,g_winsockLanDriverVtable,16,1015bcd8,15bcd8,1012da50,ShineWinsockLanDriver::WinsockCloseSocket,"void __thiscall WinsockCloseSocket(ShineWinsockLanDriver * this, int param_1)",False
 1015bcc8,g_winsockLanDriverVtable,20,1015bcdc,15bcdc,10003b00,ShineWinsockLanDriver::ReturnZeroStub_10003b00,"int __thiscall ReturnZeroStub_10003b00(ShineWinsockLanDriver * this, int arg1, int arg2)",False
 1015bcc8,g_winsockLanDriverVtable,24,1015bce0,15bce0,1012da80,WinsockPollListenSocket,int __fastcall WinsockPollListenSocket(int param_1),False
-1015bcc8,g_winsockLanDriverVtable,28,1015bce4,15bce4,1012dad0,WinsockReceiveDatagram,"int __stdcall WinsockReceiveDatagram(uint param_1, uint param_2, uint param_3, uint param_4)",False
-1015bcc8,g_winsockLanDriverVtable,32,1015bce8,15bce8,1012dc00,WinsockSendDatagram,"int __stdcall WinsockSendDatagram(uint param_1, uint param_2, uint param_3, uint param_4)",False
+1015bcc8,g_winsockLanDriverVtable,28,1015bce4,15bce4,1012dad0,WinsockReceiveDatagram,"int __stdcall WinsockReceiveDatagram(uint dwSocket, uint dwBuffer, uint dwLength, uint dwOut_addr)",False
+1015bcc8,g_winsockLanDriverVtable,32,1015bce8,15bce8,1012dc00,WinsockSendDatagram,"int __stdcall WinsockSendDatagram(uint dwSocket, uint dwBuffer, uint dwLength, uint dwDest_addr)",False
 1015bcc8,g_winsockLanDriverVtable,36,1015bcec,15bcec,1012db80,ShineWinsockLanDriver::WinsockBroadcastDatagram,"int __thiscall WinsockBroadcastDatagram(ShineWinsockLanDriver * this, int param_1, undefined4 param_2, undefined4 param_3)",False
 1015bcc8,g_winsockLanDriverVtable,40,1015bcf0,15bcf0,1012dc40,WinsockFormatIpv4Address,void * __stdcall WinsockFormatIpv4Address(int param_1),False
 1015bcc8,g_winsockLanDriverVtable,44,1015bcf4,15bcf4,1012dc80,WinsockParseNumericIpv4Address,"int __stdcall WinsockParseNumericIpv4Address(char * param_1, undefined2 * param_2)",False
@@ -3274,7 +3274,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bcc8,g_winsockLanDriverVtable,80,1015bd18,15bd18,1012d8b0,ShineWinsockLanDriver::WinsockSendMasterShutdownCandidate,bool __thiscall WinsockSendMasterShutdownCandidate(ShineWinsockLanDriver * this),False
 1015bd1c,g_sWaveOutAudioDeviceVtable,0,1015bd1c,15bd1c,1012ede0,DeletingDestructWaveOutAudioDevice,"void * __thiscall DeletingDestructWaveOutAudioDevice(void * this, uint flags)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,4,1015bd20,15bd20,1012f1f0,InitializeWaveOutMapperAudioDevice,int __fastcall InitializeWaveOutMapperAudioDevice(CWaveOutSoundBackend * backend),False
-1015bd1c,g_sWaveOutAudioDeviceVtable,8,1015bd24,15bd24,1012e870,CSoftwareSoundMixer::SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(CSoftwareSoundMixer * this, uint param_1, uint param_2, uint param_3, uint param_4, uint * param_5, undefined4 param_6, undefined4 param_7, uint param_8, uint param_9)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,8,1015bd24,15bd24,1012e870,CSoftwareSoundMixer::SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(CSoftwareSoundMixer * this, uint nEntity_num_arg, uint nChannel, uint nSound_index_arg, uint nVolume, uint * pOrigin, undefined4 flAttenuation, undefined4 flTime_offset, uint dwFlags_arg, uint dwExtra)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,12,1015bd28,15bd28,1012eb20,CSoftwareSoundMixer::ClearSoundChannelsByEntityAndChannel,"int __thiscall ClearSoundChannelsByEntityAndChannel(CSoftwareSoundMixer * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,16,1015bd2c,15bd2c,1012ebe0,CSoftwareSoundMixer::SoftwareSoundMixerUpdate,void __thiscall SoftwareSoundMixerUpdate(CSoftwareSoundMixer * this),False
 1015bd1c,g_sWaveOutAudioDeviceVtable,20,1015bd30,15bd30,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,"void __thiscall SoftwareSoundMixerSetListener(CSoftwareSoundMixer * this, undefined4 * param_1, undefined4 param_2, float * param_3)",False
@@ -3378,7 +3378,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bfd0,g_sDirectSoundBackendThunkVtable,0,1015bfd0,15bfd0,10135000,CDirectSoundBackend::DirectSoundBackendDeletingDestructorThunk,"void __thiscall DirectSoundBackendDeletingDestructorThunk(CDirectSoundBackend * this, int param_1, uint param_2)",False
 1015bfd4,g_sDirectSoundBackendVtable,0,1015bfd4,15bfd4,10134360,CDirectSoundBackend::DeletingDestructDirectSoundBackend,"void * __thiscall DeletingDestructDirectSoundBackend(CDirectSoundBackend * this, uint flags)",False
 1015bfd4,g_sDirectSoundBackendVtable,4,1015bfd8,15bfd8,10134a00,DirectSoundBackendStartup,int __fastcall DirectSoundBackendStartup(void * this),False
-1015bfd4,g_sDirectSoundBackendVtable,8,1015bfdc,15bfdc,1012e870,CSoftwareSoundMixer::SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(CSoftwareSoundMixer * this, uint param_1, uint param_2, uint param_3, uint param_4, uint * param_5, undefined4 param_6, undefined4 param_7, uint param_8, uint param_9)",False
+1015bfd4,g_sDirectSoundBackendVtable,8,1015bfdc,15bfdc,1012e870,CSoftwareSoundMixer::SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(CSoftwareSoundMixer * this, uint nEntity_num_arg, uint nChannel, uint nSound_index_arg, uint nVolume, uint * pOrigin, undefined4 flAttenuation, undefined4 flTime_offset, uint dwFlags_arg, uint dwExtra)",False
 1015bfd4,g_sDirectSoundBackendVtable,12,1015bfe0,15bfe0,1012eb20,CSoftwareSoundMixer::ClearSoundChannelsByEntityAndChannel,"int __thiscall ClearSoundChannelsByEntityAndChannel(CSoftwareSoundMixer * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
 1015bfd4,g_sDirectSoundBackendVtable,16,1015bfe4,15bfe4,1012ebe0,CSoftwareSoundMixer::SoftwareSoundMixerUpdate,void __thiscall SoftwareSoundMixerUpdate(CSoftwareSoundMixer * this),False
 1015bfd4,g_sDirectSoundBackendVtable,20,1015bfe8,15bfe8,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,"void __thiscall SoftwareSoundMixerSetListener(CSoftwareSoundMixer * this, undefined4 * param_1, undefined4 param_2, float * param_3)",False
