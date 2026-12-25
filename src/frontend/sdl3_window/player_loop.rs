@@ -299,17 +299,24 @@ impl Sdl3Window {
             let pre_step_feet = sess.feet_pos;
             let pre_step_vel = sess.velocity;
             let mut fall_death_msg: Option<Vec<u8>> = None;
-            map.step_player(
-                &mut sess.feet_pos,
-                &mut sess.velocity,
-                &mut sess.on_ground,
-                wish,
-                jump,
-                sprint,
-                self.cam_pitch,
-                dt,
-            );
-            if jump && was_on_ground && !sess.on_ground {
+            if sess.fly && sess.health > 0 {
+                let (forward, right, _) = camera_axes(self.cam_yaw, self.cam_pitch);
+                let held = |i: usize| i32::from(self.keys_held.contains(&self.controls_settings.keys[i])) as f32;
+                let mut dir: [f32; 3] = std::array::from_fn(|i|
+                    (held(0) - held(1)) * forward[i] + (held(3) - held(2)) * right[i]);
+                dir[2] += held(4) - held(5);
+                let speed = if sprint { 900.0 } else { 360.0 };
+                let scale = speed / dir[0].hypot(dir[1]).hypot(dir[2]).max(1.0);
+                sess.velocity = dir.map(|v| v * scale);
+                sess.on_ground = false;
+                map.step_flying_player(&mut sess.feet_pos, &mut sess.velocity, dt);
+            } else {
+                map.step_player(
+                    &mut sess.feet_pos, &mut sess.velocity, &mut sess.on_ground,
+                    wish, jump, sprint, self.cam_pitch, dt,
+                );
+            }
+            if !sess.fly && jump && was_on_ground && !sess.on_ground {
                 if sess.weapon_rules.tactical_mode && sess.tactical_organ_damage[2] > 0 {
                     sess.velocity[2] = crate::frontend::map_view::tactical_jump_speed(
                         sess.velocity[2],
@@ -374,7 +381,7 @@ impl Sdl3Window {
                     } else if let Some(mat) = ground_mat {
                         self.sfx.play(mat.jump_sound());
                     }
-                    if fall_dmg > 1.0 && !sess.noclip && sess.death_cam.is_none() {
+                    if fall_dmg > 1.0 && !sess.god && !sess.noclip && sess.death_cam.is_none() {
                         // Armor is bypassed (DAMAGE_NO_ARMOR = 0x02).
                         // In Tactical mode, hit_location == 2 (legs) halves health damage and logs pre-halved organ damage.
                         let take = if sess.weapon_rules.tactical_mode {
@@ -545,7 +552,7 @@ impl Sdl3Window {
 
             let team_game = is_team_game(&sess.task_type);
             let mut death_msg: Option<Vec<u8>> = fall_death_msg;
-            if sess.health > 0 && rotator_damage > 0 {
+            if !sess.god && sess.health > 0 && rotator_damage > 0 {
                 let absorbed = crate::frontend::map_view::apply_armor_absorption(
                     rotator_damage,
                     &mut sess.armor,
@@ -592,6 +599,7 @@ impl Sdl3Window {
                 &sess.weapon_rules,
                 &sess.projectiles,
                 (sess.health > 0).then_some((sess.active_weapon, aimed_bot)),
+                sess.notarget,
             );
             sess.projectiles.extend(bot_attacks.projectiles);
             for ((source, weapon_idx), shot_yaw) in bot_attacks.shots.into_iter().zip(bot_attacks.shot_yaws) {
@@ -635,7 +643,7 @@ impl Sdl3Window {
                 if self.hud_feed.len() > 4 { self.hud_feed.remove(0); }
             }
             for (hit_idx, (attacker, bot_damage)) in bot_attacks.player_damage.into_iter().enumerate() {
-                if sess.health <= 0 { break; }
+                if sess.god || sess.health <= 0 { break; }
                 let exact_hit = bot_attacks.player_damage_hits.get(hit_idx).copied();
                 let is_robot = crate::frontend::map_view::is_robotic_player_model(&sess.player_model);
                 let dir_from_bot = [
@@ -753,7 +761,7 @@ impl Sdl3Window {
                     play_player_pain_sound(&mut self.sfx, sess);
                 }
             }
-            if sess.weapon_rules.tactical_mode && sess.health > 0 {
+            if !sess.god && sess.weapon_rules.tactical_mode && sess.health > 0 {
                 let bleed_dmg = crate::frontend::map_view::tactical_bleed_dps(&sess.tactical_bleed, &sess.weapon_rules) * dt;
                 if bleed_dmg > 0.0 {
                     sess.tactical_bleed_drop_timer = (sess.tactical_bleed_drop_timer + bleed_dmg).min(sess.weapon_rules.tct_drop_of_blood);
@@ -801,7 +809,7 @@ impl Sdl3Window {
                         // and skips pain/hit events (e.g. Guards.slv stand-in healing beams).
                         sess.health = (sess.health - dmg).min(200);
                         sess.hurt_cooldown = interval;
-                    } else {
+                    } else if !sess.god {
                         if self.game_options.show_blood {
                             map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
                         }
@@ -831,7 +839,7 @@ impl Sdl3Window {
                     }
                 }
             }
-            if sess.health > 0 && sess.water_level == 3 {
+            if !sess.god && sess.health > 0 && sess.water_level == 3 {
                 sess.air_timer = (sess.air_timer - dt).max(0.0);
                 if sess.air_timer <= 0.0 {
                     sess.drown_tick_timer -= dt;
@@ -1629,7 +1637,7 @@ impl Sdl3Window {
                     && let Some(player_dist) = crate::frontend::map_view::player_ray_distance(proj.pos, proj_dir, sess.feet_pos, bot_distance)
                 {
                     let hit = std::array::from_fn(|i| proj.pos[i] + proj_dir[i] * player_dist);
-                    if !matches!(proj.weapon_idx, 3 | 5 | 8) {
+                    if !sess.god && !matches!(proj.weapon_idx, 3 | 5 | 8) {
                         let raw_dmg = (sess.weapon_rules.damages[proj.weapon_idx] / 3).max(6);
                         let dmg = if sess.boomer_timer > 0.0 { raw_dmg * 2 } else { raw_dmg };
                         let view_height = crate::frontend::map_view::PLAYER_EYE_HEIGHT;
@@ -1963,6 +1971,7 @@ impl Sdl3Window {
                         if vel_delta[2] > 50.0 {
                             sess.on_ground = false;
                         }
+                        let raw_splash = if sess.god { 0 } else { raw_splash };
                         let absorbed = crate::frontend::map_view::apply_armor_absorption(
                             raw_splash,
                             &mut sess.armor,
@@ -2042,6 +2051,7 @@ impl Sdl3Window {
                         // Approximate conversion from player-state flQuakeKick to native view recoil.
                         sess.recoil_kick = sess.recoil_kick.max((quake / 400.0).min(8.0));
                     }
+                    let raw = if sess.god { 0 } else { raw };
                     let take = raw - crate::frontend::map_view::apply_armor_absorption(
                         raw, &mut sess.armor, sess.weapon_rules.tactical_mode, 0);
                     if take > 0 {

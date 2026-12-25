@@ -2932,6 +2932,24 @@
       "switch": "SHINE_FIX_STATUS",
       "notes": "Local status output's second formatting pass is literal and bounded. Actual handler tested with local and remote output and zero or one synthetic player. Initial vsprintf remains unbounded."
     },
+    "0x13e4a0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command", "src/frontend/map_view/sim_bots.rs::step_bots_with_player_aim"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local notarget excludes player from attack candidates; team and collision state remain available."
+    },
+    "0x13e520": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command", "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local god mode; staged test checks tactical bleeding. Server authorization not modeled."
+    },
+    "0x13e5c0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command", "src/frontend/map_view/sim.rs::step_flying_player"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Gravity-free slide movement with native camera axes and speeds."
+    },
     "0x13e930": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],

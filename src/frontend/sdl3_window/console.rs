@@ -108,6 +108,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("echo", ConsoleItemKind::Command),
     ("exec", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
+    ("fly", ConsoleItemKind::Command),
     ("fraglimit", ConsoleItemKind::ClientCvar),
     ("g_forcerespawn", ConsoleItemKind::ClientCvar),
     ("give", ConsoleItemKind::Command),
@@ -124,6 +125,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("name", ConsoleItemKind::ArchiveCvar),
     ("nextmap", ConsoleItemKind::Command),
     ("noclip", ConsoleItemKind::Command),
+    ("notarget", ConsoleItemKind::Command),
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
     ("path", ConsoleItemKind::Command),
     ("pause", ConsoleItemKind::Command),
@@ -682,16 +684,29 @@ impl Sdl3Window {
             self.exit_to_menu();
             engine_state.server_active = false;
             self.push_console_line("Disconnected from map.".to_string());
-        } else if lower == "noclip" {
+        } else if matches!(verb, "god" | "notarget" | "fly" | "noclip") {
             let toggled = if let Some(ref mut sess) = self.game_session {
-                sess.noclip = !sess.noclip;
-                sess.velocity = [0.0; 3];
-                Some(sess.noclip)
+                let flag = match verb {
+                    "god" => &mut sess.god,
+                    "notarget" => &mut sess.notarget,
+                    "fly" => {
+                        sess.noclip = false;
+                        sess.velocity = [0.0; 3];
+                        &mut sess.fly
+                    }
+                    _ => {
+                        sess.fly = false;
+                        sess.velocity = [0.0; 3];
+                        &mut sess.noclip
+                    }
+                };
+                *flag = !*flag;
+                Some(*flag)
             } else {
                 None
             };
             if let Some(on) = toggled {
-                self.push_console_line(format!("noclip {}", if on { "ON" } else { "OFF" }));
+                self.push_console_line(format!("{verb} {}", if on { "ON" } else { "OFF" }));
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }

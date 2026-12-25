@@ -3435,6 +3435,15 @@ impl LoadedMap {
     }
 
     /// Step player physics with gravity, jumping, ladder climbing, step-up, and BSP collision (SLV Z-up).
+    pub fn step_flying_player(&self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) {
+        let actors: Vec<_> = self.bots.iter().filter(|bot| bot.health > 0).map(|bot| bot.feet).collect();
+        super::slide_move_candidate(feet, velocity, dt, 0.0, None, |start, end| {
+            self.trace_player_box(start, end, &actors).unwrap_or(crate::renderer::formats::slv::BrushTrace {
+                fraction: 0.0, normal: [0.0; 3], start_solid: true, all_solid: true,
+            })
+        });
+    }
+
     pub fn step_player(
         &self,
         feet: &mut [f32; 3],

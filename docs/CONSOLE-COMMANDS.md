@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **50 have no ShineNative console handler**.
-The other 44 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **47 have no ShineNative console handler**.
+The other 47 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,12 +21,11 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (50)
+### Missing functional commands (47)
 
 - [ ] Command buffer and forwarding: `ParseCommandLine`, `cmd`
 - [ ] Hardware: `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Saves: `savegame`, `loadgame`
-- [ ] Cheats: `god`, `notarget`, `fly` (`god` currently appears only in autocomplete)
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
 - [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
 - [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `ping`, `net_stats`
@@ -45,7 +44,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (41)
+### Functional names with native handlers (44)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -58,6 +57,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [x] `Togglemenu`, `pause`, `botcommand`, `taunt`: local menus. No server pause broadcast or network messages.
 - [x] `color`: local profile and preview. Team switching, flag drops and server updates remain open.
 - [x] `lev`, `changelevel`, `mapsloop`, `nextmap`: local loading and manual rotation. Full script grammar, server transitions and automatic rotation remain open.
+- [x] `god`, `notarget`, `fly`: local gameplay toggles; original multiplayer cheat restrictions remain open.
 
 Known gaps to address:
 
@@ -153,6 +153,9 @@ drains, including across `wait` boundaries.
 - `writeconfig`: Saves current settings to disk.
 
 ## Cheats & Debug Commands
+- `god`: Toggle protection from combat, falls, hazards, bleeding and drowning. Explosive knockback and deliberate `kill` still work.
+- `notarget`: Toggle exclusion from bots' enemy selection. Stray projectiles and splash damage can still hurt you.
+- `fly`: Toggle flight with world and actor collisions. Use forward/back to follow the camera, jump to rise and fly-down to descend. Enabling `fly` turns off `noclip` and vice versa.
 - `noclip`: Toggles noclip flight through world geometry.
 - `give all`: Grants all weapons, full ammo, and tops up health/armor to `200`.
 

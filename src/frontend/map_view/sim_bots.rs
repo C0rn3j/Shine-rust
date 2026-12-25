@@ -611,7 +611,7 @@ impl LoadedMap {
         active_projectiles: &[Projectile],
     ) -> BotStepResult {
         self.step_bots_with_player_aim(player_feet, player_health, team_game, impossible, dt,
-            ctf, rules, active_projectiles, None)
+            ctf, rules, active_projectiles, None, false)
     }
 
     pub(crate) fn step_bots_with_player_aim(
@@ -625,6 +625,7 @@ impl LoadedMap {
         rules: &WeaponRulesOverrides,
         active_projectiles: &[Projectile],
         player_aim: Option<(usize, Option<usize>)>,
+        player_notarget: bool,
     ) -> BotStepResult {
         if !dt.is_finite() || dt <= 0.0 { return BotStepResult::default(); }
         let mut bots = std::mem::take(&mut self.bots);
@@ -938,7 +939,7 @@ impl LoadedMap {
             let own_team = snapshot[index].2.as_deref();
             // None target means the player; Some(i) selects another bot.
             let mut candidates = Vec::new();
-            if !team_game || own_team != Some(&b"1"[..]) {
+            if !player_notarget && (!team_game || own_team != Some(&b"1"[..])) {
                 candidates.push((None, player_feet));
             }
             for (other, (feet, alive, team)) in snapshot.iter().enumerate() {
