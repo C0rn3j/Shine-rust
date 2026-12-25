@@ -6,7 +6,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-const LIMIT: usize = 64 * 1024 * 1024;
+pub(super) const LIMIT: usize = 64 * 1024 * 1024;
 struct Source {
     root: PathBuf,
     stack: Vec<PathBuf>,

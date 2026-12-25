@@ -676,7 +676,7 @@ impl Materials {
                 if let Some(effect) = self.effects.get(&name) {
                     flags |= effect.flags;
                 }
-                patch.parameters[0] = flags as f32;
+                patch.parameters[0] = flags as f64;
             }
         }
     }

@@ -175,9 +175,17 @@ impl<'a> Lexer<'a> {
     }
 
     pub fn float(&mut self) -> Result<f32, String> {
+        let value = self.double()? as f32;
+        if !value.is_finite() {
+            return Err(self.error("number exceeds float range"));
+        }
+        Ok(value)
+    }
+
+    pub fn double(&mut self) -> Result<f64, String> {
         std::str::from_utf8(self.word()?)
             .ok()
-            .and_then(|v| v.parse::<f32>().ok())
+            .and_then(|v| v.parse::<f64>().ok())
             .filter(|v| v.is_finite())
             .ok_or_else(|| self.error("expected a finite number"))
     }

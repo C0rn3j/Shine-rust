@@ -26,6 +26,29 @@ $include "parts\room file.map"
     };
     let out = check();
     assert!(out.status.success(), "{:?}", out.stderr);
+    let flat = root.join("flat.map");
+    let rewrite = || {
+        Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .arg("--rewrite-map")
+            .arg(&main)
+            .arg(&flat)
+            .output()
+            .unwrap()
+    };
+    assert!(!rewrite().status.success());
+    assert!(!flat.exists());
+    fs::write(&main, b"$include \"parts\\room file.map\"\n").unwrap();
+    assert!(rewrite().status.success());
+    let bytes = fs::read(&flat).unwrap();
+    assert_eq!(
+        bytes,
+        shinemap::map::write_map(
+            &shinemap::map::parse_map(include_bytes!("fixtures/room.map")).unwrap()
+        )
+        .unwrap()
+    );
+    assert!(!rewrite().status.success());
+    assert_eq!(fs::read(&flat).unwrap(), bytes);
     fs::write(sub.join("walls.map"), b"$include ../main.map").unwrap();
     let out = check();
     let message = String::from_utf8_lossy(&out.stderr);

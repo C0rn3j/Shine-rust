@@ -67,12 +67,8 @@ pub(super) fn prepare<'a>(patches: &[Patch<'a>]) -> Result<Vec<Piece<'a>>, Strin
         {
             return Err("invalid patch dimensions: expected odd width and height in 3..=65".into());
         }
-        if !patch
-            .points
-            .iter()
-            .flatten()
-            .chain(&patch.parameters)
-            .all(|n| n.is_finite())
+        if !patch.points.iter().flatten().all(|n| n.is_finite())
+            || !patch.parameters.iter().all(|n| n.is_finite())
         {
             return Err("nonfinite patch component".into());
         }
@@ -138,6 +134,13 @@ fn intern(
     let textures = &mut draw.textures;
     let texture = *unique.entry(record.clone()).or_insert_with(|| {
         let id = (textures.len() / super::TEX_SIZE) as i32;
+        // v51 00431480 folds brush names, but 00431130 passes source
+        // patch names unchanged. 00438530 compares without regard to case,
+        // so keep the folded lookup key and store the first spelling.
+        let mut record = record;
+        if draw.format == super::Format::V51 && patch.projection.is_none() {
+            record[40..40 + patch.material.len()].copy_from_slice(patch.material);
+        }
         textures.extend(record);
         id
     });

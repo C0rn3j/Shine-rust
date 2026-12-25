@@ -37,6 +37,41 @@ fn patch() -> Patch<'static> {
 }
 
 #[test]
+fn source_patch_mask_and_value_keep_precision_until_texture_emission() {
+    let mut entities = parse_map(ROOM).unwrap();
+    let mut grid = patch();
+    grid.material = b"ArCh";
+    grid.parameters = [16777217., 33.9999999, 77.];
+    entities[0].patches.push(grid);
+    let text = shinemap::map::write_map(&entities).unwrap();
+    let compiled = compile_bsp(&parse_map(&text).unwrap(), None).unwrap();
+    let texture = int(&lump(&compiled, "SSurfaces"), 0) as usize;
+    let record = &lump(&compiled, "STexInfo")[texture * 76..];
+    assert_eq!([int(record, 32), int(record, 36)], [16777217, 33]);
+    use shinemap::slv::{BspOptions, Format, compile_with_options};
+    let mut reopened = parse_map(&text).unwrap();
+    let mut second = reopened[0].patches[0].clone();
+    second.material = b"arch";
+    reopened[0].patches.push(second);
+    let bytes = compile_with_options(
+        &reopened,
+        None,
+        Default::default(),
+        BspOptions {
+            format: Format::V51,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let surfaces = lump(&bytes, "SSurfaces");
+    let index = int(&surfaces, 0);
+    assert_eq!(int(&surfaces, 136), index);
+    let texture = &lump(&bytes, "STexInfo")[index as usize * 104..];
+    assert_eq!([int(texture, 32), int(texture, 36)], [16777217, 33]);
+    assert!(texture[40..].starts_with(b"ArCh\0"));
+}
+
+#[test]
 fn fog_split_preserves_endpoints_and_lighting_on_both_axes() {
     use shinemap::slv::{Stages, compile_world, relight};
     for axis in [0, 1] {

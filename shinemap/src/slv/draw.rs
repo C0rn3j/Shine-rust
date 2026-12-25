@@ -117,8 +117,8 @@ impl Draw {
         floats(&mut record, axes.into_iter().flatten())?;
         words(&mut record, texture_fields(flags, value));
         record.extend(face.material);
-        // The v51 writer folds names before texture interning. Archive
-        // conversion bypasses this path to preserve the original spelling.
+        // v51 brush spelling and lookup key. Source patches restore their
+        // own spelling on first insertion (see patch::intern).
         if self.format == super::Format::V51 {
             record[40..].make_ascii_lowercase();
         }

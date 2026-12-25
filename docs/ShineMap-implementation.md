@@ -21,8 +21,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Read entities, ordered key/value pairs and classic brush faces with texture parameters.
 - [x] Read `patchDef2` dimensions, control points and UVs in compiler order.
 - [x] Check syntax with `ShineMap --check shinemap/tests/fixtures/brush.map`.
-  The [parser tests](../shinemap/tests/map.rs) exercise synthetic inputs;
-  original compiler and TrenchBroom round trips remain open.
+- [x] Write classic brush and patch source with `--rewrite-map`, preserving
+  texture order and precision. Check repeat rewrites on 350 sources, both
+  formats on six community maps and six original compiler runs under Wine.
+  See the [parser tests](../shinemap/tests/map.rs). TrenchBroom save/reopen
+  remains open.
 - [x] Load loose STX dimensions and defaults, face overrides and selected SES flags.
 - [x] Resolve v50 STX frame links, including cycles and indirect frames.
 - [ ] Resolve remaining effector directives and check links combined with SES overrides.

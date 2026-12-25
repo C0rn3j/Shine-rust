@@ -235,7 +235,7 @@ fn sweep<'a>(
             material: face.material,
             width,
             height: points.len() / width,
-            parameters: [flags as f32, value as f32, 0.],
+            parameters: [flags as f64, value as f64, 0.],
             points,
         },
         z,
@@ -400,7 +400,7 @@ fn projected_grid<'a, const N: usize>(
     Patch {
         material: face.material,
         projection: Some(axes),
-        parameters: [flags as f32, value as f32, 0.],
+        parameters: [flags as f64, value as f64, 0.],
         width: N / 3,
         height: 3,
         points: points.to_vec(),

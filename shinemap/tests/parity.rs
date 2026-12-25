@@ -974,13 +974,14 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
             .write_all(src.as_bytes())
             .unwrap();
     }
-    let output = compile_with_options(
-        &parse_map(src.as_bytes()).unwrap(),
-        Some(&textures),
-        stages,
-        bsp,
-    )
-    .unwrap();
+    let source = parse_map(src.as_bytes()).unwrap();
+    let output = compile_with_options(&source, Some(&textures), stages, bsp).unwrap();
+    let rewritten = shinemap::map::write_map(&source).unwrap();
+    let reopened = parse_map(&rewritten).unwrap();
+    assert!(
+        compile_with_options(&reopened, Some(&textures), stages, bsp).unwrap() == output,
+        "{name}: rewriting the map changed the compiled archive"
+    );
     compare(name, &output, expected);
     if stages.vis.is_some()
         && let Some(dir) = env::var_os(portals_dir)

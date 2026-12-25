@@ -533,7 +533,7 @@ fn curved_lightmap_preserves_lod_bounds_and_maps_control_ordinals() {
 fn unmapped_emissive_patch_lights_ceiling_and_grid() {
     let mut e = room(b"");
     let mut patch = canopy();
-    patch.parameters = [0x200001 as f32, 200., 0.];
+    patch.parameters = [0x200001 as f64, 200., 0.];
     e[0].patches.push(patch);
     let l = lit(&e, false, false);
     let s = patch_surface(&l);
@@ -560,7 +560,7 @@ fn unequal_patch_spans_and_translucent_shadow_bypass() {
             patch.points.push([x, y, 64., 0., 0.]);
         }
     }
-    patch.parameters[0] = 0x10 as f32;
+    patch.parameters[0] = 0x10 as f64;
     e[0].patches.push(patch);
     let l = lit(&e, false, false);
     let s = patch_surface(&l);

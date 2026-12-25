@@ -1,8 +1,10 @@
 //! Source map syntax. Preserve original bytes for legacy text and material names.
 mod lexer;
 mod source;
+mod writer;
 use lexer::Lexer;
 pub use source::read_source;
+pub use writer::write_map;
 
 #[derive(Clone, Debug, Default)]
 pub struct Entity<'a> {
@@ -88,7 +90,9 @@ pub struct Patch<'a> {
     pub material: &'a [u8],
     pub width: usize,
     pub height: usize,
-    pub parameters: [f32; 3],
+    /// Surface mask, value and unused source field. Preserve all 32 mask
+    /// bits and the double-precision value before the compiler truncates it.
+    pub parameters: [f64; 3],
     /// XYZ/ST at y * width + x.
     pub points: Vec<[f32; 5]>,
 }
@@ -201,7 +205,7 @@ fn parse_patch<'a>(input: &mut Lexer<'a>) -> Result<Patch<'a>, String> {
         return Err(input.error("invalid or oversized patch grid"));
     }
     let (width, height) = (width as usize, height as usize);
-    let parameters = [input.float()?, input.float()?, input.float()?];
+    let parameters = [input.double()?, input.double()?, input.double()?];
     input.expect(b")")?;
     input.expect(b"(")?;
     let mut points = vec![[0.; 5]; width * height];

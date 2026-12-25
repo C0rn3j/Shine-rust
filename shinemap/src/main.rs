@@ -15,6 +15,7 @@ use std::{
 const HELP: &str = "\
 Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
+       ShineMap --rewrite-map <source.map> <new.map>  Expand includes and write classic map syntax
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
        ShineMap --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
        ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
@@ -411,6 +412,16 @@ fn main() -> ExitCode {
     }
     let format = format.unwrap_or_default();
     let mut args = rest.into_iter().peekable();
+    if args.next_if(|s| s == "--rewrite-map").is_some() {
+        let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish(read_source(Path::new(&source)).and_then(|bytes| {
+            let entities = shinemap::map::parse_map(&bytes)?;
+            write_new(Path::new(&output), &shinemap::map::write_map(&entities)?)
+        }));
+    }
     if args.next_if(|s| s == "--export-objects").is_some() {
         let (Some(base), Some(output), None) = (args.next(), args.next(), args.next()) else {
             eprintln!("{HELP}");

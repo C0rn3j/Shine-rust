@@ -272,6 +272,30 @@ text cannot open files. Valve 220 texture axes are unsupported. Successful parsi
 does not validate convexity, world sealing or materials. See the
 [implementation checklist](ShineMap-implementation.md) for remaining work.
 
+```sh
+ShineMap --rewrite-map source.map flattened.map
+```
+
+The [source writer](../shinemap/src/map/writer.rs) takes parsed entities
+before material resolution, group movement or curve generation. It writes
+one self-contained file on a fresh path. Includes are expanded, comments
+and formatting are discarded, and properties move before geometry.
+Duplicate properties keep their order. Brush and patch interleaving, raw
+legacy text bytes, texture spelling, omitted versus explicit face overrides
+and patch column order survive rewriting. The writer rejects embedded
+quotes, literal `$include` tokens and generated patch projections. The
+original token readers (`00433e40` / `00436670`) strip quotes without an
+escape convention and check for includes after stripping. The writer
+separates delimiters with whitespace and keeps each face on one line.
+
+Rewriting a second time produced identical source bytes on 344 staged
+maps and six community sources. All six community maps compiled to the
+same Rust BSP archives before and after rewriting in both formats using
+fallback texture dimensions. Under Wine both original compilers accepted
+rewritten room, arch and high-mask arch inputs. Rust matched those six
+archives with `--legacy-bugs --padding-from` and the staged textures.
+These checks do not cover editor save/reopen or reconstruction from an SLV.
+
 `--check-geometry` also constructs convex brush polygons, reports bounds,
 volume and added axial bevels, and identifies failing entities, brushes and
 faces by zero-based index. It runs the [first world BSP pass](../shinemap/src/bsp.rs)
@@ -755,6 +779,15 @@ boundaries, one-token pushback and `$include` in `00433e40 ReadScriptToken`.
 XYZ/ST at `y * width + x`. `0042f9b0` reads three plane points, a material
 and five texture parameters. Same-line trailing integers override the
 material defaults. The scratch brush holds 300 sides.
+
+Both `0042f6a0` and v51 `00431130` read the patch header as width, height,
+integer surface mask, double value truncated toward zero and a skipped
+field. A zero mask leaves material flags in effect. The Rust source model
+uses `f64` for the three trailing fields to preserve integer bits and
+fractional input until emission. In both Wine builds the header
+`( 3 3 16777217 33.9999999 77 )` produced `STexInfo` words `16777217`
+and `33` at offsets 32 and 36. Storing these inputs as `f32` would
+instead produce `16777216` and `34`.
 
 `0042fcd0` checks duplicate, mirrored and degenerate planes. `00401480`
 builds side windings by clipping a base polygon against other planes.
@@ -1449,7 +1482,10 @@ entries through standalone VIS. On a single-cluster room with zero portals,
 the v51 executable faulted during VIS under Wine (division by zero at
 `0043b106`); Rust retains support for this case.
 
-New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
+New v51 builds lowercase ASCII brush material names in `STexInfo` and `SFog`.
+`00431480` calls `0047bed6` on brush names. `00431130` passes patch names
+through unchanged. `00438530` compares names case-insensitively, so a
+source patch that creates a new record retains its original spelling.
 `v51mixed` changes the case of one repeated brush material and gives
 identical decoded entries to `v51room`. Conversion preserves existing bytes.
 
