@@ -184,7 +184,10 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
         .replace(')', " )");
     let mut stages = Stages::default();
     let bsp = BspOptions {
-        legacy_bugs: matches!(name, "mistx" | "arcpivot" | "patchpivot"),
+        legacy_bugs: matches!(
+            name,
+            "mistx" | "arcpivot" | "patchpivot" | "adome" | "invball"
+        ),
         no_fog: name == "skipfog",
         no_water: matches!(name, "dropwater" | "droplava" | "dropslime"),
         no_detail: matches!(
@@ -208,8 +211,45 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
-        "oval" | "pipex" | "pipey" | "pipez" | "bendxz" => {
+        "invbend" | "invlast" | "invpipe" | "invball" => {
             let base = match name {
+                "invpipe" => "arc0123",
+                "invball" => "arc012345",
+                _ => "arc02",
+            };
+            let flags = if base == "arc02" { 8192 } else { 16384 };
+            src = inputs(base).0;
+            let token = format!("256 {flags} 0");
+            let at = if name == "invlast" {
+                src.rfind(&token)
+            } else {
+                src.find(&token)
+            }
+            .unwrap();
+            src.replace_range(at..at + token.len(), &format!("256 {} 0", flags | 0x100000));
+        }
+        name if name.starts_with("dome") || name.starts_with("adome") => {
+            let open = match name.trim_start_matches('a') {
+                "dome" => 5,
+                "domedown" => 4,
+                "domex" => 0,
+                "domexneg" => 1,
+                "domey" => 2,
+                "domeyneg" => 3,
+                _ => unreachable!(),
+            };
+            let flag = if name.starts_with('a') { 8192 } else { 16384 };
+            let base = inputs("arc012345").0;
+            let mut chunks = base.split("256 16384 0");
+            src = chunks.next().unwrap().to_owned();
+            for (i, chunk) in chunks.enumerate() {
+                src += &format!("256 {} 0{chunk}", if i == open { 0 } else { flag });
+            }
+        }
+        "oval" | "pipex" | "pipey" | "pipez" | "bendxz" | "widedome" | "widedomex"
+        | "widedomey" => {
+            let base = match name {
+                name if name.starts_with("wide") => &name[4..],
                 "oval" => "arc012345",
                 "pipex" => "arc2345",
                 "pipey" => "arc0145",
@@ -874,6 +914,25 @@ fn original_compiler() {
     for (name, expected) in [
         ("room", 0x897d2938ae49b14e),
         ("arc02", 0x724b6c1c35644f90),
+        ("invbend", 0x27bc22887ef6f240),
+        ("invpipe", 0xd958d4ba8c9ee896),
+        ("invball", 0xfdd9df488f4bfc35),
+        ("invlast", 0x6e510050b75b7840),
+        ("dome", 0xda65dc696f588cc8),
+        ("domedown", 0x1540b5c79e36c8a8),
+        ("domex", 0x9f18a742cc922414),
+        ("domexneg", 0x8322de77a4fbf2f4),
+        ("domey", 0xcd0d4f6cfee9146f),
+        ("domeyneg", 0xf8da93222b7a274f),
+        ("adome", 0x7793b639296d8688),
+        ("adomedown", 0xd53a21718ff8b5d),
+        ("adomex", 0xa7b26add8c34a59d),
+        ("adomexneg", 0xca31e563c592b95d),
+        ("adomey", 0xf94bee8d569aeaf3),
+        ("adomeyneg", 0xbf4c8580b4049473),
+        ("widedome", 0x95a1448530b78c59),
+        ("widedomex", 0x905277b73fefc3bf),
+        ("widedomey", 0x1aa1cc9cb76ef7f),
         ("oval", 0x3deea996cbcecbd0),
         ("pipex", 0xb32272e65328045c),
         ("pipey", 0x6ef027f196d580f6),

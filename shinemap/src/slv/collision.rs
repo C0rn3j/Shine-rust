@@ -279,9 +279,12 @@ fn compile(
                     if !skip(faces) && !crate::brush::is_origin(faces) {
                         let brush = crate::brush::Brush::build_indexed(faces, &mut planes)?;
                         if curve(faces) {
-                            entity
-                                .patches
-                                .push(super::curve::convert(&brush, faces, &materials)?);
+                            entity.patches.push(super::curve::convert(
+                                &brush,
+                                faces,
+                                &materials,
+                                bsp.legacy_bugs,
+                            )?);
                         }
                     }
                 }

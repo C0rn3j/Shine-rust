@@ -144,7 +144,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 100 v50 and 22 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 144 v50 and 22 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -296,8 +296,37 @@ Each model groups its own materials before packing into a shared lightmap atlas.
 World patch surfaces retain the control grid, normalized UVs, smoothed normals
 and shared bounds for connected grids. Subdivision determines which open
 leaves reference them. Inline patches use model-local controls and a synthetic
-leaf. The pivot translation for patches is a compatibility choice; the cached
-`00430050` explicitly translates brush planes. Curved brush primitives remain unsupported.
+leaf. `--legacy-bugs` leaves patch controls in world coordinates, as seen
+on the original `patchpivot` and `arcpivot` builds (`00430050` translates
+brush planes).
+
+### Curved brushes
+
+On an axial box set contents `256` on every face. The following surface
+flags select [curve conversion](../shinemap/src/slv/curve.rs). Leave the
+other faces unmarked. Converted brushes contribute render patches and
+retain source texture records and planes. They provide no solid collision
+or BSP seal.
+
+| Marked sides | Flag | Result |
+|---|---:|---|
+| Two adjacent | 8192 | 3×3 bend |
+| Four around one axis | 16384 | 9×3 cylinder |
+| Five | 8192 | 9×3 dome with a middle ring halfway along the axis |
+| Five | 16384 | 9×3 dome with a middle ring at the tip height |
+| Six | 16384 | 9×5 sphere |
+
+Add `1048576` to a marked side to invert the grid. In legacy mode, `00427a8f`
+swaps only the two outer rows, leaving a sphere's inner rows in their
+original order. Legacy mode also reproduces `00406a10` counting a corner
+twice on the `8192` dome open at +Z. The default reverses every row's
+position on inversion and uses four distinct corners for the average.
+Mixed profiles, projected caps and slanted curve brushes remain unsupported.
+
+The 44 v50 curve and pivot references use `+bsp`, adding `+light -threads 1`
+for `arclight`. They cover all twelve bends, all three cylinder axes,
+both dome profiles in all six orientations, spheres, unequal dimensions,
+inversion and inline models.
 
 `func_group` contributes geometry to the world. `func_areaportal` moves its
 single brush to the world and gets a sequential `style` starting at 1.
