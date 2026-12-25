@@ -1,11 +1,74 @@
 # `ShineNative` Console Commands and Cvars
 
-This document lists the console commands and client/server cvars currently implemented in `ShineNative` ([console.rs](../src/frontend/sdl3_window/console.rs)).
+## Original command parity checklist
+
+Of **94 original command names**, **77 have no ShineNative console handler**
+(74 functional commands and 3 original no-ops). The other 17 have a dispatch
+branch, including partial implementations. The [native reference](#general--match-commands)
+below also includes native-only names.
+
+Static audit: decoded the name arguments at all 94 direct calls to
+`CommandRegister` (`0x10124430`) in the [baseline ShineEng.dll](../AGENTS.md).
+The 74 calls in `RegisterGameCommands` match `GAME_COMMANDS` in
+[runtime.rs](../src/engine/runtime.rs); the other 20 come from command system
+(6), client demos (5), network (4), screen (2), joystick, CD and `path` setup.
+`CommandExecuteText` (`0x101245a0`) also checks aliases and cvars separately.
+User-defined aliases and the engine/renderer cvars below are excluded from
+the 94. Availability can depend on initialization and game mode.
+
+Coverage means typing the name reaches a branch in
+[`execute_console_line`](../src/frontend/sdl3_window/console.rs).
+Stored handler addresses, autocomplete, key bindings and menu actions alone
+don't qualify. This is a source comparison; behavior hasn't been tested in-game.
+
+### Missing functional commands (74)
+
+- [ ] Command buffer and scripts: `ParseCommandLine`, `exec`, `alias`, `cmd`, `wait`
+- [ ] Bindings and hardware: `bind`, `unbind`, `isbinded`, `joy_advancedupdate`, `vr_ResetTrackers`
+- [ ] Map listing, loading and rotation: `dir`, `lev`, `mapsloop`, `nextmap`, `restart`, `changelevel`
+- [ ] Match and saves: `pause`, `savegame`, `loadgame`
+- [ ] Cheats: `god`, `notarget`, `fly` (`god` currently appears only in autocomplete)
+- [ ] Weapons and zoom: `weapprev`, `weapnext`, `weapon`, `zoomon`, `zoomoff`
+- [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
+- [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
+- [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `ping`, `net_stats`
+- [ ] Chat and communication: `say`, `say_team`, `tell`, `message`, `teammessage`, `botcommand`, `taunt`
+- [ ] Teams, player settings and scores: `joinmenu`, `setteam`, `observer`, `color`, `score`, `getscore`
+- [ ] Menus, view and capture: `Togglemenu`, `sizeup`, `sizedown`, `screenshot`
+- [ ] Demo recording and sequencing: `recordclient`, `startdemos`, `demos`, `stopdemo`
+- [ ] Video: `PlayIntro`, `aviplay`
+- [ ] Bots and AI diagnostics: `bot`, `bornbot`, `removebot`, `ai_botsdump`
+- [ ] Waypoint tools: `build_all_rmaps`, `buildrmap`, `loadrmap`, `savermap`, `RecalcJumpPads`, `ClearMGMFrames`
+- [ ] Memory and cache: `statmem`, `ClearCache`
+
+### Missing compatibility names (3)
+
+- [ ] `path`, `load`, `save` all register the same immediate return (`RET` at
+  `0x100041f0`). Recognize them silently for parity. Actual saves use
+  `savegame` and `loadgame`.
+
+### Names with native handlers (17)
+
+Known gaps to address:
+
+- [ ] `spawn`: implement the server sign-on step. Native currently treats it as `respawn`.
+- [ ] `give`: support individual items and original cheat restrictions beyond `give all`.
+- [ ] `cd`: add bare-command help, `on`, `off`, `reset`, `remap`, `close`, `eject` and `info` from `MciCdConsoleCommand`. Define how disc operations work with file-backed music.
+- [ ] `echo`: accept mixed-case commands and use the original argument parser. Native requires the literal lowercase prefix `echo `.
+- [ ] `status`, `name`, `disconnect`: cover server/client reporting, name queries and network updates, and connection teardown. Native handles local state.
+
+Other handlers to verify against original behavior: `quit`, `version`,
+`noclip`, `kill`, `drop`, `usemedipack`, `record`, `stop`, `play`, `timedemo`.
+In particular, test these in the relevant client/server modes and check demo
+interoperability. Native `map`, `maps` and `cl_color` don't provide the
+original spellings `lev`, `dir` and `color`.
 
 ## General & Match Commands
-- `help`: Prints available console commands and keybindings.
+- `help`: Prints a short selection of commands.
+- `echo <text>`: Prints text to the console.
+- `maps`: Lists discovered original and custom maps.
 - `version`: Prints the `ShineNative` runtime version string.
-- `status`: Prints active map, player position, health, and armor.
+- `status`: Prints resolution, fullscreen state, profile and map counts.
 - `clear`: Clears the console output history.
 - `quit` / `exit`: Exits `ShineNative`.
 - `map <mapname>`: Loads a `.slv` map directly into a single-player match.
@@ -17,19 +80,23 @@ This document lists the console commands and client/server cvars currently imple
 - `writeconfig`: Saves current settings to disk.
 
 ## Cheats & Debug Commands
-- `god`: Toggles god mode (invulnerability).
 - `noclip`: Toggles noclip flight through world geometry.
 - `give all`: Grants all weapons, full ammo, and tops up health/armor to `200`.
 
 ## Demo & Audio Commands
-- `record <name>`: Records a `.dm2` demo of the active match.
-- `stop`: Stops active demo recording or playback.
-- `play <name>` / `playdemo <name>`: Plays back a `.dm2` demo.
-- `timedemo <name>`: Benchmarks a `.dm2` demo as fast as possible.
+- `record <name> [map]`: Optionally loads a map, then records under `Data/Demos` (default extension `.sdm`).
+- `stop`: Stops recording.
+- `play <name>` / `playdemo <path>`: Plays a demo by name under `Data/Demos` or by explicit path.
+- `timedemo <name>`: Benchmarks demo playback.
+- `cd volume <0.0-1.0>`: Sets music volume.
 - `cd play <track>` / `cd loop <track>` / `cd stop` / `cd pause` / `cd resume`: Controls CD/music track playback.
 
 ## Gameplay & Player Cvars
-- `name <string>`: Sets the local player name.
+- `name <string>`: Sets the local player name (an original command).
+- `hand <0|1|2>`, `v_Gun_X`, `v_Gun_Y`, `v_Gun_Z`: Set weapon hand and view offsets.
+- `pointsofvictory [n]`: Gets or sets the points limit.
+- `scr_drawfps`, `scr_graphframetime`, `scr_graphvelocity`, `scr_printspeed`, `scr_centertime`: Screen diagnostics and center-message duration.
+- `cg_blood`, `cg_gibs`, `cg_nomarks`, `cg_noshadows`, `cg_nosplash`, `cg_smoketrail`, `cl_autoswitch`, `cl_identitytarget`: Gameplay and effects switches. `cg_brasstrail` is parsed but has no setter.
 - `model <name>`: Sets the local player model (e.g. `Mario`, `lr300`, `ron`, `baster`, `Gregor`).
 - `cl_color <int>`: Sets the local player color index.
 - `cl_crosshairetype <int>`: Sets the crosshair style index.
@@ -39,10 +106,11 @@ This document lists the console commands and client/server cvars currently imple
 - `og_inaccuracy [0|1]`: Toggles original `ServerFireHitscanAndSpawnImpact` weapon spread (`1` = OG spread, `0` = pinpoint accuracy).
 
 ## Renderer Debug Cvars
-- `r_fullbright`, `r_ambient_light_scale`, `r_direct_light_scale`, `r_smoothdlights`
-- `r_draw_world` / `r_drawworld`, `r_nodraw`, `r_nocull`, `r_lockpvs`, `r_nomeshmodel`, `r_nobindtextures`
-- `r_portalsrecursive`, `r_skyalways`, `r_twopartfog`, `r_wave_scale`
-- `r_detail_distance`, `r_detail_nums`, `r_detail_scale`
+- `r_nolightstylesflare`, `r_coronafade`, `r_meshmodellodbias`
+- `r_fullbright`, `r_ambientlightscale`, `r_directlightscale`, `r_smoothdlights`
+- `r_drawworld`, `r_nodraw`, `r_nocull`, `r_lockpvs`, `r_nomeshmodel`, `r_nobindtextures`
+- `r_portalsrecursive`, `r_skyalways`, `r_twopartfog`, `r_wavescale`
+- `r_detaildistance`, `r_detailscale`
 - `r_showlines`, `r_shownormals`, `r_znear`, `r_zfar`
 
 ---
