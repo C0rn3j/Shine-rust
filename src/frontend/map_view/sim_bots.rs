@@ -727,20 +727,10 @@ impl LoadedMap {
                 bot.velocity[2] = 270.0;
                 bot.on_ground = false;
                 let wdef = WEAPONS[5];
-                projectiles.push(Projectile {
-                    clock: Default::default(),
-                    weapon_idx: 5,
-                    pos: [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
-                    vel: [0.0, 0.0, -wdef.projectile_speed],
-                    gravity: wdef.projectile_gravity,
-                    bounce: false,
-                    color: wdef.color,
-                    ttl: Projectile::initial_lifetime(5),
-                    in_water: false,
-                    spawn_time: now_sec,
-                    next_trail_time: now_sec + 0.05,
-                    owner_bot: Some(index),
-                });
+                projectiles.push(Projectile::from_motion(
+                    5, [bot.feet[0], bot.feet[1], bot.feet[2] + 16.0],
+                    [0.0, 0.0, -wdef.projectile_speed], now_sec, Some(index),
+                ));
                 shots.push((start, 5));
                 shot_yaws.push(bot.yaw);
                 bot.fire_cooldown = wdef.fire_interval.max(0.35);
@@ -1591,25 +1581,9 @@ impl LoadedMap {
                         let ref_up = if spread_dir[2].abs() < 0.99 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
                         let right = normalize3_or(cross3(spread_dir, ref_up), [1.0, 0.0, 0.0]);
                         let up = cross3(right, spread_dir);
-                        let loft = if weapon_idx == 3 { 100.0 } else { 0.0 };
-                        projectiles.push(Projectile {
-                            clock: Default::default(),
-                            weapon_idx,
-                            pos: if weapon_idx == 8 { start.map(f32::round) } else { start },
-                            vel: if weapon_idx == 8 { spread_dir.map(|v| (v * rules.sonic_speed).round()) } else { [
-                                spread_dir[0] * wdef.projectile_speed + up[0] * loft,
-                                spread_dir[1] * wdef.projectile_speed + up[1] * loft,
-                                spread_dir[2] * wdef.projectile_speed + up[2] * loft,
-                            ] },
-                            gravity: wdef.projectile_gravity,
-                            bounce: weapon_idx == 3,
-                            color: wdef.color,
-                            ttl: Projectile::initial_lifetime(weapon_idx),
-                            in_water: false,
-                            spawn_time: now_sec,
-                            next_trail_time: now_sec + 0.05,
-                            owner_bot: Some(index),
-                        });
+                        projectiles.push(Projectile::launch(
+                            weapon_idx, start, spread_dir, up, rules.sonic_speed, now_sec, Some(index),
+                        ));
                     } else {
                         let max_dist = hitscan_max_distance(weapon_idx, rules);
                         let brk_hit = self.trace_breakable_ray(start, spread_dir, max_dist);
@@ -1725,20 +1699,12 @@ impl LoadedMap {
                         let dir = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
                         let now_sec = self.last_time.get();
                         bot.ammo[widx] = (bot.ammo[widx] - wdef.ammo_per_shot).max(0);
-                        projectiles.push(Projectile {
-                            clock: Default::default(),
-                            weapon_idx: widx,
-                            pos: start,
-                            vel: [dir[0] * wdef.projectile_speed, dir[1] * wdef.projectile_speed, dir[2] * wdef.projectile_speed],
-                            gravity: wdef.projectile_gravity,
-                            bounce: false,
-                            color: wdef.color,
-                            ttl: Projectile::initial_lifetime(widx),
-                            in_water: false,
-                            spawn_time: now_sec,
-                            next_trail_time: now_sec + 0.05,
-                            owner_bot: Some(index),
-                        });
+                        // Suppressive fire uses a straight, non-bouncing shot.
+                        let mut shot = Projectile::from_motion(
+                            widx, start, dir.map(|x| x * wdef.projectile_speed), now_sec, Some(index),
+                        );
+                        shot.bounce = false;
+                        projectiles.push(shot);
                         shots.push((start, widx));
                         shot_yaws.push(bot.yaw);
                         let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())

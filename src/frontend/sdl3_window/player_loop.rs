@@ -1224,48 +1224,10 @@ impl Sdl3Window {
                     let (dir, right, up) = camera_axes(self.cam_yaw, self.cam_pitch);
                     let hand_sign = handed_right_sign(sess.weapon_hand);
                     if wdef.is_projectile {
-                        let is_grenade = widx == 3;
-                        let now_sec = self.start_time.elapsed().as_secs_f32();
-                        let spawn_pos = if widx == 6 {
-                            std::array::from_fn(|i| {
-                                (eye_pos[i] + right[i] * (6.0 * hand_sign) - if i == 2 { 8.0 } else { 0.0 }).round()
-                            })
-                        } else if widx == 8 {
-                            [
-                                eye_pos[0] + right[0] * (7.0 * hand_sign),
-                                eye_pos[1] + right[1] * (7.0 * hand_sign),
-                                eye_pos[2] - 8.0,
-                            ]
-                        } else if widx == 3 {
-                            [
-                                eye_pos[0] + dir[0] * 2.0 + right[0] * (7.0 * hand_sign),
-                                eye_pos[1] + dir[1] * 2.0 + right[1] * (7.0 * hand_sign),
-                                eye_pos[2] - 15.0,
-                            ]
-                        } else {
-                            // Rocket Launcher (5) spawns at `(0, 0, viewheight)` (`FireWeaponRocketLauncher`).
-                            eye_pos
-                        };
-                        // InitializeGrenadeProjectile (0x1005e9e0): forward * w_grenade_speed + up * 100.
-                        let loft = if is_grenade { 100.0 } else { 0.0 };
-                        sess.projectiles.push(crate::frontend::map_view::Projectile {
-                            clock: Default::default(),
-                            weapon_idx: widx,
-                            pos: if widx == 8 { spawn_pos.map(f32::round) } else { spawn_pos },
-                            vel: if widx == 8 { dir.map(|x| (x * sess.weapon_rules.sonic_speed).round()) } else { [
-                                dir[0] * wdef.projectile_speed + up[0] * loft,
-                                dir[1] * wdef.projectile_speed + up[1] * loft,
-                                dir[2] * wdef.projectile_speed + up[2] * loft,
-                            ] },
-                            gravity: wdef.projectile_gravity,
-                            bounce: is_grenade,
-                            color: wdef.color,
-                            ttl: crate::frontend::map_view::Projectile::initial_lifetime(widx),
-                            in_water: false,
-                            spawn_time: now_sec,
-                            next_trail_time: now_sec + 0.05,
-                            owner_bot: None,
-                        });
+                        sess.projectiles.push(crate::frontend::map_view::Projectile::fire_player(
+                            widx, eye_pos, (dir, right, up), hand_sign,
+                            sess.weapon_rules.sonic_speed, self.start_time.elapsed().as_secs_f32(),
+                        ));
                     } else if widx == 2 {
                         // Shotgun: `w_shotgun_nlead` pellets with `w_shotgun_hspread` / `w_shotgun_vspread`.
                         let right = right.map(|v| v * hand_sign);

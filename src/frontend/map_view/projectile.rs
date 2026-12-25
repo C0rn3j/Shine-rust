@@ -1,55 +1,10 @@
-use super::{LoadedMap, Projectile, WEAPONS, load_slv_map};
+use super::{LoadedMap, Projectile, launch::scenario, load_slv_map};
 use ProjectileStep::*;
 use std::{
     ffi::OsString,
     io::{BufWriter, Write},
     path::Path,
 };
-
-fn scenario(line: &str) -> Option<(i64, Projectile)> {
-    let mut fields = line.split_whitespace();
-    let id = fields.next()?.parse().ok()?;
-    let weapon_idx = match fields.next()? {
-        "grenade" => 3,
-        "rocket" => 5,
-        "blaster" => 6,
-        "sonic" => 8,
-        _ => return None,
-    };
-    let mut vector = || {
-        let mut v = [0f32; 3];
-        for x in &mut v {
-            *x = fields.next()?.parse().ok()?;
-            if !x.is_finite() {
-                return None;
-            }
-        }
-        Some(v)
-    };
-    let pos = vector()?;
-    let vel = vector()?;
-    if fields.next().is_some() {
-        return None;
-    }
-    let weapon = &WEAPONS[weapon_idx];
-    Some((
-        id,
-        Projectile {
-            clock: Default::default(),
-            weapon_idx,
-            pos,
-            vel,
-            gravity: weapon.projectile_gravity,
-            bounce: weapon_idx == 3,
-            color: weapon.color,
-            ttl: Projectile::initial_lifetime(weapon_idx),
-            in_water: false,
-            spawn_time: 0.,
-            next_trail_time: 0.05,
-            owner_bot: None,
-        },
-    ))
-}
 
 fn trace_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'static str> {
     match begin_step(map, proj, dt) {
