@@ -32,6 +32,9 @@ use std::ptr;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
+#[path = "projectile_trace.rs"]
+mod projectile_trace;
+
 // Verified RVAs for Bin/ShineEng.dll (SHA-256 0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70).
 const IAT_RAND_RVA: usize = 0x1561dc;
 const IAT_SRAND_RVA: usize = 0x156210;
@@ -159,6 +162,8 @@ unsafe extern "thiscall" fn advance_engine_frame_clock_hook(
             }
         }
     }
+
+    projectile_trace::frame(base);
 
     // Check stop condition based on g_nServer_active and g_flServer_game_time.
     let stop_bits = STOP_AT_TIME_BITS.load(Ordering::Relaxed);
@@ -524,8 +529,9 @@ pub unsafe fn install_from_env(engine: Handle) {
             normalized
         });
 
+    let projectiles = projectile_trace::install(engine).unwrap_or_else(projectile_trace::fail);
     let need_clock_hook =
-        fixed_dt.is_some() || stop_at.is_some() || max_frames.is_some() || startup_cmds.is_some();
+        projectiles || fixed_dt.is_some() || stop_at.is_some() || max_frames.is_some() || startup_cmds.is_some();
 
     if need_clock_hook {
         if let Some(dt) = fixed_dt {
@@ -554,6 +560,9 @@ pub unsafe fn install_from_env(engine: Handle) {
             advance_engine_frame_clock_hook as *const (),
         ) {
             log(&format!("deterministic clock hook not installed: {err}"));
+            if projectiles {
+                std::process::exit(1);
+            }
         } else {
             log(&format!(
                 "deterministic clock hook installed: fixed_dt={fixed_dt:?} stop_at={stop_at:?} max_frames={max_frames:?}"
