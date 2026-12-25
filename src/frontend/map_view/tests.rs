@@ -901,12 +901,12 @@ fn projectile_lead_aim_point_and_rocket_safety_match_og() {
     let pred = [300.0, 200.0, 0.0];
 
     // Clear line to predicted point keeps full lead.
-    let clear = resolve_projectile_lead_aim_point(start, target, pred, false, |_, _| None);
+    let clear = resolve_projectile_lead_aim_point(start, target, pred, false, 0.0, |_, _| None);
     assert_eq!(clear, pred);
 
-    // Blocked full lead falls back to midpoint when midpoint is clear.
+    // Blocked full lead falls back to midpoint when midpoint is clear (`hit_tolerance = 0.0`).
     let mid_expected = [300.0, 100.0, 0.0];
-    let mid = resolve_projectile_lead_aim_point(start, target, pred, false, |_, b| {
+    let mid = resolve_projectile_lead_aim_point(start, target, pred, false, 0.0, |_, b| {
         if (b[1] - 200.0).abs() < 1.0 {
             Some([150.0, 100.0, 0.0])
         } else {
@@ -916,13 +916,13 @@ fn projectile_lead_aim_point_and_rocket_safety_match_og() {
     assert_eq!(mid, mid_expected);
 
     // Both full lead and midpoint blocked fall back to direct target.
-    let direct = resolve_projectile_lead_aim_point(start, target, pred, false, |_, b| {
+    let direct = resolve_projectile_lead_aim_point(start, target, pred, false, 0.0, |_, b| {
         Some([b[0] * 0.25, b[1] * 0.25, 0.0])
     });
     assert_eq!(direct, target);
 
     // Rocket mode clamps predicted target movement against world geometry first.
-    let clamped = resolve_projectile_lead_aim_point(start, target, pred, true, |a, b| {
+    let clamped = resolve_projectile_lead_aim_point(start, target, pred, true, 0.0, |a, b| {
         if a == target && b == pred {
             Some([300.0, 80.0, 0.0])
         } else {
@@ -931,11 +931,18 @@ fn projectile_lead_aim_point_and_rocket_safety_match_og() {
     });
     assert_eq!(clamped, [300.0, 80.0, 0.0]);
 
-    // Rocket self-splash & ladder safety (`0x100b40c0`).
-    assert!(rocket_fire_blocked_for_safety(true, 400.0, false));
-    assert!(rocket_fire_blocked_for_safety(false, 250.0, true));
-    assert!(!rocket_fire_blocked_for_safety(false, 120.0, true));
-    assert!(!rocket_fire_blocked_for_safety(false, 300.0, false));
+    // RL_3 splash tolerance (`0x100b40c0:224`, `R = missile_radius * 0.7 + 8.0`).
+    let splash_hit = [300.0, 160.0, 0.0];
+    let rl3 = resolve_projectile_lead_aim_point(start, target, pred, true, 113.0, |a, b| {
+        if a == start && b == pred { Some(splash_hit) } else { None }
+    });
+    assert_eq!(rl3, splash_hit);
+
+    // Rocket ladder safety on LOS-lost branch only (`0x100b40c0`).
+    assert!(rocket_fire_blocked_for_safety(true, true));
+    assert!(!rocket_fire_blocked_for_safety(true, false));
+    assert!(!rocket_fire_blocked_for_safety(false, true));
+    assert!(!rocket_fire_blocked_for_safety(false, false));
 }
 
 #[test]
@@ -1098,7 +1105,16 @@ fn enter_loads_first_mission_bot_previews() {
     map.bots[0].owned_weapons[5] = true;
     map.bots[0].ammo[5] = 3;
     assert_eq!(map.bots[0].select_combat_weapon(400.0), 5);
-    assert_eq!(map.bots[0].select_combat_weapon(100.0), 0, "avoid rocket launcher at point-blank");
+    // OG `EvaluateBotFightingWeaponScores` (`0x100b9760`): no dead `< 150u` gate; RL still beats
+    // Pistol at 100u (`560 > -500`), while Shotgun beats RL at point-blank (`-30` penalty).
+    assert_eq!(map.bots[0].select_combat_weapon(100.0), 5);
+    map.bots[0].owned_weapons[2] = true;
+    map.bots[0].ammo[2] = 10;
+    assert_eq!(map.bots[0].select_combat_weapon(100.0), 2);
+    map.bots[0].owned_weapons[2] = false;
+    map.bots[0].ammo[2] = 0;
+    map.bots[0].owned_weapons[5] = false;
+    map.bots[0].ammo[5] = 0;
     let damage: i32 = result.player_damage.iter().map(|(_, damage)| damage).sum();
     assert!(damage > 0, "enemy bot should attack the player");
     assert!(map.bots[1].health < 100, "friendly bot should attack the enemy");
@@ -1144,11 +1160,11 @@ fn enter_loads_first_mission_bot_previews() {
     assert_eq!(map.bots[1].health, before - 10);
     assert!(matches!(map.bots[1].take_voice(), Some(BotVoice::Pain(_))));
 
-    // Sonic (8) shares HyperBlaster cell ammo (slot 6) and requires >= 100.
+    // Sonic (8) shares HyperBlaster cell ammo (slot 6) and requires > w_sonic_shot_size (`0x100b9760`).
     map.bots[0].owned_weapons[8] = true;
-    map.bots[0].ammo[6] = 50;
-    assert_ne!(map.bots[0].select_combat_weapon(1200.0), 8);
     map.bots[0].ammo[6] = 100;
+    assert_ne!(map.bots[0].select_combat_weapon(1200.0), 8);
+    map.bots[0].ammo[6] = 101;
     assert_eq!(map.bots[0].select_combat_weapon(1200.0), 8);
 }
 
@@ -5026,54 +5042,69 @@ fn og_bot_weapon_fire_cooldowns_and_burst_pause() {
     let mut burst = 0.0f32;
     let mut pause = 0.0f32;
 
-    // Pistol (0): skill 0 adds 9 * 0.22 = 1.98s; skill 9 adds 0.0s.
-    let p0 = sim::bot_weapon_fire_cooldown(0, 0, 0.25, 0.8, &mut burst, &mut pause);
-    let p9 = sim::bot_weapon_fire_cooldown(0, 9, 0.25, 0.8, &mut burst, &mut pause);
-    assert!((p0 - (0.25 + 1.98)).abs() < 1e-4, "p0={p0}");
+    // Parallel timers (`max`, NOT `+`) per OG `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`).
+    // Pistol (0): max(wdef_interval, (9 - skill) * 0.22).
+    let p0 = sim::bot_weapon_fire_cooldown(0, 0, 0.25, 0.8, 0, true, &mut burst, &mut pause);
+    let p9 = sim::bot_weapon_fire_cooldown(0, 9, 0.25, 0.8, 0, true, &mut burst, &mut pause);
+    assert!((p0 - 1.98).abs() < 1e-4, "p0={p0}");
     assert!((p9 - 0.25).abs() < 1e-4, "p9={p9}");
 
-    // Shotgun (2): floor 0.35s + (9 - skill) * 0.20s for skill < 9.
-    let sg5 = sim::bot_weapon_fire_cooldown(2, 5, 0.2, 0.8, &mut burst, &mut pause);
-    let sg9 = sim::bot_weapon_fire_cooldown(2, 9, 0.2, 0.8, &mut burst, &mut pause);
-    assert!((sg5 - (0.35 + 4.0 * 0.20)).abs() < 1e-4, "sg5={sg5}");
+    // Shotgun (2): max(wdef_interval, 0.35, (9 - skill) * 0.20).
+    let sg5 = sim::bot_weapon_fire_cooldown(2, 5, 0.2, 0.8, 1, true, &mut burst, &mut pause);
+    let sg9 = sim::bot_weapon_fire_cooldown(2, 9, 0.2, 0.8, 1, true, &mut burst, &mut pause);
+    assert!((sg5 - 0.80).abs() < 1e-4, "sg5={sg5}");
     assert!((sg9 - 0.35).abs() < 1e-4, "sg9={sg9}");
 
-    // Rifle (4): max(fire_interval, rifle_delay) + (9 - skill) * 0.20s.
-    let r4 = sim::bot_weapon_fire_cooldown(4, 4, 0.5, 1.0, &mut burst, &mut pause);
-    assert!((r4 - (1.0 + 5.0 * 0.20)).abs() < 1e-4, "r4={r4}");
+    // Rifle (4): max(fire_interval, rifle_delay, (9 - skill) * 0.20).
+    let r4 = sim::bot_weapon_fire_cooldown(4, 4, 0.5, 1.0, 0, true, &mut burst, &mut pause);
+    assert!((r4 - 1.0).abs() < 1e-4, "r4={r4}");
 
-    // Grenade (3) and Rocket (5): + (9 - skill) * 0.35s for skill < 9.
-    let gl0 = sim::bot_weapon_fire_cooldown(3, 0, 0.7, 0.8, &mut burst, &mut pause);
-    let rl9 = sim::bot_weapon_fire_cooldown(5, 9, 0.8, 0.8, &mut burst, &mut pause);
-    assert!((gl0 - (0.7 + 9.0 * 0.35)).abs() < 1e-4, "gl0={gl0}");
+    // Grenade (3) and Rocket (5): max(wdef_interval, (9 - skill) * 0.35).
+    let gl0 = sim::bot_weapon_fire_cooldown(3, 0, 0.7, 0.8, 0, true, &mut burst, &mut pause);
+    let rl9 = sim::bot_weapon_fire_cooldown(5, 9, 0.8, 0.8, 3, true, &mut burst, &mut pause);
+    assert!((gl0 - 3.15).abs() < 1e-4, "gl0={gl0}");
     assert!((rl9 - 0.8).abs() < 1e-4, "rl9={rl9}");
 
-    // Elektra (7) and Machinegun/SMG (1): visible-target branches of
-    // `AICallback_ELEKTRA_Fire_Check_1` (`0x100b6360`) and `AICallback_MACHINEGUN_Fire_Check_1`
-    // (`0x100afa60`) fire continuously with no burst/pause even at skill 0.
+    // Elektra (7) and Machinegun (1): tier-0 visible bursts for 1.5 + s * 0.2, then pauses
+    // for (9 - s) * 0.2; Elektra uses wdef_interval (not hardcoded 0.1).
+    burst = 0.0;
+    pause = 0.0;
+    for _ in 0..45 {
+        let cd = sim::bot_weapon_fire_cooldown(7, 0, 0.033, 0.8, 0, true, &mut burst, &mut pause);
+        assert!((cd - 0.033).abs() < 1e-4);
+    }
+    let _ = sim::bot_weapon_fire_cooldown(7, 0, 0.033, 0.8, 0, true, &mut burst, &mut pause);
+    assert!((pause - 1.8).abs() < 1e-4, "elektra tier-0 pause={pause}");
+    burst = 0.0;
+    pause = 0.0;
+    for _ in 0..14 {
+        let cd = sim::bot_weapon_fire_cooldown(1, 0, 0.1, 0.8, 0, true, &mut burst, &mut pause);
+        assert!((cd - 0.1).abs() < 1e-4);
+        assert_eq!(pause, 0.0);
+    }
+    let _ = sim::bot_weapon_fire_cooldown(1, 0, 0.1, 0.8, 0, true, &mut burst, &mut pause);
+    assert!((pause - 1.8).abs() < 1e-4, "mg tier-0 pause={pause}");
+    // Tier-1 visible branch fires continuously with no burst/pause.
     burst = 0.0;
     pause = 0.0;
     for _ in 0..30 {
-        let cd = sim::bot_weapon_fire_cooldown(7, 0, 0.1, 0.8, &mut burst, &mut pause);
-        assert!((cd - 0.1).abs() < 1e-4);
-        assert_eq!(pause, 0.0);
-    }
-    for _ in 0..30 {
-        let cd = sim::bot_weapon_fire_cooldown(1, 0, 0.1, 0.8, &mut burst, &mut pause);
+        let cd = sim::bot_weapon_fire_cooldown(1, 5, 0.1, 0.8, 1, true, &mut burst, &mut pause);
         assert!((cd - 0.1).abs() < 1e-4);
         assert_eq!(pause, 0.0);
     }
 
-    // Aim-cone dot thresholds match OG AICallback_*_Fire_Check*.
-    assert!((sim::bot_weapon_aim_dot_threshold(6) - 0.65).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(0) - 0.75).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(1) - 0.75).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(2) - 0.85).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(7) - 0.75).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(3) - 0.85).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(5) - 0.85).abs() < 1e-5);
-    assert!((sim::bot_weapon_aim_dot_threshold(4) - 0.95).abs() < 1e-5);
-    assert!(sim::bot_weapon_aim_dot_threshold(8) > 0.98);
+    // Skill-tiered aim-cone dot thresholds match OG AICallback_*_Fire_Check*.
+    assert!((sim::bot_weapon_aim_dot_threshold(6, 0) - 0.65).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(0, 0) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(1, 0) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(2, 4) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(2, 5) - 0.85).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(7, 0) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(3, 0) - 0.85).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(5, 3) - 0.85).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(5, 4) - 0.75).abs() < 1e-5);
+    assert!((sim::bot_weapon_aim_dot_threshold(4, 0) - 0.95).abs() < 1e-5);
+    assert!(sim::bot_weapon_aim_dot_threshold(8, 0) > 0.98);
 
     // Turn-rate clamp wraps cleanly into (-180, 180] and caps per-step rotation.
     assert!((sim::bot_turn_toward_yaw(170.0, -170.0, 32.0) - (-170.0)).abs() < 1e-4);

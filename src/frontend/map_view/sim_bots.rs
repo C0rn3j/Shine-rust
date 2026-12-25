@@ -72,55 +72,87 @@ fn write_ai_trace_line(line: &str) {
     crate::frontend::log_line(line);
 }
 
+/// Returns the bitmask of owned non-pistol weapons with sufficient ammo (`1..=8`),
+/// mirroring OG `GetEntityUsableWeaponsMask` (`0x100c0c80:28`).
+/// Supersonic (`8`) shares cell ammo slot `6` and requires `ammo[6] > sonic_shot_size`.
+pub(super) fn bot_usable_weapons_mask(bot: &BotActor, sonic_shot_size: i32) -> u32 {
+    let mut mask = 0u32;
+    for w in 1..9usize {
+        let has_ammo = if w == 8 {
+            bot.ammo[6] > sonic_shot_size
+        } else {
+            bot.ammo[w] > 0
+        };
+        if bot.owned_weapons[w] && has_ammo {
+            mask |= 1u32 << w;
+        }
+    }
+    mask
+}
+
 /// Computes the next bot fire cooldown matching OG `ShineEng.dll` `AICallback_*_Fire_Check*`
 /// (`0x100af630`–`0x100b6360`) and `CheckBotWeaponFireConditions` (`0x100af3b0`).
 ///
-/// For Machinegun (`1`), Hyperblaster (`6`), and Elektra (`7`), the visible-target branches
-/// of `AICallback_*_Fire_Check_1` fire continuously with no burst/pause gate (burst/pause
-/// applies only on the LOS-lost suppressive-fire branch).
+/// Weapon animation interval and skill delay run in parallel (`max`, not `+`).
+/// Burst/pause applies for `skill < 9` on MG/Elektra tier-0 visible and LOS-lost branches,
+/// and on Hyperblaster LOS-lost branches.
 pub(super) fn bot_weapon_fire_cooldown(
     weapon_idx: usize,
     skill: u8,
     wdef_interval: f32,
     rifle_delay: f32,
+    fire_variant: u8,
+    visible: bool,
     burst_elapsed: &mut f32,
     pause_remaining: &mut f32,
 ) -> f32 {
     let skill = skill.min(9);
     let skill_delay = f32::from(9 - skill);
+    let use_burst_pause = skill < 9
+        && ((matches!(weapon_idx, 1 | 7) && (fire_variant == 0 || !visible))
+            || (weapon_idx == 6 && !visible));
     match weapon_idx {
-        // Pistol (`0x100b5b60`): `(9 - skill) * 0.22s`.
-        0 => wdef_interval + skill_delay * 0.22,
-        // Machinegun (`AICallback_MACHINEGUN_Fire_Check_1` `0x100afa60` visible branch) and
-        // Elektra (`AICallback_ELEKTRA_Fire_Check_1` `0x100b6360` visible branch):
-        // continuous fire while aligned; burst/pause applies only on the LOS-lost branch.
-        1 | 7 => {
-            *burst_elapsed = 0.0;
-            *pause_remaining = 0.0;
-            if weapon_idx == 7 { 0.1 } else { wdef_interval }
+        // Pistol (`0x100b5b60`): parallel `max(wdef_interval, (9 - skill) * 0.22s)`.
+        0 => wdef_interval.max(skill_delay * 0.22),
+        // Machinegun (`0x100af630`/`0x100afa60`), Hyperblaster (`0x100b0e60`/`0x100b1370`),
+        // and Elektra (`0x100b5f30`/`0x100b6360`).
+        1 | 6 | 7 => {
+            if use_burst_pause {
+                *burst_elapsed += wdef_interval;
+                let burst_limit = 1.5 + f32::from(skill) * 0.2;
+                if *burst_elapsed >= burst_limit {
+                    *burst_elapsed = 0.0;
+                    *pause_remaining = skill_delay * 0.2;
+                }
+            } else {
+                *burst_elapsed = 0.0;
+                *pause_remaining = 0.0;
+            }
+            wdef_interval
         }
-        // Shotgun (`0x100b0050` / `0x100b0410`): `(9 - skill) * 0.20s`.
-        2 => wdef_interval.max(0.35) + skill_delay * 0.20,
+        // Shotgun (`0x100b0050` / `0x100b0410`): parallel `max(wdef_interval, 0.35, (9 - skill) * 0.20s)`.
+        2 => wdef_interval.max(0.35).max(skill_delay * 0.20),
         // Grenade launcher (`0x100b2440` / `0x100b2720`) / Rocket launcher (`0x100b2da0` / `0x100b30a0`)
-        // / Supersonic (`0x100b5840`): `(9 - skill) * 0.35s`.
-        3 | 5 | 8 => wdef_interval + skill_delay * 0.35,
-        // Rifle (`0x100b07c0` / `0x100b0aa0`): `(9 - skill) * 0.20s`.
-        4 => wdef_interval.max(rifle_delay) + skill_delay * 0.20,
-        // Hyperblaster (`0x100b0e60` / `0x100b1370`): continuous fire while target is visible.
-        6 => wdef_interval,
-        _ => wdef_interval.max(0.35) + skill_delay * 0.20,
+        // / Supersonic (`0x100b5840`): parallel `max(wdef_interval, (9 - skill) * 0.35s)`.
+        // Preserves RL skill-0 cooldown fix (no bypass at `skill == 0`).
+        3 | 5 | 8 => wdef_interval.max(skill_delay * 0.35),
+        // Rifle (`0x100b07c0` / `0x100b0aa0`): parallel `max(wdef_interval, rifle_delay, (9 - skill) * 0.20s)`.
+        4 => wdef_interval.max(rifle_delay).max(skill_delay * 0.20),
+        _ => wdef_interval.max(0.35).max(skill_delay * 0.20),
     }
 }
 
 /// Returns the minimum `dot(forward, dir_to_target)` required before a bot pulls the trigger,
 /// matching OG `ShineEng.dll` `AICallback_*_Fire_Check*` (`0x100af630`–`0x100b6360`).
-pub(super) fn bot_weapon_aim_dot_threshold(weapon_idx: usize) -> f32 {
+pub(super) fn bot_weapon_aim_dot_threshold(weapon_idx: usize, skill: u8) -> f32 {
     match weapon_idx {
-        6 => 0.65,                         // Hyperblaster (`0x100b0e60` / `0x100b1370`)
-        0 | 1 | 7 => 0.75,                 // Pistol, Machinegun, Elektra
-        2 | 3 | 5 => 0.85,                 // Shotgun (`0x100b0410`), Grenade launcher, Rocket launcher
-        4 => 0.95,                         // Sniper rifle (`0x100b07c0` / `0x100b0aa0`)
-        8 => 10.0_f32.to_radians().cos(),  // Supersonic (`0x100b5840`: < 10 deg error)
+        6 => 0.65,                                   // Hyperblaster (`0x100b0e60` / `0x100b1370`)
+        0 | 1 | 7 => 0.75,                           // Pistol, Machinegun, Elektra
+        2 => if skill <= 4 { 0.75 } else { 0.85 },   // Shotgun (`0x100b0050` vs `0x100b0410`)
+        3 => 0.85,                                   // Grenade launcher (`0x100b2440` / `0x100b2720`)
+        5 => if skill <= 3 { 0.85 } else { 0.75 },   // Rocket launcher (`0x100b2da0` vs `0x100b3840`)
+        4 => 0.95,                                   // Sniper rifle (`0x100b07c0` / `0x100b0aa0`)
+        8 => 10.0_f32.to_radians().cos(),            // Supersonic (`0x100b5840`: Euclidean angle < 10 deg)
         _ => 0.75,
     }
 }
@@ -138,8 +170,8 @@ pub(super) fn bot_turn_toward_yaw(current_yaw: f32, target_yaw: f32, max_step_de
     result
 }
 
-/// Predicts a projectile target position matching OG `PredictBotProjectileTargetPos` (`0x100af1b0`),
-/// `AICallback_GLAUNCHER_Fire_Check_1` (`0x100b2720`), and `AICallback_RLAUNCHER_Fire_Check_1` (`0x100b30a0`).
+/// Predicts a 3D projectile target world position matching OG `PredictBotProjectileTargetPos`
+/// (`0x100af1b0`), `HB_0/1/2`, `GL_0/1`, and `RL_0/1/2/3`.
 pub(super) fn predict_bot_projectile_aim(
     start: [f32; 3],
     target_eye: [f32; 3],
@@ -147,107 +179,111 @@ pub(super) fn predict_bot_projectile_aim(
     target_on_ground: bool,
     ground_vel: [f32; 3],
     weapon_idx: usize,
+    fire_variant: u8,
     projectile_speed: f32,
     gravity: f32,
     seed: u32,
 ) -> [f32; 3] {
-    let mut rng = seed ^ 0xa511_e9b3;
     let delta = [
         target_eye[0] - start[0],
         target_eye[1] - start[1],
         target_eye[2] - start[2],
     ];
     let dist = len3(delta);
-    if dist < 1e-4 {
-        return [1.0, 0.0, 0.0];
+    // No lead on Supersonic (`8`), HB_0, GL_0, or RL_0.
+    if dist < 1e-4 || weapon_idx == 8 || fire_variant == 0 {
+        return target_eye;
     }
-    let (lead_speed, jitter_min, z_bias) = match weapon_idx {
-        3 => ((projectile_speed * 0.7).max(1.0), 0.92, 0.0),
-        5 => (projectile_speed.max(1.0), 0.90, -10.0),
-        _ => (projectile_speed.max(1.0), 1.0, 0.0),
+    let mut rng = seed ^ 0xa511_e9b3;
+    let (lead_speed, jitter_min, z_bias, use_full_predict) = match (weapon_idx, fire_variant) {
+        (3, 1) => ((projectile_speed * 0.7).max(1.0), 0.92, 0.0, true),
+        (5, 1) => (projectile_speed.max(1.0), 0.90, -10.0, false),
+        (5, 2 | 3) => (projectile_speed.max(1.0), 0.92, 0.0, true),
+        (6, 1) => (projectile_speed.max(1.0), 0.92, 0.0, false),
+        (6, 2) => (projectile_speed.max(1.0), 0.92, 0.0, true),
+        _ => (projectile_speed.max(1.0), 1.0, 0.0, false),
     };
     let jitter = jitter_min + (1.0 - jitter_min) * lcg_unit_f32(&mut rng);
     let t = (dist / lead_speed) * jitter;
-    let (vx, vy, vz) = if target_on_ground {
-        (target_vel[0] + ground_vel[0], target_vel[1] + ground_vel[1], target_vel[2] + ground_vel[2])
+    let (vx, vy, vz, lat_x, lat_y) = if !use_full_predict {
+        // Linear `vel * t` (`HB_1` `0x100b1370`, `RL_1` `0x100b30a0`).
+        (target_vel[0], target_vel[1], target_vel[2], 0.0, 0.0)
     } else {
-        (target_vel[0], target_vel[1], target_vel[2] - gravity * t * 0.5)
+        let (vx, vy, vz) = if target_on_ground {
+            (
+                target_vel[0] + ground_vel[0],
+                target_vel[1] + ground_vel[1],
+                target_vel[2] + ground_vel[2],
+            )
+        } else {
+            (target_vel[0], target_vel[1], target_vel[2] - gravity * t * 0.5)
+        };
+        // Lateral perpendicular jitter matching `PredictBotProjectileTargetPos` (`0x100af1b0`).
+        let v_xy = vx.hypot(vy);
+        let (lx, ly) = if v_xy > 1e-3 {
+            let lat = 320.0 * t * (lcg_unit_f32(&mut rng) - 0.5) * 0.1;
+            (lat * (vy / v_xy), lat * (-vx / v_xy))
+        } else {
+            (0.0, 0.0)
+        };
+        (vx, vy, vz, lx, ly)
     };
-    // Lateral perpendicular jitter matching `PredictBotProjectileTargetPos` (`0x100af1b0`):
-    // `(on_ground ? max_speed : max_air_speed) * t * (rand01 - 0.5) * 0.1` along `(vy, -vx) / |v_xy|`.
-    let v_xy = vx.hypot(vy);
-    let (lat_x, lat_y) = if v_xy > 1e-3 {
-        let max_spd = if target_on_ground { 320.0 } else { 320.0 };
-        let lat = max_spd * t * (lcg_unit_f32(&mut rng) - 0.5) * 0.1;
-        (lat * (vy / v_xy), lat * (-vx / v_xy))
-    } else {
-        (0.0, 0.0)
-    };
-    let pred = [
-        target_eye[0] + vx * t + lat_x - start[0],
-        target_eye[1] + vy * t + lat_y - start[1],
-        target_eye[2] + vz * t + z_bias - start[2],
-    ];
-    let len = len3(pred).max(1e-6);
-    [pred[0] / len, pred[1] / len, pred[2] / len]
+    [
+        target_eye[0] + vx * t + lat_x,
+        target_eye[1] + vy * t + lat_y,
+        target_eye[2] + vz * t + z_bias,
+    ]
 }
 
 /// Resolves the lead aim point matching OG `AICallback_HYPERBLASTER_Fire_Check_1/2`
-/// (`0x100b1370`/`0x100b1b40`) and `AICallback_RLAUNCHER_Fire_Check_2/3` (`0x100b3840`/`0x100b40c0`).
+/// (`0x100b1370`/`0x100b1b40`), `AICallback_GLAUNCHER_Fire_Check_1` (`0x100b2720`),
+/// and `AICallback_RLAUNCHER_Fire_Check_1/2/3` (`0x100b30a0`/`0x100b3840`/`0x100b40c0`).
 ///
-/// - When `clamp_target_move` is true (rockets), clamps `predicted_pos` against world collision
-///   along `target_pos -> predicted_pos` (`0x100b3840` line 93).
-/// - Traces `start -> predicted_pos`; if clear (or hit within `48.0u` of `predicted_pos`),
-///   returns `predicted_pos`.
-/// - Otherwise tries midpoint `0.5 * (predicted_pos + target_pos)`.
-/// - Otherwise falls back to direct `target_pos`.
+/// - When `clamp_target_move` is true (`GL_1`, `HB_2`, `RL_2`, `RL_3`), clamps `predicted_pos`
+///   against world collision along `target_pos -> predicted_pos`.
+/// - `hit_tolerance` is `0.0` (exact clear trace only) for `HB_1/2`, `GL_1`, `RL_1/2`,
+///   and `missile_radius * 0.7 + 8.0` for `RL_3` (`0x100b40c0:224`).
 pub(super) fn resolve_projectile_lead_aim_point(
     start: [f32; 3],
     target_pos: [f32; 3],
     mut predicted_pos: [f32; 3],
     clamp_target_move: bool,
+    hit_tolerance: f32,
     mut trace_hit: impl FnMut([f32; 3], [f32; 3]) -> Option<[f32; 3]>,
 ) -> [f32; 3] {
     let within = |a: [f32; 3], b: [f32; 3], r: f32| {
         let dx = a[0] - b[0];
         let dy = a[1] - b[1];
         let dz = a[2] - b[2];
-        dx * dx + dy * dy + dz * dz <= r * r
+        dx.abs() <= r && dy.abs() <= r && dz.abs() <= r && dx * dx + dy * dy + dz * dz <= r * r
     };
     if clamp_target_move
         && let Some(hit) = trace_hit(target_pos, predicted_pos)
     {
         predicted_pos = hit;
     }
-    if match trace_hit(start, predicted_pos) {
-        None => true,
-        Some(hit) => within(hit, predicted_pos, 48.0),
-    } {
-        return predicted_pos;
+    match trace_hit(start, predicted_pos) {
+        None => return predicted_pos,
+        Some(hit) if hit_tolerance > 0.0 && within(hit, predicted_pos, hit_tolerance) => return hit,
+        Some(_) => {}
     }
     let mid = [
         0.5 * (predicted_pos[0] + target_pos[0]),
         0.5 * (predicted_pos[1] + target_pos[1]),
         0.5 * (predicted_pos[2] + target_pos[2]),
     ];
-    if match trace_hit(start, mid) {
-        None => true,
-        Some(hit) => within(hit, mid, 48.0),
-    } {
-        return mid;
+    match trace_hit(start, mid) {
+        None => return mid,
+        Some(hit) if hit_tolerance > 0.0 && within(hit, mid, hit_tolerance) => return hit,
+        Some(_) => {}
     }
     target_pos
 }
 
-/// Returns `true` when firing a rocket from `start` along `dir` is unsafe (on ladder or a solid
-/// wall lies closer than `120.0u` while the target is farther than `140.0u`), matching
-/// `AICallback_RLAUNCHER_Fire_Check_3` (`0x100b40c0`).
-pub(super) fn rocket_fire_blocked_for_safety(
-    on_ladder: bool,
-    target_dist: f32,
-    wall_hit_within_120: bool,
-) -> bool {
-    on_ladder || (target_dist > 140.0 && wall_hit_within_120)
+/// Returns `true` when firing a rocket is unsafe on the LOS-lost branch (`FL_ONLADDER`),
+/// matching `AICallback_RLAUNCHER_Fire_Check_3` (`0x100b40c0:653`).
+pub(super) fn rocket_fire_blocked_for_safety(on_ladder: bool, los_lost: bool) -> bool {
+    on_ladder && los_lost
 }
 
 /// Maps native `PickupKind` to the OG `EvaluateBotItemGoalScore` (`0x100c0d20`) item ID.
@@ -723,9 +759,7 @@ impl LoadedMap {
                 }
                 for (i, b) in bots.iter().enumerate() {
                     if snapshot[i].2.as_deref() == Some(&team_bytes[..]) {
-                        let usable = (1..b.owned_weapons.len()).any(|w| {
-                            b.owned_weapons[w] && if w == 8 { b.ammo[6] > 0 } else { b.ammo[w] > 0 }
-                        });
+                        let usable = bot_usable_weapons_mask(b, rules.sonic_shot_size) != 0;
                         dom_actors.push(crate::engine::bot_logic::DomActorSnapshot {
                             id: i + 1,
                             team: team_num,
@@ -914,6 +948,21 @@ impl LoadedMap {
                     bot.underwater_sound_timer = 0.0;
                     bot.step_sound_cooldown = 0.0;
                     bot.bob_cycle = 0.0;
+                    bot.active_pickup_target = None;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
+                    bot.find_item_think_timer = 0.0;
+                    bot.walk_timeout = 0.0;
+                    bot.combat_target = None;
+                    bot.combat_target_elapsed = 0.0;
+                    bot.fighting_pros_target = None;
+                    let say_bank = std::mem::take(&mut bot.ai.say_bank);
+                    bot.ai = crate::frontend::map_view::types::BotAiRuntimeState {
+                        say_bank,
+                        spawn_time: self.rotator_time,
+                        ..Default::default()
+                    };
                     surface_sounds.push(("misc/spawn.wav", bot.feet));
                 }
                 continue;
@@ -1083,6 +1132,13 @@ impl LoadedMap {
                     })
             };
             bot.combat_target_elapsed = (bot.combat_target_elapsed + dt).min(10.0);
+            let player_targeting_me = player_health > 0.0
+                && player_aim.is_some_and(|(_, target)| target == Some(index));
+            let player_target_entity: Option<Option<usize>> = if player_health > 0.0 {
+                player_aim.and_then(|(_, target)| target.map(Some))
+            } else {
+                None
+            };
             let visible_enemies: Vec<(Option<usize>, [f32; 3], f32)> = candidates
                 .into_iter()
                 .filter_map(|(id, feet)| {
@@ -1090,7 +1146,6 @@ impl LoadedMap {
                     let delta: [f32; 3] = std::array::from_fn(|i| target[i] - start[i]);
                     let dist = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
                     if dist <= 1.0
-                        || dist >= 1600.0
                         || self.trace_ray(start, delta.map(|v| v / dist), dist).is_some()
                     {
                         return None;
@@ -1110,7 +1165,7 @@ impl LoadedMap {
                 let epos = [start[0] + edelta[0], start[1] + edelta[1], start[2] + edelta[2]];
                 let (ehp, e_tgt) = match eid {
                     Some(oidx) => (snapshot_combat[oidx].0 as f32, snapshot_combat[oidx].1),
-                    None => (player_health, None),
+                    None => (player_health, player_target_entity),
                 };
                 let st = bot.ai.enemy_states.entry(eid).or_default();
                 st.last_seen_pos = epos;
@@ -1170,7 +1225,7 @@ impl LoadedMap {
                                 let (ehp, etgt, efrags) = snapshot_combat[oidx];
                                 (etgt == Some(Some(index)), ehp as f32, efrags as i32, false)
                             }
-                            None => (false, player_health, 0, true),
+                            None => (player_targeting_me, player_health, 0, true),
                         };
                         if let Some((curr_id, curr_delta, curr_d)) = curr_entry
                             && cand.0 != curr_id
@@ -1190,7 +1245,7 @@ impl LoadedMap {
                                     let (_, etgt, efrags) = snapshot_combat[oidx];
                                     (etgt == Some(Some(index)), efrags as i32)
                                 }
-                                None => (false, 0),
+                                None => (player_targeting_me, 0),
                             };
                             let curr_d2 = curr_d * curr_d;
                             let cand_d2 = cand.2 * cand.2;
@@ -1398,8 +1453,7 @@ impl LoadedMap {
                                         .hypot(bot.feet[1] - own_stand[1])
                                         .hypot(bot.feet[2] - own_stand[2]);
                                     if ctf_ref.assault {
-                                        let unarmed = !(1..bot.owned_weapons.len())
-                                            .any(|w| bot.owned_weapons[w] && bot.ammo[w] > 0);
+                                        let unarmed = bot_usable_weapons_mask(bot, rules.sonic_shot_size) == 0;
                                         s += crate::engine::bot_logic::ass_base_defender_enemy_score_delta(
                                             1, d_enemy_stand, d_bot, same_c, adj_c, enemy_carries_own, unarmed,
                                         );
@@ -1479,6 +1533,31 @@ impl LoadedMap {
                 bot.last_enemy_pos = Some([start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]]);
                 bot.last_enemy_lost_time = 0.0;
                 let horizontal = delta[0].hypot(delta[1]);
+                let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                    .and_then(|s| s.parse::<u8>().ok())
+                    .or(bot.ideal_profile.base_skill_override)
+                    .unwrap_or(0)
+                    .min(9);
+                let eval_combat = crate::engine::bot_logic::evaluate_bot_combat_weapons_and_profiles(
+                    &crate::engine::bot_logic::CombatWeaponEvalInput {
+                        persona: bot.ideal_profile.fighting_check_proc,
+                        health: bot.health as f32,
+                        distance: target_dist,
+                        dz_bot_minus_enemy: -delta[2],
+                        visible: true,
+                        active_weapon: bot.active_weapon,
+                        owned_weapons: bot.owned_weapons,
+                        ammo: bot.ammo,
+                        skill,
+                        gravity: self.gravity,
+                        sonic_shot_size: rules.sonic_shot_size,
+                        pistol_hspread: rules.pistol_hspread,
+                        pistol_vspread: rules.pistol_vspread,
+                        shotgun_hspread: rules.shotgun_hspread,
+                        shotgun_vspread: rules.shotgun_vspread,
+                        max_lead_dist: 4000.0,
+                    },
+                );
                 if horizontal > 1.0 {
                     let target_yaw = delta[1].atan2(delta[0]).to_degrees();
                     // `UpdateBotMovementAndAimControls` (`0x100ce580`): clamp yaw turn rate (`32 deg` / 30Hz tick).
@@ -1496,8 +1575,7 @@ impl LoadedMap {
                             let cur_dist = (p.origin[0] - bot.feet[0])
                                 .hypot(p.origin[1] - bot.feet[1])
                                 .hypot(p.origin[2] - bot.feet[2]);
-                            let has_usable_weapon = (1..bot.owned_weapons.len())
-                                .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
+                            let has_usable_weapon = bot_usable_weapons_mask(bot, rules.sonic_shot_size) != 0;
                             let eval_input = crate::engine::bot_logic::BotItemEvalInput {
                                 health: bot.health as f32,
                                 armor: bot.armor,
@@ -1508,6 +1586,7 @@ impl LoadedMap {
                                 item_staleness: 0.0,
                                 enemy_unseen_time: 0.0,
                                 hurt_damage: 0.0,
+                                sonic_shot_size: rules.sonic_shot_size,
                             };
                             let cur_goal_score = bot
                                 .ideal_profile
@@ -1553,15 +1632,9 @@ impl LoadedMap {
                             }
                         }
                     }
-                    let skill_for_combat = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                        .and_then(|s| s.parse::<u8>().ok())
-                        .or(bot.ideal_profile.base_skill_override)
-                        .unwrap_or(0)
-                        .min(9);
+                    let skill_for_combat = skill;
                     {
-                        let usable_mask = (1..=8u32)
-                            .filter(|&w| bot.owned_weapons[w as usize] && bot.ammo[w as usize] > 0)
-                            .fold(0u32, |m, w| m | (1 << w));
+                        let usable_mask = bot_usable_weapons_mask(bot, rules.sonic_shot_size);
                         let enemy_hp = target_id
                             .and_then(|id| snapshot_combat.get(id))
                             .map_or(player_health, |c| c.0 as f32);
@@ -1580,26 +1653,6 @@ impl LoadedMap {
                             combat_move_penalty += submode_bias;
                         }
                     }
-                    let eval_combat = crate::engine::bot_logic::evaluate_bot_combat_weapons_and_profiles(
-                        &crate::engine::bot_logic::CombatWeaponEvalInput {
-                            persona: bot.ideal_profile.fighting_check_proc,
-                            health: bot.health as f32,
-                            distance: target_dist,
-                            dz_bot_minus_enemy: -delta[2],
-                            visible: true,
-                            active_weapon: bot.active_weapon,
-                            owned_weapons: bot.owned_weapons,
-                            ammo: bot.ammo,
-                            skill: skill_for_combat,
-                            gravity: self.gravity,
-                            sonic_shot_size: rules.sonic_shot_size,
-                            pistol_hspread: rules.pistol_hspread,
-                            pistol_vspread: rules.pistol_vspread,
-                            shotgun_hspread: rules.shotgun_hspread,
-                            shotgun_vspread: rules.shotgun_vspread,
-                            max_lead_dist: 4000.0,
-                        },
-                    );
                     if bot.ai.combat_submode.is_none()
                         || !crate::engine::bot_logic::check_combat_submode_valid(
                             bot.ai.combat_submode.unwrap(),
@@ -1807,35 +1860,41 @@ impl LoadedMap {
                         }
                     }
                 }
-                let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                    .and_then(|s| s.parse::<u8>().ok())
-                    .or(bot.ideal_profile.base_skill_override)
-                    .unwrap_or(0)
-                    .min(9);
-                let mut weapon_idx = bot.select_combat_weapon_with_elevation(target_dist, delta[2]);
-                if matches!(weapon_idx, 3 | 5) && target_dist > 1e-4 {
-                    let aim_dir = delta.map(|v| v / target_dist);
-                    let min_clear = if weapon_idx == 3 { rules.grenade_radius } else { rules.missile_radius };
-                    if self.trace_ray(start, aim_dir, min_clear).is_some() {
-                        weapon_idx = 0;
-                    }
-                }
+                let weapon_idx = eval_combat.selected_weapon;
+                let target_pitch = if horizontal > 1.0 {
+                    (-delta[2].atan2(horizontal).to_degrees()).clamp(-75.0, 75.0)
+                } else {
+                    0.0
+                };
                 let facing_dot = if horizontal > 1.0 {
                     let yaw_rad = bot.yaw.to_radians();
                     (yaw_rad.cos() * delta[0] + yaw_rad.sin() * delta[1]) / horizontal
                 } else {
                     1.0
                 };
-                let aim_aligned = facing_dot > bot_weapon_aim_dot_threshold(weapon_idx);
+                let aim_aligned = if weapon_idx == 8 {
+                    // Exact OG `AICallback_SUPERSONIC_Fire_Check` (`0x100b5840:55-90`):
+                    // Euclidean pitch/yaw angle error magnitude < 10.0 degrees.
+                    let target_yaw = if horizontal > 1.0 {
+                        delta[1].atan2(delta[0]).to_degrees()
+                    } else {
+                        bot.yaw
+                    };
+                    let mut dyaw = target_yaw - bot.yaw;
+                    while dyaw > 180.0 { dyaw -= 360.0; }
+                    while dyaw <= -180.0 { dyaw += 360.0; }
+                    let mut dpitch = target_pitch - bot.aim_pitch;
+                    while dpitch > 180.0 { dpitch -= 360.0; }
+                    while dpitch <= -180.0 { dpitch += 360.0; }
+                    dpitch.hypot(dyaw) < 10.0
+                } else {
+                    facing_dot > bot_weapon_aim_dot_threshold(weapon_idx, skill)
+                };
                 // OG `ClientSelectWeaponAnimationForMovement` (`0x100110f0`) &
                 // `ClientUpdateWaistAndTorsoAim` (`0x10010270`): keep aiming stance and
                 // track target pitch on Waist/Neck while facing/engaging target.
                 bot.aiming = facing_dot > 0.25 || bot.fire_animation_remaining > 0.0;
-                bot.aim_pitch = if horizontal > 1.0 {
-                    (-delta[2].atan2(horizontal).to_degrees()).clamp(-75.0, 75.0)
-                } else {
-                    0.0
-                };
+                bot.aim_pitch = target_pitch;
                 if aim_aligned && bot.fire_cooldown <= 0.0 && bot.fire_pause_remaining <= 0.0 {
                     let wdef = WEAPONS[weapon_idx];
                     let ammo_slot = if weapon_idx == 8 { 6 } else { weapon_idx };
@@ -1845,6 +1904,7 @@ impl LoadedMap {
                         ^ ((index as u32).wrapping_mul(0x45d9_f3b))
                         ^ ((next_ammo as u32).wrapping_mul(0x9e37_79b9))
                         ^ (shots.len() as u32);
+                    let fire_variant = bot.ideal_profile.weapon_fire_variant(weapon_idx, skill);
                     let base_dir = if wdef.is_projectile && target_dist > 1e-4 {
                         let (tvel, ton_ground) = target_id
                             .map(|tid| snapshot_vel[tid])
@@ -1855,13 +1915,14 @@ impl LoadedMap {
                             start[1] + delta[1] + jitter[1],
                             start[2] + delta[2] + jitter[2],
                         ];
-                        // Weapon-specific aim Z-offsets (`PISTOL`, `MG`, `SG`, `RIFLE`, `RL`, `HB`).
-                        let fire_variant = bot.ideal_profile.weapon_fire_variant(weapon_idx, skill);
-                        if weapon_idx == 5 && fire_variant >= 2 && target_dist > 128.0 {
-                            target_eye[2] -= 10.0;
-                        } else if weapon_idx == 6 && target_dist < 160.0 {
+                        // Weapon-specific aim Z-offsets (`HB`, `RL_2`, `RL_3` `C_EnemyPredict` blend).
+                        if weapon_idx == 6 && target_dist < 160.0 {
                             target_eye[2] -= 6.0;
-                        } else if weapon_idx == 5 && fire_variant == 3 && ton_ground && target_dist / wdef.projectile_speed.max(1.0) > 0.4 {
+                        } else if weapon_idx == 5
+                            && fire_variant == 3
+                            && ton_ground
+                            && target_dist / wdef.projectile_speed.max(1.0) > 0.4
+                        {
                             let pred_pt = crate::engine::bot_logic::predict_enemy_position(
                                 &self.bot_patrol_graph,
                                 target_eye,
@@ -1873,6 +1934,13 @@ impl LoadedMap {
                             for c in 0..3 {
                                 target_eye[c] = 0.5 * (target_eye[c] + pred_pt[c]);
                             }
+                        } else if weapon_idx == 5
+                            && fire_variant == 2
+                            && ton_ground
+                            && target_dist < 512.0
+                            && delta[2] > 64.0
+                        {
+                            target_eye[2] += 10.0;
                         }
                         let ground_vel = if ton_ground {
                             target_id
@@ -1881,29 +1949,37 @@ impl LoadedMap {
                         } else {
                             [0.0; 3]
                         };
-                        let raw_pred_dir = predict_bot_projectile_aim(
+                        let predicted_pos = predict_bot_projectile_aim(
                             start,
                             target_eye,
                             tvel,
                             ton_ground,
                             ground_vel,
                             weapon_idx,
+                            fire_variant,
                             wdef.projectile_speed,
                             self.gravity,
                             shot_seed,
                         );
-                        if weapon_idx == 5 || weapon_idx == 6 {
-                            let lead_dist = (target_dist / wdef.projectile_speed.max(1.0)) * wdef.projectile_speed;
-                            let predicted_pos = [
-                                start[0] + raw_pred_dir[0] * lead_dist,
-                                start[1] + raw_pred_dir[1] * lead_dist,
-                                start[2] + raw_pred_dir[2] * lead_dist,
-                            ];
-                            let resolved = resolve_projectile_lead_aim_point(
+                        let resolved = if matches!(
+                            (weapon_idx, fire_variant),
+                            (3, 1) | (6, 1 | 2) | (5, 1 | 2 | 3)
+                        ) {
+                            let clamp_target_move = matches!(
+                                (weapon_idx, fire_variant),
+                                (3, 1) | (6, 2) | (5, 2 | 3)
+                            );
+                            let hit_tolerance = if (weapon_idx, fire_variant) == (5, 3) {
+                                rules.missile_radius * 0.7 + 8.0
+                            } else {
+                                0.0
+                            };
+                            resolve_projectile_lead_aim_point(
                                 start,
                                 target_eye,
                                 predicted_pos,
-                                weapon_idx == 5,
+                                clamp_target_move,
+                                hit_tolerance,
                                 |a, b| {
                                     let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
                                     let dist = len3(d);
@@ -1913,27 +1989,19 @@ impl LoadedMap {
                                         self.trace_ray(a, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
                                     }
                                 },
-                            );
-                            let rd = [resolved[0] - start[0], resolved[1] - start[1], resolved[2] - start[2]];
-                            let rl = len3(rd).max(1e-6);
-                            [rd[0] / rl, rd[1] / rl, rd[2] / rl]
+                            )
                         } else {
-                            raw_pred_dir
-                        }
+                            predicted_pos
+                        };
+                        let rd = [resolved[0] - start[0], resolved[1] - start[1], resolved[2] - start[2]];
+                        let rl = len3(rd).max(1e-6);
+                        [rd[0] / rl, rd[1] / rl, rd[2] / rl]
                     } else if target_dist > 1e-4 {
                         delta.map(|v| v / target_dist)
                     } else {
                         [bot.yaw.to_radians().cos(), bot.yaw.to_radians().sin(), 0.0]
                     };
                     let spread_dir = bot_apply_og_aim_and_spread(base_dir, weapon_idx, skill, rules, shot_seed);
-                    // Exact OG `AICallback_RLAUNCHER_Fire_Check_3` (`0x100b40c0`): refuse to fire
-                    // rockets from a ladder or directly into a wall closer than self-splash radius.
-                    let rocket_blocked = weapon_idx == 5
-                        && rocket_fire_blocked_for_safety(
-                            self.player_on_ladder(bot.feet),
-                            target_dist,
-                            self.trace_ray(start, spread_dir, 120.0).is_some(),
-                        );
                     // `CheckOrRequestBotWeapon` (`0x100af500`): if switching weapons,
                     // start switch animation/sound and return without firing the same tick.
                     if bot.active_weapon != weapon_idx {
@@ -1941,7 +2009,7 @@ impl LoadedMap {
                         bot.switch_animation_remaining = 0.35;
                         bot.active_weapon = weapon_idx;
                         bot.fire_cooldown = bot.fire_cooldown.max(0.1);
-                    } else if !rocket_blocked {
+                    } else {
                     let _fire_variant = bot.ideal_profile.weapon_fire_variant(weapon_idx, skill);
                     if ammo_cost > 0 {
                         bot.ammo[ammo_slot] = next_ammo;
@@ -2018,6 +2086,8 @@ impl LoadedMap {
                         skill,
                         wdef.fire_interval,
                         rules.rifle_delay,
+                        fire_variant,
+                        true,
                         &mut bot.fire_burst_elapsed,
                         &mut bot.fire_pause_remaining,
                     );
@@ -2041,18 +2111,28 @@ impl LoadedMap {
                     }
                 }
             } else {
-                bot.fire_burst_elapsed = 0.0;
-                // Post-LOS suppression (`AICallback_RLAUNCHER_Fire_Check_1` `0x100b30a0`: 0.6s;
-                // `AICallback_HYPERBLASTER_Fire_Check` `0x100b0e60`: 0.3s).
+                // Exact OG post-LOS suppression durations (`0x100afa60`, `0x100b0e60`..`0x100b6360`).
                 bot.last_enemy_lost_time += dt;
-                let max_suppress = match bot.active_weapon {
-                    5 => 0.6,
-                    6 => 0.3,
+                let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                    .and_then(|s| s.parse::<u8>().ok())
+                    .or(bot.ideal_profile.base_skill_override)
+                    .unwrap_or(0)
+                    .min(9);
+                let widx = bot.active_weapon;
+                let fire_variant = bot.ideal_profile.weapon_fire_variant(widx, skill);
+                let max_suppress = match (widx, fire_variant) {
+                    (1, 1) | (7, 1) => 0.5,
+                    (6, 0) => 0.3,
+                    (6, 1 | 2) => 0.6,
+                    (5, 1) => 0.6,
+                    (5, 2) => 1.5,
+                    (5, 3) => if bot.ammo[5] >= 3 { 32.0 } else { 3.0 },
                     _ => 0.0,
                 };
                 if max_suppress > 0.0 && bot.last_enemy_lost_time <= max_suppress {
                     bot.aiming = true;
                 } else {
+                    bot.fire_burst_elapsed = 0.0;
                     bot.aiming = bot.fire_animation_remaining > 0.0;
                     if !bot.aiming {
                         bot.aim_pitch *= 1.0 - (dt * 6.0).min(1.0);
@@ -2061,7 +2141,10 @@ impl LoadedMap {
                         }
                     }
                 }
+                let rocket_ladder_blocked = widx == 5
+                    && rocket_fire_blocked_for_safety(self.player_on_ladder(bot.feet), true);
                 if max_suppress > 0.0
+                    && !rocket_ladder_blocked
                     && bot.last_enemy_lost_time <= max_suppress
                     && bot.fire_cooldown <= 0.0
                     && bot.fire_pause_remaining <= 0.0
@@ -2069,27 +2152,41 @@ impl LoadedMap {
                 {
                     let delta = [lpos[0] - start[0], lpos[1] - start[1], lpos[2] - start[2]];
                     let dist = len3(delta);
-                    let widx = bot.active_weapon;
                     let wdef = WEAPONS[widx];
-                    if dist > 48.0 && dist < 1200.0 && bot.ammo[widx] >= wdef.ammo_per_shot {
+                    let ammo_slot = if widx == 8 { 6 } else { widx };
+                    let ammo_cost = if widx == 8 { rules.sonic_shot_size } else { wdef.ammo_per_shot };
+                    if dist > 48.0 && dist < 1200.0 && bot.ammo[ammo_slot] >= ammo_cost {
                         let target_yaw = delta[1].atan2(delta[0]).to_degrees();
                         let max_turn = (32.0 * (dt * 30.0).max(0.5)).min(180.0);
                         bot.yaw = bot_turn_toward_yaw(bot.yaw, target_yaw, max_turn);
                         let dir = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
                         let now_sec = self.last_time.get();
-                        bot.ammo[widx] = (bot.ammo[widx] - wdef.ammo_per_shot).max(0);
-                        // Suppressive fire uses a straight, non-bouncing shot.
-                        let mut shot = Projectile::from_motion(
-                            widx, start, dir.map(|x| x * wdef.projectile_speed), now_sec, Some(index),
-                        );
-                        shot.bounce = false;
-                        projectiles.push(shot);
+                        bot.ammo[ammo_slot] = (bot.ammo[ammo_slot] - ammo_cost.max(0)).max(0);
+                        if wdef.is_projectile {
+                            // Suppressive projectile fire uses a straight, non-bouncing shot.
+                            let mut shot = Projectile::from_motion(
+                                widx, start, dir.map(|x| x * wdef.projectile_speed), now_sec, Some(index),
+                            );
+                            shot.bounce = false;
+                            projectiles.push(shot);
+                        } else {
+                            // Hitscan suppression (`MG_1` / `ELEKTRA_1`): never spawn a zero-speed Projectile.
+                            let max_dist = hitscan_max_distance(widx, rules);
+                            let base_damage = 6 + i32::from(skill) / 3;
+                            let weapon_damage = (rules.damages[widx] / 3).max(base_damage);
+                            let damage = if bot.boomer_timer > 0.0 { weapon_damage * 4 } else { weapon_damage };
+                            if let Some((bidx, d, pos)) = self.trace_breakable_ray(start, dir, max_dist) {
+                                let (scaled, _) = hitscan_damage_and_knockback(widx, d, damage, 0, rules);
+                                breakable_damage.push((bidx, pos, dir, if scaled == 0 { 0.1 } else { scaled as f32 }));
+                            } else if let Some((bidx, d, _)) = self.trace_button_ray(start, dir, max_dist) {
+                                let (scaled, _) = hitscan_damage_and_knockback(widx, d, damage, 0, rules);
+                                button_damage.push((bidx, if scaled == 0 { 0.1 } else { scaled as f32 }));
+                            }
+                        }
                         shots.push((start, widx));
                         shot_yaws.push(bot.yaw);
-                        let skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                            .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
                         bot.fire_cooldown = bot_weapon_fire_cooldown(
-                            widx, skill, wdef.fire_interval, rules.rifle_delay,
+                            widx, skill, wdef.fire_interval, rules.rifle_delay, fire_variant, false,
                             &mut bot.fire_burst_elapsed, &mut bot.fire_pause_remaining,
                         );
                         bot.fire_animation_remaining = 0.132;
@@ -2100,7 +2197,7 @@ impl LoadedMap {
                             bot.hyperblaster_stop_timer = Some(0.25);
                         }
                     }
-                } else if bot.last_enemy_lost_time > 1.0 {
+                } else if bot.last_enemy_lost_time > max_suppress.max(1.0) {
                     bot.last_enemy_pos = None;
                 }
             }
@@ -2125,8 +2222,7 @@ impl LoadedMap {
                 // - When both flags are carried (`CTF_Carrier_Check` `0x10094650`), the carrier also
                 //   opportunistically grabs pickups within `400 + 100*unarmed + 2*(100-hp)`.
                 // Exact OG `GetEntityUsableWeaponsMask` (`0x100c0c80`): non-pistol weapon with ammo > 0.
-                let has_usable_weapon = (1..bot.owned_weapons.len())
-                    .any(|i| bot.owned_weapons[i] && bot.ammo[i] > 0);
+                let has_usable_weapon = bot_usable_weapons_mask(bot, rules.sonic_shot_size) != 0;
                 let unarmed = !has_usable_weapon;
                 // Refresh per-bot 256-node / 32-hop BFS cache (`RefreshBotVisibleWaypoints` `0x100e2610`).
                 if !self.bot_patrol_graph.is_empty() {
@@ -2186,6 +2282,7 @@ impl LoadedMap {
                                     item_staleness: 0.0,
                                     enemy_unseen_time: 0.0,
                                     hurt_damage: 0.0,
+                                    sonic_shot_size: rules.sonic_shot_size,
                                 };
                                 let still_wanted = match b
                                     .ideal_profile
@@ -2390,6 +2487,7 @@ impl LoadedMap {
                                 item_staleness: (now_time - last_visited).max(0.0),
                                 enemy_unseen_time: 0.0,
                                 hurt_damage: hurt_damage.unwrap_or(0) as f32,
+                                sonic_shot_size: rules.sonic_shot_size,
                             };
                             let (dfp_mario, dscore_mario) =
                                 if b.ideal_profile.base_get_item_proc == crate::engine::bot_logic::BotItemPersona::Mario
@@ -2617,9 +2715,7 @@ impl LoadedMap {
                             };
                             let dom_def_delta = if team_game && !self.dom_points.is_empty() {
                                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
-                                let usable_mask = (1..=8u32)
-                                    .filter(|&w| b.owned_weapons[w as usize] && b.ammo[w as usize] > 0)
-                                    .fold(0u32, |m, w| m | (1 << w));
+                                let usable_mask = bot_usable_weapons_mask(b, rules.sonic_shot_size);
                                 let nearest_owned_dist = if dom_is_points_defender {
                                     self.dom_points
                                         .iter()
@@ -3587,51 +3683,6 @@ impl LoadedMap {
                 }
             }
             if !nav_handled && !self.bot_patrol_graph.is_empty() {
-                let mut walk_sentence_score = 1.0
-                    + crate::engine::bot_logic::find_item_walk_sibling_score(
-                        (15.0 - bot.walk_timeout).max(0.0),
-                    );
-                if bot.active_pickup_target.is_some() {
-                    walk_sentence_score += crate::engine::bot_logic::take_item_walk_score_delta(
-                        bot.ideal_profile.take_item_proc,
-                        0.0,
-                    );
-                }
-                if selected.is_some() {
-                    walk_sentence_score += crate::engine::bot_logic::fighting_walk_score_delta(
-                        bot.ideal_profile.fighting_proc,
-                    );
-                }
-                if let Some((ctf_ref, (team, role, own_stand))) = ctf.zip(bot_ctf_role_info) {
-                    let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
-                    let carrying = matches!(
-                        ctf_ref.flags[enemy_idx],
-                        crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1
-                    );
-                    walk_sentence_score += if ctf_ref.assault {
-                        crate::engine::bot_logic::ass_main_walk_score_delta(carrying, 0)
-                    } else {
-                        crate::engine::bot_logic::ctf_main_walk_score_delta(carrying, 0)
-                    };
-                    if role == crate::engine::ctf::CtfRole::Carrier {
-                        walk_sentence_score += crate::engine::bot_logic::ctf_carrier_walk_score_delta(
-                            bot.ai.carrier_stuck_count,
-                        );
-                    } else if role == crate::engine::ctf::CtfRole::BaseDefender {
-                        let d_stand = (bot.feet[0] - own_stand[0])
-                            .hypot(bot.feet[1] - own_stand[1])
-                            .hypot(bot.feet[2] - own_stand[2]);
-                        walk_sentence_score +=
-                            crate::engine::bot_logic::ctf_base_defender_walk_score_delta(d_stand);
-                    }
-                }
-                if walk_sentence_score <= 0.0 {
-                    nav_handled = true;
-                    bot.patrol_target = None;
-                    bot.active_nav_path.clear();
-                    bot.nav_path_cursor = 0;
-                    bot.nav_path_target = None;
-                } else {
                 nav_handled = true;
                 // Exact OG `AICallback_Walk_GetTargetsFild` (`0x100bb610`) +
                 // `AICallback_S_Walk` (`0x100c5be0`, 15.0s timeout).
@@ -3864,6 +3915,11 @@ impl LoadedMap {
                         bot.active_nav_path = path;
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
+                        crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
+                            &self.bot_patrol_graph,
+                            &mut bot.active_nav_path,
+                            bot.nav_path_cursor,
+                        );
                     }
                 }
                 // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
@@ -3876,8 +3932,8 @@ impl LoadedMap {
                     while safe_limit + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[safe_limit];
                         let next_wp = bot.active_nav_path[safe_limit + 1];
-                        if (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
-                            && (next_wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
+                        if (wp[2] - bot.feet[2]).abs() < 64.0
+                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
                         {
                             safe_limit += 1;
                         } else {
@@ -3887,7 +3943,7 @@ impl LoadedMap {
                     for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                         let wp = bot.active_nav_path[j];
                         let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                        if d_xy <= 256.0 && (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0 {
+                        if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
                             let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
                             let dist = len3(d);
                             if dist <= 1.0
@@ -3934,7 +3990,6 @@ impl LoadedMap {
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
-                }
                 }
             }
             if !nav_handled && !self.bot_spawns.is_empty() {

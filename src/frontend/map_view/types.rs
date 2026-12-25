@@ -3756,6 +3756,16 @@ impl BotActor {
     /// 3-profile weapon scoring mirroring `EvaluateBotFightingWeaponScores` (`0x100b9760`)
     /// and `SelectBotFightingWeapon` (`0x100bbd70`). Fixes the OG Elektra typo (`7` instead of `6`).
     pub fn select_combat_weapon_with_elevation(&self, distance: f32, dz: f32) -> usize {
+        self.select_combat_weapon_with_rules(distance, dz, 100)
+    }
+
+    /// 3-profile weapon scoring with configurable `w_sonic_shot_size`.
+    pub fn select_combat_weapon_with_rules(
+        &self,
+        distance: f32,
+        dz: f32,
+        sonic_shot_size: i32,
+    ) -> usize {
         let d = distance.max(0.0);
         let z_ratio = if d > 1e-4 { dz / d } else { 0.0 };
         let hp = self.health as f32;
@@ -3767,7 +3777,7 @@ impl BotActor {
             if hp <= 50.0 {
                 base_low = 20.0;
             } else {
-                base_close = hp;
+                base_close = ((hp - 50.0) * 10.0 + 70.0) as i32 as f32;
             }
         } else if d < 1024.0 {
             base_long = 10.0;
@@ -3816,23 +3826,24 @@ impl BotActor {
             consider(2, l, c, lo);
         }
         // Supersonic (8, shares ammo[6])
-        if self.owned_weapons[8] && self.ammo[6] >= 100 {
-            let ammo = self.ammo[6] as f32;
-            let mut l = if ammo > 200.0 { 30.0 } else { 20.0 };
+        let sonic_sz = sonic_shot_size.max(1) as f32;
+        let sonic_cells = self.ammo[6] as f32;
+        if self.owned_weapons[8] && sonic_cells > sonic_sz {
+            let mut l = if sonic_cells > sonic_sz * 2.0 { 30.0 } else { 20.0 };
             if d < 512.0 { l -= 30.0; }
             if d > 512.0 { l += 30.0; }
             if d > 1024.0 { l += 30.0; }
             if d > 2048.0 { l += 30.0; }
-            let mut lo = if ammo > 200.0 { 35.0 } else { 25.0 };
-            if ammo > 300.0 { lo += 10.0; }
+            let mut lo = if sonic_cells > sonic_sz * 2.0 { 35.0 } else { 25.0 };
+            if sonic_cells > sonic_sz * 3.0 { lo += 10.0; }
             if d < 256.0 { lo -= 20.0; }
             if d > 256.0 { lo += 30.0; }
             if d > 512.0 { lo += 30.0; }
             if d > 1024.0 { lo += 30.0; }
             consider(8, l, f32::NEG_INFINITY, lo);
         }
-        // Rocket Launcher (5): skip point-blank (< 150u) to avoid self-damage when pistol is available.
-        if self.owned_weapons[5] && self.ammo[5] > 0 && d >= 150.0 {
+        // Rocket Launcher (5)
+        if self.owned_weapons[5] && self.ammo[5] > 0 {
             let ammo = self.ammo[5];
             let mut z = 0.0f32;
             if z_ratio > 0.0 { z += 10.0; }
@@ -3909,9 +3920,9 @@ impl BotActor {
             consider(7, l + d.min(2000.0) * 0.04, c, lo);
         }
 
-        let (mut best_w, mut best_s) = (wep1, s1);
-        if s2 > best_s { best_w = wep2; best_s = s2; }
-        if s3 > best_s { best_w = wep3; }
+        let (mut best_w, mut win_s) = (wep2, base_close);
+        if win_s < base_long { best_w = wep1; win_s = base_long; }
+        if win_s < base_low { best_w = wep3; }
         best_w
     }
 

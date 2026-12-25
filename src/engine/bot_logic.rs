@@ -1385,6 +1385,8 @@ pub struct BotItemEvalInput {
     pub enemy_unseen_time: f32,
     /// Active `trigger_hurt` damage if linked refpoint is inside a hurt volume (`> 0`).
     pub hurt_damage: f32,
+    /// Configured `w_sonic_shot_size` (`ammo[6]` cells required to fire Supersonic `8`).
+    pub sonic_shot_size: i32,
 }
 
 /// Exact OG `CheckEntityNeedsItemOrAmmo` (`0x100b7260`).
@@ -1665,7 +1667,7 @@ pub fn evaluate_bot_item_goal_mario(item_id: u32, s: &BotItemEvalInput) -> Optio
     let unarmed = !s.has_usable_weapon;
     let ow = &s.owned_weapons;
     let a = &s.ammo;
-    let usable = |i: usize| ow[i] && a[i] > 0;
+    let usable = |i: usize| ow[i] && if i == 8 { a[6] > s.sonic_shot_size } else { a[i] > 0 };
     let mut score = match item_id {
         0 => {
             if !s.has_medipack {
@@ -1889,7 +1891,7 @@ pub fn evaluate_bot_item_goal_gregor(item_id: u32, s: &BotItemEvalInput) -> Opti
     let unarmed = !s.has_usable_weapon;
     let ow = &s.owned_weapons;
     let a = &s.ammo;
-    let usable = |i: usize| ow[i] && a[i] > 0;
+    let usable = |i: usize| ow[i] && if i == 8 { a[6] > s.sonic_shot_size } else { a[i] > 0 };
     let mut score = match item_id {
         0 => {
             if !s.has_medipack {
@@ -1931,7 +1933,7 @@ pub fn evaluate_bot_item_goal_gregor(item_id: u32, s: &BotItemEvalInput) -> Opti
             if ow[3] { base * 1.5 + if unarmed { 120.0 } else { 0.0 } } else { base * 0.4 }
         }
         9 => {
-            let base = if a[6] < 1 { 500.0 } else { ((200 - a[6]) * 6) as f32 };
+            let base = if a[6] < s.sonic_shot_size { 500.0 } else { ((200 - a[6]) * 6) as f32 };
             if ow[6] || ow[8] { base * 5.2 + if unarmed { 720.0 } else { 0.0 } } else { base * 0.65 }
         }
         10 => {
@@ -1959,7 +1961,7 @@ pub fn evaluate_bot_item_goal_gregor(item_id: u32, s: &BotItemEvalInput) -> Opti
             let mut v = if unarmed { 2600.0 } else { 0.0 };
             if usable(8) { v += 400.0; }
             if ow[8] {
-                v + if a[6] < 1 { 800.0 } else { ((200 - a[6]) * 2) as f32 }
+                v + if a[6] < s.sonic_shot_size { 800.0 } else { ((200 - a[6]) * 2) as f32 }
             } else {
                 v + 780.0 + s.enemy_unseen_time.clamp(0.0, 70.0) * 100.0
             }
@@ -2198,7 +2200,7 @@ pub fn evaluate_enemy_threat_power(
     ammo: &[i32; 9],
 ) -> f32 {
     let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
-    let has = |idx: usize| idx < 9 && owned_weapons[idx] && ammo[idx] > 0;
+    let has = |idx: usize| idx < 9 && owned_weapons[idx] && if idx == 8 { ammo[6] > 0 } else { ammo[idx] > 0 };
     let mut power = 100.0;
     // MG (1, mask 0x02)
     if has(1) {
@@ -2234,7 +2236,7 @@ pub fn evaluate_enemy_threat_power(
         power += (ammo[7].min(30) * 4) as f32;
     }
     // Extra (8, mask 0x100)
-    if owned_weapons[8] {
+    if has(8) {
         power += 100.0;
     }
     // Active-weapon bonus matching `0x100c11e0`.
@@ -2246,7 +2248,7 @@ pub fn evaluate_enemy_threat_power(
         5 if has(5) => 120.0,
         6 if has(6) => 100.0,
         7 if has(7) => 250.0,
-        8 if owned_weapons[8] => 100.0,
+        8 if has(8) => 100.0,
         _ => 0.0,
     };
     power + active_bonus
@@ -5958,6 +5960,7 @@ mod tests {
             item_staleness: 1.5,
             enemy_unseen_time: 0.0,
             hurt_damage: 0.0,
+            sonic_shot_size: 100,
         };
         // Full health: `CheckEntityNeedsItemOrAmmo` returns false -> None (-100.0 penalty).
         assert_eq!(evaluate_bot_item_goal_baster(2, &s), None);
@@ -6120,6 +6123,12 @@ mod tests {
         am[5] = 12;
         let p_rl = evaluate_enemy_threat_power([0.0, 0.0, 0.0], 5, &ow, &am);
         assert!((p_rl - (100.0 + 96.0 + 120.0)).abs() < 1e-3);
+        let mut ow_s = [false; 9];
+        let mut am_s = [0i32; 9];
+        ow_s[8] = true;
+        assert!((evaluate_enemy_threat_power([0.0, 0.0, 0.0], 8, &ow_s, &am_s) - 100.0).abs() < 1e-3);
+        am_s[6] = 1;
+        assert!((evaluate_enemy_threat_power([0.0, 0.0, 0.0], 8, &ow_s, &am_s) - 300.0).abs() < 1e-3);
         let td = fighting_enemy_threat_power_delta(100.0, 200.0, 1.0);
         assert!((td - 60.0).abs() < 1e-3);
         // `UpdateBotMovementAndAimControls` (`0x100ce580`) turn clamp.
