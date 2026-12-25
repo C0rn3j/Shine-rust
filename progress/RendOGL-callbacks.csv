@@ -2197,9 +2197,9 @@ va,rva,source,label,table,offset,target,function,thunk
 20094f84,94f84,aligned-word,,20094f74,16,20058bd0,OGLRenderer::SelectRendererFontIndex,False
 20094f88,94f88,aligned-word,,20094f74,20,20058bf0,GetRendererFontIndex,False
 20094f8c,94f8c,aligned-word,,20094f74,24,20058c00,OGLRenderer::GetSelectedRendererFontSlot,False
-20094f90,94f90,aligned-word,,20094f74,28,20058c20,GetFontGlyphSizeByCharacterCode,False
-20094f94,94f94,aligned-word,,20094f74,32,20058c70,GetFontGlyphWidthByCharacterCode,False
-20094f98,94f98,aligned-word,,20094f74,36,20058ca0,GetFontGlyphHeightByCharacterCode,False
+20094f90,94f90,aligned-word,,20094f74,28,20058c20,OGLRenderer::GetFontGlyphSizeByCharacterCode,False
+20094f94,94f94,aligned-word,,20094f74,32,20058c70,OGLRenderer::GetFontGlyphWidthByCharacterCode,False
+20094f98,94f98,aligned-word,,20094f74,36,20058ca0,OGLRenderer::GetFontGlyphHeightByCharacterCode,False
 20094f9c,94f9c,aligned-word,,20094f74,40,20058dc0,OGLRenderer::DeleteRendererCoreBase,False
 20094fa0,94fa0,aligned-word,,20094f74,44,2008b832,MSVCRT.DLL::_purecall,True
 20094fa4,94fa4,aligned-word,,20094f74,48,2008b832,MSVCRT.DLL::_purecall,True
@@ -2284,9 +2284,9 @@ va,rva,source,label,table,offset,target,function,thunk
 200950e0,950e0,aligned-word,,200950d0,16,20058bd0,OGLRenderer::SelectRendererFontIndex,False
 200950e4,950e4,aligned-word,,200950d0,20,20058bf0,GetRendererFontIndex,False
 200950e8,950e8,aligned-word,,200950d0,24,20058c00,OGLRenderer::GetSelectedRendererFontSlot,False
-200950ec,950ec,aligned-word,,200950d0,28,20058c20,GetFontGlyphSizeByCharacterCode,False
-200950f0,950f0,aligned-word,,200950d0,32,20058c70,GetFontGlyphWidthByCharacterCode,False
-200950f4,950f4,aligned-word,,200950d0,36,20058ca0,GetFontGlyphHeightByCharacterCode,False
+200950ec,950ec,aligned-word,,200950d0,28,20058c20,OGLRenderer::GetFontGlyphSizeByCharacterCode,False
+200950f0,950f0,aligned-word,,200950d0,32,20058c70,OGLRenderer::GetFontGlyphWidthByCharacterCode,False
+200950f4,950f4,aligned-word,,200950d0,36,20058ca0,OGLRenderer::GetFontGlyphHeightByCharacterCode,False
 200950f8,950f8,aligned-word,,200950d0,40,20055590,OGLRenderer::DeleteRendererCore,False
 200950fc,950fc,aligned-word,,200950d0,44,2007b0d0,OGLRenderer::InitializeRendererWithDriverFallback,False
 20095100,95100,aligned-word,,200950d0,48,2007b050,OGLRenderer::HandleFullscreenActivationChange,False
@@ -2399,7 +2399,7 @@ va,rva,source,label,table,offset,target,function,thunk
 20095798,95798,aligned-word,g_sDdsImageVtable,20095798,0,20089cd0,OGLImage::DeleteDdsImage,False
 2009579c,9579c,aligned-word,g_sGifImageVtable,2009579c,0,2008a8a0,OGLImage::DestroyGifImage,False
 200957a0,957a0,aligned-word,g_sPngImageVtable,200957a0,0,2008abf0,OGLPngImage::DeletePngImage,False
-200957a8,957a8,pointer,vftable,200957a8,0,2008b600,DeleteMsvcTypeInfo,False
+200957a8,957a8,pointer,vftable,200957a8,0,2008b600,type_info::DeleteMsvcTypeInfo,False
 200957b8,957b8,aligned-word,,,,2008b719,MsvcArrayConstructionUnwindHandler,False
 200957c8,957c8,aligned-word,,,,2008b799,MsvcArrayDestructionUnwindHandler,False
 200957d4,957d4,aligned-word,,,,2008b7ed,,

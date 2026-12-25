@@ -25,16 +25,16 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,145 | 618 |
+| RE priority `review` | 2,145 | 603 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions (real / import thunks) | **0** / 28 | **0** / 35 |
 | `structure-access` | 104 | 47 |
 | `placeholder-field` | **0** | **0** |
 | `pointer-stride` | **0** | **0** |
-| `untyped-this` | 511 | 28 |
+| `untyped-this` | 511 | 23 |
 | `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
-| `generic-parameter` | 933 | 418 |
+| `generic-parameter` | 933 | 378 |
 | Unnamed `FUN_*` / `thunk_FUN_*` | **0** | **0** |
 | `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
@@ -150,8 +150,8 @@ Do not spend turns trying to "fix" these:
 ## Open Backlog
 
 ### 1. Remaining Ghidra Type & Signature Coverage
-- [ ] Clear remaining `untyped-this` (`511` `ShineEng`, `28` `RendOGL`) and
-  `generic-parameter` (`933` `ShineEng`, `418` `RendOGL`) findings in batches.
+- [ ] Clear remaining `untyped-this` (`511` `ShineEng`, `23` `RendOGL`) and
+  `generic-parameter` (`933` `ShineEng`, `378` `RendOGL`) findings in batches.
 - [ ] Define structs for remaining `ShineClassHierarchyNode` classes that
   currently lack custom vtables or verified factory `operator new` sizes.
 - [ ] Remaining non-vtable raw `+0x0` placeholders (`EngineInlineModel`,

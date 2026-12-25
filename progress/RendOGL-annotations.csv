@@ -713,11 +713,6 @@ generic-parameter,20004810,param_1
 generic-parameter,20004830,param_1
 generic-parameter,200059f0,param_1
 generic-parameter,20005a10,param_1
-generic-parameter,20006d70,param_1
-generic-parameter,20006d70,param_2
-generic-parameter,20006d70,param_3
-generic-parameter,20006d70,param_4
-generic-parameter,20006d70,param_5
 generic-parameter,20007250,param_1
 generic-parameter,20007350,param_1
 generic-parameter,20007350,param_2
@@ -729,8 +724,6 @@ generic-parameter,2000b692,param_1
 generic-parameter,2000b692,param_2
 generic-parameter,2000c130,param_1
 generic-parameter,2000c150,param_1
-generic-parameter,2000d2c0,param_1
-generic-parameter,2000d2c0,param_2
 generic-parameter,2000e1f0,param_1
 generic-parameter,2000e2d0,param_1
 generic-parameter,2000e2d0,param_2
@@ -745,14 +738,6 @@ generic-parameter,200186e0,param_2
 generic-parameter,20018e30,param_1
 generic-parameter,200194e0,param_1
 generic-parameter,2001ac40,param_1
-generic-parameter,2001c690,param_1
-generic-parameter,2001c690,param_2
-generic-parameter,2001c690,param_3
-generic-parameter,2001c690,param_4
-generic-parameter,2001c690,param_5
-generic-parameter,2001c690,param_6
-generic-parameter,2001c690,param_7
-generic-parameter,2001c690,param_8
 generic-parameter,2001c740,param_1
 generic-parameter,2001c740,param_2
 generic-parameter,2001ca50,param_1
@@ -881,25 +866,6 @@ generic-parameter,2004c4f0,param_1
 generic-parameter,2004c4f0,param_2
 generic-parameter,2004ca00,param_1
 generic-parameter,200521a0,param_1
-generic-parameter,20053360,param_1
-generic-parameter,20053360,param_2
-generic-parameter,20053360,param_3
-generic-parameter,200533d0,param_1
-generic-parameter,200533d0,param_2
-generic-parameter,200533d0,param_3
-generic-parameter,20053440,param_1
-generic-parameter,20053440,param_2
-generic-parameter,20053440,param_3
-generic-parameter,200534c0,param_1
-generic-parameter,20053660,param_1
-generic-parameter,20053660,param_2
-generic-parameter,200536e0,param_1
-generic-parameter,200536e0,param_2
-generic-parameter,200537d0,param_1
-generic-parameter,200537d0,param_2
-generic-parameter,200537d0,param_3
-generic-parameter,20053850,param_1
-generic-parameter,200538b0,param_1
 generic-parameter,20053d00,param_1
 generic-parameter,20053e10,param_2
 generic-parameter,20053e60,param_1
@@ -934,11 +900,6 @@ generic-parameter,200580b0,param_1
 generic-parameter,200580b0,param_2
 generic-parameter,20058600,param_1
 generic-parameter,20058bf0,param_1
-generic-parameter,20058c20,param_1
-generic-parameter,20058c20,param_2
-generic-parameter,20058c20,param_3
-generic-parameter,20058c70,param_1
-generic-parameter,20058ca0,param_1
 generic-parameter,20058cd0,param_1
 generic-parameter,20058dc0,param_1
 generic-parameter,20058de0,param_1
@@ -1097,7 +1058,6 @@ generic-parameter,2008b420,param_1
 generic-parameter,2008b5e0,param_2
 generic-parameter,2008b5e0,param_3
 generic-parameter,2008b5e0,param_4
-generic-parameter,2008b600,param_1
 generic-parameter,2008b668,param_1
 generic-parameter,2008b680,param_1
 generic-parameter,2008b8e3,param_1
@@ -2418,7 +2378,6 @@ untyped-this,2000c610,"int __thiscall ReturnOneEffectorSlot(void * this, int arg
 untyped-this,2000c620,"float __thiscall ReturnOneFloatEffectorSlot(void * this, int arg1)"
 untyped-this,2000c630,"int __thiscall ReturnNegOneEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5)"
 untyped-this,2000c640,"int __thiscall ReturnNegOneEffectorSlotB(void * this, int arg1, int arg2, int arg3, int arg4)"
-untyped-this,2000d2c0,"bool __thiscall CullMeshModelAgainstFrustum(void * this, int param_1, int param_2)"
 untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)"
 untyped-this,20013eb0,"int __thiscall FindBoneMaterialIndexByName(void * this, char * material_name)"
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
@@ -2428,9 +2387,5 @@ untyped-this,20023f50,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void
 untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int param_1, int param_2)"
 untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
 untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
-untyped-this,20058c20,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)"
-untyped-this,20058c70,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)"
-untyped-this,20058ca0,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
-untyped-this,2008b600,"type_info * __thiscall DeleteMsvcTypeInfo(void * this, byte param_1)"

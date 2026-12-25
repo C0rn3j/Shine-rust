@@ -559,9 +559,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 20094f74,g_sOGLRendererBaseVtable,16,20094f84,94f84,20058bd0,OGLRenderer::SelectRendererFontIndex,"void __thiscall SelectRendererFontIndex(OGLRenderer * this, int font_index)",False
 20094f74,g_sOGLRendererBaseVtable,20,20094f88,94f88,20058bf0,GetRendererFontIndex,int __fastcall GetRendererFontIndex(int param_1),False
 20094f74,g_sOGLRendererBaseVtable,24,20094f8c,94f8c,20058c00,OGLRenderer::GetSelectedRendererFontSlot,int __thiscall GetSelectedRendererFontSlot(OGLRenderer * this),False
-20094f74,g_sOGLRendererBaseVtable,28,20094f90,94f90,20058c20,GetFontGlyphSizeByCharacterCode,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)",False
-20094f74,g_sOGLRendererBaseVtable,32,20094f94,94f94,20058c70,GetFontGlyphWidthByCharacterCode,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)",False
-20094f74,g_sOGLRendererBaseVtable,36,20094f98,94f98,20058ca0,GetFontGlyphHeightByCharacterCode,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)",False
+20094f74,g_sOGLRendererBaseVtable,28,20094f90,94f90,20058c20,OGLRenderer::GetFontGlyphSizeByCharacterCode,"void __thiscall GetFontGlyphSizeByCharacterCode(OGLRenderer * this, int char_code, int * width_out, int * height_out)",False
+20094f74,g_sOGLRendererBaseVtable,32,20094f94,94f94,20058c70,OGLRenderer::GetFontGlyphWidthByCharacterCode,"int __thiscall GetFontGlyphWidthByCharacterCode(OGLRenderer * this, int char_code)",False
+20094f74,g_sOGLRendererBaseVtable,36,20094f98,94f98,20058ca0,OGLRenderer::GetFontGlyphHeightByCharacterCode,"int __thiscall GetFontGlyphHeightByCharacterCode(OGLRenderer * this, int char_code)",False
 20094f74,g_sOGLRendererBaseVtable,40,20094f9c,94f9c,20058dc0,OGLRenderer::DeleteRendererCoreBase,"void * __thiscall DeleteRendererCoreBase(OGLRenderer * this, byte param_1)",False
 20094f74,g_sOGLRendererBaseVtable,44,20094fa0,94fa0,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
 20094f74,g_sOGLRendererBaseVtable,48,20094fa4,94fa4,2008b832,MSVCRT.DLL::_purecall,undefined _purecall(),True
@@ -646,9 +646,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 200950d0,g_sOGLRendererVtable,16,200950e0,950e0,20058bd0,OGLRenderer::SelectRendererFontIndex,"void __thiscall SelectRendererFontIndex(OGLRenderer * this, int font_index)",False
 200950d0,g_sOGLRendererVtable,20,200950e4,950e4,20058bf0,GetRendererFontIndex,int __fastcall GetRendererFontIndex(int param_1),False
 200950d0,g_sOGLRendererVtable,24,200950e8,950e8,20058c00,OGLRenderer::GetSelectedRendererFontSlot,int __thiscall GetSelectedRendererFontSlot(OGLRenderer * this),False
-200950d0,g_sOGLRendererVtable,28,200950ec,950ec,20058c20,GetFontGlyphSizeByCharacterCode,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)",False
-200950d0,g_sOGLRendererVtable,32,200950f0,950f0,20058c70,GetFontGlyphWidthByCharacterCode,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)",False
-200950d0,g_sOGLRendererVtable,36,200950f4,950f4,20058ca0,GetFontGlyphHeightByCharacterCode,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)",False
+200950d0,g_sOGLRendererVtable,28,200950ec,950ec,20058c20,OGLRenderer::GetFontGlyphSizeByCharacterCode,"void __thiscall GetFontGlyphSizeByCharacterCode(OGLRenderer * this, int char_code, int * width_out, int * height_out)",False
+200950d0,g_sOGLRendererVtable,32,200950f0,950f0,20058c70,OGLRenderer::GetFontGlyphWidthByCharacterCode,"int __thiscall GetFontGlyphWidthByCharacterCode(OGLRenderer * this, int char_code)",False
+200950d0,g_sOGLRendererVtable,36,200950f4,950f4,20058ca0,OGLRenderer::GetFontGlyphHeightByCharacterCode,"int __thiscall GetFontGlyphHeightByCharacterCode(OGLRenderer * this, int char_code)",False
 200950d0,g_sOGLRendererVtable,40,200950f8,950f8,20055590,OGLRenderer::DeleteRendererCore,"void * __thiscall DeleteRendererCore(OGLRenderer * this, byte param_1)",False
 200950d0,g_sOGLRendererVtable,44,200950fc,950fc,2007b0d0,OGLRenderer::InitializeRendererWithDriverFallback,"int __thiscall InitializeRendererWithDriverFallback(OGLRenderer * this, char * param_1)",False
 200950d0,g_sOGLRendererVtable,48,20095100,95100,2007b050,OGLRenderer::HandleFullscreenActivationChange,"int __thiscall HandleFullscreenActivationChange(OGLRenderer * this, int param_1)",False
@@ -761,4 +761,4 @@ table,name,offset,va,rva,target,function,signature,thunk
 20095798,g_sDdsImageVtable,0,20095798,95798,20089cd0,OGLImage::DeleteDdsImage,"void * __thiscall DeleteDdsImage(OGLImage * this, byte param_1)",False
 2009579c,g_sGifImageVtable,0,2009579c,9579c,2008a8a0,OGLImage::DestroyGifImage,"void * __thiscall DestroyGifImage(OGLImage * this, byte flags)",False
 200957a0,g_sPngImageVtable,0,200957a0,957a0,2008abf0,OGLPngImage::DeletePngImage,"void * __thiscall DeletePngImage(OGLPngImage * this, byte param_1)",False
-200957a8,type_info::vftable,0,200957a8,957a8,2008b600,DeleteMsvcTypeInfo,"type_info * __thiscall DeleteMsvcTypeInfo(void * this, byte param_1)",False
+200957a8,type_info::vftable,0,200957a8,957a8,2008b600,type_info::DeleteMsvcTypeInfo,"type_info * __thiscall DeleteMsvcTypeInfo(type_info * this, byte flags)",False
