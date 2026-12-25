@@ -118,6 +118,19 @@ fn staged_menu_shimmer() {
     assert!(shimmer > 100);
 }
 
+fn world_viewport((x, y, w, h): (i32, i32, i32, i32), percent: i32) -> (i32, i32, i32, i32) {
+    if percent >= 100 { return (x, y, w, h); }
+    let scale = |v: i32| (v * percent.clamp(30, 100) / 100 & !1).max(1);
+    let (width, height) = (scale(w), scale(h));
+    (x + (w - width) / 2, y + (h - height) / 2, width, height)
+}
+
+#[test]
+fn view_size_centers_even_world_pixels() {
+    assert_eq!(world_viewport((0, 0, 800, 600), 90), (40, 30, 720, 540));
+    assert_eq!(world_viewport((0, 0, 801, 601), 10), (280, 210, 240, 180));
+}
+
 impl Sdl3Window {
     pub fn clear_and_swap(&mut self) {
         unsafe { self.set_game_viewport(); }
@@ -405,6 +418,11 @@ impl Sdl3Window {
             let (render_fov, dmg_roll) = demo_capture::projection(render_fov, dmg_roll);
             let vp = unsafe { self.game_viewport_pixels() };
             let gamma_fbo_active = (gamma - 1.0).abs() > 1e-3 && unsafe { self.gamma_post.begin_scene(vp) };
+            let reduced = self.view_size < 100 && !self.game_session.as_ref().is_some_and(|s| s.match_result.is_some());
+            if reduced {
+                let (x, y, width, height) = world_viewport(vp, self.view_size);
+                unsafe { glViewport(x, y, width, height); }
+            }
             map.render(
                 crate::frontend::map_view::RenderCamera {
                     pos: render_cam_pos,
@@ -548,6 +566,9 @@ impl Sdl3Window {
                 glEnable(GL_BLEND);
                 glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
+                if reduced {
+                    glViewport(vp.0, vp.1, vp.2, vp.3);
+                }
                 if gamma_fbo_active {
                     self.gamma_post.end_scene_and_apply(vp, w, h, gamma);
                 } else if (gamma - 1.0).abs() > 1e-3 {

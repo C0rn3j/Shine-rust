@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **37 have no ShineNative console handler**.
-The other 57 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **32 have no ShineNative console handler**.
+The other 62 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,18 +21,16 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (37)
+### Missing functional commands (32)
 
-- [ ] Command buffer and forwarding: `ParseCommandLine`, `cmd`
+- [ ] Command forwarding: `cmd`
 - [ ] Hardware: `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Saves: `savegame`, `loadgame`
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
 - [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
 - [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `net_stats`
 - [ ] Teams: `joinmenu`, `setteam`, `observer`
-- [ ] View: `sizeup`, `sizedown`
 - [ ] Remote demo recording: `recordclient`
-- [ ] Video: `PlayIntro`, `aviplay`
 - [ ] Bots and AI diagnostics: `bot`, `bornbot`, `removebot`, `ai_botsdump`
 - [ ] Waypoint tools: `build_all_rmaps`, `buildrmap`, `loadrmap`, `savermap`, `RecalcJumpPads`, `ClearMGMFrames`
 - [ ] Memory and cache: `statmem`, `ClearCache`
@@ -62,7 +60,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   serializer restores the live `ActiveGameSession`, map objects, bot AI,
   projectiles and timers. Demo snapshots lack the state to resume simulation.
 
-### Functional names with native handlers (54)
+### Functional names with native handlers (59)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -78,12 +76,12 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [x] `god`, `notarget`, `fly`: local gameplay toggles; original multiplayer cheat restrictions remain open.
 - [x] `say`, `say_team`, `tell`, `message`, `teammessage`, `score`, `getscore`, `ping`: local UI and session data only.
 - [x] `startdemos`, `demos`: local playlist playback.
+- [x] `ParseCommandLine`, `sizeup`, `sizedown`, `PlayIntro`, `aviplay`: process arguments, world viewport and movies.
 
 Known gaps to address:
 
 - [ ] `spawn`: implement the server sign-on step. Native currently treats it as `respawn`.
 - [ ] `give`: support individual items and original cheat restrictions beyond `give all`.
-- [ ] `cd`: add bare-command help, `on`, `off`, `reset`, `remap`, `close`, `eject` and `info` from `MciCdConsoleCommand`. Define how disc operations work with file-backed music.
 - [ ] `status`, `name`, `disconnect`: cover server/client reporting, network updates and connection teardown. Native handles local state.
 
 Other handlers to verify against original behavior: `quit`, `version`,
@@ -92,6 +90,8 @@ In particular, test these in the relevant client/server modes and check demo
 interoperability.
 
 ## Scripts and aliases
+
+- `ParseCommandLine`: Replay `+command` groups from the current process arguments. A new `+` or `-` argument ends the preceding group. This runs on request.
 
 - `bind <key> "<commands>"`: Run a command sequence once per key press during
   gameplay. Accepts letters, digits, Space, Tab, Enter, arrows (`up`, `down`,
@@ -137,6 +137,8 @@ and HUD. No packets are sent and bots do not process chat.
 - `ping`: List local participants with zero network latency. This is not a network measurement.
 
 ## General & Match Commands
+- `sizeup` / `sizedown`: Increase or decrease the centered 3D viewport by 10 percentage points, leaving the HUD at full size.
+- `viewsize [percent]`: Show or set the viewport size (30–100; default 100).
 - `lev <map> [mode]`: Start a local map with `SinglePlayer` (default),
   `Deathmatch`, `Team`, `CTF`, `Domination` or `Assault` rules. Clears the
   map loop on success. Bare `lev` with a map uses single-player rules without
@@ -192,6 +194,13 @@ and HUD. No packets are sent and bots do not process chat.
 - `give all`: Grants all weapons, full ammo, and tops up health/armor to `200`.
 
 ## Demo & Audio Commands
+- `PlayIntro`: Replay `intronmg.avi` and `introhtt.avi` from the main menu.
+- `aviplay <filename> [full]`: Play a movie from `Data/Video` using the startup movie player. Native always fits the movie to the screen. Escape skips it.
+- `cd`: List music controls. `cd info` shows playback state, track and volume.
+- `cd off` / `cd on`: Stop and disable, or re-enable, track requests. Startup audio restrictions still apply.
+- `cd eject` / `cd close`: Simulate removing and reinserting the file-backed disc. Eject stops playback.
+- `cd remap [tracks ...]`: List changed mappings or map logical tracks starting at 1. `cd remap 1 4` redirects track 2 to 4. Physical audio tracks are 2–8.
+- `cd reset`: Stop playback, restore identity mappings and re-enable the virtual disc.
 - `startdemos <name> [name ...]`: Play a repeating list from `Data/Demos`. The `.sdm` extension is optional. Playback advances on normal completion.
 - `demos`: Restart the last playlist at its first entry. `stopdemo` stops the loop and retains the list. Use F1 or grave to open the console during playback.
 - `record <name> [map]`: Optionally loads a map, then records under `Data/Demos` (default extension `.sdm`).

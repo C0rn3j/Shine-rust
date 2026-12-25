@@ -193,6 +193,10 @@ pub struct Sdl3Window {
     rotation: Vec<rotation::Level>,
     rotation_index: usize,
     zoom_fov: f32,
+    view_size: i32,
+    cd_disabled: bool,
+    cd_ejected: bool,
+    cd_remap: [u8; 100],
     screenshot_pending: bool,
     active_map_textures: Vec<(u32, Vec<u8>, bool)>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
@@ -596,6 +600,10 @@ impl Sdl3Window {
                 rotation: Vec::new(),
                 rotation_index: 0,
                 zoom_fov: 22.0,
+                view_size: 100,
+                cd_disabled: false,
+                cd_ejected: false,
+                cd_remap: std::array::from_fn(|i| i as u8),
                 screenshot_pending: false,
                 active_map_textures: Vec::new(),
                 demo_player: None,
@@ -780,7 +788,13 @@ impl Sdl3Window {
     }
 
     pub(super) fn start_menu_music(&mut self) {
-        self.music.play(crate::engine::music::FIRST_TRACK, true);
+        self.play_cd_track(crate::engine::music::FIRST_TRACK, true);
+    }
+
+    fn play_cd_track(&mut self, track: u8, looping: bool) {
+        if !self.cd_disabled && !self.cd_ejected && let Some(&physical) = self.cd_remap.get(track as usize) {
+            self.music.play(physical, looping);
+        }
     }
 
     pub(super) fn update_music(&mut self) {
@@ -840,7 +854,7 @@ impl Sdl3Window {
         self.ui_drag = None;
         self.set_relative_mouse(false);
         if was_in_game {
-            self.music.play(crate::engine::music::FIRST_TRACK, true);
+            self.start_menu_music();
         }
     }
 
@@ -1244,7 +1258,7 @@ impl Sdl3Window {
                 }
                 self.set_relative_mouse(true);
                 if find_data_subdir("Music").is_some_and(|d| crate::engine::music::track_path_in_dir(&d, 3).is_some_and(|p| p.is_file())) {
-                    self.music.play(3, true);
+                    self.play_cd_track(3, true);
                 }
             }
             Err(err) => {

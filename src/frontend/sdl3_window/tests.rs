@@ -346,6 +346,25 @@ fn staged_console_commands() {
             && !line.ends_with(b"[invalid or unreadable SLV]")
     }));
     run(&mut window, "map enter");
+    run(&mut window, "aviplay no-such-movie.avi");
+    assert!(window.console_lines.last().unwrap().starts_with(b"Cannot play"));
+    run(&mut window, "PlayIntro");
+    assert!(window.console_lines.last().unwrap().starts_with(b"PlayIntro requires"));
+    run(&mut window, "cd off; cd eject; cd remap 1 4; cd info");
+    assert!(window.cd_disabled && window.cd_ejected);
+    assert_eq!(window.cd_remap[2], 4);
+    run(&mut window, "cd remap 3 invalid");
+    assert_eq!(window.cd_remap[1], 1);
+    run(&mut window, "cd on; cd close; cd reset");
+    assert!(!window.cd_disabled && !window.cd_ejected);
+    assert_eq!(window.cd_remap[2], 2);
+    run(&mut window, "sizedown");
+    assert_eq!(window.view_size, 90);
+    window.clear_and_swap();
+    assert_eq!(unsafe { glGetError() }, 0);
+    run(&mut window, "viewsize 1; sizeup");
+    assert_eq!(window.view_size, 40);
+    run(&mut window, "viewsize 100");
     run(&mut window, "pause");
     assert!(window.pause_menu_open);
     run(&mut window, "Togglemenu");

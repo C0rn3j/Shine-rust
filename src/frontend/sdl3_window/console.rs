@@ -35,6 +35,29 @@ fn console_key(name: &str) -> Option<u32> {
     })
 }
 
+fn launch_commands(args: impl Iterator<Item = String>) -> String {
+    let mut commands = Vec::<String>::new();
+    let mut active = false;
+    for arg in args {
+        if let Some(name) = arg.strip_prefix('+') {
+            active = !name.is_empty();
+            if active { commands.push(name.to_owned()); }
+        } else if arg.starts_with('-') {
+            active = false;
+        } else if active && let Some(line) = commands.last_mut() {
+            line.push(' ');
+            line.push_str(&arg);
+        }
+    }
+    commands.join("\n")
+}
+
+#[test]
+fn parse_command_line_selects_plus_commands() {
+    let args = ["-width", "800", "+lev", "enter", "Team", "+echo", "hello", "-window", "+score"];
+    assert_eq!(launch_commands(args.into_iter().map(str::to_owned)), "lev enter Team\necho hello\nscore");
+}
+
 impl ConsoleProgram {
     fn prepend(&mut self, body: &str) -> Result<(), &'static str> {
         // Keep this budget across wait boundaries, including mutually recursive scripts.
@@ -96,8 +119,10 @@ impl ConsoleItemKind {
 
 const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("alias", ConsoleItemKind::Command),
+    ("aviplay", ConsoleItemKind::Command),
     ("bind", ConsoleItemKind::Command),
     ("botcommand", ConsoleItemKind::Command),
+    ("cd", ConsoleItemKind::Command),
     ("changelevel", ConsoleItemKind::Command),
     ("clear", ConsoleItemKind::Command),
     ("cl_color", ConsoleItemKind::ArchiveCvar),
@@ -130,10 +155,12 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("noclip", ConsoleItemKind::Command),
     ("notarget", ConsoleItemKind::Command),
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
+    ("parsecommandline", ConsoleItemKind::Command),
     ("path", ConsoleItemKind::Command),
     ("pause", ConsoleItemKind::Command),
     ("ping", ConsoleItemKind::Command),
     ("playdemo", ConsoleItemKind::Command),
+    ("playintro", ConsoleItemKind::Command),
     ("pointsofvictory", ConsoleItemKind::ClientCvar),
     ("quit", ConsoleItemKind::Command),
     ("record", ConsoleItemKind::Command),
@@ -165,6 +192,8 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("say_team", ConsoleItemKind::Command),
     ("score", ConsoleItemKind::Command),
     ("screenshot", ConsoleItemKind::Command),
+    ("sizedown", ConsoleItemKind::Command),
+    ("sizeup", ConsoleItemKind::Command),
     ("startdemos", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
     ("stopdemo", ConsoleItemKind::Command),
@@ -176,6 +205,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("togglemenu", ConsoleItemKind::Command),
     ("unbind", ConsoleItemKind::Command),
     ("v_zoomfov", ConsoleItemKind::ClientCvar),
+    ("viewsize", ConsoleItemKind::ClientCvar),
     ("wait", ConsoleItemKind::Command),
     ("weapnext", ConsoleItemKind::Command),
     ("weapon", ConsoleItemKind::Command),
@@ -488,7 +518,49 @@ impl Sdl3Window {
             (rest.is_empty() || rest.starts_with(' ')).then(|| cmd[name.len()..].trim())
         };
         let verb = lower.split_ascii_whitespace().next().unwrap_or_default();
-        if matches!(verb, "say" | "say_team" | "tell" | "message" | "teammessage") {
+        if verb == "parsecommandline" {
+            let commands = launch_commands(std::env::args_os().skip(1).map(|s| s.to_string_lossy().into_owned()));
+            if let Err(message) = self.console_program.prepend(&commands) {
+                self.push_console_line(message);
+            }
+        } else if matches!(verb, "sizeup" | "sizedown" | "viewsize") {
+            let arg = cmd[verb.len()..].trim();
+            self.view_size = match verb {
+                "sizeup" => self.view_size + 10,
+                "sizedown" => self.view_size - 10,
+                _ if arg.is_empty() => self.view_size,
+                _ => match arg.parse::<i32>() {
+                    Ok(size) => size,
+                    Err(_) => {
+                        self.push_console_line("Usage: viewsize <30-100>");
+                        return;
+                    }
+                },
+            }.clamp(30, 100);
+            self.push_console_line(format!("\"viewsize\" is \"{}\"", self.view_size));
+        } else if matches!(verb, "aviplay" | "playintro") {
+            let files = if verb == "playintro" {
+                if self.active_map.is_some() {
+                    self.push_console_line("PlayIntro requires the main menu.");
+                    return;
+                }
+                vec!["intronmg.avi", "introhtt.avi"]
+            } else {
+                let name = cmd.split_whitespace().nth(1).unwrap_or("").trim_matches('"');
+                if name.is_empty() || name.contains(['/', '\\', ':']) {
+                    self.push_console_line("Usage: aviplay <filename> [full]");
+                    return;
+                }
+                vec![name]
+            };
+            for file in files {
+                match self.play_avi_movie(file) {
+                    Ok(true) => {}
+                    Ok(false) => { loop_state.quit_requested = true; break; }
+                    Err(e) => self.push_console_line(format!("Cannot play {file}: {e}")),
+                }
+            }
+        } else if matches!(verb, "say" | "say_team" | "tell" | "message" | "teammessage") {
             self.local_chat(verb, cmd[verb.len()..].trim());
         } else if matches!(verb, "score" | "getscore" | "ping") {
             self.show_scores(verb, cmd[verb.len()..].trim());
@@ -1057,6 +1129,45 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
+        } else if lower == "cd" {
+            self.push_console_line("cd on|off|reset|remap [tracks...]|close|eject|info|play <track>|loop <track>|stop|pause|resume|volume <0-1>");
+        } else if matches!(lower.as_str(), "cd on" | "cd off" | "cd eject" | "cd close" | "cd reset") {
+            match lower.as_str() {
+                "cd on" => self.cd_disabled = false,
+                "cd off" => { self.cd_disabled = true; self.music.stop(); }
+                "cd eject" => { self.cd_ejected = true; self.music.stop(); }
+                "cd close" => self.cd_ejected = false,
+                _ => {
+                    self.music.stop();
+                    self.cd_disabled = false;
+                    self.cd_ejected = false;
+                    self.cd_remap = std::array::from_fn(|i| i as u8);
+                }
+            }
+        } else if lower == "cd info" {
+            let state = if !self.music.enabled || self.cd_disabled { "disabled" }
+                else if self.cd_ejected { "ejected" } else if self.music.paused { "paused" }
+                else if self.music.current_track.is_none() { "stopped" }
+                else if self.music.looping { "looping" } else { "playing" };
+            self.push_console_line(format!("CD {state}, track {}, volume {}%",
+                self.music.current_track.unwrap_or(0), self.audio_settings.music));
+        } else if let Some(args) = cmd_arg("cd remap") {
+            if args.is_empty() {
+                let mappings: Vec<_> = self.cd_remap.iter().enumerate()
+                    .filter(|(i, v)| *i != **v as usize)
+                    .map(|(i, v)| format!("{i} -> {v}")).collect();
+                self.push_console_line(format!("CD remap: {}", mappings.join(", ")));
+            } else {
+                let mut next = self.cd_remap;
+                for (index, value) in args.split_whitespace().enumerate() {
+                    let (Some(slot), Ok(track)) = (next.get_mut(index + 1), value.parse::<u8>()) else {
+                        self.push_console_line("Usage: cd remap <up to 99 track numbers>");
+                        return;
+                    };
+                    *slot = track;
+                }
+                self.cd_remap = next;
+            }
         } else if lower == "cd stop" {
             self.music.stop();
             self.push_console_line("CD audio stopped.".to_string());
@@ -1069,9 +1180,14 @@ impl Sdl3Window {
         } else if let Some(arg) = lower.strip_prefix("cd play ").or_else(|| lower.strip_prefix("cd loop ")) {
             let looping = lower.starts_with("cd loop ");
             match arg.trim().parse::<u8>() {
-                Ok(track) if (crate::engine::music::FIRST_TRACK..=crate::engine::music::LAST_TRACK).contains(&track) => {
-                    self.music.play(track, looping);
-                    self.push_console_line(format!("Playing track {track:02} (loop={looping})."));
+                Ok(track) if self.cd_remap.get(track as usize).is_some_and(|id|
+                    (crate::engine::music::FIRST_TRACK..=crate::engine::music::LAST_TRACK).contains(id)) => {
+                    if self.cd_disabled || self.cd_ejected || !self.music.enabled {
+                        self.push_console_line("CD unavailable. Check cd info.");
+                    } else {
+                        self.play_cd_track(track, looping);
+                        self.push_console_line(format!("Requested track {:02} (loop={looping}).", self.cd_remap[track as usize]));
+                    }
                 }
                 _ => self.push_console_line(format!(
                     "Usage: cd play <{}-{}>",

@@ -581,6 +581,10 @@
       ],
       "switch": "SHINE_REPLACE_AVI_START_CLOCK"
     },
+    "0x19c30": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/mod.rs::play_avi_movie"], "notes": "Console aviplay through native movie playback."
+    },
     "0x1a080": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -989,6 +993,14 @@
         "tests/native_launch.rs"
       ],
       "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags on non-dedicated startup."
+    },
+    "0x45f70": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/render.rs::world_viewport"], "notes": "Increase viewsize ten points."
+    },
+    "0x45f90": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/render.rs::world_viewport"], "notes": "Decrease viewsize ten points."
     },
     "0x46040": {
       "implementation": "candidate",
@@ -2265,6 +2277,10 @@
       ],
       "notes": "ShineNative uses a separate bounded frontend buffer. The wait callback at 0x10123b50 sets the stop flag; native resumes at the next event poll."
     },
+    "0x123d80": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::launch_commands"], "notes": "Replay plus-prefixed process arguments through the bounded queue."
+    },
     "0x123fa0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2588,6 +2604,10 @@
       ],
       "switch": "SHINE_FOLDER_MUSIC",
       "notes": "Entry detour redirects CD track requests to the Ogg backend. Audio output and full gameplay are not yet verified."
+    },
+    "0x12c490": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Virtual CD controls and bounded track remapping over Ogg music."
     },
     "0x12c940": {
       "implementation": "candidate",
@@ -3139,6 +3159,10 @@
       "rust": ["src/frontend/sdl3_window/screenshot.rs::capture_pending_screenshot", "src/frontend/sdl3_window/screenshot.rs::save_tga"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Capture before the next console overlay; use exclusive creation for Shine00.tga through Shine99.tga in user data."
+    },
+    "0x1448c0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Menu replay of both opening videos."
     },
     "0x144900": {
       "implementation": "candidate",
