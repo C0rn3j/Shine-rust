@@ -24,7 +24,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--format <50|51>] [--legacy-bugs] [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
        ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
        ShineMap [--textures <directory>] --output <new.slv> +light <base.slv>
-       ShineMap [--textures <dir>] --from <base.slv> --output <new.slv> +bsp -onlyobjs [brush filters] <source.map>
+       ShineMap [--textures <dir>] --from <base.slv> --output <new.slv> +bsp -onlyobjs [brush filters] [+light] <source.map>
   +bsp   [-nofog] [-notjunc]  Build geometry, optionally skipping fog or edge repair
          [-nowater] [-nodetail] [-fulldetail]  Omit liquids, omit detail or make it structural
          [-ignoreleak]        Continue through exterior leaves; still requires a flood seed
@@ -48,7 +48,7 @@ Use --dry-run to inspect stage order. Diagnostics also accept a leading --textur
 Existing SLV edits retain their format. Collision exports are not playable. All output paths must be new.
 With -onlyobjs keep geometry unchanged. Full maps must match stored collision brushes in model order.
 Full maps also check patches and texture projections. Property-only exports cannot verify geometry.
-Run +light after editing lighting inputs.";
+Append +light to rebake lighting after editing objects. Existing visibility is retained.";
 
 const MAP_LIMIT: usize = 64 * 1024 * 1024;
 
@@ -203,10 +203,23 @@ fn update_vis(
         std::str::from_utf8(&text).map_err(|_| "invalid portal text")?,
         options,
     )?;
-    if let Some(options) = lighting {
-        write_new(output, &slv::relight_with_options(&vis, options, textures)?)
-    } else {
-        write_new(output, &vis)
+    write_update(output, &vis, lighting, textures)
+}
+
+// Keep intermediate archives in memory. A failed LIGHT pass must leave
+// the output path available for a corrected command.
+fn write_update(
+    output: &Path,
+    bytes: &[u8],
+    lighting: Option<shinemap::light::LightOptions>,
+    textures: Option<&Path>,
+) -> Result<(), String> {
+    match lighting {
+        Some(options) => write_new(
+            output,
+            &slv::relight_with_options(bytes, options, textures)?,
+        ),
+        None => write_new(output, bytes),
     }
 }
 
@@ -275,14 +288,15 @@ fn update_objects(
     path: &Path,
     textures: Option<&Path>,
     options: slv::BspOptions,
+    lighting: Option<shinemap::light::LightOptions>,
 ) -> Result<(), String> {
     let source = read_source(path)?;
     let entities =
         shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
     let bytes = read_file(base, slv::FILE_LIMIT)?;
     let result = slv::update_objects_with_options(&bytes, &entities, textures, options)?;
-    write_new(output, &result.bytes)?;
-    if result.needs_relight {
+    write_update(output, &result.bytes, lighting, textures)?;
+    if lighting.is_none() && result.needs_relight {
         eprintln!(
             "ShineMap: lighting inputs changed; run +light on {} to refresh baked lighting",
             output.display()
@@ -526,17 +540,29 @@ fn main() -> ExitCode {
                         only_objects: true,
                         options,
                     },
+                    rest @ ..,
                 ],
                 None,
                 Some((base, out)),
                 dir,
             ) => {
+                let lighting = match rest {
+                    [] => None,
+                    [Pass::Light(options)] => Some(*options),
+                    _ => {
+                        eprintln!(
+                            "ShineMap: -onlyobjs retains existing visibility; use standalone +vis with a portal file"
+                        );
+                        return ExitCode::from(2);
+                    }
+                };
                 return finish(update_objects(
                     Path::new(&base),
                     Path::new(&out),
                     &plan.map,
                     dir.as_deref().map(Path::new),
                     *options,
+                    lighting,
                 ));
             }
             ([Pass::Light(options)], Some(out), None, dir) => {

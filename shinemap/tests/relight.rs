@@ -104,6 +104,79 @@ fn object_edits_report_stale_lighting_including_spotlight_targets() {
 }
 
 #[test]
+fn cli_edits_and_relights_in_one_output_for_both_formats() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options};
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("shinemap-edit-light-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for format in [Format::V50, Format::V51] {
+        let stages = Stages {
+            vis: Some(Default::default()),
+            light: Some(Default::default()),
+        };
+        let original = compile_with_options(
+            &room(),
+            None,
+            stages,
+            BspOptions {
+                format,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        fs::write(dir.join("base.slv"), &original).unwrap();
+        let source =
+            shinemap::objects::export_source(&shinemap::slv::object_text(&original).unwrap())
+                .unwrap();
+        let mut edited = source.clone();
+        edited.extend_from_slice(
+            br#"{ classname light origin "48 48 48" light 65 targetname second }"#,
+        );
+        fs::write(dir.join("edit.map"), &edited).unwrap();
+        let run = |out: &str, passes: &[&str]| {
+            Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+                .current_dir(&dir)
+                .args(["--from", "base.slv", "--output", out, "+bsp", "-onlyobjs"])
+                .args(passes)
+                .arg("edit.map")
+                .output()
+                .unwrap()
+        };
+        let only = run("only.slv", &[]);
+        assert!(only.status.success());
+        assert!(String::from_utf8_lossy(&only.stderr).contains("lighting inputs changed"));
+        let expected = relight(&fs::read(dir.join("only.slv")).unwrap(), true, true).unwrap();
+        let result = run(
+            "combined.slv",
+            &["+light", "-extrawide", "-notrace", "-threads", "2"],
+        );
+        assert!(result.status.success(), "{:?}", result.stderr);
+        assert!(!String::from_utf8_lossy(&result.stderr).contains("lighting inputs changed"));
+        assert!(fs::read(dir.join("combined.slv")).unwrap() == expected);
+        let vis = |data: &[u8]| {
+            ResourceArchive::parse(data)
+                .unwrap()
+                .read(b"SVisibility", 1 << 20)
+                .unwrap()
+                .unwrap()
+        };
+        assert_eq!(vis(&original), vis(&expected));
+        let mut invalid = source;
+        invalid.extend_from_slice(b"{classname light style 256}");
+        fs::write(dir.join("edit.map"), invalid).unwrap();
+        let failed = run("failed.slv", &["+light"]);
+        assert!(!failed.status.success());
+        assert!(String::from_utf8_lossy(&failed.stderr).contains("style exceeds"));
+        assert!(!dir.join("failed.slv").exists());
+        assert!(fs::read(dir.join("base.slv")).unwrap() == original);
+        for name in ["only.slv", "combined.slv"] {
+            fs::remove_file(dir.join(name)).unwrap();
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn relight_matches_full_build_and_removes_obsolete_styles() {
     let mut entities = room();
     let unlit = compile(&entities, None);

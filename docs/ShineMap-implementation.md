@@ -49,6 +49,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   payload. ShineNative loaded all 113 edited archives with `SLighting`.
 - [x] Check resolved surface flags, values and generated curve UVs with
   `--textures`, allowing the baked v50 sky power override.
+- [x] Combine `-onlyobjs +light` in memory. Test byte equality with separate
+  edit and relight passes in both formats, visibility retention and a failed
+  bake leaving the requested output path unused.
 - [ ] Validate edits in the original game. Property-only exports cannot
   verify brush geometry.
 

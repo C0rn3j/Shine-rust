@@ -644,10 +644,20 @@ carry no geometry to check.
 
 Style numbers are reassigned in entity order. The CLI warns when an edit
 changes lighting inputs on a baked level, including light groups, spotlight
-target positions, world lighting keys and planet settings. `-onlyobjs`
-preserves the existing lighting. Run standalone `+light` on the edited file
-to refresh it. Library callers can inspect `update_objects_with_status`
-and its `needs_relight` flag.
+target positions, world lighting keys and planet settings. `-onlyobjs` alone
+preserves the existing lighting. Library callers can inspect the
+`needs_relight` flag returned by `update_objects_with_status`.
+
+To edit objects and rebake in one command, append `+light`:
+
+```sh
+target/release/ShineMap --textures ../Data/Textures --from room.slv --output relit.slv +bsp -onlyobjs +light -threads 4 room.map
+```
+
+The command runs standalone LIGHT on the edited archive in memory. It
+retains the input version, geometry layout and visibility. The output is
+created only after both passes succeed. You can also use an exported
+object list here. Updating visibility separately requires a portal file.
 
 An explicit `0x01000000` contents bit on the first side identifies an origin
 brush. Its bounds midpoint supplies the integer `origin` (truncated toward
