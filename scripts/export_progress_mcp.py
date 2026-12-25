@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export both progress inventories through the running Ghidra MCP server."""
+"""Export progress inventories through the running Ghidra MCP server."""
 
 import errno
 import sys
@@ -8,7 +8,7 @@ import time
 import urllib.error
 from pathlib import Path
 
-from ghidra_mcp import PROGRAMS, ROOT, Session, request
+from ghidra_mcp import BINARIES, ROOT, Session, request
 
 SCRIPT = ROOT / "shine-rust/scripts/ExportProgressInventory.java"
 HEARTBEAT_SECONDS = 15
@@ -44,6 +44,10 @@ def run_step(label, action):
 
 
 def main():
+    if sys.argv[1:] == ["--list-binaries"]:
+        for binary in BINARIES.values():
+            print(binary)
+        return 0
     if len(sys.argv) != 3:
         sys.exit("usage: export_progress_mcp.py BASE_URL OUTPUT_DIRECTORY")
     base, directory = sys.argv[1], Path(sys.argv[2])
@@ -60,8 +64,8 @@ def main():
     if not any(item.get("path") == "/run_ghidra_script" for item in schema.get("tools", [])):
         raise RuntimeError("The reachable server does not advertise /run_ghidra_script")
 
-    for name in PROGRAMS:
-        program = f"/{name}.dll"
+    for program, binary in BINARIES.items():
+        name = binary.stem
         program_start = time.monotonic()
         session = Session(base, program, request)
         token = run_step(f"[{program}] Verifying baseline metadata & SHA-256", session.verify)

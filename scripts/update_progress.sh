@@ -15,16 +15,20 @@ WORK_DIR="$(mktemp -d "$TMP_BASE/shine-progress.XXXXXXXX")"
 trap 'rm -rf -- "$WORK_DIR"' EXIT
 
 log "Starting progress update (output=$OUTPUT_DIR, json=$JSON_DIR)"
+binary_paths="$(python3 "$SCRIPTS/export_progress_mcp.py" --list-binaries)"
+mapfile -t binaries <<< "$binary_paths"
+mkdir -p "$OUTPUT_DIR" "$JSON_DIR"
 if python3 "$SCRIPTS/export_progress_mcp.py" \
   "${GHIDRA_MCP_URL:-http://127.0.0.1:8089}" "$WORK_DIR"; then
-  for name in ShineEng RendOGL; do
+  for binary in "${binaries[@]}"; do
+    name="${binary##*/}"
     if [[ "${SHINE_UPDATE_DECOMPILE_CACHE:-0}" == "1" ]]; then
       log "Refreshing $name decompile cache..."
-      python3 "$SCRIPTS/ghidra_mcp.py" "/$name.dll" export-cache
+      python3 "$SCRIPTS/ghidra_mcp.py" "/$name" export-cache
     fi
     log "Checking $name decompile cache..."
-    if ! python3 "$SCRIPTS/ghidra_mcp.py" "/$name.dll" check-cache; then
-      log "WARNING: $name decompile cache is stale, missing or unverifiable. Run python3 scripts/ghidra_mcp.py /$name.dll export-cache to refresh it."
+    if ! python3 "$SCRIPTS/ghidra_mcp.py" "/$name" check-cache; then
+      log "WARNING: $name decompile cache is stale, missing or unverifiable. Run python3 scripts/ghidra_mcp.py /$name export-cache to refresh it."
     fi
   done
 else
@@ -39,10 +43,12 @@ else
   cp "$SCRIPTS/ExportProgressInventory.java" \
     "$SCRIPTS/ghidra/"{ExportAnalysis,ValidateAnnotations,AuditFunctionBoundaries,AuditStaleReferences}.java \
     "$WORK_DIR/scripts/"
-  for name in ShineEng RendOGL; do
-    log "Running offline headless Ghidra export for $name.dll..."
+  for binary in "${binaries[@]}"; do
+    program="${binary##*/}"
+    name="${program%.*}"
+    log "Running offline headless Ghidra export for $program..."
     /opt/ghidra/support/analyzeHeadless "$ROOT" \
-      'Hired team trial gold' -process "$name.dll" -noanalysis -readOnly \
+      'Hired team trial gold' -process "$program" -noanalysis -readOnly \
       -scriptPath "$WORK_DIR/scripts" \
       -postScript ExportProgressInventory.java "$WORK_DIR/$name-inventory.json" \
       -postScript ExportAnalysis.java "$WORK_DIR/$name-analysis.json" \
@@ -52,27 +58,23 @@ else
   done
 fi
 
-log "Generating ShineEng progress report and CSVs..."
-python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/ShineEng-inventory.json" \
-  --dll "$ROOT/Bin/ShineEng.dll" \
-  --json "$JSON_DIR/ShineEng-progress.json" \
-  --csv "$OUTPUT_DIR/ShineEng.csv" \
-  --structs-csv "$OUTPUT_DIR/ShineEng-structs.csv" \
-  --enums-csv "$OUTPUT_DIR/ShineEng-enums.csv" \
-  --globals-csv "$OUTPUT_DIR/ShineEng-globals.csv"
-
-log "Generating RendOGL progress report and CSVs..."
-python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/RendOGL-inventory.json" \
-  --dll "$ROOT/Bin/RendOGL.dll" \
-  --json "$JSON_DIR/RendOGL-progress.json" \
-  --csv "$OUTPUT_DIR/RendOGL.csv" \
-  --structs-csv "$OUTPUT_DIR/RendOGL-structs.csv" \
-  --enums-csv "$OUTPUT_DIR/RendOGL-enums.csv" \
-  --globals-csv "$OUTPUT_DIR/RendOGL-globals.csv"
+structs=()
+for binary in "${binaries[@]}"; do
+  program="${binary##*/}"
+  name="${program%.*}"
+  log "Generating $name progress report and CSVs..."
+  python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/$name-inventory.json" \
+    --dll "$binary" \
+    --json "$JSON_DIR/$name-progress.json" \
+    --csv "$OUTPUT_DIR/$name.csv" \
+    --structs-csv "$OUTPUT_DIR/$name-structs.csv" \
+    --enums-csv "$OUTPUT_DIR/$name-enums.csv" \
+    --globals-csv "$OUTPUT_DIR/$name-globals.csv"
+  structs+=("$OUTPUT_DIR/$name-structs.csv")
+done
 
 log "Checking exported struct CSVs for broken/deleted references..."
-if grep -nE -- '-BAD-|was deleted' \
-  "$OUTPUT_DIR/ShineEng-structs.csv" "$OUTPUT_DIR/RendOGL-structs.csv" >&2; then
+if grep -nE -- '-BAD-|was deleted' "${structs[@]}" >&2; then
   log "ERROR: broken or deleted struct references found in exported structs CSVs"
   exit 1
 fi

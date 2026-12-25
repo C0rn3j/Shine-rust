@@ -137,8 +137,10 @@ def percent(value):
 
 def summary_svg(results, modules):
     average = results["high"]["playback"]["average"]
-    named = sum(v["milestones"]["identified"] for v in modules.values())
-    total = sum(v["functions"] for v in modules.values())
+    # Keep the runtime DLL metric comparable across compiler inventory updates.
+    runtime = [v for name, v in modules.items() if name != "ShineMap"]
+    named = sum(v["milestones"]["identified"] for v in runtime)
+    total = sum(v["functions"] for v in runtime)
     metrics = [("High · exact pixels", average["exact"]),
                ("High · RGB similarity", average["similarity"]),
                ("DLL functions named", 100 * named / total)]
@@ -218,7 +220,7 @@ to ShineNative. Original repeat checks reproducibility across two original runs.
                          for n, row in result["frames"].items()]) + "</details>")
 
     parts.append("<h2>Reverse engineering</h2>")
-    parts.append(table(["Library", "Functions", "Structures", "Enums", "For review"],
+    parts.append(table(["Program", "Functions", "Structures", "Enums", "For review"],
                        [(dll, v["functions"], v["structures"], v["enums"], v["review"])
                         for dll, v in modules.items()]))
     parts.append("""<p>Each milestone counts functions independently across the full inventory, including
@@ -231,8 +233,8 @@ compiler helpers. A name alone gives no assurance of correct behavior. Review co
            for v in modules.values())] for key in MILESTONES]))
     parts.append("""<h2>Rust implementation</h2>
 <p>Tracked functions have a Rust manifest entry. Candidates, guards and bypasses count as tracked.
-These counts cover selected DLL functions and cannot measure overall game completion.</p>""")
-    parts.append(table(["Library", "Tracked / functions", "Tracked share", "Fully implemented"],
+These counts cover the engine, renderer and map compiler and cannot measure overall game completion.</p>""")
+    parts.append(table(["Program", "Tracked / functions", "Tracked share", "Fully implemented"],
                        [(dll, f'{v["tracked"]} / {v["functions"]:,}', bar(100 * v["tracked"] / v["functions"]),
                          v["implementation"].get("fully_implemented", 0)) for dll, v in modules.items()]))
     for field in ("implementation", "verification", "deployment"):
@@ -264,7 +266,8 @@ def main():
         data = json.loads(measurement.read_text())
     results = suite_results(data)
     modules = {"ShineEng": inventory("ShineEng", "shineeng.json", args.progress_dir),
-               "RendOGL": inventory("RendOGL", "opengl.json", args.progress_dir)}
+               "RendOGL": inventory("RendOGL", "opengl.json", args.progress_dir),
+               "ShineMap": inventory("ShineMap", "shinemap.json", args.progress_dir)}
     html = render(data, results, modules)
     args.out.mkdir(parents=True, exist_ok=True)
     for filename in ("index.html", "progress.html"):

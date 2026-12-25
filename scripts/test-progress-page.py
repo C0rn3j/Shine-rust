@@ -68,7 +68,8 @@ class ProgressPageTests(unittest.TestCase):
         self.assertEqual(list(results["playback"]["frames"]), ["2", "10"])
         self.assertEqual(results["playback"]["average"]["exact"], 50)
         svg = page.summary_svg({"low": {}, "high": results},
-                               {"Example": {"functions": 4, "milestones": {"identified": 3}}})
+                               {"Example": {"functions": 4, "milestones": {"identified": 3}},
+                                "ShineMap": {"functions": 2, "milestones": {"identified": 0}}})
         labels = list(ElementTree.fromstring(svg).itertext())
         self.assertIn("50.00%", labels)
         self.assertIn("75.00%", labels)

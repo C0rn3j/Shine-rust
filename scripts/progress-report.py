@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 IMPLEMENTATION = {"candidate", "guard_only", "intentional_bypass", "fully_implemented"}
 VERIFICATION = {"unverified", "oracle_sampled", "guard_tested", "installation_tested"}
 DEPLOYMENT = {"test_only", "native_scaffold", "partial_call_sites", "vtable_slots", "in_function_guard", "fully_replaced"}
-MANIFESTS = (ROOT / "progress/shineeng.json", ROOT / "progress/opengl.json")
+MANIFESTS = (ROOT / "progress/shineeng.json", ROOT / "progress/opengl.json",
+             ROOT / "progress/shinemap.json")
 
 
 def fail(message):
@@ -123,7 +124,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inventory", type=Path, help="JSON exported from Ghidra")
     parser.add_argument("--manifest", type=Path, help="override hash-based manifest selection")
-    parser.add_argument("--dll", type=Path, help="also verify actual DLL SHA-256")
+    parser.add_argument("--dll", type=Path, help="also verify actual binary SHA-256")
     parser.add_argument("--json", type=Path, help="write joined full inventory as JSON")
     parser.add_argument("--csv", type=Path, help="write function summary as CSV")
     parser.add_argument("--structs-csv", type=Path, help="write struct inventory as CSV")

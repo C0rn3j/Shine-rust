@@ -23,11 +23,15 @@ def git(*args):
 
 def baseline(name, revision):
     files = set(git("ls-tree", "-r", "--name-only", revision, "progress").splitlines())
+    initial = not any(path == f"progress/{name}.csv" or path.startswith(f"progress/{name}-")
+                      for path in files)
     def rows(suffix):
         path = f"progress/{name}{suffix}.csv"
         if path not in files:
             if suffix in ("-annotations", "-function-quality", "-typedefs"):
                 return None
+            if initial:
+                return []
             raise ValueError(f"Missing baseline {revision}:{path}")
         return list(csv.DictReader(io.StringIO(git("show", f"{revision}:{path}"))))
     return {k: rows(s) for k, s in (("functions", ""), ("globals", "-globals"),
@@ -191,7 +195,8 @@ def repository_lines():
                 "--", "*.rs", "*.md", "*.py", "*.java", "*.sh", "*.toml",
                 "progress/*.json", "progress/*.csv").split("\0")
     for path in sorted(set(files)):
-        if not path or re.match(r"^progress/(ShineEng|RendOGL)(?:-|\.csv)", path):
+        if not path or any(path == f"progress/{name}.csv" or path.startswith(f"progress/{name}-")
+                           for name in PROGRAMS):
             continue  # Generated mirrors of the live metadata.
         source = REPO / path
         if source.is_symlink() or not source.is_file():

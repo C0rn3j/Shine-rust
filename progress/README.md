@@ -40,20 +40,27 @@ startup trace and its conservative review ledger; see `../docs/STARTUP-RE.md` fo
 coverage limitations. This is separate from implementation status below.
 
 Ghidra remains authoritative for analysis, names, function comments and
-structure definitions. `shineeng.json` and `opengl.json` are the separate
-version-controlled manifests for Rust progress on the selected engine and
-OpenGL renderer, respectively. We do **not** overwrite Ghidra comments with statuses: the
+structure definitions. `shineeng.json`, `opengl.json` and `shinemap.json`
+track Rust progress on the engine, OpenGL renderer and map compiler.
+The [compiler inventory](ShineMap.csv) and [review ledger](ShineMap-re.csv)
+record static analysis even when the Rust manifest is empty. The page shows
+all three programs; the SVG's DLL metric covers the engine and renderer.
+The inventory uses Ghidra's `getFunctions(true)`. The first ShineMap export
+contains 826 functions; Ghidra's total of 934 includes 108 external entries.
+We do **not** overwrite Ghidra comments with statuses: the
 separate manifest avoids stale duplicate state and preserves analysis comments.
 Entries are keyed by executable SHA-256 and function RVA, not the current name.
 
 ## Export the open program
 
-Run `scripts/update_progress.sh` from any directory to export both DLLs and
+Run `scripts/update_progress.sh` from any directory to export both DLLs
+and `/ShineMap.exe` (baseline `../ShineTools_extract_hineT/ShineMap.exe`
+relative to the repository root) and
 regenerate the reports. It prefers the running Ghidra MCP server at
 `http://127.0.0.1:8089` (override with `GHIDRA_MCP_URL`), and requires that
 server to permit script execution via `GHIDRA_MCP_ALLOW_SCRIPTS=1`. It verifies
 the project programs' recorded paths and hashes before exporting; the report
-also checks the selected DLLs' hashes. It reads the server's open program state,
+also checks the selected binaries' hashes. It reads the server's open program state,
 including unsaved changes. The MCP server may copy the Java script into its
 Ghidra script directory when executing an absolute path.
 
@@ -69,8 +76,8 @@ respectively, to existing directories.
 
 `scripts/update_progress.sh` also runs `ExportAnalysis.java`, the signature
 checks in `ValidateAnnotations.java` and the full `AuditFunctionBoundaries.java`
-scan for each DLL. This includes decompilation and can take about a minute.
-The helper checks the change token across each DLL's snapshots. To inspect
+scan for each program. This includes decompilation and can take several minutes.
+The helper checks the change token across each program's snapshots. To inspect
 raw findings separately, use the [Ghidra helper](../scripts/ghidra/README.md).
 The following files use hex virtual addresses and RVAs without `0x`, and
 decimal byte sizes and offsets. These are static observations and review
@@ -97,7 +104,8 @@ of 36; `ADJ()` itself is generated when Ghidra decompiles the function.
 
 ## Annotation review
 
-The normal refresh compares each DLL with its committed inventories at `HEAD`.
+The normal refresh compares each program with its committed inventories at `HEAD`.
+If the revision has no exports for a program, its first report establishes a baseline.
 Use an explicit baseline to review a branch, or supply additional old names:
 
 ```sh
@@ -119,8 +127,8 @@ enums by path, and named fields by name. It checks sizes, alignment, packing,
 byte/bit offsets, lengths, added and removed fields, unnamed components and
 field type changes. Removed or changed function,
 global, structure, field and enum names trigger a case-sensitive identifier
-search across both DLL snapshots and repository text, including
-non-ignored untracked files. Generated DLL inventories are excluded from the
+search across all program snapshots and repository text, including
+non-ignored untracked files. Generated inventories are excluded from the
 repository search. Use repeatable `--old` for parameters, locals and names
 outside these inventories. Shared names and historical text need manual
 review. Inferred hits appear in the originating DLL's report; `program` on
@@ -188,7 +196,7 @@ at the same address and name. These milestones never affect Rust progress.
 
 ## Manual inventory export
 
-In Ghidra CodeBrowser, open the annotated `ShineEng.dll` or `RendOGL.dll`.
+In Ghidra CodeBrowser, open the annotated `ShineEng.dll`, `RendOGL.dll` or `ShineMap.exe`.
 In **Window → Script
 Manager**, add the `shine-rust/scripts` directory to the script directories,
 refresh the list, and run `ExportProgressInventory.java`. Select a **new**
@@ -256,9 +264,9 @@ inventory hash must always match the manifest even without that argument.
 
 When adding or changing a replacement, update the matching manifest in the
 same commit: `shineeng.json` for `ShineEng.dll`, `opengl.json` for
-`RendOGL.dll`. The report selects the manifest automatically by inventory
+`RendOGL.dll`, `shinemap.json` for `ShineMap.exe`. The report selects the manifest automatically by inventory
 SHA-256, or accepts an explicit `--manifest`. Unknown or ambiguous hashes
-fail rather than selecting by name. Export and report each DLL separately;
+fail rather than selecting by name. Export and report each program separately;
 the manifest is maintained manually and is not the generated inventory.
 For example:
 
@@ -273,7 +281,7 @@ after saving and closing the project.
 
 Use a lowercase hexadecimal RVA relative to the selected image base. Keep
 function entries sorted by numeric RVA and JSON object keys unique at every
-level; the tracker tests check both manifests.
+level; the tracker tests check all three manifests.
 Each mapped function records independent axes:
 
 * `implementation`: `candidate`, `fully_implemented`, `guard_only`, or

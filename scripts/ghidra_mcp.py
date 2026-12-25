@@ -23,6 +23,12 @@ CACHE_DIR = SCRIPTS.parent / ".cache" / "ghidra"
 PROGRAMS = {
     "ShineEng": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
     "RendOGL": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
+    "ShineMap": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
+}
+BINARIES = {
+    "/ShineEng.dll": ROOT / "Bin/ShineEng.dll",
+    "/RendOGL.dll": ROOT / "Bin/RendOGL.dll",
+    "/ShineMap.exe": ROOT / "ShineTools_extract_hineT/ShineMap.exe",
 }
 REPORTS = {"audit": "AuditFunctionBoundaries", "validate": "ValidateAnnotations",
            "inventory": "ExportAnalysis", "stale": "AuditStaleReferences"}
@@ -51,11 +57,11 @@ def request(base, path, *, query=None, body=None, timeout=15):
 
 class Session:
     def __init__(self, base, program, transport=request):
-        if program not in {f"/{n}.dll" for n in PROGRAMS}:
+        if program not in BINARIES:
             raise ValueError(f"Expected an explicit project path, got {program!r}")
         self.base, self.program, self.transport = base, program, transport
         self.digest = PROGRAMS[Path(program).stem]
-        self.binary = (ROOT / "Bin" / program[1:]).resolve()
+        self.binary = BINARIES[program].resolve()
         self.identity = None
 
     def _call(self, path, body=None, timeout=120, **params):
@@ -101,7 +107,7 @@ class Session:
             words = [str(fresh), *args]
             if any(not w or any(c.isspace() for c in w) for w in words):
                 raise ValueError("MCP script arguments cannot contain whitespace or be empty")
-            # The bridge copies scripts to a shared OSGi bundle for both DLLs.
+            # The bridge copies scripts to a shared OSGi bundle for all programs.
             with Path(__file__).open("rb") as lock:
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 self.check(token)
@@ -321,7 +327,7 @@ def diagnostics(code):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default=os.getenv("GHIDRA_MCP_URL", "http://127.0.0.1:8089"))
-    parser.add_argument("program", choices=[f"/{n}.dll" for n in PROGRAMS])
+    parser.add_argument("program", choices=list(BINARIES))
     commands = parser.add_subparsers(dest="command", required=True)
     for name in (*REPORTS, *SCOPES):
         cmd = commands.add_parser(name)

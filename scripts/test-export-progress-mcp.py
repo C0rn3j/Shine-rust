@@ -17,6 +17,12 @@ spec.loader.exec_module(exporter)
 
 
 class ExportTests(unittest.TestCase):
+    def test_compiler_baseline(self):
+        session = exporter.Session("http://localhost", "/ShineMap.exe")
+        self.assertEqual(session.binary, (exporter.ROOT / "ShineTools_extract_hineT/ShineMap.exe").resolve())
+        with self.assertRaises(ValueError):
+            exporter.Session("http://localhost", "/ShineMap.dll")
+
     def run_main(self, side_effect):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(sys, "argv", ["export", "http://localhost:8089", directory]):

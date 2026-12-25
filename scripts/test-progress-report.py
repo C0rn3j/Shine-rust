@@ -31,7 +31,7 @@ class ManifestFormatTests(unittest.TestCase):
                 json.loads(text, object_pairs_hook=reject_duplicate_keys)
 
     def test_manifests_have_unique_keys_and_sorted_rvas(self):
-        for name in ("shineeng.json", "opengl.json"):
+        for name in ("shineeng.json", "opengl.json", "shinemap.json"):
             with self.subTest(manifest=name):
                 manifest = json.loads((root / "progress" / name).read_text(encoding="utf-8"),
                                       object_pairs_hook=reject_duplicate_keys)
@@ -90,11 +90,14 @@ class ProgressTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "vtable"):
                 report.generate(self.inventory, self.manifest, None)
 
-    def test_selects_both_manifests_by_hash(self):
+    def test_selects_manifests_by_hash(self):
         self.assertEqual(report.select_manifest(self.inventory).name, "shineeng.json")
         renderer = report.load(root / "progress/opengl.json")
         self.inventory["program"]["sha256"] = renderer["sha256"]
         self.assertEqual(report.select_manifest(self.inventory).name, "opengl.json")
+        compiler = report.load(root / "progress/shinemap.json")
+        self.inventory["program"]["sha256"] = compiler["sha256"]
+        self.assertEqual(report.select_manifest(self.inventory).name, "shinemap.json")
         self.inventory["program"]["sha256"] = "0" * 64
         with self.assertRaisesRegex(ValueError, "exactly one manifest"):
             report.select_manifest(self.inventory)
