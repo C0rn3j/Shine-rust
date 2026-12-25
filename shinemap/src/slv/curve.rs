@@ -10,12 +10,13 @@ pub(super) fn convert<'a>(
     faces: &[Face<'a>],
     materials: &Materials,
     legacy: bool,
-) -> Result<Patch<'a>, String> {
+) -> Result<Vec<Patch<'a>>, String> {
     if brush.sides.len() != 6 || faces.len() != 6 {
         return Err("curved brush requires six axial sides".into());
     }
     let mut corners = Vec::new();
     let mut rounds = Vec::new();
+    let mut caps = Vec::new();
     let mut invert = false;
     for (i, side) in brush.sides.iter().enumerate() {
         let face = &faces[side.source.ok_or("curved brush has a bevel")?];
@@ -25,9 +26,49 @@ pub(super) fn convert<'a>(
             0 => (),
             0x2000 => corners.push(i),
             0x4000 => rounds.push(i),
+            0x8000 => caps.push(i),
             _ => return Err(format!("unsupported curved side flags {flags:#x}")),
         }
     }
+    let mut patches = Vec::new();
+    let active = corners.iter().chain(&rounds).min().copied();
+    if let Some(i) = active {
+        let (body, axis, reverse) =
+            sweep(brush, faces, materials, legacy, &corners, &rounds, invert)?;
+        patches.push((i, body));
+        if !caps.is_empty()
+            && (corners.len() + rounds.len() >= 5 || caps.iter().any(|c| c / 2 != axis))
+        {
+            return Err("curve cap must be perpendicular to the sweep".into());
+        }
+        for cap in caps {
+            let body = &patches[0].1;
+            let mut rim = body.points[..body.width].to_vec();
+            if reverse ^ (body.width == 5) ^ (cap % 2 == 0) {
+                rim.reverse();
+            }
+            patches.push((cap, project_cap(brush, faces, materials, cap, &rim)));
+        }
+    } else if !caps.is_empty() {
+        for cap in caps {
+            patches.push((cap, project_cap(brush, faces, materials, cap, &[])));
+        }
+    } else {
+        return Err("curved brush has no marked sides".into());
+    }
+    patches.sort_by_key(|(i, _)| *i);
+    Ok(patches.into_iter().map(|(_, patch)| patch).collect())
+}
+
+fn sweep<'a>(
+    brush: &Brush,
+    faces: &[Face<'a>],
+    materials: &Materials,
+    legacy: bool,
+    corners: &[usize],
+    rounds: &[usize],
+    invert: bool,
+) -> Result<(Patch<'a>, usize, bool), String> {
     // Each profile is swept across the remaining axis. Coordinates index
     // the minimum, midpoint and maximum of the two cross-section axes.
     const RING: [[usize; 2]; 9] = [
@@ -42,36 +83,43 @@ pub(super) fn convert<'a>(
         [0, 1],
     ];
     let sphere = rounds.len() == 6;
+    let vault = corners.len() == 2 && rounds.len() == 1;
     let dome = matches!((corners.len(), rounds.len()), (5, 0) | (0, 5));
-    let (axes, reverse, profile): ([usize; 3], bool, &[[usize; 2]]) =
-        match (corners.as_slice(), rounds.as_slice()) {
-            _ if dome => {
-                let open = 15 - corners.iter().chain(&rounds).sum::<usize>();
-                let axes = match open / 2 {
-                    0 => [2, 1, 0],
-                    1 => [2, 0, 1],
-                    _ => [0, 1, 2],
-                };
-                (axes, open % 2 == 1, &RING)
-            }
-            ([], [0, 1, 2, 3] | [0, 1, 2, 3, 4, 5]) => ([0, 1, 2], false, &RING),
-            ([], [0, 1, 4, 5]) => ([0, 2, 1], true, &RING),
-            ([], [2, 3, 4, 5]) => ([1, 2, 0], true, &RING),
-            ([a, b], []) if a / 2 != b / 2 => {
-                let axes = [a / 2, b / 2, 3 - a / 2 - b / 2];
-                // The original 23/45 family starts the +Y/-Z bend at +X.
-                let reverse = (*a, *b) == (3, 4);
-                let flip = (axes[2] == 1) ^ reverse ^ (a % 2 != b % 2);
-                let path = if flip {
-                    &[[2, 0], [0, 0], [0, 2]]
-                } else {
-                    &[[0, 2], [0, 0], [2, 0]]
-                };
-                (axes, reverse, path)
-            }
-            _ => return Err("unsupported curved brush side combination".into()),
-        };
-    let active = corners.first().or(rounds.first()).unwrap();
+    let (axes, reverse, profile): ([usize; 3], bool, &[[usize; 2]]) = match (corners, rounds) {
+        ([a, b], [c]) if a / 2 == b / 2 => {
+            let axes = [a / 2, c / 2, 3 - a / 2 - c / 2];
+            // Sweep direction in the twelve 2A1B builders. The two
+            // Y-sided profiles sweep oppositely for -Z and +Z.
+            let reverse = matches!((*a, *c), (0, 2 | 3) | (2, 0 | 1 | 4) | (4, 3));
+            (axes, reverse, &[[2, 2], [2, 0], [1, 0], [0, 0], [0, 2]])
+        }
+        _ if dome => {
+            let open = 15 - corners.iter().chain(rounds).sum::<usize>();
+            let axes = match open / 2 {
+                0 => [2, 1, 0],
+                1 => [2, 0, 1],
+                _ => [0, 1, 2],
+            };
+            (axes, open % 2 == 1, &RING)
+        }
+        ([], [0, 1, 2, 3] | [0, 1, 2, 3, 4, 5]) => ([0, 1, 2], false, &RING),
+        ([], [0, 1, 4, 5]) => ([0, 2, 1], true, &RING),
+        ([], [2, 3, 4, 5]) => ([1, 2, 0], true, &RING),
+        ([a, b], []) if a / 2 != b / 2 => {
+            let axes = [a / 2, b / 2, 3 - a / 2 - b / 2];
+            // The original 23/45 family starts the +Y/-Z bend at +X.
+            let reverse = (*a, *b) == (3, 4);
+            let flip = (axes[2] == 1) ^ reverse ^ (a % 2 != b % 2);
+            let path = if flip {
+                &[[2, 0], [0, 0], [0, 2]]
+            } else {
+                &[[0, 2], [0, 0], [2, 0]]
+            };
+            (axes, reverse, path)
+        }
+        _ => return Err("unsupported curved brush side combination".into()),
+    };
+    let active = corners.iter().chain(rounds).min().unwrap();
     let side = &brush.sides[*active];
     let face = &faces[side.source.unwrap()];
     let [_, flags, value] = face.overrides.unwrap_or_default();
@@ -91,7 +139,15 @@ pub(super) fn convert<'a>(
         let mut u = 0.;
         let mut prev: Option<[f32; 3]> = None;
         for &[mut a, mut b] in profile {
-            if dome {
+            if vault {
+                let positive = rounds[0] % 2 == 1;
+                if (x > y) ^ positive ^ (z == 0 && !reverse) {
+                    a = 2 - a;
+                }
+                if positive {
+                    b = 2 - b;
+                }
+            } else if dome {
                 if x == 2 {
                     a = 2 - a;
                 }
@@ -150,25 +206,129 @@ pub(super) fn convert<'a>(
     if invert {
         // 00427a8f swaps just the outer rows even on a five-row sphere.
         let last = points.len() - width;
-        if legacy || !sphere {
-            for i in 0..width {
-                points.swap(i, last + i);
-            }
-        } else {
-            for i in 0..width {
-                points.swap(i, last + i);
+        for i in 0..width {
+            points.swap(i, last + i);
+            if sphere && !legacy {
                 points.swap(width + i, last - width + i);
             }
         }
     }
-    Ok(Patch {
-        projection: Some(draw::projection(side.plane.normal, face.texture)),
+    Ok((
+        Patch {
+            projection: Some(draw::projection(side.plane.normal, face.texture)),
+            material: face.material,
+            width,
+            height: points.len() / width,
+            parameters: [flags as f32, value as f32, 0.],
+            points,
+        },
+        z,
+        reverse,
+    ))
+}
+
+// 00425f10 and the cap branches of the 2A, 2A1B and 4B builders.
+fn project_cap<'a>(
+    brush: &Brush,
+    faces: &[Face<'a>],
+    materials: &Materials,
+    index: usize,
+    rim: &[[f32; 5]],
+) -> Patch<'a> {
+    let side = &brush.sides[index];
+    let face = &faces[side.source.unwrap()];
+    let [_, flags, value] = face.overrides.unwrap_or_default();
+    let axes = draw::projection(side.plane.normal, face.texture);
+    let size = materials.size(face.material);
+    let lo = brush.mins.map(|x| x as f32);
+    let hi = brush.maxs.map(|x| x as f32);
+    let mid = std::array::from_fn(|i| (lo[i] + hi[i]) * 0.5);
+    let levels = [lo, mid, hi];
+    let z = index / 2;
+    let [x, y] = match z {
+        0 => [1, 2],
+        1 => [0, 2],
+        _ => [0, 1],
+    };
+    let mut grid = [[0.; 3]; 9];
+    for (i, p) in grid.iter_mut().enumerate() {
+        let row = i / 3;
+        let col = i % 3;
+        match rim.len() {
+            0 => {
+                let right = (col == 2) ^ matches!(index, 1 | 2 | 5);
+                p[x] = levels[2 * usize::from(right)][x];
+                p[y] = levels[2 - row][y];
+            }
+            3 => {
+                for k in [x, y] {
+                    p[k] = if col == 2 {
+                        rim[row][k]
+                    } else {
+                        lo[k] + hi[k] - rim[1][k]
+                    };
+                }
+            }
+            5 => {
+                let v = match col {
+                    0 => rim[2],
+                    1 if row == 1 => [mid[0], mid[1], mid[2], 0., 0.],
+                    1 => rim[1 + row],
+                    _ if row == 1 => std::array::from_fn(|k| (rim[0][k] + rim[4][k]) * 0.5),
+                    _ => rim[row * 2],
+                };
+                p.copy_from_slice(&v[..3]);
+            }
+            9 => {
+                let [a, b] = [
+                    [0, 1],
+                    [0, 0],
+                    [1, 0],
+                    [0, 2],
+                    [1, 1],
+                    [2, 0],
+                    [1, 2],
+                    [2, 2],
+                    [2, 1],
+                ][i];
+                p[x] = levels[if matches!(index, 0 | 3) { 2 - a } else { a }][x];
+                p[y] = levels[b][y];
+            }
+            _ => unreachable!(),
+        }
+        p[z] = levels[2 * (index % 2)][z];
+    }
+    if (index == 4 && rim.len() == 9) ^ (flags & 0x100000 != 0) {
+        for i in 0..3 {
+            grid.swap(i, 6 + i);
+        }
+    }
+    // 00427bb0 stores normalized texels, then removes whole repeats.
+    let mut points = grid.map(|[x, y, z]| {
+        let uv = |k: usize| {
+            let [a, b, c, d] = axes[k].map(f64::from);
+            (a * f64::from(x) + b * f64::from(y) + c * f64::from(z) + d) as f32 / size[k] as f32
+        };
+        [x, y, z, uv(0), uv(1)]
+    });
+    for k in [3, 4] {
+        let offset = points
+            .iter()
+            .map(|p| p[k])
+            .fold(f32::INFINITY, f32::min)
+            .floor();
+        for p in &mut points {
+            p[k] -= offset;
+        }
+    }
+    Patch {
         material: face.material,
-        width,
-        height: points.len() / width,
+        projection: Some(axes),
         parameters: [flags as f32, value as f32, 0.],
-        points,
-    })
+        width: 3,
+        height: 3,
+        points: points.to_vec(),
+    }
 }
 
 fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {

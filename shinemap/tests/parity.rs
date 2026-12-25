@@ -211,6 +211,46 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        name if name.starts_with("cap") => {
+            let (base, sides) = name[3..].split_once('s').unwrap();
+            src = inputs(if base.is_empty() { "keepdetail" } else { base })
+                .0
+                .replace("134217729 0 0", "256 0 0");
+            let start = src.rfind("\n{\n(").unwrap();
+            let mut side = 0;
+            let mut brush = String::new();
+            for line in src[start..].split_inclusive('\n') {
+                if line.starts_with('(') {
+                    if sides.contains(&side.to_string()) {
+                        brush += line.split_once(" 0 0 0 1 1").unwrap().0;
+                        brush += " 0 0 0 1 1 256 32768 0\n";
+                    } else {
+                        brush += line;
+                    }
+                    side += 1;
+                } else {
+                    brush += line;
+                }
+            }
+            src.replace_range(start.., &brush);
+        }
+        name if name.starts_with("vault") => {
+            let pair = usize::from(name.as_bytes()[5] - b'0') / 2;
+            let crown = usize::from(name.as_bytes()[6] - b'0');
+            let base = inputs("keepdetail").0;
+            let mut chunks = base.split("134217729 0 0");
+            src = chunks.next().unwrap().to_owned();
+            for (i, chunk) in chunks.enumerate() {
+                let flags = if i / 2 == pair {
+                    8192
+                } else if i == crown {
+                    16384
+                } else {
+                    0
+                };
+                src += &format!("256 {flags} 0{chunk}");
+            }
+        }
         "invbend" | "invlast" | "invpipe" | "invball" => {
             let base = match name {
                 "invpipe" => "arc0123",
@@ -914,6 +954,36 @@ fn original_compiler() {
     for (name, expected) in [
         ("room", 0x897d2938ae49b14e),
         ("arc02", 0x724b6c1c35644f90),
+        ("caps0", 0xde3888331a568bfa),
+        ("caps1", 0x552c230a855d75b5),
+        ("caps2", 0x950226b8cdc2b3f5),
+        ("caps3", 0x609cd492549d09fa),
+        ("caps4", 0xa245dd4f886dce5a),
+        ("caps5", 0x69783c91a0d56695),
+        ("caps012345", 0x2f7be84e07e61d75),
+        ("caparc0123s4", 0x3353d05f494b6f6d),
+        ("caparc0123s5", 0xae6bb29df6650105),
+        ("caparc0123s45", 0xfb18409480be98e7),
+        ("caparc0145s23", 0x1c3fee63aaccc1d7),
+        ("caparc2345s01", 0xd9a7b827be184536),
+        ("caparc02s4", 0x9473710e1348d984),
+        ("caparc02s5", 0x4b10890d40e9a364),
+        ("caparc04s23", 0x2b222e5540ea00c7),
+        ("caparc24s01", 0x127a89096d841750),
+        ("capvault02s4", 0x8b4f2fd90fd387fe),
+        ("capvault02s5", 0xa6cebfd5f8cd7c8e),
+        ("vault02", 0x46423ad1c9596c58),
+        ("vault03", 0x4990e40733fedf78),
+        ("vault04", 0x49e90794714c4978),
+        ("vault05", 0xa0f701345ffbf398),
+        ("vault20", 0xa5914ec03b11a894),
+        ("vault21", 0xa14e39e2639a0134),
+        ("vault24", 0x4f7274f975020edc),
+        ("vault25", 0x5ae8857e3331277c),
+        ("vault40", 0x9706365eaad6ee50),
+        ("vault41", 0x7d7033a6ede38630),
+        ("vault42", 0x142afff03a8bb920),
+        ("vault43", 0x9fa669fff5f94b80),
         ("invbend", 0x27bc22887ef6f240),
         ("invpipe", 0xd958d4ba8c9ee896),
         ("invball", 0xfdd9df488f4bfc35),
