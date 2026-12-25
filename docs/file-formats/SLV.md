@@ -366,6 +366,10 @@ All 111,137 referenced style rectangles fit their surface rectangles;
 42,929 cover only part of one. IDs range from 1 to 223. `blade.slv`
 surface 3015 references 98 records. `200460b0` iterates the count at
 `+112` to check for style changes.
+Style IDs strictly increase within each sampled surface. The compiler
+at `0043c3e2` crops to nonzero float samples before truncating RGB to bytes.
+Of 111,137 rectangles, 40,322 have at least one all-black edge after
+packing, including 9,173 entirely black rectangles. Keep these records.
 The [client light style definitions](../ShineMap.md#system-effectors)
 hold the time-varying intensity or RGB samples in `ValueString`.
 `SLStyleData` stores the spatial contribution for each rectangle.
@@ -386,6 +390,9 @@ Each sample has ambient RGB at `+0`, direct RGB at `+3`, polar angle at
 `+6` and azimuth at `+7`, all bytes. `20049420` skips black ambient
 samples. Convert both angles by `2π/256` radians per unit; direction is
 `(cos(azimuth)*sin(polar), sin(azimuth)*sin(polar), cos(polar))`.
+The [compiler](../ShineMap-compiler.md#grid-samples) uses approximately
+`255/(2π)` when encoding nonaxial directions (`0043d09f`, `0043d0ba`).
+Keep the renderer's factor of 256 when reading.
 
 ### Fog
 
