@@ -173,6 +173,7 @@ pub struct Sdl3Window {
     music: MenuMusicPlayer,
     sfx: SfxPlayer,
     active_map: Option<crate::frontend::map_view::LoadedMap>,
+    active_data_layers: Option<crate::engine::custom_maps::DataLayers>,
     active_map_textures: Vec<(u32, Vec<u8>, bool)>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
@@ -200,6 +201,7 @@ pub struct Sdl3Window {
     last_mouse_y: f32,
     gamma_post: GammaPostProcess,
     intro_played: bool,
+    custom_maps_dir: Option<String>,
     config_path: Option<PathBuf>,
 }
 
@@ -445,9 +447,10 @@ impl Sdl3Window {
                 !no_cd_arg,
                 audio_settings.effective_music(),
             );
-            let sub_menu = load_sub_menu_data(fullscreen, &toml_cfg.language);
+            let sub_menu = load_sub_menu_data(fullscreen, &toml_cfg.language, toml_cfg.custom_maps_dir.as_deref());
             let language = sub_menu.language.clone();
             let intro_played = toml_cfg.intro_played;
+            let custom_maps_dir = toml_cfg.custom_maps_dir.clone();
             let layout = load_menu_layout_for_language(height, &language, &sub_menu.localization);
             Ok(Self {
                 window,
@@ -564,6 +567,7 @@ impl Sdl3Window {
                     s
                 },
                 active_map: None,
+                active_data_layers: None,
                 active_map_textures: Vec::new(),
                 demo_player: None,
                 demo_playing_name: None,
@@ -590,6 +594,7 @@ impl Sdl3Window {
                 last_mouse_x: 0.0,
                 last_mouse_y: 0.0,
                 intro_played,
+                custom_maps_dir,
                 config_path,
             })
         }
@@ -625,6 +630,7 @@ impl Sdl3Window {
             controls: self.controls_settings,
             player: self.player_setup.clone(),
             language: self.sub_menu.language.clone(),
+            custom_maps_dir: self.custom_maps_dir.clone(),
             welcome_win: self.welcome_show_next,
             intro_played: self.intro_played,
             render_flags,
@@ -689,24 +695,51 @@ impl Sdl3Window {
         );
     }
 
+    pub(super) fn active_texture_dirs(&self) -> Vec<PathBuf> {
+        if let Some(layers) = self.active_data_layers.as_ref() {
+            let dirs = layers.find_relative_dirs_ci(&["Textures"]);
+            if !dirs.is_empty() {
+                return dirs;
+            }
+        }
+        self.textures_dir.iter().cloned().collect()
+    }
+
     pub(super) fn apply_player_skin(&mut self, model: Vec<u8>, color: i32) {
         self.player_setup.model = model.clone();
         self.player_setup.color = color;
         self.preferred_player_model = model.clone();
         self.persist_player_setup();
         self.refresh_player_preview();
+        let tex_dirs = self.active_texture_dirs();
+        let layers = self.active_data_layers.clone().or_else(|| {
+            find_data_subdir("Maps")
+                .and_then(|p| p.parent().map(Path::to_path_buf))
+                .map(crate::engine::custom_maps::DataLayers::single)
+        });
         if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
             sess.player_model = model.clone();
             let team_game = is_team_game(&sess.task_type);
-            let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
-            let tex_dir = self.textures_dir.clone();
-            if let Some(data) = data_dir.as_deref() {
-                map.load_local_player_model(
-                    data,
+            if let Some(layers) = layers.as_ref() {
+                map.load_local_player_model_with_layers(
+                    layers,
                     &model,
                     team_game,
                     team_game.then_some(b"1"),
-                    |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                    |tex_name| {
+                        upload_rgba_texture_from_dirs(
+                            &tex_dirs,
+                            tex_name,
+                            true,
+                            TextureUploadOptions {
+                                half_resolution: false,
+                                generate_mipmaps: false,
+                                simple_mipmaps: false,
+                                compressed: false,
+                            },
+                        )
+                        .map(|t| t.id)
+                    },
                 );
             }
         }
@@ -743,7 +776,9 @@ impl Sdl3Window {
         self.sfx.stop_all_loops();
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
+        self.active_data_layers = None;
         self.active_map_textures.clear();
+        self.sfx.set_overlay_sounds_dirs(Vec::new());
         self.pause_menu_open = false;
         self.taunt_menu_open = false;
         self.radio_menu_stage = None;
@@ -777,6 +812,27 @@ impl Sdl3Window {
         }
     }
 
+    pub(super) fn load_custom_map(&mut self, index: usize, engine_state: &mut EngineFrameState) {
+        let Some(pack) = self.sub_menu.custom_maps.get(index).cloned() else {
+            return;
+        };
+        let Some(base_data) = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf)) else {
+            let msg = "Data directory not found".to_string();
+            self.sub_menu.status_line = msg.clone();
+            self.push_console_line(msg);
+            return;
+        };
+        let layers = pack.data_layers(&base_data);
+        self.load_map_from_layers(
+            &pack.slv_path,
+            &pack.map_name,
+            layers,
+            None,
+            Some(&pack),
+            engine_state,
+        );
+    }
+
     pub(super) fn load_map(&mut self, map_name: &str, mission_index: Option<usize>, engine_state: &mut EngineFrameState) {
         let Some(maps_dir) = find_data_subdir("Maps") else {
             let msg = "Data/Maps directory not found".to_string();
@@ -784,8 +840,60 @@ impl Sdl3Window {
             self.push_console_line(msg);
             return;
         };
-        let data_dir = maps_dir.parent().map(Path::to_path_buf);
-        let tex_dir = self.textures_dir.clone();
+        let Some(base_data) = maps_dir.parent().map(Path::to_path_buf) else {
+            let msg = "Data directory not found".to_string();
+            self.sub_menu.status_line = msg.clone();
+            self.push_console_line(msg);
+            return;
+        };
+        if let Some(og_path) = crate::frontend::map_view::find_map_file_ci(&maps_dir, map_name) {
+            let layers = crate::engine::custom_maps::DataLayers::single(base_data);
+            self.load_map_from_layers(&og_path, map_name, layers, mission_index, None, engine_state);
+            return;
+        }
+        if mission_index.is_none()
+            && let Some(pack) = self
+                .sub_menu
+                .custom_maps
+                .iter()
+                .find(|p| p.matches_query(map_name))
+                .cloned()
+        {
+            let layers = pack.data_layers(&base_data);
+            self.load_map_from_layers(
+                &pack.slv_path,
+                &pack.map_name,
+                layers,
+                None,
+                Some(&pack),
+                engine_state,
+            );
+            return;
+        }
+        let msg = format!("Map load failed: map '{map_name}' not found in {}", maps_dir.display());
+        self.sub_menu.status_line = msg.clone();
+        self.push_console_line(msg);
+    }
+
+    fn load_map_from_layers(
+        &mut self,
+        slv_path: &Path,
+        map_name: &str,
+        layers: crate::engine::custom_maps::DataLayers,
+        mission_index: Option<usize>,
+        custom_pack: Option<&crate::engine::custom_maps::CustomMapPack>,
+        engine_state: &mut EngineFrameState,
+    ) {
+        let tex_dirs = {
+            let found = layers.find_relative_dirs_ci(&["Textures"]);
+            if found.is_empty() {
+                self.textures_dir.iter().cloned().collect()
+            } else {
+                found
+            }
+        };
+        let overlay_sounds = layers.find_overlay_dirs_ci(&["Sounds"]);
+        self.sfx.set_overlay_sounds_dirs(overlay_sounds);
         let world_tex_opts = TextureUploadOptions {
             half_resolution: !self.advanced_graphics.texture_quality_high,
             generate_mipmaps: true,
@@ -799,20 +907,16 @@ impl Sdl3Window {
             compressed: self.advanced_graphics.compressed_textures,
         };
         let uploaded_textures = std::cell::RefCell::new(Vec::<(u32, Vec<u8>, bool)>::new());
-        match crate::frontend::map_view::load_slv_map_with_sky_uploader_and_shift(
-            map_name,
-            &maps_dir,
-            data_dir.as_deref(),
+        match crate::frontend::map_view::load_slv_map_with_layers(
+            slv_path,
+            Some(&layers),
             |tex_name| {
-                let tex = tex_dir
-                    .as_deref()
-                    .and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))?;
+                let tex = upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, world_tex_opts)?;
                 uploaded_textures.borrow_mut().push((tex.id, tex_name.to_vec(), false));
                 Some(tex.id)
             },
             Some(|tex_name: &[u8]| {
-                let d = tex_dir.as_deref()?;
-                match try_upload_rgba_texture_with_options(d, tex_name, true, sky_tex_opts) {
+                match try_upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, sky_tex_opts) {
                     Ok(t) => {
                         uploaded_textures.borrow_mut().push((t.id, tex_name.to_vec(), true));
                         Some(t.id)
@@ -834,15 +938,17 @@ impl Sdl3Window {
             Ok(mut loaded) => {
                 // Console loads of the campaign Domination maps inherit their
                 // limits, but keep the empty roster and no campaign progress.
-                let matched_mission = mission_index.and_then(|i| self.sub_menu.missions.get(i)).or_else(|| {
-                    if mission_index.is_some() || loaded.dom_points.is_empty() { return None; }
-                    self.sub_menu.missions.iter().find(|m| m.task_type.eq_ignore_ascii_case(b"Domination")
-                        && m.map.eq_ignore_ascii_case(map_name.as_bytes()))
-                });
-                let time_limit_secs = matched_mission.and_then(|m| m.time_limit_minutes)
-                    .map(|m| m as f32 * 60.0);
+                let matched_mission = if custom_pack.is_some() {
+                    None
+                } else {
+                    mission_index.and_then(|i| self.sub_menu.missions.get(i)).or_else(|| {
+                        if mission_index.is_some() || loaded.dom_points.is_empty() { return None; }
+                        self.sub_menu.missions.iter().find(|m| m.task_type.eq_ignore_ascii_case(b"Domination")
+                            && m.map.eq_ignore_ascii_case(map_name.as_bytes()))
+                    })
+                };
                 let skill = self.sub_menu.bot_skill.min(3);
-                let (mission_title, task_type, score_limit, mission_mod_game, bots, briefing_text) = if let Some(m) = matched_mission {
+                let (mission_title, task_type, score_limit, time_limit_secs, mission_mod_game, bots, briefing_text) = if let Some(m) = matched_mission {
                     let title = if m.desc_map.is_empty() {
                         loaded.name.clone()
                     } else {
@@ -861,36 +967,68 @@ impl Sdl3Window {
                     } else {
                         None
                     };
-                    (title, task, m.score_limit, m.mod_game.clone(), bot_list, briefing)
+                    let tlim = m.time_limit_minutes.map(|mins| mins as f32 * 60.0);
+                    (title, task, m.score_limit, tlim, m.mod_game.clone(), bot_list, briefing)
+                } else if let Some(pack) = custom_pack {
+                    let task = pack.task_type.clone();
+                    let team_mode = is_team_game(&task);
+                    let skill_num = match skill {
+                        0 => 0,
+                        1 => 3,
+                        2 => 6,
+                        _ => 9,
+                    };
+                    let (bots, slim, tlim) = if pack.has_botmap {
+                        let pool = ["Baster", "LR300", "Cat"];
+                        let list = if team_mode {
+                            vec![
+                                format!("{} t=1 s={skill_num} n={}", pool[0], pool[0]),
+                                format!("{} t=2 s={skill_num} n={}", pool[1], pool[1]),
+                                format!("{} t=2 s={skill_num} n={}", pool[2], pool[2]),
+                            ]
+                        } else {
+                            pool.iter()
+                                .map(|b| format!("{b} s={skill_num} n={b}"))
+                                .collect()
+                        };
+                        let limit = match pack.short_mode() {
+                            "CTF" => Some(5),
+                            "DOM" => Some(100),
+                            "TDM" => Some(30),
+                            _ => Some(20),
+                        };
+                        (list, limit, Some(15.0 * 60.0))
+                    } else {
+                        (Vec::new(), None, None)
+                    };
+                    (pack.title.clone(), task, slim, tlim, Vec::new(), bots, None)
                 } else {
-                    (loaded.name.clone(), "Deathmatch".to_string(), None, Vec::new(), Vec::new(), None)
+                    (loaded.name.clone(), "Deathmatch".to_string(), None, None, Vec::new(), Vec::new(), None)
                 };
                 let roster: Vec<_> = bots.iter().filter_map(|s| crate::engine::bot_logic::BotRosterEntry::parse(s.as_bytes())).collect();
                 if roster.len() != bots.len() {
                     self.push_console_line("Some mission bot entries could not be parsed".to_string());
                 }
                 let player_model = self.preferred_player_model.clone();
-                if let Some(data) = data_dir.as_deref() {
-                    let team_game = is_team_game(&task_type);
-                    if team_game { loaded.select_blue_team_spawn(); }
-                    loaded.load_local_player_model(
-                        data,
-                        &player_model,
-                        team_game,
-                        team_game.then_some(b"1"),
-                        |tex_name| {
-                            let tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))?;
-                            uploaded_textures.borrow_mut().push((tex.id, tex_name.to_vec(), false));
-                            Some(tex.id)
-                        },
-                    );
-                    let warnings = loaded.spawn_bot_previews(data, &roster, team_game, |tex_name| {
-                        let tex = tex_dir.as_deref().and_then(|d| upload_rgba_texture_with_options(d, tex_name, true, world_tex_opts))?;
+                let team_game = is_team_game(&task_type);
+                if team_game { loaded.select_blue_team_spawn(); }
+                loaded.load_local_player_model_with_layers(
+                    &layers,
+                    &player_model,
+                    team_game,
+                    team_game.then_some(b"1"),
+                    |tex_name| {
+                        let tex = upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, world_tex_opts)?;
                         uploaded_textures.borrow_mut().push((tex.id, tex_name.to_vec(), false));
                         Some(tex.id)
-                    });
-                    for warning in warnings { self.push_console_line(warning); }
-                }
+                    },
+                );
+                let warnings = loaded.spawn_bot_previews_with_layers(&layers, &roster, team_game, |tex_name| {
+                    let tex = upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, world_tex_opts)?;
+                    uploaded_textures.borrow_mut().push((tex.id, tex_name.to_vec(), false));
+                    Some(tex.id)
+                });
+                for warning in warnings { self.push_console_line(warning); }
                 let rules_name = if mission_index.is_some() {
                     "SingleRules.scr"
                 } else if task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Domination") {
@@ -911,12 +1049,10 @@ impl Sdl3Window {
                 } else {
                     "Arcade"
                 };
-                let weapon_rules = data_dir.as_deref()
-                    .map(|d| d.join("Scripts"))
-                    .and_then(|sdir| {
-                        read_script_file_ci(&sdir, rules_name)
-                            .or_else(|| read_script_file_ci(&sdir, "DMRules.scr"))
-                    })
+                let weapon_rules = layers
+                    .find_relative_file_ci(&["Scripts", rules_name])
+                    .or_else(|| layers.find_relative_file_ci(&["Scripts", "DMRules.scr"]))
+                    .and_then(|p| std::fs::read(p).ok())
                     .map(|bytes| crate::frontend::map_view::parse_weapon_rules_from_script(&bytes, mod_game))
                     .unwrap_or_default();
                 loaded.apply_mode_pickup_rules(&weapon_rules);
@@ -1048,6 +1184,7 @@ impl Sdl3Window {
                 if self.demo_player.is_none() && briefing_text.is_none() {
                     loaded.spawn_player_burst(feet);
                 }
+                self.active_data_layers = Some(layers);
                 self.active_map = Some(loaded);
                 self.sfx.play("misc/spawn.wav");
                 if briefing_text.is_none() {
@@ -1067,8 +1204,8 @@ impl Sdl3Window {
     }
 
     pub(super) fn reload_active_map_textures(&mut self, world: bool, sky: bool) {
-        let Some(tex_dir) = self.textures_dir.clone() else { return };
-        if self.active_map.is_none() || self.active_map_textures.is_empty() {
+        let tex_dirs = self.active_texture_dirs();
+        if tex_dirs.is_empty() || self.active_map.is_none() || self.active_map_textures.is_empty() {
             return;
         }
         let world_tex_opts = TextureUploadOptions {
@@ -1088,7 +1225,7 @@ impl Sdl3Window {
                 continue;
             }
             let opts = if is_sky { sky_tex_opts } else { world_tex_opts };
-            if let Err(err) = reupload_rgba_texture_with_options(id, &tex_dir, name, true, opts) {
+            if let Err(err) = reupload_rgba_texture_from_dirs(id, &tex_dirs, name, true, opts) {
                 crate::frontend::log_line(&format!(
                     "Shine: texture '{}' reload failed: {err}",
                     String::from_utf8_lossy(name)
@@ -1375,9 +1512,14 @@ impl Sdl3Window {
                 self.cam_yaw = view_angles[1] - 90.0;
                 self.cam_pitch = view_angles[0];
             }
+            let tex_dirs = self.active_texture_dirs();
+            let layers = self.active_data_layers.clone().or_else(|| {
+                find_data_subdir("Textures")
+                    .as_deref()
+                    .and_then(|d| d.parent())
+                    .map(|p| crate::engine::custom_maps::DataLayers::single(p.to_path_buf()))
+            });
             if let Some(map) = self.active_map.as_mut() {
-                let tex_dir = find_data_subdir("Textures");
-                let data_dir = tex_dir.as_deref().and_then(|d| d.parent());
                 let tex_opts = TextureUploadOptions {
                     half_resolution: !self.advanced_graphics.texture_quality_high,
                     generate_mipmaps: true,
@@ -1411,12 +1553,10 @@ impl Sdl3Window {
                         continue;
                     }
                     if !map.has_demo_smd_model(model_name)
-                        && let Some(d) = data_dir
+                        && let Some(l) = layers.as_ref()
                     {
-                        map.load_demo_smd_model(d, model_name, |tex_name| {
-                            tex_dir
-                                .as_deref()
-                                .and_then(|td| upload_rgba_texture_with_options(td, tex_name, true, tex_opts))
+                        map.load_demo_smd_model_with_layers(l, model_name, |tex_name| {
+                            upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, tex_opts)
                                 .map(|t| t.id)
                         });
                     }
@@ -2069,6 +2209,7 @@ pub struct RenderSnapshotShot {
 pub struct RenderSnapshotConfig {
     pub sonic_at: Option<[f32; 3]>,
     pub data_dir: PathBuf,
+    pub custom_maps_dirs: Vec<PathBuf>,
     pub map_name: String,
     pub backend: crate::frontend::gl_backend::GlBackendKind,
     pub width: i32,
@@ -2139,7 +2280,29 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
 
         let result = (|| -> Result<(), String> {
             let maps_dir = cfg.data_dir.join("Maps");
-            let tex_dir = cfg.data_dir.join("Textures");
+            let (slv_path, layers) = if let Some(og_path) = crate::frontend::map_view::find_map_file_ci(&maps_dir, &cfg.map_name) {
+                (og_path, crate::engine::custom_maps::DataLayers::single(cfg.data_dir.clone()))
+            } else {
+                let roots = if cfg.custom_maps_dirs.is_empty() {
+                    crate::engine::custom_maps::discover_custom_map_roots(Some(&cfg.data_dir), None)
+                } else {
+                    cfg.custom_maps_dirs.clone()
+                };
+                let packs = crate::engine::custom_maps::discover_custom_maps(&roots);
+                let pack = packs
+                    .iter()
+                    .find(|p| p.matches_query(&cfg.map_name))
+                    .ok_or_else(|| format!("map '{}' not found in {} or custom maps", cfg.map_name, maps_dir.display()))?;
+                (pack.slv_path.clone(), pack.data_layers(&cfg.data_dir))
+            };
+            let tex_dirs = {
+                let found = layers.find_relative_dirs_ci(&["Textures"]);
+                if found.is_empty() {
+                    vec![cfg.data_dir.join("Textures")]
+                } else {
+                    found
+                }
+            };
             let upload_opts = TextureUploadOptions {
                 half_resolution: false,
                 generate_mipmaps: cfg.mip_mapping,
@@ -2152,13 +2315,12 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                 simple_mipmaps: false,
                 compressed: false,
             };
-            let map = crate::frontend::map_view::load_slv_map_with_sky_uploader_and_shift(
-                &cfg.map_name,
-                &maps_dir,
-                Some(&cfg.data_dir),
-                |name| upload_rgba_texture_with_options(&tex_dir, name, true, upload_opts).map(|t| t.id),
+            let map = crate::frontend::map_view::load_slv_map_with_layers(
+                &slv_path,
+                Some(&layers),
+                |name| upload_rgba_texture_from_dirs(&tex_dirs, name, true, upload_opts).map(|t| t.id),
                 Some(|name: &[u8]| {
-                    upload_rgba_texture_with_options(&tex_dir, name, true, sky_opts).map(|t| t.id)
+                    upload_rgba_texture_from_dirs(&tex_dirs, name, true, sky_opts).map(|t| t.id)
                 }),
                 0,
                 DEFAULT_LIGHTMAP_SHIFT,

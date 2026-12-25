@@ -1,8 +1,10 @@
 use std::ffi::{c_int, c_void};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use crate::renderer::fire::DeskFire;
 use crate::renderer::formats::font::{FontGlyph32, FontMetrics};
-use crate::renderer::formats::resource::load_named_texture_source;
+use crate::renderer::formats::resource::{
+    decode_png_archived_texture, load_named_texture_source, load_named_texture_source_from_dirs,
+};
 use crate::renderer::formats::smd::SmdModelData;
 use super::ffi::*;
 #[cfg(target_os = "windows")]
@@ -128,6 +130,21 @@ pub(super) fn upload_rgba_texture_with_options(
     }
 }
 
+pub(super) fn upload_rgba_texture_from_dirs(
+    textures_dirs: &[PathBuf],
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Option<GlTexture> {
+    match try_upload_rgba_texture_from_dirs(textures_dirs, name, repeat, opts) {
+        Ok(tex) => Some(tex),
+        Err(err) => {
+            crate::frontend::log_line(&format!("Shine: texture '{}' load failed: {err}", String::from_utf8_lossy(name)));
+            None
+        }
+    }
+}
+
 pub(super) fn reupload_rgba_texture_with_options(
     id: u32,
     textures_dir: &Path,
@@ -135,7 +152,17 @@ pub(super) fn reupload_rgba_texture_with_options(
     repeat: bool,
     opts: TextureUploadOptions,
 ) -> Result<GlTexture, String> {
-    upload_rgba_texture_to_id(Some(id), textures_dir, name, repeat, opts)
+    reupload_rgba_texture_from_dirs(id, &[textures_dir.to_path_buf()], name, repeat, opts)
+}
+
+pub(super) fn reupload_rgba_texture_from_dirs(
+    id: u32,
+    textures_dirs: &[PathBuf],
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Result<GlTexture, String> {
+    upload_rgba_texture_to_id(Some(id), textures_dirs, name, repeat, opts)
 }
 
 pub(super) fn try_upload_rgba_texture_with_options(
@@ -144,19 +171,64 @@ pub(super) fn try_upload_rgba_texture_with_options(
     repeat: bool,
     opts: TextureUploadOptions,
 ) -> Result<GlTexture, String> {
-    upload_rgba_texture_to_id(None, textures_dir, name, repeat, opts)
+    try_upload_rgba_texture_from_dirs(&[textures_dir.to_path_buf()], name, repeat, opts)
+}
+
+pub(super) fn try_upload_rgba_texture_from_dirs(
+    textures_dirs: &[PathBuf],
+    name: &[u8],
+    repeat: bool,
+    opts: TextureUploadOptions,
+) -> Result<GlTexture, String> {
+    upload_rgba_texture_to_id(None, textures_dirs, name, repeat, opts)
+}
+
+/// Load a standalone PNG image file (such as a custom map `preview.png`) as a
+/// non-repeating RGBA GL texture.
+pub(super) fn upload_png_file_texture(path: &Path) -> Option<GlTexture> {
+    const PNG_LIMIT: usize = 16 * 1024 * 1024;
+    let bytes = std::fs::read(path).ok()?;
+    let tex = decode_png_archived_texture(&bytes, PNG_LIMIT).ok()?;
+    let mut id = 0u32;
+    unsafe {
+        glGenTextures(1, &mut id);
+        if id == 0 {
+            return None;
+        }
+        glBindTexture(GL_TEXTURE_2D, id);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGBA as c_int,
+            tex.width as c_int,
+            tex.height as c_int,
+            0,
+            GL_RGBA,
+            GL_UNSIGNED_BYTE,
+            tex.pixels.as_ptr().cast(),
+        );
+    }
+    Some(GlTexture {
+        id,
+        width: tex.width,
+        height: tex.height,
+    })
 }
 
 fn upload_rgba_texture_to_id(
     existing_id: Option<u32>,
-    textures_dir: &Path,
+    textures_dirs: &[PathBuf],
     name: &[u8],
     repeat: bool,
     opts: TextureUploadOptions,
 ) -> Result<GlTexture, String> {
     const ARCHIVE_LIMIT: u64 = 32 * 1024 * 1024;
     const TEXTURE_LIMIT: usize = 8 * 1024 * 1024;
-    let tex = load_named_texture_source(textures_dir, name, ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
+    let tex = load_named_texture_source_from_dirs(textures_dirs, name, ARCHIVE_LIMIT, TEXTURE_LIMIT)?;
     // RendOGL startup mask: TEX_FLAG_CLAMP | TEX_FLAG_NO_DOWNSCALE_OR_FALLBACK.
     let detail_mask = name.eq_ignore_ascii_case(b"Lens/dot_r");
     let (mut pixels, mut w, mut h) = if !detail_mask && opts.half_resolution && (tex.width > 1 || tex.height > 1) {

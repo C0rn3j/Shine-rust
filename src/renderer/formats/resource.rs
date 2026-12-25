@@ -1039,7 +1039,7 @@ fn load_7z_archive_entries(path: &std::path::Path)
     Ok(arc)
 }
 
-fn decode_png_archived_texture(bytes: &[u8], limit: usize) -> Result<ArchivedTexture, String> {
+pub fn decode_png_archived_texture(bytes: &[u8], limit: usize) -> Result<ArchivedTexture, String> {
     let probe = png::Decoder::new(std::io::Cursor::new(bytes))
         .read_info()
         .map_err(|error| format!("png header error: {error}"))?;
@@ -1188,18 +1188,56 @@ pub fn load_named_texture_source(
 
     let path = find_file_case_insensitive(directory, archive_name)
         .unwrap_or_else(|| directory.join(archive_name));
-    let file = std::fs::File::open(&path)
-        .map_err(|error| format!("{archive_name}: open failed: {error}"))?;
-    let mut bytes = Vec::new();
-    file.take(archive_limit.checked_add(1).ok_or("invalid archive limit")?)
-        .read_to_end(&mut bytes).map_err(|error| format!("{archive_name}: read failed: {error}"))?;
-    if bytes.len() as u64 > archive_limit {
-        return Err(format!("{archive_name}: archive exceeds size limit"));
+    if path.is_file() {
+        let file = std::fs::File::open(&path)
+            .map_err(|error| format!("{archive_name}: open failed: {error}"))?;
+        let mut bytes = Vec::new();
+        file.take(archive_limit.checked_add(1).ok_or("invalid archive limit")?)
+            .read_to_end(&mut bytes).map_err(|error| format!("{archive_name}: read failed: {error}"))?;
+        if bytes.len() as u64 > archive_limit {
+            return Err(format!("{archive_name}: archive exceeds size limit"));
+        }
+        let archive = ResourceArchive::parse(&bytes).map_err(|error| format!("{archive_name}: {error:?}"))?;
+        return archive.load_texture_source(entry, texture_limit)
+            .map_err(|error| format!("texture source: {error:?}"))?
+            .ok_or_else(|| format!("texture entry missing: {}", String::from_utf8_lossy(entry)));
     }
-    let archive = ResourceArchive::parse(&bytes).map_err(|error| format!("{archive_name}: {error:?}"))?;
-    archive.load_texture_source(entry, texture_limit)
-        .map_err(|error| format!("texture source: {error:?}"))?
-        .ok_or_else(|| format!("texture entry missing: {}", String::from_utf8_lossy(entry)))
+
+    // Fallback for custom packs supplying loose `<archive_stem>/<entry>.png` files.
+    let entry_str = std::str::from_utf8(entry).map_err(|_| "invalid entry name")?;
+    let loose_png = format!("{entry_str}.png");
+    if let Some(png_path) = crate::engine::custom_maps::find_relative_file_ci(
+        directory,
+        &[archive_stem, &loose_png],
+    ) {
+        let file = std::fs::File::open(&png_path)
+            .map_err(|error| format!("{}: open failed: {error}", png_path.display()))?;
+        let mut bytes = Vec::new();
+        file.take(archive_limit.checked_add(1).ok_or("invalid archive limit")?)
+            .read_to_end(&mut bytes)
+            .map_err(|error| format!("{}: read failed: {error}", png_path.display()))?;
+        return decode_png_archived_texture(&bytes, texture_limit);
+    }
+
+    Err(format!("{archive_name}: open failed: not found"))
+}
+
+/// Load a simple `archive/entry` texture source from an ordered list of
+/// `Textures/` directories (highest priority first).
+pub fn load_named_texture_source_from_dirs(
+    directories: &[std::path::PathBuf],
+    name: &[u8],
+    archive_limit: u64,
+    texture_limit: usize,
+) -> Result<ArchivedTexture, String> {
+    let mut last_err = None;
+    for dir in directories {
+        match load_named_texture_source(dir, name, archive_limit, texture_limit) {
+            Ok(tex) => return Ok(tex),
+            Err(err) => last_err = Some(err),
+        }
+    }
+    Err(last_err.unwrap_or_else(|| "no texture directories".to_string()))
 }
 
 /// Decode known indexed (0), RGB (2), and RGBA (3) archive payloads.

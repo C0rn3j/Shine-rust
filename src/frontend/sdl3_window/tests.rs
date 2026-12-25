@@ -1671,3 +1671,52 @@ fn welcome_win_preference_updates_and_persists_shine_ini() {
     assert_eq!(super::settings::parse_ini_i32(&cfg, b"Player", b"WelcomeWin", 0), 1);
     let _ = std::fs::remove_file(&tmp);
 }
+
+#[test]
+fn sfx_player_prefers_overlay_sounds_and_clears_cache_on_switch() {
+    let make_wav = |samples: &[i16]| -> Vec<u8> {
+        let data_len = (samples.len() * 2) as u32;
+        let mut out = Vec::with_capacity(44 + data_len as usize);
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&(36 + data_len).to_le_bytes());
+        out.extend_from_slice(b"WAVEfmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes()); // PCM
+        out.extend_from_slice(&1u16.to_le_bytes()); // mono
+        out.extend_from_slice(&22050u32.to_le_bytes());
+        out.extend_from_slice(&(22050u32 * 2).to_le_bytes());
+        out.extend_from_slice(&2u16.to_le_bytes());
+        out.extend_from_slice(&16u16.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&data_len.to_le_bytes());
+        for s in samples {
+            out.extend_from_slice(&s.to_le_bytes());
+        }
+        out
+    };
+
+    let tmp = std::env::temp_dir().join(format!("shine_sfx_overlay_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let base = tmp.join("base");
+    let ovr = tmp.join("ovr");
+    std::fs::create_dir_all(base.join("ambient")).unwrap();
+    std::fs::create_dir_all(ovr.join("ambient")).unwrap();
+    std::fs::write(base.join("ambient/test.wav"), make_wav(&[100, 100])).unwrap();
+    std::fs::write(ovr.join("ambient/test.wav"), make_wav(&[500, 500, 500])).unwrap();
+    std::fs::write(ovr.join("ambient/only_ovr.wav"), make_wav(&[300])).unwrap();
+
+    let mut sfx = SfxPlayer::new(Some(base), 0.0);
+    assert!(sfx.has_sound("ambient/test.wav"));
+    assert!(!sfx.has_sound("ambient/only_ovr.wav"));
+    assert_eq!(sfx.cache.get("ambient/test.wav").unwrap().as_ref().unwrap().pcm.len(), 4);
+
+    sfx.set_overlay_sounds_dirs(vec![ovr]);
+    assert!(sfx.cache.is_empty(), "cache should clear when overlay dirs change");
+    assert!(sfx.has_sound("ambient/test.wav"));
+    assert!(sfx.has_sound("ambient/only_ovr.wav"));
+    assert_eq!(sfx.cache.get("ambient/test.wav").unwrap().as_ref().unwrap().pcm.len(), 6);
+
+    sfx.set_overlay_sounds_dirs(Vec::new());
+    assert!(!sfx.has_sound("ambient/only_ovr.wav"));
+    let _ = std::fs::remove_dir_all(&tmp);
+}

@@ -447,14 +447,33 @@ impl Sdl3Window {
                         self.resolution_dropdown_scroll = self.resolution_dropdown_scroll.saturating_sub(1);
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_WHEEL && !self.console_open && self.selected_button == Some(0) {
-                    let count = self.sub_menu.missions.len();
-                    if count > 0 {
+                    if self.sub_menu.single_player_custom_tab && !self.sub_menu.custom_maps.is_empty() {
+                        let sp = &self.layout.single_player;
+                        let desc_h = ((sp.prev_btn.y - 10.0) - sp.desc_y).max(185.0);
+                        let visible = ((desc_h - 8.0) / 20.0).floor().max(1.0) as usize;
+                        let count = self.sub_menu.custom_maps.len();
+                        let max_scroll = count.saturating_sub(visible);
                         if raw.wheel.y < 0.0 {
-                            self.sub_menu.selected_mission = (self.sub_menu.selected_mission + 1) % count;
+                            self.sub_menu.selected_custom_map = (self.sub_menu.selected_custom_map + 1).min(count - 1);
                         } else if raw.wheel.y > 0.0 {
-                            self.sub_menu.selected_mission = (self.sub_menu.selected_mission + count - 1) % count;
+                            self.sub_menu.selected_custom_map = self.sub_menu.selected_custom_map.saturating_sub(1);
+                        }
+                        if self.sub_menu.selected_custom_map < self.sub_menu.custom_map_scroll {
+                            self.sub_menu.custom_map_scroll = self.sub_menu.selected_custom_map;
+                        } else if self.sub_menu.selected_custom_map >= self.sub_menu.custom_map_scroll + visible {
+                            self.sub_menu.custom_map_scroll = (self.sub_menu.selected_custom_map + 1 - visible).min(max_scroll);
                         }
                         self.refresh_mission_preview();
+                    } else {
+                        let count = self.sub_menu.missions.len();
+                        if count > 0 {
+                            if raw.wheel.y < 0.0 {
+                                self.sub_menu.selected_mission = (self.sub_menu.selected_mission + 1) % count;
+                            } else if raw.wheel.y > 0.0 {
+                                self.sub_menu.selected_mission = (self.sub_menu.selected_mission + count - 1) % count;
+                            }
+                            self.refresh_mission_preview();
+                        }
                     }
                 } else if raw.r#type == SDL_EVENT_MOUSE_BUTTON_UP {
                     if raw.button.button == 1 {
@@ -651,6 +670,26 @@ impl Sdl3Window {
                 glDeleteTextures(1, &old.id);
             }
         }
+        if self.sub_menu.single_player_custom_tab && !self.sub_menu.custom_maps.is_empty() {
+            let idx = self.sub_menu.selected_custom_map.min(self.sub_menu.custom_maps.len() - 1);
+            let pack = &self.sub_menu.custom_maps[idx];
+            if let Some(preview_path) = pack.preview_png.as_deref()
+                && let Some(tex) = upload_png_file_texture(preview_path)
+            {
+                self.mission_preview = Some(tex);
+                return;
+            }
+            if let Some(tex_dir) = self.textures_dir.as_deref() {
+                let lower_map = pack.map_name.to_ascii_lowercase();
+                for cand in [format!("interface/lev{lower_map}"), "interface/nomap".to_string()] {
+                    if let Some(tex) = upload_rgba_texture(tex_dir, cand.as_bytes(), false) {
+                        self.mission_preview = Some(tex);
+                        return;
+                    }
+                }
+            }
+            return;
+        }
         let Some(tex_dir) = self.textures_dir.as_deref() else { return };
         let Some(mission) = self.sub_menu.missions.get(self.sub_menu.selected_mission) else { return };
         let mut candidates = Vec::new();
@@ -751,9 +790,106 @@ impl Sdl3Window {
         }
         match active {
             0 => {
-                // Single Player ([SGWnd]): Previous, Next, Bot Skill ([GLRB]), Start ([SGSB]), Close
+                // Single Player ([SGWnd]): Previous, Next, Tabs, Custom List, Bot Skill ([GLRB]), Start ([SGSB]), Close
                 let sp = &self.layout.single_player;
                 let hit = |b: &MenuButton| vx >= b.x && vx <= b.x + b.w && vy >= b.y && vy <= b.y + b.h;
+                let has_custom = !self.sub_menu.custom_maps.is_empty();
+                let custom_tab = has_custom && self.sub_menu.single_player_custom_tab;
+
+                if has_custom {
+                    let tab_y = sp.prev_btn.y;
+                    let camp_x = sp.prev_btn.x + 325.0;
+                    let cust_x = camp_x + 125.0;
+                    let camp_w = 120.0;
+                    let cust_w = (sp.desc_x + sp.desc_w - cust_x).max(110.0);
+                    if vy >= tab_y && vy <= tab_y + 21.0 {
+                        if vx >= camp_x && vx <= camp_x + camp_w {
+                            if self.sub_menu.single_player_custom_tab {
+                                self.sub_menu.single_player_custom_tab = false;
+                                self.refresh_mission_preview();
+                                self.sub_menu.status_line.clear();
+                            }
+                            return;
+                        }
+                        if vx >= cust_x && vx <= cust_x + cust_w {
+                            if !self.sub_menu.single_player_custom_tab {
+                                self.sub_menu.single_player_custom_tab = true;
+                                self.refresh_mission_preview();
+                                self.sub_menu.status_line.clear();
+                            }
+                            return;
+                        }
+                    }
+                }
+
+                if custom_tab {
+                    let count = self.sub_menu.custom_maps.len();
+                    let desc_h = ((sp.prev_btn.y - 10.0) - sp.desc_y).max(185.0);
+                    let row_h = 20.0f32;
+                    let visible = ((desc_h - 8.0) / row_h).floor().max(1.0) as usize;
+                    let has_scroll = count > visible;
+                    let max_scroll = count.saturating_sub(visible);
+                    let keep_visible = |sel: usize, scroll: &mut usize| {
+                        if sel < *scroll {
+                            *scroll = sel;
+                        } else if sel >= *scroll + visible {
+                            *scroll = (sel + 1 - visible).min(max_scroll);
+                        }
+                    };
+                    if hit(&sp.prev_btn) && count > 0 {
+                        self.sub_menu.selected_custom_map = (self.sub_menu.selected_custom_map + count - 1) % count;
+                        keep_visible(self.sub_menu.selected_custom_map, &mut self.sub_menu.custom_map_scroll);
+                        self.refresh_mission_preview();
+                        self.sub_menu.status_line.clear();
+                    } else if hit(&sp.next_btn) && count > 0 {
+                        self.sub_menu.selected_custom_map = (self.sub_menu.selected_custom_map + 1) % count;
+                        keep_visible(self.sub_menu.selected_custom_map, &mut self.sub_menu.custom_map_scroll);
+                        self.refresh_mission_preview();
+                        self.sub_menu.status_line.clear();
+                    } else if hit(&sp.close_btn) {
+                        self.selected_button = None;
+                        self.sub_menu.status_line.clear();
+                    } else if hit(&sp.start_btn) && count > 0 {
+                        let sel = self.sub_menu.selected_custom_map.min(count - 1);
+                        let map_id = self.sub_menu.custom_maps[sel].id.clone();
+                        let cmd = format!("map {map_id}\n");
+                        engine_state.command_buffer.extend_from_slice(cmd.as_bytes());
+                        self.load_custom_map(sel, engine_state);
+                    } else if has_scroll
+                        && vx >= sp.desc_x + sp.desc_w - 22.0
+                        && vx <= sp.desc_x + sp.desc_w - 4.0
+                        && vy >= sp.desc_y + 4.0
+                        && vy <= sp.desc_y + desc_h - 4.0
+                    {
+                        if vy <= sp.desc_y + 22.0 {
+                            self.sub_menu.custom_map_scroll = self.sub_menu.custom_map_scroll.saturating_sub(1);
+                        } else if vy >= sp.desc_y + desc_h - 24.0 {
+                            self.sub_menu.custom_map_scroll = (self.sub_menu.custom_map_scroll + 1).min(max_scroll);
+                        }
+                    } else if vx >= sp.desc_x + 6.0
+                        && vx <= sp.desc_x + sp.desc_w - if has_scroll { 24.0 } else { 6.0 }
+                        && vy >= sp.desc_y + 4.0
+                        && vy <= sp.desc_y + 4.0 + visible as f32 * row_h
+                    {
+                        let row = ((vy - (sp.desc_y + 4.0)) / row_h) as usize;
+                        let target = self.sub_menu.custom_map_scroll.min(max_scroll) + row;
+                        if target < count {
+                            self.sub_menu.selected_custom_map = target;
+                            self.refresh_mission_preview();
+                            self.sub_menu.status_line.clear();
+                        }
+                    } else {
+                        for skill_idx in 0..4usize {
+                            let ry = sp.skill_y + skill_idx as f32 * 18.0;
+                            if vx >= sp.skill_x && vx <= sp.skill_x + sp.skill_w && vy >= ry && vy <= ry + 16.0 {
+                                self.sub_menu.bot_skill = skill_idx;
+                                break;
+                            }
+                        }
+                    }
+                    return;
+                }
+
                 let count = self.sub_menu.missions.len();
                 if hit(&sp.prev_btn) && count > 0 {
                     self.sub_menu.selected_mission = (self.sub_menu.selected_mission + count - 1) % count;

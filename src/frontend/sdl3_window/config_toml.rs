@@ -40,6 +40,7 @@ pub(super) struct ShineConfig {
     pub(super) controls: ControlsSettings,
     pub(super) player: PlayerSetupSettings,
     pub(super) language: String,
+    pub(super) custom_maps_dir: Option<String>,
     pub(super) welcome_win: bool,
     pub(super) intro_played: bool,
     pub(super) render_flags: BTreeMap<String, bool>,
@@ -76,6 +77,7 @@ impl Default for ShineConfig {
                 crosshair_type: 3,
             },
             language: "English".to_string(),
+            custom_maps_dir: None,
             welcome_win: true,
             intro_played: false,
             render_flags: BTreeMap::new(),
@@ -221,6 +223,9 @@ impl ShineConfig {
         // [engine]
         if let Some(lang) = get_str("engine", "language").map(str::trim).filter(|s| !s.is_empty()) {
             cfg.language = lang.to_string();
+        }
+        if let Some(dir) = get_str("engine", "custom_maps_dir").map(str::trim).filter(|s| !s.is_empty()) {
+            cfg.custom_maps_dir = Some(dir.to_string());
         }
         cfg.intro_played = get_bool("engine", "intro_played", cfg.intro_played);
 
@@ -374,13 +379,19 @@ impl ShineConfig {
         let au = &self.audio;
         let ct = &self.controls;
         let pl = &self.player;
+        let custom_maps_line = self
+            .custom_maps_dir
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(|dir| format!("custom_maps_dir = \"{}\"\n", escape_toml_string(dir)))
+            .unwrap_or_default();
         let mut out = format!(
             "# ShineNative unified configuration\n\
 \n\
 [engine]\n\
 language = \"{lang}\"\n\
 intro_played = {intro_played}\n\
-\n\
+{custom_maps_line}\n\
 [display]\n\
 width = {width}\n\
 height = {height}\n\

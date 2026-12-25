@@ -432,6 +432,10 @@ pub(super) fn parse_credits_ini(bytes: &[u8]) -> Vec<CreditEntry> {
 
 pub(super) struct SubMenuData {
     pub(super) maps: Vec<String>,
+    pub(super) custom_maps: Vec<crate::engine::custom_maps::CustomMapPack>,
+    pub(super) selected_custom_map: usize,
+    pub(super) custom_map_scroll: usize,
+    pub(super) single_player_custom_tab: bool,
     pub(super) missions: Vec<SingleMission>,
     pub(super) selected_mission: usize,
     pub(super) unlocked_missions: std::collections::HashSet<Vec<u8>>,
@@ -1575,8 +1579,21 @@ pub(super) fn scan_extension(dir: Option<PathBuf>, ext: &str) -> Vec<String> {
     items
 }
 
-pub(super) fn load_sub_menu_data(fullscreen: bool, language: &str) -> SubMenuData {
+pub(super) fn load_sub_menu_data(fullscreen: bool, language: &str, custom_maps_config: Option<&str>) -> SubMenuData {
     let maps = scan_extension(find_data_subdir("Maps"), ".slv");
+    let base_data = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
+    let custom_roots = crate::engine::custom_maps::discover_custom_map_roots(
+        base_data.as_deref(),
+        custom_maps_config,
+    );
+    let custom_maps = crate::engine::custom_maps::discover_custom_maps(&custom_roots);
+    if !custom_maps.is_empty() {
+        crate::frontend::log_line(&format!(
+            "Shine: discovered {} custom map(s) across {} root(s)",
+            custom_maps.len(),
+            custom_roots.len()
+        ));
+    }
     let demos = scan_extension(find_data_subdir("Demos"), ".sdm");
     let bots_bytes = std::fs::read("bots.ini").ok();
     let (_, bots) = load_bot_definitions(bots_bytes.as_deref());
@@ -1667,6 +1684,10 @@ pub(super) fn load_sub_menu_data(fullscreen: bool, language: &str) -> SubMenuDat
     let credits = parse_credits_ini(&read_localized_bin_file("credits.ini", &language));
     SubMenuData {
         maps,
+        custom_maps,
+        selected_custom_map: 0,
+        custom_map_scroll: 0,
+        single_player_custom_tab: false,
         missions,
         selected_mission: 0,
         unlocked_missions,

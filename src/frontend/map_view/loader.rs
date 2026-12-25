@@ -726,8 +726,8 @@ pub fn load_slv_map_with_sky_uploader_and_shift<F, S>(
     map_name: &str,
     maps_dir: &Path,
     data_dir: Option<&Path>,
-    mut upload_texture: F,
-    mut upload_sky_texture: Option<S>,
+    upload_texture: F,
+    upload_sky_texture: Option<S>,
     world_detail: u8,
     lightmap_shift: u32,
 ) -> Result<LoadedMap, String>
@@ -737,7 +737,37 @@ where
 {
     let path = find_map_file_ci(maps_dir, map_name)
         .ok_or_else(|| format!("map '{map_name}' not found in {}", maps_dir.display()))?;
-    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let layers = data_dir.map(|d| crate::engine::custom_maps::DataLayers::single(d.to_path_buf()));
+    load_slv_map_with_layers(
+        &path,
+        layers.as_ref(),
+        upload_texture,
+        upload_sky_texture,
+        world_detail,
+        lightmap_shift,
+    )
+}
+
+/// Load a specific `.slv` file using an ordered stack of `Data/`-layout layers
+/// (highest-priority custom overlay first, base OG `Data/` last).
+pub fn load_slv_map_with_layers<F, S>(
+    path: &Path,
+    layers: Option<&crate::engine::custom_maps::DataLayers>,
+    mut upload_texture: F,
+    mut upload_sky_texture: Option<S>,
+    world_detail: u8,
+    lightmap_shift: u32,
+) -> Result<LoadedMap, String>
+where
+    F: FnMut(&[u8]) -> Option<u32>,
+    S: FnMut(&[u8]) -> Option<u32>,
+{
+    let map_name = path
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let map_name = map_name.as_str();
+    let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let metadata = SlvMetadata::parse(&bytes).map_err(|e| format!("SLV metadata error: {e:?}"))?;
     let collision = CollisionData::parse(&bytes).map_err(|e| format!("SLV collision error: {e:?}"))?;
     let visibility = crate::renderer::formats::slv::BspVisibility::parse_from_slv(&bytes)
@@ -769,7 +799,11 @@ where
         .map(|(i, origin)| TeleporterSpray::new(origin, 0x9e37_79b9u32.wrapping_add(i as u32 + 1)))
         .collect();
 
-    let scripts = data_dir.and_then(|d| EffectorScriptIndex::scan_directory(d).ok());
+    let scripts = layers.and_then(|l| EffectorScriptIndex::scan_directories(&l.roots).ok());
+    let declared_material_sounds = scripts
+        .as_ref()
+        .map(parse_declared_material_sounds)
+        .unwrap_or_default();
     let mut animated_light_styles = parse_effector_light_styles(scripts.as_ref());
     let mut particle_sprays = parse_client_effect_sprays(&entities, scripts.as_ref());
     let fog_volumes = parse_bsp_fog_volumes(&bytes, &collision, scripts.as_ref());
@@ -813,23 +847,35 @@ where
     let mut sky_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut fog_only_materials = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut surface_materials = Vec::with_capacity(lit.geometry.texture_info.len());
+    let mut surface_material_sounds = Vec::with_capacity(lit.geometry.texture_info.len());
     let mut surface_flags = Vec::with_capacity(lit.geometry.texture_info.len());
 
     // RendOGL 2005f020 clears both bump bits without NV_register_combiners.
     // Neither native backend implements that extension. Follow 200398a0's
     // common-script lookup and 2003ced0's rejection of bump layers.
     for info in &lit.geometry.texture_info {
-        let surf_mat = if info.flags & SURF_NODRAW != 0 {
-            None
+        let (surf_mat, surf_sounds) = if info.flags & SURF_NODRAW != 0 {
+            (None, None)
         } else {
-            Some(
-                scripts
-                    .as_ref()
-                    .and_then(|index| std::str::from_utf8(&info.name).ok().map(|n| effector_surface_material(n, index)))
-                    .unwrap_or_default(),
-            )
+            let mat_name = scripts
+                .as_ref()
+                .and_then(|index| {
+                    std::str::from_utf8(&info.name)
+                        .ok()
+                        .and_then(|n| effector_surface_material_name(n, index))
+                });
+            let mat = mat_name
+                .as_deref()
+                .map(SurfaceMaterial::from_material_name)
+                .unwrap_or(SurfaceMaterial::Beton);
+            let sounds = mat_name
+                .as_deref()
+                .and_then(|n| declared_material_sounds.get(&n.to_ascii_lowercase()).cloned())
+                .or_else(|| Some(SurfaceMaterialSounds::from(mat)));
+            (Some(mat), sounds)
         };
         surface_materials.push(surf_mat);
+        surface_material_sounds.push(surf_sounds);
         surface_flags.push(info.flags);
         let mut load_cached_tex = |name: &[u8]| -> u32 {
             let key = name.to_ascii_lowercase();
@@ -1005,7 +1051,7 @@ where
             if lava.is_some() {
                 if !lava_attempted {
                     lava_attempted = true;
-                    lava_procedure = data_dir.and_then(upload_lava);
+                    lava_procedure = layers.and_then(upload_lava);
                     if let Some((id, _)) = &lava_procedure { owned_textures.push(*id); }
                 }
                 if let Some((id, _)) = &lava_procedure { return (*id, blend); }
@@ -1013,7 +1059,7 @@ where
             if is_purple {
                 if !purple_attempted {
                     purple_attempted = true;
-                    purple_fire = data_dir.and_then(upload_purple_floor);
+                    purple_fire = layers.and_then(upload_purple_floor);
                     if let Some((id, _)) = &purple_fire { owned_textures.push(*id); }
                 }
                 if let Some((id, _)) = &purple_fire { return (*id, SurfaceBlend::Opaque); }
@@ -1021,7 +1067,7 @@ where
             if is_blue {
                 if !blue_attempted {
                     blue_attempted = true;
-                    blue_fire = data_dir.and_then(|d| upload_ctf_fire(d, b"test/bluegradient1"));
+                    blue_fire = layers.and_then(|l| upload_ctf_fire(l, b"test/bluegradient1"));
                     if let Some((id, _, _)) = &blue_fire { owned_textures.push(*id); }
                 }
                 if let Some((id, _, _)) = &blue_fire { return (*id, SurfaceBlend::Opaque); }
@@ -1029,7 +1075,7 @@ where
             if is_red {
                 if !red_attempted {
                     red_attempted = true;
-                    red_fire = data_dir.and_then(|d| upload_ctf_fire(d, b"test/redgradient1"));
+                    red_fire = layers.and_then(|l| upload_ctf_fire(l, b"test/redgradient1"));
                     if let Some((id, _, _)) = &red_fire { owned_textures.push(*id); }
                 }
                 if let Some((id, _, _)) = &red_fire { return (*id, SurfaceBlend::Opaque); }
@@ -1039,7 +1085,7 @@ where
                 if let Some(&cached_id) = spark_proc_cache.get(&cache_key) {
                     if cached_id != 0 { return (cached_id, SurfaceBlend::Opaque); }
                 } else {
-                    let uploaded = data_dir.and_then(|d| upload_spark_procedure(d, &spark_tex, proc_name));
+                    let uploaded = layers.and_then(|l| upload_spark_procedure(l, &spark_tex, proc_name));
                     let id = if let Some((id, fire)) = uploaded {
                         owned_textures.push(id);
                         spark_procedures.push((id, fire));
@@ -1054,7 +1100,7 @@ where
                 if let Some(&cached_id) = water_proc_cache.get(&proc_key) {
                     if cached_id != 0 { return (cached_id, blend); }
                 } else {
-                    let uploaded = data_dir.and_then(|d| upload_water_procedure(d, &water_tex, proc_name));
+                    let uploaded = layers.and_then(|l| upload_water_procedure(l, &water_tex, proc_name));
                     let id = if let Some((id, water)) = uploaded {
                         owned_textures.push(id);
                         water_procedures.push((id, water));
@@ -1069,7 +1115,7 @@ where
                 if let Some(&cached_id) = water_proc_cache.get(&proc_key) {
                     if cached_id != 0 { return (cached_id, blend); }
                 } else {
-                    let uploaded = data_dir.and_then(|d| upload_water_procedure(d, &tex_name, "water::pattern01"));
+                    let uploaded = layers.and_then(|l| upload_water_procedure(l, &tex_name, "water::pattern01"));
                     let id = if let Some((id, water)) = uploaded {
                         owned_textures.push(id);
                         water_procedures.push((id, water));
@@ -1878,7 +1924,7 @@ where
     let mut pickup_model_cache: HashMap<&'static str, usize> = HashMap::new();
     let mut pickup_simple_icons: HashMap<&'static str, u32> = HashMap::new();
     let mut pickups: Vec<PickupItem> = Vec::new();
-    if let Some(d) = data_dir {
+    if let Some(d) = layers {
         let obj_text = String::from_utf8_lossy(&metadata.objects);
         for ent in parse_entities(&obj_text) {
             let Some(classname) = ent.get("classname") else {
@@ -1901,7 +1947,7 @@ where
                 let parts: Vec<&str> = std::iter::once("models")
                     .chain(smd_rel.split('/'))
                     .collect();
-                let Some(smd_path) = find_relative_file_ci(d, &parts) else {
+                let Some(smd_path) = d.find_relative_file_ci(&parts) else {
                     continue;
                 };
                 let Ok(smd_bytes) = std::fs::read(&smd_path) else {
@@ -1970,7 +2016,7 @@ where
 
     let mut torch_model: Option<LoadedPickupModel> = None;
     let mut torches: Vec<([f32; 3], f32, f32)> = Vec::new();
-    if let Some(d) = data_dir {
+    if let Some(d) = layers {
         let obj_text = String::from_utf8_lossy(&metadata.objects);
         let orient_table: Vec<OrientBasis> = scripts
             .as_ref()
@@ -2038,7 +2084,7 @@ where
                 }
             }
             if torch_model.is_none()
-                && let Some(smd_path) = find_relative_file_ci(d, &["models", "decor", "torch.smd"])
+                && let Some(smd_path) = d.find_relative_file_ci(&["models", "decor", "torch.smd"])
                 && let Ok(smd_bytes) = std::fs::read(&smd_path)
                 && let Ok(mut mesh) = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes)
             {
@@ -2321,7 +2367,7 @@ where
             impact_anims.blood_overlay[slot] = id;
         }
         // OG Player.ses robot (lr300) progressive damage overlays (Sparks::LightningBlue256_01/02).
-        if let Some(d) = data_dir {
+        if let Some(d) = layers {
             for (slot, (tex, proc_name)) in [
                 (&b"test/bluegradientrobo256_01"[..], "Sparks::LightningBlue256_01"),
                 (&b"test/bluegradientrobo256_02"[..], "Sparks::LightningBlue256_02"),
@@ -2339,12 +2385,12 @@ where
     }
 
     let mut hand_models = std::array::from_fn(|_| None);
-    if let Some(d) = data_dir {
+    if let Some(d) = layers {
         for (idx, wdef) in WEAPONS.iter().enumerate() {
             let parts: Vec<&str> = std::iter::once("models")
                 .chain(wdef.hand_smd.split('/'))
                 .collect();
-            let Some(smd_path) = find_relative_file_ci(d, &parts) else {
+            let Some(smd_path) = d.find_relative_file_ci(&parts) else {
                 continue;
             };
             let Ok(smd_bytes) = std::fs::read(&smd_path) else {
@@ -2376,7 +2422,7 @@ where
             let basename = wdef.hand_smd.rsplit('/').next().unwrap_or("").trim_end_matches(".smd");
             let filename = format!("{basename}.smd");
             let mut view_model = None;
-            if let Some(mut view) = find_relative_file_ci(d, &["models", basename, &filename])
+            if let Some(mut view) = d.find_relative_file_ci(&["models", basename, &filename])
                 .and_then(|path| std::fs::read(path).ok())
                 .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
                 .filter(|model| model.skeleton.is_some())
@@ -2420,10 +2466,10 @@ where
                     }
                     let animation_file = format!("{basename}.sma");
                     let script_file = format!("{basename}.sms");
-                    let action = find_relative_file_ci(d, &["models", basename, &animation_file])
+                    let action = d.find_relative_file_ci(&["models", basename, &animation_file])
                         .and_then(|path| std::fs::read(path).ok())
                         .and_then(|bytes| crate::renderer::formats::sma::parse_actions(&bytes).ok())
-                        .or_else(|| find_relative_file_ci(d, &["models", basename, &script_file])
+                        .or_else(|| d.find_relative_file_ci(&["models", basename, &script_file])
                             .and_then(|path| std::fs::read_to_string(path).ok())
                             .and_then(|text| crate::renderer::formats::sms_animation::parse_player_actions(&text).ok()))
                         .and_then(|actions| actions.into_iter().next());
@@ -2480,8 +2526,8 @@ where
 
     let patch_collision = world_patch_collision(&lit.geometry, &collision, first_node, &metadata.submodels);
     let mut load_simple_smd = |rel: &[&str]| -> Option<LoadedPickupModel> {
-        let d = data_dir?;
-        let smd_path = find_relative_file_ci(d, rel)?;
+        let d = layers?;
+        let smd_path = d.find_relative_file_ci(rel)?;
         let smd_bytes = std::fs::read(&smd_path).ok()?;
         let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
         mesh.prepare_rigid_player_preview();
@@ -2525,8 +2571,8 @@ where
     let rocket_model = load_simple_smd(&["models", "level", "rocket.smd"]);
 
     let mut load_ctf_flag = |filename: &str, default_color: [f32; 4]| -> Option<LoadedFlagModel> {
-        let d = data_dir?;
-        let smd_path = find_relative_file_ci(d, &["models", "level", filename])?;
+        let d = layers?;
+        let smd_path = d.find_relative_file_ci(&["models", "level", filename])?;
         let smd_bytes = std::fs::read(&smd_path).ok()?;
         let mut mesh = crate::renderer::formats::smd::SmdModelData::parse(&smd_bytes).ok()?;
         mesh.prepare_rigid_player_preview();
@@ -2678,6 +2724,7 @@ where
         last_break_sound: None,
         target_speakers,
         surface_materials,
+        surface_material_sounds,
         surface_flags,
         powerup_respawned: false,
         hurts,
@@ -2819,6 +2866,16 @@ impl LoadedMap {
         &mut self,
         data_dir: &Path,
         model_name: &str,
+        upload_texture: F,
+    ) -> bool {
+        let layers = crate::engine::custom_maps::DataLayers::single(data_dir.to_path_buf());
+        self.load_demo_smd_model_with_layers(&layers, model_name, upload_texture)
+    }
+
+    pub fn load_demo_smd_model_with_layers<F: FnMut(&[u8]) -> Option<u32>>(
+        &mut self,
+        layers: &crate::engine::custom_maps::DataLayers,
+        model_name: &str,
         mut upload_texture: F,
     ) -> bool {
         let key = model_name.to_ascii_lowercase();
@@ -2836,19 +2893,19 @@ impl LoadedMap {
             self.demo_smd_models.insert(key, None);
             return false;
         }
-        let scripts = EffectorScriptIndex::scan_directory(data_dir).ok();
+        let scripts = EffectorScriptIndex::scan_directories(&layers.roots).ok();
         if let ["models", dir, file] = parts.as_slice()
             && dir.eq_ignore_ascii_case("players")
             && let Some(stem) = file.get(..file.len().saturating_sub(4))
-            && let Some((player, texture)) = super::sim::load_player_model_for_team(
-                data_dir, stem.as_bytes(), false, None, scripts.as_ref(), &mut upload_texture,
+            && let Some((player, texture)) = super::sim::load_player_model_for_team_layered(
+                layers, stem.as_bytes(), false, None, scripts.as_ref(), &mut upload_texture,
             )
         {
             if texture != 0 { self.owned_textures.push(texture); }
             self.demo_smd_models.insert(key, Some(super::DemoModel::Player(player)));
             return true;
         }
-        let loaded = find_relative_file_ci(data_dir, &parts)
+        let loaded = layers.find_relative_file_ci(&parts)
             .and_then(|p| std::fs::read(p).ok())
             .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())
             .map(|mut mesh| {

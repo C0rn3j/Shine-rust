@@ -1586,9 +1586,12 @@ impl Sdl3Window {
                     let black = [0.05, 0.05, 0.06, 1.0];
                     match idx {
                         0 => {
-                            // Single Player ([SGWnd]): OG mission card
+                            // Single Player ([SGWnd]): OG mission card + optional Custom Maps tab
                             let sp = &self.layout.single_player;
-                            draw_bitmap_text_colored(font, &sp.mission_label, sp.mission_label_x, sp.mission_label_y, 1.0, 1.0, black);
+                            let has_custom = !self.sub_menu.custom_maps.is_empty();
+                            let custom_tab = has_custom && self.sub_menu.single_player_custom_tab;
+                            let card_label: &[u8] = if custom_tab { b"Custom Map" } else { &sp.mission_label };
+                            draw_bitmap_text_colored(font, card_label, sp.mission_label_x, sp.mission_label_y, 1.0, 1.0, black);
                             draw_bitmap_text_colored(font, &sp.skill_label, sp.skill_label_x, sp.skill_label_y, 1.0, 1.0, black);
 
                             if let Some(tex) = self.mission_preview {
@@ -1597,7 +1600,87 @@ impl Sdl3Window {
                                 draw_bevel_box(sp.preview_x, sp.preview_y, 96.0, 96.0, [0.12, 0.14, 0.18, 0.90], true);
                             }
 
-                            if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
+                            let desc_h = ((sp.prev_btn.y - 10.0) - sp.desc_y).max(185.0);
+                            if custom_tab {
+                                let total = self.sub_menu.custom_maps.len();
+                                let sel = self.sub_menu.selected_custom_map.min(total - 1);
+                                let pack = &self.sub_menu.custom_maps[sel];
+                                let max_info_w = (sp.skill_x - 10.0 - sp.name_x).max(100.0);
+                                let header = format!("{} ({}/{})", pack.title, sel + 1, total);
+                                let map_line = format!("Map: {} [Custom]", pack.map_name);
+                                let game_type_line = match pack.short_mode() {
+                                    "CTF" => "Capture the Flag",
+                                    "DOM" => "Domination",
+                                    "TDM" => "Team Deathmatch",
+                                    "AS" => "Assault",
+                                    _ => "Deathmatch",
+                                };
+                                let bots_line = if pack.has_botmap {
+                                    "Bots: Ready (rmp)"
+                                } else {
+                                    "Bots: Free roam (no navmap)"
+                                };
+                                let mut info_y = sp.name_y;
+                                let info_max_y = sp.desc_y - 16.0;
+                                for raw_line in [header.as_bytes(), map_line.as_bytes(), game_type_line.as_bytes(), bots_line.as_bytes()] {
+                                    for wrapped in measure_and_wrap_font_text(font, raw_line, max_info_w) {
+                                        if info_y > info_max_y {
+                                            break;
+                                        }
+                                        draw_bitmap_text_colored(font, &wrapped, sp.name_x, info_y, 1.0, 1.0, black);
+                                        info_y += 18.0;
+                                    }
+                                }
+
+                                // Scrollable custom-map list inside the description box.
+                                draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, desc_h, [0.88, 0.90, 0.92, 0.92], true);
+                                let row_h = 20.0f32;
+                                let visible = ((desc_h - 8.0) / row_h).floor().max(1.0) as usize;
+                                let has_scroll = total > visible;
+                                let max_scroll = total.saturating_sub(visible);
+                                let scroll = self.sub_menu.custom_map_scroll.min(max_scroll);
+                                let row_w = if has_scroll { sp.desc_w - 30.0 } else { sp.desc_w - 12.0 };
+                                for row in 0..visible {
+                                    let idx_m = scroll + row;
+                                    let Some(entry) = self.sub_menu.custom_maps.get(idx_m) else { break };
+                                    let rx = sp.desc_x + 6.0;
+                                    let ry = sp.desc_y + 4.0 + row as f32 * row_h;
+                                    let selected = idx_m == sel;
+                                    let hovered = !self.console_open && over(rx, ry, row_w, row_h - 1.0);
+                                    let fill = if selected {
+                                        [0.24, 0.42, 0.70, 0.95]
+                                    } else if hovered {
+                                        [0.38, 0.54, 0.76, 0.95]
+                                    } else if row % 2 == 0 {
+                                        [0.82, 0.84, 0.87, 0.90]
+                                    } else {
+                                        [0.78, 0.80, 0.84, 0.90]
+                                    };
+                                    draw_bevel_box(rx, ry, row_w, row_h - 1.0, fill, selected || hovered);
+                                    let bot_tag = if entry.has_botmap { " [Bots]" } else { "" };
+                                    let label = if entry.title.eq_ignore_ascii_case(&entry.id)
+                                        || entry.title.eq_ignore_ascii_case(&entry.map_name)
+                                    {
+                                        format!("{} [{}]{bot_tag}", entry.id, entry.short_mode())
+                                    } else {
+                                        format!("{} - {} [{}]{bot_tag}", entry.id, entry.title, entry.short_mode())
+                                    };
+                                    let tc = if selected || hovered { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                    let clipped = measure_and_wrap_font_text(font, label.as_bytes(), (row_w - 10.0).max(40.0));
+                                    if let Some(first) = clipped.first() {
+                                        draw_bitmap_text_colored(font, first, rx + 5.0, ry + 2.0, 1.0, 1.0, tc);
+                                    }
+                                }
+                                if has_scroll {
+                                    let sb_x = sp.desc_x + sp.desc_w - 22.0;
+                                    let up_y = sp.desc_y + 4.0;
+                                    let dn_y = sp.desc_y + desc_h - 24.0;
+                                    draw_bevel_box(sb_x, up_y, 18.0, 18.0, [0.76, 0.78, 0.82, 0.95], scroll > 0);
+                                    draw_bitmap_text_colored(font, b"^", sb_x + 5.0, up_y + 2.0, 1.0, 1.0, black);
+                                    draw_bevel_box(sb_x, dn_y, 18.0, 18.0, [0.76, 0.78, 0.82, 0.95], scroll < max_scroll);
+                                    draw_bitmap_text_colored(font, b"v", sb_x + 5.0, dn_y + 2.0, 1.0, 1.0, black);
+                                }
+                            } else if let Some(m) = self.sub_menu.missions.get(self.sub_menu.selected_mission) {
                                 let max_info_w = (sp.skill_x - 10.0 - sp.name_x).max(100.0);
                                 let mut header = m.desc_map.clone();
                                 header.extend_from_slice(
@@ -1664,7 +1747,6 @@ impl Sdl3Window {
                                     }
                                 }
 
-                                let desc_h = ((sp.prev_btn.y - 10.0) - sp.desc_y).max(185.0);
                                 draw_bevel_box(sp.desc_x, sp.desc_y, sp.desc_w, desc_h, [0.88, 0.90, 0.92, 0.92], true);
                                 let mut lines = measure_and_wrap_font_text(font, &m.description, (sp.desc_w - 12.0).max(64.0));
                                 let bots = mission_bot_roster(m, self.sub_menu.bot_skill);
@@ -1713,6 +1795,32 @@ impl Sdl3Window {
                                     && self.mouse_vy >= btn.y
                                     && self.mouse_vy <= btn.y + btn.h;
                                 draw_og_button(btn.x, btn.y, btn.w, btn.h, &btn.label, pulse(Control::Mission(i), hovered), Some(font));
+                            }
+
+                            if has_custom {
+                                let tab_y = sp.prev_btn.y;
+                                let camp_x = sp.prev_btn.x + 325.0;
+                                let cust_x = camp_x + 125.0;
+                                let camp_w = 120.0;
+                                let cust_w = (sp.desc_x + sp.desc_w - cust_x).max(110.0);
+                                let custom_label = format!("Custom ({})", self.sub_menu.custom_maps.len());
+                                for (active_tab, tx, tw, label) in [
+                                    (!custom_tab, camp_x, camp_w, b"Campaign".as_slice()),
+                                    (custom_tab, cust_x, cust_w, custom_label.as_bytes()),
+                                ] {
+                                    let hovered = !self.console_open && over(tx, tab_y, tw, 21.0);
+                                    let fill = if active_tab {
+                                        [0.32, 0.48, 0.72, 0.96]
+                                    } else if hovered {
+                                        [0.88, 0.90, 0.94, 0.96]
+                                    } else {
+                                        [0.80, 0.82, 0.85, 0.92]
+                                    };
+                                    draw_bevel_box(tx, tab_y, tw, 21.0, fill, active_tab);
+                                    let text_w = measure_bitmap_text_width(font, label, 1.0);
+                                    let tc = if active_tab { [0.96, 0.98, 1.0, 1.0] } else { black };
+                                    draw_bitmap_text_colored(font, label, tx + ((tw - text_w) * 0.5).max(4.0), tab_y + 3.0, 1.0, 1.0, tc);
+                                }
                             }
                         }
                         1 => {

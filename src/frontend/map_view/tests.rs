@@ -1827,6 +1827,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         last_break_sound: None,
         target_speakers: Vec::new(),
         surface_materials: Vec::new(),
+        surface_material_sounds: Vec::new(),
         surface_flags: Vec::new(),
         powerup_respawned: false,
         hurts: Vec::new(),
@@ -6598,4 +6599,76 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
     let hp_before = b15.health;
     let _ = thick_map.damage_breakables_splash(face_origin, 150.0, 90);
     assert!(thick_map.breakables[idx15].health < hp_before, "thick enter.SLV *15 must not self-occlude splash");
+}
+
+#[test]
+fn custom_maps_archive_loads_isolated_layers_and_overrides() {
+    let Some(base_data_os) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let custom_root = std::path::Path::new("../Shine-archive/custom-maps");
+    if !custom_root.is_dir() {
+        return;
+    }
+    let base_data = std::path::Path::new(&base_data_os);
+    let packs = crate::engine::custom_maps::discover_custom_maps(&[custom_root.to_path_buf()]);
+    assert_eq!(packs.len(), 28, "expected 28 playable custom maps (skipping ht_dm1-source-only)");
+    assert!(!packs.iter().any(|p| p.id.eq_ignore_ascii_case("ht_dm1-source-only")));
+
+    // Verify all 28 custom maps load cleanly through DataLayers without error.
+    for pack in &packs {
+        let layers = pack.data_layers(base_data);
+        let map = super::load_slv_map_with_layers(
+            &pack.slv_path,
+            Some(&layers),
+            |_| Some(1),
+            None::<fn(&[u8]) -> Option<u32>>,
+            0,
+            0,
+        )
+        .unwrap_or_else(|e| panic!("failed to load custom map '{}': {e}", pack.id));
+        assert!(map.surface_count > 0, "custom map '{}' has no surfaces", pack.id);
+        assert!(map.triangle_count > 0, "custom map '{}' has no triangles", pack.id);
+    }
+
+    // Verify per-pack Material overrides (celtic Snow/Dirty, objectx Pol).
+    let find = |id: &str| packs.iter().find(|p| p.id.eq_ignore_ascii_case(id)).unwrap();
+    let celtic_scripts = EffectorScriptIndex::scan_directories(&find("celtic").data_layers(base_data).roots).unwrap();
+    let celtic_mats = super::types::parse_declared_material_sounds(&celtic_scripts);
+    assert_eq!(celtic_mats.get("snow").unwrap().footsteps[0], "player/addsteps/footstep_snow_l.wav");
+    assert_eq!(celtic_mats.get("dirty").unwrap().footsteps[0], "player/addsteps/footstep_ice_l.wav");
+    assert!(!celtic_mats.contains_key("pol"), "objectx material leaked into celtic");
+
+    let objectx_scripts = EffectorScriptIndex::scan_directories(&find("objectx").data_layers(base_data).roots).unwrap();
+    let objectx_mats = super::types::parse_declared_material_sounds(&objectx_scripts);
+    assert_eq!(objectx_mats.get("pol").unwrap().footsteps[0], "alxsnd/pol_run_1_l.wav");
+    assert!(!objectx_mats.contains_key("snow"), "celtic material leaked into objectx");
+
+    // Verify conflicting Nazar/nazar.ses stays strictly isolated per pack.
+    let maxroom_scripts = EffectorScriptIndex::scan_directories(&find("maxroom").data_layers(base_data).roots).unwrap();
+    let univ_scripts = EffectorScriptIndex::scan_directories(&find("university_dm").data_layers(base_data).roots).unwrap();
+    assert!(maxroom_scripts.get("Nazar/WindowMax").is_some(), "maxroom missing Nazar/WindowMax");
+    assert!(univ_scripts.get("Nazar/WindowMax").is_none(), "maxroom effector leaked into university_dm");
+
+    // Verify botmap loading works through DataLayers for packs shipping *_rmp.map.
+    for id in ["catacombs_ctf", "celtic", "hangar", "objectx", "university_dm"] {
+        let pack = find(id);
+        assert!(pack.has_botmap, "{id} should detect botmap");
+        let layers = pack.data_layers(base_data);
+        let nav = super::loader_materials::read_map_or_7z_ci_layered(
+            &layers,
+            "BotMaps",
+            &format!("{}_rmp", pack.map_name),
+        );
+        assert!(nav.is_some_and(|b| !b.is_empty()), "{id} botmap failed to load via DataLayers");
+    }
+}
+
+#[test]
+fn discover_custom_map_roots_respects_empty_env_override() {
+    crate::engine::custom_maps::set_cli_custom_maps_dirs(Vec::new());
+    let roots = crate::engine::custom_maps::discover_custom_map_roots_with_env(
+        None,
+        Some("/CustomMaps"),
+        Some(std::ffi::OsStr::new("")),
+    );
+    assert!(roots.is_empty(), "empty SHINE_CUSTOM_MAPS_DIR should disable auto-discovery");
 }

@@ -5,12 +5,17 @@ use crate::engine::startup::{self, Config};
 
 /// Run the native startup path with a console diagnostic on failure.
 pub fn run() {
-    eprintln!("Shine: experimental native {} startup (no game DLLs)", std::env::consts::OS);
     // Native executables use the host's already-parsed arguments. The
     // DLL-backed Windows launcher supplies WinMain's raw bytes separately.
     let args = std::env::args_os().skip(1)
         .map(|arg| arg.to_string_lossy().as_bytes().to_vec()).collect::<Vec<_>>();
-    if let Err(error) = attempt(&args) {
+    run_with_args(&args);
+}
+
+/// Run the native startup path with pre-filtered arguments.
+pub fn run_with_args(args: &[Vec<u8>]) {
+    eprintln!("Shine: experimental native {} startup (no game DLLs)", std::env::consts::OS);
+    if let Err(error) = attempt(args) {
         eprintln!("Shine: {error}");
         std::process::exit(1);
     }

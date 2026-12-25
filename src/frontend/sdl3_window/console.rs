@@ -38,6 +38,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("help", ConsoleItemKind::Command),
     ("kill", ConsoleItemKind::Command),
     ("map", ConsoleItemKind::Command),
+    ("maps", ConsoleItemKind::Command),
     ("model", ConsoleItemKind::ArchiveCvar),
     ("name", ConsoleItemKind::ArchiveCvar),
     ("noclip", ConsoleItemKind::Command),
@@ -320,13 +321,34 @@ impl Sdl3Window {
             self.push_console_line("Hired Team OS v1.0g (ShineNative SDL3/OpenGL)".to_string());
         } else if lower == "status" {
             self.push_console_line(format!(
-                "res={}x{} fullscreen={} profile={} maps={}",
+                "res={}x{} fullscreen={} profile={} maps={} custom_maps={}",
                 self.width,
                 self.height,
                 self.sub_menu.fullscreen,
                 self.sub_menu.active_profile,
-                self.sub_menu.maps.len()
+                self.sub_menu.maps.len(),
+                self.sub_menu.custom_maps.len()
             ));
+        } else if lower == "maps" {
+            if !self.sub_menu.maps.is_empty() {
+                let og_list = self.sub_menu.maps.join(", ");
+                self.push_console_line(format!("OG maps ({}): {og_list}", self.sub_menu.maps.len()));
+            }
+            if self.sub_menu.custom_maps.is_empty() {
+                self.push_console_line("Custom maps: none discovered".to_string());
+            } else {
+                let custom_list: Vec<String> = self
+                    .sub_menu
+                    .custom_maps
+                    .iter()
+                    .map(|p| format!("{} [{}]", p.id, p.short_mode()))
+                    .collect();
+                self.push_console_line(format!(
+                    "Custom maps ({}): {}",
+                    custom_list.len(),
+                    custom_list.join(", ")
+                ));
+            }
         } else if lower == "quit" || lower == "exit" {
             loop_state.quit_requested = true;
         } else if let Some(rest) = cmd.strip_prefix("echo ") {
@@ -461,18 +483,35 @@ impl Sdl3Window {
             self.player_setup.model = model.clone();
             self.persist_player_setup();
             let model_str = String::from_utf8_lossy(&model).into_owned();
+            let tex_dirs = self.active_texture_dirs();
+            let layers = self.active_data_layers.clone().or_else(|| {
+                find_data_subdir("Maps")
+                    .and_then(|p| p.parent().map(Path::to_path_buf))
+                    .map(crate::engine::custom_maps::DataLayers::single)
+            });
             if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
                 sess.player_model = model.clone();
                 let team_game = is_team_game(&sess.task_type);
-                let data_dir = find_data_subdir("Maps").and_then(|p| p.parent().map(Path::to_path_buf));
-                let tex_dir = self.textures_dir.clone();
-                if let Some(data) = data_dir.as_deref() {
-                    map.load_local_player_model(
-                        data,
+                if let Some(layers) = layers.as_ref() {
+                    map.load_local_player_model_with_layers(
+                        layers,
                         &model,
                         team_game,
                         team_game.then_some(b"1"),
-                        |tex_name| tex_dir.as_deref().and_then(|d| upload_rgba_texture(d, tex_name, true)).map(|t| t.id),
+                        |tex_name| {
+                            upload_rgba_texture_from_dirs(
+                                &tex_dirs,
+                                tex_name,
+                                true,
+                                TextureUploadOptions {
+                                    half_resolution: false,
+                                    generate_mipmaps: false,
+                                    simple_mipmaps: false,
+                                    compressed: false,
+                                },
+                            )
+                            .map(|t| t.id)
+                        },
                     );
                 }
             }

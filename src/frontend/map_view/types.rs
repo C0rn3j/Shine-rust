@@ -2247,10 +2247,18 @@ pub(super) struct LoadedBotModel {
 }
 
 pub(super) fn player_alias_groups(data: &Path, model: &[u8], bones: &[Vec<u8>]) -> Vec<Option<usize>> {
+    player_alias_groups_layered(&crate::engine::custom_maps::DataLayers::single(data.to_path_buf()), model, bones)
+}
+
+pub(super) fn player_alias_groups_layered(
+    layers: &crate::engine::custom_maps::DataLayers,
+    model: &[u8],
+    bones: &[Vec<u8>],
+) -> Vec<Option<usize>> {
     use crate::renderer::formats::sms_animation::{alias_basename, parse_bone_groups};
     let Some(model_str) = std::str::from_utf8(model).ok() else { return vec![None; bones.len()]; };
     let descriptor = format!("{model_str}.txt");
-    let Some(text) = find_relative_file_ci(data, &["models", "players", &descriptor])
+    let Some(text) = layers.find_relative_file_ci(&["models", "players", &descriptor])
         .and_then(|p| std::fs::read_to_string(p).ok())
     else {
         return vec![None; bones.len()];
@@ -2258,7 +2266,7 @@ pub(super) fn player_alias_groups(data: &Path, model: &[u8], bones: &[Vec<u8>]) 
     let Some(alias_name) = alias_basename(&text).map(|a| format!("{a}.sms")) else {
         return vec![None; bones.len()];
     };
-    let Some(alias_text) = find_relative_file_ci(data, &["models", "players", &alias_name])
+    let Some(alias_text) = layers.find_relative_file_ci(&["models", "players", &alias_name])
         .and_then(|p| std::fs::read_to_string(p).ok())
     else {
         return vec![None; bones.len()];
@@ -2306,24 +2314,39 @@ pub fn hit_group_for_bot_hit(
 }
 
 pub(super) fn player_weapon_bone(data: &Path, model: &[u8], bones: &[Vec<u8>]) -> Option<usize> {
+    player_weapon_bone_layered(&crate::engine::custom_maps::DataLayers::single(data.to_path_buf()), model, bones)
+}
+
+pub(super) fn player_weapon_bone_layered(
+    layers: &crate::engine::custom_maps::DataLayers,
+    model: &[u8],
+    bones: &[Vec<u8>],
+) -> Option<usize> {
     use crate::renderer::formats::sms_animation::{alias_basename, parse_named_bone_aliases, resolve_bone_alias};
     let descriptor = format!("{}.txt", std::str::from_utf8(model).ok()?);
-    let text = std::fs::read_to_string(find_relative_file_ci(data, &["models", "players", &descriptor])?).ok()?;
+    let text = std::fs::read_to_string(layers.find_relative_file_ci(&["models", "players", &descriptor])?).ok()?;
     let alias = format!("{}.sms", alias_basename(&text)?);
-    let text = std::fs::read_to_string(find_relative_file_ci(data, &["models", "players", &alias])?).ok()?;
+    let text = std::fs::read_to_string(layers.find_relative_file_ci(&["models", "players", &alias])?).ok()?;
     resolve_bone_alias(&parse_named_bone_aliases(&text).ok()?, bones, b"Weapon")
 }
 
 // Prefer the model's compiled actions; some shipped players only have the
 // FileAnim text script named by their descriptor.
 pub(super) fn player_animation_actions(data: &Path, model: &[u8]) -> Vec<crate::renderer::formats::sma::Action> {
+    player_animation_actions_layered(&crate::engine::custom_maps::DataLayers::single(data.to_path_buf()), model)
+}
+
+pub(super) fn player_animation_actions_layered(
+    layers: &crate::engine::custom_maps::DataLayers,
+    model: &[u8],
+) -> Vec<crate::renderer::formats::sma::Action> {
     use crate::renderer::formats::{sma::parse_actions, sms_animation::{animation_basename, parse_player_actions}};
     let Ok(name) = std::str::from_utf8(model) else { return Vec::new() };
     if name.is_empty() || !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
         return Vec::new();
     }
     let compiled = format!("{name}.sma");
-    if let Some(actions) = find_relative_file_ci(data, &["models", "players", &compiled])
+    if let Some(actions) = layers.find_relative_file_ci(&["models", "players", &compiled])
         .and_then(|path| std::fs::read(path).ok())
         .and_then(|bytes| parse_actions(&bytes).ok())
         .filter(|actions| !actions.is_empty())
@@ -2331,11 +2354,11 @@ pub(super) fn player_animation_actions(data: &Path, model: &[u8]) -> Vec<crate::
         return actions;
     }
     let descriptor = format!("{name}.txt");
-    let Some(text) = find_relative_file_ci(data, &["models", "players", &descriptor])
+    let Some(text) = layers.find_relative_file_ci(&["models", "players", &descriptor])
         .and_then(|path| std::fs::read_to_string(path).ok()) else { return Vec::new() };
     let Some(basename) = animation_basename(&text) else { return Vec::new() };
     let script = format!("{basename}.sms");
-    find_relative_file_ci(data, &["models", "players", &script])
+    layers.find_relative_file_ci(&["models", "players", &script])
         .and_then(|path| std::fs::read_to_string(path).ok())
         .and_then(|text| parse_player_actions(&text).ok())
         .unwrap_or_default()
@@ -3899,16 +3922,99 @@ impl SurfaceMaterial {
     }
 }
 
-pub(super) fn effector_surface_material(name: &str, scripts: &EffectorScriptIndex) -> SurfaceMaterial {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SurfaceMaterialSounds {
+    pub footsteps: [String; 2],
+    pub jump: String,
+}
+
+impl From<SurfaceMaterial> for SurfaceMaterialSounds {
+    fn from(mat: SurfaceMaterial) -> Self {
+        let steps = mat.footstep_sounds();
+        Self {
+            footsteps: [steps[0].to_string(), steps[1].to_string()],
+            jump: mat.jump_sound().to_string(),
+        }
+    }
+}
+
+/// Parse `DeclareMaterial '<Name>' ( FootSound = ... RFootSound = ... HitSound = ... )`
+/// entries from `.Effector 'Materials'` (including custom-map overrides like `Snow`,
+/// `Dirty`, or `Pol`).
+pub(super) fn parse_declared_material_sounds(
+    scripts: &EffectorScriptIndex,
+) -> std::collections::HashMap<String, SurfaceMaterialSounds> {
+    let mut out = std::collections::HashMap::new();
+    let Some(tokens) = scripts.get("Materials") else {
+        return out;
+    };
+    let mut i = 0usize;
+    while i < tokens.len() {
+        if tokens[i].eq_ignore_ascii_case("declarematerial")
+            && let Some(mat_name) = tokens.get(i + 1)
+            && tokens.get(i + 2).map(String::as_str) == Some("(")
+        {
+            let body_start = i + 3;
+            let mut depth = 1usize;
+            let mut j = body_start;
+            while j < tokens.len() && depth > 0 {
+                match tokens[j].as_str() {
+                    "(" => depth += 1,
+                    ")" => depth -= 1,
+                    _ => {}
+                }
+                j += 1;
+            }
+            if depth != 0 {
+                break;
+            }
+            let body = &tokens[body_start..j - 1];
+            let mut foot_l: Option<String> = None;
+            let mut foot_r: Option<String> = None;
+            let mut hit: Option<String> = None;
+            for w in body.windows(3) {
+                if w[1] != "=" {
+                    continue;
+                }
+                let val = w[2].replace('\\', "/");
+                if w[0].eq_ignore_ascii_case("footsound") {
+                    foot_l = Some(val);
+                } else if w[0].eq_ignore_ascii_case("rfootsound") {
+                    foot_r = Some(val);
+                } else if w[0].eq_ignore_ascii_case("hitsound") {
+                    hit = Some(val);
+                }
+            }
+            let default_sounds = SurfaceMaterialSounds::from(SurfaceMaterial::from_material_name(mat_name));
+            let l = foot_l.unwrap_or_else(|| default_sounds.footsteps[0].clone());
+            let r = foot_r.unwrap_or_else(|| l.clone());
+            let jump = hit.unwrap_or(default_sounds.jump);
+            out.insert(
+                mat_name.to_ascii_lowercase(),
+                SurfaceMaterialSounds {
+                    footsteps: [l, r],
+                    jump,
+                },
+            );
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+pub(super) fn effector_surface_material_name(name: &str, scripts: &EffectorScriptIndex) -> Option<String> {
     let tokens = scripts
         .get(name)
-        .or_else(|| scripts.get(&format!("{name}_bump")));
-    let Some(tokens) = tokens else {
-        return SurfaceMaterial::Beton;
-    };
+        .or_else(|| scripts.get(&format!("{name}_bump")))?;
     crate::renderer::formats::effector::parse_ui_effector_body(tokens)
         .ok()
         .and_then(|eff| eff.material)
+}
+
+pub(super) fn effector_surface_material(name: &str, scripts: &EffectorScriptIndex) -> SurfaceMaterial {
+    effector_surface_material_name(name, scripts)
         .map(|mat| SurfaceMaterial::from_material_name(&mat))
         .unwrap_or(SurfaceMaterial::Beton)
 }

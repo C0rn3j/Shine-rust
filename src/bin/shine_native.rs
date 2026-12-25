@@ -34,7 +34,26 @@ fn main() {
         return;
     }
     println!("ShineNative {} ({})", env!("CARGO_PKG_VERSION"), env!("SHINE_GIT_VERSION"));
-    shine_launcher::engine::runtime::run();
+    let mut custom_maps_dirs = Vec::new();
+    let mut filtered = Vec::new();
+    let mut i = 1usize;
+    while i < args.len() {
+        if args[i] == "--custom-maps" {
+            let Some(dir) = args.get(i + 1) else {
+                eprintln!("Missing directory after --custom-maps");
+                std::process::exit(2);
+            };
+            custom_maps_dirs.push(std::path::PathBuf::from(dir));
+            i += 2;
+        } else {
+            filtered.push(args[i].to_string_lossy().as_bytes().to_vec());
+            i += 1;
+        }
+    }
+    if !custom_maps_dirs.is_empty() {
+        shine_launcher::engine::custom_maps::set_cli_custom_maps_dirs(custom_maps_dirs);
+    }
+    shine_launcher::engine::runtime::run_with_args(&filtered);
 }
 
 fn run_render_snapshot(args: &[String]) -> Result<(), String> {
@@ -46,6 +65,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
     let mut cfg = RenderSnapshotConfig {
         sonic_at: None,
         data_dir: PathBuf::from("../NMG/HTT/Data"),
+        custom_maps_dirs: Vec::new(),
         map_name: String::from("enter"),
         backend: GlBackendKind::Legacy,
         width: 640,
@@ -83,6 +103,7 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
         };
         match flag {
             "--data" => { cfg.data_dir = PathBuf::from(next(i)?); i += 2; }
+            "--custom-maps" => { cfg.custom_maps_dirs.push(PathBuf::from(next(i)?)); i += 2; }
             "--map" => { cfg.map_name = next(i)?.to_string(); i += 2; }
             "--backend" => {
                 let val = next(i)?;
@@ -166,10 +187,11 @@ fn run_render_snapshot(args: &[String]) -> Result<(), String> {
 fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     use shine_launcher::engine::bot_logic::BotRosterEntry;
     use shine_launcher::engine::ctf::{Actor, CtfMatch, Team};
-    use shine_launcher::frontend::map_view::{load_slv_map, WeaponRulesOverrides};
+    use shine_launcher::frontend::map_view::WeaponRulesOverrides;
     use std::path::PathBuf;
 
     let mut data_dir = PathBuf::from("../NMG/HTT/Data");
+    let mut custom_maps_dirs: Vec<PathBuf> = Vec::new();
     let mut map_name = String::from("af");
     let mut mode = String::from("ctf");
     let mut bots_spec = String::from("Baster t=1 s=0 n=Baster;LR300 t=2 s=0 n=LR300");
@@ -189,6 +211,10 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
         match flag {
             "--data" => {
                 data_dir = PathBuf::from(next(i)?);
+                i += 2;
+            }
+            "--custom-maps" => {
+                custom_maps_dirs.push(PathBuf::from(next(i)?));
                 i += 2;
             }
             "--map" => {
@@ -243,8 +269,30 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     }
 
     let maps_dir = data_dir.join("Maps");
-    let mut map = load_slv_map(&map_name, &maps_dir, Some(&data_dir), |_| None)
-        .map_err(|e| format!("failed to load map '{map_name}': {e}"))?;
+    let (slv_path, layers) = if let Some(og_path) = shine_launcher::frontend::map_view::find_map_file_ci(&maps_dir, &map_name) {
+        (og_path, shine_launcher::engine::custom_maps::DataLayers::single(data_dir.clone()))
+    } else {
+        let roots = if custom_maps_dirs.is_empty() {
+            shine_launcher::engine::custom_maps::discover_custom_map_roots(Some(&data_dir), None)
+        } else {
+            custom_maps_dirs.clone()
+        };
+        let packs = shine_launcher::engine::custom_maps::discover_custom_maps(&roots);
+        let pack = packs
+            .iter()
+            .find(|p| p.matches_query(&map_name))
+            .ok_or_else(|| format!("map '{map_name}' not found in {} or custom maps", maps_dir.display()))?;
+        (pack.slv_path.clone(), pack.data_layers(&data_dir))
+    };
+    let mut map = shine_launcher::frontend::map_view::load_slv_map_with_layers(
+        &slv_path,
+        Some(&layers),
+        |_| None,
+        None::<fn(&[u8]) -> Option<u32>>,
+        1,
+        0,
+    )
+    .map_err(|e| format!("failed to load map '{map_name}': {e}"))?;
 
     let roster: Vec<BotRosterEntry> = bots_spec
         .split(';')
@@ -263,7 +311,7 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     };
     let team_game = matches!(mode.as_str(), "tdm" | "team" | "ctf" | "dom" | "domination");
 
-    map.spawn_bot_previews(&data_dir, &roster, team_game, |_| None);
+    map.spawn_bot_previews_with_layers(&layers, &roster, team_game, |_| None);
     if map.bots.is_empty() {
         return Err(format!("no bots spawned on map '{map_name}'"));
     }

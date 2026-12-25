@@ -32,7 +32,7 @@ use loader::*;
 use types::*;
 
 pub use loader::{
-    find_map_file_ci, load_slv_map, load_slv_map_with_sky_uploader,
+    find_map_file_ci, load_slv_map, load_slv_map_with_layers, load_slv_map_with_sky_uploader,
     load_slv_map_with_sky_uploader_and_shift, parse_spawn_point,
 };
 pub use types::*;
@@ -116,6 +116,7 @@ pub struct LoadedMap {
     breakables: Vec<BreakableBrush>,
     target_speakers: Vec<TargetSpeaker>,
     surface_materials: Vec<Option<SurfaceMaterial>>,
+    surface_material_sounds: Vec<Option<SurfaceMaterialSounds>>,
     surface_flags: Vec<u32>,
     last_break_sound: Option<String>,
     powerup_respawned: bool,

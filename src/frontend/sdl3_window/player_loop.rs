@@ -364,7 +364,9 @@ impl Sdl3Window {
                     } else if fall_dmg > 7.0 {
                         self.sfx.play_player_model_sound(&sess.player_model, "pain_1.wav", 1.0);
                     }
-                    if let Some(mat) = ground_mat {
+                    if let Some(sounds) = map.ground_surface_sounds(sess.feet_pos) {
+                        self.sfx.play(&sounds.jump);
+                    } else if let Some(mat) = ground_mat {
                         self.sfx.play(mat.jump_sound());
                     }
                     if fall_dmg > 1.0 && !sess.noclip && sess.death_cam.is_none() {
@@ -467,12 +469,12 @@ impl Sdl3Window {
                         if new_water_level >= 1 {
                             self.sfx.play("player/stepwade.wav");
                         } else {
-                            let mat = if crate::frontend::map_view::is_robotic_player_model(&sess.player_model) {
-                                Some(crate::frontend::map_view::SurfaceMaterial::Metal)
-                            } else {
-                                map.ground_surface_material(sess.feet_pos)
-                            };
-                            if let Some(mat) = mat {
+                            if crate::frontend::map_view::is_robotic_player_model(&sess.player_model) {
+                                self.sfx.play_variant(crate::frontend::map_view::SurfaceMaterial::Metal.footstep_sounds());
+                            } else if let Some(sounds) = map.ground_surface_sounds(sess.feet_pos) {
+                                let refs = [sounds.footsteps[0].as_str(), sounds.footsteps[1].as_str()];
+                                self.sfx.play_variant(&refs);
+                            } else if let Some(mat) = map.ground_surface_material(sess.feet_pos) {
                                 self.sfx.play_variant(mat.footstep_sounds());
                             }
                         }

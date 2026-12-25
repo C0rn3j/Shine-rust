@@ -369,6 +369,7 @@ pub(super) struct LoopStream {
 pub(super) struct SfxPlayer {
     pub(super) sounds_dir: Option<PathBuf>,
     pub(super) localized_sounds_dir: Option<PathBuf>,
+    pub(super) overlay_sounds_dirs: Vec<PathBuf>,
     pub(super) cache: std::collections::HashMap<String, Option<CachedWav>>,
     pub(super) streams: Vec<(*mut c_void, f32)>,
     pub(super) door_loop: LoopStream,
@@ -435,6 +436,7 @@ impl SfxPlayer {
         Self {
             sounds_dir,
             localized_sounds_dir: None,
+            overlay_sounds_dirs: Vec::new(),
             cache: std::collections::HashMap::new(),
             streams: Vec::new(),
             door_loop: LoopStream::default(),
@@ -542,6 +544,32 @@ impl SfxPlayer {
         }
     }
 
+    pub(super) fn set_overlay_sounds_dirs(&mut self, dirs: Vec<PathBuf>) {
+        if self.overlay_sounds_dirs != dirs {
+            self.overlay_sounds_dirs = dirs;
+            self.cache.clear();
+        }
+    }
+
+    pub(super) fn load_wav_from_dirs(
+        overlays: &[PathBuf],
+        localized: Option<&Path>,
+        base: Option<&Path>,
+        rel: &str,
+    ) -> Option<CachedWav> {
+        for dir in overlays {
+            if let Some(wav) = Self::load_wav(dir, rel) {
+                return Some(wav);
+            }
+        }
+        if let Some(loc) = localized
+            && let Some(wav) = Self::load_wav(loc, rel)
+        {
+            return Some(wav);
+        }
+        base.and_then(|dir| Self::load_wav(dir, rel))
+    }
+
     pub(super) fn load_wav(sounds_dir: &Path, rel: &str) -> Option<CachedWav> {
         let mut cur = sounds_dir.to_path_buf();
         for part in rel.split('/') {
@@ -645,7 +673,12 @@ impl SfxPlayer {
         let path = format!("player/{model}/{filename}");
         let key = path.to_ascii_lowercase();
         if !self.cache.contains_key(&key) {
-            let loaded = self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, &path));
+            let loaded = Self::load_wav_from_dirs(
+                &self.overlay_sounds_dirs,
+                self.localized_sounds_dir.as_deref(),
+                self.sounds_dir.as_deref(),
+                &path,
+            );
             self.cache.insert(key.clone(), loaded);
         }
         if self.cache.get(&key).is_some_and(Option::is_some) {
@@ -699,9 +732,12 @@ impl SfxPlayer {
     pub(super) fn has_sound(&mut self, rel: &str) -> bool {
         let key = rel.to_ascii_lowercase();
         if !self.cache.contains_key(&key) {
-            let loaded = self.localized_sounds_dir.as_deref()
-                .and_then(|loc| Self::load_wav(loc, rel))
-                .or_else(|| self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, rel)));
+            let loaded = Self::load_wav_from_dirs(
+                &self.overlay_sounds_dirs,
+                self.localized_sounds_dir.as_deref(),
+                self.sounds_dir.as_deref(),
+                rel,
+            );
             self.cache.insert(key.clone(), loaded);
         }
         self.cache.get(&key).is_some_and(|opt| opt.is_some())
@@ -712,14 +748,20 @@ impl SfxPlayer {
             return;
         }
         let gain = gain.min(1.0);
-        if self.sounds_dir.is_none() && self.localized_sounds_dir.is_none() {
+        if self.overlay_sounds_dirs.is_empty()
+            && self.sounds_dir.is_none()
+            && self.localized_sounds_dir.is_none()
+        {
             return;
         }
         let key = rel.to_ascii_lowercase();
         if !self.cache.contains_key(&key) {
-            let loaded = self.localized_sounds_dir.as_deref()
-                .and_then(|loc| Self::load_wav(loc, rel))
-                .or_else(|| self.sounds_dir.as_deref().and_then(|dir| Self::load_wav(dir, rel)));
+            let loaded = Self::load_wav_from_dirs(
+                &self.overlay_sounds_dirs,
+                self.localized_sounds_dir.as_deref(),
+                self.sounds_dir.as_deref(),
+                rel,
+            );
             self.cache.insert(key.clone(), loaded);
         }
         let Some(Some(wav)) = self.cache.get(&key) else {
@@ -773,6 +815,8 @@ impl SfxPlayer {
     }
 
     pub(super) fn update_loop_stream(
+        overlays: &[PathBuf],
+        localized: Option<&Path>,
         sounds_dir: Option<&Path>,
         cache: &mut std::collections::HashMap<String, Option<CachedWav>>,
         lp: &mut LoopStream,
@@ -789,7 +833,7 @@ impl SfxPlayer {
         }
         let key = path.to_ascii_lowercase();
         if !cache.contains_key(&key) {
-            let wav = sounds_dir.and_then(|dir| Self::load_wav(dir, path));
+            let wav = Self::load_wav_from_dirs(overlays, localized, sounds_dir, path);
             cache.insert(key.clone(), wav);
         }
         if let Some(Some(wav)) = cache.get(&key) {
@@ -872,6 +916,8 @@ impl SfxPlayer {
         for (path, mut lp, _) in self.ambient_loops.drain(..) {
             if let Some(&(_, gain, pan)) = wanted.iter().find(|(p, _, _)| p.eq_ignore_ascii_case(&path)) {
                 Self::update_loop_stream(
+                    &self.overlay_sounds_dirs,
+                    self.localized_sounds_dir.as_deref(),
                     self.sounds_dir.as_deref(),
                     &mut self.cache,
                     &mut lp,
@@ -890,6 +936,8 @@ impl SfxPlayer {
             if !kept.iter().any(|(p, _, _)| p.eq_ignore_ascii_case(path)) {
                 let mut lp = LoopStream::default();
                 Self::update_loop_stream(
+                    &self.overlay_sounds_dirs,
+                    self.localized_sounds_dir.as_deref(),
                     self.sounds_dir.as_deref(),
                     &mut self.cache,
                     &mut lp,
@@ -911,6 +959,8 @@ impl SfxPlayer {
     // on stop. One managed SDL stream approximates the resulting playback.
     pub(super) fn update_hyperblaster_loop(&mut self, firing: bool) {
         Self::update_loop_stream(
+            &self.overlay_sounds_dirs,
+            self.localized_sounds_dir.as_deref(),
             self.sounds_dir.as_deref(),
             &mut self.cache,
             &mut self.hyperblaster_loop,
@@ -926,6 +976,8 @@ impl SfxPlayer {
     // copies for every damage tick. Original stream scheduling is unverified.
     pub(super) fn update_elektra_loop(&mut self, firing: bool) {
         Self::update_loop_stream(
+            &self.overlay_sounds_dirs,
+            self.localized_sounds_dir.as_deref(),
             self.sounds_dir.as_deref(),
             &mut self.cache,
             &mut self.elektra_loop,
@@ -953,6 +1005,8 @@ impl SfxPlayer {
             })
             .unwrap_or((0.0, None));
         Self::update_loop_stream(
+            &self.overlay_sounds_dirs,
+            self.localized_sounds_dir.as_deref(),
             self.sounds_dir.as_deref(),
             &mut self.cache,
             &mut self.rocket_fly_loop,
@@ -963,6 +1017,8 @@ impl SfxPlayer {
             r_pan,
         );
         Self::update_loop_stream(
+            &self.overlay_sounds_dirs,
+            self.localized_sounds_dir.as_deref(),
             self.sounds_dir.as_deref(),
             &mut self.cache,
             &mut self.supersonic_fly_loop,
@@ -976,6 +1032,8 @@ impl SfxPlayer {
 
     pub(super) fn update_powerup_loop(&mut self, wav: Option<&str>) {
         Self::update_loop_stream(
+            &self.overlay_sounds_dirs,
+            self.localized_sounds_dir.as_deref(),
             self.sounds_dir.as_deref(),
             &mut self.cache,
             &mut self.powerup_loop,
@@ -1002,6 +1060,8 @@ impl SfxPlayer {
             .max_by(|a, b| a.1.total_cmp(&b.1));
         if let Some((path, gain, pan)) = best_loop {
             Self::update_loop_stream(
+                &self.overlay_sounds_dirs,
+                self.localized_sounds_dir.as_deref(),
                 self.sounds_dir.as_deref(),
                 &mut self.cache,
                 &mut self.door_loop,

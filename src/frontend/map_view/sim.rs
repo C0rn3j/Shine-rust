@@ -479,8 +479,8 @@ impl LoadedMap {
     }
 }
 
-pub(super) fn load_player_model_for_team<F>(
-    data: &Path,
+pub(super) fn load_player_model_for_team_layered<F>(
+    layers: &crate::engine::custom_maps::DataLayers,
     model: &[u8],
     team_game: bool,
     team: Option<&[u8]>,
@@ -495,15 +495,15 @@ where
         return None;
     }
     let filename = format!("{}.smd", String::from_utf8_lossy(model));
-    let mut mesh = find_relative_file_ci(data, &["models", "players", &filename])
+    let mut mesh = layers.find_relative_file_ci(&["models", "players", &filename])
         .and_then(|p| std::fs::read(p).ok())
         .and_then(|bytes| crate::renderer::formats::smd::SmdModelData::parse(&bytes).ok())?;
     mesh.prepare_rigid_player_preview();
     let weapon_bone = mesh.skeleton.as_ref()
-        .and_then(|s| player_weapon_bone(data, model, &s.bone_names));
+        .and_then(|s| player_weapon_bone_layered(layers, model, &s.bone_names));
     let mut vertex_group = vec![None; mesh.vertices.len()];
     if let Some(skel) = mesh.skeleton.as_ref() {
-        let bone_groups = player_alias_groups(data, model, &skel.bone_names);
+        let bone_groups = player_alias_groups_layered(layers, model, &skel.bone_names);
         let vg_len = vertex_group.len();
         for (bone_idx, &(start, count)) in skel.vertex_ranges.iter().enumerate() {
             let group = bone_groups.get(bone_idx).copied().flatten();
@@ -517,7 +517,7 @@ where
         }
     }
     let is_robotic = is_robotic_player_model(model);
-    let actions = player_animation_actions(data, model);
+    let actions = player_animation_actions_layered(layers, model);
     let texture_id = player_team_texture_name(&mesh.default_effector, team_game, team, scripts)
         .and_then(|name| upload_texture(&name))
         .filter(|&id| id != 0)
@@ -545,14 +545,29 @@ impl LoadedMap {
         model: &[u8],
         team_game: bool,
         team: Option<&[u8]>,
+        upload_texture: F,
+    ) -> bool
+    where
+        F: FnMut(&[u8]) -> Option<u32>,
+    {
+        let layers = crate::engine::custom_maps::DataLayers::single(data.to_path_buf());
+        self.load_local_player_model_with_layers(&layers, model, team_game, team, upload_texture)
+    }
+
+    pub fn load_local_player_model_with_layers<F>(
+        &mut self,
+        layers: &crate::engine::custom_maps::DataLayers,
+        model: &[u8],
+        team_game: bool,
+        team: Option<&[u8]>,
         mut upload_texture: F,
     ) -> bool
     where
         F: FnMut(&[u8]) -> Option<u32>,
     {
-        let scripts = EffectorScriptIndex::scan_directory(data).ok();
-        let Some((loaded_model, texture_id)) = load_player_model_for_team(
-            data,
+        let scripts = EffectorScriptIndex::scan_directories(&layers.roots).ok();
+        let Some((loaded_model, texture_id)) = load_player_model_for_team_layered(
+            layers,
             model,
             team_game,
             team,
@@ -576,13 +591,25 @@ impl LoadedMap {
         data: &Path,
         roster: &[crate::engine::bot_logic::BotRosterEntry],
         team_game: bool,
+        upload_texture: F,
+    ) -> Vec<String>
+    where F: FnMut(&[u8]) -> Option<u32> {
+        let layers = crate::engine::custom_maps::DataLayers::single(data.to_path_buf());
+        self.spawn_bot_previews_with_layers(&layers, roster, team_game, upload_texture)
+    }
+
+    pub fn spawn_bot_previews_with_layers<F>(
+        &mut self,
+        layers: &crate::engine::custom_maps::DataLayers,
+        roster: &[crate::engine::bot_logic::BotRosterEntry],
+        team_game: bool,
         mut upload_texture: F,
     ) -> Vec<String>
     where F: FnMut(&[u8]) -> Option<u32> {
         self.bots.clear();
         self.bot_models.clear();
         let nav_stem = format!("{}_rmp", self.name);
-        let nav_bytes = read_map_or_7z_ci(data, "BotMaps", &nav_stem);
+        let nav_bytes = read_map_or_7z_ci_layered(layers, "BotMaps", &nav_stem);
         self.bot_patrol_graph = nav_bytes
             .as_deref()
             .and_then(crate::engine::bot_logic::patrol_graph)
@@ -666,7 +693,7 @@ impl LoadedMap {
             .as_deref()
             .and_then(crate::engine::bot_logic::refpoint_clusters)
             .unwrap_or_default();
-        let scripts = EffectorScriptIndex::scan_directory(data).ok();
+        let scripts = EffectorScriptIndex::scan_directories(&layers.roots).ok();
         let mut spawns = self.bot_spawns.clone();
         if team_game {
             spawns.extend(self.team_spawns.iter().flatten().copied());
@@ -704,15 +731,15 @@ impl LoadedMap {
             }
             let logic_stem = String::from_utf8_lossy(&entry.logic);
             let logic_name = format!("{logic_stem}.map");
-            let logic = read_map_or_7z_ci(data, "Scripts", &logic_stem)
+            let logic = read_map_or_7z_ci_layered(layers, "Scripts", &logic_stem)
                 .and_then(|bytes| crate::engine::bot_logic::parse(&bytes).ok());
             let Some(logic) = logic else {
                 warnings.push(format!("Cannot load bot logic {logic_name}"));
                 continue;
             };
             let model = entry.option(b"m").unwrap_or(&entry.logic);
-            let loaded = load_player_model_for_team(
-                data,
+            let loaded = load_player_model_for_team_layered(
+                layers,
                 model,
                 team_game,
                 entry.option(b"t"),
@@ -721,8 +748,8 @@ impl LoadedMap {
             ).or_else(|| {
                 // OG still spawns bots whose script name (e.g. `Mario`, `Gregor`) has no matching
                 // `models/players/<name>.smd` when `m=` is omitted, falling back to `soldier`.
-                load_player_model_for_team(
-                    data,
+                load_player_model_for_team_layered(
+                    layers,
                     b"soldier",
                     team_game,
                     entry.option(b"t"),
@@ -2323,6 +2350,42 @@ impl LoadedMap {
 
     pub fn ground_surface_material(&self, feet: [f32; 3]) -> Option<SurfaceMaterial> {
         self.ground_surface_info(feet).2
+    }
+
+    pub fn ground_surface_sounds(&self, feet: [f32; 3]) -> Option<&SurfaceMaterialSounds> {
+        let start = [feet[0], feet[1], feet[2] + 2.0];
+        let end = [feet[0], feet[1], feet[2] - 24.0];
+        let min = [-PLAYER_RADIUS, -PLAYER_RADIUS, 0.0];
+        let max = [PLAYER_RADIUS, PLAYER_RADIUS, 4.0];
+        let mut best_frac = 1.0f32;
+        let mut best_tex = None;
+        if let Ok((hit, tex)) = self.collision.trace_world_brush_texture_info(
+            start, end, min, max, self.first_node, CONTENTS_SOLID_MASK,
+        ) && hit.fraction < best_frac {
+            best_frac = hit.fraction;
+            best_tex = tex;
+        }
+        for patch in &self.patch_collision {
+            if let Some(hit) = patch.trace_box(start, end, min, max)
+                && hit.fraction < best_frac
+            {
+                best_frac = hit.fraction;
+                best_tex = None;
+            }
+        }
+        for lift in &self.lifts {
+            let shift = lift.translation();
+            let ls = std::array::from_fn(|i| start[i] - shift[i]);
+            let le = std::array::from_fn(|i| end[i] - shift[i]);
+            if let Ok((hit, tex)) = self.collision.trace_world_brush_texture_info(
+                ls, le, min, max, lift.first_node, CONTENTS_SOLID_MASK,
+            ) && hit.fraction < best_frac {
+                best_frac = hit.fraction;
+                best_tex = tex;
+            }
+        }
+        let tex_idx = best_tex.and_then(|ti| usize::try_from(ti).ok())?;
+        self.surface_material_sounds.get(tex_idx)?.as_ref()
     }
 
     pub fn take_rotator_sounds(&mut self) -> (Vec<RotatorSoundEvent>, Vec<RotatorSoundEvent>) {

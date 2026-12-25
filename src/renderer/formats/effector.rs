@@ -243,36 +243,60 @@ impl EffectorScriptIndex {
     }
 
     pub fn scan_directory(data_directory: &std::path::Path) -> Result<Self, String> {
+        Self::scan_directories(&[data_directory.to_path_buf()])
+    }
+
+    /// Scan one or more `Data/`-layout directories in priority order (highest
+    /// priority first). Earlier definitions win via `or_insert`, so per-pack
+    /// overrides (e.g. `Overrides/Data/Effectors/basic/Materials.ses`) shadow
+    /// lower-priority packs and the base OG `Data/Effectors/`.
+    pub fn scan_directories(data_directories: &[std::path::PathBuf]) -> Result<Self, String> {
         use std::io::Read;
-        const MAX_FILES: usize = 512;
+        const MAX_FILES: usize = 2048;
         const FILE_LIMIT: u64 = 2 * 1024 * 1024;
-        let effectors_dir = data_directory.join("Effectors");
         let mut index = Self::default();
-        if !effectors_dir.is_dir() {
-            return Ok(index);
-        }
-        let mut stack = vec![effectors_dir];
         let mut files_read = 0usize;
-        while let Some(dir) = stack.pop() {
-            let entries = std::fs::read_dir(&dir)
-                .map_err(|error| format!("read_dir {}: {error}", dir.display()))?;
-            for entry in entries {
-                let entry = entry.map_err(|error| format!("dir entry: {error}"))?;
-                let path = entry.path();
-                if path.is_dir() {
-                    stack.push(path);
-                } else if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ses")) {
-                    files_read += 1;
-                    if files_read > MAX_FILES {
-                        return Err("too many .ses files".into());
+        for data_directory in data_directories {
+            let Some(effectors_dir) = crate::engine::custom_maps::find_relative_dir_ci(
+                data_directory,
+                &["Effectors"],
+            ) else {
+                continue;
+            };
+            let mut stack = vec![effectors_dir];
+            while let Some(dir) = stack.pop() {
+                let entries = std::fs::read_dir(&dir)
+                    .map_err(|error| format!("read_dir {}: {error}", dir.display()))?;
+                let mut paths = Vec::new();
+                for entry in entries {
+                    let entry = entry.map_err(|error| format!("dir entry: {error}"))?;
+                    paths.push(entry.path());
+                }
+                paths.sort_by_key(|p| {
+                    p.file_name()
+                        .map(|n| n.to_string_lossy().to_ascii_lowercase())
+                        .unwrap_or_default()
+                });
+                let mut subdirs = Vec::new();
+                for path in paths {
+                    if path.is_dir() {
+                        subdirs.push(path);
+                    } else if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ses")) {
+                        files_read += 1;
+                        if files_read > MAX_FILES {
+                            return Err("too many .ses files".into());
+                        }
+                        let file = std::fs::File::open(&path)
+                            .map_err(|error| format!("open {}: {error}", path.display()))?;
+                        let mut bytes = Vec::new();
+                        file.take(FILE_LIMIT + 1).read_to_end(&mut bytes)
+                            .map_err(|error| format!("read {}: {error}", path.display()))?;
+                        index.add_script_bytes(&bytes)
+                            .map_err(|error| format!("parse {}: {error}", path.display()))?;
                     }
-                    let file = std::fs::File::open(&path)
-                        .map_err(|error| format!("open {}: {error}", path.display()))?;
-                    let mut bytes = Vec::new();
-                    file.take(FILE_LIMIT + 1).read_to_end(&mut bytes)
-                        .map_err(|error| format!("read {}: {error}", path.display()))?;
-                    index.add_script_bytes(&bytes)
-                        .map_err(|error| format!("parse {}: {error}", path.display()))?;
+                }
+                for sub in subdirs.into_iter().rev() {
+                    stack.push(sub);
                 }
             }
         }

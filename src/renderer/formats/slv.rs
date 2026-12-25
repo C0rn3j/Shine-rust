@@ -4,7 +4,7 @@
 //! (0x200123b0). This does not construct an engine-compatible BSP model:
 //! collision, visibility, surfaces, inline models and rendering are missing.
 
-use super::resource::{ResourceArchive, ResourceError};
+use super::resource::{ResourceArchive, ResourceError, decode_lzss};
 
 const ENTRY_LIMIT: usize = 32 * 1024 * 1024;
 const MODEL_SIZE: usize = 0x38;
@@ -96,6 +96,86 @@ impl SlvMetadata {
         if objects.last() != Some(&0) { return Err(SlvError::InvalidObjects); }
         Ok(Self { version, submodels, objects })
     }
+}
+
+/// Fast peek of the `SObjects` lump from an `.slv` file on disk by seeking
+/// only the 20-byte SPCK header, 88-byte directory records, and the `SObjects`
+/// payload (capped at 2 MiB) instead of loading the entire level archive.
+pub fn read_slv_objects_from_file(path: &std::path::Path) -> Result<Vec<u8>, SlvError> {
+    use std::collections::HashSet;
+    use std::io::{Read, Seek, SeekFrom};
+
+    const OBJECTS_LIMIT: usize = 2 * 1024 * 1024;
+
+    let mut file = std::fs::File::open(path).map_err(|_| SlvError::InvalidHeader)?;
+    let file_len = file.metadata().map_err(|_| SlvError::InvalidHeader)?.len();
+    if file_len < 20 {
+        return Err(SlvError::Archive(ResourceError::InvalidHeader));
+    }
+    let mut hdr = [0u8; 20];
+    file.read_exact(&mut hdr).map_err(|_| SlvError::Archive(ResourceError::InvalidHeader))?;
+    if &hdr[..4] != b"SPCK" || word(&hdr[4..]) != 1 {
+        return Err(SlvError::Archive(ResourceError::InvalidHeader));
+    }
+    let count = word(&hdr[12..]) as i32;
+    if count <= 0 || (count as u64) > file_len / 88 {
+        return Err(SlvError::Archive(ResourceError::InvalidDirectory));
+    }
+    let mut offset = word(&hdr[16..]) as i32;
+    let mut visited = HashSet::new();
+    let mut found: Option<(u32, u32, u32)> = None;
+    let mut rec = [0u8; 88];
+    for _ in 0..count {
+        if offset < 0 || !visited.insert(offset) {
+            return Err(SlvError::Archive(ResourceError::InvalidDirectory));
+        }
+        let start = offset as u64;
+        if start.checked_add(88).is_none_or(|end| end > file_len) {
+            return Err(SlvError::Archive(ResourceError::InvalidDirectory));
+        }
+        file.seek(SeekFrom::Start(start))
+            .map_err(|_| SlvError::Archive(ResourceError::InvalidDirectory))?;
+        file.read_exact(&mut rec)
+            .map_err(|_| SlvError::Archive(ResourceError::InvalidDirectory))?;
+        let name_end = rec[..64]
+            .iter()
+            .position(|&b| b == 0)
+            .ok_or(SlvError::Archive(ResourceError::InvalidName))?;
+        let size = word(&rec[64..]);
+        let payload = word(&rec[68..]) as i32;
+        if payload < 0 || (payload as u64).checked_add(size as u64).is_none_or(|end| end > file_len) {
+            return Err(SlvError::Archive(ResourceError::InvalidPayload));
+        }
+        if rec[..name_end].eq_ignore_ascii_case(b"SObjects") {
+            found = Some((payload as u32, size, word(&rec[84..])));
+            break;
+        }
+        offset = word(&rec[72..]) as i32;
+    }
+    let (payload, size, compression) = found.ok_or(SlvError::MissingEntry("SObjects"))?;
+    if size as usize > OBJECTS_LIMIT {
+        return Err(SlvError::Archive(ResourceError::OutputLimit));
+    }
+    file.seek(SeekFrom::Start(payload as u64))
+        .map_err(|_| SlvError::Archive(ResourceError::InvalidPayload))?;
+    let mut stored = vec![0u8; size as usize];
+    file.read_exact(&mut stored)
+        .map_err(|_| SlvError::Archive(ResourceError::InvalidPayload))?;
+    let objects = match compression {
+        0 => stored,
+        2 => {
+            if stored.len() < 4 {
+                return Err(SlvError::Archive(ResourceError::InvalidCompressedData));
+            }
+            let decoded = word(&stored[..4]) as usize;
+            decode_lzss(&stored[4..], decoded, OBJECTS_LIMIT)?
+        }
+        other => return Err(SlvError::Archive(ResourceError::UnsupportedCompression(other))),
+    };
+    if objects.last() != Some(&0) {
+        return Err(SlvError::InvalidObjects);
+    }
+    Ok(objects)
 }
 
 /// Decompressed Quake-style BSP cluster PVS (`SVisibility`, `LoadBspVisibility` `0x20011af0`).

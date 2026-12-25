@@ -49,14 +49,11 @@ pub(super) fn red_ctf_script(tokens: &[String]) -> bool {
         "test/redgradient1", "procedure", "=", "ctf_base", ")"])
 }
 
-pub(super) fn upload_ctf_fire(data_dir: &Path, palette_name: &[u8]) -> Option<(u32, crate::renderer::fire::DeskFire, u32)> {
-    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
-        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
-            .then(|| entry.path())
-    })?;
-    let source = crate::renderer::formats::resource::load_named_texture_source(
+pub(super) fn upload_ctf_fire(layers: &crate::engine::custom_maps::DataLayers, palette_name: &[u8]) -> Option<(u32, crate::renderer::fire::DeskFire, u32)> {
+    let textures = layers.find_relative_dirs_ci(&["Textures"]);
+    let source = crate::renderer::formats::resource::load_named_texture_source_from_dirs(
         &textures, palette_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
-    let script = std::fs::read(find_relative_file_ci(data_dir, &["Effectors", "basic", "spark_procedures.ses"])?).ok()?;
+    let script = std::fs::read(layers.find_relative_file_ci(&["Effectors", "basic", "spark_procedures.ses"])?).ok()?;
     let mut fire = crate::renderer::fire::DeskFire::from_ctf_script(&script, source.indexed?.palette).ok()?;
     let pixels = fire.advance(0);
     let mut id = 0;
@@ -74,14 +71,11 @@ pub(super) fn upload_ctf_fire(data_dir: &Path, palette_name: &[u8]) -> Option<(u
     Some((id, fire, 0))
 }
 
-pub(super) fn upload_purple_floor(data_dir: &Path) -> Option<(u32, crate::renderer::fire::PurpleFloorFire)> {
-    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
-        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
-            .then(|| entry.path())
-    })?;
-    let source = crate::renderer::formats::resource::load_named_texture_source(
+pub(super) fn upload_purple_floor(layers: &crate::engine::custom_maps::DataLayers) -> Option<(u32, crate::renderer::fire::PurpleFloorFire)> {
+    let textures = layers.find_relative_dirs_ci(&["Textures"]);
+    let source = crate::renderer::formats::resource::load_named_texture_source_from_dirs(
         &textures, b"test/purplegradient05", 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
-    let path = find_relative_file_ci(data_dir, &["Effectors", "basic", "spark_procedures.ses"])?;
+    let path = layers.find_relative_file_ci(&["Effectors", "basic", "spark_procedures.ses"])?;
     let script = std::fs::read(path).ok()?;
     let mut fire = crate::renderer::fire::PurpleFloorFire::from_script(&script, source.indexed?.palette)?;
     let pixels = fire.advance(0.0)?;
@@ -101,17 +95,14 @@ pub(super) fn upload_purple_floor(data_dir: &Path) -> Option<(u32, crate::render
 }
 
 pub(super) fn upload_spark_procedure(
-    data_dir: &Path,
+    layers: &crate::engine::custom_maps::DataLayers,
     tex_name: &[u8],
     proc_name: &str,
 ) -> Option<(u32, crate::renderer::fire::GenericSparkFire)> {
-    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
-        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
-            .then(|| entry.path())
-    })?;
-    let source = crate::renderer::formats::resource::load_named_texture_source(
+    let textures = layers.find_relative_dirs_ci(&["Textures"]);
+    let source = crate::renderer::formats::resource::load_named_texture_source_from_dirs(
         &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
-    let path = find_relative_file_ci(data_dir, &["Effectors", "basic", "spark_procedures.ses"])?;
+    let path = layers.find_relative_file_ci(&["Effectors", "basic", "spark_procedures.ses"])?;
     let script = std::fs::read(path).ok()?;
     let mut fire = crate::renderer::fire::GenericSparkFire::from_named_script(
         &script, proc_name, source.indexed?.palette)?;
@@ -309,15 +300,12 @@ pub(super) fn build_heightmap_normal_rgba(width: usize, height: usize, rgba: &[u
 }
 
 pub(super) fn upload_water_procedure(
-    data_dir: &Path,
+    layers: &crate::engine::custom_maps::DataLayers,
     tex_name: &[u8],
     proc_name: &str,
 ) -> Option<(u32, crate::renderer::water::WaterProcedure)> {
-    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
-        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
-            .then(|| entry.path())
-    })?;
-    let source = crate::renderer::formats::resource::load_named_texture_source(
+    let textures = layers.find_relative_dirs_ci(&["Textures"]);
+    let source = crate::renderer::formats::resource::load_named_texture_source_from_dirs(
         &textures, tex_name, 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
     let lower = proc_name.to_ascii_lowercase();
     let candidates: Vec<String> = if lower.contains("::") {
@@ -327,7 +315,7 @@ pub(super) fn upload_water_procedure(
     };
     let mut water = None;
     'outer: for script_name in ["special_procedures.ses", "liquid_procedures.ses", "liquid_procedures_bump.ses"] {
-        let Some(path) = find_relative_file_ci(data_dir, &["Effectors", "basic", script_name]) else {
+        let Some(path) = layers.find_relative_file_ci(&["Effectors", "basic", script_name]) else {
             continue;
         };
         let Ok(script) = std::fs::read(path) else {
@@ -434,14 +422,11 @@ pub(super) fn water_proc_spec(tokens: &[String]) -> Option<(Vec<u8>, &'static st
     None
 }
 
-pub(super) fn upload_lava(data_dir: &Path) -> Option<(u32, crate::renderer::lava::LavaPreview)> {
-    let textures = std::fs::read_dir(data_dir).ok()?.flatten().find_map(|entry| {
-        (entry.file_name().to_string_lossy().eq_ignore_ascii_case("textures") && entry.path().is_dir())
-            .then(|| entry.path())
-    })?;
-    let source = crate::renderer::formats::resource::load_named_texture_source(
+pub(super) fn upload_lava(layers: &crate::engine::custom_maps::DataLayers) -> Option<(u32, crate::renderer::lava::LavaPreview)> {
+    let textures = layers.find_relative_dirs_ci(&["Textures"]);
+    let source = crate::renderer::formats::resource::load_named_texture_source_from_dirs(
         &textures, b"liquids/lava01", 64 * 1024 * 1024, 4 * 1024 * 1024).ok()?;
-    let script = std::fs::read(find_relative_file_ci(data_dir, &["Effectors", "basic", "liquid_procedures.ses"])?).ok()?;
+    let script = std::fs::read(layers.find_relative_file_ci(&["Effectors", "basic", "liquid_procedures.ses"])?).ok()?;
     let mut lava = crate::renderer::lava::LavaPreview::from_script(
         &script, source.width, source.height, &source.pixels)?;
     let pixels = lava.advance(0.0)?;
@@ -561,6 +546,20 @@ pub(super) fn read_map_or_7z_ci(root: &Path, subdir: &str, stem: &str) -> Option
     }
     let map_name = format!("{stem}.map");
     find_relative_file_ci(root, &[subdir, &map_name]).and_then(|path| std::fs::read(path).ok())
+}
+
+/// Reads `<subdir>/<stem>.{7z,map}` from the highest-priority layer in `layers`.
+pub(super) fn read_map_or_7z_ci_layered(
+    layers: &crate::engine::custom_maps::DataLayers,
+    subdir: &str,
+    stem: &str,
+) -> Option<Vec<u8>> {
+    for root in &layers.roots {
+        if let Some(bytes) = read_map_or_7z_ci(root, subdir, stem) {
+            return Some(bytes);
+        }
+    }
+    None
 }
 
 pub(super) fn resolve_smd_texture_name(
