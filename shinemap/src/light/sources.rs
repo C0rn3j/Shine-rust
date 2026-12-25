@@ -9,6 +9,8 @@ pub(super) struct Sources {
     pub sun: Point,
     pub sun_dir: Point,
     sky_color: Point,
+    point_scale: f64,
+    area_scale: f64,
 }
 
 pub(super) struct Light {
@@ -82,7 +84,7 @@ impl Sources {
             origin,
             color,
             kind: Kind::Local {
-                intensity: (fallback(value as f64, 200.) * 7500.) as i32 as f64,
+                intensity: (fallback(value as f64, 200.) * self.point_scale) as i32 as f64,
                 linear: false,
                 cone: None,
             },
@@ -92,7 +94,16 @@ impl Sources {
 
     // 00438470 and 0043a640. Mirror objects::serialize's switched groups,
     // since the input entities still carry their original style properties.
-    pub fn new(entities: &[Entity<'_>], world: &World) -> Result<Self, String> {
+    pub fn new(
+        entities: &[Entity<'_>],
+        world: &World,
+        options: LightOptions,
+    ) -> Result<Self, String> {
+        let point_scale = f64::from(7500. * options.point_scale);
+        let area_scale = f64::from(0.75 * options.area_scale);
+        if !point_scale.is_finite() || !area_scale.is_finite() {
+            return Err("invalid LIGHT scale".into());
+        }
         let w = entities.first().ok_or("lighting needs worldspawn")?;
         let mut styles = BTreeMap::<usize, Vec<Light>>::new();
         styles.insert(0, Vec::new());
@@ -142,7 +153,7 @@ impl Sources {
                     )
                 });
             let kind = Kind::Local {
-                intensity: (intensity * 7500.) as i32 as f64,
+                intensity: (intensity * point_scale) as i32 as f64,
                 linear: number(e, b"spawnflags") as i32 & 8 != 0,
                 cone,
             };
@@ -176,6 +187,8 @@ impl Sources {
             (vec3(w, b"sunorg"), vec3(w, b"suncolor"))
         };
         Ok(Self {
+            point_scale,
+            area_scale,
             ambient: scale(vec3(w, b"_color"), number(w, b"ambient")),
             styles,
             sky,
@@ -255,7 +268,7 @@ impl Sources {
             };
             self.styles.get_mut(&0).unwrap().push(Light {
                 origin: add(center, normal),
-                color: scale(color, 0.75),
+                color: scale(color, self.area_scale),
                 kind: Kind::Area {
                     plane,
                     polygon,

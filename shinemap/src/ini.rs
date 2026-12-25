@@ -1,0 +1,169 @@
+//! Stage settings read by 00432e10. Paths and file creation stay under CLI control.
+use crate::plan::Pass;
+use shinemap::light::Sampling;
+
+fn boolean(value: &[u8]) -> Option<bool> {
+    match value.to_ascii_lowercase().as_slice() {
+        b"yes" | b"true" | b"on" => Some(true),
+        b"no" | b"false" | b"off" => Some(false),
+        v => Some(std::str::from_utf8(v).ok()?.parse::<i32>().ok()? != 0),
+    }
+}
+
+pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
+    let mut section = Vec::new();
+    let mut wide = false;
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
+    for (line, raw) in bytes.split(|&b| b == b'\n').enumerate() {
+        let text = raw.split(|&b| b == b';').next().unwrap().trim_ascii();
+        if text.starts_with(b"[") {
+            section = text[1..]
+                .strip_suffix(b"]")
+                .ok_or_else(|| format!("invalid section at line {}", line + 1))?
+                .trim_ascii()
+                .to_ascii_lowercase();
+            continue;
+        }
+        let Some(eq) = text.iter().position(|&b| b == b'=') else {
+            continue;
+        };
+        let key = text[..eq].trim_ascii().to_ascii_lowercase();
+        let value = text[eq + 1..].trim_ascii();
+        let invalid = || {
+            format!(
+                "invalid {} at line {}",
+                String::from_utf8_lossy(&key),
+                line + 1
+            )
+        };
+        let enabled = || boolean(value).ok_or_else(invalid);
+        for pass in passes.iter_mut() {
+            match (pass, section.as_slice(), key.as_slice()) {
+                (
+                    Pass::Bsp {
+                        only_objects: false,
+                        options,
+                    },
+                    b"bsp",
+                    b"fogtess",
+                ) => {
+                    options.fog_tess = std::str::from_utf8(value)
+                        .ok()
+                        .and_then(|v| v.parse::<u32>().ok())
+                        .ok_or_else(invalid)?;
+                }
+                (
+                    Pass::Bsp {
+                        only_objects: false,
+                        options,
+                    },
+                    b"bsp",
+                    b"nofog",
+                ) => options.no_fog |= enabled()?,
+                (
+                    Pass::Bsp {
+                        only_objects: false,
+                        options,
+                    },
+                    b"bsp",
+                    b"notjunctions",
+                ) => options.no_tjunctions |= enabled()?,
+                (Pass::Vis(o), b"vis", b"fast") => o.fast |= enabled()?,
+                (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
+                (Pass::Light(o), b"light", b"scalepointlight" | b"scalearealight") => {
+                    let factor = std::str::from_utf8(value)
+                        .ok()
+                        .and_then(|v| v.parse::<f32>().ok())
+                        .filter(|v| v.is_finite())
+                        .ok_or_else(invalid)?;
+                    // 00432e10 ignores zero in the INI, unlike -point or -area.
+                    if factor != 0. {
+                        let scale = if key == b"scalepointlight" {
+                            &mut o.point_scale
+                        } else {
+                            &mut o.area_scale
+                        };
+                        *scale *= factor;
+                        if !scale.is_finite() {
+                            return Err(invalid());
+                        }
+                    }
+                }
+                (Pass::Light(o), b"light", b"extra") => {
+                    if enabled()? && o.sampling == Sampling::Normal {
+                        o.sampling = Sampling::Extra;
+                    }
+                }
+                (Pass::Light(_), b"light", b"extrawide") => wide = enabled()?,
+                _ => {}
+            }
+        }
+    }
+    // 0043b9c0 only consults ExtraWide inside the Extra sampling path.
+    // The CLI's -extrawide switch sets both flags; the INI keys are independent.
+    for pass in passes {
+        if wide
+            && let Pass::Light(o) = pass
+            && o.sampling == Sampling::Extra
+        {
+            o.sampling = Sampling::ExtraWide;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::plan::CompilePlan;
+    use std::ffi::OsString;
+
+    #[test]
+    fn stage_defaults_preserve_explicit_switches() {
+        let mut plan = CompilePlan::parse(
+            ["+bsp", "-nofog", "+vis", "+light", "-extra", "room"].map(OsString::from),
+        )
+        .unwrap();
+        apply(b"\xef\xbb\xbf[Bsp]\r\nFogTess = 32 ; spacing\r\nNoFog=off\nNoTJunctions=YES\n[VIS]\nFast=1\nNoSort=on\n[light]\nExtraWide=True\nExtra=0\n[Directories]\nMapsPath=\xff",&mut plan.passes).unwrap();
+        let [
+            Pass::Bsp { options, .. },
+            Pass::Vis(vis),
+            Pass::Light(light),
+        ] = plan.passes.as_slice()
+        else {
+            panic!()
+        };
+        assert_eq!(options.fog_tess, 32);
+        assert!(options.no_fog && options.no_tjunctions && vis.fast && vis.no_sort);
+        assert_eq!(light.sampling, Sampling::ExtraWide);
+    }
+
+    #[test]
+    fn scales_and_wide_sampling_are_independent() {
+        let mut plan =
+            CompilePlan::parse(["+light", "-point", "3", "-area", "0", "room"].map(OsString::from))
+                .unwrap();
+        apply(
+            b"[Light]\nScalePointLight=.5\nScaleAreaLight=3\nExtraWide=1",
+            &mut plan.passes,
+        )
+        .unwrap();
+        let Pass::Light(light) = plan.passes[0] else {
+            panic!()
+        };
+        assert_eq!((light.point_scale, light.area_scale), (1.5, 0.));
+        assert_eq!(light.sampling, Sampling::Normal);
+        assert!(apply(b"[Light]\nScaleAreaLight=NaN", &mut plan.passes).is_err());
+    }
+
+    #[test]
+    fn validate_only_selected_stages() {
+        let mut plan = CompilePlan::parse(["+vis", "room"].map(OsString::from)).unwrap();
+        apply(b"[BSP]\nFogTess=-1", &mut plan.passes).unwrap();
+        assert!(
+            apply(b"[VIS]\nFast=maybe", &mut plan.passes)
+                .unwrap_err()
+                .contains("line 2")
+        );
+    }
+}

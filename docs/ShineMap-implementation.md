@@ -12,7 +12,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Standalone Cargo package, CLI tests and CI builds for Windows, Linux and macOS.
 - [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
 - [ ] Complete per-stage switches, values, defaults and error diagnostics.
-- [ ] Resolve `shinemap.ini`, input paths, data directories, cache, logs and outputs.
+- [x] Read explicit `--ini` BSP, VIS and LIGHT settings and compare 16 builds.
+- [ ] Resolve remaining settings, input paths, data directories, cache, logs and outputs.
 - [x] Tokenize map source with line tracking, quoted strings, comments and lookahead.
 - [x] Support bounded file-relative `$include` expansion and report include chains.
 - [x] Read entities, ordered key/value pairs and classic brush faces with texture parameters.
@@ -84,7 +85,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Repair T-junctions on nearby world and inline brush edges. Compare
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
 - [x] Subdivide and weld alternate planar meshes for SES `TessSize`.
-- [ ] Check surface merging and the `FogTess` override; compare
+- [x] Apply `FogTess` to fog fragments with and without material subdivision.
+- [ ] Check surface merging; compare
   equal-score splits, bounds and edge continuity.
 - [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
 - [ ] Validate compiler diagnostics and logs.
@@ -125,7 +127,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compile 53 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compile 69 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

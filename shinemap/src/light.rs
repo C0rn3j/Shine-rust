@@ -294,25 +294,39 @@ pub enum Sampling {
     ExtraWide,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LightOptions {
     pub workers: crate::Workers,
     pub sampling: Sampling,
     pub no_trace: bool,
     pub border: bool,
+    pub point_scale: f32,
+    pub area_scale: f32,
+}
+
+impl Default for LightOptions {
+    fn default() -> Self {
+        Self {
+            workers: Default::default(),
+            sampling: Sampling::Normal,
+            no_trace: false,
+            border: false,
+            point_scale: 1.,
+            area_scale: 1.,
+        }
+    }
 }
 
 impl From<(bool, bool)> for LightOptions {
     fn from((wide, no_trace): (bool, bool)) -> Self {
         Self {
-            workers: Default::default(),
             sampling: if wide {
                 Sampling::ExtraWide
             } else {
                 Sampling::Normal
             },
             no_trace,
-            border: false,
+            ..Default::default()
         }
     }
 }
@@ -390,7 +404,7 @@ pub(crate) fn bake_with_materials(
     }
     let mut scene = Scene {
         world: &level.world,
-        sources: Sources::new(entities, &level.world)?,
+        sources: Sources::new(entities, &level.world, options)?,
         no_trace: options.no_trace,
         detail: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],

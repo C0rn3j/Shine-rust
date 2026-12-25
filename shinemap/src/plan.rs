@@ -4,7 +4,7 @@ use shinemap::{Workers, vis::VisOptions};
 use std::{ffi::OsString, path::PathBuf};
 
 // Declaration order is execution order in RunShineMapCompiler (00433470).
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq)]
 pub enum Pass {
     Bsp {
         only_objects: bool,
@@ -59,6 +59,22 @@ impl CompilePlan {
                                 .and_then(|v| v.to_str()?.parse().ok())
                                 .ok_or("missing or invalid -threads count")?;
                             *workers = Workers::new(count)?;
+                        }
+                        (Some(Pass::Light(o)), "-area" | "-point") => {
+                            let factor = args
+                                .next()
+                                .and_then(|v| v.to_str()?.parse::<f32>().ok())
+                                .filter(|f| f.is_finite())
+                                .ok_or_else(|| format!("missing or invalid {s} scale"))?;
+                            let scale = if s == "-area" {
+                                &mut o.area_scale
+                            } else {
+                                &mut o.point_scale
+                            };
+                            *scale *= factor;
+                            if !scale.is_finite() {
+                                return Err(format!("{s} scale overflow"));
+                            }
                         }
                         (Some(Pass::Light(o)), "-extra") => {
                             if o.sampling == Sampling::Normal {
@@ -149,7 +165,8 @@ mod tests {
                     workers: Workers::new(4).unwrap(),
                     sampling: Sampling::ExtraWide,
                     border: true,
-                    no_trace: true
+                    no_trace: true,
+                    ..Default::default()
                 }),
             ]
         );
@@ -195,6 +212,10 @@ mod tests {
             "+light -threads 0 map",
             "+vis -threads 17 map",
             "+light -threads map",
+            "+light -area NaN map",
+            "+light -point inf map",
+            "+light -point map",
+            "+vis -area 2 map",
         ] {
             assert!(
                 CompilePlan::parse(args.split_whitespace().map(OsString::from)).is_err(),

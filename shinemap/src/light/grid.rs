@@ -1,5 +1,26 @@
 use super::*;
 
+fn stored(v: Point) -> Point {
+    v.map(|c| f64::from(c as f32))
+}
+
+// 0043ceca / 0043cf79 keep the first product on the FPU stack, then
+// reload the scale and store the remaining products as floats.
+fn grid_rgb(v: Point) -> [u8; 3] {
+    let [r, g, b] = stored(v);
+    let max = peak([r, g, b]);
+    if max <= 255. {
+        return [r, g, b].map(|c| c as u8);
+    }
+    let factor = 255. / max;
+    let red = (factor * r) as u8;
+    [
+        red,
+        (factor as f32 * g as f32) as u8,
+        (factor as f32 * b as f32) as u8,
+    ]
+}
+
 impl Tracer<'_> {
     // 0043ca32: move solid samples to the first open corner of an
     // expanding cube. A completely buried sample stays all zero.
@@ -67,20 +88,24 @@ impl Scene<'_> {
                     lights.clear();
                     let mut sum = BLACK;
                     tracer.contributions(p, None, 0, |dir, color| {
-                        sum = add(sum, scale(dir, length(color)));
-                        lights.push((dir, color));
+                        let color = stored(color);
+                        sum = stored(add(sum, scale(direction_xy(dir), length(color))));
+                        lights.push((stored(dir), color));
                     });
-                    let direction = normalized(sum);
+                    let direction = direction_xy(normalized(sum));
                     let mut ambient = self.sources.ambient;
                     let mut direct = BLACK;
                     for &(dir, color) in &lights {
                         let weight = dot(direction, dir).max(0.);
                         direct = add(direct, scale(color, weight));
+                        direct[2] = f64::from(direct[2] as f32);
                         ambient = add(ambient, scale(color, 0.25 * (1. - weight)));
+                        ambient[1] = f64::from(ambient[1] as f32);
+                        ambient[2] = f64::from(ambient[2] as f32);
                     }
-                    bytes.extend(rgb(add(ambient, scale(direct, 0.25))));
-                    bytes.extend(rgb(direct));
-                    bytes.extend(angles(normalized(direction)));
+                    bytes.extend(grid_rgb(add(ambient, scale(direct, 0.25))));
+                    bytes.extend(grid_rgb(direct));
+                    bytes.extend(angles(normalized(stored(direction))));
                 }
                 Ok(bytes)
             },
@@ -91,6 +116,11 @@ impl Scene<'_> {
         )?;
         Ok(bytes)
     }
+}
+
+// 0043cba9 and 0043cd4b spill X and Y while Z stays on the FPU stack.
+fn direction_xy([x, y, z]: Point) -> Point {
+    [f64::from(x as f32), f64::from(y as f32), z]
 }
 
 fn angles([x, y, z]: Point) -> [u8; 2] {

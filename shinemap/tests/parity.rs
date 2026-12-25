@@ -88,7 +88,7 @@ fn corridor(count: i32) -> String {
     src
 }
 
-fn check(name: &str, expected: u64) {
+fn inputs(name: &str) -> (String, Stages, BspOptions) {
     let mut src = include_str!("fixtures/room.map")
         .replace("stone", "a_city_1/Vil1")
         .replace(")(", ") (")
@@ -274,6 +274,7 @@ fn check(name: &str, expected: u64) {
                 },
                 border: name == "border",
                 no_trace: false,
+                ..Default::default()
             });
         }
         "mesh" | "angles" | "player" => {
@@ -307,6 +308,11 @@ fn check(name: &str, expected: u64) {
         "tess64" | "tesslit" | "tessfog" => src.replace("a_city_1/SR1", "mymoph1"),
         _ => src,
     };
+    (src, stages, bsp)
+}
+
+fn check(name: &str, expected: u64) {
+    let (src, mut stages, bsp) = inputs(name);
     if let Some(dir) = env::var_os("SHINEMAP_FIXTURE_DIR") {
         use std::io::Write;
         fs::File::create_new(PathBuf::from(dir).join(format!("{name}.map")))
@@ -379,6 +385,170 @@ fn check(name: &str, expected: u64) {
             expected,
         );
     }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_ini_settings() {
+    let dir = env::temp_dir().join(format!("shinemap-ini-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    for (name, base, settings, expected) in [
+        ("foggrid", "fogbox", "[BSP]\nFogTess=64", 0x57ba46a6cc150902),
+        (
+            "fogfine",
+            "tessfog",
+            "[BSP]\nFogTess=32",
+            0x674e3686b0cddfe9,
+        ),
+        (
+            "fogcoarse",
+            "tessfog",
+            "[BSP]\nFogTess=128",
+            0x62ece55aa5f31ae9,
+        ),
+        ("fogoff", "fogbox", "[BSP]\nFogTess=0", 0x82f0583357761428),
+        ("fogplain", "room", "[BSP]\nFogTess=32", 0x897d2938ae49b14e),
+        (
+            "inifog",
+            "fogbox",
+            "[BSP]\nFogTess=32\nNoFog=1",
+            0x9b47ce1b39647331,
+        ),
+        (
+            "inijoin",
+            "joinedge",
+            "[BSP]\nNoTJunctions=on",
+            0x71e9bc118f45bd74,
+        ),
+        (
+            "inivis",
+            "longhall",
+            "[VIS]\nFast=yes\nNoSort=on",
+            0xf0d71e2f29c70c4d,
+        ),
+        (
+            "iniwide",
+            "lit",
+            "[LIGHT]\nExtraWide=True",
+            0x139fe5a98815fa64,
+        ),
+        (
+            "iniboth",
+            "lit",
+            "[LIGHT]\nExtraWide=True\nExtra=1",
+            0x6099311348bdb719,
+        ),
+        ("iniextra", "lit", "[LIGHT]\nExtra=yes", 0xf5ed462282e45766),
+        (
+            "inipoint",
+            "lit",
+            "[LIGHT]\nScalePointLight=0.5",
+            0x0ef38b2364452ae6,
+        ),
+        (
+            "clipoint",
+            "lit",
+            "[LIGHT]\nScalePointLight=0.5",
+            0x4f08311bbdae978d,
+        ),
+        (
+            "iniunity",
+            "lit",
+            "[LIGHT]\nScalePointLight=0",
+            0x139fe5a98815fa64,
+        ),
+        (
+            "iniarea",
+            "lit",
+            "[LIGHT]\nScaleAreaLight=0.5",
+            0x3ae8d095f2d7e277,
+        ),
+        ("cliarea", "lit", "[LIGHT]", 0xd67d700c5ff368a4),
+    ] {
+        let (mut src, stages, _) = inputs(base);
+        if matches!(name, "iniarea" | "cliarea") {
+            src = src.replace(
+                "a_city_1/SR1 0 0 0 0.5 0.5",
+                "a_city_1/SR1 0 0 0 0.5 0.5 1 1 100",
+            );
+        }
+        let ini = format!("{settings}\n").replace('\n', "\r\n");
+        let map = dir.join(format!("{name}.map"));
+        let config = dir.join("ShineMap.ini");
+        let output = dir.join(format!("{name}.slv"));
+        fs::write(&map, &src).unwrap();
+        fs::write(&config, &ini).unwrap();
+        if let Some(export) = env::var_os("SHINEMAP_FIXTURE_DIR") {
+            use std::io::Write;
+            for (ext, data) in [("map", &src), ("ini", &ini)] {
+                fs::File::create_new(PathBuf::from(&export).join(format!("{name}.{ext}")))
+                    .unwrap()
+                    .write_all(data.as_bytes())
+                    .unwrap();
+            }
+        }
+        let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+        cmd.arg("--ini")
+            .arg(&config)
+            .arg("--textures")
+            .arg(&textures)
+            .arg("--output")
+            .arg(&output);
+        let reference = env::var_os("SHINEMAP_REFERENCE_DIR")
+            .map(|root| PathBuf::from(root).join(format!("{name}.slv")));
+        if let Some(path) = &reference {
+            cmd.args(["--legacy-bugs", "--padding-from"]).arg(path);
+        }
+        cmd.arg("+bsp");
+        if stages.vis.is_some() {
+            cmd.arg("+vis");
+        }
+        let flags: &[&str] = match name {
+            "clipoint" => &["-point", "3"],
+            "cliarea" => &["-area", "2"],
+            _ => &[],
+        };
+        if stages.light.is_some() {
+            cmd.arg("+light").args(flags);
+        }
+        let result = cmd.arg(&map).output().unwrap();
+        assert!(
+            result.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let bytes = fs::read(&output).unwrap();
+        compare(name, &bytes, expected);
+        if stages.light.is_some() {
+            let relit = dir.join(format!("{name}-relit.slv"));
+            let mut light = std::process::Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+            light
+                .arg("--ini")
+                .arg(&config)
+                .arg("--textures")
+                .arg(&textures)
+                .arg("--output")
+                .arg(&relit)
+                .arg("+light");
+            light.args(flags);
+            let result = light.arg(&output).output().unwrap();
+            assert!(
+                result.status.success(),
+                "{name}: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+            compare(name, &fs::read(relit).unwrap(), expected);
+        }
+        if let Some(path) = reference {
+            assert!(
+                bytes == fs::read(path).unwrap(),
+                "{name}: legacy archive differs"
+            );
+        }
+    }
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

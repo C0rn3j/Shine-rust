@@ -192,7 +192,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/tess.rs::append"],
       "evidence": ["shinemap/tests/parity.rs::original_compiler"],
-      "notes": "Visit low grid halves first with an explicit stack. FogTess INI settings pending."
+      "notes": "Visit low grid halves first with an explicit stack. Fogged fragments can use a finer FogTess spacing."
     },
     "0x2b9d0": {
       "implementation": "candidate",
@@ -610,6 +610,22 @@
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
       "notes": "BSP -onlyobjs selects the copy-only entity pass, extended to v51."
     },
+    "0x32e10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/ini.rs::apply"],
+      "evidence": ["shinemap/tests/parity.rs::original_ini_settings"],
+      "notes": "Read explicit stage defaults including FogTess and light multipliers. LMResolution and other settings pending."
+    },
+    "0x333a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/ini.rs::boolean"],
+      "evidence": ["shinemap/src/ini.rs::stage_defaults_preserve_explicit_switches"],
+      "notes": "Support case-insensitive boolean strings and numeric values. Reject invalid values."
+    },
     "0x33470": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -904,7 +920,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/light/grid.rs::grid_position", "shinemap/src/light/grid.rs::grid"],
       "evidence": ["shinemap/tests/light.rs::room_projection_point_falloff_vertex_and_grid"],
-      "notes": "Trace grid samples and encode ambient, directional RGB and angles."
+      "notes": "Trace grid samples and encode ambient, directional RGB and angles. Preserve component-specific float stores during accumulation and normalization."
     },
     "0x3d180": {
       "implementation": "candidate",
@@ -920,7 +936,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
-      "notes": "LIGHT supports -extrawide and -notrace."
+      "notes": "LIGHT supports -point, -area, -extra, -extrawide, -border, -notrace and -threads."
     },
     "0x3d5e0": {
       "implementation": "candidate",

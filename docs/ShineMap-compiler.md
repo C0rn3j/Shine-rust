@@ -22,10 +22,35 @@ cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide
 ```
 
 `--dry-run` is a Rust-only preview of stage order and options. It accepts a
-single trailing map name or path, preserves its spelling and performs no
-filesystem operations. Use `--help` for the supported subset. The compiler
+single trailing map name or path, preserves its spelling and reads only
+an explicitly supplied INI file. Use `--help` for the supported subset. The compiler
 requires explicit stages, rejects duplicate stages and misplaced options
 (exit 2), and reports compilation errors with exit 1.
+
+### Stage settings
+
+```sh
+ShineMap --ini ShineMap.ini --dry-run +bsp +vis +light room.map
+ShineMap --ini ShineMap.ini --textures ../Data/Textures --output room.slv +bsp +vis +light -point 1.5 -area 0.75 room.map
+```
+
+`--ini` reads up to 1 MiB. Sections and keys are case-insensitive, `;`
+starts a comment, and booleans accept yes/no, true/false, on/off or integers.
+The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:
+
+| Section | Supported keys |
+| --- | --- |
+| BSP | `FogTess`, `NoFog`, `NoTJunctions` |
+| VIS | `Fast`, `NoSort` |
+| LIGHT | `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight` |
+
+Explicit switches remain enabled. `ExtraWide` needs `Extra` or `-extra`;
+the single `-extrawide` switch enables both. The INI light multipliers
+combine with `-point` and `-area`. A zero INI scale leaves the default
+unchanged; a zero CLI multiplier disables that source contribution.
+Unknown keys, including `LMResolution` and directory settings, are ignored.
+Pass input, texture and output paths explicitly. The compiler never
+automatically loads a nearby INI file.
 
 ### Versions and reconstruction
 
@@ -54,7 +79,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced all 53 original fixture files byte-for-byte. Other compiler
+copied. This reproduced all 69 original fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -159,7 +184,9 @@ polygon remains intact. Grid cuts run in X, Y, Z order, visiting the lower
 half first. Each piece becomes a triangle fan. Welding keeps the first UVs
 at matching positions. Both meshes receive lightmap coordinates. The compiler
 rejects polygons above 64 points and alternate meshes above 1024 vertices
-or 2048 triangles per face. The `FogTess` INI override remains unsupported.
+or 2048 triangles per face. Positive `[BSP] FogTess` sets the maximum grid
+spacing on fogged planar fragments. It adds a grid when the material has
+none and preserves a finer material grid. Zero leaves the material in control.
 
 Linked STX names, complex layer selection and filtered light transmission
 remain open. Script ordering can differ from the original directory scan.
@@ -1030,7 +1057,17 @@ For walllamp1, lampbake1 and doorlight1 use `+bsp -threads 1 +light -threads 1`.
 The original default 16-worker runs gave different base and switched light
 bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
 `0043b9c0` writes a shared `g_nBakeStyle` read by `0043aee0`, a possible
-cause for the style differences. Rust standalone LIGHT reproduced all eleven lit references.
+cause for the style differences. Rust standalone LIGHT reproduced all eleven
+lit references in this group.
+
+`original_ini_settings` adds 16 CLI comparisons. For each exported `.map`,
+place its matching `.ini` in the isolated `Bin` as `ShineMap.ini` for that
+run only. Use `+bsp` for the five `fog*` cases with INIs, `inifog` and
+`inijoin`; `+bsp +vis` for `inivis`; and `+bsp +vis +light` for the rest.
+Append `-point 3` for `clipoint` and `-area 2` for `cliarea`. `iniwide`
+matched normal sampling, while `iniboth` matched `-extrawide`. `iniarea`
+also checks first-channel rounding during grid RGB normalization at `0043cf79`.
+
 When `SHINEMAP_REFERENCE_DIR` is set, the test
 also checks every byte of the legacy build after restoring unused padding,
 including compressed data and offsets. Logs are excluded.

@@ -1,4 +1,5 @@
 //! Portable front end for the ShineMap v50/v51 compiler.
+mod ini;
 mod plan;
 
 use plan::{CompilePlan, Pass};
@@ -28,7 +29,9 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   +bsp   -onlyobjs            Update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
+  -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  After +vis or +light, select 1–16 workers (default 1)
+  --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              New BSP or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce the original fog patch endpoint overwrite in +bsp
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
@@ -270,6 +273,7 @@ fn main() -> ExitCode {
     let mut format = None;
     let mut legacy_bugs = false;
     let mut padding = None;
+    let mut ini = None;
     let mut rest = Vec::new();
     while let Some(arg) = raw.next() {
         if arg == "--format" {
@@ -285,6 +289,14 @@ fn main() -> ExitCode {
                     return ExitCode::from(2);
                 }
             });
+        } else if arg == "--ini" {
+            if ini.is_some() || {
+                ini = raw.next();
+                ini.is_none()
+            } {
+                eprintln!("expected one --ini <ShineMap.ini>");
+                return ExitCode::from(2);
+            }
         } else if arg == "--padding-from" {
             if padding.is_some() || {
                 padding = raw.next();
@@ -302,6 +314,14 @@ fn main() -> ExitCode {
                 rest.push(path);
             }
         }
+    }
+    if ini.is_some()
+        && !rest
+            .iter()
+            .any(|arg| arg.to_string_lossy().starts_with('+'))
+    {
+        eprintln!("--ini requires a compiler stage");
+        return ExitCode::from(2);
     }
     if padding.is_some() && !legacy_bugs {
         eprintln!("--padding-from requires --legacy-bugs");
@@ -428,6 +448,15 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
+    if let Some(path) = ini {
+        let path = Path::new(&path);
+        if let Err(message) =
+            read_file(path, 1024 * 1024).and_then(|bytes| ini::apply(&bytes, &mut plan.passes))
+        {
+            eprintln!("ShineMap: {}: {message}", path.display());
+            return ExitCode::from(2);
+        }
+    }
     if let Some(Pass::Bsp { options, .. }) = plan.passes.first_mut() {
         options.format = format;
         options.legacy_bugs = legacy_bugs;

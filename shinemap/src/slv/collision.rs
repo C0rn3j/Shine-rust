@@ -204,6 +204,8 @@ pub struct BspOptions {
     pub format: super::Format,
     pub legacy_bugs: bool,
     pub no_fog: bool,
+    /// Maximum grid spacing for fogged planar faces; zero uses SES alone.
+    pub fog_tess: u32,
     pub no_tjunctions: bool,
 }
 

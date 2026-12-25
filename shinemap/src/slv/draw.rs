@@ -231,7 +231,12 @@ impl Draw {
                 continue;
             }
             let points = edges.split(&visible.points)?;
-            draw.emit(side, face, texture, &points, materials)?;
+            let fog_grid = if visible.fog >= 0 {
+                options.fog_tess
+            } else {
+                0
+            };
+            draw.emit(side, face, texture, &points, materials, fog_grid)?;
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
@@ -250,6 +255,7 @@ impl Draw {
         texture: i32,
         polygon: &[super::junction::Vertex],
         materials: &Materials,
+        fog_grid: u32,
     ) -> Result<(), String> {
         let size = materials.size(face.material);
         if polygon.len() > 256 {
@@ -323,7 +329,11 @@ impl Draw {
         surface[30] = 1;
         surface[31] = i32::from(side.plane_index);
         words(&mut self.indices, indices);
-        let grid = materials.tess_size(face.material);
+        // 0042a360: fog can introduce a grid or refine an effector grid.
+        let grid = match (materials.tess_size(face.material), fog_grid) {
+            (0, n) | (n, 0) => n,
+            (a, b) => a.min(b),
+        };
         if grid != 0 {
             let spans = super::tess::append(&mut self.vertices, &mut self.indices, first, grid)?;
             surface[7..11].copy_from_slice(&spans);
