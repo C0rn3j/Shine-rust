@@ -637,7 +637,7 @@ pub fn relight_with_options(
         portal_areas: Default::default(),
     };
     let materials = dir
-        .map(|d| super::materials::Materials::from_disk(d, &texture))
+        .map(|d| super::materials::Materials::from_disk(d, &texture, &surface))
         .transpose()?
         .unwrap_or_default();
     let mut entries = vec![

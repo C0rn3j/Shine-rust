@@ -404,7 +404,7 @@ impl Materials {
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        Self::load_names(dir, &names, &names)
+        Self::load_names(dir, &names, &names, &names)
     }
 
     pub(crate) fn sky(&self, name: &[u8]) -> Sky {
@@ -471,22 +471,31 @@ impl Materials {
         ])
     }
 
-    pub fn from_disk(dir: &Path, textures: &[u8]) -> Result<Self, String> {
+    pub fn from_disk(dir: &Path, textures: &[u8], surfaces: &[u8]) -> Result<Self, String> {
         let records = textures.as_chunks::<{ super::TEX_SIZE }>().0;
         // load_names adds filter images after resolving the SES definitions.
         let names = records.iter().map(|t| texture_name(t)).collect();
-        let images = records
+        // Keep sky metadata for hidden sides, but only visible surfaces
+        // can use image data. mining.slv has an unused e1u1/ceil1_1 emitter
+        // on a brush side whose STX is absent from the shipped data.
+        let used = surfaces
+            .as_chunks::<136>()
+            .0
             .iter()
+            .filter_map(|s| records.get(word(s, 0) as usize));
+        let visible = used.clone().map(|t| texture_name(t)).collect();
+        let images = used
             .filter(|t| word(&t[..], 32) & 1 != 0 || word(&t[..], 36) != 0)
             .map(|t| texture_name(t))
             .collect();
-        Self::load_names(dir, &names, &images)
+        Self::load_names(dir, &names, &images, &visible)
     }
 
     fn load_names(
         dir: &Path,
         names: &BTreeSet<Vec<u8>>,
         images: &BTreeSet<Vec<u8>>,
+        visible: &BTreeSet<Vec<u8>>,
     ) -> Result<Self, String> {
         let mut result = Self::default();
         if let Some(root) = dir
@@ -497,7 +506,7 @@ impl Materials {
             result.scripts(&root, names)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
-        for name in names {
+        for name in visible {
             let filtered = result.effects.get(name).is_some_and(|e| e.filter.mode != 0);
             if !filtered && !images.contains(name) {
                 continue;
@@ -644,4 +653,23 @@ fn texture_name(record: &[u8]) -> Vec<u8> {
         .next()
         .unwrap()
         .to_ascii_lowercase()
+}
+
+#[test]
+fn standalone_light_only_requires_images_for_referenced_emitters() {
+    let root = std::env::temp_dir().join(format!("shinemap-hidden-{}", std::process::id()));
+    fs::create_dir(&root).unwrap();
+    let dir = root.join("Textures");
+    fs::create_dir(&dir).unwrap();
+    let mut records = [0u8; 2 * super::TEX_SIZE];
+    records[32] = 1;
+    records[40..52].copy_from_slice(b"e1u1/ceil1_1");
+    records[super::TEX_SIZE + 40..][..4].copy_from_slice(b"wall");
+    let mut surface = [0u8; 136];
+    assert!(
+        matches!(Materials::from_disk(&dir,&records,&surface),Err(msg) if msg=="missing e1u1.stx")
+    );
+    surface[0] = 1;
+    Materials::from_disk(&dir, &records, &surface).unwrap();
+    fs::remove_dir_all(root).unwrap();
 }

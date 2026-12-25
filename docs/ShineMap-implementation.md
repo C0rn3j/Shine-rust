@@ -135,7 +135,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   references (`+bsp +light`, no VIS; add `-border` for `v51border`).
 - [x] Subdivide patch UVs with the shadow mesh and filter each facet.
   Compare five materials on bowed and flat patches (`pane*`).
-- [ ] Extend transmission to inline planar faces and triangle meshes. Check singular
+- [x] Preserve source texture indices on unshifted inline brushes, including
+  repeated SES `NoLightmap` sides. `movinglf*` uses `+bsp +light -threads 1`
+  in v50 and `+bsp +light -x87` in Rust. These door faces belong to a
+  separate leaf and do not filter world light rays (`0043a3d0`).
+- [x] Skip hidden emitter images during standalone LIGHT: `mining.slv`
+  references an absent `e1u1.stx` on a brush side with no draw surface.
+- [ ] Check triangle mesh shadows and singular
   projection planes (currently fall back to BSP axes or a patch corner UV), reflected
   light and flare intensity in game.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
@@ -158,7 +164,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 210 v50 and 25 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 214 v50 and 25 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Read v51 SPRT1 with zero portal flags and validate against four corridors.
 - [ ] Resolve v51 patch subdivision, fog side indices, T-junction ordering,

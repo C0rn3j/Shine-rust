@@ -211,6 +211,18 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        name if name.starts_with("movinglf") => {
+            src = inputs(&name[6..]).0;
+            let start = src.rfind("\n{\n(").unwrap();
+            let end = start + src[start..].find("\n}\n}").unwrap() + 2;
+            let brush = src[start..end].to_owned();
+            src.replace_range(start..end, "");
+            src += &format!("{{\n\"classname\" \"func_door\"{brush}\n}}\n");
+            stages.light = Some(LightOptions {
+                x87: true,
+                ..Default::default()
+            });
+        }
         name if name.starts_with("pane") => {
             let material = match &name[4..name.len() - 1] {
                 "tln01" => "TlN01",
@@ -1088,6 +1100,10 @@ fn original_ini_settings() {
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_compiler() {
     for (name, expected) in [
+        ("movinglfglass16", 0x3b90e2db990b0307),
+        ("movinglfsolid0", 0x3ee64511da584788),
+        ("movinglftint16", 0x9c5a710f6b9e7e1b),
+        ("movinglfuniform16", 0x8c180a9dc0b201d3),
         ("panetln010", 0x41f2b2cba12e2e4),
         ("panetln011", 0x9b9e9b535682def4),
         ("panetln070", 0xd329b06b56aff1f1),

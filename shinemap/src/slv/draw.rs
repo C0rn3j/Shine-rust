@@ -60,6 +60,40 @@ pub(super) fn floats(
 }
 
 impl Draw {
+    // 0042f9b0 looks up the original flags before applying SES to the
+    // stored record. An earlier NoLightmap side may therefore no longer
+    // match the next source side.
+    pub(super) fn source_texture(
+        &mut self,
+        unique: &mut HashMap<Vec<u8>, i32>,
+        face: &Face<'_>,
+        axes: [[f32; 4]; 2],
+        fields: [i32; 3],
+    ) -> Result<i32, String> {
+        let record = self.texture(face, axes)?;
+        let lookup = if fields == face.overrides.unwrap_or_default() {
+            None
+        } else {
+            Some(self.texture(
+                &Face {
+                    overrides: Some(fields),
+                    ..face.clone()
+                },
+                axes,
+            )?)
+        };
+        if let Some(&id) = unique.get(lookup.as_ref().unwrap_or(&record)) {
+            return Ok(id);
+        }
+        let id = (self.textures.len() / super::TEX_SIZE) as i32;
+        if id >= 32768 {
+            return Err("too many texture records".into());
+        }
+        unique.entry(record.clone()).or_insert(id);
+        self.textures.extend(record);
+        Ok(id)
+    }
+
     pub(super) fn texture(&self, face: &Face<'_>, axes: [[f32; 4]; 2]) -> Result<Vec<u8>, String> {
         if face.material.is_empty() || face.material.len() > 63 || face.material.contains(&0) {
             return Err(format!(
@@ -174,33 +208,12 @@ impl Draw {
                 }
                 let face = &source[i][k];
                 let axes = projection(side.plane.normal, face.texture);
-                let record = draw.texture(face, axes)?;
-                // 0042f9b0 looks up the original flags before applying SES
-                // to the stored record. An earlier NoLightmap side may
-                // therefore no longer match the next source side.
-                let fields = materials.defaults_for(&raw[i][k]);
-                let lookup = if preloaded || fields == face.overrides.unwrap_or_default() {
-                    record.clone()
+                let fields = if preloaded {
+                    face.overrides.unwrap_or_default()
                 } else {
-                    draw.texture(
-                        &Face {
-                            overrides: Some(fields),
-                            ..face.clone()
-                        },
-                        axes,
-                    )?
+                    materials.defaults_for(&raw[i][k])
                 };
-                ids[j] = if let Some(&id) = unique.get(&lookup) {
-                    id
-                } else {
-                    let id = (draw.textures.len() / super::TEX_SIZE) as i32;
-                    if id >= 32768 {
-                        return Err("too many texture records".into());
-                    }
-                    unique.entry(record.clone()).or_insert(id);
-                    draw.textures.extend(record);
-                    id
-                };
+                ids[j] = draw.source_texture(&mut unique, face, axes, fields)?;
             }
             if let Some(first) = brush
                 .sides

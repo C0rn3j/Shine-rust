@@ -175,24 +175,25 @@ pub(super) fn append(
     for (index, range, pivot) in models {
         // ParseMapBrush registers the source planes and textures before
         // 00430050 rebuilds sides about the pivot. Both sets remain on disk.
-        for faces in &entities[index].brushes {
+        let mut source_ids = Vec::new();
+        for (faces, raw) in entities[index].brushes.iter().zip(&original[index].brushes) {
             // Register bevels before the next brush, in source order.
             Brush::build_indexed(faces, planes)?;
             let mask = crate::bsp::brush_contents(faces, options.full_detail);
-            for face in faces {
+            let mut ids = Vec::new();
+            for (face, raw) in faces.iter().zip(raw) {
                 let plane = Plane::from_points(face.points)?;
                 if render && mask & 0x30000 == 0 {
-                    let record =
-                        draw.texture(face, draw::projection(plane.normal, face.texture))?;
-                    unique.entry(record.clone()).or_insert_with(|| {
-                        let id = (draw.textures.len() / super::TEX_SIZE) as i32;
-                        draw.textures.extend(record);
-                        id
-                    });
-                    if unique.len() > 32768 {
-                        return Err("too many texture records".into());
-                    }
+                    ids.push(draw.source_texture(
+                        &mut unique,
+                        face,
+                        draw::projection(plane.normal, face.texture),
+                        materials.defaults_for(raw),
+                    )?);
                 }
+            }
+            if !is_origin(faces) {
+                source_ids.push(ids);
             }
         }
         let first = (lump(entries, "SBrushes").len() / 12) as i32;
@@ -225,7 +226,7 @@ pub(super) fn append(
         // 004327d0 repairs edges across the model's drawable faces before
         // triangulation. Separate models can move apart at runtime.
         let mut drawable = Vec::new();
-        for faces in source[range].iter().rev() {
+        for (faces, ids) in source[range].iter().zip(source_ids).rev() {
             let brush =
                 Brush::build_indexed(faces, planes).map_err(|e| format!("entity {index}: {e}"))?;
             let (mins, maxs) = brush.model_bounds(planes)?;
@@ -249,20 +250,26 @@ pub(super) fn append(
                 if render && mask & 0x30000 == 0 {
                     let k = side.source.unwrap_or(bevel_source);
                     let face = &faces[k];
-                    let normal = if side.source.is_some() {
-                        side.plane.normal
+                    if pivot == [0.; 3] {
+                        tex = *ids
+                            .get(k)
+                            .ok_or("missing source texture for inline brush")?;
                     } else {
-                        Plane::from_points(face.points)?.normal
-                    };
-                    let axes = draw::projection(normal, face.texture);
-                    let record = draw.texture(face, axes)?;
-                    tex = *unique.entry(record.clone()).or_insert_with(|| {
-                        let id = (draw.textures.len() / super::TEX_SIZE) as i32;
-                        draw.textures.extend(record);
-                        id
-                    });
-                    if tex >= 32768 {
-                        return Err("too many texture records".into());
+                        let normal = if side.source.is_some() {
+                            side.plane.normal
+                        } else {
+                            Plane::from_points(face.points)?.normal
+                        };
+                        let axes = draw::projection(normal, face.texture);
+                        let record = draw.texture(face, axes)?;
+                        tex = *unique.entry(record.clone()).or_insert_with(|| {
+                            let id = (draw.textures.len() / super::TEX_SIZE) as i32;
+                            draw.textures.extend(record);
+                            id
+                        });
+                        if tex >= 32768 {
+                            return Err("too many texture records".into());
+                        }
                     }
                     if side.source.is_some() && face.overrides.unwrap_or_default()[1] & 0x80 == 0 {
                         edges.register(&side.winding)?;
