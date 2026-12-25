@@ -346,6 +346,21 @@ fn staged_console_commands() {
             && !line.ends_with(b"[invalid or unreadable SLV]")
     }));
     run(&mut window, "map enter");
+    let before = window.active_map.as_ref().unwrap().bots.len();
+    window.game_session.as_mut().unwrap().frags = 7;
+    run(&mut window, "bot mario n=Alice; bornbot Gregor n=Bob; ai_botsdump");
+    assert_eq!(window.active_map.as_ref().unwrap().bots.len(), before + 2, "{:?}", window.console_lines);
+    assert!(window.console_lines.last().unwrap().windows(3).any(|s| s == b"Bob"));
+    run(&mut window, "ClearMGMFrames; RecalcJumpPads; loadrmap");
+    assert!(window.console_lines.last().unwrap().ends_with(b"waypoints."));
+    run(&mut window, "removebot Alice; kick Bob");
+    assert_eq!(window.active_map.as_ref().unwrap().bots.len(), before);
+    assert_eq!(window.game_session.as_ref().unwrap().frags, 7);
+    run(&mut window, "give weapon_shotgun; statmem");
+    assert!(window.game_session.as_ref().unwrap().owned_weapons[2]);
+    assert!(window.console_lines.last().unwrap().starts_with(b"Sound cache:"));
+    run(&mut window, "ClearCache");
+    assert!(window.sfx.cache.is_empty());
     run(&mut window, "aviplay no-such-movie.avi");
     assert!(window.console_lines.last().unwrap().starts_with(b"Cannot play"));
     run(&mut window, "PlayIntro");

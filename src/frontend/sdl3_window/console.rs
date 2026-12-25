@@ -122,6 +122,16 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("aviplay", ConsoleItemKind::Command),
     ("bind", ConsoleItemKind::Command),
     ("botcommand", ConsoleItemKind::Command),
+    ("ai_botsdump", ConsoleItemKind::Command),
+    ("bot", ConsoleItemKind::Command),
+    ("bornbot", ConsoleItemKind::Command),
+    ("clearcache", ConsoleItemKind::Command),
+    ("clearmgmframes", ConsoleItemKind::Command),
+    ("kick", ConsoleItemKind::Command),
+    ("loadrmap", ConsoleItemKind::Command),
+    ("recalcjumppads", ConsoleItemKind::Command),
+    ("removebot", ConsoleItemKind::Command),
+    ("statmem", ConsoleItemKind::Command),
     ("cd", ConsoleItemKind::Command),
     ("changelevel", ConsoleItemKind::Command),
     ("clear", ConsoleItemKind::Command),
@@ -518,7 +528,12 @@ impl Sdl3Window {
             (rest.is_empty() || rest.starts_with(' ')).then(|| cmd[name.len()..].trim())
         };
         let verb = lower.split_ascii_whitespace().next().unwrap_or_default();
-        if verb == "parsecommandline" {
+        if matches!(verb, "statmem" | "clearcache" | "bot" | "bornbot" | "kick" | "removebot"
+            | "ai_botsdump" | "loadrmap" | "recalcjumppads" | "clearmgmframes") {
+            if let Err(e) = self.diagnostic_command(verb, cmd[verb.len()..].trim()) {
+                self.push_console_line(e);
+            }
+        } else if verb == "parsecommandline" {
             let commands = launch_commands(std::env::args_os().skip(1).map(|s| s.to_string_lossy().into_owned()));
             if let Err(message) = self.console_program.prepend(&commands) {
                 self.push_console_line(message);
@@ -840,6 +855,40 @@ impl Sdl3Window {
                 sess.health = 0;
                 player_loop::begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
             }
+        } else if verb == "give" && lower != "give all" {
+            use crate::frontend::map_view::{PickupKind::*, PowerupKind, pickup_spec_for_classname};
+            let Some(s) = self.game_session.as_mut().filter(|s| s.health > 0) else {
+                self.push_console_line("Requires a living player.");
+                return;
+            };
+            let name = lower[4..].trim();
+            let Some((_, item)) = pickup_spec_for_classname(name) else {
+                self.push_console_line("Usage: give all|<pickup classname>");
+                return;
+            };
+            match item {
+                Health { amount, overheal } => {
+                    s.health = s.health.max((s.health + amount).min(if overheal { 200 } else { 100 }));
+                }
+                Armor { amount, max_armor } => s.armor = (s.armor + amount).min(max_armor),
+                Weapon { weapon_idx, ammo_amount: amount } | Ammo { weapon_idx, amount } => {
+                    let weapon = matches!(item, Weapon { .. });
+                    s.owned_weapons[weapon_idx] |= weapon;
+                    let slot = weapon_ammo_slot(weapon_idx);
+                    let grant = if weapon && weapon_idx == 8 { s.weapon_rules.sonic_shot_size } else { amount };
+                    let cap = crate::frontend::map_view::PickupKind::max_ammo_for_weapon(weapon_idx);
+                    s.ammo[slot] = s.ammo[slot].max((s.ammo[slot] + grant).min(cap));
+                }
+                Powerup(PowerupKind::Fatality) => s.fatality_timer = 20.0,
+                Powerup(PowerupKind::Boomer) => s.boomer_timer = 20.0,
+                Powerup(PowerupKind::Protector) => {
+                    s.protector_timer = 20.0;
+                    s.protector_regen_timer = 0.0;
+                }
+                Powerup(PowerupKind::Pack) | Medipack => s.medipacks = s.medipacks.saturating_add(1),
+            }
+            s.last_pickup_hud = Some((item.simple_icon_name(), 0.0));
+            self.push_console_line(format!("Granted {name}."));
         } else if lower == "give all" {
             if let Some(ref mut sess) = self.game_session {
                 if sess.death_cam.is_some() {

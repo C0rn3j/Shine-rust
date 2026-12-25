@@ -292,6 +292,10 @@ pub struct PatrolPoint {
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
+    patrol_graph_with_frames(input, true)
+}
+
+pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Option<Vec<PatrolPoint>> {
     use std::collections::HashMap;
     let entities = parse(input).ok()?;
     let mut ids = HashMap::new();
@@ -333,7 +337,7 @@ pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
         }
         // Moving-ground frame links (`node+0x0d/+0x1c`):
         // `mgmframe{k} "<ax> <ay> <az> <px> <py> <pz> <state> <count> <node_id_0> ..."`.
-        let nmgmframes = text(b"nmgmframes")
+        let nmgmframes = text(b"nmgmframes").filter(|_| include_frames)
             .and_then(|s| s.trim().parse::<usize>().ok())
             .unwrap_or(0)
             .min(64);
@@ -3162,6 +3166,21 @@ mod tests {
         for input in [&b"{"[..], &b"{ \"key\" }"[..], &b"{ \"key\" \"value"[..], &b"garbage"[..]] {
             assert!(parse(input).is_err());
         }
+    }
+
+    #[test]
+    fn clearing_mover_frames_preserves_shared_static_edges() {
+        let data = br#"
+            { "classname" "refpoint" "num" "1" "origin" "0 0 0"
+              "nofneis" "1" "referenceneis" "2"
+              "nmgmframes" "1" "mgmframe0" "0 0 0 0 0 0 0 2 2 3" }
+            { "classname" "refpoint" "num" "2" "origin" "1 0 0" "nofneis" "0" }
+            { "classname" "refpoint" "num" "3" "origin" "2 0 0" "nofneis" "0" }
+        "#;
+        assert_eq!(super::patrol_graph(data).unwrap()[0].neighbors, [1, 2]);
+        let cleared = super::patrol_graph_with_frames(data, false).unwrap();
+        assert_eq!(cleared[0].neighbors, [1]);
+        assert!(cleared[0].moving_ground_frames.is_empty());
     }
 
     #[test]

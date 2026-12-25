@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **32 have no ShineNative console handler**.
-The other 62 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **22 are blocked**.
+The other 72 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -19,21 +19,20 @@ the 94. Availability can depend on initialization and game mode.
 Coverage means typing the name reaches a branch in
 [`execute_console_line`](../src/frontend/sdl3_window/console.rs).
 Stored handler addresses, autocomplete, key bindings and menu actions alone
-don't qualify. This is a source comparison; behavior hasn't been tested in-game.
+don't qualify. Staged SDL tests cover selected local behaviors; the counts
+measure dispatch coverage, not exact equivalence with the DLL.
 
-### Missing functional commands (32)
+### Blocked commands without handlers (22)
 
 - [ ] Command forwarding: `cmd`
 - [ ] Hardware: `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Saves: `savegame`, `loadgame`
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
 - [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
-- [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `net_stats`
+- [ ] Server administration and diagnostics: `listen`, `maxplayers`, `net_stats`
 - [ ] Teams: `joinmenu`, `setteam`, `observer`
 - [ ] Remote demo recording: `recordclient`
-- [ ] Bots and AI diagnostics: `bot`, `bornbot`, `removebot`, `ai_botsdump`
-- [ ] Waypoint tools: `build_all_rmaps`, `buildrmap`, `loadrmap`, `savermap`, `RecalcJumpPads`, `ClearMGMFrames`
-- [ ] Memory and cache: `statmem`, `ClearCache`
+- [ ] Waypoint authoring: `build_all_rmaps`, `buildrmap`, `savermap`
 
 ### Implemented compatibility names (3)
 
@@ -60,7 +59,21 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   serializer restores the live `ActiveGameSession`, map objects, bot AI,
   projectiles and timers. Demo snapshots lack the state to resume simulation.
 
-### Functional names with native handlers (59)
+- `joinmenu`, `setteam`: the local match has no team selection menu or
+  transition between teams. Bot targeting in `sim_bots.rs`, team scores in
+  `session.rs` and flag interactions assume the player is on team 1.
+  Changing the profile color alone leaves these systems on the old team.
+- `observer`: the free camera in `player_loop.rs` returns before the bot
+  simulation. Spectating requires an independently running match with the
+  player removed from targeting, collision, scoring and objectives.
+- `buildrmap`, `build_all_rmaps`: `sim.rs` augments an existing patrol graph
+  with traversal links. It cannot generate the initial reference points,
+  reachability and mover frames from a level, including in batch mode.
+- `savermap`: `bot_logic.rs` resolves IDs and merges several edge types into
+  one neighbor list. There is no lossless writer retaining the source
+  entities, trigger fields and distinction between authored and runtime links.
+
+### Functional names with native handlers (69)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -77,11 +90,14 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [x] `say`, `say_team`, `tell`, `message`, `teammessage`, `score`, `getscore`, `ping`: local UI and session data only.
 - [x] `startdemos`, `demos`: local playlist playback.
 - [x] `ParseCommandLine`, `sizeup`, `sizedown`, `PlayIntro`, `aviplay`: process arguments, world viewport and movies.
+- [x] `bot`, `bornbot`, `removebot`, `kick`, `ai_botsdump`: offline roster controls.
+- [x] `loadrmap`, `RecalcJumpPads`, `ClearMGMFrames`: active patrol graph only.
+- [x] `statmem`, `ClearCache`: native sound cache diagnostics and eviction.
 
 Known gaps to address:
 
 - [ ] `spawn`: implement the server sign-on step. Native currently treats it as `respawn`.
-- [ ] `give`: support individual items and original cheat restrictions beyond `give all`.
+- [ ] `give`: local items work; original server cheat authorization remains open.
 - [ ] `status`, `name`, `disconnect`: cover server/client reporting, network updates and connection teardown. Native handles local state.
 
 Other handlers to verify against original behavior: `quit`, `version`,
@@ -186,7 +202,23 @@ and HUD. No packets are sent and bots do not process chat.
 - `usemedipack`: Uses a carried medipack (tactical mode).
 - `writeconfig`: Saves current settings to disk.
 
+## Bots and diagnostics
+
+- `bot <logic> [m=model] [t=1|2] [n=name]` and `bornbot` with the same arguments:
+  add a bot at a free map spawn, up to 32. Example: `bot mario n=Alice`.
+  Both use the local roster loader; neither places a bot at the crosshair.
+- `removebot <name>` / `kick <name>`: remove the first matching local bot
+  and its projectiles. Flag matches are excluded because carrier IDs depend
+  on roster indices. Remote client kicks require a server.
+- `ai_botsdump`: print each bot's name, health, weapon index, position and logic record count.
+- `loadrmap`: reload the active map's `BotMaps/<map>_rmp` patrol graph and reset patrol targets.
+- `RecalcJumpPads`: add missing estimated landing links and refresh teleport and hazard annotations. Existing links remain.
+- `ClearMGMFrames`: reload navigation without moving-ground frames or their frame-only edges. `loadrmap` restores them. Neither command changes files.
+- `statmem`: print cached sound entry count, decoded PCM bytes and map texture count. This covers only part of process memory.
+- `ClearCache`: evict cached sound data and failed sound lookups. Live map textures remain allocated.
+
 ## Cheats & Debug Commands
+- `give <classname>`: grant a local pickup by map classname, e.g. `give weapon_shotgun`, `give ammo_rockets` or `give item_health`.
 - `god`: Toggle protection from combat, falls, hazards, bleeding and drowning. Explosive knockback and deliberate `kill` still work.
 - `notarget`: Toggle exclusion from bots' enemy selection. Stray projectiles and splash damage can still hurt you.
 - `fly`: Toggle flight with world and actor collisions. Use forward/back to follow the camera, jump to rise and fly-down to descend. Enabling `fly` turns off `noclip` and vice versa.

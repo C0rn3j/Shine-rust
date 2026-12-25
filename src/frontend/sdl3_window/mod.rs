@@ -4,6 +4,7 @@ mod audio;
 mod config_toml;
 mod console;
 mod chat;
+mod diagnostics;
 mod rotation;
 mod screenshot;
 

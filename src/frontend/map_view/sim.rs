@@ -608,12 +608,30 @@ impl LoadedMap {
     where F: FnMut(&[u8]) -> Option<u32> {
         self.bots.clear();
         self.bot_models.clear();
+        self.bot_patrol_graph.clear();
+        self.bot_refpoint_clusters.clear();
+        self.reload_navigation(layers, true);
+        self.append_bots(layers, roster, team_game, &mut upload_texture)
+    }
+
+    pub(crate) fn reload_navigation(&mut self, layers: &crate::engine::custom_maps::DataLayers, frames: bool) -> usize {
         let nav_stem = format!("{}_rmp", self.name);
         let nav_bytes = read_map_or_7z_ci_layered(layers, "BotMaps", &nav_stem);
-        self.bot_patrol_graph = nav_bytes
-            .as_deref()
-            .and_then(crate::engine::bot_logic::patrol_graph)
-            .unwrap_or_default();
+        let Some(graph) = nav_bytes.as_deref().and_then(|bytes| crate::engine::bot_logic::patrol_graph_with_frames(bytes, frames))
+            .filter(|g| !g.is_empty()) else { return 0; };
+        self.bot_patrol_graph = graph;
+        self.bot_refpoint_clusters = nav_bytes.as_deref()
+            .and_then(crate::engine::bot_logic::refpoint_clusters).unwrap_or_default();
+        for bot in &mut self.bots {
+            bot.patrol_index = 0;
+            bot.patrol_target = None;
+            bot.patrol_previous = None;
+        }
+        self.refresh_navigation();
+        self.bot_patrol_graph.len()
+    }
+
+    pub(crate) fn refresh_navigation(&mut self) {
         // Wire live teleport triggers directly as directed waypoint edges so bots deliberately
         // route through teleporters, and cross-check active trigger_hurt volumes.
         if !self.bot_patrol_graph.is_empty() {
@@ -689,10 +707,20 @@ impl LoadedMap {
                 }
             }
         }
-        self.bot_refpoint_clusters = nav_bytes
-            .as_deref()
-            .and_then(crate::engine::bot_logic::refpoint_clusters)
-            .unwrap_or_default();
+    }
+
+    pub(crate) fn remove_local_bot(&mut self, index: usize) {
+        self.bots.remove(index);
+        self.bot_models.remove(index);
+        for corpse in &mut self.player_corpses {
+            corpse.bot_model_index = corpse.bot_model_index.and_then(|i|
+                if i == index { None } else { Some(i - usize::from(i > index)) });
+        }
+    }
+
+    pub(crate) fn append_bots(&mut self, layers: &crate::engine::custom_maps::DataLayers,
+        roster: &[crate::engine::bot_logic::BotRosterEntry], team_game: bool,
+        mut upload_texture: impl FnMut(&[u8]) -> Option<u32>) -> Vec<String> {
         let scripts = EffectorScriptIndex::scan_directories(&layers.roots).ok();
         let mut spawns = self.bot_spawns.clone();
         if team_game {
@@ -710,8 +738,9 @@ impl LoadedMap {
             }
         }
         let mut warnings = Vec::new();
-        let mut used = Vec::new();
-        for (index, entry) in roster.iter().enumerate() {
+        let mut used: Vec<_> = self.bots.iter().map(|b| b.feet).collect();
+        for entry in roster {
+            let index = used.len();
             let preferred = if team_game {
                 match entry.option(b"t") { Some(b"1") => Some(0), Some(b"2") => Some(1), _ => None }
             } else { None };
@@ -761,7 +790,7 @@ impl LoadedMap {
                 warnings.push(format!("Cannot load bot model {}", String::from_utf8_lossy(model)));
                 continue;
             };
-            if texture_id != 0 { self.owned_textures.push(texture_id); }
+            if texture_id != 0 && !self.owned_textures.contains(&texture_id) { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(loaded_model));
             let ideal_profile = crate::engine::bot_logic::BotIdealProfile::from_entities(&logic);
             let bname = String::from_utf8_lossy(entry.option(b"n").unwrap_or(&entry.logic));

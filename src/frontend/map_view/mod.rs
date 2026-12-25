@@ -4,6 +4,7 @@ mod gl;
 mod loader;
 mod loader_entities;
 mod loader_materials;
+pub(crate) use loader_materials::pickup_spec_for_classname;
 mod render;
 mod render_portals;
 mod render_surfaces;

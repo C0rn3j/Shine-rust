@@ -3060,6 +3060,14 @@
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Pause via local menu; no server pause."
     },
+    "0x140390": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Local bot kick only outside flag matches."
+    },
+    "0x140540": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Local give all and pickup classnames."
+    },
     "0x140840": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/console.rs::run_key_binding"],
@@ -3093,6 +3101,10 @@
       "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Stop active demo playback through menu teardown; leave recording alone."
+    },
+    "0x140d10": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Sound cache bytes and texture count."
     },
     "0x140d20": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
@@ -3159,6 +3171,38 @@
       "rust": ["src/frontend/sdl3_window/screenshot.rs::capture_pending_screenshot", "src/frontend/sdl3_window/screenshot.rs::save_tga"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Capture before the next console overlay; use exclusive creation for Shine00.tga through Shine99.tga in user data."
+    },
+    "0x141fe0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/sim.rs::reload_navigation"], "notes": "Reload active map patrol data."
+    },
+    "0x1423f0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/sim.rs::refresh_navigation"], "notes": "Add estimated jump pad edges."
+    },
+    "0x142420": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/engine/bot_logic.rs::patrol_graph_with_frames"], "notes": "Reparse without moving ground frames."
+    },
+    "0x1424a0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/sim.rs::append_bots"], "notes": "Append local roster entry."
+    },
+    "0x142f50": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/sim.rs::append_bots"], "notes": "bornbot uses ordinary map spawns."
+    },
+    "0x143a90": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/sim.rs::remove_local_bot"], "notes": "Local removal outside flag matches."
+    },
+    "0x143d80": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Print local AI state."
+    },
+    "0x144880": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Evict decoded sounds and cached misses."
     },
     "0x1448c0": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
