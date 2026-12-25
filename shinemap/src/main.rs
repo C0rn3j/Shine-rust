@@ -14,6 +14,7 @@ use std::{
 const HELP: &str = "\
 Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
+       ShineMap --check-geometry <source.map>  Clip and validate convex brushes
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
@@ -48,10 +49,25 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn check_map(path: &Path) -> Result<(), String> {
+fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
     let source = read_file(path, MAP_LIMIT)?;
     let entities =
         shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+    if geometry {
+        for (i, entity) in entities.iter().enumerate() {
+            for (j, faces) in entity.brushes.iter().enumerate() {
+                let brush = shinemap::brush::Brush::build(faces)
+                    .map_err(|e| format!("{}: entity {i}, brush {j}: {e}", path.display()))?;
+                println!(
+                    "entity {i}, brush {j}: {:?} .. {:?}, volume={}, bevels={}",
+                    brush.mins,
+                    brush.maxs,
+                    brush.volume(),
+                    brush.sides.len() - faces.len()
+                );
+            }
+        }
+    }
     let brushes = entities.iter().flat_map(|e| &e.brushes);
     let patches: usize = entities.iter().map(|e| e.patches.len()).sum();
     let faces: usize = brushes.clone().map(Vec::len).sum();
@@ -98,14 +114,14 @@ fn main() -> ExitCode {
         };
         return finish(export_objects(Path::new(&base), Path::new(&output)));
     }
-    if args.next_if(|s| s == "--check").is_some() {
+    if let Some(mode) = args.next_if(|s| s == "--check" || s == "--check-geometry") {
         if args.len() != 1 {
             eprintln!("{HELP}");
             return ExitCode::from(2);
         }
         let arg = args.next().unwrap();
         let path = Path::new(&arg);
-        return finish(check_map(path));
+        return finish(check_map(path, mode == "--check-geometry"));
     }
     if args.len() == 1 {
         if args.peek().is_some_and(|s| s == "--help" || s == "-h") {

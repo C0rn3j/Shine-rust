@@ -36,10 +36,13 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 2. First playable room
 
-- [ ] Build planes and windings; clip brushes and reject degenerate, duplicate
-  and mirrored sides. Test near-threshold geometry.
+- [x] Build local planes and windings; clip convex brushes and reject degenerate,
+  duplicate and mirrored sides. Test axial and distance snapping thresholds.
+- [x] Compute bounds, area, volume and six ordered axial collision sides.
+- [ ] Intern paired planes across brushes and compare threshold cases against
+  original compiler output.
 - [ ] Split structural brushes, construct BSP nodes and leaves, and classify solids.
-- [ ] Emit collision brushes, axial bevels, brush sides and leaf references.
+- [ ] Emit collision brushes, axial bevels, brush sides and leaf references to SLV.
 - [ ] Generate faces, texture projections, vertices, indices and world model.
 - [ ] Write a minimal SLV with worldspawn and a player spawn. Load the sealed
   room in both engines and walk against each wall, floor and ceiling.

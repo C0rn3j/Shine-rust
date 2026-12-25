@@ -17,6 +17,7 @@ library. From the repository root:
 cargo test --locked -p shinemap
 cargo build --locked --release --bin ShineMap
 cargo run --locked --bin ShineMap -- --check shinemap/tests/fixtures/brush.map
+cargo run --locked --bin ShineMap -- --check-geometry shinemap/tests/fixtures/brush.map
 cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide "Test Room.map"
 ```
 
@@ -34,6 +35,15 @@ and grid size caps are Rust safeguards. Adjacent delimiters are accepted.
 `$include` and Valve 220 texture axes are unsupported. Successful parsing
 does not validate convexity, world sealing or materials. See the
 [implementation checklist](ShineMap-implementation.md) for remaining work.
+
+`--check-geometry` also constructs convex brush polygons, reports bounds,
+volume and added axial bevels, and identifies failing entities, brushes and
+faces by zero-based index. It checks individual solids, not room sealing or
+patch tessellation. The [brush code](../shinemap/src/brush.rs) uses f64
+intermediates, rejects empty sides and checks that every edge is supported
+by another plane. This strict diagnostic can reject brushes the original
+compiler would repair or skip. The [geometry tests](../shinemap/tests/brush.rs)
+cover a cube, a sloping tetrahedron, snapping and malformed solids.
 
 ### Editing objects in an existing v50 SLV
 
