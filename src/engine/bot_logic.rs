@@ -289,6 +289,8 @@ pub struct PatrolPoint {
     pub poi_type: u8,
     /// Optional `ladder_dir` unit facing vector (`CRefPoint+0x74/+0x78/+0x7c`).
     pub ladder_dir: Option<[f32; 3]>,
+    /// `nofenvpoi` field from `BotMaps/*_rmp.map` (`CRefPoint+0xf8`).
+    pub env_point_count: u32,
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -411,6 +413,9 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
             let v: Vec<f32> = s.split_ascii_whitespace().filter_map(|t| t.parse().ok()).collect();
             (v.len() == 3 && v.iter().all(|x| x.is_finite())).then_some([v[0], v[1], v[2]])
         });
+        let env_point_count = text(b"nofenvpoi")
+            .and_then(|s| s.trim().parse::<u32>().ok())
+            .unwrap_or(0);
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
             id,
@@ -430,10 +435,11 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
             has_water,
             poi_type,
             ladder_dir,
+            env_point_count,
         ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir)| {
+    pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir, env_point_count)| {
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
@@ -453,6 +459,7 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
             has_water,
             poi_type,
             ladder_dir,
+            env_point_count,
         })
     }).collect()
 }
@@ -672,6 +679,45 @@ pub struct BotIdealProfile {
     pub fighting_duel_proc: BotItemPersona,
     pub fighting_proc: BotItemPersona,
     pub take_item_proc: BotItemPersona,
+    /// Per-bot objective procedure bindings from `OB_Fighting*` entities in `Data/Scripts/*.map`.
+    pub fighting_check_proc: BotItemPersona,
+    pub fighting_targets_proc: BotItemPersona,
+    pub fighting_check_child_proc: BotItemPersona,
+    pub fighting_evas_targets_proc: BotItemPersona,
+    pub fighting_pros_targets_proc: BotItemPersona,
+    pub fighting_duel_targets_proc: BotItemPersona,
+    pub fighting_control_think_proc: BotItemPersona,
+    pub fighting_control_event_proc: BotItemPersona,
+    /// `OB_PolishTrace` check procedure (`Polish1A` Mario, `Polish1B` others, `Polish1C` if bound).
+    pub polish_check_proc: PolishProc,
+    /// `OB_PolishTrace` `&PolishQuality` keyed by skill digit 4 tier (`0`, `1`, `2..=3`, `4..=9`).
+    pub polish_quality: [f32; 4],
+    /// `OB_*_Fire` skill-tiered weapon check procedure bindings from `Data/Scripts/*.map`.
+    pub weapon_fire_procs: Vec<WeaponFireBinding>,
+}
+
+/// Path-polishing callback selector bound on `OB_PolishTrace` (`Data/Scripts/*.map`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PolishProc {
+    #[default]
+    Polish1B,
+    Polish1A,
+    Polish1C,
+}
+
+/// One `OB_<WEAPON>_Fire` skill-range binding parsed from `Data/Scripts/*.map`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WeaponFireBinding {
+    pub weapon_idx: usize,
+    pub skill_min: u8,
+    pub skill_max: u8,
+    pub variant: u8,
+}
+
+impl WeaponFireBinding {
+    pub fn matches_skill(self, skill: u8) -> bool {
+        (self.skill_min..=self.skill_max).contains(&skill.min(9))
+    }
 }
 
 impl Default for BotIdealProfile {
@@ -705,8 +751,49 @@ impl Default for BotIdealProfile {
             fighting_duel_proc: BotItemPersona::Generic,
             fighting_proc: BotItemPersona::Generic,
             take_item_proc: BotItemPersona::Generic,
+            fighting_check_proc: BotItemPersona::Generic,
+            fighting_targets_proc: BotItemPersona::Generic,
+            fighting_check_child_proc: BotItemPersona::Generic,
+            fighting_evas_targets_proc: BotItemPersona::Generic,
+            fighting_pros_targets_proc: BotItemPersona::Generic,
+            fighting_duel_targets_proc: BotItemPersona::Generic,
+            fighting_control_think_proc: BotItemPersona::Generic,
+            fighting_control_event_proc: BotItemPersona::Generic,
+            polish_check_proc: PolishProc::Polish1B,
+            polish_quality: [1.0, 2.0, 4.0, 7.0],
+            weapon_fire_procs: Vec::new(),
         }
     }
+}
+
+fn parse_skill_pair_range(token: &[u8]) -> (u8, u8) {
+    if token.len() >= 2 && token[0].is_ascii_digit() && token[1].is_ascii_digit() {
+        ((token[0] - b'0').min(9), (token[1] - b'0').min(9))
+    } else {
+        (0, 9)
+    }
+}
+
+fn parse_weapon_fire_binding(name: &[u8], proc_name: &[u8], skill_str: Option<&[u8]>) -> Option<WeaponFireBinding> {
+    let weapon_idx = if name.eq_ignore_ascii_case(b"OB_PISTOL_Fire") { 0 }
+        else if name.eq_ignore_ascii_case(b"OB_MACHINEGUN_Fire") { 1 }
+        else if name.eq_ignore_ascii_case(b"OB_SHOTGUN_Fire") { 2 }
+        else if name.eq_ignore_ascii_case(b"OB_GLAUNCHER_Fire") { 3 }
+        else if name.eq_ignore_ascii_case(b"OB_RIFLE_Fire") { 4 }
+        else if name.eq_ignore_ascii_case(b"OB_RLAUNCHER_Fire") { 5 }
+        else if name.eq_ignore_ascii_case(b"OB_HYPERBLASTER_Fire") { 6 }
+        else if name.eq_ignore_ascii_case(b"OB_ELEKTRA_Fire") { 7 }
+        else if name.eq_ignore_ascii_case(b"OB_SUPERSONIC_Fire") { 8 }
+        else { return None; };
+    let (skill_min, skill_max) = skill_str
+        .and_then(|s| s.split(|&b| b == b'_').next())
+        .map(parse_skill_pair_range)
+        .unwrap_or((0, 9));
+    let variant = if proc_name.ends_with(b"_1") { 1 }
+        else if proc_name.ends_with(b"_2") { 2 }
+        else if proc_name.ends_with(b"_3") { 3 }
+        else { 0 };
+    Some(WeaponFireBinding { weapon_idx, skill_min, skill_max, variant })
 }
 
 fn proc_name_to_persona(proc_name: &[u8]) -> BotItemPersona {
@@ -802,15 +889,328 @@ impl BotIdealProfile {
                         p.take_item_proc = persona;
                     }
                 }
-            } else if class.eq_ignore_ascii_case(b"AI_Ideal_Objective")
-                && name.eq_ignore_ascii_case(b"OB_FindItem")
-            {
-                if let Some(think_proc) = ent.get(b"think_procedure") {
-                    p.find_item_think_proc = proc_name_to_persona(think_proc);
+            } else if class.eq_ignore_ascii_case(b"AI_Ideal_Objective") {
+                if name.eq_ignore_ascii_case(b"OB_FindItem") {
+                    if let Some(think_proc) = ent.get(b"think_procedure") {
+                        p.find_item_think_proc = proc_name_to_persona(think_proc);
+                    }
+                } else if name.eq_ignore_ascii_case(b"OB_Fighting") {
+                    if let Some(v) = ent.get(b"check_procedure") {
+                        p.fighting_check_proc = proc_name_to_persona(v);
+                    }
+                    if let Some(v) = ent.get(b"gettargetsfild_procedure") {
+                        p.fighting_targets_proc = proc_name_to_persona(v);
+                    }
+                    if let Some(v) = ent.get(b"check_child_procedure") {
+                        p.fighting_check_child_proc = proc_name_to_persona(v);
+                    }
+                } else if name.eq_ignore_ascii_case(b"OB_FightingEvas") {
+                    if let Some(v) = ent.get(b"gettargetsfild_procedure") {
+                        p.fighting_evas_targets_proc = proc_name_to_persona(v);
+                    }
+                } else if name.eq_ignore_ascii_case(b"OB_FightingPros") {
+                    if let Some(v) = ent.get(b"gettargetsfild_procedure") {
+                        p.fighting_pros_targets_proc = proc_name_to_persona(v);
+                    }
+                } else if name.eq_ignore_ascii_case(b"OB_FightingDuel") {
+                    if let Some(v) = ent.get(b"gettargetsfild_procedure") {
+                        p.fighting_duel_targets_proc = proc_name_to_persona(v);
+                    }
+                } else if name.eq_ignore_ascii_case(b"OB_Fighting_Control") {
+                    if let Some(v) = ent.get(b"think_procedure") {
+                        p.fighting_control_think_proc = proc_name_to_persona(v);
+                    }
+                    if let Some(v) = ent.get(b"event_entry_procedure") {
+                        p.fighting_control_event_proc = proc_name_to_persona(v);
+                    }
+                } else if name.eq_ignore_ascii_case(b"OB_PolishTrace")
+                    && ent.get(b"template") != Some(b"0")
+                {
+                    if let Some(cp) = ent.get(b"check_procedure") {
+                        p.polish_check_proc = if cp.eq_ignore_ascii_case(b"Polish1A_Check") {
+                            PolishProc::Polish1A
+                        } else if cp.eq_ignore_ascii_case(b"Polish1C_Check") {
+                            PolishProc::Polish1C
+                        } else {
+                            PolishProc::Polish1B
+                        };
+                    }
+                    if let Some(q) = parse_f32(ent, b"&PolishQuality") {
+                        let slot = ent.get(b"skill")
+                            .and_then(|s| s.split(|&b| b == b'_').nth(4))
+                            .map(parse_skill_pair_range);
+                        match slot {
+                            Some((0, 0)) => p.polish_quality[0] = q.clamp(1.0, 8.0),
+                            Some((1, 1)) => p.polish_quality[1] = q.clamp(1.0, 8.0),
+                            Some((2, 3)) => p.polish_quality[2] = q.clamp(1.0, 8.0),
+                            Some((4, 9)) => p.polish_quality[3] = q.clamp(1.0, 8.0),
+                            _ => {}
+                        }
+                    }
+                } else if ent.get(b"template") != Some(b"0")
+                    && let Some(cp) = ent.get(b"check_procedure")
+                    && let Some(binding) = parse_weapon_fire_binding(name, cp, ent.get(b"skill"))
+                {
+                    p.weapon_fire_procs.push(binding);
                 }
             }
         }
         p
+    }
+
+    /// Returns the `OB_PolishTrace` `&PolishQuality` value for skill digit 4 (`0..=9`).
+    pub fn polish_quality_for_skill(&self, skill: u8) -> f32 {
+        match skill.min(9) {
+            0 => self.polish_quality[0],
+            1 => self.polish_quality[1],
+            2..=3 => self.polish_quality[2],
+            _ => self.polish_quality[3],
+        }
+    }
+
+    /// Resolves the `OB_<WEAPON>_Fire` variant (`0..=3`) for `(weapon_idx, skill)` from
+    /// parsed `Data/Scripts/*.map` bindings, falling back to canonical OG tier defaults.
+    pub fn weapon_fire_variant(&self, weapon_idx: usize, skill: u8) -> u8 {
+        let s = skill.min(9);
+        if let Some(b) = self.weapon_fire_procs.iter().rev()
+            .find(|b| b.weapon_idx == weapon_idx && b.matches_skill(s))
+        {
+            return b.variant;
+        }
+        match weapon_idx {
+            0 | 8 => 0,
+            1 | 2 | 3 | 4 | 7 => u8::from(s >= 5),
+            6 => if s <= 3 { 0 } else if s <= 7 { 1 } else { 2 },
+            5 => if s <= 3 { 0 } else if s <= 7 { 2 } else { 3 },
+            _ => 0,
+        }
+    }
+}
+
+/// Exact OG `AICallback_Swimming_Think` (`0x100bf2c0`).
+/// Requests jump/ascend while deeply submerged (`water_level >= 3`) with `>= 2.0s` air left.
+pub fn swimming_should_ascend(
+    water_level: u8,
+    air_timer: f32,
+    nav_stuck: bool,
+    has_target: bool,
+    target_dist_xy_or_3d: f32,
+    on_ladder_node: bool,
+    direct_path: bool,
+) -> bool {
+    if water_level < 3 || air_timer < 2.0 {
+        return false;
+    }
+    nav_stuck
+        || !has_target
+        || (target_dist_xy_or_3d > 128.0 && (direct_path || !on_ladder_node))
+}
+
+/// Exact OG `AICallback_OriginControl_Check` (`0x100ba8f0`) trigger for `S_Landing`.
+pub fn origin_control_should_land(
+    airborne: bool,
+    vel_z: f32,
+    gravity: f32,
+    has_main_objective: bool,
+    nav_stuck_or_no_target: bool,
+) -> bool {
+    airborne && has_main_objective && nav_stuck_or_no_target && vel_z.abs() > gravity * 0.3
+}
+
+/// Exact OG `AICallback_OriginControl_Think` (`0x100baa90`) 0.3s anti-stuck watchdog.
+/// Returns `Some(([kick_vx, kick_vy], should_jump))` when stationary `> 8` ticks (`> 2.4s`)
+/// or nav-stuck `> 4` ticks (`> 1.2s`).
+pub fn origin_control_anti_stuck_kick(
+    stationary_ticks: u32,
+    stuck_ticks: u32,
+    crouching: bool,
+    max_speed: f32,
+    r_jump: f32,
+    r_x: f32,
+    r_y: f32,
+) -> Option<([f32; 2], bool)> {
+    if stationary_ticks <= 8 && stuck_ticks <= 4 {
+        return None;
+    }
+    let vx = (r_x - 0.5) * 2.0 * max_speed;
+    let vy = (r_y - 0.5) * 2.0 * max_speed;
+    Some(([vx, vy], r_jump > 0.8 && !crouching))
+}
+
+/// Exact OG `AICallback_Landing_GetTargetsFild` (`0x100bb0f0`) airborne waypoint scorer.
+/// Samples ballistic trajectory steps `1..=16` (`dt = 0.1s`) and picks the best reachable
+/// landing waypoint near the arc.
+pub fn select_landing_waypoint(
+    graph: &[PatrolPoint],
+    origin: [f32; 3],
+    velocity: [f32; 3],
+    gravity: f32,
+) -> Option<[f32; 3]> {
+    if graph.is_empty() {
+        return None;
+    }
+    let mut best: Option<(f32, usize)> = None;
+    for i_sample in 1..=16 {
+        let t = i_sample as f32 * 0.1;
+        let sx = origin[0] + velocity[0] * t;
+        let sy = origin[1] + velocity[1] * t;
+        let sz = origin[2] + velocity[2] * t - 0.5 * gravity * t * t;
+        let sample_vz = velocity[2] - gravity * t;
+        for (idx, wp) in graph.iter().enumerate() {
+            let dx = sx - wp.origin[0];
+            let dy = sy - wp.origin[1];
+            let dz = sz - wp.origin[2];
+            let d2 = dx * dx + dy * dy + dz * dz;
+            if d2 > 256.0 * 256.0 {
+                continue;
+            }
+            let dist = d2.sqrt();
+            let mut score = sample_vz - (dist / i_sample as f32) * 5.0;
+            if wp.poi_type == 7 {
+                score -= 200.0;
+            }
+            if wp.neighbors.is_empty() {
+                score -= 2000.0;
+            } else {
+                score += (wp.neighbors.len() * 80) as f32;
+            }
+            if wp.env_point_count == 0 {
+                score -= 1000.0;
+            } else {
+                score += (wp.env_point_count * 8) as f32;
+            }
+            if wp.has_trigger_hurt {
+                score -= 900.0;
+            }
+            if wp.has_water {
+                score -= 500.0;
+            }
+            if best.is_none_or(|(bs, _)| score > bs) {
+                best = Some((score, idx));
+            }
+        }
+    }
+    best.map(|(_, idx)| graph[idx].origin)
+}
+
+/// Path smoothing/polishing pass mirroring OG `AICallback_Polish1A_Check` (`0x100bf560`),
+/// `AICallback_Polish1B_Check` (`0x100bfd50`), and `AICallback_Polish1C_Check` (`0x100c0510`).
+/// Inspects up to 4 upcoming non-ladder waypoints ahead of `cursor` and removes redundant
+/// intermediate nodes when `los_clear(prev, next)` holds within the same floor band.
+pub fn polish_nav_path_nodes(
+    _proc: PolishProc,
+    quality: f32,
+    graph: &[PatrolPoint],
+    path: &mut Vec<[f32; 3]>,
+    cursor: usize,
+    mut los_clear: impl FnMut([f32; 3], [f32; 3]) -> bool,
+) -> usize {
+    if path.len() < 3 || cursor + 2 >= path.len() {
+        return 0;
+    }
+    let max_checks = quality.clamp(1.0, 8.0) as usize;
+    let is_special_node = |pos: [f32; 3]| -> bool {
+        graph.iter().any(|n| {
+            (n.poi_type == 7
+                || n.has_breakaway
+                || n.has_jumppad
+                || n.has_teleport
+                || n.ground_class.is_some())
+                && (n.origin[0] - pos[0]).hypot(n.origin[1] - pos[1]) <= 24.0
+                && (n.origin[2] - pos[2]).abs() <= 48.0
+        })
+    };
+    let mut removed = 0usize;
+    let mut checks = 0usize;
+    let mut i = cursor + 1;
+    while i + 1 < path.len() && i < cursor + 5 && checks < max_checks {
+        checks += 1;
+        let prev = path[i - 1];
+        let mid = path[i];
+        let next = path[i + 1];
+        if !is_special_node(mid)
+            && (prev[2] - next[2]).abs() <= 48.0
+            && (mid[2] - prev[2]).abs() <= 48.0
+            && los_clear(prev, next)
+        {
+            path.remove(i);
+            removed += 1;
+        } else {
+            i += 1;
+        }
+    }
+    removed
+}
+
+/// Exact OG `AICallback_SlimPolish_Think` (`0x100c0a20`): when standing on a `trigger_hurt`
+/// node with active damage `> 0`, invalidate the active path and request a jump.
+pub fn slim_polish_hurt_escape(
+    graph: &[PatrolPoint],
+    bot_feet: [f32; 3],
+    in_active_hurt: bool,
+) -> bool {
+    if in_active_hurt {
+        return true;
+    }
+    graph.iter().any(|n| {
+        n.has_trigger_hurt
+            && (n.origin[0] - bot_feet[0]).hypot(n.origin[1] - bot_feet[1]) <= n.radius.max(32.0)
+            && (n.origin[2] - bot_feet[2]).abs() <= 64.0
+    })
+}
+
+/// Bot taunt lines parsed from `Data/Scripts/<bot>.ini` (`AICallback_Say_Init` `0x100c3e10` /
+/// `AICallback_Say_event_entry` `0x100c42a0` / `AICallback_C_BotSay_Init` `0x100c4530`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct BotSayBank {
+    pub kic: Vec<String>,
+}
+
+impl BotSayBank {
+    /// Parses `KIC "<text>"` entries from raw CP1251/ASCII bytes.
+    pub fn parse_ini(input: &[u8]) -> Self {
+        let mut kic = Vec::new();
+        for raw_line in input.split(|&b| b == b'\n' || b == b'\r') {
+            let line = raw_line.trim_ascii();
+            if line.len() >= 4 && line[..3].eq_ignore_ascii_case(b"KIC")
+                && line[3].is_ascii_whitespace()
+            {
+                let rest = line[3..].trim_ascii();
+                if let Some(stripped) = rest.strip_prefix(b"\"").and_then(|s| s.strip_suffix(b"\"")) {
+                    let s = String::from_utf8_lossy(stripped).trim().to_string();
+                    if !s.is_empty() {
+                        kic.push(s);
+                    }
+                }
+            }
+        }
+        Self { kic }
+    }
+
+    /// Selects a kill taunt obeying OG `Say_event_entry` (`0x100c42a0`) throttle:
+    /// allowed when `now >= last_say_time + 5.0` OR `burst_count < 3`.
+    pub fn try_pick_kill_line(
+        &self,
+        now: f32,
+        last_say_time: &mut f32,
+        burst_count: &mut u32,
+        rand_unit: f32,
+    ) -> Option<String> {
+        if self.kic.is_empty() {
+            return None;
+        }
+        if now >= *last_say_time + 5.0 {
+            *burst_count = 0;
+        } else if *burst_count >= 3 {
+            return None;
+        }
+        let idx = ((rand_unit.clamp(0.0, 0.9999) * self.kic.len() as f32) as usize)
+            .min(self.kic.len() - 1);
+        if *burst_count == 0 {
+            *last_say_time = now;
+        }
+        *burst_count = burst_count.saturating_add(1);
+        Some(self.kic[idx].clone())
     }
 }
 
@@ -2386,10 +2786,11 @@ pub fn fighting_item_score_delta_for_persona(
     has_usable_weapon: bool,
     ammo: &[i32; 9],
 ) -> f32 {
-    if persona == BotItemPersona::Generic {
-        return 0.0;
-    }
-    let mut score = -(80.0 - current_enemy_hp) * 8.0;
+    let mut score = if persona == BotItemPersona::Generic {
+        0.0
+    } else {
+        -(80.0 - current_enemy_hp) * 8.0
+    };
     if persona == BotItemPersona::Mario && current_enemy_hp > 70.0 && item_id == 0x16 {
         if !has_usable_weapon {
             score += 200.0;
@@ -2465,7 +2866,13 @@ pub fn fighting_item_score_delta_for_persona(
             }
         }
         0x0b if active_weapon_slot == 7 => {
-            let cap = if persona == BotItemPersona::Ron { 100 } else { 50 };
+            let cap = if persona == BotItemPersona::Ron {
+                100
+            } else if persona == BotItemPersona::Generic {
+                75
+            } else {
+                50
+            };
             let mul = if persona == BotItemPersona::Ron { 7 } else { 10 };
             if ammo[7] < cap {
                 score += ((cap - ammo[7]) * mul) as f32;
@@ -2477,7 +2884,9 @@ pub fn fighting_item_score_delta_for_persona(
             }
         }
         0x0e | 0x0f | 0x10 | 0x11 | 0x12 | 0x14 | 0x16 | 0x19 => {
-            if persona == BotItemPersona::Baster && item_id == 0x10 {
+            if matches!(persona, BotItemPersona::Baster | BotItemPersona::Generic)
+                && item_id == 0x10
+            {
                 return score;
             }
             let unarmed = if persona == BotItemPersona::Gregor {
@@ -2490,8 +2899,7 @@ pub fn fighting_item_score_delta_for_persona(
                     BotItemPersona::Baster => 850.0,
                     BotItemPersona::Mario | BotItemPersona::Lr300 => 1250.0,
                     BotItemPersona::Ron => 1500.0,
-                    BotItemPersona::Gregor => 250.0,
-                    BotItemPersona::Generic => 0.0,
+                    BotItemPersona::Gregor | BotItemPersona::Generic => 250.0,
                 };
             } else if (total_ammo_score as f32) < 120.0 {
                 score += 120.0 - total_ammo_score as f32;
@@ -2927,6 +3335,2061 @@ pub fn ass_flag_return_score_delta(
         _ => {}
     }
     delta
+}
+
+/// Exact OG `ScoreWeaponRangeEffectiveness` (`0x100bf0a0`) piecewise linear range effectiveness
+/// for weapons `0..=8`, used by per-bot `FightingPros` / `FightingDuel` target selectors.
+pub fn score_weapon_range_effectiveness(weapon_id: usize, distance: f32) -> f32 {
+    let d = distance.max(0.0);
+    match weapon_id {
+        0 => {
+            if d >= 2000.0 {
+                0.0
+            } else if d > 1000.0 {
+                (2000.0 - d) * 0.001
+            } else {
+                d * 0.001
+            }
+        }
+        1 => {
+            if d < 1000.0 {
+                (1000.0 - d) * 0.001
+            } else {
+                0.0
+            }
+        }
+        2 | 3 => {
+            if d < 500.0 {
+                (500.0 - d) * 0.002
+            } else {
+                0.0
+            }
+        }
+        4 => {
+            if d >= 1000.0 {
+                1.0
+            } else {
+                d * 0.001
+            }
+        }
+        5 => {
+            if d >= 2500.0 {
+                0.0
+            } else if d > 500.0 {
+                (2500.0 - d) * 0.0005
+            } else {
+                d * 0.002
+            }
+        }
+        6 => {
+            if d < 3000.0 {
+                (3000.0 - d) * 0.00033
+            } else {
+                0.0
+            }
+        }
+        7 => {
+            if d >= 6000.0 {
+                0.0
+            } else if d <= 1000.0 {
+                1.0
+            } else {
+                (6000.0 - d) * 0.0002
+            }
+        }
+        8 => {
+            if d >= 3000.0 {
+                0.0
+            } else if d > 1000.0 {
+                (3000.0 - d) * 0.0005
+            } else {
+                d * 0.001
+            }
+        }
+        _ => 0.0,
+    }
+}
+
+/// Tactical combat sub-objective selected by `EvaluateBotFightingWeaponScores` (`0x100b9760`)
+/// and per-bot `BotSelectCombatWeapons_*` (`0x10075d60`..`0x1008dd40`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CombatSubMode {
+    /// `OB_FightingDuel` (`S_NewDuel`, profile slot 0)
+    Duel,
+    /// `OB_FightingPros` (`S_NewPros`, profile slot 1)
+    Pros,
+    /// `OB_FightingEvas` (`S_NewEvas`, profile slot 2)
+    Evas,
+}
+
+/// Inputs for `evaluate_bot_combat_weapons_and_profiles`.
+#[derive(Clone, Copy, Debug)]
+pub struct CombatWeaponEvalInput {
+    pub persona: BotItemPersona,
+    pub health: f32,
+    pub distance: f32,
+    /// `bot.z - enemy.z` (`> 0` means bot holds high ground!).
+    pub dz_bot_minus_enemy: f32,
+    pub visible: bool,
+    pub active_weapon: usize,
+    pub owned_weapons: [bool; 9],
+    /// Native ammo slots (`[1]=MG, [2]=SG, [3]=GL, [4]=Rifle, [5]=RL, [6]=HB/Sonic, [7]=Elektra`).
+    pub ammo: [i32; 9],
+    pub skill: u8,
+    pub gravity: f32,
+    pub sonic_shot_size: i32,
+    pub pistol_hspread: i32,
+    pub pistol_vspread: i32,
+    pub shotgun_hspread: i32,
+    pub shotgun_vspread: i32,
+    pub max_lead_dist: f32,
+}
+
+/// Result of `evaluate_bot_combat_weapons_and_profiles`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CombatWeaponEvalResult {
+    /// `[Duel, Pros, Evas]` tactical profile base scores.
+    pub profile_scores: [f32; 3],
+    /// `[Duel, Pros, Evas]` winning weapon IDs.
+    pub profile_weapons: [usize; 3],
+    pub selected_profile: CombatSubMode,
+    pub selected_weapon: usize,
+}
+
+/// Exact OG `EvaluateBotFightingWeaponScores` (`0x100b9760`) and all 5 per-bot
+/// `BotSelectCombatWeapons_*` (`0x10075d60` Baster, `0x1007c870` Mario,
+/// `0x10082c40` Lr300, `0x100886f0` Ron, `0x1008dd40` Gregor) plus
+/// `SelectBotFightingWeapon` (`0x100bbd70`) profile arbitration.
+///
+/// Preserves the intentional Elektra ID fix (`7` instead of Generic `100b9760`'s typo `6`;
+/// all 5 per-bot evaluators already emit `7`).
+pub fn evaluate_bot_combat_weapons_and_profiles(inp: &CombatWeaponEvalInput) -> CombatWeaponEvalResult {
+    let d = inp.distance.max(0.0);
+    let dz = inp.dz_bot_minus_enemy;
+    let z_ratio = if d > 1e-4 { dz / d } else { 0.0 };
+    let hp = inp.health;
+    let s = inp.skill.min(9) as f32;
+    let sonic_sz = inp.sonic_shot_size.max(1) as f32;
+    let active_has_ammo = match inp.active_weapon {
+        0 => true,
+        8 => inp.ammo[6] > inp.sonic_shot_size,
+        w if w < 9 => inp.ammo[w] > 0,
+        _ => false,
+    };
+    let is_per_bot = inp.persona != BotItemPersona::Generic;
+    let apply_hyst = |w: usize, vals: &mut [f32; 3], keep: [f32; 3], switch_pen: f32, sg_ok: bool| {
+        if !is_per_bot || !inp.visible {
+            return;
+        }
+        let holding_this = inp.active_weapon == w && (w != 2 || sg_ok);
+        if holding_this {
+            for i in 0..3 { vals[i] += keep[i]; }
+        } else if inp.active_weapon != 0 && (inp.persona == BotItemPersona::Gregor || active_has_ammo) {
+            for i in 0..3 { vals[i] -= switch_pen; }
+        }
+    };
+
+    // Profile base scores: [Duel, Pros, Evas].
+    let mut base = [0.0f32; 3];
+    match inp.persona {
+        BotItemPersona::Generic => {
+            if d < 512.0 {
+                if hp <= 50.0 { base[2] = 20.0; } else { base[1] = ((hp - 50.0) * 10.0 + 70.0).trunc(); }
+            } else if d < 1024.0 {
+                base[0] = 10.0;
+                if hp < 20.0 { base[2] = 30.0; }
+            } else if hp >= 20.0 {
+                base[0] = 20.0;
+            } else {
+                base[2] = 40.0;
+            }
+        }
+        BotItemPersona::Baster => {
+            if d < 300.0 {
+                base[1] = if hp <= 50.0 { base[2] = 25.0; 100.0 } else { 900.0 };
+            } else if d < 1024.0 {
+                base[0] = 10.0;
+                if hp < 20.0 { base[2] = 35.0; }
+            } else if hp >= 20.0 {
+                base[0] = 20.0;
+            } else {
+                base[2] = 45.0;
+            }
+        }
+        BotItemPersona::Mario => {
+            if d < 512.0 {
+                base[1] = if hp <= 30.0 { base[2] = 25.0; 180.0 } else { 1180.0 };
+            } else if d < 1024.0 {
+                base[0] = 10.0;
+                base[1] = 80.0;
+                if hp < 20.0 { base[2] = 35.0; }
+            } else if hp >= 20.0 {
+                base[0] = 20.0;
+            } else {
+                base[2] = 45.0;
+            }
+        }
+        BotItemPersona::Lr300 => {
+            if d < 200.0 {
+                if hp <= 50.0 {
+                    base[0] = 40.0;
+                    base[1] = 100.0;
+                    if hp < 30.0 { base[2] = 25.0; }
+                } else {
+                    base[1] = 800.0;
+                }
+            } else if d <= 512.0 || d >= 1024.0 {
+                if hp >= 60.0 { base[0] = 60.0; } else { base[0] = 40.0; base[2] = 130.0; }
+            } else {
+                base[0] = 40.0;
+                if hp < 60.0 { base[2] = ((60.0 - hp) * 3.0 + 35.0).trunc(); }
+            }
+        }
+        BotItemPersona::Ron => {
+            if d < 400.0 {
+                base[1] = if hp <= 50.0 { base[2] = 25.0; 100.0 } else { 600.0 };
+            } else if d < 1024.0 {
+                base[0] = 10.0;
+                if hp < 20.0 { base[2] = 35.0; }
+            } else if hp >= 20.0 {
+                base[0] = 20.0;
+            } else {
+                base[2] = 45.0;
+            }
+        }
+        BotItemPersona::Gregor => {
+            if d < 200.0 {
+                base[1] = if hp <= 50.0 { base[2] = 25.0; 100.0 } else { 600.0 };
+            } else if d <= 512.0 || d >= 1024.0 {
+                if hp >= 20.0 { base[0] = 20.0; } else { base[2] = 45.0; }
+            } else {
+                base[0] = 10.0;
+                if hp < 20.0 { base[2] = 35.0; }
+            }
+        }
+    }
+    if z_ratio > 0.0 {
+        base[0] += 10.0;
+        if inp.persona == BotItemPersona::Mario { base[1] += 40.0; }
+    }
+    if z_ratio > 0.5 {
+        base[0] += if inp.persona == BotItemPersona::Ron { 40.0 } else { 10.0 };
+        if inp.persona == BotItemPersona::Mario { base[1] += 35.0; }
+    }
+    if z_ratio > 0.7 {
+        base[0] += if inp.persona == BotItemPersona::Ron { 110.0 } else { 10.0 };
+        if inp.persona == BotItemPersona::Mario { base[1] += 25.0; }
+    }
+
+    let max_lead = inp.max_lead_dist.max(1.0);
+    let pistol_base = if is_per_bot {
+        if d <= max_lead {
+            let denom = d * 4.0 * inp.pistol_hspread as f32 * inp.pistol_vspread as f32 * 0.00012207 + 1.0;
+            let att = (2048.0 / denom).min(1.0);
+            let f = 1.0 - d / max_lead;
+            f * f * att * -2000.0 - 300.0
+        } else {
+            -10300.0
+        }
+    } else {
+        -300.0
+    };
+    let mut best_s = if is_per_bot { [pistol_base; 3] } else { [-300.0, -500.0, -200.0] };
+    let mut best_w = [0usize; 3];
+    let mut consider = |w: usize, vals: [f32; 3], allow: [bool; 3]| {
+        for i in 0..3 {
+            if allow[i] && best_s[i] < base[i] + vals[i] {
+                best_s[i] = base[i] + vals[i];
+                best_w[i] = w;
+            }
+        }
+    };
+
+    // Rifle (4)
+    if inp.owned_weapons[4] && inp.ammo[4] > 0 {
+        let a = inp.ammo[4];
+        let mut v = if inp.persona == BotItemPersona::Lr300 {
+            if a > 2 { [145.0, 40.0, 85.0] } else { [120.0, 35.0, 75.0] }
+        } else if a > 5 {
+            [30.0, 20.0, 20.0]
+        } else {
+            [20.0, 15.0, 10.0]
+        };
+        if inp.persona == BotItemPersona::Lr300 {
+            if d <= 512.0 {
+                let pen = (550.0 - d) * (10.0 - s) * 0.1;
+                for x in &mut v { *x -= pen; }
+            } else {
+                v[0] += (d.min(2000.0) - 512.0) * 0.2 + 90.0;
+                v[1] += 12.0;
+                v[2] += 10.0;
+            }
+            apply_hyst(4, &mut v, [700.0, 400.0, 500.0], 50.0, true);
+        } else {
+            if d > 512.0 { v[0] += 10.0; v[1] += 5.0; v[2] += 10.0; }
+            if d > 1024.0 { v[0] += 20.0; }
+            if d > 2048.0 { v[0] += 40.0; }
+            apply_hyst(4, &mut v, [100.0; 3], 100.0, true);
+        }
+        consider(4, v, [true; 3]);
+    }
+
+    // Shotgun (2)
+    if inp.owned_weapons[2] && inp.ammo[2] > 0 {
+        let a = inp.ammo[2];
+        if is_per_bot {
+            let (sg_a, sg_b, keep, c_base, l_base, e_base) = match inp.persona {
+                BotItemPersona::Baster => (75.0, 180.0, 100.0, 10.0, 5.0, 2.0),
+                BotItemPersona::Mario => (80.0, 100.0, 180.0, 25.0, 15.0, 12.0),
+                BotItemPersona::Lr300 => (30.0, 170.0, 100.0, 10.0, 5.0, 2.0),
+                BotItemPersona::Ron => (80.0, 300.0, 120.0, 10.0, 5.0, 2.0),
+                BotItemPersona::Gregor => (100.0, 400.0, 100.0, 10.0, 5.0, 2.0),
+                BotItemPersona::Generic => unreachable!(),
+            };
+            let sg_base = if d <= max_lead {
+                let denom = d * 4.0 * inp.shotgun_hspread as f32 * inp.shotgun_vspread as f32 * 0.00012207 + 1.0;
+                let att = (2048.0 / denom).min(1.0);
+                let f = 1.0 - d / max_lead;
+                sg_a - (1.0 - f * f * att) * sg_b
+            } else {
+                -10000.0
+            };
+            let mut v = [
+                sg_base + l_base,
+                if a < 11 { sg_base + c_base } else { sg_base * 0.5 + c_base },
+                sg_base + e_base,
+            ];
+            if d < 512.0 { v[1] += if inp.persona == BotItemPersona::Mario { 25.0 } else { 10.0 }; }
+            if a > 10 { v[1] += 10.0; }
+            if d < 256.0 {
+                v[1] += if inp.persona == BotItemPersona::Mario { 90.0 } else { 30.0 };
+                v[2] += 20.0;
+                v[0] += 15.0;
+            }
+            if d < 160.0 {
+                v[1] += if inp.persona == BotItemPersona::Mario { 130.0 } else { 30.0 };
+            }
+            if inp.persona == BotItemPersona::Mario && d < 100.0 { v[1] += 50.0; }
+            apply_hyst(2, &mut v, [keep; 3], 100.0, sg_base > 0.0);
+            consider(2, v, [true; 3]);
+        } else {
+            let mut c = if d < 1024.0 { 20.0 } else { 10.0 };
+            if a > 10 { c += 10.0; }
+            let (mut l, mut e) = (5.0, 2.0);
+            if d < 512.0 { c += 30.0; l = 20.0; e = 22.0; }
+            if d < 200.0 { c += 30.0; }
+            consider(2, [l, c, e], [true; 3]);
+        }
+    }
+
+    // Supersonic (8, shares ammo[6])
+    if inp.owned_weapons[8] && inp.ammo[6] as f32 > sonic_sz {
+        let a = inp.ammo[6] as f32;
+        let (mut l, mut e) = if inp.persona == BotItemPersona::Gregor {
+            let l0 = if a > sonic_sz * 3.0 { 300.0 } else { 200.0 };
+            let mut e0 = if a > sonic_sz * 2.0 { 125.0 } else { 25.0 };
+            if a > sonic_sz * 3.0 { e0 += 150.0; }
+            (l0, e0)
+        } else {
+            let l0 = if a > sonic_sz * (if is_per_bot { 3.0 } else { 2.0 }) { 30.0 } else { 20.0 };
+            let mut e0 = if a > sonic_sz * 2.0 { 35.0 } else { 25.0 };
+            if a > sonic_sz * 3.0 { e0 += if is_per_bot { 15.0 } else { 10.0 }; }
+            (l0, e0)
+        };
+        if inp.persona == BotItemPersona::Gregor {
+            if d < 512.0 { l -= 130.0; }
+            if d > 512.0 { l += 140.0; }
+            if d > 1024.0 { l += 150.0; }
+            if d > 2048.0 { l += 120.0; }
+            if d < 256.0 { e -= 120.0; }
+            if d > 256.0 { e += 140.0; }
+            if d > 512.0 { e += 150.0; }
+            if d > 1024.0 { e += 130.0; }
+        } else if is_per_bot {
+            if d < 512.0 { l -= 30.0; }
+            if d > 512.0 { l += 40.0; }
+            if d > 1024.0 { l += 50.0; }
+            if d > 2048.0 { l += 20.0; }
+            if d < 256.0 { e -= 20.0; }
+            if d > 256.0 { e += 40.0; }
+            if d > 512.0 { e += 50.0; }
+            if d > 1024.0 { e += 30.0; }
+        } else {
+            if d < 512.0 { l -= 30.0; }
+            if d > 512.0 { l += 30.0; }
+            if d > 1024.0 { l += 30.0; }
+            if d > 2048.0 { l += 30.0; }
+            if d < 256.0 { e -= 20.0; }
+            if d > 256.0 { e += 30.0; }
+            if d > 512.0 { e += 30.0; }
+            if d > 1024.0 { e += 30.0; }
+        }
+        let mut v = [l, 0.0, e];
+        if matches!(inp.persona, BotItemPersona::Baster | BotItemPersona::Mario | BotItemPersona::Gregor) {
+            apply_hyst(8, &mut v, [100.0; 3], 100.0, true);
+        } else if inp.persona == BotItemPersona::Ron && inp.visible {
+            if inp.active_weapon == 8 { v[2] += 100.0; }
+            else if inp.active_weapon != 0 && active_has_ammo { v[2] -= 100.0; }
+        }
+        consider(8, v, [true, false, true]);
+    }
+
+    // Rocket Launcher (5)
+    if inp.owned_weapons[5] && inp.ammo[5] > 0 {
+        let a = inp.ammo[5];
+        let mut v = match inp.persona {
+            BotItemPersona::Baster if !inp.visible => [30.0, 40.0, 50.0],
+            BotItemPersona::Gregor if !inp.visible => [80.0, 90.0, 50.0],
+            BotItemPersona::Gregor => [25.0, 20.0, 25.0],
+            BotItemPersona::Mario => [15.0, 70.0, 15.0],
+            BotItemPersona::Lr300 => [15.0, 10.0, 35.0],
+            _ => [15.0, 20.0, 25.0],
+        };
+        if is_per_bot {
+            let z_adj = if z_ratio > 0.0 {
+                z_ratio * if inp.persona == BotItemPersona::Mario { 70.0 } else { 50.0 }
+            } else if z_ratio < -0.4 {
+                if inp.persona == BotItemPersona::Mario { -100.0 } else { -150.0 }
+            } else {
+                0.0
+            };
+            if inp.persona == BotItemPersona::Lr300 {
+                v[0] += z_adj; v[1] += z_adj * 0.7; v[2] += z_adj;
+            } else {
+                for x in &mut v { *x += z_adj; }
+            }
+            if a > 5 {
+                v[0] += if inp.persona == BotItemPersona::Gregor { 35.0 } else { 15.0 };
+                v[2] += 10.0;
+                if inp.persona == BotItemPersona::Mario { v[1] += 45.0; } else { v[1] = 10.0; }
+            }
+            if d >= 150.0 {
+                let t = d * 0.0025;
+                let arc = (t * 400.0 - 0.5 * inp.gravity * t * t) - d * z_ratio;
+                if d < 512.0 {
+                    v[0] += arc + 15.0;
+                    if arc <= 0.0 {
+                        v[1] += arc + if inp.persona == BotItemPersona::Mario { 30.0 } else { 20.0 };
+                    } else {
+                        v[1] += if inp.persona == BotItemPersona::Mario { 80.0 } else { 20.0 };
+                    }
+                    v[2] += arc + if inp.persona == BotItemPersona::Lr300 { 70.0 } else { 50.0 };
+                } else if d >= 1024.0 {
+                    v[0] -= 100.0;
+                    v[1] -= if inp.persona == BotItemPersona::Mario { 60.0 } else { 100.0 };
+                    v[2] -= 100.0;
+                } else if arc > 0.0 {
+                    v[0] += 10.0;
+                    v[2] += if inp.persona == BotItemPersona::Lr300 { 40.0 } else { 20.0 };
+                }
+            } else {
+                v[0] -= 30.0;
+                v[1] -= if inp.persona == BotItemPersona::Mario { 40.0 } else { 30.0 };
+                v[2] += if inp.persona == BotItemPersona::Lr300 { 15.0 } else { 5.0 };
+            }
+            let sw = match inp.persona {
+                BotItemPersona::Baster => 30.0,
+                BotItemPersona::Ron => 50.0,
+                BotItemPersona::Mario => 70.0,
+                BotItemPersona::Lr300 => 80.0,
+                BotItemPersona::Gregor => 300.0,
+                BotItemPersona::Generic => 0.0,
+            };
+            apply_hyst(5, &mut v, [300.0; 3], sw, true);
+        } else {
+            let mut z = 0.0;
+            if z_ratio > 0.0 { z += 10.0; }
+            if z_ratio > 0.5 { z += 10.0; }
+            if z_ratio > 0.7 { z += 10.0; }
+            v = [z + 15.0, z + 20.0, z + 15.0];
+            if a > 5 { v[0] += 15.0; v[2] += 5.0; v[1] = 10.0; }
+            if d < 150.0 { v[0] -= 30.0; v[1] -= 30.0; }
+            else if d < 512.0 { v[0] += 30.0; v[1] += 30.0; v[2] += 50.0; }
+            else if d < 1024.0 { v[0] += 10.0; v[2] += 20.0; }
+            else { v[0] -= 20.0; }
+        }
+        consider(5, v, [true; 3]);
+    }
+
+    // Grenade Launcher (3)
+    if inp.owned_weapons[3] && inp.ammo[3] > 0 && (inp.persona != BotItemPersona::Baster || d < 1024.0) {
+        let a = inp.ammo[3];
+        let mut z = 0.0;
+        if z_ratio < 0.0 {
+            if inp.persona == BotItemPersona::Baster {
+                z = z_ratio * 0.5 - 10.0;
+                if d > 150.0 { z -= d * 15.0; }
+            } else {
+                z = if d > 200.0 { -30.0 } else { -10.0 };
+            }
+        }
+        if z_ratio > 0.0 { z += if inp.persona == BotItemPersona::Lr300 { 10.0 } else { 30.0 }; }
+        if z_ratio > 0.5 { z += if inp.persona == BotItemPersona::Lr300 { 25.0 } else { 45.0 }; }
+        if z_ratio > 0.7 { z += if inp.persona == BotItemPersona::Lr300 { 20.0 } else { 40.0 }; }
+        let mut v = match inp.persona {
+            BotItemPersona::Baster if !inp.visible => [75.0 + z, 20.0 + z, 185.0 + z],
+            BotItemPersona::Baster => [35.0 + z, 10.0 + z, 95.0 + z],
+            BotItemPersona::Gregor if !inp.visible => [35.0 + z, 10.0 + z, 95.0 + z],
+            _ => [15.0 + z, z, 45.0 + z],
+        };
+        if a > 5 { v[0] += 10.0; v[2] += 20.0; }
+        if d < 256.0 { v[0] += 10.0; v[2] += if inp.persona == BotItemPersona::Lr300 { 55.0 } else { 75.0 }; }
+        else if d < 512.0 { v[2] += 15.0; }
+        else if d < 1024.0 { v[0] -= 10.0; }
+        else if inp.persona == BotItemPersona::Lr300 { v[0] -= 200.0; v[2] -= 150.0; }
+        else { v[0] -= 20.0; v[2] -= 15.0; }
+        let (keep, sw) = match inp.persona {
+            BotItemPersona::Baster => (300.0, 100.0),
+            BotItemPersona::Lr300 => (100.0, 100.0),
+            BotItemPersona::Ron => (150.0, 200.0),
+            BotItemPersona::Mario | BotItemPersona::Gregor => (100.0, 200.0),
+            BotItemPersona::Generic => (0.0, 0.0),
+        };
+        apply_hyst(3, &mut v, [keep; 3], sw, true);
+        consider(3, v, [true; 3]);
+    }
+
+    // Machinegun (1)
+    if inp.owned_weapons[1] && inp.ammo[1] > 0 {
+        let a = inp.ammo[1];
+        let mut v = match inp.persona {
+            BotItemPersona::Mario => if a > 15 { [20.0, 110.0, 5.0] } else { [15.0, 90.0, 5.0] },
+            BotItemPersona::Lr300 => if a > 15 { [20.0, 50.0, 35.0] } else { [15.0, 40.0, 35.0] },
+            _ => if a > 15 { [20.0, 50.0, 5.0] } else { [15.0, 40.0, 5.0] },
+        };
+        if a > 50 {
+            v[0] += 15.0;
+            v[1] += if inp.persona == BotItemPersona::Mario { 40.0 } else { 20.0 };
+        }
+        if d < 256.0 {
+            v[0] += 20.0;
+            v[1] += if inp.persona == BotItemPersona::Mario { 70.0 } else { 20.0 };
+        } else if d < 512.0 {
+            v[0] += 10.0;
+            v[1] += if inp.persona == BotItemPersona::Mario { 40.0 } else { 10.0 };
+        }
+        let (keep, sw) = match inp.persona {
+            BotItemPersona::Baster => ([200.0; 3], 80.0),
+            BotItemPersona::Mario => ([200.0; 3], 200.0),
+            BotItemPersona::Lr300 => ([170.0, 270.0, 200.0], 80.0),
+            BotItemPersona::Ron => ([200.0, 300.0, 200.0], 50.0),
+            BotItemPersona::Gregor => ([300.0; 3], 200.0),
+            BotItemPersona::Generic => ([0.0; 3], 0.0),
+        };
+        apply_hyst(1, &mut v, keep, sw, true);
+        consider(1, v, [true; 3]);
+    }
+
+    // Hyperblaster (6)
+    if inp.owned_weapons[6] && inp.ammo[6] > 0 {
+        let a = inp.ammo[6];
+        let mut v = match inp.persona {
+            BotItemPersona::Mario => if a > 15 { [30.0, 110.0, 10.0] } else { [15.0, 80.0, 5.0] },
+            BotItemPersona::Lr300 => if a > 5 { [40.0, 30.0, 50.0] } else { [15.0, 10.0, 15.0] },
+            _ => if a > 5 { [30.0, 20.0, 10.0] } else { [15.0, 10.0, 5.0] },
+        };
+        if a > 50 {
+            v[0] += 10.0;
+            v[1] += if inp.persona == BotItemPersona::Mario { 50.0 } else { 5.0 };
+            v[2] += 25.0;
+        }
+        if a > 100 {
+            v[0] += 10.0;
+            v[1] += if inp.persona == BotItemPersona::Mario { 25.0 } else { 5.0 };
+        }
+        if d < 256.0 {
+            v[0] += 20.0;
+            v[1] += if inp.persona == BotItemPersona::Mario { 100.0 } else { 20.0 };
+            v[2] += 15.0;
+        } else if d < 512.0 {
+            v[0] += if is_per_bot { -10.0 } else { 10.0 };
+            v[1] += if inp.persona == BotItemPersona::Mario { 70.0 } else { 10.0 };
+            v[2] += 25.0;
+        }
+        let (keep, sw) = match inp.persona {
+            BotItemPersona::Baster | BotItemPersona::Gregor => (200.0, 200.0),
+            BotItemPersona::Mario => (200.0, 100.0),
+            BotItemPersona::Lr300 => (200.0, 70.0),
+            BotItemPersona::Ron => (400.0, 40.0),
+            BotItemPersona::Generic => (0.0, 0.0),
+        };
+        apply_hyst(6, &mut v, [keep; 3], sw, true);
+        consider(6, v, [true; 3]);
+    }
+
+    // Elektra (7): fixed OG Generic typo (`6` -> `7`); all 5 per-bot evaluators already emit `7`.
+    if inp.owned_weapons[7] && inp.ammo[7] > 0 {
+        let a = inp.ammo[7];
+        let mut v = match inp.persona {
+            BotItemPersona::Mario => if a > 15 { [50.0, 120.0, 15.0] } else { [25.0, 90.0, 15.0] },
+            BotItemPersona::Lr300 => if a > 15 { [110.0, 70.0, 45.0] } else { [75.0, 50.0, 45.0] },
+            _ => if a > 15 { [40.0, 80.0, 15.0] } else { [25.0, 60.0, 15.0] },
+        };
+        if a > 50 {
+            v[0] += if inp.persona == BotItemPersona::Mario { 75.0 } else { 15.0 };
+            v[1] += if inp.persona == BotItemPersona::Mario { 50.0 } else { 30.0 };
+        }
+        if inp.persona == BotItemPersona::Lr300 {
+            if d < 512.0 { v[0] += 200.0; }
+        } else if d < 256.0 {
+            v[0] += if inp.persona == BotItemPersona::Mario { 80.0 } else { 20.0 };
+            v[1] += if inp.persona == BotItemPersona::Mario { 120.0 } else { 20.0 };
+        } else if d < 512.0 {
+            v[0] += if inp.persona == BotItemPersona::Mario { 40.0 } else { 10.0 };
+            v[1] += if inp.persona == BotItemPersona::Mario { 60.0 } else { 10.0 };
+        }
+        let (keep, sw) = match inp.persona {
+            BotItemPersona::Baster => (200.0, 50.0),
+            BotItemPersona::Mario => (350.0, 40.0),
+            BotItemPersona::Lr300 => (500.0, 50.0),
+            BotItemPersona::Ron => (300.0, 20.0),
+            BotItemPersona::Gregor => (200.0, 200.0),
+            BotItemPersona::Generic => (0.0, 0.0),
+        };
+        apply_hyst(7, &mut v, [keep; 3], sw, true);
+        consider(7, v, [true; 3]);
+    }
+
+    // Exact OG `SelectBotFightingWeapon` (`0x100bbd70`): start from Pros (slot 1),
+    // prefer Duel (slot 0) if base[1] < base[0], then Evas (slot 2) if best < base[2].
+    let mut selected_profile = CombatSubMode::Pros;
+    let mut selected_weapon = best_w[1];
+    let mut win_score = base[1];
+    if win_score < base[0] {
+        selected_profile = CombatSubMode::Duel;
+        selected_weapon = best_w[0];
+        win_score = base[0];
+    }
+    if win_score < base[2] {
+        selected_profile = CombatSubMode::Evas;
+        selected_weapon = best_w[2];
+    }
+    CombatWeaponEvalResult {
+        profile_scores: base,
+        profile_weapons: best_w,
+        selected_profile,
+        selected_weapon,
+    }
+}
+
+/// Exact OG `*_Fighting_Control_Think` (`0x100bbfc0` Generic + 5 per-bot overrides
+/// `0x10075120`, `0x1007aec0`, `0x10081360`, `0x10087ac0`, `0x1008d0f0`) initial target score.
+pub fn fighting_control_think_enemy_score(
+    persona: BotItemPersona,
+    enemy_hp: f32,
+    enemy_visible: bool,
+    dist_sq: f32,
+    is_bot_target: bool,
+    skill_d1: u8,
+) -> f32 {
+    let d1 = skill_d1.min(9) as f32;
+    if persona == BotItemPersona::Generic {
+        let term = d1 * 75.0 - 100.0;
+        return if is_bot_target { -term } else { term };
+    }
+    let (dead_pen, low_mul, close_r, close_scale, d1_mul) = match persona {
+        BotItemPersona::Baster => (-200.0, 8.0, 400.0, 0.0025, 19.0),
+        BotItemPersona::Mario => (-300.0, 12.0, 400.0, 0.0025, 29.0),
+        BotItemPersona::Lr300 => (-200.0, 8.0, 400.0, 0.0025, 17.0),
+        BotItemPersona::Ron => (-250.0, 18.0, 300.0, 1.0 / 300.0, 25.0),
+        BotItemPersona::Gregor => (-250.0, 18.0, 300.0, 1.3 / 300.0, 12.0),
+        BotItemPersona::Generic => unreachable!(),
+    };
+    let mut s = 0.0f32;
+    if enemy_hp <= 0.0 {
+        s += dead_pen;
+    } else if enemy_hp <= 25.0 {
+        s += (30.0 - enemy_hp) * low_mul;
+    }
+    if enemy_visible && enemy_hp > 0.0 {
+        s += 100.0;
+    }
+    if dist_sq <= close_r * close_r {
+        s += 400.0 - dist_sq * close_scale;
+    }
+    let d1_term = d1 * d1_mul - 100.0;
+    s + if is_bot_target { -d1_term } else { d1_term }
+}
+
+/// Exact OG range/visibility validity checks for `FightingEvas_Check` (`0x100bc3d0`),
+/// `FightingPros_Check` (`0x100bd240`), and `FightingDuel_Check` (`0x100be3f0`).
+pub fn check_combat_submode_valid(
+    mode: CombatSubMode,
+    start_dist: f32,
+    dist: f32,
+    enemy_visible: bool,
+    unseen_sec: f32,
+) -> bool {
+    let r = start_dist.max(100.0);
+    match mode {
+        CombatSubMode::Evas => {
+            (enemy_visible || unseen_sec <= 5.0)
+                && dist >= 0.5 * r
+                && dist <= (5.4 * r).max(500.0)
+        }
+        CombatSubMode::Pros => {
+            (enemy_visible || unseen_sec <= 30.0)
+                && dist <= 5.4 * r
+                && (dist >= 0.25 * r || r - dist <= 280.0)
+        }
+        CombatSubMode::Duel => {
+            (enemy_visible || unseen_sec <= 1.5) && dist >= 0.5 * r && dist <= 1.8 * r
+        }
+    }
+}
+
+/// Exact OG `*_FightingEvas_GetTargetsFild` (`0x100bc760` Generic + 5 per-bot overrides
+/// `0x100772a0`, `0x1007dde0`, `0x10084130`, `0x10089b60`, `0x1008f240`).
+pub fn select_fighting_evas_waypoint(
+    persona: BotItemPersona,
+    graph: &[PatrolPoint],
+    bot_pos: [f32; 3],
+    bot_in_water: bool,
+    enemy_pos: [f32; 3],
+    other_enemies: &[[f32; 3]],
+) -> Option<[f32; 3]> {
+    use std::collections::{HashMap, VecDeque};
+    if graph.is_empty() {
+        return None;
+    }
+    let nearest = |p: [f32; 3]| -> usize {
+        graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+            let da = (a.origin[0] - p[0]).powi(2) + (a.origin[1] - p[1]).powi(2) + (a.origin[2] - p[2]).powi(2);
+            let db = (b.origin[0] - p[0]).powi(2) + (b.origin[1] - p[1]).powi(2) + (b.origin[2] - p[2]).powi(2);
+            da.total_cmp(&db)
+        }).map(|(i, _)| i).unwrap_or(0)
+    };
+    let bfs_hops = |start: usize, max_hops: usize| -> HashMap<usize, usize> {
+        let mut hops = HashMap::new();
+        let mut q = VecDeque::new();
+        hops.insert(start, 0);
+        q.push_back(start);
+        while let Some(u) = q.pop_front() {
+            let d = hops[&u];
+            if d >= max_hops { continue; }
+            for &v in &graph[u].neighbors {
+                if hops.len() >= 256 { break; }
+                if v < graph.len() && !hops.contains_key(&v) {
+                    hops.insert(v, d + 1);
+                    q.push_back(v);
+                }
+            }
+        }
+        hops
+    };
+    let bot_max_hops = match persona {
+        BotItemPersona::Baster | BotItemPersona::Mario | BotItemPersona::Lr300 => 32,
+        BotItemPersona::Ron | BotItemPersona::Gregor => 12,
+        BotItemPersona::Generic => 24,
+    };
+    let bot_hops = bfs_hops(nearest(bot_pos), bot_max_hops);
+    let enemy_hops = bfs_hops(nearest(enemy_pos), 12);
+    let e_pos = [enemy_pos[0], enemy_pos[1], enemy_pos[2] + 30.0];
+    let base_d2 = (bot_pos[0] - e_pos[0]).powi(2) + (bot_pos[1] - e_pos[1]).powi(2) + (bot_pos[2] - e_pos[2]).powi(2) + 1000.0;
+    let mut best: Option<(f32, usize)> = None;
+    for (&idx, &bh) in &bot_hops {
+        let node = &graph[idx];
+        let dx = node.origin[0] - e_pos[0];
+        let dy = node.origin[1] - e_pos[1];
+        let dz = node.origin[2] - e_pos[2];
+        let d2 = dx * dx + dy * dy + dz * dz;
+        let mut score = bh as f32 * 10.0;
+        let mut r = (d2 / base_d2 - 1.0).min(20.0);
+        if r < 0.0 { r *= 20.0; }
+        score += r * 10.0;
+        score += enemy_hops.get(&idx).map_or(200.0, |&eh| eh as f32 * 5.0);
+        if bot_in_water && node.origin[2] > bot_pos[2] + 40.0 {
+            score += (node.origin[2] - (bot_pos[2] + 40.0)).min(256.0) * 1.2;
+        }
+        if persona != BotItemPersona::Gregor && (node.has_trigger_hurt || node.has_water) {
+            score -= 450.0;
+        }
+        score += ((node.origin[2] - bot_pos[2]) * 0.3).clamp(-512.0, 512.0);
+        score += (256.0 - node.env_point_count.min(256) as f32) + (8.0 - node.neighbors.len() as f32) * 10.0;
+        if node.ground_class.is_some() {
+            score += if persona == BotItemPersona::Lr300 { 800.0 } else { -500.0 };
+        }
+        if !matches!(persona, BotItemPersona::Generic | BotItemPersona::Gregor) && node.poi_type == 7 {
+            score -= 1000.0;
+        }
+        if persona == BotItemPersona::Lr300 {
+            for oe in other_enemies {
+                let ox = node.origin[0] - oe[0];
+                let oy = node.origin[1] - oe[1];
+                let oz = node.origin[2] - oe[2];
+                if ox.abs() <= 1024.0 && oy.abs() <= 1024.0 && oz.abs() <= 1024.0 {
+                    let od2 = ox * ox + oy * oy + oz * oz;
+                    if od2 <= 1_048_576.0 {
+                        score -= 1024.0 - od2.sqrt();
+                    }
+                }
+            }
+        }
+        score += d2.sqrt() * 0.04 + dz * 0.05;
+        if best.is_none_or(|(bs, _)| score > bs) {
+            best = Some((score, idx));
+        }
+    }
+    best.map(|(_, idx)| graph[idx].origin)
+}
+
+/// Exact OG `*_FightingDuel_GetTargetsFild` (`0x100be8f0` Generic + 5 per-bot overrides
+/// `0x10077fc0`, `0x1007e710`, `0x10084e90`, `0x1008a590`, `0x1008ff10`).
+pub fn select_fighting_duel_waypoint(
+    persona: BotItemPersona,
+    graph: &[PatrolPoint],
+    bot_pos: [f32; 3],
+    bot_in_water: bool,
+    enemy_pos: [f32; 3],
+    enemy_forward: [f32; 3],
+    active_weapon: usize,
+) -> Option<[f32; 3]> {
+    use std::collections::{HashMap, VecDeque};
+    if graph.is_empty() {
+        return None;
+    }
+    let nearest = |p: [f32; 3]| -> usize {
+        graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+            let da = (a.origin[0] - p[0]).powi(2) + (a.origin[1] - p[1]).powi(2) + (a.origin[2] - p[2]).powi(2);
+            let db = (b.origin[0] - p[0]).powi(2) + (b.origin[1] - p[1]).powi(2) + (b.origin[2] - p[2]).powi(2);
+            da.total_cmp(&db)
+        }).map(|(i, _)| i).unwrap_or(0)
+    };
+    let bot_node = nearest(bot_pos);
+    let max_hops = if matches!(persona, BotItemPersona::Baster | BotItemPersona::Mario) { 32 } else { 10 };
+    let mut hops = HashMap::new();
+    let mut q = VecDeque::new();
+    hops.insert(bot_node, 0usize);
+    q.push_back(bot_node);
+    while let Some(u) = q.pop_front() {
+        let d = hops[&u];
+        if d >= max_hops { continue; }
+        for &v in &graph[u].neighbors {
+            if hops.len() >= 256 { break; }
+            if v < graph.len() && !hops.contains_key(&v) {
+                hops.insert(v, d + 1);
+                q.push_back(v);
+            }
+        }
+    }
+    let e_z = enemy_pos[2] + 30.0;
+    let be = [enemy_pos[0] - bot_pos[0], e_z - bot_pos[2], enemy_pos[1] - bot_pos[1]];
+    let be_v = [enemy_pos[0] - bot_pos[0], enemy_pos[1] - bot_pos[1], e_z - bot_pos[2]];
+    let _ = be;
+    let d_be = (be_v[0] * be_v[0] + be_v[1] * be_v[1] + be_v[2] * be_v[2]).sqrt();
+    let dir_be = if d_be > 1e-4 { [be_v[0] / d_be, be_v[1] / d_be, be_v[2] / d_be] } else { [1.0, 0.0, 0.0] };
+    let use_wep_range = matches!(
+        persona,
+        BotItemPersona::Baster | BotItemPersona::Lr300 | BotItemPersona::Ron | BotItemPersona::Gregor
+    );
+    let mut best: Option<(f32, usize)> = None;
+    for &idx in hops.keys() {
+        let node = &graph[idx];
+        let mut score = if idx == bot_node { -180.0 } else { 0.0 };
+        let dz_e = e_z - node.origin[2];
+        if dz_e < 0.0 {
+            score += dz_e.min(512.0) * 0.2;
+        }
+        if node.has_trigger_hurt || node.has_water {
+            score -= 450.0;
+        }
+        if bot_in_water && node.origin[2] > bot_pos[2] + 40.0 {
+            score += (node.origin[2] - (bot_pos[2] + 40.0)).min(256.0) * 0.5;
+        }
+        let ev = [enemy_pos[0] - node.origin[0], enemy_pos[1] - node.origin[1], e_z - node.origin[2]];
+        let d_ev = (ev[0] * ev[0] + ev[1] * ev[1] + ev[2] * ev[2]).sqrt();
+        if d_be < 400.0 && d_ev > 1e-4 {
+            let dot_e = (enemy_forward[0] * ev[0] + enemy_forward[1] * ev[1] + enemy_forward[2] * ev[2]) / d_ev;
+            score += (1.0 - dot_e) * 100.0;
+        }
+        let bv = [node.origin[0] - bot_pos[0], node.origin[1] - bot_pos[1], node.origin[2] - bot_pos[2]];
+        let d_bv = (bv[0] * bv[0] + bv[1] * bv[1] + bv[2] * bv[2]).sqrt();
+        if d_bv > 1e-4 {
+            let dot_b = (bv[0] * dir_be[0] + bv[1] * dir_be[1] + bv[2] * dir_be[2]) / d_bv;
+            let perp = (1.0 - dot_b * dot_b).max(0.0);
+            score += perp * 100.0;
+            if d_bv < 1000.0 {
+                if d_bv > 300.0 {
+                    score += (1000.0 - d_bv) * perp * 0.2;
+                } else {
+                    score += d_bv * perp * 0.5;
+                }
+            }
+        }
+        if persona != BotItemPersona::Generic && node.poi_type == 7 {
+            score -= 1000.0;
+        }
+        if use_wep_range {
+            score += score_weapon_range_effectiveness(active_weapon, d_ev) * 200.0;
+        }
+        if best.is_none_or(|(bs, _)| score > bs) {
+            best = Some((score, idx));
+        }
+    }
+    best.map(|(_, idx)| graph[idx].origin)
+}
+
+/// Per-bot `*_FightingPros_GetTargetsFild` (`0x100bd5e0` Generic + 5 per-bot overrides
+/// `0x100778b0`, `0x1007e2b0`, `0x10084930`, `0x1008a030`, `0x1008f840`).
+#[allow(clippy::too_many_arguments)]
+pub fn select_fighting_pros_waypoint_for_persona(
+    persona: BotItemPersona,
+    graph: &[PatrolPoint],
+    bot_pos: [f32; 3],
+    bot_in_water: bool,
+    enemy_pos: [f32; 3],
+    enemy_forward: [f32; 3],
+    active_weapon: usize,
+    params: &FightingProsParams,
+) -> Option<[f32; 3]> {
+    if persona == BotItemPersona::Generic {
+        return select_fighting_pros_waypoint(graph, bot_pos, bot_in_water, enemy_pos, enemy_forward, params);
+    }
+    use std::collections::{HashMap, VecDeque};
+    if graph.is_empty() {
+        return None;
+    }
+    let nearest = |p: [f32; 3]| -> usize {
+        graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+            let da = (a.origin[0] - p[0]).powi(2) + (a.origin[1] - p[1]).powi(2) + (a.origin[2] - p[2]).powi(2);
+            let db = (b.origin[0] - p[0]).powi(2) + (b.origin[1] - p[1]).powi(2) + (b.origin[2] - p[2]).powi(2);
+            da.total_cmp(&db)
+        }).map(|(i, _)| i).unwrap_or(0)
+    };
+    let bfs_hops = |start: usize, max_hops: usize| -> HashMap<usize, usize> {
+        let mut hops = HashMap::new();
+        let mut q = VecDeque::new();
+        hops.insert(start, 0);
+        q.push_back(start);
+        while let Some(u) = q.pop_front() {
+            let d = hops[&u];
+            if d >= max_hops { continue; }
+            for &v in &graph[u].neighbors {
+                if hops.len() >= 256 { break; }
+                if v < graph.len() && !hops.contains_key(&v) {
+                    hops.insert(v, d + 1);
+                    q.push_back(v);
+                }
+            }
+        }
+        hops
+    };
+    let bot_max_hops = if matches!(persona, BotItemPersona::Baster | BotItemPersona::Mario) { 32 } else { 12 };
+    let bot_hops = bfs_hops(nearest(bot_pos), bot_max_hops);
+    let enemy_hops = bfs_hops(nearest(enemy_pos), 12);
+    let bot_enemy_d2 = (bot_pos[0] - enemy_pos[0]).powi(2)
+        + (bot_pos[1] - enemy_pos[1]).powi(2)
+        + (bot_pos[2] - enemy_pos[2]).powi(2);
+    let use_wep_range = matches!(
+        persona,
+        BotItemPersona::Baster | BotItemPersona::Lr300 | BotItemPersona::Ron | BotItemPersona::Gregor
+    );
+    let mut best: Option<(f32, usize)> = None;
+    for &idx in bot_hops.keys() {
+        let node = &graph[idx];
+        let dx = node.origin[0] - enemy_pos[0];
+        let dy = node.origin[1] - enemy_pos[1];
+        let dz = node.origin[2] - enemy_pos[2];
+        let d2 = dx * dx + dy * dy + dz * dz;
+        let denom = d2.max(10_000.0) + 10_000.0;
+        let mut score = (bot_enemy_d2 / denom).min(20.0) * params.counter_weight;
+        score += match enemy_hops.get(&idx) {
+            Some(&eh) => match persona {
+                BotItemPersona::Baster | BotItemPersona::Ron | BotItemPersona::Gregor => (4.0 - eh as f32) * 50.0,
+                BotItemPersona::Mario => (20.0 - eh as f32) * 10.0,
+                BotItemPersona::Lr300 => 12.0 - eh as f32 * 10.0,
+                BotItemPersona::Generic => (32.0 - eh as f32) * 10.0,
+            },
+            None => -400.0,
+        };
+        if bot_in_water && node.origin[2] > bot_pos[2] + 40.0 {
+            let rise = (node.origin[2] - (bot_pos[2] + 40.0)).min(params.max_water_delta_z);
+            score += rise * params.water_z_factor;
+        }
+        if node.has_trigger_hurt {
+            score -= 450.0;
+        }
+        if node.poi_type == 7 {
+            score -= 1000.0;
+        }
+        score += ((node.origin[2] - bot_pos[2]) * params.z_factor)
+            .clamp(-params.max_delta_z, params.max_delta_z);
+        let d = d2.sqrt();
+        if d < params.max_enemy_rpoi_dist {
+            score += (params.max_enemy_rpoi_dist - d) * params.enemy_rpoi_factor;
+        }
+        score += dz * params.enemy_rpoi_z_factor;
+        if d > 1e-4 {
+            let dot = (enemy_forward[0] * dx + enemy_forward[1] * dy + enemy_forward[2] * dz) / d;
+            score += (1.0 - dot) * params.forward_dot_factor;
+            if use_wep_range {
+                score += (1.0 - dot * dot).max(0.0).powi(4) * params.strafe_factor;
+            }
+        }
+        if use_wep_range {
+            score += score_weapon_range_effectiveness(active_weapon, d) * 200.0;
+        }
+        if best.is_none_or(|(bs, _)| score > bs) {
+            best = Some((score, idx));
+        }
+    }
+    best.map(|(_, idx)| graph[idx].origin)
+}
+
+/// Exact OG `C_EnemyState` (`0x100a4ba0` / `0x100a50e0` / `0x100a5210`) skill-tiered
+/// belief update cadence (seconds, distance threshold).
+pub fn enemy_state_update_cadence(skill: u8) -> (f32, f32) {
+    match skill.min(9) {
+        0..=1 => (2.5, 96.0),
+        2..=3 => (1.6, 64.0),
+        4..=5 => (0.8, 48.0),
+        6..=7 => (0.4, 32.0),
+        _ => (0.2, 20.0),
+    }
+}
+
+/// Exact OG `TryRecordEnemyEventPosition` (`0x100c4a90`, called by `S_UpdateEnemy` `0x100c4c40`):
+/// returns `true` when the bot perceives an unseen enemy sound/event.
+pub fn try_record_enemy_event_position(skill_d1: u8, rand_unit: f32) -> bool {
+    let threshold = 9.5 - skill_d1.min(9) as f32 * 0.8;
+    rand_unit * 10.0 > threshold
+}
+
+/// Exact OG `CheckDistanceWithinSkillThreshold` (`0x100c55f0`, called by `S_CheckAttack` `0x100c56c0`):
+/// returns `true` when an incoming attack from `(dist, dot)` triggers awareness.
+pub fn check_attack_awareness(dist: f32, dot: f32) -> bool {
+    if dist < 64.0 {
+        return true;
+    }
+    if dist < 128.0 && dot > 0.0 {
+        return true;
+    }
+    let d2 = (dist * dist).min(4_000_000.0);
+    dot > (d2 - 16_384.0) * 2e-7
+}
+
+/// Exact OG `AICallback_C_NearstItems` (`0x100a57d0`) probabilistic skip when `fail_count >= 3`:
+/// `p_skip = 0.4` if `dt >= 20.0`, else `0.4 + dt * 0.02`.
+pub fn nearest_items_fail_skip_prob(fail_count: i8, time_since_visit: f32) -> f32 {
+    if fail_count < 3 {
+        return 0.0;
+    }
+    if time_since_visit >= 20.0 {
+        0.4
+    } else {
+        (0.4 + time_since_visit.max(0.0) * 0.02).clamp(0.4, 0.8)
+    }
+}
+
+/// Exact OG `AICallback_FindItem_event_entry` (`0x100b86b0`, event `0x1d/0x02`) priority factor
+/// for a newly spotted item.
+pub fn find_item_event_new_item_fp(
+    visible_waypoint_count: usize,
+    bot_z: f32,
+    rp_z: f32,
+    hops_if_reachable: Option<f32>,
+    in_close_ground_band: bool,
+) -> f32 {
+    let mut urge = visible_waypoint_count.min(256) as f32 * (1.0 / 48.0);
+    if urge > 1.0 {
+        urge = (urge - 1.0) * 0.4 + 1.0;
+    }
+    if urge > 2.0 {
+        urge = (urge - 2.0) * 0.4 + 2.0;
+    }
+    let mut fp = if let Some(hops) = hops_if_reachable {
+        (64.0 - hops.clamp(0.0, 64.0)).sqrt() * 8.0 * urge * 0.03
+    } else {
+        let mut v = -(1.0 - urge * 0.4);
+        let low = bot_z - 100.0;
+        if rp_z < low {
+            v += (low - rp_z).min(1000.0) * (2.0 - urge * 0.8) * 0.005;
+        }
+        v
+    };
+    if in_close_ground_band {
+        fp *= 5.0;
+    }
+    fp
+}
+
+/// Waypoint-graph enemy position prediction mirroring OG `AICallback_C_EnemyPredict`
+/// (`0x100adea0` / `0x100aeb20` / `0x100af010`).
+/// Walks up to `min(steps, 32)` steps of `0.6s` along the waypoint graph favoring alignment
+/// with `velocity`, unvisited nodes (`+12.0`), distance (`+0.015 * dist`), and avoiding the
+/// 4 most recently visited nodes weighted `[0.5, 1.0, 0.75, 0.5] * 0.001`.
+pub fn predict_enemy_position(
+    graph: &[PatrolPoint],
+    start_pos: [f32; 3],
+    velocity: [f32; 3],
+    horizon_sec: f32,
+    skill_d1: u8,
+    min_pause: f32,
+) -> [f32; 3] {
+    if graph.is_empty() || horizon_sec <= 0.0 {
+        return start_pos;
+    }
+    let max_steps = ((horizon_sec / 0.6).ceil() as usize)
+        .min((4 + skill_d1.min(9) as usize * 3).min(32));
+    if max_steps == 0 || min_pause < 0.0 {
+        return start_pos;
+    }
+    let mut cur = graph.iter().enumerate().min_by(|(_, a), (_, b)| {
+        let da = (a.origin[0] - start_pos[0]).powi(2) + (a.origin[1] - start_pos[1]).powi(2) + (a.origin[2] - start_pos[2]).powi(2);
+        let db = (b.origin[0] - start_pos[0]).powi(2) + (b.origin[1] - start_pos[1]).powi(2) + (b.origin[2] - start_pos[2]).powi(2);
+        da.total_cmp(&db)
+    }).map(|(i, _)| i).unwrap_or(0);
+    let mut vel = velocity;
+    let mut recent = [usize::MAX; 4];
+    recent[0] = cur;
+    let weights = [0.5f32, 1.0, 0.75, 0.5];
+    for step in 0..max_steps {
+        let vlen = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt();
+        if vlen < 1.0 {
+            break;
+        }
+        let vn = [vel[0] / vlen, vel[1] / vlen, vel[2] / vlen];
+        let origin = graph[cur].origin;
+        let next = graph[cur].neighbors.iter().copied()
+            .filter(|&nb| nb < graph.len())
+            .max_by(|&a, &b| {
+                let score = |idx: usize| -> f32 {
+                    let o = graph[idx].origin;
+                    let d = [o[0] - origin[0], o[1] - origin[1], o[2] - origin[2]];
+                    let dl = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+                    let align = if dl > 1e-3 { (d[0] * vn[0] + d[1] * vn[1] + d[2] * vn[2]) / dl } else { 0.0 };
+                    let mut s = align * 10.0 + dl * 0.015;
+                    if !recent.contains(&idx) {
+                        s += 12.0;
+                    } else {
+                        for (k, &r) in recent.iter().enumerate() {
+                            if r == idx {
+                                s -= dl.clamp(200.0, 350.0) * weights[k] * 0.001;
+                            }
+                        }
+                    }
+                    s
+                };
+                score(a).total_cmp(&score(b))
+            });
+        let Some(nidx) = next else { break };
+        let no = graph[nidx].origin;
+        let d = [no[0] - origin[0], no[1] - origin[1], no[2] - origin[2]];
+        let dl = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+        if dl > 1e-3 {
+            vel = [d[0] / dl * vlen, d[1] / dl * vlen, d[2] / dl * vlen];
+        }
+        recent[(step + 1) % 4] = nidx;
+        cur = nidx;
+    }
+    graph[cur].origin
+}
+
+/// Respawn remaining penalty from `R_*_BaseGetItem` (`0x100c1be0`, `0x100790a0..0x10091190`).
+pub fn base_get_item_respawn_penalty(respawn_rem: f32) -> f32 {
+    if respawn_rem > 5.0 {
+        -1500.0
+    } else if respawn_rem > 0.0 {
+        -(respawn_rem + 5.0) * 100.0
+    } else {
+        0.0
+    }
+}
+
+/// Exact OG `R_*_BaseGetItem` (`0x100c1be0`, `0x100790a0..0x10091190`) `senttype 1`, subtypes `2..=4`.
+#[allow(clippy::too_many_arguments)]
+pub fn base_get_item_combat_score_delta(
+    persona: BotItemPersona,
+    subtype: u8,
+    bot_hp: f32,
+    bot_armor: i32,
+    usable_mask: u32,
+    my_power: f32,
+    enemy_hp: f32,
+    enemy_power: f32,
+    has_enemy_state: bool,
+) -> f32 {
+    if subtype == 4 {
+        return match persona {
+            BotItemPersona::Generic => 0.0,
+            BotItemPersona::Baster | BotItemPersona::Lr300 | BotItemPersona::Gregor => {
+                (40.0 - bot_hp) * 2.0
+                    + (50 - bot_armor) as f32
+                    + if enemy_hp > bot_hp { 20.0 } else { 0.0 }
+            }
+            BotItemPersona::Ron => {
+                (40.0 - bot_hp) * 2.0
+                    + (50 - bot_armor) as f32
+                    + if enemy_hp > bot_hp { 20.0 } else { 0.0 }
+                    + if (usable_mask & 0x172) != 0 { -170.0 } else { 0.0 }
+            }
+            BotItemPersona::Mario => {
+                let mut s = (40.0 - bot_hp) * 2.0 + (50 - bot_armor) as f32;
+                if usable_mask != 0 {
+                    s -= 80.0;
+                }
+                if (usable_mask & 0x174) != 0 {
+                    s -= 180.0;
+                }
+                if enemy_hp > bot_hp * 2.0 {
+                    s += 80.0;
+                }
+                s
+            }
+        };
+    }
+    if !(2..=3).contains(&subtype) {
+        return 0.0;
+    }
+    let mut s = 0.0;
+    match persona {
+        BotItemPersona::Generic => {
+            if usable_mask == 0 {
+                s -= 120.0;
+            } else if (usable_mask & 0x170) == 0 {
+                s -= 20.0;
+            }
+            s += if bot_armor < 20 && bot_hp < 25.0 {
+                -100.0
+            } else if bot_armor < 50 || bot_hp < 25.0 {
+                -50.0
+            } else {
+                40.0
+            };
+            s += if bot_hp < 20.0 {
+                -100.0
+            } else if bot_hp < 40.0 {
+                -20.0
+            } else {
+                40.0
+            };
+            if bot_hp > 75.0 {
+                s += 40.0;
+            }
+        }
+        BotItemPersona::Baster | BotItemPersona::Gregor => {
+            if usable_mask == 0 {
+                s -= 120.0;
+            } else if (usable_mask & 0xe8) == 0 {
+                s -= 70.0;
+            }
+            s += if bot_armor < 20 && bot_hp < 30.0 {
+                -100.0
+            } else if bot_armor < 50 || bot_hp < 25.0 {
+                -50.0
+            } else {
+                50.0
+            };
+            s += if bot_hp < 20.0 {
+                -100.0
+            } else if bot_hp < 50.0 {
+                -10.0
+            } else {
+                0.0
+            };
+        }
+        BotItemPersona::Lr300 => {
+            if usable_mask == 0 {
+                s -= 1000.0;
+            } else if (usable_mask & 0x170) == 0 {
+                s -= 500.0;
+            }
+            s += if bot_armor < 20 && bot_hp < 30.0 {
+                -100.0
+            } else if bot_armor < 50 || bot_hp < 25.0 {
+                -50.0
+            } else {
+                50.0
+            };
+            s += if bot_hp < 20.0 {
+                -100.0
+            } else if bot_hp < 50.0 {
+                -10.0
+            } else {
+                0.0
+            };
+        }
+        BotItemPersona::Ron => {
+            if usable_mask == 0 {
+                s -= 720.0;
+            } else if (usable_mask & 0x172) == 0 {
+                s -= 370.0;
+            }
+            s += if bot_armor < 20 && bot_hp < 30.0 {
+                -100.0
+            } else if bot_armor < 50 || bot_hp < 25.0 {
+                -50.0
+            } else {
+                50.0
+            };
+            s += if bot_hp < 20.0 {
+                -100.0
+            } else if bot_hp < 50.0 {
+                -10.0
+            } else {
+                0.0
+            };
+        }
+        BotItemPersona::Mario => {
+            if usable_mask == 0 {
+                s -= 800.0;
+            } else if (usable_mask & 0x174) == 0 {
+                s -= 400.0;
+            }
+            s += if bot_armor < 20 && bot_hp < 30.0 {
+                -70.0
+            } else if bot_armor < 50 || bot_hp < 25.0 {
+                -30.0
+            } else {
+                150.0
+            };
+            s += if bot_hp < 20.0 {
+                -50.0
+            } else if bot_hp < 40.0 {
+                -10.0
+            } else {
+                0.0
+            };
+        }
+    }
+    if has_enemy_state {
+        if persona == BotItemPersona::Mario {
+            if enemy_hp < bot_hp * 0.7 {
+                s += 240.0;
+            }
+        } else if enemy_hp < bot_hp {
+            s += 40.0;
+        }
+        if enemy_hp < 75.0 {
+            let mult = if subtype == 3 { 2.0 } else { 1.0 };
+            s += (100.0 - enemy_hp) * mult;
+        }
+        if persona == BotItemPersona::Mario {
+            if enemy_power < my_power * 1.5 {
+                s += (my_power * 2.0 - enemy_power) * 0.1 + 140.0;
+            } else if enemy_power * 0.5 > my_power {
+                s -= (enemy_power - my_power) * 0.1 + 40.0;
+            }
+        } else if enemy_power < my_power {
+            s += (my_power - enemy_power) * 0.1 + 40.0;
+        } else if enemy_power * 0.8 > my_power {
+            s -= (enemy_power - my_power) * 0.1 + 40.0;
+        }
+    }
+    s
+}
+
+/// Exact OG `R_Mario_BaseGetItem` (`0x1007f4e0:74-96`) `senttype 6` subtypes `1..=2` (DOM).
+pub fn mario_base_get_item_dom_delta(usable_mask: u32, armor: i32, hp: f32) -> f32 {
+    let mut s = if usable_mask == 0 {
+        -80.0
+    } else if (usable_mask & 500) == 0 {
+        -40.0
+    } else {
+        0.0
+    };
+    if armor < 20 && hp < 30.0 {
+        s -= 20.0;
+    } else if armor < 50 || hp < 25.0 {
+        s -= 10.0;
+    }
+    s
+}
+
+/// Exact OG CTF flag bonus in `ScoreBotItemGoal*` (`0x22` Red flag, `0x23` Blue flag).
+pub fn ctf_flag_item_goal_score(item_id: u32, bot_team: i32) -> f32 {
+    match (item_id, bot_team) {
+        (0x22, 1) | (0x23, 2) => 500.0,
+        _ => 0.0,
+    }
+}
+
+/// Exact OG dropped-item (`spawnflags & 0x8000`) modifier from all 5 `ScoreBotItemGoal*`.
+pub fn apply_dropped_item_goal_modifier(
+    persona: BotItemPersona,
+    item_id: u32,
+    is_dropped: bool,
+    dropped_on_ground: bool,
+    owned_weapons: &[bool; 9],
+    ammo: &[i32; 9],
+    base_score: f32,
+) -> f32 {
+    if !is_dropped || persona == BotItemPersona::Generic {
+        return base_score;
+    }
+    if !dropped_on_ground {
+        let pen = match persona {
+            BotItemPersona::Baster | BotItemPersona::Mario => 900.0,
+            BotItemPersona::Lr300 => 1900.0,
+            BotItemPersona::Ron => 1000.0,
+            BotItemPersona::Gregor => 2900.0,
+            BotItemPersona::Generic => 0.0,
+        };
+        return base_score - pen;
+    }
+    let mult = match persona {
+        BotItemPersona::Baster => 1.6,
+        BotItemPersona::Mario => 2.5,
+        BotItemPersona::Lr300 => 1.4,
+        BotItemPersona::Ron | BotItemPersona::Gregor => 1.7,
+        BotItemPersona::Generic => 1.0,
+    };
+    let mut s = base_score * mult;
+    let boost = match persona {
+        BotItemPersona::Baster | BotItemPersona::Mario | BotItemPersona::Ron => {
+            item_id == 0x16 && ammo[5] < 50
+        }
+        BotItemPersona::Lr300 => item_id == 0x16 && (ammo[5] < 50 || !owned_weapons[5]),
+        BotItemPersona::Gregor => (item_id == 0x0e || item_id == 0x0f) && ammo[6] < 150,
+        BotItemPersona::Generic => false,
+    };
+    if boost {
+        s += 300.0;
+    }
+    s
+}
+
+/// Exact OG `R_*_TakeItem` `senttype 2` (`S_Walk`) penalty.
+pub fn take_item_walk_score_delta(persona: BotItemPersona, base: f32) -> f32 {
+    if persona == BotItemPersona::Generic {
+        -200.0 - base
+    } else {
+        -400.0
+    }
+}
+
+/// Exact OG `R_*_TakeItem` `senttype 6` subtypes `1..=2` (DOM) penalty.
+pub fn take_item_dom_score_delta(
+    persona: BotItemPersona,
+    base: f32,
+    usable_mask: u32,
+    armor: i32,
+    hp: f32,
+) -> f32 {
+    match persona {
+        BotItemPersona::Baster | BotItemPersona::Ron | BotItemPersona::Gregor => {
+            -100.0 - base * 0.05
+        }
+        BotItemPersona::Mario => -200.0 - base * 0.05,
+        BotItemPersona::Lr300 => mario_base_get_item_dom_delta(usable_mask, armor, hp),
+        BotItemPersona::Generic => 0.0,
+    }
+}
+
+/// Exact OG `R_Fighting` (`0x100c26d0`) `senttype 2` (`S_Walk`) penalty.
+pub fn fighting_walk_score_delta(persona: BotItemPersona) -> f32 {
+    if persona == BotItemPersona::Generic { -400.0 } else { 0.0 }
+}
+
+/// Exact OG per-bot `R_*_Fighting` skill-digit-3 anti-switch hysteresis.
+pub fn fighting_skill_hysteresis_delta(
+    persona: BotItemPersona,
+    time_since_switch: f32,
+    skill_d3: u8,
+) -> f32 {
+    let (c, m) = match persona {
+        BotItemPersona::Baster | BotItemPersona::Mario => (13.0, 12.0),
+        BotItemPersona::Lr300 => (14.0, 10.0),
+        BotItemPersona::Ron => (12.0, 15.0),
+        BotItemPersona::Gregor => (12.0, 10.0),
+        BotItemPersona::Generic => return 0.0,
+    };
+    let t = time_since_switch.clamp(0.0, 10.0);
+    let d3 = skill_d3.min(9) as f32;
+    let v = ((c - t) - d3) * (d3 * m);
+    if v > 0.0 {
+        -(if t < 0.3 { v * 3.0 } else { v })
+    } else {
+        0.0
+    }
+}
+
+/// Per-bot `R_*_Fighting` `GetEnemyEstimatedEffectiveHealth` comparison delta.
+pub fn fighting_eff_hp_delta(curr_eff_hp: f32, cand_eff_hp: f32) -> f32 {
+    -(100.0 - curr_eff_hp) * 3.0 + (100.0 - cand_eff_hp) * 2.0
+}
+
+/// Per-bot `R_*_Fighting` non-visible candidate enemy penalty.
+pub fn fighting_non_visible_candidate_penalty(cand_visible: bool) -> f32 {
+    if !cand_visible { -250.0 } else { 0.0 }
+}
+
+/// Exact OG `R_Lr300_Fighting` (`0x100866c0:278-340`) third-party engagement delta.
+pub fn lr300_fighting_third_party_delta(
+    dist_bot_to_cand: f32,
+    dist_cand_to_its_enemy: f32,
+    is_pros_subtype: bool,
+) -> f32 {
+    if dist_bot_to_cand <= dist_cand_to_its_enemy {
+        if is_pros_subtype { -100.0 } else { 100.0 }
+    } else if is_pros_subtype {
+        ((dist_bot_to_cand * 100.0) / dist_cand_to_its_enemy.max(1.0)).min(400.0)
+    } else {
+        -100.0
+    }
+}
+
+/// Exact OG `R_Mario_FightingEvas` (`0x100809e0:38-41`) HP/armor penalty when `hp > 40`.
+pub fn mario_fighting_evas_hp_armor_penalty(my_hp: f32, my_armor: i32) -> f32 {
+    if my_hp > 40.0 {
+        -(my_armor as f32 + my_hp - 40.0) * 3.0
+    } else {
+        0.0
+    }
+}
+
+/// Exact OG `R_*_Fighting{Evas,Pros,Duel}` penalty for competing `senttype`s `1/2/3/5/9`.
+pub fn fighting_submode_other_sentence_penalty(sent_type: u8) -> f32 {
+    if matches!(sent_type, 1 | 2 | 3 | 5 | 9) { -1000.0 } else { 0.0 }
+}
+
+/// Exact OG `Mario_FindItem_Think` (`0x1007b350:410-427`) respawn-arrival boost `(dfp, dscore)`.
+pub fn mario_find_item_respawn_arrival_boost(respawn_rem: f32, travel_time: f32) -> (f32, f32) {
+    if respawn_rem > 0.0 && respawn_rem - travel_time < 1.0 {
+        (travel_time * 0.1, travel_time * 3.0)
+    } else {
+        (0.0, 0.0)
+    }
+}
+
+/// Exact OG `FindItem_Think` `S_Walk` sibling recency score.
+pub fn find_item_walk_sibling_score(dt_since_visit: f32) -> f32 {
+    if dt_since_visit < 0.5 {
+        (0.55 - dt_since_visit) * 1000.0
+    } else if dt_since_visit < 6.0 {
+        (6.0 - dt_since_visit) * 9.0
+    } else {
+        0.0
+    }
+}
+
+/// Exact OG `R_BaseOrgCtrl` (`0x100c2e60:111`) extra `-400.0` penalty when `has_breakaway && nav_flags_30 == 0`.
+pub fn base_org_ctrl_breakaway_nav_flag_penalty(has_breakaway: bool, nav_flags_30: u8) -> f32 {
+    if has_breakaway && nav_flags_30 == 0 { -400.0 } else { 0.0 }
+}
+
+/// Exact OG `AICallback_CTF_R_Main` (`0x10095f20`) `senttype 1` combat score delta.
+#[allow(clippy::too_many_arguments)]
+pub fn ctf_main_enemy_score_delta(
+    subtype: i32,
+    carrying_enemy_flag: bool,
+    enemy_carries_own_flag: bool,
+    dist_enemy_to_own_flag: f32,
+    same_cluster: bool,
+    adj_cluster: bool,
+) -> f32 {
+    let mut s = if enemy_carries_own_flag {
+        350.0
+    } else if dist_enemy_to_own_flag < 400.0 {
+        (400.0 - dist_enemy_to_own_flag) * 0.35 + 100.0
+    } else {
+        0.0
+    };
+    if same_cluster {
+        s += 200.0;
+    } else if adj_cluster {
+        s += 150.0;
+    }
+    match subtype {
+        2 => {
+            if carrying_enemy_flag {
+                s -= 3000.0;
+            }
+        }
+        3 => {
+            if carrying_enemy_flag {
+                s -= 3450.0;
+            }
+            if enemy_carries_own_flag {
+                s += 450.0;
+            }
+        }
+        4 => {
+            if carrying_enemy_flag {
+                s -= 2550.0;
+            }
+            if enemy_carries_own_flag {
+                s -= 450.0;
+            }
+        }
+        _ => {}
+    }
+    s
+}
+
+/// Exact OG `AICallback_CTF_R_Main` (`0x10095f20`) `senttype 2` (`S_Walk`) penalty.
+pub fn ctf_main_walk_score_delta(carrying_enemy_flag: bool, subtype: i32) -> f32 {
+    if carrying_enemy_flag && subtype != 6 { -5000.0 } else { 0.0 }
+}
+
+/// Exact OG `AICallback_CTF_R_Carrier` (`0x100967d0`) `senttype 1` combat delta + abort flag.
+pub fn ctf_carrier_enemy_score_delta(
+    subtype: i32,
+    targeting_self: bool,
+    pursuing_enemy_flag: bool,
+    own_flag_carried: bool,
+) -> (f32, bool) {
+    if !own_flag_carried && pursuing_enemy_flag && subtype != 1 {
+        return (0.0, true);
+    }
+    let delta = match subtype {
+        1 => -50.0 + if targeting_self { 150.0 } else { 0.0 },
+        2..=4 => -700.0,
+        _ => 0.0,
+    };
+    (delta, false)
+}
+
+/// Exact OG `AICallback_CTF_R_Carrier` (`0x100967d0`) `senttype 2` (`S_Walk`) delta.
+pub fn ctf_carrier_walk_score_delta(stuck_count: i32) -> f32 {
+    -200.0 + stuck_count.clamp(0, 20) as f32 * 200.0
+}
+
+/// Exact OG `AICallback_CTF_R_FlagReturn` (`0x10097460`) `senttype 1` enemy carrier delta.
+pub fn ctf_flag_return_enemy_score_delta(matches_assigned_carrier: bool) -> f32 {
+    if matches_assigned_carrier { 800.0 } else { -800.0 }
+}
+
+/// Exact OG `AICallback_CTF_R_BaseDefender` `senttype 2` walk penalty when `> 200u` from own stand.
+pub fn ctf_base_defender_walk_score_delta(dist_to_own_stand: f32) -> f32 {
+    if dist_to_own_stand > 200.0 { -2000.0 } else { 0.0 }
+}
+
+/// Exact OG `AICallback_CTF_Main_event_entry` (`0x10093940`) dropped-flag BFS priority boost.
+pub fn ctf_main_event_dropped_flag_boost(hops: usize) -> (f32, f32) {
+    let fp = (64.0 - hops.min(64) as f32).sqrt() * 8.0 * 0.07;
+    (250.0, fp)
+}
+
+/// DOM commander roles matching `DOM_Commander_Think` (`0x100983e0`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DomRole {
+    FreeWalker,
+    PointsDefender,
+    OwnerDefender,
+    OtherAttacker,
+    AttackEnemyPoints,
+}
+
+/// Per-actor snapshot fed into `DomCommanderState::step`.
+#[derive(Clone, Copy, Debug)]
+pub struct DomActorSnapshot {
+    pub id: usize,
+    pub team: u8,
+    pub alive: bool,
+    pub health: f32,
+    pub armor: i32,
+    pub has_usable_weapon: bool,
+}
+
+/// Assignment output produced by `DomCommanderState`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DomRoleAssignment {
+    pub role: DomRole,
+    pub escort_owner: Option<usize>,
+    pub defend_points: [Option<usize>; 2],
+}
+
+/// Stateful DOM commander matching OG `AICallback_DOM_Commander_Think` (`0x100983e0`)
+/// and `DOM_C_TeamState`.
+#[derive(Clone, Debug, Default)]
+pub struct DomCommanderState {
+    assignments: std::collections::BTreeMap<(u8, usize), DomRoleAssignment>,
+    leader_by_team: std::collections::BTreeMap<u8, usize>,
+}
+
+impl DomCommanderState {
+    pub fn assignment(&self, team: u8, actor_id: usize) -> DomRoleAssignment {
+        self.assignments
+            .get(&(team, actor_id))
+            .copied()
+            .unwrap_or(DomRoleAssignment {
+                role: DomRole::FreeWalker,
+                escort_owner: None,
+                defend_points: [None, None],
+            })
+    }
+
+    pub fn update_team(
+        &mut self,
+        team: u8,
+        actors: &[DomActorSnapshot],
+        owned_points: &[usize],
+        unowned_points: usize,
+    ) {
+        // Demote dead actors to FreeWalker and drop stale leader.
+        for a in actors {
+            if !a.alive {
+                self.assignments.insert(
+                    (team, a.id),
+                    DomRoleAssignment {
+                        role: DomRole::FreeWalker,
+                        escort_owner: None,
+                        defend_points: [None, None],
+                    },
+                );
+                if self.leader_by_team.get(&team) == Some(&a.id) {
+                    self.leader_by_team.remove(&team);
+                }
+            }
+        }
+        let alive: Vec<&DomActorSnapshot> = actors.iter().filter(|a| a.alive).collect();
+        if alive.is_empty() {
+            return;
+        }
+        if alive.len() == 1 {
+            let a = alive[0];
+            self.assignments.insert(
+                (team, a.id),
+                DomRoleAssignment {
+                    role: if unowned_points > 0 {
+                        DomRole::AttackEnemyPoints
+                    } else {
+                        DomRole::FreeWalker
+                    },
+                    escort_owner: None,
+                    defend_points: [None, None],
+                },
+            );
+            if unowned_points > 0 {
+                self.leader_by_team.insert(team, a.id);
+            } else {
+                self.leader_by_team.remove(&team);
+            }
+            return;
+        }
+
+        // Preserve valid alive leader or elect one from priority order [2, 0, 1, 3].
+        let mut leader = self
+            .leader_by_team
+            .get(&team)
+            .copied()
+            .filter(|id| alive.iter().any(|a| a.id == *id));
+        if unowned_points > 0 && leader.is_none() {
+            let role_prio = [
+                DomRole::OwnerDefender,
+                DomRole::FreeWalker,
+                DomRole::PointsDefender,
+                DomRole::OtherAttacker,
+            ];
+            'pick: for prio in role_prio {
+                for a in &alive {
+                    let cur = self.assignment(team, a.id).role;
+                    if cur == prio && a.health > 0.0 {
+                        leader = Some(a.id);
+                        break 'pick;
+                    }
+                }
+            }
+            if leader.is_none() {
+                leader = Some(alive[0].id);
+            }
+        } else if unowned_points == 0 {
+            leader = None;
+        }
+        if let Some(lid) = leader {
+            self.leader_by_team.insert(team, lid);
+            self.assignments.insert(
+                (team, lid),
+                DomRoleAssignment {
+                    role: DomRole::AttackEnemyPoints,
+                    escort_owner: None,
+                    defend_points: [None, None],
+                },
+            );
+        } else {
+            self.leader_by_team.remove(&team);
+        }
+
+        // Preserve alive PointsDefenders with 2 assigned friendly points; promote healthy FreeWalkers to OwnerDefender.
+        let mut defender_count = 0usize;
+        let max_defenders = (alive.len() / 3).max(usize::from(!owned_points.is_empty()));
+        let mut escort_assigned = false;
+        let mut pt_cursor = 0usize;
+        for a in &alive {
+            if Some(a.id) == leader {
+                continue;
+            }
+            let prev = self.assignment(team, a.id);
+            let effective = a.health + a.armor as f32 + if a.has_usable_weapon { 40.0 } else { 0.0 };
+            if prev.role == DomRole::PointsDefender && !owned_points.is_empty() {
+                let p0 = prev.defend_points[0].filter(|p| owned_points.contains(p)).or_else(|| {
+                    let idx = owned_points[pt_cursor % owned_points.len()];
+                    pt_cursor += 1;
+                    Some(idx)
+                });
+                let p1 = prev.defend_points[1].filter(|p| owned_points.contains(p)).or_else(|| {
+                    if owned_points.len() > 1 {
+                        let idx = owned_points[pt_cursor % owned_points.len()];
+                        pt_cursor += 1;
+                        Some(idx)
+                    } else {
+                        p0
+                    }
+                });
+                defender_count += 1;
+                self.assignments.insert(
+                    (team, a.id),
+                    DomRoleAssignment {
+                        role: DomRole::PointsDefender,
+                        escort_owner: None,
+                        defend_points: [p0, p1],
+                    },
+                );
+            } else if prev.role == DomRole::FreeWalker
+                && !escort_assigned
+                && let Some(lid) = leader
+                && a.health > 25.0
+                && effective > 70.0
+            {
+                escort_assigned = true;
+                self.assignments.insert(
+                    (team, a.id),
+                    DomRoleAssignment {
+                        role: DomRole::OwnerDefender,
+                        escort_owner: Some(lid),
+                        defend_points: [None, None],
+                    },
+                );
+            } else if defender_count < max_defenders && !owned_points.is_empty() && prev.role == DomRole::FreeWalker {
+                let p0 = Some(owned_points[pt_cursor % owned_points.len()]);
+                pt_cursor += 1;
+                let p1 = if owned_points.len() > 1 {
+                    let v = Some(owned_points[pt_cursor % owned_points.len()]);
+                    pt_cursor += 1;
+                    v
+                } else {
+                    p0
+                };
+                defender_count += 1;
+                self.assignments.insert(
+                    (team, a.id),
+                    DomRoleAssignment {
+                        role: DomRole::PointsDefender,
+                        escort_owner: None,
+                        defend_points: [p0, p1],
+                    },
+                );
+            } else if prev.role == DomRole::OwnerDefender && leader.is_some() {
+                escort_assigned = true;
+                self.assignments.insert(
+                    (team, a.id),
+                    DomRoleAssignment {
+                        role: DomRole::OwnerDefender,
+                        escort_owner: leader,
+                        defend_points: [None, None],
+                    },
+                );
+            } else {
+                self.assignments.insert(
+                    (team, a.id),
+                    DomRoleAssignment {
+                        role: if unowned_points > 0 {
+                            DomRole::OtherAttacker
+                        } else {
+                            DomRole::FreeWalker
+                        },
+                        escort_owner: None,
+                        defend_points: [None, None],
+                    },
+                );
+            }
+        }
+    }
+}
+
+/// Exact OG `DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`) candidate point score.
+pub fn dom_attack_enemy_points_score(
+    bfs_hops: usize,
+    is_neutral: bool,
+    assigned_teammates: usize,
+    in_recent_ring: bool,
+    more_enemy_than_own: bool,
+) -> f32 {
+    let mut s = (64i32 - bfs_hops.min(64) as i32) as f32 * 180.0;
+    if more_enemy_than_own {
+        s += 1000.0;
+    }
+    if is_neutral {
+        s += 500.0;
+    }
+    if assigned_teammates == 0 {
+        s += 250.0;
+    } else {
+        s -= assigned_teammates as f32 * 200.0;
+    }
+    if in_recent_ring {
+        s -= 350.0;
+    }
+    s
+}
+
+/// Exact OG `DOM_R_PointsDefender` (`0x1009b8d0`) full enemy + item score delta.
+#[allow(clippy::too_many_arguments)]
+pub fn dom_points_defender_full_score_delta(
+    sent_type: i32,
+    sent_subtype: i32,
+    dist_to_defended_point: f32,
+    bot_dist_to_point: f32,
+    same_cluster: bool,
+    adj_cluster: bool,
+    is_main_or_parent_obj: bool,
+    unarmed: bool,
+) -> f32 {
+    match sent_type {
+        1 => {
+            let mut s = if dist_to_defended_point < 1000.0 {
+                dist_to_defended_point * 0.35
+            } else {
+                0.0
+            };
+            if same_cluster {
+                s += 200.0;
+            } else if adj_cluster {
+                s += 150.0;
+            }
+            match sent_subtype {
+                1 if unarmed => s -= 100.0,
+                2 if dist_to_defended_point > 700.0 => {
+                    let d = (dist_to_defended_point - 700.0) * 0.5;
+                    s += if d > 300.0 { 300.0 - d } else { d };
+                }
+                3 if dist_to_defended_point < 1000.0 => {
+                    s += dist_to_defended_point * 0.2;
+                }
+                4 if bot_dist_to_point > 600.0 => {
+                    s += ((bot_dist_to_point - 600.0) * 0.5).min(700.0);
+                }
+                _ => {}
+            }
+            s
+        }
+        2 => -6000.0,
+        6 => {
+            let mut s = if is_main_or_parent_obj { -2500.0 } else { 0.0 };
+            if dist_to_defended_point < 400.0 {
+                s += 200.0;
+            } else {
+                s -= (dist_to_defended_point.min(1000.0) - 400.0) * 14.0;
+            }
+            if same_cluster {
+                s += 200.0;
+            } else if adj_cluster {
+                s += 150.0;
+            }
+            s
+        }
+        _ => 0.0,
+    }
+}
+
+/// Exact OG `DOM_OWNER_DEFENDER_Think` (`0x1009a580`) 3D distance check (`<= 500u`).
+pub fn dom_owner_defender_point_in_range(owner_pos: [f32; 3], point_pos: [f32; 3]) -> bool {
+    let dx = owner_pos[0] - point_pos[0];
+    let dy = owner_pos[1] - point_pos[1];
+    let dz = owner_pos[2] - point_pos[2];
+    dx.abs() <= 500.0 && dy.abs() <= 500.0 && dz.abs() <= 500.0
+        && dx * dx + dy * dy + dz * dz <= 250_000.0
+}
+
+/// Exact OG `ASS_R_Main` (`0x1009e850`) enemy score delta (`senttype 1`).
+#[allow(clippy::too_many_arguments)]
+pub fn ass_main_enemy_score_delta(
+    subtype: i32,
+    carrying_enemy_flag: bool,
+    enemy_carries_own_flag: bool,
+    dist_enemy_to_stand: f32,
+    dist_enemy_to_flag: f32,
+    same_cluster: bool,
+    adj_cluster: bool,
+) -> f32 {
+    let mut s = if enemy_carries_own_flag { 250.0 } else { 0.0 };
+    if dist_enemy_to_stand < 200.0 {
+        s += dist_enemy_to_stand * 0.35;
+    }
+    if dist_enemy_to_flag < 300.0 {
+        s += dist_enemy_to_flag * 0.35;
+    }
+    if same_cluster {
+        s += 200.0;
+    } else if adj_cluster {
+        s += 150.0;
+    }
+    match subtype {
+        2 if carrying_enemy_flag => s -= 3000.0,
+        3 => {
+            if carrying_enemy_flag { s -= 3450.0; }
+            if enemy_carries_own_flag { s += 4500.0; }
+        }
+        4 => {
+            if carrying_enemy_flag { s -= 2550.0; }
+            if enemy_carries_own_flag { s -= 450.0; }
+        }
+        _ => {}
+    }
+    s
+}
+
+/// Exact OG `ASS_R_Main` (`0x1009e850`) `senttype 2` walk penalty.
+pub fn ass_main_walk_score_delta(carrying_enemy_flag: bool, subtype: i32) -> f32 {
+    if carrying_enemy_flag && subtype != 6 { -5000.0 } else { 0.0 }
+}
+
+/// Exact OG `ASS_R_BaseDefender` (`0x1009f040`) `senttype 1` combat delta.
+/// Note subtype 4 is **negative** (`-min((d - 600) * 0.5, 700)`).
+#[allow(clippy::too_many_arguments)]
+pub fn ass_base_defender_enemy_score_delta(
+    subtype: i32,
+    dist_enemy_to_stand: f32,
+    dist_bot_to_stand: f32,
+    same_cluster: bool,
+    adj_cluster: bool,
+    enemy_carries_flag: bool,
+    unarmed: bool,
+) -> f32 {
+    let mut s = if dist_enemy_to_stand < 1200.0 {
+        (1200.0 - dist_enemy_to_stand) * 4.35
+    } else {
+        0.0
+    };
+    if same_cluster {
+        s += 400.0;
+    } else if adj_cluster {
+        s += 250.0;
+    }
+    if enemy_carries_flag {
+        s += 11_500.0;
+    }
+    match subtype {
+        1 if unarmed => s -= 100.0,
+        2 if dist_enemy_to_stand > 700.0 => {
+            let d = (dist_enemy_to_stand - 700.0) * 0.5;
+            s += if d > 300.0 { 300.0 - d } else { d };
+        }
+        3 if dist_enemy_to_stand < 1000.0 => {
+            s += (1000.0 - dist_enemy_to_stand) * 2.0;
+        }
+        4 if dist_bot_to_stand > 600.0 => {
+            s -= ((dist_bot_to_stand - 600.0) * 0.5).min(700.0);
+        }
+        _ => {}
+    }
+    s
+}
+
+/// Exact OG `ASS_BaseDefender_Think` (`0x1009db40`): return when `> 900u` and nav-stuck
+/// (unless already pursuing dropped flag within `800u`).
+pub fn ass_base_defender_should_return(
+    dist_to_own_flag: f32,
+    nav_stuck: bool,
+    chasing_dropped_flag_within_800: bool,
+) -> bool {
+    dist_to_own_flag > 900.0 && nav_stuck && !chasing_dropped_flag_within_800
+}
+
+/// Exact OG `ASS_Carrier_Check` (`0x1009d3d0`) 4.0s cooldown.
+pub fn ass_carrier_check_ready(last_time: f32, now: f32) -> bool {
+    now - last_time >= 4.0
 }
 
 #[cfg(test)]
@@ -3707,5 +6170,248 @@ mod tests {
         assert!((dom_free_walker_point_score(0, 3, true, 1800.0, None, false, 0) - 1800.0).abs() < 1e-3);
         assert!((dom_free_walker_point_score(0, 3, true, 543.1, None, false, 0) - 2886.2).abs() < 1e-2);
         assert!((dom_free_walker_point_score(0, 3, true, 200.0, Some(4), false, 0) - (1800.0 + 400.0 + 1200.0 + 5800.0 + 60.0 * 180.0)).abs() < 1e-2);
+    }
+
+    #[test]
+    fn swimming_origin_control_landing_polish_and_say_match_og() {
+        // `AICallback_Swimming_Think` (`0x100bf2c0`).
+        assert!(!swimming_should_ascend(2, 10.0, true, false, 500.0, false, true));
+        assert!(!swimming_should_ascend(3, 1.5, true, false, 500.0, false, true));
+        assert!(swimming_should_ascend(3, 5.0, true, true, 50.0, true, false));
+        assert!(swimming_should_ascend(3, 5.0, false, true, 200.0, false, false));
+        assert!(!swimming_should_ascend(3, 5.0, false, true, 200.0, true, false));
+
+        // `AICallback_OriginControl_Check` (`0x100ba8f0`) & `Think` (`0x100baa90`).
+        assert!(origin_control_should_land(true, -300.0, 800.0, true, true));
+        assert!(!origin_control_should_land(true, -100.0, 800.0, true, true));
+        assert!(origin_control_anti_stuck_kick(8, 4, false, 300.0, 0.9, 1.0, 0.0).is_none());
+        let (kick, jmp) = origin_control_anti_stuck_kick(9, 0, false, 300.0, 0.9, 1.0, 0.0).unwrap();
+        assert!((kick[0] - 300.0).abs() < 1e-3 && (kick[1] - (-300.0)).abs() < 1e-3 && jmp);
+
+        // `AICallback_Landing_GetTargetsFild` (`0x100bb0f0`).
+        let mk = |origin, neighbors: Vec<usize>, hurt, water| PatrolPoint {
+            origin,
+            neighbors,
+            has_trigger_hurt: hurt,
+            has_water: water,
+            env_point_count: 5,
+            ..Default::default()
+        };
+        let graph = vec![
+            mk([10.0, 0.0, -50.0], vec![], true, false),
+            mk([10.0, 0.0, -50.0], vec![0], false, false),
+        ];
+        assert_eq!(select_landing_waypoint(&graph, [0.0, 0.0, 0.0], [100.0, 0.0, -200.0], 800.0), Some([10.0, 0.0, -50.0]));
+
+        // `AICallback_Polish1A/1B/1C_Check` (`0x100bf560`..`0x100c0510`).
+        let mut path = vec![[0.0, 0.0, 0.0], [50.0, 0.0, 0.0], [100.0, 0.0, 0.0], [150.0, 0.0, 0.0]];
+        let removed = polish_nav_path_nodes(PolishProc::Polish1B, 4.0, &[], &mut path, 0, |_, _| true);
+        assert_eq!(removed, 2);
+        assert_eq!(path.len(), 2);
+
+        // `AICallback_Say_event_entry` (`0x100c42a0`) 5s / 3-burst throttle.
+        let bank = BotSayBank::parse_ini(b"KIC \"Nice shot!\"\r\nKIC \"Boom!\"\n");
+        assert_eq!(bank.kic, vec!["Nice shot!", "Boom!"]);
+        let mut last = -10.0;
+        let mut burst = 0;
+        assert!(bank.try_pick_kill_line(1.0, &mut last, &mut burst, 0.1).is_some());
+        assert!(bank.try_pick_kill_line(2.0, &mut last, &mut burst, 0.6).is_some());
+        assert!(bank.try_pick_kill_line(3.0, &mut last, &mut burst, 0.1).is_some());
+        assert!(bank.try_pick_kill_line(4.0, &mut last, &mut burst, 0.1).is_none());
+        assert!(bank.try_pick_kill_line(6.1, &mut last, &mut burst, 0.1).is_some());
+    }
+
+    #[test]
+    fn combat_weapons_profiles_and_waypoint_selectors_match_og() {
+        // `ScoreWeaponRangeEffectiveness` (`0x100bf0a0`).
+        assert!((score_weapon_range_effectiveness(4, 1500.0) - 1.0).abs() < 1e-5);
+        assert!((score_weapon_range_effectiveness(5, 500.0) - 1.0).abs() < 1e-5);
+        assert!((score_weapon_range_effectiveness(5, 1500.0) - 0.5).abs() < 1e-5);
+        assert!((score_weapon_range_effectiveness(7, 3500.0) - 0.5).abs() < 1e-5);
+        assert_eq!(score_weapon_range_effectiveness(2, 600.0), 0.0);
+
+        // `EvaluateBotFightingWeaponScores` (`0x100b9760`) & `BotSelectCombatWeapons_*`.
+        let mut owned = [true, true, false, false, true, false, false, true, false];
+        let ammo = [999, 100, 0, 0, 10, 0, 0, 60, 0];
+        let inp = CombatWeaponEvalInput {
+            persona: BotItemPersona::Lr300,
+            health: 100.0,
+            distance: 1200.0,
+            dz_bot_minus_enemy: 200.0,
+            visible: true,
+            active_weapon: 0,
+            owned_weapons: owned,
+            ammo,
+            skill: 5,
+            gravity: 800.0,
+            sonic_shot_size: 20,
+            pistol_hspread: 128,
+            pistol_vspread: 128,
+            shotgun_hspread: 512,
+            shotgun_vspread: 512,
+            max_lead_dist: 4000.0,
+        };
+        let res = evaluate_bot_combat_weapons_and_profiles(&inp);
+        assert_eq!(res.selected_profile, CombatSubMode::Duel);
+        assert_eq!(res.selected_weapon, 4); // Lr300 picks Rifle at 1200u high ground.
+
+        // Generic Elektra fix: chooses real weapon ID 7 instead of OG typo 6.
+        owned[4] = false;
+        owned[1] = false;
+        let gen_res = evaluate_bot_combat_weapons_and_profiles(&CombatWeaponEvalInput {
+            persona: BotItemPersona::Generic,
+            distance: 800.0,
+            owned_weapons: owned,
+            ..inp
+        });
+        assert_eq!(gen_res.selected_weapon, 7);
+
+        // `Fighting_Control_Think` (`0x100bbfc0` + per-bot).
+        assert!((fighting_control_think_enemy_score(BotItemPersona::Baster, 20.0, true, 100.0, false, 5)
+            - (80.0 + 100.0 + (400.0 - 0.25) + (95.0 - 100.0))).abs() < 1e-2);
+
+        // `FightingEvas/Pros/Duel_Check` (`0x100bc3d0`/`0x100bd240`/`0x100be3f0`).
+        assert!(check_combat_submode_valid(CombatSubMode::Pros, 200.0, 400.0, false, 15.0));
+        assert!(!check_combat_submode_valid(CombatSubMode::Duel, 200.0, 200.0, false, 3.0));
+        assert!(!check_combat_submode_valid(CombatSubMode::Evas, 200.0, 50.0, true, 0.0));
+
+        // Evas / Duel / Pros waypoint selectors.
+        let mk = |origin, neighbors: Vec<usize>, poi_type| PatrolPoint {
+            origin, neighbors, poi_type, env_point_count: 8, ..Default::default()
+        };
+        let graph = vec![
+            mk([0.0, 0.0, 0.0], vec![1, 2], 0),
+            mk([200.0, 0.0, 0.0], vec![0], 0),
+            mk([-200.0, 0.0, 0.0], vec![0], 0),
+        ];
+        assert_eq!(
+            select_fighting_evas_waypoint(BotItemPersona::Baster, &graph, [0.0; 3], false, [200.0, 0.0, 0.0], &[]),
+            Some([-200.0, 0.0, 0.0])
+        );
+        assert!(select_fighting_duel_waypoint(BotItemPersona::Ron, &graph, [0.0; 3], false, [200.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1).is_some());
+        assert!(select_fighting_pros_waypoint_for_persona(
+            BotItemPersona::Baster, &graph, [0.0; 3], false, [200.0, 0.0, 0.0], [-1.0, 0.0, 0.0], 1, &FightingProsParams::default()
+        ).is_some());
+    }
+
+    #[test]
+    fn enemy_state_predict_update_attack_and_item_event_match_og() {
+        assert_eq!(enemy_state_update_cadence(0), (2.5, 96.0));
+        assert_eq!(enemy_state_update_cadence(9), (0.2, 20.0));
+        assert!(!try_record_enemy_event_position(0, 0.90));
+        assert!(try_record_enemy_event_position(9, 0.50));
+        assert!(check_attack_awareness(32.0, -1.0));
+        assert!(check_attack_awareness(100.0, 0.1));
+        assert!(!check_attack_awareness(100.0, -0.5));
+        assert_eq!(nearest_items_fail_skip_prob(2, 5.0), 0.0);
+        assert!((nearest_items_fail_skip_prob(3, 10.0) - 0.6).abs() < 1e-4);
+        assert_eq!(nearest_items_fail_skip_prob(3, 25.0), 0.4);
+        assert!(find_item_event_new_item_fp(48, 0.0, 0.0, Some(4.0), true)
+            > find_item_event_new_item_fp(48, 0.0, 0.0, Some(4.0), false));
+        let graph = vec![
+            PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1, 2], ..Default::default() },
+            PatrolPoint { origin: [100.0, 0.0, 0.0], neighbors: vec![3], ..Default::default() },
+            PatrolPoint { origin: [-100.0, 0.0, 0.0], neighbors: vec![], ..Default::default() },
+            PatrolPoint { origin: [200.0, 0.0, 0.0], neighbors: vec![], ..Default::default() },
+        ];
+        assert_eq!(predict_enemy_position(&graph, [0.0; 3], [200.0, 0.0, 0.0], 1.2, 5, 2.5), [200.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn milestone4_rules_and_find_item_branches_match_og() {
+        // `R_*_BaseGetItem` respawn penalty
+        assert_eq!(base_get_item_respawn_penalty(0.0), 0.0);
+        assert_eq!(base_get_item_respawn_penalty(3.0), -800.0);
+        assert_eq!(base_get_item_respawn_penalty(6.0), -1500.0);
+
+        // `R_*_BaseGetItem` combat deltas (Generic subtype 4 is 0; per-bot subtype 4 active)
+        assert_eq!(base_get_item_combat_score_delta(BotItemPersona::Generic, 4, 30.0, 10, 0, 100.0, 80.0, 100.0, true), 0.0);
+        assert!((base_get_item_combat_score_delta(BotItemPersona::Baster, 4, 30.0, 10, 0, 100.0, 80.0, 100.0, true) - 80.0).abs() < 1e-3);
+        assert!((base_get_item_combat_score_delta(BotItemPersona::Mario, 4, 30.0, 10, 0x174, 100.0, 80.0, 100.0, true) - (-120.0)).abs() < 1e-3);
+        assert!((base_get_item_combat_score_delta(BotItemPersona::Ron, 4, 30.0, 10, 0x172, 100.0, 80.0, 100.0, true) - (-90.0)).abs() < 1e-3);
+        assert!((mario_base_get_item_dom_delta(0, 10, 20.0) - (-100.0)).abs() < 1e-3);
+
+        // Dropped item & CTF flag modifiers
+        let ow = [false; 9];
+        let ammo = [0; 9];
+        assert!((apply_dropped_item_goal_modifier(BotItemPersona::Gregor, 0x0e, true, false, &ow, &ammo, 100.0) - (-2800.0)).abs() < 1e-3);
+        assert!((apply_dropped_item_goal_modifier(BotItemPersona::Mario, 0x16, true, true, &ow, &ammo, 100.0) - 550.0).abs() < 1e-3);
+        assert_eq!(ctf_flag_item_goal_score(0x22, 1), 500.0);
+        assert_eq!(ctf_flag_item_goal_score(0x22, 2), 0.0);
+
+        // `R_*_TakeItem` walk & DOM deltas
+        assert_eq!(take_item_walk_score_delta(BotItemPersona::Generic, 50.0), -250.0);
+        assert_eq!(take_item_walk_score_delta(BotItemPersona::Baster, 50.0), -400.0);
+        assert!((take_item_dom_score_delta(BotItemPersona::Mario, 100.0, 0, 0, 100.0) - (-205.0)).abs() < 1e-3);
+        assert!((take_item_dom_score_delta(BotItemPersona::Lr300, 100.0, 0, 10, 20.0) - (-100.0)).abs() < 1e-3);
+
+        // `R_*_Fighting` Generic item scoring, walk delta, hysteresis, third-party
+        let mut g_ammo = [0; 9];
+        g_ammo[7] = 25;
+        assert!((fighting_item_score_delta_for_persona(BotItemPersona::Generic, 0x0b, 10.0, 7, &ow, false, &g_ammo) - 500.0).abs() < 1e-3);
+        assert!((fighting_item_score_delta_for_persona(BotItemPersona::Generic, 0x16, 10.0, 1, &ow, false, &g_ammo) - 250.0).abs() < 1e-3);
+        assert_eq!(fighting_walk_score_delta(BotItemPersona::Generic), -400.0);
+        assert!((fighting_skill_hysteresis_delta(BotItemPersona::Baster, 0.1, 5) - (-1422.0)).abs() < 1e-3);
+        assert_eq!(fighting_non_visible_candidate_penalty(false), -250.0);
+        assert_eq!(lr300_fighting_third_party_delta(100.0, 200.0, false), 100.0);
+        assert_eq!(lr300_fighting_third_party_delta(100.0, 200.0, true), -100.0);
+        assert_eq!(lr300_fighting_third_party_delta(600.0, 100.0, true), 400.0);
+
+        // `R_Mario_FightingEvas`, `fighting_submode_other_sentence_penalty`, `R_BaseOrgCtrl`, `FindItem_Think`
+        assert_eq!(mario_fighting_evas_hp_armor_penalty(60.0, 20), -120.0);
+        assert_eq!(fighting_submode_other_sentence_penalty(9), -1000.0);
+        assert_eq!(fighting_submode_other_sentence_penalty(6), 0.0);
+        assert_eq!(base_org_ctrl_breakaway_nav_flag_penalty(true, 0), -400.0);
+        assert_eq!(mario_find_item_respawn_arrival_boost(2.0, 1.5), (1.5 * 0.1, 1.5 * 3.0));
+        assert!((find_item_walk_sibling_score(0.25) - 300.0).abs() < 1e-3);
+        assert!((find_item_walk_sibling_score(2.0) - 36.0).abs() < 1e-3);
+    }
+
+    #[test]
+    fn milestone5_ctf_dom_and_assault_callbacks_match_og() {
+        // CTF
+        assert!((ctf_main_enemy_score_delta(3, true, true, 100.0, true, false) - (350.0 + 200.0 - 3450.0 + 450.0)).abs() < 1e-3);
+        assert_eq!(ctf_main_walk_score_delta(true, 1), -5000.0);
+        assert_eq!(ctf_main_walk_score_delta(true, 6), 0.0);
+        assert_eq!(ctf_carrier_enemy_score_delta(2, false, true, false), (0.0, true));
+        assert_eq!(ctf_carrier_enemy_score_delta(1, true, false, false), (100.0, false));
+        assert_eq!(ctf_carrier_walk_score_delta(3), 400.0);
+        assert_eq!(ctf_flag_return_enemy_score_delta(true), 800.0);
+        assert_eq!(ctf_base_defender_walk_score_delta(300.0), -2000.0);
+        assert!((ctf_main_event_dropped_flag_boost(0).1 - 8.0 * 8.0 * 0.07).abs() < 1e-4);
+
+        // DOM Commander state machine
+        let mut cmd = DomCommanderState::default();
+        let actors = [
+            DomActorSnapshot { id: 1, team: 1, alive: true, health: 100.0, armor: 50, has_usable_weapon: true },
+            DomActorSnapshot { id: 2, team: 1, alive: true, health: 100.0, armor: 50, has_usable_weapon: true },
+            DomActorSnapshot { id: 3, team: 1, alive: true, health: 100.0, armor: 50, has_usable_weapon: true },
+        ];
+        cmd.update_team(1, &actors, &[0, 1], 1);
+        assert_eq!(cmd.assignment(1, 1).role, DomRole::AttackEnemyPoints);
+        assert_eq!(cmd.assignment(1, 2).role, DomRole::OwnerDefender);
+        assert_eq!(cmd.assignment(1, 2).escort_owner, Some(1));
+        assert_eq!(cmd.assignment(1, 3).role, DomRole::PointsDefender);
+        assert_eq!(cmd.assignment(1, 3).defend_points, [Some(0), Some(1)]);
+        // Dead actor is demoted.
+        let dead_actors = [
+            DomActorSnapshot { id: 1, alive: false, ..actors[0] },
+            actors[1],
+            actors[2],
+        ];
+        cmd.update_team(1, &dead_actors, &[0, 1], 1);
+        assert_eq!(cmd.assignment(1, 1).role, DomRole::FreeWalker);
+        assert!(dom_attack_enemy_points_score(5, true, 0, false, true)
+            > dom_attack_enemy_points_score(5, false, 2, true, false));
+        assert!(dom_owner_defender_point_in_range([0.0; 3], [300.0, 0.0, 0.0]));
+        assert!(!dom_owner_defender_point_in_range([0.0; 3], [600.0, 0.0, 0.0]));
+
+        // Assault
+        assert_eq!(ass_main_walk_score_delta(true, 1), -5000.0);
+        assert!((ass_base_defender_enemy_score_delta(4, 1500.0, 1000.0, false, false, false, false) - (-200.0)).abs() < 1e-3);
+        assert!(ass_base_defender_should_return(1000.0, true, false));
+        assert!(!ass_base_defender_should_return(1000.0, true, true));
+        assert!(!ass_carrier_check_ready(10.0, 13.5));
+        assert!(ass_carrier_check_ready(10.0, 14.0));
     }
 }

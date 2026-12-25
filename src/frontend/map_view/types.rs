@@ -3356,6 +3356,12 @@ pub(super) struct BotItemState {
     /// `C_ItemState` ring buffer at `+0x70` (up to 8 failed/blocked positions).
     pub(super) bad_positions: Vec<[f32; 3]>,
     pub(super) bad_cursor: usize,
+    /// `C_ItemState` perceived respawn time (`slot 1`), last-seen time (`slot 2`), availability.
+    pub(super) perceived_respawn_time: f32,
+    pub(super) last_seen_time: f32,
+    pub(super) last_seen_available: bool,
+    /// `TakeItem_Think` (`0x100b7b80`) 7-slot recent waypoint ring buffer.
+    pub(super) recent_waypoints: [usize; 7],
 }
 
 impl BotItemState {
@@ -3389,6 +3395,70 @@ impl BotItemState {
 
 pub(super) fn item_state_key(origin: [f32; 3]) -> [i32; 3] {
     [origin[0].round() as i32, origin[1].round() as i32, origin[2].round() as i32]
+}
+
+/// Per-enemy belief state mirroring OG `C_EnemyState` (`0x100a4ba0`/`0x100a50e0`/`0x100a5210`).
+#[derive(Clone, Debug)]
+pub(super) struct BotEnemyState {
+    pub(super) last_seen_pos: [f32; 3],
+    pub(super) last_seen_time: f32,
+    pub(super) last_visible_time: f32,
+    pub(super) visible_now: bool,
+    pub(super) estimated_hp: f32,
+    pub(super) estimated_armor: i32,
+    pub(super) attacker_target: Option<Option<usize>>,
+    pub(super) attacker_expire_time: f32,
+}
+
+impl Default for BotEnemyState {
+    fn default() -> Self {
+        Self {
+            last_seen_pos: [0.0; 3],
+            last_seen_time: -100.0,
+            last_visible_time: -100.0,
+            visible_now: false,
+            estimated_hp: 100.0,
+            estimated_armor: 0,
+            attacker_target: None,
+            attacker_expire_time: 0.0,
+        }
+    }
+}
+
+/// Extra per-bot AI runtime state added to mirror remaining OG `ShineEng.dll` callbacks
+/// (`OriginControl`, `Landing`, `SlimPolish`, `Say`, `Combat`, `C_EnemyState`, `CTF`/`DOM`).
+#[derive(Clone, Debug, Default)]
+pub(super) struct BotAiRuntimeState {
+    /// `AICallback_OriginControl_Think` (`0x100baa90`) 0.3s anti-stuck watchdog.
+    pub(super) origin_ctrl_timer: f32,
+    pub(super) origin_ctrl_last_pos: [i32; 3],
+    pub(super) origin_ctrl_stationary_ticks: u32,
+    pub(super) origin_ctrl_stuck_ticks: u32,
+    /// `AICallback_S_Landing` (`0x100c5b50`) / `Landing_Check` (`0x100bafe0`).
+    pub(super) landing_active: bool,
+    pub(super) landing_target: Option<[f32; 3]>,
+    pub(super) landing_timeout: f32,
+    /// `AICallback_SlimPolish_Think` (`0x100c0a20`) 0.5s timer.
+    pub(super) slim_polish_timer: f32,
+    /// `AICallback_Say_Init` (`0x100c3e10`) / `Say_event_entry` (`0x100c42a0`).
+    pub(super) say_bank: crate::engine::bot_logic::BotSayBank,
+    pub(super) say_last_time: f32,
+    pub(super) say_burst_count: u32,
+    /// Spawn/reset timestamp for `enemy_unseen_time` in `R_*_BaseGetItem`.
+    pub(super) spawn_time: f32,
+    /// `OB_Fighting` -> `{Duel, Pros, Evas}` sub-objective state (`0x100b8f20`..`0x100be8f0`).
+    pub(super) combat_submode: Option<crate::engine::bot_logic::CombatSubMode>,
+    pub(super) combat_start_dist: f32,
+    pub(super) combat_submode_timer: f32,
+    pub(super) combat_evas_active: bool,
+    pub(super) combat_strafe_flip_timer: f32,
+    pub(super) combat_pros_staleness: f32,
+    /// `C_EnemyState` belief memory keyed by enemy ID (`None` = human player).
+    pub(super) enemy_states: std::collections::HashMap<Option<usize>, BotEnemyState>,
+    /// `CTF_Carrier_Check` (`0x10094650`) / `ASS_Carrier_Check` (`0x1009d3d0`) nav-stuck counter (`0..=20`).
+    pub(super) carrier_stuck_count: i32,
+    /// `C_EnemyState` timestamp for current pending `S_CheckAttack` turn target.
+    pub(super) last_attacker_alert_pos: Option<[f32; 3]>,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.
@@ -3483,6 +3553,7 @@ pub struct BotActor {
     /// (`konst`) or a `24u` arrival ring (`leonova`). `Some((None, rem))` marks arrival while
     /// advancing toward the enemy for the remainder of the hold.
     pub(super) fighting_pros_target: Option<(Option<[f32; 3]>, f32)>,
+    pub(super) ai: BotAiRuntimeState,
     pub(super) strafe_side: bool,
     pub(super) deviation: super::deviation::DeviationState,
     pub(super) teleport_cooldown: f32,
@@ -3537,6 +3608,7 @@ pub struct BotStepResult {
     pub surface_sounds: Vec<(&'static str, [f32; 3])>,
     pub bot_kills: Vec<(usize, usize, usize)>,
     pub bot_env_deaths: Vec<usize>,
+    pub bot_chat: Vec<(String, String)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

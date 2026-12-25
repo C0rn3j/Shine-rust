@@ -18,6 +18,13 @@ pub(super) struct DeviationState {
     prefer_left: bool,
 }
 
+impl DeviationState {
+    /// Reactive wake-up mirroring `GL/RL/OTHER_Deviation_EventEntry` (`0x100a8f20`/`0x100abfd0`/`0x100add90`).
+    pub(super) fn notify_threat_event(&mut self) {
+        self.remaining = self.remaining.min(0.05);
+    }
+}
+
 fn direction(x: f32, y: f32) -> Option<Dir> {
     let length = x.hypot(y);
     (length > 0.001).then(|| [x / length, y / length])
@@ -51,17 +58,30 @@ pub(super) struct Threat {
     path: [Point; STEPS + 1],
     end: f32,
     blast: Option<Point>,
+    vel0: Point,
+    age: f32,
 }
 
 impl LoadedMap {
     // Predict once per simulation tick, shared by every bot and candidate.
     // Rockets stop at first impact; grenades can settle before their fuse expires.
-    pub(super) fn predict_threats(&self, shots: &[Projectile]) -> Vec<Threat> {
+    pub(super) fn predict_threats(&self, shots: &[Projectile], now_sec: f32) -> Vec<Threat> {
         shots
             .iter()
             .filter(|p| matches!(p.weapon_idx, 3 | 5) && p.ttl > 0.0)
+            .filter(|p| {
+                let age = (now_sec - p.spawn_time).max(0.0);
+                // Unseen projectile expiry (`GL_Deviation_Think` / `RL_Deviation_Think`).
+                if p.weapon_idx == 5 {
+                    age < 10.0
+                } else {
+                    age < 3.1
+                }
+            })
             .map(|p| {
                 let grenade = p.weapon_idx == 3;
+                let age = (now_sec - p.spawn_time).max(0.0);
+                let vel0 = p.vel;
                 let mut path = [p.pos; STEPS + 1];
                 let mut pos = p.pos;
                 let mut vel = p.vel;
@@ -118,6 +138,8 @@ impl LoadedMap {
                     path,
                     end,
                     blast,
+                    vel0,
+                    age,
                 }
             })
             .collect()
@@ -205,6 +227,9 @@ impl LoadedMap {
             && let Some((dir, jump)) = self.projectile_dodge(bot, shots, wish)
         {
             bot.deviation.held = Some(dir);
+            // `GL/RL_Deviation_Think`: invalidate stale nav path on dodge override.
+            bot.active_nav_path.clear();
+            bot.nav_path_cursor = 0;
             if jump {
                 let speed = self.movement.player_speed.min(self.movement.max_speed);
                 bot.velocity = [dir[0] * speed, dir[1] * speed, 0.0];
@@ -212,6 +237,14 @@ impl LoadedMap {
             return Some((dir, jump));
         }
         if danger <= 0.0 || !bot.on_ground {
+            return None;
+        }
+        // `OTHER_Deviation_Think` (`0x100ac8a0`): suppress non-projectile dodge when
+        // close (`<= 256u`) to the bot's active pickup item (`0.2s` sleep).
+        if let Some(item_pos) = bot.active_pickup_target
+            && distance(item_pos, bot.feet) <= 256.0
+        {
+            bot.deviation.remaining = 0.2;
             return None;
         }
         let profile = &bot.ideal_profile;
@@ -369,6 +402,23 @@ impl LoadedMap {
         let threats: Vec<_> = threats
             .iter()
             .filter(|shot| {
+                // Unseen rocket moving away (`dot > 0.1 && dist > 256`) or idle (`age >= 5.0` settled).
+                if !shot.grenade {
+                    let dx = shot.path[0][0] - eye[0];
+                    let dy = shot.path[0][1] - eye[1];
+                    let dz = shot.path[0][2] - eye[2];
+                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
+                    let vl = len3(shot.vel0);
+                    if vl > 1e-3 && d > 256.0 {
+                        let dot = (dx * shot.vel0[0] + dy * shot.vel0[1] + dz * shot.vel0[2]) / (d * vl);
+                        if dot > 0.1 {
+                            return false;
+                        }
+                    }
+                    if shot.age >= 5.0 && vl < 1.0 {
+                        return false;
+                    }
+                }
                 // Cull only trajectories outside the entire possible movement
                 // envelope. A fast rocket can start well beyond 512 units.
                 let reach = 200.0 + speed * shot.end.min(STEPS as f32 * TICK);
@@ -463,12 +513,16 @@ mod tests {
             end: 1.0,
             blast: None,
             path: from_fn(|i| [500.0 - 100.0 * i as f32, 0.0, 40.0]),
+            vel0: [-1000.0, 0.0, 0.0],
+            age: 0.0,
         };
         let grenade = Threat {
             grenade: true,
             end: 1.0,
             blast: Some([0.0, 120.0, 40.0]),
             path: [[0.0, 120.0, 40.0]; STEPS + 1],
+            vel0: [0.0; 3],
+            age: 0.0,
         };
         let shots = [&grenade, &rocket];
         let risk = |v| exposure(&shots, [0.0; 3], v, 800.0);
@@ -504,7 +558,7 @@ mod tests {
             next_trail_time: 0.0,
             owner_bot: None,
         };
-        let predict = |p: &Projectile| map.predict_threats(std::slice::from_ref(p));
+        let predict = |p: &Projectile| map.predict_threats(std::slice::from_ref(p), 0.0);
         let rocket = predict(&shot);
         assert!(rocket[0].end < 0.2 && rocket[0].blast.is_some());
         shot.weapon_idx = 6;

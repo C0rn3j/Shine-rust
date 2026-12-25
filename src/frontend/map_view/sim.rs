@@ -801,6 +801,13 @@ impl LoadedMap {
             if texture_id != 0 && !self.owned_textures.contains(&texture_id) { self.owned_textures.push(texture_id); }
             self.bot_models.push(Some(loaded_model));
             let ideal_profile = crate::engine::bot_logic::BotIdealProfile::from_entities(&logic);
+            let ini_name = format!("{logic_stem}.ini");
+            let say_bank = layers.roots.iter()
+                .find_map(|root| find_relative_file_ci(root, &["Scripts", &ini_name]))
+                .and_then(|p| std::fs::read(p).ok())
+                .map(|bytes| crate::engine::bot_logic::BotSayBank::parse_ini(&bytes))
+                .unwrap_or_default();
+            let spawn_time = self.rotator_time;
             let bname = String::from_utf8_lossy(entry.option(b"n").unwrap_or(&entry.logic));
             let blogic = String::from_utf8_lossy(&entry.logic);
             let bteam = entry.option(b"t").and_then(|v| std::str::from_utf8(v).ok()).unwrap_or("0");
@@ -837,6 +844,7 @@ impl LoadedMap {
                 combat_target: None,
                 combat_target_elapsed: 2.0,
                 fighting_pros_target: None,
+                ai: BotAiRuntimeState { say_bank, spawn_time, ..Default::default() },
                 strafe_side: (index & 1) != 0, deviation: Default::default(),
                 teleport_cooldown: 0.0, jumppad_cooldown: 0.0, hurt_cooldown: 0.0,
                 respawn_button_state: 0,
@@ -1413,11 +1421,14 @@ impl LoadedMap {
 /// returning the first-hop waypoint origin (or `target_point` when already at
 /// the destination node or when no path exists).
 ///
-/// Pathfinding backend selector (`SHINE_AI_PATHING=og|dijkstra`).
-/// Defaults to `OgRecursive` (exact OG `SearchWaypointPathRecursive` `0x100d1f10`,
-/// because `g_nUseReachableTargetListSearch` `0x1017d250` is `0` with 0 write xrefs in `ShineEng.dll`).
+/// Pathfinding backend selector (`SHINE_AI_PATHING=og|fasttrace|dfs|dijkstra`).
+/// Defaults to `OgFastTrace` (exact OG `FindReachableWaypointsForTargetList` `0x100de0d0` ->
+/// `SearchReachableWaypointGraph` `0x1010d5e0` + `ReconstructReachableWaypointPath` `0x1010e1a0`,
+/// because `g_cvar_ai_fasttrace` `0x1017d240` has default `string_value = "1"`, parsed to `1`
+/// by `ConsoleVariableRegister`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum NavPathMode {
+    OgFastTrace,
     OgRecursive,
     ReverseDijkstra,
 }
@@ -1432,9 +1443,208 @@ impl NavPathMode {
             {
                 NavPathMode::ReverseDijkstra
             }
+            Some(s) if s.eq_ignore_ascii_case("fasttrace") => NavPathMode::OgFastTrace,
             _ => NavPathMode::OgRecursive,
         })
     }
+}
+
+/// Static 256-entry fast-rand float table extracted verbatim from `Bin/ShineEng.dll`
+/// (`g_aFastRandTable256` at `0x1019a3e0`). Used by `SearchReachableWaypointGraph` (`0x1010d5e0`)
+/// to rotate primary neighbor iteration order without calling MSVCRT `rand()`.
+pub(crate) const OG_FAST_RAND_TABLE_256: [f32; 256] = [
+    0.6406000256538391, 0.4375, 0.9218999743461609, 0.28519999980926514, 0.19920000433921814, 0.7343999743461609, 0.6952999830245972, 0.7773000001907349,
+    0.08590000122785568, 0.07810000330209732, 0.34380000829696655, 0.7226999998092651, 0.8711000084877014, 0.9375, 0.12890000641345978, 0.42969998717308044,
+    0.9648000001907349, 0.25, 0.12110000103712082, 0.6288999915122986, 0.16410000622272491, 0.6015999913215637, 0.7148000001907349, 0.625,
+    0.8672000169754028, 0.26170000433921814, 0.6172000169754028, 0.24220000207424164, 0.11720000207424164, 0.6758000254631042, 0.23829999566078186, 0.125,
+    0.9452999830245972, 0.0038999998942017555, 0.7695000171661377, 0.7461000084877014, 0.4336000084877014, 0.1875, 0.7734000086784363, 0.4219000041484833,
+    0.8086000084877014, 0.3984000086784363, 0.9336000084877014, 0.5898000001907349, 0.7031000256538391, 0.44530001282691956, 0.16019999980926514, 0.8163999915122986,
+    0.3944999873638153, 0.25780001282691956, 0.9491999745368958, 0.7383000254631042, 0.49219998717308044, 0.36329999566078186, 0.03909999877214432, 0.4805000126361847,
+    0.8866999745368958, 0.019500000402331352, 0.17190000414848328, 0.5625, 0.41019999980926514, 0.8633000254631042, 0.1679999977350235, 0.1445000022649765,
+    0.10159999877214432, 0.5234000086784363, 0.7577999830245972, 0.5038999915122986, 0.6366999745368958, 0.9883000254631042, 0.5116999745368958, 0.09769999980926514,
+    0.4180000126361847, 0.6718999743461609, 0.8241999745368958, 0.48829999566078186, 0.7813000082969666, 0.40630000829696655, 0.8202999830245972, 0.2304999977350235,
+    0.8984000086784363, 0.3163999915122986, 0.8554999828338623, 0.21089999377727509, 0.0430000014603138, 0.8008000254631042, 0.6679999828338623, 0.4530999958515167,
+    0.36719998717308044, 0.5, 0.7890999913215637, 0.21480000019073486, 0.5663999915122986, 0.007799999788403511, 0.3594000041484833, 0.023399999365210533,
+    0.19140000641345978, 0.9765999913215637, 0.5429999828338623, 0.1054999977350235, 0.3086000084877014, 0.6327999830245972, 0.9804999828338623, 0.17970000207424164,
+    0.6211000084877014, 0.3788999915122986, 0.07419999688863754, 0.30079999566078186, 0.4844000041484833, 0.2734000086784363, 0.7968999743461609, 0.0820000022649765,
+    0.8047000169754028, 0.8788999915122986, 0.027300000190734863, 0.5390999913215637, 0.27730000019073486, 0.5508000254631042, 0.08980000019073486, 0.7304999828338623,
+    0.46880000829696655, 0.2930000126361847, 0.44920000433921814, 0.6054999828338623, 0.04690000042319298, 0.6640999913215637, 0.6563000082969666, 0.0,
+    0.34769999980926514, 0.6133000254631042, 0.875, 0.6991999745368958, 0.9179999828338623, 0.3359000086784363, 0.3515999913215637, 0.4140999913215637,
+    0.5313000082969666, 0.6484000086784363, 0.5702999830245972, 0.5547000169754028, 0.6797000169754028, 0.375, 0.2655999958515167, 0.9609000086784363,
+    0.9297000169754028, 0.40230000019073486, 0.33980000019073486, 0.8593999743461609, 0.5781000256538391, 0.8438000082969666, 0.3905999958515167, 0.5351999998092651,
+    0.2070000022649765, 0.24609999358654022, 0.18359999358654022, 0.46480000019073486, 0.4413999915122986, 0.6601999998092651, 0.8906000256538391, 0.06639999896287918,
+    0.15230000019073486, 0.15629999339580536, 0.30469998717308044, 0.7616999745368958, 0.07029999792575836, 0.38670000433921814, 0.6875, 0.7929999828338623,
+    0.3319999873638153, 0.5195000171661377, 0.2694999873638153, 0.8281000256538391, 0.3711000084877014, 0.14839999377727509, 0.7109000086784363, 0.5586000084877014,
+    0.4961000084877014, 0.47269999980926514, 0.5077999830245972, 0.23440000414848328, 0.2969000041484833, 0.7538999915122986, 0.19529999792575836, 0.5273000001907349,
+    0.6523000001907349, 0.7851999998092651, 0.09380000084638596, 0.38280001282691956, 0.9023000001907349, 0.0625, 0.32420000433921814, 0.5976999998092651,
+    0.13279999792575836, 0.05469999834895134, 0.3555000126361847, 0.5820000171661377, 0.6836000084877014, 0.28130000829696655, 0.9258000254631042, 0.4765999913215637,
+    0.011699999682605267, 0.031300000846385956, 0.32030001282691956, 0.11330000311136246, 0.7188000082969666, 0.3125, 0.5938000082969666, 0.7422000169754028,
+    0.4569999873638153, 0.9688000082969666, 0.42579999566078186, 0.10939999669790268, 0.17579999566078186, 0.6093999743461609, 0.20309999585151672, 0.14059999585151672,
+    0.4609000086784363, 0.8827999830245972, 0.2890999913215637, 0.8515999913215637, 0.5156000256538391, 0.6445000171661377, 0.9726999998092651, 0.75,
+    0.9413999915122986, 0.9922000169754028, 0.7656000256538391, 0.13670000433921814, 0.7070000171661377, 0.8476999998092651, 0.2538999915122986, 0.3280999958515167,
+    0.7265999913215637, 0.03519999980926514, 0.015599999576807022, 0.21879999339580536, 0.22660000622272491, 0.05079999938607216, 0.8945000171661377, 0.9101999998092651,
+    0.9063000082969666, 0.8359000086784363, 0.9531000256538391, 0.8125, 0.9570000171661377, 0.9961000084877014, 0.9843999743461609, 0.6913999915122986,
+    0.9140999913215637, 0.5468999743461609, 0.05860000103712082, 0.8398000001907349, 0.8320000171661377, 0.5741999745368958, 0.22269999980926514, 0.5859000086784363,
+];
+
+/// Port of OG `ShineEng.dll` `FindReachableWaypointsForTargetList` (`0x100de0d0`) ->
+/// `SearchReachableWaypointGraph` (`0x1010d5e0`) + `ReconstructReachableWaypointPath` (`0x1010e1a0`).
+///
+/// Active by default in OG because `g_cvar_ai_fasttrace` (`0x1017d240`) registers with
+/// `string_value = "1"`. Performs a two-frontier BFS (`depth < 62`, frontier cap `300`)
+/// rotating primary neighbors via `g_aFastRandTable256` (`0x1019a3e0`) and enforcing the
+/// exact `trigger_hurt` transition rule at `0x1010d8ea..0x1010d91b`.
+pub(crate) fn compute_og_fasttrace_path_steps(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+    fast_rand_idx: &mut u8,
+) -> Vec<RecursivePathStep> {
+    if graph.is_empty() {
+        return vec![RecursivePathStep::Destination(target_point)];
+    }
+    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+    };
+    let start_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start).total_cmp(&dist_sq(b.origin, start)))
+        .map(|(i, _)| i)
+        .unwrap();
+    let goal_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+        })
+        .map(|(i, _)| i)
+        .unwrap();
+    if start_idx == goal_idx {
+        return vec![RecursivePathStep::Destination(target_point)];
+    }
+
+    let run_bfs = |from_idx: usize, fr_idx: &mut u8| -> Vec<usize> {
+        let n = graph.len();
+        let mut visited = vec![false; n];
+        let mut pred: Vec<Option<usize>> = vec![None; n];
+        visited[from_idx] = true;
+        let mut leaving_hurt = graph[from_idx].has_trigger_hurt;
+        let mut current = vec![from_idx];
+        let mut next = Vec::with_capacity(300);
+
+        for _depth in 0..62 {
+            next.clear();
+            let mut reached_safe = false;
+            for &u in &current {
+                let neis = &graph[u].neighbors;
+                let deg = neis.len();
+                if deg == 0 {
+                    continue;
+                }
+                let u_hurt = graph[u].has_trigger_hurt;
+                // Exact OG `1010d5e0.c:103-105`: increment `g_byFastRandIndex` before indexing.
+                *fr_idx = fr_idx.wrapping_add(1);
+                let rot = (OG_FAST_RAND_TABLE_256[*fr_idx as usize] * deg as f32) as usize % deg;
+                for k in 0..deg {
+                    let v = neis[(rot + k) % deg];
+                    if v >= n || visited[v] {
+                        continue;
+                    }
+                    let v_hurt = graph[v].has_trigger_hurt;
+                    // Exact `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule.
+                    if u_hurt {
+                        if !leaving_hurt {
+                            if v_hurt {
+                                continue;
+                            }
+                        } else if !v_hurt {
+                            reached_safe = true;
+                        }
+                    } else if leaving_hurt && !v_hurt {
+                        reached_safe = true;
+                    }
+                    visited[v] = true;
+                    pred[v] = Some(u);
+                    if v == goal_idx {
+                        let mut path = Vec::new();
+                        let mut c = Some(v);
+                        while let Some(node) = c {
+                            path.push(node);
+                            if path.len() >= 64 {
+                                break;
+                            }
+                            c = pred[node];
+                        }
+                        path.reverse();
+                        return path;
+                    }
+                    if next.len() < 300 {
+                        next.push(v);
+                    }
+                }
+            }
+            if reached_safe {
+                leaving_hurt = false;
+            }
+            if next.is_empty() {
+                break;
+            }
+            std::mem::swap(&mut current, &mut next);
+        }
+        Vec::new()
+    };
+
+    let mut best_path = run_bfs(start_idx, fast_rand_idx);
+    let mut used_fallback = false;
+    // OG `FindBotPathToTargetList` (`0x100dbe50`): when primary search fails, score nearby
+    // candidate start nodes (10-hop BFS from goal adds bonus without excluding farther nodes).
+    if best_path.is_empty() {
+        for fb_idx in
+            select_og_fallback_start_nodes(graph, start, goal_idx, start_idx, 320.0, 96.0, false)
+        {
+            if fb_idx == goal_idx {
+                return vec![
+                    RecursivePathStep::RefPoint(fb_idx),
+                    RecursivePathStep::Destination(target_point),
+                ];
+            }
+            let fb_path = run_bfs(fb_idx, fast_rand_idx);
+            if !fb_path.is_empty() {
+                best_path = fb_path;
+                used_fallback = true;
+                break;
+            }
+        }
+    }
+
+    if best_path.is_empty() {
+        return Vec::new();
+    }
+    let skip_first = usize::from(!used_fallback);
+    let mut out: Vec<RecursivePathStep> = best_path
+        .into_iter()
+        .skip(skip_first)
+        .take(63)
+        .map(RecursivePathStep::RefPoint)
+        .collect();
+    out.push(RecursivePathStep::Destination(target_point));
+    out
+}
+
+pub(crate) fn compute_og_fasttrace_path(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    start: [f32; 3],
+    target_point: [f32; 3],
+    fast_rand_idx: &mut u8,
+) -> Vec<[f32; 3]> {
+    compute_og_fasttrace_path_steps(graph, start, target_point, fast_rand_idx)
+        .into_iter()
+        .map(|step| match step {
+            RecursivePathStep::RefPoint(index) => graph[index].origin,
+            RecursivePathStep::Destination(position) => position,
+        })
+        .collect()
 }
 
 /// Exact port of OG `ShineEng.dll` `SearchWaypointPathRecursive` (`0x100d1f10`) +

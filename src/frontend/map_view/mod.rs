@@ -68,8 +68,11 @@ pub struct LoadedMap {
     pub dom_points: Vec<DominationPoint>,
     pub dom_scores: [i32; 2],
     dom_clock: DominationClock,
+    dom_commander: crate::engine::bot_logic::DomCommanderState,
     bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     bot_refpoint_clusters: Vec<crate::engine::bot_logic::RefPointCluster>,
+    /// Persistent `g_byFastRandIndex` (`0x1046cc40`) index for `SearchReachableWaypointGraph`.
+    fast_rand_idx: u8,
     pub surface_count: usize,
     pub triangle_count: usize,
     pub jumppads: Vec<JumpPadTrigger>,

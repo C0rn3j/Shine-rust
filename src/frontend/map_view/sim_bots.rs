@@ -1,7 +1,7 @@
 //! Bot AI weapon cooldowns, aim spread, triggers, and per-tick stepping.
 
 use super::sim::{
-    NavPathMode, compute_og_recursive_path,
+    NavPathMode, compute_og_fasttrace_path, compute_og_recursive_path,
     compute_reverse_dijkstra_path,
 };
 use super::types::*;
@@ -173,9 +173,19 @@ pub(super) fn predict_bot_projectile_aim(
     } else {
         (target_vel[0], target_vel[1], target_vel[2] - gravity * t * 0.5)
     };
+    // Lateral perpendicular jitter matching `PredictBotProjectileTargetPos` (`0x100af1b0`):
+    // `(on_ground ? max_speed : max_air_speed) * t * (rand01 - 0.5) * 0.1` along `(vy, -vx) / |v_xy|`.
+    let v_xy = vx.hypot(vy);
+    let (lat_x, lat_y) = if v_xy > 1e-3 {
+        let max_spd = if target_on_ground { 320.0 } else { 320.0 };
+        let lat = max_spd * t * (lcg_unit_f32(&mut rng) - 0.5) * 0.1;
+        (lat * (vy / v_xy), lat * (-vx / v_xy))
+    } else {
+        (0.0, 0.0)
+    };
     let pred = [
-        target_eye[0] + vx * t - start[0],
-        target_eye[1] + vy * t - start[1],
+        target_eye[0] + vx * t + lat_x - start[0],
+        target_eye[1] + vy * t + lat_y - start[1],
         target_eye[2] + vz * t + z_bias - start[2],
     ];
     let len = len3(pred).max(1e-6);
@@ -639,6 +649,7 @@ impl LoadedMap {
         let team_of = |bot: &BotActor| bot.roster.option(b"t").map(|v| v.to_vec());
         let mut snapshot: Vec<_> = bots.iter().map(|b| (b.feet, b.health > 0, team_of(b))).collect();
         let snapshot_vel: Vec<_> = bots.iter().map(|b| (b.velocity, b.on_ground)).collect();
+        let snapshot_yaw: Vec<_> = bots.iter().map(|b| b.yaw).collect();
         let snapshot_combat: Vec<_> = bots.iter().map(|b| (b.health, b.combat_target, b.frags)).collect();
         let snapshot_weapons: Vec<_> = bots.iter().map(|b| (b.active_weapon, b.owned_weapons, b.ammo)).collect();
         let lift_ground_vel = |feet: [f32; 3]| -> [f32; 3] {
@@ -695,6 +706,47 @@ impl LoadedMap {
                 deaths: 0,
             });
         }
+        // OG `AICallback_DOM_Commander_Think` (`0x100983e0`) stateful team role machine.
+        if team_game && !self.dom_points.is_empty() {
+            for team_num in [1u8, 2u8] {
+                let team_bytes = if team_num == 1 { b"1" } else { b"2" };
+                let mut dom_actors = Vec::new();
+                if team_num == 1 && !player_notarget && player_feet.iter().all(|v| v.is_finite() && v.abs() < 4000.0) {
+                    dom_actors.push(crate::engine::bot_logic::DomActorSnapshot {
+                        id: 0,
+                        team: 1,
+                        alive: player_health > 0.0,
+                        health: player_health,
+                        armor: 0,
+                        has_usable_weapon: true,
+                    });
+                }
+                for (i, b) in bots.iter().enumerate() {
+                    if snapshot[i].2.as_deref() == Some(&team_bytes[..]) {
+                        let usable = (1..b.owned_weapons.len()).any(|w| {
+                            b.owned_weapons[w] && if w == 8 { b.ammo[6] > 0 } else { b.ammo[w] > 0 }
+                        });
+                        dom_actors.push(crate::engine::bot_logic::DomActorSnapshot {
+                            id: i + 1,
+                            team: team_num,
+                            alive: b.health > 0,
+                            health: b.health as f32,
+                            armor: b.armor,
+                            has_usable_weapon: usable,
+                        });
+                    }
+                }
+                let owned_pts: Vec<usize> = self
+                    .dom_points
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, p)| p.owner_team == team_num)
+                    .map(|(i, _)| i)
+                    .collect();
+                let unowned_pts = self.dom_points.len().saturating_sub(owned_pts.len());
+                self.dom_commander.update_team(team_num, &dom_actors, &owned_pts, unowned_pts);
+            }
+        }
         let mut bot_damage = Vec::new();
         let mut breakable_damage = Vec::new();
         let mut button_damage = Vec::new();
@@ -710,6 +762,7 @@ impl LoadedMap {
         let mut pending_corpses = Vec::new();
         let mut bot_kills = Vec::new();
         let mut bot_env_deaths = Vec::new();
+        let mut bot_chat: Vec<(String, String)> = Vec::new();
         // Shared helper for bot rocket jumping (`CheckBotCanRocketJump` `0x100e1a30`)
         // when navigating toward a waypoint significantly above the bot.
         let maybe_rocket_jump = |bot: &mut BotActor,
@@ -953,42 +1006,28 @@ impl LoadedMap {
                 if team_game && own_team.is_some() && own_team == team.as_deref() { continue; }
                 candidates.push((Some(other), *feet));
             }
-            // Compute DOM escort/role flags (`DOM_OWNER_DEFENDER_Think` `0x1009a580`,
-            // `DOM_Commander_Think` `0x100983e0`) early so combat & item scoring agree.
-            let dom_alive_teammates = if team_game && !self.dom_points.is_empty() {
-                snapshot
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, (_, alive, team))| *i != index && *alive && team.as_deref() == own_team)
-                    .count()
-            } else {
-                0
-            };
-            let dom_escort_owner: Option<usize> = if team_game && !self.dom_points.is_empty() {
-                let teammates: Vec<usize> = snapshot
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, (_, alive, team))| *i != index && *alive && team.as_deref() == own_team)
-                    .map(|(i, _)| i)
-                    .collect();
-                if teammates.len() >= 2 && (index % 3 == 2) {
-                    teammates.first().copied()
-                } else {
-                    None
-                }
+            // Compute DOM escort/role flags from stateful `DOM_Commander_Think` (`0x100983e0`).
+            let bot_dom_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
+            let dom_assignment = if team_game && !self.dom_points.is_empty() {
+                Some(self.dom_commander.assignment(bot_dom_team, index + 1))
             } else {
                 None
             };
-            let dom_is_points_defender = team_game
-                && !self.dom_points.is_empty()
-                && dom_alive_teammates >= 1
-                && dom_escort_owner.is_none()
-                && (index % 3 == 1);
-            let dom_is_other_attacker = team_game
-                && !self.dom_points.is_empty()
-                && dom_alive_teammates >= 1
-                && dom_escort_owner.is_none()
-                && !dom_is_points_defender;
+            let dom_escort_owner: Option<usize> = dom_assignment
+                .filter(|a| a.role == crate::engine::bot_logic::DomRole::OwnerDefender)
+                .and_then(|a| a.escort_owner)
+                .and_then(|id| if id == 0 { None } else { Some(id - 1) });
+            let dom_escort_owner_id: Option<usize> = dom_assignment
+                .filter(|a| a.role == crate::engine::bot_logic::DomRole::OwnerDefender)
+                .and_then(|a| a.escort_owner);
+            let dom_is_points_defender = dom_assignment
+                .is_some_and(|a| a.role == crate::engine::bot_logic::DomRole::PointsDefender);
+            let dom_is_other_attacker = dom_assignment
+                .is_some_and(|a| a.role == crate::engine::bot_logic::DomRole::OtherAttacker);
+            let dom_is_attack_enemy_points = dom_assignment
+                .is_some_and(|a| a.role == crate::engine::bot_logic::DomRole::AttackEnemyPoints);
+            let dom_defend_points = dom_assignment
+                .map_or([None, None], |a| a.defend_points);
             let bot_landing_active = !bot.on_ground && bot.water_level == 0 && bot.velocity[2] < -100.0;
             let bot_ctf_role_info = ctf.and_then(|ctf| {
                 let team = match own_team {
@@ -1059,6 +1098,55 @@ impl LoadedMap {
                     Some((id, delta, dist))
                 })
                 .collect();
+            // Update `C_EnemyState` (`0x100a4ba0`/`0x100a50e0`) belief memory.
+            let now_es = self.last_time.get();
+            for st in bot.ai.enemy_states.values_mut() {
+                st.visible_now = false;
+                if now_es >= st.attacker_expire_time {
+                    st.attacker_target = None;
+                }
+            }
+            for &(eid, edelta, _edist) in &visible_enemies {
+                let epos = [start[0] + edelta[0], start[1] + edelta[1], start[2] + edelta[2]];
+                let (ehp, e_tgt) = match eid {
+                    Some(oidx) => (snapshot_combat[oidx].0 as f32, snapshot_combat[oidx].1),
+                    None => (player_health, None),
+                };
+                let st = bot.ai.enemy_states.entry(eid).or_default();
+                st.last_seen_pos = epos;
+                st.last_seen_time = now_es;
+                st.last_visible_time = now_es;
+                st.visible_now = true;
+                st.estimated_hp = ehp.max(2.0);
+                if let Some(et) = e_tgt {
+                    st.attacker_target = Some(et);
+                    st.attacker_expire_time = now_es + 5.0;
+                }
+            }
+            // `S_CheckAttack` (`0x100c56c0`): turn toward an out-of-LOS attacker when within skill threshold.
+            if visible_enemies.is_empty() {
+                let (sy, cy) = bot.yaw.to_radians().sin_cos();
+                for (oidx, (ofeet, oalive, oteam)) in snapshot.iter().enumerate() {
+                    if oidx == index || !*oalive || (team_game && oteam.as_deref() == own_team) {
+                        continue;
+                    }
+                    if snapshot_combat[oidx].1 == Some(Some(index)) {
+                        let dx = ofeet[0] - bot.feet[0];
+                        let dy = ofeet[1] - bot.feet[1];
+                        let dist = dx.hypot(dy);
+                        let dot = if dist > 1e-3 { (dx * cy + dy * sy) / dist } else { 1.0 };
+                        if crate::engine::bot_logic::check_attack_awareness(dist, dot) {
+                            bot.ai.last_attacker_alert_pos = Some(*ofeet);
+                            let st = bot.ai.enemy_states.entry(Some(oidx)).or_default();
+                            st.last_seen_pos = *ofeet;
+                            st.last_seen_time = now_es;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                bot.ai.last_attacker_alert_pos = None;
+            }
             // Exact OG `AICallback_R_Fighting` (`0x100c26d0`) target-switch hysteresis:
             // +300 for sticking with current target, -(2.0 - t) * 2600 anti-switch penalty
             // for 2.0s after switching, 1.5x dist^2 ratio, and human-player weighting.
@@ -1135,6 +1223,47 @@ impl LoadedMap {
                                     curr_pwr, cand_pwr, d_ratio,
                                 );
                             }
+                            let skill_d3 = bot
+                                .roster
+                                .option(b"s")
+                                .and_then(|v| std::str::from_utf8(v).ok())
+                                .and_then(|v| v.parse::<u8>().ok())
+                                .or(bot.ideal_profile.base_skill_override)
+                                .unwrap_or(5)
+                                .min(9);
+                            s += crate::engine::bot_logic::fighting_skill_hysteresis_delta(
+                                bot.ideal_profile.fighting_proc,
+                                bot.combat_target_elapsed,
+                                skill_d3,
+                            );
+                            if let (Some(curr_st), Some(cand_st)) = (
+                                bot.ai.enemy_states.get(&curr_id),
+                                bot.ai.enemy_states.get(&cand.0),
+                            ) {
+                                s += crate::engine::bot_logic::fighting_eff_hp_delta(
+                                    curr_st.estimated_hp,
+                                    cand_st.estimated_hp,
+                                );
+                                s += crate::engine::bot_logic::fighting_non_visible_candidate_penalty(
+                                    cand_st.visible_now,
+                                );
+                                if bot.ideal_profile.fighting_proc == crate::engine::bot_logic::BotItemPersona::Lr300
+                                    && let Some(cand_idx) = cand.0
+                                    && let Some(Some(tidx)) = snapshot_combat[cand_idx].1
+                                    && tidx != index
+                                {
+                                    let cand_pos = snapshot[cand_idx].0;
+                                    let tgt_pos = snapshot[tidx].0;
+                                    let d_cand_tgt = (cand_pos[0] - tgt_pos[0])
+                                        .hypot(cand_pos[1] - tgt_pos[1])
+                                        .hypot(cand_pos[2] - tgt_pos[2]);
+                                    s += crate::engine::bot_logic::lr300_fighting_third_party_delta(
+                                        cand.2,
+                                        d_cand_tgt,
+                                        false,
+                                    );
+                                }
+                            }
                             let airborne_with_main_obj = !bot.on_ground
                                 && bot.water_level == 0
                                 && (bot.combat_target.is_some()
@@ -1191,42 +1320,102 @@ impl LoadedMap {
                         }
                         if let (Some(ctf_ref), Some((team, role, own_stand))) = (ctf, bot_ctf_role_info) {
                             let enemy_pos = [start[0] + cand.1[0], start[1] + cand.1[1], start[2] + cand.1[2]];
+                            let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
+                            let d_enemy_stand = (enemy_pos[0] - own_stand[0])
+                                .hypot(enemy_pos[1] - own_stand[1])
+                                .hypot(enemy_pos[2] - own_stand[2]);
+                            let (same_c, adj_c) = match (
+                                nearest_cluster_for_pos(enemy_pos),
+                                nearest_cluster_for_pos(own_stand),
+                            ) {
+                                (Some(ec), Some(sc)) if ec == sc => (true, false),
+                                (Some(ec), Some(sc)) => (
+                                    false,
+                                    self.bot_refpoint_clusters[sc].neighbor_clusters.contains(&ec),
+                                ),
+                                _ => (false, false),
+                            };
+                            let enemy_carries_own = matches!(
+                                ctf_ref.flags[team.index()],
+                                crate::engine::ctf::FlagState::Carried { actor: id, .. }
+                                    if cand.0.is_some_and(|oidx| id == oidx + 1)
+                            );
+                            let bot_carries_enemy = matches!(
+                                ctf_ref.flags[enemy_idx],
+                                crate::engine::ctf::FlagState::Carried { actor: id, .. }
+                                    if id == index + 1
+                            );
+                            if ctf_ref.assault {
+                                let flag_pos = ctf_ref.position(team);
+                                let d_enemy_flag = (enemy_pos[0] - flag_pos[0])
+                                    .hypot(enemy_pos[1] - flag_pos[1])
+                                    .hypot(enemy_pos[2] - flag_pos[2]);
+                                s += crate::engine::bot_logic::ass_main_enemy_score_delta(
+                                    1,
+                                    bot_carries_enemy,
+                                    enemy_carries_own,
+                                    d_enemy_stand,
+                                    d_enemy_flag,
+                                    same_c,
+                                    adj_c,
+                                );
+                            } else {
+                                s += crate::engine::bot_logic::ctf_main_enemy_score_delta(
+                                    1,
+                                    bot_carries_enemy,
+                                    enemy_carries_own,
+                                    d_enemy_stand,
+                                    same_c,
+                                    adj_c,
+                                );
+                            }
                             match role {
+                                crate::engine::ctf::CtfRole::Carrier => {
+                                    let (cd, _abort) = crate::engine::bot_logic::ctf_carrier_enemy_score_delta(
+                                        1,
+                                        targeting_me,
+                                        !bot_carries_enemy,
+                                        matches!(ctf_ref.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. }),
+                                    );
+                                    s += if ctf_ref.assault {
+                                        crate::engine::bot_logic::ass_carrier_score_delta(1, 1, bot.ai.carrier_stuck_count)
+                                    } else {
+                                        cd
+                                    };
+                                }
+                                crate::engine::ctf::CtfRole::FlagReturn => {
+                                    s += if ctf_ref.assault {
+                                        crate::engine::bot_logic::ass_flag_return_score_delta(
+                                            1, 1, false, false, false, bot.stuck_time > 0.5,
+                                            enemy_carries_own, enemy_carries_own, false, false,
+                                        )
+                                    } else {
+                                        crate::engine::bot_logic::ctf_flag_return_enemy_score_delta(enemy_carries_own)
+                                    };
+                                }
                                 crate::engine::ctf::CtfRole::BaseDefender => {
-                                    let d_enemy = (enemy_pos[0] - own_stand[0])
-                                        .hypot(enemy_pos[1] - own_stand[1])
-                                        .hypot(enemy_pos[2] - own_stand[2]);
                                     let d_bot = (bot.feet[0] - own_stand[0])
                                         .hypot(bot.feet[1] - own_stand[1])
                                         .hypot(bot.feet[2] - own_stand[2]);
-                                    let (same_c, adj_c) = match (
-                                        nearest_cluster_for_pos(enemy_pos),
-                                        nearest_cluster_for_pos(own_stand),
-                                    ) {
-                                        (Some(ec), Some(sc)) if ec == sc => (true, false),
-                                        (Some(ec), Some(sc)) => (
-                                            false,
-                                            self.bot_refpoint_clusters[sc].neighbor_clusters.contains(&ec),
-                                        ),
-                                        _ => (false, false),
-                                    };
-                                    let enemy_carries_own = matches!(
-                                        ctf_ref.flags[team.index()],
-                                        crate::engine::ctf::FlagState::Carried { actor: id, .. }
-                                            if cand.0.is_some_and(|oidx| id == oidx + 1)
-                                    );
-                                    s += crate::engine::bot_logic::ctf_base_defender_enemy_score_delta(
-                                        1,
-                                        d_enemy,
-                                        d_bot,
-                                        same_c,
-                                        adj_c,
-                                        enemy_carries_own,
-                                        bot.armor > 0,
-                                    );
+                                    if ctf_ref.assault {
+                                        let unarmed = !(1..bot.owned_weapons.len())
+                                            .any(|w| bot.owned_weapons[w] && bot.ammo[w] > 0);
+                                        s += crate::engine::bot_logic::ass_base_defender_enemy_score_delta(
+                                            1, d_enemy_stand, d_bot, same_c, adj_c, enemy_carries_own, unarmed,
+                                        );
+                                    } else {
+                                        s += crate::engine::bot_logic::ctf_base_defender_enemy_score_delta(
+                                            1,
+                                            d_enemy_stand,
+                                            d_bot,
+                                            same_c,
+                                            adj_c,
+                                            enemy_carries_own,
+                                            bot.armor > 0,
+                                        );
+                                    }
                                 }
                                 crate::engine::ctf::CtfRole::CarrierDefender => {
-                                    let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
                                     let friendly_carrier_id = match ctf_ref.flags[enemy_idx] {
                                         crate::engine::ctf::FlagState::Carried { actor: id, .. } => Some(id),
                                         _ => None,
@@ -1246,14 +1435,22 @@ impl LoadedMap {
                                             }
                                             None => (false, false, false),
                                         };
-                                    s += crate::engine::bot_logic::ctf_carrier_defender_enemy_score_delta(
-                                        1,
-                                        tgt_teammate,
-                                        tgt_carrying_enemy_flag,
-                                        tgt_matches_carrier,
-                                    );
+                                    s += if ctf_ref.assault {
+                                        crate::engine::bot_logic::ass_carrier_defender_enemy_score_delta(
+                                            1,
+                                            tgt_teammate,
+                                            tgt_carrying_enemy_flag,
+                                            tgt_matches_carrier,
+                                        )
+                                    } else {
+                                        crate::engine::bot_logic::ctf_carrier_defender_enemy_score_delta(
+                                            1,
+                                            tgt_teammate,
+                                            tgt_carrying_enemy_flag,
+                                            tgt_matches_carrier,
+                                        )
+                                    };
                                 }
-                                _ => {}
                             }
                         }
                         if bot_landing_active {
@@ -1356,31 +1553,128 @@ impl LoadedMap {
                             }
                         }
                     }
+                    let skill_for_combat = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                        .and_then(|s| s.parse::<u8>().ok())
+                        .or(bot.ideal_profile.base_skill_override)
+                        .unwrap_or(0)
+                        .min(9);
+                    {
+                        let usable_mask = (1..=8u32)
+                            .filter(|&w| bot.owned_weapons[w as usize] && bot.ammo[w as usize] > 0)
+                            .fold(0u32, |m, w| m | (1 << w));
+                        let enemy_hp = target_id
+                            .and_then(|id| snapshot_combat.get(id))
+                            .map_or(player_health, |c| c.0 as f32);
+                        let submode_bias = crate::engine::bot_logic::base_get_item_combat_score_delta(
+                            bot.ideal_profile.base_get_item_proc,
+                            2,
+                            bot.health as f32,
+                            bot.armor,
+                            usable_mask,
+                            100.0,
+                            enemy_hp,
+                            100.0,
+                            true,
+                        );
+                        if submode_bias < -500.0 && bot.active_pickup_target.is_some() {
+                            combat_move_penalty += submode_bias;
+                        }
+                    }
+                    let eval_combat = crate::engine::bot_logic::evaluate_bot_combat_weapons_and_profiles(
+                        &crate::engine::bot_logic::CombatWeaponEvalInput {
+                            persona: bot.ideal_profile.fighting_check_proc,
+                            health: bot.health as f32,
+                            distance: target_dist,
+                            dz_bot_minus_enemy: -delta[2],
+                            visible: true,
+                            active_weapon: bot.active_weapon,
+                            owned_weapons: bot.owned_weapons,
+                            ammo: bot.ammo,
+                            skill: skill_for_combat,
+                            gravity: self.gravity,
+                            sonic_shot_size: rules.sonic_shot_size,
+                            pistol_hspread: rules.pistol_hspread,
+                            pistol_vspread: rules.pistol_vspread,
+                            shotgun_hspread: rules.shotgun_hspread,
+                            shotgun_vspread: rules.shotgun_vspread,
+                            max_lead_dist: 4000.0,
+                        },
+                    );
+                    if bot.ai.combat_submode.is_none()
+                        || !crate::engine::bot_logic::check_combat_submode_valid(
+                            bot.ai.combat_submode.unwrap(),
+                            bot.ai.combat_start_dist,
+                            target_dist,
+                            true,
+                            0.0,
+                        )
+                    {
+                        bot.ai.combat_submode = Some(eval_combat.selected_profile);
+                        bot.ai.combat_start_dist = target_dist.max(100.0);
+                        bot.ai.combat_submode_timer = 0.0;
+                    }
+                    bot.ai.combat_submode_timer += dt;
+                    bot.ai.combat_pros_staleness += dt;
                     if combat_move_penalty >= -70.0 {
-                        // Low-health escape retreat (`FindBotEscapePath` `0x100dc4b0`):
-                        // back away along a clear direction when hp < 25 with no medipack.
                         let prof = &bot.ideal_profile;
-                        let engage_dist = (prof.enemy_critical_dist * 0.45).clamp(160.0, 480.0);
-                        if bot.health < 25 && bot.medipacks == 0 {
-                            let back = [-(delta[0] / horizontal), -(delta[1] / horizontal)];
-                            if self.bot_strafe_clear(bot.feet, back) {
-                                wish = back;
+                        let active_mode = bot.ai.combat_submode.unwrap_or(eval_combat.selected_profile);
+                        let enemy_feet = target_id.map_or(player_feet, |tid| snapshot[tid].0);
+                        let enemy_pos_30 = [enemy_feet[0], enemy_feet[1], enemy_feet[2] + 30.0];
+                        let enemy_fwd = match target_id {
+                            Some(tid) => {
+                                let (sy, cy) = snapshot_yaw[tid].to_radians().sin_cos();
+                                [cy, sy, 0.0]
+                            }
+                            None => if target_dist > 1e-4 {
+                                [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist]
+                            } else { [1.0, 0.0, 0.0] },
+                        };
+                        let mut rng_ev = self.last_time.get().to_bits()
+                            ^ (index as u32).wrapping_mul(0x9e37_79b9)
+                            ^ (bot.ai.combat_submode_timer.to_bits());
+                        // `FightingEvas_Think` (`0x100bcc60`) / `FightingPros_Think` (`0x100bde10`)
+                        // timed/6.5% random strafe-side flip.
+                        let flip_period = (10.0 - skill_for_combat as f32) * 0.02 + 0.4
+                            + if skill_for_combat >= 8 { (lcg_unit_f32(&mut rng_ev) * 2.0 - 1.0) * 0.2 } else { 0.0 };
+                        bot.ai.combat_strafe_flip_timer += dt;
+                        if bot.ai.combat_strafe_flip_timer >= flip_period && lcg_unit_f32(&mut rng_ev) > 0.935 {
+                            bot.strafe_side = !bot.strafe_side;
+                            bot.ai.combat_strafe_flip_timer = 0.0;
+                        }
+                        if active_mode == crate::engine::bot_logic::CombatSubMode::Evas
+                            && bot.health < 25 && bot.medipacks == 0
+                        {
+                            // Per-bot `*_FightingEvas_GetTargetsFild` (`0x100772a0`..`0x100bc760`).
+                            let other_enemies: Vec<[f32; 3]> = visible_enemies.iter()
+                                .filter(|e| e.0 != target_id)
+                                .map(|e| [start[0] + e.1[0], start[1] + e.1[1], start[2] + e.1[2]])
+                                .collect();
+                            let evas_wp = if !self.bot_patrol_graph.is_empty() {
+                                crate::engine::bot_logic::select_fighting_evas_waypoint(
+                                    prof.fighting_evas_targets_proc,
+                                    &self.bot_patrol_graph,
+                                    bot.feet,
+                                    bot.water_level > 0,
+                                    enemy_feet,
+                                    &other_enemies,
+                                )
+                            } else { None };
+                            if let Some(wp) = evas_wp {
+                                let wx = wp[0] - bot.feet[0];
+                                let wy = wp[1] - bot.feet[1];
+                                let wd = wx.hypot(wy);
+                                if wd > 24.0 {
+                                    wish = [wx / wd, wy / wd];
+                                }
                             } else {
-                                let side = if bot.strafe_side { 1.0 } else { -1.0 };
-                                let perp = [-(delta[1] / horizontal) * side, (delta[0] / horizontal) * side];
-                                if self.bot_strafe_clear(bot.feet, perp) {
-                                    wish = perp;
-                                } else if self.bot_strafe_clear(bot.feet, [-perp[0], -perp[1]]) {
-                                    bot.strafe_side = !bot.strafe_side;
-                                    wish = [-perp[0], -perp[1]];
+                                let back = [-(delta[0] / horizontal), -(delta[1] / horizontal)];
+                                if self.bot_strafe_clear(bot.feet, back) {
+                                    wish = back;
                                 }
                             }
-                        } else if horizontal > engage_dist {
-                            // `AICallback_FightingPros_GetTargetsFild` (`0x100bd5e0`): cache the
-                            // chosen tactical waypoint (`pObj->aTarget_pos`) instead of re-running
-                            // dual 12-hop BFS at 30 Hz, which otherwise oscillates across the
-                            // Voronoi midpoint of two neighbors due to the `-200.0` current-node
-                            // penalty (`konst` `LR300_2`).
+                        } else if active_mode == crate::engine::bot_logic::CombatSubMode::Pros {
+                            // Per-bot `*_FightingPros_GetTargetsFild` (`0x100778b0`..`0x100bd5e0`)
+                            // with `1.0s` hold & arrival latch to prevent Voronoi oscillation.
                             let cached = bot.fighting_pros_target.map(|(wp, rem)| {
                                 let rem = rem - dt;
                                 if rem > 0.0 {
@@ -1395,14 +1689,14 @@ impl LoadedMap {
                                 Some(wp_opt) => wp_opt,
                                 None => {
                                     if !self.bot_patrol_graph.is_empty() && target_dist > 1e-4 {
-                                        let enemy_pos = [start[0] + delta[0], start[1] + delta[1], start[2] + delta[2]];
-                                        let enemy_fwd = [-delta[0] / target_dist, -delta[1] / target_dist, -delta[2] / target_dist];
-                                        let picked = crate::engine::bot_logic::select_fighting_pros_waypoint(
+                                        let picked = crate::engine::bot_logic::select_fighting_pros_waypoint_for_persona(
+                                            prof.fighting_pros_targets_proc,
                                             &self.bot_patrol_graph,
                                             bot.feet,
                                             bot.water_level > 0,
-                                            enemy_pos,
+                                            enemy_pos_30,
                                             enemy_fwd,
+                                            eval_combat.selected_weapon,
                                             &prof.fighting_pros,
                                         );
                                         if let Some(wp) = picked {
@@ -1421,8 +1715,6 @@ impl LoadedMap {
                                 if wd > 24.0 {
                                     wish = [wx / wd, wy / wd];
                                 } else {
-                                    // Mark arrived so we advance smoothly instead of bouncing
-                                    // back and forth across the `24u` circle around `wp` (`leonova`).
                                     if let Some((_, rem)) = bot.fighting_pros_target {
                                         bot.fighting_pros_target = Some((None, rem));
                                     }
@@ -1431,35 +1723,87 @@ impl LoadedMap {
                             } else {
                                 wish = [delta[0] / horizontal, delta[1] / horizontal];
                             }
-                        } else if horizontal < prof.enemy_critical_dist.max(512.0) {
-                            // Exact OG `AICallback_FightingEvas_Think` (`0x100bcc60`):
-                            // blend forward (> 180u) or backward (< 100u) with lateral strafe,
-                            // retry opposite side immediately in the same tick if blocked.
-                            let fwd = [delta[0] / horizontal, delta[1] / horizontal];
-                            let side = if bot.strafe_side { 1.0 } else { -1.0 };
-                            let blend_bias = if horizontal > 180.0 {
-                                1.0
-                            } else if horizontal < 100.0 {
-                                -1.0
-                            } else {
-                                0.0
+                        } else if active_mode == crate::engine::bot_logic::CombatSubMode::Duel
+                            && horizontal > 256.0
+                            && !self.bot_patrol_graph.is_empty()
+                        {
+                            // Per-bot `*_FightingDuel_GetTargetsFild` (`0x10077fc0`..`0x100be8f0`).
+                            let cached = bot.fighting_pros_target.map(|(wp, rem)| {
+                                let rem = rem - dt;
+                                if rem > 0.0 {
+                                    bot.fighting_pros_target = Some((wp, rem));
+                                    Some(wp)
+                                } else {
+                                    bot.fighting_pros_target = None;
+                                    None
+                                }
+                            }).flatten();
+                            let duel_wp = match cached {
+                                Some(wp_opt) => wp_opt,
+                                None => {
+                                    let picked = crate::engine::bot_logic::select_fighting_duel_waypoint(
+                                        prof.fighting_duel_targets_proc,
+                                        &self.bot_patrol_graph,
+                                        bot.feet,
+                                        bot.water_level > 0,
+                                        enemy_feet,
+                                        enemy_fwd,
+                                        eval_combat.selected_weapon,
+                                    );
+                                    if let Some(wp) = picked {
+                                        bot.fighting_pros_target = Some((Some(wp), 1.0));
+                                    }
+                                    picked
+                                }
                             };
-                            let make_evas = |s: f32| {
-                                let vx = -fwd[1] * s + fwd[0] * blend_bias;
-                                let vy = fwd[0] * s + fwd[1] * blend_bias;
-                                let l = vx.hypot(vy);
-                                if l > 1e-4 { [vx / l, vy / l] } else { [-fwd[1] * s, fwd[0] * s] }
-                            };
-                            let cand = make_evas(side);
-                            let opp = make_evas(-side);
-                            if self.bot_strafe_clear(bot.feet, cand) {
-                                wish = cand;
-                            } else if self.bot_strafe_clear(bot.feet, opp) {
-                                bot.strafe_side = !bot.strafe_side;
-                                wish = opp;
-                            } else {
-                                bot.strafe_side = !bot.strafe_side;
+                            if let Some(wp) = duel_wp {
+                                let wx = wp[0] - bot.feet[0];
+                                let wy = wp[1] - bot.feet[1];
+                                let wd = wx.hypot(wy);
+                                if wd > 24.0 {
+                                    wish = [wx / wd, wy / wd];
+                                } else if let Some((_, rem)) = bot.fighting_pros_target {
+                                    bot.fighting_pros_target = Some((None, rem));
+                                }
                             }
+                        }
+                        // Exact OG `FightingEvas_Think` (`0x100bcc60`: 50% back bias) /
+                        // `FightingPros_Think` (`0x100bde10`: 10% back bias) close-range strafe.
+                        if horizontal < 512.0 && bot.on_ground {
+                            let enter_ok = bot.ai.combat_evas_active || lcg_unit_f32(&mut rng_ev) > 0.8;
+                            if enter_ok {
+                                bot.ai.combat_evas_active = true;
+                                let fwd = [delta[0] / horizontal, delta[1] / horizontal];
+                                let side = if bot.strafe_side { 1.0 } else { -1.0 };
+                                let back_prob = if active_mode == crate::engine::bot_logic::CombatSubMode::Evas { 0.5 } else { 0.9 };
+                                let blend_bias = if lcg_unit_f32(&mut rng_ev) > back_prob {
+                                    -1.0
+                                } else if horizontal > 180.0 {
+                                    1.0
+                                } else if horizontal < 100.0 {
+                                    -1.0
+                                } else {
+                                    0.0
+                                };
+                                let make_evas = |s: f32| {
+                                    let vx = -fwd[1] * s + fwd[0] * blend_bias;
+                                    let vy = fwd[0] * s + fwd[1] * blend_bias;
+                                    let l = vx.hypot(vy);
+                                    if l > 1e-4 { [vx / l, vy / l] } else { [-fwd[1] * s, fwd[0] * s] }
+                                };
+                                let cand = make_evas(side);
+                                let opp = make_evas(-side);
+                                if self.bot_strafe_clear(bot.feet, cand) {
+                                    wish = cand;
+                                } else if self.bot_strafe_clear(bot.feet, opp) {
+                                    bot.strafe_side = !bot.strafe_side;
+                                    wish = opp;
+                                } else {
+                                    bot.strafe_side = !bot.strafe_side;
+                                }
+                            }
+                        } else {
+                            bot.ai.combat_evas_active = false;
                         }
                     }
                 }
@@ -1506,11 +1850,30 @@ impl LoadedMap {
                             .map(|tid| snapshot_vel[tid])
                             .unwrap_or(([0.0; 3], true));
                         let jitter = if skill < 9 { bot_random_aim_offset(shot_seed) } else { [0.0; 3] };
-                        let target_eye = [
+                        let mut target_eye = [
                             start[0] + delta[0] + jitter[0],
                             start[1] + delta[1] + jitter[1],
                             start[2] + delta[2] + jitter[2],
                         ];
+                        // Weapon-specific aim Z-offsets (`PISTOL`, `MG`, `SG`, `RIFLE`, `RL`, `HB`).
+                        let fire_variant = bot.ideal_profile.weapon_fire_variant(weapon_idx, skill);
+                        if weapon_idx == 5 && fire_variant >= 2 && target_dist > 128.0 {
+                            target_eye[2] -= 10.0;
+                        } else if weapon_idx == 6 && target_dist < 160.0 {
+                            target_eye[2] -= 6.0;
+                        } else if weapon_idx == 5 && fire_variant == 3 && ton_ground && target_dist / wdef.projectile_speed.max(1.0) > 0.4 {
+                            let pred_pt = crate::engine::bot_logic::predict_enemy_position(
+                                &self.bot_patrol_graph,
+                                target_eye,
+                                tvel,
+                                target_dist / wdef.projectile_speed.max(1.0),
+                                skill,
+                                0.0,
+                            );
+                            for c in 0..3 {
+                                target_eye[c] = 0.5 * (target_eye[c] + pred_pt[c]);
+                            }
+                        }
                         let ground_vel = if ton_ground {
                             target_id
                                 .map(|tid| lift_ground_vel(snapshot[tid].0))
@@ -1571,14 +1934,15 @@ impl LoadedMap {
                             target_dist,
                             self.trace_ray(start, spread_dir, 120.0).is_some(),
                         );
-                    if !rocket_blocked {
-                    // OG `PlayWeaponChangeSoundAndClearPending` (`0x1011ab20`) &
-                    // `ClientStartWeaponSwitchAnimation` (`0x1000fee0`).
+                    // `CheckOrRequestBotWeapon` (`0x100af500`): if switching weapons,
+                    // start switch animation/sound and return without firing the same tick.
                     if bot.active_weapon != weapon_idx {
                         surface_sounds.push(("weapon/change.wav", start));
                         bot.switch_animation_remaining = 0.35;
-                    }
-                    bot.active_weapon = weapon_idx;
+                        bot.active_weapon = weapon_idx;
+                        bot.fire_cooldown = bot.fire_cooldown.max(0.1);
+                    } else if !rocket_blocked {
+                    let _fire_variant = bot.ideal_profile.weapon_fire_variant(weapon_idx, skill);
                     if ammo_cost > 0 {
                         bot.ammo[ammo_slot] = next_ammo;
                     }
@@ -1801,7 +2165,16 @@ impl LoadedMap {
                     // `C_ItemState` bad_position boundary.
                     if b.find_item_think_timer > 0.0 {
                         if let Some(prev) = b.active_pickup_target {
-                            if let Some(p) = self.pickups.iter().find(|p| p.origin == prev && p.respawn_timer <= 0.0) {
+                            // Exact OG `AICallback_TakeItem_Check` (`0x100b7520:104`): abort when
+                            // targeted item's respawn timer exceeds `4.0s` or standing on an empty pad.
+                            let prev_dist = (prev[0] - b.feet[0])
+                                .hypot(prev[1] - b.feet[1])
+                                .hypot(prev[2] - b.feet[2]);
+                            if let Some(p) = self.pickups.iter().find(|p| {
+                                p.origin == prev
+                                    && (p.respawn_timer <= 0.0
+                                        || (p.respawn_timer <= 4.0 && prev_dist > 64.0))
+                            }) {
                                 let item_id = pickup_kind_to_og_item_id(&p.kind);
                                 let eval_input = crate::engine::bot_logic::BotItemEvalInput {
                                     health: b.health as f32,
@@ -1839,16 +2212,42 @@ impl LoadedMap {
                     ran_find_item_think = true;
                     let mut candidates: Vec<(f32, _)> = self.pickups
                         .iter()
-                        .filter(|p| p.respawn_timer <= 0.0)
+                        // Exact OG `AICallback_C_NearstItems` (`0x100a57d0`): include spawned items
+                        // and items respawning within `20.0s` (penalized by `R_*_BaseGetItem`).
+                        .filter(|p| p.respawn_timer <= 20.0)
                         .filter_map(|p| {
                             let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
                             let d = d_xy.hypot(p.origin[2] - b.feet[2]);
                             if d > max_dist { return None; }
+                            // Exact OG `TakeItem_Check` (`0x100b7520:104`): avoid camping on empty pads.
+                            let respawn_ok = p.respawn_timer <= 0.0
+                                || (p.respawn_timer <= 4.0 && d / 320.0 >= p.respawn_timer)
+                                || (b.ideal_profile.base_get_item_proc
+                                    == crate::engine::bot_logic::BotItemPersona::Mario
+                                    && p.respawn_timer <= 20.0
+                                    && d / 320.0 >= p.respawn_timer - 1.0);
+                            if !respawn_ok {
+                                return None;
+                            }
                             let item_state = b.item_states.get(&item_state_key(p.origin));
                             // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): skip items within 64u
                             // of any recorded failed/blocked position in `C_ItemState`.
                             if item_state.is_some_and(|st| st.is_bad_position(b.feet)) {
                                 return None;
+                            }
+                            if let Some(st) = item_state {
+                                let p_skip = crate::engine::bot_logic::nearest_items_fail_skip_prob(
+                                    st.fail_count,
+                                    (now_time - st.last_visited).max(0.0),
+                                );
+                                if p_skip > 0.0 {
+                                    let mut r = now_time.to_bits()
+                                        ^ (index as u32).wrapping_mul(0x9e37_79b9)
+                                        ^ p.origin[0].to_bits();
+                                    if lcg_unit_f32(&mut r) < p_skip {
+                                        return None;
+                                    }
+                                }
                             }
                             Some((d, p))
                         })
@@ -1992,13 +2391,41 @@ impl LoadedMap {
                                 enemy_unseen_time: 0.0,
                                 hurt_damage: hurt_damage.unwrap_or(0) as f32,
                             };
+                            let (dfp_mario, dscore_mario) =
+                                if b.ideal_profile.base_get_item_proc == crate::engine::bot_logic::BotItemPersona::Mario
+                                    && p.respawn_timer > 0.0
+                                {
+                                    let travel = d / 320.0;
+                                    crate::engine::bot_logic::mario_find_item_respawn_arrival_boost(
+                                        p.respawn_timer,
+                                        travel,
+                                    )
+                                } else {
+                                    (0.0, 0.0)
+                                };
+                            let fp = fp + dfp_mario;
                             let (raw, base_score) = match b.ideal_profile.base_get_item_proc.evaluate_item_goal(item_id, &eval_input) {
-                                Some(Some(v)) => (v, (fp + 1.0) * v),
+                                Some(Some(v)) => {
+                                    let is_dropped = p.despawn_timer.is_some();
+                                    let adj = crate::engine::bot_logic::apply_dropped_item_goal_modifier(
+                                        b.ideal_profile.base_get_item_proc,
+                                        item_id,
+                                        is_dropped,
+                                        true,
+                                        &b.owned_weapons,
+                                        &b.ammo,
+                                        v,
+                                    ) + crate::engine::bot_logic::ctf_flag_item_goal_score(
+                                        item_id,
+                                        if own_team == Some(b"2") { 2 } else { 1 },
+                                    );
+                                    (adj, (fp + 1.0) * adj + dscore_mario)
+                                }
                                 Some(None) => return None,
                                 None => {
                                     let v = evaluate_bot_item_goal_score(b, item_id);
                                     if v <= 0.0 { return None; }
-                                    (v, (fp + 1.0) * v)
+                                    (v, (fp + 1.0) * v + dscore_mario)
                                 }
                             };
                             let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active, base_def_is_main)) = role_ctx {
@@ -2071,9 +2498,32 @@ impl LoadedMap {
                                 let has_breakaway = item_rp.is_some_and(|idx| self.bot_patrol_graph[idx].has_breakaway);
                                 let bot_rp = nearest_rp(b.feet);
                                 let same_rp = item_rp.is_some() && item_rp == bot_rp;
+                                // Match OG `IsBotAirborneOrFalling` (`0x100da6c0`): only suppress
+                                // category-6 items when the bot has no solid ground within
+                                // `gravity * 0.1 + 18.0` units below (prevents 4u step-down lips
+                                // on `af` from triggering `-20000.0`).
                                 let airborne_with_main_obj = !b.on_ground
                                     && b.water_level == 0
-                                    && (b.active_pickup_target.is_some() || b.ctf_defend_returning);
+                                    && (b.active_pickup_target.is_some() || b.ctf_defend_returning)
+                                    && {
+                                        let probe = self.gravity * 0.1 + 18.0;
+                                        let hit_ground = self.trace_ray(
+                                            [b.feet[0], b.feet[1], b.feet[2] + 1.0],
+                                            [0.0, 0.0, -1.0],
+                                            probe + 1.0,
+                                        );
+                                        match hit_ground {
+                                            None => true,
+                                            Some(hit) => {
+                                                let dist = (b.feet[2] + 1.0) - hit[2];
+                                                let speed_sq = b.velocity[0] * b.velocity[0]
+                                                    + b.velocity[1] * b.velocity[1]
+                                                    + b.velocity[2] * b.velocity[2];
+                                                let thresh = self.gravity * 0.33 + 320.0;
+                                                dist > probe * 0.5 && speed_sq <= thresh * thresh
+                                            }
+                                        }
+                                    };
                                 crate::engine::bot_logic::base_org_ctrl_item_score_delta_for_persona(
                                     b.ideal_profile.base_org_ctrl_proc,
                                     d,
@@ -2119,7 +2569,17 @@ impl LoadedMap {
                                     &b.ammo,
                                 );
                                 fighting_base + if b.health < 25 && b.medipacks == 0 {
-                                    crate::engine::bot_logic::fighting_evas_item_score_delta_for_persona(
+                                    let mario_evas_pen = if b.ideal_profile.fighting_evas_proc
+                                        == crate::engine::bot_logic::BotItemPersona::Mario
+                                    {
+                                        crate::engine::bot_logic::mario_fighting_evas_hp_armor_penalty(
+                                            b.health as f32,
+                                            b.armor,
+                                        )
+                                    } else {
+                                        0.0
+                                    };
+                                    mario_evas_pen + crate::engine::bot_logic::fighting_evas_item_score_delta_for_persona(
                                         b.ideal_profile.fighting_evas_proc,
                                         item_id,
                                         b.health as f32,
@@ -2157,10 +2617,9 @@ impl LoadedMap {
                             };
                             let dom_def_delta = if team_game && !self.dom_points.is_empty() {
                                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
-                                // Exact OG `DOM_Commander_Think` (`0x100983e0`): only apply
-                                // `DOM_R_POINTS_DEFENDER` (`0x1009c060`) when a bot is actually
-                                // assigned the defender role (multi-bot team), NEVER to a solo
-                                // `DOM_OB_FREE_WALKER` (which otherwise loses `-8400` on weapons).
+                                let usable_mask = (1..=8u32)
+                                    .filter(|&w| b.owned_weapons[w as usize] && b.ammo[w as usize] > 0)
+                                    .fold(0u32, |m, w| m | (1 << w));
                                 let nearest_owned_dist = if dom_is_points_defender {
                                     self.dom_points
                                         .iter()
@@ -2175,9 +2634,44 @@ impl LoadedMap {
                                 } else {
                                     None
                                 };
+                                let mario_dom = if b.ideal_profile.base_get_item_proc
+                                    == crate::engine::bot_logic::BotItemPersona::Mario
+                                {
+                                    crate::engine::bot_logic::mario_base_get_item_dom_delta(
+                                        usable_mask,
+                                        b.armor,
+                                        b.health as f32,
+                                    )
+                                } else {
+                                    0.0
+                                };
+                                let take_dom = if b.active_pickup_target.is_some() {
+                                    crate::engine::bot_logic::take_item_dom_score_delta(
+                                        b.ideal_profile.take_item_proc,
+                                        raw,
+                                        usable_mask,
+                                        b.armor,
+                                        b.health as f32,
+                                    )
+                                } else {
+                                    0.0
+                                };
                                 nearest_owned_dist
-                                    .map(crate::engine::bot_logic::dom_points_defender_item_score_delta)
+                                    .map(|dist| {
+                                        crate::engine::bot_logic::dom_points_defender_full_score_delta(
+                                            6,
+                                            0,
+                                            dist,
+                                            dist,
+                                            dist < 256.0,
+                                            false,
+                                            b.dom_active_point.is_some(),
+                                            !has_usable_weapon,
+                                        )
+                                    })
                                     .unwrap_or(0.0)
+                                    + mario_dom
+                                    + take_dom
                                     + if dom_escort_owner.is_some() {
                                         crate::engine::bot_logic::DOM_OWNER_DEFENDER_ITEM_PENALTY
                                     } else {
@@ -2230,8 +2724,12 @@ impl LoadedMap {
                             } else {
                                 0.0
                             };
+                            let respawn_delta = crate::engine::bot_logic::base_get_item_respawn_penalty(
+                                p.respawn_timer,
+                            );
                             let weighted = base_score
                                 + score_init
+                                + respawn_delta
                                 + ctf_delta
                                 + base_org_delta
                                 + evas_delta
@@ -2418,8 +2916,17 @@ impl LoadedMap {
                     } else {
                         bot.ctf_defend_timer -= dt;
                         if bot.ctf_defend_timer <= 0.0 {
-                            bot.ctf_defend_timer = 2.0;
-                            if dist3 > 450.0 && !chasing_flag_within_800 {
+                            bot.ctf_defend_timer = if ctf.assault { 4.0 } else { 2.0 };
+                            let should_ret = if ctf.assault {
+                                crate::engine::bot_logic::ass_base_defender_should_return(
+                                    dist3,
+                                    bot.stuck_time > 0.5,
+                                    chasing_flag_within_800,
+                                )
+                            } else {
+                                dist3 > 450.0 && !chasing_flag_within_800
+                            };
+                            if should_ret {
                                 bot.ctf_defend_returning = true;
                                 if bot.active_pickup_target.is_some() {
                                     // Force immediate re-score under `base_def_is_main = true`
@@ -2458,6 +2965,11 @@ impl LoadedMap {
                 }
                 bot.ctf_defend_returning = false;
                 if role == crate::engine::ctf::CtfRole::Carrier {
+                    if bot.stuck_time > 0.5 {
+                        bot.ai.carrier_stuck_count = (bot.ai.carrier_stuck_count + 1).min(20);
+                    } else if bot.stuck_time <= 0.0 {
+                        bot.ai.carrier_stuck_count = 0;
+                    }
                     let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
                     let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
                     let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
@@ -2549,6 +3061,12 @@ impl LoadedMap {
                     let mut preserved_walk_path = false;
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                         let path = match NavPathMode::from_env() {
+                            NavPathMode::OgFastTrace => compute_og_fasttrace_path(
+                                &self.bot_patrol_graph,
+                                bot.feet,
+                                target_point,
+                                &mut self.fast_rand_idx,
+                            ),
                             NavPathMode::OgRecursive => {
                                 let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
                                     ^ self.rotator_time.to_bits()
@@ -2596,6 +3114,26 @@ impl LoadedMap {
                                 &mut bot.active_nav_path,
                                 bot.nav_path_cursor,
                             );
+                            let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                                .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                            let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
+                            let p_proc = bot.ideal_profile.polish_check_proc;
+                            crate::engine::bot_logic::polish_nav_path_nodes(
+                                p_proc,
+                                p_qual,
+                                &self.bot_patrol_graph,
+                                &mut bot.active_nav_path,
+                                bot.nav_path_cursor,
+                                |a, b| {
+                                    self.trace_world_box(
+                                        a,
+                                        b,
+                                        [-16.0, -16.0, -24.0],
+                                        [16.0, 16.0, 32.0],
+                                    )
+                                    .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                                },
+                            );
                         }
                     }
                     // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
@@ -2603,13 +3141,13 @@ impl LoadedMap {
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                     // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
                     if !preserved_walk_path && bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
-                        let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+                        let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
                         let mut safe_limit = bot.nav_path_cursor;
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
                             let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if (wp[2] - bot.feet[2]).abs() < 64.0
-                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                            if (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
+                                && (next_wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
                             {
                                 safe_limit += 1;
                             } else {
@@ -2619,13 +3157,17 @@ impl LoadedMap {
                         for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                             let wp = bot.active_nav_path[j];
                             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
-                                let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
-                                let dist = len3(d);
-                                if dist <= 1.0
+                            if d_xy <= 256.0 && (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0 {
+                                let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
+                                if d_xy <= 1.0
                                     || self
-                                        .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
-                                        .is_none()
+                                        .trace_world_box(
+                                            sweep_start,
+                                            sweep_end,
+                                            [-16.0, -16.0, 0.0],
+                                            [16.0, 16.0, 46.0],
+                                        )
+                                        .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
                                 {
                                     bot.nav_path_cursor = j;
                                     break;
@@ -2715,21 +3257,18 @@ impl LoadedMap {
                 }
             }
             if !nav_handled && team_game && !self.dom_points.is_empty() && let Some((pt_idx, target_point)) = {
-                // `AICallback_DOM_OWNER_DEFENDER_Think` (`0x1009a580`): when a team has 3+ alive
-                // bots, one bot escorts a teammate (> 300u away) while still capturing points within 500u.
                 let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
-                let teammates: Vec<(usize, [f32; 3])> = snapshot
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, (_, alive, team))| *i != index && *alive && team.as_deref() == own_team)
-                    .map(|(i, (feet, _, _))| (i, *feet))
-                    .collect();
-                let is_owner_defender = teammates.len() >= 2 && (index % 3 == 2);
-                let escort_pos = if is_owner_defender {
-                    teammates.first().map(|(_, f)| *f)
-                } else {
-                    None
-                };
+                let escort_pos = dom_escort_owner_id.and_then(|id| {
+                    if id == 0 {
+                        if !player_notarget && player_health > 0.0 {
+                            Some(player_feet)
+                        } else {
+                            None
+                        }
+                    } else {
+                        snapshot.get(id - 1).filter(|(_, alive, _)| *alive).map(|(f, _, _)| *f)
+                    }
+                });
                 if let Some(owner_feet) = escort_pos {
                     let near_point = self
                         .dom_points
@@ -2737,7 +3276,7 @@ impl LoadedMap {
                         .enumerate()
                         .filter(|(_, pt)| pt.owner_team != bot_team)
                         .find(|(_, pt)| {
-                            (pt.origin[0] - owner_feet[0]).hypot(pt.origin[1] - owner_feet[1]) < 500.0
+                            crate::engine::bot_logic::dom_owner_defender_point_in_range(owner_feet, pt.origin)
                         })
                         .map(|(i, pt)| (i, pt.origin));
                     let owner_dist_xy = (owner_feet[0] - bot.feet[0]).hypot(owner_feet[1] - bot.feet[1]);
@@ -2746,9 +3285,6 @@ impl LoadedMap {
                         bot.ctf_carrier_defend_target = None;
                         near_point
                     } else if owner_dist_xy > 300.0 || keep_escort {
-                        // Exact OG `AICallback_DOM_OWNER_DEFENDER_GetTargetsFild` (`0x1009ae50`):
-                        // refresh every 1.0s and target the escorted teammate's refpoint origin
-                        // (`move_to = 2 RPOINT`) rather than exact live world coordinates.
                         bot.ctf_defend_timer -= dt;
                         if bot.ctf_carrier_defend_target.is_none() || bot.ctf_defend_timer <= 0.0 {
                             bot.ctf_defend_timer = 1.0;
@@ -2770,13 +3306,30 @@ impl LoadedMap {
                         bot.ctf_carrier_defend_target = None;
                         None
                     }
+                } else if dom_is_points_defender
+                    && let Some(def_pt) = dom_defend_points[0]
+                        .or(dom_defend_points[1])
+                        .filter(|&i| i < self.dom_points.len())
+                {
+                    let pt = &self.dom_points[def_pt];
+                    let d_xy = (pt.origin[0] - bot.feet[0]).hypot(pt.origin[1] - bot.feet[1]);
+                    if pt.owner_team != bot_team || d_xy > 1000.0 {
+                        Some((def_pt, pt.origin))
+                    } else if let Some(alt) = dom_defend_points[1].filter(|&i| i < self.dom_points.len() && i != def_pt) {
+                        let apt = &self.dom_points[alt];
+                        if apt.owner_team != bot_team || d_xy < 200.0 {
+                            Some((alt, apt.origin))
+                        } else {
+                            Some((def_pt, pt.origin))
+                        }
+                    } else {
+                        Some((def_pt, pt.origin))
+                    }
                 } else if let Some(active_idx) = bot.dom_active_point.filter(|&i| {
                     self.dom_points.get(i).is_some_and(|p| p.owner_team != bot_team)
                 }) {
                     Some((active_idx, self.dom_points[active_idx].origin))
                 } else {
-                // `AICallback_DOM_FREE_WALKER_Think` (`0x100995b0`): score unowned/enemy points
-                // with `dom_free_walker_point_score` and spread teammates (+250 closer-teammate cost).
                 let own_owned = self.dom_points.iter().filter(|p| p.owner_team == bot_team).count();
                 let unowned_count = self.dom_points.len().saturating_sub(own_owned);
                 let dist_sq = |a: [f32; 3], b: [f32; 3]| {
@@ -2795,21 +3348,31 @@ impl LoadedMap {
                             };
                             let is_recent = bot.dom_recent_points.contains(&Some(pt_idx));
                             let hurt_dmg = self.check_hurt(pt.origin).map_or(0, |(dmg, _)| dmg);
-                            let crowded = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
+                            let crowded_count = snapshot.iter().enumerate().filter(|(other_i, (other_feet, other_alive, other_team))| {
                                 *other_i != index
                                     && *other_alive
                                     && other_team.as_deref() == own_team
                                     && dist_sq(pt.origin, *other_feet) < dist_sq(pt.origin, bot.feet)
-                            }).count() as f32 * 250.0;
-                            crate::engine::bot_logic::dom_free_walker_point_score(
-                                own_owned,
-                                unowned_count,
-                                pt.owner_team == 0,
-                                my_dist,
-                                hops,
-                                is_recent,
-                                hurt_dmg,
-                            ) - crowded
+                            }).count();
+                            if dom_is_attack_enemy_points {
+                                crate::engine::bot_logic::dom_attack_enemy_points_score(
+                                    hops.unwrap_or(64) as usize,
+                                    pt.owner_team == 0,
+                                    crowded_count,
+                                    is_recent,
+                                    unowned_count > own_owned,
+                                )
+                            } else {
+                                crate::engine::bot_logic::dom_free_walker_point_score(
+                                    own_owned,
+                                    unowned_count,
+                                    pt.owner_team == 0,
+                                    my_dist,
+                                    hops,
+                                    is_recent,
+                                    hurt_dmg,
+                                ) - crowded_count as f32 * 250.0
+                            }
                         };
                         score(*ia, a)
                             .total_cmp(&score(*ib, b))
@@ -2839,6 +3402,12 @@ impl LoadedMap {
                     });
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                         let path = match NavPathMode::from_env() {
+                            NavPathMode::OgFastTrace => compute_og_fasttrace_path(
+                                &self.bot_patrol_graph,
+                                bot.feet,
+                                target_point,
+                                &mut self.fast_rand_idx,
+                            ),
                             NavPathMode::OgRecursive => {
                                 let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
                                     ^ self.rotator_time.to_bits()
@@ -2877,19 +3446,39 @@ impl LoadedMap {
                             &mut bot.active_nav_path,
                             bot.nav_path_cursor,
                         );
+                        let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                            .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                        let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
+                        let p_proc = bot.ideal_profile.polish_check_proc;
+                        crate::engine::bot_logic::polish_nav_path_nodes(
+                            p_proc,
+                            p_qual,
+                            &self.bot_patrol_graph,
+                            &mut bot.active_nav_path,
+                            bot.nav_path_cursor,
+                            |a, b| {
+                                self.trace_world_box(
+                                    a,
+                                    b,
+                                    [-16.0, -16.0, -24.0],
+                                    [16.0, 16.0, 32.0],
+                                )
+                                .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                            },
+                        );
                     }
                     // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
                     // highest-index same-floor node within 256u with clear LOS so meandering
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                     // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
                     if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
-                        let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
+                        let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
                         let mut safe_limit = bot.nav_path_cursor;
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
                             let next_wp = bot.active_nav_path[safe_limit + 1];
-                            if (wp[2] - bot.feet[2]).abs() < 64.0
-                                && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                            if (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
+                                && (next_wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
                             {
                                 safe_limit += 1;
                             } else {
@@ -2899,13 +3488,17 @@ impl LoadedMap {
                         for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                             let wp = bot.active_nav_path[j];
                             let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                            if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
-                                let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
-                                let dist = len3(d);
-                                if dist <= 1.0
+                            if d_xy <= 256.0 && (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0 {
+                                let sweep_end = [wp[0], wp[1], wp[2] - 12.0];
+                                if d_xy <= 1.0
                                     || self
-                                        .trace_ray(eye, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
-                                        .is_none()
+                                        .trace_world_box(
+                                            sweep_start,
+                                            sweep_end,
+                                            [-16.0, -16.0, 0.0],
+                                            [16.0, 16.0, 46.0],
+                                        )
+                                        .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
                                 {
                                     bot.nav_path_cursor = j;
                                     break;
@@ -3127,6 +3720,45 @@ impl LoadedMap {
                             score += dz_w * 4.0;
                         }
                         score += (pt.neighbors.len() as f32) * 20.0;
+                        score += (pt.env_point_count as f32) * 0.5;
+                        if bot.active_pickup_target.is_some() {
+                            score += crate::engine::bot_logic::take_item_walk_score_delta(
+                                bot.ideal_profile.take_item_proc,
+                                0.0,
+                            );
+                        }
+                        if selected.is_some() {
+                            score += crate::engine::bot_logic::fighting_walk_score_delta(
+                                bot.ideal_profile.fighting_proc,
+                            );
+                        }
+                        if let Some((ctf_ref, (team, role, own_stand))) = ctf.zip(bot_ctf_role_info) {
+                            let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
+                            let carrying = matches!(
+                                ctf_ref.flags[enemy_idx],
+                                crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1
+                            );
+                            if ctf_ref.assault {
+                                score += crate::engine::bot_logic::ass_main_walk_score_delta(carrying, 0);
+                            } else {
+                                score += crate::engine::bot_logic::ctf_main_walk_score_delta(carrying, 0);
+                            }
+                            if role == crate::engine::ctf::CtfRole::Carrier {
+                                score += crate::engine::bot_logic::ctf_carrier_walk_score_delta(
+                                    bot.ai.carrier_stuck_count,
+                                );
+                            } else if role == crate::engine::ctf::CtfRole::BaseDefender {
+                                let d_stand = (bot.feet[0] - own_stand[0])
+                                    .hypot(bot.feet[1] - own_stand[1])
+                                    .hypot(bot.feet[2] - own_stand[2]);
+                                score += crate::engine::bot_logic::ctf_base_defender_walk_score_delta(d_stand);
+                            }
+                        }
+                        if bot.walk_timeout > 0.0 {
+                            score += crate::engine::bot_logic::find_item_walk_sibling_score(
+                                (6.0 - bot.walk_timeout).max(0.0),
+                            );
+                        }
                         for pos in 0..4 {
                             if score > top[pos].1 {
                                 for shift in (pos + 1..4).rev() {
@@ -3174,6 +3806,12 @@ impl LoadedMap {
                 });
                 if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                     let path = match NavPathMode::from_env() {
+                        NavPathMode::OgFastTrace => compute_og_fasttrace_path(
+                            graph,
+                            bot.feet,
+                            target_point,
+                            &mut self.fast_rand_idx,
+                        ),
                         NavPathMode::OgRecursive => {
                             let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
                                 ^ self.rotator_time.to_bits()
@@ -3231,8 +3869,8 @@ impl LoadedMap {
                     while safe_limit + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[safe_limit];
                         let next_wp = bot.active_nav_path[safe_limit + 1];
-                        if (wp[2] - bot.feet[2]).abs() < 64.0
-                            && (next_wp[2] - bot.feet[2]).abs() < 64.0
+                        if (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
+                            && (next_wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0
                         {
                             safe_limit += 1;
                         } else {
@@ -3242,7 +3880,7 @@ impl LoadedMap {
                     for j in (bot.nav_path_cursor + 1..=safe_limit).rev() {
                         let wp = bot.active_nav_path[j];
                         let d_xy = (wp[0] - bot.feet[0]).hypot(wp[1] - bot.feet[1]);
-                        if d_xy <= 256.0 && (wp[2] - bot.feet[2]).abs() < 64.0 {
+                        if d_xy <= 256.0 && (wp[2] - (bot.feet[2] + 30.0)).abs() < 24.0 {
                             let d = [wp[0] - bot.feet[0], wp[1] - bot.feet[1], wp[2] - bot.feet[2]];
                             let dist = len3(d);
                             if dist <= 1.0
@@ -3323,8 +3961,13 @@ impl LoadedMap {
                     };
                     bot.ideal_profile.deviation_danger(dist, targeting, weapon)
                 }).sum();
-                if let Some((dir, jump)) = self.bot_deviation(bot, index, wish, danger, dt,
-                    || threats.get_or_init(|| self.predict_threats(active_projectiles)))
+                    // `GL/RL/OTHER_Deviation_EventEntry` (`0x100a8f20`/`0x100abfd0`/`0x100add90`):
+                    // wake deviation think promptly when a projectile threat or enemy aim event exists.
+                    if danger > 0.0 || active_projectiles.iter().any(|p| p.owner_bot != Some(index) && matches!(p.weapon_idx, 3 | 5)) {
+                        bot.deviation.notify_threat_event();
+                    }
+                    if let Some((dir, jump)) = self.bot_deviation(bot, index, wish, danger, dt,
+                        || threats.get_or_init(|| self.predict_threats(active_projectiles, self.last_time.get())))
                 {
                     wish = dir;
                     bot_jump = jump;
@@ -3484,6 +4127,146 @@ impl LoadedMap {
                     } else if dz < -8.0 {
                         bot_pitch = 45.0;
                     }
+                }
+            }
+            // Exact OG `AICallback_Swimming_Think` (`0x100bf2c0`): swim upward when deeply
+            // submerged with >= 2.0s air remaining and stuck / no target / far non-ladder target.
+            if bot.water_level >= 3 {
+                let target_dist = trace_target.map_or(0.0, |tp| {
+                    (tp[0] - bot.feet[0]).hypot(tp[1] - bot.feet[1]).hypot(tp[2] - bot.feet[2])
+                });
+                let direct_path = bot.active_nav_path.len() <= 1 && !bot.active_nav_path.is_empty();
+                let wp_is_ladder = bot.active_nav_path.get(bot.nav_path_cursor).is_some_and(|&wp| {
+                    self.bot_patrol_graph.iter().any(|n| {
+                        n.poi_type == 7
+                            && (n.origin[0] - wp[0]).hypot(n.origin[1] - wp[1]) <= 24.0
+                            && (n.origin[2] - wp[2]).abs() <= 48.0
+                    })
+                });
+                if crate::engine::bot_logic::swimming_should_ascend(
+                    bot.water_level,
+                    bot.air_timer,
+                    bot.stuck_time >= 0.5,
+                    trace_target.is_some(),
+                    target_dist,
+                    wp_is_ladder,
+                    direct_path,
+                ) {
+                    bot_jump = true;
+                }
+            }
+            // Exact OG `AICallback_OriginControl_Check` (`0x100ba8f0`), `S_Landing` (`0x100c5b50`),
+            // `Landing_Check` (`0x100bafe0`), and `Landing_GetTargetsFild` (`0x100bb0f0`).
+            let has_main_obj = trace_target.is_some()
+                || bot.active_pickup_target.is_some()
+                || bot.patrol_target.is_some();
+            if bot.on_ground || bot.water_level > 0 {
+                bot.ai.landing_active = false;
+                bot.ai.landing_target = None;
+                bot.ai.landing_timeout = 0.0;
+            } else if bot.ai.landing_active {
+                bot.ai.landing_timeout -= dt;
+                if bot.ai.landing_timeout <= 0.0 {
+                    bot.ai.landing_active = false;
+                    bot.ai.landing_target = None;
+                } else if let Some(lt) = bot.ai.landing_target {
+                    let ldx = lt[0] - bot.feet[0];
+                    let ldy = lt[1] - bot.feet[1];
+                    let ld = ldx.hypot(ldy);
+                    if ld > 8.0 {
+                        wish = [ldx / ld, ldy / ld];
+                    }
+                }
+            } else if crate::engine::bot_logic::origin_control_should_land(
+                !bot.on_ground && bot.water_level == 0,
+                bot.velocity[2],
+                self.gravity,
+                has_main_obj,
+                bot.stuck_time >= 0.5 || trace_wp.is_none(),
+            ) {
+                if let Some(lt) = crate::engine::bot_logic::select_landing_waypoint(
+                    &self.bot_patrol_graph,
+                    bot.feet,
+                    bot.velocity,
+                    self.gravity,
+                ) {
+                    bot.ai.landing_active = true;
+                    bot.ai.landing_target = Some(lt);
+                    bot.ai.landing_timeout = 20.0;
+                }
+            }
+            // Exact OG `AICallback_OriginControl_Think` (`0x100baa90`) 0.3s anti-stuck watchdog.
+            bot.ai.origin_ctrl_timer += dt;
+            if bot.ai.origin_ctrl_timer >= 0.3 {
+                bot.ai.origin_ctrl_timer -= 0.3;
+                let cur_i = [
+                    bot.feet[0] as i32,
+                    bot.feet[1] as i32,
+                    bot.feet[2] as i32,
+                ];
+                if bot.health <= 1 || (!bot.on_ground && !on_ladder_now) || !has_main_obj {
+                    bot.ai.origin_ctrl_stuck_ticks = 0;
+                    bot.ai.origin_ctrl_stationary_ticks = 0;
+                } else {
+                    if bot.stuck_time >= 0.5 {
+                        bot.ai.origin_ctrl_stuck_ticks += 1;
+                    } else {
+                        bot.ai.origin_ctrl_stuck_ticks = 0;
+                    }
+                    let ddx = bot.feet[0] - bot.ai.origin_ctrl_last_pos[0] as f32;
+                    let ddy = bot.feet[1] - bot.ai.origin_ctrl_last_pos[1] as f32;
+                    let ddz = bot.feet[2] - bot.ai.origin_ctrl_last_pos[2] as f32;
+                    if ddx.abs() <= 3.0 && ddy.abs() <= 3.0 && ddz.abs() <= 3.0
+                        && ddx * ddx + ddy * ddy + ddz * ddz <= 9.0
+                    {
+                        bot.ai.origin_ctrl_stationary_ticks += 1;
+                    } else {
+                        bot.ai.origin_ctrl_stationary_ticks = 0;
+                    }
+                    bot.ai.origin_ctrl_last_pos = cur_i;
+                    let mut kick_rng = self.last_time.get().to_bits()
+                        ^ (index as u32).wrapping_mul(0x9e37_79b9)
+                        ^ bot.ai.origin_ctrl_stationary_ticks;
+                    let r_jump = lcg_unit_f32(&mut kick_rng);
+                    let r_x = lcg_unit_f32(&mut kick_rng);
+                    let r_y = lcg_unit_f32(&mut kick_rng);
+                    if bot.on_ground
+                        && let Some(([kvx, kvy], should_jump)) =
+                            crate::engine::bot_logic::origin_control_anti_stuck_kick(
+                                bot.ai.origin_ctrl_stationary_ticks,
+                                bot.ai.origin_ctrl_stuck_ticks,
+                                bot.crouching,
+                                self.movement.max_speed,
+                                r_jump,
+                                r_x,
+                                r_y,
+                            )
+                    {
+                        bot.velocity[0] = kvx;
+                        bot.velocity[1] = kvy;
+                        if should_jump {
+                            bot_jump = true;
+                        }
+                    }
+                }
+            }
+            // Exact OG `AICallback_SlimPolish_Think` (`0x100c0a20`) 0.5s hurt-escape check.
+            bot.ai.slim_polish_timer += dt;
+            if bot.ai.slim_polish_timer >= 0.5 {
+                bot.ai.slim_polish_timer -= 0.5;
+                let in_hurt = self.check_hurt(bot.feet).is_some_and(|(d, _)| d > 0);
+                if has_main_obj
+                    && crate::engine::bot_logic::slim_polish_hurt_escape(
+                        &self.bot_patrol_graph,
+                        bot.feet,
+                        in_hurt,
+                    )
+                    && in_hurt
+                {
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
+                    bot_jump = true;
                 }
             }
             self.step_player_with_actors(&mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
@@ -3742,6 +4525,20 @@ impl LoadedMap {
             if died {
                 bots[attacker].frags = bots[attacker].frags.saturating_add(1);
                 bot_kills.push((attacker, target, bots[attacker].active_weapon));
+                // `AICallback_Say_event_entry` (`0x100c42a0`) / `C_BotSay_Init` (`0x100c4530`).
+                let now_say = self.last_time.get();
+                let mut say_rng = now_say.to_bits() ^ (attacker as u32).wrapping_mul(0x9e37_79b9) ^ (target as u32);
+                let ru = lcg_unit_f32(&mut say_rng);
+                let a = &mut bots[attacker];
+                if let Some(line) = a.ai.say_bank.try_pick_kill_line(
+                    now_say,
+                    &mut a.ai.say_last_time,
+                    &mut a.ai.say_burst_count,
+                    ru,
+                ) {
+                    let name = String::from_utf8_lossy(a.roster.option(b"n").unwrap_or(&a.roster.logic)).into_owned();
+                    bot_chat.push((name, line));
+                }
             }
         }
         self.bots = bots;
@@ -3776,7 +4573,7 @@ impl LoadedMap {
         for (feet, weapon_idx, ammo) in dropped_weapons {
             self.drop_weapon_at(feet, weapon_idx, ammo);
         }
-        BotStepResult { player_damage, player_damage_hits, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills, bot_env_deaths }
+        BotStepResult { player_damage, player_damage_hits, shots, shot_yaws, spawns, projectiles, surface_sounds, bot_kills, bot_env_deaths, bot_chat }
     }
 
 }

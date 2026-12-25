@@ -821,6 +821,78 @@ fn og_recursive_path_on_af_finds_upper_floor_railgun_route() {
 }
 
 #[test]
+fn og_fasttrace_trigger_hurt_transition_and_nofenvpoi_parsing() {
+    use super::sim::{RecursivePathStep, compute_og_fasttrace_path_steps};
+    use crate::engine::bot_logic::{PatrolPoint, patrol_graph};
+
+    // Graph: 0 -> 1 (hurt) -> 2 (hurt) -> 3 (goal), plus safe detour 0 -> 4 -> 5 -> 3.
+    let graph = vec![
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1, 4], ..Default::default() },
+        PatrolPoint { origin: [100.0, 0.0, 0.0], neighbors: vec![2], has_trigger_hurt: true, ..Default::default() },
+        PatrolPoint { origin: [200.0, 0.0, 0.0], neighbors: vec![3], has_trigger_hurt: true, ..Default::default() },
+        PatrolPoint { origin: [300.0, 0.0, 0.0], neighbors: vec![], ..Default::default() },
+        PatrolPoint { origin: [100.0, 100.0, 0.0], neighbors: vec![5], ..Default::default() },
+        PatrolPoint { origin: [200.0, 100.0, 0.0], neighbors: vec![3], ..Default::default() },
+    ];
+    let mut fr = 0u8;
+    let steps = compute_og_fasttrace_path_steps(&graph, [0.0; 3], [300.0, 0.0, 0.0], &mut fr);
+    assert_eq!(
+        steps,
+        vec![
+            RecursivePathStep::RefPoint(4),
+            RecursivePathStep::RefPoint(5),
+            RecursivePathStep::RefPoint(3),
+            RecursivePathStep::Destination([300.0, 0.0, 0.0]),
+        ],
+        "must avoid hurt->hurt when starting from safe node"
+    );
+    assert!(fr > 0, "g_byFastRandIndex must advance");
+
+    // Starting inside hurt (`leaving_hurt = true`) allows escaping across hurt->hurt->safe.
+    let mut fr2 = 0u8;
+    let escape = compute_og_fasttrace_path_steps(&graph, [100.0, 0.0, 0.0], [300.0, 0.0, 0.0], &mut fr2);
+    assert_eq!(
+        escape,
+        vec![
+            RecursivePathStep::RefPoint(2),
+            RecursivePathStep::RefPoint(3),
+            RecursivePathStep::Destination([300.0, 0.0, 0.0]),
+        ],
+        "must allow hurt->hurt escape while leaving_hurt is true"
+    );
+
+    // `nofenvpoi` parses into `PatrolPoint::env_point_count`.
+    let parsed = patrol_graph(
+        br#"{ "classname" "refpoint" "origin" "0 0 0" "num" "1" "nofneis" "0" "referenceneis" "" "nofenvpoi" "42" }"#,
+    )
+    .expect("parse refpoint");
+    assert_eq!(parsed[0].env_point_count, 42);
+}
+
+#[test]
+fn og_fasttrace_path_on_af_matches_og_hop_counts() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let rmp_bytes = std::fs::read(data.join("BotMaps/af_rmp.map")).expect("BotMaps/af_rmp.map");
+    let graph = crate::engine::bot_logic::patrol_graph(&rmp_bytes).expect("parse af_rmp.map");
+    let mut fr = 0u8;
+    let baster = super::sim::compute_og_fasttrace_path_steps(
+        &graph,
+        [-1776.0, -320.0, 0.0],
+        [1984.0, -16.0, 276.1],
+        &mut fr,
+    );
+    let lr300 = super::sim::compute_og_fasttrace_path_steps(
+        &graph,
+        [2128.0, 8.0, 256.0],
+        [-1952.0, 16.0, 276.0],
+        &mut fr,
+    );
+    assert_eq!(baster.len(), 49, "expected OG af Baster path length 49, got {}", baster.len());
+    assert_eq!(lr300.len(), 52, "expected OG af LR300 path length 52, got {}", lr300.len());
+}
+
+#[test]
 fn projectile_lead_aim_point_and_rocket_safety_match_og() {
     use super::sim_bots::{resolve_projectile_lead_aim_point, rocket_fire_blocked_for_safety};
 
@@ -1209,6 +1281,7 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
         combat_target: None,
         combat_target_elapsed: 2.0,
         fighting_pros_target: None,
+        ai: Default::default(),
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -1413,6 +1486,7 @@ fn sonic_shockwave_impulse_matches_og() {
         combat_target: None,
         combat_target_elapsed: 2.0,
         fighting_pros_target: None,
+        ai: Default::default(),
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -1810,8 +1884,10 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         dom_points: Vec::new(),
         dom_scores: [0, 0],
         dom_clock: Default::default(),
+        dom_commander: Default::default(),
         bot_patrol_graph: Vec::new(),
         bot_refpoint_clusters: Vec::new(),
+        fast_rand_idx: 0,
         surface_count: 0,
         triangle_count: 0,
         jumppads: Vec::new(),
@@ -3860,6 +3936,7 @@ fn bot_gibbing_matches_og_threshold_and_corpse_explode() {
         combat_target: None,
         combat_target_elapsed: 2.0,
         fighting_pros_target: None,
+        ai: Default::default(),
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -5493,12 +5570,16 @@ fn bot_gl_hyperblaster_and_weapon_change_sounds_match_og() {
     map.bots[1].feet = target;
     map.bots[1].health = 100;
     map.bots[1].fire_cooldown = 10.0;
-    let gl_fire = map.step_bots(far_player, true, false, 0.01, None);
-    assert!(gl_fire.shots.iter().any(|&(_, w)| w == 3), "bot should fire grenade launcher");
+    // OG `CheckOrRequestBotWeapon` (`0x100af500`): switching tick emits `weapon/change.wav`
+    // and requests the weapon without firing; next tick after the switch delay fires GL.
+    let gl_switch = map.step_bots(far_player, true, false, 0.01, None);
+    assert_eq!(map.bots[0].active_weapon, 3, "bot should switch to grenade launcher");
     assert!(
-        gl_fire.surface_sounds.iter().any(|&(p, _)| p == "weapon/change.wav"),
+        gl_switch.surface_sounds.iter().any(|&(p, _)| p == "weapon/change.wav"),
         "switching weapons should emit weapon/change.wav"
     );
+    let gl_fire = map.step_bots(far_player, true, false, 0.11, None);
+    assert!(gl_fire.shots.iter().any(|&(_, w)| w == 3), "bot should fire grenade launcher");
     let gl_ft = map.view_weapon_frame_time(3);
     let gl_steps = (9.0_f32 * gl_ft / 0.02_f32).ceil() as usize + 2;
     let mut heard_gl_reload = false;
@@ -6283,6 +6364,7 @@ fn bot_progressive_body_blood_thresholds_and_reset() {
         combat_target: None,
         combat_target_elapsed: 2.0,
         fighting_pros_target: None,
+        ai: Default::default(),
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
@@ -6574,6 +6656,7 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
         combat_target: None,
         combat_target_elapsed: 2.0,
         fighting_pros_target: None,
+        ai: Default::default(),
         boomer_timer: 0.0,
         protector_timer: 0.0,
         protector_regen_timer: 0.0,
