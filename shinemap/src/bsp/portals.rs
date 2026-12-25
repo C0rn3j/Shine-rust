@@ -47,7 +47,28 @@ impl World {
     // 004310d0 / 00433100 visit the front subtree first. Each split prepends the new
     // separator, then detaches and prepends inherited fragments at BOTH
     // endpoints. The opposite endpoint may already be a finished leaf.
-    pub(super) fn ordered_portals(&self) -> Result<(Vec<Portal>, Vec<Bounds>), String> {
+    pub(super) fn ordered_portals(
+        &self,
+        rendered: &[bool],
+    ) -> Result<(Vec<Portal>, Vec<Bounds>), String> {
+        // ComputePlaneBasisVectors runs before the second portal pass.
+        // It clears tiny components only on the rendered orientation.
+        // Both children use the same split normal with opposite signs.
+        let split_plane = |index: u16| {
+            let mut plane = self.planes.stored_plane((index & !1) as usize);
+            if rendered[(index & !1) as usize] {
+                for n in &mut plane.normal {
+                    if n.abs() < 1e-6 {
+                        *n = 0.;
+                    }
+                }
+            }
+            if index & 1 != 0 {
+                plane.normal = plane.normal.map(|x| -x);
+                plane.distance = -plane.distance;
+            }
+            plane
+        };
         let walls = boundary(
             self.structural_bounds
                 .ok_or("no structural world brushes")?,
@@ -74,11 +95,11 @@ impl World {
             lists[0].push(records.len());
             records.push(Some((
                 Portal {
-                    leaves: [self.nodes.len(), 0],
+                    leaves: [0, self.nodes.len()],
                     split: None,
                     points,
                 },
-                *wall,
+                inward,
             )));
         }
         let mut stack = vec![0usize];
@@ -98,15 +119,10 @@ impl World {
             parents[children[0]] = Some((id, plane ^ 1));
             parents[children[1]] = Some((id, plane));
             stack.extend([children[1], children[0]]);
-            let mut points = self
-                .planes
-                .stored_plane(plane as usize)
-                .seed_winding::<true>()?;
+            let mut points = split_plane(plane).seed_winding::<true>()?;
             let mut current = id;
             while let Some((parent, clip)) = parents[current] {
-                self.planes
-                    .stored_plane(clip as usize)
-                    .clip_precision::<true>(&mut points, &mut scratch, SPLIT_EPS)?;
+                split_plane(clip).clip_precision::<true>(&mut points, &mut scratch, SPLIT_EPS)?;
                 current = parent;
             }
             // 00430b80 clips to the planes still linked at this node.
@@ -129,7 +145,7 @@ impl World {
                         split: Some(id),
                         points,
                     },
-                    self.planes.stored_plane(plane as usize),
+                    split_plane(plane),
                 )));
             }
             for index in std::mem::take(&mut lists[id]).into_iter().rev() {
@@ -141,9 +157,11 @@ impl World {
                 }
                 let mut fragments = [portal.points.clone(), portal.points.clone()];
                 for (i, points) in fragments.iter_mut().enumerate() {
-                    self.planes
-                        .stored_plane(plane as usize ^ (1 - i))
-                        .clip_precision::<true>(points, &mut scratch, SPLIT_EPS)?;
+                    split_plane(plane ^ (1 - i as u16)).clip_precision::<true>(
+                        points,
+                        &mut scratch,
+                        SPLIT_EPS,
+                    )?;
                 }
                 let keep = fragments.each_ref().map(|points| !tiny(points));
                 for (i, mut points) in fragments.into_iter().enumerate() {
@@ -188,7 +206,6 @@ impl World {
             }
             for index in list.into_iter().rev() {
                 if let Some((p, _)) = &records[index]
-                    && p.split.is_some()
                     && (p.leaves[0] == id
                         || matches!(&self.nodes[p.leaves[0]],Node::Leaf(l) if l.cluster.is_none()))
                 {

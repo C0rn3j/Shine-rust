@@ -153,10 +153,14 @@ impl Collision {
                         && !leaf.area_portal
                     {
                         // Tiny portals may all be discarded for a sliver of open
-                        // space. Keep the leaf and its cluster number. terzon01
-                        // stores +/-31073 here, consistent with narrowing
-                        // the empty bounds (+99999, -99999) to signed shorts.
-                        bounds = if legacy {
+                        // space. terzon01 retains the original empty bounds
+                        // in v51; v50 narrows them to signed shorts.
+                        bounds = if legacy && draw.format == super::Format::V51 {
+                            Bounds {
+                                min: [99999.; 3],
+                                max: [-99999.; 3],
+                            }
+                        } else if legacy {
                             Bounds {
                                 min: [-31073.; 3],
                                 max: [31073.; 3],

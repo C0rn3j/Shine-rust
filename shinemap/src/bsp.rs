@@ -99,6 +99,7 @@ fn select(
     planes: &mut PlaneTable,
     bounds: Bounds,
     faces: &[SplitFace],
+    counts: &mut [i32],
 ) -> Result<Option<(u16, bool)>, String> {
     for axis in 0..2 {
         let distance = ((bounds.min[axis] / 1024.).floor() + 1.) * 1024.;
@@ -108,19 +109,27 @@ fn select(
             return Ok(Some((planes.intern(Plane { normal, distance })?.0, false)));
         }
     }
-    let mut seen = HashSet::new();
+    // Faces only reference planes present before tree construction.
+    // Synthetic block cuts never add faces to either child's list.
+    for face in faces {
+        counts[face.index as usize] += 1;
+    }
     let mut best = None;
     let mut highest = i32::MIN;
     for face in faces {
-        if !seen.insert(face.index) {
+        let same = std::mem::take(&mut counts[face.index as usize]);
+        if same == 0 {
             continue;
         }
         let p = planes.planes()[face.index as usize];
-        let mut score = face.priority + if p.kind() < 3 { 5 } else { 0 };
+        // All positive terms are known. Crossings can only lower this
+        // score and the first plane wins ties, so stop once it cannot win.
+        let mut score = face.priority + same * 5 + if p.kind() < 3 { 5 } else { 0 };
         for other in faces {
-            if other.index == face.index {
-                score += 5;
-            } else if classify(p, &other.points) == Location::Crossing {
+            if score <= highest {
+                break;
+            }
+            if other.index != face.index && classify(p, &other.points) == Location::Crossing {
                 score -= 5;
             }
         }
@@ -136,6 +145,7 @@ fn partition(
     planes: &PlaneTable,
     index: u16,
     faces: Vec<SplitFace>,
+    v51: bool,
 ) -> Result<[Vec<SplitFace>; 2], String> {
     let mut output = [Vec::new(), Vec::new()];
     let mut scratch = Vec::new();
@@ -150,18 +160,25 @@ fn partition(
             Location::Back => output[1].push(face),
             Location::On => (),
             Location::Crossing => {
+                // 0042d44f passes 0.2 after classification at 0.1.
+                // All-on windings go to the back child in SplitWindingByPlane.
+                let epsilon = if v51 { f64::from(0.2f32) } else { EPS };
+                if v51 && !face.points.iter().any(|&p| plane.signed(p) > epsilon) {
+                    output[1].push(face);
+                    continue;
+                }
                 for (child, list) in output.iter_mut().enumerate() {
                     let mut points = face.points.clone();
                     planes.planes()[index as usize ^ (1 - child)].clip(
                         &mut points,
                         &mut scratch,
-                        EPS,
+                        epsilon,
                     )?;
                     if points.len() >= 3 {
                         list.push(SplitFace {
                             index: face.index,
                             hint: face.hint,
-                            priority: if face.hint { face.priority } else { 0 },
+                            priority: if v51 { face.priority } else { 0 },
                             points,
                         });
                     }
@@ -170,6 +187,33 @@ fn partition(
         }
     }
     Ok(output)
+}
+
+#[test]
+fn narrow_crossing_splits_only_in_v50() {
+    let mut planes = PlaneTable::default();
+    let (index, _) = planes
+        .intern(Plane {
+            normal: [1., 0., 0.],
+            distance: 0.,
+        })
+        .unwrap();
+    let face = || SplitFace {
+        index: index + 2,
+        hint: false,
+        priority: 0,
+        points: vec![
+            [-0.15, 0., 0.],
+            [0.15, 0., 0.],
+            [0.15, 1., 0.],
+            [-0.15, 1., 0.],
+        ],
+    };
+    let [front, back] = partition(&planes, index, vec![face()], false).unwrap();
+    assert_eq!((front.len(), back.len()), (1, 1));
+    let [front, back] = partition(&planes, index, vec![face()], true).unwrap();
+    assert!(front.is_empty());
+    assert_eq!(back[0].points, face().points);
 }
 
 fn tiny(points: &[Point]) -> bool {
@@ -357,7 +401,10 @@ impl World {
             for side in brush.sides.iter().rev() {
                 let Some(i) = side.source else { continue };
                 let flags = input[i].overrides.unwrap_or_default()[1];
-                let priority = if flags & 0x20 != 0 {
+                let priority = if v51 {
+                    // 0042d730 and 0042d7f0 use the same priorities.
+                    if flags & 0x20 != 0 { 1000 } else { 0 }
+                } else if flags & 0x20 != 0 {
                     100000
                 } else if flags & 0x100 != 0 {
                     1000
@@ -366,7 +413,7 @@ impl World {
                 };
                 faces.push(SplitFace {
                     index: side.plane_index & !1,
-                    hint: false,
+                    hint: v51 && flags & 0x120 != 0,
                     priority,
                     points: side.winding.clone(),
                 });
@@ -374,18 +421,19 @@ impl World {
             brushes.push((number, contents));
         }
         world.structural_bounds = (!faces.is_empty()).then_some(bounds);
-        world.build_tree(bounds, faces)?;
+        world.build_tree(bounds, faces, v51)?;
         for (number, contents) in brushes {
             world.filter(number, contents, world.brushes[number].clone())?;
         }
         Ok(world)
     }
 
-    fn build_tree(&mut self, root: Bounds, faces: Vec<SplitFace>) -> Result<(), String> {
+    fn build_tree(&mut self, root: Bounds, faces: Vec<SplitFace>, v51: bool) -> Result<(), String> {
+        let mut counts = vec![0; self.planes.planes().len()];
         self.nodes.push(Node::Leaf(Leaf::default()));
         let mut pending = vec![(0, root, faces)];
         while let Some((id, bounds, faces)) = pending.pop() {
-            let Some((plane, hint)) = select(&mut self.planes, bounds, &faces)? else {
+            let Some((plane, hint)) = select(&mut self.planes, bounds, &faces, &mut counts)? else {
                 continue;
             };
             if hint {
@@ -395,7 +443,7 @@ impl World {
             if first >= 131071 {
                 return Err("BSP exceeds 65536 leaves".into());
             }
-            let [front, back] = partition(&self.planes, plane, faces)?;
+            let [front, back] = partition(&self.planes, plane, faces, v51)?;
             let mut a = bounds;
             let mut b = bounds;
             let p = self.planes.planes()[plane as usize];

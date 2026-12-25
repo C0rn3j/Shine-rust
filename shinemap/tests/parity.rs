@@ -137,27 +137,59 @@ fn community_maxroom_bsp() {
 
 #[test]
 #[ignore = "requires SHINEMAP_TERZON01 containing Data/Maps/terzon01.map and overlaid assets"]
-fn v50_terzon01_bsp() {
-    let entries = community_bsp("SHINEMAP_TERZON01", "terzon01", shinemap::slv::Format::V50);
-    assert_eq!(decoded_hash(entries), 0xe0db500b75484242);
+fn community_terzon01_bsp() {
+    use shinemap::slv::Format;
+    for (format, expected) in [
+        (Format::V50, 0xe0db500b75484242),
+        (Format::V51, 0x1a171ff2212a820c),
+    ] {
+        let entries = community_bsp("SHINEMAP_TERZON01", "terzon01", format);
+        assert_eq!(decoded_hash(entries), expected, "{format:?}");
+    }
 }
 
 #[test]
 #[ignore = "requires SHINEMAP_CUSTOMS containing Data/Maps/customs.map and overlaid assets"]
-fn v50_customs_bsp_except_bounds() {
-    let mut entries = community_bsp("SHINEMAP_CUSTOMS", "customs", shinemap::slv::Format::V50);
-    // Keep tree topology, leaf references and inline plane indices in the
-    // comparison. Portal rounding still changes some integer bounds.
-    for (name, stride, offset) in [("SNodes", 36, 12), ("SLeafs", 48, 8)] {
-        for record in entries
-            .get_mut(name.as_bytes())
-            .unwrap()
-            .chunks_exact_mut(stride)
-        {
-            record[offset..offset + 24].fill(0);
-        }
+fn community_customs_bsp() {
+    use shinemap::slv::Format;
+    for (format, expected) in [
+        (Format::V50, 0x54200695ba09068b),
+        (Format::V51, 0x0188e13e72a80d69),
+    ] {
+        let entries = community_bsp("SHINEMAP_CUSTOMS", "customs", format);
+        assert_eq!(decoded_hash(entries), expected, "{format:?}");
     }
-    assert_eq!(decoded_hash(entries), 0x7ada9b2afd60018b);
+}
+
+// Fresh original compiler sidecars with CRLF normalized to the library's LF.
+fn check_portals(
+    name: &str,
+    format: shinemap::slv::Format,
+    level: &shinemap::bsp::visible::RebuiltWorld,
+) -> String {
+    use shinemap::slv::Format;
+    let text = match format {
+        Format::V50 => level.portal_file(),
+        Format::V51 => level.sprt_file(),
+    }
+    .unwrap();
+    let hashes = match name {
+        "maxroom" => [0xec6d1f34cc7e973b, 0x2e02df770c3abc5b],
+        "terzon01" => [0xe5f3767ec13a1838, 0x2a4f94c0da9b637b],
+        "customs" => [0xc668b8596c112413, 0x8f8dd32d1cb3f928],
+        "ht_dm2" => [0x078b46c1083d8dc7, 0x1f55ddbbd0149d0a],
+        "ruscus58" => [0x15601151ac6e298d, 0x4fc9cd2702020c7a],
+        _ => panic!("missing portal reference for {name}"),
+    };
+    let hash = text.bytes().fold(0xcbf29ce484222325u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    });
+    assert_eq!(
+        hash,
+        hashes[usize::from(format == Format::V51)],
+        "{name} {format:?}"
+    );
+    text
 }
 
 fn community_bsp(
@@ -167,9 +199,13 @@ fn community_bsp(
 ) -> BTreeMap<Vec<u8>, Vec<u8>> {
     let root = PathBuf::from(env::var_os(variable).unwrap());
     let src = fs::read(root.join(format!("Data/Maps/{name}.map"))).unwrap();
+    let entities = parse_map(&src).unwrap();
+    let textures = root.join("Data/Textures");
+    let level = shinemap::slv::build_portals(&entities, Some(&textures), format).unwrap();
+    check_portals(name, format, &level);
     let output = compile_with_options(
-        &parse_map(&src).unwrap(),
-        Some(&root.join("Data/Textures")),
+        &entities,
+        Some(&textures),
         Stages::default(),
         BspOptions {
             format,
@@ -215,11 +251,7 @@ fn community_group_and_pivot_order() {
         // Moving the groups before registering planes used to produce a
         // different portal order even when the cluster counts agreed.
         let level = shinemap::slv::build_portals(&entities, Some(&textures), format).unwrap();
-        let portals = match format {
-            Format::V50 => level.portal_file(),
-            Format::V51 => level.sprt_file(),
-        }
-        .unwrap();
+        let portals = check_portals("ht_dm2", format, &level);
         let standalone = shinemap::slv::update_visibility(&output, &portals, true, false).unwrap();
         assert!(standalone == output, "{format:?} standalone VIS diverged");
         let mut records = decoded(&output);
@@ -296,28 +328,42 @@ fn v50_ruscus58_planes_and_visibility() {
     let faces = file.read(b"SLeafFaces", 1 << 20).unwrap().unwrap();
     assert_eq!(hash(&faces), 0xa67d6de44474861f);
     if let Some(dir) = env::var_os("SHINEMAP_RUSCUS58_TEXTURES") {
-        let bsp = compile_with_options(
-            &entities,
-            Some(std::path::Path::new(&dir)),
-            Stages::default(),
-            BspOptions {
-                legacy_bugs: true,
-                ..Default::default()
-            },
-        )
-        .unwrap();
-        let bsp = ResourceArchive::parse(&bsp).unwrap();
-        // Original v50 BSP, before LIGHT updates the five sky records.
-        for (name, expected) in [
-            ("STexInfo", 0x4cd8c4667a82180a),
-            ("SIndexes", 0x57ec3c5241dde01b),
-            ("SBrushSides", 0xae3ce8f72916f056),
-            ("SSurfaces", 0x4d33fa50631ae596),
-            ("SVertexes", 0xd9a73fb96f5ff253),
-            ("SNodes", 0x5f14bbd7ca642773),
+        use shinemap::slv::Format;
+        for (format, expected) in [
+            (Format::V50, 0x7b3b25dacef0d201),
+            (Format::V51, 0x9ac2022136698752),
         ] {
-            let data = bsp.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
-            assert_eq!(hash(&data), expected, "{name}");
+            let textures = std::path::Path::new(&dir);
+            let level = shinemap::slv::build_portals(&entities, Some(textures), format).unwrap();
+            check_portals("ruscus58", format, &level);
+            let bsp = compile_with_options(
+                &entities,
+                Some(textures),
+                Stages::default(),
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(decoded_hash(decoded(&bsp)), expected, "{format:?}");
+            if format == Format::V51 {
+                continue;
+            }
+            let bsp = ResourceArchive::parse(&bsp).unwrap();
+            // Original v50 BSP, before LIGHT updates the five sky records.
+            for (name, expected) in [
+                ("STexInfo", 0x4cd8c4667a82180a),
+                ("SIndexes", 0x57ec3c5241dde01b),
+                ("SBrushSides", 0xae3ce8f72916f056),
+                ("SSurfaces", 0x4d33fa50631ae596),
+                ("SVertexes", 0xd9a73fb96f5ff253),
+                ("SNodes", 0x5f14bbd7ca642773),
+            ] {
+                let data = bsp.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
+                assert_eq!(hash(&data), expected, "{name}");
+            }
         }
     }
     if stages.vis.is_some() {

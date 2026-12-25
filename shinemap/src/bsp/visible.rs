@@ -197,7 +197,7 @@ impl World {
         self.nodes.clear();
         self.hint_nodes.clear();
         self.structural_bounds = Some(bounds);
-        self.build_tree(bounds, faces)?;
+        self.build_tree(bounds, faces, v51)?;
         for i in 0..self.brushes.len() {
             let contents = self.contents[i];
             if super::detail(contents) || contents & 0x100 != 0 {
@@ -382,12 +382,21 @@ impl RebuiltWorld {
         if clusters == 0 {
             return Err("rebuilt world has no open clusters".into());
         }
-        let (ordered, bounds) = world.ordered_portals()?;
+        let mut rendered = vec![false; world.planes.planes().len()];
+        if rebuild {
+            for face in &faces {
+                let side = &world.brushes[face.brush].sides[face.side];
+                rendered[side.plane_index as usize] = true;
+            }
+        }
+        let (ordered, bounds) = world.ordered_portals(&rendered)?;
         let mut portals = Vec::new();
         let mut boundaries = Vec::new();
         for mut portal in ordered {
-            let clusters = portal.leaves.map(|id| match &world.nodes[id] {
-                Node::Leaf(l) => l.cluster,
+            let clusters = portal.leaves.map(|id| match world.nodes.get(id) {
+                Some(Node::Leaf(l)) => l.cluster,
+                // SPRT1 includes exterior walls touching an open cluster.
+                None if id == world.nodes.len() => None,
                 _ => unreachable!(),
             });
             let cluster = match clusters {
@@ -497,6 +506,13 @@ impl RebuiltWorld {
     }
 }
 
+#[test]
+fn portal_decimal_ties_round_away_from_zero() {
+    let mut text = String::new();
+    write_winding(&mut text, &[[728.7265625, -728.7265625, -0.]]);
+    assert_eq!(text, "(728.726563 -728.726563 0 ) \n");
+}
+
 fn write_winding(text: &mut String, points: &[Point]) {
     for point in points {
         text.push('(');
@@ -506,7 +522,13 @@ fn write_winding(text: &mut String, points: &[Point]) {
             if (v - rounded).abs() < 0.001 {
                 write!(text, "{} ", rounded as i32).unwrap();
             } else {
-                write!(text, "{v:.6} ").unwrap();
+                // MSVCRT rounds half a millionth away from zero. The
+                // scaled f32 coordinate is exact in f64.
+                let micro = (v.abs() * 1_000_000.).round() as u64;
+                if v < 0. {
+                    text.push('-');
+                }
+                write!(text, "{}.{:06} ", micro / 1_000_000, micro % 1_000_000).unwrap();
             }
         }
         text.push_str(") ");

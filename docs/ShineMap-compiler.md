@@ -977,6 +977,10 @@ with this asymmetry and a generated top bevel at `65.51502990722656`.
    flag `0x20` gives 100000, else `0x100` gives 1000, else zero.
    First highest score wins. Preserve linked-list traversal order.
    `0042bdc0` splits crossing windings at tolerance `0.1`.
+   In v51, `0042d730` and `0042d7f0` assign priority 1000 only for
+   `0x20`; either `0x20` or `0x100` marks a hint. `0042d390` preserves
+   both fields on fragments. It classifies at `0.1` but passes `0.2`
+   to `SplitWindingByPlane` (`0042d44f`).
 3. Build portals (`00431230`), insert structural brushes (`00401fe0`)
    and flood from object origins (`00431410`). A missing usable seed can
    also fail the flood. On success or `-ignoreleak`, fill outside, clip

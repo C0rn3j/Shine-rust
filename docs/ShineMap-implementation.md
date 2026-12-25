@@ -92,7 +92,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   cover a sealed room, missing ceiling, player clip and absent seeds.
 - [x] Clip sides into the filled tree, merge visible fragments and rebuild the
   BSP and portals. Number clusters, flood areas and insert detail brushes.
-- [ ] Compare portal geometry, cluster order and leak paths with the original compiler.
+- [x] Compare portal geometry and cluster order on five community maps in both versions.
+- [ ] Compare leak paths with the original compiler.
 - [ ] Handle detail, origin, area portals, fog volumes, sky, clip, ladder and
   other brush and face flags from the guide.
 - [x] Emit world Bézier patches and inline brush models with pivot translation.
@@ -241,27 +242,34 @@ All except `ht_dm2` matched `SLeafBrushes`. Keep these comparisons separate from
 fixtures: the original build settings and asset revisions are uncertain.
 
 With the same overlay, fresh Wine `+bsp -threads 1` runs matched every
-decoded legacy BSP entry on MaxRoom and `ht_dm2` in both formats and
-on `terzon01` in v50. Set `SHINEMAP_MAXROOM`
+decoded legacy BSP entry on MaxRoom, `ht_dm2`, `terzon01`, `customs` and
+`ruscus58` in both formats. All ten CLI `.spt` exports matched byte-for-byte,
+including the four exterior walls touching open clusters in v51 `ht_dm2`.
+Set `SHINEMAP_MAXROOM`
 to a directory with `Data/Maps/maxroom.map`, `Data/Textures` and
 `Data/Effectors` to run `community_maxroom_bsp`. Use the same layout
-with `SHINEMAP_TERZON01` and `terzon01.map` for `v50_terzon01_bsp`.
+with `SHINEMAP_TERZON01` and `terzon01.map` for `community_terzon01_bsp`.
 These comparisons include the edge IDs
 left in reused T-junction scratch slots on unlightmapped split faces.
 Legacy mode initializes those slots to zero per model. The original
 v50 `terzon01` also emits 13 faces without leaf references. Corrected
-mode skips these faces. v51 `terzon01` and `ruscus58` still differ in
-tree topology. `customs` v50 now registers inline brush planes before
-the world BSP's 1024-unit splits. Only nine node and eleven leaf bound
-components differ. Set `SHINEMAP_CUSTOMS` to the overlay root for
-`v50_customs_bsp_except_bounds`, which excludes the six bounds per
-node and leaf from the decoded comparison.
+mode skips these faces. `customs` now registers inline brush planes before
+the world BSP's 1024-unit splits. Set `SHINEMAP_CUSTOMS` to the overlay root for
+`community_customs_bsp`. Clearing tiny components of rendered plane normals
+before the second portal pass restored the remaining node and leaf bounds.
+
+Precounting faces on each plane lets BSP selection stop counting crossings
+once a candidate cannot beat the first highest score. In five alternating
+release runs per binary, median v50 `--export-portals` time fell from 132 to
+66 ms on `customs`, 29 to 21 ms on `ruscus58` and 57 to 35 ms on `ht_dm2`.
+These measurements used fallback dimensions and preceded the portal rounding
+fixes. They exclude VIS and LIGHT.
 
 ShineNative loaded all twelve legacy `+bsp +vis -fast +light -threads 4`
 outputs (six sources, both formats). Full-source `-onlyobjs` updates
 with unchanged inputs preserved every archive byte. For `terzon01`,
-four isolated open leaves use parent bounds in corrected mode or the
-archived ±31073 values in legacy mode. Both versions of `ht_dm1`
+isolated open leaves use parent bounds in corrected mode. Legacy mode
+stores −31073 to 31073 in v50 and 99999 to −99999 in v51. Both versions of `ht_dm1`
 loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
@@ -272,14 +280,13 @@ previously reproduced the distributed table but diverged from Wine.
 For `ruscus58`, exact VIS matches all 140,642 decoded bytes of the
 community archive, both with the original v50 PRT1 and from Rust BSP.
 A fresh original v50 BSP build reproduced the archived planes, nodes,
-leaves, brush sides, surfaces and indices. Of its 2,821 portal records,
-156 lines differ from Rust in winding coordinates. All portal endpoint
-IDs and vertex counts agree. All 3,266 brush sides, 4,016 leaf-face
+leaves, brush sides, surfaces and indices. All 2,821 portal records,
+3,266 brush sides, 4,016 leaf-face
 references and 2,136 texture records match the original BSP byte-for-byte.
 LIGHT changes five sky records, matching the distributed texture table.
 All 12,190 vertices, 2,373 surfaces and the complete index table
-match in legacy mode. Only leaf 487's maximum Y differs from fresh
-v50 BSP (268 vs 267). Set
+match in legacy mode. v51 matches all 5,640 plane records, including
+an edge bevel just outside the 0.01-unit plane reuse tolerance. Set
 `SHINEMAP_RUSCUS58_TEXTURES` to the overlaid texture directory and `SHINEMAP_RUSCUS58_MAP` to the
 source file for `v50_ruscus58_planes_and_visibility` (VIS in release only).
 Fresh Wine runs on the `ht_dm2` reconstruction match Rust's texture

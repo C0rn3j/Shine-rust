@@ -45,16 +45,6 @@ impl PlaneTable {
         self.intern_stored(plane, distance)
     }
 
-    fn intern_stored(&mut self, plane: Plane, distance: f32) -> Result<(u16, Plane), String> {
-        let previous_count = self.planes.len();
-        let (index, plane) = self.intern(plane)?;
-        if index as usize >= previous_count {
-            self.disk_distances[index as usize] = distance;
-            self.disk_distances[(index ^ 1) as usize] = -distance;
-        }
-        Ok((index, plane))
-    }
-
     pub(crate) fn translate(&mut self, index: u16, pivot: Point) -> Result<(u16, Plane), String> {
         let disk = self.stored_plane(index as usize);
         let distance = snap(stored(disk.distance - dot(disk.normal, pivot)));
@@ -75,13 +65,22 @@ impl PlaneTable {
     }
 
     pub(crate) fn intern(&mut self, plane: Plane) -> Result<(u16, Plane), String> {
-        let bucket = (plane.distance.abs() as usize / 8) & 1023;
+        self.intern_stored(plane, plane.distance as f32)
+    }
+
+    fn intern_stored(&mut self, plane: Plane, distance: f32) -> Result<(u16, Plane), String> {
+        // Compare the values actually held in the compiler's plane table.
+        // Rounding can move a bevel across the 0.01 reuse threshold.
+        let candidate = Plane {
+            normal: plane.normal.map(stored),
+            distance: f64::from(distance),
+        };
+        let bucket = (distance.abs() as usize / 8) & 1023;
         for key in [(bucket + 1023) & 1023, bucket, (bucket + 1) & 1023] {
             if let Some(indices) = self.buckets.get(&key) {
                 for &index in indices.iter().rev() {
-                    let existing = self.planes[index as usize];
-                    if plane.matches(existing) {
-                        return Ok((index, existing));
+                    if candidate.matches(self.stored_plane(index as usize)) {
+                        return Ok((index, self.planes[index as usize]));
                     }
                 }
             }
@@ -99,11 +98,11 @@ impl PlaneTable {
         } else {
             [plane, inverse]
         });
-        self.disk_distances.extend(
-            self.planes[first as usize..]
-                .iter()
-                .map(|p| p.distance as f32),
-        );
+        self.disk_distances.extend(if negative_axis {
+            [-distance, distance]
+        } else {
+            [distance, -distance]
+        });
         self.buckets
             .entry(bucket)
             .or_default()
@@ -551,8 +550,11 @@ impl Brush {
     // directions. Test the unsnapped plane before interning its axial form.
     fn add_edge_bevels(&mut self, table: &mut PlaneTable, sides: &[Side]) -> Result<(), String> {
         let normalize = |v: Point| {
-            let length = dot(v, v).sqrt();
-            (length >= 0.5).then(|| v.map(|x| stored(x / length)))
+            // 00430a24 spills each edge component but multiplies live Z
+            // by the stored copy. Axis cross products are already floats.
+            let [x, y, z] = v.map(stored);
+            let length = (v[2] * z + y * y + x * x).sqrt();
+            (length >= 0.5).then(|| [x, y, z].map(|c| stored(c * length.recip())))
         };
         for i in 6..self.sides.len() {
             let Some(k) = self.sides[i].source else {
