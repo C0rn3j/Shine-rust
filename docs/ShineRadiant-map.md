@@ -4,8 +4,8 @@ Static analysis of `/ShineRadiant.exe` in Ghidra, image base `00400000`.
 `Bin/srad/ShineRadiant/ShineRadiant.exe` matches the import path and SHA-256
 `e1fb325cb4a069ca86f2c15c98b474c48649b8db31045d28a8b21faf08c1b5a2`.
 Names and field semantics are inferred. No editor execution or round-trip test.
-The progress exporter currently covers the engine, renderer and two compilers;
-the editor evidence is recorded here and in Ghidra.
+The progress exporter includes `/ShineRadiant.exe` (manifest
+`progress/shineradiant.json`); editor analysis notes are recorded here and in Ghidra.
 
 | Layer | Read VA | Write VA |
 |---|---|---|
@@ -90,11 +90,18 @@ maximum (`004d70f4`) or any maximum (+0x20) falls below the region minimum
 
 ## Brush primitives and patches
 
-`brushDef` dispatches to `0041d880`. After the three plane points come two
-parenthesized rows of three floats inside another pair of parentheses, then
-the material and optional same-line integer triple. Primitive key/value nodes
-are prepended at brush +0x50 and written before the faces. Mixed input has
-warning paths. `0050ba48` selects primitive output.
+`brushDef` dispatches to `ParseBrushPrimitive` (`0041d880`) via a
+case-insensitive comparison (`004812b0`, `_stricmp`). After the three plane
+points come two parenthesized rows of three floats inside another pair of
+parentheses (parsed with `0047ff44`, `atof`), then the material and optional
+same-line integer triple (parsed with `0047ff39`, `atoi`). Unlike classic
+faces, `brushDef` does **not** seed contents or surface flags from the texture
+and does **not** apply the zero-value fallback at `texture +0x21ec`. Primitive
+key/value nodes are prepended at brush +0x50 and written before the faces.
+Mixed input has warning paths. `0050ba48` selects primitive output; the file
+writer (`004033c0`) emits `{\nbrushDef\n{\n` while the clipboard/buffer writer
+(`00403840`) emits `{\nBrushDef\n{\n` (accepted on read because the check is
+case-insensitive).
 
 `00403265` passes `isDef2` to `ParseMapPatch`. The built-in reader resolves
 the texture or, if `(` comes first, warns and uses `00535318` (`notexture`).
@@ -138,6 +145,52 @@ without the terminating NUL. The clipboard format `RadiantClippings` holds
 a little-endian 32-bit byte count followed by that text. Paste (`00468450`)
 adds a NUL and passes the text to `ImportMapText` (`00410590`), reusing
 the file reader's tokenizer and entity parser.
+
+### Text import, prefabs and selection saves
+
+`ImportMapText` (`00410590`) is shared by clipboard paste and file import:
+
+- Imported `worldspawn` brushes are unlinked from the parsed entity and merged
+  directly into the existing `g_pWorldEntity` (unlike `LoadMapFile`, which
+  replaces `g_pWorldEntity`).
+- For non-world entities, colliding `target` and `targetname` values (checked
+  against existing entities via `FindEntityWithKeyValue` at `0040ecc0`) are
+  remapped consistently within the import batch using a `CMap` table. New names
+  come from `GenerateUniqueTargetName` (`00410500`), which scans existing
+  `targetname` (or `target` when empty) values with `atoi(value + 1)` and
+  formats `t%i` (`004d734c`) using `max + 1`.
+- Each imported brush is then rebuilt (`004018a0`) and selected (`004138d0`),
+  and `g_nMapEditState` is set to 1.
+
+`ImportMapFile` (`00410950`) reads a file with `ReadFileIntoBuffer`, calls
+`ImportMapText`, rebuilds brushes, and discards empty-face brushes or brushes
+strictly smaller than preference `+0x220` when `+0x224` is enabled.
+`SaveSelectedMapFile` (`00410a80`) writes `g_pWorldEntity` and all entities
+using `WriteSelectedMapEntity` (`0040e230`), which emits only brushes present
+in the selection list (`004e9608`) and skips entities with no selected brushes.
+It does not rotate `.bak` files. Both the `.map` selection dialogs
+(`OnLoadMapSelection` `00444360`, `OnSaveMapSelection` `00444430`) and the
+`.pfb` prefab dialogs (`OnLoadPrefab` `00446a60`, `OnSavePrefab` `00446930`)
+route directly to these two functions; prefabs are plain `.map` text files.
+The prefab dialogs default to preference `+0x238` (`PrefabPath`), falling back
+to `GetCurrentDirectoryA`.
+
+## Entity class flags and `worldspawn` conversion
+
+The `QUAKED` definition parser (`0040bb90`) sets bitflags at class offset
+`+0x168`:
+
+| Bit | Class match (case-insensitive) | Observed effect |
+|---|---|---|
+| `0x02` | `team_ctf*` (and related player starts) | Player/team spawn class |
+| `0x04` | `path` | Path node class |
+| `0x08` | `map_model` | Uses `model` bounds (`0040c910`) and `angle` rotation when creating/updating the entity brush |
+| `0x20` | `map_effect`, `clienteffect` | Effect entity class |
+
+When committing a newly created entity (`0044aeb5`) whose `classname` is
+`worldspawn` while `g_pWorldEntity` already owns brushes, the editor logs
+`Commiting worldspawn as func_group\n` and rewrites its `classname` to
+`func_group` before appending it to the entity list.
 
 ## File load, world selection and cleanup
 
@@ -204,7 +257,7 @@ requires 1, a prior timestamp and elapsed time strictly above the configured
 minutes × 60000. When enabled it calls full save with the project `autosave`
 key, or `SaveMapSnapshot` for a named map with snapshots enabled. Snapshot
 names use `snapshots` and `%s.%i`, probing from zero until the first open
-failure. Existing files totaling over 12 MiB trigger a warning after the
-save attempt. The caller sets state 2 without checking success (`00412b7f`).
+failure. Existing files totaling over 12 MiB (`0xc00000`) trigger a warning after the
+save attempt (the message string at `004d7568` still reads "4 megabytes"). The caller sets state 2 without checking success (`00412b7f`).
 This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
 (`0041bc40`) still prompts for either nonzero state.
