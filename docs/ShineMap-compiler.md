@@ -507,9 +507,11 @@ remain unverified.
 target/release/ShineMap --output visible.slv +bsp +vis shinemap/tests/fixtures/room.map
 target/release/ShineMap --export-portals shinemap/tests/fixtures/room.map room.spt
 target/release/ShineMap --from room.slv --output fast.slv +vis -fast room.spt
+target/release/ShineMap --format 51 --export-portals shinemap/tests/fixtures/room.map room51.spt
 ```
 
-The combined command passes the generated PRT1 text directly to VIS. The
+The combined command passes the generated portal text directly to VIS
+(`PRT1` for v50, `SPRT1` for v51). The
 standalone command checks the cluster count and retains unrelated stored
 payloads. Use an SPT from the same BSP build: equal counts cannot prove that
 the geometry matches. `-fast` skips separator clipping; `-nosort` retains
@@ -525,8 +527,17 @@ Setting every hint to one in four reference corridors preserved `SVisibility`
 under original v51 VIS. Rust accepts both states for ordinary flow; the
 optional `-merge` pass is still unsupported. Each trailing face contains
 a vertex count, one cluster ID and a
-winding. Rust checks these records without adding graph edges. Portal
-export still writes `PRT1`.
+winding. Rust checks these records without adding graph edges.
+
+`--format 51 --export-portals` writes SPRT1 with Windows line endings.
+The rebuilt tree carries hints from surface flags `0x20` and `0x100`;
+`0x20` also increases the face's split score by 1000 (`0042d7f0`).
+The writer visits the front subtree first, relinks both endpoints when
+splitting portals, and reverses boundary windings for the second endpoint
+(`00433100`, `00432cb0`, `00434530`). The exported bytes matched 79 staged
+v51 files and two fresh bendhall builds under Wine, one for each flag.
+The fixtures include repeated room layouts. Mixed hints on automatic
+1024-unit splits and complex non-axial windings still need comparison.
 
 ### Baking lighting
 

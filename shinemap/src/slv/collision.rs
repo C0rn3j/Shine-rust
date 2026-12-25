@@ -498,6 +498,7 @@ fn compile(
         bsp.full_detail,
         bsp.ignore_leak,
         allow_initial_tree,
+        bsp.format == super::Format::V51,
     )?;
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());
@@ -550,8 +551,11 @@ fn compile(
         models,
     )?;
     if let Some(options) = stages.vis {
-        let data =
-            crate::vis::compile_with_options(&level.portal_file()?, level.clusters, options)?;
+        let portals = match bsp.format {
+            super::Format::V50 => level.portal_file()?,
+            super::Format::V51 => level.sprt_file()?,
+        };
+        let data = crate::vis::compile_with_options(&portals, level.clusters, options)?;
         entries.push(("SVisibility", data));
     }
     if render {

@@ -29,10 +29,13 @@ pub struct World {
     pub brushes: Vec<Brush>,
     pub(crate) contents: Vec<i32>,
     structural_bounds: Option<Bounds>,
+    hint_nodes: HashSet<usize>,
+    boundary_faces: Option<Vec<(usize, Vec<Point>)>>,
 }
 
 struct SplitFace {
     index: u16,
+    hint: bool,
     priority: i32,
     points: Vec<Point>,
 }
@@ -96,13 +99,13 @@ fn select(
     planes: &mut PlaneTable,
     bounds: Bounds,
     faces: &[SplitFace],
-) -> Result<Option<u16>, String> {
+) -> Result<Option<(u16, bool)>, String> {
     for axis in 0..2 {
         let distance = ((bounds.min[axis] / 1024.).floor() + 1.) * 1024.;
         if distance < bounds.max[axis] {
             let mut normal = [0.; 3];
             normal[axis] = 1.;
-            return Ok(Some(planes.intern(Plane { normal, distance })?.0));
+            return Ok(Some((planes.intern(Plane { normal, distance })?.0, false)));
         }
     }
     let mut seen = HashSet::new();
@@ -123,7 +126,7 @@ fn select(
         }
         if score > highest {
             highest = score;
-            best = Some(face.index);
+            best = Some((face.index, face.hint));
         }
     }
     Ok(best)
@@ -137,7 +140,7 @@ fn partition(
     let mut output = [Vec::new(), Vec::new()];
     let mut scratch = Vec::new();
     let plane = planes.planes()[index as usize];
-    // Both child lists are built by prepending. Split fragments lose priority.
+    // Both lists prepend. v51 retains the rebuilt face's hint and priority.
     for face in faces.into_iter().rev() {
         if face.index == index {
             continue;
@@ -157,7 +160,8 @@ fn partition(
                     if points.len() >= 3 {
                         list.push(SplitFace {
                             index: face.index,
-                            priority: 0,
+                            hint: face.hint,
+                            priority: if face.hint { face.priority } else { 0 },
                             points,
                         });
                     }
@@ -342,6 +346,7 @@ impl World {
                 };
                 faces.push(SplitFace {
                     index: side.plane_index & !1,
+                    hint: false,
                     priority,
                     points: side.winding.clone(),
                 });
@@ -360,9 +365,12 @@ impl World {
         self.nodes.push(Node::Leaf(Leaf::default()));
         let mut pending = vec![(0, root, faces)];
         while let Some((id, bounds, faces)) = pending.pop() {
-            let Some(plane) = select(&mut self.planes, bounds, &faces)? else {
+            let Some((plane, hint)) = select(&mut self.planes, bounds, &faces)? else {
                 continue;
             };
+            if hint {
+                self.hint_nodes.insert(id);
+            }
             let first = self.nodes.len();
             if first >= 131071 {
                 return Err("BSP exceeds 65536 leaves".into());

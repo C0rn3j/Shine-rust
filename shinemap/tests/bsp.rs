@@ -83,6 +83,34 @@ fn room() -> Vec<Vec<Face<'static>>> {
 }
 
 #[test]
+fn v51_split_hints_survive_portal_fragmentation() {
+    for flags in [0, 0x20, 0x100] {
+        let mut entities = parse_map(b"{classname worldspawn}{origin \"32 32 80\"}").unwrap();
+        entities[0].brushes = room();
+        entities[0]
+            .brushes
+            .push(block([64., 16., 16.], [96., 112., 144.]));
+        for side in entities[0].brushes.iter_mut().flatten() {
+            side.overrides = Some([1, flags, 0]);
+        }
+        let level = RebuiltWorld::build_v51(&entities).unwrap();
+        let text = level.sprt_file().unwrap();
+        assert!(!level.portals.is_empty());
+        for line in text.lines().skip(4).take(level.portals.len()) {
+            assert_eq!(
+                line.split_whitespace().nth(3),
+                Some(if flags == 0 { "0" } else { "1" })
+            );
+        }
+        assert_eq!(
+            shinemap::vis::compile(&text, level.clusters, false, false).unwrap(),
+            shinemap::vis::compile(&level.portal_file().unwrap(), level.clusters, false, false)
+                .unwrap()
+        );
+    }
+}
+
+#[test]
 fn second_pass_keeps_only_inner_faces() {
     let mut entities = parse_map(b"{classname worldspawn}{origin \"80 80 80\"}").unwrap();
     entities[0].brushes = room();

@@ -17,7 +17,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
        ShineMap --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
-       ShineMap --export-portals <source.map> <new.spt>  Rebuild a sealed world and write PRT1
+       ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --format <50|51> --convert <base.slv> <new.slv>
@@ -40,7 +40,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  After +vis or +light, select 1–16 workers (default 1)
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
-  --format 50|51              New BSP or collision export (default 50); required for conversion
+  --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed v50 BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
 
@@ -252,10 +252,19 @@ fn export_collision(
     write_new(output, &result)
 }
 
-fn export_portals(path: &Path, output: &Path, textures: Option<&Path>) -> Result<(), String> {
+fn export_portals(
+    path: &Path,
+    output: &Path,
+    textures: Option<&Path>,
+    format: slv::Format,
+) -> Result<(), String> {
     let source = read_source(path)?;
     let entities = diagnostic_map(path, &source, textures)?;
-    let rebuilt = shinemap::bsp::visible::RebuiltWorld::build(&entities)?;
+    use shinemap::bsp::visible::RebuiltWorld;
+    let rebuilt = match format {
+        slv::Format::V50 => RebuiltWorld::build(&entities)?,
+        slv::Format::V51 => RebuiltWorld::build_v51(&entities)?,
+    };
     println!(
         "visible faces={}, clusters={}, portals={}, areas={}",
         rebuilt.faces.len(),
@@ -263,7 +272,11 @@ fn export_portals(path: &Path, output: &Path, textures: Option<&Path>) -> Result
         rebuilt.portals.len(),
         rebuilt.areas
     );
-    write_new(output, rebuilt.portal_file()?.as_bytes())
+    let text = match format {
+        slv::Format::V50 => rebuilt.portal_file()?,
+        slv::Format::V51 => rebuilt.sprt_file()?.replace('\n', "\r\n"),
+    };
+    write_new(output, text.as_bytes())
 }
 
 fn finish(result: Result<(), String>) -> ExitCode {
@@ -386,7 +399,10 @@ fn main() -> ExitCode {
     if !build
         && (padding.is_some()
             || (legacy_bugs && !rest.iter().any(|s| s.eq_ignore_ascii_case("+light")))
-            || (format.is_some() && !rest.iter().any(|s| s == "--export-collision")))
+            || (format.is_some()
+                && !rest
+                    .iter()
+                    .any(|s| s == "--export-collision" || s == "--export-portals")))
     {
         eprintln!(
             "--legacy-bugs requires BSP or LIGHT; --padding-from requires a new BSP; use --convert to change an existing SLV's format"
@@ -425,7 +441,12 @@ fn main() -> ExitCode {
                 format,
             ));
         }
-        return finish(export_portals(Path::new(&source), Path::new(&output), dir));
+        return finish(export_portals(
+            Path::new(&source),
+            Path::new(&output),
+            dir,
+            format,
+        ));
     }
     if args.next_if(|s| s == "--check-leaks").is_some() {
         if !(1..=2).contains(&args.len()) {

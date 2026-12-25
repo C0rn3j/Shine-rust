@@ -133,7 +133,12 @@ impl World {
         Ok(faces)
     }
 
-    fn rebuild(&mut self, visible: &[VisibleFace]) -> Result<(), String> {
+    fn rebuild(
+        &mut self,
+        visible: &[VisibleFace],
+        source: &[Vec<crate::map::Face<'_>>],
+        v51: bool,
+    ) -> Result<(), String> {
         let mut bounds = Bounds::empty();
         let mut faces = Vec::new();
         for face in visible {
@@ -144,9 +149,18 @@ impl World {
                 bounds.include(*p);
             }
             let side = &self.brushes[face.brush].sides[face.side];
+            // 0042d7f0: both classes mark portals, only 0x20 raises the score.
+            let flags = if v51 {
+                side.source
+                    .and_then(|i| source[face.brush][i].overrides)
+                    .unwrap_or_default()[1]
+            } else {
+                0
+            };
             faces.push(SplitFace {
                 index: side.plane_index & !1,
-                priority: 0,
+                hint: flags & 0x120 != 0,
+                priority: if flags & 0x20 != 0 { 1000 } else { 0 },
                 points: face.points.clone(),
             });
         }
@@ -154,6 +168,7 @@ impl World {
             return Err("no exposed structural faces".into());
         }
         self.nodes.clear();
+        self.hint_nodes.clear();
         self.structural_bounds = Some(bounds);
         self.build_tree(bounds, faces)?;
         for i in 0..self.brushes.len() {
@@ -263,7 +278,11 @@ impl World {
 
 impl RebuiltWorld {
     pub fn build(entities: &[Entity<'_>]) -> Result<Self, String> {
-        Self::build_with_planes(entities, Default::default(), false, false, false)
+        Self::build_with_planes(entities, Default::default(), false, false, false, false)
+    }
+
+    pub fn build_v51(entities: &[Entity<'_>]) -> Result<Self, String> {
+        Self::build_with_planes(entities, Default::default(), false, false, false, true)
     }
 
     pub(crate) fn build_with_planes(
@@ -272,6 +291,7 @@ impl RebuiltWorld {
         full_detail: bool,
         ignore_leak: bool,
         allow_initial_tree: bool,
+        v51: bool,
     ) -> Result<Self, String> {
         let mut world = World::build_with_planes(
             &entities.first().ok_or("missing worldspawn")?.brushes,
@@ -295,7 +315,7 @@ impl RebuiltWorld {
         let faces = world.visible_faces()?;
         let mut portals = if rebuild {
             drop(initial);
-            world.rebuild(&faces)?;
+            world.rebuild(&faces, &entities[0].brushes, v51)?;
             world.portals()?
         } else {
             initial
@@ -306,12 +326,42 @@ impl RebuiltWorld {
             return Err("rebuilt world has no open clusters".into());
         }
         let bounds = world.portal_bounds(&portals);
-        portals.retain(|p| {
-            p.split.is_some()
-                && p.leaves
-                    .iter()
-                    .all(|&id| matches!(&world.nodes[id],Node::Leaf(l) if !l.opaque))
-        });
+        if v51 {
+            // The bounds also use solid and exterior portals. For VIS use
+            // the linked-list traversal, including its tiny-fragment rule.
+            drop(portals);
+            portals = Vec::new();
+            let mut boundaries = Vec::new();
+            for mut portal in world.ordered_portals()? {
+                let clusters = portal.leaves.map(|id| match &world.nodes[id] {
+                    Node::Leaf(l) => l.cluster,
+                    _ => unreachable!(),
+                });
+                let cluster = match clusters {
+                    [Some(_), Some(_)] => {
+                        portals.push(portal);
+                        continue;
+                    }
+                    [Some(id), None] => id,
+                    [None, Some(id)] => {
+                        // 00434530 reverses the second endpoint's winding.
+                        portal.points.reverse();
+                        id
+                    }
+                    _ => continue,
+                };
+                boundaries.push((cluster, portal.points));
+            }
+            boundaries.sort_by_key(|(id, _)| *id);
+            world.boundary_faces = Some(boundaries);
+        } else {
+            portals.retain(|p| {
+                p.split.is_some()
+                    && p.leaves
+                        .iter()
+                        .all(|&id| matches!(&world.nodes[id],Node::Leaf(l) if !l.opaque))
+            });
+        }
         let (areas, portal_areas) = world.assign_areas(&order, &portals)?;
         for i in 0..world.brushes.len() {
             let contents = world.contents[i];
@@ -331,7 +381,34 @@ impl RebuiltWorld {
     }
 
     pub fn portal_file(&self) -> Result<String, String> {
-        let mut text = format!("PRT1\n{}\n{}\n", self.clusters, self.portals.len());
+        self.write_portals(false)
+    }
+
+    /// Export v51 SPRT1, including open-to-solid boundary windings.
+    pub fn sprt_file(&self) -> Result<String, String> {
+        self.write_portals(true)
+    }
+
+    fn write_portals(&self, extended: bool) -> Result<String, String> {
+        let mut text = if extended {
+            format!("SPRT1\n{}\n{}\n", self.clusters, self.portals.len())
+        } else {
+            format!("PRT1\n{}\n{}\n", self.clusters, self.portals.len())
+        };
+        let boundaries = if extended {
+            let boundaries = self
+                .world
+                .boundary_faces
+                .as_deref()
+                .ok_or("SPRT1 requires a v51 world")?;
+            if boundaries.len() > 0x20000 {
+                return Err("too many SPRT1 boundary faces".into());
+            }
+            writeln!(text, "{}", boundaries.len()).unwrap();
+            boundaries
+        } else {
+            &[]
+        };
         let mut degree = vec![0; self.clusters];
         let cluster = |id: usize| match &self.world.nodes[id] {
             Node::Leaf(l) => l.cluster.unwrap(),
@@ -356,20 +433,36 @@ impl RebuiltWorld {
                 ends.swap(0, 1);
             }
             write!(text, "{} {} {} ", points.len(), ends[0], ends[1]).unwrap();
-            for point in points {
-                text.push('(');
-                for &v in point {
-                    let rounded = (v + 0.5).floor();
-                    if (v - rounded).abs() < 0.001 {
-                        write!(text, "{} ", rounded as i32).unwrap();
-                    } else {
-                        write!(text, "{v:.6} ").unwrap();
-                    }
+            if extended {
+                if points.len() > 31 {
+                    return Err("SPRT1 portal exceeds 31 vertices".into());
                 }
-                text.push_str(") ");
+                let hint = self.world.hint_nodes.contains(&portal.split.unwrap());
+                write!(text, "{} ", u8::from(hint)).unwrap();
             }
-            text.push('\n');
+            write_winding(&mut text, points, extended);
+        }
+        for (cluster, points) in boundaries {
+            write!(text, "{} {cluster} ", points.len()).unwrap();
+            write_winding(&mut text, points, true);
         }
         Ok(text)
     }
+}
+
+fn write_winding(text: &mut String, points: &[Point], extended: bool) {
+    for point in points {
+        text.push('(');
+        for &v in point {
+            let v = if extended { f64::from(v as f32) } else { v };
+            let rounded = (v + 0.5).floor();
+            if (v - rounded).abs() < 0.001 {
+                write!(text, "{} ", rounded as i32).unwrap();
+            } else {
+                write!(text, "{v:.6} ").unwrap();
+            }
+        }
+        text.push_str(") ");
+    }
+    text.push('\n');
 }

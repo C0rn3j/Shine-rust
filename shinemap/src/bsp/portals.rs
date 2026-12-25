@@ -44,6 +44,108 @@ fn boundary(bounds: Bounds) -> [Plane; 6] {
 }
 
 impl World {
+    // 00433100 visits the front subtree first. Each split prepends the new
+    // separator, then detaches and prepends inherited fragments at BOTH
+    // endpoints. The opposite endpoint may already be a finished leaf.
+    pub(super) fn ordered_portals(&self) -> Result<Vec<Portal>, String> {
+        let walls = boundary(
+            self.structural_bounds
+                .ok_or("no structural world brushes")?,
+        );
+        let mut lists = vec![Vec::<usize>::new(); self.nodes.len()];
+        let mut records = Vec::<Option<Portal>>::new();
+        let mut parents = vec![None; self.nodes.len()];
+        let mut scratch = Vec::new();
+        let mut stack = vec![(0, false)];
+        while let Some((id, odd)) = stack.pop() {
+            let Node::Split { plane, children } = self.nodes[id] else {
+                continue;
+            };
+            parents[children[0]] = Some((id, plane ^ 1));
+            parents[children[1]] = Some((id, plane));
+            stack.extend([(children[1], !odd), (children[0], !odd)]);
+            let mut points = self.planes.planes()[plane as usize].base_winding()?;
+            let mut current = id;
+            while let Some((parent, clip)) = parents[current] {
+                self.planes.planes()[clip as usize].clip(&mut points, &mut scratch, SPLIT_EPS)?;
+                current = parent;
+            }
+            // Boundary planes are linked in reverse creation order at the
+            // root. Each transfer to a child reverses that order again.
+            for i in 0..6 {
+                walls[if odd { i } else { 5 - i }].clip(&mut points, &mut scratch, 0.1)?;
+            }
+            if !tiny(&points) {
+                for child in children {
+                    lists[child].push(records.len());
+                }
+                records.push(Some(Portal {
+                    leaves: children,
+                    split: Some(id),
+                    points,
+                }));
+            }
+            for index in std::mem::take(&mut lists[id]).into_iter().rev() {
+                let portal = records[index].take().unwrap();
+                let end = usize::from(portal.leaves[1] == id);
+                let other = portal.leaves[1 - end];
+                lists[other].retain(|&i| i != index);
+                let mut fragments = [portal.points.clone(), portal.points.clone()];
+                for (i, points) in fragments.iter_mut().enumerate() {
+                    self.planes.planes()[plane as usize ^ (1 - i)].clip(
+                        points,
+                        &mut scratch,
+                        SPLIT_EPS,
+                    )?;
+                }
+                let keep = fragments.each_ref().map(|points| !tiny(points));
+                for (i, mut points) in fragments.into_iter().enumerate() {
+                    if !keep[i] {
+                        continue;
+                    }
+                    // 00432cb0 retains the uncut winding for a one-sided split.
+                    if !keep[1 - i] {
+                        points.clone_from(&portal.points);
+                    }
+                    let mut leaves = portal.leaves;
+                    leaves[end] = children[i];
+                    let slot = if i == 0 || !keep[0] {
+                        index
+                    } else {
+                        if records.len() >= 1_000_000 {
+                            return Err("too many BSP portals".into());
+                        }
+                        records.push(None);
+                        records.len() - 1
+                    };
+                    records[slot] = Some(Portal {
+                        leaves,
+                        split: portal.split,
+                        points,
+                    });
+                    for leaf in leaves {
+                        lists[leaf].push(slot);
+                    }
+                }
+            }
+        }
+        let mut result = Vec::new();
+        for (id, list) in lists.into_iter().enumerate() {
+            if !matches!(&self.nodes[id],Node::Leaf(l) if l.cluster.is_some()) {
+                continue;
+            }
+            for index in list.into_iter().rev() {
+                if let Some(p) = &records[index]
+                    && (p.leaves[0] == id
+                        || matches!(&self.nodes[p.leaves[0]],Node::Leaf(l) if l.cluster.is_none()))
+                {
+                    result.push(records[index].take().unwrap());
+                }
+            }
+        }
+        Ok(result)
+    }
+
     /// Clip each generator to its cell, then route both endpoints down their
     /// subtrees. This avoids mutable doubly-linked lists of shared portals.
     pub fn portals(&self) -> Result<Vec<Portal>, String> {

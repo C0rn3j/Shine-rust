@@ -178,5 +178,13 @@ fn standalone_and_combined_cli_match() {
         fs::read(dir.join("vis.slv")).unwrap(),
         fs::read(dir.join("both.slv")).unwrap()
     );
+    run(&["--format", "51", "--export-portals", map, "extended.spt"]);
+    let text = fs::read_to_string(dir.join("extended.spt")).unwrap();
+    assert!(text.starts_with("SPRT1\r\n1\r\n0\r\n6\r\n"));
+    assert_eq!(text.lines().count(), 10);
+    assert_eq!(
+        compile(&text, 1, false, false).unwrap(),
+        compile("PRT1 1 0", 1, false, false).unwrap()
+    );
     fs::remove_dir_all(dir).unwrap();
 }

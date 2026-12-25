@@ -963,6 +963,16 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
             "{name}: standalone VIS from original portals differs"
         );
         if portals.starts_with("SPRT1") {
+            let entities = parse_map(src.as_bytes()).unwrap();
+            let generated = shinemap::bsp::visible::RebuiltWorld::build_v51(&entities)
+                .unwrap()
+                .sprt_file()
+                .unwrap();
+            assert_eq!(
+                generated.replace('\n', "\r\n"),
+                portals,
+                "{name}: SPRT1 export"
+            );
             let count: usize = portals.lines().nth(2).unwrap().parse().unwrap();
             let mut hinted = String::new();
             for (i, line) in portals.lines().enumerate() {

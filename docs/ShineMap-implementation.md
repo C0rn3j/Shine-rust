@@ -136,7 +136,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   `SVisibility`. Test a U-shaped corridor and offset doorways.
 - [x] Compare decoded visibility with original one- and two-cluster rooms.
 - [x] Compare corridor flows up to 68 clusters using original SPT files.
-- [ ] Compare complex branching flows and match SPT row and winding start order.
+- [x] Export v51 SPRT1 with hints and oriented boundary faces. Match 79
+  staged sidecars and two additional hint probes byte-for-byte. On six
+  community sources without external textures, standalone fast VIS using
+  each exported SPRT1 produced the same archive as combined v51 BSP/VIS.
+- [ ] Compare complex branching flows, mixed hints and v50 SPT ordering.
 
 ## 5. LIGHT
 
