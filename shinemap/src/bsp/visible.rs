@@ -327,11 +327,27 @@ fn near_coplanar_winding_visits_only_the_back_leaf() {
 
 impl RebuiltWorld {
     pub fn build(entities: &[Entity<'_>]) -> Result<Self, String> {
-        Self::build_with_planes(entities, Default::default(), false, false, false, false)
+        Self::build_with_planes(
+            entities,
+            Default::default(),
+            false,
+            false,
+            false,
+            false,
+            vec![],
+        )
     }
 
     pub fn build_v51(entities: &[Entity<'_>]) -> Result<Self, String> {
-        Self::build_with_planes(entities, Default::default(), false, false, false, true)
+        Self::build_with_planes(
+            entities,
+            crate::brush::PlaneTable::for_version(true),
+            false,
+            false,
+            false,
+            true,
+            vec![],
+        )
     }
 
     pub(crate) fn build_with_planes(
@@ -341,11 +357,13 @@ impl RebuiltWorld {
         ignore_leak: bool,
         allow_initial_tree: bool,
         v51: bool,
+        prebuilt: Vec<crate::brush::Brush>,
     ) -> Result<Self, String> {
         let mut world = World::build_with_planes(
             &entities.first().ok_or("missing worldspawn")?.brushes,
             planes,
             full_detail,
+            prebuilt,
         )?;
         let initial = world.portals()?;
         let rebuild = match world.flood_with_options(&initial, entities, ignore_leak)? {

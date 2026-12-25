@@ -10,6 +10,7 @@ use std::{array::from_fn, collections::HashMap};
 #[derive(Default)]
 pub(super) struct Draw {
     pub format: super::Format,
+    pub legacy_bugs: bool,
     pub textures: Vec<u8>,
     pub vertices: Vec<u8>,
     pub indices: Vec<u8>,
@@ -152,7 +153,7 @@ impl Draw {
 }
 
 // Try alternating diagonals starting at each corner before a center fan.
-fn triangulate(points: &mut Vec<Point>) -> Result<Vec<i32>, String> {
+fn triangulate(points: &mut Vec<Point>, legacy_bugs: bool) -> Result<Vec<i32>, String> {
     let n = points.len();
     let mut indices = Vec::new();
     for start in 0..n {
@@ -182,7 +183,7 @@ fn triangulate(points: &mut Vec<Point>) -> Result<Vec<i32>, String> {
     for i in 0..n {
         let j = (i + 1) % n;
         let v = cross(sub(points[i], center), sub(points[j], center));
-        if dot(v, v) == 0. {
+        if !legacy_bugs && dot(v, v) == 0. {
             continue;
         }
         indices.extend([n as i32, i as i32, j as i32]);
@@ -311,7 +312,6 @@ impl Draw {
                 }
             };
             let side = &world.brushes[visible.brush].sides[visible.side];
-            let face = &source[visible.brush][side.source.unwrap()];
             let mut back;
             let side = if visible.reverse {
                 back = side.clone();
@@ -344,7 +344,7 @@ impl Draw {
             } else {
                 0
             };
-            draw.emit(side, face, texture, &points, materials, fog_grid)?;
+            draw.emit(side, texture, &points, materials, fog_grid)?;
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
@@ -359,18 +359,27 @@ impl Draw {
     pub(super) fn emit(
         &mut self,
         side: &crate::brush::Side,
-        face: &Face<'_>,
         texture: i32,
         polygon: &[super::junction::Vertex],
         materials: &Materials,
         fog_grid: u32,
     ) -> Result<(), String> {
-        let size = materials.size(face.material);
+        // A translated bevel can draw with record zero, whose projection
+        // and image need not resemble any source face of this brush.
+        let record = self
+            .textures
+            .as_chunks::<{ super::TEX_SIZE }>()
+            .0
+            .get(texture as usize)
+            .ok_or("missing planar surface texture")?;
+        let material = record[40..].split(|&b| b == 0).next().unwrap();
+        let size = materials.size(material);
+        let flags = crate::spck::word(record, 32);
         if polygon.len() > 256 {
             return Err("draw face exceeds 256 points".into());
         }
         let mut points: Vec<_> = polygon.iter().map(|v| v.position).collect();
-        let indices = triangulate(&mut points)?;
+        let indices = triangulate(&mut points, self.legacy_bugs)?;
         let first = self.vertices.len() / 44;
         let start = self.indices.len() / 4;
         if first + points.len() > 0x80000
@@ -383,7 +392,8 @@ impl Draw {
             .plane
             .normal
             .map(|v| if v.abs() < 1e-6 { 0. } else { v as f32 });
-        let axes = projection(side.plane.normal, face.texture);
+        let axes: [[f32; 4]; 2] =
+            from_fn(|i| from_fn(|j| f32::from_bits(crate::spck::word(record, 16 * i + 4 * j))));
         let uv = |p: Point| -> [f64; 2] {
             from_fn(|i| {
                 let [x, y, z, w] = axes[i].map(f64::from);
@@ -415,7 +425,7 @@ impl Draw {
             } else {
                 normalized(*p)
             };
-            let edge = if face.overrides.unwrap_or_default()[1] & 0x200000 != 0 {
+            let edge = if flags & 0x200000 != 0 {
                 polygon.get(i).map_or(0., |v| v.edge)
             } else {
                 0.
@@ -441,7 +451,7 @@ impl Draw {
         surface[31] = i32::from(side.plane_index);
         words(&mut self.indices, indices);
         // 0042a360: fog can introduce a grid or refine an effector grid.
-        let grid = match (materials.tess_size(face.material), fog_grid) {
+        let grid = match (materials.tess_size(material), fog_grid) {
             (0, n) | (n, 0) => n,
             (a, b) => a.min(b),
         };
@@ -512,12 +522,12 @@ mod tests {
     #[test]
     fn alternating_indices_and_small_face_center() {
         let mut points = vec![[0., 0., 0.], [0., 16., 0.], [16., 16., 0.], [16., 0., 0.]];
-        assert_eq!(triangulate(&mut points).unwrap(), [3, 0, 2, 2, 0, 1]);
+        assert_eq!(triangulate(&mut points, false).unwrap(), [3, 0, 2, 2, 0, 1]);
         for p in &mut points {
             *p = p.map(|x| x / 16.);
         }
         assert_eq!(
-            triangulate(&mut points).unwrap(),
+            triangulate(&mut points, false).unwrap(),
             [4, 0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0]
         );
         assert_eq!(points[4], [0.5, 0.5, 0.]);

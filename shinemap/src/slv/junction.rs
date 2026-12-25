@@ -100,6 +100,7 @@ pub(super) struct Edges {
     oblique: Vec<usize>,
     deferred: Vec<Segment>,
     disabled: bool,
+    legacy_bugs: bool,
     rotate_after_split: bool,
 }
 
@@ -107,6 +108,7 @@ impl Edges {
     pub fn new(options: super::BspOptions) -> Self {
         Self {
             disabled: options.no_tjunctions,
+            legacy_bugs: options.legacy_bugs,
             rotate_after_split: options.format == super::Format::V51,
             ..Default::default()
         }
@@ -248,7 +250,7 @@ impl Edges {
         for (i, &p) in polygon.iter().enumerate() {
             let a = snap(p);
             let b = snap(polygon[(i + 1) % polygon.len()]);
-            if a == b {
+            if a == b && !self.legacy_bugs {
                 continue;
             }
             let id = self.find(a, b);
@@ -286,10 +288,11 @@ impl Edges {
         // A clipped sliver can collapse to a line on the eighth-unit grid.
         // Discard it before assigning surface IDs or leaf references.
         if points.len() < 3
-            || points[2..].iter().all(|v| {
-                let a = points[0].position;
-                crate::brush::cross(sub(points[1].position, a), sub(v.position, a)) == [0.; 3]
-            })
+            || !self.legacy_bugs
+                && points[2..].iter().all(|v| {
+                    let a = points[0].position;
+                    crate::brush::cross(sub(points[1].position, a), sub(v.position, a)) == [0.; 3]
+                })
         {
             return Ok(Vec::new());
         }
@@ -324,6 +327,14 @@ fn thin_clipped_faces_collapse_before_leaf_linking() {
     let edges = Edges::default();
     let polygon = [[0., 0., 0.], [8., 0., 0.], [4., 0.001, 0.]];
     assert!(edges.split(&polygon).unwrap().is_empty());
+    let legacy = Edges {
+        legacy_bugs: true,
+        ..Default::default()
+    };
+    assert_eq!(legacy.split(&polygon).unwrap().len(), 3);
+    let repeated = [[0.; 3], [0.01, 0., 0.], [8., 0., 0.], [0., 8., 0.]];
+    assert_eq!(legacy.split(&repeated).unwrap().len(), 4);
+    assert_eq!(edges.split(&repeated).unwrap().len(), 3);
 }
 
 #[test]

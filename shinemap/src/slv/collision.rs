@@ -399,9 +399,11 @@ fn compile(
         )?;
         materials.apply(resolved.to_mut());
     }
-    let mut planes = crate::brush::PlaneTable::default();
+    let mut planes = crate::brush::PlaneTable::for_version(bsp.format == super::Format::V51);
+    let mut prebuilt = Vec::new();
     let mut draw = Draw {
         format: bsp.format,
+        legacy_bugs: bsp.legacy_bugs,
         ..Default::default()
     };
     {
@@ -428,6 +430,7 @@ fn compile(
             {
                 let mut next_patch = 0;
                 let mut ids = Vec::new();
+                let first = prebuilt.len();
                 for (i, faces) in entity.brushes.iter().enumerate() {
                     super::patch::register_through(
                         &mut draw,
@@ -458,6 +461,8 @@ fn compile(
                                 &materials,
                                 bsp.legacy_bugs,
                             )?);
+                        } else if index == 0 || entity.world_geometry() {
+                            prebuilt.push(brush);
                         }
                     }
                 }
@@ -491,6 +496,7 @@ fn compile(
                 // Reusing the IDs is essential when SES changed the stored
                 // record so that the next identical raw side missed lookup.
                 if index != 0 && entity.world_geometry() {
+                    prebuilt[first..].reverse();
                     draw.source_ids[0].extend(ids.drain(..).rev());
                 }
                 if index == 0 || bsp.format != super::Format::V51 || !entity.editor_group() {
@@ -534,6 +540,7 @@ fn compile(
         bsp.ignore_leak,
         allow_initial_tree,
         bsp.format == super::Format::V51,
+        prebuilt,
     )?;
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());

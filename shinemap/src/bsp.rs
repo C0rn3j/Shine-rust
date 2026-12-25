@@ -301,13 +301,14 @@ pub(crate) fn detail(contents: i32) -> bool {
 
 impl World {
     pub fn build(source: &[Vec<Face<'_>>]) -> Result<Self, String> {
-        Self::build_with_planes(source, PlaneTable::default(), false)
+        Self::build_with_planes(source, PlaneTable::default(), false, vec![])
     }
 
     fn build_with_planes(
         source: &[Vec<Face<'_>>],
         planes: PlaneTable,
         full_detail: bool,
+        prebuilt: Vec<Brush>,
     ) -> Result<Self, String> {
         let mut world = Self {
             planes,
@@ -316,11 +317,16 @@ impl World {
         let mut faces = Vec::new();
         let mut brushes = Vec::new();
         let mut bounds = Bounds::empty();
+        if !prebuilt.is_empty() && prebuilt.len() != source.len() {
+            return Err("preloaded world brush count mismatch".into());
+        }
+        let mut prebuilt = prebuilt.into_iter();
         for (number, input) in source.iter().enumerate() {
-            world.brushes.push(
-                Brush::build_indexed(input, &mut world.planes)
+            world.brushes.push(match prebuilt.next() {
+                Some(brush) => brush,
+                None => Brush::build_indexed(input, &mut world.planes)
                     .map_err(|e| format!("brush {number}: {e}"))?,
-            );
+            });
             let brush = &world.brushes[number];
             let contents = brush_contents(input, full_detail);
             world.contents.push(contents);

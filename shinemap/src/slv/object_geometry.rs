@@ -93,6 +93,38 @@ impl<'a> DrawRecords<'a> {
     }
 }
 
+// Edge bevels depend on the previously interned float planes. Replay in
+// parse order before the world groups are reversed and spliced together.
+fn edge_hulls(entities: &[Entity<'_>]) -> Result<Vec<Vec<Option<Brush>>>, String> {
+    let mut table = crate::brush::PlaneTable::for_version(true);
+    let mut hulls = Vec::<Vec<Option<Brush>>>::new();
+    for (index, entity) in entities.iter().enumerate() {
+        let mut brushes = Vec::new();
+        for faces in &entity.brushes {
+            if is_origin(faces) {
+                for face in faces {
+                    table.intern_source(face.points)?;
+                }
+                brushes.push(None);
+            } else {
+                brushes.push(Some(Brush::build_indexed(faces, &mut table)?));
+            }
+        }
+        if index != 0 && entity.world_geometry() {
+            hulls[0].extend(brushes.drain(..).rev());
+        } else if index != 0 && !brushes.is_empty() {
+            let pivot = inline::origin(index, entity)?;
+            if pivot != [0.; 3] {
+                for brush in brushes.iter_mut().rev().flatten() {
+                    brush.translate(&mut table, pivot.map(f64::from))?;
+                }
+            }
+        }
+        hulls.push(brushes);
+    }
+    Ok(hulls)
+}
+
 pub(super) fn check(
     file: &ResourceArchive<'_>,
     models: &[u8],
@@ -102,6 +134,7 @@ pub(super) fn check(
     materials: Option<&Materials>,
 ) -> Result<(), String> {
     let mut source = entities.to_vec();
+    let mut hulls = None;
     if format == Format::V51 {
         for group in source
             .iter_mut()
@@ -188,8 +221,20 @@ pub(super) fn check(
                 .iter()
                 .map(|f| inline::local_face(f, pivot))
                 .collect::<Result<Vec<_>, _>>()?;
-            let brush =
+            // Converting an archive preserves its original collision hull.
+            let mut brush =
                 Brush::build(&local).map_err(|e| format!("model *{id}, brush {number}: {e}"))?;
+            if stored.len() > brush.sides.len() {
+                if hulls.is_none() {
+                    hulls = Some(edge_hulls(entities)?);
+                }
+                brush = hulls
+                    .as_mut()
+                    .and_then(|h| h.get_mut(index))
+                    .and_then(|b| b.get_mut(source_index))
+                    .and_then(Option::take)
+                    .ok_or("missing source brush for edge bevels")?;
+            }
             // Face order and the three points chosen to define each plane
             // may change without changing the solid. Include generated bevels.
             let changed = || {

@@ -150,8 +150,25 @@ fn community_group_and_pivot_order() {
         };
         assert_eq!(hash("STexInfo"), expected, "{format:?}");
         if format == Format::V50 {
+            assert_eq!(hash("SLeafFaces"), 0x8acfa8deb9066e12);
+            assert_eq!(records[b"SSurfaces".as_slice()].len(), 4227 * 136);
             assert_eq!(hash("SBrushSides"), 0xaf3b4fa4316aa6f7);
+            assert_eq!(hash("SPlanes"), 0x93a892a1d1893bee);
+            assert_eq!(hash("SBrushes"), 0x645eaee0a5453e74);
+        } else {
+            assert_eq!(records[b"SSurfaces".as_slice()].len(), 4219 * 136);
+            assert_eq!(hash("SBrushSides"), 0x4b604f1ff658d038);
+            assert_eq!(hash("SPlanes"), 0x01cfd7274e7b3b9e);
+            assert_eq!(hash("SBrushes"), 0x81da8891bcc8d5d9);
         }
+        let update = shinemap::slv::update_objects_with_options(
+            &output,
+            &entities,
+            Some(&root.join("Data/Textures")),
+            BspOptions::default(),
+        )
+        .unwrap();
+        assert_eq!(update.bytes, output);
     }
 }
 

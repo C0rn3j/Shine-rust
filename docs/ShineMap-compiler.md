@@ -421,6 +421,8 @@ of two perpendicular planes through the line (`0042cde0`). Projected
 distances less than 0.25 units apart share the first registered position
 (`0042cd10`). The split pass excludes points near the ends at 0.1 units
 and interpolates UVs along the original edge (`0042d3d0`).
+`--legacy-bugs` retains repeated snapped corners, collapsed polygons and
+zero-area center-fan triangles. Corrected builds discard these degeneracies.
 Patch borders contribute the endpoints of quadratic spans if their middle
 control is less than 0.1 units from the line (`0042d230`, `0042d0f0`).
 These endpoints keep their float coordinates. The original comparator at
@@ -914,6 +916,12 @@ instead produce `16777216` and `34`.
 `0042fcd0` checks duplicate, mirrored and degenerate planes. `00401480`
 builds side windings by clipping a base polygon against other planes.
 `0042f290` adds missing axial bevels and orders the leading sides.
+v51 `004306b0` also sweeps the non-axial edges against the six signed
+box axes. It tests each candidate against the stored side windings
+before snapping and interning it. Group brushes retain their original
+bevels when spliced into the world. Moving models translate the entire
+hull, including bevels. Legacy builds regenerate windings in axial-first
+order and can draw bevels with texture record zero.
 The bevel limits come from float-stored windings. `004502a0` rounds
 the first two components of the projected and normalized up vector,
 then stores the center and right vector before constructing the corners.

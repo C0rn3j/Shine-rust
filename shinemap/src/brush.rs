@@ -25,6 +25,7 @@ pub struct Plane {
 /// Paired map planes. Flipping the low index bit reverses the half-space.
 #[derive(Default)]
 pub struct PlaneTable {
+    edge_bevels: bool,
     planes: Vec<Plane>,
     // Keep compiler float stores separate from the f64 clipping geometry.
     disk_distances: Vec<f32>,
@@ -32,6 +33,13 @@ pub struct PlaneTable {
 }
 
 impl PlaneTable {
+    pub(crate) fn for_version(v51: bool) -> Self {
+        Self {
+            edge_bevels: v51,
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn intern_source(&mut self, points: [[f32; 3]; 3]) -> Result<(u16, Plane), String> {
         let (plane, distance) = Plane::source_plane(points)?;
         self.intern_stored(plane, distance)
@@ -47,13 +55,12 @@ impl PlaneTable {
         Ok((index, plane))
     }
 
-    pub(crate) fn translate(&mut self, index: u16, pivot: Point) -> Result<(), String> {
+    pub(crate) fn translate(&mut self, index: u16, pivot: Point) -> Result<(u16, Plane), String> {
         let disk = self.stored_plane(index as usize);
         let distance = snap(stored(disk.distance - dot(disk.normal, pivot)));
         let mut plane = self.planes[index as usize];
         plane.distance = snap(plane.distance - dot(plane.normal, pivot));
-        self.intern_stored(plane, distance as f32)?;
-        Ok(())
+        self.intern_stored(plane, distance as f32)
     }
 
     pub(crate) fn stored_plane(&self, index: usize) -> Plane {
@@ -370,12 +377,49 @@ pub(crate) fn bounds(sides: &[Side]) -> Result<(Point, Point), String> {
 }
 
 impl Brush {
+    // BuildBrushWindings runs again after translation, in axial-first
+    // order. Bevels receive windings but never clip other sides.
+    pub(crate) fn rebuild_windings(&mut self, table: &PlaneTable) -> Result<(), String> {
+        let planes: Vec<_> = self
+            .sides
+            .iter()
+            .map(|s| table.stored_plane(s.plane_index as usize))
+            .collect();
+        let mut scratch = Vec::new();
+        for (i, plane) in planes.iter().enumerate() {
+            let mut winding = plane.seed_winding::<true>()?;
+            for (j, other) in planes.iter().enumerate() {
+                if i != j && self.sides[j].source.is_some() {
+                    other.clip_precision::<true>(&mut winding, &mut scratch, 0.)?;
+                }
+            }
+            self.sides[i].winding = winding;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn translate(&mut self, table: &mut PlaneTable, pivot: Point) -> Result<(), String> {
+        self.mins = sub(self.mins, pivot);
+        self.maxs = sub(self.maxs, pivot);
+        for side in &mut self.sides {
+            (side.plane_index, side.plane) = table.translate(side.plane_index, pivot)?;
+            for point in &mut side.winding {
+                *point = sub(*point, pivot);
+            }
+        }
+        Ok(())
+    }
+
     // 00401480 computes bounds before adding bevels. Recreate the float
     // winding stores for disk bounds without weakening f64 closure checks.
     pub(crate) fn model_bounds(&self, table: &PlaneTable) -> Result<(Point, Point), String> {
         if self.sides.iter().all(|s| s.plane.kind() < 3) {
             return Ok((self.mins, self.maxs));
         }
+        bounds(&self.stored_sides(table)?)
+    }
+
+    fn stored_sides(&self, table: &PlaneTable) -> Result<Vec<Side>, String> {
         let mut sides: Vec<_> = self
             .sides
             .iter()
@@ -397,7 +441,7 @@ impl Brush {
             }
             s.winding = winding;
         }
-        bounds(&sides)
+        Ok(sides)
     }
 
     // 0042f290 copies the first side's texture when adding each bevel.
@@ -465,7 +509,15 @@ impl Brush {
 
     fn add_axial_bevels(&mut self, table: &mut PlaneTable) -> Result<(), String> {
         // 0042f290 takes missing axial planes from the stored brush windings.
-        let (mins, maxs) = self.model_bounds(table)?;
+        let stored_sides = if table.edge_bevels && self.sides.iter().any(|s| s.plane.kind() >= 3) {
+            Some(self.stored_sides(table)?)
+        } else {
+            None
+        };
+        let (mins, maxs) = match &stored_sides {
+            Some(sides) => bounds(sides)?,
+            None => self.model_bounds(table)?,
+        };
         for axis in 0..3 {
             for (index, sign) in [-1., 1.].into_iter().enumerate() {
                 let dest = axis * 2 + index;
@@ -487,6 +539,72 @@ impl Brush {
                     self.sides.len() - 1
                 };
                 self.sides.swap(dest, source);
+            }
+        }
+        if let Some(sides) = stored_sides {
+            self.add_edge_bevels(table, &sides)?;
+        }
+        Ok(())
+    }
+
+    // v51 004306b0: sweep each non-axial edge against the six box
+    // directions. Test the unsnapped plane before interning its axial form.
+    fn add_edge_bevels(&mut self, table: &mut PlaneTable, sides: &[Side]) -> Result<(), String> {
+        let normalize = |v: Point| {
+            let length = dot(v, v).sqrt();
+            (length >= 0.5).then(|| v.map(|x| stored(x / length)))
+        };
+        for i in 6..self.sides.len() {
+            let Some(k) = self.sides[i].source else {
+                continue;
+            };
+            let points = &sides[k].winding;
+            for (j, &a) in points.iter().enumerate() {
+                let Some(edge) = normalize(sub(a, points[(j + 1) % points.len()])) else {
+                    continue;
+                };
+                if edge.iter().any(|x| 1. - x.abs() < NORMAL_EPSILON) {
+                    continue;
+                }
+                for axis in 0..3 {
+                    for sign in [-1., 1.] {
+                        let mut dir = [0.; 3];
+                        dir[axis] = sign;
+                        let Some(normal) = normalize(cross(edge, dir)) else {
+                            continue;
+                        };
+                        let mut candidate = Plane {
+                            normal,
+                            distance: stored(dot(normal, a)),
+                        };
+                        if self
+                            .sides
+                            .iter()
+                            .any(|s| candidate.matches(table.stored_plane(s.plane_index as usize)))
+                            || sides
+                                .iter()
+                                .flat_map(|s| &s.winding)
+                                .any(|&p| candidate.signed(p) > 0.1)
+                        {
+                            continue;
+                        }
+                        if self.sides.len() >= 255 {
+                            return Err("brush exceeds 255 sides with edge bevels".into());
+                        }
+                        if let Some(k) = normal.iter().position(|x| 1. - x.abs() < NORMAL_EPSILON) {
+                            candidate.normal = [0.; 3];
+                            candidate.normal[k] = normal[k].signum();
+                        }
+                        candidate.distance = snap(candidate.distance);
+                        let (plane_index, plane) = table.intern(candidate)?;
+                        self.sides.push(Side {
+                            plane_index,
+                            plane,
+                            source: None,
+                            winding: vec![],
+                        });
+                    }
+                }
             }
         }
         Ok(())

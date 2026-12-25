@@ -197,6 +197,7 @@ pub(super) fn append(
     }
     let mut draw = Draw {
         format: options.format,
+        legacy_bugs: options.legacy_bugs,
         vertices: mem::take(lump(entries, "SVertexes")),
         indices: mem::take(lump(entries, "SIndexes")),
         surfaces: mem::take(lump(entries, "SSurfaces")),
@@ -285,10 +286,26 @@ pub(super) fn append(
         // 004327d0 repairs edges across the model's drawable faces before
         // triangulation. Separate models can move apart at runtime.
         let mut drawable = Vec::new();
-        for (faces, ids) in source[range].iter().zip(source_ids).rev() {
-            let brush =
-                Brush::build_indexed(faces, planes).map_err(|e| format!("entity {index}: {e}"))?;
-            let (mins, maxs) = brush.model_bounds(planes)?;
+        let originals = entity.brushes.iter().filter(|b| !is_origin(b));
+        for ((faces, ids), original) in source[range]
+            .iter()
+            .zip(source_ids)
+            .rev()
+            .zip(originals.rev())
+        {
+            let mut brush = Brush::build_indexed(original, planes)
+                .map_err(|e| format!("entity {index}: {e}"))?;
+            if pivot != [0.; 3] {
+                brush.translate(planes, pivot.map(f64::from))?;
+                if options.legacy_bugs {
+                    brush.rebuild_windings(planes)?;
+                }
+            }
+            let (mins, maxs) = if options.legacy_bugs && pivot != [0.; 3] {
+                crate::brush::bounds(&brush.sides)?
+            } else {
+                brush.model_bounds(planes)?
+            };
             bounds.include(mins);
             bounds.include(maxs);
             let mask = crate::bsp::brush_contents(faces, options.full_detail);
@@ -329,26 +346,31 @@ pub(super) fn append(
                             return Err("too many texture records".into());
                         }
                     }
-                    if side.source.is_some() && face.overrides.unwrap_or_default()[1] & 0x80 == 0 {
+                    let visible = if side.source.is_some() {
+                        face.overrides.unwrap_or_default()[1] & 0x80 == 0
+                    } else {
+                        options.legacy_bugs && pivot != [0.; 3]
+                    };
+                    if visible && side.winding.len() >= 3 {
                         edges.register(&side.winding)?;
-                        drawable.push((side, face, tex, mask & 0x80 != 0));
+                        drawable.push((side, tex, mask & 0x80 != 0));
                     }
                 }
                 words(sides, [i32::from(plane_index), tex]);
             }
         }
         edges.finish()?;
-        for (mut side, face, tex, two_sided) in drawable {
+        for (mut side, tex, two_sided) in drawable {
             let mut points = edges.split(&side.winding)?;
             if points.is_empty() {
                 continue;
             }
-            draw.emit(&side, face, tex, &points, materials, 0)?;
+            draw.emit(&side, tex, &points, materials, 0)?;
             if two_sided {
                 side.plane_index ^= 1;
                 side.plane = planes.planes()[side.plane_index as usize];
                 points.reverse();
-                draw.emit(&side, face, tex, &points, materials, 0)?;
+                draw.emit(&side, tex, &points, materials, 0)?;
             }
         }
         super::effect::append_flares(&mut draw, materials, start as usize, None)?;
