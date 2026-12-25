@@ -161,7 +161,7 @@ The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:
 | Section | Supported keys |
 | --- | --- |
 | BSP | `FogTess`, `NoFog`, `NoTJunctions`, `NoWater` |
-| VIS | `Fast`, `NoSort` |
+| VIS | `Fast`, `NoSort`, `Merge` (v51) |
 | LIGHT | `LMResolution`, `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight`; v51: `NoFlareLights`, `StylesMin` |
 
 Explicit switches remain enabled. `ExtraWide` needs `Extra` or `-extra`;
@@ -524,10 +524,33 @@ Standalone VIS also accepts the observed v51 `SPRT1` variant. Its header
 adds a boundary face count after the cluster and portal counts. Each portal
 has a hint bit after the two cluster IDs and at most 31 vertices (`0043b7c0`).
 Setting every hint to one in four reference corridors preserved `SVisibility`
-under original v51 VIS. Rust accepts both states for ordinary flow; the
-optional `-merge` pass is still unsupported. Each trailing face contains
-a vertex count, one cluster ID and a
-winding. Rust checks these records without adding graph edges.
+under original v51 VIS. Each trailing face contains a vertex count, one
+cluster ID and a winding. These faces constrain merging without adding
+graph edges.
+
+Use `--format 51 --output merged.slv +bsp +vis -merge room.map` or
+`--from room51.slv --output merged.slv +vis -merge room51.spt`.
+`[VIS] Merge=1` enables the same pass. The compiler tests adjacent leaves
+through unhinted openings, checking both sets of boundary and portal
+planes with a 0.2-unit tolerance. It joins compatible directed portals
+to the same destination and expands visibility to the original BSP
+cluster IDs before computing hearability (`0043bfd0` through `0043c9a0`,
+`0043b260`). Rust rejects merged lists exceeding 128 faces or 128 portals.
+
+The four original corridors matched decoded `SVisibility` in both exact
+and fast merge modes. For the six community maps, export v51 sidecars
+without `--textures` as `maxroom.spt`, `ht_dm2.spt`, `ruscus58.spt`,
+`ht_dm1-source-only.spt`, `terzon01.spt` and `customs.spt`. Set
+`SHINEMAP_COMMUNITY_SPRT_DIR` to that directory for the ignored
+`community_merge_counts` test. All six matched original merged leaf and
+active portal counts. Original `-merge -fast` faulted under Wine after
+logging those counts, so the logs cannot establish final visibility parity.
+Rust standalone and combined fast merge builds matched each other on all
+six maps. With `-merge -threads 1` and the same Rust-generated BSP and
+SPRT1 inputs, original exact VIS matched MaxRoom byte-for-byte in
+`SVisibility`. `ht_dm2` differed in 451 PVS and 491 PHS rows; `ruscus58`
+differed in 645 PVS and 585 PHS rows. The v51 driver (`0043cf30`) has
+a separate passage-flow path that Rust does not yet implement.
 
 `--format 51 --export-portals` writes SPRT1 with Windows line endings.
 The rebuilt tree carries hints from surface flags `0x20` and `0x100`;

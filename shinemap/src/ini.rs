@@ -90,6 +90,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
                 ) => options.no_tjunctions |= enabled()?,
                 (Pass::Vis(o), b"vis", b"fast") => o.fast |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
+                (Pass::Vis(o), b"vis", b"merge") => o.merge |= enabled()?,
                 (Pass::Light(o), b"light", b"noflarelights") => o.no_flare_lights |= enabled()?,
                 (Pass::Light(o), b"light", b"stylesmin") if o.styles_min.is_none() => {
                     let n = std::str::from_utf8(value)
@@ -192,6 +193,18 @@ mod tests {
                 panic!()
             };
             assert!(o.no_vertex && o.no_grid && o.no_flare_lights);
+        }
+    }
+
+    #[test]
+    fn merge_setting_preserves_cli_override() {
+        for (switches, ini) in [
+            (vec!["+vis", "room"], "1"),
+            (vec!["+vis", "-merge", "room"], "0"),
+        ] {
+            let mut plan = CompilePlan::parse(switches.into_iter().map(OsString::from)).unwrap();
+            apply(format!("[VIS]\nMerge={ini}").as_bytes(), &mut plan.passes).unwrap();
+            assert!(matches!(plan.passes[0],Pass::Vis(v) if v.merge));
         }
     }
 

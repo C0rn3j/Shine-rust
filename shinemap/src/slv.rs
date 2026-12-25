@@ -453,6 +453,9 @@ pub fn update_visibility_with_options(
     options: crate::vis::VisOptions,
 ) -> Result<Vec<u8>, String> {
     let archive = open(bytes)?;
+    if options.merge && Format::read(&archive)? != Format::V51 {
+        return Err("-merge requires a v51 SLV".into());
+    }
     let leaves = lump(&archive, "SLeafs", 65536 * 48)?;
     let (records, tail) = leaves.as_chunks::<48>();
     if !tail.is_empty() || records.len() < 2 {

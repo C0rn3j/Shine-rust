@@ -257,8 +257,13 @@ archive. `customs` exceeded a 250-second exact VIS test budget.
   during facet construction. `004429f0` skips zero-power flares.
 - [x] Rotate v51 windings after T-junction insertion (`0042e790`). Match
   ten join and patch-border cases, including pivots and disabled repair.
-- [ ] Resolve v51 fog side indices,
-  lighting differences and optional VIS `-merge`.
+- [x] Implement v51 VIS `-merge` and `[VIS] Merge`, including boundary
+  checks, hint handling, portal joins and expansion to BSP cluster IDs.
+  Match eight corridor visibility results and six community merge counts.
+- [ ] Compare v51 passage flow against direct portal flow on the same
+  SPRT1 inputs. Exact merged visibility matches MaxRoom but differs on
+  `ht_dm2` and `ruscus58`.
+- [ ] Resolve v51 fog side indices and lighting differences.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.
 - [ ] Compare collision traces, visibility, lighting and gameplay in both engines.

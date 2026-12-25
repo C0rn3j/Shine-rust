@@ -32,6 +32,7 @@ fn clipping_blocks_offset_doorway_but_keeps_hearability() {
             let options = shinemap::vis::VisOptions {
                 fast,
                 no_sort,
+                merge: false,
                 workers: shinemap::Workers::new(4).unwrap(),
             };
             assert_eq!(
@@ -116,6 +117,55 @@ fn sprt1_validates_boundary_faces_without_adding_connections() {
 }
 
 #[test]
+fn v51_merge_expands_original_cluster_ids_and_respects_hints() {
+    use shinemap::vis::{VisOptions, compile_with_options};
+    let options = VisOptions {
+        merge: true,
+        ..Default::default()
+    };
+    assert!(
+        compile_with_options("PRT1 1 0", 1, options)
+            .unwrap_err()
+            .contains("SPRT1")
+    );
+    // Original v51 +vis -merge -threads 1, seven clusters with staggered openings.
+    for (mask, expected) in [
+        (0, [0x7f; 14]),
+        (0b101010, [0x7f; 14]),
+        (
+            0b111111,
+            [
+                7, 15, 31, 62, 124, 120, 112, 31, 63, 127, 127, 127, 126, 124,
+            ],
+        ),
+    ] {
+        let mut text = String::from("SPRT1 7 6 0\n");
+        for i in 0..6 {
+            let x = i * 32;
+            let y = 64 * (i % 2);
+            let h = y + 8;
+            text.push_str(&format!(
+                "4 {i} {} {} ({x} {y} 0)({x} {h} 0)({x} {h} 8)({x} {y} 8)\n",
+                i + 1,
+                (mask >> i) & 1
+            ));
+        }
+        for workers in [1, 4] {
+            let result = compile_with_options(
+                &text,
+                7,
+                VisOptions {
+                    workers: shinemap::Workers::new(workers).unwrap(),
+                    ..options
+                },
+            )
+            .unwrap();
+            assert_eq!(&result[60..], &expected);
+        }
+    }
+}
+
+#[test]
 fn malformed_portals_are_rejected() {
     for input in [
         "PRT1 1 0",
@@ -179,6 +229,30 @@ fn standalone_and_combined_cli_match() {
         fs::read(dir.join("both.slv")).unwrap()
     );
     run(&["--format", "51", "--export-portals", map, "extended.spt"]);
+    run(&["--format", "51", "--output", "base51.slv", "+bsp", map]);
+    run(&[
+        "--from",
+        "base51.slv",
+        "--output",
+        "vis51.slv",
+        "+vis",
+        "-merge",
+        "extended.spt",
+    ]);
+    run(&[
+        "--format",
+        "51",
+        "--output",
+        "both51.slv",
+        "+bsp",
+        "+vis",
+        "-merge",
+        map,
+    ]);
+    assert_eq!(
+        fs::read(dir.join("vis51.slv")).unwrap(),
+        fs::read(dir.join("both51.slv")).unwrap()
+    );
     let text = fs::read_to_string(dir.join("extended.spt")).unwrap();
     assert!(text.starts_with("SPRT1\r\n1\r\n0\r\n6\r\n"));
     assert_eq!(text.lines().count(), 10);

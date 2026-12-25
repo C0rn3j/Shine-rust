@@ -118,6 +118,35 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
     assert_eq!(hash, expected, "{name}");
 }
 
+#[test]
+fn v51_merged_corridor_visibility() {
+    use shinemap::vis::{VisOptions, compile_with_options};
+    // FNV-1a of decoded SVisibility from standalone +vis -merge -threads 1.
+    for (count, exact, fast_hash) in [
+        (1, 0xbf0b1acf92f15717, 0xbf0b1acf92f15717),
+        (3, 0x40e7346679a5adce, 0x40e7346679a5adce),
+        (7, 0x661b434050a672f9, 0x249653a677ac9be1),
+        (31, 0x4ca3e1aa689da035, 0xee43a61979eb5d6c),
+    ] {
+        let src = corridor(count);
+        let entities = parse_map(src.as_bytes()).unwrap();
+        let level = shinemap::bsp::visible::RebuiltWorld::build_v51(&entities).unwrap();
+        let text = level.sprt_file().unwrap();
+        for (fast, expected) in [(false, exact), (true, fast_hash)] {
+            let options = VisOptions {
+                fast,
+                merge: true,
+                ..Default::default()
+            };
+            let data = compile_with_options(&text, level.clusters, options).unwrap();
+            let hash = data.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            });
+            assert_eq!(hash, expected, "partitions={count} fast={fast}");
+        }
+    }
+}
+
 // A separate sealed world with alternating floor-to-ceiling partitions.
 // The longer variants cross the compiler's 1024-unit block boundaries.
 fn corridor(count: i32) -> String {

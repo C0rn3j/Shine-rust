@@ -1,6 +1,7 @@
 //! PRT1 and SPRT1 directed portal flow and SVisibility encoding.
 use crate::brush::{Plane, Point, cross, dot, sub, unit};
 use std::array::from_fn;
+mod merge;
 
 const EPS: f64 = 0.1;
 const LIMIT: usize = 4 * 1024 * 1024;
@@ -10,6 +11,7 @@ const MAX_CLUSTERS: usize = 32768;
 pub struct VisOptions {
     pub fast: bool,
     pub no_sort: bool,
+    pub merge: bool,
     pub workers: crate::Workers,
 }
 
@@ -54,6 +56,7 @@ fn reverse(p: Plane) -> Plane {
 
 struct Portal {
     to: usize,
+    hint: bool,
     plane: Plane,
     winding: Vec<Point>,
     center: Point,
@@ -63,6 +66,20 @@ struct Portal {
 struct Graph {
     outgoing: Vec<Vec<usize>>,
     portals: Vec<Portal>,
+    roots: Vec<usize>,
+}
+
+fn sphere(points: &[Point]) -> (Point, f64) {
+    let center = from_fn(|k| points.iter().map(|p| p[k]).sum::<f64>() / points.len() as f64);
+    let radius = points
+        .iter()
+        .map(|&p| {
+            let v = sub(p, center);
+            dot(v, v)
+        })
+        .fold(0., f64::max)
+        .sqrt();
+    (center, radius)
 }
 
 struct Tokens<'a>(&'a str);
@@ -116,13 +133,16 @@ impl<'a> Tokens<'a> {
 }
 
 impl Graph {
-    fn parse(text: &str) -> Result<Self, String> {
+    fn parse(text: &str, merge: bool) -> Result<Self, String> {
         let mut input = Tokens(text);
         let extended = match input.take()? {
             "PRT1" => false,
             "SPRT1" => true,
             _ => return Err("expected PRT1 or SPRT1 in portal file".into()),
         };
+        if merge && !extended {
+            return Err("-merge requires a v51 SPRT1 portal file".into());
+        }
         let count = input.number()?;
         let n = input.number()?;
         let faces = if extended { input.number()? } else { 0 };
@@ -140,14 +160,18 @@ impl Graph {
             }
             // 00434210 writes a boolean hint. 0043cf30 only invokes the
             // hint-aware leaf and portal merge passes with -merge.
-            if extended {
-                if input.number()? > 1 {
+            let hint = if extended {
+                let bit = input.number()?;
+                if bit > 1 {
                     return Err(format!("invalid SPRT1 hint on portal {i}"));
                 }
                 if len > 31 {
                     return Err(format!("SPRT1 portal {i} exceeds 31 vertices"));
                 }
-            }
+                bit != 0
+            } else {
+                false
+            };
             let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.
             let normal = unit(cross(sub(points[1], points[0]), sub(points[2], points[0])))?;
@@ -158,15 +182,7 @@ impl Graph {
             if points.iter().any(|&p| plane.signed(p).abs() > EPS) {
                 return Err(format!("nonplanar portal {i}"));
             }
-            let center = from_fn(|k| points.iter().map(|p| p[k]).sum::<f64>() / len as f64);
-            let radius = points
-                .iter()
-                .map(|&p| {
-                    let v = sub(p, center);
-                    dot(v, v)
-                })
-                .fold(0., f64::max)
-                .sqrt();
+            let (center, radius) = sphere(&points);
             let reversed = points.iter().rev().copied().collect();
             for (from, to, plane, winding) in
                 [(a, b, plane, points), (b, a, reverse(plane), reversed)]
@@ -177,6 +193,7 @@ impl Graph {
                 outgoing[from].push(portals.len());
                 portals.push(Portal {
                     to,
+                    hint,
                     plane,
                     winding,
                     center,
@@ -186,17 +203,37 @@ impl Graph {
         }
         // SPRT1 appends single-cluster boundary faces. They do not form
         // graph edges. Validate the complete tail before accepting the file.
+        let mut boundaries = if merge {
+            (0..count).map(|_| Vec::new()).collect::<Vec<_>>()
+        } else {
+            Vec::new()
+        };
         for i in 0..faces {
             let len = input.number()?;
-            if input.number()? >= count {
+            let cluster = input.number()?;
+            if cluster >= count {
                 return Err(format!("invalid cluster on SPRT1 face {i}"));
             }
-            input.winding(len)?;
+            let points = input.winding(len)?;
+            if merge {
+                if boundaries[cluster].len() >= 128 {
+                    return Err(format!("cluster {cluster} exceeds 128 SPRT1 faces"));
+                }
+                boundaries[cluster].push(merge::Boundary::new(points)?);
+            }
         }
         if !input.0.trim_ascii().is_empty() {
             return Err("trailing portal data".into());
         }
-        Ok(Self { outgoing, portals })
+        let mut graph = Self {
+            outgoing,
+            portals,
+            roots: (0..count).collect(),
+        };
+        if merge {
+            graph.merge(boundaries)?;
+        }
+        Ok(graph)
     }
 
     // Test facing lazily as the flood reaches each portal.
@@ -332,6 +369,7 @@ impl Graph {
             fast,
             no_sort,
             workers,
+            merge,
         }: VisOptions,
     ) -> Result<Vec<Bits>, String> {
         let mut rows = Vec::with_capacity(self.portals.len());
@@ -358,6 +396,7 @@ impl Graph {
         workers.ordered(
             self.outgoing.len(),
             |cluster| {
+                let cluster = self.roots[cluster];
                 let out = &self.outgoing[cluster];
                 let mut bits = Bits::new(self.outgoing.len());
                 bits.set(cluster);
@@ -368,6 +407,13 @@ impl Graph {
                 }
                 for id in portals.members() {
                     bits.set(self.portals[id].to);
+                }
+                if merge {
+                    for (id, &root) in self.roots.iter().enumerate() {
+                        if bits.has(root) {
+                            bits.set(id);
+                        }
+                    }
                 }
                 Ok(bits)
             },
@@ -541,7 +587,7 @@ pub fn compile_with_options(
     clusters: usize,
     options: VisOptions,
 ) -> Result<Vec<u8>, String> {
-    let graph = Graph::parse(text)?;
+    let graph = Graph::parse(text, options.merge)?;
     if graph.outgoing.len() != clusters {
         return Err("portal and BSP cluster counts differ".into());
     }
