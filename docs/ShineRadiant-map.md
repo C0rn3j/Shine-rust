@@ -26,11 +26,14 @@ at `0040e1c5`.
 ```
 
 `InitializeTokenStream` (`00411e90`) resets the line to 1 and clears pushback.
-`ReadScriptToken` (`00411eb0`, stdcall, result in AL) skips `//` comments,
-strips enclosing quotes and splits unquoted text on whitespace. Parentheses
-need separate tokens. `HasTokenOnLine` (`00412060`) peeks without advancing:
-LF, NUL, `;` or `//` suppress the optional triple. Only this lookahead treats
-`;` specially. Once a field is detected the reader attempts all three.
+`ReadScriptToken` (`00411eb0`, stdcall, result in AL) skips `//` comments
+(without incrementing `g_nScriptLine` on the comment's terminating LF), strips
+enclosing quotes without backslash escaping (fatal EOF inside quotes), splits
+unquoted tokens on signed bytes `<= 0x20`, and errors when the token reaches
+the buffer end (`004e9ef0`, `"Token too large on line %i"`). Parentheses need
+separate tokens. `HasTokenOnLine` (`00412060`) peeks without advancing: LF,
+NUL, `;` or `//` suppress the optional triple. Only this lookahead treats `;`
+specially. Once a field is detected the reader attempts all three.
 
 Ghidra types under `/ghidra-mcp` describe partial in-memory layouts.
 `RadiantBrush` (0x54 bytes) points at its first face at +0x2c. Parsing
@@ -73,12 +76,17 @@ stdcall purge shifted both arguments by eight bytes in the decompiler.
 The first argument slot is reused for a float after the flag test.
 
 `RadiantEntity` is 0xa8 bytes. `0040d554` prepends each key/value node
-to +0x78. `RadiantPair` is three pointers: next, key, value. The classname
+to +0x78. `RadiantPair` is three pointers: next, key, value. `ParseMapKeyValue` reads the
+key from the current token and calls `ReadScriptToken(false)` (same line only)
+for the value, duplicating both verbatim with no empty-key check or escaping.
+Writers emit `"%s" "%s"\n` (`004d6554`) verbatim. The classname
 search starts at the head, so the last exact `classname` wins here. Exact
 `group_info` bypasses postprocessing (`0040d609`), as does a true first
 argument (`0040d611`). Writers walk pairs head first, reversing input order
-for an otherwise unchanged list. Fixed-size entities can have `origin`
-rewritten before output.
+for an otherwise unchanged list. Fixed-size entities (`entityClass +0x08 != 0`)
+without class flag `0x10` have `origin` rewritten to integer `"%i %i %i"` via
+`__ftol` before output (`0040dd20`). Brush entities emit `// brush %i\n`
+(`004d6fc0`) indexed from 0 before each written brush.
 
 Brush order works differently. `0040d4ab` inserts after the embedded sentinel
 at entity +8. Writers start at entity +0x14 and follow brush +0x0c back to
@@ -115,8 +123,10 @@ texture pointer at +0x18 and a 16 by 16 array at +0x1c. Each outer group
 advances 0x280 bytes, each inner point 0x28. The first five floats of
 `RadiantControlPoint` are serialized as X Y Z S T. `00450e6e` reads five
 values; `00450f04` and `00450f17` advance to the next point and group.
-The file writer uses the same strides. The storage dimensions alone do
-not establish which dimensions the editor accepts.
+The file writer uses the same strides. `ParseMapPatch` copies into a `0x1400`-byte
+stack buffer (`16 × 16 × 5` floats) with no upper-bound check on `width` or
+`height`. The storage dimensions alone do not establish which dimensions the
+editor accepts.
 
 With `0050ba48` enabled, the reader can prepend a trailing key/value pair
 at +0x2828 (`0045115a`); the writer traverses the list after the grid
