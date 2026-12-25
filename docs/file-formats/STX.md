@@ -193,6 +193,39 @@ their original byte lengths. Neither executable was run. The correlation
 supports interpreting `1` as an optimized-layout marker; it does not establish
 how every reader treats the field or which tool produced the installed files.
 
+#### Does the project need PakOptimize?
+
+**Skip it for ShineNative and new `stxtool` packs.** The Rust texture loader
+reads the archive into memory before `ResourceArchive::parse` follows the
+links. The [packer](../../src/bin/stxtool.rs) already writes the directory
+first and sets `field8 = 1`. A separate layout-only operation would be useful
+for repacking existing interleaved archives while preserving stored bytes,
+duplicate names and padding through the rewrite.
+
+The original `ShineEng.dll` (`ResourceFileOpenAndReadDirectory`, `1014d230`)
+seeks to and reads each 88-byte record individually on initial open. It ignores
+`field8` and follows the links in either layout. The `Stx2Img.exe` reader
+(`004015c0`) and `ShineMap.exe` directory loop (`004512f6`–`004513d2`)
+also follow links. The original guide's optimization step is unnecessary for
+these readers to traverse interleaved directories.
+
+The potential benefit is fewer scattered reads on slow storage. A read-only
+survey of `NMG/HTT/Data` modeled the rewrite for all 236 SPCK v1 archives.
+For each file, count distinct 4 KiB file blocks intersecting directory records,
+then sum by type. These are layout counts, **not measured disk I/O or timings**.
+
+| Type | Files | Would change | Directory blocks before → after |
+| --- | ---: | ---: | ---: |
+| STX | 77 | 6 | 756 → 123 |
+| SLV | 31 | 31 | 526 → 31 |
+| SMD | 114 | 114 | 307 → 114 |
+| SMA | 14 | 14 | 37 → 14 |
+
+No file changed length in the model. `stxtool list` produced identical entry
+rows for every original STX and its simulated output in a temporary directory.
+The other formats were checked structurally only. Running the utility from
+`Data` would also target maps, models and animations; preserve the originals.
+
 **Historical build:** Ghidra `/PakOptimize_old_2000-09-16.exe` corresponds to
 `ShineTools_extract_hineT/PakOptimize.exe` (SHA-256
 `4dae3915f239dcca7ba14f5508a1e1d764c7073241a96d5168124a22c26277fb`).
