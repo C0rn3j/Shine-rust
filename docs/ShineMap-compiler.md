@@ -225,7 +225,9 @@ differences, including worker-dependent lighting, can still affect builds.
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
 `+bsp +vis -threads 2 +light -threads 4 room.map`. VIS parallelizes portal
 reachability and PVS/PHS assembly. Exact portal flow stays serial because it
-uses earlier results to prune later searches. LIGHT distributes grid batches
+uses earlier results to prune later searches. Each traversal reuses winding
+and bitset storage by depth. Outgoing portals share separator planes only
+when their source winding is unchanged. LIGHT distributes grid batches
 and surface sampling. Each worker has its own trace stack and excluded surface.
 The compiler writes results in input order, including switched light spans.
 

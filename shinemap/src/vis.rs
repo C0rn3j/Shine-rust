@@ -223,12 +223,14 @@ impl Graph {
     }
 
     fn flow(&self, id: usize, rows: &[Bits]) -> Result<Bits, String> {
+        #[derive(Default)]
         struct Frame {
             cluster: usize,
             next: usize,
             source: Vec<Point>,
             pass: Vec<Point>,
             possible: Bits,
+            separators: Separators,
         }
         let base = &self.portals[id];
         let mut stack = vec![Frame {
@@ -237,25 +239,27 @@ impl Graph {
             source: base.winding.clone(),
             pass: Vec::new(),
             possible: rows[id].clone(),
+            separators: Separators::default(),
         }];
+        // Reuse the rejected candidate or the last completed child. The
+        // parent stays intact until all its outgoing portals have been tried.
+        let mut depth = 1;
+        let mut scratch = Vec::new();
+        let mut temporary = Separators::default();
         let mut visible = Bits::new(self.portals.len());
-        while let Some(frame) = stack.last_mut() {
+        while depth > 0 {
+            if stack.len() == depth {
+                stack.push(Frame::default());
+            }
+            let (parents, children) = stack.split_at_mut(depth);
+            let frame = &mut parents[depth - 1];
+            let candidate = &mut children[0];
             let Some(&next) = self.outgoing[frame.cluster].get(frame.next) else {
-                stack.pop();
+                depth -= 1;
                 continue;
             };
             frame.next += 1;
             if !frame.possible.has(next) {
-                continue;
-            }
-            let mut possible = frame.possible.clone();
-            let mut more = false;
-            for ((word, &other), &done) in possible.0.iter_mut().zip(&rows[next].0).zip(&visible.0)
-            {
-                *word &= other;
-                more |= *word & !done != 0;
-            }
-            if !more && visible.has(next) {
                 continue;
             }
             let p = &self.portals[next];
@@ -264,36 +268,59 @@ impl Graph {
             if d < -p.radius || back > p.radius {
                 continue;
             }
-            let mut pass = p.winding.clone();
+            // Avoid writing a whole portal bitset until clipping succeeds.
+            let possible = frame
+                .possible
+                .0
+                .iter()
+                .zip(&rows[next].0)
+                .map(|(a, b)| a & b);
+            let more = possible
+                .clone()
+                .zip(&visible.0)
+                .any(|(word, done)| word & !done != 0);
+            if !more && visible.has(next) {
+                continue;
+            }
+            let pass = &mut candidate.pass;
+            pass.clone_from(&p.winding);
             if d <= p.radius {
-                clip(&mut pass, base.plane)?;
+                clip(pass, base.plane, &mut scratch)?;
             }
             if pass.is_empty() {
                 continue;
             }
-            let mut source = frame.source.clone();
+            let source = &mut candidate.source;
+            source.clone_from(&frame.source);
             if back >= -p.radius {
-                clip(&mut source, reverse(p.plane))?;
+                clip(source, reverse(p.plane), &mut scratch)?;
             }
             if source.is_empty() {
                 continue;
             }
             if !frame.pass.is_empty() {
-                separators(&source, &frame.pass, &mut pass, false)?;
-                separators(&frame.pass, &source, &mut pass, true)?;
+                // Siblings can share separator planes only when the new
+                // portal didn't cut the source winding.
+                if back < -p.radius || *source == frame.source {
+                    frame
+                        .separators
+                        .clip(source, &frame.pass, pass, &mut scratch)?;
+                } else {
+                    temporary.reset();
+                    temporary.clip(source, &frame.pass, pass, &mut scratch)?;
+                }
                 if pass.is_empty() {
                     continue;
                 }
             }
             visible.set(next);
             if more {
-                stack.push(Frame {
-                    cluster: p.to,
-                    next: 0,
-                    source,
-                    pass,
-                    possible,
-                });
+                candidate.cluster = p.to;
+                candidate.next = 0;
+                candidate.separators.reset();
+                candidate.possible.0.clear();
+                candidate.possible.0.extend(possible);
+                depth += 1;
             }
         }
         Ok(visible)
@@ -355,59 +382,89 @@ impl Graph {
 
 // Keep the front half. The original falls back to the input if splitting
 // would overflow its 12-point scratch winding.
-fn clip(points: &mut Vec<Point>, plane: Plane) -> Result<(), String> {
+fn clip(points: &mut Vec<Point>, plane: Plane, scratch: &mut Vec<Point>) -> Result<(), String> {
     if points.iter().all(|&p| plane.signed(p) >= -EPS) {
         return Ok(());
     }
-    let mut result = points.clone();
-    reverse(plane).clip(&mut result, &mut Vec::new(), EPS)?;
-    if result.len() <= 12 {
-        *points = result;
+    // A real split swaps the input winding into scratch. All-front was
+    // handled above and an all-back clip simply clears the input.
+    reverse(plane).clip(points, scratch, EPS)?;
+    if points.len() > 12 {
+        std::mem::swap(points, scratch);
     }
     Ok(())
 }
 
-fn separators(
-    source: &[Point],
-    pass: &[Point],
-    target: &mut Vec<Point>,
-    flip: bool,
-) -> Result<(), String> {
-    for (i, &a) in source.iter().enumerate() {
-        if target.is_empty() {
-            break;
-        }
-        let edge = sub(source[(i + 1) % source.len()], a);
-        for &b in pass {
-            let v = cross(edge, sub(b, a));
-            if dot(v, v) < EPS {
-                continue;
-            }
-            let normal = unit(v)?;
-            let mut plane = Plane {
-                normal,
-                distance: dot(normal, b),
-            };
-            let Some(d) = source
-                .iter()
-                .map(|&p| plane.signed(p))
-                .find(|x| x.abs() > EPS)
-            else {
-                continue;
-            };
-            if d > 0. {
-                plane = reverse(plane);
-            }
-            if pass.iter().any(|&p| plane.signed(p) < -EPS)
-                || !pass.iter().any(|&p| plane.signed(p) > EPS)
-            {
-                continue;
-            }
-            clip(target, if flip { reverse(plane) } else { plane })?;
-            break;
-        }
+// Compute planes lazily: a target rejected early must not force construction
+// of the remaining planes. Resume at the next edge for a surviving sibling.
+#[derive(Default)]
+struct Separators {
+    planes: Vec<Plane>,
+    edge: usize,
+}
+
+impl Separators {
+    fn reset(&mut self) {
+        self.planes.clear();
+        self.edge = 0;
     }
-    Ok(())
+
+    fn clip(
+        &mut self,
+        source: &[Point],
+        pass: &[Point],
+        target: &mut Vec<Point>,
+        scratch: &mut Vec<Point>,
+    ) -> Result<(), String> {
+        for &plane in &self.planes {
+            clip(target, plane, scratch)?;
+            if target.is_empty() {
+                return Ok(());
+            }
+        }
+        while !target.is_empty() && self.edge < source.len() + pass.len() {
+            let flip = self.edge >= source.len();
+            let (source, pass, i) = if flip {
+                (pass, source, self.edge - source.len())
+            } else {
+                (source, pass, self.edge)
+            };
+            self.edge += 1;
+            let a = source[i];
+            let edge = sub(source[(i + 1) % source.len()], a);
+            for &b in pass {
+                let v = cross(edge, sub(b, a));
+                if dot(v, v) < EPS {
+                    continue;
+                }
+                let normal = unit(v)?;
+                let mut plane = Plane {
+                    normal,
+                    distance: dot(normal, b),
+                };
+                let Some(d) = source
+                    .iter()
+                    .map(|&p| plane.signed(p))
+                    .find(|x| x.abs() > EPS)
+                else {
+                    continue;
+                };
+                if d > 0. {
+                    plane = reverse(plane);
+                }
+                if pass.iter().any(|&p| plane.signed(p) < -EPS)
+                    || !pass.iter().any(|&p| plane.signed(p) > EPS)
+                {
+                    continue;
+                }
+                let plane = if flip { reverse(plane) } else { plane };
+                self.planes.push(plane);
+                clip(target, plane, scratch)?;
+                break;
+            }
+        }
+        Ok(())
+    }
 }
 
 fn compress_row(out: &mut Vec<u8>, bits: &Bits, count: usize) {
@@ -496,6 +553,63 @@ mod tests {
     use super::*;
     use crate::spck::{ResourceArchive, word};
     use std::{fs, path::Path};
+
+    #[test]
+    fn sibling_separators_resume_after_early_rejection() {
+        let square = |x: f64, y: f64| {
+            [[-1., -1.], [1., -1.], [1., 1.], [-1., 1.]].map(|[a, b]| [x, y + a, b])
+        };
+        let source = square(0., 0.);
+        let pass = square(4., 0.);
+        let mut cache = Separators::default();
+        let mut scratch = Vec::new();
+        let mut rejected = square(8., 0.).map(|[x, y, z]| [x, y, z - 12.]).to_vec();
+        cache
+            .clip(&source, &pass, &mut rejected, &mut scratch)
+            .unwrap();
+        assert!(rejected.is_empty());
+        assert!(cache.edge > 0 && cache.edge < 8);
+        for offset in [0., 3., -3., 12.] {
+            let mut actual = square(8., offset).to_vec();
+            let mut expected = actual.clone();
+            Separators::default()
+                .clip(&source, &pass, &mut expected, &mut scratch)
+                .unwrap();
+            cache
+                .clip(&source, &pass, &mut actual, &mut scratch)
+                .unwrap();
+            assert_eq!(actual, expected);
+        }
+        assert_eq!(cache.edge, 8);
+        cache.reset();
+        assert!(cache.planes.is_empty());
+        assert_eq!(cache.edge, 0);
+    }
+
+    #[test]
+    fn oversized_split_restores_the_original_winding() {
+        let mut points = (0..12)
+            .map(|i| {
+                let angle = std::f64::consts::TAU * i as f64 / 12.;
+                [10. * angle.cos(), 10. * angle.sin(), 0.]
+            })
+            .collect::<Vec<_>>();
+        let original = points.clone();
+        let mut scratch = vec![[42.; 3]; 5];
+        let mut plane = Plane {
+            normal: [1., 0., 0.],
+            distance: -9.,
+        };
+        clip(&mut points, plane, &mut scratch).unwrap();
+        assert_eq!(points, original);
+        assert_eq!(scratch.len(), 13);
+        plane.distance = 0.;
+        clip(&mut points, plane, &mut scratch).unwrap();
+        assert_eq!(points.len(), 7);
+        plane.distance = 11.;
+        clip(&mut points, plane, &mut scratch).unwrap();
+        assert!(points.is_empty());
+    }
 
     #[test]
     fn zero_runs_and_partial_bytes() {

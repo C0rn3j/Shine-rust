@@ -43,6 +43,45 @@ fn clipping_blocks_offset_doorway_but_keeps_hearability() {
 }
 
 #[test]
+fn branching_portals_keep_separate_clipped_windows() {
+    // Two corridors joined by seven cross passages. The staggered narrow
+    // openings force different paths to the same cluster to clip differently.
+    let mut text = String::from("PRT1 14 19\n");
+    for i in 0..14 {
+        let x = i % 7 * 128;
+        if i % 7 < 6 {
+            let a = i / 7 * 128 + 8 + i * 53 % 88;
+            let b = a + 30;
+            let u = x + 128;
+            text.push_str(&format!(
+                "4 {i} {} ({u} {a} 0)({u} {b} 0)({u} {b} 80)({u} {a} 80)\n",
+                i + 1
+            ));
+        }
+        if i < 7 {
+            let a = x + 20;
+            let b = x + 100;
+            text.push_str(&format!(
+                "4 {i} {} ({a} 128 80)({b} 128 80)({b} 128 0)({a} 128 0)\n",
+                i + 7
+            ));
+        }
+    }
+    // PVS and PHS rows from the uncached flow. No zero runs in this grid.
+    let expected = [
+        0x0787u16, 0x078f, 0x1f9f, 0x1ffe, 0x3f7c, 0x3f78, 0x3f78, 0x038f, 0x0fff, 0x0fff, 0x1f7f,
+        0x3f7c, 0x3c7c, 0x3870, 0x1fff, 0x1fff, 0x3fff, 0x3fff, 0x3fff, 0x3fff, 0x3fff, 0x1fff,
+        0x3fff, 0x3fff, 0x3fff, 0x3fff, 0x3fff, 0x3f7c,
+    ]
+    .map(u16::to_le_bytes);
+    for no_sort in [false, true] {
+        let full = compile(&text, 14, false, no_sort).unwrap();
+        assert_eq!(&full[116..], expected.as_flattened());
+        assert_ne!(full, compile(&text, 14, true, no_sort).unwrap());
+    }
+}
+
+#[test]
 fn sprt1_validates_boundary_faces_without_adding_connections() {
     let polygon = "(0 0 0)(0 16 0)(0 16 16)";
     let original = format!("PRT1 2 1 3 0 1 {polygon}");
