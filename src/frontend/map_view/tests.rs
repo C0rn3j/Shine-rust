@@ -1037,7 +1037,9 @@ fn enter_loads_first_mission_bot_previews() {
     map.bots[0].fire_cooldown = 0.0;
     map.bots[1].fire_cooldown = 0.0;
     let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01, None).player_damage.iter().map(|(_, damage)| damage).sum();
-    assert_eq!(impossible_damage, damage * 3 / 2);
+    // Skill 0 bot fires Pistol (base 6, impossible 9); lead falloff truncates 6 -> 5 and 9 -> 8 at ~60u.
+    assert!(impossible_damage > damage, "impossible difficulty should boost bot hitscan damage after falloff ({impossible_damage} vs {damage})");
+    assert_eq!(impossible_damage, 8);
     map.bots[0].feet = origin;
     map.bots[1].feet = second;
     map.bots[0].yaw = (second[1] - origin[1]).atan2(second[0] - origin[0]).to_degrees();
@@ -6438,4 +6440,137 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
     let broken2 = map.damage_breakables_splash([50.0, 0.0, 0.0], 100.0, 40);
     assert_eq!(broken2.len(), 1);
     assert!(map.breakables[0].broken);
+
+    // 6. Tactical movement spread (0x1011b0ca..0x1011b19d): non-lead weapons only, Tactical mode only.
+    let mut tac_rules = rules.clone();
+    tac_rules.tactical_mode = true;
+    tac_rules.run_spread = 400.0;
+    tac_rules.max_speed = 320.0;
+    assert_eq!(hitscan_tactical_spread(1, 350, 350, [160.0, 0.0, 0.0], 320.0, &rules), (350, 350));
+    assert_eq!(hitscan_tactical_spread(0, 600, 600, [320.0, 0.0, 0.0], 320.0, &tac_rules), (600, 600));
+    assert_eq!(hitscan_tactical_spread(2, 500, 500, [320.0, 0.0, 0.0], 320.0, &tac_rules), (500, 500));
+    assert_eq!(hitscan_tactical_spread(1, 350, 350, [160.0, 0.0, 0.0], 320.0, &tac_rules), (550, 550));
+    assert_eq!(hitscan_tactical_spread(7, 100, 100, [999.0, 0.0, 0.0], 320.0, &tac_rules), (500, 500));
+
+    // 7. Closest-hit priority: intact glass blocks hitscan from reaching a bot behind it;
+    //    lead falloff also applies to bots once the glass is broken.
+    let bot_template = BotActor {
+        roster: crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=baster s=5").unwrap(),
+        logic: Vec::new(),
+        ideal_profile: Default::default(),
+        feet: [200.0, 0.0, -24.0],
+        yaw: 180.0,
+        health: 100,
+        armor: 0,
+        owned_weapons: [true; 9],
+        ammo: [999; 9],
+        frags: 0,
+        deaths: 0,
+        respawn_timer: 0.0,
+        velocity: [0.0; 3],
+        on_ground: true,
+        fire_cooldown: 0.0,
+        fire_burst_elapsed: 0.0,
+        fire_pause_remaining: 0.0,
+        fire_animation_remaining: 0.0,
+        aiming: false,
+        aim_pitch: 0.0,
+        switch_animation_remaining: 0.0,
+        reload_sound_timer: None,
+        hyperblaster_stop_timer: None,
+        active_weapon: 0,
+        crouching: false,
+        pain_animation_remaining: 0.0,
+        anim: PlayerAnimState::default(),
+        death_variant: 0,
+        death_raw_health: 0,
+        pending_voice: None,
+        gibbed_now: false,
+        gibbed: false,
+        drop_weapon_pending: false,
+        water_level: 0,
+        air_timer: 20.0,
+        drown_tick_timer: 0.0,
+        underwater_sound_timer: 0.0,
+        step_sound_cooldown: 0.0,
+        bob_cycle: 0.0,
+        pain_voice_cooldown: 0.0,
+        patrol_index: 0,
+        stuck_time: 0.0,
+        patrol_target: None,
+        patrol_previous: None,
+        strafe_side: false,
+        deviation: Default::default(),
+        teleport_cooldown: 0.0,
+        jumppad_cooldown: 0.0,
+        hurt_cooldown: 0.0,
+        respawn_button_state: 0,
+        hit_location_damage: [0; 4],
+        hit_location_bleed: [0; 4],
+        bleed_drop_timer: 0.0,
+        bleed_accum: 0.0,
+        body_group_damage: [0.0; 8],
+        body_group_levels: [0; 8],
+        patrol_turn: 0,
+        dom_recent_points: [None; 3],
+        dom_recent_cursor: 0,
+        dom_active_point: None,
+        last_enemy_pos: None,
+        last_enemy_lost_time: 0.0,
+        ctf_defend_returning: false,
+        ctf_defend_timer: 0.0,
+        ctf_carrier_defend_target: None,
+        item_states: std::collections::HashMap::new(),
+        visible_wp_cache: crate::engine::bot_logic::VisibleWaypointsCache::default(),
+        active_pickup_target: None,
+        find_item_think_timer: 0.0,
+        active_nav_path: Vec::new(),
+        nav_path_cursor: 0,
+        nav_path_target: None,
+        walk_recent_clusters: Vec::new(),
+        walk_timeout: 0.0,
+        combat_target: None,
+        combat_target_elapsed: 2.0,
+        fighting_pros_target: None,
+        boomer_timer: 0.0,
+        protector_timer: 0.0,
+        protector_regen_timer: 0.0,
+        fatality_timer: 0.0,
+        medipacks: 0,
+    };
+    map.bots = vec![bot_template];
+    map.breakables = vec![make_panel([100.0, -32.0, -32.0], [108.0, 32.0, 32.0], 10.0)];
+    let hit1 = map.apply_hitscan_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 10, 8, 0, &rules).unwrap();
+    assert!(!hit1.hit_actor && hit1.hit_unbroken_breakable && !hit1.broke_now);
+    assert_eq!(map.bots[0].health, 100);
+    let hit2 = map.apply_hitscan_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 10, 8, 0, &rules).unwrap();
+    assert!(hit2.broke_now);
+    assert_eq!(map.bots[0].health, 100);
+    let hit3 = map.apply_hitscan_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 10, 8, 0, &rules).unwrap();
+    assert!(hit3.hit_actor);
+    assert_eq!(map.bots[0].health, 91, "Pistol at ~184u must deal 9 dmg after _ftol falloff");
+
+    // 8. Direct SOLID_BSP follow-up damage after splash (Rocket 0x1005f5f0 / HyperBlaster 0x1005e680).
+    map.breakables = vec![make_panel([100.0, -32.0, -32.0], [108.0, 32.0, 32.0], 150.0)];
+    let broken_after_splash = map.damage_breakables_splash([90.0, 0.0, 0.0], 150.0, 90);
+    assert!(broken_after_splash.is_empty());
+    assert!(map.damage_breakable_direct_if_alive(0, [90.0, 0.0, 0.0], 90).is_some());
+    assert!(map.breakables[0].broken);
+
+    // 9. Sonic shockwave (VolumeBuhhApplyDamageToObjects 0x10061ee0) damages unbroken func_breakable.
+    let mut sonic_map = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)).unwrap();
+    let mut sonic_rules = rules.clone();
+    sonic_rules.sonic_damage = 200.0;
+    let sp = sonic_map.spawn_pos;
+    let p_origin = [sp[0], sp[1], sp[2] + 32.0];
+    sonic_map.breakables = vec![make_panel(
+        [p_origin[0] + 40.0, p_origin[1] - 32.0, p_origin[2] - 32.0],
+        [p_origin[0] + 48.0, p_origin[1] + 32.0, p_origin[2] + 32.0],
+        5.0,
+    )];
+    let mut cloud = SonicCloud::new(p_origin, None, &sonic_rules);
+    cloud.trace(&sonic_map);
+    let sonic_broken = cloud.objects(&mut sonic_map, SonicStage::Damage, &sonic_rules);
+    assert_eq!(sonic_broken.len(), 1);
+    assert!(sonic_map.breakables[0].broken);
 }

@@ -36,6 +36,7 @@ pub use loader::{
     load_slv_map_with_sky_uploader_and_shift, parse_spawn_point,
 };
 pub use types::*;
+pub use sim::HitscanHit;
 
 pub struct LoadedMap {
     pub name: String,

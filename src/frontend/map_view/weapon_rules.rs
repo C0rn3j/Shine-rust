@@ -48,6 +48,8 @@ pub struct WeaponRulesOverrides {
     pub rifle_delay: f32,
     pub max_lead_dist: f32,
     pub lead_dist_factor: i32,
+    pub run_spread: f32,
+    pub max_speed: f32,
     pub sonic_shot_size: i32,
     pub sonic_speed: f32,
     pub sonic_damage: f32,
@@ -99,6 +101,8 @@ impl Default for WeaponRulesOverrides {
             rifle_delay: 2.12,
             max_lead_dist: 1800.0,
             lead_dist_factor: 2,
+            run_spread: 0.0,
+            max_speed: 320.0,
             sonic_shot_size: WEAPONS[8].ammo_per_shot,
             sonic_speed: WEAPONS[8].projectile_speed,
             sonic_damage: WEAPONS[8].damage as f32,
@@ -452,6 +456,35 @@ pub fn hitscan_damage_and_knockback(
     }
 }
 
+/// Tactical movement-speed spread bonus matching `ServerFireHitscanAndSpawnImpact`
+/// (`0x1011b0ca..0x1011b19d`). When `tactical_mode` is active and the weapon is non-lead
+/// (`nEffectType != 5`, i.e., not Pistol or Shotgun), adds
+/// `(min(speed, pl_maxspeed) * w_run_spread) / pl_maxspeed` to both `hspread` and `vspread`.
+pub fn hitscan_tactical_spread(
+    weapon_idx: usize,
+    base_hspread: i32,
+    base_vspread: i32,
+    velocity: [f32; 3],
+    max_speed: f32,
+    rules: &WeaponRulesOverrides,
+) -> (i32, i32) {
+    if !rules.tactical_mode || matches!(weapon_idx, 0 | 2) || rules.run_spread == 0.0 {
+        return (base_hspread, base_vspread);
+    }
+    let cap = if max_speed.is_finite() && max_speed > 0.0 { max_speed } else { rules.max_speed };
+    if !cap.is_finite() || cap <= 0.0 {
+        return (base_hspread, base_vspread);
+    }
+    let speed = (velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2])
+        .sqrt()
+        .min(cap);
+    let bonus = (speed * rules.run_spread) / cap;
+    (
+        (base_hspread as f32 + bonus) as i32,
+        (base_vspread as f32 + bonus) as i32,
+    )
+}
+
 pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRulesOverrides {
     let mut out = WeaponRulesOverrides {
         tactical_mode: mod_game.eq_ignore_ascii_case("Tactical"),
@@ -522,6 +555,8 @@ pub fn parse_weapon_rules_from_script(bytes: &[u8], mod_game: &str) -> WeaponRul
                     "w_rifle_delay" if fv > 0.0 => out.rifle_delay = fv,
                     "w_max_lead_dist" if fv > 0.0 => out.max_lead_dist = fv,
                     "w_lead_dist_factor" => out.lead_dist_factor = fv as i32,
+                    "w_run_spread" if fv >= 0.0 => out.run_spread = fv,
+                    "pl_maxspeed" if fv > 0.0 => out.max_speed = fv,
                     "w_sonic_life_time" if fv > 0.0 => out.sonic_life_time = fv,
                     "w_ssonic_speed" if fv > 0.0 => out.sonic_speed = fv,
                     "w_sonicmaxdamage" if fv >= 0.0 => out.sonic_damage = fv,

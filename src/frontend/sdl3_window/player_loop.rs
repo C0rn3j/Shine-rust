@@ -1272,18 +1272,10 @@ impl Sdl3Window {
                             ];
                             let plen = (raw_pdir[0] * raw_pdir[0] + raw_pdir[1] * raw_pdir[1] + raw_pdir[2] * raw_pdir[2]).sqrt().max(1e-6);
                             let pdir = [raw_pdir[0] / plen, raw_pdir[1] / plen, raw_pdir[2] / plen];
-                            let mut broke_now = false;
-                            let mut hit_unbroken_breakable = false;
-                            let mut hit_actor = false;
-                            if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, pdir, max_dist, dmg.max(1), pellet_kick, Some(&sess.weapon_rules))
-                                .map(|res| { hit_actor = true; res })
-                                .or_else(|| map.damage_breakable_ray_weapon(eye_pos, pdir, max_dist, dmg.max(1), widx, &sess.weapon_rules).map(|(hit, broke)| {
-                                    broke_now = broke;
-                                    hit_unbroken_breakable = !broke;
-                                    (hit, false, false)
-                                }))
-                                .or_else(|| map.damage_button_ray(eye_pos, pdir, max_dist, dmg.max(1)).map(|hit| (hit, false, false)))
-                                .or_else(|| map.trace_ray(eye_pos, pdir, max_dist).map(|hit| (hit, false, false))) {
+                            if let Some(res) = map.apply_hitscan_ray_weapon(eye_pos, pdir, max_dist, dmg.max(1), pellet_kick, widx, &sess.weapon_rules) {
+                                let hit = res.pos;
+                                let (blood, oil, hit_actor, broke_now, hit_unbroken_breakable) =
+                                    (res.blood, res.oil, res.hit_actor, res.broke_now, res.hit_unbroken_breakable);
                                 if broke_now {
                                     play_breakable_sound(&mut self.sfx, map, hit);
                                 }
@@ -1319,38 +1311,44 @@ impl Sdl3Window {
                         if self.game_options.shell_ejection && matches!(widx, 0 | 1 | 4) {
                             map.spawn_shell_casing(eye_pos, dir, right, up, false);
                         }
-                        let dir = if sess.weapon_rules.og_inaccuracy && matches!(widx, 0 | 1) {
-                            let (hs, vs) = if widx == 0 {
+                        let dir = {
+                            let (base_hs, base_vs) = if sess.weapon_rules.og_inaccuracy && widx == 0 {
                                 (sess.weapon_rules.pistol_hspread, sess.weapon_rules.pistol_vspread)
-                            } else {
+                            } else if sess.weapon_rules.og_inaccuracy && widx == 1 {
                                 (sess.weapon_rules.machinegun_hspread, sess.weapon_rules.machinegun_vspread)
+                            } else if widx == 7 {
+                                (100, 100)
+                            } else {
+                                (0, 0)
                             };
-                            let mut seed = (self.start_time.elapsed().as_nanos() as u32) ^ 0x9e37_79b9;
-                            let rx = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * (hs as f32 / 8192.0);
-                            let ry = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * (vs as f32 / 8192.0);
-                            let raw = [
-                                dir[0] + right[0] * rx + up[0] * ry,
-                                dir[1] + right[1] * rx + up[1] * ry,
-                                dir[2] + right[2] * rx + up[2] * ry,
-                            ];
-                            let len = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt().max(1e-6);
-                            [raw[0] / len, raw[1] / len, raw[2] / len]
-                        } else {
-                            dir
+                            let (hs, vs) = crate::frontend::map_view::hitscan_tactical_spread(
+                                widx,
+                                base_hs,
+                                base_vs,
+                                sess.velocity,
+                                sess.weapon_rules.max_speed,
+                                &sess.weapon_rules,
+                            );
+                            if hs != 0 || vs != 0 {
+                                let mut seed = (self.start_time.elapsed().as_nanos() as u32) ^ 0x9e37_79b9;
+                                let rx = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * (hs as f32 / 8192.0);
+                                let ry = (crate::frontend::map_view::lcg_unit_f32(&mut seed) - 0.5) * 2.0 * (vs as f32 / 8192.0);
+                                let raw = [
+                                    dir[0] + right[0] * rx + up[0] * ry,
+                                    dir[1] + right[1] * rx + up[1] * ry,
+                                    dir[2] + right[2] * rx + up[2] * ry,
+                                ];
+                                let len = (raw[0] * raw[0] + raw[1] * raw[1] + raw[2] * raw[2]).sqrt().max(1e-6);
+                                [raw[0] / len, raw[1] / len, raw[2] / len]
+                            } else {
+                                dir
+                            }
                         };
                         let max_dist = crate::frontend::map_view::hitscan_max_distance(widx, &sess.weapon_rules);
-                        let mut broke_now = false;
-                        let mut hit_unbroken_breakable = false;
-                        let mut hit_actor = false;
-                        if let Some((hit, blood, oil)) = map.damage_bot_or_corpse_ray_tactical(eye_pos, dir, max_dist, dmg, sess.weapon_rules.kicks[widx], Some(&sess.weapon_rules))
-                            .map(|res| { hit_actor = true; res })
-                            .or_else(|| map.damage_breakable_ray_weapon(eye_pos, dir, max_dist, dmg, widx, &sess.weapon_rules).map(|(hit, broke)| {
-                                broke_now = broke;
-                                hit_unbroken_breakable = !broke;
-                                (hit, false, false)
-                            }))
-                            .or_else(|| map.damage_button_ray(eye_pos, dir, max_dist, dmg).map(|hit| (hit, false, false)))
-                            .or_else(|| map.trace_ray(eye_pos, dir, max_dist).map(|hit| (hit, false, false))) {
+                        if let Some(res) = map.apply_hitscan_ray_weapon(eye_pos, dir, max_dist, dmg, sess.weapon_rules.kicks[widx], widx, &sess.weapon_rules) {
+                            let hit = res.pos;
+                            let (blood, oil, hit_actor, broke_now, hit_unbroken_breakable) =
+                                (res.blood, res.oil, res.hit_actor, res.broke_now, res.hit_unbroken_breakable);
                             if broke_now {
                                 play_breakable_sound(&mut self.sfx, map, hit);
                             }
@@ -1481,6 +1479,9 @@ impl Sdl3Window {
             let now_sec = self.start_time.elapsed().as_secs_f32();
             let mut next_projectiles = Vec::with_capacity(sess.projectiles.len());
             let mut explosions: Vec<(usize, [f32; 3], [f32; 3], Option<usize>)> = Vec::new();
+            // Rocket (0x1005f5f0) and HyperBlaster (0x1005e680) apply direct damage to a struck
+            // SOLID_BSP target AFTER detonation splash if it survived.
+            let mut direct_bsp_hits: Vec<(usize, bool, usize, i32)> = Vec::new();
             let drained_projectiles = std::mem::take(&mut sess.projectiles);
             for mut proj in drained_projectiles {
                 let (step_dt, blaster_expired) = if matches!(proj.weapon_idx, 6 | 8) {
@@ -1700,16 +1701,21 @@ impl Sdl3Window {
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                     continue;
                 }
-                let breakable_hit = if bot_hit.is_none() {
-                    let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
-                    if proj.weapon_idx == 6 {
-                        // DetonateProjectileType28 (0x1005e770) applies HyperBlaster damage via radius splash only.
-                        map.trace_breakable_ray(proj.pos, proj_dir, bot_distance).map(|(_, _, hit)| (hit, false))
+                let (breakable_hit, button_hit) = if bot_hit.is_none() {
+                    let brk = map.trace_breakable_ray(proj.pos, proj_dir, bot_distance);
+                    let btn = map.trace_button_ray(proj.pos, proj_dir, bot_distance);
+                    let brk_first = match (brk, btn) {
+                        (Some((_, bd, _)), Some((_, td, _))) => bd <= td,
+                        (Some(_), None) => true,
+                        _ => false,
+                    };
+                    if brk_first {
+                        (brk, None)
                     } else {
-                        map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage)
+                        (None, btn)
                     }
                 } else {
-                    None
+                    (None, None)
                 };
                 if let Some((hit, robotic)) = bot_hit {
                     sess.impacts.push(crate::frontend::map_view::ImpactEffect {
@@ -1723,9 +1729,20 @@ impl Sdl3Window {
                         weapon_idx: Some(proj.weapon_idx),
                     });
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
-                } else if let Some((hit, broke)) = breakable_hit {
-                    if broke {
-                        play_breakable_sound(&mut self.sfx, map, hit);
+                } else if let Some((idx, _, hit)) = breakable_hit {
+                    let exp_idx = explosions.len();
+                    if matches!(proj.weapon_idx, 5 | 6) {
+                        direct_bsp_hits.push((exp_idx, true, idx, sess.weapon_rules.damages[proj.weapon_idx]));
+                    } else {
+                        let _ = map.damage_breakable_ray(proj.pos, proj_dir, bot_distance, direct_damage);
+                    }
+                    explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
+                } else if let Some((idx, _, hit)) = button_hit {
+                    let exp_idx = explosions.len();
+                    if matches!(proj.weapon_idx, 5 | 6) {
+                        direct_bsp_hits.push((exp_idx, false, idx, sess.weapon_rules.damages[proj.weapon_idx]));
+                    } else {
+                        let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                     }
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if let Some(hit) = wall_hit {
@@ -1811,7 +1828,7 @@ impl Sdl3Window {
             }
 
             let mut existing_clouds = sess.sonic_clouds.len();
-            for (widx, exp_pos, color, owner_bot) in explosions {
+            for (exp_idx, (widx, exp_pos, color, owner_bot)) in explosions.into_iter().enumerate() {
                 if widx == 8 {
                     map.spawn_sonic_cloud(exp_pos, sess.weapon_rules.sonic_life_time);
                     sess.sonic_clouds.push(crate::frontend::map_view::SonicCloud::new(
@@ -1829,6 +1846,16 @@ impl Sdl3Window {
                     map.damage_player_corpses_splash(exp_pos, splash_r, splash_dmg);
                     for broken_pos in map.damage_breakables_splash(exp_pos, splash_r, splash_dmg) {
                         play_breakable_sound(&mut self.sfx, map, broken_pos);
+                    }
+                    map.damage_buttons_splash(exp_pos, splash_r, splash_dmg);
+                    for &(_, is_brk, target_idx, direct_dmg) in direct_bsp_hits.iter().filter(|e| e.0 == exp_idx) {
+                        if is_brk {
+                            if let Some(broken_pos) = map.damage_breakable_direct_if_alive(target_idx, exp_pos, direct_dmg) {
+                                play_breakable_sound(&mut self.sfx, map, broken_pos);
+                            }
+                        } else {
+                            map.damage_button_direct_if_alive(target_idx, direct_dmg);
+                        }
                     }
                     for (attacker, target) in splash_kills {
                         let kname = map.bots[attacker].roster.option(b"n").unwrap_or(&map.bots[attacker].roster.logic);
@@ -1950,6 +1977,9 @@ impl Sdl3Window {
                     SonicStage::Remove => return false,
                 }
                 cloud.grenades(map, event, dt, &sess.weapon_rules, &mut sess.projectiles);
+                for broken_pos in cloud.objects(map, event, &sess.weapon_rules) {
+                    play_breakable_sound(&mut self.sfx, map, broken_pos);
+                }
                 cloud.bots(map, event, dt, &sess.weapon_rules, &mut alive_before_player_fire);
                 if sess.health > 0 && !sess.noclip {
                     let (raw, quake) = cloud.affect(map, event, 0, sess.feet_pos, &mut sess.velocity,

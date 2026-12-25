@@ -537,6 +537,26 @@ impl LoadedMap {
         self.damage_player_corpses_ray_ex(start, dir, max, damage).map(|(hit, is_robot, _)| (hit, is_robot))
     }
 
+    pub(super) fn apply_corpse_ray_damage(
+        &mut self,
+        index: usize,
+        hit_pos: [f32; 3],
+        dir: [f32; 3],
+        damage: i32,
+    ) -> (bool, bool) {
+        let is_robot = self.player_corpses[index].is_robot;
+        self.player_corpses[index].health -= damage;
+        let gibbed = if self.player_corpses[index].health <= 0 {
+            self.player_corpses[index].health = 0;
+            self.player_corpses[index].gibbed_now = true;
+            self.splatter_blood_nearby(hit_pos, dir, is_robot);
+            true
+        } else {
+            false
+        };
+        (is_robot, gibbed)
+    }
+
     /// Hitscan damage against `bodyque` corpses returning `(hit_pos, is_robot, gibbed_now)`.
     pub(super) fn damage_player_corpses_ray_ex(
         &mut self,
@@ -558,16 +578,7 @@ impl LoadedMap {
             .filter_map(|(i, c)| player_ray_distance(start, dir, c.feet, wall).map(|d| (i, d)))
             .min_by(|a, b| a.1.total_cmp(&b.1))?;
         let hit_pos = std::array::from_fn(|i| start[i] + dir[i] * distance);
-        let is_robot = self.player_corpses[index].is_robot;
-        self.player_corpses[index].health -= damage;
-        let gibbed = if self.player_corpses[index].health <= 0 {
-            self.player_corpses[index].health = 0;
-            self.player_corpses[index].gibbed_now = true;
-            self.splatter_blood_nearby(hit_pos, dir, is_robot);
-            true
-        } else {
-            false
-        };
+        let (is_robot, gibbed) = self.apply_corpse_ray_damage(index, hit_pos, dir, damage);
         Some((hit_pos, is_robot, gibbed))
     }
 
@@ -576,26 +587,37 @@ impl LoadedMap {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 {
             return;
         }
-        let mut splatters = Vec::new();
-        for corpse in &mut self.player_corpses {
+        let rad_sq = radius * radius;
+        let inv_rad_sq = 1.0 / rad_sq;
+        let mut hits = Vec::new();
+        for (idx, corpse) in self.player_corpses.iter().enumerate() {
             if corpse.health <= 0 {
                 continue;
             }
-            let center = [corpse.feet[0], corpse.feet[1], corpse.feet[2] + PLAYER_HEIGHT * 0.5];
-            let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
-            let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
-            if !distance.is_finite() || distance >= radius {
+            let mins = [corpse.feet[0] - 16.0, corpse.feet[1] - 16.0, corpse.feet[2]];
+            let maxs = [corpse.feet[0] + 16.0, corpse.feet[1] + 16.0, corpse.feet[2] + PLAYER_HEIGHT];
+            let (center, dist_sq) = super::sim::aabb_closest_point_dist_sq(origin, mins, maxs);
+            if !dist_sq.is_finite() || dist_sq >= rad_sq {
                 continue;
             }
-            let falloff = (radius * radius - distance * distance) / (radius * radius);
-            let amount = (falloff * damage as f32).ceil() as i32;
+            let amount = ((rad_sq - dist_sq) * inv_rad_sq * damage as f32) as i32;
             if amount <= 0 {
                 continue;
             }
+            if !self.check_damage_trace_to_actor(origin, mins, maxs) {
+                continue;
+            }
+            hits.push((idx, center, amount));
+        }
+        let mut splatters = Vec::new();
+        for (idx, center, amount) in hits {
+            let corpse = &mut self.player_corpses[idx];
             corpse.health -= amount;
             if corpse.health <= 0 {
                 corpse.health = 0;
                 corpse.gibbed_now = true;
+                let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
+                let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
                 let dir = if distance > 1e-4 { delta.map(|v| v / distance) } else { [0.0, 0.0, 1.0] };
                 splatters.push((center, dir, corpse.is_robot));
             }

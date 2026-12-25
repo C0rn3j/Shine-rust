@@ -10,6 +10,31 @@ use super::loader::*;
 #[cfg(test)]
 pub(super) use super::sim_bots::*;
 
+/// Result of a unified `ServerFireHitscanAndSpawnImpact` (`0x1011b060`) closest-hit trace.
+#[derive(Clone, Copy, Debug)]
+pub struct HitscanHit {
+    pub pos: [f32; 3],
+    pub blood: bool,
+    pub oil: bool,
+    pub hit_actor: bool,
+    pub broke_now: bool,
+    pub hit_unbroken_breakable: bool,
+}
+
+/// Closest-point squared distance from `origin` to axis-aligned box `[mins, maxs]`
+/// (`ApplyRadiusDamageToEntities` `0x10113e50`).
+pub(super) fn aabb_closest_point_dist_sq(origin: [f32; 3], mins: [f32; 3], maxs: [f32; 3]) -> ([f32; 3], f32) {
+    let mut center = [0.0f32; 3];
+    let mut dist_sq = 0.0f32;
+    for axis in 0..3 {
+        center[axis] = (mins[axis] + maxs[axis]) * 0.5;
+        let half = (maxs[axis] - mins[axis]).abs() * 0.5;
+        let d = ((origin[axis] - center[axis]).abs() - half).max(0.0);
+        dist_sq += d * d;
+    }
+    (center, dist_sq)
+}
+
 impl LoadedMap {
     pub(crate) fn view_weapon_frame_time(&self, weapon: usize) -> f32 {
         self.hand_models.get(weapon).and_then(Option::as_ref)
@@ -764,6 +789,231 @@ impl LoadedMap {
         self.damage_bot_ray_kind(start, dir, max, damage).map(|(p, _)| p)
     }
 
+    /// Trace line-of-sight for radius damage matching `CheckDamageTraceToEntity` (`0x101129d0`):
+    /// tests the center ray first, then 5 offset rays (`fwd*18`, `+/-right*18`, `+/-up*18` toward
+    /// target points shifted by `0.25 * diag`).
+    pub(super) fn check_damage_trace_to_actor(&self, origin: [f32; 3], mins: [f32; 3], maxs: [f32; 3]) -> bool {
+        let center: [f32; 3] = std::array::from_fn(|i| (mins[i] + maxs[i]) * 0.5);
+        let clear = |a: [f32; 3], b: [f32; 3]| {
+            let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+            let dist = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            if dist <= 1e-4 {
+                true
+            } else {
+                self.trace_ray(a, [d[0] / dist, d[1] / dist, d[2] / dist], dist).is_none()
+            }
+        };
+        if clear(origin, center) {
+            return true;
+        }
+        let delta = [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]];
+        let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+        if dist <= 1e-4 {
+            return true;
+        }
+        let fwd = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
+        let ref_up = if fwd[2].abs() < 0.99 { [0.0, 0.0, 1.0] } else { [1.0, 0.0, 0.0] };
+        let right = normalize3_or(cross3(fwd, ref_up), [1.0, 0.0, 0.0]);
+        let up = cross3(right, fwd);
+        let ext = [maxs[0] - mins[0], maxs[1] - mins[1], maxs[2] - mins[2]];
+        let offset = (ext[0] * ext[0] + ext[1] * ext[1] + ext[2] * ext[2]).sqrt() * 0.25;
+        let probes: [([f32; 3], f32); 5] = [
+            (fwd, -offset),
+            (right, offset),
+            (right.map(|v| -v), offset),
+            (up, offset),
+            (up.map(|v| -v), offset),
+        ];
+        probes.into_iter().any(|(axis, target_scale)| {
+            let s = [origin[0] + axis[0] * 18.0, origin[1] + axis[1] * 18.0, origin[2] + axis[2] * 18.0];
+            let t = [center[0] + axis[0] * target_scale, center[1] + axis[1] * target_scale, center[2] + axis[2] * target_scale];
+            clear(s, t)
+        })
+    }
+
+    /// Unified closest-hit hitscan trace matching `ServerFireHitscanAndSpawnImpact` (`0x1011b060`).
+    /// Picks the nearest hit among world geometry, alive/non-gibbed bots, intact corpses, unbroken
+    /// `func_breakable` brushes, and shootable `func_button`s, then applies lead-weapon distance
+    /// falloff (`w_max_lead_dist`, `w_lead_dist_factor`) to damage and knockback.
+    pub fn apply_hitscan_ray_weapon(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max_dist: f32,
+        base_damage: i32,
+        base_kick: i32,
+        weapon_idx: usize,
+        rules: &WeaponRulesOverrides,
+    ) -> Option<HitscanHit> {
+        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
+        if !len.is_finite() || len < 1e-6 || !max_dist.is_finite() || max_dist <= 0.0 || base_damage < 0 {
+            return None;
+        }
+        let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
+        let wall_pos = self.trace_ray(start, ndir, max_dist);
+        let wall_dist = wall_pos
+            .map(|p| ((p[0] - start[0]).powi(2) + (p[1] - start[1]).powi(2) + (p[2] - start[2]).powi(2)).sqrt())
+            .unwrap_or(max_dist);
+
+        enum HitTarget {
+            World([f32; 3]),
+            Bot(usize),
+            Corpse(usize),
+            Breakable(usize, [f32; 3]),
+            Button(usize, [f32; 3]),
+        }
+
+        let mut best: Option<(f32, HitTarget)> = wall_pos.map(|p| (wall_dist, HitTarget::World(p)));
+        let update_best = |best: &mut Option<(f32, HitTarget)>, dist: f32, target: HitTarget| {
+            if best.as_ref().is_none_or(|(bd, _)| dist < *bd) {
+                *best = Some((dist, target));
+            }
+        };
+
+        for (i, bot) in self.bots.iter().enumerate() {
+            if bot.health > 0 || !bot.gibbed {
+                if let Some(d) = player_ray_distance(start, ndir, bot.feet, wall_dist) {
+                    update_best(&mut best, d, HitTarget::Bot(i));
+                }
+            }
+        }
+        for (i, corpse) in self.player_corpses.iter().enumerate() {
+            if corpse.health > 0 {
+                if let Some(d) = player_ray_distance(start, ndir, corpse.feet, wall_dist) {
+                    update_best(&mut best, d, HitTarget::Corpse(i));
+                }
+            }
+        }
+        if let Some((idx, d, pos)) = self.trace_breakable_ray(start, ndir, wall_dist) {
+            update_best(&mut best, d, HitTarget::Breakable(idx, pos));
+        }
+        if let Some((idx, d, pos)) = self.trace_button_ray(start, ndir, wall_dist) {
+            update_best(&mut best, d, HitTarget::Button(idx, pos));
+        }
+
+        let (dist, target) = best?;
+        let (dmg, kick) = hitscan_damage_and_knockback(weapon_idx, dist, base_damage, base_kick, rules);
+        let eff_dmg = if dmg == 0 { 0.1 } else { dmg as f32 };
+        let hit_pos = [start[0] + ndir[0] * dist, start[1] + ndir[1] * dist, start[2] + ndir[2] * dist];
+        match target {
+            HitTarget::World(p) => Some(HitscanHit {
+                pos: p,
+                blood: false,
+                oil: false,
+                hit_actor: false,
+                broke_now: false,
+                hit_unbroken_breakable: false,
+            }),
+            HitTarget::Bot(index) => {
+                let robotic = self.apply_bot_ray_damage(index, hit_pos, ndir, dmg, kick, Some(rules));
+                Some(HitscanHit {
+                    pos: hit_pos,
+                    blood: !robotic,
+                    oil: robotic,
+                    hit_actor: true,
+                    broke_now: false,
+                    hit_unbroken_breakable: false,
+                })
+            }
+            HitTarget::Corpse(index) => {
+                let (is_robot, gibbed) = self.apply_corpse_ray_damage(index, hit_pos, ndir, dmg.max(1));
+                Some(HitscanHit {
+                    pos: hit_pos,
+                    blood: gibbed && !is_robot,
+                    oil: gibbed && is_robot,
+                    hit_actor: true,
+                    broke_now: false,
+                    hit_unbroken_breakable: false,
+                })
+            }
+            HitTarget::Breakable(idx, pos) => {
+                let broke_now = self.apply_breakable_damage(idx, pos, ndir, eff_dmg);
+                Some(HitscanHit {
+                    pos,
+                    blood: false,
+                    oil: false,
+                    hit_actor: false,
+                    broke_now,
+                    hit_unbroken_breakable: !broke_now,
+                })
+            }
+            HitTarget::Button(idx, pos) => {
+                self.apply_button_damage(idx, eff_dmg);
+                Some(HitscanHit {
+                    pos,
+                    blood: false,
+                    oil: false,
+                    hit_actor: false,
+                    broke_now: false,
+                    hit_unbroken_breakable: false,
+                })
+            }
+        }
+    }
+
+    fn apply_bot_ray_damage(
+        &mut self,
+        index: usize,
+        hit_pos: [f32; 3],
+        dir: [f32; 3],
+        damage: i32,
+        knockback: i32,
+        rules: Option<&WeaponRulesOverrides>,
+    ) -> bool {
+        let robotic = self.bots[index].is_robotic();
+        let bot = &mut self.bots[index];
+        let was_alive = bot.health > 0;
+        if knockback > 0 {
+            let kb_factor = rules.map_or(1.0, |r| r.tct_knockback_factor);
+            let scale = (kb_factor * knockback as f32 * 500.0) / 200.0;
+            bot.velocity[0] += dir[0] * scale;
+            bot.velocity[1] += dir[1] * scale;
+            bot.velocity[2] += dir[2] * scale;
+        }
+        if let Some(rules) = rules {
+            let scaled_damage = if bot.boomer_timer > 0.0 { damage * 2 } else { damage };
+            let view_height = if bot.crouching { 24.0 } else { PLAYER_EYE_HEIGHT };
+            let body_group = hit_group_for_bot_hit(hit_pos, bot.feet, bot.yaw, view_height);
+            let (loc, mult) = if rules.tactical_mode {
+                tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height)
+            } else {
+                (0, 1.0)
+            };
+            let absorbed = apply_armor_absorption(scaled_damage, &mut bot.armor, rules.tactical_mode, loc);
+            let take = (scaled_damage - absorbed).max(0);
+            if take > 0 {
+                // OG ApplyEntityDamageAndKnockback (0x101137ad): post-armor, pre-hitloc-multiplier.
+                bot.add_body_damage(take as f32, Some(body_group));
+            }
+            let final_damage = if rules.tactical_mode {
+                if !robotic && take > 0 {
+                    let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                    let max_bleed = rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
+                    bot.hit_location_damage[loc] = (f32::from(bot.hit_location_damage[loc]) + take as f32).min(max_dmg) as i16;
+                    bot.hit_location_bleed[loc] = (f32::from(bot.hit_location_bleed[loc]) + take as f32).min(max_bleed) as i8;
+                }
+                if take > 0 {
+                    ((take as f32) * mult).round().max(1.0) as i32
+                } else {
+                    0
+                }
+            } else {
+                take
+            };
+            bot.apply_raw_health_damage(final_damage);
+        } else {
+            bot.apply_combat_damage(damage);
+        }
+        if was_alive && bot.health == 0 {
+            bot.respawn_timer = BOT_RESPAWN_DELAY;
+            bot.deaths = bot.deaths.saturating_add(1);
+            self.splatter_blood_nearby(hit_pos, dir, robotic);
+        } else if !was_alive && bot.gibbed_now {
+            self.splatter_blood_nearby(hit_pos, dir, robotic);
+        }
+        robotic
+    }
+
     pub fn damage_bot_ray_kind(&mut self, start: [f32; 3], dir: [f32; 3], max: f32, damage: i32) -> Option<([f32; 3], bool)> {
         self.damage_bot_ray_kind_ignoring(start, dir, max, damage, None)
     }
@@ -861,57 +1111,7 @@ impl LoadedMap {
             .min_by(|a, b| a.1.total_cmp(&b.1));
         let (index, distance) = hit?;
         let hit_pos = std::array::from_fn(|i| start[i] + dir[i] * distance);
-        let robotic = self.bots[index].is_robotic();
-        let bot = &mut self.bots[index];
-        let was_alive = bot.health > 0;
-        if knockback > 0 {
-            let kb_factor = rules.map_or(1.0, |r| r.tct_knockback_factor);
-            let scale = (kb_factor * knockback as f32 * 500.0) / 200.0;
-            bot.velocity[0] += dir[0] * scale;
-            bot.velocity[1] += dir[1] * scale;
-            bot.velocity[2] += dir[2] * scale;
-        }
-        if let Some(rules) = rules {
-            let scaled_damage = if bot.boomer_timer > 0.0 { damage * 2 } else { damage };
-            let view_height = if bot.crouching { 24.0 } else { PLAYER_EYE_HEIGHT };
-            let body_group = hit_group_for_bot_hit(hit_pos, bot.feet, bot.yaw, view_height);
-            let (loc, mult) = if rules.tactical_mode {
-                tactical_hit_location_and_multiplier(hit_pos[2], bot.feet[2], view_height)
-            } else {
-                (0, 1.0)
-            };
-            let absorbed = apply_armor_absorption(scaled_damage, &mut bot.armor, rules.tactical_mode, loc);
-            let take = (scaled_damage - absorbed).max(0);
-            if take > 0 {
-                // OG ApplyEntityDamageAndKnockback (0x101137ad): post-armor, pre-hitloc-multiplier.
-                bot.add_body_damage(take as f32, Some(body_group));
-            }
-            let final_damage = if rules.tactical_mode {
-                if !robotic && take > 0 {
-                    let max_dmg = rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                    let max_bleed = rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
-                    bot.hit_location_damage[loc] = (f32::from(bot.hit_location_damage[loc]) + take as f32).min(max_dmg) as i16;
-                    bot.hit_location_bleed[loc] = (f32::from(bot.hit_location_bleed[loc]) + take as f32).min(max_bleed) as i8;
-                }
-                if take > 0 {
-                    ((take as f32) * mult).round().max(1.0) as i32
-                } else {
-                    0
-                }
-            } else {
-                take
-            };
-            bot.apply_raw_health_damage(final_damage);
-        } else {
-            bot.apply_combat_damage(damage);
-        }
-        if was_alive && bot.health == 0 {
-            bot.respawn_timer = BOT_RESPAWN_DELAY;
-            bot.deaths = bot.deaths.saturating_add(1);
-            self.splatter_blood_nearby(hit_pos, dir, robotic);
-        } else if !was_alive && bot.gibbed_now {
-            self.splatter_blood_nearby(hit_pos, dir, robotic);
-        }
+        let robotic = self.apply_bot_ray_damage(index, hit_pos, dir, damage, knockback, rules);
         Some((hit_pos, robotic))
     }
 
@@ -966,17 +1166,15 @@ impl LoadedMap {
         rules: &WeaponRulesOverrides,
     ) -> Vec<(usize, usize)> {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return Vec::new(); }
+        let rad_sq = radius * radius;
+        let inv_rad_sq = 1.0 / rad_sq;
         let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0 || !b.gibbed)
             .filter_map(|(index, bot)| {
-                let center = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_HEIGHT * 0.5];
-                let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
-                let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
-                if !distance.is_finite() || distance >= radius { return None; }
-                if distance > 1e-4 && self.trace_ray(origin, delta.map(|v| v / distance), distance).is_some() { return None; }
-                let dist_sq = distance * distance;
-                let rad_sq = radius * radius;
-                let falloff = (rad_sq - dist_sq) / rad_sq;
-                let mut raw = falloff * damage as f32;
+                let mins = [bot.feet[0] - 16.0, bot.feet[1] - 16.0, bot.feet[2]];
+                let maxs = [bot.feet[0] + 16.0, bot.feet[1] + 16.0, bot.feet[2] + PLAYER_HEIGHT];
+                let (center, dist_sq) = aabb_closest_point_dist_sq(origin, mins, maxs);
+                if !dist_sq.is_finite() || dist_sq >= rad_sq { return None; }
+                let mut raw = (rad_sq - dist_sq) * inv_rad_sq * damage as f32;
                 let is_self = attacker_bot == Some(index);
                 if is_self {
                     raw *= rules.tct_self_radius_damage_factor;
@@ -984,13 +1182,18 @@ impl LoadedMap {
                 if bot.boomer_timer > 0.0 && !is_self {
                     raw *= 2.0;
                 }
+                if raw <= 0.0 { return None; }
+                if !self.check_damage_trace_to_actor(origin, mins, maxs) { return None; }
+                let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
+                let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
                 let kb = raw * rules.tct_buhhh_kick_factor;
                 let dir = if distance > 1e-4 {
                     delta.map(|v| v / distance)
                 } else {
                     [0.0, 0.0, 1.0]
                 };
-                Some((index, raw.ceil() as i32, kb, dir, is_self))
+                // ApplyRadiusDamageToEntities (0x10113e50): truncates via _ftol().
+                Some((index, raw as i32, kb, dir, is_self))
             }).collect();
         let mut splatters = Vec::new();
         let mut bot_kills = Vec::new();
@@ -2476,7 +2679,7 @@ impl LoadedMap {
         Some((idx, t, hit_pos))
     }
 
-    fn apply_breakable_damage(
+    pub(super) fn apply_breakable_damage(
         &mut self,
         idx: usize,
         hit_pos: [f32; 3],
@@ -2577,14 +2780,7 @@ impl LoadedMap {
         let mut hits = Vec::new();
         for (idx, brk) in self.breakables.iter().enumerate() {
             if brk.broken { continue; }
-            let mut center = [0.0f32; 3];
-            let mut dist_sq = 0.0f32;
-            for axis in 0..3 {
-                center[axis] = (brk.bounds_min[axis] + brk.bounds_max[axis]) * 0.5;
-                let half = (brk.bounds_max[axis] - brk.bounds_min[axis]).abs() * 0.5;
-                let d = ((origin[axis] - center[axis]).abs() - half).max(0.0);
-                dist_sq += d * d;
-            }
+            let (center, dist_sq) = aabb_closest_point_dist_sq(origin, brk.bounds_min, brk.bounds_max);
             let raw = (rad_sq - dist_sq) * inv_rad_sq * damage as f32;
             if raw <= 0.0 {
                 continue;
@@ -2612,17 +2808,18 @@ impl LoadedMap {
         broken_positions
     }
 
-    /// Damage a shootable `func_button` (`health > 0`) along a ray (`ButtonKilledCallback` `0x1006d190`).
-    pub fn damage_button_ray(
-        &mut self,
+    /// Trace against shootable `func_button` brushes (`health > 0`), returning `(index, dist, hit_pos)`.
+    pub fn trace_button_ray(
+        &self,
         start: [f32; 3],
         dir: [f32; 3],
         max_dist: f32,
-        damage: i32,
-    ) -> Option<[f32; 3]> {
-        if damage <= 0 || !max_dist.is_finite() || max_dist <= 0.0 {
+    ) -> Option<(usize, f32, [f32; 3])> {
+        let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt();
+        if !len.is_finite() || len < 1e-6 || !max_dist.is_finite() || max_dist <= 0.0 {
             return None;
         }
+        let ndir = [dir[0] / len, dir[1] / len, dir[2] / len];
         let mut best: Option<(usize, f32)> = None;
         for (idx, trig) in self.effect_triggers.iter().enumerate() {
             if !trig.is_button || trig.max_health <= 0.0 {
@@ -2635,13 +2832,13 @@ impl LoadedMap {
             let mut tmax = max_dist;
             let mut hit = true;
             for axis in 0..3 {
-                if dir[axis].abs() < 1e-6 {
+                if ndir[axis].abs() < 1e-6 {
                     if start[axis] < trig.bounds_min[axis] || start[axis] > trig.bounds_max[axis] {
                         hit = false;
                         break;
                     }
                 } else {
-                    let inv = 1.0 / dir[axis];
+                    let inv = 1.0 / ndir[axis];
                     let mut t1 = (trig.bounds_min[axis] - start[axis]) * inv;
                     let mut t2 = (trig.bounds_max[axis] - start[axis]) * inv;
                     if t1 > t2 { std::mem::swap(&mut t1, &mut t2); }
@@ -2658,13 +2855,21 @@ impl LoadedMap {
             }
         }
         let (idx, t) = best?;
-        if self.trace_ray(start, dir, t).is_some() {
+        if self.trace_ray(start, ndir, t).is_some() {
             return None;
         }
-        let hit_pos = [start[0] + dir[0] * t, start[1] + dir[1] * t, start[2] + dir[2] * t];
+        let hit_pos = [start[0] + ndir[0] * t, start[1] + ndir[1] * t, start[2] + ndir[2] * t];
+        Some((idx, t, hit_pos))
+    }
+
+    pub(super) fn apply_button_damage(&mut self, idx: usize, damage: f32) {
+        let dmg = if damage == 0.0 { 0.1 } else { damage };
         let now = self.rotator_time;
         let trig = &mut self.effect_triggers[idx];
-        trig.health -= damage as f32;
+        trig.health -= dmg;
+        if trig.health > 0.0 && trig.health < 1.0 {
+            trig.health = 0.0;
+        }
         if trig.health <= 0.0 {
             trig.health = trig.max_health;
             if now >= trig.next_fire_time {
@@ -2692,7 +2897,103 @@ impl LoadedMap {
                 }
             }
         }
+    }
+
+    /// Damage a shootable `func_button` (`health > 0`) along a ray (`ButtonKilledCallback` `0x1006d190`).
+    pub fn damage_button_ray(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max_dist: f32,
+        damage: i32,
+    ) -> Option<[f32; 3]> {
+        if damage <= 0 {
+            return None;
+        }
+        let (idx, _t, hit_pos) = self.trace_button_ray(start, dir, max_dist)?;
+        self.apply_button_damage(idx, damage as f32);
         Some(hit_pos)
+    }
+
+    /// Damage a shootable `func_button` along a hitscan ray using lead-weapon distance falloff.
+    pub fn damage_button_ray_weapon(
+        &mut self,
+        start: [f32; 3],
+        dir: [f32; 3],
+        max_dist: f32,
+        base_damage: i32,
+        weapon_idx: usize,
+        rules: &WeaponRulesOverrides,
+    ) -> Option<[f32; 3]> {
+        if base_damage < 0 {
+            return None;
+        }
+        let (idx, dist, hit_pos) = self.trace_button_ray(start, dir, max_dist)?;
+        let (dmg, _) = hitscan_damage_and_knockback(weapon_idx, dist, base_damage, 0, rules);
+        let eff_dmg = if dmg == 0 { 0.1 } else { dmg as f32 };
+        self.apply_button_damage(idx, eff_dmg);
+        Some(hit_pos)
+    }
+
+    /// Apply explosion radius damage to shootable `func_button` brushes
+    /// (`ApplyRadiusDamageToEntities` `0x10113e50`).
+    pub fn damage_buttons_splash(&mut self, origin: [f32; 3], radius: f32, damage: i32) {
+        if !radius.is_finite() || radius <= 0.0 || damage <= 0 {
+            return;
+        }
+        let rad_sq = radius * radius;
+        let inv_rad_sq = 1.0 / rad_sq;
+        let mut hits = Vec::new();
+        for (idx, trig) in self.effect_triggers.iter().enumerate() {
+            if !trig.is_button || trig.max_health <= 0.0 || (trig.once && trig.fired) {
+                continue;
+            }
+            let (center, dist_sq) = aabb_closest_point_dist_sq(origin, trig.bounds_min, trig.bounds_max);
+            let raw = (rad_sq - dist_sq) * inv_rad_sq * damage as f32;
+            if raw <= 0.0 {
+                continue;
+            }
+            let delta = [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]];
+            let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
+            if dist > 1e-4 {
+                let dir = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
+                if self.trace_ray(origin, dir, (dist - 2.0).max(0.0)).is_some() {
+                    continue;
+                }
+            }
+            hits.push((idx, (raw as i32) as f32));
+        }
+        for (idx, dmg) in hits {
+            self.apply_button_damage(idx, dmg);
+        }
+    }
+
+    /// Direct `SOLID_BSP` impact damage applied after detonation by Rocket (`0x1005f5f0`)
+    /// and HyperBlaster (`0x1005e680`) when the struck breakable is still alive.
+    pub fn damage_breakable_direct_if_alive(&mut self, idx: usize, origin: [f32; 3], damage: i32) -> Option<[f32; 3]> {
+        let brk = self.breakables.get(idx)?;
+        if brk.broken || brk.health <= 0.0 || damage <= 0 {
+            return None;
+        }
+        let center = [
+            (brk.bounds_min[0] + brk.bounds_max[0]) * 0.5,
+            (brk.bounds_min[1] + brk.bounds_max[1]) * 0.5,
+            (brk.bounds_min[2] + brk.bounds_max[2]) * 0.5,
+        ];
+        let delta = [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]];
+        let len = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt().max(1e-6);
+        let dir = [delta[0] / len, delta[1] / len, delta[2] / len];
+        self.apply_breakable_damage(idx, center, dir, damage as f32).then_some(center)
+    }
+
+    /// Direct `SOLID_BSP` impact damage applied after detonation by Rocket (`0x1005f5f0`)
+    /// and HyperBlaster (`0x1005e680`) when the struck shootable button is still alive.
+    pub fn damage_button_direct_if_alive(&mut self, idx: usize, damage: i32) {
+        let Some(trig) = self.effect_triggers.get(idx) else { return };
+        if !trig.is_button || trig.max_health <= 0.0 || (trig.once && trig.fired) || trig.health <= 0.0 || damage <= 0 {
+            return;
+        }
+        self.apply_button_damage(idx, damage as f32);
     }
 
     /// World-space `BarrelEnd` tag origin on the active first-person viewmodel (`0x26`/`0x53`),

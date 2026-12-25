@@ -689,6 +689,8 @@ impl LoadedMap {
             });
         }
         let mut bot_damage = Vec::new();
+        let mut breakable_damage = Vec::new();
+        let mut button_damage = Vec::new();
         let mut player_damage = Vec::new();
         let mut player_damage_hits = Vec::new();
         let mut shots = Vec::new();
@@ -1605,18 +1607,51 @@ impl LoadedMap {
                             next_trail_time: now_sec + 0.05,
                             owner_bot: Some(index),
                         });
-                    } else if let Some(target) = target_id {
-                        let target_feet = snapshot[target].0;
-                        if player_ray_distance(start, spread_dir, target_feet, target_dist + 48.0).is_some() {
-                            bot_damage.push((index, target, damage));
+                    } else {
+                        let max_dist = hitscan_max_distance(weapon_idx, rules);
+                        let brk_hit = self.trace_breakable_ray(start, spread_dir, max_dist);
+                        let btn_hit = self.trace_button_ray(start, spread_dir, max_dist);
+                        let actor_hit_dist = if let Some(target) = target_id {
+                            player_ray_distance(start, spread_dir, snapshot[target].0, (target_dist + 48.0).min(max_dist))
+                        } else {
+                            player_ray_distance(start, spread_dir, player_feet, (target_dist + 48.0).min(max_dist))
+                        };
+                        let obj_dist = match (brk_hit, btn_hit) {
+                            (Some((_, d1, _)), Some((_, d2, _))) => Some(d1.min(d2)),
+                            (Some((_, d1, _)), None) => Some(d1),
+                            (None, Some((_, d2, _))) => Some(d2),
+                            (None, None) => None,
+                        };
+                        let hit_object_first = match (obj_dist, actor_hit_dist) {
+                            (Some(od), Some(ad)) => od < ad,
+                            (Some(_), None) => true,
+                            _ => false,
+                        };
+                        if hit_object_first {
+                            if let Some((idx, d, pos)) = brk_hit && btn_hit.is_none_or(|(_, bd, _)| d <= bd) {
+                                let (scaled, _) = hitscan_damage_and_knockback(weapon_idx, d, damage, 0, rules);
+                                let eff = if scaled == 0 { 0.1 } else { scaled as f32 };
+                                breakable_damage.push((idx, pos, spread_dir, eff));
+                            } else if let Some((idx, d, _)) = btn_hit {
+                                let (scaled, _) = hitscan_damage_and_knockback(weapon_idx, d, damage, 0, rules);
+                                let eff = if scaled == 0 { 0.1 } else { scaled as f32 };
+                                button_damage.push((idx, eff));
+                            }
+                        } else if let Some(hit_dist) = actor_hit_dist {
+                            let (scaled, _) = hitscan_damage_and_knockback(weapon_idx, hit_dist, damage, 0, rules);
+                            if scaled > 0 {
+                                if let Some(target) = target_id {
+                                    bot_damage.push((index, target, scaled));
+                                } else {
+                                    player_damage.push((index, scaled));
+                                    player_damage_hits.push([
+                                        start[0] + spread_dir[0] * hit_dist,
+                                        start[1] + spread_dir[1] * hit_dist,
+                                        start[2] + spread_dir[2] * hit_dist,
+                                    ]);
+                                }
+                            }
                         }
-                    } else if let Some(hit_dist) = player_ray_distance(start, spread_dir, player_feet, target_dist + 48.0) {
-                        player_damage.push((index, damage));
-                        player_damage_hits.push([
-                            start[0] + spread_dir[0] * hit_dist,
-                            start[1] + spread_dir[1] * hit_dist,
-                            start[2] + spread_dir[2] * hit_dist,
-                        ]);
                     }
                     shots.push((start, weapon_idx));
                     shot_yaws.push(bot.yaw);
@@ -3725,6 +3760,16 @@ impl LoadedMap {
             }
         }
         self.bots = bots;
+        for (idx, pos, dir, dmg) in breakable_damage {
+            if idx < self.breakables.len() && !self.breakables[idx].broken {
+                self.apply_breakable_damage(idx, pos, dir, dmg);
+            }
+        }
+        for (idx, dmg) in button_damage {
+            if idx < self.effect_triggers.len() {
+                self.apply_button_damage(idx, dmg);
+            }
+        }
         for (feet, velocity, on_ground, yaw, death_variant, raw_health, is_robot, bot_index, body_group_levels) in pending_corpses {
             self.push_bodyque_corpse(
                 feet,

@@ -1981,6 +1981,130 @@
       ],
       "notes": "First grounded contact of queued bot corpses. Local death camera handles its own pool; corpse angle alignment and exact think timing are outside this subset."
     },
+    "0x5e680": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
+        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "HyperBlaster touch detonates via radius 20.0 splash then applies full w_hyperblaster_damage to surviving SOLID_BSP targets."
+    },
+    "0x5e770": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::damage_breakables_splash",
+        "src/frontend/map_view/sim.rs::damage_buttons_splash",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "HyperBlaster detonation calls ApplyRadiusDamageToEntities with radius 20.0 and w_hyperblaster_damage."
+    },
+    "0x5f5f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
+        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "Rocket touch detonates with radius splash then applies full w_missile_damage to surviving SOLID_BSP targets."
+    },
+    "0x61ee0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sonic.rs::objects",
+        "src/frontend/map_view/sonic.rs::affect"
+      ],
+      "evidence": [
+        "docs/SONIC-EXPLOSION.md",
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "VolumeBuhh shockwave damages all living damageable entities including func_breakable and shootable func_button."
+    },
+    "0x6c8a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/loader.rs::parse_breakables"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
+      ],
+      "notes": "func_breakable spawn defaults inithealth to 30.0. Static binary scan confirmed spawnflags & 0x200 (512) is unused in ShineEng.dll."
+    },
+    "0x6c990": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::apply_breakable_damage"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
+      ],
+      "notes": "CSMGMBreakableObjectDie gates breaking on pTarget == NULL || pActivator != NULL; zero shipped maps set target on func_breakable."
+    },
+    "0x1129d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::check_damage_trace_to_actor"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "Radius-damage LOS uses 1 center trace for brush movers and center + 5 offset rays (fwd*18, +/-right*18, +/-up*18) for actors."
+    },
+    "0x113e50": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::aabb_closest_point_dist_sq",
+        "src/frontend/map_view/sim.rs::damage_bots_splash_with_rules",
+        "src/frontend/map_view/sim.rs::damage_breakables_splash",
+        "src/frontend/map_view/sim.rs::damage_buttons_splash",
+        "src/frontend/map_view/sim_effects.rs::damage_player_corpses_splash"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "Uses true AABB closest-point distance (avoiding OG mins+maxs half-extent bug) and _ftol truncation."
+    },
+    "0x11b060": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::apply_hitscan_ray_weapon",
+        "src/frontend/map_view/weapon_rules.rs::hitscan_max_distance",
+        "src/frontend/map_view/weapon_rules.rs::hitscan_lead_falloff_factor",
+        "src/frontend/map_view/weapon_rules.rs::hitscan_damage_and_knockback",
+        "src/frontend/map_view/weapon_rules.rs::hitscan_tactical_spread"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "Models closest-hit priority, lead max range (w_max_lead_dist=1800 vs 8192), w_lead_dist_factor falloff with _ftol truncation, and Tactical w_run_spread/pl_maxspeed scaling."
+    },
     "0x11e730": {
       "implementation": "candidate",
       "verification": "unverified",

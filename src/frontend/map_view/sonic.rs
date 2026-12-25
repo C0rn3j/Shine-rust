@@ -334,6 +334,49 @@ impl SonicCloud {
         }
     }
 
+    /// Apply `VolumeBuhhApplyDamageToObjects` (`0x10061ee0`) shockwave damage to unbroken
+    /// `func_breakable` brushes and shootable `func_button`s. Returns broken brush centers.
+    pub fn objects(&self, map: &mut LoadedMap, event: SonicStage, rules: &WeaponRulesOverrides) -> Vec<V> {
+        if event != SonicStage::Damage {
+            return Vec::new();
+        }
+        let cap = cached(rules.sonic_max_shockwave_damage);
+        let brk_hits: Vec<(usize, V, f32)> = map.breakables.iter().enumerate()
+            .filter(|(_, b)| !b.broken && b.health > 0.0)
+            .filter_map(|(idx, b)| {
+                let center = [
+                    (b.bounds_min[0] + b.bounds_max[0]) * 0.5,
+                    (b.bounds_min[1] + b.bounds_max[1]) * 0.5,
+                    (b.bounds_min[2] + b.bounds_max[2]) * 0.5,
+                ];
+                let dmg = (self.sample(center, false, |a, c| clear_path(map, a, c)).0 * 0.05).min(cap);
+                (dmg > 0.0).then_some((idx, center, dmg))
+            })
+            .collect();
+        let btn_hits: Vec<(usize, f32)> = map.effect_triggers.iter().enumerate()
+            .filter(|(_, t)| t.is_button && t.max_health > 0.0 && !(t.once && t.fired) && t.health > 0.0)
+            .filter_map(|(idx, t)| {
+                let center = [
+                    (t.bounds_min[0] + t.bounds_max[0]) * 0.5,
+                    (t.bounds_min[1] + t.bounds_max[1]) * 0.5,
+                    (t.bounds_min[2] + t.bounds_max[2]) * 0.5,
+                ];
+                let dmg = (self.sample(center, false, |a, c| clear_path(map, a, c)).0 * 0.05).min(cap);
+                (dmg > 0.0).then_some((idx, dmg))
+            })
+            .collect();
+        let mut broken = Vec::new();
+        for (idx, center, dmg) in brk_hits {
+            if map.apply_breakable_damage(idx, center, [0.0; 3], dmg) {
+                broken.push(center);
+            }
+        }
+        for (idx, dmg) in btn_hits {
+            map.apply_button_damage(idx, dmg);
+        }
+        broken
+    }
+
     pub fn bots(
         &mut self,
         map: &mut LoadedMap,
