@@ -55,8 +55,17 @@ fn sprt1_validates_boundary_faces_without_adding_connections() {
         compile("SPRT1 1 0 0", 1, false, false).unwrap(),
         compile("PRT1 1 0", 1, false, false).unwrap()
     );
+    let hinted = extended.replace("3 0 1 0", "3 0 1 1");
+    for fast in [false, true] {
+        assert_eq!(
+            compile(&extended, 2, fast, false).unwrap(),
+            compile(&hinted, 2, fast, false).unwrap()
+        );
+    }
     for bad in [
-        extended.replace("3 0 1 0", "3 0 1 1"),
+        extended.replace("3 0 1 0", "3 0 1 2"),
+        extended.replace("3 0 1 0", "3 0 1 -1"),
+        format!("SPRT1 2 1 0 32 0 1 1 {polygon}{}", "(0 1 1)".repeat(29)),
         extended.replace("3 1 (", "3 2 ("),
         extended.replace("2 1 1", "2 1 2"),
         extended.replace("2 1 1", "2 1 0"),

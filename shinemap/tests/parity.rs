@@ -707,6 +707,21 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
             rebuilt == output,
             "{name}: standalone VIS from original portals differs"
         );
+        if portals.starts_with("SPRT1") {
+            let count: usize = portals.lines().nth(2).unwrap().parse().unwrap();
+            let mut hinted = String::new();
+            for (i, line) in portals.lines().enumerate() {
+                if (4..4 + count).contains(&i) {
+                    let (ids, winding) = line.split_once(" 0 (").unwrap();
+                    hinted.push_str(&format!("{ids} 1 ({winding}"));
+                } else {
+                    hinted.push_str(line);
+                }
+                hinted.push('\n');
+            }
+            let rebuilt = shinemap::slv::update_visibility(&output, &hinted, false, false).unwrap();
+            assert!(rebuilt == output, "{name}: hinted portal VIS differs");
+        }
     }
     if let Some(dir) = reference_dir(name) {
         let reference = fs::read(dir.join(format!("{name}.slv"))).unwrap();

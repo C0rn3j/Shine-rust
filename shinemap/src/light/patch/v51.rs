@@ -89,13 +89,13 @@ fn arch_grid_retains_control_ordinals_and_bounds_dense_sampling() {
     surface[128] = 3;
     surface[132] = 3;
     let mut vertices = [0; 44 * 9];
-    for (i, v) in vertices.chunks_exact_mut(44).enumerate() {
+    for (i, v) in vertices.as_chunks_mut::<44>().0.iter_mut().enumerate() {
         let xyz = [
             32 + 48 * (i % 3),
             32 + 48 * (i / 3),
             if i == 4 { 112 } else { 48 },
         ];
-        for (dst, x) in v.chunks_exact_mut(4).zip(xyz) {
+        for (dst, x) in v.as_chunks_mut::<4>().0.iter_mut().zip(xyz) {
             dst.copy_from_slice(&(x as f32).to_le_bytes());
         }
     }

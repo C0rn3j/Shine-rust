@@ -138,8 +138,15 @@ impl Graph {
             if a >= count || b >= count || a == b {
                 return Err(format!("invalid portal {i}"));
             }
-            if extended && input.number()? != 0 {
-                return Err(format!("unsupported SPRT1 flag on portal {i}"));
+            // 00434210 writes a boolean hint. 0043cf30 only invokes the
+            // hint-aware leaf and portal merge passes with -merge.
+            if extended {
+                if input.number()? > 1 {
+                    return Err(format!("invalid SPRT1 hint on portal {i}"));
+                }
+                if len > 31 {
+                    return Err(format!("SPRT1 portal {i} exceeds 31 vertices"));
+                }
             }
             let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.

@@ -203,7 +203,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 174 v50 and 22 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 214 v50 and 40 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -461,9 +461,11 @@ hearability, offsets and compression independently of portal flow.
 
 Standalone VIS also accepts the observed v51 `SPRT1` variant. Its header
 adds a boundary face count after the cluster and portal counts. Each portal
-has an additional integer after the two cluster IDs. All four reference
-corridors use zero; Rust rejects other values until their semantics are
-known. Each trailing face contains a vertex count, one cluster ID and a
+has a hint bit after the two cluster IDs and at most 31 vertices (`0043b7c0`).
+Setting every hint to one in four reference corridors preserved `SVisibility`
+under original v51 VIS. Rust accepts both states for ordinary flow; the
+optional `-merge` pass is still unsupported. Each trailing face contains
+a vertex count, one cluster ID and a
 winding. Rust checks these records without adding graph edges. Portal
 export still writes `PRT1`.
 
@@ -485,13 +487,15 @@ SHINEMAP_BIN="$PWD/target/release/ShineMap" cargo test --locked -p shine-launche
 BSP packs 128×128 lightmap pages and writes lightmap coordinates.
 The [baker](../shinemap/src/light.rs) validates the stored rectangles
 and writes RGB pixels, vertex colors, switched style spans and grid lighting.
-Some shipped patch rectangles differ from the v50 subdivision result.
+v51 removes nearly collinear patch rows and columns, then resamples at
+the material spacing. `--legacy-bugs` approximates the faulty vertical
+test by splitting the first span until the grid reaches 127 rows before
+simplification. Some shipped rectangles differ from the rebuilt grids.
 For these, standalone LIGHT reads the texel positions of the even control
 points and evaluates each quadratic span inside its stored rectangle.
 Interpolating the archived control normals is a compatibility approximation.
 The installed `PONR` and `halls` maps have 374 lightmapped patches between
-them, including even dimensions. Both relit copies loaded in ShineNative;
-the original v51 sampling algorithm remains unverified.
+them, including even dimensions. Both relit copies loaded in ShineNative.
 
 It supports point and target-directed lights, area emitters, sky lighting and
 opaque BSP/detail shadows. `-extra` doubles both sampling dimensions;
@@ -1286,7 +1290,8 @@ on `ignorehole`. `keepdetail` uses plain `+bsp`. `inowater` uses its INI.
 `original_v51_compiler` uses the ShineRadiant executable and its adjacent
 DLLs in a separate staged `Bin`. Run `+bsp` for the `v51*` inputs, adding
 `+vis` for `v51bendhall`, `v51zigzag`, `v51gauntlet` and `v51longhall`,
-or `+light -threads 1` for `v51doorlight1`. Set `SHINEMAP_V51_REFERENCE_DIR`
+or `+light -threads 1` for `v51doorlight1`, `v51lampbake1`, `v51light`,
+`v51border`, `v51point` and `v51bow*l1`. Set `SHINEMAP_V51_REFERENCE_DIR`
 to the resulting `Data/Maps` and `SHINEMAP_V51_PORTAL_DIR` to the staged
 `Bin/TempShineMap`. The four original SPRT1 files reproduce the visibility
 entries through standalone VIS. On a single-cluster room with zero portals,
@@ -1297,12 +1302,13 @@ New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
 `v51mixed` changes the case of one repeated brush material and gives
 identical decoded entries to `v51room`. Conversion preserves existing bytes.
 
-The 22 matches cover selected rooms, corridors, inline geometry, tessellation,
-embedded meshes and flares. Additional probes still differ: `arch` has a
-9×11 patch rectangle in v51 versus 9×9 in Rust; `fogbox` differs at
-`SFog+68`; `joinedge` differs in vertices and indices. The `lit` room
-compiled with `+bsp +light -threads 1` differs at two lightmap bytes.
-Enhanced sampling and switched flare styles also need further comparison.
+The 40 matches cover selected rooms, corridors, inline geometry, tessellation,
+embedded meshes, flares and patches. The legacy `v51arch` grid is 9×11;
+the default symmetric subdivision gives 9×9. Six patch heights match with
+point lighting. The v51 facet builder skips patches with zero indices,
+so those patches receive lighting without casting shadows. Additional
+probes still differ: `fogbox` at `SFog+68` and `joinedge` in vertices and
+indices. Enhanced sampling and switched flare styles need further comparison.
 
 ### Running comparisons
 
