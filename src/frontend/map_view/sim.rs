@@ -1239,7 +1239,7 @@ impl LoadedMap {
         let rad_sq = radius * radius;
         let mins = [player_feet[0] - 16.0, player_feet[1] - 16.0, player_feet[2]];
         let maxs = [player_feet[0] + 16.0, player_feet[1] + 16.0, player_feet[2] + PLAYER_HEIGHT];
-        let (center, dist_sq) = aabb_closest_point_dist_sq(origin, mins, maxs);
+        let (_, dist_sq) = aabb_closest_point_dist_sq(origin, mins, maxs);
         if !dist_sq.is_finite() || dist_sq >= rad_sq {
             return None;
         }
@@ -1256,15 +1256,20 @@ impl LoadedMap {
         if !self.check_damage_trace_to_actor(origin, mins, maxs) {
             return None;
         }
-        let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
+        // 10114041 forms the impulse from the explosion to the entity
+        // origin (feet). The bounds are used only for falloff and sight.
+        let delta: [f32; 3] = std::array::from_fn(|i| player_feet[i] - origin[i]);
         let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
         let dir = if distance > 1e-4 {
             delta.map(|v| v / distance)
         } else {
-            [0.0, 0.0, 1.0]
+            [0.0; 3]
         };
         let push_scale = if is_self && !rules.tactical_mode { 1600.0 } else { 500.0 };
-        let accel = (rules.tct_knockback_factor * (raw * rules.tct_buhhh_kick_factor) * push_scale) / 200.0;
+        // 1011407a truncates the impulse independently from the damage.
+        // RespawnClientEntity initializes mass to 100.
+        let kick = (raw * rules.tct_buhhh_kick_factor).trunc();
+        let accel = (rules.tct_knockback_factor * kick * push_scale) / 100.0;
         Some((raw as i32, dir.map(|v| v * accel)))
     }
 
@@ -1277,46 +1282,21 @@ impl LoadedMap {
         rules: &WeaponRulesOverrides,
     ) -> Vec<(usize, usize)> {
         if !radius.is_finite() || radius <= 0.0 || damage <= 0 { return Vec::new(); }
-        let rad_sq = radius * radius;
-        let inv_rad_sq = 1.0 / rad_sq;
         let hits: Vec<_> = self.bots.iter().enumerate().filter(|(_, b)| b.health > 0 || !b.gibbed)
             .filter_map(|(index, bot)| {
-                let mins = [bot.feet[0] - 16.0, bot.feet[1] - 16.0, bot.feet[2]];
-                let maxs = [bot.feet[0] + 16.0, bot.feet[1] + 16.0, bot.feet[2] + PLAYER_HEIGHT];
-                let (center, dist_sq) = aabb_closest_point_dist_sq(origin, mins, maxs);
-                if !dist_sq.is_finite() || dist_sq >= rad_sq { return None; }
-                let mut raw = (rad_sq - dist_sq) * inv_rad_sq * damage as f32;
-                let is_self = attacker_bot == Some(index);
-                if is_self {
-                    raw *= rules.tct_self_radius_damage_factor;
-                }
-                if bot.boomer_timer > 0.0 && !is_self {
-                    raw *= 2.0;
-                }
-                if raw <= 0.0 { return None; }
-                if !self.check_damage_trace_to_actor(origin, mins, maxs) { return None; }
-                let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
-                let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
-                let kb = raw * rules.tct_buhhh_kick_factor;
-                let dir = if distance > 1e-4 {
-                    delta.map(|v| v / distance)
-                } else {
-                    [0.0, 0.0, 1.0]
-                };
-                // ApplyRadiusDamageToEntities (0x10113e50): truncates via _ftol().
-                Some((index, raw as i32, kb, dir, is_self))
+                let (amount, impulse) = self.player_splash_damage_and_knockback(
+                    origin, radius, damage, bot.feet, attacker_bot == Some(index),
+                    bot.boomer_timer > 0.0, rules,
+                )?;
+                Some((index, amount, impulse))
             }).collect();
         let mut splatters = Vec::new();
         let mut bot_kills = Vec::new();
-        for (index, amount, kb, dir, is_self) in hits {
+        for (index, amount, impulse) in hits {
             let robotic = self.bots[index].is_robotic();
             let bot = &mut self.bots[index];
-            let push_scale = if is_self && !rules.tactical_mode { 1600.0 } else { 500.0 };
-            let accel = (rules.tct_knockback_factor * kb * push_scale) / 200.0;
-            bot.velocity[0] += dir[0] * accel;
-            bot.velocity[1] += dir[1] * accel;
-            bot.velocity[2] += dir[2] * accel;
-            if accel > 50.0 {
+            for (v, dv) in bot.velocity.iter_mut().zip(impulse) { *v += dv; }
+            if impulse[2] > 50.0 {
                 bot.on_ground = false;
             }
             let was_alive = bot.health > 0;
@@ -1333,9 +1313,9 @@ impl LoadedMap {
                     }
                     bot_kills.push((att, index));
                 }
-                splatters.push((bot.feet, dir, robotic));
+                splatters.push((bot.feet, normalize3_or(impulse, [0., 0., 1.]), robotic));
             } else if !was_alive && bot.gibbed_now {
-                splatters.push((bot.feet, dir, robotic));
+                splatters.push((bot.feet, normalize3_or(impulse, [0., 0., 1.]), robotic));
             }
         }
         for &(att, victim) in &bot_kills {

@@ -1128,7 +1128,7 @@
         "scripts/compare-projectiles.py",
         "src/frontend/map_view/projectile.rs::enter_floor_contacts_and_fuse"
       ],
-      "notes": "Static-world swept hulls and grenade contact velocity at fractional impact time. Moving surfaces need separate comparison."
+      "notes": "Static-world swept hulls, fractional grenade contact velocity and relative reflection against the descending Refinery crane at 20, 60 and 120 Hz."
     },
     "0x4d940": {
       "implementation": "candidate",

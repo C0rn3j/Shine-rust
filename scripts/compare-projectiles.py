@@ -86,7 +86,8 @@ def target_states(path, targets, tracks):
             if key not in targets:
                 continue
             values = tuple(map(float, values))
-            if len(values) != 5 or not all(map(math.isfinite, values)) or tick in states[key]:
+            if (len(values) != 5 or not all(map(math.isfinite, values))
+                    or tick != len(states[key]) or tick > tracks[key][-1].tick):
                 raise ValueError(f"{path}: invalid target state {row}")
             states[key][tick] = values
     for key, samples in states.items():
@@ -116,6 +117,8 @@ def compare(original, native, pos_tol, vel_tol):
         i = min(len(original), len(native))
         first = (next(iter(original[i:]), None), next(iter(native[i:]), None))
     return dict(first=first, max_position=max_pos, max_velocity=max_vel,
+                launch_position_error=math.dist(original[0].pos, native[0].pos),
+                launch_velocity_error=math.dist(original[0].vel, native[0].vel),
                 samples=[len(original), len(native)])
 
 
@@ -231,6 +234,8 @@ def main():
     level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
     identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
                     seconds=args.seconds)
+    if any(len(values) != 6 for _, values in cases.values()):
+        identity["rules"] = digest(data / "Scripts/DMRules.scr")
     if args.reference:
         if json.loads((args.reference / "identity.json").read_text()) != identity:
             p.error("reference input mismatch")
@@ -293,6 +298,12 @@ def main():
                 if key in targets:
                     result["target"] = compare_target(expected_hits[key][original[key][-1].tick],
                                                       actual_hits[key][actual[key][-1].tick], args.velocity)
+                    for tick in range(min(len(original[key]), len(actual[key]))):
+                        state = compare_target(expected_hits[key][tick], actual_hits[key][tick], args.velocity)
+                        if state["failed"]:
+                            result["target"]["first_difference"] = dict(tick=tick, **state)
+                            result["target"]["failed"] = True
+                            break
                 result["failed"] = bool(result["first"]) or result.get("target", {}).get("failed", False)
                 results[name] = result
                 if args.plots:
@@ -302,6 +313,12 @@ def main():
                       result["first"] or "", result.get("target", ""))
             (out / "report.json").write_text(json.dumps(results, indent=2))
     failures = sum(r["failed"] for r in results.values())
+    if "rules" in identity:
+        print("Launch mismatches:", sum(r["launch_position_error"] > args.position or
+              r["launch_velocity_error"] > args.velocity for r in results.values()))
+    if targets:
+        print("Target mismatches:", sum(r.get("target", {}).get("failed", False)
+              for r in results.values()))
     print(f"{len(results)} comparisons, {failures} failures")
     return int(bool(failures))
 

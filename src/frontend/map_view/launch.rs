@@ -46,7 +46,7 @@ impl Projectile {
             let loft = if weapon_idx == 3 { 100.0 } else { 0.0 };
             let speed = WEAPONS[weapon_idx].projectile_speed;
             (
-                muzzle,
+                muzzle.map(f32::round),
                 std::array::from_fn(|i| dir[i] * speed + up[i] * loft),
             )
         };
@@ -55,17 +55,20 @@ impl Projectile {
 
     pub(crate) fn fire_player(
         weapon_idx: usize,
-        eye: Vec3,
+        mut eye: Vec3,
         (dir, right, up): (Vec3, Vec3, Vec3),
         hand: f32,
         sonic_speed: f32,
         now: f32,
     ) -> Self {
+        // Server CPlayerState::nViewheight is 55 when standing (10117a80).
+        // The camera is lower; retain any offsets relative to the camera.
+        eye[2] += 55. - PLAYER_EYE_HEIGHT;
         let muzzle = match weapon_idx {
             3 => [
                 eye[0] + dir[0] * 2.0 + right[0] * (7.0 * hand),
                 eye[1] + dir[1] * 2.0 + right[1] * (7.0 * hand),
-                eye[2] - 15.0,
+                eye[2] + dir[2] * 2.0 - 15.0,
             ],
             6 => std::array::from_fn(|i| {
                 (eye[i] + right[i] * (6.0 * hand) - if i == 2 { 8.0 } else { 0.0 }).round()
@@ -117,10 +120,10 @@ mod tests {
     #[test]
     fn fire_uses_player_muzzle_and_velocity() {
         for (kind, pos, vel) in [
-            ("grenade", [2., -7., 33.], [700., 0., 100.]),
-            ("rocket", [0., 0., 48.], [1050., 0., 0.]),
-            ("blaster", [0., -6., 40.], [1400., 0., 0.]),
-            ("sonic", [0., -7., 40.], [500., 0., 0.]),
+            ("grenade", [2., -7., 40.], [700., 0., 100.]),
+            ("rocket", [0., 0., 55.], [950., 0., 0.]),
+            ("blaster", [0., -6., 47.], [1400., 0., 0.]),
+            ("sonic", [0., -7., 47.], [500., 0., 0.]),
         ] {
             let (_, shot) = scenario(&format!("1 fire {kind} 0 0 0 0 0")).unwrap();
             for i in 0..3 {
@@ -129,7 +132,7 @@ mod tests {
             }
         }
         let (_, shot) = scenario("2 fire sonic 10.4 20.6 30 90 30").unwrap();
-        assert_eq!(shot.pos, [17., 21., 70.]);
+        assert_eq!(shot.pos, [17., 21., 77.]);
         assert_eq!(shot.vel, [0., 433., 250.]);
         assert!(scenario("2 fire rocket 1 2 3 90 NaN").is_none());
         assert!(scenario("2 fire grenade 1 2 3 90 0 0").is_none());

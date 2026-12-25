@@ -1537,98 +1537,15 @@ impl Sdl3Window {
                 }
                 let direct_damage = if matches!(proj.weapon_idx, 3 | 5) { 1 }
                     else { sess.weapon_rules.damages[proj.weapon_idx] };
-                let bot_hit = if proj.weapon_idx == 6 {
-                    let wall_fraction = if wall_hit.is_some() && distance > 1e-6 {
-                        bot_distance / distance
-                    } else if wall_hit.is_some() { 0.0 } else { 1.0 };
-                    map.damage_bot_blaster_kind_ignoring(proj.pos, next_pos, wall_fraction, direct_damage, proj.owner_bot)
-                } else {
-                    map.damage_bot_ray_kind_ignoring(proj.pos, delta, bot_distance, direct_damage, proj.owner_bot)
-                };
-                if sess.health > 0 && proj.owner_bot.is_some()
-                    && distance > 1e-4
-                    && let Some(player_dist) = crate::frontend::map_view::player_ray_distance(proj.pos, proj_dir, sess.feet_pos, bot_distance)
-                {
-                    let hit = std::array::from_fn(|i| proj.pos[i] + proj_dir[i] * player_dist);
-                    if !sess.god && !matches!(proj.weapon_idx, 3 | 5 | 8) {
-                        let raw_dmg = (sess.weapon_rules.damages[proj.weapon_idx] / 3).max(6);
-                        let dmg = if sess.boomer_timer > 0.0 { raw_dmg * 2 } else { raw_dmg };
-                        let view_height = crate::frontend::map_view::PLAYER_EYE_HEIGHT;
-                        let (loc, mult) = if sess.weapon_rules.tactical_mode {
-                            crate::frontend::map_view::tactical_hit_location_and_multiplier(hit[2], sess.feet_pos[2], view_height)
-                        } else {
-                            (0, 1.0)
-                        };
-                        let absorbed = crate::frontend::map_view::apply_armor_absorption(
-                            dmg,
-                            &mut sess.armor,
-                            sess.weapon_rules.tactical_mode,
-                            loc,
-                        );
-                        let take = (dmg - absorbed).max(0);
-                        if take > 0 {
-                            let body_group = crate::frontend::map_view::hit_group_for_bot_hit(
-                                proj.pos,
-                                sess.feet_pos,
-                                self.cam_yaw + 90.0,
-                                view_height,
-                            );
-                            crate::frontend::map_view::apply_body_group_damage(
-                                &mut sess.body_group_damage,
-                                &mut sess.body_group_levels,
-                                take as f32,
-                                Some(body_group),
-                            );
-                        }
-                        let final_dmg = if sess.weapon_rules.tactical_mode && take > 0 {
-                            ((take as f32) * mult).round().max(1.0) as i32
-                        } else {
-                            take
-                        };
-                        sess.health -= final_dmg;
-                        if final_dmg > 0 {
-                            let (pk, rk) = crate::frontend::map_view::compute_directional_damage_kick(
-                                sess.health,
-                                final_dmg,
-                                Some(proj.pos),
-                                sess.feet_pos,
-                                self.cam_yaw,
-                                self.cam_pitch,
-                            );
-                            sess.damage_view_kick = (pk, rk, 0.5);
-                    sess.damage_indicator = Some((pk, rk, 0.75));
-                        }
-                        if sess.weapon_rules.tactical_mode && take > 0 && loc < 4 {
-                            let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
-                            let max_bleed = sess.weapon_rules.tct_max_organ_piersing.clamp(0.0, i8::MAX as f32);
-                            sess.tactical_organ_damage[loc] = (f32::from(sess.tactical_organ_damage[loc]) + take as f32).min(max_dmg) as i16;
-                            sess.tactical_bleed[loc] = (f32::from(sess.tactical_bleed[loc]) + take as f32).min(max_bleed) as i8;
-                        }
-                        if self.game_options.show_blood {
-                            map.trigger_screen_blood(now_sec);
-                        }
-                        if sess.health <= 0 {
-                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
-                            let mod_key = match proj.weapon_idx {
-                                1 => "MOD3",
-                                2 => "MOD4",
-                                3 => "MOD6",
-                                4 => "MOD5",
-                                5 => "MOD8",
-                                6 => "MOD9",
-                                7 => "MOD11",
-                                8 => "MOD10",
-                                _ => "MOD2",
-                            };
-                            let mod_txt = self.sub_menu.localization.get_or(mod_key, b"Killed by a bot.");
-                            death_msg = Some(mod_txt.to_vec());
-                        } else {
-                            play_player_pain_sound(&mut self.sfx, sess);
-                        }
-                    }
+                // 1005f5f0 / 1005e680: the extra direct hit is SOLID_BSP only.
+                // Damage living actors once, in the radius pass below.
+                let player = (sess.health > 0 && proj.owner_bot.is_some()).then_some(sess.feet_pos);
+                let actor = flight.actor_contact(map, &mut proj, player);
+                if let Some((None, hit)) = actor {
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                     continue;
                 }
+                let bot_hit = actor.and_then(|(bot, hit)| bot.map(|i| (hit, map.bots[i].is_robotic())));
                 let (breakable_hit, button_hit) = if bot_hit.is_none() {
                     flight.brushes(map, &proj)
                 } else {

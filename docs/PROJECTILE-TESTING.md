@@ -57,9 +57,31 @@ The default absolute tolerances are `--position 0.01` world units and
 Any discrepancy or invalid run exits nonzero. Run
 `python3 scripts/test-compare-projectiles.py` to test the comparison logic.
 
-These are controlled initial-state tests. They isolate projectile motion from
-weapon aiming, muzzle placement, AI and network interpolation. They do not
-establish damage, knockback, moving brush, actor or visual parity.
+## Weapon, actor and moving brush tests
+
+```sh
+python3 scripts/compare-projectiles.py --scenarios tests/projectiles/fire.txt \
+    --reference tests/projectiles/fire-reference --out /tmp/physics-fire
+python3 scripts/compare-projectiles.py --scenarios tests/projectiles/targets.txt \
+    --reference tests/projectiles/targets-reference --out /tmp/physics-targets
+python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/refinery.txt \
+    --reference tests/projectiles/refinery-reference --out /tmp/physics-crane
+```
+
+Omit `--reference` to capture again. `id fire kind x y z yaw pitch [tx ty tz]`
+uses standing feet positions, yaw in degrees from +X toward +Y and positive
+pitch upward. The server calls the weapon firing callback on a controlled
+bot. Native uses the player launch path. Both compute the muzzle and velocity
+independently. The server waits for Sonic wind to expire between shots.
+
+At 20, 60 and 120 Hz all 36 launches and trajectories matched, as did
+18 target tests and six Refinery crane impacts. Target `.hits.csv` rows are
+`id,tick,health,armor,vx,vy,vz`. The stationary target starts with 500 health
+and zero armor. Direct rocket, HyperBlaster and grenade impacts left 411,
+484 and 391 health. Three lateral rocket offsets left 418, 439 and 500.
+The comparator checks health and armor exactly and velocity within tolerance
+through removal. Delayed Sonic damage, armor absorption, moving actors,
+rotating surfaces and crane waypoint transitions remain unverified.
 
 ## What the comparison caught
 
@@ -97,9 +119,9 @@ fails, inspect `og-HZ.log` and any `og-HZ.partial.csv` in the output directory.
   At 60 Hz the first grenade still clears the floor at dispatch 109
   (Z=8.003658); entering a leaf early caused a premature bounce.
 
-The original launcher creates one shot at a time in a botless server,
+For controlled velocity scenarios alone the launcher uses a botless server,
 using worldspawn as owner and restoring the requested position and velocity
 after weapon initialization. Later shots inherit the running server's clock
 and any map changes. Use separate runs for scenarios that modify the map.
-The native trace starts from the loaded map without simulating other actors.
+The native trace resets lift state for each shot and advances it to launch time.
 Compare the same rules and initial geometry when adding scenarios.

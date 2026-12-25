@@ -6,12 +6,21 @@ use std::{
     path::Path,
 };
 
-fn trace_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'static str> {
+#[path = "projectile_target.rs"]
+mod target;
+
+fn trace_step(map: &mut LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'static str> {
     match begin_step(map, proj, dt) {
         Fuse => Some("explode"),
         Teleport => Some("move"),
         Settled => Some("rest"),
         Flight(segment) => {
+            if !map.bots.is_empty()
+                && let Some((_, hit)) = segment.actor_contact(map, proj, None)
+            {
+                proj.pos = hit;
+                return Some("explode");
+            }
             let (brush, button) = if proj.weapon_idx == 8 {
                 let dir = segment.delta.map(|v| v / segment.distance.max(1e-6));
                 (
@@ -37,7 +46,7 @@ fn trace_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Option<&'stati
     }
 }
 
-/// Run each shot independently against the initial map, without spawning actors.
+/// Run each shot against the initial map and optionally one stationary bot.
 pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Error>> {
     let [input, output, data, name, dt, seconds, extra @ ..] = args else {
         return Err("Usage: ShineNative --projectile-trace <scenarios.txt> <native.csv> <Data directory> <map> <dt> <seconds>".into());
@@ -72,7 +81,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         .enumerate()
         .filter(|(_, s)| !s.trim().is_empty())
         .map(|(i, s)| {
-            scenario(s).ok_or_else(|| format!("invalid projectile scenario on line {}", i + 1))
+            target::parse(s).ok_or_else(|| format!("invalid projectile scenario on line {}", i + 1))
         })
         .collect::<Result<Vec<_>, _>>()?;
     let data = Path::new(data);
@@ -83,8 +92,14 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         |_| None,
     )?;
     let mut out = BufWriter::new(std::fs::File::create(output)?);
+    let mut targets = if shots.iter().any(|(_, _, feet)| feet.is_some()) {
+        Some(target::Targets::new(data, Path::new(output))?)
+    } else { None };
     let initial_lifts = map.lifts.clone();
-    for (id, mut shot) in shots {
+    for (id, mut shot, feet) in shots {
+        if let Some(targets) = &mut targets {
+            targets.prepare(&mut map, data, feet)?;
+        }
         if !extra.is_empty() {
             shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
         }
@@ -106,12 +121,15 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             };
             let event = if tick == 0 {
                 "spawn"
-            } else if let Some(event) = trace_step(&map, &mut shot, dt) {
+            } else if let Some(event) = trace_step(&mut map, &mut shot, dt) {
                 event
             } else {
                 break;
             };
             let [x, y, z] = shot.pos;
+            if let Some(targets) = &mut targets && feet.is_some() {
+                targets.record(&mut map, &shot, id, tick, event)?;
+            }
             let [vx, vy, vz] = shot.vel;
             writeln!(out, "{id},{tick},{dt},{event},{x},{y},{z},{vx},{vy},{vz}")?;
             if event == "explode" {
@@ -464,22 +482,22 @@ mod tests {
             return;
         };
         let data = Path::new(&dir);
-        let map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+        let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
         let (_, mut sonic) = scenario("1 sonic -32 -128 60 0 0 -500").unwrap();
         for _ in 0..13 {
             let dt = sonic.dispatch_time(0.008);
-            assert_eq!(trace_step(&map, &mut sonic, dt), Some("move"));
+            assert_eq!(trace_step(&mut map, &mut sonic, dt), Some("move"));
         }
         assert_eq!(sonic.pos[2], 8.);
         let dt = sonic.dispatch_time(0.008);
-        assert_eq!(trace_step(&map, &mut sonic, dt), Some("explode"));
+        assert_eq!(trace_step(&mut map, &mut sonic, dt), Some("explode"));
         assert_eq!(sonic.pos[2], 4.);
         for kind in ["grenade", "rocket", "blaster", "sonic"] {
             let (_, mut shot) = scenario(&format!("1 {kind} -32 -128 60 0 0 -100")).unwrap();
             let mut events = Vec::new();
             for _ in 0..250 {
                 let dt = shot.dispatch_time(0.01);
-                let event = trace_step(&map, &mut shot, dt).unwrap();
+                let event = trace_step(&mut map, &mut shot, dt).unwrap();
                 events.push(event);
                 if event == "explode" {
                     break;
