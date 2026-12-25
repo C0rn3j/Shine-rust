@@ -124,28 +124,38 @@ Location: `NMG/HTT/Data/Textures/*.stx`
   - `Vil2`, `Vil2a`–`Vil2d`, `Vil2x`: 6× `128×128` (`49,260` B each)
   - `Vil3`, `Vil3a`–`Vil3d`, `Vil3x`: 6× `128×128` (`49,260` B each)
 
-## 4. Original NMG Tools (`ShineTools_extract_hineT/`)
+## 4. Original NMG Tools
 
-### `PakOptimize.exe` — *"Paks Optimize v1.0 (c) 2000 NMG."*
+### `PakOptimize.exe` — *"Shine Paks Optimize v1.0 (c) 2000 NMG."*
 
-**Work on disposable copies only.** This tool rewrites SPCK v1 archives in place.
+**Work on disposable copies only.** By default this rewrites SPCK v1 archives in place.
 It deletes `_Temp` in the working directory at startup and uses that same name
 for every pack. It makes no backup.
 
-Static analysis of Ghidra `/PakOptimize.exe` matches the ShineTools binary
-(SHA-256 `4dae3915f239dcca7ba14f5508a1e1d764c7073241a96d5168124a22c26277fb`).
-The copy in `NMG/HTT/Data/Textures` is a later build (comparison below).
-Names below describe the recovered behavior.
+The reference in Ghidra is `/PakOptimize.exe`, verified against
+`NMG/HTT/Data/Textures/PakOptimize.exe` (PE timestamp 2001-02-01 UTC,
+SHA-256 `8ef66c759e1c835c814b5b32641505b3aabc3ab168b38061a52f2423772c4c73`).
+All addresses below refer to this build. Function and field names are inferred.
 
-- `RunPakOptimizer` (`004019f0`) starts `OptimizeDirectoryTree` (`004017b0`)
+- `RunPakOptimizer` (`00401360`) accepts a case-insensitive `-out <directory>`.
+  A positional argument stops parsing without selecting an input. An unknown
+  leading switch reaches `ReportFatalError` (`00401030`) and exits with code 1.
+- For a nonempty output prefix (`0041b6c0`), the tool appends `/` and calls
+  `CreateOutputDirectories` (`004010b0`). This helper skips a drive prefix
+  and temporarily terminates the path at each slash or backslash.
+  `EnsureDirectoryExists` (`00401070`) accepts success or `EEXIST` (17);
+  other directory creation errors exit with code 1.
+- `RunPakOptimizer` starts `OptimizeDirectoryTree` (`004010f0`)
   with an empty path. It recursively searches `*.*` from the working directory,
   skips dot-prefixed names and tries every file regardless of extension.
-  There is no command-line file selection or check for an already optimized pack.
-- `CResFile::OpenResourceFile` (`004010e0`, mode 1) checks `SPCK`, version 1
+  On descent it skips a directory if its relative prefix equals the output
+  prefix case-insensitively. Equivalent path spellings can compare differently.
+  Already optimized packs are processed again.
+- `CResFile::OpenResourceFile` (`00401550`, mode 1) checks `SPCK`, version 1
   and a nonempty directory. It follows `first_dir_offset` and `next_offset`
   until a negative link, then checks the count. Each 88-byte disk record
   becomes a 92-byte in-memory entry in this build.
-- `CResFile::OptimizeResourceFile` (`00401450`, diagnostic name `mfOptimize`)
+- `CResFile::OptimizeResourceFile` (`004018c0`, diagnostic name `mfOptimize`)
   rereads the source records starting at **20** even though Open used the
   header pointer. All surveyed packs start at 20. It writes the following
   layout in traversal order:
@@ -162,11 +172,19 @@ Names below describe the recovered behavior.
   compression, duplicate names, name padding and texture contents. It sets
   `field8 = 1` and `first_dir_offset = 20`. This puts the whole directory
   together for sequential reads; any loading speedup is unmeasured.
-- The tool closes the source, opens its original path with `wb` (truncating
-  it), copies the entire temporary file back through memory and deletes `_Temp`.
-  Several I/O results go unchecked. The final reopen uses a path cleared by
-  `CloseResourceFile` (`004013e0`). The caller ignores the optimizer's result
-  and counts attempts, so the printed total cannot confirm successful writes.
+- The destination is the output prefix plus the entire relative source path.
+  `PakOptimize.exe -out converted` sends `T00.stx` to `converted/T00.stx`
+  and `sub/Test.stx` to `converted/sub/Test.stx`. The latter requires
+  `converted/sub` to exist. Only the requested output root is created.
+- The tool flushes and closes `_Temp` and the source, then tries to open the
+  destination with `wb` (truncating it) up to 100,000 times without a delay
+  (`00401b47`). On exhaustion it prints `Can't open for write file` and
+  returns 1 before cleaning up `_Temp`. The scan counts attempts regardless
+  of the return value, and normal completion exits with code 0.
+- On the successful path it copies the entire temporary file through memory
+  and deletes `_Temp`. Several I/O results go unchecked. The final reopen
+  (`00401c17`) uses a path cleared by `CloseResourceFile` (`00401850`);
+  the tool ignores that error.
 
 **Read-only check:** Modeling the rewrite in memory across the 77 installed
 packs (3,615 entries) produced 71 byte-identical files. Exactly the six
@@ -175,36 +193,14 @@ their original byte lengths. Neither executable was run. The correlation
 supports interpreting `1` as an optimized-layout marker; it does not establish
 how every reader treats the field or which tool produced the installed files.
 
-#### Installed build: `Shine Paks Optimize v1.0`
+**Historical build:** Ghidra `/PakOptimize_old_2000-09-16.exe` corresponds to
+`ShineTools_extract_hineT/PakOptimize.exe` (SHA-256
+`4dae3915f239dcca7ba14f5508a1e1d764c7073241a96d5168124a22c26277fb`).
+It uses the same SPCK layout but lacks `-out`, explicit pre-close flushes
+and destination-open retries. Both binaries are 45,056 bytes and report v1.0.
+Runtime compatibility with older Windows versions remains untested.
 
-`NMG/HTT/Data/Textures/PakOptimize.exe` (SHA-256
-`8ef66c759e1c835c814b5b32641505b3aabc3ab168b38061a52f2423772c4c73`)
-has a PE timestamp of 2001-02-01 UTC versus 2000-09-16 for ShineTools.
-Both are 45,056 bytes. These VAs are from static disassembly of the installed
-build, separate from the Ghidra addresses above.
-
-- `00401360` accepts a case-insensitive `-out <directory>`. It appends `/`,
-  creates the requested directory path (`004010b0`), and still scans from
-  the working directory. Unknown leading switches produce an error and exit
-  code 1. A positional argument stops option parsing without selecting an input.
-- `004010f0` skips recursion when the relative directory prefix matches
-  the output prefix case-insensitively. This is a string comparison, so do
-  not rely on it to recognize equivalent spellings of a path.
-- `004018c0` prefixes the **entire relative input path** with the output
-  directory. For example, `-out converted` sends `T00.stx` to
-  `converted/T00.stx` and `sub/Test.stx` to `converted/sub/Test.stx`.
-  The latter needs `converted/sub` to exist; the scan does not create it.
-  Without `-out`, the prefix is empty and the rewrite remains in place.
-- The later build explicitly flushes the resource stream and `_Temp` before
-  closing (`00401894`, `00401b1e`). It tries to open the destination in `wb`
-  up to 100,000 times without a delay (`00401b47`). On exhaustion it prints
-  `Can't open for write file` and returns 1, still counted as optimized.
-- The SPCK reader (`00401550`) and directory/payload rewrite use the same
-  layout and copying logic as ShineTools. Neither build checks `field8` to
-  skip packs. Both still use `_Temp` in the working directory even with a
-  separate destination. Runtime behavior on older Windows versions is untested.
-
-The two converters below are PE32 i386 console executables from 2000 (accompanied by `Png.dll`, `Jpeg.dll`, `Zlib.dll`).
+The two converters below are PE32 i386 console executables from `ShineTools_extract_hineT/` (accompanied by `Png.dll`, `Jpeg.dll`, `Zlib.dll`).
 
 ### `Stx2Img.exe` — *"STX to TGA/PCX converter v1.2 (c) 2000 NMG."*
 - **List contents:** `Stx2Img.exe <file.stx>`
