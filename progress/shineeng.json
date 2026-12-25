@@ -582,6 +582,7 @@
       "switch": "SHINE_REPLACE_AVI_START_CLOCK"
     },
     "0x19c30": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/mod.rs::play_avi_movie"], "notes": "Console aviplay through native movie playback."
     },
@@ -995,10 +996,12 @@
       "notes": "Models twelve unsectioned screen cvars, sizeup/sizedown commands, and initialized/state flags on non-dedicated startup."
     },
     "0x45f70": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/render.rs::world_viewport"], "notes": "Increase viewsize ten points."
     },
     "0x45f90": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/render.rs::world_viewport"], "notes": "Decrease viewsize ten points."
     },
@@ -1343,6 +1346,48 @@
       ],
       "notes": "Models InputDispatchQueuedEvents 256-entry ring buffer drain, console/command-menu/menu/gameplay routing, digit-key inhibition, and binding modifier mask checks."
     },
+    "0x5e680": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
+        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "HyperBlaster touch detonates via radius 20.0 splash then applies full w_hyperblaster_damage to surviving SOLID_BSP targets."
+    },
+    "0x5e770": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::damage_breakables_splash",
+        "src/frontend/map_view/sim.rs::damage_buttons_splash",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "HyperBlaster detonation calls ApplyRadiusDamageToEntities with radius 20.0 and w_hyperblaster_damage."
+    },
+    "0x5f5f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
+        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
+        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
+      ],
+      "notes": "Rocket touch detonates with radius splash then applies full w_missile_damage to surviving SOLID_BSP targets."
+    },
     "0x5f970": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -1491,13 +1536,15 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
+        "src/frontend/map_view/sonic.rs::objects",
         "src/frontend/map_view/sonic.rs::affect"
       ],
       "evidence": [
         "docs/SONIC-EXPLOSION.md",
-        "src/frontend/map_view/sonic.rs"
+        "src/frontend/map_view/sonic.rs",
+        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
-      "notes": "Living players and bots; native health uses accumulated fractional damage."
+      "notes": "VolumeBuhh shockwave damages living players and bots (accumulated fractional damage), func_breakable and shootable func_button."
     },
     "0x62090": {
       "implementation": "candidate",
@@ -1582,6 +1629,30 @@
       "rust": ["src/frontend/map_view/sim.rs::step_domination"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_domination_campaign"],
       "notes": "Marker bounds overlap with living actors, immediate team change and capture sound. Concurrent touch order approximated."
+    },
+    "0x6c8a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/loader.rs::parse_breakables"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
+      ],
+      "notes": "func_breakable spawn defaults inithealth to 30.0. Static binary scan confirmed spawnflags & 0x200 (512) is unused in ShineEng.dll."
+    },
+    "0x6c990": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim.rs::apply_breakable_damage"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
+      ],
+      "notes": "CSMGMBreakableObjectDie gates breaking on pTarget == NULL || pActivator != NULL; zero shipped maps set target on func_breakable."
     },
     "0x70330": {
       "implementation": "candidate",
@@ -2009,98 +2080,6 @@
       ],
       "notes": "Preserves selected serialized mover identity, frame values, grouped target IDs, and secondary link frame indices. This is a safe parser subset, not the original general-purpose field parser or runtime mover behavior."
     },
-    "0x117240": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/sim_effects.rs::emit_corpse_flows"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::corpse_flow_expands_once_on_landing_and_bakes_in_place"
-      ],
-      "notes": "First grounded contact of queued bot corpses. Local death camera handles its own pool; corpse angle alignment and exact think timing are outside this subset."
-    },
-    "0x5e680": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
-        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
-      ],
-      "notes": "HyperBlaster touch detonates via radius 20.0 splash then applies full w_hyperblaster_damage to surviving SOLID_BSP targets."
-    },
-    "0x5e770": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/sim.rs::damage_breakables_splash",
-        "src/frontend/map_view/sim.rs::damage_buttons_splash",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
-      ],
-      "notes": "HyperBlaster detonation calls ApplyRadiusDamageToEntities with radius 20.0 and w_hyperblaster_damage."
-    },
-    "0x5f5f0": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/sim.rs::damage_breakable_direct_if_alive",
-        "src/frontend/map_view/sim.rs::damage_button_direct_if_alive",
-        "src/frontend/sdl3_window/player_loop.rs::step_player_and_bots"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
-      ],
-      "notes": "Rocket touch detonates with radius splash then applies full w_missile_damage to surviving SOLID_BSP targets."
-    },
-    "0x61ee0": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/sonic.rs::objects",
-        "src/frontend/map_view/sonic.rs::affect"
-      ],
-      "evidence": [
-        "docs/SONIC-EXPLOSION.md",
-        "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
-      ],
-      "notes": "VolumeBuhh shockwave damages all living damageable entities including func_breakable and shootable func_button."
-    },
-    "0x6c8a0": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/loader.rs::parse_breakables"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
-      ],
-      "notes": "func_breakable spawn defaults inithealth to 30.0. Static binary scan confirmed spawnflags & 0x200 (512) is unused in ShineEng.dll."
-    },
-    "0x6c990": {
-      "implementation": "candidate",
-      "verification": "unverified",
-      "deployment": "native_scaffold",
-      "rust": [
-        "src/frontend/map_view/sim.rs::apply_breakable_damage"
-      ],
-      "evidence": [
-        "src/frontend/map_view/tests.rs::breakable_light_toggles_targeted_lightstyle_on_destruction"
-      ],
-      "notes": "CSMGMBreakableObjectDie gates breaking on pTarget == NULL || pActivator != NULL; zero shipped maps set target on func_breakable."
-    },
     "0x1129d0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2128,6 +2107,18 @@
         "src/frontend/map_view/tests.rs::breakable_object_damage_matches_hitscan_falloff_and_splash"
       ],
       "notes": "Uses true AABB closest-point distance (avoiding OG mins+maxs half-extent bug) and _ftol truncation."
+    },
+    "0x117240": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/sim_effects.rs::emit_corpse_flows"
+      ],
+      "evidence": [
+        "src/frontend/map_view/tests.rs::corpse_flow_expands_once_on_landing_and_bakes_in_place"
+      ],
+      "notes": "First grounded contact of queued bot corpses. Local death camera handles its own pool; corpse angle alignment and exact think timing are outside this subset."
     },
     "0x11b060": {
       "implementation": "candidate",
@@ -2278,6 +2269,7 @@
       "notes": "ShineNative uses a separate bounded frontend buffer. The wait callback at 0x10123b50 sets the stop flag; native resumes at the next event poll."
     },
     "0x123d80": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/console.rs::launch_commands"], "notes": "Replay plus-prefixed process arguments through the bounded queue."
     },
@@ -2606,6 +2598,7 @@
       "notes": "Entry detour redirects CD track requests to the Ogg backend. Audio output and full gameplay are not yet verified."
     },
     "0x12c490": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Virtual CD controls and bounded track remapping over Ogg music."
     },
@@ -2971,10 +2964,12 @@
       "notes": "Gravity-free slide movement with native camera axes and speeds."
     },
     "0x13e630": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Offline ping list only."
     },
     "0x13e6b0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Local slot score lookup only."
     },
@@ -3017,14 +3012,17 @@
       "notes": "Local name query and update without network forwarding."
     },
     "0x13f7d0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local say display."
     },
     "0x13f7e0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Public text prompt."
     },
     "0x13f800": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Team text prompt."
     },
@@ -3041,10 +3039,12 @@
       "notes": "Local taunt selection menu."
     },
     "0x13f840": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local team chat display."
     },
     "0x13f850": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local tell recipient check and display."
     },
@@ -3061,10 +3061,12 @@
       "notes": "Pause via local menu; no server pause."
     },
     "0x140390": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Local bot kick only outside flag matches."
     },
     "0x140540": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Local give all and pickup classnames."
     },
@@ -3087,10 +3089,12 @@
       "notes": "Suppress keyboard action until rebound or application exit."
     },
     "0x140be0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/console.rs::play_list_entry"], "notes": "Native startdemos loop."
     },
     "0x140cc0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/console.rs::play_list_entry"], "notes": "Restart remembered playlist."
     },
@@ -3103,6 +3107,7 @@
       "notes": "Stop active demo playback through menu teardown; leave recording alone."
     },
     "0x140d10": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Sound cache bytes and texture count."
     },
@@ -3121,6 +3126,7 @@
       "notes": "List SLV names, sizes and worldspawn titles. Native diagnostics combine archive errors."
     },
     "0x141250": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Print local player and bot standings."
     },
@@ -3173,38 +3179,47 @@
       "notes": "Capture before the next console overlay; use exclusive creation for Shine00.tga through Shine99.tga in user data."
     },
     "0x141fe0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/sim.rs::reload_navigation"], "notes": "Reload active map patrol data."
     },
     "0x1423f0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/sim.rs::refresh_navigation"], "notes": "Add estimated jump pad edges."
     },
     "0x142420": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/engine/bot_logic.rs::patrol_graph_with_frames"], "notes": "Reparse without moving ground frames."
     },
     "0x1424a0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/sim.rs::append_bots"], "notes": "Append local roster entry."
     },
     "0x142f50": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/sim.rs::append_bots"], "notes": "bornbot uses ordinary map spawns."
     },
     "0x143a90": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/map_view/sim.rs::remove_local_bot"], "notes": "Local removal outside flag matches."
     },
     "0x143d80": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Print local AI state."
     },
     "0x144880": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/diagnostics.rs::diagnostic_command"], "notes": "Evict decoded sounds and cached misses."
     },
     "0x1448c0": {
+      "evidence": ["docs/CONSOLE-COMMANDS.md"],
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"], "notes": "Menu replay of both opening videos."
     },
