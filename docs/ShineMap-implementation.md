@@ -5,7 +5,7 @@ original game and ShineNative. See the [compiler research](ShineMap-compiler.md)
 [SLV records](file-formats/SLV.md) and [guide audit](ShineMap-audit.md).
 Check items for the specific capability tested. Track original-game comparisons
 separately. `/ShineMap_v50.exe` is the reversed compiler baseline.
-`/ShineMap_v51.exe` is a separate, partially reversed import. See the
+`/ShineMap_v51.exe` is a separate, reversed import. See the
 [binary identities](ShineMap-compiler.md) before comparing versions.
 The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
@@ -143,7 +143,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   separate leaf and do not filter world light rays (`0043a3d0`).
 - [x] Skip hidden emitter images during standalone LIGHT: `mining.slv`
   references an absent `e1u1.stx` on a brush side with no draw surface.
-- [ ] Check triangle mesh shadows and singular
+- [x] Trace indexed mesh shadows and light kind-3 vertices in both versions.
+  Compare the dish at two rotations and a 23-surface player model.
+- [x] Match v51 `-novertex`, `-nogrid`, their long aliases and
+  `-noflarelights` on combined and standalone LIGHT.
+- [ ] Check filtered mesh seams, singular
   projection planes (currently fall back to BSP axes or a patch corner UV), reflected
   light and flare intensity in game.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
@@ -166,7 +170,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 233 v50 and 52 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 237 v50 and 63 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Match `-extra` and `-extrawide` on the v51 point-lit room. When
   filling holes, `0043fb10` excludes both high edges of the scratch

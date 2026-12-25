@@ -757,6 +757,19 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
                 ..Default::default()
             });
         }
+        "litmesh" | "litangles" | "litplayer" | "darkmesh" | "skipmesh" => {
+            let base = name.strip_prefix("lit").unwrap_or("mesh");
+            let mesh = inputs(base).0;
+            if name != "darkmesh" {
+                src = inputs("lit").0;
+            }
+            src.push_str(mesh.strip_prefix(&inputs("room").0).unwrap());
+            stages.light = Some(LightOptions {
+                x87: true,
+                no_vertex: name == "skipmesh",
+                ..Default::default()
+            });
+        }
         "mesh" | "angles" | "player" => {
             let model = if name == "player" {
                 "players/baster.smd"
@@ -819,7 +832,7 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
         stages.light.as_mut().unwrap().x87 = true;
     }
     if let Some(light) = &mut stages.light {
-        light.no_vertex = matches!(name, "v51novert" | "v51neither" | "v51novertpatch");
+        light.no_vertex |= matches!(name, "v51novert" | "v51neither" | "v51novertpatch");
         light.no_grid = matches!(name, "v51nogrid" | "v51neither" | "v51nogridflare");
         light.no_flare_lights = name == "v51noflare";
     }
@@ -1033,6 +1046,11 @@ fn original_v51_compiler() {
         ("v51noflare", 0x21b9c4b6c918fc87),
         ("v51nogridflare", 0x63799b50e7d591fa),
         ("v51novertpatch", 0xc48e2e7ffd77e39b),
+        ("v51litmesh", 0x3212ae2267c3fa81),
+        ("v51litangles", 0x5203a1b9400dd01d),
+        ("v51litplayer", 0x4c1086f6ddfa9865),
+        ("v51darkmesh", 0x54e91eaacba4326d),
+        ("v51skipmesh", 0xf245dfbe7a17028c),
         ("v51wide", 0x146f05552e950929),
         ("v51border", 0x1faceff4d569cbe9),
         ("v51point", 0x1804db1d27a648e3),
@@ -1060,6 +1078,22 @@ fn original_v51_compiler() {
         ("v51doorlight1", 0x47c64ccfbf33e6fa),
     ] {
         check(name, expected);
+    }
+    // Applying -noflarelights to a previously lit door also clears its
+    // existing style binding and removes the two switched style entries.
+    if let Some(dir) = reference_dir("v51doorlight1") {
+        let lit = fs::read(dir.join("v51doorlight1.slv")).unwrap();
+        let textures =
+            PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+        let options = LightOptions {
+            no_flare_lights: true,
+            ..Default::default()
+        };
+        compare(
+            "v51noflare",
+            &relight_with_options(&lit, options, Some(&textures)).unwrap(),
+            0x21b9c4b6c918fc87,
+        );
     }
 }
 
@@ -1511,6 +1545,10 @@ fn original_compiler() {
         ("lampdoor", 0x689622c06f92cdf8),
         ("lampbake1", 0xb7723a97abb80c09),
         ("walllamp1", 0x96266641084ac2e5),
+        ("litmesh", 0xdb0f17469b57b),
+        ("litangles", 0x295a3628d5fcea7),
+        ("litplayer", 0x8ff9b117703fcf33),
+        ("darkmesh", 0xdf3c90fe010c3be5),
         ("doorlight1", 0xf13c2f1d1a9ef556),
     ] {
         check(name, expected);

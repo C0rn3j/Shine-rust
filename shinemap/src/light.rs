@@ -77,12 +77,12 @@ struct Scene<'a> {
     no_trace: bool,
     detail: Vec<Facet>,
     leaf_facets: Vec<Vec<usize>>,
-    patch_links: usize,
+    facet_links: usize,
     origins: Vec<Point>,
 }
 
-// Each worker has a private traversal stack and patch exclusion. The scene
-// is immutable once the emitters and patch facets have been collected.
+// Each worker has a private traversal stack and surface exclusion. The scene
+// is immutable once the emitters and shadow facets have been collected.
 struct Tracer<'a> {
     scene: &'a Scene<'a>,
     pending: Vec<(usize, Point, Point)>,
@@ -102,7 +102,7 @@ impl<'a> std::ops::Deref for Tracer<'a> {
 struct Facet {
     plane: Plane,
     edges: Vec<Plane>,
-    patch: Option<usize>,
+    surface: Option<usize>,
     filter: Option<Box<SurfaceFilter>>,
 }
 
@@ -169,7 +169,7 @@ impl SurfaceFilter {
 }
 
 impl Facet {
-    fn new(plane: Plane, points: &[Point], patch: Option<usize>) -> Self {
+    fn new(plane: Plane, points: &[Point], surface: Option<usize>) -> Self {
         let edges = points
             .iter()
             .enumerate()
@@ -185,7 +185,7 @@ impl Facet {
         Self {
             plane,
             edges,
-            patch,
+            surface,
             filter: None,
         }
     }
@@ -331,7 +331,7 @@ impl Tracer<'_> {
                         let mut hit = None;
                         for &i in &self.scene.leaf_facets[id] {
                             let facet = &self.scene.detail[i];
-                            if self.excluded.is_some() && self.excluded == facet.patch {
+                            if self.excluded.is_some() && self.excluded == facet.surface {
                                 continue;
                             }
                             let Some((t, p)) = facet.hit(start, end) else {
@@ -533,7 +533,7 @@ impl From<(bool, bool)> for LightOptions {
     }
 }
 
-/// Bake planar faces and world patches from disk lumps. Headerless inputs
+/// Bake planar faces, meshes and world patches from disk lumps. Headerless inputs
 /// retain the original v50 convention.
 pub fn bake(
     entries: &mut Vec<(&'static str, Vec<u8>)>,
@@ -621,7 +621,7 @@ pub(crate) fn bake_with_materials(
         no_trace: options.no_trace,
         detail: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],
-        patch_links: 0,
+        facet_links: 0,
         origins,
     };
     scene.index_detail(level, &entities[0], materials)?;
@@ -632,6 +632,20 @@ pub(crate) fn bake_with_materials(
         &vertices,
         word(model, 44) as usize,
     )?;
+    if surfaces
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .any(|s| word(s, 8) == 3)
+    {
+        scene.mesh_facets(
+            textures,
+            &surfaces,
+            &vertices,
+            lump("SIndexes", 4)?,
+            materials,
+        )?;
+    }
     let mut atlas = atlas::Atlas::allocate(
         &mut scene,
         textures,

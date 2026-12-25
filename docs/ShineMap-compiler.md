@@ -209,7 +209,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 233 v50 and 52 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 237 v50 and 63 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -519,7 +519,10 @@ the point-light cases verified against the original.
 
 Standalone `+light` reconstructs the world from v50 or v51 disk records, including
 inline origins, planar geometry, patch control grids and `SObjects`. It
-retains existing triangle mesh colors and effect records. Alternate planar
+traces indexed mesh shadows and updates kind-3 vertex RGB while preserving
+alpha (`00439300`, `0043b9c0`; v51 `0043fb72`). Rust currently traces each
+triangle separately. Original quad coalescing and filtered mesh seams
+still need comparison. Alternate planar
 geometry receives the updated page coordinates. Unrelated payloads keep
 their stored bytes. Standalone LIGHT without `--textures` rebaked all 29
 installed v50 maps. ShineNative loaded each copy and checked its surface page
@@ -1316,7 +1319,7 @@ New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
 `v51mixed` changes the case of one repeated brush material and gives
 identical decoded entries to `v51room`. Conversion preserves existing bytes.
 
-The 52 matches cover selected rooms, corridors, inline geometry, tessellation,
+The 63 matches cover selected rooms, corridors, inline geometry, tessellation,
 embedded meshes, flares and patches. The legacy `v51arch` grid is 9×11;
 the default symmetric subdivision gives 9×9. Six patch heights match with
 point lighting. The v51 facet builder skips patches with zero indices,
@@ -1350,6 +1353,23 @@ from `Bin` with the stages above and each map stem, and retain the logs in
 `Data/Maps` on a second test run, with the export variable unset, to check
 every byte and report the first divergent lump and offset.
 
+### Mesh and lighting switch probes
+
+Use `+bsp +light -threads 1` for `litmesh`, `litangles`, `litplayer`,
+`darkmesh` and their `v51` counterparts. These cover a rotated dish and
+the player model with point lighting, plus a dish without lights. Adding
+`-novertex` to `v51litmesh` produces `v51skipmesh`: v51 still samples
+mesh vertices before checking that switch (`0043fb10`).
+
+Use the same command with `-novertex` for `v51novert` and `v51novertpatch`,
+`-nogrid` for `v51nogrid` and `v51nogridflare`, both long forms
+`-novertexlighting -nogridlighting` for `v51neither`, and `-noflarelights`
+for `v51noflare`. The last option also reads `[LIGHT] NoFlareLights`.
+The original skips grid tracing after computing its size (`004432a0`):
+fresh builds contain zeros, and standalone LIGHT keeps existing samples.
+Relighting `v51doorlight1` with flares disabled removes its switched style
+data and gives the same decoded output as `v51noflare`.
+
 ### Counting fixture coverage
 
 After a successful full parity run with a fresh export, set both reference
@@ -1361,12 +1381,12 @@ SHINEMAP_AUDIT_EXPORT=/path/to/export cargo test --locked -p shinemap --test par
 
 The inventory groups the staged archives by exact decoded entry names
 and bytes, counting `lmrelit` separately from its source build. The current
-318 staged files gave 280 distinct outputs. The 285 passing cases cover
-271 distinct outputs. Of the nine remaining groups, five `filter*` probes
+333 staged files gave 295 distinct outputs. The 300 passing cases cover
+286 distinct outputs. Of the nine remaining groups, five `filter*` probes
 lacked SES script delimiters, `v51lit` stopped during VIS, and default
 multithreaded `walllamp` and `doorlight` produced different lighting in
 each of four reruns. Their single-worker versions are covered. That leaves
-`v51fogbox` as the one outstanding case among 272 reproducible outputs in
+`v51fogbox` as the one outstanding case among 287 reproducible outputs in
 this snapshot. This measures the staged corpus only; it is not a measure
 of arbitrary map support.
 

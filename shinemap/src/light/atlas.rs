@@ -92,8 +92,7 @@ impl Atlas {
                 }
                 pages = pages.max(page as usize + 1);
             }
-            // Triangle meshes and effects carry no baked page. Retain their
-            // original metadata and vertex colors during standalone LIGHT.
+            // Meshes only receive vertex lighting, after collecting all lights.
             if word(s, 8) == 3 && word(s, 44) == u32::MAX {
                 continue;
             }
@@ -160,21 +159,29 @@ impl Atlas {
             }
         }
         atlas.pages.resize(pages * PAGE, 0);
-        if options.no_vertex {
-            return Ok(atlas);
-        }
         // 0043b5b0: planar vertex colors are evaluated without tracing.
         for (index, s) in surfaces
             .as_chunks::<136>()
             .0
             .iter()
             .enumerate()
-            .filter(|(_, s)| word(&s[..], 44) != u32::MAX)
+            .filter(|(_, s)| {
+                word(&s[..], 8) == 3 || (!options.no_vertex && word(&s[..], 44) != u32::MAX)
+            })
         {
             let range = span(s, vertices)?;
+            let mesh = word(s, 8) == 3;
+            let mut tracer = scene.tracer(Some(index));
             for v in vertices[range].as_chunks_mut::<44>().0 {
                 let (p, n) = (add(vector(v, 0), scene.origins[index]), vector(v, 28));
                 let mut color = scene.sources.ambient;
+                // 0043b9c0 / v51 0043fb72: kind 3 always traces, even
+                // when -novertex suppresses planar and patch samples.
+                if mesh {
+                    tracer.contributions(p, Some(n), 0, |_, c| color = add(color, c));
+                    v[40..43].copy_from_slice(&rgb(color));
+                    continue;
+                }
                 for light in scene.sources.styles[&0].iter().rev() {
                     if let Some((_, c)) = light.evaluate(p, Some(n)) {
                         color = add(color, c);

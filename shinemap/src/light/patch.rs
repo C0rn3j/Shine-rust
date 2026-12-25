@@ -338,6 +338,58 @@ fn plane(a: Point, b: Point, c: Point) -> Option<Plane> {
 }
 
 impl Scene<'_> {
+    // 00439300: the indices are local to the surface's vertex span.
+    pub(super) fn mesh_facets(
+        &mut self,
+        textures: &[u8],
+        surfaces: &[u8],
+        vertices: &[u8],
+        indices: &[u8],
+        materials: &Materials,
+    ) -> Result<(), String> {
+        for (index, s) in surfaces.as_chunks::<136>().0.iter().enumerate() {
+            if word(s, 8) != 3 {
+                continue;
+            }
+            let tex = textures
+                .as_chunks::<TEX_SIZE>()
+                .0
+                .get(word(s, 0) as usize)
+                .ok_or("invalid mesh texture")?;
+            let filter = materials.texture_filter(tex);
+            let verts = vertices
+                .as_chunks::<44>()
+                .0
+                .get(word(s, 12) as usize..)
+                .and_then(|v| v.get(..word(s, 16) as usize))
+                .ok_or("invalid mesh vertices")?;
+            let ix = indices
+                .as_chunks::<4>()
+                .0
+                .get(word(s, 20) as usize..)
+                .and_then(|v| v.get(..word(s, 24) as usize))
+                .ok_or("invalid mesh indices")?;
+            if !ix.len().is_multiple_of(3) {
+                return Err("invalid mesh triangle count".into());
+            }
+            for tri in ix.as_chunks::<3>().0 {
+                let mut v = [[0u8; 44]; 3];
+                for (dst, id) in v.iter_mut().zip(tri) {
+                    *dst = *verts
+                        .get(word(id, 0) as usize)
+                        .ok_or("invalid mesh vertex index")?;
+                }
+                let points = v.map(|p| add(vector(&p, 0), self.origins[index]));
+                if let Some(face) = plane(points[0], points[1], points[2]) {
+                    let projection =
+                        filter.map(|f| Box::new(SurfaceFilter::planar(f, tex, &v, true)));
+                    self.register_facet(index, face, &points, word(tex, 32), projection)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     // 004394c0 uses the unsmoothed mesh, accepting quads within 0.1 of
     // their plane. The same windings feed area sources at 00437e20.
     pub(super) fn patch_facets(
@@ -400,7 +452,18 @@ impl Scene<'_> {
     ) -> Result<(), String> {
         self.sources
             .emitter(emission, points.iter().copied(), plane.normal)?;
-        if emission.flags & 0x10 != 0 && filter.is_none() {
+        self.register_facet(index, plane, points, emission.flags, filter)
+    }
+
+    fn register_facet(
+        &mut self,
+        index: usize,
+        plane: Plane,
+        points: &[Point],
+        flags: u32,
+        filter: Option<Box<SurfaceFilter>>,
+    ) -> Result<(), String> {
+        if flags & 0x10 != 0 && filter.is_none() {
             return Ok(());
         }
         let facet = self.detail.len();
@@ -410,16 +473,16 @@ impl Scene<'_> {
         let mut surface = Facet::new(plane, points, Some(index));
         surface.filter = filter;
         self.detail.push(surface);
-        // Patches don't split the tree. Register this facet on each side
+        // Meshes and patches don't split the tree. Register on each side
         // of a BSP split touched by its convex hull.
         let mut nodes = vec![0];
         while let Some(id) = nodes.pop() {
             match &self.world.nodes[id] {
                 Node::Leaf(leaf) => {
                     if leaf.cluster.is_some() {
-                        self.patch_links += 1;
-                        if self.patch_links > 1 << 23 {
-                            return Err("too many patch lighting leaf references".into());
+                        self.facet_links += 1;
+                        if self.facet_links > 1 << 23 {
+                            return Err("too many lighting facet leaf references".into());
                         }
                         self.leaf_facets[id].push(facet);
                     }

@@ -531,7 +531,7 @@ fn write(
     Ok(out)
 }
 
-/// Bake planar faces and quadratic patches using only the BSP and SObjects.
+/// Bake planar faces, meshes and quadratic patches using only the BSP and SObjects.
 pub fn relight(bytes: &[u8], extra_wide: bool, no_trace: bool) -> Result<Vec<u8>, String> {
     relight_with_textures(bytes, extra_wide, no_trace, None)
 }
@@ -645,6 +645,7 @@ pub fn relight_with_options(
         ("STexInfo", texture.clone()),
         ("SSurfaces", surface),
         ("SVertexes", vertex),
+        ("SIndexes", index),
     ];
     if options.no_grid
         && let Some(data) = file
@@ -661,6 +662,7 @@ pub fn relight_with_options(
         &materials,
         format,
     )?;
+    entries.retain(|(name, _)| *name != "SIndexes");
     if entries[1].1 != texture {
         let mut disk = lump(&file, "STexInfo", 32768 * TEX_SIZE)?;
         format.copy_baked_values(&mut disk, &entries[1].1);
