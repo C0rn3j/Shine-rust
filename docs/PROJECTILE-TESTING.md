@@ -69,6 +69,20 @@ example, at 20 Hz the first grenade fell from Z=100 to 98 in one step;
 the original reached 99. The horizontal rocket stopped at X=103 in native
 and X=123.9875 in the original.
 
+After correction, all 84 standard comparisons and 56 additional comparisons
+at 72, 125, 144 and 165 Hz passed. Across 13,455 samples the maximum position
+error was below 0.00044 units and the maximum velocity error was below
+0.00052 units/s. The additional rates require a live capture:
+
+```sh
+python3 scripts/compare-projectiles.py --rates 72,125,144,165 \
+    --out /tmp/physics-extra
+```
+
+An initial Wine process reported a stack overflow during a concurrent run.
+Serial reruns completed, including the repeatability check. If a capture
+fails, inspect `og-HZ.log` and any `og-HZ.partial.csv` in the output directory.
+
 - `ClientEvaluateTrajectory` (0x1000d8b0) evaluates a ballistic arc from its
   launch or last bounce. `EntityMoveTrajectoryWithCollision` (0x1004bb30)
   reflects velocity evaluated at the fractional hit time, then starts the
