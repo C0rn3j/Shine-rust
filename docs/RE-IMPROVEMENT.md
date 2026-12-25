@@ -20,21 +20,21 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,845 | 1,834 |
-| Structs (`/ghidra-mcp/` vtable structs) | 324 (36) | 266 (16) |
+| Structs (`/ghidra-mcp/` vtable structs) | 337 (36) | 266 (16) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,297 | 668 |
+| RE priority `review` | 2,266 | 668 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
-| Locked `unknown`-CC functions (real / import thunks) | 3 / 28 | **0** |
+| Locked `unknown`-CC functions (real / import thunks) | **0** / 28 | **0** |
 | `structure-access` | 104 | 47 |
 | `placeholder-field` | **0** | **0** |
 | `pointer-stride` | **0** | **0** |
-| `untyped-this` | 731 | 68 |
+| `untyped-this` | 684 | 68 |
 | `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
-| `generic-parameter` | 1,354 | 657 |
+| `generic-parameter` | 1,243 | 657 |
 | Unnamed `FUN_*` / `thunk_FUN_*` | **0** | **0** |
 | `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
@@ -43,6 +43,9 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 
 > All `validate` checks outside `generic-parameter`, `untyped-this`, and MSVC
 > EH `Catch@`/`Unwind@` `undefined-return` stubs are now **0 / 0** in both DLLs.
+> Both DLLs also have **0** `FUN_*`/`thunk_FUN_*` unnamed functions, **0** real
+> `unknown`-CC functions, **0** `placeholder-field` findings, and **0**
+> `pointer-stride` findings.
 
 ## Current Completed State
 
@@ -230,11 +233,19 @@ Do not spend turns trying to "fix" these:
   filled/renamed every remaining `placeholder-field` across AI, navigation,
   client, gameplay, UI, and network structs in place with exact sizes verified
   and `0` `structure-access` regressions.
-- [ ] Create inheritance-embedded structs under `/ghidra-mcp/` for remaining
-  instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
-  `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and
-  vtable `+0x10` sizes from `progress/ShineEng-classes.csv`, reducing the
-  `CIdealObject` (85) and `CEntity` (242) `structure-access` hotspots.
+- [x] Added 13 inheritance-embedded derived class structs under `/ghidra-mcp/`
+  in `ShineEng.dll` using verified vtable `+0x10` sizes (`CSAmmoItemObject`,
+  `CSArmorItemObject`, `CSHealthItemObject`, `CSWeaponItemObject`,
+  `CSPowerupItemObject` `0x504`, `CSAnyThingObject`/`CSTorchObject` `0x4ec`,
+  `CSBoxObject` `0x4f8`, `CSMGMTrainObject`/`CSMGMWallObject` `0x7a0`,
+  `CSAirCarLandingObject` `0x514`, `CSBoxStackObject` `0x4a4`,
+  `CSTargetSpeakerObject` `0x4a8`), cleared the final 3 real `unknown`-CC
+  functions (`100fa550`, `10133b00`, `101396b0`), and typed 48 verified
+  in-bounds `ShineEng` `untyped-this` methods (`731` → `684` net).
+- [ ] Remaining `ShineClassHierarchyNode` derived structs without dedicated
+  `/ghidra-mcp/` types (current `structure-access` floor is `104` in
+  `ShineEng` and `47` in `RendOGL`, dominated by the documented valid
+  array-cursor/union/base-embedding cases above).
 - [ ] Create or refine derived `OGLModelBase` structs in `RendOGL.dll` (9
   remaining `structure-access` sites) and remaining standalone vtable structs
   (`OGLImage`, `OGLPixelShader`, `OGLVertexProgram`, input/DirectSound buffers).
@@ -254,8 +265,8 @@ Do not spend turns trying to "fix" these:
 - [x] Clear all non-EH `undefined-return` functions (**0** `ShineEng`, **0**
   `RendOGL`; remaining `1,130` `ShineEng` and `593` `RendOGL` findings are all
   MSVC EH `Catch@`/`Unwind@` stubs).
-- [ ] Clear remaining `untyped-this` (`731` `ShineEng`, `140` `RendOGL`) and
-  `generic-parameter` (`1,354` `ShineEng`, `657` `RendOGL`) findings in batches.
+- [ ] Clear remaining `untyped-this` (`684` `ShineEng`, `68` `RendOGL`) and
+  `generic-parameter` (`1,243` `ShineEng`, `657` `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
 - [x] Clear all `pointer-cvar` (**0** / **0**), `global-prefix` (**0** / **0**),

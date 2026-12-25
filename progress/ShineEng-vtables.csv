@@ -865,7 +865,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157c68,g_sCSBoxObjectVtable,68,10157cac,157cac,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 10157c68,g_sCSBoxObjectVtable,72,10157cb0,157cb0,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10157c68,g_sCSBoxObjectVtable,76,10157cb4,157cb4,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-10157c68,g_sCSBoxObjectVtable,80,10157cb8,157cb8,10060380,CSBoxObjectScalarDeletingDestructor,"void * __thiscall CSBoxObjectScalarDeletingDestructor(void * this, byte param_1)",False
+10157c68,g_sCSBoxObjectVtable,80,10157cb8,157cb8,10060380,CSBoxObject::CSBoxObjectScalarDeletingDestructor,"void * __thiscall CSBoxObjectScalarDeletingDestructor(CSBoxObject * this, byte param_1)",False
 10157c68,g_sCSBoxObjectVtable,84,10157cbc,157cbc,10060350,GetEntityHierarchyNode103405e0,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode103405e0(void),False
 10157c68,g_sCSBoxObjectVtable,88,10157cc0,157cc0,10060360,CEntity::PrintEntityHierarchyTree10060360,"void __thiscall PrintEntityHierarchyTree10060360(CEntity * this, _iobuf * file)",False
 10157c68,g_sCSBoxObjectVtable,92,10157cc4,157cc4,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -1034,7 +1034,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157f50,g_sCSAmmoItemObjectVtable,168,10157ff8,157ff8,10064650,GetItemRespawnDelay,"float __thiscall GetItemRespawnDelay(void * this, float param_1)",False
 10157f50,g_sCSAmmoItemObjectVtable,172,10157ffc,157ffc,10064300,CSMedicalPackObject::ItemRespawnThink,void __thiscall ItemRespawnThink(CSMedicalPackObject * this),False
 10157f50,g_sCSAmmoItemObjectVtable,176,10158000,158000,100642b0,CSMedicalPackObject::ItemHideAndScheduleRespawn,"void __thiscall ItemHideAndScheduleRespawn(CSMedicalPackObject * this, uint param_1)",False
-10157f50,g_sCSAmmoItemObjectVtable,180,10158004,158004,10063830,ItemTryPickupAndNotify,"bool __thiscall ItemTryPickupAndNotify(void * this, int param_1)",False
+10157f50,g_sCSAmmoItemObjectVtable,180,10158004,158004,10063830,CSAmmoItemObject::ItemTryPickupAndNotify,"bool __thiscall ItemTryPickupAndNotify(CSAmmoItemObject * this, int param_1)",False
 10158008,g_sCSArmorItemObjectVtable,0,10158008,158008,10062ad0,PrintItemCountObjectFieldDescriptors,"void __thiscall PrintItemCountObjectFieldDescriptors(void * this, FILE * file)",False
 10158008,g_sCSArmorItemObjectVtable,4,1015800c,15800c,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 10158008,g_sCSArmorItemObjectVtable,8,10158010,158010,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -1101,7 +1101,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101580c0,g_sCSBaseItemObjectVtable,68,10158104,158104,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 101580c0,g_sCSBaseItemObjectVtable,72,10158108,158108,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101580c0,g_sCSBaseItemObjectVtable,76,1015810c,15810c,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-101580c0,g_sCSBaseItemObjectVtable,80,10158110,158110,10064250,CSBaseItemObjectScalarDeletingDestructor,"void * __thiscall CSBaseItemObjectScalarDeletingDestructor(void * this, byte param_1)",False
+101580c0,g_sCSBaseItemObjectVtable,80,10158110,158110,10064250,CSBaseItemObject::CSBaseItemObjectScalarDeletingDestructor,"void * __thiscall CSBaseItemObjectScalarDeletingDestructor(CSBaseItemObject * this, byte param_1)",False
 101580c0,g_sCSBaseItemObjectVtable,84,10158114,158114,10064220,GetEntityHierarchyNode10340940,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340940(void),False
 101580c0,g_sCSBaseItemObjectVtable,88,10158118,158118,10064230,CEntity::PrintEntityHierarchyTree10064230,"void __thiscall PrintEntityHierarchyTree10064230(CEntity * this, _iobuf * file)",False
 101580c0,g_sCSBaseItemObjectVtable,92,1015811c,15811c,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -1414,7 +1414,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101585fc,g_sCSMovedObjectVtable,148,10158690,158690,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 101585fc,g_sCSMovedObjectVtable,152,10158694,158694,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 101585fc,g_sCSMovedObjectVtable,156,10158698,158698,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
-1015869c,g_sCSAirCarLandingObjectVtable,0,1015869c,15869c,100690d0,PrintMangleAndTargetObjectDescriptors,"void __thiscall PrintMangleAndTargetObjectDescriptors(void * this, FILE * file)",False
+1015869c,g_sCSAirCarLandingObjectVtable,0,1015869c,15869c,100690d0,CSAirCarLandingObject::PrintMangleAndTargetObjectDescriptors,"void __thiscall PrintMangleAndTargetObjectDescriptors(CSAirCarLandingObject * this, FILE * file)",False
 1015869c,g_sCSAirCarLandingObjectVtable,4,101586a0,1586a0,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015869c,g_sCSAirCarLandingObjectVtable,8,101586a4,1586a4,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015869c,g_sCSAirCarLandingObjectVtable,12,101586a8,1586a8,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
@@ -1428,13 +1428,13 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015869c,g_sCSAirCarLandingObjectVtable,44,101586c8,1586c8,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015869c,g_sCSAirCarLandingObjectVtable,48,101586cc,1586cc,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015869c,g_sCSAirCarLandingObjectVtable,52,101586d0,1586d0,1005c610,CEntity::ServerObjectWriteBaseFields,"void __thiscall ServerObjectWriteBaseFields(CEntity * this, void * file)",False
-1015869c,g_sCSAirCarLandingObjectVtable,56,101586d4,1586d4,10069050,ParseAirCarPathCornerKeyValue,"int __thiscall ParseAirCarPathCornerKeyValue(void * this, char * key, char * value)",False
+1015869c,g_sCSAirCarLandingObjectVtable,56,101586d4,1586d4,10069050,CSAirCarLandingObject::ParseAirCarPathCornerKeyValue,"int __thiscall ParseAirCarPathCornerKeyValue(CSAirCarLandingObject * this, char * key, char * value)",False
 1015869c,g_sCSAirCarLandingObjectVtable,60,101586d8,1586d8,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
 1015869c,g_sCSAirCarLandingObjectVtable,64,101586dc,1586dc,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015869c,g_sCSAirCarLandingObjectVtable,68,101586e0,1586e0,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 1015869c,g_sCSAirCarLandingObjectVtable,72,101586e4,1586e4,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015869c,g_sCSAirCarLandingObjectVtable,76,101586e8,1586e8,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015869c,g_sCSAirCarLandingObjectVtable,80,101586ec,1586ec,10069120,DeletingDestructCSAirCarLandingObject,"void * __thiscall DeletingDestructCSAirCarLandingObject(void * this, uint flags)",False
+1015869c,g_sCSAirCarLandingObjectVtable,80,101586ec,1586ec,10069120,CSAirCarLandingObject::DeletingDestructCSAirCarLandingObject,"void * __thiscall DeletingDestructCSAirCarLandingObject(CSAirCarLandingObject * this, uint flags)",False
 1015869c,g_sCSAirCarLandingObjectVtable,84,101586f0,1586f0,10069020,GetEntityHierarchyNode10340ed8,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340ed8(void),False
 1015869c,g_sCSAirCarLandingObjectVtable,88,101586f4,1586f4,10069030,PrintEntityHierarchyTree10069030,void __stdcall PrintEntityHierarchyTree10069030(_iobuf * file),False
 1015869c,g_sCSAirCarLandingObjectVtable,92,101586f8,1586f8,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -1443,10 +1443,10 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015869c,g_sCSAirCarLandingObjectVtable,104,10158704,158704,1005bdc0,InvokeEntityCallbackAtE0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)",False
 1015869c,g_sCSAirCarLandingObjectVtable,108,10158708,158708,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
 1015869c,g_sCSAirCarLandingObjectVtable,112,1015870c,15870c,1005c6f0,CEntity::ServerObjectResolveSavedBaseObjectReferences,void __thiscall ServerObjectResolveSavedBaseObjectReferences(CEntity * this),False
-1015869c,g_sCSAirCarLandingObjectVtable,116,10158710,158710,100691a0,LinkEntityToRandomTargetBacklink,void __thiscall LinkEntityToRandomTargetBacklink(void * this),False
+1015869c,g_sCSAirCarLandingObjectVtable,116,10158710,158710,100691a0,CSAirCarLandingObject::LinkEntityToRandomTargetBacklink,void __thiscall LinkEntityToRandomTargetBacklink(CSAirCarLandingObject * this),False
 1015869c,g_sCSAirCarLandingObjectVtable,120,10158714,158714,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 1015869c,g_sCSAirCarLandingObjectVtable,124,10158718,158718,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-1015869c,g_sCSAirCarLandingObjectVtable,128,1015871c,15871c,10069150,InitializeAirCarTriggerOnSpawn,void __thiscall InitializeAirCarTriggerOnSpawn(void * this),False
+1015869c,g_sCSAirCarLandingObjectVtable,128,1015871c,15871c,10069150,CSAirCarLandingObject::InitializeAirCarTriggerOnSpawn,void __thiscall InitializeAirCarTriggerOnSpawn(CSAirCarLandingObject * this),False
 1015869c,g_sCSAirCarLandingObjectVtable,132,10158720,158720,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
 1015869c,g_sCSAirCarLandingObjectVtable,136,10158724,158724,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 1015869c,g_sCSAirCarLandingObjectVtable,140,10158728,158728,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -1531,7 +1531,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101587d4,g_sCSAirCarBirthObjectVtable,144,10158864,158864,10067380,ReturnZeroEntitySlot10067380,int __stdcall ReturnZeroEntitySlot10067380(int a1),False
 101587d4,g_sCSAirCarBirthObjectVtable,148,10158868,158868,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 101587d4,g_sCSAirCarBirthObjectVtable,152,1015886c,15886c,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
-10158870,g_sCSBoxStackObjectVtable,0,10158870,158870,10069d70,PrintEntityFieldsAndRadiusDescriptors,"void __thiscall PrintEntityFieldsAndRadiusDescriptors(void * this, FILE * file)",False
+10158870,g_sCSBoxStackObjectVtable,0,10158870,158870,10069d70,CSBoxStackObject::PrintEntityFieldsAndRadiusDescriptors,"void __thiscall PrintEntityFieldsAndRadiusDescriptors(CSBoxStackObject * this, FILE * file)",False
 10158870,g_sCSBoxStackObjectVtable,4,10158874,158874,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 10158870,g_sCSBoxStackObjectVtable,8,10158878,158878,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 10158870,g_sCSBoxStackObjectVtable,12,1015887c,15887c,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
@@ -1545,13 +1545,13 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158870,g_sCSBoxStackObjectVtable,44,1015889c,15889c,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 10158870,g_sCSBoxStackObjectVtable,48,101588a0,1588a0,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 10158870,g_sCSBoxStackObjectVtable,52,101588a4,1588a4,1005c610,CEntity::ServerObjectWriteBaseFields,"void __thiscall ServerObjectWriteBaseFields(CEntity * this, void * file)",False
-10158870,g_sCSBoxStackObjectVtable,56,101588a8,1588a8,10069d10,ParseTriggerRadiusKeyValue,"int __thiscall ParseTriggerRadiusKeyValue(void * this, char * key, char * value)",False
+10158870,g_sCSBoxStackObjectVtable,56,101588a8,1588a8,10069d10,CSBoxStackObject::ParseTriggerRadiusKeyValue,"int __thiscall ParseTriggerRadiusKeyValue(CSBoxStackObject * this, char * key, char * value)",False
 10158870,g_sCSBoxStackObjectVtable,60,101588ac,1588ac,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
 10158870,g_sCSBoxStackObjectVtable,64,101588b0,1588b0,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 10158870,g_sCSBoxStackObjectVtable,68,101588b4,1588b4,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 10158870,g_sCSBoxStackObjectVtable,72,101588b8,1588b8,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158870,g_sCSBoxStackObjectVtable,76,101588bc,1588bc,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-10158870,g_sCSBoxStackObjectVtable,80,101588c0,1588c0,10069db0,CSBoxStackObjectScalarDeletingDestructor,"void * __thiscall CSBoxStackObjectScalarDeletingDestructor(void * this, byte param_1)",False
+10158870,g_sCSBoxStackObjectVtable,80,101588c0,1588c0,10069db0,CSBoxStackObject::CSBoxStackObjectScalarDeletingDestructor,"void * __thiscall CSBoxStackObjectScalarDeletingDestructor(CSBoxStackObject * this, byte param_1)",False
 10158870,g_sCSBoxStackObjectVtable,84,101588c4,1588c4,10069ce0,GetEntityHierarchyNode10340fe0,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340fe0(void),False
 10158870,g_sCSBoxStackObjectVtable,88,101588c8,1588c8,10069cf0,PrintEntityHierarchyTree10069cf0,void __stdcall PrintEntityHierarchyTree10069cf0(_iobuf * file),False
 10158870,g_sCSBoxStackObjectVtable,92,101588cc,1588cc,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -1908,7 +1908,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158e04,g_sCSTriggerPushObjectVtable,68,10158e48,158e48,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 10158e04,g_sCSTriggerPushObjectVtable,72,10158e4c,158e4c,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158e04,g_sCSTriggerPushObjectVtable,76,10158e50,158e50,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-10158e04,g_sCSTriggerPushObjectVtable,80,10158e54,158e54,1006c120,CSTriggerPushObjectScalarDeletingDestructor,"void * __thiscall CSTriggerPushObjectScalarDeletingDestructor(void * this, byte flags)",False
+10158e04,g_sCSTriggerPushObjectVtable,80,10158e54,158e54,1006c120,CSTriggerPushObject::CSTriggerPushObjectScalarDeletingDestructor,"void * __thiscall CSTriggerPushObjectScalarDeletingDestructor(CSTriggerPushObject * this, byte flags)",False
 10158e04,g_sCSTriggerPushObjectVtable,84,10158e58,158e58,1006c040,GetEntityHierarchyNode10341388,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10341388(void),False
 10158e04,g_sCSTriggerPushObjectVtable,88,10158e5c,158e5c,1006c050,PrintEntityHierarchyTree1006c050,void __stdcall PrintEntityHierarchyTree1006c050(_iobuf * file),False
 10158e04,g_sCSTriggerPushObjectVtable,92,10158e60,158e60,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -2180,7 +2180,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015924c,g_sCSMGMPlatObjectVtable,68,10159290,159290,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 1015924c,g_sCSMGMPlatObjectVtable,72,10159294,159294,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015924c,g_sCSMGMPlatObjectVtable,76,10159298,159298,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015924c,g_sCSMGMPlatObjectVtable,80,1015929c,15929c,10070e50,CSMGMPlatObjectScalarDeletingDestructor,"void * __thiscall CSMGMPlatObjectScalarDeletingDestructor(void * this, byte flags)",False
+1015924c,g_sCSMGMPlatObjectVtable,80,1015929c,15929c,10070e50,CSMGMPlatObject::CSMGMPlatObjectScalarDeletingDestructor,"void * __thiscall CSMGMPlatObjectScalarDeletingDestructor(CSMGMPlatObject * this, byte flags)",False
 1015924c,g_sCSMGMPlatObjectVtable,84,101592a0,1592a0,10070d80,GetEntityHierarchyNode10341630,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10341630(void),False
 1015924c,g_sCSMGMPlatObjectVtable,88,101592a4,1592a4,10070d90,PrintEntityHierarchyTree10070d90,void __stdcall PrintEntityHierarchyTree10070d90(_iobuf * file),False
 1015924c,g_sCSMGMPlatObjectVtable,92,101592a8,1592a8,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -2343,19 +2343,19 @@ table,name,offset,va,rva,target,function,signature,thunk
 101594d8,g_sCSMGMTrainObjectVtable,68,1015951c,15951c,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 101594d8,g_sCSMGMTrainObjectVtable,72,10159520,159520,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101594d8,g_sCSMGMTrainObjectVtable,76,10159524,159524,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-101594d8,g_sCSMGMTrainObjectVtable,80,10159528,159528,100723a0,CSMGMTrainObjectScalarDeletingDestructor,"void * __thiscall CSMGMTrainObjectScalarDeletingDestructor(void * this, byte flags)",False
+101594d8,g_sCSMGMTrainObjectVtable,80,10159528,159528,100723a0,CSMGMTrainObject::CSMGMTrainObjectScalarDeletingDestructor,"void * __thiscall CSMGMTrainObjectScalarDeletingDestructor(CSMGMTrainObject * this, byte flags)",False
 101594d8,g_sCSMGMTrainObjectVtable,84,1015952c,15952c,10072370,GetEntityHierarchyNode10341768,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10341768(void),False
 101594d8,g_sCSMGMTrainObjectVtable,88,10159530,159530,10072380,PrintEntityHierarchyTree10072380,void __stdcall PrintEntityHierarchyTree10072380(_iobuf * file),False
 101594d8,g_sCSMGMTrainObjectVtable,92,10159534,159534,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
 101594d8,g_sCSMGMTrainObjectVtable,96,10159538,159538,1005c520,ReturnZeroEntitySlot1005c520,"int __stdcall ReturnZeroEntitySlot1005c520(int a1, int a2, int a3, int a4, int a5, int a6)",False
 101594d8,g_sCSMGMTrainObjectVtable,100,1015953c,15953c,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
-101594d8,g_sCSMGMTrainObjectVtable,104,10159540,159540,10072970,HandleTrainBlockedDamage,"void __thiscall HandleTrainBlockedDamage(void * this, CEntity * other)",False
+101594d8,g_sCSMGMTrainObjectVtable,104,10159540,159540,10072970,CSMGMTrainObject::HandleTrainBlockedDamage,"void __thiscall HandleTrainBlockedDamage(CSMGMTrainObject * this, CEntity * other)",False
 101594d8,g_sCSMGMTrainObjectVtable,108,10159544,159544,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
 101594d8,g_sCSMGMTrainObjectVtable,112,10159548,159548,10072da0,ResolveMovedGeomModelReferences,void __thiscall ResolveMovedGeomModelReferences(void * this),False
 101594d8,g_sCSMGMTrainObjectVtable,116,1015954c,15954c,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
-101594d8,g_sCSMGMTrainObjectVtable,120,10159550,159550,10072550,TriggerTrainMovementToCorner,"void __thiscall TriggerTrainMovementToCorner(void * this, CEntity * other, CEntity * activator)",False
+101594d8,g_sCSMGMTrainObjectVtable,120,10159550,159550,10072550,CSMGMTrainObject::TriggerTrainMovementToCorner,"void __thiscall TriggerTrainMovementToCorner(CSMGMTrainObject * this, CEntity * other, CEntity * activator)",False
 101594d8,g_sCSMGMTrainObjectVtable,124,10159554,159554,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-101594d8,g_sCSMGMTrainObjectVtable,128,10159558,159558,100723d0,InitializeTrainEntityOnSpawn,void __thiscall InitializeTrainEntityOnSpawn(void * this),False
+101594d8,g_sCSMGMTrainObjectVtable,128,10159558,159558,100723d0,CSMGMTrainObject::InitializeTrainEntityOnSpawn,void __thiscall InitializeTrainEntityOnSpawn(CSMGMTrainObject * this),False
 101594d8,g_sCSMGMTrainObjectVtable,132,1015955c,15955c,10072a20,UpdateTrainLifecycleState,void __fastcall UpdateTrainLifecycleState(CEntity * entity),False
 101594d8,g_sCSMGMTrainObjectVtable,136,10159560,159560,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 101594d8,g_sCSMGMTrainObjectVtable,140,10159564,159564,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -2397,7 +2397,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101595b0,g_sCSMGMWallObjectVtable,68,101595f4,1595f4,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 101595b0,g_sCSMGMWallObjectVtable,72,101595f8,1595f8,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101595b0,g_sCSMGMWallObjectVtable,76,101595fc,1595fc,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-101595b0,g_sCSMGMWallObjectVtable,80,10159600,159600,10072cc0,CSMGMWallObjectScalarDeletingDestructor,"void * __thiscall CSMGMWallObjectScalarDeletingDestructor(void * this, byte flags)",False
+101595b0,g_sCSMGMWallObjectVtable,80,10159600,159600,10072cc0,CSMGMWallObject::CSMGMWallObjectScalarDeletingDestructor,"void * __thiscall CSMGMWallObjectScalarDeletingDestructor(CSMGMWallObject * this, byte flags)",False
 101595b0,g_sCSMGMWallObjectVtable,84,10159604,159604,10072c90,GetEntityHierarchyNode103417c0,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode103417c0(void),False
 101595b0,g_sCSMGMWallObjectVtable,88,10159608,159608,10072ca0,PrintEntityHierarchyTree10072ca0,void __stdcall PrintEntityHierarchyTree10072ca0(_iobuf * file),False
 101595b0,g_sCSMGMWallObjectVtable,92,1015960c,15960c,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -2409,7 +2409,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101595b0,g_sCSMGMWallObjectVtable,116,10159624,159624,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
 101595b0,g_sCSMGMWallObjectVtable,120,10159628,159628,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 101595b0,g_sCSMGMWallObjectVtable,124,1015962c,15962c,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-101595b0,g_sCSMGMWallObjectVtable,128,10159630,159630,10072cf0,InitializeMovedGeomModelOnSpawn,void __thiscall InitializeMovedGeomModelOnSpawn(void * this),False
+101595b0,g_sCSMGMWallObjectVtable,128,10159630,159630,10072cf0,CSMGMWallObject::InitializeMovedGeomModelOnSpawn,void __thiscall InitializeMovedGeomModelOnSpawn(CSMGMWallObject * this),False
 101595b0,g_sCSMGMWallObjectVtable,132,10159634,159634,10074240,UpdateMovedGeomModelLifecycleState,void __fastcall UpdateMovedGeomModelLifecycleState(CSMovedGeomModelObject * this),False
 101595b0,g_sCSMGMWallObjectVtable,136,10159638,159638,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 101595b0,g_sCSMGMWallObjectVtable,140,1015963c,15963c,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -3167,7 +3167,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ba18,g_sCSTorchObjectVtable,68,1015ba5c,15ba5c,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 1015ba18,g_sCSTorchObjectVtable,72,1015ba60,15ba60,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015ba18,g_sCSTorchObjectVtable,76,1015ba64,15ba64,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015ba18,g_sCSTorchObjectVtable,80,1015ba68,15ba68,10110f20,DeletingDestructDecorTorch,"void * __thiscall DeletingDestructDecorTorch(void * this, uint flags)",False
+1015ba18,g_sCSTorchObjectVtable,80,1015ba68,15ba68,10110f20,CSTorchObject::DeletingDestructDecorTorch,"void * __thiscall DeletingDestructDecorTorch(CSTorchObject * this, uint flags)",False
 1015ba18,g_sCSTorchObjectVtable,84,1015ba6c,15ba6c,10110ef0,GetEntityHierarchyNode10348960,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10348960(void),False
 1015ba18,g_sCSTorchObjectVtable,88,1015ba70,15ba70,10110f00,CEntity::PrintEntityHierarchyTree10110f00,"void __thiscall PrintEntityHierarchyTree10110f00(CEntity * this, _iobuf * file)",False
 1015ba18,g_sCSTorchObjectVtable,92,1015ba74,15ba74,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -3179,7 +3179,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ba18,g_sCSTorchObjectVtable,116,1015ba8c,15ba8c,1005b6a0,ResolveEntityTargetAndSetMatchingBacklink,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this),False
 1015ba18,g_sCSTorchObjectVtable,120,1015ba90,15ba90,1005b680,CEntity_UseThunk,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)",False
 1015ba18,g_sCSTorchObjectVtable,124,1015ba94,15ba94,1005b650,InvokeEntityCallbackAtD4,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)",False
-1015ba18,g_sCSTorchObjectVtable,128,1015ba98,15ba98,10110f50,SpawnDecorTorch,void __thiscall SpawnDecorTorch(void * this),False
+1015ba18,g_sCSTorchObjectVtable,128,1015ba98,15ba98,10110f50,CSTorchObject::SpawnDecorTorch,void __thiscall SpawnDecorTorch(CSTorchObject * this),False
 1015ba18,g_sCSTorchObjectVtable,132,1015ba9c,15ba9c,1005b630,InvokeEntityCallbackAtDc,void __fastcall InvokeEntityCallbackAtDc(CEntity * entity),False
 1015ba18,g_sCSTorchObjectVtable,136,1015baa0,15baa0,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
 1015ba18,g_sCSTorchObjectVtable,140,1015baa4,15baa4,1005b3a0,CEntity::EntityRunMovementByType,void __thiscall EntityRunMovementByType(CEntity * this),False
@@ -3521,7 +3521,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ca3c,g_sCSLightObjectVtable,144,1015cacc,15cacc,10067380,ReturnZeroEntitySlot10067380,int __stdcall ReturnZeroEntitySlot10067380(int a1),False
 1015ca3c,g_sCSLightObjectVtable,148,1015cad0,15cad0,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 1015ca3c,g_sCSLightObjectVtable,152,1015cad4,15cad4,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
-1015cad8,g_sCSTargetSpeakerObjectVtable,0,1015cad8,15cad8,1014b3f0,PrintVolumeAndRadiusObjectDescriptors,"void __thiscall PrintVolumeAndRadiusObjectDescriptors(void * this, FILE * file)",False
+1015cad8,g_sCSTargetSpeakerObjectVtable,0,1015cad8,15cad8,1014b3f0,CSTargetSpeakerObject::PrintVolumeAndRadiusObjectDescriptors,"void __thiscall PrintVolumeAndRadiusObjectDescriptors(CSTargetSpeakerObject * this, FILE * file)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,4,1015cadc,15cadc,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015cad8,g_sCSTargetSpeakerObjectVtable,8,1015cae0,15cae0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,12,1015cae4,15cae4,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
@@ -3535,13 +3535,13 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cad8,g_sCSTargetSpeakerObjectVtable,44,1015cb04,15cb04,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015cad8,g_sCSTargetSpeakerObjectVtable,48,1015cb08,15cb08,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015cad8,g_sCSTargetSpeakerObjectVtable,52,1015cb0c,15cb0c,1005c610,CEntity::ServerObjectWriteBaseFields,"void __thiscall ServerObjectWriteBaseFields(CEntity * this, void * file)",False
-1015cad8,g_sCSTargetSpeakerObjectVtable,56,1015cb10,15cb10,1014b390,SoundEmitterParseVolumeAndRadiusFields,"int __thiscall SoundEmitterParseVolumeAndRadiusFields(void * this, uint pKey, uint pValue)",False
+1015cad8,g_sCSTargetSpeakerObjectVtable,56,1015cb10,15cb10,1014b390,CSTargetSpeakerObject::SoundEmitterParseVolumeAndRadiusFields,"int __thiscall SoundEmitterParseVolumeAndRadiusFields(CSTargetSpeakerObject * this, uint pKey, uint pValue)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,60,1015cb14,15cb14,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,64,1015cb18,15cb18,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,68,1015cb1c,15cb1c,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,72,1015cb20,15cb20,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,76,1015cb24,15cb24,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015cad8,g_sCSTargetSpeakerObjectVtable,80,1015cb28,15cb28,1014b430,SoundEmitterScalarDeletingDestructor,"void * __thiscall SoundEmitterScalarDeletingDestructor(void * this, byte param_1)",False
+1015cad8,g_sCSTargetSpeakerObjectVtable,80,1015cb28,15cb28,1014b430,CSTargetSpeakerObject::SoundEmitterScalarDeletingDestructor,"void * __thiscall SoundEmitterScalarDeletingDestructor(CSTargetSpeakerObject * this, byte param_1)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,84,1015cb2c,15cb2c,1014b360,GetVolumeEntityNode104ace00,ShineClassHierarchyNode * __cdecl GetVolumeEntityNode104ace00(void),False
 1015cad8,g_sCSTargetSpeakerObjectVtable,88,1015cb30,15cb30,1014b370,CSSoundEmitter::PrintVolumeEntityHierarchyTree1014b370,"void __thiscall PrintVolumeEntityHierarchyTree1014b370(CSSoundEmitter * this, _iobuf * file)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,92,1015cb34,15cb34,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -3574,13 +3574,13 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cb80,g_sCSTriggerGravityObjectVtable,44,1015cbac,15cbac,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015cb80,g_sCSTriggerGravityObjectVtable,48,1015cbb0,15cbb0,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015cb80,g_sCSTriggerGravityObjectVtable,52,1015cbb4,15cbb4,1014b8e0,CSTriggerGravityObject::WriteMovedGeomGravityField,"void __thiscall WriteMovedGeomGravityField(CSTriggerGravityObject * this, void * archive)",False
-1015cb80,g_sCSTriggerGravityObjectVtable,56,1015cbb8,15cbb8,1014ba30,GravityTriggerParseFields,"int __thiscall GravityTriggerParseFields(void * this, uint pKey, uint pValue)",False
+1015cb80,g_sCSTriggerGravityObjectVtable,56,1015cbb8,15cbb8,1014ba30,CSTriggerGravityObject::GravityTriggerParseFields,"int __thiscall GravityTriggerParseFields(CSTriggerGravityObject * this, uint pKey, uint pValue)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,60,1015cbbc,15cbbc,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,64,1015cbc0,15cbc0,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,68,1015cbc4,15cbc4,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,72,1015cbc8,15cbc8,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,76,1015cbcc,15cbcc,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-1015cb80,g_sCSTriggerGravityObjectVtable,80,1015cbd0,15cbd0,1014bae0,GravityTriggerScalarDeletingDestructor,"void * __thiscall GravityTriggerScalarDeletingDestructor(void * this, byte flags)",False
+1015cb80,g_sCSTriggerGravityObjectVtable,80,1015cbd0,15cbd0,1014bae0,CSTriggerGravityObject::GravityTriggerScalarDeletingDestructor,"void * __thiscall GravityTriggerScalarDeletingDestructor(CSTriggerGravityObject * this, byte flags)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,84,1015cbd4,15cbd4,1014ba00,GetGravityEntityNode104ace58,ShineClassHierarchyNode * __cdecl GetGravityEntityNode104ace58(void),False
 1015cb80,g_sCSTriggerGravityObjectVtable,88,1015cbd8,15cbd8,1014ba10,CEntity::PrintGravityEntityHierarchyTree1014ba10,"void __thiscall PrintGravityEntityHierarchyTree1014ba10(CEntity * this, _iobuf * file)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,92,1015cbdc,15cbdc,1005c630,InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)",False
@@ -3590,8 +3590,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cb80,g_sCSTriggerGravityObjectVtable,108,1015cbec,15cbec,1005bd90,InvokeEntityCallbackAtE8,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,112,1015cbf0,15cbf0,1014b950,CSTriggerGravityObject::GravityTriggerResolveSavedReferences,void __thiscall GravityTriggerResolveSavedReferences(CSTriggerGravityObject * this),False
 1015cb80,g_sCSTriggerGravityObjectVtable,116,1015cbf4,15cbf4,10074440,ResolveMovedGeomModelTargets,void __thiscall ResolveMovedGeomModelTargets(void * this),False
-1015cb80,g_sCSTriggerGravityObjectVtable,120,1015cbf8,15cbf8,1014bbd0,GravityTriggerToggle,"void __thiscall GravityTriggerToggle(void * this, int param_1, int param_2)",False
-1015cb80,g_sCSTriggerGravityObjectVtable,124,1015cbfc,15cbfc,1014bb70,GravityTriggerTouch,"void __thiscall GravityTriggerTouch(void * this, int param_1, int param_2, int param_3)",False
+1015cb80,g_sCSTriggerGravityObjectVtable,120,1015cbf8,15cbf8,1014bbd0,CSTriggerGravityObject::GravityTriggerToggle,"void __thiscall GravityTriggerToggle(CSTriggerGravityObject * this, int param_1, int param_2)",False
+1015cb80,g_sCSTriggerGravityObjectVtable,124,1015cbfc,15cbfc,1014bb70,CSTriggerGravityObject::GravityTriggerTouch,"void __thiscall GravityTriggerTouch(CSTriggerGravityObject * this, int param_1, int param_2, int param_3)",False
 1015cb80,g_sCSTriggerGravityObjectVtable,128,1015cc00,15cc00,1014bb10,GravityTriggerInitializeModelAndDefault,void __fastcall GravityTriggerInitializeModelAndDefault(CSTriggerGravityObject * param_1),False
 1015cb80,g_sCSTriggerGravityObjectVtable,132,1015cc04,15cc04,1006bc70,CSTriggerObject::TriggerDispatchThinkState,void __thiscall TriggerDispatchThinkState(CSTriggerObject * this),False
 1015cb80,g_sCSTriggerGravityObjectVtable,136,1015cc08,15cc08,1005b620,UnlinkEntityFromServerWorld,void __fastcall UnlinkEntityFromServerWorld(CEntity * entity),False
@@ -3628,7 +3628,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cc58,g_sCSViewVoiceObjectVtable,44,1015cc84,15cc84,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015cc58,g_sCSViewVoiceObjectVtable,48,1015cc88,15cc88,10118bd0,ReturnZeroStub_10118bd0,int __cdecl ReturnZeroStub_10118bd0(void),False
 1015cc58,g_sCSViewVoiceObjectVtable,52,1015cc8c,15cc8c,1014bd00,CSViewVoiceObject::WriteEntityVoiceField,"void __thiscall WriteEntityVoiceField(CSViewVoiceObject * this, void * archive)",False
-1015cc58,g_sCSViewVoiceObjectVtable,56,1015cc90,15cc90,1014be70,VoiceObjectParseFields,"int __thiscall VoiceObjectParseFields(void * this, uint pKey, uint pValue)",False
+1015cc58,g_sCSViewVoiceObjectVtable,56,1015cc90,15cc90,1014be70,CSViewVoiceObject::VoiceObjectParseFields,"int __thiscall VoiceObjectParseFields(CSViewVoiceObject * this, uint pKey, uint pValue)",False
 1015cc58,g_sCSViewVoiceObjectVtable,60,1015cc94,15cc94,1005b710,CEntity::ServerObjectReadTypedFieldFromString,"void __thiscall ServerObjectReadTypedFieldFromString(CEntity * this, int base_offset, void * field_desc, char * value_str)",False
 1015cc58,g_sCSViewVoiceObjectVtable,64,1015cc98,15cc98,10127100,FindCaseInsensitiveEntry10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)",False
 1015cc58,g_sCSViewVoiceObjectVtable,68,1015cc9c,15cc9c,1005b8c0,SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)",False
