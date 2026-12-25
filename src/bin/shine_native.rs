@@ -1,5 +1,12 @@
 fn main() {
     let args: Vec<_> = std::env::args_os().collect();
+    if args.get(1).is_some_and(|arg| arg == "--projectile-trace") {
+        if let Err(error) = shine_launcher::frontend::map_view::trace_projectiles(&args[2..]) {
+            eprintln!("Cannot run projectile trace: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if args.get(1).is_some_and(|arg| arg == "--inspect-demo") {
         if args.len() != 3 {
             eprintln!("Usage: ShineNative --inspect-demo <file.sdm>");

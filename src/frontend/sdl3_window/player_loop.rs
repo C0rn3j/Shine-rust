@@ -1499,12 +1499,6 @@ impl Sdl3Window {
             let mut direct_bsp_hits: Vec<(usize, bool, usize, i32)> = Vec::new();
             let drained_projectiles = std::mem::take(&mut sess.projectiles);
             for mut proj in drained_projectiles {
-                let (step_dt, blaster_expired) = if matches!(proj.weapon_idx, 6 | 8) {
-                    proj.blaster_step_time(dt)
-                } else {
-                    proj.ttl -= dt;
-                    (dt, false)
-                };
                 proj.in_water = (map.point_contents(proj.pos) & 0x38) != 0;
                 if matches!(proj.weapon_idx, 3 | 5) && now_sec >= proj.next_trail_time {
                     if proj.in_water {
@@ -1515,80 +1509,35 @@ impl Sdl3Window {
                     }
                     proj.next_trail_time = now_sec + 0.05;
                 }
-                let settled = proj.bounce
-                    && proj.vel == [0.0; 3]
-                    && matches!(
-                        map.trace_world_box(
-                            proj.pos,
-                            [proj.pos[0], proj.pos[1], proj.pos[2] - 1.0],
-                            [-4.0; 3],
-                            [4.0; 3],
-                        ),
-                        Ok(hit) if hit.start_solid || hit.fraction < 1.0
-                    );
-                if !settled {
-                    proj.vel[2] -= proj.gravity * step_dt;
-                }
-                if !matches!(proj.weapon_idx, 6 | 8) && proj.ttl <= 0.0 {
-                    if proj.bounce {
+                use crate::frontend::map_view::projectile::{begin_step, Contact, ProjectileStep};
+                let old_pos = proj.pos;
+                let flight = match begin_step(map, &mut proj, dt) {
+                    ProjectileStep::Removed => continue,
+                    ProjectileStep::Fuse => {
                         map.trigger_surface_flare_at_point(proj.pos, 30.0, now_sec);
                         map.project_surface_mark(proj.pos, [0.0, 0.0, 1.0], 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
                         map.spawn_explosion_sprays(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
                         map.spawn_explosion_debris(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx);
                         explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
+                        continue;
                     }
-                    continue;
-                }
-                if settled {
-                    next_projectiles.push(proj);
-                    continue;
-                }
-                let next_pos = [
-                    proj.pos[0] + proj.vel[0] * step_dt,
-                    proj.pos[1] + proj.vel[1] * step_dt,
-                    proj.pos[2] + proj.vel[2] * step_dt,
-                ];
-                // Projectiles enter `trigger_teleport` (`TeleportEntityToTarget` 0x1006b420):
-                // non-player entities redirect velocity horizontally along dest_yaw clamped to
-                // max_speed (or zero if max_speed <= 0) and play tele_in / tele_out sounds.
-                if let Some(tp) = map.check_teleport_segment(proj.pos, next_pos, 4.0) {
-                    let old_pos = proj.pos;
-                    proj.pos = tp.dest_origin;
-                    if let Some(max_spd) = tp.max_speed.filter(|&s| s > 0.0) {
-                        let cur_spd = (proj.vel[0] * proj.vel[0]
-                            + proj.vel[1] * proj.vel[1]
-                            + proj.vel[2] * proj.vel[2])
-                            .sqrt()
-                            .min(max_spd);
-                        let dyaw = tp.dest_yaw.to_radians();
-                        proj.vel = [dyaw.cos() * cur_spd, dyaw.sin() * cur_spd, 0.0];
-                    } else {
-                        proj.vel = [0.0; 3];
+                    ProjectileStep::Teleport => {
+                        self.sfx.play_at("misc/tele_in.wav", old_pos, 0.8);
+                        self.sfx.play_at("misc/tele_out.wav", proj.pos, 0.8);
+                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, old_pos, None, now_sec);
+                        map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, proj.pos, None, now_sec);
+                        next_projectiles.push(proj);
+                        continue;
                     }
-                    self.sfx.play_at("misc/tele_in.wav", old_pos, 0.8);
-                    self.sfx.play_at("misc/tele_out.wav", tp.dest_origin, 0.8);
-                    map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, old_pos, None, now_sec);
-                    map.spawn_world_effect(crate::frontend::map_view::WorldEffectKind::TeleOut, tp.dest_origin, None, now_sec);
-                    next_projectiles.push(proj);
-                    continue;
-                }
-                let delta = std::array::from_fn::<_, 3, _>(|i| next_pos[i] - proj.pos[i]);
-                let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
-                // Arcade w_missile_size is 8; the original blaster uses half
-                // that value as each extent. Rules overrides are not yet loaded.
-                let wall_hit = if proj.weapon_idx == 6 || proj.weapon_idx == 8 {
-                    match map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]) {
-                        Ok(hit) if hit.start_solid || hit.fraction < 1.0 => {
-                            let fraction = if hit.start_solid { 0.0 } else { hit.fraction.clamp(0.0, 1.0) };
-                            Some(std::array::from_fn(|i| proj.pos[i] + delta[i] * fraction))
-                        }
-                        Ok(_) => None,
-                        Err(_) => map.trace_ray(proj.pos, delta.map(|v| v / distance.max(1e-6)), distance),
+                    ProjectileStep::Settled => {
+                        next_projectiles.push(proj);
+                        continue;
                     }
-                } else { None };
-                let bot_distance = wall_hit.map(|hit| {
-                    (0..3).map(|i| (hit[i] - proj.pos[i]).powi(2)).sum::<f32>().sqrt()
-                }).unwrap_or(distance);
+                    ProjectileStep::Flight(segment) => segment,
+                };
+                let crate::frontend::map_view::projectile::FlightSegment {
+                    next_pos, delta, distance, proj_dir, wall_hit, bot_distance, ..
+                } = flight;
                 if proj.weapon_idx == 8 {
                     // Touch only creates the volume. No bullet hit, blood spray or blaster decal.
                     let limit = if wall_hit.is_some() { bot_distance / distance.max(1e-6) } else { 1.0 };
@@ -1605,15 +1554,12 @@ impl Sdl3Window {
                     }
                     if let Some(hit) = breakable.map(|b| b.0).or(button).or(actor) {
                         explosions.push((8, hit, proj.color, proj.owner_bot));
-                    } else if let Some(hit) = wall_hit {
-                        if !map.sonic_sky(proj.pos, next_pos) {
-                            explosions.push((8, hit, proj.color, proj.owner_bot));
-                        }
-                    } else if blaster_expired {
-                        explosions.push((8, next_pos, proj.color, proj.owner_bot));
                     } else {
-                        proj.pos = next_pos;
-                        next_projectiles.push(proj);
+                        match flight.finish(map, &mut proj) {
+                            Contact::Sky => {}
+                            Contact::Move => next_projectiles.push(proj),
+                            _ => explosions.push((8, proj.pos, proj.color, proj.owner_bot)),
+                        }
                     }
                     continue;
                 }
@@ -1626,11 +1572,6 @@ impl Sdl3Window {
                     map.damage_bot_blaster_kind_ignoring(proj.pos, next_pos, wall_fraction, direct_damage, proj.owner_bot)
                 } else {
                     map.damage_bot_ray_kind_ignoring(proj.pos, delta, bot_distance, direct_damage, proj.owner_bot)
-                };
-                let proj_dir = if distance > 1e-6 {
-                    delta.map(|v| v / distance)
-                } else {
-                    [0.0, 0.0, 1.0]
                 };
                 if sess.health > 0 && proj.owner_bot.is_some()
                     && distance > 1e-4
@@ -1717,18 +1658,7 @@ impl Sdl3Window {
                     continue;
                 }
                 let (breakable_hit, button_hit) = if bot_hit.is_none() {
-                    let brk = map.trace_breakable_ray(proj.pos, proj_dir, bot_distance);
-                    let btn = map.trace_button_ray(proj.pos, proj_dir, bot_distance);
-                    let brk_first = match (brk, btn) {
-                        (Some((_, bd, _)), Some((_, td, _))) => bd <= td,
-                        (Some(_), None) => true,
-                        _ => false,
-                    };
-                    if brk_first {
-                        (brk, None)
-                    } else {
-                        (None, btn)
-                    }
+                    flight.brushes(map, &proj)
                 } else {
                     (None, None)
                 };
@@ -1786,78 +1716,44 @@ impl Sdl3Window {
                         let _ = map.damage_button_ray(proj.pos, proj_dir, bot_distance, direct_damage);
                     }
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
-                } else if let Some(hit) = wall_hit {
-                    let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
-                    map.trigger_surface_flare_at_point(hit, 30.0, now_sec);
-                    map.project_surface_mark(hit, normal, 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
-                    map.spawn_hb_exp_wave(hit, normal, now_sec);
-                    explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
-                } else if proj.bounce {
-                    // Match EntityMoveTrajectoryWithCollision (0x1004bb30) & GrenadeBounceTouchCallback (0x1005ecd0).
-                    let trace = map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]);
-                    if let Ok(hit) = trace && hit.fraction < 1.0 {
-                        let n = hit.normal;
-                        if map.trace_world_sky_hit(proj.pos, next_pos) && n[2] != -1.0 {
-                            continue;
-                        }
-                        let frac = hit.fraction.clamp(0.0, 1.0);
-                        let hit_pos: [f32; 3] = std::array::from_fn(|i| proj.pos[i] + delta[i] * frac);
-                        if crate::frontend::map_view::Projectile::bounce_grenade(&mut proj.vel, n) {
-                            proj.pos = hit_pos;
-                        } else {
-                            proj.pos = std::array::from_fn(|i| hit_pos[i] + n[i]);
-                            self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
-                        }
-                        next_projectiles.push(proj);
-                    } else if map.point_solid(next_pos) {
-                        let mut hit_floor = false;
-                        for axis in 0..3 {
-                            let mut probe = proj.pos;
-                            probe[axis] = next_pos[axis];
-                            if map.point_solid(probe) {
-                                if axis == 2 && proj.vel[2] < 0.0 {
-                                    hit_floor = true;
-                                }
-                                proj.vel[axis] = -proj.vel[axis] * 0.65;
-                            } else {
-                                proj.pos[axis] = next_pos[axis];
-                            }
-                        }
-                        let speed = (proj.vel[0] * proj.vel[0] + proj.vel[1] * proj.vel[1] + proj.vel[2] * proj.vel[2]).sqrt();
-                        if hit_floor && speed < 40.0 {
-                            proj.vel = [0.0; 3];
-                        } else {
-                            self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
-                        }
-                        next_projectiles.push(proj);
-                    } else {
-                        proj.pos = next_pos;
-                        next_projectiles.push(proj);
-                    }
-                } else if map.point_solid(next_pos) {
-                    if map.trace_world_sky_hit(proj.pos, next_pos) {
-                        continue;
-                    }
-                    let (mark_kind, mark_rad) = match proj.weapon_idx {
-                        3 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 30.0),
-                        5 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 50.0),
-                        6 => (crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, 16.0),
-                        _ => (crate::frontend::map_view::SurfaceMarkKind::Bullet, 8.0),
-                    };
-                    let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
-                    map.project_surface_mark(proj.pos, normal, mark_rad, mark_kind, [1.0; 4]);
-                    if proj.weapon_idx == 6 {
-                        map.spawn_hb_exp_wave(proj.pos, normal, now_sec);
-                    }
-                    map.spawn_explosion_sprays(proj.pos, normal, proj.weapon_idx, now_sec);
-                    map.spawn_explosion_debris(proj.pos, normal, proj.weapon_idx);
-                    explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
-                } else if blaster_expired {
-                    map.spawn_explosion_sprays(next_pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
-                    explosions.push((proj.weapon_idx, next_pos, proj.color, proj.owner_bot));
                 } else {
-                    proj.pos = next_pos;
-                    next_projectiles.push(proj);
+                    match flight.finish(map, &mut proj) {
+                        Contact::Sky => continue,
+                        Contact::Wall => {
+                            let hit = proj.pos;
+                            let normal = map.surface_normal_at_hit(old_pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
+                            map.trigger_surface_flare_at_point(hit, 30.0, now_sec);
+                            map.project_surface_mark(hit, normal, 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                            map.spawn_hb_exp_wave(hit, normal, now_sec);
+                            explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
+                        }
+                        Contact::Solid => {
+                            let (mark_kind, mark_rad) = match proj.weapon_idx {
+                                3 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 30.0),
+                                5 => (crate::frontend::map_view::SurfaceMarkKind::Burn, 50.0),
+                                6 => (crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, 16.0),
+                                _ => (crate::frontend::map_view::SurfaceMarkKind::Bullet, 8.0),
+                            };
+                            let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
+                            map.project_surface_mark(proj.pos, normal, mark_rad, mark_kind, [1.0; 4]);
+                            if proj.weapon_idx == 6 {
+                                map.spawn_hb_exp_wave(proj.pos, normal, now_sec);
+                            }
+                            map.spawn_explosion_sprays(proj.pos, normal, proj.weapon_idx, now_sec);
+                            map.spawn_explosion_debris(proj.pos, normal, proj.weapon_idx);
+                            explosions.push((proj.weapon_idx, proj.pos, proj.color, proj.owner_bot));
+                        }
+                        Contact::Expired => {
+                            map.spawn_explosion_sprays(next_pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
+                            explosions.push((proj.weapon_idx, next_pos, proj.color, proj.owner_bot));
+                        }
+                        contact => {
+                            if matches!(contact, Contact::Bounce) {
+                                self.sfx.play_variant_at(&["weapon/gl/Hgrenb1a.wav", "weapon/gl/Hgrenb2a.wav"], proj.pos, 1.0);
+                            }
+                            next_projectiles.push(proj);
+                        }
+                    }
                 }
             }
             sess.projectiles = next_projectiles;

@@ -9,6 +9,8 @@ mod render;
 mod render_portals;
 mod render_surfaces;
 mod sim;
+pub(crate) mod projectile;
+pub use projectile::trace_projectiles;
 mod sonic;
 pub(crate) use sonic::{SonicCloud, SonicStage};
 mod sim_bots;

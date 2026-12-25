@@ -456,7 +456,8 @@ impl LoadedMap {
     }
 
     pub(crate) fn sonic_sky(&self, start: V, end: V) -> bool {
-        self.trace_box_mask(start, end, [-4.; 3], [4.; 3], CONTENTS_SOLID_MASK)
+        let half = super::projectile::SONIC_HALF_EXTENT;
+        self.trace_box_mask(start, end, [-half; 3], [half; 3], CONTENTS_SOLID_MASK)
             .is_ok_and(|(hit, sky)| sky && hit.fraction < 1.)
     }
 }
