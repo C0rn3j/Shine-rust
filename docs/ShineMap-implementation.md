@@ -267,6 +267,12 @@ builds. These are individual runs on a shared machine; the v50 inputs
 predate the latest BSP rounding changes. `customs` exceeded a 250-second
 exact VIS test budget with serial flow.
 
+On `customs`, standalone v51 exact VIS with eight workers completed in
+202.8 seconds using sparse passage masks. The 2,620-cluster graph would
+require 469 MiB of dense mask words alone. ShineNative loaded the result
+after `+light -notrace`. This run used fallback texture dimensions and
+has no original v51 visibility reference.
+
 ### Compiler fixtures
 
 - [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
