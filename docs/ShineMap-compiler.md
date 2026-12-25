@@ -557,6 +557,14 @@ loads both static and switched lighting. The two colored lights above were
 also tested in both OpenGL backends. See the differential tests below for
 the point-light cases verified against the original.
 
+LIGHT checks switched light rectangles in file order against ShineNative's
+`build_style_atlases` limits: 65,536 records and 256 pages of 128×128
+texels. Fragmentation can exhaust these pages even when the data lump
+fits. In a `blade.slv` object edit with an extra light, `-notrace` expanded
+the switched lighting beyond the page limit. Retrying with tracing enabled
+produced a loadable level. This is a runtime compatibility check; the
+original compiler's response to that overflow is unverified.
+
 Standalone `+light` reconstructs the world from v50 or v51 disk records, including
 inline origins, planar geometry, patch control grids and `SObjects`. It
 traces indexed mesh shadows and updates kind-3 vertex RGB while preserving

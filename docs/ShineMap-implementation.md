@@ -52,6 +52,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Combine `-onlyobjs +light` in memory. Test byte equality with separate
   edit and relight passes in both formats, visibility retention and a failed
   bake leaving the requested output path unused.
+- [x] Check switched light rectangle count and atlas packing before writing.
+  ShineNative loaded all 31 shipped levels after adding a light and running
+  `-onlyobjs +light` with four workers, using `-notrace` on 30 levels and
+  tracing on `blade.slv` to stay within the 256-page style limit.
 - [ ] Validate edits in the original game. Property-only exports cannot
   verify brush geometry.
 

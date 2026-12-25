@@ -197,6 +197,13 @@ impl Atlas {
 }
 
 impl Layout {
+    fn new() -> Self {
+        Self {
+            skyline: [0; SIZE],
+            page: 0,
+        }
+    }
+
     // 004320d0 prepends each surface to its material's list, then visits
     // materials in first-seen order. BSP writes the layout even without LIGHT.
     pub fn layout(
@@ -208,10 +215,7 @@ impl Layout {
         materials: &Materials,
         options: crate::slv::BspOptions,
     ) -> Result<(), String> {
-        let mut atlas = Self {
-            skyline: [0; SIZE],
-            page: 0,
-        };
+        let mut atlas = Self::new();
         let mut groups = Vec::<Vec<usize>>::new();
         let mut names = HashMap::new();
         // 004320d0 resets the material lists for each model but keeps
@@ -273,6 +277,9 @@ impl Layout {
     }
 
     fn pack(&mut self, w: usize, h: usize) -> Result<[usize; 2], String> {
+        if !(1..=SIZE).contains(&w) || !(1..=SIZE).contains(&h) {
+            return Err("invalid lightmap rectangle".into());
+        }
         let (mut x, mut y) = (0, SIZE);
         for (i, cols) in self.skyline.windows(w).enumerate() {
             let top = *cols.iter().max().unwrap();
@@ -290,6 +297,22 @@ impl Layout {
         }
         self.skyline[x..x + w].fill(y + h);
         Ok([x, y])
+    }
+
+    // ShineNative build_style_atlases packs SLStyles in file order using
+    // the same leftmost, lowest skyline rule. The 32 MiB lump limit alone
+    // cannot catch excessive atlas counts, especially with fragmented pages.
+    fn pack_style(&mut self, index: usize, w: usize, h: usize) -> Result<(), String> {
+        if index >= 65_536 {
+            return Err("more than 65536 switched light rectangles".into());
+        }
+        self.pack(w, h)?;
+        if self.page >= 256 {
+            return Err(format!(
+                "switched light rectangle {index} exceeds ShineNative's 256 style atlases; enable tracing or reduce switched light coverage"
+            ));
+        }
+        Ok(())
     }
 
     fn rectangle(&mut self, s: &mut [u8], w: usize, h: usize) -> Result<[usize; 2], String> {
@@ -409,6 +432,7 @@ impl Atlas {
         // spans so no worker needs to hold a lock or copy the surface table.
         let inputs = surfaces.as_chunks::<136>().0;
         let mut spans = Vec::new();
+        let mut style_layout = Layout::new();
         options.workers.ordered(
             inputs.len(),
             |index| {
@@ -443,9 +467,8 @@ impl Atlas {
                         }
                         continue;
                     }
-                    if self.styles.len() + 24 > 32 << 20
-                        || self.data.len() + pixels.len() > 32 << 20
-                    {
+                    style_layout.pack_style(self.styles.len() / 24, w, h)?;
+                    if self.data.len() + pixels.len() > 32 << 20 {
                         return Err("light style lump exceeds runtime limit".into());
                     }
                     for v in [style, x, y, w, h, self.data.len()] {
@@ -476,6 +499,31 @@ struct Rect {
     w: usize,
     h: usize,
     pixels: Vec<u8>,
+}
+
+#[test]
+fn switched_light_limits_include_fragmentation_and_record_count() {
+    let mut layout = Layout::new();
+    // Each rectangle uses barely a quarter page, yet no two fit together.
+    for i in 0..256 {
+        layout.pack_style(i, 65, 65).unwrap();
+    }
+    assert_eq!(layout.page, 255);
+    layout.pack_style(256, 63, 65).unwrap();
+    assert!(
+        layout
+            .pack_style(257, 65, 65)
+            .unwrap_err()
+            .contains("256 style atlases")
+    );
+    let mut layout = Layout::new();
+    layout.pack_style(65_535, 1, 1).unwrap();
+    assert!(
+        layout
+            .pack_style(65_536, 1, 1)
+            .unwrap_err()
+            .contains("65536")
+    );
 }
 
 impl Tracer<'_> {
