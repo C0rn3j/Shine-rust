@@ -33,6 +33,15 @@ host Arch `sdl3` package is not a WebAssembly library. When changing
 Emscripten versions with `SDL3_BUILD_DIR`, use a matching SDL build.
 The default game installation is `../NMG/HTT`, relative to `shine-rust/`.
 Set `SHINE_GAME_DIR` to override it when your installation is elsewhere.
+Custom maps are staged separately from `../Shine-archive/custom-maps` into
+`/CustomMaps` (without mixing any files into `/Data/`) via
+`scripts/stage-custom-maps-web.py`, which converts `.stx` and `BotMaps/*.map`
+archives to `.7z` (cached under `target/web-deps/custom-maps-cache/`),
+deduplicates byte-identical shared files into `/CustomMaps/_shared/Data/`, and
+keeps per-pack `Overrides/Data/` isolated. Set `SHINE_CUSTOM_MAPS_DIR` to
+override the source directory or `SHINE_CUSTOM_MAPS_DIR=` (empty) to omit
+custom maps from the web bundle. In-game, open **Single Player → Custom** or
+use the console commands `maps` and `map <name>`.
 The script uses `emcc` from `PATH`, or automatically adds Arch's
 `/usr/lib/emscripten` if `emcc` is not already available. No SDK activation
 is necessary for the Arch package. Automatic SDL builds are cached separately

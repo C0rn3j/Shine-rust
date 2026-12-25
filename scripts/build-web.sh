@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${SHINE_GAME_DIR:=../NMG/HTT}"
+: "${SHINE_CUSTOM_MAPS_DIR:=../Shine-archive/custom-maps}"
 # Arch's emscripten package installs its executables here, outside the
 # standard PATH. Prefer an explicitly selected SDK already on PATH.
 if ! command -v emcc >/dev/null && [ -x /usr/lib/emscripten/emcc ]; then
@@ -49,7 +50,7 @@ fi
 test -f "$SDL3_BUILD_DIR/libSDL3.a" || { echo "SDL3 static library not found in $SDL3_BUILD_DIR" >&2; exit 1; }
 SDL3_BUILD_DIR=$(realpath "$SDL3_BUILD_DIR")
 # RUSTFLAGS is whitespace-separated. Reject paths it cannot represent safely.
-case "$SDL3_BUILD_DIR$SHINE_GAME_DIR$(pwd)" in *[[:space:]]*) echo "Paths with whitespace are not supported" >&2; exit 1;; esac
+case "$SDL3_BUILD_DIR$SHINE_GAME_DIR$SHINE_CUSTOM_MAPS_DIR$(pwd)" in *[[:space:]]*) echo "Paths with whitespace are not supported" >&2; exit 1;; esac
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
@@ -77,6 +78,15 @@ for dir in Textures System models Effectors Maps Sounds Music Video Scripts BotM
         fi
     fi
 done
+if [ -n "$SHINE_CUSTOM_MAPS_DIR" ] && [ -d "$SHINE_CUSTOM_MAPS_DIR" ]; then
+    SHINE_CUSTOM_MAPS_DIR=$(realpath "$SHINE_CUSTOM_MAPS_DIR")
+    custom_cache="$PWD/target/web-deps/custom-maps-cache"
+    python3 scripts/stage-custom-maps-web.py \
+        --src "$SHINE_CUSTOM_MAPS_DIR" \
+        --out "$stage/CustomMaps" \
+        --cache "$custom_cache"
+    flags="$flags -C link-arg=--preload-file -C link-arg=$stage/CustomMaps@/CustomMaps"
+fi
 RUSTFLAGS="$flags" cargo build --release --bin ShineWeb --target wasm32-unknown-emscripten
 out=target/wasm32-unknown-emscripten/release
 # Cargo links from the build-script output directory; emcc places the
