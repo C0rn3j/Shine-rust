@@ -100,12 +100,14 @@ pub(super) struct Edges {
     oblique: Vec<usize>,
     deferred: Vec<Segment>,
     disabled: bool,
+    rotate_after_split: bool,
 }
 
 impl Edges {
     pub fn new(options: super::BspOptions) -> Self {
         Self {
             disabled: options.no_tjunctions,
+            rotate_after_split: options.format == super::Format::V51,
             ..Default::default()
         }
     }
@@ -283,6 +285,17 @@ impl Edges {
         }
         if points.len() < 3 {
             return Err("degenerate face after vertex snapping".into());
+        }
+        // v51 0042e790 groups inserted vertices with their source edge.
+        // Start where both adjacent vertices begin a new edge group.
+        let n = points.len();
+        if self.rotate_after_split
+            && let Some(start) = (0..n).find(|&i| {
+                points[(i + 1) % n].interpolation.is_none()
+                    && points[(i + n - 1) % n].interpolation.is_none()
+            })
+        {
+            points.rotate_left(start);
         }
         Ok(points)
     }

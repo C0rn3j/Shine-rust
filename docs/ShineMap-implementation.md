@@ -164,7 +164,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 214 v50 and 40 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 214 v50 and 50 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Read v51 SPRT1 with either boolean hint state. Original standalone
   VIS gave identical visibility with all 96 portals marked across four corridors.
@@ -175,7 +175,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   heights matched with point lighting; unusual coordinates can take a
   different branch in the original. `0043e160` skips zero-index patches
   during facet construction. `004429f0` skips zero-power flares.
-- [ ] Resolve v51 fog side indices, T-junction ordering,
+- [x] Rotate v51 windings after T-junction insertion (`0042e790`). Match
+  ten join and patch-border cases, including pivots and disabled repair.
+- [ ] Resolve v51 fog side indices,
   lighting differences and optional VIS `-merge`.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

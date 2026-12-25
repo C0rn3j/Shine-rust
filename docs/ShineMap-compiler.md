@@ -203,7 +203,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 214 v50 and 40 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 214 v50 and 50 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -1291,7 +1291,8 @@ on `ignorehole`. `keepdetail` uses plain `+bsp`. `inowater` uses its INI.
 DLLs in a separate staged `Bin`. Run `+bsp` for the `v51*` inputs, adding
 `+vis` for `v51bendhall`, `v51zigzag`, `v51gauntlet` and `v51longhall`,
 or `+light -threads 1` for `v51doorlight1`, `v51lampbake1`, `v51light`,
-`v51border`, `v51point` and `v51bow*l1`. Set `SHINEMAP_V51_REFERENCE_DIR`
+`v51border`, `v51point` and `v51bow*l1`. Use `+bsp -notjunc` for
+`v51skipjoin` and `v51skippatch`. Set `SHINEMAP_V51_REFERENCE_DIR`
 to the resulting `Data/Maps` and `SHINEMAP_V51_PORTAL_DIR` to the staged
 `Bin/TempShineMap`. The four original SPRT1 files reproduce the visibility
 entries through standalone VIS. On a single-cluster room with zero portals,
@@ -1302,13 +1303,15 @@ New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
 `v51mixed` changes the case of one repeated brush material and gives
 identical decoded entries to `v51room`. Conversion preserves existing bytes.
 
-The 40 matches cover selected rooms, corridors, inline geometry, tessellation,
+The 50 matches cover selected rooms, corridors, inline geometry, tessellation,
 embedded meshes, flares and patches. The legacy `v51arch` grid is 9×11;
 the default symmetric subdivision gives 9×9. Six patch heights match with
 point lighting. The v51 facet builder skips patches with zero indices,
-so those patches receive lighting without casting shadows. Additional
-probes still differ: `fogbox` at `SFog+68` and `joinedge` in vertices and
-indices. Enhanced sampling and switched flare styles need further comparison.
+so those patches receive lighting without casting shadows. After T-junction
+repair, `0042e790` rotates the winding to the first vertex whose two
+neighbors both start new source edges, if one exists. `fogbox` still
+differs at `SFog+68`. Enhanced sampling and switched flare styles need
+further comparison.
 
 ### Running comparisons
 

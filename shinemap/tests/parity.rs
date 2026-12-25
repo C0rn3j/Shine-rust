@@ -677,8 +677,9 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
     }
     let portals_dir = if name.starts_with("v51") {
         bsp.format = shinemap::slv::Format::V51;
-        bsp.legacy_bugs =
-            name.starts_with("v51bow") || matches!(name, "v51arch" | "v51nearpatch" | "v51fogarch");
+        bsp.legacy_bugs = name.starts_with("v51bow")
+            || name.contains("patch")
+            || matches!(name, "v51arch" | "v51flatjoin" | "v51fogarch");
         "SHINEMAP_V51_PORTAL_DIR"
     } else {
         "SHINEMAP_PORTAL_DIR"
@@ -842,6 +843,16 @@ fn original_filters() {
 fn original_v51_compiler() {
     for (name, expected) in [
         ("v51arch", 0x9eea6b2db06df427),
+        ("v51joinedge", 0x8f597f48d0ae4e9e),
+        ("v51joinpivot", 0xf4e545b3250e7ed1),
+        ("v51skipjoin", 0xe10cae35d0a49d31),
+        ("v51patchjoin", 0xb9bf7dbff0db0e37),
+        ("v51flatjoin", 0xaa9a401a269ef790),
+        ("v51patchbow", 0x72ec38f5e7258427),
+        ("v51limitpatch", 0x8fd6f268eceb1301),
+        ("v51farpatch", 0x485a8a473073b059),
+        ("v51finepatch", 0xe4a4dd027ae685ff),
+        ("v51skippatch", 0xf87aa8fa9d0e6f2a),
         ("v51nearpatch", 0x471239db32da4054),
         ("v51fogarch", 0x5e0522a73563104d),
         ("v51lampbake1", 0xa4176d2950438845),
