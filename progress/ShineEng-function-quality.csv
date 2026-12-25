@@ -2144,7 +2144,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 10067d40,67d40,ConstructBotObjectBase10158554,18,__thiscall,False,True,untyped-this,
 10067d60,67d60,GetEntityHierarchyNode10340df0,6,__cdecl,False,True,,
 10067d70,67d70,PrintEntityHierarchyTree10067d70,23,__stdcall,False,True,,
-10067d90,67d90,DeletingDestructBotObjectBase10158554,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
+10067d90,67d90,CSEntityObject::DeletingDestructBotObjectBase10158554,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 10067db0,67db0,DestructBotObjectBase10158554,11,__thiscall,False,True,untyped-this,
 10067dc0,67dc0,InitStatic_RegisterCSHumansObjectMetadata_10067dc0,10,__cdecl,False,True,,
 10067dd0,67dd0,RegisterCSHumansObjectMetadata,21,__cdecl,False,True,,
@@ -2370,7 +2370,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006b830,6b830,CSTeleporterDestObjectConstruct,18,__thiscall,False,True,untyped-this,
 1006b850,6b850,GetEntityHierarchyNode103412d8,6,__cdecl,False,True,,
 1006b860,6b860,PrintEntityHierarchyTree1006b860,23,__stdcall,False,True,,
-1006b880,6b880,CSTeleporterDestObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack|untyped-this,in_stack_00000008
+1006b880,6b880,CSTeleporterDestObject::CSTeleporterDestObjectScalarDeletingDestructor,30,__thiscall,False,True,generic-parameter|register-or-stack,in_stack_00000008
 1006b8a0,6b8a0,CSTeleporterDestObjectDestruct,11,__fastcall,False,True,generic-parameter,
 1006b8b0,6b8b0,CSTeleporterDestObjectSpawn,134,__fastcall,False,True,decompiler-warning|generic-parameter,
 1006b940,6b940,GetTriggerObjectClassSize470,6,__cdecl,False,True,,
@@ -2457,7 +2457,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 1006cd40,6cd40,CSMGMDoorObject::ReadServerMapCvarObjectFields,62,__thiscall,False,True,,
 1006cd80,6cd80,CSMGMDoorObject::PrintCSMGMButtonObjectFields,36,__thiscall,False,True,,
 1006cdb0,6cdb0,GetCSMGMButtonObjectClassDescriptor,6,__cdecl,False,True,,
-1006cdc0,6cdc0,PrintCSMGMButtonObjectHierarchy,23,__thiscall,False,True,untyped-this,
+1006cdc0,6cdc0,CSMGMButtonObject::PrintCSMGMButtonObjectHierarchy,23,__thiscall,False,True,,
 1006cde0,6cde0,CSMovedGeomModelObject::DeletingDestructCSMGMButtonObject,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 1006ce00,6ce00,CSMovedGeomModelObject::DestructCSMGMButtonObject,11,__thiscall,False,True,,
 1006ce10,6ce10,CSMovedGeomModelObject::StartMovedGeomModelMotion,92,__thiscall,False,True,,
@@ -2608,7 +2608,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 100715a0,715a0,CSMovedGeomModelObject::CSMGMRotateObjectConstruct,18,__thiscall,False,True,,
 100715c0,715c0,GetEntityHierarchyNode103416b8,6,__cdecl,False,True,,
 100715d0,715d0,PrintEntityHierarchyTree100715d0,23,__stdcall,False,True,,
-100715f0,715f0,CSMGMRotateObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack|untyped-this,in_stack_00000008
+100715f0,715f0,CSMGMRotateObject::CSMGMRotateObjectScalarDeletingDestructor,30,__thiscall,False,True,register-or-stack,in_stack_00000008
 10071610,71610,CSMovedGeomModelObject::CSMGMRotateObjectDestruct,11,__thiscall,False,True,,
 10071620,71620,CSMovedGeomModelObject::InitializeRotatingBrushOnSpawn,455,__thiscall,False,True,decompiler-warning,
 100717f0,717f0,CSMovedGeomModelObject::ToggleRotatingBrushMotion,418,__thiscall,False,True,decompiler-warning,

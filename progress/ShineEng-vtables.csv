@@ -1354,7 +1354,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158554,g_sCSEntityObjectVtable,68,10158598,158598,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158554,g_sCSEntityObjectVtable,72,1015859c,15859c,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158554,g_sCSEntityObjectVtable,76,101585a0,1585a0,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-10158554,g_sCSEntityObjectVtable,80,101585a4,1585a4,10067d90,DeletingDestructBotObjectBase10158554,"void * __thiscall DeletingDestructBotObjectBase10158554(void * this, uint flags)",False
+10158554,g_sCSEntityObjectVtable,80,101585a4,1585a4,10067d90,CSEntityObject::DeletingDestructBotObjectBase10158554,"void * __thiscall DeletingDestructBotObjectBase10158554(CSEntityObject * this, uint flags)",False
 10158554,g_sCSEntityObjectVtable,84,101585a8,1585a8,10067d60,GetEntityHierarchyNode10340df0,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340df0(void),False
 10158554,g_sCSEntityObjectVtable,88,101585ac,1585ac,10067d70,PrintEntityHierarchyTree10067d70,void __stdcall PrintEntityHierarchyTree10067d70(_iobuf * file),False
 10158554,g_sCSEntityObjectVtable,92,101585b0,1585b0,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1815,7 +1815,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158c90,g_sCSTeleporterDestObjectVtable,68,10158cd4,158cd4,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158c90,g_sCSTeleporterDestObjectVtable,72,10158cd8,158cd8,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158c90,g_sCSTeleporterDestObjectVtable,76,10158cdc,158cdc,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-10158c90,g_sCSTeleporterDestObjectVtable,80,10158ce0,158ce0,1006b880,CSTeleporterDestObjectScalarDeletingDestructor,"void * __thiscall CSTeleporterDestObjectScalarDeletingDestructor(void * this, byte param_1)",False
+10158c90,g_sCSTeleporterDestObjectVtable,80,10158ce0,158ce0,1006b880,CSTeleporterDestObject::CSTeleporterDestObjectScalarDeletingDestructor,"void * __thiscall CSTeleporterDestObjectScalarDeletingDestructor(CSTeleporterDestObject * this, byte param_1)",False
 10158c90,g_sCSTeleporterDestObjectVtable,84,10158ce4,158ce4,1006b850,GetEntityHierarchyNode103412d8,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode103412d8(void),False
 10158c90,g_sCSTeleporterDestObjectVtable,88,10158ce8,158ce8,1006b860,PrintEntityHierarchyTree1006b860,void __stdcall PrintEntityHierarchyTree1006b860(_iobuf * file),False
 10158c90,g_sCSTeleporterDestObjectVtable,92,10158cec,158cec,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -2018,7 +2018,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158fb4,g_sCSMGMButtonObjectVtable,76,10159000,159000,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
 10158fb4,g_sCSMGMButtonObjectVtable,80,10159004,159004,1006cde0,CSMovedGeomModelObject::DeletingDestructCSMGMButtonObject,"CSMovedGeomModelObject * __thiscall DeletingDestructCSMGMButtonObject(CSMovedGeomModelObject * this, uint flags)",False
 10158fb4,g_sCSMGMButtonObjectVtable,84,10159008,159008,1006cdb0,GetCSMGMButtonObjectClassDescriptor,void * __cdecl GetCSMGMButtonObjectClassDescriptor(void),False
-10158fb4,g_sCSMGMButtonObjectVtable,88,1015900c,15900c,1006cdc0,PrintCSMGMButtonObjectHierarchy,"void __thiscall PrintCSMGMButtonObjectHierarchy(void * this, void * out)",False
+10158fb4,g_sCSMGMButtonObjectVtable,88,1015900c,15900c,1006cdc0,CSMGMButtonObject::PrintCSMGMButtonObjectHierarchy,"void __thiscall PrintCSMGMButtonObjectHierarchy(CSMGMButtonObject * this, void * out)",False
 10158fb4,g_sCSMGMButtonObjectVtable,92,10159010,159010,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
 10158fb4,g_sCSMGMButtonObjectVtable,96,10159014,159014,1005c520,ReturnZeroEntitySlot1005c520,"int __stdcall ReturnZeroEntitySlot1005c520(int a1, int a2, int a3, int a4, int a5, int a6)",False
 10158fb4,g_sCSMGMButtonObjectVtable,100,10159018,159018,1005c120,CEntity::QueueEntityEventHeapRecord,"IdealEventRecord * __thiscall QueueEntityEventHeapRecord(CEntity * this, void * pEventHeap, byte bEventType, byte bSubtype, float flParamA, float flParamB, byte bFlags, byte bOption, float flRangeA, float flRangeB)",False
@@ -2234,7 +2234,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10159324,g_sCSMGMRotateObjectVtable,68,10159368,159368,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10159324,g_sCSMGMRotateObjectVtable,72,1015936c,15936c,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10159324,g_sCSMGMRotateObjectVtable,76,10159370,159370,10126990,IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)",False
-10159324,g_sCSMGMRotateObjectVtable,80,10159374,159374,100715f0,CSMGMRotateObjectScalarDeletingDestructor,"void * __thiscall CSMGMRotateObjectScalarDeletingDestructor(void * this, byte flags)",False
+10159324,g_sCSMGMRotateObjectVtable,80,10159374,159374,100715f0,CSMGMRotateObject::CSMGMRotateObjectScalarDeletingDestructor,"void * __thiscall CSMGMRotateObjectScalarDeletingDestructor(CSMGMRotateObject * this, byte flags)",False
 10159324,g_sCSMGMRotateObjectVtable,84,10159378,159378,100715c0,GetEntityHierarchyNode103416b8,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode103416b8(void),False
 10159324,g_sCSMGMRotateObjectVtable,88,1015937c,15937c,100715d0,PrintEntityHierarchyTree100715d0,void __stdcall PrintEntityHierarchyTree100715d0(_iobuf * file),False
 10159324,g_sCSMGMRotateObjectVtable,92,10159380,159380,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False

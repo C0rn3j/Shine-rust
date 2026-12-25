@@ -2144,7 +2144,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 10067d40,ConstructBotObjectBase10158554,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067d60,GetEntityHierarchyNode10340df0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067d70,PrintEntityHierarchyTree10067d70,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-10067d90,DeletingDestructBotObjectBase10158554,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+10067d90,CSEntityObject::DeletingDestructBotObjectBase10158554,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067db0,DestructBotObjectBase10158554,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067dc0,InitStatic_RegisterCSHumansObjectMetadata_10067dc0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10067dd0,RegisterCSHumansObjectMetadata,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2370,7 +2370,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1006b830,CSTeleporterDestObjectConstruct,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006b850,GetEntityHierarchyNode103412d8,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006b860,PrintEntityHierarchyTree1006b860,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1006b880,CSTeleporterDestObjectScalarDeletingDestructor,unclassified,False,unknown,review,generic-parameter|register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1006b880,CSTeleporterDestObject::CSTeleporterDestObjectScalarDeletingDestructor,unclassified,False,unknown,review,generic-parameter|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006b8a0,CSTeleporterDestObjectDestruct,unclassified,False,unknown,review,generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006b8b0,CSTeleporterDestObjectSpawn,unclassified,False,unknown,review,decompiler-warning|generic-parameter,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006b940,GetTriggerObjectClassSize470,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2457,7 +2457,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 1006cd40,CSMGMDoorObject::ReadServerMapCvarObjectFields,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006cd80,CSMGMDoorObject::PrintCSMGMButtonObjectFields,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006cdb0,GetCSMGMButtonObjectClassDescriptor,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-1006cdc0,PrintCSMGMButtonObjectHierarchy,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+1006cdc0,CSMGMButtonObject::PrintCSMGMButtonObjectHierarchy,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006cde0,CSMovedGeomModelObject::DeletingDestructCSMGMButtonObject,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006ce00,CSMovedGeomModelObject::DestructCSMGMButtonObject,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 1006ce10,CSMovedGeomModelObject::StartMovedGeomModelMotion,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -2608,7 +2608,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100715a0,CSMovedGeomModelObject::CSMGMRotateObjectConstruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100715c0,GetEntityHierarchyNode103416b8,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100715d0,PrintEntityHierarchyTree100715d0,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100715f0,CSMGMRotateObjectScalarDeletingDestructor,unclassified,False,unknown,review,register-or-stack|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+100715f0,CSMGMRotateObject::CSMGMRotateObjectScalarDeletingDestructor,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10071610,CSMovedGeomModelObject::CSMGMRotateObjectDestruct,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 10071620,CSMovedGeomModelObject::InitializeRotatingBrushOnSpawn,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100717f0,CSMovedGeomModelObject::ToggleRotatingBrushMotion,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

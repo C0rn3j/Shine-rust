@@ -20,21 +20,21 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,845 | 1,834 |
-| Structs (`/ghidra-mcp/` vtable structs) | 337 (36) | 266 (16) |
+| Structs (`/ghidra-mcp/` vtable structs) | 374 (52) | 279 (18) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,266 | 668 |
+| RE priority `review` | 2,220 | 649 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
-| Locked `unknown`-CC functions (real / import thunks) | **0** / 28 | **0** |
+| Locked `unknown`-CC functions (real / import thunks) | **0** / 28 | **0** / 35 |
 | `structure-access` | 104 | 47 |
 | `placeholder-field` | **0** | **0** |
 | `pointer-stride` | **0** | **0** |
-| `untyped-this` | 684 | 68 |
+| `untyped-this` | 571 | 35 |
 | `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
-| `generic-parameter` | 1,243 | 657 |
+| `generic-parameter` | 1,243 | 632 |
 | Unnamed `FUN_*` / `thunk_FUN_*` | **0** | **0** |
 | `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
@@ -126,10 +126,13 @@ Metrics from the committed exports under [progress/](../progress/README.md):
   (`0x10168720..0x10168780`) and `g_aBuiltInAIProcedureTable[153]`
   (`0x1017d280`, `/ghidra-mcp/BuiltInAIProcedureEntry`, 12B) are typed with
   `DATA` cross-references, leaving `0` `high`-priority functions in both DLLs.
-- **Locked `unknown`-CC cleanup:** `0` remain in `RendOGL.dll` (all 49 fixed)
-  and `117` remain in `ShineEng.dll` (non-ECX register inputs, tail jumps, mixed
-  returns, or ambiguous cases). `RendOGL 2003ced0` (`EffectorCompileLayer`) no
-  longer hits `Type propagation algorithm not settling`.
+- **Locked `unknown`-CC cleanup:** `0` real non-EH remain in either DLL
+  (only `28` `ShineEng.dll` and `35` `RendOGL.dll` DLL import thunks plus MSVC
+  EH `Catch@`/`Unwind@` stubs remain `unknown`). `RendOGL 2003ced0`
+  (`EffectorCompileLayer`) no longer hits `Type propagation algorithm not
+  settling`. (Bison's generated `YYSTYPE[200]` stack parser
+  `ParseNvRegisterCombinerScript` at `RendOGL 2004f330` still emits that
+  warning.)
 - **Section 1 reference note:** False splits at `1005fa60` (inside
   `CSBlasterSellObject::InitializeSonicSellProjectile`, `1005f970`) and
   `1011db50` (inside `ThinkWeaponSupersonic`, `1011daa0`) remain merged and are
@@ -139,8 +142,10 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 
 Do not spend turns trying to "fix" these:
 
-- **`CUserCmd::aAngles` (`8` `array-access` in `ShineEng`):** Intentional 4-byte
-  `MOV dword ptr` zeroing/copying of the 16-byte struct; leave `CUserCmd` alone.
+- **`CUserCmd::aAngles` (`9` `array-access` in `ShineEng`):** Intentional 4-byte
+  `MOV dword ptr` zeroing/copying of the 16-byte struct (including
+  `ClientInputGetUserCommand` at `1001d310` once typed on `CClientInput *`);
+  leave `CUserCmd` alone.
 - **`OGLRenderStateFlags` (`39` duplicate-value warnings in `RendOGL`):**
   `OGL_STATE_BLEND_KEEP` and `OGL_STATE_BLEND_MASK` both equal `0xFF`. MCP has
   no in-place enum edit tool, and deleting/recreating a referenced enum risks
@@ -242,15 +247,45 @@ Do not spend turns trying to "fix" these:
   `CSTargetSpeakerObject` `0x4a8`), cleared the final 3 real `unknown`-CC
   functions (`100fa550`, `10133b00`, `101396b0`), and typed 48 verified
   in-bounds `ShineEng` `untyped-this` methods (`731` → `684` net).
-- [ ] Remaining `ShineClassHierarchyNode` derived structs without dedicated
-  `/ghidra-mcp/` types (current `structure-access` floor is `104` in
-  `ShineEng` and `47` in `RendOGL`, dominated by the documented valid
+- [x] `RendOGL.dll` final 3 `g_ap*` vtables, NV register-combiner & math
+  structs, and `untyped-this` sweep (`68` → `35`, `generic-parameter` `657` →
+  `632`): typed `20090658` → `g_sEffectorBaseVtable` (`OGLEffectorBaseVtable`,
+  written by `EffectorAllocate`/`DestructEffector`), `200956e4` →
+  `g_sGetWaveformCurrentValueVtable`, and `200956e8` →
+  `g_sEvaluateWaveformWrapperAtGlobalTimeVtable` (`OGLWaveformEvalVtable`);
+  added `OGLCombinerConstant`, `OGLGeneralCombinerOp`,
+  `OGLGeneralCombinerPortionBody`, `OGLGeneralCombinerPortion`,
+  `OGLGeneralCombinerStage`, `OGLGeneralCombinerProgram`, `OGLCombinerProgram`
+  (with arrays flattened in place so `structure-access` stays at `47` and
+  `pointer-stride` stays at `0`), `OGLVec3`, `OGLMatrix4x4`, `OGLByteRGBA`, and
+  `OGLInternedNameHandle`; typed 33 verified in-bounds `RendOGL` methods.
+- [x] `ShineEng.dll` raw `+0x0` vtable pointer upgrades (`11` upgraded strictly
+  in place: `UITextEdit`, `CWin32JoystickDevice`, `CWin32MouseInputDevice`,
+  `CDirectInputLightGunDevice`, `CBotInputController`, `CNavPathState`,
+  `CReferenceMap`, `CDirectSoundBuffer`, `CDirectSound3DBuffer`,
+  `CDirectSound3DListener`, `ShineEntityFactory`) and `31/32` `g_ap*` vtables
+  typed & renamed to `g_s*` using `16` new vtable structs (`ShineEng` vtable
+  structs `36` → `52`).
+- [x] `ShineEng.dll` `untyped-this` sweep (`684` → `571`) & remaining
+  vtable-verified `ShineClassHierarchyNode` derived structs: added `11`
+  UI/subsystem structs (`CPointerArray`, `CConfigFile`, `CAviRecorder`,
+  `CDirectInputManager`, `CWin32TrackerDriver`, `CMemoryPool`, `CCommandBuffer`,
+  `UIControl`, `CShineObject`, `CIdealExtendedData`, `CWorldEvent`), `10`
+  inheritance-embedded hierarchy structs (`CSServiceObject`,
+  `CSTeleporterDestObject`, `CSPathCornerObject`, `CSSSonicSellObject`,
+  `CSEntityObject`, `CSTeleportTriggerObject`, `CSMGMButtonObject`,
+  `CSMGMRotateObject`, `CReferenceMapPoint`, `CReferenceMapPointCluster`), and
+  typed `113` verified in-bounds methods (including all `21` `Kran*` methods on
+  `CSMGMCranObject`).
+- [ ] Remaining `ShineClassHierarchyNode` classes without custom vtables or
+  verified factory `operator new` sizes (current `structure-access` floor is
+  `104` in `ShineEng` and `47` in `RendOGL`, dominated by the documented valid
   array-cursor/union/base-embedding cases above).
-- [ ] Create or refine derived `OGLModelBase` structs in `RendOGL.dll` (9
-  remaining `structure-access` sites) and remaining standalone vtable structs
-  (`OGLImage`, `OGLPixelShader`, `OGLVertexProgram`, input/DirectSound buffers).
-- [ ] Upgrade remaining raw `void *` / `void **` `+0x0` vtable pointers on
-  structs once their matching vtable structs exist.
+- [ ] Optional further `RendOGL` `OGLModelBase` / `CCurvWorld` struct recovery
+  (remaining `9` `g_pCurrent_ogl_model` sites and `CCurvWorld` `20033740..20035850`).
+- [ ] Remaining non-vtable raw `+0x0` placeholders (`EngineInlineModel`,
+  `UIElementGeometry`, cross-DLL `EngineSlvBspCollisionFields::pBsp_vtable`, and
+  unreferenced `ShineAiCallbackRegistration`).
 
 ### 2. Non-Virtual ABI & Signature Hygiene
 - [x] Fix remaining non-virtual `stack-cleanup` mismatches (**0** `ShineEng`,
@@ -265,8 +300,8 @@ Do not spend turns trying to "fix" these:
 - [x] Clear all non-EH `undefined-return` functions (**0** `ShineEng`, **0**
   `RendOGL`; remaining `1,130` `ShineEng` and `593` `RendOGL` findings are all
   MSVC EH `Catch@`/`Unwind@` stubs).
-- [ ] Clear remaining `untyped-this` (`684` `ShineEng`, `68` `RendOGL`) and
-  `generic-parameter` (`1,243` `ShineEng`, `657` `RendOGL`) findings in batches.
+- [ ] Clear remaining `untyped-this` (`571` `ShineEng`, `35` `RendOGL`) and
+  `generic-parameter` (`1,243` `ShineEng`, `632` `RendOGL`) findings in batches.
 
 ### 3. Globals & Callback Tables
 - [x] Clear all `pointer-cvar` (**0** / **0**), `global-prefix` (**0** / **0**),

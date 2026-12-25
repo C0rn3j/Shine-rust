@@ -4499,7 +4499,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10158598,158598,aligned-word,,10158554,68,1005b8c0,CEntity::SerializeEntityNonDefaultFields,False
 1015859c,15859c,aligned-word,,10158554,72,1005b860,CEntity::AppendEntityRefListNode,False
 101585a0,1585a0,aligned-word,,10158554,76,10126990,IterateAndInvokeLinkedList10126990,False
-101585a4,1585a4,aligned-word,,10158554,80,10067d90,DeletingDestructBotObjectBase10158554,False
+101585a4,1585a4,aligned-word,,10158554,80,10067d90,CSEntityObject::DeletingDestructBotObjectBase10158554,False
 101585a8,1585a8,aligned-word,,10158554,84,10067d60,GetEntityHierarchyNode10340df0,False
 101585ac,1585ac,aligned-word,,10158554,88,10067d70,PrintEntityHierarchyTree10067d70,False
 101585b0,1585b0,aligned-word,,10158554,92,1005c630,CEntity::InvokeEntitySlot34IfNonNull,False
@@ -4960,7 +4960,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10158cd4,158cd4,aligned-word,,10158c90,68,1005b8c0,CEntity::SerializeEntityNonDefaultFields,False
 10158cd8,158cd8,aligned-word,,10158c90,72,1005b860,CEntity::AppendEntityRefListNode,False
 10158cdc,158cdc,aligned-word,,10158c90,76,10126990,IterateAndInvokeLinkedList10126990,False
-10158ce0,158ce0,aligned-word,,10158c90,80,1006b880,CSTeleporterDestObjectScalarDeletingDestructor,False
+10158ce0,158ce0,aligned-word,,10158c90,80,1006b880,CSTeleporterDestObject::CSTeleporterDestObjectScalarDeletingDestructor,False
 10158ce4,158ce4,aligned-word,,10158c90,84,1006b850,GetEntityHierarchyNode103412d8,False
 10158ce8,158ce8,aligned-word,,10158c90,88,1006b860,PrintEntityHierarchyTree1006b860,False
 10158cec,158cec,aligned-word,,10158c90,92,1005c630,CEntity::InvokeEntitySlot34IfNonNull,False
@@ -5163,7 +5163,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10159000,159000,aligned-word,,10158fb4,76,10126990,IterateAndInvokeLinkedList10126990,False
 10159004,159004,aligned-word,,10158fb4,80,1006cde0,CSMovedGeomModelObject::DeletingDestructCSMGMButtonObject,False
 10159008,159008,aligned-word,,10158fb4,84,1006cdb0,GetCSMGMButtonObjectClassDescriptor,False
-1015900c,15900c,aligned-word,,10158fb4,88,1006cdc0,PrintCSMGMButtonObjectHierarchy,False
+1015900c,15900c,aligned-word,,10158fb4,88,1006cdc0,CSMGMButtonObject::PrintCSMGMButtonObjectHierarchy,False
 10159010,159010,aligned-word,,10158fb4,92,1005c630,CEntity::InvokeEntitySlot34IfNonNull,False
 10159014,159014,aligned-word,,10158fb4,96,1005c520,ReturnZeroEntitySlot1005c520,False
 10159018,159018,aligned-word,,10158fb4,100,1005c120,CEntity::QueueEntityEventHeapRecord,False
@@ -5379,7 +5379,7 @@ va,rva,source,label,table,offset,target,function,thunk
 10159368,159368,aligned-word,,10159324,68,1005b8c0,CEntity::SerializeEntityNonDefaultFields,False
 1015936c,15936c,aligned-word,,10159324,72,1005b860,CEntity::AppendEntityRefListNode,False
 10159370,159370,aligned-word,,10159324,76,10126990,IterateAndInvokeLinkedList10126990,False
-10159374,159374,aligned-word,,10159324,80,100715f0,CSMGMRotateObjectScalarDeletingDestructor,False
+10159374,159374,aligned-word,,10159324,80,100715f0,CSMGMRotateObject::CSMGMRotateObjectScalarDeletingDestructor,False
 10159378,159378,aligned-word,,10159324,84,100715c0,GetEntityHierarchyNode103416b8,False
 1015937c,15937c,aligned-word,,10159324,88,100715d0,PrintEntityHierarchyTree100715d0,False
 10159380,159380,aligned-word,,10159324,92,1005c630,CEntity::InvokeEntitySlot34IfNonNull,False

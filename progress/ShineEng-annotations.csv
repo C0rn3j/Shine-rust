@@ -5618,7 +5618,6 @@ untyped-this,10064840,"void __thiscall ReadBaseItemFields(void * this, void * pA
 untyped-this,10064b10,"void * __thiscall FlagItemObjectDeletingDestructor(void * this, byte param_1)"
 untyped-this,10065110,"bool __thiscall CheckItemEntityPickupAllowed(void * this, CEntity * picker)"
 untyped-this,10067d40,void * __thiscall ConstructBotObjectBase10158554(void * this)
-untyped-this,10067d90,"void * __thiscall DeletingDestructBotObjectBase10158554(void * this, uint flags)"
 untyped-this,10067db0,void __thiscall DestructBotObjectBase10158554(void * this)
 untyped-this,10067ef0,void __thiscall ServerObjectResolveInitialAngleSavedFields(void * this)
 untyped-this,10068570,"void __thiscall ComputeRotatedEntityVectorsAndAngles(void * this, int param_1, int param_2, float * pfPos, float * pfAngles, undefined4 param_5, float fAngle)"
@@ -5631,12 +5630,9 @@ untyped-this,1006a4c0,"int __thiscall ParsePathCornerRadiusField(void * this, in
 untyped-this,1006a500,"void __thiscall PrintRadiusObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1006a600,"void * __thiscall DeletingDestructCSCranPathCornerObject(void * this, uint flags)"
 untyped-this,1006b830,CEntity * __thiscall CSTeleporterDestObjectConstruct(void * this)
-untyped-this,1006b880,"void * __thiscall CSTeleporterDestObjectScalarDeletingDestructor(void * this, byte param_1)"
-untyped-this,1006cdc0,"void __thiscall PrintCSMGMButtonObjectHierarchy(void * this, void * out)"
 untyped-this,1006da80,void __thiscall ResetKranStateFlags(void * this)
 untyped-this,10071290,void __thiscall SetMoverStateClosing(void * this)
 untyped-this,100712b0,void __thiscall SetMoverStateOpening(void * this)
-untyped-this,100715f0,"void * __thiscall CSMGMRotateObjectScalarDeletingDestructor(void * this, byte flags)"
 untyped-this,100725a0,void __thiscall StartTrainMoveToTargetCorner(void * this)
 untyped-this,10072630,void __thiscall AdvanceTrainToNextPathCorner(void * this)
 untyped-this,100727d0,void __thiscall FinishTrainMoveToPathCorner(void * this)
