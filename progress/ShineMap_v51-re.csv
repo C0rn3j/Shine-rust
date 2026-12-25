@@ -77,7 +77,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00429140,SubdivideBakeMesh,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00429970,FUN_00429970,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[0] local iVar17:/int@00429dc6; local puVar16:/undefined4 *@00429a19""]",{}
 00429f10,FUN_00429f10,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042a0c0,FUN_0042a0c0,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042a0c0,SubdivideMeshQuads,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042a6d0,AllocateMapDrawSurface,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042a710,CreateDrawSurfaceForSide,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042aa20,ClipSideWindingIntoTreeRecursive,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -162,7 +162,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00433710,FillOutsideNodesRecursive,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00433770,FillOutsideTree,unclassified,False,unknown,review,structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00433830,PackLightmapRectangle,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004338d0,FUN_004338d0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004338d0,AllocatePatchLightmap,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00433ae0,ComputeSurfaceLightmapProjection,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00434030,AllocateDrawSurfaceLightmaps,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00434210,WriteTreePortalRecords,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-84] local fVar9:/float@004342e5; local puVar10:/undefined *@0043430d""]",{}
@@ -184,10 +184,10 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00436cf0,ParseFloatVector,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00436de0,LoadAlphaMap,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00436ed0,CalcTerrainSize,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00437070,FUN_00437070,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00437310,FUN_00437310,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00437070,EmitTerrainDrawSurface,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00437310,AppendTerrainBrushSide,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00437af0,FUN_00437af0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00437bc0,FUN_00437bc0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00437bc0,FindOrCreateTerrainCell,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00437cc0,SetTerrainTextures,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00438270,FindOrAddTexture,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00438340,RegisterDefaultSlvTextureInfo,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -212,8 +212,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00439f70,FloodPortalCandidates,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043a270,FUN_0043a270,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043a7f0,FUN_0043a7f0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043aa40,FUN_0043aa40,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043b090,FUN_0043b090,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043aa40,FindPortalSeparators,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043b090,ReportPassageMemory,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043b140,ComputePortalPlane,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043b260,FUN_0043b260,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043b350,BuildClusterVisibility,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

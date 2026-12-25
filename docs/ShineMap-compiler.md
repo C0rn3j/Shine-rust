@@ -31,9 +31,12 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   signatures and 37 consensus-mapped globals were applied to `/ShineMap_v51.exe`.
 - **+28-byte texture/side record growth:** `MapBrushSide` grew from `0x6c`
   (108 B) to `0x88` (136 B) (`00401000` `AllocateMapBrush`, `00401110`
-  `CopyMapBrush`). `STexInfo` grew from `0x4c` (76 B) to `0x68` (104 B);
-  `00438270` `FindOrAddTexture` stores texture names in a `0x9c`-byte table
-  at `01e04bd8` (max 1,024 entries).
+  `CopyMapBrush`). `STexInfo` grew from `0x4c` (76 B) to `0x68` (104 B)
+  (`/ghidra-mcp/SlvDiskTextureInfo51`): the trailing name buffer grew from
+  **36 bytes** (v50) to **64 bytes** (v51) at `+0x28` (`00438530`
+  `FindOrCreateSlvTextureInfo`, max 32,768 entries). `00438270`
+  `FindOrAddTexture` stores texture names in a `0x9c`-byte table at
+  `01e04bd8` (max 1,024 entries).
 - **Dual-version SLV loader & v51 writer:** `00467530`
   `ReadSlvArchive_v50_v51` accepts both `SBSP` version `50` (`0x32`) and `51`
   (`0x33`), upgrading `0x4c`-byte v50 `STexInfo` entries to `0x68` bytes on
@@ -44,17 +47,26 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   `CONTENTS_DETAIL` (`0x8000000`) and `CONTENTS_STRUCTURAL` (`0x800`), and
   clears `0x8000000`.
 - **Terrain system:** `00436de0` `LoadAlphaMap` (clamps alphamap values to
-  `[0, layers-1]`, requires ≥2×2), `00436ed0` `CalcTerrainSize`, and
+  `[0, layers-1]`, requires ≥2×2), `00436ed0` `CalcTerrainSize`,
   `00437cc0` `SetTerrainTextures` (resolves `common/terrain`, `%s_%d` and
   `%s_%dto%d` effectors, falling back to `common/white` when a polygon spans
-  more than two layers).
-- **VIS hint portals & merging:** `0043b7c0` `LoadPortalFile` reads a
-  4-field header (`magic`, `clusters`, `portals`, `faces`) and a per-portal
-  hint state line; `VisPortal` grew from `0x3c` (60 B) to `0x4c` (76 B) and
-  `VisCluster` grew from `0x208` (520 B) to `0x20c` (524 B, merged parent
-  cluster index at `+4`). `0043cd40` `ParseVisibilityOptions` adds `-merge`
-  and `-delprt`; `0043c330` `MergeVisLeaves` and `0043c9a0` `MergeVisPortals`
-  perform leaf and coplanar portal merging.
+  more than two layers), `00437bc0` `FindOrCreateTerrainCell` (`0x24`-byte
+  cells at `01e04bc4`), `00437310` `AppendTerrainBrushSide`, and `00437070`
+  `EmitTerrainDrawSurface` (allocates `MapDrawSurface` with `nIsMesh=1` and
+  averages/normalizes shared vertex normals across cells).
+- **Patches & lightmap atlas:** `0042a0c0` `SubdivideMeshQuads` subdivides
+  mesh quad grids up to `maxsize <= 128`. `004338d0` `AllocatePatchLightmap`
+  calls `SubdivideBakeMesh` and `SubdivideMeshQuads`, then packs into a
+  `128x128` lightmap page.
+- **VIS hint portals, separators & merging:** `0043b7c0` `LoadPortalFile`
+  reads a 4-field header (`magic`, `clusters`, `portals`, `faces`) and a
+  per-portal hint state line; `VisPortal` grew from `0x3c` (60 B) to `0x4c`
+  (76 B) and `VisCluster` grew from `0x208` (520 B) to `0x20c` (524 B,
+  merged parent cluster index at `+4`). `0043cd40` `ParseVisibilityOptions`
+  adds `-merge` and `-delprt`; `0043c330` `MergeVisLeaves` and `0043c9a0`
+  `MergeVisPortals` perform leaf and coplanar portal merging; `0043aa40`
+  `FindPortalSeparators` computes separating planes (`Max seperators`);
+  `0043b090` `ReportPassageMemory` logs passage stats.
 - **LIGHT CLI & pipeline additions:** `004433f0` `ParseLightingOptions` adds
   `-novertex`/`-novertexlighting`, `-nogrid`/`-nogridlighting`,
   `-nostitching`, `-nofilter`, `-accuratefilter`, `-nobackfaceculling`,
@@ -151,7 +163,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 144 v50 and 22 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 174 v50 and 22 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -318,6 +330,7 @@ or BSP seal.
 | Marked sides | Flag | Result |
 |---|---:|---|
 | Two adjacent | 8192 | 3×3 bend |
+| Two opposite, one perpendicular | 8192 on the pair, 16384 on the third | 5×3 vault |
 | Four around one axis | 16384 | 9×3 cylinder |
 | Five | 8192 | 9×3 dome with a middle ring halfway along the axis |
 | Five | 16384 | 9×3 dome with a middle ring at the tip height |
@@ -328,12 +341,16 @@ swaps only the two outer rows, leaving a sphere's inner rows in their
 original order. Legacy mode also reproduces `00406a10` counting a corner
 twice on the `8192` dome open at +Z. The default reverses every row's
 position on inversion and uses four distinct corners for the average.
-Mixed profiles, projected caps and slanted curve brushes remain unsupported.
+Use `32768` on either or both end faces of a bend, cylinder or vault for
+3×3 caps. The compiler projects each cap using its own face texture axes,
+then subtracts the floor of the minimum UV along each axis (`00427bb0`).
+With only `32768` sides marked, each becomes a separate planar grid.
+The alternate `262144` caps and slanted curve brushes remain unsupported.
 
-The 44 v50 curve and pivot references use `+bsp`, adding `+light -threads 1`
+The 74 v50 curve and pivot references use `+bsp`, adding `+light -threads 1`
 for `arclight`. They cover all twelve bends, all three cylinder axes,
 both dome profiles in all six orientations, spheres, unequal dimensions,
-inversion and inline models.
+inversion, inline models, twelve vault orientations and eighteen cap cases.
 
 `func_group` contributes geometry to the world. `func_areaportal` moves its
 single brush to the world and gets a sequential `style` starting at 1.

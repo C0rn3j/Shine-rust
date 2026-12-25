@@ -77,7 +77,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00429140,29140,SubdivideBakeMesh,2092,unknown,False,True,decompiler-warning|undefined-return,
 00429970,29970,FUN_00429970,1438,unknown,False,True,decompiler-warning|register-or-stack|shared-stack-slot,in_stack_000b0058
 00429f10,29f10,FUN_00429f10,430,unknown,False,True,decompiler-warning,
-0042a0c0,2a0c0,FUN_0042a0c0,1551,unknown,False,True,decompiler-warning|register-or-stack,in_stack_000b0040 in_stack_000b0048 in_stack_000b004c in_stack_000b0050
+0042a0c0,2a0c0,SubdivideMeshQuads,1551,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,in_stack_000b0040 in_stack_000b0048 in_stack_000b004c in_stack_000b0050
 0042a6d0,2a6d0,AllocateMapDrawSurface,55,__stdcall,False,True,,
 0042a710,2a710,CreateDrawSurfaceForSide,783,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 extraout_ST0_01
 0042aa20,2aa20,ClipSideWindingIntoTreeRecursive,218,__cdecl,False,True,,
@@ -162,7 +162,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00433710,33710,FillOutsideNodesRecursive,90,__cdecl,False,True,structure-access,
 00433770,33770,FillOutsideTree,185,__cdecl,False,True,structure-access,
 00433830,33830,PackLightmapRectangle,160,__cdecl,False,True,,
-004338d0,338d0,FUN_004338d0,526,unknown,False,True,decompiler-warning,
+004338d0,338d0,AllocatePatchLightmap,526,unknown,False,True,decompiler-warning|undefined-return,
 00433ae0,33ae0,ComputeSurfaceLightmapProjection,1358,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00
 00434030,34030,AllocateDrawSurfaceLightmaps,468,__cdecl,False,True,,
 00434210,34210,WriteTreePortalRecords,789,__cdecl,False,True,decompiler-warning|register-or-stack|shared-stack-slot|structure-access,extraout_ST0 extraout_ST0_00 extraout_ST0_01
@@ -184,10 +184,10 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00436cf0,36cf0,ParseFloatVector,233,__cdecl,False,True,,
 00436de0,36de0,LoadAlphaMap,234,unknown,False,True,undefined-return,
 00436ed0,36ed0,CalcTerrainSize,415,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ST0 extraout_ST0_00
-00437070,37070,FUN_00437070,665,unknown,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00
-00437310,37310,FUN_00437310,2013,unknown,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_0000005c in_stack_00000060
+00437070,37070,EmitTerrainDrawSurface,665,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ST0 extraout_ST0_00
+00437310,37310,AppendTerrainBrushSide,2013,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_0000005c in_stack_00000060
 00437af0,37af0,FUN_00437af0,195,unknown,False,True,decompiler-warning,
-00437bc0,37bc0,FUN_00437bc0,249,unknown,False,True,,
+00437bc0,37bc0,FindOrCreateTerrainCell,249,unknown,False,True,undefined-return,
 00437cc0,37cc0,SetTerrainTextures,1456,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 00438270,38270,FindOrAddTexture,195,unknown,False,True,undefined-return,
 00438340,38340,RegisterDefaultSlvTextureInfo,331,unknown,False,True,register-or-stack|undefined-return,unaff_EDI unaff_ESI
@@ -212,8 +212,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00439f70,39f70,FloodPortalCandidates,180,unknown,False,True,undefined-return,
 0043a270,3a270,FUN_0043a270,1200,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000020 in_stack_00000028 in_stack_0000002c in_stack_00000030 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
 0043a7f0,3a7f0,FUN_0043a7f0,583,unknown,False,True,decompiler-warning,
-0043aa40,3aa40,FUN_0043aa40,798,unknown,False,True,decompiler-warning,
-0043b090,3b090,FUN_0043b090,165,unknown,False,True,,
+0043aa40,3aa40,FindPortalSeparators,798,unknown,False,True,decompiler-warning|undefined-return,
+0043b090,3b090,ReportPassageMemory,165,unknown,False,True,undefined-return,
 0043b140,3b140,ComputePortalPlane,228,__cdecl,False,True,decompiler-warning,
 0043b260,3b260,FUN_0043b260,225,unknown,False,True,,
 0043b350,3b350,BuildClusterVisibility,551,unknown,False,True,register-or-stack|undefined-return,in_stack_00010a10
