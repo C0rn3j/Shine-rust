@@ -15,6 +15,7 @@ const HELP: &str = "\
 Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
+       ShineMap --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
@@ -100,6 +101,35 @@ fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
     Ok(())
 }
 
+fn check_leaks(path: &Path, output: Option<&Path>) -> Result<(), String> {
+    use shinemap::bsp::{
+        World,
+        portals::{Flood, line_file},
+    };
+    let source = read_file(path, MAP_LIMIT)?;
+    let entities =
+        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut world = World::build(&entities[0].brushes)?;
+    let portals = world.portals()?;
+    println!("world portals={}", portals.len());
+    match world.flood(&portals, &entities)? {
+        Flood::NoSeed => Err("no usable entity origin in open space".into()),
+        Flood::Sealed { inside, filled } => {
+            println!("sealed: interior leaves={inside}, filled leaves={filled}");
+            Ok(())
+        }
+        Flood::Leak { entity, trail } => {
+            if let Some(output) = output {
+                write_new(output, line_file(&trail).as_bytes())?;
+            }
+            Err(format!(
+                "leak from entity {entity} to outside ({} trail points)",
+                trail.len()
+            ))
+        }
+    }
+}
+
 fn finish(result: Result<(), String>) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -133,6 +163,18 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         };
         return finish(export_objects(Path::new(&base), Path::new(&output)));
+    }
+    if args.next_if(|s| s == "--check-leaks").is_some() {
+        if !(1..=2).contains(&args.len()) {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        }
+        let path = args.next().unwrap();
+        let output = args.next();
+        return finish(check_leaks(
+            Path::new(&path),
+            output.as_deref().map(Path::new),
+        ));
     }
     if let Some(mode) = args.next_if(|s| s == "--check" || s == "--check-geometry") {
         if args.len() != 1 {

@@ -63,6 +63,24 @@ fn write_field(out: &mut Vec<u8>, mut text: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+pub(crate) fn brush_origin(index: usize, entity: &Entity<'_>) -> Result<Option<[i32; 3]>, String> {
+    let mut origin = None;
+    for (number, faces) in entity.brushes.iter().enumerate() {
+        if !is_origin(faces) {
+            continue;
+        }
+        if index == 0 {
+            return Err(format!(
+                "entity 0, brush {number}: origin brush in worldspawn"
+            ));
+        }
+        let brush = Brush::build(faces)
+            .map_err(|e| format!("entity {index}, origin brush {number}: {e}"))?;
+        origin = Some(brush.center().map(|n| n as i32));
+    }
+    Ok(origin)
+}
+
 pub fn serialize(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut inline = 0;
@@ -73,20 +91,9 @@ pub fn serialize(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
             .iter()
             .map(|&(key, value)| (key, Cow::Borrowed(value)))
             .collect();
-        let mut has_geometry = !entity.patches.is_empty();
-        for (number, faces) in entity.brushes.iter().enumerate() {
-            if !is_origin(faces) {
-                has_geometry = true;
-                continue;
-            }
-            if index == 0 {
-                return Err(format!(
-                    "entity 0, brush {number}: origin brush in worldspawn"
-                ));
-            }
-            let brush = Brush::build(faces)
-                .map_err(|e| format!("entity {index}, origin brush {number}: {e}"))?;
-            let [x, y, z] = brush.center().map(|n| n as i32);
+        let has_geometry =
+            !entity.patches.is_empty() || entity.brushes.iter().any(|b| !is_origin(b));
+        if let Some([x, y, z]) = brush_origin(index, entity)? {
             set(&mut properties, b"origin", format!("{x} {y} {z}"));
         }
         if index != 0 {

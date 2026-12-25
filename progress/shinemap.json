@@ -74,6 +74,14 @@
       "evidence": ["shinemap/tests/bsp.rs::clip_and_detail_do_not_partition_world"],
       "notes": "Collect even-indexed structural split faces with explicit priorities, excluding bevels."
     },
+    "0x2e8d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::line_file", "shinemap/src/main.rs::check_leaks"],
+      "evidence": ["shinemap/tests/bsp.rs::cli_reports_leak_and_protects_existing_trail"],
+      "notes": "Optional fresh .lin path. Portal centers from outside to seed, six decimal places."
+    },
     "0x2ea50": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -150,7 +158,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/brush.rs::is_origin", "shinemap/src/brush.rs::center", "shinemap/src/objects.rs::serialize"],
+      "rust": ["shinemap/src/brush.rs::is_origin", "shinemap/src/brush.rs::center", "shinemap/src/objects.rs::brush_origin"],
       "evidence": ["shinemap/tests/brush.rs::origin_brush_sets_pivot_without_consuming_model_index", "shinemap/tests/slv.rs::rejects_moved_inline_pivot"],
       "notes": "Explicit first-side origin contents: assign integer center and omit marker from geometry count. Material defaults and model-local transforms pending."
     },
@@ -169,6 +177,62 @@
       "rust": ["shinemap/src/main.rs::check_map", "shinemap/src/map.rs::parse_map"],
       "evidence": ["shinemap/tests/cli.rs::check_source_file"],
       "notes": "Read a single explicit source file for syntax checking. No compiler setup or world bounds."
+    },
+    "0x30900": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::boundary", "shinemap/src/bsp/portals.rs::portals"],
+      "evidence": ["shinemap/tests/bsp.rs::missing_ceiling_leaks_to_seed"],
+      "notes": "Six exterior planes with eight units of padding and clipped boundary polygons."
+    },
+    "0x30ac0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::portals"],
+      "evidence": ["shinemap/tests/bsp.rs::sealed_room_fills_only_outside"],
+      "notes": "Clip each split polygon against ancestor half-spaces at 0.001 tolerance."
+    },
+    "0x30d20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::route_portal"],
+      "evidence": ["shinemap/tests/bsp.rs::clip_cannot_seal_a_narrow_gap_across_grid_cells"],
+      "notes": "Route both polygon endpoints down descendant splits, rejecting tiny fragments."
+    },
+    "0x31230": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::portals"],
+      "evidence": ["shinemap/tests/bsp.rs::sealed_room_fills_only_outside"],
+      "notes": "Construct first-pass leaf adjacency. No second tree or node bounds update yet."
+    },
+    "0x313b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::flood"],
+      "evidence": ["shinemap/tests/bsp.rs::missing_ceiling_leaks_to_seed"],
+      "notes": "Multi-source breadth-first search. Paths may differ from recursive traversal."
+    },
+    "0x31410": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::flood"],
+      "evidence": ["shinemap/tests/bsp.rs::no_seed_does_not_fill_world"],
+      "notes": "Skip world, planet and near-zero origins. Offset samples one unit upward."
+    },
+    "0x317f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/portals.rs::flood"],
+      "evidence": ["shinemap/tests/bsp.rs::sealed_room_fills_only_outside"],
+      "notes": "On successful flood mark unreachable open leaves opaque in memory."
     },
     "0x32880": {
       "implementation": "candidate",

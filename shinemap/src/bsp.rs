@@ -1,4 +1,5 @@
-//! First world face BSP, before portal construction and outside filling.
+//! First world face BSP and structural brush filtering.
+pub mod portals;
 use crate::brush::{Brush, Plane, PlaneTable, Point, Side, bounds};
 use crate::map::Face;
 use std::collections::HashSet;
@@ -23,6 +24,7 @@ pub struct World {
     pub planes: PlaneTable,
     pub nodes: Vec<Node>,
     pub brushes: Vec<Brush>,
+    structural_bounds: Option<Bounds>,
 }
 
 struct SplitFace {
@@ -293,6 +295,7 @@ impl World {
             }
             brushes.push((number, contents));
         }
+        world.structural_bounds = (!faces.is_empty()).then_some(bounds);
         world.build_tree(bounds, faces)?;
         for (number, contents) in brushes {
             world.filter(number, contents, world.brushes[number].clone())?;
@@ -357,10 +360,17 @@ impl World {
     }
 
     pub fn leaf_at(&self, point: Point) -> Option<&Leaf> {
+        match self.nodes.get(self.leaf_id(point)?)? {
+            Node::Leaf(leaf) => Some(leaf),
+            _ => None,
+        }
+    }
+
+    fn leaf_id(&self, point: Point) -> Option<usize> {
         let mut id = 0;
         loop {
             match self.nodes.get(id)? {
-                Node::Leaf(leaf) => return Some(leaf),
+                Node::Leaf(_) => return Some(id),
                 Node::Split { plane, children } => {
                     id = children
                         [usize::from(self.planes.planes()[*plane as usize].signed(point) < 0.)];

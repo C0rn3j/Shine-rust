@@ -1,0 +1,248 @@
+//! Convex portals between first-pass BSP leaves and the exterior.
+use super::{Bounds, Node, Plane, Point, World, tiny};
+use crate::map::Entity;
+use std::{array::from_fn, collections::VecDeque, fmt::Write};
+
+const SPLIT_EPS: f64 = 0.001;
+
+#[derive(Debug)]
+pub struct Portal {
+    /// Front and back endpoints. The exterior has index world.nodes.len().
+    pub leaves: [usize; 2],
+    pub split: Option<usize>,
+    pub points: Vec<Point>,
+}
+
+#[derive(Debug)]
+pub enum Flood {
+    NoSeed,
+    Leak { entity: usize, trail: Vec<Point> },
+    Sealed { inside: usize, filled: usize },
+}
+
+pub fn line_file(trail: &[Point]) -> String {
+    let mut text = String::new();
+    for [x, y, z] in trail {
+        writeln!(text, "{x:.6} {y:.6} {z:.6}").unwrap();
+    }
+    text
+}
+
+fn boundary(bounds: Bounds) -> [Plane; 6] {
+    from_fn(|i| {
+        let axis = i / 2;
+        let mut normal = [0.; 3];
+        let distance = if i % 2 == 0 {
+            normal[axis] = -1.;
+            -bounds.min[axis] + 8.
+        } else {
+            normal[axis] = 1.;
+            bounds.max[axis] + 8.
+        };
+        Plane { normal, distance }
+    })
+}
+
+impl World {
+    /// Clip each generator to its cell, then route both endpoints down their
+    /// subtrees. This avoids mutable doubly-linked lists of shared portals.
+    pub fn portals(&self) -> Result<Vec<Portal>, String> {
+        let walls = boundary(
+            self.structural_bounds
+                .ok_or("no structural world brushes")?,
+        );
+        let mut portals = Vec::new();
+        let mut scratch = Vec::new();
+        let mut parents = vec![None; self.nodes.len()];
+        for (i, wall) in walls.iter().enumerate() {
+            let mut points = wall.base_winding()?;
+            for (j, other) in walls.iter().enumerate() {
+                if i != j {
+                    other.clip(&mut points, &mut scratch, 0.1)?;
+                }
+            }
+            self.route_portal(
+                Portal {
+                    leaves: [self.nodes.len(), 0],
+                    split: None,
+                    points,
+                },
+                &mut portals,
+            )?;
+        }
+        // Parents always precede their children in the node arena.
+        for (id, node) in self.nodes.iter().enumerate() {
+            let Node::Split { plane, children } = *node else {
+                continue;
+            };
+            parents[children[0]] = Some((id, plane ^ 1));
+            parents[children[1]] = Some((id, plane));
+            let mut points = self.planes.planes()[plane as usize].base_winding()?;
+            let mut current = id;
+            while let Some((parent, clip)) = parents[current] {
+                self.planes.planes()[clip as usize].clip(&mut points, &mut scratch, SPLIT_EPS)?;
+                current = parent;
+            }
+            for wall in walls {
+                wall.clip(&mut points, &mut scratch, 0.1)?;
+            }
+            self.route_portal(
+                Portal {
+                    leaves: children,
+                    split: Some(id),
+                    points,
+                },
+                &mut portals,
+            )?;
+        }
+        Ok(portals)
+    }
+
+    fn route_portal(&self, portal: Portal, result: &mut Vec<Portal>) -> Result<(), String> {
+        let mut stack = vec![portal];
+        let mut scratch = Vec::new();
+        while let Some(p) = stack.pop() {
+            if tiny(&p.points) {
+                continue;
+            }
+            let split =
+                p.leaves
+                    .iter()
+                    .enumerate()
+                    .find_map(|(end, &id)| match self.nodes.get(id) {
+                        Some(Node::Split { plane, children }) => Some((end, *plane, *children)),
+                        _ => None,
+                    });
+            let Some((end, plane, children)) = split else {
+                if result.len() >= 1_000_000 {
+                    return Err("too many BSP portals".into());
+                }
+                result.push(p);
+                continue;
+            };
+            for (child, id) in children.into_iter().enumerate() {
+                let mut leaves = p.leaves;
+                leaves[end] = id;
+                let mut points = p.points.clone();
+                self.planes.planes()[plane as usize ^ (1 - child)].clip(
+                    &mut points,
+                    &mut scratch,
+                    SPLIT_EPS,
+                )?;
+                if !points.is_empty() {
+                    stack.push(Portal {
+                        leaves,
+                        points,
+                        split: p.split,
+                    });
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Fill unoccupied leaves only after confirming the outside is unreachable.
+    pub fn flood(&mut self, portals: &[Portal], entities: &[Entity<'_>]) -> Result<Flood, String> {
+        let outside = self.nodes.len();
+        let mut links = vec![Vec::new(); outside + 1];
+        for (i, p) in portals.iter().enumerate() {
+            for &id in &p.leaves {
+                if id > outside
+                    || matches!(self.nodes.get(id), Some(Node::Split { .. }))
+                    || p.points.len() < 3
+                {
+                    return Err("invalid portal endpoints or winding".into());
+                }
+                links[id].push(i);
+            }
+        }
+        let mut queue = VecDeque::new();
+        let mut visited = vec![false; outside + 1];
+        let mut parent = vec![None; outside + 1];
+        let mut seeds = vec![None; outside + 1];
+        for (i, entity) in entities.iter().enumerate().skip(1) {
+            let get = |key: &[u8]| {
+                entity
+                    .properties
+                    .iter()
+                    .rev()
+                    .find(|p| p.0 == key)
+                    .map(|p| p.1)
+            };
+            if get(b"classname").is_some_and(|s| s.eq_ignore_ascii_case(b"planet")) {
+                continue;
+            }
+            let origin = if let Some(pivot) = crate::objects::brush_origin(i, entity)? {
+                pivot.map(f64::from)
+            } else {
+                let Some(raw) = get(b"origin") else { continue };
+                let mut fields = std::str::from_utf8(raw)
+                    .unwrap_or("")
+                    .split_ascii_whitespace();
+                let origin: Point = from_fn(|_| {
+                    fields
+                        .next()
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(f64::NAN)
+                });
+                if !origin.iter().all(|n| n.is_finite()) || fields.next().is_some() {
+                    return Err(format!("entity {i}: invalid origin"));
+                }
+                origin
+            };
+            if origin.iter().all(|n| n.abs() <= 0.001) {
+                continue;
+            }
+            let mut sample = origin;
+            sample[2] += 1.;
+            let id = self.leaf_id(sample).ok_or("missing BSP leaf")?;
+            if visited[id] || matches!(&self.nodes[id],Node::Leaf(l) if l.opaque) {
+                continue;
+            }
+            visited[id] = true;
+            seeds[id] = Some((i, origin));
+            queue.push_back(id);
+        }
+        if queue.is_empty() {
+            return Ok(Flood::NoSeed);
+        }
+        while let Some(id) = queue.pop_front() {
+            for &edge in &links[id] {
+                let [a, b] = portals[edge].leaves;
+                let next = if a == id { b } else { a };
+                if visited[next] || matches!(self.nodes.get(next),Some(Node::Leaf(l)) if l.opaque) {
+                    continue;
+                }
+                visited[next] = true;
+                parent[next] = Some((id, edge));
+                if next == outside {
+                    let mut trail = Vec::new();
+                    let mut at = outside;
+                    while let Some((prev, index)) = parent[at] {
+                        let points = &portals[index].points;
+                        trail.push(from_fn(|k| {
+                            points.iter().map(|p| p[k]).sum::<f64>() / points.len() as f64
+                        }));
+                        at = prev;
+                    }
+                    let (entity, origin) = seeds[at].ok_or("missing flood origin")?;
+                    trail.push(origin);
+                    return Ok(Flood::Leak { entity, trail });
+                }
+                queue.push_back(next);
+            }
+        }
+        let mut inside = 0;
+        let mut filled = 0;
+        for (id, node) in self.nodes.iter_mut().enumerate() {
+            let Node::Leaf(leaf) = node else { continue };
+            if visited[id] {
+                inside += 1;
+            } else if !leaf.opaque {
+                leaf.opaque = true;
+                filled += 1;
+            }
+        }
+        Ok(Flood::Sealed { inside, filled })
+    }
+}

@@ -42,12 +42,32 @@ faces by zero-based index. It runs the [first world BSP pass](../shinemap/src/bs
 on entity zero and reports internal nodes, leaves and opaque leaves. Missing
 material flags default to zero, so ordinary unmarked brushes act as solids.
 The `brush.map` syntax fixture explicitly sets PlayerClip and therefore
-produces a single empty leaf. Room sealing, patch tessellation and output of
-new levels remain pending. The [brush code](../shinemap/src/brush.rs) uses f64
+produces a single empty leaf. Patch tessellation and output of new levels
+remain pending. The [brush code](../shinemap/src/brush.rs) uses f64
 intermediates, rejects empty sides and checks that every edge is supported
 by another plane. This strict diagnostic can reject brushes the original
 compiler would repair or skip. The [geometry tests](../shinemap/tests/brush.rs)
 cover a cube, a sloping tetrahedron, snapping and malformed solids.
+
+### Checking for leaks
+
+```sh
+ShineMap --check-leaks room.map room.lin
+```
+
+The optional second path must be unused. Only a leak creates a file. The
+command returns 0 for a sealed world and 1 for a leak, missing usable origin
+or input error. It needs structural world brushes and at least one non-world,
+non-`planet` entity with a nonzero origin in open space. The flood samples
+one unit above the origin. Explicit origin brushes override the origin key.
+
+The [portal pass](../shinemap/src/bsp/portals.rs) pads structural bounds by
+eight units and splits portals down to leaf pairs. A successful flood marks
+unvisited open leaves opaque in memory. A leak trail runs from the exterior
+through portal centers to the original entity position. Multi-source breadth-
+first traversal can choose a different route from the original recursive
+flood. Results depend on explicit contents and flags until material lookup
+is implemented. Only entity zero contributes world geometry.
 
 ### Editing objects in an existing v50 SLV
 

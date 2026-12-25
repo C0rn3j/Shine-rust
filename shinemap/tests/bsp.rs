@@ -1,5 +1,8 @@
 use shinemap::{
-    bsp::{Node, World},
+    bsp::{
+        Node, World,
+        portals::{Flood, line_file},
+    },
     map::{Face, parse_map},
 };
 
@@ -64,8 +67,7 @@ fn grid_cuts_crossing_brush_in_both_axes() {
     );
 }
 
-#[test]
-fn room_walls_enclose_empty_space() {
+fn room() -> Vec<Vec<Face<'static>>> {
     let mut walls = Vec::new();
     for axis in 0..3 {
         for start in [0., 144.] {
@@ -76,7 +78,12 @@ fn room_walls_enclose_empty_space() {
             walls.push(block(lo, hi));
         }
     }
-    let world = World::build(&walls).unwrap();
+    walls
+}
+
+#[test]
+fn room_walls_enclose_empty_space() {
+    let world = World::build(&room()).unwrap();
     assert!(!world.leaf_at([80.; 3]).unwrap().opaque);
     for axis in 0..3 {
         for d in [8., 152.] {
@@ -86,6 +93,134 @@ fn room_walls_enclose_empty_space() {
         }
     }
     assert_eq!(world.leaf_at([8.; 3]).unwrap().brushes, [0, 2, 4]);
+}
+
+#[test]
+fn sealed_room_fills_only_outside() {
+    let mut world = World::build(&room()).unwrap();
+    let portals = world.portals().unwrap();
+    let entities =
+        parse_map(b"{classname worldspawn}{classname info_player_start origin \"80 80 80\"}")
+            .unwrap();
+    assert!(!world.leaf_at([-1.; 3]).unwrap().opaque);
+    assert!(
+        matches!(world.flood(&portals,&entities).unwrap(),Flood::Sealed{inside:1,filled} if filled>0)
+    );
+    assert!(world.leaf_at([-1.; 3]).unwrap().opaque);
+    assert!(!world.leaf_at([80.; 3]).unwrap().opaque);
+}
+
+#[test]
+fn missing_ceiling_leaks_to_seed() {
+    let mut walls = room();
+    walls.pop();
+    let mut world = World::build(&walls).unwrap();
+    let portals = world.portals().unwrap();
+    let entities =
+        parse_map(b"{classname worldspawn}{classname info_player_start origin \"80 80 80\"}")
+            .unwrap();
+    let Flood::Leak { entity, trail } = world.flood(&portals, &entities).unwrap() else {
+        panic!("expected leak")
+    };
+    assert_eq!(entity, 1);
+    // The path can leave through any exterior face above the walls.
+    assert!(trail[0].iter().any(|&v| v == -8. || v == 168.));
+    assert!(trail.iter().any(|p| p[2] == 160.
+        && p[0] > 16.
+        && p[0] < 144.
+        && p[1] > 16.
+        && p[1] < 144.));
+    assert!(line_file(&trail).ends_with("80.000000 80.000000 80.000000\n"));
+    assert!(!world.leaf_at([-1.; 3]).unwrap().opaque);
+}
+
+#[test]
+fn cli_reports_leak_and_protects_existing_trail() {
+    use std::{fmt::Write, fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("shinemap-leaks-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let mut walls = room();
+    let run = |walls: &[Vec<Face<'_>>]| {
+        let mut source = String::from("{classname worldspawn\n");
+        for wall in walls {
+            source.push_str("{\n");
+            for face in wall {
+                for [x, y, z] in face.points {
+                    write!(source, "( {x} {y} {z} ) ").unwrap();
+                }
+                source.push_str("stone 0 0 0 1 1\n");
+            }
+            source.push_str("}\n");
+        }
+        source.push_str("}\n{classname info_player_start origin \"80 80 80\"}\n");
+        fs::write(dir.join("room.map"), source).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args(["--check-leaks", "room.map", "room.lin"])
+            .output()
+            .unwrap()
+    };
+    let trail = dir.join("room.lin");
+    assert!(run(&walls).status.success());
+    assert!(!trail.exists());
+    walls.pop();
+    let leak = run(&walls);
+    assert_eq!(leak.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&leak.stderr).contains("leak from entity 1"));
+    assert!(
+        fs::read_to_string(&trail)
+            .unwrap()
+            .ends_with("80.000000 80.000000 80.000000\n")
+    );
+    fs::write(&trail, "keep").unwrap();
+    assert!(!run(&walls).status.success());
+    assert_eq!(fs::read_to_string(&trail).unwrap(), "keep");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn clip_cannot_seal_a_narrow_gap_across_grid_cells() {
+    let mut walls = room();
+    walls.pop();
+    walls.push(block([0., 0., 144.], [40., 160., 160.]));
+    walls.push(block([42., 0., 144.], [160., 160., 160.]));
+    walls.push(block([40., 0., 144.], [42., 160., 160.]));
+    for wall in &mut walls {
+        for face in wall {
+            for p in &mut face.points {
+                p[0] -= 80.;
+            }
+        }
+    }
+    let entities = parse_map(b"{classname worldspawn}{origin \"30 80 80\"}").unwrap();
+    for clip in [true, false] {
+        for face in walls.last_mut().unwrap() {
+            face.overrides = Some([if clip { 0x10000 } else { 1 }, 0, 0]);
+        }
+        let mut world = World::build(&walls).unwrap();
+        let portals = world.portals().unwrap();
+        let result = world.flood(&portals, &entities).unwrap();
+        if clip {
+            let Flood::Leak { trail, .. } = result else {
+                panic!("expected a leak")
+            };
+            assert!(trail.iter().any(|p| p[0] == -39. && p[2] == 144.));
+        } else {
+            assert!(matches!(result,Flood::Sealed{inside,..} if inside>=2));
+        }
+    }
+}
+
+#[test]
+fn no_seed_does_not_fill_world() {
+    let mut world = World::build(&room()).unwrap();
+    let portals = world.portals().unwrap();
+    let entities=parse_map(b"{classname worldspawn}{classname PlaNet origin \"80 80 80\"}{origin \"0 0 0\"}{origin \"8 8 8\"}").unwrap();
+    assert!(matches!(
+        world.flood(&portals, &entities).unwrap(),
+        Flood::NoSeed
+    ));
+    assert!(!world.leaf_at([80.; 3]).unwrap().opaque);
 }
 
 #[test]

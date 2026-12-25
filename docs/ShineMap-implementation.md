@@ -56,8 +56,11 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 3. Complete BSP
 
-- [ ] Generate portals, flood from entities, fill outside space and diagnose
-  leaks with `.lin` output. Test one deliberate leak and a sealed control.
+- [x] Generate first-pass portals, flood from entities, fill unoccupied leaves
+  and diagnose leaks with optional `.lin` output. [Tests](../shinemap/tests/bsp.rs)
+  cover a sealed room, missing ceiling, player clip and absent seeds.
+- [ ] Compare portal geometry and leak paths with the original compiler and
+  repeat portal construction after the visible-face rebuild.
 - [ ] Handle detail, origin, area portals, fog volumes, sky, clip, ladder and
   other brush and face flags from the guide.
 - [ ] Build curved brushes, Bézier patches, embedded map models and inline
