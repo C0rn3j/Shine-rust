@@ -584,6 +584,33 @@ polar 128 have azimuth zero. This matches the signed truncation range
   `CheckWindingHuge`, `ReverseWinding`), `CSmdModel` (`LoadSmdModelForMap`,
   `DestroySmdModelObject`, `BuildSmdModelFromLumps`,
   `ParseSmdModelArchive`), and `CIniFile_Destroy`.
+* **Annotation & validation cleanup pass**:
+  * Created and named **23** previously missing app functions (< `0x004535b6`):
+    20 from the audit pass (`0042d800`, `0043e4f0`, `0043e8e0`, `0043e8f0`,
+    `0043e900`, `0043f1c0`, `0043f9a0`, `0043f9c0`, `0043f9f0`, `00443930`,
+    `00443950`, `00444010`, `00444020`, `00446d60`, `00446d70`, `0044a000`,
+    `0044b130`, `0044d850`, `0044ded0`, `004527b0`) plus 3 recovered from
+    false string data at `0044d6f0 InitGlobalIniFile`,
+    `0044d710 DestroyGlobalIniFile`, and `0044d720 FreeIniEntry`. Marked
+    `00454015` (`exit`) `noreturn` so `HandleCtrlCSignal` terminates cleanly.
+  * Resolved all **6** placeholder struct fields flagged by `audit` while
+    preserving exact packed byte sizes:
+    `BspBuildNode.nAreaportal` (+52, 84 B),
+    `MapPatch.nTexInfo` (+4, 28 B),
+    `MapBrush.aPortalAreas[2]` (+28) + `MapBrush.pOriginalBrush` (+36, 72 B),
+    and `CSmdModel` decomposed into `aHeader10c` (+268), `arrMeshData`
+    (+296), `arrSubmeshData` (+308), `nBoneCapacity` (+328), `arrSubmeshes`
+    (+332), `arrExtra158` (+344), `arrExtra174` (+372), `arrExtra180` (+384),
+    and `aPad18c` (+396, 400 B).
+  * Fixed all app-code `stack-cleanup` ABI mismatches (`004453e0`, `0044b140`,
+    `0044f5f0`, `0044ff10`, `00451f80`, plus `0043f240` `RET 0x8` and
+    `0044d720` `__stdcall` `RET 0x4`).
+  * Moved **31** `__thiscall` methods into their Ghidra class namespaces via
+    `set_function_this_type` (`CResFile` ×10, `CImageFile` ×9, `CImagePng` ×2,
+    `CSmdModel` ×3, `DynArray` ×3, `CIniFile` ×4). App-code `validate`
+    findings dropped from 984 total to 914 total (802 app: 0 `stack-cleanup`,
+    0 `missing-callback`, 7 `untyped-this`, 241 `undefined-return`,
+    554 `generic-parameter`).
 
 ### Remaining tests
 
