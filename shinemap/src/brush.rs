@@ -32,6 +32,13 @@ pub struct PlaneTable {
 }
 
 impl PlaneTable {
+    pub(crate) fn stored_plane(&self, index: usize) -> Plane {
+        Plane {
+            normal: self.planes[index].normal.map(stored),
+            distance: f64::from(self.disk_distances[index]),
+        }
+    }
+
     pub fn planes(&self) -> &[Plane] {
         &self.planes
     }
@@ -150,11 +157,31 @@ fn snap(distance: f64) -> f64 {
     }
 }
 
+fn stored(v: f64) -> f64 {
+    f64::from(v as f32)
+}
+
+fn spill_xy([x, y, z]: Point) -> Point {
+    [stored(x), stored(y), z]
+}
+
+// FindPlaneFromPoints (0042ef30 / 004302f0) stores X and Y of the
+// second edge and cross product. Z remains in the x87 register stack.
+pub(crate) fn plane_area(a: Point, b: Point, c: Point) -> Point {
+    spill_xy(cross(sub(a, b), spill_xy(sub(c, b))))
+}
+
 impl Plane {
     pub fn from_points(points: [[f32; 3]; 3]) -> Result<Self, String> {
+        Self::source_plane(points).map(|(plane, _)| plane)
+    }
+
+    fn source_plane(points: [[f32; 3]; 3]) -> Result<(Self, f32), String> {
         let [a, b, c] = points.map(|p| p.map(f64::from));
-        let mut normal = unit(cross(sub(a, b), sub(c, b)))?;
-        // FindPlaneFromPoints calculates distance before axial snapping.
+        let mut normal = unit(plane_area(a, b, c))?;
+        // 0042effa..0042f020 reloads the normalized float components
+        // before dotting with the first point, even for near-axial planes.
+        let disk_distance = snap(stored(dot(normal.map(stored), a))) as f32;
         let distance = snap(dot(normal, a));
         for axis in 0..3 {
             if 1. - normal[axis].abs() < NORMAL_EPSILON {
@@ -164,7 +191,7 @@ impl Plane {
                 break;
             }
         }
-        Ok(Self { normal, distance })
+        Ok((Self { normal, distance }, disk_distance))
     }
 
     pub(crate) fn signed(self, point: Point) -> f64 {
@@ -187,15 +214,34 @@ impl Plane {
     }
 
     pub(crate) fn base_winding(self) -> Result<Vec<Point>, String> {
+        self.seed_winding::<false>()
+    }
+
+    pub(crate) fn seed_winding<const FLOAT_STORES: bool>(self) -> Result<Vec<Point>, String> {
         let n = self.normal;
         let mut seed = [0., 0., 1.];
         if n[2].abs() > n[0].abs().max(n[1].abs()) {
             seed = [1., 0., 0.];
         }
-        let up = unit(sub(seed, n.map(|v| v * dot(seed, n))))?;
-        let right = cross(up, n);
+        // 004502a0 spills the projected and normalized up vector's X/Y.
+        // Keep full precision for the independent brush closure checks.
+        let spill = |v| if FLOAT_STORES { spill_xy(v) } else { v };
+        let store = |v| if FLOAT_STORES { stored(v) } else { v };
+        let up = spill(unit(spill(sub(seed, n.map(|v| v * dot(seed, n)))))?);
+        let right = cross(up, n).map(store);
+        let center = n.map(|v| store(v * self.distance));
         Ok([(-1., 1.), (1., 1.), (1., -1.), (-1., -1.)]
-            .map(|(r, u)| from_fn(|i| n[i] * self.distance + EXTENT * (r * right[i] + u * up[i])))
+            .map(|(r, u)| {
+                from_fn(|i| {
+                    if !FLOAT_STORES {
+                        return center[i] + EXTENT * (r * right[i] + u * up[i]);
+                    }
+                    let side = center[i] + EXTENT * r * right[i];
+                    // Only X remains in a register across the two corners.
+                    let side = if i == 0 { side } else { store(side) };
+                    store(side + EXTENT * u * store(up[i]))
+                })
+            })
             .to_vec())
     }
 
@@ -209,7 +255,7 @@ impl Plane {
         self.clip_precision::<false>(points, scratch, epsilon)
     }
 
-    fn clip_precision<const FLOAT_STORES: bool>(
+    pub(crate) fn clip_precision<const FLOAT_STORES: bool>(
         self,
         points: &mut Vec<Point>,
         scratch: &mut Vec<Point>,
@@ -256,15 +302,11 @@ fn validate_planes(
 ) -> Result<Vec<(u16, Plane)>, String> {
     let mut planes = Vec::new();
     for (i, face) in faces.iter().enumerate() {
-        let plane = Plane::from_points(face.points).map_err(|e| format!("face {i}: {e}"))?;
+        let (plane, distance) =
+            Plane::source_plane(face.points).map_err(|e| format!("face {i}: {e}"))?;
         let previous_count = table.planes.len();
         let (index, plane) = table.intern(plane)?;
-        if index as usize >= previous_count && plane.kind() >= 3 {
-            // 0042effa..0042f020 reloads the normalized float components
-            // before dotting with the first source point.
-            let normal = plane.normal.map(|n| f64::from(n as f32));
-            let d = dot(normal, face.points[0].map(f64::from)) as f32;
-            let distance = snap(f64::from(d)) as f32;
+        if index as usize >= previous_count {
             table.disk_distances[index as usize] = distance;
             table.disk_distances[(index ^ 1) as usize] = -distance;
         }
@@ -322,20 +364,13 @@ impl Brush {
             .cloned()
             .collect();
         sides.sort_by_key(|s| s.source);
-        let store = |v: f64| f64::from(v as f32);
         let planes: Vec<_> = sides
             .iter()
-            .map(|s| Plane {
-                normal: s.plane.normal.map(store),
-                distance: f64::from(table.disk_distances[s.plane_index as usize]),
-            })
+            .map(|s| table.stored_plane(s.plane_index as usize))
             .collect();
         let mut scratch = Vec::new();
         for (i, s) in sides.iter_mut().enumerate() {
-            let mut winding = planes[i].base_winding()?;
-            for p in &mut winding {
-                *p = p.map(store);
-            }
+            let mut winding = planes[i].seed_winding::<true>()?;
             for (j, other) in planes.iter().enumerate() {
                 if i != j {
                     other.clip_precision::<true>(&mut winding, &mut scratch, 0.)?;
@@ -410,6 +445,8 @@ impl Brush {
     }
 
     fn add_axial_bevels(&mut self, table: &mut PlaneTable) -> Result<(), String> {
+        // 0042f290 takes missing axial planes from the stored brush windings.
+        let (mins, maxs) = self.model_bounds(table)?;
         for axis in 0..3 {
             for (index, sign) in [-1., 1.].into_iter().enumerate() {
                 let dest = axis * 2 + index;
@@ -420,11 +457,7 @@ impl Brush {
                 } else {
                     let mut normal = [0.; 3];
                     normal[axis] = sign;
-                    let distance = snap(if sign < 0. {
-                        -self.mins[axis]
-                    } else {
-                        self.maxs[axis]
-                    });
+                    let distance = snap(if sign < 0. { -mins[axis] } else { maxs[axis] });
                     let (plane_index, plane) = table.intern(Plane { normal, distance })?;
                     self.sides.push(Side {
                         plane_index,

@@ -119,6 +119,33 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
 }
 
 #[test]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP pointing to the community source"]
+fn v50_ruscus58_planes_and_visibility() {
+    let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
+    let entities = parse_map(&src).unwrap();
+    // Exact VIS is expensive in debug builds.
+    let stages = Stages {
+        vis: (!cfg!(debug_assertions)).then(Default::default),
+        ..Default::default()
+    };
+    let output = compile_with_options(&entities, None, stages, BspOptions::default()).unwrap();
+    let file = ResourceArchive::parse(&output).unwrap();
+    let planes = file.read(b"SPlanes", 65536 * 20).unwrap().unwrap();
+    // Both the distributed level and an independent original v50 +bsp run.
+    assert_eq!(planes.len(), 3864 * 20);
+    let hash = |data: &[u8]| {
+        data.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        })
+    };
+    assert_eq!(hash(&planes), 0xf2074a7fb9e3da7b);
+    if stages.vis.is_some() {
+        let vis = file.read(b"SVisibility", 1 << 22).unwrap().unwrap();
+        assert_eq!(hash(&vis), 0x01b6e64fe15a9218);
+    }
+}
+
+#[test]
 fn v50_corridor_portal_order() {
     // Original bendhall, zigzag, gauntlet and longhall .spt files.
     // The longer two exercise portal transfers across BSP block splits.
@@ -193,12 +220,25 @@ fn v51_community_visibility() {
         (
             "ruscus58",
             783,
-            0x47fabd3f383737ab,
-            0x13810094aab59e26,
-            0x6db433195730a91c,
+            0xd8d64f3554d40f6b,
+            0x0ff96c95c5100356,
+            0xcdb04b89316f7e61,
         ),
     ] {
         let text = std::fs::read_to_string(dir.join(format!("{name}.spt"))).unwrap();
+        // The pre-rounding SPRT1 has distinct Wine results. Choose its
+        // reference by input bytes, never by the computed visibility.
+        let input_hash = text
+            .bytes()
+            .filter(|&b| b != b'\r')
+            .fold(0xcbf29ce484222325u64, |h, b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            });
+        let (plain, merged, direct) = if name == "ruscus58" && input_hash == 0x909ea0777593ee8a {
+            (0x47fabd3f383737ab, 0x13810094aab59e26, 0x6db433195730a91c)
+        } else {
+            (plain, merged, direct)
+        };
         for (merge, no_passage, expected) in [
             (false, false, plain),
             (true, false, merged),

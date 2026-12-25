@@ -544,7 +544,18 @@ fn compile(
         &mut level.world.planes,
         bsp,
     )?;
-    entries.iter_mut().find(|e| e.0 == "SPlanes").unwrap().1 = level.world.planes.encode_planes();
+    let mut planes = level.world.planes.encode_planes();
+    // ComputePlaneBasisVectors (0042c5c0 / 0042dc10) clears tiny normal
+    // components in place when emitting a face. Its opposite plane stays
+    // untouched unless a surface uses that direction as well.
+    let surfaces = &entries.iter().find(|e| e.0 == "SSurfaces").unwrap().1;
+    for face in surfaces.as_chunks::<136>().0 {
+        if crate::spck::word(face, 8) == 1 {
+            let index = crate::spck::word(face, 124) as usize;
+            planes[index * 20..index * 20 + 12].copy_from_slice(&face[100..112]);
+        }
+    }
+    entries.iter_mut().find(|e| e.0 == "SPlanes").unwrap().1 = planes;
     let models = entries.iter().find(|e| e.0 == "SModels").unwrap().1.len() / 56;
     model_bindings(
         &entries.iter().find(|e| e.0 == "SObjects").unwrap().1,

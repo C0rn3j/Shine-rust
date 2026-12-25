@@ -24,6 +24,44 @@ fn block(lo: [f32; 3], hi: [f32; 3]) -> Vec<Face<'static>> {
     faces
 }
 
+#[test]
+fn shallow_slope_keeps_inverse_normal_and_stored_bevel_height() {
+    use shinemap::{
+        slv::{BspOptions, Format, Stages, compile_with_options},
+        spck::ResourceArchive,
+    };
+    let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+    let mut brush = block([32.; 3], [64.; 3]);
+    brush[5].points = [[32., 32., 65.515], [32., 64., 65.51502], [64., 32., 57.781]];
+    for face in &mut brush {
+        face.material = b"a_city_1/Vil1";
+    }
+    entities[0].brushes.push(brush);
+    for format in [Format::V50, Format::V51] {
+        let output = compile_with_options(
+            &entities,
+            None,
+            Stages::default(),
+            BspOptions {
+                format,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let archive = ResourceArchive::parse(&output).unwrap();
+        let planes = archive.read(b"SPlanes", 1024).unwrap().unwrap();
+        // Both Wine compilers clear only the rendered direction's Y.
+        let value = |plane: usize, offset: usize| {
+            let i = plane * 20 + offset;
+            f32::from_le_bytes(planes[i..i + 4].try_into().unwrap())
+        };
+        assert_eq!(planes.len(), 38 * 20);
+        assert_eq!(value(34, 4).to_bits(), 0);
+        assert_eq!(value(35, 4), 6.952385e-7);
+        assert_eq!(value(36, 12), 65.51503);
+    }
+}
+
 fn root(world: &World) -> shinemap::brush::Plane {
     let Node::Split { plane, .. } = world.nodes[0] else {
         panic!("missing root split")

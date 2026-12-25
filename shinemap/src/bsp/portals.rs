@@ -64,16 +64,25 @@ impl World {
             parents[children[0]] = Some((id, plane ^ 1));
             parents[children[1]] = Some((id, plane));
             stack.extend([(children[1], !odd), (children[0], !odd)]);
-            let mut points = self.planes.planes()[plane as usize].base_winding()?;
+            let mut points = self
+                .planes
+                .stored_plane(plane as usize)
+                .seed_winding::<true>()?;
             let mut current = id;
             while let Some((parent, clip)) = parents[current] {
-                self.planes.planes()[clip as usize].clip(&mut points, &mut scratch, SPLIT_EPS)?;
+                self.planes
+                    .stored_plane(clip as usize)
+                    .clip_precision::<true>(&mut points, &mut scratch, SPLIT_EPS)?;
                 current = parent;
             }
             // Boundary planes are linked in reverse creation order at the
             // root. Each transfer to a child reverses that order again.
             for i in 0..6 {
-                walls[if odd { i } else { 5 - i }].clip(&mut points, &mut scratch, 0.1)?;
+                walls[if odd { i } else { 5 - i }].clip_precision::<true>(
+                    &mut points,
+                    &mut scratch,
+                    0.1,
+                )?;
             }
             if !tiny(&points) {
                 for child in children {
@@ -92,11 +101,9 @@ impl World {
                 lists[other].retain(|&i| i != index);
                 let mut fragments = [portal.points.clone(), portal.points.clone()];
                 for (i, points) in fragments.iter_mut().enumerate() {
-                    self.planes.planes()[plane as usize ^ (1 - i)].clip(
-                        points,
-                        &mut scratch,
-                        SPLIT_EPS,
-                    )?;
+                    self.planes
+                        .stored_plane(plane as usize ^ (1 - i))
+                        .clip_precision::<true>(points, &mut scratch, SPLIT_EPS)?;
                 }
                 let keep = fragments.each_ref().map(|points| !tiny(points));
                 for (i, mut points) in fragments.into_iter().enumerate() {

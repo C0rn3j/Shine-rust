@@ -232,7 +232,7 @@ Five accompanying archives are v50; `ht_dm2` is a reconstruction.
 | MaxRoom | 105 | 0 | 618 surfaces in both; animated `site` first vertex UV matches |
 | ht_dm2 | 1136 | 21 | 4213 surfaces in both; identical decoded `SPlanes`, `SNodes`, `SLeafs` and `SIndexes` |
 | customs | 1228 | 0 | 5071 surfaces in both |
-| ruscus58 | 368 | 0 | 2371 surfaces vs 2373 archived; 3862 planes vs 3864 |
+| ruscus58 | 368 | 0 | 2371 surfaces vs 2373 archived; all 3864 plane records match |
 | terzon01 | 465 | 0 | 2427 surfaces vs 2457 archived; 1654 clusters vs 1665 |
 | ht_dm1 | 1335 | 207 | Built without `--textures`; missing `fenix.stx` and no matching SLV |
 
@@ -249,11 +249,16 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode and
 `ht_dm2` with `-fast` only (161,255 bytes vs 122,799 for exact VIS).
-For `ruscus58`, exact VIS on the reordered Rust PRT1 misses only clusters
-194 and 196 in row 360; all PHS rows match the community archive.
+For `ruscus58`, exact VIS matches all 140,642 decoded bytes of the
+community archive, both with the original v50 PRT1 and from Rust BSP.
 A fresh original v50 BSP build reproduced the archived planes, nodes,
 leaves, brush sides, surfaces and indices. Of its 2,821 portal records,
-925 lines differ from Rust, including small coordinate differences.
+156 lines differ from Rust in winding coordinates. All portal endpoint
+IDs and vertex counts agree. All 3,266 brush-side plane indices agree,
+but 3,229 texture indices differ. Set `SHINEMAP_RUSCUS58_MAP` to the
+source file for `v50_ruscus58_planes_and_visibility` (VIS in release only).
+ShineNative loaded the traced v50 rebuild, and a full-source `-onlyobjs`
+update with unchanged inputs preserved its archive bytes.
 `customs` exceeded a 250-second exact VIS test budget.
 
 ### Compiler fixtures

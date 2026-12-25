@@ -340,7 +340,10 @@ impl Draw {
         {
             return Err("draw geometry exceeds v50 limits".into());
         }
-        let normal = side.plane.normal.map(|v| v as f32);
+        let normal = side
+            .plane
+            .normal
+            .map(|v| if v.abs() < 1e-6 { 0. } else { v as f32 });
         let axes = projection(side.plane.normal, face.texture);
         let uv = |p: Point| -> [f64; 2] {
             from_fn(|i| {

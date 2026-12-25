@@ -489,13 +489,8 @@ fn portal_plane(points: &[Point]) -> Option<Plane> {
     // Keep the original three-point convention when it works. Rounded
     // intersections can leave an extremely short first edge (Summoning).
     // Retry with the largest triangle, retaining the same planarity bound.
-    let first = {
-        // 00436520 / 0043b140 measure both edges from vertex 1, spilling x/y
-        // of the first edge and the cross product before normalization.
-        let [x, y, z] = sub(points[0], points[1]);
-        let [x, y, z] = cross(sub(points[2], points[1]), [stored(x), stored(y), z]);
-        [stored(x), stored(y), z]
-    };
+    // 00436520 / 0043b140 use the opposite winding to brush planes.
+    let first = crate::brush::plane_area(points[2], points[1], points[0]);
     checked(first).or_else(|| {
         let area = points[1..]
             .windows(2)

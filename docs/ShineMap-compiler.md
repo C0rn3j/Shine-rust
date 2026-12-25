@@ -619,7 +619,12 @@ without `--textures` as `maxroom.spt`, `ht_dm2.spt`, `ruscus58.spt`,
 active portal counts. Original `-merge -fast` faulted under Wine after
 logging those counts, so the logs cannot establish final visibility parity.
 Rust standalone and combined fast merge builds matched each other on all
-six maps.
+six maps. ShineNative loaded all six after `+light -notrace`. The rounded
+SPRT1 export for `customs` includes a five-point boundary whose first
+three points are collinear. The reader retries with the largest triangle
+in the fan, as it does for narrow portal openings. For `terzon01`, Wine
+reported 11,892 active portals on the rounded export and 11,888 on the
+earlier export; both runs merged 204 leaves.
 
 Exact VIS comparisons used identical Rust-generated BSP and SPRT1 inputs
 with original v51 `+vis -threads 1` under Wine and Rust `+vis -threads 4`.
@@ -891,6 +896,18 @@ instead produce `16777216` and `34`.
 `0042fcd0` checks duplicate, mirrored and degenerate planes. `00401480`
 builds side windings by clipping a base polygon against other planes.
 `0042f290` adds missing axial bevels and orders the leading sides.
+The bevel limits come from float-stored windings. `004502a0` rounds
+the first two components of the projected and normalized up vector,
+then stores the center and right vector before constructing the corners.
+The same base winding and float intersection stores apply to exported
+portals. Brush closure checks retain higher precision.
+
+`ComputePlaneBasisVectors` (v50 `0042c5c0`, v51 `0042dc10`) sets normal
+components smaller than `1e-6` in magnitude to positive zero when drawing
+a planar face. The opposite plane can retain its original small component.
+Both original compilers produced identical `SPlanes` for a shallow slope
+with this asymmetry and a generated top bevel at `65.51502990722656`.
+
 `00434e40` assigns `*1`, `*2`, … to geometry objects after worldspawn.
 `00434eb0` groups switched lights by target name, starting at style 32.
 
