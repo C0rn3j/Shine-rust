@@ -164,7 +164,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 230 v50 and 52 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 232 v50 and 52 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Match `-extra` and `-extrawide` on the v51 point-lit room. When
   filling holes, `0043fb10` excludes both high edges of the scratch
@@ -173,6 +173,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   including the emissive `fogx` and `fogy` cases. In legacy mode, warn
   and skip unsupported uncapped axial profiles while retaining their
   texture and plane records (`00426b60`). Default builds reject them.
+- [x] Reproduce `00432650`'s initial-tree fallback for `openhole` and
+  `fulldetail` with v50 `--legacy-bugs`. Keep `-leaktest` and builds
+  requesting VIS strict; `-ignoreleak` still uses the separate flood path.
 - [x] Read v51 SPRT1 with either boolean hint state. Original standalone
   VIS gave identical visibility with all 96 portals marked across four corridors.
 - [x] Rebuild v51 patch lightmap grids for BSP and LIGHT (`004338d0`,

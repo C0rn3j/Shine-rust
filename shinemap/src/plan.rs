@@ -22,7 +22,6 @@ pub struct CompilePlan {
 impl CompilePlan {
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self, String> {
         let mut passes = Vec::new();
-        let mut leak_test = false;
         let mut map = None;
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
@@ -54,7 +53,7 @@ impl CompilePlan {
                         (Some(Pass::Bsp { options, .. }), "-ignoreleak") => {
                             options.ignore_leak = true
                         }
-                        (Some(Pass::Bsp { .. }), "-leaktest") => leak_test = true,
+                        (Some(Pass::Bsp { options, .. }), "-leaktest") => options.leak_test = true,
                         // 00432880 sets diagnostic globals only for these.
                         (
                             Some(Pass::Bsp { .. }),
@@ -120,7 +119,7 @@ impl CompilePlan {
         if passes.is_empty() {
             return Err("select at least one of +bsp, +vis, +light".into());
         }
-        if leak_test && passes.iter().any(|p| matches!(p,Pass::Bsp{only_objects,options} if *only_objects || options.ignore_leak)) {
+        if passes.iter().any(|p| matches!(p,Pass::Bsp{only_objects,options} if options.leak_test && (*only_objects || options.ignore_leak))) {
             return Err("-leaktest conflicts with -ignoreleak and -onlyobjs".into());
         }
         if passes.iter().any(

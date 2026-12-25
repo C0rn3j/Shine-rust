@@ -28,6 +28,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   +bsp   [-nofog] [-notjunc]  Build geometry, optionally skipping fog or edge repair
          [-nowater] [-nodetail] [-fulldetail]  Omit liquids, omit detail or make it structural
          [-ignoreleak]        Continue through exterior leaves; still requires a flood seed
+         [-leaktest]          Require a sealed world even with --legacy-bugs
   +bsp   -onlyobjs            Update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
@@ -36,7 +37,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -threads N                  After +vis or +light, select 1–16 workers (default 1)
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              New BSP or collision export (default 50); required for conversion
-  --legacy-bugs               Reproduce compiler quirks including v51 patch row splitting
+  --legacy-bugs               Reproduce v51 row splitting and allow unsealed v50 BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.

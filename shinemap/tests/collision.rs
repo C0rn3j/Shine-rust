@@ -126,6 +126,39 @@ fn collision_rejects_leaks_and_unsupported_geometry() {
 }
 
 #[test]
+fn legacy_leak_fallback_is_limited_to_v50_without_vis_or_leaktest() {
+    use shinemap::slv::{BspOptions, Format, Stages, compile_with_options};
+    let mut source = parse_map(ROOM).unwrap();
+    source[0].brushes.pop();
+    let legacy = BspOptions {
+        legacy_bugs: true,
+        ..Default::default()
+    };
+    let compile =
+        |options, vis| compile_with_options(&source, None, Stages { vis, light: None }, options);
+    assert!(compile(legacy, None).is_ok());
+    for (options, vis) in [
+        (
+            BspOptions {
+                leak_test: true,
+                ..legacy
+            },
+            None,
+        ),
+        (
+            BspOptions {
+                format: Format::V51,
+                ..legacy
+            },
+            None,
+        ),
+        (legacy, Some(Default::default())),
+    ] {
+        assert!(compile(options, vis).unwrap_err().contains("leak"));
+    }
+}
+
+#[test]
 fn cli_creates_only_fresh_collision_files() {
     let dir = std::env::temp_dir().join(format!("shinemap-collision-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

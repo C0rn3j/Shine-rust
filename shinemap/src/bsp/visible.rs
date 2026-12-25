@@ -263,7 +263,7 @@ impl World {
 
 impl RebuiltWorld {
     pub fn build(entities: &[Entity<'_>]) -> Result<Self, String> {
-        Self::build_with_planes(entities, Default::default(), false, false)
+        Self::build_with_planes(entities, Default::default(), false, false, false)
     }
 
     pub(crate) fn build_with_planes(
@@ -271,6 +271,7 @@ impl RebuiltWorld {
         planes: crate::brush::PlaneTable,
         full_detail: bool,
         ignore_leak: bool,
+        allow_initial_tree: bool,
     ) -> Result<Self, String> {
         let mut world = World::build_with_planes(
             &entities.first().ok_or("missing worldspawn")?.brushes,
@@ -278,22 +279,32 @@ impl RebuiltWorld {
             full_detail,
         )?;
         let initial = world.portals()?;
-        match world.flood_with_options(&initial, entities, ignore_leak)? {
-            Flood::Sealed { .. } => (),
+        let rebuild = match world.flood_with_options(&initial, entities, ignore_leak)? {
+            Flood::Sealed { .. } => true,
+            Flood::NoSeed | Flood::Leak { .. } if allow_initial_tree => {
+                // 00432650 clips against the first BSP and skips both
+                // FillOutside and the second tree. It writes no portal file.
+                eprintln!("ShineMap: flood failed; retaining unsealed initial BSP in legacy mode");
+                false
+            }
             Flood::NoSeed => return Err("no usable entity origin in open space".into()),
             Flood::Leak { entity, .. } => {
                 return Err(format!("leak from entity {entity}; use --check-leaks"));
             }
-        }
-        drop(initial);
+        };
         let faces = world.visible_faces()?;
-        world.rebuild(&faces)?;
+        let mut portals = if rebuild {
+            drop(initial);
+            world.rebuild(&faces)?;
+            world.portals()?
+        } else {
+            initial
+        };
         let order = world.number_clusters();
         let clusters = order.len();
         if clusters == 0 {
             return Err("rebuilt world has no open clusters".into());
         }
-        let mut portals = world.portals()?;
         let bounds = world.portal_bounds(&portals);
         portals.retain(|p| {
             p.split.is_some()

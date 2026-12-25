@@ -208,6 +208,8 @@ pub struct BspOptions {
     pub no_detail: bool,
     pub full_detail: bool,
     pub ignore_leak: bool,
+    /// Require a sealed world even when reproducing legacy behavior.
+    pub leak_test: bool,
     /// Maximum grid spacing for fogged planar faces; zero uses SES alone.
     pub fog_tess: u32,
     /// Planar lightmap spacing in world units. Defaults to 16.
@@ -324,8 +326,18 @@ fn compile(
     if !render && entities.iter().any(|e| !e.patches.is_empty()) {
         return Err("patches require a rendered model".into());
     }
-    let mut level =
-        RebuiltWorld::build_with_planes(entities, planes, bsp.full_detail, bsp.ignore_leak)?;
+    let allow_initial_tree = bsp.legacy_bugs
+        && bsp.format == super::Format::V50
+        && !bsp.leak_test
+        && !bsp.ignore_leak
+        && stages.vis.is_none();
+    let mut level = RebuiltWorld::build_with_planes(
+        entities,
+        planes,
+        bsp.full_detail,
+        bsp.ignore_leak,
+        allow_initial_tree,
+    )?;
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());
     }

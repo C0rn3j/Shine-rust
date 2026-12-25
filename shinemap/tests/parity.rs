@@ -196,6 +196,8 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
                 | "curvebendb"
                 | "curveone"
                 | "curvefour"
+                | "openhole"
+                | "fulldetail"
         ),
         no_fog: name == "skipfog",
         no_water: matches!(name, "dropwater" | "droplava" | "dropslime"),
@@ -203,13 +205,18 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
             name,
             "dropdetail" | "dropfirst" | "dropdoor" | "dropclip" | "droptrans" | "bothdetail"
         ),
-        full_detail: matches!(name, "fullsolid" | "fullclip" | "bothdetail" | "fullvis"),
+        full_detail: matches!(
+            name,
+            "fullsolid" | "fullclip" | "bothdetail" | "fullvis" | "fulldetail"
+        ),
         ignore_leak: name == "ignorehole",
         no_tjunctions: matches!(name, "skipjoin" | "skippatch"),
         ..Default::default()
     };
     let fixture = name;
     let name = match fixture {
+        "openhole" => "ignorehole",
+        "fulldetail" => "keepdetail",
         "tessdiag" => "diagdoor",
         "tesspivot" => "pivot",
         "tess64" | "tess128" => "room",
@@ -1262,6 +1269,8 @@ fn original_compiler() {
         ("fogx", 0x77be0b9f600f7874),
         ("fogy", 0xea76cb4ccd1129cf),
         ("nomerge", 0x9500d5ce34e78fe1),
+        ("openhole", 0x5de45ff74613600f),
+        ("fulldetail", 0x924172a56a95c160),
         ("caps0", 0xde3888331a568bfa),
         ("caps1", 0x552c230a855d75b5),
         ("caps2", 0x950226b8cdc2b3f5),
