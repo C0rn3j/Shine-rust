@@ -59,24 +59,14 @@ decompiler-warning,00428710,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00428a40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00428e30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00428ef0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004296b0,Subroutine does not return
 decompiler-warning,004296f0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004296f0,Subroutine does not return
-decompiler-warning,00429c30,Subroutine does not return
-decompiler-warning,00429de0,Subroutine does not return
 decompiler-warning,00429e80,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00429f50,Subroutine does not return
-decompiler-warning,0042a1f0,Subroutine does not return
-decompiler-warning,0042a360,Subroutine does not return
 decompiler-warning,0042a680,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042a750,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042a750,Subroutine does not return
 decompiler-warning,0042a940,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042a940,Subroutine does not return
 decompiler-warning,0042b100,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042b850,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042b9d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042baf0,Subroutine does not return
 decompiler-warning,0042bc60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042c280,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042c5c0,Globals starting with '_' overlap smaller symbols at the same address
@@ -84,87 +74,46 @@ decompiler-warning,0042c7e0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0042c990,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042cd10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042cde0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042cde0,Subroutine does not return
 decompiler-warning,0042d0f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042d3d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042d3d0,Subroutine does not return
 decompiler-warning,0042da20,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042da20,Subroutine does not return
-decompiler-warning,0042e000,Subroutine does not return
 decompiler-warning,0042e200,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042e200,Subroutine does not return
-decompiler-warning,0042e5a0,Subroutine does not return
-decompiler-warning,0042e8d0,Subroutine does not return
-decompiler-warning,0042e8d0,Type propagation algorithm not settling
 decompiler-warning,0042ea50,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042eb40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042eb40,Subroutine does not return
 decompiler-warning,0042ed40,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042edb0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042ef30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0042f290,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042f290,Subroutine does not return
 decompiler-warning,0042f570,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042f6a0,Subroutine does not return
-decompiler-warning,0042f9b0,Subroutine does not return
 decompiler-warning,0042fda0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0042fda0,Subroutine does not return
 decompiler-warning,00430050,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00430050,Subroutine does not return
 decompiler-warning,00430590,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00430830,Subroutine does not return
-decompiler-warning,00430880,Subroutine does not return
 decompiler-warning,00430900,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00430900,Subroutine does not return
-decompiler-warning,00430b80,Subroutine does not return
-decompiler-warning,00430d20,Subroutine does not return
 decompiler-warning,00430d20,Type propagation algorithm not settling
 decompiler-warning,004310d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00431230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00431410,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00431640,Subroutine does not return
 decompiler-warning,004319c0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004319c0,Subroutine does not return
 decompiler-warning,00431b60,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00431b60,Subroutine does not return
-decompiler-warning,004320d0,Subroutine does not return
 decompiler-warning,00432290,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00432290,Type propagation algorithm not settling
-decompiler-warning,00432580,Subroutine does not return
-decompiler-warning,00432650,Subroutine does not return
 decompiler-warning,00432880,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00432e10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00433470,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00433470,Subroutine does not return
 decompiler-warning,00433cf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00433da0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00433e40,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00433e40,Subroutine does not return
-decompiler-warning,004344b0,Subroutine does not return
-decompiler-warning,004345a0,Subroutine does not return
 decompiler-warning,004348f0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004348f0,Subroutine does not return
 decompiler-warning,00434cd0,Type propagation algorithm not settling
 decompiler-warning,00434d90,Type propagation algorithm not settling
-decompiler-warning,00434eb0,Subroutine does not return
 decompiler-warning,00434fe0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00435080,Subroutine does not return
-decompiler-warning,00435160,Subroutine does not return
-decompiler-warning,00435370,Subroutine does not return
-decompiler-warning,004354b0,Subroutine does not return
 decompiler-warning,00435660,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00435660,Subroutine does not return
 decompiler-warning,00435a30,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004362d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00436520,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00436640,Subroutine does not return
 decompiler-warning,00436890,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00436990,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00436990,Subroutine does not return
-decompiler-warning,00436ee0,Subroutine does not return
 decompiler-warning,004370d0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00437390,Subroutine does not return
-decompiler-warning,004377e0,Subroutine does not return
 decompiler-warning,00437860,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00437e20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00438470,Globals starting with '_' overlap smaller symbols at the same address
@@ -186,7 +135,6 @@ decompiler-warning,0043aee0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0043b5b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043b6d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043b9c0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0043b9c0,Subroutine does not return
 decompiler-warning,0043c700,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043c990,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0043d5e0,Globals starting with '_' overlap smaller symbols at the same address
@@ -206,56 +154,37 @@ decompiler-warning,00443230,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00443c80,"Removing unreachable block (ram,0x00443e0f)"
 decompiler-warning,004453e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00445730,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00445730,Subroutine does not return
 decompiler-warning,00446350,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00446350,"Removing unreachable block (ram,0x004466e0)"
 decompiler-warning,004474b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00447bc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00448370,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00448ea0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00448ea0,Subroutine does not return
 decompiler-warning,00449550,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004495c0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00449630,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004496a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00449aa0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0044a000,Subroutine does not return
 decompiler-warning,0044a470,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044a9f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044b390,Could not find normalized switch variable to match jumptable
 decompiler-warning,0044b390,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0044c260,Subroutine does not return
-decompiler-warning,0044cfb0,Subroutine does not return
-decompiler-warning,0044d090,Subroutine does not return
-decompiler-warning,0044d280,Subroutine does not return
 decompiler-warning,0044d710,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0044dfb0,Subroutine does not return
 decompiler-warning,0044e430,"Removing unreachable block (ram,0x0044e439)"
-decompiler-warning,0044e4e0,Subroutine does not return
-decompiler-warning,0044e610,Subroutine does not return
-decompiler-warning,0044e6a0,Subroutine does not return
-decompiler-warning,0044e8a0,Subroutine does not return
-decompiler-warning,0044e990,Subroutine does not return
-decompiler-warning,0044eb00,Subroutine does not return
 decompiler-warning,0044f600,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044f6d0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044f730,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044f850,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0044fed0,Subroutine does not return
 decompiler-warning,0044ff10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044ffa0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00450000,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00450230,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004502a0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004502a0,Subroutine does not return
 decompiler-warning,004506e0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004506e0,Subroutine does not return
 decompiler-warning,00450c30,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00450c30,Subroutine does not return
 decompiler-warning,00450fa0,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,004527b0,Subroutine does not return
+decompiler-warning,004527b0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00452860,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,00453250,Subroutine does not return
 decompiler-warning,00453480,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004535b6,Could not recover jumptable at 0x004535b6. Too many branches
 decompiler-warning,004535b6,Treating indirect jump as call
@@ -319,9 +248,9 @@ decompiler-warning,004543ad,Could not recover jumptable at 0x004543b2. Too many 
 decompiler-warning,004543ad,Treating indirect jump as call
 decompiler-warning,00454582,Could not recover jumptable at 0x004545ec. Too many branches
 decompiler-warning,00454582,Treating indirect jump as call
+decompiler-warning,0045494d,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004562ad,Subroutine does not return
 decompiler-warning,0045646c,Globals starting with '_' overlap smaller symbols at the same address
-decompiler-warning,0045646c,Subroutine does not return
 decompiler-warning,00456581,Subroutine does not return
 decompiler-warning,004565b7,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00456de3,Globals starting with '_' overlap smaller symbols at the same address
@@ -344,29 +273,24 @@ decompiler-warning,0045ec50,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0045f410,Could not recover jumptable at 0x0045f410. Too many branches
 decompiler-warning,0045f410,Treating indirect jump as call
 decompiler-warning,0045f416,Variable defined which should be unmapped: param_1
-pointer-stride,00401260,00401279 /float10 element=10 step=64
-pointer-stride,00401260,00401326 /float10 element=10 step=64
-pointer-stride,00401570,00401ae9 /float10 element=10 step=64
-pointer-stride,00401570,00401b05 /float10 element=10 step=64
-register-or-stack,00401260,unaff_EDI
 register-or-stack,00401480,unaff_EBP unaff_EDI
 register-or-stack,00401570,extraout_ST0 unaff_EDI unaff_ESI
 register-or-stack,00426b60,in_stack_00000020 in_stack_00000024 in_stack_00000028 in_stack_0000002c in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000098 in_stack_000000a4 in_stack_000000ec in_stack_000000f0 in_stack_00000104 in_stack_00000108 in_stack_0000017c in_stack_00000180 in_stack_00000194 in_stack_00000198 in_stack_00001290 in_stack_00001294
-register-or-stack,00427bb0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,00428a40,in_stack_00000004
-register-or-stack,004296f0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI unaff_ESI
-register-or-stack,0042a360,unaff_EDI unaff_ESI
+register-or-stack,00427bb0,extraout_ST0 extraout_ST0_00
+register-or-stack,00428a40,in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_00000038 in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00041050
+register-or-stack,004296f0,extraout_ST0 extraout_ST0_00 extraout_ST0_01
+register-or-stack,0042a360,in_stack_00003c30 unaff_EDI unaff_ESI unaff_retaddr
 register-or-stack,0042acd0,extraout_EAX
 register-or-stack,0042b730,unaff_EDI
-register-or-stack,0042b850,unaff_EDI unaff_ESI
-register-or-stack,0042bc60,extraout_ST0 unaff_EDI unaff_ESI
+register-or-stack,0042b850,in_stack_0000001c
+register-or-stack,0042bc60,extraout_ST0
 register-or-stack,0042c990,unaff_EDI unaff_ESI
 register-or-stack,0042d230,unaff_EDI
 register-or-stack,0042d3d0,in_stack_00003820
 register-or-stack,0042d820,unaff_EBP unaff_EDI
 register-or-stack,0042da20,in_stack_00001030 in_stack_00001034 in_stack_00001038 in_stack_0000103c in_stack_00001040
-register-or-stack,0042e200,extraout_EAX extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,0042edb0,extraout_ST0 extraout_ST0_00 unaff_EBX unaff_EDI unaff_ESI
+register-or-stack,0042e200,extraout_EAX extraout_ST0 extraout_ST0_00
+register-or-stack,0042edb0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 register-or-stack,0042ef30,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 register-or-stack,0042f290,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 register-or-stack,0042f9b0,unaff_EDI unaff_ESI
@@ -375,44 +299,58 @@ register-or-stack,00430900,unaff_EDI unaff_ESI
 register-or-stack,00430ac0,unaff_EDI unaff_ESI
 register-or-stack,00430b80,extraout_EAX
 register-or-stack,004319c0,extraout_EAX
-register-or-stack,00431b60,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,00432290,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI unaff_ESI
+register-or-stack,00431b60,extraout_ST0 extraout_ST0_00
+register-or-stack,00432290,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI
 register-or-stack,00433470,unaff_EDI
 register-or-stack,00433cf0,unaff_EDI
 register-or-stack,00433e40,unaff_EDI
 register-or-stack,004348f0,unaff_EDI unaff_ESI
 register-or-stack,00435a30,unaff_EBP unaff_EDI unaff_ESI
-register-or-stack,00435d30,unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,00435d30,in_stack_00001230 in_stack_00001234 in_stack_00001238 unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,004360c0,in_stack_00001208
+register-or-stack,00436640,in_stack_00010a08
 register-or-stack,00436990,unaff_EDI
-register-or-stack,00437860,extraout_ST0 unaff_EDI
+register-or-stack,00437390,in_stack_fffff378
+register-or-stack,00437860,extraout_ST0
 register-or-stack,004394c0,extraout_EAX
-register-or-stack,00439e10,unaff_EBX unaff_EDI
-register-or-stack,0043b9c0,extraout_EAX
-register-or-stack,0043c990,extraout_ST0
-register-or-stack,0043d0e0,extraout_ST0 extraout_ST0_00 in_stack_ffffffec unaff_ESI
+register-or-stack,0043a3d0,in_stack_00004018 in_stack_0000401c in_stack_00004020 in_stack_00004024 in_stack_00004028
+register-or-stack,0043b9c0,extraout_EAX in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0000006c in_stack_00000070 in_stack_00000078 in_stack_0000007c in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_001500c4
+register-or-stack,0043c990,extraout_ST0 in_stack_00000020 in_stack_00000024 in_stack_0000002c in_stack_00000030 in_stack_0008606c
+register-or-stack,0043d0e0,extraout_ST0 extraout_ST0_00
+register-or-stack,0043d5e0,unaff_EDI
 register-or-stack,00443720,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02
 register-or-stack,00443980,unaff_EDI
 register-or-stack,00445730,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI
 register-or-stack,00446830,extraout_EAX
 register-or-stack,00447120,in_stack_ffffffbc in_stack_ffffffc0
 register-or-stack,0044a000,unaff_EBP unaff_EDI
-register-or-stack,0044bce0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12 unaff_EDI
+register-or-stack,0044bce0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12
 register-or-stack,0044c5c0,unaff_EDI
 register-or-stack,0044e6a0,in_stack_fffffc00
+register-or-stack,004527b0,unaff_EDI unaff_ESI
+register-or-stack,00452860,unaff_EDI
+register-or-stack,00452a10,unaff_EDI
+register-or-stack,00452b70,unaff_EDI
+register-or-stack,00452d90,unaff_EDI
+register-or-stack,00452f70,unaff_EDI
+register-or-stack,00453480,unaff_EDI
 register-or-stack,00453646,extraout_ECX
 register-or-stack,004536b0,unaff_retaddr
-register-or-stack,004536df,extraout_EAX extraout_EAX_00 extraout_ST0 in_stack_00000008 in_stack_0000000a unaff_EBX unaff_ESI
-register-or-stack,00453b0f,extraout_EAX extraout_EAX_00 extraout_ST0 in_stack_00000008 in_stack_0000000a unaff_EBX unaff_ESI
+register-or-stack,004536df,extraout_ST0 unaff_EBX unaff_ESI
+register-or-stack,00453b0f,extraout_ST0 unaff_EBX unaff_ESI
 register-or-stack,00454453,extraout_EAX
 register-or-stack,00454741,unaff_EBP
 register-or-stack,0045474a,unaff_EBP
-register-or-stack,0045494d,extraout_ST0
+register-or-stack,0045494d,extraout_ST0 extraout_ST0_00 extraout_ST0_01
 register-or-stack,00454e18,unaff_EBP unaff_EBX unaff_EDI unaff_ESI unaff_retaddr
 register-or-stack,00455814,unaff_EBP
 register-or-stack,0045588a,extraout_ECX
 register-or-stack,00455a2f,unaff_EBP
 register-or-stack,00456a98,extraout_var
-register-or-stack,00456ffa,in_stack_0000001c in_stack_00000020
+register-or-stack,00456de3,extraout_ST0 unaff_ESI
+register-or-stack,00456ffa,in_stack_00000024
+register-or-stack,0045710e,in_stack_0000000a
+register-or-stack,00457191,unaff_ESI
 register-or-stack,004572e8,extraout_var
 register-or-stack,00457eec,extraout_var
 register-or-stack,004582ee,extraout_var
@@ -467,6 +405,14 @@ register-or-stack,0045fa20,unaff_EBP
 shared-stack-slot,0042d3d0,stack[0] local iVar19:/int@0042d3f8; local piVar20:/int *@0042d6c2
 shared-stack-slot,0044f330,stack[-36] local CVar6:/wincon.h/COORD@0044f3db; local dwBufferSize:/wincon.h/COORD@0044f3a0
 shared-stack-slot,0045ce49,stack[-112] local iVar7:/int@0045cebd; local pbVar8:/byte *@0045d14e
+stack-cleanup,0044e090,float10 * __stdcall GetTimerSeconds(float10 * __return_storage_ptr__) expected 4 at 0044e0a2: RET
+structure-access,0042e8d0,0042e957 /mbstring.h/_iobuf offset=72 width=4 size=32
+structure-access,0042e8d0,0042e95e /mbstring.h/_iobuf offset=80 width=4 size=32
+structure-access,0042e8d0,0042e975 /mbstring.h/_iobuf offset=72 width=4 size=32
+structure-access,0042e8d0,0042e986 /mbstring.h/_iobuf offset=72 width=4 size=32
+structure-access,0042e8d0,0042e9a0 /mbstring.h/_iobuf offset=44 width=4 size=32
+structure-access,0042e8d0,0042e9da /mbstring.h/_iobuf offset=72 width=4 size=32
+structure-access,0042e8d0,0042e9f0 /mbstring.h/_iobuf offset=76 width=4 size=32
 structure-access,00436990,00436e29 /ghidra-mcp/VisPortal offset=96 width=4 size=60
 structure-access,00436990,00436e3d /ghidra-mcp/VisPortal offset=96 width=4 size=60
 structure-access,00436990,00436e53 /ghidra-mcp/VisPortal offset=96 width=4 size=60
@@ -507,3 +453,77 @@ structure-access,0043b6d0,0043b97d /ghidra-mcp/BakeVertex offset=80 width=4 size
 structure-access,0043b6d0,0043b982 /ghidra-mcp/BakeVertex offset=80 width=4 size=44
 structure-access,00443c80,00443d0d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
 structure-access,00443c80,00443d8d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
+undefined-return,004535b6,undefined JPEG.DLL::jpeg_finish_decompress()
+undefined-return,004535bc,undefined JPEG.DLL::jpeg_read_scanlines()
+undefined-return,004535c2,undefined JPEG.DLL::jpeg_start_decompress()
+undefined-return,004535c8,undefined JPEG.DLL::jpeg_read_header()
+undefined-return,004535ce,undefined JPEG.DLL::jpeg_CreateDecompress()
+undefined-return,004535d4,undefined JPEG.DLL::jpeg_destroy_decompress()
+undefined-return,004535da,undefined JPEG.DLL::jpeg_std_error()
+undefined-return,004535e0,undefined PNG.DLL::png_read_end()
+undefined-return,004535e6,undefined PNG.DLL::png_read_image()
+undefined-return,004535ec,undefined PNG.DLL::png_destroy_read_struct()
+undefined-return,004535f2,undefined PNG.DLL::png_get_rowbytes()
+undefined-return,004535f8,undefined PNG.DLL::png_read_update_info()
+undefined-return,004535fe,undefined PNG.DLL::png_set_packing()
+undefined-return,00453604,undefined PNG.DLL::png_set_filler()
+undefined-return,0045360a,undefined PNG.DLL::png_set_gray_to_rgb()
+undefined-return,00453610,undefined PNG.DLL::png_set_expand()
+undefined-return,00453616,undefined PNG.DLL::png_set_strip_16()
+undefined-return,0045361c,undefined PNG.DLL::png_get_IHDR()
+undefined-return,00453622,undefined PNG.DLL::png_read_info()
+undefined-return,00453628,undefined PNG.DLL::png_set_read_fn()
+undefined-return,0045362e,undefined PNG.DLL::png_create_info_struct()
+undefined-return,00453634,undefined PNG.DLL::png_create_read_struct()
+undefined-return,0045363a,undefined PNG.DLL::png_check_sig()
+undefined-return,00453640,undefined PNG.DLL::png_error()
+untyped-this,0042b6f0,"Color4f * __thiscall Color4f::CopyRect4(void * this, Color4f * outCopy, Color4f * src)"
+untyped-this,0043d8e0,"CImageFile * __thiscall CImageFile::CImageGif_DecodeBuffer(void * this, char * data, uint size)"
+untyped-this,0043e490,"CImageFile * __thiscall CImageFile::CImageGif_Delete(void * this, byte deleteFlags)"
+untyped-this,0043e4f0,"CImageFile * __thiscall CImageFile::CImageFile_Delete(void * this, byte deleteFlags)"
+untyped-this,0043e620,"void __thiscall CImageFile::CImageFile_AllocatePixels(void * this, int width, int height)"
+untyped-this,0043e940,"CImageFile * __thiscall CImageFile::CImageJpeg_Delete(void * this, byte deleteFlags)"
+untyped-this,0043e960,"CImageFile * __thiscall CImageFile::CImageJpeg_DecodeBuffer(void * this, byte * data, uint size)"
+untyped-this,0043ec50,"CImageFile * __thiscall CImageFile::CImagePcx_Delete(void * this, byte deleteFlags)"
+untyped-this,0043ec70,"CImageFile * __thiscall CImageFile::CImagePcx_DecodeBuffer(void * this, char * data, int size)"
+untyped-this,0043eee0,"CImagePng * __thiscall CImagePng::CImagePng_DecodeBuffer(void * this, byte * data, uint size)"
+untyped-this,0043f190,"CImagePng * __thiscall CImagePng::CImagePng_Delete(void * this, byte deleteFlags)"
+untyped-this,0043f220,"CImageFile * __thiscall CImageFile::CImageTga_Delete(void * this, byte deleteFlags)"
+untyped-this,0043f240,"CImageFile * __thiscall CImageFile::CImageTga_DecodeBuffer(void * this, byte * data, uint size)"
+untyped-this,0043fa20,void __thiscall BakeEffectorManager::InitializeEffectorTable(void * this)
+untyped-this,0043fb40,void __thiscall BakeEffectorManager::BuildDefaultEffectors(void * this)
+untyped-this,0043fe60,"int __thiscall BakeEffectorManager::ScanEffectorDirectory(void * this, char * directory, int count)"
+untyped-this,004401e0,"BakeEffector * __thiscall BakeEffectorManager::ResolveBakeEffector(void * this, char * name, int lightmapIndex, int kind, uint options)"
+untyped-this,00440570,"char * __thiscall BakeEffectorManager::FindEffectorScript(void * this, char * name)"
+untyped-this,00440960,"void __thiscall BakeEffectorManager::ParseEffectorDeformVertexes(void * this, char * name, char * deformType, char * cursor)"
+untyped-this,00441070,"int __thiscall BakeEffectorManager::ParseEffectorParams(void * this, BakeEffector * material, char * body)"
+untyped-this,00443590,"BakeEffector * __thiscall BakeEffectorManager::ParseEffectorBody(void * this, BakeEffector * material, char * name, char * body)"
+untyped-this,004453b0,"EffectorColorEntry * __thiscall EffectorColorEntry::SetEffectorKeywordEntry(void * this, char * name, float * color)"
+untyped-this,00446a80,"CSmdModel * __thiscall CSmdModel::DeleteSmdModelObject(void * this, byte deleteFlags)"
+untyped-this,00446d60,"void __thiscall CSmdModel::CSmdBase_NoOpStub(void * this, int arg1, int arg2)"
+untyped-this,00446d70,"CSmdModel * __thiscall CSmdModel::CSmdBase_Delete(void * this, byte deleteFlags)"
+untyped-this,004473d0,"void __thiscall CSmdModel::BindSmdModelSkin(void * this, uint skinIndex)"
+untyped-this,0044a000,"void __thiscall CSmdModel::CSmdModel_LoadGeometryCallback(void * this, float * mins, float * maxs)"
+untyped-this,0044a470,"void __thiscall CSmdModel::TransformSmdModelGeometry(void * this, float * mins, float * maxs, int * flags)"
+untyped-this,0044b140,"void __thiscall DynArray::AppendSmdVertex(void * this, float x, float y, float z, float nx, float ny, float nz, float u, float v)"
+untyped-this,0044b1e0,"void __thiscall DynArray::AppendSmdTexCoord(void * this, float u, float v)"
+untyped-this,0044b2f0,"void __thiscall DynArray::AppendSmdArrayEntryE(void * this, int count)"
+untyped-this,0044d760,"CIniFile * __thiscall CIniFile::CIniFile_Delete(void * this, byte deleteFlags)"
+untyped-this,0044d780,"CCollection * __thiscall CCollection::CIniCollection_Delete(void * this, byte deleteFlags)"
+untyped-this,0044d7b0,"CIniFile * __thiscall CIniFile::CIniFile_Initialize(void * this, LPCSTR filePath, byte flags)"
+untyped-this,0044d8a0,"int __thiscall CIniFile::CIniFile_ParseStream(void * this, void * stream, int flags)"
+untyped-this,0044ded0,"int __thiscall CIniFile::CIniFile_VtableStub(void * this, int arg1, int arg2, int arg3)"
+untyped-this,0044dee0,"int __thiscall CIniFile::LookupIniString(void * this, char * key, void * outBuf, int maxLen)"
+untyped-this,0044f440,"CCollection * __thiscall CCollection::CCollection_Initialize(void * this, int capacity, int growBy)"
+untyped-this,0044f480,"CCollection * __thiscall CCollection::CCollection_Delete(void * this, byte deleteFlags)"
+untyped-this,0044f5a0,"void __thiscall CCollection::CCollection_EnsureCapacity(void * this, int newCount)"
+untyped-this,00451040,"CResFile * __thiscall CResFile::CResFile_Initialize(void * this, char * path)"
+untyped-this,00451170,"int __thiscall CResFile::CResFile_OpenArchive(void * this, uint mode)"
+untyped-this,004519a0,"int __thiscall CResFile::CResFile_ReadEntryById(void * this, int entryId)"
+untyped-this,00451d40,"int __thiscall CResFile::CResFile_ReadEntryByName(void * this, char * name)"
+untyped-this,00451db0,"int __thiscall CResFile::CResFile_ReadRawEntryById(void * this, int entryId, char * outPath)"
+untyped-this,00451f80,"int __thiscall CResFile::CResFile_ReadRawEntryByName(void * this, char * name, char * outPath)"
+untyped-this,00451ff0,"uint * __thiscall CResFile::CResFile_ReadPartialEntryById(void * this, int entryId, uint size)"
+untyped-this,00452140,"int __thiscall CResFile::CResFile_ReadPartialEntryByName(void * this, char * name, uint size)"
+untyped-this,004521b0,"void * __thiscall CResFile::CResFile_GetEntryBuffer(void * this, char * name)"
+untyped-this,00452250,"int __thiscall CResFile::CResFile_AddEntry(void * this, char * name)"

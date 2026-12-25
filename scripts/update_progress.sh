@@ -47,8 +47,7 @@ else
     "$WORK_DIR/scripts/"
   for i in "${!binaries[@]}"; do
     program="${programs[i]##*/}"
-    name="${binaries[i]##*/}"
-    name="${name%.*}"
+    name="${program%.*}"
     log "Running offline headless Ghidra export for $program..."
     /opt/ghidra/support/analyzeHeadless "$ROOT" \
       'Hired team trial gold' -process "$program" -noanalysis -readOnly \
@@ -62,8 +61,9 @@ else
 fi
 
 structs=()
-for binary in "${binaries[@]}"; do
-  program="${binary##*/}"
+for i in "${!binaries[@]}"; do
+  binary="${binaries[i]}"
+  program="${programs[i]##*/}"
   name="${program%.*}"
   log "Generating $name progress report and CSVs..."
   python3 "$SCRIPTS/progress-report.py" "$WORK_DIR/$name-inventory.json" \

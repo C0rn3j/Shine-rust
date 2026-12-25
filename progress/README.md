@@ -40,11 +40,13 @@ startup trace and its conservative review ledger; see `../docs/STARTUP-RE.md` fo
 coverage limitations. This is separate from implementation status below.
 
 Ghidra remains authoritative for analysis, names, function comments and
-structure definitions. `shineeng.json`, `opengl.json` and `shinemap.json`
-track Rust progress on the engine, OpenGL renderer and map compiler.
-The [compiler inventory](ShineMap.csv) and [review ledger](ShineMap-re.csv)
-record static analysis even when the Rust manifest is empty. The page shows
-all three programs; the SVG's DLL metric covers the engine and renderer.
+structure definitions. `shineeng.json`, `opengl.json`, `shinemap_v50.json`
+and `shinemap_v51.json` track Rust progress on the engine, OpenGL renderer and
+both map compilers.
+The [v50 compiler inventory](ShineMap_v50.csv), [v50 review ledger](ShineMap_v50-re.csv),
+[v51 compiler inventory](ShineMap_v51.csv) and [v51 review ledger](ShineMap_v51-re.csv)
+record static analysis even when a Rust manifest is empty. The page shows
+all four programs; the SVG's DLL metric covers the engine and renderer.
 The inventory uses Ghidra's `getFunctions(true)`. The first ShineMap export
 contains 826 functions; Ghidra's total of 934 includes 108 external entries.
 We do **not** overwrite Ghidra comments with statuses: the
@@ -53,9 +55,9 @@ Entries are keyed by executable SHA-256 and function RVA, not the current name.
 
 ## Export the open program
 
-Run `scripts/update_progress.sh` from any directory to export both DLLs
-and `/ShineMap_v50.exe` (baseline `../ShineTools_extract_hineT/ShineMap.exe`
-relative to the repository root) and
+Run `scripts/update_progress.sh` from any directory to export both DLLs,
+`/ShineMap_v50.exe` (baseline `../ShineTools_extract_hineT/ShineMap.exe`)
+and `/ShineMap_v51.exe` (baseline `../Bin/srad/ShineRadiant/ShineMap.exe`) and
 regenerate the reports. It prefers the running Ghidra MCP server at
 `http://127.0.0.1:8089` (override with `GHIDRA_MCP_URL`), and requires that
 server to permit script execution via `GHIDRA_MCP_ALLOW_SCRIPTS=1`. It verifies
@@ -64,10 +66,10 @@ also checks the selected binaries' hashes. It reads the server's open program st
 including unsaved changes. The MCP server may copy the Java script into its
 Ghidra script directory when executing an absolute path.
 
-The `ShineMap` reports and `shinemap.json` cover v50 only. The helper also
-accepts `/ShineMap_v51.exe` (`../Bin/srad/ShineRadiant/ShineMap.exe`) for
-separate analysis. It is excluded from automatic reports because both
-executables share a basename and the v50 RVA assignments are version-specific.
+`ShineMap_v50` reports and `shinemap_v50.json` cover the v50 baseline;
+`ShineMap_v51` reports and `shinemap_v51.json` cover the v51 ShineRadiant
+compiler. Both executables share a basename (`ShineMap.exe`), so exports and
+reports are keyed by Ghidra project path stem and executable SHA-256.
 
 If the MCP connection is refused, the script falls back to the read-only
 `analyzeHeadless` commands below; the Ghidra project must not be locked by
@@ -269,7 +271,8 @@ inventory hash must always match the manifest even without that argument.
 
 When adding or changing a replacement, update the matching manifest in the
 same commit: `shineeng.json` for `ShineEng.dll`, `opengl.json` for
-`RendOGL.dll`, `shinemap.json` for `ShineMap.exe`. The report selects the manifest automatically by inventory
+`RendOGL.dll`, `shinemap_v50.json` for `/ShineMap_v50.exe` and
+`shinemap_v51.json` for `/ShineMap_v51.exe`. The report selects the manifest automatically by inventory
 SHA-256, or accepts an explicit `--manifest`. Unknown or ambiguous hashes
 fail rather than selecting by name. Export and report each program separately;
 the manifest is maintained manually and is not the generated inventory.

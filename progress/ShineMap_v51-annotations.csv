@@ -1,0 +1,941 @@
+kind,key,detail
+decompiler-warning,00401000,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00401040,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004010a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00401110,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00401390,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004015c0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00401f80,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00402070,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004021d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004024a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00402a40,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00402c30,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00402ce0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00402ed0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00404380,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00405790,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00406c10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004078b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00408590,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004092f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00409f70,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0040ac20,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0040b8d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0040c560,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0040d220,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0040df40,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0040ebb0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0040f840,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004104d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00411380,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00412220,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00413040,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00413ef0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00414da0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00415bb0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00416a50,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004178f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00418790,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00419630,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0041a4e0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0041b390,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0041c210,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0041d0b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0041df50,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0041ede0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0041fc30,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00420a80,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00421920,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004227b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00423630,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00424470,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00425300,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00426150,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00426db0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00428010,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004284a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00428960,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00428c90,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00429080,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00429140,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00429970,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00429f10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042a0c0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042a710,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042ae00,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042b030,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042b100,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042bca0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042bd70,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042bf60,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042c700,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042ce10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042cf90,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042d220,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042d8d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042dc10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042ddf0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042e0d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042e1a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042e4b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042e790,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042edd0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042f560,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042fe10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0042ff00,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00430100,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00430170,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004302f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004306b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00430fe0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00431970,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00431c10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00431ea0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00432280,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00432550,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004328a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00432cb0,Type propagation algorithm not settling
+decompiler-warning,00433100,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00433330,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004338d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00433ae0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00434210,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00434210,Type propagation algorithm not settling
+decompiler-warning,00434530,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00434530,Type propagation algorithm not settling
+decompiler-warning,00434ce0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00435300,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00435a60,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00436510,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004365d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00436670,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00436ed0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00437070,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00437310,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00437af0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00437cc0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00438530,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00438840,Type propagation algorithm not settling
+decompiler-warning,00438900,Type propagation algorithm not settling
+decompiler-warning,004391e0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004395a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439ca1)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439ca7)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439cb2)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439cd6)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439ced)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439d23)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439d29)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439d34)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439d54)"
+decompiler-warning,00439970,"Removing unreachable block (ram,0x00439d6b)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a5d6)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a5dc)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a5e3)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a603)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a612)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a648)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a64e)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a655)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a671)"
+decompiler-warning,0043a270,"Removing unreachable block (ram,0x0043a680)"
+decompiler-warning,0043a7f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043aa40,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043b140,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043b580,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043bfd0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043c4a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043d4b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043d7e0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043d9d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043e070,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043e0f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043e160,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043e430,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043ed00,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043efe0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043f690,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043f820,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0043fb10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00440760,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004408b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00440940,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00441090,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00441240,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004413b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004417d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00441970,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00441b80,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00441f60,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00442060,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004423e0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004429f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004432a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004437f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00443c50,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00445040,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00445640,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00445da0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00445f50,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00446bf0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00446c70,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00446de0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004474f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00447e20,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00448410,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00448de0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00448f30,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00449190,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00449ce0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044a100,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044a260,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044a490,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044a820,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044c9e0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044d040,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044dbc0,"Removing unreachable block (ram,0x0044dd4f)"
+decompiler-warning,0044efc0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044f310,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044fee0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044fee0,"Removing unreachable block (ram,0x00450270)"
+decompiler-warning,00450c10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00450ec0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00451cc0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00454340,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004543b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00454420,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00454e20,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004554f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00455f60,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00456d60,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00457830,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00457a40,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004584b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00458f10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004590a0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004595d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00459fb0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045a310,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045b120,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045b1e0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045b360,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045b790,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045c400,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045cc10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045ce10,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045cf40,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045d4d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045d750,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045dfa0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045ea80,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045eb90,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045ec40,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0045f3d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00461970,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00462700,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00462700,"Removing unreachable block (ram,0x004629d4)"
+decompiler-warning,00462ae0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00462ae0,"Removing unreachable block (ram,0x00462e62)"
+decompiler-warning,00462ae0,"Removing unreachable block (ram,0x004632a3)"
+decompiler-warning,00462ae0,"Removing unreachable block (ram,0x00463734)"
+decompiler-warning,00463ce0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00463ea0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004642f0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00464970,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00465150,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00465ad0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00466100,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004665b0,Could not find normalized switch variable to match jumptable
+decompiler-warning,004665b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00469cc0,"Removing unreachable block (ram,0x00469cc9)"
+decompiler-warning,0046af90,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046b200,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046b380,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046b450,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046b4b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046b5d0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046bc90,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046bd20,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046bd80,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046bfb0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046c020,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046c460,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046c9b0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046cd20,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046e5c0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046f240,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046f370,Could not recover jumptable at 0x0046f370. Too many branches
+decompiler-warning,0046f370,Treating indirect jump as call
+decompiler-warning,0046f376,Could not recover jumptable at 0x0046f376. Too many branches
+decompiler-warning,0046f376,Treating indirect jump as call
+decompiler-warning,0046f37c,Could not recover jumptable at 0x0046f37c. Too many branches
+decompiler-warning,0046f37c,Treating indirect jump as call
+decompiler-warning,0046f382,Could not recover jumptable at 0x0046f382. Too many branches
+decompiler-warning,0046f382,Treating indirect jump as call
+decompiler-warning,0046f388,Could not recover jumptable at 0x0046f388. Too many branches
+decompiler-warning,0046f388,Treating indirect jump as call
+decompiler-warning,0046f38e,Could not recover jumptable at 0x0046f38e. Too many branches
+decompiler-warning,0046f38e,Treating indirect jump as call
+decompiler-warning,0046f394,Could not recover jumptable at 0x0046f394. Too many branches
+decompiler-warning,0046f394,Treating indirect jump as call
+decompiler-warning,0046f39a,Could not recover jumptable at 0x0046f39a. Too many branches
+decompiler-warning,0046f39a,Treating indirect jump as call
+decompiler-warning,0046f3a0,Could not recover jumptable at 0x0046f3a0. Too many branches
+decompiler-warning,0046f3a0,Treating indirect jump as call
+decompiler-warning,0046f3a6,Could not recover jumptable at 0x0046f3a6. Too many branches
+decompiler-warning,0046f3a6,Treating indirect jump as call
+decompiler-warning,0046f3ac,Could not recover jumptable at 0x0046f3ac. Too many branches
+decompiler-warning,0046f3ac,Treating indirect jump as call
+decompiler-warning,0046f3b2,Could not recover jumptable at 0x0046f3b2. Too many branches
+decompiler-warning,0046f3b2,Treating indirect jump as call
+decompiler-warning,0046f3b8,Could not recover jumptable at 0x0046f3b8. Too many branches
+decompiler-warning,0046f3b8,Treating indirect jump as call
+decompiler-warning,0046f3be,Could not recover jumptable at 0x0046f3be. Too many branches
+decompiler-warning,0046f3be,Treating indirect jump as call
+decompiler-warning,0046f3c4,Could not recover jumptable at 0x0046f3c4. Too many branches
+decompiler-warning,0046f3c4,Treating indirect jump as call
+decompiler-warning,0046f3ca,Could not recover jumptable at 0x0046f3ca. Too many branches
+decompiler-warning,0046f3ca,Treating indirect jump as call
+decompiler-warning,0046f3d0,Could not recover jumptable at 0x0046f3d0. Too many branches
+decompiler-warning,0046f3d0,Treating indirect jump as call
+decompiler-warning,0046f3d6,Could not recover jumptable at 0x0046f3d6. Too many branches
+decompiler-warning,0046f3d6,Treating indirect jump as call
+decompiler-warning,0046f3dc,Could not recover jumptable at 0x0046f3dc. Too many branches
+decompiler-warning,0046f3dc,Treating indirect jump as call
+decompiler-warning,0046f3e2,Could not recover jumptable at 0x0046f3e2. Too many branches
+decompiler-warning,0046f3e2,Treating indirect jump as call
+decompiler-warning,0046f3e8,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046f560,Unable to track spacebase fully for stack
+decompiler-warning,0046f58f,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046f995,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046fecd,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046fecd,Subroutine does not return
+decompiler-warning,00470202,Could not recover jumptable at 0x0047022d. Too many branches
+decompiler-warning,00470202,Treating indirect jump as call
+decompiler-warning,00470236,Could not recover jumptable at 0x0047023b. Too many branches
+decompiler-warning,00470236,Treating indirect jump as call
+decompiler-warning,0047023d,Could not recover jumptable at 0x00470242. Too many branches
+decompiler-warning,0047023d,Treating indirect jump as call
+decompiler-warning,00470412,Could not recover jumptable at 0x0047047c. Too many branches
+decompiler-warning,00470412,Treating indirect jump as call
+decompiler-warning,0047096d,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00472424,Subroutine does not return
+decompiler-warning,004725e3,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004726f8,Subroutine does not return
+decompiler-warning,0047272e,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00472cc6,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00473587,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00473b5e,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00473f0c,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0047400d,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00474bd0,Restarted to delay deadcode elimination for space: stack
+decompiler-warning,00475dcd,Type propagation algorithm not settling
+decompiler-warning,00477f70,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00478545,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004798e7,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0047a084,Subroutine does not return
+decompiler-warning,0047a35b,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0047a7af,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0047ab17,Could not recover jumptable at 0x0047ab31. Too many branches
+decompiler-warning,0047ab17,Could not recover jumptable at 0x0047ab46. Too many branches
+decompiler-warning,0047ab17,Treating indirect jump as call
+decompiler-warning,0047b660,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0047b730,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0047bed0,Could not recover jumptable at 0x0047bed0. Too many branches
+decompiler-warning,0047bed0,Treating indirect jump as call
+missing-callback,0047d37c,PTR_LAB_0047d37c -> 004448b0
+missing-callback,0047d3c8,PTR_LAB_0047d3c8 -> 00446f10
+missing-callback,0047d3cc,PTR_LAB_0047d3cc -> 00446f00
+missing-callback,0047d3d0,PTR_LAB_0047d3d0 -> 00446f10
+missing-callback,0047d3d4,PTR_LAB_0047d3d4 -> 00446f10
+missing-callback,0047d3d8,PTR_LAB_0047d3d8 -> 00446fa0
+missing-callback,0047d3dc,PTR_LAB_0047d3dc -> 00446f20
+missing-callback,0047d3e4,PTR_LAB_0047d3e4 -> 00446f90
+missing-callback,0047d3e8,PTR_LAB_0047d3e8 -> 00447b10
+missing-callback,0047d3f0,PTR_LAB_0047d3f0 -> 00446fb0
+missing-callback,0047d3f8,PTR_LAB_0047d3f8 -> 00446f10
+missing-callback,0047d3fc,PTR_LAB_0047d3fc -> 00446f00
+missing-callback,0047d400,PTR_LAB_0047d400 -> 00446f10
+missing-callback,0047d404,PTR_LAB_0047d404 -> 00446f10
+missing-callback,0047d408,PTR_LAB_0047d408 -> 00446fa0
+missing-callback,0047d40c,PTR_LAB_0047d40c -> 00446f20
+missing-callback,0047d414,PTR_LAB_0047d414 -> 00446f90
+missing-callback,0047d418,PTR_LAB_0047d418 -> 00446fa0
+missing-callback,0047d428,PTR_LAB_0047d428 -> 00446f10
+missing-callback,0047d42c,PTR_LAB_0047d42c -> 00446f00
+missing-callback,0047d430,PTR_LAB_0047d430 -> 00446f10
+missing-callback,0047d434,PTR_LAB_0047d434 -> 00446f10
+missing-callback,0047d438,PTR_LAB_0047d438 -> 00446fa0
+missing-callback,0047d43c,PTR_LAB_0047d43c -> 00446f20
+missing-callback,0047d444,PTR_LAB_0047d444 -> 00446f90
+missing-callback,0047d448,PTR_LAB_0047d448 -> 00447b10
+missing-callback,0047d458,PTR_LAB_0047d458 -> 00448d60
+missing-callback,0047d45c,PTR_LAB_0047d45c -> 00448d50
+missing-callback,0047d464,PTR_LAB_0047d464 -> 00448cc0
+missing-callback,0047d468,PTR_LAB_0047d468 -> 00446fa0
+missing-callback,0047d46c,PTR_LAB_0047d46c -> 00446f20
+missing-callback,0047d474,PTR_LAB_0047d474 -> 00446f90
+missing-callback,0047d478,PTR_LAB_0047d478 -> 00446fa0
+missing-callback,0047d4cc,PTR_LAB_0047d4cc -> 004504a0
+missing-callback,00480004,PTR_LAB_00480004 -> 004472a0
+missing-callback,00480008,PTR_LAB_00480008 -> 00448e20
+missing-callback,0048000c,PTR_LAB_0048000c -> 00449110
+missing-callback,00480010,PTR_LAB_00480010 -> 00449160
+missing-callback,00480014,PTR_LAB_00480014 -> 0044a7d0
+missing-callback,00480018,PTR_LAB_00480018 -> 0044a7e0
+missing-callback,0048001c,PTR_LAB_0048001c -> 0044a7f0
+missing-callback,00480020,PTR_LAB_00480020 -> 0044a800
+missing-callback,00480024,PTR_LAB_00480024 -> 0044a810
+missing-callback,00480028,PTR_LAB_00480028 -> 0044d860
+missing-callback,0048002c,PTR_LAB_0048002c -> 0044dff0
+missing-callback,00480030,PTR_LAB_00480030 -> 00456900
+register-or-stack,004014c0,unaff_EBP unaff_EDI
+register-or-stack,004015c0,extraout_ST0 unaff_EDI unaff_ESI
+register-or-stack,00402330,unaff_EBP unaff_EBX
+register-or-stack,00426db0,in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000028 in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000098 in_stack_000000a4 in_stack_000000ec in_stack_000000f0 in_stack_00000104 in_stack_00000108 in_stack_0000017c in_stack_00000180 in_stack_00000194 in_stack_00000198 in_stack_00001610 in_stack_00001614
+register-or-stack,00427e50,extraout_ST0 extraout_ST0_00
+register-or-stack,00428c90,in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_00000038 in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00041050
+register-or-stack,00429970,in_stack_000b0058
+register-or-stack,0042a0c0,in_stack_000b0040 in_stack_000b0048 in_stack_000b004c in_stack_000b0050
+register-or-stack,0042a710,extraout_ST0 extraout_ST0_00 extraout_ST0_01
+register-or-stack,0042b980,in_stack_00003c30 unaff_EDI unaff_ESI unaff_retaddr
+register-or-stack,0042ce10,in_stack_0000001c
+register-or-stack,0042d220,extraout_ST0
+register-or-stack,0042d8d0,in_stack_0000141c in_stack_00001420 in_stack_00001424
+register-or-stack,0042e5f0,unaff_EDI
+register-or-stack,0042e790,in_stack_00003820
+register-or-stack,0042ebb0,unaff_EBP unaff_EDI
+register-or-stack,0042edd0,in_stack_00001018 in_stack_0000101c in_stack_00001020 in_stack_00001024 in_stack_00001028
+register-or-stack,0042f360,in_stack_00000008
+register-or-stack,0042f560,extraout_EAX extraout_ST0 extraout_ST0_00
+register-or-stack,0042fc80,unaff_EBP unaff_EBX
+register-or-stack,00430170,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,004302f0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,004306b0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 unaff_EDI unaff_ESI
+register-or-stack,00431480,unaff_EDI unaff_ESI
+register-or-stack,00431c10,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,00432280,extraout_EAX
+register-or-stack,00432550,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,004328a0,unaff_EDI unaff_ESI
+register-or-stack,00432a50,unaff_EDI unaff_ESI
+register-or-stack,00432b10,extraout_EAX
+register-or-stack,00433ae0,extraout_ST0 extraout_ST0_00
+register-or-stack,00434210,extraout_ST0 extraout_ST0_00 extraout_ST0_01
+register-or-stack,00434530,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
+register-or-stack,00435a60,unaff_EDI
+register-or-stack,00436510,unaff_EDI
+register-or-stack,00436670,unaff_EDI
+register-or-stack,00436ed0,extraout_ST0 extraout_ST0_00
+register-or-stack,00437070,extraout_ST0 extraout_ST0_00
+register-or-stack,00437310,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_0000005c in_stack_00000060
+register-or-stack,00437cc0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,00438340,unaff_EDI unaff_ESI
+register-or-stack,004395a0,unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,00439970,in_stack_00000028 in_stack_0000002c in_stack_00000030 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,0043a270,in_stack_00000020 in_stack_00000028 in_stack_0000002c in_stack_00000030 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,0043b350,in_stack_00010a10
+register-or-stack,0043cf30,in_stack_fffff378
+register-or-stack,0043e390,extraout_ST0 extraout_ST0_00
+register-or-stack,0043efe0,in_stack_00000018
+register-or-stack,0043fb10,in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0015049c
+register-or-stack,00441b80,in_stack_00010018 in_stack_0001001c in_stack_00010020 in_stack_00010024 in_stack_00010028
+register-or-stack,004423e0,extraout_ST0 in_stack_0000001c
+register-or-stack,004437f0,unaff_EDI
+register-or-stack,00444d50,in_stack_0000002c in_stack_00000030 in_stack_00000034 in_stack_00004e68
+register-or-stack,00448de0,extraout_ST0
+register-or-stack,00448f30,extraout_ST0
+register-or-stack,00448fc0,extraout_EDX
+register-or-stack,0044f310,extraout_ST0 extraout_ST0_00 extraout_ST0_01
+register-or-stack,004504c0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
+register-or-stack,00450c10,extraout_EAX
+register-or-stack,00451940,in_stack_ffffffbc in_stack_ffffffc0
+register-or-stack,0045a310,extraout_ST0 extraout_ST0_00
+register-or-stack,0045cc10,extraout_ST0 in_stack_00012220 in_stack_00012224 in_stack_00012228
+register-or-stack,0045cf40,extraout_ST0 extraout_ST0_00
+register-or-stack,0045f3d0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 in_stack_00000068 in_stack_0000006c in_stack_0000007c in_stack_00000080 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_00000098 in_stack_0000009c in_stack_000000a0 in_stack_000000a4 in_stack_000000a8 in_stack_000000ac in_stack_000000b0 in_stack_000000b4 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000c8 in_stack_000000d8 in_stack_000000dc in_stack_000000e0 in_stack_000000e4 in_stack_000000e8 in_stack_000000ec in_stack_000000f0 in_stack_000000f4 in_stack_000000f8 in_stack_000000fc in_stack_00000720 in_stack_00000724
+register-or-stack,00461050,in_stack_00000018 in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000228 in_stack_000064a4 in_stack_000064a8 in_stack_000064ac in_stack_000064b0
+register-or-stack,00461810,in_stack_00003044
+register-or-stack,00462700,in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00000058 in_stack_0000005c in_stack_00000060
+register-or-stack,00462ae0,in_stack_000002c8 in_stack_000002cc in_stack_000002d0 in_stack_000002ec in_stack_000002f0 in_stack_00000304 in_stack_00000308 in_stack_00003300
+register-or-stack,004642f0,extraout_ST0
+register-or-stack,00465010,unaff_EDI unaff_ESI
+register-or-stack,00466f00,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12
+register-or-stack,00467980,unaff_ESI
+register-or-stack,004681c0,unaff_retaddr
+register-or-stack,0046a070,in_stack_fffffc00
+register-or-stack,0046e5c0,unaff_EDI unaff_retaddr
+register-or-stack,0046e790,unaff_EDI
+register-or-stack,0046e900,unaff_EDI
+register-or-stack,0046eb30,unaff_EDI
+register-or-stack,0046ed20,unaff_EDI
+register-or-stack,0046f240,unaff_EDI
+register-or-stack,0046f560,unaff_retaddr
+register-or-stack,0046f58f,extraout_ST0
+register-or-stack,0046f995,extraout_ST0
+register-or-stack,004702e3,extraout_EAX
+register-or-stack,004705d1,unaff_EBP
+register-or-stack,004705da,unaff_EBP
+register-or-stack,0047096d,extraout_ST0 extraout_ST0_00 extraout_ST0_01
+register-or-stack,00471000,unaff_EBP unaff_EBX unaff_EDI unaff_ESI unaff_retaddr
+register-or-stack,00471740,unaff_EBP
+register-or-stack,00471971,unaff_EBP
+register-or-stack,004719ad,extraout_EAX extraout_EAX_00
+register-or-stack,004748fe,unaff_EBP unaff_EDI unaff_ESI
+register-or-stack,00474bd0,extraout_EAX
+register-or-stack,00474de9,unaff_BL
+register-or-stack,0047738b,unaff_retaddr
+register-or-stack,0047c120,unaff_EBP
+register-or-stack,0047c140,unaff_EBP
+register-or-stack,0047c160,unaff_EBP
+register-or-stack,0047c16b,unaff_EBP
+register-or-stack,0047c176,unaff_EBP
+register-or-stack,0047c181,unaff_EBP
+register-or-stack,0047c18c,unaff_EBP
+register-or-stack,0047c1b0,unaff_EBP
+register-or-stack,0047c1d0,unaff_EBP
+register-or-stack,0047c1f0,unaff_EBP
+register-or-stack,0047c210,unaff_EBP
+register-or-stack,0047c230,unaff_EBP
+register-or-stack,0047c23e,unaff_EBP
+register-or-stack,0047c268,unaff_EBP
+register-or-stack,0047c273,unaff_EBP
+register-or-stack,0047c27e,unaff_EBP
+register-or-stack,0047c289,unaff_EBP
+register-or-stack,0047c294,unaff_EBP
+register-or-stack,0047c2b8,unaff_EBP
+register-or-stack,0047c2c3,unaff_EBP
+register-or-stack,0047c2ce,unaff_EBP
+register-or-stack,0047c2d9,unaff_EBP
+register-or-stack,0047c2e4,unaff_EBP
+register-or-stack,0047c300,unaff_EBP
+register-or-stack,0047c320,unaff_EBP
+register-or-stack,0047c348,unaff_EBP
+register-or-stack,0047c353,unaff_EBP
+register-or-stack,0047c35e,unaff_EBP
+register-or-stack,0047c369,unaff_EBP
+register-or-stack,0047c388,unaff_EBP
+register-or-stack,0047c3a0,unaff_EBP
+register-or-stack,0047c3ab,unaff_EBP
+register-or-stack,0047c3b6,unaff_EBP
+register-or-stack,0047c400,unaff_EBP
+register-or-stack,0047c420,unaff_EBP
+register-or-stack,0047c440,unaff_EBP
+register-or-stack,0047c480,unaff_EBP
+register-or-stack,0047c48e,unaff_EBP
+register-or-stack,0047c49c,unaff_EBP
+register-or-stack,0047c4c8,unaff_EBP
+register-or-stack,0047c4d6,unaff_EBP
+register-or-stack,0047c4e4,unaff_EBP
+register-or-stack,0047c4f2,unaff_EBP
+register-or-stack,0047c500,unaff_EBP
+register-or-stack,0047c50e,unaff_EBP
+register-or-stack,0047c51c,unaff_EBP
+register-or-stack,0047c540,unaff_EBP
+register-or-stack,0047c54e,unaff_EBP
+register-or-stack,0047c55c,unaff_EBP
+register-or-stack,0047c56a,unaff_EBP
+register-or-stack,0047c578,unaff_EBP
+register-or-stack,0047c586,unaff_EBP
+register-or-stack,0047c594,unaff_EBP
+register-or-stack,0047c5b0,unaff_EBP
+register-or-stack,0047c630,unaff_EBP
+register-or-stack,0047c650,unaff_EBP
+register-or-stack,0047c6b0,unaff_EBP
+register-or-stack,0047c6b8,unaff_EBP
+register-or-stack,0047c6c3,unaff_EBP
+register-or-stack,0047c6e0,unaff_EBP
+register-or-stack,0047c700,unaff_EBP
+register-or-stack,0047c720,unaff_EBP
+register-or-stack,0047c740,unaff_EBP
+register-or-stack,0047c760,unaff_EBP
+register-or-stack,0047c780,unaff_EBP
+register-or-stack,0047c78e,unaff_EBP
+register-or-stack,0047c7b0,unaff_EBP
+shared-stack-slot,00429970,stack[0] local iVar17:/int@00429dc6; local puVar16:/undefined4 *@00429a19
+shared-stack-slot,0042e790,stack[0] local iVar20:/int@0042e7b8; local piVar21:/int *@0042ea80
+shared-stack-slot,0042edd0,stack[0] local iVar21:/int@0042edf3; local iVar22:/int@0042ef20
+shared-stack-slot,00434210,stack[-84] local fVar9:/float@004342e5; local puVar10:/undefined *@0043430d
+shared-stack-slot,0045f3d0,stack[0] local fVar26:/float@00460304; local puVar25:/uint *@0045fc83
+shared-stack-slot,0046acc0,stack[-36] local CVar6:/wincon.h/COORD@0046ad6b; local dwBufferSize:/wincon.h/COORD@0046ad30
+stack-cleanup,00469550,float10 * __stdcall GetTimerSeconds(float10 * __return_storage_ptr__) expected 4 at 00469562: RET
+structure-access,00427e50,00427e7a /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,00428010,004280e8 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,0042d1f0,0042d205 /ghidra-mcp/BspBuildTree offset=112 width=4 size=112
+structure-access,0042d220,0042d305 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d390,0042d407 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d390,0042d428 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d390,0042d44b /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d390,0042d476 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d390,0042d4a9 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d390,0042d4c3 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d5c0,0042d5f5 /ghidra-mcp/BspBuildTree offset=112 width=4 size=112
+structure-access,0042d5c0,0042d62e /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d5c0,0042d682 /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042d5c0,0042d6d0 /ghidra-mcp/BspBuildTree offset=112 width=4 size=112
+structure-access,0042d7f0,0042d83e /ghidra-mcp/BspSplitFace offset=20 width=4 size=20
+structure-access,0042dcd0,0042dce3 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,0042dcd0,0042dcfa /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,0042dcd0,0042dd05 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,0042dcd0,0042dd15 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,0042dcd0,0042dd25 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,0042ddf0,0042df9c /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,0042fc80,0042fd0a /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,0042fc80,0042fd11 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,0042fc80,0042fd28 /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,0042fc80,0042fd39 /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,0042fc80,0042fd8d /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,0042fc80,0042fda3 /ghidra-mcp/BspBuildNode offset=88 width=4 size=84
+structure-access,004328a0,004329d5 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,004328a0,004329db /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432b10,00432b20 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432cbb /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432ec1 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432ec7 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432ecd /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432ed3 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432ef6 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f00 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f06 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f0c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f43 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f49 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f4f /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f55 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f78 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f7e /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f84 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00432f8a /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00433013 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00433019 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,0043301f /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00433025 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,0043304a /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00433050 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00433056 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,0043305c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,0043307c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,0043308a /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00433090 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,00433096 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,004330bb /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,004330c1 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,004330c7 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,004330cd /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,004330e7 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00432cb0,004330f0 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00433100,00433129 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,004332d0,004332d7 /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,004332d0,004332f6 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,004332d0,004332fb /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,00433330,0043343a /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,00433330,0043343d /ghidra-mcp/BspBuildNode offset=88 width=4 size=84
+structure-access,00433330,00433458 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00433330,0043345d /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,00433560,004335a6 /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,00433560,004335ac /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,00433560,004335c7 /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,00433560,004335cd /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,00433560,004335d3 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00433560,004335de /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,00433650,0043367c /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,004336a0,004336de /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,00433710,0043372e /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,00433770,004337bc /ghidra-mcp/BspBuildNode offset=84 width=4 size=84
+structure-access,00434210,0043424b /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00434210,004342d5 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,00434210,004342e1 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,00434210,004342e5 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,00434530,00434566 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00434530,004345b4 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,00434530,0043479f /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,00438840,00438860 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00438840,00438897 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00438840,0043889e /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00438900,00438924 /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00438900,0043895c /ghidra-mcp/BspBuildNode offset=100 width=4 size=84
+structure-access,00438ef0,00438f28 /ghidra-mcp/BspBuildNode offset=92 width=4 size=84
+structure-access,00438ef0,00438f2d /ghidra-mcp/BspBuildNode offset=96 width=4 size=84
+structure-access,0043b7c0,0043bc8e /ghidra-mcp/VisPortal offset=76 width=4 size=60
+structure-access,0043b7c0,0043bc94 /ghidra-mcp/VisPortal offset=80 width=4 size=60
+structure-access,0043b7c0,0043bcec /ghidra-mcp/VisPortal offset=124 width=4 size=60
+structure-access,0043b7c0,0043bd00 /ghidra-mcp/VisPortal offset=124 width=4 size=60
+structure-access,0043b7c0,0043bd15 /ghidra-mcp/VisPortal offset=124 width=4 size=60
+structure-access,0043b7c0,0043bd27 /ghidra-mcp/VisPortal offset=124 width=4 size=60
+structure-access,0043b7c0,0043bd62 /ghidra-mcp/VisPortal offset=104 width=4 size=60
+structure-access,0043d4b0,0043d4b7 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,0043e160,0043e212 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
+structure-access,0043f820,0043f92a /ghidra-mcp/BakeVertex offset=48 width=4 size=44
+structure-access,0043f820,0043f941 /ghidra-mcp/BakeVertex offset=52 width=4 size=44
+structure-access,0043f820,0043f958 /ghidra-mcp/BakeVertex offset=72 width=4 size=44
+structure-access,0043f820,0043f96f /ghidra-mcp/BakeVertex offset=76 width=4 size=44
+structure-access,0043f820,0043f986 /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,0043f820,0043f9f3 /ghidra-mcp/BakeVertex offset=44 width=4 size=44
+structure-access,0043f820,0043fa09 /ghidra-mcp/BakeVertex offset=44 width=4 size=44
+structure-access,0043f820,0043fa14 /ghidra-mcp/BakeVertex offset=48 width=4 size=44
+structure-access,0043f820,0043fa1f /ghidra-mcp/BakeVertex offset=48 width=4 size=44
+structure-access,0043f820,0043fa2b /ghidra-mcp/BakeVertex offset=52 width=4 size=44
+structure-access,0043f820,0043fa36 /ghidra-mcp/BakeVertex offset=52 width=4 size=44
+structure-access,0043f820,0043fa42 /ghidra-mcp/BakeVertex offset=72 width=4 size=44
+structure-access,0043f820,0043fa4d /ghidra-mcp/BakeVertex offset=72 width=4 size=44
+structure-access,0043f820,0043fa59 /ghidra-mcp/BakeVertex offset=76 width=4 size=44
+structure-access,0043f820,0043fa64 /ghidra-mcp/BakeVertex offset=76 width=4 size=44
+structure-access,0043f820,0043fa70 /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,0043f820,0043fa7b /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,0043f820,0043fa7e /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,0043f820,0043fa81 /ghidra-mcp/BakeVertex offset=76 width=4 size=44
+structure-access,0043f820,0043fa84 /ghidra-mcp/BakeVertex offset=72 width=4 size=44
+structure-access,0043f820,0043faae /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,0043f820,0043fab1 /ghidra-mcp/BakeVertex offset=76 width=4 size=44
+structure-access,0043f820,0043fab4 /ghidra-mcp/BakeVertex offset=72 width=4 size=44
+structure-access,0043f820,0043fabf /ghidra-mcp/BakeVertex offset=72 width=4 size=44
+structure-access,0043f820,0043fac4 /ghidra-mcp/BakeVertex offset=72 width=4 size=44
+structure-access,0043f820,0043fac7 /ghidra-mcp/BakeVertex offset=76 width=4 size=44
+structure-access,0043f820,0043facc /ghidra-mcp/BakeVertex offset=76 width=4 size=44
+structure-access,0043f820,0043facf /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,0043f820,0043fad4 /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,00440940,00440eaf /ghidra-mcp/BakeEffector offset=8580 width=4 size=8560
+structure-access,00440940,00440eb6 /ghidra-mcp/BakeEffector offset=8584 width=4 size=8560
+structure-access,00440940,00440ec2 /ghidra-mcp/BakeEffector offset=8588 width=4 size=8560
+structure-access,00440940,00440f30 /ghidra-mcp/BakeEffector offset=8568 width=4 size=8560
+structure-access,00440940,00440f38 /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
+structure-access,00440940,00440f44 /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
+structure-access,004413b0,004413b9 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
+structure-access,004413b0,004413bf /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,004413b0,004413d5 /ghidra-mcp/BakeEffector offset=8616 width=4 size=8560
+structure-access,004413b0,00441420 /ghidra-mcp/BakeEffector offset=8608 width=4 size=8560
+structure-access,004413b0,0044164b /ghidra-mcp/BakeEffector offset=8604 width=4 size=8560
+structure-access,004413b0,00441669 /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
+structure-access,004413b0,00441675 /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
+structure-access,004413b0,0044169b /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
+structure-access,004413b0,004416c8 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
+structure-access,004413b0,004416ec /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,004416fb /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,00441717 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,00441730 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,0044173b /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,0044174b /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,00441768 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,00441773 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,00441783 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,0044179b /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,004417a8 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004413b0,004417b5 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004417d0,00441889 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004417d0,00441909 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
+structure-access,004417d0,00441929 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004417d0,00441938 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004417d0,00441945 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004417d0,00441951 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,00441970,00441993 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,00441970,0044199f /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,00441970,004419ab /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,00441970,004419b8 /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,00441b80,00441bed /ghidra-mcp/BakeTraceScratch offset=524320 width=4 size=524320
+structure-access,004423e0,00442701 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,004423e0,00442858 /ghidra-mcp/BakeEffector offset=8560 width=4 size=8560
+structure-access,004423e0,004428b3 /ghidra-mcp/BakeEffector offset=8564 width=4 size=8560
+structure-access,004423e0,0044291f /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,004429f0,00442b7d /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,00449410,0044950a /ghidra-mcp/BakeTextureSlot offset=-308 width=4 size=308
+structure-access,00449410,00449518 /ghidra-mcp/BakeTextureSlot offset=-304 width=4 size=308
+structure-access,00449410,00449573 /ghidra-mcp/BakeEffector offset=8620 width=4 size=8560
+structure-access,00449410,00449579 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,00449410,00449581 /ghidra-mcp/BakeEffector offset=8616 width=4 size=8560
+structure-access,00449410,0044958c /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8620 width=1 size=8560
+structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8621 width=1 size=8560
+structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8622 width=1 size=8560
+structure-access,00449410,004495a0 /ghidra-mcp/BakeEffector offset=8623 width=1 size=8560
+structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8616 width=1 size=8560
+structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8617 width=1 size=8560
+structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8618 width=1 size=8560
+structure-access,00449410,004495a6 /ghidra-mcp/BakeEffector offset=8619 width=1 size=8560
+structure-access,00449410,004495ae /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,00449410,004495bd /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8600 width=1 size=8560
+structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8601 width=1 size=8560
+structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8602 width=1 size=8560
+structure-access,00449850,00449928 /ghidra-mcp/BakeEffector offset=8603 width=1 size=8560
+structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8560 width=1 size=8560
+structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8561 width=1 size=8560
+structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8562 width=1 size=8560
+structure-access,00449850,00449931 /ghidra-mcp/BakeEffector offset=8563 width=1 size=8560
+structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8564 width=1 size=8560
+structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8565 width=1 size=8560
+structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8566 width=1 size=8560
+structure-access,00449850,0044993b /ghidra-mcp/BakeEffector offset=8567 width=1 size=8560
+structure-access,00449950,00449ad9 /ghidra-mcp/BakeTextureSlot offset=-308 width=4 size=308
+structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8592 width=1 size=8560
+structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8593 width=1 size=8560
+structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8594 width=1 size=8560
+structure-access,0044c9e0,0044ca4a /ghidra-mcp/BakeEffector offset=8595 width=1 size=8560
+structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8592 width=1 size=8560
+structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8593 width=1 size=8560
+structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8594 width=1 size=8560
+structure-access,0044c9e0,0044ca67 /ghidra-mcp/BakeEffector offset=8595 width=1 size=8560
+structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8592 width=1 size=8560
+structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8593 width=1 size=8560
+structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8594 width=1 size=8560
+structure-access,0044c9e0,0044caae /ghidra-mcp/BakeEffector offset=8595 width=1 size=8560
+structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8596 width=1 size=8560
+structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8597 width=1 size=8560
+structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8598 width=1 size=8560
+structure-access,0044c9e0,0044cacf /ghidra-mcp/BakeEffector offset=8599 width=1 size=8560
+structure-access,0044c9e0,0044cc10 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8604 width=1 size=8560
+structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8605 width=1 size=8560
+structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8606 width=1 size=8560
+structure-access,0044c9e0,0044cc1b /ghidra-mcp/BakeEffector offset=8607 width=1 size=8560
+structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8608 width=1 size=8560
+structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8609 width=1 size=8560
+structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8610 width=1 size=8560
+structure-access,0044c9e0,0044cc26 /ghidra-mcp/BakeEffector offset=8611 width=1 size=8560
+structure-access,0044c9e0,0044cc37 /ghidra-mcp/BakeEffector offset=8600 width=4 size=8560
+structure-access,0044c9e0,0044cd8c /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
+structure-access,0044c9e0,0044cd9a /ghidra-mcp/BakeEffector offset=8568 width=4 size=8560
+structure-access,0044c9e0,0044cdaa /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
+structure-access,0044c9e0,0044cdd2 /ghidra-mcp/BakeEffector offset=8580 width=4 size=8560
+structure-access,0044c9e0,0044cdde /ghidra-mcp/BakeEffector offset=8584 width=4 size=8560
+structure-access,0044c9e0,0044cdec /ghidra-mcp/BakeEffector offset=8588 width=4 size=8560
+structure-access,0044dbc0,0044dc4d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
+structure-access,0044dbc0,0044dccd /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
+structure-access,0045c400,0045c477 /ghidra-mcp/BakeEffector offset=8592 width=4 size=8560
+structure-access,00464970,00464b1d /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
+structure-access,00465150,004655f7 /ghidra-mcp/BakeEffector offset=8580 width=4 size=8560
+structure-access,00465150,004655ff /ghidra-mcp/BakeEffector offset=8584 width=4 size=8560
+structure-access,00465150,0046560a /ghidra-mcp/BakeEffector offset=8588 width=4 size=8560
+structure-access,00465150,004656ad /ghidra-mcp/BakeEffector offset=8568 width=4 size=8560
+structure-access,00465150,004656b4 /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
+structure-access,00465150,004656c0 /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
+structure-access,00474dbc,00474dd3 /WinDef.h/HINSTANCE__ offset=60 width=4 size=4
+undefined-return,00401000,undefined AllocateMapBrush()
+undefined-return,00401110,undefined CopyMapBrush()
+undefined-return,00429140,undefined SubdivideBakeMesh()
+undefined-return,0042dcd0,undefined NumberBspClustersRecursive()
+undefined-return,0042ddf0,undefined AddWorldEffects()
+undefined-return,0042edd0,undefined SplitPatchByPlane()
+undefined-return,00430580,undefined ResolveBrushContentsFromSides()
+undefined-return,00431480,undefined ParseBrushSides()
+undefined-return,00431ea0,undefined ParseMapObject()
+undefined-return,00432280,undefined LoadMapFile()
+undefined-return,00435a60,undefined RunShineMapCompiler()
+undefined-return,00436de0,undefined LoadAlphaMap()
+undefined-return,00436ed0,undefined CalcTerrainSize()
+undefined-return,00437cc0,undefined SetTerrainTextures()
+undefined-return,00438270,undefined FindOrAddTexture()
+undefined-return,00438340,undefined RegisterDefaultSlvTextureInfo()
+undefined-return,004395a0,undefined ClipPortalBySeparators()
+undefined-return,00439970,undefined RecursePortalFlow()
+undefined-return,00439f70,undefined FloodPortalCandidates()
+undefined-return,0043b350,undefined BuildClusterVisibility()
+undefined-return,0043b7c0,undefined LoadPortalFile()
+undefined-return,0043c330,undefined MergeVisLeaves()
+undefined-return,0043c9a0,undefined MergeVisPortals()
+undefined-return,0043cd40,undefined ParseVisibilityOptions()
+undefined-return,0043e390,undefined ComputeLightGridBounds()
+undefined-return,00442060,undefined CreateObjectLights()
+undefined-return,004433f0,undefined ParseLightingOptions()
+undefined-return,004437f0,undefined CompileLighting()
+undefined-return,00444ac0,undefined LoadImageFileFromDisk()
+undefined-return,00444b50,undefined DecodeImageBuffer()
+undefined-return,00450ec0,undefined AddWorldModels()
+undefined-return,00467530,undefined ReadSlvArchive_v50_v51()
+undefined-return,004681c0,undefined UpdateConsoleBspStats()
+undefined-return,00469fd0,undefined AbortCompilerFormatted()
+undefined-return,0046e790,undefined PrintConsoleStatusMessage()
+undefined-return,0046eaf0,undefined PrintVerboseMessage()
+undefined-return,0046ed20,undefined UpdateConsoleProgressBar()
+undefined-return,0047c120,undefined Unwind@0047c120()
+undefined-return,0047c140,undefined Unwind@0047c140()
+undefined-return,0047c160,undefined Unwind@0047c160()
+undefined-return,0047c16b,undefined Unwind@0047c16b()
+undefined-return,0047c176,undefined Unwind@0047c176()
+undefined-return,0047c181,undefined Unwind@0047c181()
+undefined-return,0047c18c,undefined Unwind@0047c18c()
+undefined-return,0047c1b0,undefined Unwind@0047c1b0()
+undefined-return,0047c1d0,undefined Unwind@0047c1d0()
+undefined-return,0047c1f0,undefined Unwind@0047c1f0()
+undefined-return,0047c210,undefined Unwind@0047c210()
+undefined-return,0047c230,undefined Unwind@0047c230()
+undefined-return,0047c23e,undefined Unwind@0047c23e()
+undefined-return,0047c260,undefined Unwind@0047c260()
+undefined-return,0047c268,undefined Unwind@0047c268()
+undefined-return,0047c273,undefined Unwind@0047c273()
+undefined-return,0047c27e,undefined Unwind@0047c27e()
+undefined-return,0047c289,undefined Unwind@0047c289()
+undefined-return,0047c294,undefined Unwind@0047c294()
+undefined-return,0047c2b0,undefined Unwind@0047c2b0()
+undefined-return,0047c2b8,undefined Unwind@0047c2b8()
+undefined-return,0047c2c3,undefined Unwind@0047c2c3()
+undefined-return,0047c2ce,undefined Unwind@0047c2ce()
+undefined-return,0047c2d9,undefined Unwind@0047c2d9()
+undefined-return,0047c2e4,undefined Unwind@0047c2e4()
+undefined-return,0047c300,undefined Unwind@0047c300()
+undefined-return,0047c320,undefined Unwind@0047c320()
+undefined-return,0047c340,undefined Unwind@0047c340()
+undefined-return,0047c348,undefined Unwind@0047c348()
+undefined-return,0047c353,undefined Unwind@0047c353()
+undefined-return,0047c35e,undefined Unwind@0047c35e()
+undefined-return,0047c369,undefined Unwind@0047c369()
+undefined-return,0047c380,undefined Unwind@0047c380()
+undefined-return,0047c388,undefined Unwind@0047c388()
+undefined-return,0047c3a0,undefined Unwind@0047c3a0()
+undefined-return,0047c3ab,undefined Unwind@0047c3ab()
+undefined-return,0047c3b6,undefined Unwind@0047c3b6()
+undefined-return,0047c3c1,undefined Unwind@0047c3c1()
+undefined-return,0047c3e0,undefined Unwind@0047c3e0()
+undefined-return,0047c400,undefined Unwind@0047c400()
+undefined-return,0047c420,undefined Unwind@0047c420()
+undefined-return,0047c440,undefined Unwind@0047c440()
+undefined-return,0047c460,undefined Unwind@0047c460()
+undefined-return,0047c480,undefined Unwind@0047c480()
+undefined-return,0047c48e,undefined Unwind@0047c48e()
+undefined-return,0047c49c,undefined Unwind@0047c49c()
+undefined-return,0047c4c0,undefined Unwind@0047c4c0()
+undefined-return,0047c630,undefined Unwind@0047c630()
+undefined-return,0047c650,undefined Unwind@0047c650()
+undefined-return,0047c6b0,undefined Unwind@0047c6b0()
+undefined-return,0047c6b8,undefined Unwind@0047c6b8()
+undefined-return,0047c6c3,undefined Unwind@0047c6c3()
+undefined-return,0047c6e0,undefined Unwind@0047c6e0()
+untyped-this,0042c2d0,"Color4f * __thiscall Color4f::CopyRect4(void * this, Color4f * outCopy, Color4f * src)"
+untyped-this,00443c50,"CImageFile * __thiscall CImageFile::CImageGif_DecodeBuffer(void * this, char * data, uint size)"
+untyped-this,00444850,"CImageFile * __thiscall CImageFile::CImageGif_Delete(void * this, byte deleteFlags)"
+untyped-this,00444d30,"CImageFile * __thiscall CImageFile::CImageJpeg_Delete(void * this, byte deleteFlags)"
+untyped-this,00445020,"CImageFile * __thiscall CImageFile::CImagePcx_Delete(void * this, byte deleteFlags)"
+untyped-this,00445040,"CImageFile * __thiscall CImageFile::CImagePcx_DecodeBuffer(void * this, char * data, int size)"
+untyped-this,004452c0,"CImagePng * __thiscall CImagePng::CImagePng_DecodeBuffer(void * this, byte * data, uint size)"
+untyped-this,00445590,"CImagePng * __thiscall CImagePng::CImagePng_Delete(void * this, byte deleteFlags)"
+untyped-this,00445620,"CImageFile * __thiscall CImageFile::CImageTga_Delete(void * this, byte deleteFlags)"
+untyped-this,00445640,"CImageFile * __thiscall CImageFile::CImageTga_DecodeBuffer(void * this, byte * data, uint size)"
+untyped-this,00448d90,"void __thiscall DynArray::AppendSmdArrayEntryE(void * this, int count)"
+untyped-this,00449190,void __thiscall BakeEffectorManager::InitializeEffectorTable(void * this)
+untyped-this,004492b0,void __thiscall BakeEffectorManager::BuildDefaultEffectors(void * this)
+untyped-this,004495d0,"int __thiscall BakeEffectorManager::ScanEffectorDirectory(void * this, char * directory, int count)"
+untyped-this,00449950,"BakeEffector * __thiscall BakeEffectorManager::ResolveBakeEffector(void * this, char * name, int lightmapIndex, int kind, uint options)"
+untyped-this,00449ce0,"char * __thiscall BakeEffectorManager::FindEffectorScript(void * this, char * name)"
+untyped-this,0044a100,"void __thiscall BakeEffectorManager::ParseEffectorDeformVertexes(void * this, char * name, char * deformType, char * cursor)"
+untyped-this,0044a820,"int __thiscall BakeEffectorManager::ParseEffectorParams(void * this, BakeEffector * material, char * body)"
+untyped-this,0044cea0,"BakeEffector * __thiscall BakeEffectorManager::ParseEffectorBody(void * this, BakeEffector * material, char * name, char * body)"
+untyped-this,0044ef90,"EffectorColorEntry * __thiscall EffectorColorEntry::SetEffectorKeywordEntry(void * this, char * name, float * color)"
+untyped-this,004511c0,"CSmdModel * __thiscall CSmdModel::DeleteSmdModelObject(void * this, byte deleteFlags)"
+untyped-this,004566b0,"void __thiscall DynArray::AppendSmdVertex(void * this, float x, float y, float z, float nx, float ny, float nz, float u, float v)"
+untyped-this,00456750,"void __thiscall DynArray::AppendSmdTexCoord(void * this, float u, float v)"
+untyped-this,00468b40,"CIniFile * __thiscall CIniFile::CIniFile_Delete(void * this, byte deleteFlags)"
+untyped-this,00468b60,"CCollection * __thiscall CCollection::CIniCollection_Delete(void * this, byte deleteFlags)"
+untyped-this,00468cf0,"int __thiscall CIniFile::CIniFile_ParseStream(void * this, void * stream, int flags)"
+untyped-this,00469390,"int __thiscall CIniFile::LookupIniString(void * this, char * key, void * outBuf, int maxLen)"
+untyped-this,0046add0,"CCollection * __thiscall CCollection::CCollection_Initialize(void * this, int capacity, int growBy)"
+untyped-this,0046ae10,"CCollection * __thiscall CCollection::CCollection_Delete(void * this, byte deleteFlags)"
+untyped-this,0046af30,"void __thiscall CCollection::CCollection_EnsureCapacity(void * this, int newCount)"
+untyped-this,0046cdc0,"CResFile * __thiscall CResFile::CResFile_Initialize(void * this, char * path)"
+untyped-this,0046cef0,"int __thiscall CResFile::CResFile_OpenArchive(void * this, uint mode)"
+untyped-this,0046d720,"int __thiscall CResFile::CResFile_ReadEntryById(void * this, int entryId)"
+untyped-this,0046dac0,"int __thiscall CResFile::CResFile_ReadEntryByName(void * this, char * name)"
+untyped-this,0046db30,"int __thiscall CResFile::CResFile_ReadRawEntryById(void * this, int entryId, char * outPath)"
+untyped-this,0046dd00,"int __thiscall CResFile::CResFile_ReadRawEntryByName(void * this, char * name, char * outPath)"
+untyped-this,0046dd70,"uint * __thiscall CResFile::CResFile_ReadPartialEntryById(void * this, int entryId, uint size)"
+untyped-this,0046dec0,"int __thiscall CResFile::CResFile_ReadPartialEntryByName(void * this, char * name, uint size)"
+untyped-this,0046df30,"void * __thiscall CResFile::CResFile_GetEntryBuffer(void * this, char * name)"
+untyped-this,0046dfd0,"int __thiscall CResFile::CResFile_AddEntry(void * this, char * name)"

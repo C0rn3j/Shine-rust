@@ -9,14 +9,59 @@ path in `Hired team trial gold`: both imports report `ShineMap.exe` internally.
 | `/ShineMap_v51.exe` | `Bin/srad/ShineRadiant/ShineMap.exe` | `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02` |
 
 Unless explicitly labeled, addresses and static findings below refer to
-**v50**. The v51 import has automatic analysis only; its functions have
-not been manually reversed. Keep v50 names, prototypes and progress
-assignments separate. The older `.cache/ghidra/ShineMap` snapshot contains
-the recovered v50 decompilation. Versioned helper exports use separate
-`ShineMap_v50` and `ShineMap_v51` directories. Names and types are recovered
-interpretations. See the [authoring guide](ShineMap.md) for map semantics and
-[SLV](file-formats/SLV.md) for disk records. Staged `+bsp` runs under Wine
-confirmed that the ShineRadiant copy writes `SBSP` version 51.
+**v50**. `/ShineMap_v51.exe` now carries v50-matched symbols/structs plus
+verified v51 reversals; see [v51 static differences](#shinemap-v51-differences)
+below. Keep v50 and v51 progress inventories separate (`ShineMap_v50*` /
+`shinemap_v50.json` and `ShineMap_v51*` / `shinemap_v51.json`). The older
+`.cache/ghidra/ShineMap` snapshot contains the recovered v50 decompilation.
+Versioned helper exports use separate `ShineMap_v50` and `ShineMap_v51`
+directories. Names and types are recovered interpretations. See the
+[authoring guide](ShineMap.md) for map semantics and [SLV](file-formats/SLV.md)
+for disk records. Staged `+bsp` runs under Wine confirmed that the
+ShineRadiant copy writes `SBSP` version 51.
+
+## ShineMap v51 differences
+
+Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
+`/ShineMap_v51.exe` (1,042 non-external functions):
+
+- **Matched base:** 731 / 859 v50 functions matched by normalized instruction
+  hash, unique strings, anchor gaps and bigram similarity. 50 `/ghidra-mcp`
+  structs (383 fields), 435 matched custom names, 444 high-confidence
+  signatures and 37 consensus-mapped globals were applied to `/ShineMap_v51.exe`.
+- **+28-byte texture/side record growth:** `MapBrushSide` grew from `0x6c`
+  (108 B) to `0x88` (136 B) (`00401000` `AllocateMapBrush`, `00401110`
+  `CopyMapBrush`). `STexInfo` grew from `0x4c` (76 B) to `0x68` (104 B);
+  `00438270` `FindOrAddTexture` stores texture names in a `0x9c`-byte table
+  at `01e04bd8` (max 1,024 entries).
+- **Dual-version SLV loader & v51 writer:** `00467530`
+  `ReadSlvArchive_v50_v51` accepts both `SBSP` version `50` (`0x32`) and `51`
+  (`0x33`), upgrading `0x4c`-byte v50 `STexInfo` entries to `0x68` bytes on
+  load. `00467980` `WriteSlvArchive_v51` writes `SBSP` version `51` (`0x33`);
+  all lump record sizes match v50 except `STexInfo` (`0x68` vs `0x4c`).
+- **Mixed contents handling:** `00430580` `ResolveBrushContentsFromSides`
+  uses `0x88`-byte sides and `0x68`-byte `STexInfo`, warns on mixed
+  `CONTENTS_DETAIL` (`0x8000000`) and `CONTENTS_STRUCTURAL` (`0x800`), and
+  clears `0x8000000`.
+- **Terrain system:** `00436de0` `LoadAlphaMap` (clamps alphamap values to
+  `[0, layers-1]`, requires ≥2×2), `00436ed0` `CalcTerrainSize`, and
+  `00437cc0` `SetTerrainTextures` (resolves `common/terrain`, `%s_%d` and
+  `%s_%dto%d` effectors, falling back to `common/white` when a polygon spans
+  more than two layers).
+- **VIS hint portals & merging:** `0043b7c0` `LoadPortalFile` reads a
+  4-field header (`magic`, `clusters`, `portals`, `faces`) and a per-portal
+  hint state line; `VisPortal` grew from `0x3c` (60 B) to `0x4c` (76 B) and
+  `VisCluster` grew from `0x208` (520 B) to `0x20c` (524 B, merged parent
+  cluster index at `+4`). `0043cd40` `ParseVisibilityOptions` adds `-merge`
+  and `-delprt`; `0043c330` `MergeVisLeaves` and `0043c9a0` `MergeVisPortals`
+  perform leaf and coplanar portal merging.
+- **LIGHT CLI additions:** `004433f0` `ParseLightingOptions` adds
+  `-novertex`/`-novertexlighting`, `-nogrid`/`-nogridlighting`,
+  `-nostitching`, `-nofilter`, `-accuratefilter`, `-nobackfaceculling`,
+  `-tracelight` and `-radiosity <int>`.
+- **Other additions:** Procedural tree code (`ProcTree/Branches.cpp`,
+  `00446ff0`), MD3 model loading (`CModelMD3::mfLoad`), Intel JPEG library
+  (`00444d50`), and `expanded.map` brush expansion debugging (`00432550`).
 
 ## Rust CLI
 

@@ -138,7 +138,7 @@ def percent(value):
 def summary_svg(results, modules):
     average = results["high"]["playback"]["average"]
     # Keep the runtime DLL metric comparable across compiler inventory updates.
-    runtime = [v for name, v in modules.items() if name != "ShineMap"]
+    runtime = [v for name, v in modules.items() if not name.startswith("ShineMap")]
     named = sum(v["milestones"]["identified"] for v in runtime)
     total = sum(v["functions"] for v in runtime)
     metrics = [("High · exact pixels", average["exact"]),
@@ -267,7 +267,8 @@ def main():
     results = suite_results(data)
     modules = {"ShineEng": inventory("ShineEng", "shineeng.json", args.progress_dir),
                "RendOGL": inventory("RendOGL", "opengl.json", args.progress_dir),
-               "ShineMap": inventory("ShineMap", "shinemap.json", args.progress_dir)}
+               "ShineMap_v50": inventory("ShineMap_v50", "shinemap_v50.json", args.progress_dir),
+               "ShineMap_v51": inventory("ShineMap_v51", "shinemap_v51.json", args.progress_dir)}
     html = render(data, results, modules)
     args.out.mkdir(parents=True, exist_ok=True)
     for filename in ("index.html", "progress.html"):

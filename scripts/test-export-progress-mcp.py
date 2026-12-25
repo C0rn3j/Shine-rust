@@ -24,7 +24,7 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(newer.binary, (exporter.ROOT / "Bin/srad/ShineRadiant/ShineMap.exe").resolve())
         self.assertNotEqual(session.digest, newer.digest)
         self.assertIn(session.program, exporter.REPORT_BINARIES)
-        self.assertNotIn(newer.program, exporter.REPORT_BINARIES)
+        self.assertIn(newer.program, exporter.REPORT_BINARIES)
         with self.assertRaises(ValueError):
             exporter.Session("http://localhost", "/ShineMap.exe")
         with self.assertRaises(ValueError):
