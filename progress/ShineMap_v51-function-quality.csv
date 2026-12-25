@@ -13,7 +13,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00401f80,1f80,FilterBrushIntoTreeRecursive,236,__cdecl,False,True,decompiler-warning,
 00402070,2070,FilterStructuralBrushesIntoTree,352,__cdecl,False,True,decompiler-warning,
 004021d0,21d0,FilterDetailBrushesIntoTree,352,__cdecl,False,True,decompiler-warning,
-00402330,2330,FUN_00402330,368,unknown,False,True,register-or-stack,unaff_EBP unaff_EBX
+00402330,2330,WriteDebugMapFile,368,unknown,False,True,register-or-stack|undefined-return,unaff_EBP unaff_EBX
 004024a0,24a0,BuildCurvePatch6B,1440,__cdecl,False,True,decompiler-warning,
 00402a40,2a40,AverageFourPoints,127,__cdecl,False,True,decompiler-warning,
 00402ac0,2ac0,WriteCurveVertexArcU,133,__cdecl,False,True,,
@@ -97,7 +97,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0042bca0,2bca0,IsTriangleDegenerate,195,__cdecl,False,True,decompiler-warning,
 0042bd70,2bd70,TriangulateFaceAroundCenter,488,__cdecl,False,True,decompiler-warning,
 0042bf60,2bf60,EmitAreaPortalSurface,842,__cdecl,False,True,decompiler-warning,
-0042c2b0,2c2b0,CRect::CRect::CRect,32,__thiscall,False,True,,
+0042c2b0,2c2b0,CRect::CRect,32,__thiscall,False,True,,
 0042c2d0,2c2d0,Color4f::CopyRect4,59,__thiscall,False,True,untyped-this,
 0042c310,2c310,FilterDrawSurfacesIntoTree,849,__cdecl,False,True,,
 0042c670,2c670,ComputeTessellationBounds,142,__cdecl,False,True,,
@@ -144,7 +144,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00431c10,31c10,FUN_00431c10,653,unknown,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 00431ea0,31ea0,ParseMapObject,978,unknown,False,True,decompiler-warning|undefined-return,
 00432280,32280,LoadMapFile,714,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_EAX
-00432550,32550,FUN_00432550,589,unknown,False,True,decompiler-warning|register-or-stack,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+00432550,32550,ExpandBrushesForDebug,589,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
 004327a0,327a0,FreeBspPortal,47,__cdecl,False,True,,
 004327d0,327d0,CanFloodThroughPortal,72,__cdecl,False,True,,
 00432820,32820,RemovePortalFromNode,117,__cdecl,False,True,,
@@ -243,7 +243,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0043efe0,3efe0,EvaluateSurfaceLighting,1703,__cdecl,False,True,decompiler-warning|register-or-stack,in_stack_00000018
 0043f690,3f690,FUN_0043f690,395,unknown,False,True,decompiler-warning,
 0043f820,3f820,ResamplePatchLightingRows,749,__cdecl,False,True,decompiler-warning|structure-access,
-0043fb10,3fb10,FUN_0043fb10,3145,unknown,False,True,decompiler-warning|register-or-stack,in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0015049c
+0043fb10,3fb10,TraceSurfaceLightmap,3145,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0015049c
 00440760,40760,SampleSunThroughSky,323,__cdecl,False,True,decompiler-warning,
 004408b0,408b0,FUN_004408b0,134,unknown,False,True,decompiler-warning,
 00440940,40940,ResolveWorldSunAndSky,1862,__stdcall,False,True,decompiler-warning|structure-access,
@@ -263,8 +263,8 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00442060,42060,CreateObjectLights,883,unknown,False,True,decompiler-warning|undefined-return,
 004423e0,423e0,CreateWindingLights,1545,__cdecl,False,True,decompiler-warning|register-or-stack|structure-access,extraout_ST0 in_stack_0000001c
 004429f0,429f0,CreateSurfaceLightsAndFlares,1729,__stdcall,False,True,decompiler-warning|structure-access,
-004431d0,431d0,FUN_004431d0,193,unknown,False,True,,
-004432a0,432a0,FUN_004432a0,336,unknown,False,True,decompiler-warning,
+004431d0,431d0,BakeWorldLighting_Secondary,193,unknown,False,True,undefined-return,
+004432a0,432a0,BakeWorldLighting,336,unknown,False,True,decompiler-warning|undefined-return,
 004433f0,433f0,ParseLightingOptions,1016,unknown,False,True,undefined-return,
 004437f0,437f0,CompileLighting,1108,unknown,False,True,decompiler-warning|register-or-stack|undefined-return,unaff_EDI
 00443c50,43c50,CImageFile::CImageGif_DecodeBuffer,2767,__thiscall,False,True,decompiler-warning|untyped-this,
@@ -954,7 +954,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0047bd9b,7bd9b,FUN_0047bd9b,103,unknown,False,True,,
 0047be02,7be02,FUN_0047be02,151,unknown,False,True,,
 0047be99,7be99,FUN_0047be99,43,unknown,False,True,,
-0047bed0,7bed0,KERNEL32.DLL::KERNEL32.DLL::RtlUnwind,6,__stdcall,True,True,decompiler-warning,
+0047bed0,7bed0,KERNEL32.DLL::RtlUnwind,6,__stdcall,True,True,decompiler-warning,
 0047bed6,7bed6,FUN_0047bed6,308,unknown,False,True,,
 0047c00a,7c00a,FUN_0047c00a,33,unknown,False,True,,
 0047c02b,7c02b,FUN_0047c02b,68,unknown,False,True,,

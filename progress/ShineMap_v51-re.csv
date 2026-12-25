@@ -13,7 +13,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00401f80,FilterBrushIntoTreeRecursive,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00402070,FilterStructuralBrushesIntoTree,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004021d0,FilterDetailBrushesIntoTree,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00402330,FUN_00402330,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00402330,WriteDebugMapFile,unclassified,False,unknown,review,register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004024a0,BuildCurvePatch6B,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00402a40,AverageFourPoints,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00402ac0,WriteCurveVertexArcU,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -97,7 +97,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0042bca0,IsTriangleDegenerate,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042bd70,TriangulateFaceAroundCenter,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042bf60,EmitAreaPortalSurface,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0042c2b0,CRect::CRect::CRect,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0042c2b0,CRect::CRect,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042c2d0,Color4f::CopyRect4,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042c310,FilterDrawSurfacesIntoTree,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0042c670,ComputeTessellationBounds,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -144,7 +144,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00431c10,FUN_00431c10,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00431ea0,ParseMapObject,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00432280,LoadMapFile,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00432550,FUN_00432550,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00432550,ExpandBrushesForDebug,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004327a0,FreeBspPortal,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004327d0,CanFloodThroughPortal,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00432820,RemovePortalFromNode,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -243,7 +243,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0043efe0,EvaluateSurfaceLighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043f690,FUN_0043f690,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043f820,ResamplePatchLightingRows,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043fb10,FUN_0043fb10,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043fb10,TraceSurfaceLightmap,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00440760,SampleSunThroughSky,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004408b0,FUN_004408b0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00440940,ResolveWorldSunAndSky,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -263,8 +263,8 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00442060,CreateObjectLights,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004423e0,CreateWindingLights,unclassified,False,unknown,review,decompiler-warning|register-or-stack|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004429f0,CreateSurfaceLightsAndFlares,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004431d0,FUN_004431d0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004432a0,FUN_004432a0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004431d0,BakeWorldLighting_Secondary,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004432a0,BakeWorldLighting,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004433f0,ParseLightingOptions,unclassified,False,unknown,review,undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004437f0,CompileLighting,unclassified,False,unknown,review,decompiler-warning|register-or-stack|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00443c50,CImageFile::CImageGif_DecodeBuffer,unclassified,False,unknown,review,decompiler-warning|untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -954,7 +954,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0047bd9b,FUN_0047bd9b,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0047be02,FUN_0047be02,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0047be99,FUN_0047be99,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0047bed0,KERNEL32.DLL::KERNEL32.DLL::RtlUnwind,thunk,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0047bed0,KERNEL32.DLL::RtlUnwind,thunk,True,unknown,context,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0047bed6,FUN_0047bed6,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0047c00a,FUN_0047c00a,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0047c02b,FUN_0047c02b,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

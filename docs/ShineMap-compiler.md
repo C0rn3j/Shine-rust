@@ -55,13 +55,20 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   cluster index at `+4`). `0043cd40` `ParseVisibilityOptions` adds `-merge`
   and `-delprt`; `0043c330` `MergeVisLeaves` and `0043c9a0` `MergeVisPortals`
   perform leaf and coplanar portal merging.
-- **LIGHT CLI additions:** `004433f0` `ParseLightingOptions` adds
+- **LIGHT CLI & pipeline additions:** `004433f0` `ParseLightingOptions` adds
   `-novertex`/`-novertexlighting`, `-nogrid`/`-nogridlighting`,
   `-nostitching`, `-nofilter`, `-accuratefilter`, `-nobackfaceculling`,
-  `-tracelight` and `-radiosity <int>`.
+  `-tracelight` and `-radiosity <int>`. `004432a0` `BakeWorldLighting`
+  applies worldspawn `_color * ambient`, logs ambient and max light style,
+  and dispatches `TraceWorldGridPoints` (`0043e6c0`) and
+  `TraceSurfaceLightmap` (`0043fb10`). `004431d0`
+  `BakeWorldLighting_Secondary` additionally dispatches `VertexLighting`
+  and `MapModelsLighting`.
 - **Other additions:** Procedural tree code (`ProcTree/Branches.cpp`,
   `00446ff0`), MD3 model loading (`CModelMD3::mfLoad`), Intel JPEG library
-  (`00444d50`), and `expanded.map` brush expansion debugging (`00432550`).
+  (`00444d50`), `00402330` `WriteDebugMapFile` (`worldspawn`, `notexture`),
+  and `00432550` `ExpandBrushesForDebug` (expands brush planes outward by
+  `16 * (|nx|+|ny|+|nz|)`, writes `expanded.map`, and aborts).
 
 ## Rust CLI
 

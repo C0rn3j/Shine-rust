@@ -811,6 +811,7 @@ structure-access,00465150,004656c0 /ghidra-mcp/BakeEffector offset=8576 width=4 
 structure-access,00474dbc,00474dd3 /WinDef.h/HINSTANCE__ offset=60 width=4 size=4
 undefined-return,00401000,undefined AllocateMapBrush()
 undefined-return,00401110,undefined CopyMapBrush()
+undefined-return,00402330,undefined WriteDebugMapFile()
 undefined-return,00429140,undefined SubdivideBakeMesh()
 undefined-return,0042dcd0,undefined NumberBspClustersRecursive()
 undefined-return,0042ddf0,undefined AddWorldEffects()
@@ -819,6 +820,7 @@ undefined-return,00430580,undefined ResolveBrushContentsFromSides()
 undefined-return,00431480,undefined ParseBrushSides()
 undefined-return,00431ea0,undefined ParseMapObject()
 undefined-return,00432280,undefined LoadMapFile()
+undefined-return,00432550,undefined ExpandBrushesForDebug()
 undefined-return,00435a60,undefined RunShineMapCompiler()
 undefined-return,00436de0,undefined LoadAlphaMap()
 undefined-return,00436ed0,undefined CalcTerrainSize()
@@ -834,7 +836,10 @@ undefined-return,0043c330,undefined MergeVisLeaves()
 undefined-return,0043c9a0,undefined MergeVisPortals()
 undefined-return,0043cd40,undefined ParseVisibilityOptions()
 undefined-return,0043e390,undefined ComputeLightGridBounds()
+undefined-return,0043fb10,undefined TraceSurfaceLightmap()
 undefined-return,00442060,undefined CreateObjectLights()
+undefined-return,004431d0,undefined BakeWorldLighting_Secondary()
+undefined-return,004432a0,undefined BakeWorldLighting()
 undefined-return,004433f0,undefined ParseLightingOptions()
 undefined-return,004437f0,undefined CompileLighting()
 undefined-return,00444ac0,undefined LoadImageFileFromDisk()
@@ -899,43 +904,43 @@ undefined-return,0047c6b0,undefined Unwind@0047c6b0()
 undefined-return,0047c6b8,undefined Unwind@0047c6b8()
 undefined-return,0047c6c3,undefined Unwind@0047c6c3()
 undefined-return,0047c6e0,undefined Unwind@0047c6e0()
-untyped-this,0042c2d0,"Color4f * __thiscall Color4f::CopyRect4(void * this, Color4f * outCopy, Color4f * src)"
-untyped-this,00443c50,"CImageFile * __thiscall CImageFile::CImageGif_DecodeBuffer(void * this, char * data, uint size)"
-untyped-this,00444850,"CImageFile * __thiscall CImageFile::CImageGif_Delete(void * this, byte deleteFlags)"
-untyped-this,00444d30,"CImageFile * __thiscall CImageFile::CImageJpeg_Delete(void * this, byte deleteFlags)"
-untyped-this,00445020,"CImageFile * __thiscall CImageFile::CImagePcx_Delete(void * this, byte deleteFlags)"
-untyped-this,00445040,"CImageFile * __thiscall CImageFile::CImagePcx_DecodeBuffer(void * this, char * data, int size)"
-untyped-this,004452c0,"CImagePng * __thiscall CImagePng::CImagePng_DecodeBuffer(void * this, byte * data, uint size)"
-untyped-this,00445590,"CImagePng * __thiscall CImagePng::CImagePng_Delete(void * this, byte deleteFlags)"
-untyped-this,00445620,"CImageFile * __thiscall CImageFile::CImageTga_Delete(void * this, byte deleteFlags)"
-untyped-this,00445640,"CImageFile * __thiscall CImageFile::CImageTga_DecodeBuffer(void * this, byte * data, uint size)"
-untyped-this,00448d90,"void __thiscall DynArray::AppendSmdArrayEntryE(void * this, int count)"
-untyped-this,00449190,void __thiscall BakeEffectorManager::InitializeEffectorTable(void * this)
-untyped-this,004492b0,void __thiscall BakeEffectorManager::BuildDefaultEffectors(void * this)
-untyped-this,004495d0,"int __thiscall BakeEffectorManager::ScanEffectorDirectory(void * this, char * directory, int count)"
-untyped-this,00449950,"BakeEffector * __thiscall BakeEffectorManager::ResolveBakeEffector(void * this, char * name, int lightmapIndex, int kind, uint options)"
-untyped-this,00449ce0,"char * __thiscall BakeEffectorManager::FindEffectorScript(void * this, char * name)"
-untyped-this,0044a100,"void __thiscall BakeEffectorManager::ParseEffectorDeformVertexes(void * this, char * name, char * deformType, char * cursor)"
-untyped-this,0044a820,"int __thiscall BakeEffectorManager::ParseEffectorParams(void * this, BakeEffector * material, char * body)"
-untyped-this,0044cea0,"BakeEffector * __thiscall BakeEffectorManager::ParseEffectorBody(void * this, BakeEffector * material, char * name, char * body)"
-untyped-this,0044ef90,"EffectorColorEntry * __thiscall EffectorColorEntry::SetEffectorKeywordEntry(void * this, char * name, float * color)"
-untyped-this,004511c0,"CSmdModel * __thiscall CSmdModel::DeleteSmdModelObject(void * this, byte deleteFlags)"
-untyped-this,004566b0,"void __thiscall DynArray::AppendSmdVertex(void * this, float x, float y, float z, float nx, float ny, float nz, float u, float v)"
-untyped-this,00456750,"void __thiscall DynArray::AppendSmdTexCoord(void * this, float u, float v)"
-untyped-this,00468b40,"CIniFile * __thiscall CIniFile::CIniFile_Delete(void * this, byte deleteFlags)"
-untyped-this,00468b60,"CCollection * __thiscall CCollection::CIniCollection_Delete(void * this, byte deleteFlags)"
-untyped-this,00468cf0,"int __thiscall CIniFile::CIniFile_ParseStream(void * this, void * stream, int flags)"
-untyped-this,00469390,"int __thiscall CIniFile::LookupIniString(void * this, char * key, void * outBuf, int maxLen)"
-untyped-this,0046add0,"CCollection * __thiscall CCollection::CCollection_Initialize(void * this, int capacity, int growBy)"
-untyped-this,0046ae10,"CCollection * __thiscall CCollection::CCollection_Delete(void * this, byte deleteFlags)"
-untyped-this,0046af30,"void __thiscall CCollection::CCollection_EnsureCapacity(void * this, int newCount)"
-untyped-this,0046cdc0,"CResFile * __thiscall CResFile::CResFile_Initialize(void * this, char * path)"
-untyped-this,0046cef0,"int __thiscall CResFile::CResFile_OpenArchive(void * this, uint mode)"
-untyped-this,0046d720,"int __thiscall CResFile::CResFile_ReadEntryById(void * this, int entryId)"
-untyped-this,0046dac0,"int __thiscall CResFile::CResFile_ReadEntryByName(void * this, char * name)"
-untyped-this,0046db30,"int __thiscall CResFile::CResFile_ReadRawEntryById(void * this, int entryId, char * outPath)"
-untyped-this,0046dd00,"int __thiscall CResFile::CResFile_ReadRawEntryByName(void * this, char * name, char * outPath)"
-untyped-this,0046dd70,"uint * __thiscall CResFile::CResFile_ReadPartialEntryById(void * this, int entryId, uint size)"
-untyped-this,0046dec0,"int __thiscall CResFile::CResFile_ReadPartialEntryByName(void * this, char * name, uint size)"
-untyped-this,0046df30,"void * __thiscall CResFile::CResFile_GetEntryBuffer(void * this, char * name)"
-untyped-this,0046dfd0,"int __thiscall CResFile::CResFile_AddEntry(void * this, char * name)"
+untyped-this,0042c2d0,"Color4f * __thiscall CopyRect4(void * this, Color4f * outCopy, Color4f * src)"
+untyped-this,00443c50,"CImageFile * __thiscall CImageGif_DecodeBuffer(void * this, char * data, uint size)"
+untyped-this,00444850,"CImageFile * __thiscall CImageGif_Delete(void * this, byte deleteFlags)"
+untyped-this,00444d30,"CImageFile * __thiscall CImageJpeg_Delete(void * this, byte deleteFlags)"
+untyped-this,00445020,"CImageFile * __thiscall CImagePcx_Delete(void * this, byte deleteFlags)"
+untyped-this,00445040,"CImageFile * __thiscall CImagePcx_DecodeBuffer(void * this, char * data, int size)"
+untyped-this,004452c0,"CImagePng * __thiscall CImagePng_DecodeBuffer(void * this, byte * data, uint size)"
+untyped-this,00445590,"CImagePng * __thiscall CImagePng_Delete(void * this, byte deleteFlags)"
+untyped-this,00445620,"CImageFile * __thiscall CImageTga_Delete(void * this, byte deleteFlags)"
+untyped-this,00445640,"CImageFile * __thiscall CImageTga_DecodeBuffer(void * this, byte * data, uint size)"
+untyped-this,00448d90,"void __thiscall AppendSmdArrayEntryE(void * this, int count)"
+untyped-this,00449190,void __thiscall InitializeEffectorTable(void * this)
+untyped-this,004492b0,void __thiscall BuildDefaultEffectors(void * this)
+untyped-this,004495d0,"int __thiscall ScanEffectorDirectory(void * this, char * directory, int count)"
+untyped-this,00449950,"BakeEffector * __thiscall ResolveBakeEffector(void * this, char * name, int lightmapIndex, int kind, uint options)"
+untyped-this,00449ce0,"char * __thiscall FindEffectorScript(void * this, char * name)"
+untyped-this,0044a100,"void __thiscall ParseEffectorDeformVertexes(void * this, char * name, char * deformType, char * cursor)"
+untyped-this,0044a820,"int __thiscall ParseEffectorParams(void * this, BakeEffector * material, char * body)"
+untyped-this,0044cea0,"BakeEffector * __thiscall ParseEffectorBody(void * this, BakeEffector * material, char * name, char * body)"
+untyped-this,0044ef90,"EffectorColorEntry * __thiscall SetEffectorKeywordEntry(void * this, char * name, float * color)"
+untyped-this,004511c0,"CSmdModel * __thiscall DeleteSmdModelObject(void * this, byte deleteFlags)"
+untyped-this,004566b0,"void __thiscall AppendSmdVertex(void * this, float x, float y, float z, float nx, float ny, float nz, float u, float v)"
+untyped-this,00456750,"void __thiscall AppendSmdTexCoord(void * this, float u, float v)"
+untyped-this,00468b40,"CIniFile * __thiscall CIniFile_Delete(void * this, byte deleteFlags)"
+untyped-this,00468b60,"CCollection * __thiscall CIniCollection_Delete(void * this, byte deleteFlags)"
+untyped-this,00468cf0,"int __thiscall CIniFile_ParseStream(void * this, void * stream, int flags)"
+untyped-this,00469390,"int __thiscall LookupIniString(void * this, char * key, void * outBuf, int maxLen)"
+untyped-this,0046add0,"CCollection * __thiscall CCollection_Initialize(void * this, int capacity, int growBy)"
+untyped-this,0046ae10,"CCollection * __thiscall CCollection_Delete(void * this, byte deleteFlags)"
+untyped-this,0046af30,"void __thiscall CCollection_EnsureCapacity(void * this, int newCount)"
+untyped-this,0046cdc0,"CResFile * __thiscall CResFile_Initialize(void * this, char * path)"
+untyped-this,0046cef0,"int __thiscall CResFile_OpenArchive(void * this, uint mode)"
+untyped-this,0046d720,"int __thiscall CResFile_ReadEntryById(void * this, int entryId)"
+untyped-this,0046dac0,"int __thiscall CResFile_ReadEntryByName(void * this, char * name)"
+untyped-this,0046db30,"int __thiscall CResFile_ReadRawEntryById(void * this, int entryId, char * outPath)"
+untyped-this,0046dd00,"int __thiscall CResFile_ReadRawEntryByName(void * this, char * name, char * outPath)"
+untyped-this,0046dd70,"uint * __thiscall CResFile_ReadPartialEntryById(void * this, int entryId, uint size)"
+untyped-this,0046dec0,"int __thiscall CResFile_ReadPartialEntryByName(void * this, char * name, uint size)"
+untyped-this,0046df30,"void * __thiscall CResFile_GetEntryBuffer(void * this, char * name)"
+untyped-this,0046dfd0,"int __thiscall CResFile_AddEntry(void * this, char * name)"

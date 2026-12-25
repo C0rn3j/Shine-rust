@@ -75,9 +75,9 @@ address,rva,name,type,size,xref_count,comment
 004823b0,823b0,g_flLinearFalloffScale,/float,4,10,
 004823b4,823b4,g_nExcludedSurface,/int,4,3,
 00482470,82470,g_aBakeSunDirection,/float[3],12,23,
-00487fc4,87fc4,g_nWorkerThreads,/int,4,61,
-0048bb88,8bb88,g_nCurveVertices,/int,4,971,
-0048bb8c,8bb8c,g_nCurvePatches,/int,4,43,
+00487fc4,87fc4,g_nWorkerThreads,/int,4,61,"[v50 consensus 25/25] Number of compiler worker threads (1..32, -1 triggers auto-detect)."
+0048bb88,8bb88,g_nCurveVertices,/int,4,971,[v50 consensus 18/18] Count of curve control points written to g_aCurveVertices.
+0048bb8c,8bb8c,g_nCurvePatches,/int,4,43,[v50 consensus 3/3] Count of curved-brush patches generated into 00469638.
 00540f98,140f98,g_nTessTriangles,/int,4,9,
 01640fa0,1240fa0,g_nTessVertices,/int,4,6,
 01652fac,1252fac,g_nMapDrawSurfaces,/int,4,23,
@@ -95,7 +95,7 @@ address,rva,name,type,size,xref_count,comment
 01f32cf4,1b32cf4,g_pBakeTraceNodes,/ghidra-mcp/BakeTraceNode *32,4,4,
 01f32cf8,1b32cf8,g_pNextTraceNode,/ghidra-mcp/BakeTraceNode *32,4,4,
 01f32d14,1b32d14,g_bNoSurfaceTrace,/int,4,3,
-021333f4,1d333f4,g_nImageDecodeError,/int,4,9,
+021333f4,1d333f4,g_nImageDecodeError,/int,4,9,"[v50 consensus 3/3] Last CImageFile decode error code (3 = unsupported format, try next decoder)."
 021434f0,1d434f0,g_ppBakeEffectors,/ghidra-mcp/BakeEffector *32 *32,4,8,
 021437e4,1d437e4,g_pWhiteBakeTexture,/ghidra-mcp/BakeTexture *32,4,7,
 02143970,1d43970,g_nBakeEffectors,/int,4,5,
