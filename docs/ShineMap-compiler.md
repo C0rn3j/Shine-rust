@@ -60,10 +60,16 @@ recover source brushes. Keep the world first and preserve inline models;
 try changing the world message or moving a pickup. The update replaces
 the entire object list. It accepts a matching classic map source too, with
 sequential `*N` assignment for geometry after worldspawn. The compiler
-checks model indices, counts and classes but cannot catch changed shapes
+checks model indices, counts, classes and exact `origin` strings but cannot catch changed shapes
 or swaps between identical classes. Avoid geometry, origin-brush and
 switched light changes: style numbers are reassigned in entity order and
 the existing geometry, visibility and baked lighting stay unchanged.
+
+An explicit `0x01000000` contents bit on the first side identifies an origin
+brush. Its bounds midpoint supplies the integer `origin` (truncated toward
+zero). The marker alone consumes no inline model index and is invalid in
+worldspawn. Material-derived origin flags and model-local geometry transforms
+still need implementation.
 
 The [writer](../shinemap/src/slv.rs) retains the archive layout, relocates
 directory links and payload offsets and preserves all other stored payloads.

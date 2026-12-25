@@ -1,5 +1,8 @@
 //! Prepare the v50 SObjects lump independently of geometry compilation.
-use crate::map::Entity;
+use crate::{
+    brush::{Brush, is_origin},
+    map::Entity,
+};
 use std::borrow::Cow;
 
 pub const TEXT_LIMIT: usize = 0x40000;
@@ -70,8 +73,24 @@ pub fn serialize(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
             .iter()
             .map(|&(key, value)| (key, Cow::Borrowed(value)))
             .collect();
+        let mut has_geometry = !entity.patches.is_empty();
+        for (number, faces) in entity.brushes.iter().enumerate() {
+            if !is_origin(faces) {
+                has_geometry = true;
+                continue;
+            }
+            if index == 0 {
+                return Err(format!(
+                    "entity 0, brush {number}: origin brush in worldspawn"
+                ));
+            }
+            let brush = Brush::build(faces)
+                .map_err(|e| format!("entity {index}, origin brush {number}: {e}"))?;
+            let [x, y, z] = brush.center().map(|n| n as i32);
+            set(&mut properties, b"origin", format!("{x} {y} {z}"));
+        }
         if index != 0 {
-            if !entity.brushes.is_empty() || !entity.patches.is_empty() {
+            if has_geometry {
                 inline += 1;
                 set(&mut properties, b"model", format!("*{inline}"));
             }

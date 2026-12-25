@@ -90,6 +90,14 @@
       "evidence": ["shinemap/tests/brush.rs::invalid_brush_diagnostics"],
       "notes": "Strict duplicate, mirrored and degenerate checks including side zero."
     },
+    "0x2fda0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/brush.rs::is_origin", "shinemap/src/brush.rs::center", "shinemap/src/objects.rs::serialize"],
+      "evidence": ["shinemap/tests/brush.rs::origin_brush_sets_pivot_without_consuming_model_index", "shinemap/tests/slv.rs::rejects_moved_inline_pivot"],
+      "notes": "Explicit first-side origin contents: assign integer center and omit marker from geometry count. Material defaults and model-local transforms pending."
+    },
     "0x30050": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -136,7 +144,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/objects.rs::serialize"],
       "evidence": ["shinemap/src/objects.rs::model_numbering_and_property_order"],
-      "notes": "Assign consecutive inline keys to non-world geometry in source order. No special brush transformations."
+      "notes": "Assign consecutive inline keys to non-world geometry in source order, excluding explicit origin markers."
     },
     "0x34eb0": {
       "implementation": "candidate",

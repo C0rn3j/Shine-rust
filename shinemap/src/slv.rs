@@ -91,7 +91,13 @@ fn key<'a>(entity: &Entity<'a>, name: &[u8]) -> &'a [u8] {
         .map_or(b"", |p| p.1)
 }
 
-fn model_classes(text: &[u8], count: usize) -> Result<BTreeMap<usize, &[u8]>, String> {
+#[derive(Debug, PartialEq)]
+struct Binding<'a> {
+    class: &'a [u8],
+    origin: &'a [u8],
+}
+
+fn model_bindings(text: &[u8], count: usize) -> Result<BTreeMap<usize, Binding<'_>>, String> {
     let source = text
         .strip_suffix(&[0])
         .ok_or("missing SObjects terminator")?;
@@ -99,7 +105,7 @@ fn model_classes(text: &[u8], count: usize) -> Result<BTreeMap<usize, &[u8]>, St
     if !key(&entities[0], b"classname").eq_ignore_ascii_case(b"worldspawn") {
         return Err("first entity must be worldspawn".into());
     }
-    let mut classes = BTreeMap::new();
+    let mut bindings = BTreeMap::new();
     for entity in &entities[1..] {
         if let Some(suffix) = key(entity, b"model").strip_prefix(b"*") {
             let index = std::str::from_utf8(suffix)
@@ -107,15 +113,19 @@ fn model_classes(text: &[u8], count: usize) -> Result<BTreeMap<usize, &[u8]>, St
                 .and_then(|s| s.parse::<usize>().ok())
                 .filter(|&i| i > 0 && i < count)
                 .ok_or("invalid inline model index")?;
-            if classes.insert(index, key(entity, b"classname")).is_some() {
+            let binding = Binding {
+                class: key(entity, b"classname"),
+                origin: key(entity, b"origin"),
+            };
+            if bindings.insert(index, binding).is_some() {
                 return Err(format!("duplicate inline model *{index}"));
             }
         }
     }
-    if classes.len() + 1 != count {
+    if bindings.len() + 1 != count {
         return Err("inline model count differs from SModels".into());
     }
-    Ok(classes)
+    Ok(bindings)
 }
 
 pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
@@ -127,8 +137,8 @@ pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, 
     let count = models.len() / MODEL_SIZE;
     let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
     let new = serialize(entities)?;
-    if model_classes(&old, count)? != model_classes(&new, count)? {
-        return Err("inline model classes changed; rebuild geometry".into());
+    if model_bindings(&old, count)? != model_bindings(&new, count)? {
+        return Err("inline model classes or origins changed; rebuild geometry".into());
     }
     let result = replace_text(bytes, &archive, &new)?;
     if object_text(&result)? != new {

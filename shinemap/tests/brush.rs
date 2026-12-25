@@ -12,6 +12,34 @@ fn cube() -> Vec<Face<'static>> {
 }
 
 #[test]
+fn origin_brush_sets_pivot_without_consuming_model_index() {
+    let mut entities = parse_map(
+        b"{classname worldspawn} {classname info_null} {classname func_rotating origin old}",
+    )
+    .unwrap();
+    let mut pivot = cube();
+    for face in &mut pivot {
+        face.overrides = Some([0x0100_0000, 0, 0]);
+        for point in &mut face.points {
+            point[0] -= 96.5;
+        }
+    }
+    entities[1].brushes.push(pivot);
+    entities[2].brushes.push(cube());
+    let text = shinemap::objects::serialize(&entities).unwrap();
+    let text = std::str::from_utf8(&text).unwrap();
+    assert!(text.contains("\"origin\" \"-64 32 32\""));
+    assert!(text.contains("\"model\" \"*1\""));
+    assert!(!text.contains("*2"));
+    entities.swap(0, 1);
+    assert!(
+        shinemap::objects::serialize(&entities)
+            .unwrap_err()
+            .contains("worldspawn")
+    );
+}
+
+#[test]
 fn adjacent_cubes_share_opposite_plane_indices() {
     let mut table = shinemap::brush::PlaneTable::default();
     let mut faces = cube();

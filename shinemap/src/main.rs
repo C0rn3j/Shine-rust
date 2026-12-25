@@ -23,7 +23,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
 
 Select one or more stages. Options follow their stage.
 Only v50 object updates are implemented. Output paths must be new.
-Keep geometry unchanged; model counts and classes are checked, brush shapes are not.";
+Keep geometry unchanged; model counts, classes and origins are checked, brush shapes are not.";
 
 const MAP_LIMIT: usize = 64 * 1024 * 1024;
 
@@ -57,6 +57,12 @@ fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
         let mut planes = shinemap::brush::PlaneTable::default();
         for (i, entity) in entities.iter().enumerate() {
             for (j, faces) in entity.brushes.iter().enumerate() {
+                if i == 0 && shinemap::brush::is_origin(faces) {
+                    return Err(format!(
+                        "{}: entity 0, brush {j}: origin brush in worldspawn",
+                        path.display()
+                    ));
+                }
                 let brush = shinemap::brush::Brush::build_indexed(faces, &mut planes)
                     .map_err(|e| format!("{}: entity {i}, brush {j}: {e}", path.display()))?;
                 println!(

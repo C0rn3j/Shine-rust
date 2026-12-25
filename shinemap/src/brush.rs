@@ -8,6 +8,14 @@ const EXTENT: f64 = 32768.;
 const NORMAL_EPSILON: f64 = 1e-5;
 const DIST_EPSILON: f64 = 0.01;
 
+/// Resolve the explicit contents override. Material defaults are still pending.
+pub fn is_origin(faces: &[Face<'_>]) -> bool {
+    faces
+        .first()
+        .and_then(|face| face.overrides)
+        .is_some_and(|[contents, ..]| contents & 0x0100_0000 != 0)
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Plane {
     pub normal: Point,
@@ -263,6 +271,10 @@ fn bounds(sides: &[Side]) -> Result<(Point, Point), String> {
 }
 
 impl Brush {
+    pub fn center(&self) -> Point {
+        from_fn(|axis| (self.mins[axis] + self.maxs[axis]) * 0.5)
+    }
+
     pub fn volume(&self) -> f64 {
         let Some(&corner) = self.sides.iter().find_map(|s| s.winding.first()) else {
             return 0.;

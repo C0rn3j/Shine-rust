@@ -10,13 +10,17 @@ const WORLD: &[u8] = b"{\n\"classname\" \"worldspawn\"\n}\n\0";
 
 // Interleaved records put SModels after the edited data, forcing relocation.
 fn fixture(version: u32, compressed: bool) -> Vec<u8> {
+    fixture_with_models(version, compressed, WORLD, 1)
+}
+
+fn fixture_with_models(version: u32, compressed: bool, objects: &[u8], models: usize) -> Vec<u8> {
     let mut bytes = b"SPCK\x01\0\0\0\0\0\0\0\x03\0\0\0\x14\0\0\0".to_vec();
     let mut header = b"SBSP".to_vec();
     header.extend(version.to_le_bytes());
-    let mut text = WORLD.to_vec();
+    let mut text = objects.to_vec();
     if compressed {
-        text = (WORLD.len() as u32).to_le_bytes().to_vec();
-        for chunk in WORLD.chunks(8) {
+        text = (objects.len() as u32).to_le_bytes().to_vec();
+        for chunk in objects.chunks(8) {
             text.push(0xff);
             text.extend_from_slice(chunk);
         }
@@ -25,7 +29,7 @@ fn fixture(version: u32, compressed: bool) -> Vec<u8> {
     for (name, data, codec) in [
         ("SHeader", header, 0),
         ("SObjects", text, if compressed { 2 } else { 0 }),
-        ("SModels", vec![0; 56], 0),
+        ("SModels", vec![0; 56 * models], 0),
     ] {
         let record = bytes.len() as u32;
         bytes.extend_from_slice(name.as_bytes());
@@ -80,6 +84,20 @@ fn grows_and_shrinks_both_encodings() {
         assert_eq!(object_text(&small).unwrap(), WORLD);
         compare_payloads(&large, &small);
     }
+}
+
+#[test]
+fn rejects_moved_inline_pivot() {
+    let old = b"{classname worldspawn} {classname func_rotating model *1 origin \"0 0 0\"}\0";
+    let base = fixture_with_models(50, true, old, 2);
+    let moved =
+        parse_map(b"{classname worldspawn} {classname func_rotating model *1 origin \"1 0 0\"}")
+            .unwrap();
+    assert!(
+        update_objects(&base, &moved)
+            .unwrap_err()
+            .contains("origins")
+    );
 }
 
 #[test]

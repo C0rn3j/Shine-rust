@@ -30,8 +30,10 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   on a fresh output path. Check inline model indices, counts and classes.
   [Round-trip tests](../shinemap/tests/slv.rs) compare original object text
   and verify untouched payloads after an edit.
-- [ ] Detect changes to brush shapes, same-class inline model ordering, origin
-  pivots and baked light bindings. Validate edited levels in both games;
+- [x] Derive integer pivots from explicit origin brushes and reject changes
+  to inline model origin strings in object-only updates.
+- [ ] Detect changes to brush shapes, same-class inline model ordering and
+  baked light bindings. Validate edited levels in both games;
   ShineNative's offline `PreparedLevel` reader accepted 29 edited v50 copies.
 
 ## 2. First playable room
