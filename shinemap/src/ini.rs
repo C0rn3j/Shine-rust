@@ -64,7 +64,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
                     b"lmresolution",
                 ) => {
                     let v = number()?;
-                    *lm_resolution = (v != 0.).then(|| v.clamp(2., 64.) as u8);
+                    *lm_resolution = (v != 0.).then(|| v.clamp(2., 64.) as u32);
                 }
                 (
                     Pass::Bsp {
@@ -98,6 +98,13 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
                 (Pass::Vis(o), b"vis", b"fast") => o.fast |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
                 (Pass::Light(o), b"light", b"noflarelights") => o.no_flare_lights |= enabled()?,
+                (Pass::Light(o), b"light", b"stylesmin") if o.styles_min.is_none() => {
+                    let n = std::str::from_utf8(value)
+                        .ok()
+                        .and_then(|v| v.parse::<i32>().ok())
+                        .ok_or_else(invalid)?;
+                    o.styles_min = Some(if (1..=128).contains(&n) { n } else { 5 });
+                }
                 (Pass::Light(o), b"light", b"scalepointlight" | b"scalearealight") => {
                     let factor = number()?;
                     // 00432e10 ignores zero in the INI, unlike -point or -area.
@@ -141,6 +148,43 @@ mod tests {
     use super::*;
     use crate::plan::CompilePlan;
     use std::ffi::OsString;
+
+    #[test]
+    fn v51_cli_overrides_ini_ranges() {
+        let mut plan = CompilePlan::parse(
+            [
+                "+bsp",
+                "+light",
+                "-samplesize",
+                "0",
+                "-stylesmin",
+                "500",
+                "-nosurf",
+                "room",
+            ]
+            .map(OsString::from),
+        )
+        .unwrap();
+        apply(b"[LIGHT]\nLMResolution=32\nStylesMin=8", &mut plan.passes).unwrap();
+        let Pass::Light(light) = plan.passes[1] else {
+            panic!()
+        };
+        assert_eq!(light.sample_size, Some(1));
+        assert_eq!(light.styles_min, Some(500));
+        assert!(light.no_surface_trace && !light.no_trace);
+        for (setting, expected) in [(0, 5), (128, 128), (129, 5)] {
+            let mut passes = [Pass::Light(Default::default())];
+            apply(
+                format!("[LIGHT]\nStylesMin={setting}").as_bytes(),
+                &mut passes,
+            )
+            .unwrap();
+            let Pass::Light(light) = passes[0] else {
+                panic!()
+            };
+            assert_eq!(light.styles_min, Some(expected));
+        }
+    }
 
     #[test]
     fn v51_light_switches_and_ini() {

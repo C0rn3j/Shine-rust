@@ -423,9 +423,9 @@ impl Materials {
             .unwrap_or_default()
     }
 
-    pub(crate) fn lightmap_step(&self, texture: &[u8], default: Option<u8>) -> f64 {
+    pub(crate) fn lightmap_step(&self, texture: &[u8], default: Option<u32>) -> f64 {
         match self.effects.get(&texture_name(texture)).map(|e| e.lm_res) {
-            None | Some(0) => f64::from(default.unwrap_or(16).clamp(2, 64)),
+            None | Some(0) => f64::from(default.unwrap_or(16).max(1)),
             Some(step) => f64::from(step),
         }
     }

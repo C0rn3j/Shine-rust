@@ -128,6 +128,25 @@ fn grouped_style_crop_and_grid_exclusion() {
 
 #[test]
 fn bsp_shadow_and_no_trace() {
+    let bsp_only = |e: &[Entity<'_>]| {
+        let bytes = compile_world(
+            e,
+            None,
+            Stages {
+                vis: None,
+                light: Some(shinemap::light::LightOptions {
+                    no_surface_trace: true,
+                    ..Default::default()
+                }),
+            },
+        )
+        .unwrap();
+        ResourceArchive::parse(&bytes)
+            .unwrap()
+            .read(b"SLighting", 1 << 20)
+            .unwrap()
+            .unwrap()
+    };
     let mut e = room(br#"{ classname light origin "112 80 80" light 100 }"#);
     let mut obstacle = parse_map(ROOM).unwrap()[0].brushes.remove(0);
     for face in &mut obstacle {
@@ -140,6 +159,7 @@ fn bsp_shadow_and_no_trace() {
     e[0].brushes.push(obstacle);
     let dark = lit(&e, false, false);
     let bright = lit(&e, false, true);
+    assert_eq!(bsp_only(&e), dark["SLighting"]);
     assert_eq!(pixel(&dark, floor(&dark), 1, 4), [0; 3]);
     assert!(pixel(&bright, floor(&bright), 1, 4)[0] > 0);
     assert_eq!(dark["SGridPoints"], bright["SGridPoints"]);
@@ -148,6 +168,62 @@ fn bsp_shadow_and_no_trace() {
     }
     let detail = lit(&e, false, false);
     assert_eq!(pixel(&detail, floor(&detail), 1, 4), [0; 3]);
+    assert_ne!(bsp_only(&e), detail["SLighting"]);
+}
+
+#[test]
+fn v51_sample_size_sets_layout_and_styles_min_only_crops_styles() {
+    use shinemap::light::LightOptions;
+    use shinemap::slv::{BspOptions, Format, compile_with_options, relight_with_options};
+    let e = room(
+        br#"{ classname light origin "45 52 96" light 4 style 3 }
+        { classname light origin "45 52 96" light 60 }"#,
+    );
+    let options = LightOptions {
+        sample_size: Some(8),
+        styles_min: Some(0),
+        ..Default::default()
+    };
+    let bytes = compile_with_options(
+        &e,
+        None,
+        Stages {
+            vis: None,
+            light: Some(options),
+        },
+        BspOptions {
+            format: Format::V51,
+            lm_resolution: Some(32),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let relit = relight_with_options(
+        &bytes,
+        LightOptions {
+            sample_size: Some(32),
+            styles_min: Some(100),
+            ..options
+        },
+        None,
+    )
+    .unwrap();
+    let read = |data: &[u8], name: &[u8]| {
+        ResourceArchive::parse(data)
+            .unwrap()
+            .read(name, 1 << 20)
+            .unwrap()
+    };
+    assert_eq!(word(&read(&bytes, b"SSurfaces").unwrap(), 56), 17);
+    assert!(read(&bytes, b"SLStyles").is_some());
+    assert!(read(&relit, b"SLStyles").is_none());
+    assert!(read(&relit, b"SLStyleData").is_none());
+    for name in ["SLighting", "SGridPoints", "SVertexes"] {
+        assert!(
+            read(&bytes, name.as_bytes()) == read(&relit, name.as_bytes()),
+            "{name}"
+        );
+    }
 }
 
 #[test]

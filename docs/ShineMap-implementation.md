@@ -147,6 +147,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Compare the dish at two rotations and a 23-surface player model.
 - [x] Match v51 `-novertex`, `-nogrid`, their long aliases and
   `-noflarelights` on combined and standalone LIGHT.
+- [x] Match `-nosurf` for meshes in both versions. Compare v51 `-samplesize`
+  on planes and a bowed patch, plus `-stylesmin` on a dim light and flare.
 - [ ] Check filtered mesh seams, singular
   projection planes (currently fall back to BSP axes or a patch corner UV), reflected
   light and flare intensity in game.
@@ -170,7 +172,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 237 v50 and 63 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 239 v50 and 80 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Match `-extra` and `-extrawide` on the v51 point-lit room. When
   filling holes, `0043fb10` excludes both high edges of the scratch

@@ -121,7 +121,8 @@ impl Atlas {
                 continue;
             }
             let flags = word(tex, 32);
-            atlas.steps[index] = materials.lightmap_step(tex, options.lm_resolution);
+            atlas.steps[index] =
+                materials.lightmap_step(tex, options.sample_size.or(options.lm_resolution));
             s[112..120].fill(0);
             let range = span(s, vertices)?;
             let value = word(tex, 36) as i32;
@@ -560,18 +561,36 @@ impl Tracer<'_> {
                     h,
                     pixels,
                 });
-            } else if let Some(rect) = Self::style_rect(s, style, &colors[..w * h], options.x87) {
+            } else if let Some(rect) = Self::style_rect(
+                s,
+                style,
+                &colors[..w * h],
+                options.x87,
+                if scene.format == Format::V51 {
+                    options.styles_min.unwrap_or(5) as f32
+                } else {
+                    0.
+                },
+            ) {
                 rects.push(rect);
             }
         }
         Ok(rects)
     }
 
-    fn style_rect(s: &[u8], style: usize, colors: &[Point], extended: bool) -> Option<Rect> {
+    fn style_rect(
+        s: &[u8],
+        style: usize,
+        colors: &[Point],
+        extended: bool,
+        minimum: f32,
+    ) -> Option<Rect> {
         let [x, y, w, h] = [48, 52, 56, 60].map(|i| word(s, i) as usize);
         let (mut left, mut top, mut right, mut bottom) = (w, h, 0, 0);
         for (i, &c) in colors.iter().enumerate() {
-            if c != BLACK {
+            // 0043fb10 tests the strongest channel, retaining all pixels
+            // inside the resulting rectangle even below the threshold.
+            if peak(c) as f32 > minimum {
                 left = left.min(i % w);
                 top = top.min(i / w);
                 right = right.max(i % w + 1);
@@ -618,6 +637,13 @@ impl Tracer<'_> {
             (1, 0),
             (1, 1),
         ];
+        // v51 0043ffd1 multiplies by a fixed 1/16 (0047d348),
+        // independent of the requested spacing and material LMRes.
+        let spacing = if self.format == Format::V51 {
+            16.
+        } else {
+            spacing
+        };
         offsets
             .into_iter()
             .map(|(a, b)| {

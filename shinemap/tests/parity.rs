@@ -812,26 +812,54 @@ fn check(name: &str, expected: u64) {
 
 fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
     let (src, mut stages, mut bsp) = inputs(match name {
+        "nsmesh" | "v51nsmesh" => "litmesh",
+        "nsplayer" | "v51nsplayer" => "litplayer",
+        "v51nsbow" | "v51sizebow" => "bow48l1",
+        n if n.starts_with("v51sty") => "doorlight1",
+        n if n.starts_with("v51size") || n.starts_with("v51dim") => "lit",
         "v51light" | "v51novert" | "v51nogrid" | "v51neither" => "lit",
         "v51noflare" | "v51nogridflare" => "doorlight1",
         "v51novertpatch" => "bow48l1",
         _ => name.strip_prefix("v51").unwrap_or(name),
     });
-    if matches!(
-        name,
-        "v51light"
-            | "v51border"
-            | "v51point"
-            | "v51extra"
-            | "v51wide"
-            | "v51novert"
-            | "v51nogrid"
-            | "v51neither"
-    ) {
+    let src = if name.starts_with("v51dim") {
+        src.replace("\"light\" \"60\"", "\"light\" \"4\"\n\"style\" \"3\"")
+    } else {
+        src
+    };
+    if name.starts_with("v51size")
+        || name.starts_with("v51dim")
+        || matches!(
+            name,
+            "v51light"
+                | "v51border"
+                | "v51point"
+                | "v51extra"
+                | "v51wide"
+                | "v51novert"
+                | "v51nogrid"
+                | "v51neither"
+        )
+    {
         stages.vis = None;
         stages.light.as_mut().unwrap().x87 = true;
     }
     if let Some(light) = &mut stages.light {
+        light.no_surface_trace = name.strip_prefix("v51").unwrap_or(name).starts_with("ns");
+        if let Some(size) = name.strip_prefix("v51size") {
+            light.sample_size = Some(if size == "bow" {
+                8
+            } else {
+                size.parse::<u32>().unwrap().max(1)
+            });
+        }
+        if let Some(min) = name
+            .strip_prefix("v51sty")
+            .or_else(|| name.strip_prefix("v51dim"))
+            .filter(|v| !v.is_empty())
+        {
+            light.styles_min = Some(min.parse().unwrap());
+        }
         light.no_vertex |= matches!(name, "v51novert" | "v51neither" | "v51novertpatch");
         light.no_grid = matches!(name, "v51nogrid" | "v51neither" | "v51nogridflare");
         light.no_flare_lights = name == "v51noflare";
@@ -840,7 +868,10 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
         bsp.format = shinemap::slv::Format::V51;
         bsp.legacy_bugs = name.starts_with("v51bow")
             || name.contains("patch")
-            || matches!(name, "v51arch" | "v51flatjoin" | "v51fogarch");
+            || matches!(
+                name,
+                "v51arch" | "v51flatjoin" | "v51fogarch" | "v51nsbow" | "v51sizebow"
+            );
         "SHINEMAP_V51_PORTAL_DIR"
     } else {
         "SHINEMAP_PORTAL_DIR"
@@ -1051,6 +1082,23 @@ fn original_v51_compiler() {
         ("v51litplayer", 0x4c1086f6ddfa9865),
         ("v51darkmesh", 0x54e91eaacba4326d),
         ("v51skipmesh", 0xf245dfbe7a17028c),
+        ("v51nsmesh", 0x5e8e0df7d4626123),
+        ("v51nsplayer", 0xfa4d8320e92a2892),
+        ("v51nsbow", 0x71bfff882d7464c6),
+        ("v51size8", 0x2aac5b27b86f72a6),
+        ("v51size32", 0x7ed4747c13f75fc9),
+        ("v51sizebow", 0x1918ec71addcbc27),
+        ("v51size0", 0xdc1fad48e8a7dd14),
+        ("v51size96", 0xcaf5a3a4932d3273),
+        ("v51sty0", 0x47c64ccfbf33e6fa),
+        ("v51sty1", 0x47c64ccfbf33e6fa),
+        ("v51sty32", 0x3a2a08997e71ce9e),
+        ("v51sty128", 0x4747793f7ba9f1bf),
+        ("v51sty500", 0xe5a28ec79e44e2cf),
+        ("v51dim", 0x83607a07269591b9),
+        ("v51dim0", 0xf11026cd7495f65d),
+        ("v51dim5", 0x83607a07269591b9),
+        ("v51dim100", 0xa1d38549d546516d),
         ("v51wide", 0x146f05552e950929),
         ("v51border", 0x1faceff4d569cbe9),
         ("v51point", 0x1804db1d27a648e3),
@@ -1549,6 +1597,8 @@ fn original_compiler() {
         ("litangles", 0x295a3628d5fcea7),
         ("litplayer", 0x8ff9b117703fcf33),
         ("darkmesh", 0xdf3c90fe010c3be5),
+        ("nsmesh", 0x2744725d6e847475),
+        ("nsplayer", 0x3ad6711177cd5a08),
         ("doorlight1", 0xf13c2f1d1a9ef556),
     ] {
         check(name, expected);

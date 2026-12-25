@@ -33,6 +33,9 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
          [-novertex] [-nogrid] [-noflarelights]    v51: skip selected lighting passes
+         [-nosurf]            Trace BSP solids only, skipping surface shadows and filters
+         [-samplesize N]      v51: set BSP and LIGHT spacing (minimum 1)
+         [-stylesmin N]       v51: crop switched styles above this intensity
   -x87                        Match original single-worker LIGHT red rounding
   -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  After +vis or +light, select 1–16 workers (default 1)

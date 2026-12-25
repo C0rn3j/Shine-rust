@@ -162,7 +162,7 @@ The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:
 | --- | --- |
 | BSP | `FogTess`, `NoFog`, `NoTJunctions`, `NoWater` |
 | VIS | `Fast`, `NoSort` |
-| LIGHT | `LMResolution`, `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight` |
+| LIGHT | `LMResolution`, `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight`; v51: `NoFlareLights`, `StylesMin` |
 
 Explicit switches remain enabled. `ExtraWide` needs `Extra` or `-extra`;
 the single `-extrawide` switch enables both. The INI light multipliers
@@ -172,8 +172,18 @@ unchanged; a zero CLI multiplier disables that source contribution.
 is 16. Zero retains the default; other values truncate to integers and
 clamp to 2–64. A positive SES `ShineMap/LMRes` overrides this per material.
 This LIGHT setting also applies to BSP-only builds. Rebuild BSP to change
-the atlas layout. Standalone LIGHT uses the current spacing for sample
-offsets and retains the archived rectangles, coordinates and projection axes.
+the atlas layout. Standalone LIGHT retains the archived rectangles,
+coordinates and projection axes. v50 uses the current spacing when
+nudging blocked samples. v51 always uses 1/16 of each projection vector
+(`0043ffd1`), including at spacing 8.
+
+In v51, `+light -samplesize N` overrides `LMResolution` before BSP packs
+the atlas. The CLI clamps only the lower limit to 1. `-stylesmin N`
+sets the threshold for switched lightmap rectangles. The default is 5;
+INI values outside 1–128 reset to 5, while the CLI accepts signed integers
+directly. A sample extends the rectangle if any channel is strictly above
+the threshold before byte packing. Dimmer samples inside the rectangle
+retain their colors (`0043fb10`).
 Unknown keys and directory settings are ignored.
 Pass input, texture and output paths explicitly. The compiler never
 automatically loads a nearby INI file.
@@ -209,7 +219,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 237 v50 and 63 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 239 v50 and 80 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -1319,7 +1329,7 @@ New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
 `v51mixed` changes the case of one repeated brush material and gives
 identical decoded entries to `v51room`. Conversion preserves existing bytes.
 
-The 63 matches cover selected rooms, corridors, inline geometry, tessellation,
+The 80 matches cover selected rooms, corridors, inline geometry, tessellation,
 embedded meshes, flares and patches. The legacy `v51arch` grid is 9×11;
 the default symmetric subdivision gives 9×9. Six patch heights match with
 point lighting. The v51 facet builder skips patches with zero indices,
@@ -1370,6 +1380,13 @@ fresh builds contain zeros, and standalone LIGHT keeps existing samples.
 Relighting `v51doorlight1` with flares disabled removes its switched style
 data and gives the same decoded output as `v51noflare`.
 
+`nsmesh` and `nsplayer` in both versions and `v51nsbow` use `+bsp +light
+-threads 1 -nosurf`. This keeps BSP solid tests and skips surface shadow
+and transmission tests for grid, vertex and lightmap rays. For the other
+v51 probes use the same command with `-samplesize N` for `v51sizeN`
+(`v51sizebow` uses 8), or `-stylesmin N` for `v51styN` and `v51dimN`.
+`v51dim` omits the switch and matches `v51dim5`.
+
 ### Counting fixture coverage
 
 After a successful full parity run with a fresh export, set both reference
@@ -1381,12 +1398,12 @@ SHINEMAP_AUDIT_EXPORT=/path/to/export cargo test --locked -p shinemap --test par
 
 The inventory groups the staged archives by exact decoded entry names
 and bytes, counting `lmrelit` separately from its source build. The current
-333 staged files gave 295 distinct outputs. The 300 passing cases cover
-286 distinct outputs. Of the nine remaining groups, five `filter*` probes
+352 staged files gave 310 distinct outputs. The 319 passing cases cover
+301 distinct outputs. Of the nine remaining groups, five `filter*` probes
 lacked SES script delimiters, `v51lit` stopped during VIS, and default
 multithreaded `walllamp` and `doorlight` produced different lighting in
 each of four reruns. Their single-worker versions are covered. That leaves
-`v51fogbox` as the one outstanding case among 287 reproducible outputs in
+`v51fogbox` as the one outstanding case among 302 reproducible outputs in
 this snapshot. This measures the staged corpus only; it is not a measure
 of arbitrary map support.
 

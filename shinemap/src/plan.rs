@@ -98,6 +98,18 @@ impl CompilePlan {
                         (Some(Pass::Light(o)), "-extrawide") => o.sampling = Sampling::ExtraWide,
                         (Some(Pass::Light(o)), "-border") => o.border = true,
                         (Some(Pass::Light(o)), "-notrace") => o.no_trace = true,
+                        (Some(Pass::Light(o)), "-nosurf") => o.no_surface_trace = true,
+                        (Some(Pass::Light(o)), "-stylesmin" | "-samplesize") => {
+                            let value = args
+                                .next()
+                                .and_then(|v| v.to_str()?.parse::<i32>().ok())
+                                .ok_or_else(|| format!("missing or invalid {s} integer"))?;
+                            if s == "-stylesmin" {
+                                o.styles_min = Some(value);
+                            } else {
+                                o.sample_size = Some(value.max(1) as u32);
+                            }
+                        }
                         (Some(Pass::Light(o)), "-novertex" | "-novertexlighting") => {
                             o.no_vertex = true
                         }
@@ -257,6 +269,9 @@ mod tests {
             "+light -area NaN map",
             "+light -point inf map",
             "+light -point map",
+            "+light -stylesmin map",
+            "+light -samplesize 1.5 map",
+            "+bsp -nosurf map",
             "+vis -area 2 map",
         ] {
             assert!(

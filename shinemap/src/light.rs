@@ -75,6 +75,7 @@ struct Scene<'a> {
     world: &'a World,
     sources: Sources,
     no_trace: bool,
+    no_surface_trace: bool,
     detail: Vec<Facet>,
     leaf_facets: Vec<Vec<usize>>,
     facet_links: usize,
@@ -327,7 +328,7 @@ impl Tracer<'_> {
                     if leaf.cluster.is_none() {
                         return Some(a);
                     }
-                    if !point && !self.leaf_facets[id].is_empty() {
+                    if !point && !self.no_surface_trace && !self.leaf_facets[id].is_empty() {
                         let mut hit = None;
                         for &i in &self.scene.leaf_facets[id] {
                             let facet = &self.scene.detail[i];
@@ -490,6 +491,11 @@ pub struct LightOptions {
     pub workers: crate::Workers,
     pub sampling: Sampling,
     pub no_trace: bool,
+    pub no_surface_trace: bool,
+    /// v51 CLI override for both BSP packing and LIGHT sampling.
+    pub sample_size: Option<u32>,
+    /// v51 switched-style crop threshold, applied before RGB packing.
+    pub styles_min: Option<i32>,
     pub no_vertex: bool,
     pub no_grid: bool,
     pub no_flare_lights: bool,
@@ -497,7 +503,7 @@ pub struct LightOptions {
     pub point_scale: f32,
     pub area_scale: f32,
     /// LIGHT sample offset spacing. BSP owns the stored atlas layout.
-    pub lm_resolution: Option<u8>,
+    pub lm_resolution: Option<u32>,
 }
 
 impl Default for LightOptions {
@@ -508,6 +514,9 @@ impl Default for LightOptions {
             workers: Default::default(),
             sampling: Sampling::Normal,
             no_trace: false,
+            no_surface_trace: false,
+            sample_size: None,
+            styles_min: None,
             no_vertex: false,
             no_grid: false,
             no_flare_lights: false,
@@ -587,8 +596,17 @@ pub(crate) fn bake_with_materials(
             .filter(|data| !data.is_empty() && data.len() % stride == 0)
             .ok_or_else(|| format!("missing or malformed {name} for lighting"))
     };
-    if format != Format::V51 && (options.no_vertex || options.no_grid || options.no_flare_lights) {
-        return Err("-novertex, -nogrid and -noflarelights require v51 LIGHT".into());
+    if format != Format::V51
+        && (options.no_vertex
+            || options.no_grid
+            || options.no_flare_lights
+            || options.sample_size.is_some()
+            || options.styles_min.is_some())
+    {
+        return Err(
+            "-novertex, -nogrid, -noflarelights, -samplesize and -stylesmin require v51 LIGHT"
+                .into(),
+        );
     }
     let model = lump("SModels", 56usize)?;
     let textures = lump("STexInfo", TEX_SIZE)?;
@@ -619,6 +637,7 @@ pub(crate) fn bake_with_materials(
         world: &level.world,
         sources: Sources::new(entities, &level.world, options, materials, format)?,
         no_trace: options.no_trace,
+        no_surface_trace: options.no_surface_trace,
         detail: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],
         facet_links: 0,

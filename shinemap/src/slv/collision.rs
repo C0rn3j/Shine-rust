@@ -213,7 +213,7 @@ pub struct BspOptions {
     /// Maximum grid spacing for fogged planar faces; zero uses SES alone.
     pub fog_tess: u32,
     /// Planar lightmap spacing in world units. Defaults to 16.
-    pub lm_resolution: Option<u8>,
+    pub lm_resolution: Option<u32>,
     pub no_tjunctions: bool,
 }
 
@@ -394,7 +394,12 @@ fn compile(
         entries.push(("SVisibility", data));
     }
     if render {
-        crate::light::layout(&level.world, &mut entries, &materials, bsp)?;
+        // v51 parses all stages before BSP reads the shared sample size.
+        let mut layout = bsp;
+        if let Some(size) = stages.light.and_then(|o| o.sample_size) {
+            layout.lm_resolution = Some(size);
+        }
+        crate::light::layout(&level.world, &mut entries, &materials, layout)?;
     }
     if let Some(mut options) = stages.light {
         options.legacy_bugs |= bsp.legacy_bugs;
