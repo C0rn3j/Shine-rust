@@ -1964,17 +1964,13 @@ impl Sdl3Window {
                         );
                         let splash_dmg = (raw_splash - absorbed).max(0);
                         if splash_dmg > 0 {
-                            let dz = (sess.feet_pos[2] + crate::frontend::map_view::PLAYER_HEIGHT * 0.5) - exp_pos[2];
                             if sess.weapon_rules.tactical_mode {
                                 // `ApplyEntityDamageAndKnockback` (0x101131e0) height-based hitgroup selection
-                                let rel_z = -dz;
-                                let loc = if rel_z < 30.0 {
-                                    2
-                                } else if rel_z <= 44.0 {
-                                    0
-                                } else {
-                                    3
-                                };
+                                let (loc, _) = crate::frontend::map_view::tactical_hit_location_and_multiplier(
+                                    exp_pos[2],
+                                    sess.feet_pos[2],
+                                    crate::frontend::map_view::PLAYER_EYE_HEIGHT,
+                                );
                                 let max_dmg = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
                                 sess.tactical_organ_damage[loc] =
                                     (f32::from(sess.tactical_organ_damage[loc]) + splash_dmg as f32).min(max_dmg) as i16;
