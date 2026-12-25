@@ -2580,9 +2580,8 @@ impl LoadedMap {
             let mut center = [0.0f32; 3];
             let mut dist_sq = 0.0f32;
             for axis in 0..3 {
-                let sum = brk.bounds_min[axis] + brk.bounds_max[axis];
-                center[axis] = sum * 0.5;
-                let half = (sum - brk.bounds_min[axis]).abs() * 0.5;
+                center[axis] = (brk.bounds_min[axis] + brk.bounds_max[axis]) * 0.5;
+                let half = (brk.bounds_max[axis] - brk.bounds_min[axis]).abs() * 0.5;
                 let d = ((origin[axis] - center[axis]).abs() - half).max(0.0);
                 dist_sq += d * d;
             }

@@ -6333,3 +6333,109 @@ fn weapon_effect_debris_smoke_growth_and_grenade_speed_match_og() {
     assert!((frags[0].restitution - 0.4).abs() < 1e-6);
     assert!((frags[1].restitution - 0.6).abs() < 1e-6);
 }
+
+#[test]
+fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
+    let mut rules = WeaponRulesOverrides::default();
+    rules.max_lead_dist = 1800.0;
+    rules.lead_dist_factor = 2;
+
+    // Max distances match ServerFireHitscanAndSpawnImpact (0x1011b060).
+    assert_eq!(hitscan_max_distance(0, &rules), 1800.0);
+    assert_eq!(hitscan_max_distance(2, &rules), 1800.0);
+    assert_eq!(hitscan_max_distance(1, &rules), 8192.0);
+    assert_eq!(hitscan_max_distance(4, &rules), 8192.0);
+    assert_eq!(hitscan_max_distance(7, &rules), 8192.0);
+
+    // Falloff curves for w_lead_dist_factor = 1, 2, 3, 4 at half range (f = 0.5).
+    assert!((hitscan_lead_falloff_factor(900.0, 1800.0, 1) - 0.5).abs() < 1e-6);
+    assert!((hitscan_lead_falloff_factor(900.0, 1800.0, 2) - 0.75).abs() < 1e-6);
+    assert!((hitscan_lead_falloff_factor(900.0, 1800.0, 3) - 0.875).abs() < 1e-6);
+    assert!((hitscan_lead_falloff_factor(900.0, 1800.0, 4) - 0.9375).abs() < 1e-6);
+
+    // Truncation matches MSVC _ftol: at dist > 0, Pistol reduces 10 -> 9 and 30 -> 29.
+    assert_eq!(hitscan_damage_and_knockback(0, 100.0, 10, 8, &rules), (9, 7));
+    assert_eq!(hitscan_damage_and_knockback(0, 100.0, 30, 8, &rules), (29, 7));
+    assert_eq!(hitscan_damage_and_knockback(2, 900.0, 14, 8, &rules), (10, 6));
+    assert_eq!(hitscan_damage_and_knockback(1, 900.0, 14, 8, &rules), (14, 8));
+    assert_eq!(hitscan_damage_and_knockback(4, 3000.0, 120, 12, &rules), (120, 12));
+
+    // Parse w_max_lead_dist and w_lead_dist_factor from script overrides.
+    let scr = b".ModGame 'Arcade'\n(\n w_max_lead_dist = 1500\n w_lead_dist_factor = 3\n)\n";
+    let parsed = parse_weapon_rules_from_script(scr, "Arcade");
+    assert_eq!(parsed.max_lead_dist, 1500.0);
+    assert_eq!(parsed.lead_dist_factor, 3);
+
+    let Some(data_dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").map(std::path::PathBuf::from) else { return; };
+    let maps_dir = data_dir.join("Maps");
+    let Ok(mut map) = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)) else { return; };
+
+    // Replace breakables with isolated, unoccluded synthetic panels.
+    let make_panel = |min: [f32; 3], max: [f32; 3], hp: f32| BreakableBrush {
+        model: 99,
+        first_node: -1,
+        origin: [0.0; 3],
+        bounds_min: min,
+        bounds_max: max,
+        health: hp,
+        max_health: hp,
+        respawn_time: 0.0,
+        respawn_timer: 0.0,
+        debris_count: 0,
+        target: None,
+        sound_start: None,
+        broken: false,
+    };
+
+    // 1. Arcade Pistol (10 dmg) vs 10-HP screen at dist = 100: survives shot 1 at 1 HP, breaks on shot 2.
+    map.surfaces.clear();
+    map.collision = CollisionData {
+        planes: Vec::new(),
+        brush_sides: Vec::new(),
+        brushes: Vec::new(),
+        leaf_brushes: Vec::new(),
+        leaves: Vec::new(),
+        nodes: Vec::new(),
+    };
+    map.patch_collision.clear();
+    map.breakables = vec![make_panel([100.0, -32.0, -32.0], [108.0, 32.0, 32.0], 10.0)];
+    let (_, broke1) = map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 10, 0, &rules).unwrap();
+    assert!(!broke1);
+    assert!((map.breakables[0].health - 1.0).abs() < 1e-6);
+    let (_, broke2) = map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 10, 0, &rules).unwrap();
+    assert!(broke2);
+
+    // 2. Tactical Pistol (30 dmg) vs default 30-HP screen at dist = 100: survives shot 1 at 1 HP, breaks on shot 2.
+    map.breakables = vec![make_panel([100.0, -32.0, -32.0], [108.0, 32.0, 32.0], 30.0)];
+    let (_, broke1) = map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 30, 0, &rules).unwrap();
+    assert!(!broke1);
+    assert!((map.breakables[0].health - 1.0).abs() < 1e-6);
+    let (_, broke2) = map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 30, 0, &rules).unwrap();
+    assert!(broke2);
+
+    // 3. MachineGun (14 dmg, no falloff) breaks 10-HP screen in 1 hit; Rifle reaches 3000u while Pistol misses past 1800u.
+    map.breakables = vec![make_panel([100.0, -32.0, -32.0], [108.0, 32.0, 32.0], 10.0)];
+    assert!(map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 8192.0, 14, 1, &rules).unwrap().1);
+    map.breakables = vec![make_panel([3000.0, -32.0, -32.0], [3008.0, 32.0, 32.0], 50.0)];
+    assert!(map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], hitscan_max_distance(0, &rules), 10, 0, &rules).is_none());
+    assert!(map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], hitscan_max_distance(4, &rules), 120, 4, &rules).unwrap().1);
+
+    // 4. Zero damage becomes 0.1 and (0.0, 1.0) HP snaps to 0.0 (ApplyEntityDamageAndKnockback 0x101131e0).
+    map.breakables = vec![make_panel([100.0, -32.0, -32.0], [108.0, 32.0, 32.0], 1.0)];
+    assert!(map.damage_breakable_ray_weapon([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], 1800.0, 0, 0, &rules).unwrap().1);
+
+    // 5. Splash damage uses true AABB closest-point quadratic falloff (ApplyRadiusDamageToEntities 0x10113e50).
+    // Origin at x=50 is 50u from the nearest face (x=100) of [100..108, -32..32, -32..32];
+    // radius=100, dmg=40 -> ((100^2 - 50^2) / 100^2) * 40 = 0.75 * 40 = 30.
+    map.breakables = vec![
+        make_panel([100.0, -32.0, -32.0], [108.0, 32.0, 32.0], 50.0),
+        make_panel([200.0, -32.0, -32.0], [208.0, 32.0, 32.0], 10.0),
+    ];
+    let broken = map.damage_breakables_splash([50.0, 0.0, 0.0], 100.0, 40);
+    assert!(broken.is_empty());
+    assert!((map.breakables[0].health - 20.0).abs() < 1e-6);
+    assert!((map.breakables[1].health - 10.0).abs() < 1e-6);
+    let broken2 = map.damage_breakables_splash([50.0, 0.0, 0.0], 100.0, 40);
+    assert_eq!(broken2.len(), 1);
+    assert!(map.breakables[0].broken);
+}
