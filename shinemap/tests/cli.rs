@@ -26,11 +26,11 @@ fn preview_requires_no_game_installation() {
 }
 
 #[test]
-fn compilation_cannot_report_success() {
+fn bsp_requires_an_explicit_output() {
     let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
         .args(["+bsp", "Test Room.map"])
         .output()
         .unwrap();
-    assert_eq!(output.status.code(), Some(1));
-    assert!(String::from_utf8_lossy(&output.stderr).contains("not implemented"));
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("--output"));
 }

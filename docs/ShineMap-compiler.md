@@ -86,8 +86,28 @@ error here; the original warns.
 The `PRT1` text contains cluster and portal counts followed by one polygon
 per connection between open leaves. A single convex room can legitimately
 have one cluster and zero portals. The file is input for VIS; no visibility
-rows or new SLV are emitted yet. Explicit flags, entity-zero geometry and
+rows are emitted yet. Explicit flags, entity-zero geometry and
 the leak check limitations above apply. Original compiler comparison is pending.
+
+### Compiling a textured room
+
+```sh
+cargo build --locked --release -p shinemap
+target/release/ShineMap --textures ../NMG/HTT/Data/Textures --output room.slv +bsp shinemap/tests/fixtures/room.map
+```
+
+Choose a fresh output path. `+bsp` accepts sealed planar world brushes and
+point entities. The [fixture](../shinemap/tests/fixtures/room.map) uses four
+textures from `a_city_1.stx`. With `--textures`, direct `pack/entry` names
+must resolve in loose STX archives. Bare names and builds without that option
+use 64×64 dimensions. Effector scripts and linked textures remain unsupported.
+
+The [surface writer](../shinemap/src/slv/draw.rs) projects classic brush UVs,
+snaps positions to eighths, triangulates exposed faces and links each surface
+to the open leaves it touches. It uses explicit surface flags, white vertices
+and lightmap page `-1`. VIS, light baking and T-junction repair are pending.
+Both ShineNative OpenGL backends rendered the fixture with distinct walls and
+floor. Original-game loading and player movement remain untested.
 
 ### Exporting world collision
 

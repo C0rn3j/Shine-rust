@@ -19,14 +19,15 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --export-portals <source.map> <new.spt>  Rebuild a sealed world and write PRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
+       ShineMap [--textures <directory>] --output <new.slv> +bsp <source.map>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extrawide] [-notrace]  Bake lighting into the SLV
 
-Select one or more stages. Options follow their stage.
+Use --dry-run for stage combinations, +vis and +light. Only standalone +bsp writes SLVs.
 Collision exports are not playable. All output paths must be new.
-Keep geometry unchanged; model counts, classes and origins are checked, brush shapes are not.";
+With -onlyobjs keep geometry unchanged; model counts, classes and origins are checked, brush shapes are not.";
 
 const MAP_LIMIT: usize = 64 * 1024 * 1024;
 
@@ -132,6 +133,15 @@ fn check_leaks(path: &Path, output: Option<&Path>) -> Result<(), String> {
     }
 }
 
+fn build_bsp(path: &Path, output: &Path, textures: Option<&Path>) -> Result<(), String> {
+    let bytes = read_file(path, MAP_LIMIT)?;
+    let entities =
+        shinemap::map::parse_map(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    let result = slv::compile_bsp(&entities, textures)?;
+    println!("Unlit v50 world BSP. Materials without STX dimensions use 64x64.");
+    write_new(output, &result)
+}
+
 fn export_collision(path: &Path, output: &Path) -> Result<(), String> {
     let bytes = read_file(path, MAP_LIMIT)?;
     let entities =
@@ -232,6 +242,24 @@ fn main() -> ExitCode {
         }
     }
     let dry_run = args.next_if(|s| s == "--dry-run").is_some();
+    let textures = if !dry_run && args.next_if(|s| s == "--textures").is_some() {
+        let Some(dir) = args.next() else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        Some(dir)
+    } else {
+        None
+    };
+    let output = if !dry_run && args.next_if(|s| s == "--output").is_some() {
+        let Some(path) = args.next() else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        Some(path)
+    } else {
+        None
+    };
     let paths = if !dry_run && args.next_if(|s| s == "--from").is_some() {
         let (Some(base), Some(_), Some(output)) =
             (args.next(), args.next_if(|s| s == "--output"), args.next())
@@ -251,6 +279,32 @@ fn main() -> ExitCode {
         }
     };
     if !dry_run {
+        if plan.passes
+            == [Pass::Bsp {
+                only_objects: false,
+            }]
+            && output.is_none()
+        {
+            eprintln!("ShineMap: +bsp requires --output <new.slv>");
+            return ExitCode::from(2);
+        }
+        if output.is_some() || textures.is_some() {
+            if let Some(output) = output
+                && paths.is_none()
+                && plan.passes
+                    == [Pass::Bsp {
+                        only_objects: false,
+                    }]
+            {
+                return finish(build_bsp(
+                    &plan.map,
+                    Path::new(&output),
+                    textures.as_deref().map(Path::new),
+                ));
+            }
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        }
         if plan.passes == [Pass::Bsp { only_objects: true }] {
             let Some((base, output)) = paths else {
                 eprintln!("ShineMap: -onlyobjs requires --from and --output\n{HELP}");

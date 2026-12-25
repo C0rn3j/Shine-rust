@@ -1,9 +1,10 @@
 //! SBSP v50 archive output and object-only editing.
 mod collision;
+mod draw;
 use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize};
 use crate::spck::{ResourceArchive, word};
-pub use collision::compile_collision;
+pub use collision::{compile_bsp, compile_collision};
 use std::collections::BTreeMap;
 
 pub const FILE_LIMIT: usize = 256 * 1024 * 1024;

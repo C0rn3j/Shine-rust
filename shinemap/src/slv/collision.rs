@@ -1,11 +1,12 @@
-//! World-only collision exports. The renderer arrays are deliberately empty.
-use super::{archive, model_bindings, serialize};
+//! World model and BSP record emission for geometry and collision exports.
+use super::{archive, draw::Draw, model_bindings, serialize};
 use crate::{
     bsp::{Bounds, Node, visible::RebuiltWorld},
     map::Entity,
 };
+use std::path::Path;
 
-fn words(bytes: &mut Vec<u8>, values: impl IntoIterator<Item = i32>) {
+pub(super) fn words(bytes: &mut Vec<u8>, values: impl IntoIterator<Item = i32>) {
     for v in values {
         bytes.extend(v.to_le_bytes());
     }
@@ -32,7 +33,7 @@ struct Collision {
 }
 
 impl Collision {
-    fn write_brushes(&mut self, level: &RebuiltWorld) -> Result<(), String> {
+    fn write_brushes(&mut self, level: &RebuiltWorld, draw: &Draw) -> Result<(), String> {
         let world = &level.world;
         let mut bounds = Bounds::empty();
         // The source parser prepends each brush to the model's list.
@@ -51,23 +52,33 @@ impl Collision {
                     world.contents[index],
                 ],
             );
-            for side in &brush.sides {
+            for (i, side) in brush.sides.iter().enumerate() {
                 // Negative texture references resolve to the engine fallback.
-                words(&mut self.sides, [i32::from(side.plane_index), -1]);
+                let texture = draw.side_textures.get(index).map_or(-1, |s| s[i]);
+                words(&mut self.sides, [i32::from(side.plane_index), texture]);
             }
         }
         for v in bounds.min.into_iter().chain(bounds.max) {
             self.model.extend((v as f32).to_le_bytes());
         }
-        // Zero origin, head node 0, empty surface span, entire brush span.
+        // Zero origin, head node 0, entire surface and brush spans.
         words(
             &mut self.model,
-            [0, 0, 0, 0, 0, 0, 0, world.brushes.len() as i32],
+            [
+                0,
+                0,
+                0,
+                0,
+                0,
+                (draw.surfaces.len() / 136) as i32,
+                0,
+                world.brushes.len() as i32,
+            ],
         );
         Ok(())
     }
 
-    fn write_tree(&mut self, level: &RebuiltWorld) -> Result<(), String> {
+    fn write_tree(&mut self, level: &RebuiltWorld, draw: &mut Draw) -> Result<(), String> {
         let world = &level.world;
         if !matches!(world.nodes.first(), Some(Node::Split { .. })) {
             return Err("world requires a BSP root split".into());
@@ -116,7 +127,14 @@ impl Collision {
                         ],
                     );
                     write_bounds(&mut self.leaves, level.bounds[id])?;
-                    words(&mut self.leaves, [0, 0]); // No draw faces in this export.
+                    let refs = draw.links.get(id).map_or(&[][..], Vec::as_slice);
+                    let first = if leaf.opaque {
+                        0
+                    } else {
+                        draw.leaf_faces.len() / 4
+                    };
+                    words(&mut self.leaves, [first as i32, refs.len() as i32]);
+                    words(&mut draw.leaf_faces, refs.iter().rev().copied());
                     for n in [self.refs.len() / 4, leaf.brushes.len()] {
                         let field = i16::try_from(n)
                             .map_err(|_| "leaf brush span exceeds signed 16-bit range")?;
@@ -136,6 +154,18 @@ impl Collision {
 }
 
 pub fn compile_collision(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
+    compile(entities, false, None)
+}
+
+pub fn compile_bsp(entities: &[Entity<'_>], textures: Option<&Path>) -> Result<Vec<u8>, String> {
+    compile(entities, true, textures)
+}
+
+fn compile(
+    entities: &[Entity<'_>],
+    render: bool,
+    textures: Option<&Path>,
+) -> Result<Vec<u8>, String> {
     let world = entities.first().ok_or("missing worldspawn")?;
     if world.properties.is_empty() {
         return Err("missing worldspawn properties".into());
@@ -146,7 +176,7 @@ pub fn compile_collision(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
     if entities.iter().any(|e| !e.patches.is_empty())
         || entities.iter().skip(1).any(|e| !e.brushes.is_empty())
     {
-        return Err("collision export requires world brushes and point entities only".into());
+        return Err("BSP output requires world brushes and point entities only".into());
     }
     if world.brushes.iter().any(|b| {
         b.first()
@@ -162,20 +192,25 @@ pub fn compile_collision(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
         return Err("world exceeds runtime area matrix limit".into());
     }
     let mut out = Collision::default();
-    out.write_brushes(&level)?;
-    out.write_tree(&level)?;
+    let mut draw = if render {
+        Draw::build(&level, &world.brushes, textures)?
+    } else {
+        Draw::default()
+    };
+    out.write_brushes(&level, &draw)?;
+    out.write_tree(&level, &mut draw)?;
     archive(&[
         ("SHeader", b"SBSP\x32\0\0\0".to_vec()),
         ("SPlanes", level.world.planes.encode_planes()),
         ("SLeafs", out.leaves),
-        ("SVertexes", vec![]),
-        ("SIndexes", vec![]),
+        ("SVertexes", draw.vertices),
+        ("SIndexes", draw.indices),
         ("SNodes", out.nodes),
-        ("STexInfo", vec![]),
-        ("SSurfaces", vec![]),
+        ("STexInfo", draw.textures),
+        ("SSurfaces", draw.surfaces),
         ("SBrushes", out.brushes),
         ("SBrushSides", out.sides),
-        ("SLeafFaces", vec![]),
+        ("SLeafFaces", draw.leaf_faces),
         ("SLeafBrushes", out.refs),
         ("SModels", out.model),
         ("SObjects", text),

@@ -50,6 +50,14 @@
       "evidence": ["shinemap/tests/bsp.rs::detail_reaches_leaf_without_blocking_cluster"],
       "notes": "Filter detail references after area flooding without changing opacity."
     },
+    "0x296f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/draw.rs::emit"],
+      "evidence": ["shinemap/tests/draw.rs::loose_stx_sizes_control_uv_repeats"],
+      "notes": "Snap positions to eighths, project normalized UVs and subtract whole repeats. No effector lookup."
+    },
     "0x29a00": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -64,7 +72,39 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp/visible.rs::visible_faces"],
       "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
-      "notes": "Collect exposed source sides. Texture info, draw surfaces and reversed fog sides pending."
+      "notes": "Collect exposed source sides for planar surfaces. Reversed fog sides pending."
+    },
+    "0x2a100": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp/visible.rs::visit_open", "shinemap/src/slv/draw.rs::build"],
+      "evidence": ["shinemap/tests/draw.rs::split_room_shares_four_faces_between_clusters"],
+      "notes": "Clip visible polygons through the rebuilt tree and link surfaces to each open leaf."
+    },
+    "0x2a1f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/draw.rs::emit"],
+      "evidence": ["tests/shinemap_collision.rs::trace_compiled_room"],
+      "notes": "Write unlit kind 1 surfaces and white vertices. Lightmap basis and allocation pending."
+    },
+    "0x2a360": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/draw.rs::triangulate"],
+      "evidence": ["shinemap/src/slv/draw.rs::alternating_indices_and_small_face_center"],
+      "notes": "Alternate diagonals and retry from successive corners."
+    },
+    "0x2a750": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/draw.rs::triangulate"],
+      "evidence": ["shinemap/src/slv/draw.rs::alternating_indices_and_small_face_center"],
+      "notes": "Center fan fallback with projected center UVs for planar faces."
     },
     "0x2bc60": {
       "implementation": "candidate",
@@ -312,7 +352,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp/visible.rs::build"],
       "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
-      "notes": "Sealed world path through detail insertion. Draw surfaces, effects and final model emission pending."
+      "notes": "Sealed world path through detail insertion and planar surfaces. Effects and inline models pending."
     },
     "0x32880": {
       "implementation": "candidate",
@@ -327,8 +367,8 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/main.rs::main", "shinemap/src/plan.rs::parse"],
-      "evidence": ["shinemap/src/plan.rs::stage_order_and_options", "shinemap/tests/cli.rs::compilation_cannot_report_success"],
-      "notes": "Plans BSP, VIS, LIGHT and executes standalone -onlyobjs with explicit input and output paths. No geometry, VIS or LIGHT compilation."
+      "evidence": ["shinemap/src/plan.rs::stage_order_and_options", "shinemap/tests/cli.rs::bsp_requires_an_explicit_output", "shinemap/tests/draw.rs::bsp_cli_writes_once"],
+      "notes": "Executes standalone world BSP or object updates. VIS and LIGHT planning only."
     },
     "0x33e40": {
       "implementation": "candidate",
@@ -337,6 +377,30 @@
       "rust": ["shinemap/src/map/lexer.rs::read_token"],
       "evidence": ["shinemap/tests/map.rs::preserves_legacy_bytes_comments_and_duplicate_keys"],
       "notes": "Byte-oriented map lexer with lookahead. Accepts adjacent delimiters; rejects $include until path handling is implemented."
+    },
+    "0x345a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/draw.rs::dimensions"],
+      "evidence": ["shinemap/tests/draw.rs::loose_stx_sizes_control_uv_repeats"],
+      "notes": "Read dimensions from named loose STX entries. Linked textures pending."
+    },
+    "0x34850": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/draw.rs::projection"],
+      "evidence": ["shinemap/src/slv/draw.rs::texture_axes_rotation_scale_and_offsets"],
+      "notes": "Select classic texture axes with Z, X, Y tie order."
+    },
+    "0x348f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/draw.rs::projection", "shinemap/src/slv/draw.rs::texture"],
+      "evidence": ["shinemap/tests/draw.rs::planar_room_links_geometry_and_collision"],
+      "notes": "Rotate, scale and intern world texture records. No model offsets or next links."
     },
     "0x34e40": {
       "implementation": "candidate",
@@ -376,7 +440,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/collision.rs::write_brushes"],
       "evidence": ["shinemap/tests/collision.rs::sloping_detail_keeps_bevels_and_remapped_leaf_reference"],
-      "notes": "Reverse source brush order and emit collision sides with fallback texture indices."
+      "notes": "Reverse source brush order and emit side texture indices with fallback for bevels and collision exports."
     },
     "0x35160": {
       "implementation": "candidate",
@@ -392,7 +456,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/collision.rs::write_tree"],
       "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip", "tests/shinemap_collision.rs::trace_compiled_room"],
-      "notes": "Write cluster, area, bounds, signed short leaf brush spans and combined contents. Empty face spans."
+      "notes": "Write cluster, area, bounds, face references, signed short leaf brush spans and combined contents."
     },
     "0x354b0": {
       "implementation": "candidate",
@@ -408,7 +472,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/collision.rs::write_brushes", "shinemap/src/slv/collision.rs::write_tree"],
       "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip"],
-      "notes": "Single world head at zero, full brush span, empty draw span."
+      "notes": "Single world head at zero with full brush and surface spans."
     },
     "0x370d0": {
       "implementation": "candidate",
@@ -440,7 +504,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv.rs::replace_text", "shinemap/src/slv.rs::compress", "shinemap/src/slv.rs::archive"],
       "evidence": ["shinemap/tests/slv.rs::grows_and_shrinks_both_encodings", "shinemap/tests/slv.rs::shipped_object_roundtrips"],
-      "notes": "Rewrite SObjects in a copy or create a collision-only v50 archive with decoded readback. Original game comparison pending."
+      "notes": "Rewrite SObjects in a copy or create a v50 world archive with decoded readback. Original game comparison pending."
     },
     "0x4cfb0": {
       "implementation": "candidate",

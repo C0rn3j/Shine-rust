@@ -67,14 +67,26 @@ fn merge(hull: &mut Vec<Point>, points: Vec<Point>, normal: Point) -> Result<(),
 
 impl World {
     fn exposed(&self, side: &Side) -> Result<Vec<Point>, String> {
-        let mut pending = vec![(0, side.winding.clone())];
-        let mut scratch = Vec::new();
         let mut hull = Vec::new();
+        self.visit_open(side, &side.winding, |_, points| {
+            merge(&mut hull, points, side.plane.normal)
+        })?;
+        Ok(hull)
+    }
+
+    pub(crate) fn visit_open(
+        &self,
+        side: &Side,
+        polygon: &[Point],
+        mut visit: impl FnMut(usize, Vec<Point>) -> Result<(), String>,
+    ) -> Result<(), String> {
+        let mut pending = vec![(0, polygon.to_vec())];
+        let mut scratch = Vec::new();
         while let Some((id, points)) = pending.pop() {
             match &self.nodes[id] {
                 Node::Leaf(leaf) => {
                     if !leaf.opaque {
-                        merge(&mut hull, points, side.plane.normal)?;
+                        visit(id, points)?;
                     }
                 }
                 Node::Split { plane, children } if *plane == side.plane_index & !1 => {
@@ -95,7 +107,7 @@ impl World {
                 }
             }
         }
-        Ok(hull)
+        Ok(())
     }
 
     fn visible_faces(&self) -> Result<Vec<VisibleFace>, String> {

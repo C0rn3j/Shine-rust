@@ -24,7 +24,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   models. Evaluate sharing portable archive and format code with ShineNative.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
-- [ ] Extend the writer to draw, VIS and LIGHT payloads. Keep v51 separate.
+- [ ] Extend the writer to VIS and LIGHT payloads. Keep v51 separate.
 - [x] Assign inline model keys and switched light styles; serialize `SObjects`
   for ordinary source entities. Special brush transformations remain open.
 - [x] Export editable entity source and implement standalone `+bsp -onlyobjs`
@@ -53,8 +53,10 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Emit collision brushes, axial bevels, brush sides, nodes, leaves, leaf
   references and the world model to a [collision-only SLV](ShineMap-compiler.md#exporting-world-collision).
   [Offline traces](../tests/shinemap_collision.rs) hit all six room boundaries.
-- [ ] Generate faces, texture projections, vertices, indices and model surface spans.
-- [ ] Write a minimal SLV with worldspawn and a player spawn. Load the sealed
+- [x] Generate planar faces, texture projections, vertices, indices and model surface spans.
+- [x] Write a [minimal SLV](ShineMap-compiler.md#compiling-a-textured-room) with worldspawn
+  and a player spawn. Render the room in both ShineNative OpenGL backends.
+- [ ] Load the sealed
   room in both engines and walk against each wall, floor and ceiling.
 
 ## 3. Complete BSP
