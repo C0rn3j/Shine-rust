@@ -1,0 +1,371 @@
+//! First world face BSP, before portal construction and outside filling.
+use crate::brush::{Brush, Plane, PlaneTable, Point, Side, bounds};
+use crate::map::Face;
+use std::collections::HashSet;
+
+const EPS: f64 = 0.1;
+
+#[derive(Debug, Default)]
+pub struct Leaf {
+    pub opaque: bool,
+    pub area_portal: bool,
+    pub brushes: Vec<usize>,
+}
+
+#[derive(Debug)]
+pub enum Node {
+    Split { plane: u16, children: [usize; 2] },
+    Leaf(Leaf),
+}
+
+#[derive(Default)]
+pub struct World {
+    pub planes: PlaneTable,
+    pub nodes: Vec<Node>,
+    pub brushes: Vec<Brush>,
+}
+
+struct SplitFace {
+    index: u16,
+    priority: i32,
+    points: Vec<Point>,
+}
+
+#[derive(Clone, Copy)]
+struct Bounds {
+    min: Point,
+    max: Point,
+}
+
+#[derive(PartialEq)]
+enum Location {
+    Front,
+    Back,
+    Crossing,
+    On,
+}
+
+fn classify(plane: Plane, points: &[Point]) -> Location {
+    let mut front = false;
+    let mut back = false;
+    for &point in points {
+        let d = plane.signed(point);
+        front |= d > EPS;
+        back |= d < -EPS;
+        if front && back {
+            return Location::Crossing;
+        }
+    }
+    if front {
+        Location::Front
+    } else if back {
+        Location::Back
+    } else {
+        Location::On
+    }
+}
+
+fn select(
+    planes: &mut PlaneTable,
+    bounds: Bounds,
+    faces: &[SplitFace],
+) -> Result<Option<u16>, String> {
+    for axis in 0..2 {
+        let distance = ((bounds.min[axis] / 1024.).floor() + 1.) * 1024.;
+        if distance < bounds.max[axis] {
+            let mut normal = [0.; 3];
+            normal[axis] = 1.;
+            return Ok(Some(planes.intern(Plane { normal, distance })?.0));
+        }
+    }
+    let mut seen = HashSet::new();
+    let mut best = None;
+    let mut highest = i32::MIN;
+    for face in faces {
+        if !seen.insert(face.index) {
+            continue;
+        }
+        let p = planes.planes()[face.index as usize];
+        let mut score = face.priority + if p.kind() < 3 { 5 } else { 0 };
+        for other in faces {
+            if other.index == face.index {
+                score += 5;
+            } else if classify(p, &other.points) == Location::Crossing {
+                score -= 5;
+            }
+        }
+        if score > highest {
+            highest = score;
+            best = Some(face.index);
+        }
+    }
+    Ok(best)
+}
+
+fn partition(
+    planes: &PlaneTable,
+    index: u16,
+    faces: Vec<SplitFace>,
+) -> Result<[Vec<SplitFace>; 2], String> {
+    let mut output = [Vec::new(), Vec::new()];
+    let mut scratch = Vec::new();
+    let plane = planes.planes()[index as usize];
+    // Both child lists are built by prepending. Split fragments lose priority.
+    for face in faces.into_iter().rev() {
+        if face.index == index {
+            continue;
+        }
+        match classify(plane, &face.points) {
+            Location::Front => output[0].push(face),
+            Location::Back => output[1].push(face),
+            Location::On => (),
+            Location::Crossing => {
+                for (child, list) in output.iter_mut().enumerate() {
+                    let mut points = face.points.clone();
+                    planes.planes()[index as usize ^ (1 - child)].clip(
+                        &mut points,
+                        &mut scratch,
+                        EPS,
+                    )?;
+                    if points.len() >= 3 {
+                        list.push(SplitFace {
+                            index: face.index,
+                            priority: 0,
+                            points,
+                        });
+                    }
+                }
+            }
+        }
+    }
+    Ok(output)
+}
+
+fn tiny(points: &[Point]) -> bool {
+    points
+        .iter()
+        .enumerate()
+        .filter(|&(i, a)| {
+            let b = points[(i + 1) % points.len()];
+            (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f64>() > 0.2 * 0.2
+        })
+        .take(3)
+        .count()
+        < 3
+}
+
+fn split_brush(
+    brush: Brush,
+    index: u16,
+    planes: &PlaneTable,
+) -> Result<[Option<Brush>; 2], String> {
+    let plane = planes.planes()[index as usize];
+    let mut min = 0f64;
+    let mut max = 0f64;
+    for &point in brush.sides.iter().flat_map(|s| &s.winding) {
+        let d = plane.signed(point);
+        min = min.min(d);
+        max = max.max(d);
+    }
+    if max < EPS {
+        return Ok([None, Some(brush)]);
+    }
+    if min > -EPS {
+        return Ok([Some(brush), None]);
+    }
+    let mut cap = plane.base_winding()?;
+    let mut scratch = Vec::new();
+    for side in &brush.sides {
+        side.plane.clip(&mut cap, &mut scratch, 0.)?;
+    }
+    if tiny(&cap) {
+        return Ok(if max > -min {
+            [Some(brush), None]
+        } else {
+            [None, Some(brush)]
+        });
+    }
+    let mut halves = [None, None];
+    for (child, half) in halves.iter_mut().enumerate() {
+        let plane_index = index ^ (1 - child as u16);
+        let cut = planes.planes()[plane_index as usize];
+        let mut sides = Vec::new();
+        for side in &brush.sides {
+            let mut winding = side.winding.clone();
+            cut.clip(&mut winding, &mut scratch, 0.)?;
+            if winding.len() >= 3 {
+                sides.push(Side { winding, ..*side });
+            }
+        }
+        let mut winding = cap.clone();
+        if child == 0 {
+            winding.reverse();
+        }
+        sides.push(Side {
+            plane_index,
+            plane: cut,
+            source: None,
+            winding,
+        });
+        let (mins, maxs) = bounds(&sides)?;
+        let fragment = Brush { mins, maxs, sides };
+        if fragment.volume() >= 1. {
+            *half = Some(fragment);
+        }
+    }
+    Ok(halves)
+}
+
+// ParseBrushSides applies defaults before ResolveBrushContentsFromSides
+// compares sides. Missing material definitions currently start with zero flags.
+fn contents(faces: &[Face<'_>]) -> i32 {
+    let mut first = None;
+    let mut translucent = false;
+    for face in faces {
+        let [mut value, flags, _] = face.overrides.unwrap_or_default();
+        if flags & 0x10 != 0 || value & 0x30000 != 0 {
+            value |= 0x0800_0000;
+        }
+        if value & 0x303ff == 0 {
+            value |= 1;
+        }
+        if value & 0x80 != 0 {
+            value |= 0x1800_0000;
+        }
+        translucent |= flags & 0x10 != 0;
+        if *first.get_or_insert(value) != value {
+            break;
+        }
+    }
+    let mut value = first.unwrap_or_default();
+    if translucent {
+        value |= 0x1800_0000;
+        if value & 1 != 0 {
+            value = (value & !1) | 2;
+        }
+    }
+    value
+}
+
+impl World {
+    pub fn build(source: &[Vec<Face<'_>>]) -> Result<Self, String> {
+        let mut world = Self::default();
+        let mut faces = Vec::new();
+        let mut brushes = Vec::new();
+        let mut bounds = Bounds {
+            min: [f64::INFINITY; 3],
+            max: [f64::NEG_INFINITY; 3],
+        };
+        for (number, input) in source.iter().enumerate() {
+            world.brushes.push(
+                Brush::build_indexed(input, &mut world.planes)
+                    .map_err(|e| format!("brush {number}: {e}"))?,
+            );
+            let brush = &world.brushes[number];
+            let contents = contents(input);
+            if contents & 0x01000000 != 0 {
+                return Err(format!("brush {number}: origin brush in worldspawn"));
+            }
+            // Detail brushes and curved brushes converted to patches don't split the tree.
+            if contents & (0x0800_0000 | 0x100) != 0 {
+                continue;
+            }
+            for axis in 0..3 {
+                bounds.min[axis] = bounds.min[axis].min(brush.mins[axis]);
+                bounds.max[axis] = bounds.max[axis].max(brush.maxs[axis]);
+            }
+            // Source brushes and collected faces each passed through a head insertion.
+            for side in brush.sides.iter().rev() {
+                let Some(i) = side.source else { continue };
+                let flags = input[i].overrides.unwrap_or_default()[1];
+                let priority = if flags & 0x20 != 0 {
+                    100000
+                } else if flags & 0x100 != 0 {
+                    1000
+                } else {
+                    0
+                };
+                faces.push(SplitFace {
+                    index: side.plane_index & !1,
+                    priority,
+                    points: side.winding.clone(),
+                });
+            }
+            brushes.push((number, contents));
+        }
+        world.build_tree(bounds, faces)?;
+        for (number, contents) in brushes {
+            world.filter(number, contents, world.brushes[number].clone())?;
+        }
+        Ok(world)
+    }
+
+    fn build_tree(&mut self, root: Bounds, faces: Vec<SplitFace>) -> Result<(), String> {
+        self.nodes.push(Node::Leaf(Leaf::default()));
+        let mut pending = vec![(0, root, faces)];
+        while let Some((id, bounds, faces)) = pending.pop() {
+            let Some(plane) = select(&mut self.planes, bounds, &faces)? else {
+                continue;
+            };
+            let first = self.nodes.len();
+            if first >= 131071 {
+                return Err("BSP exceeds 65536 leaves".into());
+            }
+            let [front, back] = partition(&self.planes, plane, faces)?;
+            let mut a = bounds;
+            let mut b = bounds;
+            let p = self.planes.planes()[plane as usize];
+            if let Some(axis) = p.normal.iter().position(|&n| n == 1.) {
+                a.min[axis] = p.distance;
+                b.max[axis] = p.distance;
+            }
+            self.nodes[id] = Node::Split {
+                plane,
+                children: [first, first + 1],
+            };
+            self.nodes
+                .extend([Node::Leaf(Leaf::default()), Node::Leaf(Leaf::default())]);
+            pending.push((first + 1, b, back));
+            pending.push((first, a, front));
+        }
+        Ok(())
+    }
+
+    fn filter(&mut self, number: usize, contents: i32, brush: Brush) -> Result<(), String> {
+        let mut pending = vec![(0, brush)];
+        while let Some((id, part)) = pending.pop() {
+            match &mut self.nodes[id] {
+                Node::Leaf(leaf) => {
+                    leaf.brushes.push(number);
+                    leaf.opaque |= contents & 0x10000000 == 0;
+                    leaf.area_portal = !leaf.opaque && (leaf.area_portal || contents & 0x8000 != 0);
+                }
+                Node::Split { plane, children } => {
+                    for (&child, fragment) in
+                        children
+                            .iter()
+                            .zip(split_brush(part, *plane, &self.planes)?)
+                    {
+                        if let Some(fragment) = fragment {
+                            pending.push((child, fragment));
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn leaf_at(&self, point: Point) -> Option<&Leaf> {
+        let mut id = 0;
+        loop {
+            match self.nodes.get(id)? {
+                Node::Leaf(leaf) => return Some(leaf),
+                Node::Split { plane, children } => {
+                    id = children
+                        [usize::from(self.planes.planes()[*plane as usize].signed(point) < 0.)];
+                }
+            }
+        }
+    }
+}

@@ -44,7 +44,11 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Intern paired planes across brushes and encode 20-byte `SPlanes` records.
   Adjacent cube tests check shared boundary indices and axial pair order.
 - [ ] Compare plane ordering and snapping thresholds against original compiler output.
-- [ ] Split structural brushes, construct BSP nodes and leaves, and classify solids.
+- [x] Build the first world BSP, split structural brushes and classify opaque
+  leaves using explicit flags. [Tests](../shinemap/tests/bsp.rs) sample a
+  six-wall room, overlapping solids, a slope and a two-axis grid cut.
+- [ ] Compare first-pass trees with the original after material resolution,
+  including thin fragments and mixed contents.
 - [ ] Emit collision brushes, axial bevels, brush sides and leaf references to SLV.
 - [ ] Generate faces, texture projections, vertices, indices and world model.
 - [ ] Write a minimal SLV with worldspawn and a player spawn. Load the sealed

@@ -26,6 +26,54 @@
       "evidence": ["shinemap/tests/brush.rs::cube_has_six_outward_faces"],
       "notes": "Clip source sides before bevel generation. Strict empty and unbounded face diagnostics."
     },
+    "0x1570": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::split_brush"],
+      "evidence": ["shinemap/tests/bsp.rs::grid_cuts_crossing_brush_in_both_axes"],
+      "notes": "Clip fragments, close with opposite caps and discard sub-unit volumes. Degenerate fallback parity pending."
+    },
+    "0x1ef0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::filter"],
+      "evidence": ["shinemap/tests/bsp.rs::solid_overrides_area_portal"],
+      "notes": "Iterative structural brush insertion with source indices, opaque and area portal flags."
+    },
+    "0x2bc60": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::select"],
+      "evidence": ["shinemap/tests/bsp.rs::cube_ties_and_priorities"],
+      "notes": "X/Y grid boundaries followed by distinct plane scoring in list order."
+    },
+    "0x2bdc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::partition", "shinemap/src/bsp.rs::build_tree"],
+      "evidence": ["shinemap/tests/bsp.rs::grid_cuts_crossing_brush_in_both_axes"],
+      "notes": "Partition faces into reversed child lists, reduce axial bounds and allocate leaves."
+    },
+    "0x2bfc0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::build", "shinemap/src/bsp.rs::build_tree"],
+      "evidence": ["shinemap/tests/bsp.rs::room_walls_enclose_empty_space"],
+      "notes": "Initial structural face bounds and iterative tree construction. Visible face rebuild pending."
+    },
+    "0x2c120": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::build"],
+      "evidence": ["shinemap/tests/bsp.rs::clip_and_detail_do_not_partition_world"],
+      "notes": "Collect even-indexed structural split faces with explicit priorities, excluding bevels."
+    },
     "0x2ea50": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -57,6 +105,14 @@
       "rust": ["shinemap/src/brush.rs::from_points"],
       "evidence": ["shinemap/tests/brush.rs::plane_snapping_uses_strict_thresholds"],
       "notes": "Plane orientation and snapping before map-wide paired lookup."
+    },
+    "0x2f1c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::contents"],
+      "evidence": ["shinemap/tests/bsp.rs::clip_and_detail_do_not_partition_world"],
+      "notes": "First-side contents and explicit translucency flags. Material defaults and mixed-side warnings pending."
     },
     "0x2f290": {
       "implementation": "candidate",
@@ -226,6 +282,14 @@
       "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
       "notes": "Exact key match from the head of the property list."
     },
+    "0x4ff10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::tiny"],
+      "evidence": ["shinemap/tests/bsp.rs::grid_cuts_crossing_brush_in_both_axes"],
+      "notes": "Require three cap edges longer than 0.2 units."
+    },
     "0x500f0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -242,13 +306,29 @@
       "evidence": ["shinemap/tests/brush.rs::sloping_tetrahedron_adds_three_bevels"],
       "notes": "Dominant-axis basis and 32768-unit seed winding."
     },
+    "0x506e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::partition", "shinemap/src/brush.rs::clip"],
+      "evidence": ["shinemap/tests/bsp.rs::grid_cuts_crossing_brush_in_both_axes"],
+      "notes": "Two opposing half-space clips for crossing faces."
+    },
     "0x50c30": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/brush.rs::clip"],
       "evidence": ["shinemap/tests/brush.rs::sloping_tetrahedron_adds_three_bevels"],
-      "notes": "Inside half-space clipping for source brushes with zero epsilon. General epsilon callers pending."
+      "notes": "Inside half-space clipping at zero for brushes and 0.1 for split faces."
+    },
+    "0x50fa0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/bsp.rs::classify"],
+      "evidence": ["shinemap/tests/bsp.rs::slope_separates_air_from_solid"],
+      "notes": "Classify front, back, crossing and on-plane windings with 0.1 tolerance."
     }
   },
   "structs": {}

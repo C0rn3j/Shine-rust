@@ -38,8 +38,12 @@ does not validate convexity, world sealing or materials. See the
 
 `--check-geometry` also constructs convex brush polygons, reports bounds,
 volume and added axial bevels, and identifies failing entities, brushes and
-faces by zero-based index. It checks individual solids, not room sealing or
-patch tessellation. The [brush code](../shinemap/src/brush.rs) uses f64
+faces by zero-based index. It runs the [first world BSP pass](../shinemap/src/bsp.rs)
+on entity zero and reports internal nodes, leaves and opaque leaves. Missing
+material flags default to zero, so ordinary unmarked brushes act as solids.
+The `brush.map` syntax fixture explicitly sets PlayerClip and therefore
+produces a single empty leaf. Room sealing, patch tessellation and output of
+new levels remain pending. The [brush code](../shinemap/src/brush.rs) uses f64
 intermediates, rejects empty sides and checks that every edge is supported
 by another plane. This strict diagnostic can reject brushes the original
 compiler would repair or skip. The [geometry tests](../shinemap/tests/brush.rs)

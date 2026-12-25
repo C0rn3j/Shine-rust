@@ -34,7 +34,7 @@ impl PlaneTable {
         &self.planes
     }
 
-    fn intern(&mut self, plane: Plane) -> Result<(u16, Plane), String> {
+    pub(crate) fn intern(&mut self, plane: Plane) -> Result<(u16, Plane), String> {
         let bucket = (plane.distance.abs() as usize / 8) & 1023;
         for key in [(bucket + 1023) & 1023, bucket, (bucket + 1) & 1023] {
             if let Some(indices) = self.buckets.get(&key) {
@@ -77,7 +77,7 @@ impl PlaneTable {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Side {
     pub plane_index: u16,
     pub plane: Plane,
@@ -100,7 +100,7 @@ impl Side {
     }
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Brush {
     pub mins: Point,
     pub maxs: Point,
@@ -158,7 +158,7 @@ impl Plane {
         Ok(Self { normal, distance })
     }
 
-    fn signed(self, point: Point) -> f64 {
+    pub(crate) fn signed(self, point: Point) -> f64 {
         dot(self.normal, point) - self.distance
     }
 
@@ -177,7 +177,7 @@ impl Plane {
         }
     }
 
-    fn base_winding(self) -> Result<Vec<Point>, String> {
+    pub(crate) fn base_winding(self) -> Result<Vec<Point>, String> {
         let n = self.normal;
         let mut seed = [0., 0., 1.];
         if n[2].abs() > n[0].abs().max(n[1].abs()) {
@@ -191,12 +191,17 @@ impl Plane {
     }
 
     // Keep the inside half-space. Snap intersections with axial planes exactly.
-    fn clip(self, points: &mut Vec<Point>, scratch: &mut Vec<Point>) -> Result<(), String> {
-        if !points.iter().any(|&p| self.signed(p) < 0.) {
+    pub(crate) fn clip(
+        self,
+        points: &mut Vec<Point>,
+        scratch: &mut Vec<Point>,
+        epsilon: f64,
+    ) -> Result<(), String> {
+        if !points.iter().any(|&p| self.signed(p) < -epsilon) {
             points.clear();
             return Ok(());
         }
-        if points.iter().all(|&p| self.signed(p) <= 0.) {
+        if points.iter().all(|&p| self.signed(p) <= epsilon) {
             return Ok(());
         }
         scratch.clear();
@@ -204,10 +209,10 @@ impl Plane {
             let b = points[(i + 1) % points.len()];
             let da = self.signed(a);
             let db = self.signed(b);
-            if da <= 0. {
+            if da <= epsilon {
                 scratch.push(a);
             }
-            if (da < 0. && db > 0.) || (da > 0. && db < 0.) {
+            if (da < -epsilon && db > epsilon) || (da > epsilon && db < -epsilon) {
                 let t = da / (da - db);
                 scratch.push(from_fn(|k| {
                     if self.normal[k].abs() == 1. {
@@ -250,7 +255,7 @@ fn validate_planes(
     Ok(planes)
 }
 
-fn bounds(sides: &[Side]) -> Result<(Point, Point), String> {
+pub(crate) fn bounds(sides: &[Side]) -> Result<(Point, Point), String> {
     let mut mins = [f64::INFINITY; 3];
     let mut maxs = [f64::NEG_INFINITY; 3];
     for side in sides {
@@ -298,7 +303,7 @@ impl Brush {
             let mut winding = plane.base_winding()?;
             for (j, &(_, other)) in planes.iter().enumerate() {
                 if i != j {
-                    other.clip(&mut winding, &mut scratch)?;
+                    other.clip(&mut winding, &mut scratch, 0.)?;
                 }
             }
             if winding.len() < 3 {

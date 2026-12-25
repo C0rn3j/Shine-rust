@@ -14,7 +14,7 @@ use std::{
 const HELP: &str = "\
 Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
-       ShineMap --check-geometry <source.map>  Clip and validate convex brushes
+       ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
@@ -54,17 +54,29 @@ fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
     let entities =
         shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
     if geometry {
-        let mut planes = shinemap::brush::PlaneTable::default();
+        use shinemap::bsp::{Node, World};
+        let mut world = World::build(&entities[0].brushes)
+            .map_err(|e| format!("{}: entity 0: {e}", path.display()))?;
+        let mut leaves = 0;
+        let mut opaque = 0;
+        for node in &world.nodes {
+            if let Node::Leaf(leaf) = node {
+                leaves += 1;
+                opaque += usize::from(leaf.opaque);
+            }
+        }
+        println!(
+            "world BSP: nodes={}, leaves={leaves}, opaque={opaque}",
+            world.nodes.len() - leaves
+        );
         for (i, entity) in entities.iter().enumerate() {
             for (j, faces) in entity.brushes.iter().enumerate() {
-                if i == 0 && shinemap::brush::is_origin(faces) {
-                    return Err(format!(
-                        "{}: entity 0, brush {j}: origin brush in worldspawn",
-                        path.display()
-                    ));
-                }
-                let brush = shinemap::brush::Brush::build_indexed(faces, &mut planes)
-                    .map_err(|e| format!("{}: entity {i}, brush {j}: {e}", path.display()))?;
+                let brush = if i == 0 {
+                    &world.brushes[j]
+                } else {
+                    &shinemap::brush::Brush::build_indexed(faces, &mut world.planes)
+                        .map_err(|e| format!("{}: entity {i}, brush {j}: {e}", path.display()))?
+                };
                 println!(
                     "entity {i}, brush {j}: {:?} .. {:?}, volume={}, bevels={}",
                     brush.mins,
@@ -74,7 +86,7 @@ fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
                 );
             }
         }
-        println!("paired plane records={}", planes.planes().len());
+        println!("paired plane records={}", world.planes.planes().len());
     }
     let brushes = entities.iter().flat_map(|e| &e.brushes);
     let patches: usize = entities.iter().map(|e| e.patches.len()).sum();
