@@ -4,6 +4,7 @@ use crate::{map::Patch, slv::patch::grid::normals};
 
 pub(super) struct Mesh {
     points: Vec<Point>,
+    uv: Vec<Point>,
     pub columns: Vec<usize>,
     pub rows: Vec<usize>,
 }
@@ -18,7 +19,7 @@ fn curve(a: Point, b: Point, c: Point) -> Point {
 
 // 00428ef0: retain the original control ordinal at each sample. 004319c0
 // finds its first occurrence to assign each original vertex's atlas UV.
-fn subdivide(lines: &mut [Vec<Point>], limit: f64) -> Vec<usize> {
+fn subdivide(lines: &mut [Vec<Point>], uv: &mut [Vec<Point>], limit: f64) -> Vec<usize> {
     let mut ids: Vec<_> = (0..lines[0].len()).collect();
     let mut i = 1;
     while i + 1 < ids.len() && ids.len() + 2 <= 64 {
@@ -34,7 +35,7 @@ fn subdivide(lines: &mut [Vec<Point>], limit: f64) -> Vec<usize> {
         }
         let (left, center) = (ids[i - 1], ids[i]);
         ids.splice(i..=i, [left, center, center]);
-        for line in &mut *lines {
+        for line in lines.iter_mut().chain(uv.iter_mut()) {
             let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
             line.splice(i..=i, [midpoint(a, b), curve(a, b, c), midpoint(b, c)]);
         }
@@ -44,6 +45,12 @@ fn subdivide(lines: &mut [Vec<Point>], limit: f64) -> Vec<usize> {
 
 impl Mesh {
     pub fn from_disk(s: &[u8], vertices: &[u8], limit: f64) -> Result<Self, String> {
+        Self::build(s, vertices, limit, false)
+    }
+    pub fn shadow(s: &[u8], vertices: &[u8], filtered: bool) -> Result<Self, String> {
+        Self::build(s, vertices, 9999., filtered)
+    }
+    fn build(s: &[u8], vertices: &[u8], limit: f64, filtered: bool) -> Result<Self, String> {
         let [w, h] = [128, 132].map(|i| word(s, i) as usize);
         if [w, h].iter().any(|n| !(3..=65).contains(n) || n % 2 == 0)
             || w * h * 44 != vertices.len()
@@ -64,17 +71,39 @@ impl Mesh {
         {
             return Err("patch control outside lighting bounds".into());
         }
-        let columns = subdivide(&mut lines, limit);
+        // 004394c0: split texture controls at the same parameters as XYZ.
+        // Only geometry can trigger subdivision.
+        let mut uv_lines: Vec<Vec<Point>> = if filtered {
+            vertices
+                .as_chunks::<44>()
+                .0
+                .chunks_exact(w)
+                .map(|row| row.iter().map(|v| vector(v, 12)).collect())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let columns = subdivide(&mut lines, &mut uv_lines, limit);
         let mut transposed: Vec<Vec<Point>> = (0..columns.len())
             .map(|i| lines.iter().map(|line| line[i]).collect())
             .collect();
-        let rows = subdivide(&mut transposed, limit);
+        let mut uv_columns: Vec<Vec<Point>> = if filtered {
+            (0..columns.len())
+                .map(|i| uv_lines.iter().map(|line| line[i]).collect())
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let rows = subdivide(&mut transposed, &mut uv_columns, limit);
         let mut points = Vec::with_capacity(rows.len() * columns.len());
+        let mut uv = Vec::new();
         for y in 0..rows.len() {
             points.extend(transposed.iter().map(|column| column[y]));
+            uv.extend(uv_columns.iter().map(|column| column[y]));
         }
         Ok(Self {
             points,
+            uv,
             columns,
             rows,
         })
@@ -266,22 +295,45 @@ impl Scene<'_> {
         index: usize,
         mesh: Mesh,
         emission: Emission,
+        filter: Option<&std::sync::Arc<crate::slv::materials::Filter>>,
     ) -> Result<(), String> {
         let w = mesh.columns.len();
+        let origin = self.origins[index];
         for x in 0..w - 1 {
             for y in 0..mesh.rows.len() - 1 {
                 let i = y * w + x;
                 let [a, b, c, d] =
                     [i, i + w, i + w + 1, i + 1].map(|k| add(mesh.points[k], self.origins[index]));
+                let projected = |indices: [usize; 3]| {
+                    filter.map(|material| {
+                        let xyz = indices.map(|k| add(mesh.points[k], origin));
+                        let uv = indices.map(|k| mesh.uv[k]);
+                        let axes = SurfaceFilter::projection(material, xyz, uv, true)
+                            .unwrap_or_else(|| {
+                                from_fn(|k| [0., 0., 0., uv[0][k] * material.dimension(k)])
+                            });
+                        Box::new(SurfaceFilter {
+                            material: material.clone(),
+                            axes,
+                        })
+                    })
+                };
                 if let Some(first) = plane(a, b, c) {
+                    let filter = projected([i, i + w, i + w + 1]);
                     if first.signed(d).abs() <= 0.1 {
-                        self.patch_facet(index, first, &[a, b, c, d], emission)?;
+                        self.patch_facet(index, first, &[a, b, c, d], emission, filter)?;
                         continue;
                     }
-                    self.patch_facet(index, first, &[a, b, c], emission)?;
+                    self.patch_facet(index, first, &[a, b, c], emission, filter)?;
                 }
                 if let Some(second) = plane(a, c, d) {
-                    self.patch_facet(index, second, &[a, c, d], emission)?;
+                    self.patch_facet(
+                        index,
+                        second,
+                        &[a, c, d],
+                        emission,
+                        projected([i, i + w + 1, i + 1]),
+                    )?;
                 }
             }
         }
@@ -294,17 +346,20 @@ impl Scene<'_> {
         plane: Plane,
         points: &[Point],
         emission: Emission,
+        filter: Option<Box<SurfaceFilter>>,
     ) -> Result<(), String> {
         self.sources
             .emitter(emission, points.iter().copied(), plane.normal)?;
-        if emission.flags & 0x10 != 0 {
+        if emission.flags & 0x10 != 0 && filter.is_none() {
             return Ok(());
         }
         let facet = self.detail.len();
         if facet >= 1 << 20 {
             return Err("too many lighting facets".into());
         }
-        self.detail.push(Facet::new(plane, points, Some(index)));
+        let mut surface = Facet::new(plane, points, Some(index));
+        surface.filter = filter;
+        self.detail.push(surface);
         // Patches don't split the tree. Register this facet on each side
         // of a BSP split touched by its convex hull.
         let mut nodes = vec![0];

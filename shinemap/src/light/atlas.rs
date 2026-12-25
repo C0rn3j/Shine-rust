@@ -141,8 +141,9 @@ impl Atlas {
                 }
                 2 => {
                     // +76/+88 are shared patch LOD bounds, not projection axes.
-                    let mesh = Mesh::from_disk(s, &vertices[range], 9999.)?;
-                    scene.patch_facets(index, mesh, emission)?;
+                    let filter = materials.texture_filter(tex);
+                    let mesh = Mesh::shadow(s, &vertices[range], filter.is_some())?;
+                    scene.patch_facets(index, mesh, emission, filter)?;
                 }
                 _ => return Err("lighting requires planar faces or quadratic patches".into()),
             }

@@ -127,33 +127,43 @@ impl SurfaceFilter {
             from_fn(|i| from_fn(|j| f64::from(f32::from_bits(word(texture, i * 16 + j * 4)))));
         for c in &vertices[2..] {
             let p = vector(c, 0);
-            let rows = [cross(b, p), cross(p, a), cross(a, b)];
-            let det = dot(a, rows[0]);
-            if det.abs() < 1e-8 {
-                continue;
+            let uv = [&vertices[0], &vertices[1], c].map(|v| vector(v, 12));
+            if let Some(projection) = Self::projection(material, [a, b, p], uv, normalized) {
+                axes = projection;
+                break;
             }
-            for (k, axis) in axes.iter_mut().enumerate() {
-                let uv = [&vertices[0], &vertices[1], c]
-                    .map(|v| f64::from(f32::from_bits(word(v, 12 + 4 * k))));
-                let scale = if normalized {
-                    material.dimension(k)
-                } else {
-                    1.
-                };
-                *axis = from_fn(|j| {
-                    if j == 3 {
-                        0.
-                    } else {
-                        f64::from((dot(uv, rows.map(|r| r[j])) * scale / det) as f32)
-                    }
-                });
-            }
-            break;
         }
         Self {
             material: material.clone(),
             axes,
         }
+    }
+
+    fn projection(
+        material: &crate::slv::materials::Filter,
+        [a, b, c]: [Point; 3],
+        uv: [Point; 3],
+        normalized: bool,
+    ) -> Option<[[f64; 4]; 2]> {
+        let rows = [cross(b, c), cross(c, a), cross(a, b)];
+        let det = dot(a, rows[0]);
+        if det.abs() < 1e-8 {
+            return None;
+        }
+        Some(from_fn(|k| {
+            let scale = if normalized {
+                material.dimension(k)
+            } else {
+                1.
+            };
+            from_fn(|j| {
+                if j == 3 {
+                    0.
+                } else {
+                    f64::from((dot(uv.map(|v| v[k]), rows.map(|r| r[j])) * scale / det) as f32)
+                }
+            })
+        }))
     }
 }
 

@@ -211,6 +211,27 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        name if name.starts_with("pane") => {
+            let material = match &name[4..name.len() - 1] {
+                "tln01" => "TlN01",
+                "tln07" => "TlN07",
+                "lightingn17" => "LightingN17",
+                "probealpha" => "Probealpha",
+                "probepix" => "Probepix",
+                _ => unreachable!(),
+            };
+            src = inputs("arch")
+                .0
+                .replace("\na_city_1/Vil1\n", &format!("\n{material}\n"));
+            if name.ends_with('1') {
+                src = src.replace("80 80 112", "80 80 48");
+            }
+            src += inputs("lit").0.split_once("\"80 80 80\"\n}\n").unwrap().1;
+            stages.light = Some(LightOptions {
+                x87: true,
+                ..Default::default()
+            });
+        }
         name if name.starts_with("filter") || name.starts_with("lf") => {
             let detail = inputs("keepdetail").0;
             let start = detail.rfind("\n{\n(").unwrap();
@@ -753,6 +774,22 @@ fn original_filters() {
                 .unwrap();
         }
         check_with_textures(&fixture, hash, textures.clone());
+        let panes = match name {
+            "alpha" => [0xc55e2c551dd3cd2, 0xd2404dc66be3e2a6],
+            "pix" => [0xc9805e8abb9841b, 0x10fa5886adcec167],
+            _ => continue,
+        };
+        for (flat, hash) in panes.into_iter().enumerate() {
+            let fixture = format!("paneprobe{name}{flat}");
+            if let Some(root) = env::var_os("SHINEMAP_FIXTURE_DIR") {
+                use std::io::Write;
+                fs::File::create_new(PathBuf::from(root).join(format!("{fixture}.ses")))
+                    .unwrap()
+                    .write_all(script.as_bytes())
+                    .unwrap();
+            }
+            check_with_textures(&fixture, hash, textures.clone());
+        }
     }
     fs::remove_dir_all(dir).unwrap();
 }
@@ -1051,6 +1088,12 @@ fn original_ini_settings() {
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_compiler() {
     for (name, expected) in [
+        ("panetln010", 0x41f2b2cba12e2e4),
+        ("panetln011", 0x9b9e9b535682def4),
+        ("panetln070", 0xd329b06b56aff1f1),
+        ("panetln071", 0x982758c18a2ff3b0),
+        ("panelightingn170", 0xd9583f25c6fed661),
+        ("panelightingn171", 0xdd45b69a59d81e39),
         ("filterglass", 0x8f757078ddaf3876),
         ("filterglasssolid", 0x65d6f47f05b90246),
         ("filterclear", 0xb1da04d3d4051101),
