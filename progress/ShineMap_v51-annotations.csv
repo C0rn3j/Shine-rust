@@ -181,11 +181,15 @@ decompiler-warning,00445f50,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00446bf0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00446c70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00446de0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,004472a0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004474f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00447e20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00448410,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00448de0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00448e20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00448f30,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00449110,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00449160,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00449190,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00449ce0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044a100,Globals starting with '_' overlap smaller symbols at the same address
@@ -195,6 +199,8 @@ decompiler-warning,0044a820,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0044c9e0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044d040,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044dbc0,"Removing unreachable block (ram,0x0044dd4f)"
+decompiler-warning,0044dff0,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0044e000,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044efc0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044f310,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0044fee0,Globals starting with '_' overlap smaller symbols at the same address
@@ -208,6 +214,7 @@ decompiler-warning,00454420,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,00454e20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,004554f0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00455f60,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,00456900,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00456d60,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00457830,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,00457a40,Globals starting with '_' overlap smaller symbols at the same address
@@ -259,6 +266,7 @@ decompiler-warning,0046b5d0,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0046bc90,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0046bd20,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0046bd80,Globals starting with '_' overlap smaller symbols at the same address
+decompiler-warning,0046be70,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0046bfb0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0046c020,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0046c460,Globals starting with '_' overlap smaller symbols at the same address
@@ -345,132 +353,65 @@ decompiler-warning,0047b660,Globals starting with '_' overlap smaller symbols at
 decompiler-warning,0047b730,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,0047bed0,Could not recover jumptable at 0x0047bed0. Too many branches
 decompiler-warning,0047bed0,Treating indirect jump as call
-missing-callback,0047d37c,PTR_LAB_0047d37c -> 004448b0
-missing-callback,0047d3c8,PTR_LAB_0047d3c8 -> 00446f10
-missing-callback,0047d3cc,PTR_LAB_0047d3cc -> 00446f00
-missing-callback,0047d3d0,PTR_LAB_0047d3d0 -> 00446f10
-missing-callback,0047d3d4,PTR_LAB_0047d3d4 -> 00446f10
-missing-callback,0047d3d8,PTR_LAB_0047d3d8 -> 00446fa0
-missing-callback,0047d3dc,PTR_LAB_0047d3dc -> 00446f20
-missing-callback,0047d3e4,PTR_LAB_0047d3e4 -> 00446f90
-missing-callback,0047d3e8,PTR_LAB_0047d3e8 -> 00447b10
-missing-callback,0047d3f0,PTR_LAB_0047d3f0 -> 00446fb0
-missing-callback,0047d3f8,PTR_LAB_0047d3f8 -> 00446f10
-missing-callback,0047d3fc,PTR_LAB_0047d3fc -> 00446f00
-missing-callback,0047d400,PTR_LAB_0047d400 -> 00446f10
-missing-callback,0047d404,PTR_LAB_0047d404 -> 00446f10
-missing-callback,0047d408,PTR_LAB_0047d408 -> 00446fa0
-missing-callback,0047d40c,PTR_LAB_0047d40c -> 00446f20
-missing-callback,0047d414,PTR_LAB_0047d414 -> 00446f90
-missing-callback,0047d418,PTR_LAB_0047d418 -> 00446fa0
-missing-callback,0047d428,PTR_LAB_0047d428 -> 00446f10
-missing-callback,0047d42c,PTR_LAB_0047d42c -> 00446f00
-missing-callback,0047d430,PTR_LAB_0047d430 -> 00446f10
-missing-callback,0047d434,PTR_LAB_0047d434 -> 00446f10
-missing-callback,0047d438,PTR_LAB_0047d438 -> 00446fa0
-missing-callback,0047d43c,PTR_LAB_0047d43c -> 00446f20
-missing-callback,0047d444,PTR_LAB_0047d444 -> 00446f90
-missing-callback,0047d448,PTR_LAB_0047d448 -> 00447b10
-missing-callback,0047d458,PTR_LAB_0047d458 -> 00448d60
-missing-callback,0047d45c,PTR_LAB_0047d45c -> 00448d50
-missing-callback,0047d464,PTR_LAB_0047d464 -> 00448cc0
-missing-callback,0047d468,PTR_LAB_0047d468 -> 00446fa0
-missing-callback,0047d46c,PTR_LAB_0047d46c -> 00446f20
-missing-callback,0047d474,PTR_LAB_0047d474 -> 00446f90
-missing-callback,0047d478,PTR_LAB_0047d478 -> 00446fa0
-missing-callback,0047d4cc,PTR_LAB_0047d4cc -> 004504a0
-missing-callback,00480004,PTR_LAB_00480004 -> 004472a0
-missing-callback,00480008,PTR_LAB_00480008 -> 00448e20
-missing-callback,0048000c,PTR_LAB_0048000c -> 00449110
-missing-callback,00480010,PTR_LAB_00480010 -> 00449160
-missing-callback,00480014,PTR_LAB_00480014 -> 0044a7d0
-missing-callback,00480018,PTR_LAB_00480018 -> 0044a7e0
-missing-callback,0048001c,PTR_LAB_0048001c -> 0044a7f0
-missing-callback,00480020,PTR_LAB_00480020 -> 0044a800
-missing-callback,00480024,PTR_LAB_00480024 -> 0044a810
-missing-callback,00480028,PTR_LAB_00480028 -> 0044d860
-missing-callback,0048002c,PTR_LAB_0048002c -> 0044dff0
-missing-callback,00480030,PTR_LAB_00480030 -> 00456900
 register-or-stack,004014c0,unaff_EBP unaff_EDI
 register-or-stack,004015c0,extraout_ST0 unaff_EDI unaff_ESI
 register-or-stack,00402330,unaff_EBP unaff_EBX
 register-or-stack,00426db0,in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000028 in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000098 in_stack_000000a4 in_stack_000000ec in_stack_000000f0 in_stack_00000104 in_stack_00000108 in_stack_0000017c in_stack_00000180 in_stack_00000194 in_stack_00000198 in_stack_00001610 in_stack_00001614
-register-or-stack,00427e50,extraout_ST0 extraout_ST0_00
 register-or-stack,00428c90,in_stack_00000024 in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_00000038 in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00041050
 register-or-stack,00429970,in_stack_000b0058
 register-or-stack,0042a0c0,in_stack_000b0040 in_stack_000b0048 in_stack_000b004c in_stack_000b0050
-register-or-stack,0042a710,extraout_ST0 extraout_ST0_00 extraout_ST0_01
 register-or-stack,0042b980,in_stack_00003c30 unaff_EDI unaff_ESI unaff_retaddr
 register-or-stack,0042ce10,in_stack_0000001c
-register-or-stack,0042d220,extraout_ST0
 register-or-stack,0042d8d0,in_stack_0000141c in_stack_00001420 in_stack_00001424
 register-or-stack,0042e5f0,unaff_EDI
 register-or-stack,0042e790,in_stack_00003820
 register-or-stack,0042ebb0,unaff_EBP unaff_EDI
 register-or-stack,0042edd0,in_stack_00001018 in_stack_0000101c in_stack_00001020 in_stack_00001024 in_stack_00001028
 register-or-stack,0042f360,in_stack_00000008
-register-or-stack,0042f560,extraout_EAX extraout_ST0 extraout_ST0_00
+register-or-stack,0042f560,extraout_EAX
 register-or-stack,0042fc80,unaff_EBP unaff_EBX
-register-or-stack,00430170,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,004302f0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
-register-or-stack,004306b0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 unaff_EDI unaff_ESI
+register-or-stack,00430170,unaff_EDI unaff_ESI
+register-or-stack,004302f0,unaff_EDI unaff_ESI
+register-or-stack,004306b0,unaff_EDI unaff_ESI
 register-or-stack,00431480,unaff_EDI unaff_ESI
-register-or-stack,00431c10,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,00431c10,unaff_EDI unaff_ESI
 register-or-stack,00432280,extraout_EAX
-register-or-stack,00432550,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,00432550,unaff_EDI unaff_ESI
 register-or-stack,004328a0,unaff_EDI unaff_ESI
 register-or-stack,00432a50,unaff_EDI unaff_ESI
 register-or-stack,00432b10,extraout_EAX
-register-or-stack,00433ae0,extraout_ST0 extraout_ST0_00
-register-or-stack,00434210,extraout_ST0 extraout_ST0_00 extraout_ST0_01
-register-or-stack,00434530,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
 register-or-stack,00435a60,unaff_EDI
 register-or-stack,00436510,unaff_EDI
 register-or-stack,00436670,unaff_EDI
-register-or-stack,00436ed0,extraout_ST0 extraout_ST0_00
-register-or-stack,00437070,extraout_ST0 extraout_ST0_00
-register-or-stack,00437310,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_0000005c in_stack_00000060
-register-or-stack,00437cc0,extraout_ST0 extraout_ST0_00 unaff_EDI unaff_ESI
+register-or-stack,00437310,in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_0000005c in_stack_00000060
+register-or-stack,00437cc0,unaff_EDI unaff_ESI
 register-or-stack,00438340,unaff_EDI unaff_ESI
 register-or-stack,004395a0,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,00439970,in_stack_00000028 in_stack_0000002c in_stack_00000030 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,0043a270,in_stack_00000020 in_stack_00000028 in_stack_0000002c in_stack_00000030 in_stack_00002500 in_stack_00002504 in_stack_00002508 unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,0043b350,in_stack_00010a10
-register-or-stack,0043cf30,in_stack_fffff378
-register-or-stack,0043e390,extraout_ST0 extraout_ST0_00
 register-or-stack,0043efe0,in_stack_00000018
 register-or-stack,0043fb10,in_stack_00000028 in_stack_00000030 in_stack_00000034 in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0015049c
 register-or-stack,00441b80,in_stack_00010018 in_stack_0001001c in_stack_00010020 in_stack_00010024 in_stack_00010028
-register-or-stack,004423e0,extraout_ST0 in_stack_0000001c
-register-or-stack,004437f0,unaff_EDI
+register-or-stack,004423e0,in_stack_0000001c
 register-or-stack,00444d50,in_stack_0000002c in_stack_00000030 in_stack_00000034 in_stack_00004e68
-register-or-stack,00448de0,extraout_ST0
-register-or-stack,00448f30,extraout_ST0
 register-or-stack,00448fc0,extraout_EDX
 register-or-stack,0044f310,extraout_ST0 extraout_ST0_00 extraout_ST0_01
 register-or-stack,004504c0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04
 register-or-stack,00450c10,extraout_EAX
 register-or-stack,00451940,in_stack_ffffffbc in_stack_ffffffc0
-register-or-stack,0045a310,extraout_ST0 extraout_ST0_00
-register-or-stack,0045cc10,extraout_ST0 in_stack_00012220 in_stack_00012224 in_stack_00012228
-register-or-stack,0045cf40,extraout_ST0 extraout_ST0_00
-register-or-stack,0045f3d0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 in_stack_00000068 in_stack_0000006c in_stack_0000007c in_stack_00000080 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_00000098 in_stack_0000009c in_stack_000000a0 in_stack_000000a4 in_stack_000000a8 in_stack_000000ac in_stack_000000b0 in_stack_000000b4 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000c8 in_stack_000000d8 in_stack_000000dc in_stack_000000e0 in_stack_000000e4 in_stack_000000e8 in_stack_000000ec in_stack_000000f0 in_stack_000000f4 in_stack_000000f8 in_stack_000000fc in_stack_00000720 in_stack_00000724
+register-or-stack,0045cc10,in_stack_00012220 in_stack_00012224 in_stack_00012228
+register-or-stack,0045f3d0,in_stack_00000068 in_stack_0000006c in_stack_0000007c in_stack_00000080 in_stack_00000088 in_stack_00000090 in_stack_00000094 in_stack_00000098 in_stack_0000009c in_stack_000000a0 in_stack_000000a4 in_stack_000000a8 in_stack_000000ac in_stack_000000b0 in_stack_000000b4 in_stack_000000b8 in_stack_000000bc in_stack_000000c0 in_stack_000000c4 in_stack_000000c8 in_stack_000000d8 in_stack_000000dc in_stack_000000e0 in_stack_000000e4 in_stack_000000e8 in_stack_000000ec in_stack_000000f0 in_stack_000000f4 in_stack_000000f8 in_stack_000000fc in_stack_00000720 in_stack_00000724
 register-or-stack,00461050,in_stack_00000018 in_stack_0000001c in_stack_00000020 in_stack_00000024 in_stack_00000228 in_stack_000064a4 in_stack_000064a8 in_stack_000064ac in_stack_000064b0
 register-or-stack,00461810,in_stack_00003044
 register-or-stack,00462700,in_stack_00000034 in_stack_00000038 in_stack_0000003c in_stack_00000040 in_stack_00000044 in_stack_00000048 in_stack_00000058 in_stack_0000005c in_stack_00000060
 register-or-stack,00462ae0,in_stack_000002c8 in_stack_000002cc in_stack_000002d0 in_stack_000002ec in_stack_000002f0 in_stack_00000304 in_stack_00000308 in_stack_00003300
-register-or-stack,004642f0,extraout_ST0
 register-or-stack,00465010,unaff_EDI unaff_ESI
 register-or-stack,00466f00,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12
 register-or-stack,00467980,unaff_ESI
 register-or-stack,004681c0,unaff_retaddr
 register-or-stack,0046a070,in_stack_fffffc00
-register-or-stack,0046e5c0,unaff_EDI unaff_retaddr
-register-or-stack,0046e790,unaff_EDI
-register-or-stack,0046e900,unaff_EDI
-register-or-stack,0046eb30,unaff_EDI
-register-or-stack,0046ed20,unaff_EDI
-register-or-stack,0046f240,unaff_EDI
+register-or-stack,0046e5c0,unaff_retaddr
 register-or-stack,0046f560,unaff_retaddr
 register-or-stack,0046f58f,extraout_ST0
 register-or-stack,0046f995,extraout_ST0
@@ -557,9 +498,8 @@ shared-stack-slot,00429970,stack[0] local iVar17:/int@00429dc6; local puVar16:/u
 shared-stack-slot,0042e790,stack[0] local iVar20:/int@0042e7b8; local piVar21:/int *@0042ea80
 shared-stack-slot,0042edd0,stack[0] local iVar21:/int@0042edf3; local iVar22:/int@0042ef20
 shared-stack-slot,00434210,stack[-84] local fVar9:/float@004342e5; local puVar10:/undefined *@0043430d
-shared-stack-slot,0045f3d0,stack[0] local fVar26:/float@00460304; local puVar25:/uint *@0045fc83
+shared-stack-slot,0045f3d0,stack[0] local fVar28:/float@00460304; local puVar27:/uint *@0045fc83
 shared-stack-slot,0046acc0,stack[-36] local CVar6:/wincon.h/COORD@0046ad6b; local dwBufferSize:/wincon.h/COORD@0046ad30
-stack-cleanup,00469550,float10 * __stdcall GetTimerSeconds(float10 * __return_storage_ptr__) expected 4 at 00469562: RET
 structure-access,00427e50,00427e7a /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
 structure-access,00428010,004280e8 /ghidra-mcp/BakeEffector offset=8612 width=4 size=8560
 structure-access,0042d1f0,0042d205 /ghidra-mcp/BspBuildTree offset=112 width=4 size=112
@@ -810,28 +750,6 @@ structure-access,00465150,004656ad /ghidra-mcp/BakeEffector offset=8568 width=4 
 structure-access,00465150,004656b4 /ghidra-mcp/BakeEffector offset=8572 width=4 size=8560
 structure-access,00465150,004656c0 /ghidra-mcp/BakeEffector offset=8576 width=4 size=8560
 structure-access,00474dbc,00474dd3 /WinDef.h/HINSTANCE__ offset=60 width=4 size=4
-undefined-global,01e022e4,g_bShowTerrainSeams
-undefined-global,01e02724,g_bRunVolumeLighting
-undefined-global,01fb2d20,g_bUseVolumeLighting
-undefined-global,037a8bac,g_bNoStitching
-undefined-global,037a8bb0,g_bNoFilter
-undefined-global,037a8bb4,g_bNoBackfaceCulling
-undefined-global,037a8bb8,g_bAccurateFilter
-undefined-global,037a8bbc,g_bTraceLight
-undefined-global,037a8bc0,g_nRadiosityBounces
-undefined-global,037a8c1c,g_nSlvLightingBytes
-undefined-global,037a8c20,g_nSlvGridPoints
-undefined-global,037a8c24,g_nSlvLightStyles
-undefined-global,048a8c28,g_nSlvIndexes
-undefined-global,048a8c2c,g_nSlvVisibilityBytes
-undefined-global,04a28c34,g_nSlvLightStyleDataBytes
-undefined-global,04b68c44,g_nSlvLeafBrushes
-undefined-global,08dabc4c,g_nSlvFogs
-undefined-global,0922d450,g_nSlvVertexes
-undefined-global,0922d458,g_nSlvBrushes
-undefined-global,0a82d460,g_nSlvTexInfos
-undefined-global,0b07b468,g_nSlvPlanes
-undefined-global,0b07b46c,g_nSlvLeafFaces
 undefined-return,00401000,undefined AllocateMapBrush()
 undefined-return,00401110,undefined CopyMapBrush()
 undefined-return,004011c0,undefined AllocateProcTreeNode()
@@ -891,6 +809,7 @@ undefined-return,0043c9a0,undefined MergeVisPortals()
 undefined-return,0043cd40,undefined ParseVisibilityOptions()
 undefined-return,0043cf30,undefined CompileVisibility()
 undefined-return,0043ddf0,undefined BuildPatchLightingFacets()
+undefined-return,0043e070,undefined ProcTree_FacetHelper()
 undefined-return,0043e390,undefined ComputeLightGridBounds()
 undefined-return,0043f690,undefined SampleVertexLighting()
 undefined-return,0043fb10,undefined TraceSurfaceLightmap()
@@ -931,6 +850,7 @@ undefined-return,00447980,undefined ProcTree_GeomHelperB()
 undefined-return,004479a0,undefined ProcTree_GeomHelperC()
 undefined-return,004479c0,undefined ProcTree_GeomHelperD()
 undefined-return,00447a20,undefined ProcTree_FreeBranchMesh()
+undefined-return,00447b00,undefined ProcTree_NoopCallback()
 undefined-return,00447b20,undefined ProcTree_AppendMeshArrayA()
 undefined-return,00447b80,undefined ProcTree_AppendMeshArrayB()
 undefined-return,00447be0,undefined ProcTree_AppendMeshArrayC()
@@ -946,8 +866,16 @@ undefined-return,00448f30,undefined ProcTree_SampleBranchNoise()
 undefined-return,00448fc0,undefined ProcTree_PerlinNoise()
 undefined-return,0044d040,undefined ParseTreeClientEffect()
 undefined-return,0044d590,undefined ParseClientEffect()
+undefined-return,0044def0,undefined Sma_ParseBoneFlag()
+undefined-return,004503c0,undefined SmdModel_InitDefaults()
+undefined-return,00450400,undefined SmdModel_Delete()
+undefined-return,00450420,undefined SmdModel_Destroy()
 undefined-return,004504c0,undefined mfLoad()
+undefined-return,00450c10,undefined LoadSmdModelForMap()
 undefined-return,00450ec0,undefined AddWorldModels()
+undefined-return,00451790,undefined Sma_ParseEffectorFlag()
+undefined-return,00451870,undefined Sma_FindBoneIndexByName()
+undefined-return,004537a0,undefined Sma_LoadModelAnimation()
 undefined-return,00454e20,undefined Sma_TransformMeshVertices()
 undefined-return,00455340,undefined Sma_NormalizeNormal()
 undefined-return,004553a0,undefined Sma_UpdateAnimation()
@@ -1032,6 +960,7 @@ undefined-return,004681c0,undefined UpdateConsoleBspStats()
 undefined-return,00468b90,undefined OpenCompilerIniFile()
 undefined-return,00469640,undefined ResolveCompilerDirectories()
 undefined-return,00469d10,undefined LoadBinaryFileForMd3()
+undefined-return,00469e00,undefined ReadFileBuffer_Helper()
 undefined-return,00469fd0,undefined AbortCompilerFormatted()
 undefined-return,0046af90,undefined VL_ClipLightVolumeHelper()
 undefined-return,0046b200,undefined VL_ClipLightVolumeSubA()
