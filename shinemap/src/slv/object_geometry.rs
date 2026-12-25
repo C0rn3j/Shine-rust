@@ -189,9 +189,9 @@ pub(super) fn check(
             // Omitted fields may come from STX or SES. The archive also
             // lacks the -fulldetail setting used during compilation.
             if faces.iter().all(|f| f.overrides.is_some())
-                && ![false, true]
-                    .iter()
-                    .any(|&full| crate::bsp::brush_contents(faces, full) == contents)
+                && ![false, true].iter().any(|&full| {
+                    crate::bsp::brush_contents(faces, full, format == Format::V51) == contents
+                })
             {
                 return Err(format!(
                     "model *{id}, brush {number}: contents changed; rebuild geometry"

@@ -328,7 +328,10 @@ impl Draw {
             }
             let index = (draw.surfaces.len() / 136) as i32;
             let before = references;
-            world.visit_open(side, &visible.points, |id, _| {
+            // 0042acd0 / 0042c310 rebuild the winding from the snapped,
+            // T-junction-repaired vertices before assigning leaf references.
+            let winding: Vec<_> = points.iter().map(|v| v.position).collect();
+            world.visit_winding(Some(side.plane_index), winding, |id, _| {
                 references += 1;
                 if references > 128000 {
                     return Err("too many leaf face references".into());
@@ -336,7 +339,7 @@ impl Draw {
                 draw.links[id].push(index);
                 Ok(())
             })?;
-            if references == before {
+            if references == before && !options.legacy_bugs {
                 continue;
             }
             let fog_grid = if visible.fog >= 0 {

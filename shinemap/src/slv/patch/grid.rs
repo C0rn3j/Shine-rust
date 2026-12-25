@@ -26,37 +26,54 @@ fn squared_distance(a: Point, b: Point) -> f64 {
 
 // 00428ef0 splits a span in every row when any row exceeds the length
 // or curvature threshold. Retry the left half before advancing.
-fn subdivide(rows: &mut [Vec<Point>]) {
+// 004319c0 uses the first occurrence of each control ordinal for atlas UVs.
+pub(crate) fn subdivide(
+    rows: &mut [Vec<Point>],
+    uv: &mut [Vec<Point>],
+    limit: f64,
+    cap: usize,
+    repeat_first: bool,
+) -> Vec<usize> {
+    let mut ids: Vec<_> = (0..rows[0].len()).collect();
     let mut i = 1;
-    while i + 1 < rows[0].len() && rows[0].len() + 2 <= 64 {
-        if rows.iter().any(|row| {
-            let (a, b, c) = (row[i - 1], row[i], row[i + 1]);
-            squared_distance(a, b) > 32. * 32.
-                || squared_distance(b, c) > 32. * 32.
-                || squared_distance(b, split(a, b, c)[1]) > 8. * 8.
-        }) {
-            for row in rows.iter_mut() {
-                let points = split(row[i - 1], row[i], row[i + 1]);
+    while i + 1 < rows[0].len() && rows[0].len() + 2 <= cap {
+        if repeat_first
+            || rows.iter().any(|row| {
+                let (a, b, c) = (row[i - 1], row[i], row[i + 1]);
+                squared_distance(a, b) > limit * limit
+                    || squared_distance(b, c) > limit * limit
+                    || squared_distance(b, split(a, b, c)[1]) > 8. * 8.
+            })
+        {
+            let (left, center) = (ids[i - 1], ids[i]);
+            ids.splice(i..=i, [left, center, center]);
+            for row in rows.iter_mut().chain(uv.iter_mut()) {
+                // 00428e30 stores both half-edges before the center.
+                let left = stored(midpoint(row[i - 1], row[i]));
+                let right = stored(midpoint(row[i], row[i + 1]));
+                let points = [left, stored(midpoint(left, right)), right];
                 row.splice(i..=i, points);
             }
         } else {
             i += 2;
         }
     }
+    ids
 }
 
-pub(crate) fn samples(patch: &Patch<'_>) -> impl Iterator<Item = Point> + use<> {
+pub(super) fn columns(patch: &Patch<'_>, extended: bool, legacy: bool) -> Vec<Vec<Point>> {
     let mut rows: Vec<Vec<_>> = patch
         .points
         .chunks_exact(patch.width)
         .map(|r| r.iter().map(position).collect())
         .collect();
-    subdivide(&mut rows);
+    let cap = if extended { 128 } else { 64 };
+    subdivide(&mut rows, &mut [], 32., cap, false);
     let mut cols: Vec<Vec<_>> = (0..rows[0].len())
         .map(|x| rows.iter().map(|r| r[x]).collect())
         .collect();
-    subdivide(&mut cols);
-    cols.into_iter().flatten()
+    subdivide(&mut cols, &mut [], 32., cap, extended && legacy);
+    cols
 }
 
 // 00428710 / 00428250. Smooth odd controls vertically then horizontally,

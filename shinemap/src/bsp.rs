@@ -250,10 +250,10 @@ fn split_brush(
 // ParseBrushSides applies defaults before ResolveBrushContentsFromSides
 // compares sides. Missing material definitions currently start with zero flags.
 pub(crate) fn contents(faces: &[Face<'_>]) -> i32 {
-    brush_contents(faces, false)
+    brush_contents(faces, false, false)
 }
 
-pub(crate) fn brush_contents(faces: &[Face<'_>], full_detail: bool) -> i32 {
+pub(crate) fn brush_contents(faces: &[Face<'_>], full_detail: bool, v51: bool) -> i32 {
     if faces
         .first()
         .and_then(|f| f.overrides)
@@ -265,7 +265,7 @@ pub(crate) fn brush_contents(faces: &[Face<'_>], full_detail: bool) -> i32 {
     let mut translucent = false;
     for face in faces {
         let [mut value, flags, _] = face.overrides.unwrap_or_default();
-        if flags & 0x10 != 0 || value & 0x30000 != 0 {
+        if !v51 && (flags & 0x10 != 0 || value & 0x30000 != 0) {
             value |= 0x0800_0000;
         }
         // 0042f9b0 clears detail before applying fog and resolving Trans.
@@ -284,7 +284,20 @@ pub(crate) fn brush_contents(faces: &[Face<'_>], full_detail: bool) -> i32 {
         }
     }
     let mut value = first.unwrap_or_default();
-    if translucent {
+    if v51 {
+        // 00430580: surface Trans makes the brush detail without
+        // replacing solid with window. Structural overrides detail,
+        // and clip forces it back on after that conflict is resolved.
+        if translucent || value & 0x1000_0000 != 0 {
+            value |= 0x0800_0000;
+        }
+        if value & 0x800 != 0 {
+            value &= !0x0800_0000;
+        }
+        if value & 0x30000 != 0 {
+            value |= 0x0800_0000;
+        }
+    } else if translucent {
         value |= 0x1800_0000;
         if value & 1 != 0 {
             value = (value & !1) | 2;
@@ -301,13 +314,14 @@ pub(crate) fn detail(contents: i32) -> bool {
 
 impl World {
     pub fn build(source: &[Vec<Face<'_>>]) -> Result<Self, String> {
-        Self::build_with_planes(source, PlaneTable::default(), false, vec![])
+        Self::build_with_planes(source, PlaneTable::default(), false, false, vec![])
     }
 
     fn build_with_planes(
         source: &[Vec<Face<'_>>],
         planes: PlaneTable,
         full_detail: bool,
+        v51: bool,
         prebuilt: Vec<Brush>,
     ) -> Result<Self, String> {
         let mut world = Self {
@@ -328,7 +342,7 @@ impl World {
                     .map_err(|e| format!("brush {number}: {e}"))?,
             });
             let brush = &world.brushes[number];
-            let contents = brush_contents(input, full_detail);
+            let contents = brush_contents(input, full_detail, v51);
             world.contents.push(contents);
             if contents & 0x01000000 != 0 {
                 return Err(format!("brush {number}: origin brush in worldspawn"));

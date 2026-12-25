@@ -295,7 +295,7 @@ impl Edges {
         // 0042d3d0 copies full corner records but leaves the lightmap
         // field untouched for inserted vertices. Reuse initialized slots
         // in pre-rotation order; only unlightmapped faces expose them.
-        if self.legacy_bugs && !self.rotate_after_split {
+        if self.legacy_bugs {
             if self.scratch_edges.len() < points.len() {
                 self.scratch_edges.resize(points.len(), 0.);
             }

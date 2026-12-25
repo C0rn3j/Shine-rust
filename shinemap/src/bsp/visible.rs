@@ -78,9 +78,18 @@ impl World {
         &self,
         side: &Side,
         polygon: &[Point],
+        visit: impl FnMut(usize, Vec<Point>) -> Result<(), String>,
+    ) -> Result<(), String> {
+        self.visit_winding(Some(side.plane_index), polygon.to_vec(), visit)
+    }
+
+    pub(crate) fn visit_winding(
+        &self,
+        side: Option<u16>,
+        polygon: Vec<Point>,
         mut visit: impl FnMut(usize, Vec<Point>) -> Result<(), String>,
     ) -> Result<(), String> {
-        let mut pending = vec![(0, polygon.to_vec())];
+        let mut pending = vec![(0, polygon)];
         let mut scratch = Vec::new();
         while let Some((id, points)) = pending.pop() {
             match &self.nodes[id] {
@@ -89,10 +98,13 @@ impl World {
                         visit(id, points)?;
                     }
                 }
-                Node::Split { plane, children } if *plane == side.plane_index & !1 => {
-                    pending.push((children[side.plane_index as usize & 1], points));
-                }
                 Node::Split { plane, children } => {
+                    if let Some(side) = side
+                        && *plane == side & !1
+                    {
+                        pending.push((children[side as usize & 1], points));
+                        continue;
+                    }
                     // SplitWindingByPlane (004506e0) sends a winding with no
                     // front points to the back, including entirely on-plane cuts.
                     match classify(self.planes.planes()[*plane as usize], &points) {
@@ -343,6 +355,7 @@ impl RebuiltWorld {
             &entities.first().ok_or("missing worldspawn")?.brushes,
             planes,
             full_detail,
+            v51,
             prebuilt,
         )?;
         let initial = world.portals()?;

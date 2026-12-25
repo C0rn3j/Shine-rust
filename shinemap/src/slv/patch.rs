@@ -171,11 +171,33 @@ pub(super) fn emit(
     let first_index = (draw.indices.len() / 4) as i32;
     let texture = intern(draw, unique, patch)?;
     if let Some(level) = level {
+        let extended = draw.format == super::Format::V51;
+        let columns = grid::columns(patch, extended, draw.legacy_bugs);
+        if extended {
+            // 0042b2b0 clips both triangles of each grid cell, then
+            // checks every point. A leaf may intersect only the interior.
+            for pair in columns.windows(2) {
+                for (left, right) in pair[0].windows(2).zip(pair[1].windows(2)) {
+                    for tri in [[left[0], right[0], left[1]], [right[0], right[1], left[1]]] {
+                        level.world.visit_winding(None, tri.to_vec(), |id, _| {
+                            if draw.links[id].last() != Some(&(surfaces as i32)) {
+                                *total += 1;
+                                if *total > 128000 {
+                                    return Err("too many leaf face references".into());
+                                }
+                                draw.links[id].push(surfaces as i32);
+                            }
+                            Ok(())
+                        })?;
+                    }
+                }
+            }
+        }
         link(
             level,
             &mut draw.links,
             surfaces as i32,
-            grid::samples(patch),
+            columns.into_iter().flatten(),
             total,
         )?;
     }

@@ -303,7 +303,8 @@ pub struct BspOptions {
 
 impl BspOptions {
     pub(super) fn skips_brush(self, faces: &[crate::map::Face<'_>]) -> bool {
-        let mask = crate::bsp::brush_contents(faces, self.full_detail);
+        let mask =
+            crate::bsp::brush_contents(faces, self.full_detail, self.format == super::Format::V51);
         (self.no_water && mask & 0x38 != 0) || (self.no_detail && mask & 0x0800_0000 != 0)
     }
 }

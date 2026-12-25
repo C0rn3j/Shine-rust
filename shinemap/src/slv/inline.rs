@@ -308,7 +308,11 @@ pub(super) fn append(
             };
             bounds.include(mins);
             bounds.include(maxs);
-            let mask = crate::bsp::brush_contents(faces, options.full_detail);
+            let mask = crate::bsp::brush_contents(
+                faces,
+                options.full_detail,
+                options.format == super::Format::V51,
+            );
             flags |= mask;
             let base = lump(entries, "SBrushSides").len() / 8;
             if base + brush.sides.len() > 65536 || brush.sides.len() > 255 {

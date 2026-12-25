@@ -233,19 +233,26 @@ Five accompanying archives are v50; `ht_dm2` is a reconstruction.
 | ht_dm2 | 1136 | 21 | 4227 legacy surfaces vs 4213 archived; matches the fresh v50 run below |
 | customs | 1228 | 0 | 5071 surfaces in both |
 | ruscus58 | 368 | 0 | 2373 surfaces in both; all 3864 plane records match |
-| terzon01 | 465 | 0 | 2443 surfaces vs 2457 archived; 1665 clusters in both |
+| terzon01 | 465 | 0 | 2457 legacy surfaces and 1665 clusters in both |
 | ht_dm1 | 1335 | 207 | Built without `--textures`; missing `fenix.stx` and no matching SLV |
 
 All five builds with references matched decoded `SObjects` and `SBrushes`.
 All except `ht_dm2` matched `SLeafBrushes`. Keep these comparisons separate from exact compiler
 fixtures: the original build settings and asset revisions are uncertain.
 
-With the same overlay, a fresh Wine v50 `+bsp -threads 1` run on
-MaxRoom matched every decoded legacy BSP entry. Set `SHINEMAP_MAXROOM`
+With the same overlay, fresh Wine `+bsp -threads 1` runs matched every
+decoded legacy BSP entry on MaxRoom and `ht_dm2` in both formats and
+on `terzon01` in v50. Set `SHINEMAP_MAXROOM`
 to a directory with `Data/Maps/maxroom.map`, `Data/Textures` and
-`Data/Effectors` to run `v50_maxroom_bsp`. This includes the edge IDs
+`Data/Effectors` to run `community_maxroom_bsp`. Use the same layout
+with `SHINEMAP_TERZON01` and `terzon01.map` for `v50_terzon01_bsp`.
+These comparisons include the edge IDs
 left in reused T-junction scratch slots on unlightmapped split faces.
-Legacy mode initializes those slots to zero per model.
+Legacy mode initializes those slots to zero per model. The original
+v50 `terzon01` also emits 13 faces without leaf references. Corrected
+mode skips these faces. v51 `terzon01` and `ruscus58` still differ in
+tree topology. `customs` v50 matches all vertex and leaf-face records
+but differs in planes, brush sides, surfaces, nodes and leaves.
 
 ShineNative loaded all twelve legacy `+bsp +vis -fast +light -threads 4`
 outputs (six sources, both formats). Full-source `-onlyobjs` updates
@@ -281,8 +288,9 @@ v50 and 4,219 v51). Both index tables match byte-for-byte, as do
 all vertex positions and normals. In v50 all 19,994 vertex records and
 4,227 surface records match, including the animated Tablo materials and
 patch lightmap rectangles. All decoded entries match fresh v50 BSP.
-v50 matches all 7,019 leaf-face references; v51 writes
-7,006 vs 6,999. Set `SHINEMAP_HT_DM2`
+v50 matches all 7,019 leaf-face references; v51 matches all 6,999
+after clipping patch triangles and testing subdivided grid points.
+Set `SHINEMAP_HT_DM2`
 to the directory containing `source.map` and `Data/Textures` for
 `community_group_and_pivot_order`.
 ShineNative loaded the traced v50 rebuild, and a full-source `-onlyobjs`
@@ -293,7 +301,12 @@ before and after parallelizing exact flow (release build, four workers):
 then 16.5 seconds. Both complete archives matched their earlier Rust
 builds. These are individual runs on a shared machine; the v50 inputs
 predate the latest BSP rounding changes. `customs` exceeded a 250-second
-exact VIS test budget with serial flow.
+exact VIS test budget with both serial and eight-worker v50 flow.
+An eight-worker run with a longer limit completed in 859.1 seconds
+while other tests ran. Its 1,329,779 decoded visibility bytes have
+FNV-1a `754a06182cd33049`. ShineNative loaded the fallback-texture
+build after `+light -notrace`. This is a Rust performance reference;
+original exact visibility on this input remains unverified.
 
 On `customs`, standalone v51 exact VIS with eight workers completed in
 202.8 seconds using sparse passage masks. The 2,620-cluster graph would

@@ -1,6 +1,9 @@
 //! Quadratic patches use separate meshes for lightmap samples and shadow facets.
 use super::*;
-use crate::{map::Patch, slv::patch::grid::normals};
+use crate::{
+    map::Patch,
+    slv::patch::grid::{normals, subdivide},
+};
 mod v51;
 
 pub(super) struct Mesh {
@@ -17,45 +20,6 @@ fn midpoint(a: Point, b: Point) -> Point {
 
 fn curve(a: Point, b: Point, c: Point) -> Point {
     midpoint(midpoint(a, b), midpoint(b, c))
-}
-
-// 00428ef0: retain the original control ordinal at each sample. 004319c0
-// finds its first occurrence to assign each original vertex's atlas UV.
-fn subdivide(
-    lines: &mut [Vec<Point>],
-    uv: &mut [Vec<Point>],
-    limit: f64,
-    cap: usize,
-    repeat_first: bool,
-) -> Vec<usize> {
-    let mut ids: Vec<_> = (0..lines[0].len()).collect();
-    let mut i = 1;
-    while i + 1 < ids.len() && ids.len() + 2 <= cap {
-        let split = repeat_first
-            || lines.iter().any(|line| {
-                let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
-                length(sub(a, b)) > limit
-                    || length(sub(b, c)) > limit
-                    || length(sub(b, curve(a, b, c))) > 8.
-            });
-        if !split {
-            i += 2;
-            continue;
-        }
-        let (left, center) = (ids[i - 1], ids[i]);
-        ids.splice(i..=i, [left, center, center]);
-        for line in lines.iter_mut().chain(uv.iter_mut()) {
-            let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
-            // 00428e30 writes both half-edges to float vertices before
-            // 00428ef0 interpolates the center and tests the next span.
-            let half = |a, b| midpoint(a, b).map(|v| f64::from(v as f32));
-            let left = half(a, b);
-            let right = half(b, c);
-            let inserted = [left, half(left, right), right];
-            line.splice(i..=i, inserted);
-        }
-    }
-    ids
 }
 
 impl Mesh {

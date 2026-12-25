@@ -124,22 +124,44 @@ fn decoded_hash(lumps: BTreeMap<Vec<u8>, Vec<u8>>) -> u64 {
 
 #[test]
 #[ignore = "requires SHINEMAP_MAXROOM containing Data/Maps/maxroom.map and overlaid assets"]
-fn v50_maxroom_bsp() {
-    let root = PathBuf::from(env::var_os("SHINEMAP_MAXROOM").unwrap());
-    let src = fs::read(root.join("Data/Maps/maxroom.map")).unwrap();
+fn community_maxroom_bsp() {
+    use shinemap::slv::Format;
+    for (format, expected) in [
+        (Format::V50, 0x4c9b55d822869ab9),
+        (Format::V51, 0x886964064076e4cd),
+    ] {
+        check_community_bsp("SHINEMAP_MAXROOM", "maxroom", format, expected);
+    }
+}
+
+#[test]
+#[ignore = "requires SHINEMAP_TERZON01 containing Data/Maps/terzon01.map and overlaid assets"]
+fn v50_terzon01_bsp() {
+    check_community_bsp(
+        "SHINEMAP_TERZON01",
+        "terzon01",
+        shinemap::slv::Format::V50,
+        0xe0db500b75484242,
+    );
+}
+
+fn check_community_bsp(variable: &str, name: &str, format: shinemap::slv::Format, expected: u64) {
+    let root = PathBuf::from(env::var_os(variable).unwrap());
+    let src = fs::read(root.join(format!("Data/Maps/{name}.map"))).unwrap();
     let output = compile_with_options(
         &parse_map(&src).unwrap(),
         Some(&root.join("Data/Textures")),
         Stages::default(),
         BspOptions {
+            format,
             legacy_bugs: true,
             ..Default::default()
         },
     )
     .unwrap();
-    // Independent v50 +bsp -threads 1, including fan centers and the
+    // Independent +bsp -threads 1, including fan centers and the
     // scratch edge indices left on unlightmapped split faces.
-    assert_eq!(decoded_hash(decoded(&output)), 0x4c9b55d822869ab9);
+    assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
 }
 
 #[test]
@@ -181,7 +203,7 @@ fn community_group_and_pivot_order() {
         .unwrap();
         let standalone = shinemap::slv::update_visibility(&output, &portals, true, false).unwrap();
         assert!(standalone == output, "{format:?} standalone VIS diverged");
-        let records = decoded(&output);
+        let mut records = decoded(&output);
         let hash = |name: &str| {
             records[name.as_bytes()]
                 .iter()
@@ -210,6 +232,13 @@ fn community_group_and_pivot_order() {
             assert_eq!(hash("SPlanes"), 0x01cfd7274e7b3b9e);
             assert_eq!(hash("SBrushes"), 0x81da8891bcc8d5d9);
         }
+        // The fresh Wine references were compiled with +bsp alone.
+        records.remove(b"SVisibility".as_slice()).unwrap();
+        let expected_bsp = match format {
+            Format::V50 => 0x96b00114d1db4d76,
+            Format::V51 => 0x970eada8c6676dda,
+        };
+        assert_eq!(decoded_hash(records), expected_bsp, "{format:?}");
         let update = shinemap::slv::update_objects_with_options(
             &output,
             &entities,
