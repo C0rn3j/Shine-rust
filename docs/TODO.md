@@ -9,6 +9,9 @@
 
 # ShineNative
 ## Bugs/Implementation
+- [ ] Investigate and implement `savegame` / `loadgame` in ShineNative. The original `save` / `load` commands are no-ops.
+  - [ ] Test a save/load round trip in a staged copy of the original game. Verify which modes support it, what state survives and whether the menus expose it.
+  - [ ] Document the slot format and version checks. Static leads in `ShineEng.dll`: `ServerWriteSaveGameFiles` (`0x10058410`), `ServerLoadSaveGameFiles` (`0x10058730`), `slot%i`, `CServer.sve` and `CSObjects.map`.
 - [ ] Multiplayer
   - [ ] Dedicated headless server mode
 - [ ] Detect OS resolution instead of defaulting to 640x480 via Shine.ini
