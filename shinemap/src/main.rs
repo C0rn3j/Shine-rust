@@ -85,13 +85,32 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+fn build_input<'a>(
+    path: &Path,
+    source: &'a [u8],
+    only_objects: bool,
+) -> Result<Vec<shinemap::map::Entity<'a>>, String> {
+    let mut entities =
+        shinemap::map::parse_map(source).map_err(|e| format!("{}: {e}", path.display()))?;
+    let has_geometry = |items: &[shinemap::map::Entity<'_>]| {
+        items
+            .iter()
+            .any(|e| !e.brushes.is_empty() || !e.patches.is_empty())
+    };
+    let check_geometry = only_objects && has_geometry(&entities);
+    shinemap::map::prepare_build(&mut entities).map_err(|e| format!("{}: {e}", path.display()))?;
+    if check_geometry && !has_geometry(&entities) {
+        return Err("all geometry excluded by TrenchBroom layers; cannot verify -onlyobjs".into());
+    }
+    Ok(entities)
+}
+
 fn diagnostic_map<'a>(
     path: &Path,
     source: &'a [u8],
     textures: Option<&Path>,
 ) -> Result<Vec<shinemap::map::Entity<'a>>, String> {
-    let mut entities =
-        shinemap::map::parse_map(source).map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut entities = build_input(path, source, false)?;
     if let Some(dir) = textures {
         slv::resolve_materials(dir, &mut entities)?;
     }
@@ -186,8 +205,7 @@ fn build_bsp(
     padding: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
-    let entities =
-        shinemap::map::parse_map(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    let entities = build_input(path, &bytes, false)?;
     let mut result = slv::compile_with_options(&entities, textures, stages, options)?;
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
@@ -315,8 +333,7 @@ fn update_objects(
     lighting: Option<shinemap::light::LightOptions>,
 ) -> Result<(), String> {
     let source = read_source(path)?;
-    let entities =
-        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+    let entities = build_input(path, &source, true)?;
     let bytes = read_file(base, slv::FILE_LIMIT)?;
     let result = slv::update_objects_with_options(&bytes, &entities, textures, options)?;
     write_update(output, &result.bytes, lighting, textures)?;

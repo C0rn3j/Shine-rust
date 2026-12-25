@@ -208,7 +208,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   [`--restore-patch-headers`](../shinemap/trenchbroom/README.md#recover-patch-parameters-after-saving).
   Check the [#5673](https://github.com/TrenchBroom/TrenchBroom/issues/5673)
   reproduction and simulated resets of 2,222 decompiled patches.
-- [ ] Check groups, modified patch grids and legacy text after saving.
+- [x] Apply TrenchBroom layer exclusions to direct builds and diagnostics.
+  Compare grouped and default-layer exclusion cases with Linux editor
+  exports for both formats. Check a Save As with legacy text bytes.
+- [ ] Check edited legacy text, linked group transformations and modified
+  patch grids after saving.
   Add effector and model previews, launch profiles and Windows/macOS tests.
 
 ## 7. Differential tests and regression maps

@@ -2,10 +2,12 @@
 mod lexer;
 mod restore;
 mod source;
+mod trenchbroom;
 mod writer;
 use lexer::Lexer;
 pub use restore::restore_patch_headers;
 pub use source::read_source;
+pub use trenchbroom::prepare_build;
 pub use writer::write_map;
 
 #[derive(Clone, Debug, Default)]

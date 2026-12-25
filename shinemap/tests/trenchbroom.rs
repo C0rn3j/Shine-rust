@@ -1,8 +1,158 @@
 use shinemap::{
-    map::{parse_map, restore_patch_headers, write_map},
+    map::{parse_map, prepare_build, restore_patch_headers, write_map},
     slv::{BspOptions, Format, Stages, compile_with_options, decompile_map, update_objects},
     vis::VisOptions,
 };
+
+#[test]
+fn omitted_default_layer_keeps_world_settings_and_custom_layers() {
+    let mut entities = parse_map(include_bytes!("../trenchbroom/room.map")).unwrap();
+    entities[0].properties.extend([
+        (b"_tb_layer_omit_from_export".as_slice(), b"1".as_slice()),
+        (b"message", b"Keep world settings"),
+    ]);
+    entities.extend(
+        parse_map(
+            br#"
+        { classname func_group _tb_type _tb_layer _tb_id 1 _tb_layer_hidden 1 }
+        { classname func_group _tb_type _tb_group _tb_id 1 _tb_layer 1 }
+        { classname info_player_start _tb_group 1 origin "80 80 80" }
+    "#,
+        )
+        .unwrap(),
+    );
+    prepare_build(&mut entities).unwrap();
+    assert_eq!(entities.len(), 4);
+    assert!(entities[0].brushes.is_empty());
+    assert!(entities[0].patches.is_empty());
+    assert!(entities[0].patch_brush_counts.is_empty());
+    assert_eq!(entities[0].properties[1].1, b"Keep world settings");
+    assert_eq!(entities[3].properties[0].1, b"info_player_start");
+    assert!(
+        entities
+            .iter()
+            .flat_map(|e| &e.properties)
+            .all(|p| !p.0.starts_with(b"_tb_"))
+    );
+}
+
+#[test]
+fn malformed_layer_graphs_fail_before_filtering() {
+    for (extra, reason) in [
+        ("{ classname light _tb_layer 9 }", "missing _tb_layer"),
+        (
+            "{ classname func_group _tb_type _tb_group _tb_id 1 _tb_group 2 }
+          { classname func_group _tb_type _tb_group _tb_id 2 _tb_group 1 }",
+            "cyclic",
+        ),
+        (
+            "{ classname func_group _tb_type _tb_layer _tb_id 1 }
+          { classname func_group _tb_type _tb_layer _tb_id 1 }",
+            "duplicate",
+        ),
+        ("{ classname light _tb_layer 2 _tb_group 1 }", "multiple"),
+        (
+            "{ classname func_group _tb_type _tb_group _tb_id 0 }",
+            "invalid",
+        ),
+    ] {
+        let text = format!("{{ classname worldspawn }}{extra}");
+        let mut entities = parse_map(text.as_bytes()).unwrap();
+        let before = write_map(&entities).unwrap();
+        assert!(prepare_build(&mut entities).unwrap_err().contains(reason));
+        assert_eq!(write_map(&entities).unwrap(), before);
+    }
+}
+
+#[test]
+fn saved_map_and_editor_export_build_identically() {
+    use std::{fs, process::Command};
+    let dir = std::env::temp_dir().join(format!("shine-layers-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let room = include_str!("../trenchbroom/room.map");
+    let export = room
+        .replace("// brush 5", "}\n{\nclassname func_group\n// brush 5")
+        .replace("// brush 6", "}\n{\nclassname func_group\n// brush 6");
+    let mut saved = export
+        .replace(
+            "// brush 5",
+            "_tb_type _tb_layer\n_tb_id 1\n_tb_layer_hidden 1\n// brush 5",
+        )
+        .replace(
+            "// brush 6",
+            "_tb_type _tb_group\n_tb_id 2\n_tb_layer 1\n// brush 6",
+        )
+        .replace("\"light\" \"300\"", "_tb_group 2\n\"light\" \"300\"");
+    saved.push_str(
+        r#"
+        { classname light origin "999 999 999" _tb_group 5 }
+        { classname map_model model missing.smd _tb_layer 3 }
+        { classname func_group _tb_type _tb_group _tb_id 5 _tb_group 4 }
+        { classname func_group _tb_type _tb_group _tb_id 4 _tb_layer 3 }
+        { classname func_group _tb_type _tb_layer _tb_id 3 _tb_layer_omit_from_export 1 }
+    "#,
+    );
+    fs::write(dir.join("saved.map"), saved).unwrap();
+    fs::write(dir.join("export.map"), export).unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let check = run(&["--check-leaks", "saved.map"]);
+    assert!(check.status.success(), "{check:?}");
+    for version in ["50", "51"] {
+        for input in ["saved", "export"] {
+            let result = run(&[
+                "--format",
+                version,
+                "--output",
+                &format!("{input}{version}.slv"),
+                "+bsp",
+                "+vis",
+                "-fast",
+                "+light",
+                &format!("{input}.map"),
+            ]);
+            assert!(result.status.success(), "{result:?}");
+        }
+        let base = format!("export{version}.slv");
+        let edit = format!("edit{version}.slv");
+        let result = run(&[
+            "--from",
+            &base,
+            "--output",
+            &edit,
+            "+bsp",
+            "-onlyobjs",
+            "saved.map",
+        ]);
+        assert!(result.status.success(), "{result:?}");
+        let reference = fs::read(dir.join(base)).unwrap();
+        assert!(fs::read(dir.join(format!("saved{version}.slv"))).unwrap() == reference);
+        assert!(fs::read(dir.join(edit)).unwrap() == reference);
+    }
+    fs::write(
+        dir.join("excluded.map"),
+        room.replace("// brush 0", "_tb_layer_omit_from_export 1\n// brush 0"),
+    )
+    .unwrap();
+    let rejected = run(&[
+        "--from",
+        "export50.slv",
+        "--output",
+        "bad.slv",
+        "+bsp",
+        "-onlyobjs",
+        "excluded.map",
+    ]);
+    assert!(!rejected.status.success());
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("all geometry excluded"));
+    assert!(!dir.join("bad.slv").exists());
+    fs::remove_dir_all(dir).unwrap();
+}
 
 #[test]
 fn editor_room_retains_projection_flags_and_patch_in_both_formats() {

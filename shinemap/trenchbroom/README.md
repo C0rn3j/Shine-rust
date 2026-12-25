@@ -50,6 +50,25 @@ ShineMap creates `<name>-v50.slv` or `<name>-v51.slv`. Move the previous
 output before compiling the same version again. An existing output raises
 `File exists` in the compile window and remains intact.
 
+### Compiling a saved map directly
+
+You can also pass a saved map directly to ShineMap. From the project
+directory, for example:
+
+```sh
+ShineMap --textures Data/Textures --output room-v50.slv +bsp +vis -fast +light room.map
+```
+
+ShineMap follows the supplied profiles' layer rules. **Hidden and locked
+layers still compile.** Set **Omit from export** to exclude a layer and
+its nested groups, geometry, lights and other entities. Omitting the
+default layer keeps the world settings. The compiler strips `_tb_`
+properties before looking up materials and assigning model numbers.
+Keep the saved MAP for future editing: an SLV cannot restore the hierarchy.
+Duplicate IDs within a container type, missing parents and cycles stop
+the build. The same rules apply to diagnostics and `-onlyobjs`.
+Customized editor export tasks such as entity filters are separate.
+
 `ShineMap --decompile-map input.slv recovered.map` and `--rewrite-map`
 add the game and format comments automatically. Keep the original file:
 TrenchBroom can reorder faces, and saving can change compiler-specific
@@ -91,6 +110,13 @@ save after reopening matched the first byte for byte. Both profiles built
 ShineNative loaded both SLVs. Repeating v51 reported exit code 1 and
 preserved the existing SLV. Windows and macOS editor runs, automatic
 launch and original-game playtesting remain open.
+
+Direct builds matched both profiles byte-for-byte on two layer tests:
+a hidden ceiling with a grouped arch and a separate excluded light, and
+a room on a custom layer with the default layer excluded. All four
+`-onlyobjs` updates also matched. ShineNative loaded all eight outputs.
+A separate Save As preserved a `message` containing mixed legacy and
+UTF-8 bytes. That test left the property untouched in the editor.
 
 The #5673 reproduction recovered byte-for-byte, including both v50 and
 v51 builds before and after repair. Separately, simulating a reset of all
