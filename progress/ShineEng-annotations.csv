@@ -3029,49 +3029,6 @@ generic-parameter,10150bb0,param_4
 generic-parameter,10150c9b,param_1
 generic-parameter,10150c9b,param_2
 generic-parameter,10150c9b,param_3
-placeholder-field,/ghidra-mcp/CCObject+896:<unnamed>,"5 sites; examples [10008ddb, 10008dea, 10008df8, 10008e02, 1000de78]"
-placeholder-field,/ghidra-mcp/CClientGame+0:nField_0000,"5 sites; examples [1000ce6f, 1000e545, 1000e56f, 1000e59b, 1000e5a6]"
-placeholder-field,/ghidra-mcp/CClientGame+272868:<unnamed>,"9 sites; examples [1000bf00, 1000bf1b, 1000c105, 1000cab6, 1000cad8]"
-placeholder-field,/ghidra-mcp/CEntity+696:<unnamed>,"6 sites; examples [100a13ec, 100a3114, 100a377b, 100a3c95, 100a4495]"
-placeholder-field,/ghidra-mcp/CIdealObject+108:<unnamed>,"49 sites; examples [1007a291, 1007b9f5, 100807a0, 10081ed6, 1008c68f]"
-placeholder-field,/ghidra-mcp/CIdealObject+109:<unnamed>,"8 sites; examples [100a5990, 100b7930, 100b793a, 100b7941, 100b7948]"
-placeholder-field,/ghidra-mcp/CIdealObject+110:<unnamed>,"5 sites; examples [100d278b, 100d27ca, 100e7ea3, 100e7ea7, 100eb550]"
-placeholder-field,/ghidra-mcp/CIdealWorld+1400:<unnamed>,"5 sites; examples [100c9f4b, 100ca5d3, 100ca5ed, 100ca666, 100ca687]"
-placeholder-field,/ghidra-mcp/CIdealWorld+5372:<unnamed>,"11 sites; examples [100ca2cc, 100ce206, 100d9f52, 100e8145, 100e814d]"
-placeholder-field,/ghidra-mcp/CIdealWorld+6772:<unnamed>,"5 sites; examples [100ca034, 100ca51c, 100ca537, 100ca749, 100ca778]"
-placeholder-field,/ghidra-mcp/CIdealWorld+6804:<unnamed>,"11 sites; examples [100ca058, 100ca4c2, 100ca4dd, 100ca7df, 100ca807]"
-placeholder-field,/ghidra-mcp/CIdealWorld+6816:<unnamed>,"5 sites; examples [100ca06a, 100ca494, 100ca4b0, 100ca82b, 100ca858]"
-placeholder-field,/ghidra-mcp/CIdealXData_ASS_TeamInfo+4:<unnamed>,"6 sites; examples [100c65b0, 100c65be, 100c65cc, 100c65da, 100c65e8]"
-placeholder-field,/ghidra-mcp/CIdealXData_CTF_TeamInfo+4:<unnamed>,"6 sites; examples [100c7e60, 100c7e6e, 100c7e7c, 100c7e8a, 100c7e98]"
-placeholder-field,/ghidra-mcp/CNavPathState+32:<unnamed>,"13 sites; examples [100cbb25, 100cc2da, 100cc47d, 100cc5a8, 100cc6f8]"
-placeholder-field,/ghidra-mcp/CPlayerMoveLocals+60:nPad_3c,"9 sites; examples [1011fb56, 10120832, 10120d23, 10120e1a, 10120f66]"
-placeholder-field,/ghidra-mcp/CReferenceMap+28972:<unnamed>,"11 sites; examples [100fb513, 100fe1c6, 100fe1db, 100fe1e3, 100fe1f5]"
-placeholder-field,/ghidra-mcp/CSMovedObject+1224:dwField_4c8,"5 sites; examples [10067fb0, 10104c77, 10104c90, 10104f4d, 1010dae4]"
-placeholder-field,/ghidra-mcp/CServerRules+4:<unnamed>,"5 sites; examples [1004ea4f, 1004eb29, 1004ebeb, 1004eca6, 1004ef58]"
-placeholder-field,/ghidra-mcp/CUserCmd+13:bPadding_0d,"8 sites; examples [1001c366, 1001c753, 1004db08, 1004df57, 1004df5a]"
-placeholder-field,/ghidra-mcp/CWaypointCluster+0:<unnamed>,"5 sites; examples [100fb593, 10100453, 1010f8a8, 1010f940, 101104bd]"
-placeholder-field,/ghidra-mcp/CWaypointCluster+92:<unnamed>,"6 sites; examples [1010f8cd, 1010f946, 1010f951, 1010ff83, 1010ffa7]"
-placeholder-field,/ghidra-mcp/CWaypointNode+0:<unnamed>,"8 sites; examples [100fb566, 100ff621, 1010042d, 1010734f, 10107479]"
-placeholder-field,/ghidra-mcp/CWaypointNode+176:<unnamed>,"7 sites; examples [100fd4d4, 100fe787, 10107420, 10107620, 101076fa]"
-placeholder-field,/ghidra-mcp/CWaypointNode+180:<unnamed>,"13 sites; examples [100fd4a4, 100fd4d1, 100fd4d9, 100fe757, 100fe784]"
-placeholder-field,/ghidra-mcp/CWaypointNode+277:<unnamed>,"19 sites; examples [10078253, 1007e85f, 1008500c, 1008a712, 100901bc]"
-placeholder-field,/ghidra-mcp/CWaypointNode+284:<unnamed>,"11 sites; examples [100fd887, 100fd91b, 100fd92c, 1010749d, 10107691]"
-placeholder-field,/ghidra-mcp/CWaypointNode+48:<unnamed>,"7 sites; examples [100a2bfa, 100a2cac, 100bf435, 100c309a, 101073bf]"
-placeholder-field,/ghidra-mcp/CWaypointNode+8:<unnamed>,"6 sites; examples [100dad1a, 100dad26, 100dae44, 100db5d2, 100db61f]"
-placeholder-field,/ghidra-mcp/EngineSlvBspCollisionFields+0:<unnamed>,"7 sites; examples [1000c1df, 1004a35d, 10054773, 10054783, 10128283]"
-placeholder-field,/ghidra-mcp/EntityFieldDescriptor+4:field_offset,"18 sites; examples [100fa5d7, 100fa60e, 100fa61b, 100fa628, 100fa64e]"
-placeholder-field,/ghidra-mcp/IdealEventRecord+12:<unnamed>,"8 sites; examples [1005c234, 100a0d4e, 100a12fe, 100a1917, 100a3639]"
-placeholder-field,/ghidra-mcp/ShineNetworkSocket+56:unknown_0038,"7 sites; examples [10002912, 10002938, 1000293b, 1000293e, 10002941]"
-placeholder-field,/ghidra-mcp/ShineSystemVtable+0:unknown_slots,"16 sites; examples [1001b23f, 1002d487, 10047250, 100587c9, 1013bb11]"
-placeholder-field,/ghidra-mcp/UIDesktopWindow+1612:aPad_64c,"72 sites; examples [1003c25f, 1003c27b, 1003c281, 1003c287, 1003c28d]"
-placeholder-field,/ghidra-mcp/UIFrameWindow+1612:aPad_64c,"54 sites; examples [10026ba8, 10027201, 100272a6, 10027d60, 10027d76]"
-placeholder-field,/ghidra-mcp/UIKeyBindingControl+0:unknown_000,"61 sites; examples [10026737, 1002bf58, 1002c057, 1002c184, 1002c287]"
-placeholder-field,/ghidra-mcp/UITextEdit+0:<unnamed>,"9 sites; examples [10026647, 10027e16, 1002eeec, 1002ef3c, 1002f17e]"
-placeholder-field,/ghidra-mcp/UITextEdit+24:<unnamed>,"6 sites; examples [1003efa3, 1003f039, 1003f04e, 1003fed4, 1003fede]"
-placeholder-field,/ghidra-mcp/UITextEdit+312:<unnamed>,"15 sites; examples [1003ef26, 1003efa9, 1003efff, 1003f031, 1003f05f]"
-placeholder-field,/ghidra-mcp/UIWindow+324:<unnamed>,"12 sites; examples [10031d5b, 10031e80, 10034867, 1003488f, 100348ba]"
-placeholder-field,/ghidra-mcp/UIWindow+340:<unnamed>,"13 sites; examples [10027292, 1002805d, 1002a76d, 10030f63, 10037604]"
-placeholder-field,/ghidra-mcp/UIWrappedTextList+0:unknown_000,"33 sites; examples [10026a07, 10027db9, 10027e96, 10042b31, 10042e04]"
 register-or-stack,10001990,extraout_ST0
 register-or-stack,10001c7c,unaff_EBP
 register-or-stack,10001cc0,extraout_ST0
@@ -4241,7 +4198,7 @@ shared-stack-slot,1005a230,stack[0] local puVar8:/undefined4 *@1005a2e7; local u
 shared-stack-slot,1006e160,stack[0] local iVar16:/int@1006e183; local unaff_retaddr:/undefined1@1006e15f
 shared-stack-slot,1006e510,stack[0] local iVar16:/int@1006e533; local unaff_retaddr:/undefined1@1006e50f
 shared-stack-slot,100c7a90,stack[0] local this_00:/void *@100c7ab9; local unaff_retaddr:/undefined1@100c7a8f
-shared-stack-slot,100cded0,stack[-8] local iVar9:/int@100cdfe6; local in_stack_fffffff8:/undefined1@100cdecf
+shared-stack-slot,100cded0,stack[-8] local iVar10:/int@100cdfe6; local in_stack_fffffff8:/undefined1@100cdecf
 shared-stack-slot,101013e0,stack[-2980] local ppCVar15:/ghidra-mcp/CEntity * *@10101dc5; local ppCVar16:/ghidra-mcp/CEntity * *@10101eb6
 shared-stack-slot,101131e0,stack[0] local fVar17:/float@10113926; local pfVar16:/float *@10113535
 shared-stack-slot,10134490,stack[-224] local iVar14:/int@1013457c; local pcVar13:/char *@10134542

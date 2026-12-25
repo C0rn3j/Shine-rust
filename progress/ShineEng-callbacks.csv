@@ -6291,7 +6291,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015ba08,15ba08,aligned-word,,1015b9b8,80,1010f920,CWaypointCluster::DeletingDestructWaypointCluster,False
 1015ba0c,15ba0c,aligned-word,,1015b9b8,84,10110b10,GetWaypointClusterNode10348880,False
 1015ba10,15ba10,aligned-word,,1015b9b8,88,10110b20,PrintWaypointClusterHierarchyTree10110b20,False
-1015ba14,15ba14,aligned-word,g_apCSMovedGeomModelObjectVtable,1015ba14,0,10110b80,CSMovedGeomModelObject::DeletingDestructCSMovedGeomModelObject,False
+1015ba14,15ba14,aligned-word,g_sCWaypointClusterListVtable,1015ba14,0,10110b80,CSMovedGeomModelObject::DeletingDestructCSMovedGeomModelObject,False
 1015ba18,15ba18,aligned-word,g_sCSTorchObjectVtable,1015ba18,0,1005c750,ServerPrintObjectFieldDescriptors,False
 1015ba1c,15ba1c,aligned-word,,1015ba18,4,100f5580,GetIdealBucket4Capacity,False
 1015ba20,15ba20,aligned-word,,1015ba18,8,10150920,NoOpCallback_10150920,False
@@ -6371,7 +6371,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bb48,15bb48,aligned-word,,1015bab8,144,10067380,ReturnZeroEntitySlot10067380,False
 1015bb4c,15bb4c,aligned-word,,1015bab8,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 1015bb50,15bb50,aligned-word,,1015bab8,152,1005b170,CEntity::EntityLinkToWorld,False
-1015bb54,15bb54,aligned-word,g_apNamedCallbackNodeVtable,1015bb54,0,10112280,DeletingDestructNamedCallbackNode,False
+1015bb54,15bb54,aligned-word,g_sNamedCallbackNodeVtable,1015bb54,0,10112280,DeletingDestructNamedCallbackNode,False
 1015bb98,15bb98,aligned-word,g_apCSObjectParserVtable,1015bb98,0,1011e570,DeletingDestructCSObjectParser,False
 1015bc3c,15bc3c,aligned-word,g_sCShineObjectVtable,1015bc3c,0,1003c0c0,UIControlNoopWithArg,False
 1015bc40,15bc40,aligned-word,,1015bc3c,4,100f5580,GetIdealBucket4Capacity,False
@@ -6808,7 +6808,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015cce8,15cce8,aligned-word,,1015cc58,144,10067380,ReturnZeroEntitySlot10067380,False
 1015ccec,15ccec,aligned-word,,1015cc58,148,1005bde0,SpawnEntityDebrisOrProjectile,False
 1015ccf0,15ccf0,aligned-word,,1015cc58,152,1005b170,CEntity::EntityLinkToWorld,False
-1015cd00,15cd00,aligned-word,g_apShineClassHierarchyNodeVtable,1015cd00,0,1014c2a0,ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor,False
+1015cd00,15cd00,aligned-word,g_sShineClassHierarchyNodeVtable,1015cd00,0,1014c2a0,ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor,False
 1015cd18,15cd18,aligned-word,,,,1014c480,,
 1015cd30,15cd30,aligned-word,,,,1014c4f0,,
 1015cd34,15cd34,aligned-word,g_apConfigFileVtable,1015cd34,0,1014ddf0,ConfigFileDeletingDestructor,False

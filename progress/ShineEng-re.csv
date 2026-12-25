@@ -4066,7 +4066,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 100cd6b0,ResetIdealOperationPool,unclassified,False,unknown,review,untyped-this,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100cd710,UpdateIdealXDataEntries,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100cdc70,CountActiveIdealXDataByType,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-100cded0,RunIdealWorldSentences,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-8] local iVar9:/int@100cdfe6; local in_stack_fffffff8:/undefined1@100cdecf""]",{}
+100cded0,RunIdealWorldSentences,unclassified,False,candidate,review,decompiler-warning|register-or-stack|shared-stack-slot,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,"[""stack[-8] local iVar10:/int@100cdfe6; local in_stack_fffffff8:/undefined1@100cdecf""]",{}
 100ce200,CIdealWorld::InsertIdealObjectThinkNodeSorted,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ce240,RebuildIdealEventPriorityBuckets,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 100ce2c0,CIdealWorld::RunIdealObjectThinkBucket,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

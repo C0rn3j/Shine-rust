@@ -3146,7 +3146,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b9b8,g_sCReferenceMapPointClusterVtable,80,1015ba08,15ba08,1010f920,CWaypointCluster::DeletingDestructWaypointCluster,"CWaypointCluster * __thiscall DeletingDestructWaypointCluster(CWaypointCluster * this, uint flags)",False
 1015b9b8,g_sCReferenceMapPointClusterVtable,84,1015ba0c,15ba0c,10110b10,GetWaypointClusterNode10348880,ShineClassHierarchyNode * __cdecl GetWaypointClusterNode10348880(void),False
 1015b9b8,g_sCReferenceMapPointClusterVtable,88,1015ba10,15ba10,10110b20,PrintWaypointClusterHierarchyTree10110b20,void __stdcall PrintWaypointClusterHierarchyTree10110b20(_iobuf * file),False
-1015ba14,g_apCSMovedGeomModelObjectVtable,0,1015ba14,15ba14,10110b80,CSMovedGeomModelObject::DeletingDestructCSMovedGeomModelObject,"void * __thiscall DeletingDestructCSMovedGeomModelObject(CSMovedGeomModelObject * this, uint flags)",False
+1015ba14,g_sCWaypointClusterListVtable,0,1015ba14,15ba14,10110b80,CSMovedGeomModelObject::DeletingDestructCSMovedGeomModelObject,"void * __thiscall DeletingDestructCSMovedGeomModelObject(CSMovedGeomModelObject * this, uint flags)",False
 1015ba18,g_sCSTorchObjectVtable,0,1015ba18,15ba18,1005c750,ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)",False
 1015ba18,g_sCSTorchObjectVtable,4,1015ba1c,15ba1c,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015ba18,g_sCSTorchObjectVtable,8,1015ba20,15ba20,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -3226,7 +3226,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bab8,g_sCSWorldSpawnObjectVtable,144,1015bb48,15bb48,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
 1015bab8,g_sCSWorldSpawnObjectVtable,148,1015bb4c,15bb4c,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 1015bab8,g_sCSWorldSpawnObjectVtable,152,1015bb50,15bb50,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
-1015bb54,g_apNamedCallbackNodeVtable,0,1015bb54,15bb54,10112280,DeletingDestructNamedCallbackNode,"void * __thiscall DeletingDestructNamedCallbackNode(void * this, uint flags)",False
+1015bb54,g_sNamedCallbackNodeVtable,0,1015bb54,15bb54,10112280,DeletingDestructNamedCallbackNode,"void * __thiscall DeletingDestructNamedCallbackNode(void * this, uint flags)",False
 1015bb98,g_apCSObjectParserVtable,0,1015bb98,15bb98,1011e570,DeletingDestructCSObjectParser,"void * __thiscall DeletingDestructCSObjectParser(void * this, uint flags)",False
 1015bc3c,g_sCShineObjectVtable,0,1015bc3c,15bc3c,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015bc3c,g_sCShineObjectVtable,4,1015bc40,15bc40,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
@@ -3653,7 +3653,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cc58,g_sCSViewVoiceObjectVtable,144,1015cce8,15cce8,10067380,ReturnZeroEntitySlot10067380,int ReturnZeroEntitySlot10067380(void),False
 1015cc58,g_sCSViewVoiceObjectVtable,148,1015ccec,15ccec,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 1015cc58,g_sCSViewVoiceObjectVtable,152,1015ccf0,15ccf0,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
-1015cd00,g_apShineClassHierarchyNodeVtable,0,1015cd00,15cd00,1014c2a0,ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor,"ShineClassHierarchyNode * __thiscall HierarchyNodeScalarDeletingDestructor(ShineClassHierarchyNode * this, byte flags)",False
+1015cd00,g_sShineClassHierarchyNodeVtable,0,1015cd00,15cd00,1014c2a0,ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor,"ShineClassHierarchyNode * __thiscall HierarchyNodeScalarDeletingDestructor(ShineClassHierarchyNode * this, byte flags)",False
 1015cd34,g_apConfigFileVtable,0,1015cd34,15cd34,1014ddf0,ConfigFileDeletingDestructor,"void * __thiscall ConfigFileDeletingDestructor(void * this, byte param_1)",False
 1015cd34,g_apConfigFileVtable,4,1015cd38,15cd38,1014e9f0,LogIniParseErrorAndReturnZero,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)",False
 1015cd3c,g_apPointerArrayDerivedVtable,0,1015cd3c,15cd3c,1014de10,PointerArrayDerivedDeletingDestructor,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte param_1)",False

@@ -20,17 +20,17 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,845 | 1,834 |
-| Structs (`/ghidra-mcp/` vtable structs) | 317 (33) | 266 (16) |
+| Structs (`/ghidra-mcp/` vtable structs) | 324 (36) | 266 (16) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,471 | 668 |
+| RE priority `review` | 2,337 | 668 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
 | `structure-access` | 104 | 47 |
-| `placeholder-field` | 43 | **0** |
+| `placeholder-field` | **0** | **0** |
 | `pointer-stride` | **0** | **0** |
 | `untyped-this` | 731 | 68 |
 | `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
@@ -219,6 +219,17 @@ Do not spend turns trying to "fix" these:
   `OGLCurveRenderElement::aUnused_gap_18`), fixed `2002d380` `pointer-stride`
   (`2` → `0`), renamed all 19 `.CRT$XCU` static-initializer `FUN_*` entries
   (`19` → `0`), and reduced `RendOGL` `untyped-this` (`140` → `68`).
+- [x] `ShineEng.dll` raw vtables & `placeholder-field` sweep (`43` → `0`):
+  created `/ghidra-mcp/{ShineClassHierarchyNodeVtable,ShineNamedCallbackNodeVtable,CWaypointClusterListVtable}`
+  (`4`B each, typed `FunctionDefinition *` slots) and renamed `.rdata` vtables
+  `1015cd00`, `1015bb54`, and `1015ba14` to `g_s*`; replaced
+  `ShineSystemVtable::unknown_slots` with the 15 typed `FnCSys*` slots from
+  `CSystemInterfaceVtable`; recovered `UIDesktopWindow` image descriptors
+  (`sDesktop_image`, `sDesktop_tile0..5`, `bUse_tiled_desktop`,
+  `nDesk_logo_model_handle`) and `UIFrameWindow` layout/callback fields; and
+  filled/renamed every remaining `placeholder-field` across AI, navigation,
+  client, gameplay, UI, and network structs in place with exact sizes verified
+  and `0` `structure-access` regressions.
 - [ ] Create inheritance-embedded structs under `/ghidra-mcp/` for remaining
   instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
   `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and
