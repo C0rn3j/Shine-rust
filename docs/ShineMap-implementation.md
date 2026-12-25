@@ -308,6 +308,17 @@ to the directory containing `source.map` and `Data/Textures` for
 `community_group_and_pivot_order`.
 ShineNative loaded the traced v50 rebuild, and a full-source `-onlyobjs`
 update with unchanged inputs preserved its archive bytes.
+
+Coarse VIS now stores the six signed vertex extrema of each directed
+opening in cluster order. When both planes are axial, two comparisons
+replace two polygon scans. Oblique planes still use the full vertex
+test. Both fast and exact VIS use this flood. On saved portal inputs,
+median single-worker release `+vis -fast` user CPU time over five runs
+per binary fell from 2.10 to 1.27 seconds for v50 `customs`, 107 to
+64 ms for v50 `ht_dm2` and 171 to 103 ms for v51 `ruscus58`. All twelve
+community fast VIS archives matched the prior Rust binary, including
+five v51 runs with `-merge`. These timings exclude the exact clipping pass.
+
 Standalone exact VIS measurements on the same saved portal inputs,
 before and after parallelizing exact flow (release build, four workers):
 `ht_dm2` v50 took 15.1 then 5.2 seconds and `ruscus58` v51 took 45.9

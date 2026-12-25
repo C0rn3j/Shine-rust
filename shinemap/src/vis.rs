@@ -76,6 +76,42 @@ struct Graph {
     roots: Vec<usize>,
 }
 
+// Coarse floods repeatedly visit the same outgoing edges. For axial
+// planes both facing tests reduce to extrema of the original f32 vertices.
+// Keep these in cluster order, without chasing the polygon allocations.
+struct Opening {
+    extent: [f32; 6],
+    distance: f32,
+    axis: u8,
+    id: u16,
+    to: u16,
+}
+
+impl Opening {
+    fn new(id: usize, p: &Portal) -> Self {
+        // The parser caps both directed portal and cluster counts at 32768.
+        // Merges retain existing indices and select existing f32 vertices.
+        let mut extent = [f32::NEG_INFINITY; 6];
+        for &point in &p.winding {
+            for k in 0..3 {
+                extent[2 * k] = extent[2 * k].max(point[k] as f32);
+                extent[2 * k + 1] = extent[2 * k + 1].max(-point[k] as f32);
+            }
+        }
+        let n = p.plane.normal;
+        let axis = (0..3)
+            .find(|&k| n[k].abs() == 1. && n[(k + 1) % 3] == 0. && n[(k + 2) % 3] == 0.)
+            .map_or(6, |k| 2 * k + usize::from(n[k] < 0.));
+        Self {
+            extent,
+            distance: p.plane.distance as f32,
+            axis: axis as u8,
+            id: id as u16,
+            to: p.to as u16,
+        }
+    }
+}
+
 // Each flow sees precisely the rows that would have been complete at
 // this point in the original sequential order. Earlier flows cannot
 // depend on later ones, even when a worker finishes out of order.
@@ -266,7 +302,8 @@ impl Graph {
         Ok(graph)
     }
 
-    // Test facing lazily as the flood reaches each portal.
+    // Independent polygon scan for differential tests.
+    #[cfg(test)]
     fn reachable(&self, source: &Portal) -> Bits {
         let mut result = Bits::new(self.portals.len());
         let mut seen = Bits::new(self.outgoing.len());
@@ -282,6 +319,52 @@ impl Graph {
                     if !seen.has(p.to) {
                         seen.set(p.to);
                         stack.push(p.to);
+                    }
+                }
+            }
+        }
+        result
+    }
+
+    fn openings(&self) -> Vec<Vec<Opening>> {
+        self.outgoing
+            .iter()
+            .map(|list| {
+                list.iter()
+                    .map(|&i| Opening::new(i, &self.portals[i]))
+                    .collect()
+            })
+            .collect()
+    }
+
+    fn flood_openings(&self, id: usize, edges: &[Vec<Opening>]) -> Bits {
+        let source = &self.portals[id];
+        let base = Opening::new(id, source);
+        let mut result = Bits::new(self.portals.len());
+        let mut seen = Bits::new(self.outgoing.len());
+        let mut stack = vec![source.to];
+        seen.set(source.to);
+        while let Some(cluster) = stack.pop() {
+            for edge in &edges[cluster] {
+                let i = usize::from(edge.id);
+                let visible = if base.axis < 6 && edge.axis < 6 {
+                    // Opposite directions share an axis pair. Compare in
+                    // f64 to preserve strict tests at the 0.1 threshold.
+                    f64::from(edge.extent[usize::from(base.axis)]) - source.plane.distance > EPS
+                        && f64::from(base.extent[usize::from(edge.axis ^ 1)])
+                            + f64::from(edge.distance)
+                            > EPS
+                } else {
+                    let p = &self.portals[i];
+                    p.winding.iter().any(|&v| source.plane.signed(v) > EPS)
+                        && source.winding.iter().any(|&v| p.plane.signed(v) < -EPS)
+                };
+                if visible {
+                    result.set(i);
+                    let to = usize::from(edge.to);
+                    if !seen.has(to) {
+                        seen.set(to);
+                        stack.push(to);
                     }
                 }
             }
@@ -489,14 +572,16 @@ impl Graph {
             }
             return self.cluster_visibility(&rows, workers, merge);
         }
+        let edges = self.openings();
         workers.ordered(
             self.portals.len(),
-            |i| Ok(self.reachable(&self.portals[i])),
+            |i| Ok(self.flood_openings(i, &edges)),
             |_, row| {
                 rows.push(row);
                 Ok(())
             },
         )?;
+        drop(edges);
         if !fast {
             let passages = if self.extended && !no_passage {
                 Some(self.passages(&rows, workers)?)
@@ -956,6 +1041,46 @@ mod tests {
     use super::*;
     use crate::spck::{ResourceArchive, word};
     use std::{fs, path::Path};
+
+    #[test]
+    fn axial_flood_matches_vertex_scan() {
+        // Include opposite orientations, an oblique plane and f32
+        // coordinates on either side of the strict 0.1-unit test.
+        let mut text = String::from("PRT1 2 31\n");
+        for axis in 0..3 {
+            for d in [
+                -12.,
+                -1.,
+                -0.1,
+                -0.09999999,
+                0.,
+                0.09999999,
+                0.1,
+                1.,
+                2.,
+                12.,
+            ] {
+                text.push_str("4 0 1 ");
+                for (u, v) in [(-8., -8.), (8., -8.), (8., 8.), (-8., 8.)] {
+                    let mut point = [d, u, v];
+                    point.rotate_right(axis);
+                    let [x, y, z] = point;
+                    text.push_str(&format!("({x} {y} {z})"));
+                }
+                text.push('\n');
+            }
+        }
+        text.push_str("3 0 1 (0 0 0)(1 1 0)(0 0 8)\n");
+        let graph = Graph::parse(&text, false).unwrap();
+        let edges = graph.openings();
+        for (i, p) in graph.portals.iter().enumerate() {
+            assert_eq!(
+                graph.flood_openings(i, &edges).0,
+                graph.reachable(p).0,
+                "portal {i}"
+            );
+        }
+    }
 
     #[test]
     fn finished_rows_are_selected_by_sort_rank() {
