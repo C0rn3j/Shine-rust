@@ -50,9 +50,9 @@ appends faces and writing follows the same list order.
 
 The reader seeds contents from texture +0xa8 and surface flags from +0xa0.
 An explicit triple replaces both. At `00403210` a zero value, **including
-an explicit zero**, selects a fallback using the texture float at +0x21ec
-and `__ftol` (`00403240`); nonzero values survive. The writer emits all
-three integers unconditionally in the classic built-in path. See the pushes
+an explicit zero**, selects a fallback using the texture `SurfLight` float
+at +0x21ec and `__ftol` (`00403240`); nonzero values survive. The writer emits
+all three integers unconditionally in the classic built-in path. See the pushes
 at `004037ab–004037bd`; the decompiler hides two variadic arguments.
 Consequently a save can materialize defaults and change an explicit zero.
 This describes editor behavior; compiler defaults need separate evidence.
@@ -121,7 +121,7 @@ not establish which dimensions the editor accepts.
 With `0050ba48` enabled, the reader can prepend a trailing key/value pair
 at +0x2828 (`0045115a`); the writer traverses the list after the grid
 (`00451611`). The plugin pointer at +0x282c provides separate header
-callbacks. Plugin behavior and classic texture +0x21ec remain unresolved.
+callbacks. Plugin behavior remains unresolved.
 
 `CalculatePatchBounds` (`0044c460`) scans control XYZ. `CreatePatchBrush`
 (`0044cb60`) expands each zero-extent axis by four units on both sides,
@@ -229,6 +229,39 @@ in list order for each successive class: `info_player_start`,
 `team_CTF_blueplayer`, `team_CTF_redspawn`, `team_CTF_bluespawn`.
 The chosen `origin` feeds both views and `angle` feeds camera yaw.
 
+## Material properties, default flags and `SurfLight`
+
+`ParseMaterialMapProperties` (`00429dc0`, keyword table at `004d9430`) reads
+material script keywords and populates the texture struct fields copied onto
+classic brush faces by `ParseMapBrush`:
+
+- **`texture +0x21ec` = `SurfLight`** (case `0x15`, float). This is the value
+  truncated via `__ftol` when a classic face has `value == 0`.
+- **Other scalar fields:** `LMRes` (`0x02`) → int `+0x21d0`; `NoSkyLight`
+  (`0x0d`) → `1` at `+0x2204`; `SurfColor` (`0x16`) → `+0x21f0`; `SurfLStyle`
+  (`0x17`) → int `0..127` at `+0x2200` (out-of-range reset to `0`).
+
+| Keyword | Case | `surfaceFlags` (`+0xa0`) | `contents` (`+0xa8`) |
+|---|---:|---|---|
+| `TransHole` | `0x01` | `0x00800000` | — |
+| `Sky` | `0x03` | `0x00000004` | — |
+| `NoImpact` | `0x04` | `0x00000200` | — |
+| `NoDraw` | `0x14` | `0x00000080` | — |
+| `Hint` | `0x13` | `0x00000100` | — |
+| `NoLightmap` | `0x11` | `0x00200000` | — |
+| `NoDamage` | `0x12` | `0x01000000` | — |
+| `Structural` | `0x05` | — | `0x00000800` |
+| `Fog` | `0x06` | — | `0x80000080` |
+| `AreaPortal` | `0x07` | — | `0x80008000` |
+| `Trans` | `0x08` | — | `0x10000000` |
+| `Origin` | `0x09` | — | `0x81000000` |
+| `Water` | `0x0a` | — | `0x80000020` |
+| `Slime` | `0x0b` | — | `0x80000010` |
+| `Lava` | `0x0c` | — | `0x80000008` |
+| `NoSolid` | `0x0e` | — | `0x80000000` |
+| `PlayerClip` | `0x0f` | `0x02000000` | `0x80010000` |
+| `MonsterClip` | `0x10` | — | `0x80020000` |
+
 ## Full save, region export and autosave
 
 `SaveMapFile(path, regionOnly)` prompts for a null or empty path. Full saves
@@ -261,3 +294,18 @@ failure. Existing files totaling over 12 MiB (`0xc00000`) trigger a warning afte
 save attempt (the message string at `004d7568` still reads "4 megabytes"). The caller sets state 2 without checking success (`00412b7f`).
 This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
 (`0041bc40`) still prompts for either nonzero state.
+
+## Save dialogs, formatting and `qbspdll.dll`
+
+- **Default extension (`AppendDefaultExtension`, `0043a2b0`):** Scans backward
+  from the end of the path stopping at `/`. If no `.` is found in the basename,
+  it appends the default extension (`.map` or `.reg` from
+  `ShowSaveMapOrRegionDialog`, `0041be90`).
+- **Float/integer formatting (`WriteMapBrush`, `004033c0` / `00403840`):**
+  Plane coordinates and `scaleS`/`scaleT` are printed with `%i` when
+  `(float)(int)__ftol(x) == x` and `%f` otherwise. `shiftS`, `shiftT` and
+  `rotation` are always truncated to `%i`.
+- **In-process BSP entry (`RunQbspDllFullProcess`, `00457e40`):** Always calls
+  `FreeLibrary` + `LoadLibraryA("qbspdll.dll")` to reload the DLL, resolves
+  `FullProcess`, and forwards three arguments. No static call xrefs were found
+  in Ghidra.
