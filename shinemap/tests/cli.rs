@@ -1,6 +1,19 @@
 use std::process::Command;
 
 #[test]
+fn check_source_file() {
+    let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .args(["--check", "tests/fixtures/brush.map"])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{:?}", output.stderr);
+    assert!(
+        String::from_utf8_lossy(&output.stdout)
+            .contains("entities=2, brushes=1, faces=6, patches=0")
+    );
+}
+
+#[test]
 fn preview_requires_no_game_installation() {
     let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
         .args(["--dry-run", "+light", "+bsp", "Test Room.map"])

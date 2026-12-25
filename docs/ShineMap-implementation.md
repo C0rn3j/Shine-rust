@@ -13,10 +13,13 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
 - [ ] Complete per-stage switches, values, defaults and error diagnostics.
 - [ ] Resolve `shinemap.ini`, input paths, data directories, cache, logs and outputs.
-- [ ] Tokenize map source with line tracking, quoted strings, comments and lookahead.
+- [x] Tokenize map source with line tracking, quoted strings, comments and lookahead.
 - [ ] Support bounded `$include` expansion and report include chains.
-- [ ] Read entities, ordered key/value pairs and classic brush faces with texture parameters.
-- [ ] Read `patchDef2` dimensions, control points and UVs in compiler order.
+- [x] Read entities, ordered key/value pairs and classic brush faces with texture parameters.
+- [x] Read `patchDef2` dimensions, control points and UVs in compiler order.
+- [x] Check syntax with `ShineMap --check shinemap/tests/fixtures/brush.map`.
+  The [parser tests](../shinemap/tests/map.rs) exercise synthetic inputs;
+  original compiler and TrenchBroom round trips remain open.
 - [ ] Resolve effector/material defaults and face overrides; load textures and SMD
   models. Evaluate sharing portable archive and format code with ShineNative.
 - [ ] Read and write v50 SPCK archives; test each decoded lump, compression,

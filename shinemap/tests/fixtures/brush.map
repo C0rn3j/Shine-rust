@@ -1,0 +1,16 @@
+// Classic point-defined brush; syntax fixture, not a sealed level.
+{
+"classname" "worldspawn"
+{
+( 0 0 0 ) ( 0 64 0 ) ( 0 0 64 ) T00/CLIP 0 0 0 1 1 65536 128 0
+( 64 0 0 ) ( 64 0 64 ) ( 64 64 0 ) T00/CLIP 0 0 0 1 1
+( 0 0 0 ) ( 0 0 64 ) ( 64 0 0 ) T00/CLIP 0 0 0 1 1
+( 0 64 0 ) ( 64 64 0 ) ( 0 64 64 ) T00/CLIP 0 0 0 1 1
+( 0 0 0 ) ( 64 0 0 ) ( 0 64 0 ) T00/CLIP 0 0 0 1 1
+( 0 0 64 ) ( 0 64 64 ) ( 64 0 64 ) FlagPinkDirtHole -4 8 90 0.5 1
+}
+}
+{
+"classname" "info_player_start"
+"origin" "32 32 96"
+}

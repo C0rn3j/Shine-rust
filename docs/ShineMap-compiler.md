@@ -16,6 +16,7 @@ library. From the repository root:
 ```sh
 cargo test --locked -p shinemap
 cargo build --locked --release --bin ShineMap
+cargo run --locked --bin ShineMap -- --check shinemap/tests/fixtures/brush.map
 cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide "Test Room.map"
 ```
 
@@ -23,8 +24,16 @@ cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide
 single trailing map name or path, preserves its spelling and performs no
 filesystem operations. Use `--help` for the supported subset. The scaffold
 requires explicit stages, rejects duplicate stages and misplaced options
-(exit 2), and fails actual compilation (exit 1). Settings, path resolution,
-map parsing, pass execution and SLV output remain open.
+(exit 2), and fails actual compilation (exit 1).
+
+`--check` reads one explicit file (up to 64 MiB) and counts entities, brushes,
+faces and patches. The [source parser](../shinemap/src/map.rs) preserves legacy
+bytes and accepts classic five-parameter faces with optional three-integer
+overrides and `patchDef2` grids (at most 1,048,576 points per grid). The file
+and grid size caps are Rust safeguards. Adjacent delimiters are accepted.
+`$include` and Valve 220 texture axes are unsupported. Successful parsing
+does not validate convexity, world sealing or materials. See the
+[implementation checklist](ShineMap-implementation.md) for remaining work.
 
 ## Stage boundaries
 

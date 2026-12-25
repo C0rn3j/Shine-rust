@@ -2,6 +2,38 @@
   "schema": 1,
   "sha256": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
   "functions": {
+    "0x2f6a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/map.rs::parse_patch"],
+      "evidence": ["shinemap/tests/map.rs::patch_columns_become_rows"],
+      "notes": "Read patchDef2 syntax and reorder XYZ/ST points. Material resolution and patch processing pending."
+    },
+    "0x2f9b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/map.rs::parse_face"],
+      "evidence": ["shinemap/tests/map.rs::brush_parameters_and_overrides"],
+      "notes": "Source plane points, texture parameters and explicit overrides only. No material defaults or plane construction."
+    },
+    "0x30050": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/map.rs::parse_map"],
+      "evidence": ["shinemap/tests/map.rs::brush_parameters_and_overrides"],
+      "notes": "Parse source entities and dispatch primitives. No class-specific transformations, origin shifts or geometry processing."
+    },
+    "0x30590": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/main.rs::check_map", "shinemap/src/map.rs::parse_map"],
+      "evidence": ["shinemap/tests/cli.rs::check_source_file"],
+      "notes": "Read a single explicit source file for syntax checking. No compiler setup or world bounds."
+    },
     "0x32880": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -16,7 +48,15 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/main.rs::main", "shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options", "shinemap/tests/cli.rs::compilation_cannot_report_success"],
-      "notes": "Plans selected passes in BSP, VIS, LIGHT order. No settings, asset loading, compilation or output yet."
+      "notes": "Plans selected passes in BSP, VIS, LIGHT order. Separate --check reads source syntax. No settings, compilation or output yet."
+    },
+    "0x33e40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/map/lexer.rs::read_token"],
+      "evidence": ["shinemap/tests/map.rs::preserves_legacy_bytes_comments_and_duplicate_keys"],
+      "notes": "Byte-oriented map lexer with lookahead. Accepts adjacent delimiters; rejects $include until path handling is implemented."
     },
     "0x370d0": {
       "implementation": "candidate",
@@ -33,6 +73,14 @@
       "rust": ["shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
       "notes": "LIGHT option planning only: -extrawide and -notrace."
+    },
+    "0x4cfb0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/map.rs::parse_property"],
+      "evidence": ["shinemap/tests/map.rs::preserves_legacy_bytes_comments_and_duplicate_keys"],
+      "notes": "Read key/value pairs with same-line and length checks. Preserve source order for later entity processing."
     }
   },
   "structs": {}
