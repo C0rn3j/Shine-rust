@@ -1,0 +1,2 @@
+table,name,offset,va,rva,target,function,signature,thunk
+004caf14,type_info::vftable,0,004caf14,caf14,004814e4,FUN_004814e4,"undefined4 * __thiscall FUN_004814e4(void * this, byte param_1)",False

@@ -6495,7 +6495,7 @@ va,rva,source,label,table,offset,target,function,thunk
 1015bf60,15bf60,aligned-word,,1015bf5c,4,10133010,CDirectInputBase::SetDirectInputInterfacePointer,False
 1015bf64,15bf64,aligned-word,,1015bf5c,8,10133030,CDirectInputBase::ReleaseDirectInputBaseInterfaces,False
 1015bf68,15bf68,aligned-word,g_sInputDeviceBaseVtable,1015bf68,0,10132ff0,DestroyInputDeviceBase,False
-1015bf6c,15bf6c,aligned-word,g_sDirectInputDeviceVtable,1015bf6c,0,101331b0,DeletingDestructDirectInputDevice,False
+1015bf6c,15bf6c,aligned-word,g_sDirectInputDeviceVtable,1015bf6c,0,101331b0,CDirectInputDevice::DeletingDestructDirectInputDevice,False
 1015bf70,15bf70,aligned-word,g_sDirectInputManagerVtable,1015bf70,0,101335a0,CDirectInputManager::DeletingDestructDirectInputManager,False
 1015bf74,15bf74,aligned-word,,1015bf70,4,10133620,InitializeDirectInputKeyboardDevice,False
 1015bf78,15bf78,aligned-word,,1015bf70,8,10133810,ShutdownDirectInputMouseDevice,False

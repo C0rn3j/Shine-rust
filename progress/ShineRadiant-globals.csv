@@ -1,0 +1,574 @@
+address,rva,name,type,size,xref_count,comment
+00419ad8,19ad8,switchD_004195a8::switchdataD_00419ad8,/pointer,4,1,
+00419b20,19b20,switchD_004195a8::switchdataD_00419b20,/byte,1,0,
+00421f00,21f00,switchD_00421ab4::switchdataD_00421f00,/pointer,4,1,
+00422230,22230,switchD_00422162::switchdataD_00422230,/pointer,4,1,
+00422a20,22a20,switchD_00422791::switchdataD_00422a20,/pointer,4,1,
+00422e00,22e00,switchD_00422c25::switchdataD_00422e00,/pointer,4,1,
+0042309c,2309c,switchD_00422ef6::switchdataD_0042309c,/pointer,4,1,
+004230c0,230c0,switchD_00422f62::switchdataD_004230c0,/pointer,4,1,
+004230e4,230e4,switchD_00422f62::switchdataD_004230e4,/byte,1,0,
+004230f4,230f4,switchD_00422f62::switchdataD_004230f4,/byte,1,0,
+00423104,23104,switchD_00422f62::switchdataD_00423104,/byte,1,0,
+00423114,23114,switchD_00422f62::switchdataD_00423114,/byte,1,0,
+00423124,23124,switchD_00422f62::switchdataD_00423124,/byte,1,0,
+00423134,23134,switchD_00422f62::switchdataD_00423134,/byte,1,0,
+00423144,23144,switchD_00422f62::switchdataD_00423144,/byte,1,0,
+00423154,23154,switchD_00422f62::switchdataD_00423154,/byte,1,0,
+004242e0,242e0,switchD_00423ab6::switchdataD_004242e0,/pointer,4,1,
+004242ec,242ec,switchD_00423ab6::switchdataD_004242ec,/byte,1,0,
+004243ec,243ec,switchD_00423ec5::switchdataD_004243ec,/pointer,4,1,
+004243fc,243fc,switchD_004240fe::switchdataD_004243fc,/pointer,4,1,
+004258c0,258c0,switchD_0042534d::switchdataD_004258c0,/pointer,4,1,
+004258c8,258c8,switchD_0042534d::switchdataD_004258c8,/byte,1,0,
+004258d4,258d4,switchD_00425395::switchdataD_004258d4,/pointer,4,2,
+004258dc,258dc,switchD_00425395::switchdataD_004258dc,/byte,1,0,
+004258f8,258f8,switchD_004253f8::switchdataD_004258f8,/pointer,4,2,
+00425900,25900,switchD_004253f8::switchdataD_00425900,/byte,1,0,
+0042591c,2591c,switchD_004254b4::switchdataD_0042591c,/pointer,4,1,
+0042592c,2592c,switchD_004254b4::switchdataD_0042592c,/byte,1,0,
+00425948,25948,switchD_00425660::switchdataD_00425948,/pointer,4,1,
+00425958,25958,switchD_00425660::switchdataD_00425958,/byte,1,0,
+00426b04,26b04,switchD_00426a4c::switchdataD_00426b04,/pointer,4,1,
+00426d10,26d10,switchD_00426bd1::switchdataD_00426d10,/pointer,4,1,
+00426ef0,26ef0,switchD_00426d5b::switchdataD_00426ef0,/pointer,4,1,
+0042728c,2728c,switchD_004270dc::switchdataD_0042728c,/pointer,4,1,
+00427fe8,27fe8,switchD_0042735c::switchdataD_00427fe8,/pointer,4,1,
+00428160,28160,switchD_004280af::switchdataD_00428160,/pointer,4,1,
+00428428,28428,switchD_00428363::switchdataD_00428428,/pointer,4,1,
+00428860,28860,switchD_004286ba::switchdataD_00428860,/pointer,4,1,
+00428abc,28abc,switchD_004288cc::switchdataD_00428abc,/pointer,4,1,
+004298cc,298cc,switchD_00428ba2::switchdataD_004298cc,/pointer,4,1,
+0042a208,2a208,switchD_00429e11::switchdataD_0042a208,/pointer,4,1,
+0042a4c0,2a4c0,switchD_0042a2d7::switchdataD_0042a4c0,/pointer,4,1,
+0042c618,2c618,switchD_0042c45b::switchdataD_0042c618,/pointer,4,1,
+0042d4b8,2d4b8,switchD_0042d088::switchdataD_0042d4b8,/pointer,4,1,
+0042d4ec,2d4ec,switchD_0042d161::switchdataD_0042d4ec,/pointer,4,0,
+0042d9e0,2d9e0,switchD_0042d6a7::switchdataD_0042d9e0,/pointer,4,1,
+0042d9e8,2d9e8,switchD_0042d6a7::switchdataD_0042d9e8,/byte,1,0,
+0042d9f8,2d9f8,switchD_0042d75c::switchdataD_0042d9f8,/pointer,4,1,
+00432aa8,32aa8,switchD_0043246c::switchdataD_00432aa8,/pointer,4,1,
+0043359c,3359c,switchD_0043321f::switchdataD_0043359c,/pointer,4,1,
+00433c6c,33c6c,switchD_004339ea::switchdataD_00433c6c,/pointer,4,1,
+00433e70,33e70,switchD_00433ccc::switchdataD_00433e70,/pointer,4,1,
+004348dc,348dc,switchD_00433eed::switchdataD_004348dc,/pointer,4,0,
+00434c50,34c50,switchD_00434a24::switchdataD_00434c50,/pointer,4,1,
+00434c64,34c64,switchD_00434a24::switchdataD_00434c64,/byte,1,0,
+00434c74,34c74,switchD_00434a24::switchdataD_00434c74,/byte,1,0,
+00434c84,34c84,switchD_00434a24::switchdataD_00434c84,/byte,1,0,
+00434c94,34c94,switchD_00434a24::switchdataD_00434c94,/byte,1,0,
+00434ca4,34ca4,switchD_00434a24::switchdataD_00434ca4,/byte,1,0,
+00434cb4,34cb4,switchD_00434a24::switchdataD_00434cb4,/byte,1,0,
+00434cc4,34cc4,switchD_00434a24::switchdataD_00434cc4,/byte,1,0,
+00434cd4,34cd4,switchD_00434a24::switchdataD_00434cd4,/byte,1,0,
+00434cd8,34cd8,switchD_00434aca::switchdataD_00434cd8,/pointer,4,1,
+00434cec,34cec,switchD_00434aca::switchdataD_00434cec,/byte,1,0,
+00434cfc,34cfc,switchD_00434aca::switchdataD_00434cfc,/byte,1,0,
+00434d0c,34d0c,switchD_00434aca::switchdataD_00434d0c,/byte,1,0,
+00434d1c,34d1c,switchD_00434aca::switchdataD_00434d1c,/byte,1,0,
+00434d2c,34d2c,switchD_00434aca::switchdataD_00434d2c,/byte,1,0,
+00434d3c,34d3c,switchD_00434aca::switchdataD_00434d3c,/byte,1,0,
+00434d4c,34d4c,switchD_00434aca::switchdataD_00434d4c,/byte,1,0,
+00434d5c,34d5c,switchD_00434aca::switchdataD_00434d5c,/byte,1,0,
+0043666c,3666c,switchD_0043612a::switchdataD_0043666c,/pointer,4,1,
+0043743c,3743c,switchD_004372f8::switchdataD_0043743c,/pointer,4,1,
+00437450,37450,switchD_00437376::switchdataD_00437450,/pointer,4,1,
+004398fc,398fc,switchD_004391e9::switchdataD_004398fc,/pointer,4,1,
+0045c9bc,5c9bc,switchD_0045c716::switchdataD_0045c9bc,/pointer,4,1,
+0045f178,5f178,switchD_0045f0da::switchdataD_0045f178,/pointer,4,1,
+004695f8,695f8,switchD_004691a3::switchdataD_004695f8,/pointer,4,1,
+00469600,69600,switchD_004691a3::switchdataD_00469600,/byte,1,0,
+00469610,69610,switchD_00469290::switchdataD_00469610,/pointer,4,1,
+00469980,69980,switchD_00469933::switchdataD_00469980,/pointer,4,1,
+0046a234,6a234,switchD_0046a068::switchdataD_0046a234,/pointer,4,1,
+0046a250,6a250,switchD_0046a16a::switchdataD_0046a250,/pointer,4,1,
+0046a270,6a270,switchD_0046a1c5::switchdataD_0046a270,/pointer,4,1,
+0046a3fc,6a3fc,switchD_0046a361::switchdataD_0046a3fc,/pointer,4,1,
+0046a6cc,6a6cc,switchD_0046a663::switchdataD_0046a6cc,/pointer,4,1,
+0046a87c,6a87c,switchD_0046a813::switchdataD_0046a87c,/pointer,4,1,
+0046acf8,6acf8,switchD_0046abbb::switchdataD_0046acf8,/pointer,4,1,
+0046b070,6b070,switchD_0046af51::switchdataD_0046b070,/pointer,4,1,
+0046bebc,6bebc,switchD_0046b99b::switchdataD_0046bebc,/pointer,4,1,
+0046c140,6c140,switchD_0046c0fa::switchdataD_0046c140,/pointer,4,1,
+0046c15c,6c15c,switchD_0046c0fa::switchdataD_0046c15c,/byte,1,0,
+0046d54c,6d54c,switchD_0046d4e0::switchdataD_0046d54c,/pointer,4,1,
+0046d92c,6d92c,switchD_0046d6b4::switchdataD_0046d92c,/pointer,4,1,
+0046deec,6deec,switchD_0046da82::switchdataD_0046deec,/pointer,4,1,
+0046e2c8,6e2c8,switchD_0046e187::switchdataD_0046e2c8,/pointer,4,1,
+0046e66c,6e66c,switchD_0046e546::switchdataD_0046e66c,/pointer,4,1,
+0046f94c,6f94c,switchD_0046eff4::switchdataD_0046f94c,/pointer,4,1,
+0046f9b4,6f9b4,switchD_0046eff4::switchdataD_0046f9b4,/byte,1,1,
+0046f9e0,6f9e0,switchD_0046f378::switchdataD_0046f9e0,/pointer,4,1,
+0046fa20,6fa20,switchD_0046f378::switchdataD_0046fa20,/byte,1,1,
+0046fa40,6fa40,switchD_0046f638::switchdataD_0046fa40,/pointer,4,1,
+0046fa60,6fa60,switchD_0046f638::switchdataD_0046fa60,/byte,1,0,
+0046fb24,6fb24,switchD_0046f74d::switchdataD_0046fb24,/pointer,4,1,
+00470304,70304,switchD_0046fc41::switchdataD_00470304,/pointer,4,1,
+00470374,70374,switchD_0046fc41::switchdataD_00470374,/byte,1,0,
+004703a0,703a0,switchD_0046feb0::switchdataD_004703a0,/pointer,4,1,
+004703e4,703e4,switchD_0046feb0::switchdataD_004703e4,/byte,1,0,
+00470404,70404,switchD_0047008a::switchdataD_00470404,/pointer,4,1,
+00470418,70418,switchD_004701f5::switchdataD_00470418,/pointer,4,1,
+00470908,70908,switchD_00470660::switchdataD_00470908,/pointer,4,1,
+0047092c,7092c,switchD_00470660::switchdataD_0047092c,/byte,1,1,
+00470d44,70d44,switchD_00470a4e::switchdataD_00470d44,/pointer,4,1,
+00470d78,70d78,switchD_00470a4e::switchdataD_00470d78,/byte,1,1,
+00470da8,70da8,switchD_00470bae::switchdataD_00470da8,/pointer,4,1,
+00470dc0,70dc0,switchD_00470bae::switchdataD_00470dc0,/byte,1,1,
+0047205c,7205c,switchD_0047200c::switchdataD_0047205c,/pointer,4,1,
+0047306c,7306c,switchD_004729e4::switchdataD_0047306c,/pointer,4,1,
+0047307c,7307c,switchD_004729e4::switchdataD_0047307c,/byte,1,1,
+00473094,73094,switchD_00472aa2::switchdataD_00473094,/pointer,4,1,
+004730a4,730a4,switchD_00472c35::switchdataD_004730a4,/pointer,4,1,
+004730c0,730c0,switchD_00472c35::switchdataD_004730c0,/byte,1,1,
+00473104,73104,switchD_00472de6::switchdataD_00473104,/pointer,4,1,
+00473118,73118,switchD_00472de6::switchdataD_00473118,/byte,1,1,
+0047347c,7347c,switchD_00473420::switchdataD_0047347c,/pointer,4,1,
+00473528,73528,switchD_004734c8::switchdataD_00473528,/pointer,4,1,
+00473608,73608,switchD_0047357b::switchdataD_00473608,/pointer,4,1,
+00473618,73618,switchD_004735b9::switchdataD_00473618,/pointer,4,1,
+00473a7c,73a7c,switchD_004736f2::switchdataD_00473a7c,/pointer,4,1,
+00473aac,73aac,switchD_004738d7::switchdataD_00473aac,/pointer,4,1,
+00474210,74210,switchD_00473fa9::switchdataD_00474210,/pointer,4,1,
+00474c58,74c58,switchD_004747e3::switchdataD_00474c58,/pointer,4,1,
+00474c94,74c94,switchD_004747e3::switchdataD_00474c94,/byte,1,0,
+00475148,75148,switchD_00474d0e::switchdataD_00475148,/pointer,4,1,
+0047590c,7590c,switchD_00475704::switchdataD_0047590c,/pointer,4,1,
+00475aec,75aec,switchD_00475a24::switchdataD_00475aec,/pointer,4,1,
+004781cc,781cc,switchD_0047808b::switchdataD_004781cc,/undefined *,4,1,
+004781e8,781e8,switchD_0047816d::switchdataD_004781e8,/undefined *,4,1,
+004789b8,789b8,switchD_00478579::switchdataD_004789b8,/undefined *,4,1,
+004789d0,789d0,switchD_0047864f::switchdataD_004789d0,/undefined *,4,1,
+00479b98,79b98,switchD_00478dcc::switchdataD_00479b98,/pointer,4,1,
+00479bb0,79bb0,switchD_00478ea6::switchdataD_00479bb0,/pointer,4,1,
+00479bc4,79bc4,switchD_00479082::switchdataD_00479bc4,/pointer,4,1,
+0047b9fc,7b9fc,switchD_0047b033::switchdataD_0047b9fc,/undefined *,4,1,
+0047c048,7c048,switchD_0047bc49::switchdataD_0047c048,/undefined *,4,1,
+0047c060,7c060,switchD_0047bd1a::switchdataD_0047c060,/undefined *,4,1,
+0047c288,7c288,switchD_0047c182::switchdataD_0047c288,/undefined *,4,1,
+0047c584,7c584,switchD_0047c381::switchdataD_0047c584,/undefined *,4,1,
+0047c598,7c598,switchD_0047c381::switchdataD_0047c598,/byte,1,1,
+0047c5d8,7c5d8,switchD_0047c381::switchdataD_0047c5d8,/byte,1,0,
+0047c618,7c618,switchD_0047c381::switchdataD_0047c618,/byte,1,0,
+0047c658,7c658,switchD_0047c381::switchdataD_0047c658,/byte,1,0,
+0047c90c,7c90c,switchD_0047c820::switchdataD_0047c90c,/undefined *,4,1,
+00481da4,81da4,switchD_00481d8d::switchdataD_00481da4,/pointer,4,1,
+00481e1c,81e1c,switchD_00481d9c::switchdataD_00481e1c,/pointer,4,1,
+00481e88,81e88,switchD_00481d75::switchdataD_00481e88,/pointer,4,5,
+00481f2c,81f2c,switchD_00481f1d::switchdataD_00481f2c,/pointer,4,1,
+00481fb4,81fb4,switchD_00481f02::switchdataD_00481fb4,/pointer,4,0,
+00482020,82020,switchD_00481ef7::switchdataD_00482020,/pointer,4,6,
+00482a14,82a14,switchD_004829fd::switchdataD_00482a14,/pointer,4,1,
+00482a8c,82a8c,switchD_00482a0c::switchdataD_00482a8c,/pointer,4,1,
+00482af8,82af8,switchD_004829e5::switchdataD_00482af8,/pointer,4,5,
+00482b9c,82b9c,switchD_00482b8d::switchdataD_00482b9c,/pointer,4,1,
+00482c24,82c24,switchD_00482b72::switchdataD_00482c24,/pointer,4,0,
+00482c90,82c90,switchD_00482b67::switchdataD_00482c90,/pointer,4,6,
+00487331,87331,switchD_00486c7e::switchdataD_00487331,/pointer,4,1,
+0048cd9d,8cd9d,switchD_0048c95f::switchdataD_0048cd9d,/pointer,4,1,
+00491814,91814,switchD_004914ac::switchdataD_00491814,/pointer,4,1,
+00491af0,91af0,switchD_004918d1::switchdataD_00491af0,/pointer,4,1,
+004924d4,924d4,switchD_004923b7::switchdataD_004924d4,/pointer,4,1,
+004924fc,924fc,switchD_004923b7::switchdataD_004924fc,/byte,1,1,
+00499892,99892,switchD_004995b8::switchdataD_00499892,/pointer,4,1,
+0049c40c,9c40c,switchD_0049c24c::switchdataD_0049c40c,/pointer,4,1,
+0049c470,9c470,switchD_0049c2c5::switchdataD_0049c470,/pointer,4,1,
+004caf14,caf14,type_info::vftable,/pointer,4,158,
+004d7d28,d7d28,CObject::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CObject RTTI Type Descriptor
+004d7d40,d7d40,CCmdTarget::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CCmdTarget RTTI Type Descriptor
+004d7d60,d7d60,CWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,10,class CWnd RTTI Type Descriptor
+004d7d78,d7d78,CTabCtrl::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTabCtrl RTTI Type Descriptor
+004d7f30,d7f30,CDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CDialog RTTI Type Descriptor
+004d7f48,d7f48,CCommonDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CCommonDialog RTTI Type Descriptor
+004d7f68,d7f68,CColorDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CColorDialog RTTI Type Descriptor
+004d7f88,d7f88,CMyColorDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMyColorDialog RTTI Type Descriptor
+004d83c8,d83c8,IXYWndWrapper::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class IXYWndWrapper RTTI Type Descriptor
+004d83e8,d83e8,CXYWndWrapper::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CXYWndWrapper RTTI Type Descriptor
+004d84e0,d84e0,CRendElement::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CRendElement RTTI Type Descriptor
+004d8500,d8500,CREBranches::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CREBranches RTTI Type Descriptor
+004d85d0,d85d0,CRELeaves::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CRELeaves RTTI Type Descriptor
+004d86c8,d86c8,CRETree::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CRETree RTTI Type Descriptor
+004d87d0,d87d0,CREFlareGeom::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CREFlareGeom RTTI Type Descriptor
+004d8c48,d8c48,CImageFile::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CImageFile RTTI Type Descriptor
+004d8c68,d8c68,CImageBmpFile::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CImageBmpFile RTTI Type Descriptor
+004d8ca0,d8ca0,CImageDDSFile::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CImageDDSFile RTTI Type Descriptor
+004d8d18,d8d18,CImageGifFile::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CImageGifFile RTTI Type Descriptor
+004d8dd8,d8dd8,CImageJpgFile::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CImageJpgFile RTTI Type Descriptor
+004d8ea0,d8ea0,CImagePcxFile::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CImagePcxFile RTTI Type Descriptor
+004d8ed0,d8ed0,CImagePngFile::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CImagePngFile RTTI Type Descriptor
+004d8f28,d8f28,CImageTgaFile::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CImageTgaFile RTTI Type Descriptor
+004d8fd8,d8fd8,CImageTiffFile::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CImageTiffFile RTTI Type Descriptor
+004db3b0,db3b0,CREFlareProp::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CREFlareProp RTTI Type Descriptor
+004db490,db490,CREAnimPolyBlend::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CREAnimPolyBlend RTTI Type Descriptor
+004db4b0,db4b0,CREPolyBlend_Base::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CREPolyBlend_Base RTTI Type Descriptor
+004db4d0,db4d0,CREPolyBlend::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CREPolyBlend RTTI Type Descriptor
+004dbbf0,dbbf0,CModel::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CModel RTTI Type Descriptor
+004dbc08,dbc08,CModelMotion::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CModelMotion RTTI Type Descriptor
+004dc7d8,dc7d8,CBSInput::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CBSInput RTTI Type Descriptor
+004dc800,dc800,CCamWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,3,class CCamWnd RTTI Type Descriptor
+004dc9c8,dc9c8,CCapDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CCapDialog RTTI Type Descriptor
+004dc9e8,dc9e8,CListBox::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CListBox RTTI Type Descriptor
+004dca00,dca00,CCommandsDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CCommandsDlg RTTI Type Descriptor
+004dcaf0,dcaf0,CEdit::RTTI_Type_Descriptor,/TypeDescriptor,8,2,class CEdit RTTI Type Descriptor
+004dcb08,dcb08,CDialogInfo::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CDialogInfo RTTI Type Descriptor
+004dcb28,dcb28,CDialogTextures::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CDialogTextures RTTI Type Descriptor
+004dcb48,dcb48,CDialogThick::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CDialogThick RTTI Type Descriptor
+004dcb70,dcb70,CEditWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CEditWnd RTTI Type Descriptor
+004dcb90,dcb90,CEntityListDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CEntityListDlg RTTI Type Descriptor
+004dcbb0,dcbb0,CTreeCtrl::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTreeCtrl RTTI Type Descriptor
+004dcbc8,dcbc8,CListCtrl::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CListCtrl RTTI Type Descriptor
+004dcbf0,dcbf0,CFindTextureDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CFindTextureDlg RTTI Type Descriptor
+004dcc90,dcc90,CGroupDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CGroupDlg RTTI Type Descriptor
+004dcca8,dcca8,CButton::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CButton RTTI Type Descriptor
+004dcce8,dcce8,CControlBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CControlBar RTTI Type Descriptor
+004dcd08,dcd08,CToolBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CToolBar RTTI Type Descriptor
+004dcd20,dcd20,CLstToolBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CLstToolBar RTTI Type Descriptor
+004ddfc0,ddfc0,CFrameWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CFrameWnd RTTI Type Descriptor
+004ddfd8,ddfd8,CMainFrame::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMainFrame RTTI Type Descriptor
+004ddff8,ddff8,CMenu::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMenu RTTI Type Descriptor
+004de048,de048,CGdiObject::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CGdiObject RTTI Type Descriptor
+004de068,de068,CFont::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CFont RTTI Type Descriptor
+004de3d8,de3d8,CTexWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,2,class CTexWnd RTTI Type Descriptor
+004de3f0,de3f0,CZWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,2,class CZWnd RTTI Type Descriptor
+004de418,de418,CXYWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,5,class CXYWnd RTTI Type Descriptor
+004de900,de900,CMapInfo::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMapInfo RTTI Type Descriptor
+004de920,de920,CNameDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CNameDlg RTTI Type Descriptor
+004de938,de938,CNewProjDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CNewProjDlg RTTI Type Descriptor
+004de970,de970,CComboBox::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CComboBox RTTI Type Descriptor
+004de988,de988,CPatchDensityDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CPatchDensityDlg RTTI Type Descriptor
+004de9a8,de9a8,CPatchDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CPatchDialog RTTI Type Descriptor
+004de9c8,de9c8,CSpinButtonCtrl::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CSpinButtonCtrl RTTI Type Descriptor
+004ded18,ded18,CPlugIn::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CPlugIn RTTI Type Descriptor
+004ded30,ded30,CEpairsWrapper::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CEpairsWrapper RTTI Type Descriptor
+004ded50,ded50,IEpair::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class IEpair RTTI Type Descriptor
+004df1c8,df1c8,CPlugInManager::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CPlugInManager RTTI Type Descriptor
+004df8f0,df8f0,CPrefsDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CPrefsDlg RTTI Type Descriptor
+004df908,df908,CSliderCtrl::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CSliderCtrl RTTI Type Descriptor
+004e1280,e1280,CWinThread::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CWinThread RTTI Type Descriptor
+004e12a0,e12a0,CWinApp::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CWinApp RTTI Type Descriptor
+004e12b8,e12b8,CRadiantApp::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CRadiantApp RTTI Type Descriptor
+004e1938,e1938,CRotateDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CRotateDlg RTTI Type Descriptor
+004e1958,e1958,CScaleDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CScaleDialog RTTI Type Descriptor
+004e1978,e1978,CScriptDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CScriptDlg RTTI Type Descriptor
+004e1a98,e1a98,CSurfaceDlg::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CSurfaceDlg RTTI Type Descriptor
+004e1b68,e1b68,CTexEdit::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTexEdit RTTI Type Descriptor
+004e1b80,e1b80,CDialogBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CDialogBar RTTI Type Descriptor
+004e1ba0,e1ba0,CTextureBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTextureBar RTTI Type Descriptor
+004e1c48,e1c48,CTextureLayout::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTextureLayout RTTI Type Descriptor
+004e1fe8,e1fe8,CFileDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CFileDialog RTTI Type Descriptor
+004e2008,e2008,CWaveOpen::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CWaveOpen RTTI Type Descriptor
+004e4d70,e4d70,CStringList::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CStringList RTTI Type Descriptor
+004e4d90,e4d90,CFile::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CFile RTTI Type Descriptor
+004e4da8,e4da8,CException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CException RTTI Type Descriptor
+004e4dc8,e4dc8,CFileException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CFileException RTTI Type Descriptor
+004e4de8,e4de8,CException::RTTI_Type_Descriptor,/TypeDescriptor,8,16,class CException * RTTI Type Descriptor
+004e4e08,e4e08,CNoTrackObject::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CNoTrackObject RTTI Type Descriptor
+004e4e28,e4e28,_AFX_CTL3D_STATE::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class _AFX_CTL3D_STATE RTTI Type Descriptor
+004e4e48,e4e48,_AFX_CTL3D_THREAD::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class _AFX_CTL3D_THREAD RTTI Type Descriptor
+004e4e68,e4e68,CPtrArray::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CPtrArray RTTI Type Descriptor
+004e4e98,e4e98,CMapStringToString::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CMapStringToString RTTI Type Descriptor
+004e4ec0,e4ec0,CCmdUI::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CCmdUI RTTI Type Descriptor
+004e4ed8,e4ed8,CTestCmdUI::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CTestCmdUI RTTI Type Descriptor
+004e4ef8,e4ef8,CUserException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CUserException * RTTI Type Descriptor
+004e4f18,e4f18,CTempWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTempWnd RTTI Type Descriptor
+004e4f30,e4f30,CRgn::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CRgn RTTI Type Descriptor
+004e4f48,e4f48,CImageList::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CImageList RTTI Type Descriptor
+004e4f68,e4f68,CTempImageList::RTTI_Type_Descriptor,/TypeDescriptor,8,2,class CTempImageList RTTI Type Descriptor
+004e4f98,e4f98,_AFX_COLOR_STATE::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class _AFX_COLOR_STATE RTTI Type Descriptor
+004e4fb8,e4fb8,_AFX_THREAD_STATE::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class _AFX_THREAD_STATE RTTI Type Descriptor
+004e4fd8,e4fd8,AFX_MODULE_STATE::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class AFX_MODULE_STATE RTTI Type Descriptor
+004e4ff8,e4ff8,AFX_MODULE_THREAD_STATE::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class AFX_MODULE_THREAD_STATE RTTI Type Descriptor
+004e5020,e5020,_AFX_BASE_MODULE_STATE::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class _AFX_BASE_MODULE_STATE RTTI Type Descriptor
+004e5060,e5060,CStringArray::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CStringArray RTTI Type Descriptor
+004e5080,e5080,CDC::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CDC RTTI Type Descriptor
+004e5098,e5098,CClientDC::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CClientDC RTTI Type Descriptor
+004e50b0,e50b0,CWindowDC::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CWindowDC RTTI Type Descriptor
+004e50c8,e50c8,CPaintDC::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CPaintDC RTTI Type Descriptor
+004e50e0,e50e0,CBrush::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CBrush RTTI Type Descriptor
+004e50f8,e50f8,CTempDC::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTempDC RTTI Type Descriptor
+004e5110,e5110,CTempGdiObject::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTempGdiObject RTTI Type Descriptor
+004e5130,e5130,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
+004e5140,e5140,CObject::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CObject * RTTI Type Descriptor
+004e5158,e5158,CSimpleException::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CSimpleException * RTTI Type Descriptor
+004e5178,e5178,CResourceException::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CResourceException * RTTI Type Descriptor
+004e51a0,e51a0,CSimpleException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CSimpleException RTTI Type Descriptor
+004e51c0,e51c0,CResourceException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CResourceException RTTI Type Descriptor
+004e51e8,e51e8,CUserException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CUserException RTTI Type Descriptor
+004e5208,e5208,CMapStringToPtr::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CMapStringToPtr RTTI Type Descriptor
+004e5230,e5230,CToolCmdUI::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CToolCmdUI RTTI Type Descriptor
+004e5250,e5250,CSplitterWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CSplitterWnd RTTI Type Descriptor
+004e5270,e5270,CStatusBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CStatusBar RTTI Type Descriptor
+004e5290,e5290,CStatusCmdUI::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CStatusCmdUI RTTI Type Descriptor
+004e52b0,e52b0,CReBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CReBar RTTI Type Descriptor
+004e52c8,e52c8,CTempMenu::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CTempMenu RTTI Type Descriptor
+004e52f8,e52f8,CDockState::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CDockState RTTI Type Descriptor
+004e5330,e5330,CWordArray::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CWordArray RTTI Type Descriptor
+004e5368,e5368,CObArray::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CObArray RTTI Type Descriptor
+004e5388,e5388,_AFX_WIN_STATE::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class _AFX_WIN_STATE RTTI Type Descriptor
+004e53a8,e53a8,CCommandLineInfo::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CCommandLineInfo RTTI Type Descriptor
+004e53c8,e53c8,CFileFind::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CFileFind RTTI Type Descriptor
+004e53e0,e53e0,CToolTipCtrl::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CToolTipCtrl RTTI Type Descriptor
+004e5400,e5400,CMemFile::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMemFile RTTI Type Descriptor
+004e5418,e5418,CMemoryException::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CMemoryException * RTTI Type Descriptor
+004e5438,e5438,CNotSupportedException::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CNotSupportedException * RTTI Type Descriptor
+004e5460,e5460,CMemoryException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMemoryException RTTI Type Descriptor
+004e5480,e5480,CNotSupportedException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CNotSupportedException RTTI Type Descriptor
+004e54a8,e54a8,CArchiveException::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CArchiveException * RTTI Type Descriptor
+004e54c8,e54c8,CFileException::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CFileException * RTTI Type Descriptor
+004e54e8,e54e8,CThreadData::RTTI_Type_Descriptor,/TypeDescriptor,8,0,struct CThreadData RTTI Type Descriptor
+004e5508,e5508,CHandleMap::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CHandleMap RTTI Type Descriptor
+004e5528,e5528,CMapPtrToPtr::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CMapPtrToPtr RTTI Type Descriptor
+004e5548,e5548,CPtrList::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CPtrList RTTI Type Descriptor
+004e5560,e5560,CDockContext::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CDockContext RTTI Type Descriptor
+004e5580,e5580,CDockBar::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CDockBar RTTI Type Descriptor
+004e5598,e5598,CMiniFrameWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMiniFrameWnd RTTI Type Descriptor
+004e55b8,e55b8,CMiniDockFrameWnd::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CMiniDockFrameWnd RTTI Type Descriptor
+004e55d8,e55d8,CPrintDialog::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CPrintDialog RTTI Type Descriptor
+004e55f8,e55f8,CRecentFileList::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class CRecentFileList RTTI Type Descriptor
+004e5618,e5618,CArchiveException::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class CArchiveException RTTI Type Descriptor
+004e5670,e5670,type_info::RTTI_Type_Descriptor,/TypeDescriptor,8,0,class type_info RTTI Type Descriptor
+004e5690,e5690,exception::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class exception RTTI Type Descriptor
+004e56a8,e56a8,bad_typeid::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class bad_typeid RTTI Type Descriptor
+004e56c8,e56c8,__non_rtti_object::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class __non_rtti_object RTTI Type Descriptor
+004e56e8,e56e8,bad_cast::RTTI_Type_Descriptor,/TypeDescriptor,8,1,class bad_cast RTTI Type Descriptor
+004e93f8,e93f8,g_bRegionActive,/undefined1,1,17,
+004e96b4,e96b4,g_szCurrentMapPath,/undefined1,1,18,
+004e9ab4,e9ab4,g_nMapEditState,/undefined1,1,10,
+004e9ab8,e9ab8,g_pWorldEntity,/ghidra-mcp/RadiantEntity *,4,62,
+004e9abc,e9abc,g_bPasteSelection,/undefined1,1,4,
+004e9ae4,e9ae4,g_nScriptLine,/undefined4,4,8,
+004e9ae8,e9ae8,g_pScriptCursor,/undefined4,4,15,
+004e9aec,e9aec,g_bTokenReady,/undefined1,1,4,
+004e9af0,e9af0,g_szScriptToken,/undefined1,1,105,
+005027a0,1027a0,g_nMapEntityCount,/undefined4,4,12,
+0050ba40,10ba40,g_nParsedBrushCount,/undefined4,4,5,
+0050ba48,10ba48,g_nBrushPrimitiveMode,/undefined4,4,67,
+0053ac48,13ac48,g_pMapGroups,/ghidra-mcp/RadiantGroup *,4,10,
+00567bd0,167bd0,Rsrc_Icon_1_409,/IconResource,744,0,Rsrc_Icon_1_409 Size of resource: 0x2e8 bytes
+00567eb8,167eb8,Rsrc_GroupIcon_78_409,/GroupIconResource,20,0,Rsrc_GroupIcon_78_409 Size of resource: 0x14 bytes
+00567ed0,167ed0,Rsrc_Icon_2_409,/IconResource,744,0,Rsrc_Icon_2_409 Size of resource: 0x2e8 bytes
+005681b8,1681b8,Rsrc_Icon_3_409,/IconResource,296,0,Rsrc_Icon_3_409 Size of resource: 0x128 bytes
+005682e0,1682e0,Rsrc_GroupIcon_82_409,/GroupIconResource,34,0,Rsrc_GroupIcon_82_409 Size of resource: 0x22 bytes
+00568308,168308,Rsrc_Icon_4_409,/IconResource,744,0,Rsrc_Icon_4_409 Size of resource: 0x2e8 bytes
+005685f0,1685f0,Rsrc_Icon_5_409,/IconResource,296,0,Rsrc_Icon_5_409 Size of resource: 0x128 bytes
+00568718,168718,Rsrc_GroupIcon_83_409,/GroupIconResource,34,0,Rsrc_GroupIcon_83_409 Size of resource: 0x22 bytes
+00568740,168740,Rsrc_Icon_6_409,/IconResource,744,0,Rsrc_Icon_6_409 Size of resource: 0x2e8 bytes
+00568a28,168a28,Rsrc_Icon_7_409,/IconResource,296,0,Rsrc_Icon_7_409 Size of resource: 0x128 bytes
+00568b50,168b50,Rsrc_GroupIcon_b3_409,/GroupIconResource,34,0,Rsrc_GroupIcon_b3_409 Size of resource: 0x22 bytes
+00568b78,168b78,Rsrc_Icon_8_409,/IconResource,744,0,Rsrc_Icon_8_409 Size of resource: 0x2e8 bytes
+00568e60,168e60,Rsrc_Icon_9_409,/IconResource,296,0,Rsrc_Icon_9_409 Size of resource: 0x128 bytes
+00568f88,168f88,Rsrc_GroupIcon_b4_409,/GroupIconResource,34,0,Rsrc_GroupIcon_b4_409 Size of resource: 0x22 bytes
+00568fb0,168fb0,Rsrc_Bitmap_b3_409,/BitmapResource,704,0,Rsrc_Bitmap_b3_409 Size of resource: 0x2c0 bytes
+00569270,169270,Rsrc_Bitmap_6d_409,/BitmapResource,2864,0,Rsrc_Bitmap_6d_409 Size of resource: 0xb30 bytes
+00569da0,169da0,Rsrc_Bitmap_7f_409,/BitmapResource,47920,0,Rsrc_Bitmap_7f_409 Size of resource: 0xbb32 bytes
+005758d8,1758d8,Rsrc_Bitmap_93_409,/BitmapResource,600,0,Rsrc_Bitmap_93_409 Size of resource: 0x258 bytes
+00575b30,175b30,Rsrc_Bitmap_94_409,/BitmapResource,600,0,Rsrc_Bitmap_94_409 Size of resource: 0x258 bytes
+00575d88,175d88,Rsrc_Bitmap_95_409,/BitmapResource,600,0,Rsrc_Bitmap_95_409 Size of resource: 0x258 bytes
+00575fe0,175fe0,Rsrc_Bitmap_96_409,/BitmapResource,600,0,Rsrc_Bitmap_96_409 Size of resource: 0x258 bytes
+00576238,176238,Rsrc_Bitmap_9a_409,/BitmapResource,4904,0,Rsrc_Bitmap_9a_409 Size of resource: 0x1328 bytes
+00577560,177560,Rsrc_Bitmap_a3_409,/BitmapResource,464,0,Rsrc_Bitmap_a3_409 Size of resource: 0x1d0 bytes
+00577730,177730,Rsrc_Bitmap_a4_409,/BitmapResource,4064,0,Rsrc_Bitmap_a4_409 Size of resource: 0xfe0 bytes
+00578710,178710,Rsrc_Bitmap_af_409,/BitmapResource,472,0,Rsrc_Bitmap_af_409 Size of resource: 0x1d8 bytes
+005788e8,1788e8,Rsrc_Bitmap_b0_409,/BitmapResource,472,0,Rsrc_Bitmap_b0_409 Size of resource: 0x1d8 bytes
+00578ac0,178ac0,Rsrc_Bitmap_b1_409,/BitmapResource,472,0,Rsrc_Bitmap_b1_409 Size of resource: 0x1d8 bytes
+00578c98,178c98,Rsrc_Bitmap_b2_409,/BitmapResource,472,0,Rsrc_Bitmap_b2_409 Size of resource: 0x1d8 bytes
+00578e70,178e70,Rsrc_Bitmap_be_409,/BitmapResource,1000,0,Rsrc_Bitmap_be_409 Size of resource: 0x3e8 bytes
+00579258,179258,Rsrc_f1_b3_409,/byte[20],20,0,Rsrc_f1_b3_409 Size of resource: 0x14 bytes
+00579270,179270,Rsrc_f1_6d_409,/byte[74],74,0,Rsrc_f1_6d_409 Size of resource: 0x4a bytes
+005792c0,1792c0,Rsrc_f1_a3_409,/byte[14],14,0,Rsrc_f1_a3_409 Size of resource: 0xe bytes
+005792d0,1792d0,Rsrc_f1_a4_409,/byte[92],92,0,Rsrc_f1_a4_409 Size of resource: 0x5c bytes
+00579330,179330,Rsrc_Menu_b3_409,/MenuResource,450,0,Rsrc_Menu_b3_409 Size of resource: 0x1c2 bytes\n\n&File\n  &New\\tCtrl+N\n  &Open...\\tCtrl+O\n  &Save\\tCtrl+S\n  Save &As...\n  -------------------\n  Close\n\n&Edit\n  &Undo\\tCtrl+Z\n  -------------------\n  Cu&t\\tCtrl+X\n  &Copy\\tCtrl+C\n  &Paste\\tCtrl+V\n  Delete\\tDel\n  -------------------\n  &Find...\n  Find &Next\\tF3\n  &Replace...\n  -------------------\n  Select &All\n
+005794f8,1794f8,Rsrc_Menu_82_409,/MenuResource,298,1,Rsrc_Menu_82_409 Size of resource: 0x12a bytes\n\n&File\n  &New\\tCtrl+N\n  &Open...\\tCtrl+O\n  -------------------\n  P&rint Setup...\n  -------------------\n  Recent File\n  -------------------\n  E&xit\n\n&View\n  &Toolbar\n  &Status Bar\n\n&Help\n  &About Radiant...\n
+00579628,179628,Rsrc_Menu_83_409,/MenuResource,704,0,Rsrc_Menu_83_409 Size of resource: 0x2c0 bytes\n\n&File\n  &New\\tCtrl+N\n  &Open...\\tCtrl+O\n  &Close\n  &Save\\tCtrl+S\n  Save &As...\n  -------------------\n  &Print...\\tCtrl+P\n  Print Pre&view\n  P&rint Setup...\n  -------------------\n  Recent File\n  -------------------\n  E&xit\n\n&Edit\n  &Undo\\tCtrl+Z\n  -------------------\n  Cu&t\\tCtrl+X\n  &Copy\\tCtrl+C\n  &Paste\\tCtrl+V\n\n&View\n  &Toolbar\n  &Status Bar\n\n&Window\n  &New Window\n  &Cascade\n  &Tile\n  &Arrange Icons\n\n&Help\n  &About Radiant...\n
+005798e8,1798e8,Rsrc_Menu_94_409,/MenuResource,7166,0,"Rsrc_Menu_94_409 Size of resource: 0x1bfe bytes\n\n&File\n  &New map\n  -------------------\n  &Open...\n  &Load...\n  &Save\n  Save &as...\n  Save s&elected...\n  -------------------\n  Save re&gion...\n  -------------------\n  New p&roject...\n  Load &project...\n  Pro&ject settings...\n  -------------------\n  &Pointfile...\n  -------------------\n  E&xit\n\nE&dit\n  &Undo\\tCtrl-Z\n  &Redo\\tShift-Ctrl-Z\n  -------------------\n  &Copy\\tCtrl-C\n  &Paste\\tCtrl-V\n  &Delete\\tBackspace\n  -------------------\n  Map Info...\n  Entity Info...\n  -------------------\n  Brush Scripts...\n  -------------------\n  Load Pre&fab...\n  Save Selection as Prefab...\n  -------------------\n  Preferences...\n\n&View\n  Toggle\n    Camera View\n    Console View\n    Entity View\n    Groups View\n    XY (Top)\n    YZ (Side)\n    XZ (Front)\n    Z View\n  -------------------\n  &Center\\tEnd\n  &Up Floor\\tPage Up\n  &Down Floor\\tPage Down\n  -------------------\n  &Next (XY, YZ, XY)\\tCtrl-TAB\n  Layout\n    XY (Top)\n    YZ\n    XZ\n  Zoom\n    &XY 100%\n    XY Zoom &In\\tDelete\n    XY Zoom &Out\\tInsert\n    -------------------\n    &Z 100%\n    Z Zoo&m In\\tctrl-Delete\n    Z Zoom O&ut\\tctrl-Insert\n    -------------------\n    Cubic Clip Zoom In\\tctrl-]\n    Cubic Clip Zoom Out\\tctrl-[\n  -------------------\n  Show\n    Show &Names\n    Show Blocks\n    Show C&oordinates\n    Show &Entities\n    Show &Path\n    Show &Lights\n    Show &Water\n    Show Clip &Brush\n    Show &Hint Brush\n    Show Wor&ld\n    Show Detail\\tctrl-D\n    Show Curves\n    Show Caulk\n    Show Angles\n  Hide/Show\n    Hide Selected\n    Show Hidden\n  -------------------\n  Entities as\n    Bounding box\n    Wireframe\n    Selected Wireframe\n    Selected Skinned\n    Skinned\n    Skinned and Boxed\n  -------------------\n  Cubic Clipping\n  -------------------\n  OpenGL Lighting\n\n&Selection\n  Drag\n    Drag &Edges\n    Drag &Vertices\n  -------------------\n  &Clone\n  Deselect\\tEsc\n  -------------------\n  Flip\n    Flip &X\n    Flip &Y\n    Flip &Z\n  -------------------\n  Rotate\n    Rotate X\n    Rotate Y\n    Rotate Z\n    Arbitrary rotation...\n  -------------------\n  Scale...\n  CSG\n    &Hollow\n    &Subtract\n    &Merge\n  -------------------\n  Select\n    Select Complete &Tall\n    Select T&ouching\n    Select &Partial Tall\n    Select &Inside\n  -------------------\n  Clipper\n    Toggle Clipper\n    -------------------\n    Clip selection\n    Split selectedion\n    Flip Clip orientation\n  -------------------\n  Connect entities\n  Ungroup entity\n  Make detail\n  Make structural\n\n&Bsp\n  -------------------\n\n&Grid\n  Grid1\\t&1\n  Grid2\\t&2\n  Grid4\\t&3\n  Grid8\\t&4\n  Grid16\\t&5\n  Grid32\\t&6\n  Grid64\\t&7\n  -------------------\n  Snap to grid\n\n&Textures\n  Show In &Use\\tU\n  Show &All\\tCtrl-A\n  -------------------\n  &Surface Inspector\\tS\n  -------------------\n  Render Quality\n    &Wireframe\n    &Flat shade\n    &Nearest\n    Nearest &Mipmap\n    &Linear\n    &Bilinear\n    B&ilinear Mipmap\n    T&rilinear\n  -------------------\n  Find / Replace...\n  -------------------\n  Texture Lock\n    Moves\n    Rotations\n  -------------------\n  Load...\n  Effectors\n    Load All (Reload)\n    Show\n  -------------------\n  Flush\n    All\n    Unused\n  -------------------\n  Effectors Window Scale\n    200%\n    100%\n    50%\n    25%\n    10%\n  -------------------\n\n&Misc\n  &Benchmark\n  &Colors\n    Themes\n      QE4 Original\n      Q3Radiant Original\n      Black and Green\n    -------------------\n    &Texture Background...\n    Grid Background...\n    Grid Major...\n    Grid Minor...\n    Grid Text...\n    Grid Block...\n    Default Brush...\n    Selected Brush...\n    Clipper...\n    Active View name...\n  &Gamma...\n  Find brush...\n  Next leak spot\\tctrl-l\n  Previous leak spot\\tctrl-p\n  &Print XY View\n  &Select Entity Color...\\tK\n\n&Region\n  &Off\n  &Set XY\n  Set &Tall Brush\n  Set &Brush\n  Set Se&lected Brushes\n\n&Brush\n  3 sided\\tctrl-3\n  4 sided\\tctrl-4\n  5 sided\\tctrl-5\n  6 sided\\tctrl-6\n  7 sided\\tctrl-7\n  8 sided\\tctrl-8\n  9 sided\\tctrl-9\n  -------------------\n  Arbitrary sided...\n  -------------------\n  Primitives\n    Cone...\n    Sphere...\n\n&Curve\n  Cylinder\n  More Cylinders\n    Dense Cylinder\n    Very Dense Cylinder\n    Square Cylinder\n  -------------------\n  End cap\n  Bevel\n  More End caps, Bevels\n    Square Endcap\n    Square Bevel\n  -------------------\n  Cone\n  Sphere\n  -------------------\n  Simple Patch Mesh...\n  -------------------\n  Insert\n    Insert (2) Columns\n    Add (2) Columns\n    -------------------\n    Insert (2) Rows\n    Add (2) Rows\n  Delete\n    First (2) Columns\n    Last (2) Columns\n    -------------------\n    First (2) Rows\n    Last (2) Rows\n  -------------------\n  Matrix\n    Invert\n    Re-disperse\n      Cols\n      Rows\n    Transpose\n  -------------------\n  Cap\n    Normal\n    Inverted Bevel\n    Inverted Endcap\n    -------------------\n    Cycle Cap Texture\n  -------------------\n  Overlay\n    Set\n    Clear\n  -------------------\n  Thicken...\n\n&Plugins\n  Refresh\n  -------------------\n\n&Help\n  Help\\tF1\n  -------------------\n  Command list...\n  -------------------\n  &About...\n"
+0057b4e8,17b4e8,Rsrc_Menu_87_409,/MenuResource,238,0,Rsrc_Menu_87_409 Size of resource: 0xee bytes\n\nPopup\n  &Wireframe\n  &Flat shade\n  &Nearest\n  Nearest &Mipmap\n  &Linear\n  &Bilinear\n  B&ilinear Mipmap\n  T&rilinear\n
+0057b5d8,17b5d8,Rsrc_Menu_88_409,/MenuResource,184,0,Rsrc_Menu_88_409 Size of resource: 0xb8 bytes\n\nPopup\n  Select Complete &Tall\n  Select T&ouching\n  Select &Partial Tall\n  Select &Inside\n
+0057b690,17b690,Rsrc_Menu_89_409,/MenuResource,60,0,Rsrc_Menu_89_409 Size of resource: 0x3c bytes\n\nPopup\n  XY (Top)\n  XZ\n  YZ\n
+0057b6d0,17b6d0,Rsrc_Menu_92_409,/MenuResource,426,0,Rsrc_Menu_92_409 Size of resource: 0x1aa bytes\n\nDrop\n  -------------------\n  Select\n    Select Complete &Tall\n    Select T&ouching\n    Select &Partial Tall\n    Select &Inside\n  -------------------\n  Group\n    Add to...\n    Remove\n    -------------------\n    Name...\n    -------------------\n    New Group...\n  Ungroup entity\n  Make detail\n  Make structural\n
+0057b880,17b880,Rsrc_Menu_aa_409,/MenuResource,5320,0,"Rsrc_Menu_aa_409 Size of resource: 0x14c8 bytes\n\n&File\n  &New map\n  -------------------\n  &Open...\n  &Load...\n  &Save\n  Save &as...\n  Save s&elected...\n  -------------------\n  Save re&gion...\n  -------------------\n  New p&roject...\n  Load &project...\n  Pro&ject settings...\n  -------------------\n  &Pointfile...\n  -------------------\n  E&xit\n\n&Edit\n  Undo (no really :-)\n  -------------------\n  &Copy brush\n  &Paste brush\n  -------------------\n  Map Info...\n  Entity Info...\n  -------------------\n  Brush Scripts...\n  -------------------\n  Load Pre&fab...\n  -------------------\n  Preferences...\n\n&View\n  Toggle\n    Camera View\n    Console View\n    Entity View\n    XY (Top)\n    YZ (Side)\n    XZ (Front)\n    Z View\n  -------------------\n  &Center\\tEnd\n  &Up Floor\\tPage Up\n  &Down Floor\\tPage Down\n  -------------------\n  &Next (XY, YZ, XY)\\tCtrl-TAB\n  Layout\n    XY (Top)\n    YZ\n    XZ\n  Zoom\n    &XY 100%\n    XY Zoom &In\\tDelete\n    XY Zoom &Out\\tInsert\n    -------------------\n    &Z 100%\n    Z Zoo&m In\\tctrl-Delete\n    Z Zoom O&ut\\tctrl-Insert\n    -------------------\n    Cubic Clip Zoom In\\tctrl-]\n    Cubic Clip Zoom Out\\tctrl-[\n  -------------------\n  Show\n    Show &Names\n    Show Blocks\n    Show C&oordinates\n    Show &Entities\n    Show &Path\n    Show &Lights\n    Show &Water\n    Show Clip &Brush\n    Show Wor&ld\n    Show Detail\\tctrl-D\n  -------------------\n  Cubic Clipping\n  -------------------\n  Dynamic Lighting\n\n&Selection\n  Drag\n    Drag &Edges\n    Drag &Vertices\n  -------------------\n  &Clone\n  Deselect\n  &Delete\n  -------------------\n  Flip\n    Flip &X\n    Flip &Y\n    Flip &Z\n  -------------------\n  Rotate\n    Rotate X\n    Rotate Y\n    Rotate Z\n    Arbitrary rotation...\n  -------------------\n  Scale...\n  CSG\n    Make &Hollow\n    CSG &Subtract\n    CSG &Add\n  -------------------\n  Select\n    Select Complete &Tall\n    Select T&ouching\n    Select &Partial Tall\n    Select &Inside\n    Nudge Left\n    Nudge Right\n    Nudge Up\n    Nudge Down\n  -------------------\n  Clipper\n    Toggle Clipper\n    -------------------\n    Clip selection\n    Split selectedion\n    Flip Clip orientation\n  -------------------\n  Connect entities\n  Ungroup entity\n  Make detail\n  Make structural\n\n&Bsp\n  -------------------\n\n&Grid\n  Grid1\\t&1\n  Grid2\\t&2\n  Grid4\\t&3\n  Grid8\\t&4\n  Grid16\\t&5\n  Grid32\\t&6\n  Grid64\\t&7\n  -------------------\n  Snap to grid\n\n&Textures\n  Show In &Use\\tU\n  &Surface Inspector\\tS\n  -------------------\n  Render Quality\n    &Wireframe\n    &Flat shade\n    &Nearest\n    Nearest &Mipmap\n    &Linear\n    &Bilinear\n    B&ilinear Mipmap\n    T&rilinear\n  -------------------\n  Find / Replace...\n  -------------------\n  Move Texture Lock\n  Rotation Texture Lock\n  -------------------\n  Load...\n  Load from List.. \n  -------------------\n\n&Misc\n  &Benchmark\n  &Colors\n    Themes\n      QE4 Original\n      Q3Radiant Original\n      Black and Green\n    -------------------\n    &Texture Background...\n    Grid Background...\n    Grid Major...\n    Grid Minor...\n    Grid Text...\n    Grid Block...\n    Default Brush...\n    Selected Brush...\n    Clipper...\n    Active View name...\n  &Gamma...\n  Find brush...\n  Next leak spot\\tctrl-l\n  Previous leak spot\\tctrl-p\n  &Print XY View\n  &Select Entity Color...\\tK\n  Convert old curves\n\n&Region\n  &Off\n  &Set XY\n  Set &Tall Brush\n  Set &Brush\n  Set Se&lected Brushes\n\n&Brush\n  3 sided\\tctrl-3\n  4 sided\\tctrl-4\n  5 sided\\tctrl-5\n  6 sided\\tctrl-6\n  7 sided\\tctrl-7\n  8 sided\\tctrl-8\n  9 sided\\tctrl-9\n  -------------------\n  Arbitrary sided...\n  -------------------\n  Primitives\n    Cone...\n\n&Help\n  Command list...\n  -------------------\n  &About...\n"
+0057cd48,17cd48,Rsrc_Menu_ab_409,/MenuResource,212,0,Rsrc_Menu_ab_409 Size of resource: 0xd4 bytes\n\nPopup\n  Bounding box\n  Wireframe\n  Selected Wireframe\n  Selected Skinned\n  Skinned\n  Skinned and Boxed\n
+0057ce20,17ce20,Rsrc_Menu_b4_409,/MenuResource,60,0,Rsrc_Menu_b4_409 Size of resource: 0x3c bytes\n\nPopup\n  XY (Top)\n  XZ\n  YZ\n
+0057ce60,17ce60,Rsrc_Accelerator_68_409,/byte[136],136,0,Rsrc_Accelerator_68_409 Size of resource: 0x88 bytes
+0057cee8,17cee8,Rsrc_Accelerator_82_409,/byte[112],112,0,Rsrc_Accelerator_82_409 Size of resource: 0x70 bytes
+0057cf58,17cf58,Rsrc_Accelerator_9b_409,/byte[8],8,0,Rsrc_Accelerator_9b_409 Size of resource: 0x8 bytes
+0057cf60,17cf60,Rsrc_Accelerator_9c_409,/byte[32],32,0,Rsrc_Accelerator_9c_409 Size of resource: 0x20 bytes
+0057cf80,17cf80,Rsrc_Dialog_6f_409,/DialogResource,178,0,"Rsrc_Dialog_6f_409 Size of resource: 0xb2 bytes\n\nNumber of Items in Dialog: 3\nMenu: None\nClass: Predefined\nTitle: ""Find Texture""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Edit\n   Title: """"\n   Data: None"
+0057d038,17d038,Rsrc_Dialog_73_409,/DialogResource,1448,1,Rsrc_Dialog_73_409 Size of resource: 0x5a8 bytes\n
+0057d5e0,17d5e0,Rsrc_Dialog_76_409,/DialogResource,382,0,Rsrc_Dialog_76_409 Size of resource: 0x17e bytes\n
+0057d760,17d760,Rsrc_Dialog_77_409,/DialogResource,348,0,Rsrc_Dialog_77_409 Size of resource: 0x15c bytes\n
+0057d8c0,17d8c0,Rsrc_Dialog_79_409,/DialogResource,560,0,"Rsrc_Dialog_79_409 Size of resource: 0x230 bytes\n\nNumber of Items in Dialog: 12\nMenu: None\nClass: Predefined\nTitle: ""Arbitrary rotation""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 2: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 3: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 4: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 5: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 6: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 7: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 8: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 9: \n   Class: Button\n   Title: ""Apply""\n   Data: None\nItem 10: \n   Class: Static\n   Title: ""X""\n   Data: None\nItem 11: \n   Class: Static\n   Title: ""Y""\n   Data: None\nItem 12: \n   Class: Static\n   Title: ""Z""\n   Data: None"
+0057daf0,17daf0,Rsrc_Dialog_7a_409,/DialogResource,256,0,Rsrc_Dialog_7a_409 Size of resource: 0x100 bytes\n
+0057dbf0,17dbf0,Rsrc_Dialog_7b_409,/DialogResource,642,0,"Rsrc_Dialog_7b_409 Size of resource: 0x282 bytes\n\nNumber of Items in Dialog: 9\nMenu: None\nClass: Predefined\nTitle: ""About Q3Radiant""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Static\n   Title: null\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""OpenGL Properties""\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""Vendor:\\t\\tWHOEVER""\n   Data: None\nItem 5: \n   Class: Static\n   Title: ""Version:\\t\\t1.1""\n   Data: None\nItem 6: \n   Class: Static\n   Title: ""Renderer:\\tWHATEVER""\n   Data: None\nItem 7: \n   Class: Button\n   Title: ""OpenGL Extensions""\n   Data: None\nItem 8: \n   Class: Static\n   Title: ""DOOM Radiant 1.0 Beta build 200f\\nCopyright ©1999, 2000 Id Software, Inc.\\n\\n""\n   Data: None\nItem 9: \n   Class: Edit\n   Title: """"\n   Data: None"
+0057de78,17de78,Rsrc_Dialog_81_409,/DialogResource,4872,0,Rsrc_Dialog_81_409 Size of resource: 0x1308 bytes\n
+0057f180,17f180,Rsrc_Dialog_8b_409,/DialogResource,4334,0,"Rsrc_Dialog_8b_409 Size of resource: 0x10ee bytes\n\nNumber of Items in Dialog: 83\nMenu: None\nClass: Predefined\nTitle: ""ShineRadiant Preferences""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Combo Box\n   Title: """"\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""&2 button""\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""&3 button""\n   Data: None\nItem 4: \n   Class: Button\n   Title: """"\n   Data: None\nItem 5: \n   Class: Button\n   Title: """"\n   Data: None\nItem 6: \n   Class: Button\n   Title: """"\n   Data: None\nItem 7: \n   Class: Button\n   Title: """"\n   Data: None\nItem 8: \n   Class: Button\n   Title: ""Use SGI OpenGL""\n   Data: None\nItem 9: \n   Class: Button\n   Title: ""Buggy ICD""\n   Data: None\nItem 10: \n   Class: Button\n   Title: ""OpenGL display lists""\n   Data: None\nItem 11: \n   Class: Button\n   Title: ""Solid selection boxes""\n   Data: None\nItem 12: \n   Class: ""msctls_trackbar32""\n   Title: ""Slider1""\n   Data: None\nItem 13: \n   Class: Button\n   Title: ""Update XY views during\\nmouse drags""\n   Data: None\nItem 14: \n   Class: Button\n   Title: ""SE1 update model""\n   Data: None\nItem 15: \n   Class: ""msctls_trackbar32""\n   Title: ""Slider1""\n   Data: None\nItem 16: \n   Class: Button\n   Title: ""Texture toolbar""\n   Data: None\nItem 17: \n   Class: Button\n   Title: ""Texture scrollbar""\n   Data: None\nItem 18: \n   Class: Button\n   Title: ""Texture subset""\n   Data: None\nItem 19: \n   Class: Button\n   Title: ""Right click to drop entities""\n   Data: None\nItem 20: \n   Class: Button\n   Title: ""Face selection""\n   Data: None\nItem 21: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 22: \n   Class: Button\n   Title: ""ALT + multi-drag""\n   Data: None\nItem 23: \n   Class: Button\n   Title: ""Snap T to Grid""\n   Data: None\nItem 24: \n   Class: Button\n   Title: ""Mouse chaser""\n   Data: None\nItem 25: \n   Class: Button\n   Title: ""Patch Toolbar""\n   Data: None\nItem 26: \n   Class: Button\n   Title: ""Light drawing""\n   Data: None\nItem 27: \n   Class: Button\n   Title: ""Paint sizing info""\n   Data: None\nItem 28: \n   Class: Button\n   Title: ""Hi Color Textures""\n   Data: None\nItem 29: \n   Class: Static\n   Title: ""Startup Effectors:""\n   Data: None\nItem 30: \n   Class: Combo Box\n   Title: """"\n   Data: None\nItem 31: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 32: \n   Class: Button\n   Title: ""Use internal (DLL) QBSP....""\n   Data: None\nItem 33: \n   Class: Button\n   Title: ""Don't clamp plane points""\n   Data: None\nItem 34: \n   Class: Button\n   Title: ""Snapshots""\n   Data: None\nItem 35: \n   Class: Button\n   Title: ""Use +setgame for run""\n   Data: None\nItem 36: \n   Class: Button\n   Title: ""Run game after ShineMap...""\n   Data: None\nItem 37: \n   Class: Button\n   Title: ""Load last project on open""\n   Data: None\nItem 38: \n   Class: Button\n   Title: ""Load last map on open""\n   Data: None\nItem 39: \n   Class: Button\n   Title: ""Auto save every ""\n   Data: None\nItem 40: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 41: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 42: \n   Class: Static\n   Title: ""Status point size:""\n   Data: None\nItem 43: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 44: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 45: \n   Class: Static\n   Title: ""Undo Levels:""\n   Data: None\nItem 46: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 47: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 48: \n   Class: Button\n   Title: ""Use PAK/PK3 file(s):""\n   Data: None\nItem 49: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 50: \n   Class: Button\n   Title: ""...""\n   Data: None\nItem 51: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 52: \n   Class: Button\n   Title: ""...""\n   Data: None\nItem 53: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 54: \n   Class: Button\n   Title: ""...""\n   Data: None\nItem 55: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 56: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 57: \n   Class: Button\n   Title: ""Entities are DLL based""\n   Data: None\nItem 58: \n   Class: Button\n   Title: ""Write face color info""\n   Data: None\nItem 59: \n   Class: Static\n   Title: ""minutes""\n   Data: None\nItem 60: \n   Class: Button\n   Title: ""Vertex editing""\n   Data: None\nItem 61: \n   Class: Button\n   Title: ""Mouse""\n   Data: None\nItem 62: \n   Class: Button\n   Title: ""Views / Rendering""\n   Data: None\nItem 63: \n   Class: Button\n   Title: ""Game path / Tool settings / Stuff that wouldn't fit anywhere else""\n   Data: None\nItem 64: \n   Class: Static\n   Title: null\n   Data: None\nItem 65: \n   Class: Static\n   Title: null\n   Data: None\nItem 66: \n   Class: Static\n   Title: null\n   Data: None\nItem 67: \n   Class: Button\n   Title: ""New functionality:""\n   Data: None\nItem 68: \n   Class: Static\n   Title: null\n   Data: None\nItem 69: \n   Class: Static\n   Title: ""slow""\n   Data: None\nItem 70: \n   Class: Static\n   Title: ""fast""\n   Data: None\nItem 71: \n   Class: Button\n   Title: ""Camera ""\n   Data: None\nItem 72: \n   Class: Static\n   Title: ""Prefab path:""\n   Data: None\nItem 73: \n   Class: Button\n   Title: ""Optimize interface for""\n   Data: None\nItem 74: \n   Class: Static\n   Title: ""User INI path:""\n   Data: None\nItem 75: \n   Class: Static\n   Title: ""Rotation inc:""\n   Data: None\nItem 76: \n   Class: Button\n   Title: ""Use Shaders""\n   Data: None\nItem 77: \n   Class: Button\n   Title: ""Texturing""\n   Data: None\nItem 78: \n   Class: Static\n   Title: ""Quality""\n   Data: None\nItem 79: \n   Class: Static\n   Title: ""Low""\n   Data: None\nItem 80: \n   Class: Static\n   Title: ""High""\n   Data: None\nItem 81: \n   Class: Static\n   Title: ""Game base path:""\n   Data: None\nItem 82: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 83: \n   Class: Static\n   Title: ""Game executable:""\n   Data: None"
+00580270,180270,Rsrc_Dialog_8d_409,/DialogResource,470,0,"Rsrc_Dialog_8d_409 Size of resource: 0x1d6 bytes\n\nNumber of Items in Dialog: 9\nMenu: None\nClass: Predefined\nTitle: ""Map Info""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""Close""\n   Data: None\nItem 2: \n   Class: Static\n   Title: ""Total Brushes""\n   Data: None\nItem 3: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""Total Entities""\n   Data: None\nItem 5: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 6: \n   Class: Static\n   Title: ""Net brush count\\n(non entity)""\n   Data: None\nItem 7: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 8: \n   Class: List Box\n   Title: """"\n   Data: None\nItem 9: \n   Class: Static\n   Title: ""Entity breakdown""\n   Data: None"
+00580448,180448,Rsrc_Dialog_8e_409,/DialogResource,268,0,"Rsrc_Dialog_8e_409 Size of resource: 0x10c bytes\n\nNumber of Items in Dialog: 4\nMenu: None\nClass: Predefined\nTitle: ""Entities""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""Close""\n   Data: None\nItem 2: \n   Class: ""SysTreeView32""\n   Title: ""Tree1""\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""Select""\n   Data: None\nItem 4: \n   Class: ""SysListView32""\n   Title: ""List2""\n   Data: None"
+00580558,180558,Rsrc_Dialog_8f_409,/DialogResource,750,0,"Rsrc_Dialog_8f_409 Size of resource: 0x2ee bytes\n\nNumber of Items in Dialog: 6\nMenu: None\nClass: Predefined\nTitle: ""Available Scripts""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""New...""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Close""\n   Data: None\nItem 3: \n   Class: List Box\n   Title: """"\n   Data: None\nItem 4: \n   Class: Button\n   Title: ""Edit...""\n   Data: None\nItem 5: \n   Class: Button\n   Title: ""Run""\n   Data: None\nItem 6: \n   Class: Static\n   Title: ""WARNING: BrushScripting is in a highly experimental state and is far from complete. If you attempt to use them it is VERY LIKELY that ShineRadiant will crash. Save your work before attempting to make use of any scripting features.""\n   Data: None"
+00580848,180848,Rsrc_Dialog_90_409,/DialogResource,510,0,"Rsrc_Dialog_90_409 Size of resource: 0x1fe bytes\n\nNumber of Items in Dialog: 6\nMenu: None\nClass: Predefined\nTitle: ""New project""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""This will create a new directory beneath your Shine path based on the project name you give.""\n   Data: None\nItem 5: \n   Class: Static\n   Title: ""Project name:""\n   Data: None\nItem 6: \n   Class: Button\n   Title: ""Include game dll files""\n   Data: None"
+00580a48,180a48,Rsrc_Dialog_91_409,/DialogResource,146,0,"Rsrc_Dialog_91_409 Size of resource: 0x92 bytes\n\nNumber of Items in Dialog: 2\nMenu: None\nClass: Predefined\nTitle: ""Mapped Commands""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""Close""\n   Data: None\nItem 2: \n   Class: List Box\n   Title: """"\n   Data: None"
+00580ae0,180ae0,Rsrc_Dialog_9c_409,/DialogResource,314,0,"Rsrc_Dialog_9c_409 Size of resource: 0x13a bytes\n\nNumber of Items in Dialog: 8\nMenu: None\nClass: Predefined\nTitle: ""Scale""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Static\n   Title: ""X:""\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""Y:""\n   Data: None\nItem 5: \n   Class: Static\n   Title: ""Z:""\n   Data: None\nItem 6: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 7: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 8: \n   Class: Edit\n   Title: """"\n   Data: None"
+00580c20,180c20,Rsrc_Dialog_9f_409,/DialogResource,736,0,Rsrc_Dialog_9f_409 Size of resource: 0x2e0 bytes\n
+00580f00,180f00,Rsrc_Dialog_a0_409,/DialogResource,930,0,"Rsrc_Dialog_a0_409 Size of resource: 0x3a2 bytes\n\nNumber of Items in Dialog: 6\nMenu: None\nClass: Predefined\nTitle: ""Stairs""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Static\n   Title: ""This creates a set of stairs using the selected brush as a template. You may optionally specify a rotation angle to be applied to each new step""\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""After pressing OK, left click to select a \\""height\\"" point for the stairs. Enough stairs will be created to consume the hieght (Z) between the selected brush and the point you specify""\n   Data: None\nItem 5: \n   Class: Static\n   Title: ""Rotation per step:""\n   Data: None\nItem 6: \n   Class: Edit\n   Title: """"\n   Data: None"
+005812a8,1812a8,Rsrc_Dialog_a1_409,/DialogResource,498,0,"Rsrc_Dialog_a1_409 Size of resource: 0x1f2 bytes\n\nNumber of Items in Dialog: 12\nMenu: None\nClass: Predefined\nTitle: ""BrushScript Input""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Static\n   Title: ""Field1:""\n   Data: None\nItem 4: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 5: \n   Class: Static\n   Title: ""Field1:""\n   Data: None\nItem 6: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 7: \n   Class: Static\n   Title: ""Field1:""\n   Data: None\nItem 8: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 9: \n   Class: Static\n   Title: ""Field1:""\n   Data: None\nItem 10: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 11: \n   Class: Static\n   Title: ""Field1:""\n   Data: None\nItem 12: \n   Class: Edit\n   Title: """"\n   Data: None"
+005814a0,1814a0,Rsrc_Dialog_a2_409,/DialogResource,102,0,"Rsrc_Dialog_a2_409 Size of resource: 0x66 bytes\n\nNumber of Items in Dialog: 1\nMenu: None\nClass: Predefined\nTitle: ""Information""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Edit\n   Title: """"\n   Data: None"
+00581508,181508,Rsrc_Dialog_a5_409,/DialogResource,1134,0,Rsrc_Dialog_a5_409 Size of resource: 0x46e bytes\n
+00581978,181978,Rsrc_Dialog_a7_409,/DialogResource,288,0,"Rsrc_Dialog_a7_409 Size of resource: 0x120 bytes\n\nNumber of Items in Dialog: 6\nMenu: None\nClass: Predefined\nTitle: ""Add command""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 4: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 5: \n   Class: Static\n   Title: ""Menu text""\n   Data: None\nItem 6: \n   Class: Static\n   Title: ""Command""\n   Data: None"
+00581a98,181a98,Rsrc_Dialog_a6_409,/DialogResource,810,0,"Rsrc_Dialog_a6_409 Size of resource: 0x32a bytes\n\nNumber of Items in Dialog: 19\nMenu: None\nClass: Predefined\nTitle: None\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 2: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 3: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 4: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 5: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 6: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 7: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 8: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 9: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 10: \n   Class: ""msctls_updown32""\n   Title: ""Spin1""\n   Data: None\nItem 11: \n   Class: Static\n   Title: ""Shift H""\n   Data: None\nItem 12: \n   Class: Static\n   Title: ""V""\n   Data: None\nItem 13: \n   Class: Static\n   Title: ""Scale H""\n   Data: None\nItem 14: \n   Class: Static\n   Title: ""V""\n   Data: None\nItem 15: \n   Class: Static\n   Title: ""Rotate""\n   Data: None\nItem 16: \n   Class: Button\n   Title: ""Apply""\n   Data: None\nItem 17: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 18: \n   Class: Combo Box\n   Title: """"\n   Data: None\nItem 19: \n   Class: Combo Box\n   Title: """"\n   Data: None"
+00581dc8,181dc8,Rsrc_Dialog_a8_409,/DialogResource,170,0,"Rsrc_Dialog_a8_409 Size of resource: 0xaa bytes\n\nNumber of Items in Dialog: 3\nMenu: None\nClass: Predefined\nTitle: ""Textures""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""&Load""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Close""\n   Data: None\nItem 3: \n   Class: List Box\n   Title: """"\n   Data: None"
+00581e78,181e78,Rsrc_Dialog_a9_409,/DialogResource,286,0,"Rsrc_Dialog_a9_409 Size of resource: 0x11e bytes\n\nNumber of Items in Dialog: 6\nMenu: None\nClass: Predefined\nTitle: ""Patch density""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Static\n   Title: ""Width:""\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""Height:""\n   Data: None\nItem 5: \n   Class: Combo Box\n   Title: """"\n   Data: None\nItem 6: \n   Class: Combo Box\n   Title: """"\n   Data: None"
+00581f98,181f98,Rsrc_Dialog_ab_409,/DialogResource,626,0,"Rsrc_Dialog_ab_409 Size of resource: 0x272 bytes\n\nNumber of Items in Dialog: 7\nMenu: None\nClass: Predefined\nTitle: ""Patch texture layout""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Static\n   Title: ""Texture will be fit across the patch based on the x and y values given. Values of 1x1 will \\""fit\\"" the texture. 2x2 will repeat it twice, etc.""\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""Texture x:""\n   Data: None\nItem 5: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 6: \n   Class: Static\n   Title: ""Texture y:""\n   Data: None\nItem 7: \n   Class: Edit\n   Title: """"\n   Data: None"
+00582210,182210,Rsrc_Dialog_ad_409,/DialogResource,432,0,"Rsrc_Dialog_ad_409 Size of resource: 0x1b0 bytes\n\nNumber of Items in Dialog: 10\nMenu: None\nClass: Predefined\nTitle: ""Cap""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""Bevel""\n   Data: None\nItem 4: \n   Class: Button\n   Title: ""Endcap""\n   Data: None\nItem 5: \n   Class: Button\n   Title: ""Inverted Bevel""\n   Data: None\nItem 6: \n   Class: Button\n   Title: ""Inverted Endcap""\n   Data: None\nItem 7: \n   Class: Static\n   Title: null\n   Data: None\nItem 8: \n   Class: Static\n   Title: null\n   Data: None\nItem 9: \n   Class: Static\n   Title: null\n   Data: None\nItem 10: \n   Class: Static\n   Title: null\n   Data: None"
+005823c0,1823c0,Rsrc_Dialog_b0_409,/DialogResource,568,0,"Rsrc_Dialog_b0_409 Size of resource: 0x238 bytes\n\nNumber of Items in Dialog: 6\nMenu: None\nClass: Predefined\nTitle: ""Thicken Patch""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: Static\n   Title: ""This produces a func_grouped set of patches that contains the original patch along with the 'thick' patch and an optional set of seam patches. ""\n   Data: None\nItem 4: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 5: \n   Class: Static\n   Title: ""Amount:""\n   Data: None\nItem 6: \n   Class: Button\n   Title: ""Seams""\n   Data: None"
+005825f8,1825f8,Rsrc_Dialog_b6_409,/DialogResource,1688,0,"Rsrc_Dialog_b6_409 Size of resource: 0x698 bytes\n\nNumber of Items in Dialog: 41\nMenu: None\nClass: Predefined\nTitle: ""Patch Properties""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Combo Box\n   Title: """"\n   Data: None\nItem 2: \n   Class: Combo Box\n   Title: """"\n   Data: None\nItem 3: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 4: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 5: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 6: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 7: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 8: \n   Class: Combo Box\n   Title: """"\n   Data: None\nItem 9: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 10: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 11: \n   Class: ""msctls_updown32""\n   Title: ""Spin2""\n   Data: None\nItem 12: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 13: \n   Class: ""msctls_updown32""\n   Title: ""Spin2""\n   Data: None\nItem 14: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 15: \n   Class: ""msctls_updown32""\n   Title: ""Spin2""\n   Data: None\nItem 16: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 17: \n   Class: ""msctls_updown32""\n   Title: ""Spin2""\n   Data: None\nItem 18: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 19: \n   Class: ""msctls_updown32""\n   Title: ""Spin2""\n   Data: None\nItem 20: \n   Class: Button\n   Title: ""CAP""\n   Data: None\nItem 21: \n   Class: Button\n   Title: ""Set...""\n   Data: None\nItem 22: \n   Class: Button\n   Title: ""Natural""\n   Data: None\nItem 23: \n   Class: Button\n   Title: ""Fit""\n   Data: None\nItem 24: \n   Class: Button\n   Title: ""Apply""\n   Data: None\nItem 25: \n   Class: Button\n   Title: ""Done""\n   Data: None\nItem 26: \n   Class: Static\n   Title: ""Row:""\n   Data: None\nItem 27: \n   Class: Static\n   Title: ""Column:""\n   Data: None\nItem 28: \n   Class: Static\n   Title: ""X:""\n   Data: None\nItem 29: \n   Class: Static\n   Title: ""Y:""\n   Data: None\nItem 30: \n   Class: Static\n   Title: ""Z:""\n   Data: None\nItem 31: \n   Class: Static\n   Title: ""S:""\n   Data: None\nItem 32: \n   Class: Static\n   Title: ""T:""\n   Data: None\nItem 33: \n   Class: Static\n   Title: ""Name:""\n   Data: None\nItem 34: \n   Class: Static\n   Title: ""Vertical shift""\n   Data: None\nItem 35: \n   Class: Static\n   Title: ""Horizontal stretch""\n   Data: None\nItem 36: \n   Class: Static\n   Title: ""Vertical stretch""\n   Data: None\nItem 37: \n   Class: Static\n   Title: ""Rotate""\n   Data: None\nItem 38: \n   Class: Static\n   Title: ""Horizontal shift""\n   Data: None\nItem 39: \n   Class: Button\n   Title: ""Texturing""\n   Data: None\nItem 40: \n   Class: Button\n   Title: ""Details""\n   Data: None\nItem 41: \n   Class: Static\n   Title: ""Type:""\n   Data: None"
+00582c90,182c90,Rsrc_Dialog_b7_409,/DialogResource,90,0,"Rsrc_Dialog_b7_409 Size of resource: 0x5a bytes\n\nNumber of Items in Dialog: 1\nMenu: None\nClass: Predefined\nTitle: None\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""Play""\n   Data: None"
+00582cf0,182cf0,Rsrc_Dialog_b8_409,/DialogResource,210,0,"Rsrc_Dialog_b8_409 Size of resource: 0xd2 bytes\n\nNumber of Items in Dialog: 3\nMenu: None\nClass: Predefined\nTitle: ""Load multiple texture paths""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Button\n   Title: ""Load""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 3: \n   Class: List Box\n   Title: """"\n   Data: None"
+00582dc8,182dc8,Rsrc_Dialog_bc_409,/DialogResource,236,0,"Rsrc_Dialog_bc_409 Size of resource: 0xec bytes\n\nNumber of Items in Dialog: 4\nMenu: None\nClass: Predefined\nTitle: None\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: ""SysTreeView32""\n   Title: ""Tree1""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""Add...""\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""Delete""\n   Data: None\nItem 4: \n   Class: Button\n   Title: ""Edit...""\n   Data: None"
+00582eb8,182eb8,Rsrc_Dialog_bd_409,/DialogResource,196,0,"Rsrc_Dialog_bd_409 Size of resource: 0xc4 bytes\n\nNumber of Items in Dialog: 4\nMenu: None\nClass: Predefined\nTitle: ""New""\nFont Size: 8h\nFont Name: ""MS Sans Serif""\n\nItem 1: \n   Class: Edit\n   Title: """"\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 4: \n   Class: Static\n   Title: ""Name:""\n   Data: None"
+00582f80,182f80,Rsrc_Version_1_409,/PE/VS_VERSION_INFO,92,0,Rsrc_Version_1_409 Size of resource: 0x34c bytes
+005832d0,1832d0,Rsrc_f0_a9_409,/byte[148],148,0,Rsrc_f0_a9_409 Size of resource: 0x94 bytes
+00583368,183368,Rsrc_f0_8b_409,/byte[42],42,0,Rsrc_f0_8b_409 Size of resource: 0x2a bytes
+00583398,183398,Rsrc_f0_a6_409,/byte[37],37,0,Rsrc_f0_a6_409 Size of resource: 0x25 bytes
+005833c0,1833c0,Rsrc_Cursor_a_409,/byte[308],308,0,Rsrc_Cursor_a_409 Size of resource: 0x134 bytes
+005834f8,1834f8,Rsrc_Cursor_b_409,/byte[180],180,0,Rsrc_Cursor_b_409 Size of resource: 0xb4 bytes
+005835b0,1835b0,Rsrc_GroupCursor_7901_409,/byte[34],34,0,Rsrc_GroupCursor_7901_409 Size of resource: 0x22 bytes
+005835d8,1835d8,Rsrc_Bitmap_67c7_409,/BitmapResource,1508,1,Rsrc_Bitmap_67c7_409 Size of resource: 0x5e4 bytes
+00583bc0,183bc0,Rsrc_Dialog_7801_409,/DialogResource,232,0,"Rsrc_Dialog_7801_409 Size of resource: 0xe8 bytes\n\nNumber of Items in Dialog: 5\nMenu: None\nClass: Predefined\nTitle: ""New""\nFont Size: 8h\nFont Name: ""MS Shell Dlg""\n\nItem 1: \n   Class: Static\n   Title: ""&New ""\n   Data: None\nItem 2: \n   Class: List Box\n   Title: """"\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""OK""\n   Data: None\nItem 4: \n   Class: Button\n   Title: ""Cancel""\n   Data: None\nItem 5: \n   Class: Button\n   Title: ""&Help""\n   Data: None"
+00583ca8,183ca8,Rsrc_Bitmap_7912_409,/BitmapResource,184,1,Rsrc_Bitmap_7912_409 Size of resource: 0xb8 bytes
+00583d60,183d60,Rsrc_Bitmap_7913_409,/BitmapResource,364,0,Rsrc_Bitmap_7913_409 Size of resource: 0x16c bytes
+00583ed0,183ed0,Rsrc_Bitmap_7914_409,/BitmapResource,324,0,Rsrc_Bitmap_7914_409 Size of resource: 0x144 bytes
+00584018,184018,Rsrc_Cursor_c_409,/byte[308],308,0,Rsrc_Cursor_c_409 Size of resource: 0x134 bytes
+00584150,184150,Rsrc_Cursor_d_409,/byte[180],180,0,Rsrc_Cursor_d_409 Size of resource: 0xb4 bytes
+00584208,184208,Rsrc_GroupCursor_7902_409,/byte[34],34,0,Rsrc_GroupCursor_7902_409 Size of resource: 0x22 bytes
+00584230,184230,Rsrc_Dialog_7802_409,/DialogResource,286,0,"Rsrc_Dialog_7802_409 Size of resource: 0x11e bytes\n\nNumber of Items in Dialog: 7\nMenu: None\nClass: Predefined\nTitle: None\nFont Size: 8h\nFont Name: ""MS Shell Dlg""\n\nItem 1: \n   Class: Static\n   Title: ""Printing""\n   Data: None\nItem 2: \n   Class: Static\n   Title: """"\n   Data: None\nItem 3: \n   Class: Static\n   Title: ""on the""\n   Data: None\nItem 4: \n   Class: Static\n   Title: """"\n   Data: None\nItem 5: \n   Class: Static\n   Title: """"\n   Data: None\nItem 6: \n   Class: Static\n   Title: """"\n   Data: None\nItem 7: \n   Class: Button\n   Title: ""Cancel""\n   Data: None"
+00584350,184350,Rsrc_Dialog_7803_409,/DialogResource,346,0,"Rsrc_Dialog_7803_409 Size of resource: 0x15a bytes\n\nNumber of Items in Dialog: 7\nMenu: None\nClass: Predefined\nTitle: None\nFont Size: 8h\nFont Name: ""MS Shell Dlg""\n\nItem 1: \n   Class: Button\n   Title: ""&Print...""\n   Data: None\nItem 2: \n   Class: Button\n   Title: ""&Next Page""\n   Data: None\nItem 3: \n   Class: Button\n   Title: ""Pre&v Page""\n   Data: None\nItem 4: \n   Class: Button\n   Title: """"\n   Data: None\nItem 5: \n   Class: Button\n   Title: ""Zoom &In""\n   Data: None\nItem 6: \n   Class: Button\n   Title: ""Zoom &Out""\n   Data: None\nItem 7: \n   Class: Button\n   Title: ""&Close""\n   Data: None"
+005844b0,1844b0,Rsrc_Accelerator_7915_409,/byte[24],24,0,Rsrc_Accelerator_7915_409 Size of resource: 0x18 bytes
+005844c8,1844c8,Rsrc_StringTable_9_409,/PascalUnicode,2,0,
+00584570,184570,Rsrc_StringTable_e01_409,/PascalUnicode,16,1,
+005845a8,1845a8,Rsrc_StringTable_e71_409,/PascalUnicode,8,0,Rsrc_StringTable_e01_409 Size of resource: 0x38 bytes
+005845f0,1845f0,Rsrc_StringTable_e11_409,/PascalUnicode,52,0,
+00584878,184878,Rsrc_StringTable_e15_409,/PascalUnicode,128,0,
+00584980,184980,Rsrc_StringTable_e12_409,/PascalUnicode,38,0,
+00584be0,184be0,Rsrc_StringTable_e16_409,/PascalUnicode,82,0,Rsrc_StringTable_e12_409 Size of resource: 0x260 bytes
+00584cc0,184cc0,Rsrc_StringTable_e14_409,/PascalUnicode,110,0,
+00584f40,184f40,Rsrc_StringTable_e13_409,/PascalUnicode,52,0,
+00585268,185268,Rsrc_StringTable_e81_409,/PascalUnicode,80,0,Rsrc_StringTable_e13_409 Size of resource: 0x328 bytes
+00585330,185330,Rsrc_StringTable_ef1_409,/PascalUnicode,46,0,
+00585528,185528,Rsrc_StringTable_ef2_409,/PascalUnicode,2,0,Rsrc_StringTable_ef1_409 Size of resource: 0x1f8 bytes
+005855d8,1855d8,Rsrc_StringTable_f01_409,/PascalUnicode,10,0,
+005856a8,1856a8,Rsrc_StringTable_801_409,/PascalUnicode,2,0,Rsrc_StringTable_f01_409 Size of resource: 0xd0 bytes
+00585820,185820,Rsrc_StringTable_9cb_409,/PascalUnicode,2,0,
+00585890,185890,Rsrc_StringTable_9c5_409,/PascalUnicode,2,0,Rsrc_StringTable_9cb_409 Size of resource: 0x70 bytes
+00585af0,185af0,Rsrc_StringTable_9c8_409,/PascalUnicode,56,0,Rsrc_StringTable_9c5_409 Size of resource: 0x260 bytes
+00585bb8,185bb8,Rsrc_StringTable_9c7_409,/PascalUnicode,2,0,
+00585c58,185c58,Rsrc_StringTable_802_409,/PascalUnicode,56,0,
+00585df8,185df8,Rsrc_StringTable_805_409,/PascalUnicode,2,0,
+00585e50,185e50,Rsrc_StringTable_806_409,/PascalUnicode,2,0,
+00585f48,185f48,Rsrc_StringTable_807_409,/PascalUnicode,2,0,
+005860e0,1860e0,Rsrc_StringTable_808_409,/PascalUnicode,2,0,
+00586198,186198,Rsrc_StringTable_809_409,/PascalUnicode,2,0,
+00586260,186260,Rsrc_StringTable_9ca_409,/PascalUnicode,2,0,
+005862b8,1862b8,Rsrc_StringTable_80a_409,/PascalUnicode,58,0,
+00586568,186568,Rsrc_StringTable_80b_409,/PascalUnicode,108,0,Rsrc_StringTable_80a_409 Size of resource: 0x2b0 bytes
+00586b58,186b58,Rsrc_StringTable_80c_409,/PascalUnicode,184,0,
+00587070,187070,Rsrc_StringTable_80d_409,/PascalUnicode,2,0,
+005871c8,1871c8,Rsrc_StringTable_80e_409,/PascalUnicode,2,0,
+00587298,187298,Rsrc_StringTable_c_409,/PascalUnicode,2,0,
+00587390,187390,Rsrc_StringTable_80f_409,/PascalUnicode,2,0,
+005873e0,1873e0,Rsrc_StringTable_810_409,/PascalUnicode,2,0,
+00587428,187428,Rsrc_StringTable_f02_409,/PascalUnicode,2,0,
+00587458,187458,Rsrc_StringTable_f03_409,/PascalUnicode,62,0,
+005875a8,1875a8,Rsrc_StringTable_f11_409,/PascalUnicode,36,0,
+00587a90,187a90,Rsrc_StringTable_f19_409,/PascalUnicode,2,0,
+00587b40,187b40,Rsrc_StringTable_f13_409,/PascalUnicode,48,0,
+00587e20,187e20,Rsrc_StringTable_f12_409,/PascalUnicode,50,0,
+005880c8,1880c8,Rsrc_StringTable_f1b_409,/PascalUnicode,38,0,
+00588590,188590,Rsrc_StringTable_f1c_409,/PascalUnicode,38,0,
+005887f8,1887f8,Rsrc_StringTable_f1a_409,/PascalUnicode,72,0,
+005888d8,1888d8,Rsrc_StringTable_f1d_409,/PascalUnicode,14,0,
+00588908,188908,Rsrc_StringTable_f05_409,/PascalUnicode,12,0,
+ffdff000,ff9ff000,ExceptionList,/void *32,4,908,
+ffdff004,ff9ff004,StackBase,/void *32,4,0,
+ffdff008,ff9ff008,StackLimit,/void *32,4,0,
+ffdff00c,ff9ff00c,SubSystemTib,/void *32,4,0,
+ffdff010,ff9ff010,FiberData,/void *32,4,0,
+ffdff014,ff9ff014,ArbitraryUserPointer,/void *32,4,0,
+ffdff018,ff9ff018,Self,/void *32,4,0,
+ffdff01c,ff9ff01c,EnvironmentPointer,/void *32,4,0,
+ffdff020,ff9ff020,ClientId,/CLIENT_ID,8,0,
+ffdff028,ff9ff028,ActiveRpcHandle,/void *32,4,0,
+ffdff02c,ff9ff02c,ThreadLocalStoragePointer,/void *32,4,0,
+ffdff030,ff9ff030,ProcessEnvironmentBlock,/void *32,4,0,
+ffdff034,ff9ff034,LastErrorValue,/dword,4,0,
+ffdff038,ff9ff038,CountOfOwnedCriticalSections,/dword,4,0,
+ffdff03c,ff9ff03c,CsrClientThread,/void *32,4,0,
+ffdff040,ff9ff040,Win32ThreadInfo,/void *32,4,0,
+ffdff044,ff9ff044,User32Reserved,/dword[26],104,0,
+ffdff0ac,ff9ff0ac,UserReserved,/dword[5],20,0,
+ffdff0c0,ff9ff0c0,WOW32Reserved,/void *32,4,0,
+ffdff0c4,ff9ff0c4,CurrentLocale,/dword,4,0,
+ffdff0c8,ff9ff0c8,FpSoftwareStatusRegister,/dword,4,0,
+ffdff0cc,ff9ff0cc,SystemReserved1,/void *32[54],216,0,
+ffdff1a4,ff9ff1a4,ExceptionCode,/dword,4,0,
+ffdff1a8,ff9ff1a8,ActivationContextStackPointer,/void *32,4,0,
+ffdff1ac,ff9ff1ac,SpareBytes,/uchar[36],36,0,
+ffdff1d0,ff9ff1d0,TxFsContext,/dword,4,0,
+ffdff1d4,ff9ff1d4,GdiTebBatch,/dword,4,0,
+ffdff6b4,ff9ff6b4,RealClientId,/CLIENT_ID,8,0,
+ffdff6bc,ff9ff6bc,GdiCachedProcessHandle,/void *32,4,0,
+ffdff6c0,ff9ff6c0,GdiClientPID,/dword,4,0,
+ffdff6c4,ff9ff6c4,GdiCLientTID,/dword,4,0,
+ffdff6c8,ff9ff6c8,GdiThreadLocalInfo,/void *32,4,0,
+ffdff6cc,ff9ff6cc,Win32ClientInfo,/void *32[62],248,0,
+ffdff7c4,ff9ff7c4,glDispatchTable,/void *32[233],932,0,
+ffdffb68,ff9ffb68,glReserved1,/void *32[29],116,0,
+ffdffbdc,ff9ffbdc,glReserved2,/void *32,4,0,
+ffdffbe0,ff9ffbe0,glSectionInfo,/void *32,4,0,
+ffdffbe4,ff9ffbe4,glSection,/void *32,4,0,
+ffdffbe8,ff9ffbe8,glTable,/void *32,4,0,
+ffdffbec,ff9ffbec,glCurrentRC,/void *32,4,0,
+ffdffbf0,ff9ffbf0,glContext,/void *32,4,0,
+ffdffbf4,ff9ffbf4,LastStatusValue,/dword,4,0,
+ffdffc00,ff9ffc00,StaticUnicodeBuffer,/wchar16[261],522,0,
+ffdffe0c,ff9ffe0c,DeallocationStack,/void *32,4,0,
+ffdffe10,ff9ffe10,TlsSlots,/void *32[64],256,0,
+ffdfff10,ff9fff10,TlsLinks.Flink,/void *32,4,0,
+ffdfff14,ff9fff14,TlsLinks.Blink,/void *32,4,0,
+ffdfff18,ff9fff18,Vdm,/void *32,4,0,
+ffdfff1c,ff9fff1c,ReservedForNtRpc,/void *32,4,0,
+ffdfff20,ff9fff20,DbgSsReserved,/void *32[2],8,0,
+ffdfff28,ff9fff28,HardErrorMode,/dword,4,0,
+ffdfff2c,ff9fff2c,Instrumentation,/void *32[9],36,0,
+ffdfff50,ff9fff50,ActivityId,/GUID,16,0,
+ffdfff60,ff9fff60,SubProcessTag,/void *32,4,0,
+ffdfff64,ff9fff64,EtwLocalData,/void *32,4,0,
+ffdfff68,ff9fff68,EtwTraceData,/void *32,4,0,
+ffdfff6c,ff9fff6c,WinSockData,/void *32,4,0,
+ffdfff70,ff9fff70,GdiBatchCount,/dword,4,0,
+ffdfff74,ff9fff74,IdealProcessorValue,/dword,4,0,
+ffdfff78,ff9fff78,GuaranteedStackBytes,/dword,4,0,
+ffdfff7c,ff9fff7c,ReservedForPerf,/void *32,4,0,
+ffdfff80,ff9fff80,ReservedForOle,/void *32,4,0,
+ffdfff84,ff9fff84,WaitingOnLoaderLock,/dword,4,0,
+ffdfff88,ff9fff88,SavedPriorityState,/void *32,4,0,
+ffdfff8c,ff9fff8c,SoftPatchPtr1,/void *32,4,0,
+ffdfff90,ff9fff90,ThreadPoolData,/void *32,4,0,
+ffdfff94,ff9fff94,TlsExpansionSlots,/void *32,4,0,
+ffdfff98,ff9fff98,MuiGeneration,/dword,4,0,
+ffdfff9c,ff9fff9c,IsImpersonating,/dword,4,0,
+ffdfffa0,ff9fffa0,NlsCache,/void *32,4,0,
+ffdfffa4,ff9fffa4,pShimData,/void *32,4,0,
+ffdfffa8,ff9fffa8,HeapVirtualAffinity,/dword,4,0,
+ffdfffac,ff9fffac,CurrentTransactionHandle,/void *32,4,0,
+ffdfffb0,ff9fffb0,ActiveFrame,/void *32,4,0,
+ffdfffb4,ff9fffb4,FlsData,/void *32,4,0,
+ffdfffb8,ff9fffb8,PreferredLanguages,/void *32,4,0,
+ffdfffbc,ff9fffbc,UserPrefLanguages,/void *32,4,0,
+ffdfffc0,ff9fffc0,MergedPrefLanguages,/void *32,4,0,
+ffdfffc4,ff9fffc4,MuiImpersonation,/dword,4,0,
+ffdfffc8,ff9fffc8,CrossTebFlags,/ushort,2,0,
+ffdfffca,ff9fffca,SameTebFlags,/ushort,2,0,
+ffdfffcc,ff9fffcc,TxnScopeEnterCallback,/void *32,4,0,
+ffdfffd0,ff9fffd0,TxnScopeExitCallback,/void *32,4,0,
+ffdfffd4,ff9fffd4,TxnScopeContext,/void *32,4,0,
+ffdfffd8,ff9fffd8,LockCount,/dword,4,0,
+ffdfffe0,ff9fffe0,ResourceRetValue,/void *32,4,0,
