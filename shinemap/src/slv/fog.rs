@@ -19,10 +19,28 @@ pub(super) enum Surface<'a> {
     Patch(Piece<'a>),
 }
 
+pub(super) fn split_patch<'a>(
+    piece: &mut Piece<'a>,
+    volume: &Brush,
+    id: i32,
+    legacy_bugs: bool,
+    controls: &mut usize,
+) -> Result<Vec<Piece<'a>>, String> {
+    let before = piece.patch.points.len();
+    let extra = clip_patch(piece, volume, id, legacy_bugs);
+    *controls = *controls - before
+        + piece.patch.points.len()
+        + extra.iter().map(|p| p.patch.points.len()).sum::<usize>();
+    if *controls > 0x80000 {
+        return Err("fog patch vertices exceed v50 limit".into());
+    }
+    Ok(extra)
+}
+
 // 0042e000 tests the volume bounds first, then clips patches against
 // just the two axial Z sides. Discard a tentative split if the second
 // plane rejects the remainder or the grid cannot be cut consistently.
-fn split_patch<'a>(
+fn clip_patch<'a>(
     piece: &mut Piece<'a>,
     volume: &Brush,
     id: i32,
@@ -266,14 +284,7 @@ pub(super) fn partition<'a>(
             let part = match surface {
                 Surface::Face(part) => part,
                 Surface::Patch(piece) => {
-                    let before = piece.patch.points.len();
-                    let extra = split_patch(piece, volume, id, options.legacy_bugs);
-                    controls = controls - before
-                        + piece.patch.points.len()
-                        + extra.iter().map(|p| p.patch.points.len()).sum::<usize>();
-                    if controls > 0x80000 {
-                        return Err("fog patch vertices exceed v50 limit".into());
-                    }
+                    let extra = split_patch(piece, volume, id, options.legacy_bugs, &mut controls)?;
                     fragments.extend(extra.into_iter().map(Surface::Patch));
                     continue;
                 }

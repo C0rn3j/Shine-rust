@@ -115,6 +115,67 @@ fn rejects_mismatched_models_and_invalid_archives() {
 }
 
 #[test]
+fn cli_replays_brush_filters_before_assigning_inline_models() {
+    let dir = std::env::temp_dir().join(format!("shinemap-objfilters-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::create_dir(dir.join("Textures")).unwrap();
+    fs::write(dir.join("water.ini"), "[BSP]\nNoWater=1\n").unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    for (flag, mask) in [("-nowater", 32), ("-nodetail", 134217729)] {
+        let door = include_str!("fixtures/door.inc")
+            .replace(" 0 0 0 1 1", &format!(" 0 0 0 1 1 {mask} 0 0"));
+        let source =
+            format!("{}\n{door}", include_str!("fixtures/room.map")).replace("a_city_1/", "test_");
+        let path = dir.join("room.map");
+        fs::write(&path, &source).unwrap();
+        let base = format!("base{mask}.slv");
+        assert!(
+            run(&["--output", &base, "+bsp", flag, "room.map"])
+                .status
+                .success()
+        );
+        let out = format!("edited{mask}.slv");
+        let edit = |filters: bool| {
+            let mut args = Vec::new();
+            if filters && mask == 32 {
+                args.extend(["--ini", "water.ini"])
+            }
+            args.extend([
+                "--textures",
+                "Textures",
+                "--from",
+                &base,
+                "--output",
+                &out,
+                "+bsp",
+                "-onlyobjs",
+            ]);
+            if filters && mask != 32 {
+                args.push(flag)
+            }
+            args.push("room.map");
+            run(&args)
+        };
+        assert!(!edit(false).status.success());
+        fs::write(&path, source.replace("test_SR1", "different")).unwrap();
+        let changed = edit(true);
+        assert!(!changed.status.success());
+        assert!(String::from_utf8_lossy(&changed.stderr).contains("material"));
+        assert!(!dir.join(&out).exists());
+        fs::write(&path, &source).unwrap();
+        assert!(edit(true).status.success());
+        assert!(fs::read(dir.join(out)).unwrap() == fs::read(dir.join(base)).unwrap());
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn cli_edits_a_copy_and_refuses_overwrites() {
     let dir = std::env::temp_dir().join(format!("shinemap-objects-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

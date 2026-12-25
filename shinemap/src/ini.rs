@@ -46,14 +46,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
         };
         for pass in passes.iter_mut() {
             match (pass, section.as_slice(), key.as_slice()) {
-                (
-                    Pass::Bsp {
-                        only_objects: false,
-                        options,
-                    },
-                    b"bsp",
-                    b"nowater",
-                ) => options.no_water |= enabled()?,
+                (Pass::Bsp { options, .. }, b"bsp", b"nowater") => options.no_water |= enabled()?,
                 (
                     Pass::Bsp {
                         only_objects: false,

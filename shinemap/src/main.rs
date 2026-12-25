@@ -24,7 +24,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--format <50|51>] [--legacy-bugs] [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
        ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
        ShineMap [--textures <directory>] --output <new.slv> +light <base.slv>
-       ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
+       ShineMap [--textures <dir>] --from <base.slv> --output <new.slv> +bsp -onlyobjs [brush filters] <source.map>
   +bsp   [-nofog] [-notjunc]  Build geometry, optionally skipping fog or edge repair
          [-nowater] [-nodetail] [-fulldetail]  Omit liquids, omit detail or make it structural
          [-ignoreleak]        Continue through exterior leaves; still requires a flood seed
@@ -47,7 +47,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
 Existing SLV edits retain their format. Collision exports are not playable. All output paths must be new.
 With -onlyobjs keep geometry unchanged. Full maps must match stored collision brushes in model order.
-Object exports have no brushes. Patch controls, materials and baked lighting are not checked.";
+Full maps also check patches and texture projections. Property-only exports cannot verify geometry.
+Run +light after editing lighting inputs.";
 
 const MAP_LIMIT: usize = 64 * 1024 * 1024;
 
@@ -268,12 +269,18 @@ fn export_objects(base: &Path, output: &Path) -> Result<(), String> {
     write_new(output, &objects::export_source(&text)?)
 }
 
-fn update_objects(base: &Path, output: &Path, path: &Path) -> Result<(), String> {
+fn update_objects(
+    base: &Path,
+    output: &Path,
+    path: &Path,
+    textures: Option<&Path>,
+    options: slv::BspOptions,
+) -> Result<(), String> {
     let source = read_source(path)?;
     let entities =
         shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
     let bytes = read_file(base, slv::FILE_LIMIT)?;
-    let result = slv::update_objects_with_status(&bytes, &entities)?;
+    let result = slv::update_objects_with_options(&bytes, &entities, textures, options)?;
     write_new(output, &result.bytes)?;
     if result.needs_relight {
         eprintln!(
@@ -516,14 +523,21 @@ fn main() -> ExitCode {
             (
                 [
                     Pass::Bsp {
-                        only_objects: true, ..
+                        only_objects: true,
+                        options,
                     },
                 ],
                 None,
                 Some((base, out)),
-                None,
+                dir,
             ) => {
-                return finish(update_objects(Path::new(&base), Path::new(&out), &plan.map));
+                return finish(update_objects(
+                    Path::new(&base),
+                    Path::new(&out),
+                    &plan.map,
+                    dir.as_deref().map(Path::new),
+                    *options,
+                ));
             }
             ([Pass::Light(options)], Some(out), None, dir) => {
                 return finish(relight(

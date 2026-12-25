@@ -347,6 +347,17 @@ pub fn update_objects_with_status(
     bytes: &[u8],
     entities: &[Entity<'_>],
 ) -> Result<ObjectUpdate, String> {
+    update_objects_with_options(bytes, entities, None, BspOptions::default())
+}
+
+/// Replay the original material defaults and brush filters when checking a
+/// full source map. The input archive determines the disk format.
+pub fn update_objects_with_options(
+    bytes: &[u8],
+    entities: &[Entity<'_>],
+    textures: Option<&std::path::Path>,
+    options: BspOptions,
+) -> Result<ObjectUpdate, String> {
     let archive = open(bytes)?;
     let models = lump(&archive, "SModels", 2048 * MODEL_SIZE)?;
     if models.is_empty() || models.len() % MODEL_SIZE != 0 {
@@ -355,6 +366,23 @@ pub fn update_objects_with_status(
     let count = models.len() / MODEL_SIZE;
     let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
     let format = Format::read(&archive)?;
+    let mut source = std::borrow::Cow::Borrowed(entities);
+    // Test before filtering: removing every source brush must not turn a
+    // full map into an unchecked property-only export.
+    let has_geometry = entities
+        .iter()
+        .any(|e| !e.brushes.is_empty() || !e.patches.is_empty());
+    if has_geometry {
+        if let Some(dir) = textures {
+            resolve_materials(dir, source.to_mut())?;
+        }
+        if options.no_water || options.no_detail {
+            for entity in source.to_mut() {
+                entity.brushes.retain(|b| !options.skips_brush(b));
+            }
+        }
+    }
+    let entities = &source[..];
     let new = serialize_for(entities, format)?;
     let before = model_bindings(&old, count)?;
     let after = model_bindings(&new, count)?;
@@ -364,7 +392,9 @@ pub fn update_objects_with_status(
     if before.inline != after.inline {
         return Err("inline model classes or origins changed; rebuild geometry".into());
     }
-    object_geometry::check(&archive, &models, entities, format)?;
+    if has_geometry {
+        object_geometry::check(&archive, &models, entities, format)?;
+    }
     let result = replace_lump(bytes, &archive, b"SObjects", &new)?;
     if object_text(&result)? != new {
         return Err("SObjects readback mismatch".into());

@@ -40,10 +40,14 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Derive integer pivots from explicit origin brushes and reject changes
   to inline model origin strings in object-only updates.
 - [x] Compare full-map collision planes per model and warn on changes to
-  baked lighting inputs. Of 344 staged source maps, 335 passed the original
-  SLV update check. Nine contained brushes omitted by water/detail filters.
-  ShineNative loaded 113 edited lit levels and a separately rebaked v51 edit.
-- [ ] Check patch controls, material and contents changes. Validate edits
+  baked lighting inputs. ShineNative loaded 113 edited lit levels and a
+  separately rebaked v51 edit.
+- [x] Check patch controls, textured side names and projections, and resolved
+  brush contents. Replaying the original brush filters let all 344 staged
+  source maps reproduce the base archive byte-for-byte on unchanged updates.
+  Adding an `item_health` to each changed only the decoded `SObjects`
+  payload. ShineNative loaded all 113 edited archives with `SLighting`.
+- [ ] Check remaining surface flags and generated curve UVs. Validate edits
   in the original game. Property-only exports cannot verify brush geometry.
 
 ## 2. First playable room

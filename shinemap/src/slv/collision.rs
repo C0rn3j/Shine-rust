@@ -217,6 +217,13 @@ pub struct BspOptions {
     pub no_tjunctions: bool,
 }
 
+impl BspOptions {
+    pub(super) fn skips_brush(self, faces: &[crate::map::Face<'_>]) -> bool {
+        let mask = crate::bsp::brush_contents(faces, self.full_detail);
+        (self.no_water && mask & 0x38 != 0) || (self.no_detail && mask & 0x0800_0000 != 0)
+    }
+}
+
 pub fn compile_world(
     entities: &[Entity<'_>],
     textures: Option<&Path>,
@@ -234,8 +241,21 @@ pub fn compile_with_options(
     compile(entities, true, textures, stages, bsp)
 }
 
-fn terrain_group(entity: &Entity<'_>) -> bool {
+pub(super) fn terrain_group(entity: &Entity<'_>) -> bool {
     entity.class_is(b"func_group") && super::mesh::field(entity, b"terrain") == b"1"
+}
+
+pub(super) fn remap_terrain(face: &mut crate::map::Face<'_>) -> bool {
+    if face.overrides.unwrap_or_default()[1] & 0x80 != 0
+        || face
+            .material
+            .windows(7)
+            .any(|s| s.eq_ignore_ascii_case(b"terrain"))
+    {
+        return false;
+    }
+    face.material = b"common/terrain";
+    true
 }
 
 // 00437cc0 remaps ordinary visible sides after all original texture records
@@ -262,15 +282,9 @@ fn terrain_sides(
     }
     for face in entity.brushes.iter_mut().rev().flatten() {
         let fields = face.overrides.unwrap_or_default();
-        if fields[1] & 0x80 != 0
-            || face
-                .material
-                .windows(7)
-                .any(|s| s.eq_ignore_ascii_case(b"terrain"))
-        {
+        if !remap_terrain(face) {
             continue;
         }
-        face.material = b"common/terrain";
         let plane = crate::brush::Plane::from_points(face.points)?;
         draw.source_texture(
             unique,
@@ -303,10 +317,7 @@ fn compile(
         ..Default::default()
     };
     {
-        let skip = |faces: &[crate::map::Face<'_>]| {
-            let mask = crate::bsp::brush_contents(faces, bsp.full_detail);
-            (bsp.no_water && mask & 0x38 != 0) || (bsp.no_detail && mask & 0x0800_0000 != 0)
-        };
+        let skip = |faces: &[crate::map::Face<'_>]| bsp.skips_brush(faces);
         let curve = |faces: &[crate::map::Face<'_>]| crate::bsp::contents(faces) & 0x100 != 0;
         let remove = |faces: &[crate::map::Face<'_>]| skip(faces) || curve(faces);
         // v51 drops group_info after parsing its sides, so their planes and

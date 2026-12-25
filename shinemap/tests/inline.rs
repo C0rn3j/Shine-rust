@@ -65,6 +65,34 @@ fn object_edits_check_model_local_shapes_even_for_identical_classes_and_origins(
 }
 
 #[test]
+fn object_edits_check_texture_and_contents_in_local_space() {
+    let mut entities = room();
+    let bytes = compile_bsp(&entities, None).unwrap();
+    entities[2].brushes[0][0].texture[0] += 1.;
+    assert!(
+        update_objects(&bytes, &entities)
+            .unwrap_err()
+            .contains("projection")
+    );
+    entities[2].brushes[0][0].texture[0] -= 1.;
+    entities[0].brushes[0][1].material = b"other";
+    assert!(
+        update_objects(&bytes, &entities)
+            .unwrap_err()
+            .contains("material")
+    );
+    entities[0].brushes[0][1].material = b"a_city_1/Vil1";
+    for face in &mut entities[2].brushes[0] {
+        face.overrides = Some([32, 0, 0]);
+    }
+    assert!(
+        update_objects(&bytes, &entities)
+            .unwrap_err()
+            .contains("contents")
+    );
+}
+
+#[test]
 fn object_edits_detect_changed_world_and_group_planes() {
     let mut entities = room();
     entities[1].properties.push((b"origin", b"24 24 24"));

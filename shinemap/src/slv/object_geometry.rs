@@ -1,6 +1,62 @@
-//! A full map supplied to -onlyobjs must still describe the stored solids.
-use super::{Entity, Format, MODEL_SIZE, ResourceArchive, inline, records, span, word};
+//! Check full-map -onlyobjs inputs against archived collision and draw records.
+use super::{
+    Entity, Format, MODEL_SIZE, ResourceArchive, TEX_SIZE, collision, inline, lump, records, span,
+    word,
+};
 use crate::brush::{Brush, Plane, is_origin};
+
+struct DrawRecords {
+    format: Format,
+    textures: Vec<u8>,
+    surfaces: Vec<u8>,
+    vertices: Vec<u8>,
+}
+
+impl DrawRecords {
+    fn read(file: &ResourceArchive<'_>, format: Format) -> Result<Self, String> {
+        let textures = format.expand(&lump(file, "STexInfo", 32768 * TEX_SIZE)?, false)?;
+        let surfaces = lump(file, "SSurfaces", 0x20000 * 136)?;
+        let vertices = if surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .any(|s| word(s, 8) == 2)
+        {
+            records::<44>(file, "SVertexes", 0x80000)?
+        } else {
+            Vec::new()
+        };
+        if !surfaces.len().is_multiple_of(136) {
+            return Err("invalid SSurfaces size".into());
+        }
+        Ok(Self {
+            format,
+            textures,
+            surfaces,
+            vertices,
+        })
+    }
+
+    fn material_matches(&self, id: u32, name: &[u8], axes: Option<[[f32; 4]; 2]>) -> bool {
+        let Some(record) = self.textures.as_chunks::<TEX_SIZE>().0.get(id as usize) else {
+            return false;
+        };
+        if let Some(axes) = axes
+            && axes
+                .into_iter()
+                .flatten()
+                .enumerate()
+                .any(|(i, value)| f32::from_bits(word(record, i * 4)) != value)
+        {
+            return false;
+        }
+        let stored = record[40..].split(|&b| b == 0).next().unwrap();
+        match self.format {
+            Format::V50 => stored == name,
+            Format::V51 => stored.eq_ignore_ascii_case(name),
+        }
+    }
+}
 
 pub(super) fn check(
     file: &ResourceArchive<'_>,
@@ -8,15 +64,20 @@ pub(super) fn check(
     entities: &[Entity<'_>],
     format: Format,
 ) -> Result<(), String> {
-    // --export-objects carries explicit *N bindings and no source geometry.
-    if entities
-        .iter()
-        .all(|e| e.brushes.is_empty() && e.patches.is_empty())
-    {
-        return Ok(());
-    }
     let mut source = entities.to_vec();
+    if format == Format::V51 {
+        for group in source
+            .iter_mut()
+            .skip(1)
+            .filter(|e| collision::terrain_group(e))
+        {
+            for f in group.brushes.iter_mut().flatten() {
+                collision::remap_terrain(f);
+            }
+        }
+    }
     crate::map::move_world_geometry(&mut source)?;
+    let draw = DrawRecords::read(file, format)?;
     let brushes = records::<12>(file, "SBrushes", 8192)?;
     let sides = records::<8>(file, "SBrushSides", 65536)?;
     let planes = records::<20>(file, "SPlanes", 65536)?;
@@ -46,8 +107,21 @@ pub(super) fn check(
         } else {
             inline::origin(index, entity)?
         };
+        let mut fog = Vec::new();
         for (number, faces) in range.zip(solids) {
             let disk = &brushes[number * 12..];
+            let contents = word(disk, 8) as i32;
+            // Omitted fields may come from STX or SES. The archive also
+            // lacks the -fulldetail setting used during compilation.
+            if faces.iter().all(|f| f.overrides.is_some())
+                && ![false, true]
+                    .iter()
+                    .any(|&full| crate::bsp::brush_contents(faces, full) == contents)
+            {
+                return Err(format!(
+                    "model *{id}, brush {number}: contents changed; rebuild geometry"
+                ));
+            }
             let range = span(disk, 0, sides.len() / 8, "brush side")?;
             if !(6..=255).contains(&range.len()) {
                 return Err(format!("invalid brush {number} side count"));
@@ -60,10 +134,13 @@ pub(super) fn check(
                     .get(word(&sides, side * 8) as usize)
                     .ok_or("invalid brush plane")?;
                 let value = |i| f64::from(f32::from_bits(word(plane, i)));
-                stored.push(Plane {
-                    normal: [0, 4, 8].map(value),
-                    distance: value(12),
-                });
+                stored.push((
+                    Plane {
+                        normal: [0, 4, 8].map(value),
+                        distance: value(12),
+                    },
+                    word(&sides, side * 8 + 4),
+                ));
             }
             let local = faces
                 .iter()
@@ -73,23 +150,139 @@ pub(super) fn check(
                 Brush::build(&local).map_err(|e| format!("model *{id}, brush {number}: {e}"))?;
             // Face order and the three points chosen to define each plane
             // may change without changing the solid. Include generated bevels.
-            if stored.len() != brush.sides.len()
-                || !brush.sides.iter().all(|s| {
-                    let Some(i) = stored.iter().position(|p| p.matches(s.plane)) else {
-                        return false;
-                    };
-                    stored.swap_remove(i);
-                    true
-                })
-            {
-                return Err(format!(
+            let changed = || {
+                format!(
                     "model *{id}, brush {number}: shape or brush order changed; rebuild geometry"
-                ));
+                )
+            };
+            if stored.len() != brush.sides.len() {
+                return Err(changed());
             }
+            for side in &brush.sides {
+                let i = stored
+                    .iter()
+                    .position(|(p, _)| p.matches(side.plane))
+                    .ok_or_else(changed)?;
+                let (_, texture) = stored.swap_remove(i);
+                if let Some(k) = side.source
+                    && (texture as i32) >= 0
+                    && !draw.material_matches(
+                        texture,
+                        local[k].material,
+                        Some(super::draw::projection(side.plane.normal, local[k].texture)),
+                    )
+                {
+                    return Err(format!(
+                        "model *{id}, brush {number}, face {k}: material or projection changed; rebuild geometry"
+                    ));
+                }
+            }
+            if id == 0 && contents & 0x80 != 0 && file.find(b"SFog").is_some() {
+                if fog.len() >= 256 {
+                    return Err("too many fog volumes".into());
+                }
+                fog.push(brush);
+            }
+        }
+        let surfaces = &draw.surfaces.as_chunks::<136>().0
+            [span(model, 40, draw.surfaces.len() / 136, "model surface")?];
+        let grids: Vec<_> = surfaces.iter().filter(|s| word(&s[..], 8) == 2).collect();
+        let sources: Vec<_> = if id == 0 {
+            entities
+                .iter()
+                .enumerate()
+                .filter(|(i, e)| *i == 0 || e.world_geometry())
+                .map(|(_, e)| e)
+                .collect()
+        } else {
+            vec![&entities[index]]
+        };
+        if !draw
+            .patches_match(&sources, &grids, pivot, &fog, false)
+            .unwrap_or(false)
+            && !draw.patches_match(&sources, &grids, pivot, &fog, true)?
+        {
+            return Err(format!(
+                "model *{id}: patch controls or material changed; rebuild geometry"
+            ));
         }
     }
     if models.next().is_some() {
         return Err("missing source model; rebuild geometry".into());
     }
     Ok(())
+}
+
+impl DrawRecords {
+    // Neither legacy fog interpolation nor untranslated inline controls
+    // have a header bit. Require one consistent interpretation per model.
+    fn patches_match(
+        &self,
+        sources: &[&Entity<'_>],
+        grids: &[&[u8; 136]],
+        pivot: [f32; 3],
+        fog: &[Brush],
+        legacy: bool,
+    ) -> Result<bool, String> {
+        let mut patches = Vec::new();
+        for e in sources {
+            patches.extend(e.patches.iter().cloned());
+            for faces in &e.brushes {
+                if crate::bsp::contents(faces) & 0x100 != 0 {
+                    patches.extend(super::curve::convert(
+                        &Brush::build(faces)?,
+                        faces,
+                        &Default::default(),
+                        legacy,
+                    )?);
+                }
+            }
+        }
+        if patches.is_empty() {
+            return Ok(grids.is_empty());
+        }
+        if !legacy {
+            for point in patches.iter_mut().flat_map(|p| &mut p.points) {
+                for k in 0..3 {
+                    point[k] -= pivot[k];
+                }
+            }
+        }
+        let mut parts = super::patch::prepare(&patches)?;
+        let mut count = parts.iter().map(|p| p.patch.points.len()).sum::<usize>();
+        for (i, volume) in fog.iter().enumerate() {
+            let mut fragments = Vec::new();
+            for piece in &mut parts {
+                fragments.extend(super::fog::split_patch(
+                    piece, volume, i as i32, legacy, &mut count,
+                )?);
+            }
+            parts.extend(fragments);
+        }
+        if parts.len() != grids.len() {
+            return Ok(false);
+        }
+        for (piece, &s) in parts.iter().zip(grids) {
+            let p = &piece.patch;
+            let range = span(s, 12, self.vertices.len() / 44, "patch vertex")?;
+            if word(s, 128) as usize != p.width
+                || word(s, 132) as usize != p.height
+                || !self.material_matches(word(s, 0), p.material, p.projection)
+                || range.len() != p.points.len()
+            {
+                return Ok(false);
+            }
+            // Curved brush UVs depend on external image dimensions.
+            let components = if p.projection.is_some() { 3 } else { 5 };
+            for (v, point) in range.zip(&p.points) {
+                if (0..components).any(|k| {
+                    let delta = f32::from_bits(word(&self.vertices, 44 * v + 4 * k)) - point[k];
+                    !delta.is_finite() || delta.abs() > 0.0001
+                }) {
+                    return Ok(false);
+                }
+            }
+        }
+        Ok(true)
+    }
 }

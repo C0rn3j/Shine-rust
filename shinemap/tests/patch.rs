@@ -1,6 +1,6 @@
 use shinemap::{
     map::{Patch, parse_map},
-    slv::compile_bsp,
+    slv::{compile_bsp, update_objects},
     spck::ResourceArchive,
 };
 
@@ -86,6 +86,13 @@ fn fog_split_preserves_endpoints_and_lighting_on_both_axes() {
             pieces.push((int(s, 4), heights[0], heights[8]));
         }
         assert_eq!(pieces, [(0, 32, 72), (-1, 72, 128)]);
+        update_objects(&bytes, &entities).unwrap();
+        entities[0].patches[0].points[4][3] += 0.5;
+        assert!(
+            update_objects(&bytes, &entities)
+                .unwrap_err()
+                .contains("patch controls")
+        );
         let rebaked = relight(&bytes, false, false).unwrap();
         assert_eq!(lump(&rebaked, "SLighting"), lump(&bytes, "SLighting"));
     }
@@ -110,6 +117,14 @@ fn patch_only_inline_model_has_local_controls_and_a_synthetic_leaf() {
     )
     .unwrap();
     let models = lump(&bytes, "SModels");
+    update_objects(&bytes, &entities).unwrap();
+    entities.last_mut().unwrap().patches[0].points[4][2] += 8.;
+    assert!(
+        update_objects(&bytes, &entities)
+            .unwrap_err()
+            .contains("model *1")
+    );
+    entities.last_mut().unwrap().patches[0].points[4][2] -= 8.;
     let m = &models[56..];
     assert_eq!(m.len(), 56);
     assert_eq!([float(m, 0), float(m, 4), float(m, 8)], [-48., -48., 0.]);
@@ -133,6 +148,33 @@ fn patch_only_inline_model_has_local_controls_and_a_synthetic_leaf() {
         lump(&relight(&bytes, false, false).unwrap(), "SLighting"),
         lump(&bytes, "SLighting")
     );
+}
+
+#[test]
+fn object_edits_check_patch_count_material_and_controls_in_both_versions() {
+    use shinemap::slv::{BspOptions, Format, Stages, compile_with_options};
+    for format in [Format::V50, Format::V51] {
+        let mut entities = parse_map(ROOM).unwrap();
+        entities[0].patches.push(patch());
+        let options = BspOptions {
+            format,
+            ..Default::default()
+        };
+        let base = compile_with_options(&entities, None, Stages::default(), options).unwrap();
+        update_objects(&base, &entities).unwrap();
+        entities[0].patches[0].material = b"ARCH";
+        assert_eq!(
+            update_objects(&base, &entities).is_ok(),
+            format == Format::V51
+        );
+        entities[0].patches[0].material = b"other";
+        assert!(update_objects(&base, &entities).is_err());
+        entities[0].patches[0] = patch();
+        entities[0].patches[0].points[4][2] -= 1.;
+        assert!(update_objects(&base, &entities).is_err());
+        entities[0].patches.clear();
+        assert!(update_objects(&base, &entities).is_err());
+    }
 }
 
 #[test]

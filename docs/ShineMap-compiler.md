@@ -616,10 +616,27 @@ When the input includes geometry, the [collision check](../shinemap/src/slv/obje
 compares each model's brushes in disk order, including grouped world brushes,
 local pivot translations and generated bevels. Face order may change.
 Swapping two doors with the same class and origin but different solids fails.
-Patch controls, materials, contents and swaps of geometrically identical
-models remain unchecked. A source containing brushes filtered out by
-`-nowater` or `-nodetail` can fail the count check. Use `--export-objects`
-to edit the stored properties of these levels.
+The check also compares material names and projection axes on textured
+brush sides. For patches it compares grid sizes, positions, material names
+and explicit UVs after reproducing fog cuts. It tries both current and
+legacy pivot and seam behavior because the archive has no mode flag.
+Generated curves use the stored projection; their UVs depend on external
+image dimensions and are excluded from the comparison.
+
+Use the same `--textures` directory and brush filters as the original build.
+For example, for a map built with `-nodetail`:
+
+```sh
+target/release/ShineMap --textures ../Data/Textures --from room.slv --output edited.slv +bsp -onlyobjs -nodetail room.map
+```
+
+`-nowater`, `[BSP] NoWater`, `-nodetail` and `-fulldetail` affect which
+brushes participate before model numbers are assigned. Contents are
+checked when all sides have explicit values or `--textures` supplies
+defaults. Either normal or full-detail contents can match the stored
+brush. Surface flags, changed image data and swaps of geometrically
+identical models can still escape detection. Property-only exports
+carry no geometry to check.
 
 Style numbers are reassigned in entity order. The CLI warns when an edit
 changes lighting inputs on a baked level, including light groups, spotlight

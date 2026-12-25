@@ -140,9 +140,9 @@ impl CompilePlan {
             return Err("-leaktest conflicts with -ignoreleak and -onlyobjs".into());
         }
         if passes.iter().any(
-            |p| matches!(p,Pass::Bsp{only_objects:true,options} if *options!=BspOptions::default()),
+            |p| matches!(p,Pass::Bsp{only_objects:true,options} if options.no_fog || options.no_tjunctions || options.ignore_leak),
         ) {
-            return Err("geometry options cannot be used with -onlyobjs".into());
+            return Err("only brush filters can accompany -onlyobjs".into());
         }
         passes.sort_by_key(|pass| match pass {
             Pass::Bsp { .. } => 0,
