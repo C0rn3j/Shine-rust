@@ -291,11 +291,11 @@ address,rva,name,type,size,xref_count,comment
 10148a60,148a60,switchD_10148678::switchdataD_10148a60,/pointer,4,1,
 10149790,149790,switchD_101495ca::switchdataD_10149790,/pointer,4,1,
 101563a0,1563a0,g_sDatagramDriverVtable,/ghidra-mcp/CDatagramDriverVtable,60,1,"CDatagramDriver vtable (15 slots, 0x3c bytes)."
-10156860,156860,g_apAviRecorderVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: AviRecorderDeletingDestructor (0x10018d10)."
-10156874,156874,g_apRenderLightOrEffectParamsVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructRenderLightOrEffectParams (0x1001bc20)."
-10156a60,156a60,g_apUiCompositeVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: UiCompositeDeletingDestructor (0x10038da0)."
+10156860,156860,g_sAviRecorderVtable,/ghidra-mcp/CAviRecorderVtable,4,2,Single-slot deleting-destructor vtable for AVI recorder.
+10156874,156874,g_sRenderLightOrEffectParamsVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for render light or effect params.
+10156a60,156a60,g_sUiCompositeVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for UI composite container.
 10156a90,156a90,g_sUIWindowVtable,/ghidra-mcp/CUIWindowVtable,104,2,"UI vtable for UIWindow (26 slots, 0x68 bytes). Slot 0: UIWindowDeletingDestructor (0x10039fc0)."
-10156af8,156af8,g_apUiComponentContainerVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: UiComponentContainerDeletingDestructor (0x1003aa40)."
+10156af8,156af8,g_sUiComponentContainerVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for UI component container.
 10156b10,156b10,g_sUIControlVtable,/ghidra-mcp/CUIControlVtable,76,2,"UI vtable for UIControl (19 slots, 0x4c bytes). Slot 0: UIControlDeletingDestructor (0x1003c100)."
 10156b5c,156b5c,g_sUIWindow10156b5cVtable,/ghidra-mcp/CUIWindowVtable,104,2,"UI vtable for UIWindow10156b5c (26 slots, 0x68 bytes). Slot 0: DeletingDestructUIWindow10156b5c (0x1003c210)."
 10156bd0,156bd0,g_sUILabelVtable,/ghidra-mcp/CUIControlVtable,76,2,"UI vtable for UILabel (19 slots, 0x4c bytes). Slot 0: UILabelDeletingDestructor (0x1003c800)."
@@ -317,14 +317,14 @@ address,rva,name,type,size,xref_count,comment
 101570cc,1570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,/ghidra-mcp/CUIScrollbarVtable,84,1,"UI vtable for UIWrappedTextListScrollbar (21 slots, 0x54 bytes). Slot 0: UIWrappedTextListScrollbarScalarDeletingDestructor (0x100448a0)."
 10157120,157120,g_sUITextListVtable,/ghidra-mcp/CUIScrollbarVtable,84,2,"UI vtable for UITextList (21 slots, 0x54 bytes). Slot 0: UITextListScalarDeletingDestructor (0x10042ac0)."
 10157174,157174,g_sUIMultiColumnListVtable,/ghidra-mcp/CUIScrollbarVtable,84,2,"UI vtable for UIMultiColumnList (21 slots, 0x54 bytes). Slot 0: UIMultiColumnListScalarDeletingDestructor (0x100438a0)."
-101571c8,1571c8,g_apOwnedListVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: OwnedListScalarDeletingDestructor_100446f0 (0x100446f0)."
+101571c8,1571c8,g_sOwnedListVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for owned list helper.
 101571cc,1571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,/ghidra-mcp/CUIScrollbarVtable,84,1,"UI vtable for UIWrappedTextListScrollbar (21 slots, 0x54 bytes). Slot 0: UIWrappedTextListScrollbarScalarDeletingDestructor (0x100448a0)."
 10157220,157220,g_sUIWrappedTextListVtable,/ghidra-mcp/CUIWrappedTextListVtable,80,2,"Vtable (20 slots, 0x50 bytes). Slot 0: UIWrappedTextListScalarDeletingDestructor (0x10045050)."
 10157688,157688,g_sCServerVtable,/ghidra-mcp/CShineObjectVtable,92,1,"CServer vtable (23 slots, 0x5c bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 10157728,157728,g_sCSObjectVtable,/ghidra-mcp/CSObjectVtable,156,2,"CSObject vtable (39 slots, 0x9c bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750)."
-1015780c,15780c,g_apEngineObjectBaseVtable,/void *[1],4,1,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructEngineObjectBase (0x1005c8a0)."
-10157810,157810,g_apEntityBase1005db10Vtable,/void *[1],4,6,"Vtable (1 slots, 0x4 bytes). Slot 0: DestroyEntityBase1005db10 (0x1005db10)."
-10157814,157814,g_apInputObjectVtable,/void *[4],16,2,"Vtable (4 slots, 0x10 bytes). Slot 0: DeletingDestructInputObject (0x1005db50)."
+1015780c,15780c,g_sEngineObjectBaseVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,1,Single-slot deleting-destructor vtable for engine base object.
+10157810,157810,g_sEntityBase1005db10Vtable,/ghidra-mcp/ShineDeletingDtorVtable,4,6,Single-slot deleting-destructor vtable for entity base 1005db10.
+10157814,157814,g_sInputObjectVtable,/ghidra-mcp/CInputObjectVtable,16,2,Four-slot vtable for input object base.
 10157824,157824,g_sSystemServiceBaseVtable,/ghidra-mcp/CSystemServiceVtable,36,2,"System service base vtable (9 slots, 0x24 bytes)."
 10157848,157848,g_sWin32JoystickBaseVtable,/ghidra-mcp/CWin32Device5Vtable,20,2,"Vtable (5 slots, 0x14 bytes). Slot 0: DeletingDestructWin32JoystickBase (0x1005df70)."
 1015785c,15785c,g_sWin32TrackerBaseVtable,/ghidra-mcp/CWin32Device5Vtable,20,2,"Vtable (5 slots, 0x14 bytes). Slot 0: DeletingDestructWin32TrackerBase (0x1005dfb0)."
@@ -379,13 +379,13 @@ address,rva,name,type,size,xref_count,comment
 1015a6e8,15a6e8,g_apReturnVoidStub1003c130Vtable,/void *[8],32,2,"Vtable (8 slots, 0x20 bytes). Slot 0: ReturnVoidStub_1003c130 (0x1003c130)."
 1015aab8,15aab8,g_sIdealWorldVtable,/ghidra-mcp/CIdealWorldVtable,96,2,"CIdeal_AI_World vtable (24 slots, 0x60 bytes)."
 1015ac44,15ac44,g_sCIdealCircumstanceObjectVtable,/ghidra-mcp/CIdealObjectVtable,132,2,"CIdealCircumstanceObject vtable (33 slots, 0x84 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
-1015acc8,15acc8,g_apIdealWorldBucketsVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructIdealWorldBuckets (0x100e87f0)."
+1015acc8,15acc8,g_sIdealWorldBucketsVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for CIdealWorld buckets.
 1015acfc,15acfc,g_sCIdealInstructionObjectVtable,/ghidra-mcp/CIdealInstructionObjectVtable,136,2,"CIdealInstructionObject vtable (34 slots, 0x88 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015ae30,15ae30,g_sCIdealObjectiveObjectVtable,/ghidra-mcp/CIdealObjectVtable,132,2,"CIdealObjectiveObject vtable (33 slots, 0x84 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015aee4,15aee4,g_sCIdealProcedureObjectVtable,/ghidra-mcp/CIdealObjectVtable,132,2,"CIdealProcedureObject vtable (33 slots, 0x84 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015afc0,15afc0,g_sCIdealRuleObjectVtable,/ghidra-mcp/CIdealObjectVtable,132,2,"CIdealRuleObject vtable (33 slots, 0x84 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015b0e8,15b0e8,g_sCIdealSentenceObjectVtable,/ghidra-mcp/CIdealObjectVtable,132,2,"CIdealSentenceObject vtable (33 slots, 0x84 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
-1015b16c,15b16c,g_apIdealBucketTableVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: IdealBucketTableScalarDeletingDestructor (0x100ecdf0)."
+1015b16c,15b16c,g_sIdealBucketTableVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for ideal bucket table.
 1015b17c,15b17c,g_sCIdealWorldSpawnObjectVtable,/ghidra-mcp/CIdealObjectVtable,132,2,"CIdealWorldSpawnObject vtable (33 slots, 0x84 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015b274,15b274,g_sCIdealObjectVtable,/ghidra-mcp/CIdealObjectVtable,132,2,"CIdealObject vtable (33 slots, 0x84 bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015b2f8,15b2f8,g_sIdealObjectCache12Vtable,/ghidra-mcp/CIdealObjectCacheVtable,32,2,"IdealObjectCache vtable (8 slots, 0x20 bytes). Slot 0: IdealObjectCache12::SetCachedIdealObjectByIndex (0x100f0ec0)."
@@ -396,18 +396,18 @@ address,rva,name,type,size,xref_count,comment
 1015b398,15b398,g_sIdealObjectCache4Vtable,/ghidra-mcp/CIdealObjectCacheVtable,32,2,"IdealObjectCache vtable (8 slots, 0x20 bytes). Slot 0: IdealObjectCache4::SetCachedIdealObjectByIndex (0x100f55f0)."
 1015b3b8,15b3b8,g_sIdealObjectCache8Vtable,/ghidra-mcp/CIdealObjectCacheVtable,32,2,"IdealObjectCache vtable (8 slots, 0x20 bytes). Slot 0: IdealObjectCache8::SetCachedIdealObjectByIndex (0x100f5e60)."
 1015b3d8,15b3d8,g_sIdealBotObjectVtable,/ghidra-mcp/CSBotObjectVtable,196,2,"CS_VP_Ideal_Bot_Object vtable (49 slots, 0xc4 bytes)."
-1015b49c,15b49c,g_apCNavPathStateVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: CNavPathState::DeletingDestructTargetDescriptorList (0x100f6c90)."
-1015b4a0,15b4a0,g_apCBotInputControllerVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: CBotInputController::DeletingDestructBotInputController (0x100f77c0)."
+1015b49c,15b49c,g_sCNavPathStateVtable,/ghidra-mcp/CNavPathStateVtable,4,2,Single-slot deleting-destructor vtable for CNavPathState.
+1015b4a0,15b4a0,g_sCBotInputControllerVtable,/ghidra-mcp/CBotInputControllerVtable,4,2,Single-slot deleting-destructor vtable for CBotInputController.
 1015b4c8,15b4c8,g_sCWorldEventVtable,/ghidra-mcp/CShineObjectVtable,92,2,"CWorldEvent vtable (23 slots, 0x5c bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015b544,15b544,g_sCWorldEventHeapVtable,/ghidra-mcp/CShineObjectVtable,92,2,"CWorldEventHeap vtable (23 slots, 0x5c bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
-1015b86c,15b86c,g_apCReferenceMapVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: CReferenceMap::DeletingDestructWaypointGraph (0x100fb520)."
+1015b86c,15b86c,g_sCReferenceMapVtable,/ghidra-mcp/CReferenceMapVtable,4,2,Single-slot deleting-destructor vtable for CReferenceMap.
 1015b8f0,15b8f0,g_sCReferenceMapPointVtable,/ghidra-mcp/CShineObjectVtable,92,3,"CReferenceMapPoint vtable (23 slots, 0x5c bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015b9b8,15b9b8,g_sCReferenceMapPointClusterVtable,/ghidra-mcp/CShineObjectVtable,92,2,"CReferenceMapPointCluster vtable (23 slots, 0x5c bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015ba14,15ba14,g_sCWaypointClusterListVtable,/ghidra-mcp/CWaypointClusterListVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructCSMovedGeomModelObject (0x10110b80)."
 1015ba18,15ba18,g_sCSTorchObjectVtable,/ghidra-mcp/CSMovedObjectVtable,160,2,"CSTorchObject vtable (40 slots, 0xa0 bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750)."
 1015bab8,15bab8,g_sCSWorldSpawnObjectVtable,/ghidra-mcp/CSObjectVtable,156,2,"CSWorldSpawnObject vtable (39 slots, 0x9c bytes). Slot 0: PrintFogTypeObjectFieldDescriptors (0x101113c0)."
 1015bb54,15bb54,g_sNamedCallbackNodeVtable,/ghidra-mcp/ShineNamedCallbackNodeVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructNamedCallbackNode (0x10112280)."
-1015bb98,15bb98,g_apCSObjectParserVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructCSObjectParser (0x1011e570)."
+1015bb98,15bb98,g_sCSObjectParserVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for CSObject parser.
 1015bc3c,15bc3c,g_sCShineObjectVtable,/ghidra-mcp/CShineObjectVtable,92,2,"CShineObject vtable (23 slots, 0x5c bytes). Slot 0: UIControlNoopWithArg (0x1003c0c0)."
 1015bcc8,15bcc8,g_winsockLanDriverVtable,/ghidra-mcp/CWinsockLanDriverVtable,84,1,"CWinsockLanDriver vtable (21 slots, 0x54 bytes)."
 1015bd1c,15bd1c,g_sWaveOutAudioDeviceVtable,/ghidra-mcp/CSoundBackend12Vtable,48,2,"WaveOut audio device vtable (12 slots, 0x30 bytes)."
@@ -417,14 +417,14 @@ address,rva,name,type,size,xref_count,comment
 1015bee0,15bee0,g_sWin32SystemServicesVtable,/ghidra-mcp/CSystemServiceVtable,36,2,"Win32 system services vtable (9 slots, 0x24 bytes)."
 1015bf04,15bf04,g_sWin32JoystickDeviceVtable,/ghidra-mcp/CWin32Device7Vtable,28,2,"Vtable (7 slots, 0x1c bytes). Slot 0: DeletingDestructWin32JoystickDevice (0x10132040)."
 1015bf40,15bf40,g_sWin32TrackerDriverVtable,/ghidra-mcp/CWin32Device7Vtable,28,2,"Vtable (7 slots, 0x1c bytes). Slot 0: DeletingDestructWin32TrackerDriver (0x10132a90)."
-1015bf5c,15bf5c,g_apDirectInputBaseVtable,/void *[3],12,2,"Vtable (3 slots, 0xc bytes). Slot 0: DeletingDestructDirectInputBase (0x10132f70)."
-1015bf68,15bf68,g_apInputDeviceBaseVtable,/void *[1],4,11,"Vtable (1 slots, 0x4 bytes). Slot 0: DestroyInputDeviceBase (0x10132ff0)."
-1015bf6c,15bf6c,g_apDirectInputDeviceVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectInputDevice (0x101331b0)."
+1015bf5c,15bf5c,g_sDirectInputBaseVtable,/ghidra-mcp/CDirectInputBaseVtable,12,2,Three-slot vtable for DirectInput base interface.
+1015bf68,15bf68,g_sInputDeviceBaseVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,11,Single-slot deleting-destructor vtable for input device base.
+1015bf6c,15bf6c,g_sDirectInputDeviceVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for DirectInput device.
 1015bf70,15bf70,g_sDirectInputManagerVtable,/ghidra-mcp/CSystemServiceVtable,36,2,"DirectInput manager vtable (9 slots, 0x24 bytes)."
-1015bf94,15bf94,g_apDirectInputManagerThunkVtable,/void *[3],12,2,"Vtable (3 slots, 0xc bytes). Slot 0: DeletingDestructDirectInputManagerThunk (0x10134280)."
-1015bfa0,15bfa0,g_apSoundSystemBaseThunkVtable,/void *[3],12,2,"Vtable (3 slots, 0xc bytes). Slot 0: DeletingDestructSoundSystemBaseThunk (0x10134290)."
+1015bf94,15bf94,g_sDirectInputManagerThunkVtable,/ghidra-mcp/CDirectInputThunkVtable,12,2,Three-slot secondary thunk vtable for DirectInput manager.
+1015bfa0,15bfa0,g_sSoundSystemBaseThunkVtable,/ghidra-mcp/CDirectInputThunkVtable,12,2,Three-slot secondary thunk vtable for DirectInput light-gun mouse driver.
 1015bfac,15bfac,g_sSoundSystemBaseVtable,/ghidra-mcp/CSystemServiceVtable,36,2,"Sound system base vtable (9 slots, 0x24 bytes)."
-1015bfd0,15bfd0,g_apDirectSoundBackendVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DirectSoundBackendDeletingDestructorThunk (0x10135000)."
+1015bfd0,15bfd0,g_sDirectSoundBackendThunkVtable,/ghidra-mcp/ShineThunkDtorVtable,4,2,Single-slot secondary thunk deleting-destructor vtable for DirectSound backend.
 1015bfd4,15bfd4,g_sDirectSoundBackendVtable,/ghidra-mcp/CSoundBackend12Vtable,48,2,"DirectSound backend vtable (12 slots, 0x30 bytes)."
 1015c108,15c108,rclsid_1015c108,/guiddef.h/IID *,4,2,rclsid parameter of CoCreateInstance\n
 1015c128,15c128,riid_1015c128,/guiddef.h/IID *,4,3,riid parameter of CoCreateInstance\n
@@ -432,11 +432,11 @@ address,rva,name,type,size,xref_count,comment
 1015c198,15c198,IID_IKsPropertySet,/GUID,16,1,
 1015c1d8,15c1d8,CLSID_EAXDirectSound,/GUID,16,1,
 1015c1e8,15c1e8,DSPROPSETID_EAX20_ListenerProperties,/GUID,16,2,
-1015c688,15c688,g_apDirectSound3DBackendThunkVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSound3DBackendThunk (0x10137460)."
+1015c688,15c688,g_sDirectSound3DBackendThunkVtable,/ghidra-mcp/ShineThunkDtorVtable,4,2,Single-slot secondary thunk deleting-destructor vtable for DirectSound 3D backend.
 1015c68c,15c68c,g_sDirectSound3DBackendVtable,/ghidra-mcp/CSoundBackend8Vtable,32,2,"DirectSound3D backend vtable (8 slots, 0x20 bytes)."
-1015c6bc,15c6bc,g_apDirectSoundBufferVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSoundBuffer (0x10136ab0)."
-1015c6c0,15c6c0,g_apDirectSound3DBufferVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSound3DBuffer (0x10136e10)."
-1015c6c4,15c6c4,g_apDirectSound3DListenerVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructDirectSound3DListener (0x101370f0)."
+1015c6bc,15c6bc,g_sDirectSoundBufferVtable,/ghidra-mcp/CDirectSoundBufferVtable,4,2,Single-slot deleting-destructor vtable for CDirectSoundBuffer.
+1015c6c0,15c6c0,g_sDirectSound3DBufferVtable,/ghidra-mcp/CDirectSound3DBufferVtable,4,2,Single-slot deleting-destructor vtable for CDirectSound3DBuffer.
+1015c6c4,15c6c4,g_sDirectSound3DListenerVtable,/ghidra-mcp/CDirectSound3DListenerVtable,4,2,Single-slot deleting-destructor vtable for CDirectSound3DListener.
 1015c6d8,15c6d8,CLSID_A3d,/GUID,16,1,
 1015c718,15c718,IID_IA3d4,/GUID,16,1,
 1015c728,15c728,IID_IA3dGeom,/GUID,16,1,
@@ -445,10 +445,10 @@ address,rva,name,type,size,xref_count,comment
 1015c888,15c888,g_sEngineRootVtable,/ghidra-mcp/CEngineRootVtable,92,2,"CRealShineApp / engine root vtable (23 slots, 0x5c bytes)."
 1015c930,15c930,g_sCConsoleVtable,/ghidra-mcp/CConsoleVtable,36,2,"CConsole vtable (9 slots, 0x24 bytes)."
 1015c958,15c958,g_sSystemInterfaceVtable,/ghidra-mcp/CSystemInterfaceVtable,88,2,"CSystemInterface vtable (22 slots, 0x58 bytes)."
-1015c9ec,15c9ec,g_apHashBucket256Vtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructHashBucket256 (0x101499f0)."
-1015c9f0,15c9f0,g_apBucketEntry10149bf0Vtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructBucketEntry10149bf0 (0x10149bf0)."
-1015c9f4,15c9f4,g_apRegistryDualIndexVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructRegistryDualIndex (0x10149ce0)."
-1015c9f8,15c9f8,g_apTwoListLinks1014a0a0Vtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletingDestructTwoListLinks1014a0a0 (0x1014a0a0)."
+1015c9ec,15c9ec,g_sHashBucket256Vtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for 256-bucket hash table.
+1015c9f0,15c9f0,g_sBucketEntry10149bf0Vtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for bucket entry 10149bf0.
+1015c9f4,15c9f4,g_sRegistryDualIndexVtable,/ghidra-mcp/ShineDeletingDtorVtable,4,2,Single-slot deleting-destructor vtable for dual-index registry.
+1015c9f8,15c9f8,g_sShineEntityFactoryVtable,/ghidra-mcp/ShineEntityFactoryVtable,4,2,Single-slot deleting-destructor vtable for ShineEntityFactory.
 1015c9fc,15c9fc,g_sIdealObjectCache48Vtable,/ghidra-mcp/CIdealObjectCacheVtable,32,2,"IdealObjectCache vtable (8 slots, 0x20 bytes). Slot 0: IdealObjectCache48::SetCachedIdealObjectByIndex (0x1014a5c0)."
 1015ca1c,15ca1c,g_sIdealObjectCache56Vtable,/ghidra-mcp/CIdealObjectCacheVtable,32,2,"IdealObjectCache vtable (8 slots, 0x20 bytes). Slot 0: IdealObjectCache56::SetCachedIdealObjectByIndex (0x1014aba0)."
 1015ca3c,15ca3c,g_sCSLightObjectVtable,/ghidra-mcp/CSObjectVtable,156,2,"CS_Light_Object vtable (39 slots, 0x9c bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750). Note: factory 1014acb0 allocates 0x46c bytes while inherited slot +0x10 (GetEntityClassSize468) returns 0x468 (missing override in original binary)."
@@ -456,9 +456,9 @@ address,rva,name,type,size,xref_count,comment
 1015cb80,15cb80,g_sCSTriggerGravityObjectVtable,/ghidra-mcp/CSMovedGeomModelObjectVtable,216,2,"CS_Trigger_Gravity_Object vtable (54 slots, 0xd8 bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750). Note: factory 1014b7e0 allocates 0x7ac bytes while inherited slot +0x10 (GetCSTriggerOrDoorObjectSize) returns 0x7a4 (missing override in original binary)."
 1015cc58,15cc58,g_sCSViewVoiceObjectVtable,/ghidra-mcp/CSObjectVtable,156,2,"CS_ViewVoice_Object vtable (39 slots, 0x9c bytes). Slot 0: ServerPrintObjectFieldDescriptors (0x1005c750). Note: factory 1014bc00 allocates 0x46c bytes while inherited slot +0x10 (GetEntityClassSize468) returns 0x468 (missing override in original binary)."
 1015cd00,15cd00,g_sShineClassHierarchyNodeVtable,/ghidra-mcp/ShineClassHierarchyNodeVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor (0x1014c2a0)."
-1015cd34,15cd34,g_apConfigFileVtable,/void *[2],8,2,"Vtable (2 slots, 0x8 bytes). Slot 0: ConfigFileDeletingDestructor (0x1014ddf0)."
-1015cd3c,15cd3c,g_apPointerArrayDerivedVtable,/void *[2],8,5,"Vtable (2 slots, 0x8 bytes). Slot 0: PointerArrayDerivedDeletingDestructor (0x1014de10)."
-1015cd44,15cd44,g_apPointerArrayVtable,/void *[2],8,2,"Vtable (2 slots, 0x8 bytes). Slot 0: DeletingDestructPointerArray (0x10150810)."
+1015cd34,15cd34,g_sConfigFileVtable,/ghidra-mcp/CConfigFileVtable,8,2,Two-slot vtable for INI config file parser.
+1015cd3c,15cd3c,g_sPointerArrayDerivedVtable,/ghidra-mcp/CPointerArrayDerivedVtable,8,5,Two-slot vtable for derived pointer array.
+1015cd44,15cd44,g_sPointerArrayVtable,/ghidra-mcp/CPointerArrayVtable,8,2,Two-slot vtable for base pointer array.
 1015cd50,15cd50,type_info::vftable,/pointer,4,3,
 1015ce20,15ce20,pThrowInfo_1015ce20,/ehdata.h/ThrowInfo *,4,206,pThrowInfo parameter of _CxxThrowException\n
 10168720,168720,g_discoverySendScheduledCallback,/ghidra-mcp/ShineScheduledNetworkCallback,24,2,

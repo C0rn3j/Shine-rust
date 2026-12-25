@@ -14,9 +14,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 101563a0,g_sDatagramDriverVtable,48,101563d0,1563d0,100054a0,DatagramSendMasterShutdown,void __cdecl DatagramSendMasterShutdown(void),False
 101563a0,g_sDatagramDriverVtable,52,101563d4,1563d4,100054b0,NetworkRequestMasterList,bool __cdecl NetworkRequestMasterList(void),False
 101563a0,g_sDatagramDriverVtable,56,101563d8,1563d8,10005670,NetworkPollMasterListResponses,int __cdecl NetworkPollMasterListResponses(void),False
-10156860,g_apAviRecorderVtable,0,10156860,156860,10018d10,AviRecorderDeletingDestructor,"void * __thiscall AviRecorderDeletingDestructor(void * this, byte param_1)",False
-10156874,g_apRenderLightOrEffectParamsVtable,0,10156874,156874,1001bc20,DeletingDestructRenderLightOrEffectParams,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, uint flags)",False
-10156a60,g_apUiCompositeVtable,0,10156a60,156a60,10038da0,UiCompositeDeletingDestructor,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte param_1)",False
+10156860,g_sAviRecorderVtable,0,10156860,156860,10018d10,AviRecorderDeletingDestructor,"void * __thiscall AviRecorderDeletingDestructor(void * this, byte param_1)",False
+10156874,g_sRenderLightOrEffectParamsVtable,0,10156874,156874,1001bc20,DeletingDestructRenderLightOrEffectParams,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, uint flags)",False
+10156a60,g_sUiCompositeVtable,0,10156a60,156a60,10038da0,UiCompositeDeletingDestructor,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte param_1)",False
 10156a90,g_sUIWindowVtable,0,10156a90,156a90,10039fc0,UIWindow::UIWindowDeletingDestructor,"void * __thiscall UIWindowDeletingDestructor(UIWindow * this, byte param_1)",False
 10156a90,g_sUIWindowVtable,4,10156a94,156a94,1003a4c0,UIWindow::UIWindowDrawVisibleChildren,void __thiscall UIWindowDrawVisibleChildren(UIWindow * this),False
 10156a90,g_sUIWindowVtable,8,10156a98,156a98,1003a090,UIWindow::UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(UIWindow * this, int param_1, int param_2)",False
@@ -43,7 +43,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156a90,g_sUIWindowVtable,92,10156aec,156aec,1003a890,UIWindow::UIWindowSetChildAreaRectangle,"void __thiscall UIWindowSetChildAreaRectangle(UIWindow * this, undefined4 * param_1)",False
 10156a90,g_sUIWindowVtable,96,10156af0,156af0,1003a830,UIWindowHandleCloseKey,"void __thiscall UIWindowHandleCloseKey(void * this, int param_1)",False
 10156a90,g_sUIWindowVtable,100,10156af4,156af4,1003a080,UIWindow::UIWindowSetFlags,"void __thiscall UIWindowSetFlags(UIWindow * this, uint param_1)",False
-10156af8,g_apUiComponentContainerVtable,0,10156af8,156af8,1003aa40,UiComponentContainerDeletingDestructor,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte param_1)",False
+10156af8,g_sUiComponentContainerVtable,0,10156af8,156af8,1003aa40,UiComponentContainerDeletingDestructor,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte param_1)",False
 10156b10,g_sUIControlVtable,0,10156b10,156b10,1003c100,UIControlDeletingDestructor,"void * __thiscall UIControlDeletingDestructor(void * this, byte param_1)",False
 10156b10,g_sUIControlVtable,4,10156b14,156b14,1003c140,UIComponentInvokeUpdateCallback,void __fastcall UIComponentInvokeUpdateCallback(int param_1),False
 10156b10,g_sUIControlVtable,8,10156b18,156b18,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
@@ -469,7 +469,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157174,g_sUIMultiColumnListVtable,72,101571bc,1571bc,10039fa0,UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(void * this, byte param_1)",False
 10157174,g_sUIMultiColumnListVtable,76,101571c0,1571c0,10044340,UIMultiColumnListAppendRow,"void __cdecl UIMultiColumnListAppendRow(undefined4 * param_1, char * param_2)",False
 10157174,g_sUIMultiColumnListVtable,80,101571c4,1571c4,100445a0,DrawUIQuadWithVertexColorsAndUVs,"void __cdecl DrawUIQuadWithVertexColorsAndUVs(void * control, float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1, float r2, float g2, float b2, float a2, ...)",False
-101571c8,g_apOwnedListVtable,0,101571c8,1571c8,100446f0,OwnedListScalarDeletingDestructor_100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte param_1)",False
+101571c8,g_sOwnedListVtable,0,101571c8,1571c8,100446f0,OwnedListScalarDeletingDestructor_100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte param_1)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,0,101571cc,1571cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,4,101571d0,1571d0,10044ba0,UIWrappedTextListScrollbarDraw,void __thiscall UIWrappedTextListScrollbarDraw(void * this),False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,8,101571d4,1571d4,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
@@ -573,12 +573,12 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157728,g_sCSObjectVtable,144,101577b8,1577b8,10067380,ReturnZeroEntitySlot10067380,int __stdcall ReturnZeroEntitySlot10067380(int a1),False
 10157728,g_sCSObjectVtable,148,101577bc,1577bc,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 10157728,g_sCSObjectVtable,152,101577c0,1577c0,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
-1015780c,g_apEngineObjectBaseVtable,0,1015780c,15780c,1005c8a0,DeletingDestructEngineObjectBase,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)",False
-10157810,g_apEntityBase1005db10Vtable,0,10157810,157810,1005db10,DestroyEntityBase1005db10,"void * __thiscall DestroyEntityBase1005db10(void * this, byte flags)",False
-10157814,g_apInputObjectVtable,0,10157814,157814,1005db50,DeletingDestructInputObject,"void * __thiscall DeletingDestructInputObject(void * this, uint flags)",False
-10157814,g_apInputObjectVtable,4,10157818,157818,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
-10157814,g_apInputObjectVtable,8,1015781c,15781c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
-10157814,g_apInputObjectVtable,12,10157820,157820,1005db90,InputClearBindingState,void __cdecl InputClearBindingState(void),False
+1015780c,g_sEngineObjectBaseVtable,0,1015780c,15780c,1005c8a0,DeletingDestructEngineObjectBase,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)",False
+10157810,g_sEntityBase1005db10Vtable,0,10157810,157810,1005db10,DestroyEntityBase1005db10,"void * __thiscall DestroyEntityBase1005db10(void * this, byte flags)",False
+10157814,g_sInputObjectVtable,0,10157814,157814,1005db50,DeletingDestructInputObject,"void * __thiscall DeletingDestructInputObject(void * this, uint flags)",False
+10157814,g_sInputObjectVtable,4,10157818,157818,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
+10157814,g_sInputObjectVtable,8,1015781c,15781c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
+10157814,g_sInputObjectVtable,12,10157820,157820,1005db90,InputClearBindingState,void __cdecl InputClearBindingState(void),False
 10157824,g_sSystemServiceBaseVtable,0,10157824,157824,1005dce0,DeletingDestructSystemServiceBase,"void * __thiscall DeletingDestructSystemServiceBase(void * this, uint flags)",False
 10157824,g_sSystemServiceBaseVtable,4,10157828,157828,1005db80,ReturnTrueStub_1005db80,int __cdecl ReturnTrueStub_1005db80(void),False
 10157824,g_sSystemServiceBaseVtable,8,1015782c,15782c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -2712,7 +2712,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015ac44,g_sCIdealCircumstanceObjectVtable,120,1015acbc,15acbc,100e8080,InitializeIdealObjectAIProcedure100e8080,void __fastcall InitializeIdealObjectAIProcedure100e8080(CIdealCircumstance * obj),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,124,1015acc0,15acc0,100e7f40,DestroyOwnedIdealObjectAndUnlink,void __fastcall DestroyOwnedIdealObjectAndUnlink(void * this),False
 1015ac44,g_sCIdealCircumstanceObjectVtable,128,1015acc4,15acc4,100e85f0,FindIdealObjectMatchingPointIndex,int __fastcall FindIdealObjectMatchingPointIndex(void * this),False
-1015acc8,g_apIdealWorldBucketsVtable,0,1015acc8,15acc8,100e87f0,DeletingDestructIdealWorldBuckets,"void * __thiscall DeletingDestructIdealWorldBuckets(void * this, uint flags)",False
+1015acc8,g_sIdealWorldBucketsVtable,0,1015acc8,15acc8,100e87f0,DeletingDestructIdealWorldBuckets,"void * __thiscall DeletingDestructIdealWorldBuckets(void * this, uint flags)",False
 1015acfc,g_sCIdealInstructionObjectVtable,0,1015acfc,15acfc,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015acfc,g_sCIdealInstructionObjectVtable,4,1015ad00,15ad00,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015acfc,g_sCIdealInstructionObjectVtable,8,1015ad04,15ad04,100e91a0,CIdealEvent::DumpIdealObjectEventsToFile,"void __thiscall DumpIdealObjectEventsToFile(CIdealEvent * this, FILE * stream)",False
@@ -2879,7 +2879,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b0e8,g_sCIdealSentenceObjectVtable,120,1015b160,15b160,100ec5e0,CIdealSentenceObjectSetup,void __fastcall CIdealSentenceObjectSetup(CIdealObject * self),False
 1015b0e8,g_sCIdealSentenceObjectVtable,124,1015b164,15b164,100ec4f0,DestroyIdealType6Object,void __fastcall DestroyIdealType6Object(void * this),False
 1015b0e8,g_sCIdealSentenceObjectVtable,128,1015b168,15b168,100ef7b0,CalculateIdealObjectSerializedSize,int __thiscall CalculateIdealObjectSerializedSize(void * this),False
-1015b16c,g_apIdealBucketTableVtable,0,1015b16c,15b16c,100ecdf0,IdealBucketTableScalarDeletingDestructor,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte param_1)",False
+1015b16c,g_sIdealBucketTableVtable,0,1015b16c,15b16c,100ecdf0,IdealBucketTableScalarDeletingDestructor,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte param_1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,0,1015b17c,15b17c,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,4,1015b180,15b180,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,8,1015b184,15b184,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,"void __thiscall DumpIdealObjectDebugInfo(CIdealObject * this, void * pFile)",False
@@ -3051,8 +3051,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b3d8,g_sIdealBotObjectVtable,184,1015b490,15b490,10067380,ReturnZeroEntitySlot10067380,int __stdcall ReturnZeroEntitySlot10067380(int a1),False
 1015b3d8,g_sIdealBotObjectVtable,188,1015b494,15b494,100671f0,CEntity::TraceBotWeaponAimAndRecordHit,"int __thiscall TraceBotWeaponAimAndRecordHit(CEntity * this, CEntity * target, int flags)",False
 1015b3d8,g_sIdealBotObjectVtable,192,1015b498,15b498,100f67e0,CSVPIdealBotObject::ProcessBotClientMoveCommand,void __thiscall ProcessBotClientMoveCommand(CSVPIdealBotObject * this),False
-1015b49c,g_apCNavPathStateVtable,0,1015b49c,15b49c,100f6c90,CNavPathState::DeletingDestructTargetDescriptorList,"CNavPathState * __thiscall DeletingDestructTargetDescriptorList(CNavPathState * this, uint flags)",False
-1015b4a0,g_apCBotInputControllerVtable,0,1015b4a0,15b4a0,100f77c0,CBotInputController::DeletingDestructBotInputController,"CBotInputController * __thiscall DeletingDestructBotInputController(CBotInputController * this, uint flags)",False
+1015b49c,g_sCNavPathStateVtable,0,1015b49c,15b49c,100f6c90,CNavPathState::DeletingDestructTargetDescriptorList,"CNavPathState * __thiscall DeletingDestructTargetDescriptorList(CNavPathState * this, uint flags)",False
+1015b4a0,g_sCBotInputControllerVtable,0,1015b4a0,15b4a0,100f77c0,CBotInputController::DeletingDestructBotInputController,"CBotInputController * __thiscall DeletingDestructBotInputController(CBotInputController * this, uint flags)",False
 1015b4c8,g_sCWorldEventVtable,0,1015b4c8,15b4c8,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015b4c8,g_sCWorldEventVtable,4,1015b4cc,15b4cc,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015b4c8,g_sCWorldEventVtable,8,1015b4d0,15b4d0,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -3099,7 +3099,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b544,g_sCWorldEventHeapVtable,80,1015b594,15b594,100fabc0,CWorldEventHeap::DeletingDestructArraysAndBase100fabe0,"void * __thiscall DeletingDestructArraysAndBase100fabe0(CWorldEventHeap * this, uint flags)",False
 1015b544,g_sCWorldEventHeapVtable,84,1015b598,15b598,100fb4a0,GetIdealNode103483e0,ShineClassHierarchyNode * __cdecl GetIdealNode103483e0(void),False
 1015b544,g_sCWorldEventHeapVtable,88,1015b59c,15b59c,100fb4b0,CWorldEventHeap::PrintIdealHierarchyTree100fb4b0,"void __thiscall PrintIdealHierarchyTree100fb4b0(CWorldEventHeap * this, _iobuf * file)",False
-1015b86c,g_apCReferenceMapVtable,0,1015b86c,15b86c,100fb520,CReferenceMap::DeletingDestructWaypointGraph,"CReferenceMap * __thiscall DeletingDestructWaypointGraph(CReferenceMap * this, uint flags)",False
+1015b86c,g_sCReferenceMapVtable,0,1015b86c,15b86c,100fb520,CReferenceMap::DeletingDestructWaypointGraph,"CReferenceMap * __thiscall DeletingDestructWaypointGraph(CReferenceMap * this, uint flags)",False
 1015b8f0,g_sCReferenceMapPointVtable,0,1015b8f0,15b8f0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015b8f0,g_sCReferenceMapPointVtable,4,1015b8f4,15b8f4,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015b8f0,g_sCReferenceMapPointVtable,8,1015b8f8,15b8f8,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -3227,7 +3227,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bab8,g_sCSWorldSpawnObjectVtable,148,1015bb4c,15bb4c,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 1015bab8,g_sCSWorldSpawnObjectVtable,152,1015bb50,15bb50,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 1015bb54,g_sNamedCallbackNodeVtable,0,1015bb54,15bb54,10112280,DeletingDestructNamedCallbackNode,"void * __thiscall DeletingDestructNamedCallbackNode(void * this, uint flags)",False
-1015bb98,g_apCSObjectParserVtable,0,1015bb98,15bb98,1011e570,DeletingDestructCSObjectParser,"void * __thiscall DeletingDestructCSObjectParser(void * this, uint flags)",False
+1015bb98,g_sCSObjectParserVtable,0,1015bb98,15bb98,1011e570,DeletingDestructCSObjectParser,"void * __thiscall DeletingDestructCSObjectParser(void * this, uint flags)",False
 1015bc3c,g_sCShineObjectVtable,0,1015bc3c,15bc3c,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015bc3c,g_sCShineObjectVtable,4,1015bc40,15bc40,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015bc3c,g_sCShineObjectVtable,8,1015bc44,15bc44,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
@@ -3346,11 +3346,11 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bf40,g_sWin32TrackerDriverVtable,16,1015bf50,15bf50,10132ed0,PollWin32TrackerOrientation,void __thiscall PollWin32TrackerOrientation(void * this),False
 1015bf40,g_sWin32TrackerDriverVtable,20,1015bf54,15bf54,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 1015bf40,g_sWin32TrackerDriverVtable,24,1015bf58,15bf58,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-1015bf5c,g_apDirectInputBaseVtable,0,1015bf5c,15bf5c,10132f70,DeletingDestructDirectInputBase,"void * __thiscall DeletingDestructDirectInputBase(void * this, uint flags)",False
-1015bf5c,g_apDirectInputBaseVtable,4,1015bf60,15bf60,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
-1015bf5c,g_apDirectInputBaseVtable,8,1015bf64,15bf64,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
-1015bf68,g_apInputDeviceBaseVtable,0,1015bf68,15bf68,10132ff0,DestroyInputDeviceBase,"void * __thiscall DestroyInputDeviceBase(void * this, byte flags)",False
-1015bf6c,g_apDirectInputDeviceVtable,0,1015bf6c,15bf6c,101331b0,DeletingDestructDirectInputDevice,"void * __thiscall DeletingDestructDirectInputDevice(void * this, uint flags)",False
+1015bf5c,g_sDirectInputBaseVtable,0,1015bf5c,15bf5c,10132f70,DeletingDestructDirectInputBase,"void * __thiscall DeletingDestructDirectInputBase(void * this, uint flags)",False
+1015bf5c,g_sDirectInputBaseVtable,4,1015bf60,15bf60,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
+1015bf5c,g_sDirectInputBaseVtable,8,1015bf64,15bf64,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
+1015bf68,g_sInputDeviceBaseVtable,0,1015bf68,15bf68,10132ff0,DestroyInputDeviceBase,"void * __thiscall DestroyInputDeviceBase(void * this, byte flags)",False
+1015bf6c,g_sDirectInputDeviceVtable,0,1015bf6c,15bf6c,101331b0,DeletingDestructDirectInputDevice,"void * __thiscall DeletingDestructDirectInputDevice(void * this, uint flags)",False
 1015bf70,g_sDirectInputManagerVtable,0,1015bf70,15bf70,101335a0,DeletingDestructDirectInputManager,"void * __thiscall DeletingDestructDirectInputManager(void * this, uint flags)",False
 1015bf70,g_sDirectInputManagerVtable,4,1015bf74,15bf74,10133620,InitializeDirectInputKeyboardDevice,int __fastcall InitializeDirectInputKeyboardDevice(void * device),False
 1015bf70,g_sDirectInputManagerVtable,8,1015bf78,15bf78,10133810,ShutdownDirectInputMouseDevice,void __fastcall ShutdownDirectInputMouseDevice(void * this_ptr),False
@@ -3360,12 +3360,12 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bf70,g_sDirectInputManagerVtable,24,1015bf88,15bf88,101337d0,AcquireDirectInputMouse,void __thiscall AcquireDirectInputMouse(void * this),False
 1015bf70,g_sDirectInputManagerVtable,28,1015bf8c,15bf8c,10133590,GetDirectInputKeyboardBackendTypeTwo,int __cdecl GetDirectInputKeyboardBackendTypeTwo(void),False
 1015bf70,g_sDirectInputManagerVtable,32,1015bf90,15bf90,101337f0,UnacquireDirectInputMouse,void __thiscall UnacquireDirectInputMouse(void * this),False
-1015bf94,g_apDirectInputManagerThunkVtable,0,1015bf94,15bf94,10134280,DeletingDestructDirectInputManagerThunk,"void __thiscall DeletingDestructDirectInputManagerThunk(void * this, void * arg, byte flags)",False
-1015bf94,g_apDirectInputManagerThunkVtable,4,1015bf98,15bf98,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
-1015bf94,g_apDirectInputManagerThunkVtable,8,1015bf9c,15bf9c,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
-1015bfa0,g_apSoundSystemBaseThunkVtable,0,1015bfa0,15bfa0,10134290,DeletingDestructSoundSystemBaseThunk,"void __thiscall DeletingDestructSoundSystemBaseThunk(void * this, void * arg, byte flags)",False
-1015bfa0,g_apSoundSystemBaseThunkVtable,4,1015bfa4,15bfa4,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
-1015bfa0,g_apSoundSystemBaseThunkVtable,8,1015bfa8,15bfa8,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
+1015bf94,g_sDirectInputManagerThunkVtable,0,1015bf94,15bf94,10134280,DeletingDestructDirectInputManagerThunk,"void __thiscall DeletingDestructDirectInputManagerThunk(void * this, void * arg, byte flags)",False
+1015bf94,g_sDirectInputManagerThunkVtable,4,1015bf98,15bf98,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
+1015bf94,g_sDirectInputManagerThunkVtable,8,1015bf9c,15bf9c,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
+1015bfa0,g_sSoundSystemBaseThunkVtable,0,1015bfa0,15bfa0,10134290,DeletingDestructSoundSystemBaseThunk,"void __thiscall DeletingDestructSoundSystemBaseThunk(void * this, void * arg, byte flags)",False
+1015bfa0,g_sSoundSystemBaseThunkVtable,4,1015bfa4,15bfa4,10133010,SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(void * this, void * lpDirectInput)",False
+1015bfa0,g_sSoundSystemBaseThunkVtable,8,1015bfa8,15bfa8,10133030,ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(void * this),False
 1015bfac,g_sSoundSystemBaseVtable,0,1015bfac,15bfac,10133a40,DeletingDestructSoundSystemBase,"void * __thiscall DeletingDestructSoundSystemBase(void * this, uint flags)",False
 1015bfac,g_sSoundSystemBaseVtable,4,1015bfb0,15bfb0,10133b60,InitializeDirectInputMouseAndLightGun,int __fastcall InitializeDirectInputMouseAndLightGun(CDirectInputLightGunDevice * device),False
 1015bfac,g_sSoundSystemBaseVtable,8,1015bfb4,15bfb4,10134020,ShutdownDirectInputManager,void __thiscall ShutdownDirectInputManager(void * this),False
@@ -3375,7 +3375,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bfac,g_sSoundSystemBaseVtable,24,1015bfc4,15bfc4,10134050,AcquireDirectInputMouseAndKeyboard,void __thiscall AcquireDirectInputMouseAndKeyboard(void * this),False
 1015bfac,g_sSoundSystemBaseVtable,28,1015bfc8,15bfc8,10133a30,GetDirectInputMouseBackendTypeThree,int __cdecl GetDirectInputMouseBackendTypeThree(void),False
 1015bfac,g_sSoundSystemBaseVtable,32,1015bfcc,15bfcc,10134070,UnacquireDirectInputMouseAndKeyboard,void __thiscall UnacquireDirectInputMouseAndKeyboard(void * this),False
-1015bfd0,g_apDirectSoundBackendVtable,0,1015bfd0,15bfd0,10135000,CDirectSoundBackend::DirectSoundBackendDeletingDestructorThunk,"void __thiscall DirectSoundBackendDeletingDestructorThunk(CDirectSoundBackend * this, int param_1, uint param_2)",False
+1015bfd0,g_sDirectSoundBackendThunkVtable,0,1015bfd0,15bfd0,10135000,CDirectSoundBackend::DirectSoundBackendDeletingDestructorThunk,"void __thiscall DirectSoundBackendDeletingDestructorThunk(CDirectSoundBackend * this, int param_1, uint param_2)",False
 1015bfd4,g_sDirectSoundBackendVtable,0,1015bfd4,15bfd4,10134360,CDirectSoundBackend::DeletingDestructDirectSoundBackend,"void * __thiscall DeletingDestructDirectSoundBackend(CDirectSoundBackend * this, uint flags)",False
 1015bfd4,g_sDirectSoundBackendVtable,4,1015bfd8,15bfd8,10134a00,DirectSoundBackendStartup,int __fastcall DirectSoundBackendStartup(void * this),False
 1015bfd4,g_sDirectSoundBackendVtable,8,1015bfdc,15bfdc,1012e870,SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(void * this, uint param_1, uint param_2, uint param_3, uint param_4, uint * param_5, undefined4 param_6, undefined4 param_7, uint param_8, uint param_9)",False
@@ -3388,7 +3388,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bfd4,g_sDirectSoundBackendVtable,36,1015bff8,15bff8,10134a40,CDirectSoundBackend::DirectSoundBackendClearBuffer,void __thiscall DirectSoundBackendClearBuffer(CDirectSoundBackend * this),False
 1015bfd4,g_sDirectSoundBackendVtable,40,1015bffc,15bffc,10134bb0,CDirectSoundBackend::DirectSoundBackendUpdate,void __thiscall DirectSoundBackendUpdate(CDirectSoundBackend * this),False
 1015bfd4,g_sDirectSoundBackendVtable,44,1015c000,15c000,10134de0,CDirectSoundBackend::DirectSoundBackendTransferPaintBuffer,"void __thiscall DirectSoundBackendTransferPaintBuffer(CDirectSoundBackend * this, int param_1)",False
-1015c688,g_apDirectSound3DBackendThunkVtable,0,1015c688,15c688,10137460,CDirectSound3DBackend::DeletingDestructDirectSound3DBackendThunk,"void __thiscall DeletingDestructDirectSound3DBackendThunk(CDirectSound3DBackend * this, void * arg, byte flags)",False
+1015c688,g_sDirectSound3DBackendThunkVtable,0,1015c688,15c688,10137460,CDirectSound3DBackend::DeletingDestructDirectSound3DBackendThunk,"void __thiscall DeletingDestructDirectSound3DBackendThunk(CDirectSound3DBackend * this, void * arg, byte flags)",False
 1015c68c,g_sDirectSound3DBackendVtable,0,1015c68c,15c68c,101350e0,CDirectSound3DBackend::DeletingDestructDirectSound3DBackend,"void * __thiscall DeletingDestructDirectSound3DBackend(CDirectSound3DBackend * this, uint flags)",False
 1015c68c,g_sDirectSound3DBackendVtable,4,1015c690,15c690,10135100,DirectSound3DBackendInit,int __fastcall DirectSound3DBackendInit(void * this),False
 1015c68c,g_sDirectSound3DBackendVtable,8,1015c694,15c694,101362d0,CDirectSound3DBackend::DirectSound3DBackendPlay,"int __thiscall DirectSound3DBackendPlay(CDirectSound3DBackend * this, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9)",False
@@ -3397,9 +3397,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c68c,g_sDirectSound3DBackendVtable,20,1015c6a0,15c6a0,10135bb0,CDirectSound3DBackend::DirectSound3DBackendSetListener,"void __thiscall DirectSound3DBackendSetListener(CDirectSound3DBackend * this, float * pos, float * vel, float * angles)",False
 1015c68c,g_sDirectSound3DBackendVtable,24,1015c6a4,15c6a4,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015c68c,g_sDirectSound3DBackendVtable,28,1015c6a8,15c6a8,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
-1015c6bc,g_apDirectSoundBufferVtable,0,1015c6bc,15c6bc,10136ab0,CDirectSoundBuffer::DeletingDestructDirectSoundBuffer,"void * __thiscall DeletingDestructDirectSoundBuffer(CDirectSoundBuffer * this, uint flags)",False
-1015c6c0,g_apDirectSound3DBufferVtable,0,1015c6c0,15c6c0,10136e10,CDirectSound3DBuffer::DeletingDestructDirectSound3DBuffer,"void * __thiscall DeletingDestructDirectSound3DBuffer(CDirectSound3DBuffer * this, uint flags)",False
-1015c6c4,g_apDirectSound3DListenerVtable,0,1015c6c4,15c6c4,101370f0,CDirectSound3DListener::DeletingDestructDirectSound3DListener,"void * __thiscall DeletingDestructDirectSound3DListener(CDirectSound3DListener * this, uint flags)",False
+1015c6bc,g_sDirectSoundBufferVtable,0,1015c6bc,15c6bc,10136ab0,CDirectSoundBuffer::DeletingDestructDirectSoundBuffer,"void * __thiscall DeletingDestructDirectSoundBuffer(CDirectSoundBuffer * this, uint flags)",False
+1015c6c0,g_sDirectSound3DBufferVtable,0,1015c6c0,15c6c0,10136e10,CDirectSound3DBuffer::DeletingDestructDirectSound3DBuffer,"void * __thiscall DeletingDestructDirectSound3DBuffer(CDirectSound3DBuffer * this, uint flags)",False
+1015c6c4,g_sDirectSound3DListenerVtable,0,1015c6c4,15c6c4,101370f0,CDirectSound3DListener::DeletingDestructDirectSound3DListener,"void * __thiscall DeletingDestructDirectSound3DListener(CDirectSound3DListener * this, uint flags)",False
 1015c778,g_sA3DSoundBackendVtable,0,1015c778,15c778,10138b80,CA3DSoundBackend::DeletingDestructA3DSoundBackend,"void * __thiscall DeletingDestructA3DSoundBackend(CA3DSoundBackend * this, uint flags)",False
 1015c778,g_sA3DSoundBackendVtable,4,1015c77c,15c77c,10138d50,A3DSoundBackendInit,int __fastcall A3DSoundBackendInit(void * this),False
 1015c778,g_sA3DSoundBackendVtable,8,1015c780,15c780,10139e00,CA3DSoundBackend::A3DSoundBackendPlay,"int __thiscall A3DSoundBackendPlay(CA3DSoundBackend * this, int p1, int p2, int p3, int p4, int p5, int p6, int p7, int p8, int p9)",False
@@ -3462,10 +3462,10 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015c958,g_sSystemInterfaceVtable,76,1015c9a4,15c9a4,10130ac0,ReturnZeroInputStubB,"int __stdcall ReturnZeroInputStubB(int a1, int a2)",False
 1015c958,g_sSystemInterfaceVtable,80,1015c9a8,15c9a8,10147fe0,HandleHelpCommandLineArg,"void __thiscall HandleHelpCommandLineArg(void * this, int argc, char * * argv, int * arg_idx)",False
 1015c958,g_sSystemInterfaceVtable,84,1015c9ac,15c9ac,101480b0,SystemMessageCandidate,void __stdcall SystemMessageCandidate(uint param_1),False
-1015c9ec,g_apHashBucket256Vtable,0,1015c9ec,15c9ec,101499f0,DeletingDestructHashBucket256,"void * __thiscall DeletingDestructHashBucket256(void * this, uint flags)",False
-1015c9f0,g_apBucketEntry10149bf0Vtable,0,1015c9f0,15c9f0,10149bf0,DeletingDestructBucketEntry10149bf0,"void * __thiscall DeletingDestructBucketEntry10149bf0(void * this, uint flags)",False
-1015c9f4,g_apRegistryDualIndexVtable,0,1015c9f4,15c9f4,10149ce0,DeletingDestructRegistryDualIndex,"void * __thiscall DeletingDestructRegistryDualIndex(void * this, uint flags)",False
-1015c9f8,g_apTwoListLinks1014a0a0Vtable,0,1015c9f8,15c9f8,1014a0a0,DeletingDestructTwoListLinks1014a0a0,"void * __thiscall DeletingDestructTwoListLinks1014a0a0(void * this, uint flags)",False
+1015c9ec,g_sHashBucket256Vtable,0,1015c9ec,15c9ec,101499f0,DeletingDestructHashBucket256,"void * __thiscall DeletingDestructHashBucket256(void * this, uint flags)",False
+1015c9f0,g_sBucketEntry10149bf0Vtable,0,1015c9f0,15c9f0,10149bf0,DeletingDestructBucketEntry10149bf0,"void * __thiscall DeletingDestructBucketEntry10149bf0(void * this, uint flags)",False
+1015c9f4,g_sRegistryDualIndexVtable,0,1015c9f4,15c9f4,10149ce0,DeletingDestructRegistryDualIndex,"void * __thiscall DeletingDestructRegistryDualIndex(void * this, uint flags)",False
+1015c9f8,g_sShineEntityFactoryVtable,0,1015c9f8,15c9f8,1014a0a0,DeletingDestructTwoListLinks1014a0a0,"void * __thiscall DeletingDestructTwoListLinks1014a0a0(void * this, uint flags)",False
 1015c9fc,g_sIdealObjectCache48Vtable,0,1015c9fc,15c9fc,1014a5c0,IdealObjectCache48::SetCachedIdealObjectByIndex,"void __thiscall SetCachedIdealObjectByIndex(IdealObjectCache48 * this, int index, CIdealObject * object, byte include_key)",False
 1015c9fc,g_sIdealObjectCache48Vtable,4,1015ca00,15ca00,1014a560,IdealObjectCache48::GetCachedIdealObjectByIndex,"CIdealObject * __thiscall GetCachedIdealObjectByIndex(IdealObjectCache48 * this, int index)",False
 1015c9fc,g_sIdealObjectCache48Vtable,8,1015ca04,15ca04,1014a550,GetIdealBucket48Capacity,int __cdecl GetIdealBucket48Capacity(void),False
@@ -3654,10 +3654,10 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cc58,g_sCSViewVoiceObjectVtable,148,1015ccec,15ccec,1005bde0,SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 1015cc58,g_sCSViewVoiceObjectVtable,152,1015ccf0,15ccf0,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 1015cd00,g_sShineClassHierarchyNodeVtable,0,1015cd00,15cd00,1014c2a0,ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor,"ShineClassHierarchyNode * __thiscall HierarchyNodeScalarDeletingDestructor(ShineClassHierarchyNode * this, byte flags)",False
-1015cd34,g_apConfigFileVtable,0,1015cd34,15cd34,1014ddf0,ConfigFileDeletingDestructor,"void * __thiscall ConfigFileDeletingDestructor(void * this, byte param_1)",False
-1015cd34,g_apConfigFileVtable,4,1015cd38,15cd38,1014e9f0,LogIniParseErrorAndReturnZero,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)",False
-1015cd3c,g_apPointerArrayDerivedVtable,0,1015cd3c,15cd3c,1014de10,PointerArrayDerivedDeletingDestructor,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte param_1)",False
-1015cd3c,g_apPointerArrayDerivedVtable,4,1015cd40,15cd40,1014dda0,FreeVariantBufferNode,"void __thiscall FreeVariantBufferNode(void * this, void * node)",False
-1015cd44,g_apPointerArrayVtable,0,1015cd44,15cd44,10150810,DeletingDestructPointerArray,"void * __thiscall DeletingDestructPointerArray(void * this, uint flags)",False
-1015cd44,g_apPointerArrayVtable,4,1015cd48,15cd48,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
+1015cd34,g_sConfigFileVtable,0,1015cd34,15cd34,1014ddf0,ConfigFileDeletingDestructor,"void * __thiscall ConfigFileDeletingDestructor(void * this, byte param_1)",False
+1015cd34,g_sConfigFileVtable,4,1015cd38,15cd38,1014e9f0,LogIniParseErrorAndReturnZero,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)",False
+1015cd3c,g_sPointerArrayDerivedVtable,0,1015cd3c,15cd3c,1014de10,PointerArrayDerivedDeletingDestructor,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte param_1)",False
+1015cd3c,g_sPointerArrayDerivedVtable,4,1015cd40,15cd40,1014dda0,FreeVariantBufferNode,"void __thiscall FreeVariantBufferNode(void * this, void * node)",False
+1015cd44,g_sPointerArrayVtable,0,1015cd44,15cd44,10150810,DeletingDestructPointerArray,"void * __thiscall DeletingDestructPointerArray(void * this, uint flags)",False
+1015cd44,g_sPointerArrayVtable,4,1015cd48,15cd48,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 1015cd50,type_info::vftable,0,1015cd50,15cd50,10150996,TypeInfoScalarDeletingDestructor,"void * __thiscall TypeInfoScalarDeletingDestructor(void * this, byte flags)",False
