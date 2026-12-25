@@ -25,7 +25,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156a90,g_sUIWindowVtable,20,10156aa4,156aa4,1003a070,UIWindow::UIWindowStopDragging,void __thiscall UIWindowStopDragging(UIWindow * this),False
 10156a90,g_sUIWindowVtable,24,10156aa8,156aa8,1003a040,UIWindow::InvokeSelectedUIElementAndClearFlag,void __thiscall InvokeSelectedUIElementAndClearFlag(UIWindow * this),False
 10156a90,g_sUIWindowVtable,28,10156aac,156aac,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint dwCharCode)",False
-10156a90,g_sUIWindowVtable,32,10156ab0,156ab0,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * param_1, int param_2)",False
+10156a90,g_sUIWindowVtable,32,10156ab0,156ab0,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * pKeyCode, int nFlags)",False
 10156a90,g_sUIWindowVtable,36,10156ab4,156ab4,10039c20,UIWindow::UIContainerSetPositionAndResizeHandle,"void __thiscall UIContainerSetPositionAndResizeHandle(UIWindow * this, int nX, int nY)",False
 10156a90,g_sUIWindowVtable,40,10156ab8,156ab8,10039c70,UIFrameWindow::UIContainerSetSizeAndResizeHandle,"void __thiscall UIContainerSetSizeAndResizeHandle(UIFrameWindow * this, int nWidth, int nHeight)",False
 10156a90,g_sUIWindowVtable,44,10156abc,156abc,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
@@ -71,7 +71,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156b5c,g_sUIWindow10156b5cVtable,20,10156b70,156b70,1003a070,UIWindow::UIWindowStopDragging,void __thiscall UIWindowStopDragging(UIWindow * this),False
 10156b5c,g_sUIWindow10156b5cVtable,24,10156b74,156b74,1003a040,UIWindow::InvokeSelectedUIElementAndClearFlag,void __thiscall InvokeSelectedUIElementAndClearFlag(UIWindow * this),False
 10156b5c,g_sUIWindow10156b5cVtable,28,10156b78,156b78,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint dwCharCode)",False
-10156b5c,g_sUIWindow10156b5cVtable,32,10156b7c,156b7c,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * param_1, int param_2)",False
+10156b5c,g_sUIWindow10156b5cVtable,32,10156b7c,156b7c,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * pKeyCode, int nFlags)",False
 10156b5c,g_sUIWindow10156b5cVtable,36,10156b80,156b80,10039c20,UIWindow::UIContainerSetPositionAndResizeHandle,"void __thiscall UIContainerSetPositionAndResizeHandle(UIWindow * this, int nX, int nY)",False
 10156b5c,g_sUIWindow10156b5cVtable,40,10156b84,156b84,1003c530,UIDesktopWindow::UpdateUIWindowLayoutRects,"void __thiscall UpdateUIWindowLayoutRects(UIDesktopWindow * this, undefined4 fWidth, undefined4 fHeight)",False
 10156b5c,g_sUIWindow10156b5cVtable,44,10156b88,156b88,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
@@ -213,7 +213,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156da0,g_sUIWindow10156da0Vtable,20,10156db4,156db4,1003a070,UIWindow::UIWindowStopDragging,void __thiscall UIWindowStopDragging(UIWindow * this),False
 10156da0,g_sUIWindow10156da0Vtable,24,10156db8,156db8,1003a040,UIWindow::InvokeSelectedUIElementAndClearFlag,void __thiscall InvokeSelectedUIElementAndClearFlag(UIWindow * this),False
 10156da0,g_sUIWindow10156da0Vtable,28,10156dbc,156dbc,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint dwCharCode)",False
-10156da0,g_sUIWindow10156da0Vtable,32,10156dc0,156dc0,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * param_1, int param_2)",False
+10156da0,g_sUIWindow10156da0Vtable,32,10156dc0,156dc0,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * pKeyCode, int nFlags)",False
 10156da0,g_sUIWindow10156da0Vtable,36,10156dc4,156dc4,1003e8a0,UIFrameWindow::UIWindowSetPositionAndLayout,"void __thiscall UIWindowSetPositionAndLayout(UIFrameWindow * this, uint nX, uint nY)",False
 10156da0,g_sUIWindow10156da0Vtable,40,10156dc8,156dc8,1003e810,UIFrameWindow::UIWindowSetSizeAndLayout,"void __thiscall UIWindowSetSizeAndLayout(UIFrameWindow * this, uint nWidth, uint nHeight)",False
 10156da0,g_sUIWindow10156da0Vtable,44,10156dcc,156dcc,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
@@ -426,7 +426,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,68,10157110,157110,10039f90,UIWindowCanAcceptFocusStub,byte __cdecl UIWindowCanAcceptFocusStub(void),False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,72,10157114,157114,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte bFlag)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,76,10157118,157118,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
-101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,80,1015711c,15711c,100429e0,UIMultiColumnListScrollbarSetValue,"void __thiscall UIMultiColumnListScrollbarSetValue(void * this, int param_1)",False
+101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,80,1015711c,15711c,100429e0,UIMultiColumnListScrollbarSetValue,"void __thiscall UIMultiColumnListScrollbarSetValue(void * this, int nValue)",False
 10157120,g_sUITextListVtable,0,10157120,157120,10042ac0,UITextList::UITextListScalarDeletingDestructor,"void * __thiscall UITextListScalarDeletingDestructor(UITextList * this, byte bDeleteFlags)",False
 10157120,g_sUITextListVtable,4,10157124,157124,10042e00,UITextListControl::UITextListDraw,void __thiscall UITextListDraw(UITextListControl * this),False
 10157120,g_sUITextListVtable,8,10157128,157128,100430a0,UITextListControl::UpdateUIListBoxHoverRowByYOffset,"void __thiscall UpdateUIListBoxHoverRowByYOffset(UITextListControl * this, int x, int y)",False
@@ -458,7 +458,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157174,g_sUIMultiColumnListVtable,28,10157190,157190,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
 10157174,g_sUIMultiColumnListVtable,32,10157194,157194,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10157174,g_sUIMultiColumnListVtable,36,10157198,157198,1003c150,UIControl::UIElementSetPosition,"void __thiscall UIElementSetPosition(UIControl * this, uint nX, uint nY)",False
-10157174,g_sUIMultiColumnListVtable,40,1015719c,15719c,100439c0,UIMultiColumnListSetSizeAndScrollbarLayout,"void __thiscall UIMultiColumnListSetSizeAndScrollbarLayout(void * this, int param_1, int param_2)",False
+10157174,g_sUIMultiColumnListVtable,40,1015719c,15719c,100439c0,UIMultiColumnListSetSizeAndScrollbarLayout,"void __thiscall UIMultiColumnListSetSizeAndScrollbarLayout(void * this, int nWidth, int nHeight)",False
 10157174,g_sUIMultiColumnListVtable,44,101571a0,1571a0,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
 10157174,g_sUIMultiColumnListVtable,48,101571a4,1571a4,10039f80,UIControl::UIElementSetHidden,void __thiscall UIElementSetHidden(UIControl * this),False
 10157174,g_sUIMultiColumnListVtable,52,101571a8,1571a8,1003a690,UIWindow::UIWindowHitTestBounds,"int __thiscall UIWindowHitTestBounds(UIWindow * this, int x, int y)",False
@@ -467,7 +467,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157174,g_sUIMultiColumnListVtable,64,101571b4,1571b4,10043a20,UIMultiColumnListResolveImages,void __thiscall UIMultiColumnListResolveImages(void * this),False
 10157174,g_sUIMultiColumnListVtable,68,101571b8,1571b8,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 10157174,g_sUIMultiColumnListVtable,72,101571bc,1571bc,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte bFlag)",False
-10157174,g_sUIMultiColumnListVtable,76,101571c0,1571c0,10044340,UIMultiColumnListAppendRow,"void __cdecl UIMultiColumnListAppendRow(undefined4 * param_1, char * param_2)",False
+10157174,g_sUIMultiColumnListVtable,76,101571c0,1571c0,10044340,UIMultiColumnListAppendRow,"void __cdecl UIMultiColumnListAppendRow(undefined4 * pRow, char * pszText)",False
 10157174,g_sUIMultiColumnListVtable,80,101571c4,1571c4,100445a0,DrawUIQuadWithVertexColorsAndUVs,"void __cdecl DrawUIQuadWithVertexColorsAndUVs(void * control, float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1, float r2, float g2, float b2, float a2, ...)",False
 101571c8,g_sOwnedListVtable,0,101571c8,1571c8,100446f0,OwnedListScalarDeletingDestructor_100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte bDeleteFlags)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,0,101571cc,1571cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
@@ -3277,7 +3277,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bd1c,g_sWaveOutAudioDeviceVtable,8,1015bd24,15bd24,1012e870,CSoftwareSoundMixer::SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(CSoftwareSoundMixer * this, uint nEntity_num_arg, uint nChannel, uint nSound_index_arg, uint nVolume, uint * pOrigin, undefined4 flAttenuation, undefined4 flTime_offset, uint dwFlags_arg, uint dwExtra)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,12,1015bd28,15bd28,1012eb20,CSoftwareSoundMixer::ClearSoundChannelsByEntityAndChannel,"int __thiscall ClearSoundChannelsByEntityAndChannel(CSoftwareSoundMixer * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,16,1015bd2c,15bd2c,1012ebe0,CSoftwareSoundMixer::SoftwareSoundMixerUpdate,void __thiscall SoftwareSoundMixerUpdate(CSoftwareSoundMixer * this),False
-1015bd1c,g_sWaveOutAudioDeviceVtable,20,1015bd30,15bd30,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,"void __thiscall SoftwareSoundMixerSetListener(CSoftwareSoundMixer * this, undefined4 * param_1, undefined4 param_2, float * param_3)",False
+1015bd1c,g_sWaveOutAudioDeviceVtable,20,1015bd30,15bd30,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,"void __thiscall SoftwareSoundMixerSetListener(CSoftwareSoundMixer * this, undefined4 * pOrigin, undefined4 dwUnused, float * pAngles)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,24,1015bd34,15bd34,1012f370,CWaveOutSoundBackend::UnlockAndResetWaveOutDevice,"void __thiscall UnlockAndResetWaveOutDevice(CWaveOutSoundBackend * this, int lock_flag)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,28,1015bd38,15bd38,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015bd1c,g_sWaveOutAudioDeviceVtable,32,1015bd3c,15bd3c,1012f230,GetWaveOutMaskedSampleOffset,uint __fastcall GetWaveOutMaskedSampleOffset(CWaveOutSoundBackend * backend),False
@@ -3294,7 +3294,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bd4c,g_sCWaveOutSoundBackendVtable,28,1015bd68,15bd68,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015bd94,g_memory_pool_vtable,0,1015bd94,15bd94,1012f7f0,CMemoryPool::MemoryPoolAllocate,"uint * __thiscall MemoryPoolAllocate(CMemoryPool * this, int param_1, uint param_2)",False
 1015bd94,g_memory_pool_vtable,4,1015bd98,15bd98,1012fd10,CMemoryPool::MemoryPoolReallocate,"uint __thiscall MemoryPoolReallocate(CMemoryPool * this, uint param_1, uint param_2, undefined4 param_3)",False
-1015bd94,g_memory_pool_vtable,8,1015bd9c,15bd9c,1012ff50,CMemoryPool::MemoryPoolFree,"void __thiscall MemoryPoolFree(CMemoryPool * this, int * param_1)",False
+1015bd94,g_memory_pool_vtable,8,1015bd9c,15bd9c,1012ff50,CMemoryPool::MemoryPoolFree,"void __thiscall MemoryPoolFree(CMemoryPool * this, int * pBlock)",False
 1015bd94,g_memory_pool_vtable,12,1015bda0,15bda0,101301f0,CMemoryPool::DumpMemoryAllocationStatus,void __thiscall DumpMemoryAllocationStatus(CMemoryPool * this),False
 1015bd94,g_memory_pool_vtable,16,1015bda4,15bda4,101304e0,CMemoryPool::VerifyMemoryPoolFreeListLinks,void __thiscall VerifyMemoryPoolFreeListLinks(CMemoryPool * this),False
 1015bd94,g_memory_pool_vtable,20,1015bda8,15bda8,10130670,GetInputKeySlotByIndex,"void * __thiscall GetInputKeySlotByIndex(void * this, uint packed_handle)",False
@@ -3381,7 +3381,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bfd4,g_sDirectSoundBackendVtable,8,1015bfdc,15bfdc,1012e870,CSoftwareSoundMixer::SoftwareSoundMixerPlay,"int __thiscall SoftwareSoundMixerPlay(CSoftwareSoundMixer * this, uint nEntity_num_arg, uint nChannel, uint nSound_index_arg, uint nVolume, uint * pOrigin, undefined4 flAttenuation, undefined4 flTime_offset, uint dwFlags_arg, uint dwExtra)",False
 1015bfd4,g_sDirectSoundBackendVtable,12,1015bfe0,15bfe0,1012eb20,CSoftwareSoundMixer::ClearSoundChannelsByEntityAndChannel,"int __thiscall ClearSoundChannelsByEntityAndChannel(CSoftwareSoundMixer * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)",False
 1015bfd4,g_sDirectSoundBackendVtable,16,1015bfe4,15bfe4,1012ebe0,CSoftwareSoundMixer::SoftwareSoundMixerUpdate,void __thiscall SoftwareSoundMixerUpdate(CSoftwareSoundMixer * this),False
-1015bfd4,g_sDirectSoundBackendVtable,20,1015bfe8,15bfe8,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,"void __thiscall SoftwareSoundMixerSetListener(CSoftwareSoundMixer * this, undefined4 * param_1, undefined4 param_2, float * param_3)",False
+1015bfd4,g_sDirectSoundBackendVtable,20,1015bfe8,15bfe8,1012ebb0,CSoftwareSoundMixer::SoftwareSoundMixerSetListener,"void __thiscall SoftwareSoundMixerSetListener(CSoftwareSoundMixer * this, undefined4 * pOrigin, undefined4 dwUnused, float * pAngles)",False
 1015bfd4,g_sDirectSoundBackendVtable,24,1015bfec,15bfec,10134470,CDirectSoundBackend::ReinitializeDirectSoundDeviceIfReset,"void __thiscall ReinitializeDirectSoundDeviceIfReset(CDirectSoundBackend * this, int reset_flag)",False
 1015bfd4,g_sDirectSoundBackendVtable,28,1015bff0,15bff0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015bfd4,g_sDirectSoundBackendVtable,32,1015bff4,15bff4,10134b60,DirectSoundBackendGetDmaPosition,uint __fastcall DirectSoundBackendGetDmaPosition(int param_1),False
