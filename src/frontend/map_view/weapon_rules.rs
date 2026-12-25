@@ -310,7 +310,8 @@ pub fn apply_armor_absorption(damage: i32, armor: &mut i32, tactical: bool, hit_
     let dmg_f = damage as f32;
     let armor_f = *armor as f32;
     let (absorbed, armor_used) = if !tactical {
-        let abs = (dmg_f * 0.7).min(armor_f) as i32;
+        // 10113cf0 checks for nonzero armor, then clamps only the balance.
+        let abs = (dmg_f * 0.7) as i32;
         let used = (dmg_f * 0.7 - 2.0).max(0.0);
         (abs, used)
     } else if hit_location == 0 {

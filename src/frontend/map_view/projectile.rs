@@ -103,7 +103,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
     let initial_lifts = map.lifts.clone();
     for (id, mut shot, feet) in shots {
         if let Some(targets) = &mut targets {
-            targets.prepare(&mut map, data, feet)?;
+            targets.prepare(&mut map, data, feet.as_ref())?;
         }
         if !extra.is_empty() {
             shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
@@ -124,6 +124,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
                 }
                 shot.dispatch_time(dt as f32)
             };
+            if let Some(targets) = &targets { targets.drift(&mut map, dt); }
             let event = if tick == 0 {
                 "spawn"
             } else if let Some(event) = trace_step(&mut map, &mut shot, dt) {

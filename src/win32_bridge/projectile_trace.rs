@@ -19,6 +19,16 @@ struct Shot {
     state: [f32; 6],
     fire: bool,
     target: Option<[f32; 3]>,
+    motion: Option<Motion>,
+}
+
+struct Motion {
+    pos: [f32; 3],
+    vel: [f32; 3],
+    armor: i16,
+    health: f32,
+    grounded: bool,
+    time: f32,
 }
 
 struct Run {
@@ -31,6 +41,7 @@ struct Run {
     sonic_target: bool,
     firing: usize,
     target: usize,
+    motion: Option<Motion>,
     hits: Option<File>,
     bots: usize,
     poses: Vec<(usize, [f32; 3])>,
@@ -76,7 +87,14 @@ fn parse(line: &str) -> Option<Shot> {
     } else {
         None
     };
+    let motion = if let Some(first) = fields.next() {
+        let vel: [f32;3] = [first.parse().ok()?, fields.next()?.parse().ok()?, fields.next()?.parse().ok()?];
+        let armor: i16 = fields.next()?.parse().ok()?;
+        if !vel.iter().all(|v| v.is_finite()) || !(0..=200).contains(&armor) { return None; }
+        Some(Motion { pos: target?, vel, armor, health: 500., grounded: true, time: 0. })
+    } else { None };
     fields.next().is_none().then_some(Shot {
+        motion,
         fire,
         target,
         id,
@@ -175,6 +193,7 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         sonic_target: false,
         firing: 0,
         target: 0,
+        motion: None,
         hits,
         bots,
         poses: Vec::new(),
@@ -246,6 +265,7 @@ pub(super) unsafe fn frame(base: usize) {
         std::process::exit(0);
     };
     run.id = shot.id;
+    run.motion = shot.motion;
     run.sonic_target = shot.kind == 16 && shot.target.is_some();
     run.tick = 0;
     run.grenade = shot.kind == 12;
@@ -260,6 +280,7 @@ pub(super) unsafe fn frame(base: usize) {
             run.target = players[1];
             pose(run.target, position, [0.0, yaw + 180.0, 0.0]);
             run.poses.push((run.target, position));
+            run.restore_target(*((base + SERVER_GAME_TIME_RVA) as *const f32), 0.);
         }
         let (weapon, rva) = match shot.kind {
             12 => (3, 0x11c230),
@@ -340,6 +361,22 @@ unsafe fn pose(ent: usize, origin: [f32; 3], angles: [f32; 3]) -> usize {
 }
 
 impl Run {
+    unsafe fn restore_target(&mut self, time: f32, dt: f32) {
+        let Some(m) = &mut self.motion else { return };
+        let e = self.target;
+        let ps = *((e + 0x358) as *const usize);
+        for i in 0..3 { m.pos[i] += m.vel[i] * dt; }
+        m.time = time;
+        pin(e, m.pos);
+        *((e + 0x28) as *mut [f32;3]) = m.vel;
+        *((ps + 0xbc) as *mut [f32;3]) = m.vel;
+        *((e + 0x4c) as *mut f32) = m.health;
+        *((ps + 0x164) as *mut i16) = m.health as i16;
+        *((ps + 0x16c) as *mut i16) = m.armor;
+        let flags = &mut *((e + 0x48) as *mut u32);
+        *flags = (*flags & !0x200) | if m.grounded { 0x200 } else { 0 };
+    }
+
     unsafe fn row(&mut self, base: usize, dt: f64, event: &str) {
         let ent = self.active;
         let [x, y, z] = *((ent + 0x1c) as *const [f32; 3]);
@@ -385,9 +422,19 @@ impl Run {
             let health = *((e + 0x4c) as *const f32);
             let armor = *((*((e + 0x358) as *const usize) + 0x16c) as *const i16);
             let [vx, vy, vz] = *((e + 0x28) as *const [f32; 3]);
+            let mut motion = String::new();
+            if let Some(m) = &mut self.motion {
+                m.vel = [vx,vy,vz];
+                m.health = health;
+                m.armor = armor;
+                m.grounded = *((e + 0x48) as *const u32) & 0x200 != 0;
+                m.pos = *((e + 0x1c) as *const [f32;3]);
+                let [x,y,z] = m.pos;
+                motion = format!(",{x},{y},{z},{}", m.grounded as u8);
+            }
             if let Err(e) = writeln!(
                 self.hits.as_mut().unwrap(),
-                "{},{},{health},{armor},{vx},{vy},{vz}{timing}",
+                "{},{},{health},{armor},{vx},{vy},{vz}{motion}{timing}",
                 self.id,
                 self.tick
             ) {
@@ -416,6 +463,8 @@ unsafe extern "thiscall" fn cloud_think(ent: usize) {
     for &(bot, pos) in &run.poses { pin(bot, pos); }
     *((run.target + 0x48) as *mut u32) |= 0x200;
     let time = *((base + SERVER_GAME_TIME_RVA) as *const f32);
+    let travel = run.motion.as_ref().map_or(0., |m| time - m.time);
+    run.restore_target(time, travel);
     let dt = *((base + 0x34d840) as *const f64);
     drop(guard);
     original(ent);
@@ -438,10 +487,11 @@ unsafe fn dispatch(world: usize, ent: usize, rva: usize) {
             run.firing = 0;
             run.row(base, 0.0, "spawn");
         }
-        if let Some(run) = guard.as_ref().filter(|r| r.active == ent) {
+        if let Some(run) = guard.as_mut().filter(|r| r.active == ent) {
             for &(bot, pos) in &run.poses {
                 pin(bot, pos);
             }
+            run.restore_target(*((base + SERVER_GAME_TIME_RVA) as *const f32), dt as f32);
         }
     }
     original(world, ent);

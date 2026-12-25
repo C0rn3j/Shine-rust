@@ -74,6 +74,17 @@ class ProjectileComparison(unittest.TestCase):
         for change in [(410,0,80,0,-12), (411,0,80,0,12), (411,1,80,0,-12)]:
             self.assertTrue(tool["compare_target"](end, change, .01)["failed"])
 
+    def test_moving_target_checks_pose_velocity_armor_and_ground(self):
+        self.path.write_text("1 fire rocket -32 -128 4 0 0 64 -140 4 0 100 0 50\n")
+        self.assertEqual(len(tool["scenarios"](self.path)[1][1]), 12)
+        start = (500., 50., 0., 100., 0., 64., -140., 4., 1.)
+        self.path.write_text("1,0,500,50,0,100,0,64,-140,4,1\n1,1,473,0,75,92,-206,64,-130,4,1\n")
+        end = tool["target_states"](self.path, {1}, {1: self.track}, moving={1: start})[1][1]
+        for i in range(9):
+            change = list(end)
+            change[i] -= 1
+            self.assertTrue(tool["compare_target"](end, change, .01)["failed"])
+
     def test_sonic_requires_delayed_samples_and_compares_clocks(self):
         rows = "1,0,500,0,0,0,0\n1,1,500,0,0,0,0,17,14\n"
         self.path.write_text(rows)

@@ -40,7 +40,8 @@ def scenarios(path):
         key = int(key)
         values = tuple(map(float, coords))
         if (key in cases or not 0 < key <= 65535 or kind not in ("grenade", "rocket", "blaster", "sonic")
-                or len(values) not in ((5, 8) if fire else (6,))
+                or len(values) not in ((5, 8, 12) if fire else (6,))
+                or (len(values) == 12 and not (values[-1].is_integer() and 0 <= values[-1] <= 200))
                 or not all(abs(v) <= 32768 for v in values)):
             raise ValueError(f"invalid scenario: {line}")
         cases[key] = (kind, values)
@@ -77,7 +78,8 @@ def read_trace(path, cases, starts=None):
     return tracks
 
 
-def target_states(path, targets, tracks, delayed=(), deferred=None):
+def target_states(path, targets, tracks, delayed=(), deferred=None, moving=None):
+    moving = moving or {}
     states = {key: {} for key in targets}
     with path.open(newline="") as stream:
         for row in csv.reader(stream):
@@ -85,23 +87,26 @@ def target_states(path, targets, tracks, delayed=(), deferred=None):
             key, tick = int(key), int(tick)
             if key not in targets:
                 continue
+            width = 9 if key in moving else 5
             if deferred is not None and key in delayed and tick == tracks[key][-1].tick:
-                if len(values) != 7:
+                if len(values) != width + 2:
                     raise ValueError(f"{path}: missing Sonic entity slots for {key}")
-                shot, wave = map(int, values[5:])
+                shot, wave = map(int, values[width:])
                 if min(shot, wave) <= 0 or shot == wave:
                     raise ValueError(f"{path}: invalid Sonic entity slots")
                 if wave < shot:
                     deferred.add(key)
-                values = values[:5]
+                values = values[:width]
             values = tuple(map(float, values))
             after = key in delayed and tick > tracks[key][-1].tick
-            if (len(values) != (7 if after else 5) or not all(map(math.isfinite, values))
+            if (len(values) != width + 2 * after or not all(map(math.isfinite, values))
+                    or (width == 9 and values[8] not in (0, 1))
                     or tick != len(states[key]) or (key not in delayed and tick > tracks[key][-1].tick)):
                 raise ValueError(f"{path}: invalid target state {row}")
             states[key][tick] = values
     for key, samples in states.items():
-        if 0 not in samples or samples[0] != (500., 0., 0., 0., 0.):
+        start = moving.get(key, (500., 0., 0., 0., 0.))
+        if 0 not in samples or math.dist(samples[0], start) > .001:
             raise ValueError(f"{path}: wrong target start for {key}: {samples.get(0)}")
         if tracks[key][-1].tick not in samples:
             raise ValueError(f"{path}: missing target end for {key}")
@@ -110,12 +115,15 @@ def target_states(path, targets, tracks, delayed=(), deferred=None):
     return states
 
 
-def compare_target(og, native, velocity_tol):
+def compare_target(og, native, velocity_tol, position_tol=.01):
     error = math.dist(og[2:5], native[2:5])
-    delayed = len(og) == len(native) == 7
-    timing = delayed and (abs(og[5]-native[5]) > 1e-5 or abs(og[6]-native[6]) > 1e-6)
-    return dict(original=og, native=native, velocity_error=error,
-                failed=len(og) != len(native) or timing or og[1] != native[1]
+    delayed = len(og) == len(native) and len(og) in (7, 11)
+    timing = delayed and (abs(og[-2]-native[-2]) > 1e-5 or abs(og[-1]-native[-1]) > 1e-6)
+    moving = min(len(og), len(native)) >= 9
+    position = math.dist(og[5:8], native[5:8]) if moving else 0.
+    return dict(original=og, native=native, velocity_error=error, position_error=position,
+                failed=len(og) != len(native) or timing or og[1] != native[1] or position > position_tol
+                or (moving and og[8] != native[8])
                 or abs(og[0]-native[0]) > (.001 if delayed else 0) or error > velocity_tol)
 
 
@@ -244,7 +252,8 @@ def main():
             or not all(0 <= t < math.inf for t in (args.position, args.velocity))):
         p.error("invalid map, duration, rate, repeat count or tolerance")
     cases = scenarios(args.scenarios)
-    targets = {k for k, (_, v) in cases.items() if len(v) == 8}
+    targets = {k for k, (_, v) in cases.items() if len(v) >= 8}
+    moving = {k: (500., v[-1], *v[8:11], *v[5:8], 1.) for k, (_, v) in cases.items() if len(v) == 12}
     data = args.data.resolve()
     level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
     identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
@@ -299,7 +308,7 @@ def main():
             deferred = set()
             if targets:
                 delayed = {k for k in targets if cases[k][0] == "sonic"}
-                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, deferred)
+                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, deferred, moving)
             clock = out / f"launch-{hz}.txt"
             clock.write_text("".join(f"{key} {starts[key]}" + (" defer" if key in deferred else "") + "\n" for key in cases))
             native = out / f"native-{hz}.csv"
@@ -309,17 +318,17 @@ def main():
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             if targets:
-                actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual, delayed)
+                actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual, delayed, moving=moving)
             for key, (kind, _) in cases.items():
                 name = f"{hz}Hz/{key}/{kind}"
                 result = compare(original[key], actual[key], args.position, args.velocity)
                 if key in targets:
                     a, b = expected_hits[key], actual_hits[key]
-                    result["target"] = compare_target(a[len(a)-1], b[len(b)-1], args.velocity)
+                    result["target"] = compare_target(a[len(a)-1], b[len(b)-1], args.velocity, args.position)
                     result["target"]["samples"] = [len(a), len(b)]
                     result["target"]["failed"] |= len(a) != len(b)
                     for tick in range(min(len(a), len(b))):
-                        state = compare_target(expected_hits[key][tick], actual_hits[key][tick], args.velocity)
+                        state = compare_target(expected_hits[key][tick], actual_hits[key][tick], args.velocity, args.position)
                         if state["failed"]:
                             result["target"]["first_difference"] = dict(tick=tick, **state)
                             result["target"]["failed"] = True

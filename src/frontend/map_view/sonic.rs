@@ -274,6 +274,7 @@ impl SonicCloud {
         feet: V,
         velocity: &mut V,
         grounded: &mut bool,
+        armor: Option<&mut i32>,
         dt: f32,
         rules: &WeaponRulesOverrides,
     ) -> (i32, f32) {
@@ -298,12 +299,15 @@ impl SonicCloud {
             _ => return (0, 0.),
         };
         *velocity = add_scaled(*velocity, impulse, 1.);
-        if impulse[2] > 0. && (event == SonicStage::Burst || impulse[2] > map.gravity() * dt * 0.8)
-        {
-            *grounded = false;
-        }
+        // 10061cc0 and 10062090 clear FL_ONGROUND only for toss/bounce
+        // entities. Actor movement resolves ground contact on its next step.
         if self.owner.map_or(0, |i| i + 1) == slot {
             damage *= rules.tct_self_radius_damage_factor;
+        }
+        // 101131e0 passes the truncated individual pulse to armor, then
+        // deducts the integer absorption from the original float damage.
+        if let Some(armor) = armor {
+            damage -= apply_armor_absorption(damage as i32, armor, rules.tactical_mode, 0) as f32;
         }
         if self.remainder.len() <= slot {
             self.remainder.resize(slot + 1, 0.);
@@ -414,6 +418,7 @@ impl SonicCloud {
                 continue;
             }
             let (mut vel, mut ground) = (bot.velocity, bot.on_ground);
+            let mut armor = bot.armor;
             let (damage, _) = self.affect(
                 map,
                 event,
@@ -421,17 +426,18 @@ impl SonicCloud {
                 bot.feet,
                 &mut vel,
                 &mut ground,
+                Some(&mut armor),
                 dt,
                 rules,
             );
             let bot = &mut map.bots[i];
+            bot.armor = armor;
             bot.velocity = vel;
             bot.on_ground = ground;
             if damage <= 0 {
                 continue;
             }
-            let take =
-                damage - apply_armor_absorption(damage, &mut bot.armor, rules.tactical_mode, 0);
+            let take = damage;
             bot.add_body_damage(take as f32, None);
             bot.apply_raw_health_damage(take);
             if bot.health <= 0 {
@@ -617,7 +623,7 @@ mod tests {
             c.bots(&mut map, Burst, 0.05, &r, &mut [true]);
             let up = (c.damage * (1. - 1024. / c.radius.powi(2))).min(r.sonic_max_quake_amplitude);
             assert_eq!(map.bots[0].velocity, [0., 0., up]);
-            assert!(!map.bots[0].on_ground);
+            assert!(map.bots[0].on_ground);
             assert_eq!(c.quake([feet[0] + 40., feet[1], feet[2]], &r)[0], 0.);
             let mut credit = [true];
             let before = map.bots[0].frags;

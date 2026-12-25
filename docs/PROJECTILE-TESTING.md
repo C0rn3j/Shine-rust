@@ -66,6 +66,8 @@ python3 scripts/compare-projectiles.py --scenarios tests/projectiles/targets.txt
     --reference tests/projectiles/targets-reference --out /tmp/physics-targets
 python3 scripts/compare-projectiles.py --scenarios tests/projectiles/sonic.txt \
     --reference tests/projectiles/sonic-reference --out /tmp/physics-sonic
+python3 scripts/compare-projectiles.py --scenarios tests/projectiles/moving.txt \
+    --reference tests/projectiles/moving-reference --out /tmp/physics-moving
 python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/refinery.txt \
     --reference tests/projectiles/refinery-reference --out /tmp/physics-crane
 ```
@@ -82,8 +84,27 @@ At 20, 60 and 120 Hz all 36 launches and trajectories matched, as did
 and zero armor. Direct rocket, HyperBlaster and grenade impacts left 411,
 484 and 391 health. Three lateral rocket offsets left 418, 439 and 500.
 The comparator checks health and armor exactly and velocity within tolerance
-through removal. Armor absorption, moving actors,
-rotating surfaces and crane waypoint transitions remain unverified.
+through removal. Rotating surfaces and crane waypoint transitions remain unverified.
+
+### Moving and armored actors
+
+Append `vx vy vz armor` after the target feet coordinates to enable free drift.
+Each harness advances the target by its own velocity times elapsed simulation
+time before each projectile dispatch and subsequent Sonic think. Both retain
+health, armor, velocity and the grounded flag after each callback. Target rows
+add `x,y,z,grounded` after velocity and before any Sonic metadata.
+The target starts grounded. Only the impact handlers can change that flag;
+this isolates cumulative impulses from gravity, terrain, friction and AI.
+Positions can therefore pass through walls or leave the map. This suite does
+not verify full character locomotion or landing after a blast.
+
+Eight Arcade cases passed at 20, 30, 60, 72, 120, 125 and 144 Hz. Among
+1,406 target samples, armor and grounded state agreed exactly. The largest
+position and velocity errors were under 0.00054 and 0.00033 respectively.
+The fixtures include the last point of armor, a moving grenade contact,
+and Sonic pulses with armor both depleted and retained. The server applies
+Arcade absorption whenever armor is positive, clamps the remaining balance,
+and truncates each Sonic pulse before calculating armor consumption.
 
 ### Delayed Sonic effects
 
@@ -91,7 +112,7 @@ The Sonic suite keeps sampling until `VolumeBuhhAdvanceEffectStages` removes
 the cloud. The original impact target row appends projectile and volume slot
 numbers. A lower volume slot has already run, so the launch clock file adds
 `defer` for that shot. Each subsequent target row appends think time and
-effective frame delta in seconds. Both simulations reset the target to a
+effective frame delta in seconds. In `sonic.txt` both simulations reset the target to a
 stationary grounded pose before each think, preserving health. This measures
 individual impulses, not the subsequent motion of an airborne actor.
 

@@ -1539,7 +1539,7 @@ impl Sdl3Window {
                     else { sess.weapon_rules.damages[proj.weapon_idx] };
                 // 1005f5f0 / 1005e680: the extra direct hit is SOLID_BSP only.
                 // Damage living actors once, in the radius pass below.
-                let player = (sess.health > 0 && proj.owner_bot.is_some()).then_some(sess.feet_pos);
+                let player = (sess.health > 0 && proj.owner_bot.is_some()).then_some((sess.feet_pos, sess.velocity));
                 let actor = flight.actor_contact(map, &mut proj, player);
                 if let Some((None, hit)) = actor {
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
@@ -1831,14 +1831,12 @@ impl Sdl3Window {
                 cloud.bots(map, event, dt, &sess.weapon_rules, &mut alive_before_player_fire);
                 if sess.health > 0 && !sess.noclip {
                     let (raw, quake) = cloud.affect(map, event, 0, sess.feet_pos, &mut sess.velocity,
-                        &mut sess.on_ground, dt, &sess.weapon_rules);
+                        &mut sess.on_ground, (!sess.god).then_some(&mut sess.armor), dt, &sess.weapon_rules);
                     if quake > 0.0 {
                         // Approximate conversion from player-state flQuakeKick to native view recoil.
                         sess.recoil_kick = sess.recoil_kick.max((quake / 400.0).min(8.0));
                     }
-                    let raw = if sess.god { 0 } else { raw };
-                    let take = raw - crate::frontend::map_view::apply_armor_absorption(
-                        raw, &mut sess.armor, sess.weapon_rules.tactical_mode, 0);
+                    let take = if sess.god { 0 } else { raw };
                     if take > 0 {
                         sess.health -= take;
                         crate::frontend::map_view::apply_body_group_damage(

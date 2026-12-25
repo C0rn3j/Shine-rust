@@ -1110,6 +1110,10 @@ fn armor_absorption_and_bot_rocket_jump_match_og() {
     let absorbed = apply_armor_absorption(20, &mut armor, false, 0);
     assert_eq!(absorbed, 14);
     assert_eq!(armor, 38);
+    // A single armor point still enables the full reduction for this hit.
+    let mut last_point = 1;
+    assert_eq!(apply_armor_absorption(89, &mut last_point, false, 0), 62);
+    assert_eq!(last_point, 0);
 
     // Tactical torso (loc=0): absorbs 0.75 + armor*0.0005, consumes 0.25*dmg - 1.0.
     let mut armor_tct = 100;

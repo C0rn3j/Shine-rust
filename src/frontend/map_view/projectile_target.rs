@@ -6,7 +6,7 @@ impl FlightSegment {
     /// Sweep the projectile hull against actors before resolving any damage.
     /// Return the nearest impact and bot index (None for the local player).
     pub(crate) fn actor_contact(
-        &self, map: &LoadedMap, shot: &mut Projectile, player: Option<[f32; 3]>,
+        &self, map: &LoadedMap, shot: &mut Projectile, player: Option<([f32; 3], [f32; 3])>,
     ) -> Option<(Option<usize>, [f32; 3])> {
         let mut limit = if self.wall_hit.is_some() {
             self.bot_distance / self.distance.max(1e-6)
@@ -19,7 +19,7 @@ impl FlightSegment {
         let actors = map.bots.iter().enumerate()
             .filter(|(index, bot)| bot.health > 0 && Some(*index) != shot.owner_bot)
             .map(|(index, bot)| (index, bot.feet))
-            .chain(player.map(|feet| (usize::MAX, feet)));
+            .chain(player.map(|(feet, _)| (usize::MAX, feet)));
         let (index, f) = super::super::nearest_projectile_actor(shot.pos, self.next_pos, limit, actors)?;
         let (brush, button) = self.brushes(map, shot);
         if brush.or(button).is_some_and(|(_, dist, _)| dist <= f * self.distance) {
@@ -28,13 +28,17 @@ impl FlightSegment {
         let mut hit: [f32; 3] = std::array::from_fn(|i| shot.pos[i] + self.delta[i] * f);
         if shot.bounce {
             // Ballistic movement reflects and backs off before the actor touch detonates.
-            let feet = if index == usize::MAX { player? } else { map.bots[index].feet };
+            let (feet, velocity) = if index == usize::MAX { player? } else {
+                (map.bots[index].feet, map.bots[index].velocity)
+            };
             let n = super::super::trace_box_against_actor(
                 shot.pos, self.next_pos, feet, [-4.; 3], [4.; 3],
             )?.normal;
             let c = &shot.clock;
             let impact = c.previous + (c.now - c.previous) * f;
             shot.vel[2] = c.velocity[2] - (impact - c.epoch) * shot.gravity;
+            let speed = velocity.iter().zip(n).map(|(v, axis)| v * axis).sum::<f32>();
+            for (v, axis) in shot.vel.iter_mut().zip(n) { *v -= 2. * speed * axis; }
             if !Projectile::bounce_grenade(&mut shot.vel, n) {
                 hit = std::array::from_fn(|i| hit[i] + n[i]);
             }
@@ -43,12 +47,25 @@ impl FlightSegment {
     }
 }
 
-pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<[f32; 3]>)> {
+pub(super) struct Target {
+    feet: [f32; 3],
+    velocity: Option<[f32; 3]>,
+    armor: i32,
+}
+
+pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<Target>)> {
     let fields = line.split_whitespace().collect::<Vec<_>>();
-    if fields.len() == 11 && fields[1] == "fire" {
+    if matches!(fields.len(), 11 | 15) && fields[1] == "fire" {
         let (id, shot) = scenario(&fields[..8].join(" "))?;
         let feet: [f32; 3] = [fields[8].parse().ok()?, fields[9].parse().ok()?, fields[10].parse().ok()?];
-        feet.iter().all(|v| v.is_finite()).then_some((id, shot, Some(feet)))
+        let mut target = Target { feet, velocity: None, armor: 0 };
+        if fields.len() == 15 {
+            let v: [f32; 3] = [fields[11].parse().ok()?, fields[12].parse().ok()?, fields[13].parse().ok()?];
+            target.armor = fields[14].parse().ok()?;
+            if !v.iter().all(|x| x.is_finite()) || !(0..=200).contains(&target.armor) { return None; }
+            target.velocity = Some(v);
+        }
+        feet.iter().all(|v| v.is_finite()).then_some((id, shot, Some(target)))
     } else {
         let (id, shot) = scenario(line)?;
         Some((id, shot, None))
@@ -58,19 +75,22 @@ pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<[f32; 3]>)> {
 pub(super) struct Targets {
     output: File,
     rules: WeaponRulesOverrides,
+    moving: bool,
 }
 
 impl Targets {
     pub(super) fn new(data: &Path, output: &Path) -> std::io::Result<Self> {
         let script = std::fs::read(data.join("Scripts/DMRules.scr"))?;
         Ok(Self {
+            moving: false,
             output: File::create(output.with_extension("hits.csv"))?,
             rules: parse_weapon_rules_from_script(&script, "Arcade"),
         })
     }
 
-    pub(super) fn prepare(&self, map: &mut LoadedMap, data: &Path, feet: Option<[f32; 3]>) -> Result<(), &'static str> {
-        let Some(feet) = feet else {
+    pub(super) fn prepare(&mut self, map: &mut LoadedMap, data: &Path, target: Option<&Target>) -> Result<(), &'static str> {
+        self.moving = target.is_some_and(|t| t.velocity.is_some());
+        let Some(target) = target else {
             map.bots.clear();
             return Ok(());
         };
@@ -79,12 +99,26 @@ impl Targets {
             map.spawn_bot_previews(data, &roster, false, |_| None);
         }
         let bot = map.bots.first_mut().ok_or("could not create target bot")?;
-        bot.feet = feet;
+        bot.feet = target.feet;
         bot.health = 500;
-        bot.armor = 0;
-        bot.velocity = [0.; 3];
+        bot.armor = target.armor;
+        bot.velocity = target.velocity.unwrap_or_default();
         bot.on_ground = true;
         Ok(())
+    }
+
+    pub(super) fn drift(&self, map: &mut LoadedMap, dt: f32) {
+        if self.moving {
+            let bot = &mut map.bots[0];
+            for i in 0..3 { bot.feet[i] += bot.velocity[i] * dt; }
+        }
+    }
+
+    fn motion(&self, map: &LoadedMap) -> String {
+        if !self.moving { return String::new(); }
+        let bot = &map.bots[0];
+        let [x,y,z] = bot.feet;
+        format!(",{x},{y},{z},{}", bot.on_ground as u8)
     }
 
     pub(super) fn record(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, event: &str) -> std::io::Result<()> {
@@ -105,18 +139,24 @@ impl Targets {
         let mut cloud = SonicCloud::new(shot.pos, None, &self.rules);
         if deferred { cloud.defer_first_frame(shot.clock.now); }
         let mut tick = tick;
+        let mut previous = shot.clock.now;
         for _ in 0..= (60. / dt).ceil() as u64 {
             let Some((stage, time, elapsed)) = cloud.step(shot.clock.now, dt, self.rules.sonic_life_time) else { continue };
-            let bot = &mut map.bots[0];
-            bot.velocity = [0.; 3];
-            bot.on_ground = true;
+            if self.moving {
+                self.drift(map, time - previous);
+                previous = time;
+            } else {
+                map.bots[0].velocity = [0.; 3];
+                map.bots[0].on_ground = true;
+            }
             if matches!(stage, SonicStage::Damage) { cloud.trace(map); }
             cloud.bots(map, stage, elapsed, &self.rules, &mut [true]);
             tick += 1;
             let bot = &map.bots[0];
             let health = bot.health as f32 - cloud.pending_damage(1);
             let [x,y,z] = bot.velocity;
-            writeln!(self.output, "{id},{tick},{health},{},{x},{y},{z},{time},{elapsed}", bot.armor)?;
+            let motion = self.motion(map);
+            writeln!(self.output, "{id},{tick},{health},{},{x},{y},{z}{motion},{time},{elapsed}", bot.armor)?;
             if matches!(stage, SonicStage::Remove) { return Ok(()); }
         }
         Err(std::io::Error::other("Sonic cloud exceeded trace limit"))
@@ -125,7 +165,8 @@ impl Targets {
     fn sample(&mut self, map: &LoadedMap, id: i64, tick: u64) -> std::io::Result<()> {
         let bot = &map.bots[0];
         let [vx, vy, vz] = bot.velocity;
-        writeln!(self.output, "{id},{tick},{},{},{vx},{vy},{vz}", bot.health, bot.armor)
+        let motion = self.motion(map);
+        writeln!(self.output, "{id},{tick},{},{},{vx},{vy},{vz}{motion}", bot.health, bot.armor)
     }
 }
 
