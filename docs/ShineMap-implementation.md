@@ -251,8 +251,11 @@ left in reused T-junction scratch slots on unlightmapped split faces.
 Legacy mode initializes those slots to zero per model. The original
 v50 `terzon01` also emits 13 faces without leaf references. Corrected
 mode skips these faces. v51 `terzon01` and `ruscus58` still differ in
-tree topology. `customs` v50 matches all vertex and leaf-face records
-but differs in planes, brush sides, surfaces, nodes and leaves.
+tree topology. `customs` v50 now registers inline brush planes before
+the world BSP's 1024-unit splits. Only nine node and eleven leaf bound
+components differ. Set `SHINEMAP_CUSTOMS` to the overlay root for
+`v50_customs_bsp_except_bounds`, which excludes the six bounds per
+node and leaf from the decoded comparison.
 
 ShineNative loaded all twelve legacy `+bsp +vis -fast +light -threads 4`
 outputs (six sources, both formats). Full-source `-onlyobjs` updates

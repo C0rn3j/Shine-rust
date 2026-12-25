@@ -130,22 +130,41 @@ fn community_maxroom_bsp() {
         (Format::V50, 0x4c9b55d822869ab9),
         (Format::V51, 0x886964064076e4cd),
     ] {
-        check_community_bsp("SHINEMAP_MAXROOM", "maxroom", format, expected);
+        let entries = community_bsp("SHINEMAP_MAXROOM", "maxroom", format);
+        assert_eq!(decoded_hash(entries), expected, "{format:?}");
     }
 }
 
 #[test]
 #[ignore = "requires SHINEMAP_TERZON01 containing Data/Maps/terzon01.map and overlaid assets"]
 fn v50_terzon01_bsp() {
-    check_community_bsp(
-        "SHINEMAP_TERZON01",
-        "terzon01",
-        shinemap::slv::Format::V50,
-        0xe0db500b75484242,
-    );
+    let entries = community_bsp("SHINEMAP_TERZON01", "terzon01", shinemap::slv::Format::V50);
+    assert_eq!(decoded_hash(entries), 0xe0db500b75484242);
 }
 
-fn check_community_bsp(variable: &str, name: &str, format: shinemap::slv::Format, expected: u64) {
+#[test]
+#[ignore = "requires SHINEMAP_CUSTOMS containing Data/Maps/customs.map and overlaid assets"]
+fn v50_customs_bsp_except_bounds() {
+    let mut entries = community_bsp("SHINEMAP_CUSTOMS", "customs", shinemap::slv::Format::V50);
+    // Keep tree topology, leaf references and inline plane indices in the
+    // comparison. Portal rounding still changes some integer bounds.
+    for (name, stride, offset) in [("SNodes", 36, 12), ("SLeafs", 48, 8)] {
+        for record in entries
+            .get_mut(name.as_bytes())
+            .unwrap()
+            .chunks_exact_mut(stride)
+        {
+            record[offset..offset + 24].fill(0);
+        }
+    }
+    assert_eq!(decoded_hash(entries), 0x7ada9b2afd60018b);
+}
+
+fn community_bsp(
+    variable: &str,
+    name: &str,
+    format: shinemap::slv::Format,
+) -> BTreeMap<Vec<u8>, Vec<u8>> {
     let root = PathBuf::from(env::var_os(variable).unwrap());
     let src = fs::read(root.join(format!("Data/Maps/{name}.map"))).unwrap();
     let output = compile_with_options(
@@ -161,7 +180,7 @@ fn check_community_bsp(variable: &str, name: &str, format: shinemap::slv::Format
     .unwrap();
     // Independent +bsp -threads 1, including fan centers and the
     // scratch edge indices left on unlightmapped split faces.
-    assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
+    decoded(&output)
 }
 
 #[test]

@@ -53,33 +53,42 @@ impl World {
                 .ok_or("no structural world brushes")?,
         );
         let mut lists = vec![Vec::<usize>::new(); self.nodes.len()];
-        let mut records = Vec::<Option<Portal>>::new();
+        let mut records = Vec::<Option<(Portal, Plane)>>::new();
         let mut parents = vec![None; self.nodes.len()];
         let mut scratch = Vec::new();
         // Keep exterior fragments for cell bounds. The outside endpoint
         // is never split, so it needs no adjacency list.
         for (i, wall) in walls.iter().enumerate() {
-            let mut points = wall.seed_winding::<true>()?;
-            for (j, other) in walls.iter().enumerate() {
+            // 00430900 seeds inward-facing windings. It links min/max
+            // pairs per axis, but clips against all minima before maxima.
+            let inward = Plane {
+                normal: wall.normal.map(|x| -x),
+                distance: -wall.distance,
+            };
+            let mut points = inward.seed_winding::<true>()?;
+            for j in [0, 2, 4, 1, 3, 5] {
                 if i != j {
-                    other.clip_precision::<true>(&mut points, &mut scratch, 0.1)?;
+                    walls[j].clip_precision::<true>(&mut points, &mut scratch, 0.1)?;
                 }
             }
             lists[0].push(records.len());
-            records.push(Some(Portal {
-                leaves: [self.nodes.len(), 0],
-                split: None,
-                points,
-            }));
+            records.push(Some((
+                Portal {
+                    leaves: [self.nodes.len(), 0],
+                    split: None,
+                    points,
+                },
+                *wall,
+            )));
         }
-        let mut stack = vec![(0, false)];
+        let mut stack = vec![0usize];
         let mut bounds = vec![Bounds::empty(); self.nodes.len()];
-        while let Some((id, odd)) = stack.pop() {
+        while let Some(id) = stack.pop() {
             // 004310d0 / 00433100 snapshot the inherited portal vertices
             // before splitting. Later cuts can move a bound across an
             // integer, including at the already visited opposite endpoint.
             for &index in &lists[id] {
-                for &p in &records[index].as_ref().unwrap().points {
+                for &p in &records[index].as_ref().unwrap().0.points {
                     bounds[id].include(p);
                 }
             }
@@ -88,7 +97,7 @@ impl World {
             };
             parents[children[0]] = Some((id, plane ^ 1));
             parents[children[1]] = Some((id, plane));
-            stack.extend([(children[1], !odd), (children[0], !odd)]);
+            stack.extend([children[1], children[0]]);
             let mut points = self
                 .planes
                 .stored_plane(plane as usize)
@@ -100,27 +109,31 @@ impl World {
                     .clip_precision::<true>(&mut points, &mut scratch, SPLIT_EPS)?;
                 current = parent;
             }
-            // Boundary planes are linked in reverse creation order at the
-            // root. Each transfer to a child reverses that order again.
-            for i in 0..6 {
-                walls[if odd { i } else { 5 - i }].clip_precision::<true>(
-                    &mut points,
-                    &mut scratch,
-                    0.1,
-                )?;
+            // 00430b80 clips to the planes still linked at this node.
+            for &index in lists[id].iter().rev() {
+                let (portal, generator) = records[index].as_ref().unwrap();
+                let mut clip = *generator;
+                if portal.leaves[0] == id {
+                    clip.normal = clip.normal.map(|x| -x);
+                    clip.distance = -clip.distance;
+                }
+                clip.clip_precision::<true>(&mut points, &mut scratch, 0.1)?;
             }
             if !tiny(&points) {
                 for child in children {
                     lists[child].push(records.len());
                 }
-                records.push(Some(Portal {
-                    leaves: children,
-                    split: Some(id),
-                    points,
-                }));
+                records.push(Some((
+                    Portal {
+                        leaves: children,
+                        split: Some(id),
+                        points,
+                    },
+                    self.planes.stored_plane(plane as usize),
+                )));
             }
             for index in std::mem::take(&mut lists[id]).into_iter().rev() {
-                let portal = records[index].take().unwrap();
+                let (portal, generator) = records[index].take().unwrap();
                 let end = usize::from(portal.leaves[1] == id);
                 let other = portal.leaves[1 - end];
                 if let Some(list) = lists.get_mut(other) {
@@ -152,11 +165,14 @@ impl World {
                         records.push(None);
                         records.len() - 1
                     };
-                    records[slot] = Some(Portal {
-                        leaves,
-                        split: portal.split,
-                        points,
-                    });
+                    records[slot] = Some((
+                        Portal {
+                            leaves,
+                            split: portal.split,
+                            points,
+                        },
+                        generator,
+                    ));
                     for leaf in leaves {
                         if let Some(list) = lists.get_mut(leaf) {
                             list.push(slot);
@@ -171,12 +187,12 @@ impl World {
                 continue;
             }
             for index in list.into_iter().rev() {
-                if let Some(p) = &records[index]
+                if let Some((p, _)) = &records[index]
                     && p.split.is_some()
                     && (p.leaves[0] == id
                         || matches!(&self.nodes[p.leaves[0]],Node::Leaf(l) if l.cluster.is_none()))
                 {
-                    result.push(records[index].take().unwrap());
+                    result.push(records[index].take().unwrap().0);
                 }
             }
         }

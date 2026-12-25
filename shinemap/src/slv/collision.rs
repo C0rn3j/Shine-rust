@@ -433,15 +433,14 @@ fn prepare<'a, 'map>(
         let skip = |faces: &[crate::map::Face<'_>]| bsp.skips_brush(faces);
         let curve = |faces: &[crate::map::Face<'_>]| crate::bsp::contents(faces) & 0x100 != 0;
         let remove = |faces: &[crate::map::Face<'_>]| skip(faces) || curve(faces);
-        // v51 drops group_info after parsing its sides, so their planes and
-        // textures remain in the global tables even without a runtime model.
-        let preload_groups = resolved.iter().skip(1).any(|e| {
-            e.world_geometry()
-                || (bsp.format == super::Format::V51
-                    && e.group_info()
-                    && (!e.brushes.is_empty() || !e.patches.is_empty()))
+        // Inline brush planes precede the world BSP's synthetic 1024-unit
+        // splits, even without groups. v51 also parses discarded group_info.
+        let preload = resolved.iter().skip(1).any(|e| {
+            (render && !e.brushes.is_empty())
+                || e.world_geometry()
+                || (bsp.format == super::Format::V51 && e.group_info() && !e.patches.is_empty())
         });
-        if preload_groups || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
+        if preload || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
             let mut unique = std::collections::HashMap::new();
