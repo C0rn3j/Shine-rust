@@ -5285,32 +5285,7 @@ untyped-this,10135fc0,"void __thiscall CreateDirectSoundSecondaryBuffer(void * t
 untyped-this,101360c0,"int __thiscall AllocateDirectSoundChannelSlot(void * this, int is_3d, int sound_data, int channel_index)"
 untyped-this,101369e0,"void __thiscall CreateDirectSoundBuffer(void * this, void * pDsBufferDesc, int param_2)"
 untyped-this,10136ad0,void __thiscall ReleaseComInterfaceAtOffset4(void * this)
-untyped-this,10136af0,void __thiscall DestructDirectSoundBuffer(void * this)
 untyped-this,10136b40,"int __thiscall ReplaceComInterfaceAtOffset4(void * this, int new_ptr)"
-untyped-this,10136b60,"void __thiscall GetDirectSoundBufferCaps(void * this, void * dsbCaps)"
-untyped-this,10136bb0,"void __thiscall GetDirectSoundBufferStatus(void * this, uint * status)"
-untyped-this,10136c00,"void __thiscall SetDirectSoundBufferFormat(void * this, void * waveFormat)"
-untyped-this,10136c50,"void __thiscall LockDirectSoundBuffer(void * this, uint offset, uint bytes, void * * audioPtr1, uint * audioBytes1, void * * audioPtr2, uint * audioBytes2, uint flags)"
-untyped-this,10136cc0,"void __thiscall PlayDirectSoundBuffer(void * this, undefined4 dwFlags)"
-untyped-this,10136d10,void __thiscall StopDirectSoundBuffer(void * this)
-untyped-this,10136d50,"void __thiscall UnlockDirectSoundBuffer(void * this, void * audioPtr1, uint audioBytes1, void * audioPtr2, uint audioBytes2)"
-untyped-this,10136db0,"void __thiscall SetDirectSoundBufferVolume(void * this, int volume)"
-untyped-this,10136e30,void __thiscall DestructDirectSound3DBuffer(void * this)
-untyped-this,10136e80,"void __thiscall SetDirectSound3DBufferMaxDistance(void * this, float maxDistance, uint applyMode)"
-untyped-this,10136ed0,"void __thiscall SetDirectSound3DBufferMinDistance(void * this, float minDistance, uint applyMode)"
-untyped-this,10136f20,"void __thiscall SetDirectSound3DBufferMode(void * this, uint mode, uint applyMode)"
-untyped-this,10136f70,"void __thiscall SetDirectSound3DBufferPosition(void * this, float x, float y, float z, int apply)"
-untyped-this,10136fd0,"void __thiscall SetDirectSound3DBufferConeAngles(void * this, uint insideAngle, uint outsideAngle, uint applyMode)"
-untyped-this,10137020,"void __thiscall SetDirectSound3DBufferConeOrientation(void * this, float x, float y, float z, int apply)"
-untyped-this,10137080,"void __thiscall SetDirectSound3DBufferVelocity(void * this, float x, float y, float z, uint applyMode)"
-untyped-this,10137110,void __thiscall DestructDirectSound3DListener(void * this)
-untyped-this,10137160,"int __thiscall AcquireDirectSound3DListenerFromBuffer(void * this, void * primaryBuffer)"
-untyped-this,10137240,"void __thiscall SetDirectSound3DListenerDistanceFactor(void * this, float factor, uint applyMode)"
-untyped-this,10137290,"void __thiscall SetDirectSound3DListenerDopplerFactor(void * this, float factor, uint applyMode)"
-untyped-this,101372e0,"void __thiscall SetDirectSound3DListenerOrientation(void * this, float fx, float fy, float fz, float tx, float ty, float tz, uint applyMode)"
-untyped-this,10137350,"void __thiscall SetDirectSound3DListenerPosition(void * this, float x, float y, float z, uint applyMode)"
-untyped-this,101373b0,"void __thiscall SetDirectSound3DListenerVelocity(void * this, float x, float y, float z, uint applyMode)"
-untyped-this,10137410,"void __thiscall SetDirectSound3DListenerRolloffFactor(void * this, float factor, uint applyMode)"
 untyped-this,10138c00,void __thiscall InitializeA3DGeometryAndChannels(void * this)
 untyped-this,101390f0,void __thiscall ClearA3DSoundChannels(void * this)
 untyped-this,101395c0,"uint __thiscall UpdateA3DListenerTransform(void * this, float * pos, float * vel, float * angles)"
