@@ -713,6 +713,26 @@ impl Separators {
         pass: &[Point],
         end: usize,
     ) -> Option<Plane> {
+        // Most BSP openings are quads. Give the optimizer fixed loop
+        // bounds for this case without changing the order of the tests.
+        if source.len() == 4 && pass.len() == 4 {
+            self.next_plane::<PASSAGE, true>(source, pass, end)
+        } else {
+            self.next_plane::<PASSAGE, false>(source, pass, end)
+        }
+    }
+
+    fn next_plane<const PASSAGE: bool, const QUADS: bool>(
+        &mut self,
+        source: &[Point],
+        pass: &[Point],
+        end: usize,
+    ) -> Option<Plane> {
+        let (source, pass) = if QUADS {
+            (&source[..4], &pass[..4])
+        } else {
+            (source, pass)
+        };
         while self.edge < end {
             let flip = self.edge >= source.len();
             let (source, pass, i) = if flip {
@@ -747,14 +767,29 @@ impl Separators {
                     normal,
                     distance: stored(dot(normal, b)),
                 };
-                let Some(d) = source
-                    .iter()
-                    .enumerate()
-                    .filter(|&(k, _)| k != i && k != next)
-                    .map(|(_, &p)| plane.signed(p))
-                    .find(|x| x.abs() > EPS)
-                else {
-                    continue;
+                let d = if QUADS {
+                    let (first, last) = [(2, 3), (0, 3), (0, 1), (1, 2)][i];
+                    let d = plane.signed(source[first]);
+                    if d.abs() > EPS {
+                        d
+                    } else {
+                        let d = plane.signed(source[last]);
+                        if d.abs() <= EPS {
+                            continue;
+                        }
+                        d
+                    }
+                } else {
+                    let Some(d) = source
+                        .iter()
+                        .enumerate()
+                        .filter(|&(k, _)| k != i && k != next)
+                        .map(|(_, &p)| plane.signed(p))
+                        .find(|x| x.abs() > EPS)
+                    else {
+                        continue;
+                    };
+                    d
                 };
                 if d > 0. {
                     plane = reverse(plane);
@@ -890,6 +925,36 @@ mod tests {
         assert_eq!(rows.get(0, 2).unwrap().0, [4]);
         assert_eq!(rows.get(0, 0).unwrap().0, [7]);
         assert_eq!(rows.get(1, 0).err().as_deref(), Some("failed flow"));
+    }
+
+    #[test]
+    fn quad_separator_order_matches_general_windings() {
+        fn compare<const PASSAGE: bool>(a: &[Point], b: &[Point]) {
+            let mut quads = Separators::default();
+            let mut general = Separators::default();
+            for end in [4, 8] {
+                loop {
+                    let plane = quads.next_until::<PASSAGE>(a, b, end);
+                    assert_eq!(plane, general.next_plane::<PASSAGE, false>(a, b, end));
+                    assert_eq!((quads.edge, quads.vertex), (general.edge, general.vertex));
+                    if plane.is_none() {
+                        break;
+                    }
+                }
+            }
+        }
+        let mut a = [[0., 0., 0.], [0., 1., 0.], [0., 1., 1.], [0., 0., 1.]];
+        for width in [0., 0.099, 0.101, 2.] {
+            let mut b = [[4., 0., 0.], [4., width, 0.], [4., 2., 1.], [4., 0., 1.]];
+            for _ in 0..4 {
+                for _ in 0..4 {
+                    compare::<false>(&a, &b);
+                    compare::<true>(&a, &b);
+                    b.rotate_left(1);
+                }
+                a.rotate_left(1);
+            }
+        }
     }
 
     #[test]
