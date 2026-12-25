@@ -870,6 +870,47 @@ fn og_fasttrace_trigger_hurt_transition_and_nofenvpoi_parsing() {
 }
 
 #[test]
+fn og_recursive_path_avoids_consecutive_trigger_hurt_nodes() {
+    use super::sim::{RecursivePathStep, compute_og_recursive_path_steps};
+    use crate::engine::bot_logic::PatrolPoint;
+
+    // Graph: 0 -> 1 (hurt) -> 2 (hurt) -> 3 (goal), plus safe detour 0 -> 4 -> 5 -> 3.
+    let graph = vec![
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1, 4], ..Default::default() },
+        PatrolPoint { origin: [100.0, 0.0, 0.0], neighbors: vec![2], has_trigger_hurt: true, ..Default::default() },
+        PatrolPoint { origin: [200.0, 0.0, 0.0], neighbors: vec![3], has_trigger_hurt: true, ..Default::default() },
+        PatrolPoint { origin: [300.0, 0.0, 0.0], neighbors: vec![], ..Default::default() },
+        PatrolPoint { origin: [100.0, 100.0, 0.0], neighbors: vec![5], ..Default::default() },
+        PatrolPoint { origin: [200.0, 100.0, 0.0], neighbors: vec![3], ..Default::default() },
+    ];
+    let mut seed = 0x1234_5678u32;
+    let steps = compute_og_recursive_path_steps(&graph, [0.0; 3], [300.0, 0.0, 0.0], &mut seed);
+    assert_eq!(
+        steps,
+        vec![
+            RecursivePathStep::RefPoint(4),
+            RecursivePathStep::RefPoint(5),
+            RecursivePathStep::RefPoint(3),
+            RecursivePathStep::Destination([300.0, 0.0, 0.0]),
+        ],
+        "recursive search must avoid hurt->hurt when starting from safe node"
+    );
+
+    // Starting inside hurt (`leaving_hurt = true`) allows escaping across hurt->hurt->safe.
+    let mut seed2 = 0x8765_4321u32;
+    let escape = compute_og_recursive_path_steps(&graph, [100.0, 0.0, 0.0], [300.0, 0.0, 0.0], &mut seed2);
+    assert_eq!(
+        escape,
+        vec![
+            RecursivePathStep::RefPoint(2),
+            RecursivePathStep::RefPoint(3),
+            RecursivePathStep::Destination([300.0, 0.0, 0.0]),
+        ],
+        "recursive search must allow hurt->hurt escape while leaving_hurt is true"
+    );
+}
+
+#[test]
 fn og_fasttrace_path_on_af_matches_og_hop_counts() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);

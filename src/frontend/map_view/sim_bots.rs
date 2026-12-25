@@ -1525,7 +1525,7 @@ impl LoadedMap {
                                             same_c,
                                             adj_c,
                                             enemy_carries_own,
-                                            bot.armor > 0,
+                                            bot.owned_weapons[1..].iter().any(|&w| w),
                                         );
                                     }
                                 }
@@ -2328,7 +2328,7 @@ impl LoadedMap {
                 };
                 let mut chosen_pickup_target: Option<[f32; 3]> = None;
                 let mut ran_find_item_think = false;
-                let mut find_best_item = |b: &BotActor, max_dist: f32, min_score: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, [f32; 3], bool, bool)>| -> Option<[f32; 3]> {
+                let mut find_best_item = |b: &BotActor, max_dist: f32, min_score: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, bool, [f32; 3], bool, bool)>| -> Option<[f32; 3]> {
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`) `4.0s` cadence:
                     // keep pursuing the committed `active_pickup_target` while it remains
                     // spawned and needed so bots do not ping-pong at 60 Hz across a `64.0u`
@@ -2640,7 +2640,7 @@ impl LoadedMap {
                                     (v, (fp + 1.0) * v + dscore_mario, v > 0.0)
                                 }
                             };
-                            let ctf_delta = if let Some((role, own_carried, i_carry, own_stand, base_def_active, base_def_is_main)) = role_ctx {
+                            let ctf_delta = if let Some((role, own_carried, own_home, i_carry, own_stand, base_def_active, base_def_is_main)) = role_ctx {
                                 let d_stand = (p.origin[0] - own_stand[0])
                                     .hypot(p.origin[1] - own_stand[1])
                                     .hypot(p.origin[2] - own_stand[2]);
@@ -2680,8 +2680,11 @@ impl LoadedMap {
                                         is_enemy_flag: false,
                                         is_dropped_flag: false,
                                         own_flag_carried: own_carried,
+                                        own_flag_home: own_home,
                                         bot_carries_enemy_flag: i_carry,
                                         has_usable_weapon,
+                                        bot_armor: b.armor,
+                                        carrier_stuck_count: b.ai.carrier_stuck_count,
                                         dist_to_bot: d,
                                         dist_to_own_flag: d_stand,
                                         base_defender_active: base_def_active,
@@ -3108,15 +3111,30 @@ impl LoadedMap {
                     let dz = goal[2] - bot.feet[2];
                     let dist3 = (dx * dx + dy * dy + dz * dz).sqrt();
                     let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
+                    let own_home = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Home);
                     let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
                     let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
                     let own_stand = ctf.bases[team.index()];
                     let chasing_flag_within_800 = bot.active_pickup_target.is_some_and(|t| {
-                        let is_flag = (0..2).any(|fi| {
-                            let fpos = ctf.bases[fi];
-                            (t[0] - fpos[0]).hypot(t[1] - fpos[1]) < 32.0
-                                && (t[2] - fpos[2]).abs() < 64.0
-                        });
+                        let is_flag = if ctf.assault {
+                            match ctf.flags[1] {
+                                crate::engine::ctf::FlagState::Dropped { position: fpos, .. } => {
+                                    (t[0] - fpos[0]).hypot(t[1] - fpos[1]) < 32.0
+                                        && (t[2] - fpos[2]).abs() < 64.0
+                                }
+                                _ => false,
+                            }
+                        } else {
+                            bot.stuck_time <= 0.5
+                                && [crate::engine::ctf::Team::Blue, crate::engine::ctf::Team::Red]
+                                    .into_iter()
+                                    .filter(|&ft| !matches!(ctf.flags[ft.index()], crate::engine::ctf::FlagState::Carried { .. }))
+                                    .any(|ft| {
+                                        let fpos = ctf.position(ft);
+                                        (t[0] - fpos[0]).hypot(t[1] - fpos[1]) < 32.0
+                                            && (t[2] - fpos[2]).abs() < 64.0
+                                    })
+                        };
                         if !is_flag {
                             return false;
                         }
@@ -3150,7 +3168,7 @@ impl LoadedMap {
                                 bot,
                                 f32::INFINITY,
                                 0.0,
-                                Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true, true)),
+                                Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, own_home, i_carry, own_stand, true, true)),
                             ) {
                                 bot.ctf_defend_returning = false;
                                 bot.ctf_defend_timer = 2.0;
@@ -3195,13 +3213,27 @@ impl LoadedMap {
                         bot,
                         f32::INFINITY,
                         0.0,
-                        Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, i_carry, own_stand, true, is_main)),
+                        Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, own_home, i_carry, own_stand, true, is_main)),
                     ) {
                         bot.ctf_defend_returning = false;
                         trace_branch = "OB_FindItem";
                         return Some(p);
                     }
-                    if is_main {
+                    // Exact OG `AICallback_CTF_R_BaseDefender` (`0x10096c60:74-91`) +
+                    // `AICallback_CTF_BaseDefender_Think` (`0x10095130`): when no item is wanted
+                    // and the defender is already past its return leash, return to base instead of
+                    // falling through to `OB_Walk` and wandering across the map.
+                    let should_ret_when_idle = if ctf.assault {
+                        crate::engine::bot_logic::ass_base_defender_should_return(
+                            dist3,
+                            bot.stuck_time > 0.5,
+                            chasing_flag_within_800,
+                        )
+                    } else {
+                        dist3 > 450.0 && !chasing_flag_within_800
+                    };
+                    if is_main || should_ret_when_idle {
+                        bot.ctf_defend_returning = true;
                         if bot.active_pickup_target.take().is_some() {
                             bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
                         }
@@ -3221,6 +3253,7 @@ impl LoadedMap {
                         bot.ai.carrier_stuck_count = 0;
                     }
                     let own_carried = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Carried { .. });
+                    let own_home = matches!(ctf.flags[team.index()], crate::engine::ctf::FlagState::Home);
                     let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
                     let i_carry = matches!(ctf.flags[enemy_idx], crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1);
                     let own_stand = ctf.bases[team.index()];
@@ -3228,12 +3261,17 @@ impl LoadedMap {
                         let radius = 400.0
                             + if unarmed { 100.0 } else { 0.0 }
                             + if bot.health < 55 { 2.0 * (100 - bot.health) as f32 } else { 0.0 };
-                        if let Some(p) = find_best_item(
-                            bot,
-                            radius,
-                            0.0,
-                            Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, i_carry, own_stand, false, false)),
-                        ) {
+                        let dist3_to_stand = (bot.feet[0] - own_stand[0])
+                            .hypot(bot.feet[1] - own_stand[1])
+                            .hypot(bot.feet[2] - own_stand[2]);
+                        if dist3_to_stand <= radius
+                            && let Some(p) = find_best_item(
+                                bot,
+                                f32::INFINITY,
+                                0.0,
+                                Some((crate::engine::bot_logic::CtfItemRole::Carrier, own_carried, own_home, i_carry, own_stand, false, false)),
+                            )
+                        {
                             trace_branch = "CTF_Carrier_Pickup";
                             return Some(p);
                         }
@@ -3542,12 +3580,14 @@ impl LoadedMap {
                             crate::engine::bot_logic::dom_owner_defender_point_in_range(owner_feet, pt.origin)
                         })
                         .map(|(i, pt)| (i, pt.origin));
-                    let owner_dist_xy = (owner_feet[0] - bot.feet[0]).hypot(owner_feet[1] - bot.feet[1]);
-                    let keep_escort = bot.ctf_carrier_defend_target.is_some() && owner_dist_xy > 180.0;
+                    let owner_dist3 = (owner_feet[0] - bot.feet[0])
+                        .hypot(owner_feet[1] - bot.feet[1])
+                        .hypot(owner_feet[2] - bot.feet[2]);
+                    let keep_escort = bot.ctf_carrier_defend_target.is_some() && owner_dist3 > 180.0;
                     if near_point.is_some() {
                         bot.ctf_carrier_defend_target = None;
                         near_point
-                    } else if owner_dist_xy > 300.0 || keep_escort {
+                    } else if owner_dist3 > 300.0 || keep_escort {
                         bot.ctf_defend_timer -= dt;
                         if bot.ctf_carrier_defend_target.is_none() || bot.ctf_defend_timer <= 0.0 {
                             bot.ctf_defend_timer = 1.0;
@@ -4486,6 +4526,27 @@ impl LoadedMap {
                             bot_jump = true;
                         }
                     }
+                }
+            }
+            // Exact OG `AICallback_SlimPolish_Check` (`0x100c0710`):
+            // 1. Per-tick `BOT_JUMP` when on ground/in water on a `trigger_hurt` refpoint (`nCont_flags & 2`).
+            // 2. Per-tick detour inspection over `cursor + 1 .. cursor + 5` as the bot advances along the path.
+            if !self.hurts.is_empty() {
+                if (bot.on_ground || bot.water_level > 0)
+                    && crate::engine::bot_logic::slim_polish_hurt_escape(
+                        &self.bot_patrol_graph,
+                        bot.feet,
+                        false,
+                    )
+                {
+                    bot_jump = true;
+                }
+                if bot.active_nav_path.len() >= 3 && bot.stuck_time == 0.0 {
+                    crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
+                        &self.bot_patrol_graph,
+                        &mut bot.active_nav_path,
+                        bot.nav_path_cursor,
+                    );
                 }
             }
             // Exact OG `AICallback_SlimPolish_Think` (`0x100c0a20`) 0.5s hurt-escape check.

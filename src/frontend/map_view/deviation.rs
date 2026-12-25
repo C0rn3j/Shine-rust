@@ -13,6 +13,7 @@ pub(super) struct DeviationState {
     remaining: f32,
     elapsed: f32,
     last_choice: usize,
+    consecutive_stop_count: u32,
     rng: u32,
     pub(super) held: Option<Dir>,
     prefer_left: bool,
@@ -180,11 +181,11 @@ impl LoadedMap {
     fn safe_landing(&self, landing: Point) -> bool {
         let probe = advance(landing, [0.0, 0.0, 1.0], 1.0);
         self.check_hurt(landing).is_none()
-            && self.point_contents(probe) & (CONTENTS_LAVA | CONTENTS_SLIME) == 0
-            && !self
-                .bot_patrol_graph
-                .iter()
-                .any(|wp| wp.has_trigger_hurt && distance(wp.origin, landing) < wp.radius.max(32.0))
+            && self.point_contents(probe) & CONTENTS_LIQUID_MASK == 0
+            && !self.bot_patrol_graph.iter().any(|wp| {
+                (wp.has_trigger_hurt || wp.has_water)
+                    && distance(wp.origin, landing) < wp.radius.max(32.0)
+            })
     }
 }
 
@@ -230,13 +231,10 @@ impl LoadedMap {
             // `GL/RL_Deviation_Think`: invalidate stale nav path on dodge override.
             bot.active_nav_path.clear();
             bot.nav_path_cursor = 0;
-            if jump {
-                let speed = self.movement.player_speed.min(self.movement.max_speed);
-                bot.velocity = [dir[0] * speed, dir[1] * speed, 0.0];
-            }
             return Some((dir, jump));
         }
-        if danger <= 0.0 || !bot.on_ground {
+        if danger <= 0.0 {
+            bot.deviation.remaining = 0.2;
             return None;
         }
         // `OTHER_Deviation_Think` (`0x100ac8a0`): suppress non-projectile dodge when
@@ -255,6 +253,7 @@ impl LoadedMap {
             .and_then(|s| s.parse::<u8>().ok())
             .unwrap_or(0)
             .min(9) as f32;
+        let nav_stuck = bot.stuck_time > 0.5;
         let state = &mut bot.deviation;
         if state.rng == 0 {
             state.rng = (index as u32 + 1).wrapping_mul(0x9e37_79b9) ^ bot.deaths;
@@ -271,13 +270,24 @@ impl LoadedMap {
             || lcg_unit_f32(&mut state.rng) * urgency
                 < profile.base_skill_override.unwrap_or(9) as f32 - skill * 0.95
         {
+            state.remaining = 0.2;
+            return None;
+        }
+        if !bot.on_ground {
+            state.remaining = 0.1;
             return None;
         }
 
         // 0x100ac8a0 switch order differs from the profile descriptor order.
         let (s, c) = bot.yaw.to_radians().sin_cos();
         let mut dirs = [[0.0; 2]; 11];
-        dirs[2] = direction(bot.velocity[0], bot.velocity[1]).unwrap_or(wish);
+        dirs[2] = if nav_stuck {
+            direction(bot.velocity[0], bot.velocity[1]).unwrap_or(wish)
+        } else {
+            direction(wish[0], wish[1])
+                .or_else(|| direction(bot.velocity[0], bot.velocity[1]))
+                .unwrap_or([0.0; 2])
+        };
         dirs[7..].copy_from_slice(&[[c, s], [-c, -s], [-s, c], [s, -c]]);
         let mut weights = [
             profile.no_change_weight,
@@ -317,7 +327,16 @@ impl LoadedMap {
         if self
             .bot_patrol_graph
             .iter()
-            .any(|wp| wp.has_breakaway && distance(wp.origin, bot.feet) < wp.radius.max(32.0))
+            .min_by(|a, b| {
+                let da = (a.origin[0] - bot.feet[0]).powi(2)
+                    + (a.origin[1] - bot.feet[1]).powi(2)
+                    + (a.origin[2] - bot.feet[2]).powi(2);
+                let db = (b.origin[0] - bot.feet[0]).powi(2)
+                    + (b.origin[1] - bot.feet[1]).powi(2)
+                    + (b.origin[2] - bot.feet[2]).powi(2);
+                da.total_cmp(&db)
+            })
+            .is_some_and(|wp| wp.has_breakaway)
         {
             let factor = profile.breakaway_factor;
             weights[0] *= 8.0 / factor;
@@ -344,44 +363,68 @@ impl LoadedMap {
             } else {
                 bot.velocity
             };
-            if choice == 3 && !self.safe_deviation(bot.feet, [slowed[0], slowed[1], self.movement.jump_speed]) {
-                return None;
-            }
+            // `OTHER_Deviation_Think` (`0x100ac8a0:476-502`): `choice == 3` skips
+            // `safe_deviation` and keeps `0.1s` cooldown.
             bot.velocity = slowed;
+            state.remaining = 0.1;
         } else {
             let speed = 300.0 * scale;
             let velocity = [dir[0] * speed, dir[1] * speed, self.movement.jump_speed];
             if dir == [0.0; 2] || !self.safe_deviation(bot.feet, velocity) {
+                state.remaining = 2.0;
                 return None;
             }
             bot.velocity = [velocity[0], velocity[1], 0.0];
-        }
-        let jump = choice >= 2;
-        if jump {
             state.remaining = 0.3;
         }
+        let jump = choice >= 2;
         state.held = Some(dir);
         Some((dir, jump))
     }
 }
 
 // Compare the closest path and explosion distances separately for each
-// weapon chain (0x100a6cc0 / 0x100a9590 and their gravity variants).
-fn exposure(threats: &[&Threat], feet: Point, velocity: Point, gravity: f32) -> f32 {
+// weapon chain (`0x100a6cc0`, `0x100a7500`, `0x100a9590`, `0x100aa230`).
+// Includes `t = 0` sample and `0.025s` rocket sub-samples.
+fn exposure_minima(
+    threats: &[&Threat],
+    feet: Point,
+    velocity: Point,
+    gravity: f32,
+    apply_gravity: bool,
+) -> [(f32, f32); 2] {
     let mut minima = [(f32::INFINITY, f32::INFINITY); 2];
     let center = |t: f32| {
         let mut p = advance(feet, velocity, t);
-        p[2] = (p[2] - 0.5 * gravity * t * t).max(feet[2]) + 40.0;
+        if apply_gravity {
+            p[2] = (p[2] - 0.5 * gravity * t * t).max(feet[2]) + 40.0;
+        } else {
+            p[2] += 40.0;
+        }
         p
     };
     for threat in threats {
         let (path, blast) = &mut minima[threat.grenade as usize];
-        // Compare future samples. Including t=0 would make every direction
-        // tie when the bot is already standing on a live grenade.
+        // Sample `t = 0`.
+        let p0 = center(0.0);
+        *path = path.min(distance(p0, threat.path[0]));
+        if let Some(impact) = threat.blast
+            && threat.end < 0.4
+        {
+            *blast = blast.min(distance(p0, impact));
+        }
         for i in 1..=STEPS {
             let t = (i as f32 * TICK).min(threat.end);
             let p = center(t);
-            *path = path.min(distance(p, threat.path[i]));
+            if !threat.grenade && t < threat.end {
+                for sub in [0.0f32, 0.025, 0.05, 0.075] {
+                    let t_sub = (t + sub).min(threat.end);
+                    let rpos = advance(threat.path[i], threat.vel0, t_sub - t);
+                    *path = path.min(distance(center(t_sub), rpos));
+                }
+            } else {
+                *path = path.min(distance(p, threat.path[i]));
+            }
             if let Some(impact) = threat.blast
                 && (threat.end - t).abs() < 0.4
             {
@@ -392,96 +435,207 @@ fn exposure(threats: &[&Threat], feet: Point, velocity: Point, gravity: f32) -> 
             }
         }
     }
-    minima.into_iter().map(|(path, blast)| danger(path, blast)).sum()
+    minima
+}
+
+#[cfg(test)]
+fn exposure(threats: &[&Threat], feet: Point, velocity: Point, gravity: f32) -> f32 {
+    exposure_minima(threats, feet, velocity, gravity, true)
+        .into_iter()
+        .map(|(path, blast)| danger(path, blast))
+        .sum()
+}
+
+fn eval_minima(minima: [(f32, f32); 2]) -> (f32, f32, f32) {
+    let min_path = minima[0].0.min(minima[1].0);
+    let min_blast = minima[0].1.min(minima[1].1);
+    let total = minima.into_iter().map(|(path, blast)| danger(path, blast)).sum();
+    (total, min_path, min_blast)
 }
 
 impl LoadedMap {
-    fn projectile_dodge(&self, bot: &BotActor, threats: &[Threat], wish: Dir) -> Option<(Dir, bool)> {
-        let speed = self.movement.player_speed.min(self.movement.max_speed);
+    fn projectile_dodge(&self, bot: &mut BotActor, threats: &[Threat], wish: Dir) -> Option<(Dir, bool)> {
+        if !bot.on_ground {
+            bot.deviation.remaining = TICK;
+            return None;
+        }
         let eye = advance(bot.feet, [0.0, 0.0, PLAYER_EYE_HEIGHT], 1.0);
-        let threats: Vec<_> = threats
+        let reach_speed = 300.0_f32.max(len3(bot.velocity));
+        let active_threats: Vec<_> = threats
             .iter()
             .filter(|shot| {
-                // Unseen rocket moving away (`dot > 0.1 && dist > 256`) or idle (`age >= 5.0` settled).
-                if !shot.grenade {
-                    let dx = shot.path[0][0] - eye[0];
-                    let dy = shot.path[0][1] - eye[1];
-                    let dz = shot.path[0][2] - eye[2];
-                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
-                    let vl = len3(shot.vel0);
-                    if vl > 1e-3 && d > 256.0 {
-                        let dot = (dx * shot.vel0[0] + dy * shot.vel0[1] + dz * shot.vel0[2]) / (d * vl);
-                        if dot > 0.1 {
+                let reach = 200.0 + reach_speed * shot.end.min(STEPS as f32 * TICK);
+                if !shot.path.iter().any(|&p| (p[0] - eye[0]).hypot(p[1] - eye[1]) <= reach) {
+                    return false;
+                }
+                let los = self
+                    .trace_world_box(eye, shot.path[0], [0.0; 3], [0.0; 3])
+                    .is_ok_and(|hit| {
+                        !hit.start_solid && (1.0 - hit.fraction) * distance(eye, shot.path[0]) <= 0.125
+                    });
+                if !los {
+                    if !shot.grenade {
+                        // Unseen rocket (`0x100a6290`): reject if age >= 5.0s or moving away > 256u.
+                        if shot.age >= 5.0 {
                             return false;
                         }
-                    }
-                    if shot.age >= 5.0 && vl < 1.0 {
+                        let dx = shot.path[0][0] - eye[0];
+                        let dy = shot.path[0][1] - eye[1];
+                        let dz = shot.path[0][2] - eye[2];
+                        let d = (dx * dx + dy * dy + dz * dz).sqrt();
+                        let vl = len3(shot.vel0);
+                        if vl > 1e-3 && d > 256.0 {
+                            let dot = (dx * shot.vel0[0] + dy * shot.vel0[1] + dz * shot.vel0[2]) / (d * vl);
+                            if dot > 0.1 {
+                                return false;
+                            }
+                        }
+                    } else if shot.age >= 2.5 {
+                        // Unseen grenade (`0x100a6a40`): reject after 2.5s fuse window.
                         return false;
                     }
                 }
-                // Cull only trajectories outside the entire possible movement
-                // envelope. A fast rocket can start well beyond 512 units.
-                let reach = 200.0 + speed * shot.end.min(STEPS as f32 * TICK);
-                shot.path.iter().any(|&p| (p[0] - eye[0]).hypot(p[1] - eye[1]) <= reach)
-                    && self
-                        .trace_world_box(eye, shot.path[0], [0.0; 3], [0.0; 3])
-                        .is_ok_and(|hit| {
-                            // A settled grenade lies on the floor plane. Allow
-                            // the trace's contact epsilon at the endpoint.
-                            !hit.start_solid && (1.0 - hit.fraction) * distance(eye, shot.path[0]) <= 0.125
-                        })
+                true
             })
             .collect();
-        if threats.is_empty() {
+        if active_threats.is_empty() {
+            bot.deviation.consecutive_stop_count = 0;
+            bot.deviation.remaining = TICK;
             return None;
         }
-        let score = |dir: Dir, jump: bool| {
-            let vz = if jump {
-                self.movement.jump_speed
-            } else {
-                bot.velocity[2]
-            };
-            let v = [dir[0] * speed, dir[1] * speed, vz];
-            (exposure(&threats, bot.feet, v, self.gravity), v)
+        let has_grenade = active_threats.iter().any(|t| t.grenade);
+        let nav_stuck = bot.stuck_time > 0.5;
+        let wish_dir = if nav_stuck {
+            direction(bot.velocity[0], bot.velocity[1]).unwrap_or(wish)
+        } else {
+            direction(wish[0], wish[1])
+                .or_else(|| direction(bot.velocity[0], bot.velocity[1]))
+                .unwrap_or([0.0; 2])
         };
-        let mut best = score(wish, false).0;
-        if best == 0.0 {
+        let cur_speed = len3(bot.velocity);
+        let jump_speed = self.movement.jump_speed;
+
+        // Baseline (choice 0): move along wish_dir at cur_speed (no gravity).
+        let base_vel = [wish_dir[0] * cur_speed, wish_dir[1] * cur_speed, 0.0];
+        let (mut best, base_path, base_blast) =
+            eval_minima(exposure_minima(&active_threats, bot.feet, base_vel, self.gravity, false));
+        if base_blast > 200.0 && base_path > 64.0 {
+            bot.deviation.consecutive_stop_count = 0;
+            bot.deviation.remaining = TICK;
             return None;
         }
-        let mut choice = None;
-        let (s, c) = bot.yaw.to_radians().sin_cos();
-        let mut consider = |dir: Dir, jump: bool| {
-            let (risk, velocity) = score(dir, jump);
-            if risk >= best {
-                return;
+
+        let mut choice = 0usize;
+        let mut chosen_dir = [0.0; 2];
+
+        // Move 1 (STOP): only when consecutive_stop_count < 3.
+        if bot.deviation.consecutive_stop_count < 3 {
+            let (s_score, s_path, s_blast) =
+                eval_minima(exposure_minima(&active_threats, bot.feet, [0.0; 3], self.gravity, false));
+            if s_blast > 200.0 && s_path > 64.0 {
+                choice = 1;
+                best = s_score;
+            } else if s_score < best {
+                choice = 1;
+                best = s_score;
             }
-            if jump {
-                if !bot.on_ground || !self.safe_deviation(bot.feet, velocity) {
-                    return;
+        }
+
+        // Exact OG `1.1x` jump threshold (`0x100a8380:155`, `0x100ab380:161`).
+        best *= 1.1;
+
+        if choice != 1 || best > 0.0 {
+            // Move 2: jump along wish_dir at cur_speed.
+            let v2 = [wish_dir[0] * cur_speed, wish_dir[1] * cur_speed, jump_speed];
+            if (!has_grenade || self.safe_deviation(bot.feet, v2)) && wish_dir != [0.0; 2] {
+                let (s2, p2, b2) =
+                    eval_minima(exposure_minima(&active_threats, bot.feet, v2, self.gravity, true));
+                if (b2 > 200.0 && p2 > 64.0) || s2 < best {
+                    best = s2;
+                    choice = 2;
+                    chosen_dir = wish_dir;
                 }
-            } else if dir != [0.0; 2]
-                && (!self.bot_strafe_clear(bot.feet, dir)
-                    || !self.safe_landing(advance(bot.feet, [dir[0], dir[1], 0.0], 64.0)))
-            {
-                return;
             }
-            best = risk;
-            choice = Some((dir, jump));
-        };
-        for jump in [false, true] {
-            for dir in [[0.0; 2], [-s, c], [s, -c], [c, s], [-c, -s]] {
-                consider(dir, jump);
+
+            // Move 3: stop and jump in place (no `safe_deviation`).
+            if best > 0.0 {
+                let v3 = [0.0, 0.0, jump_speed];
+                let (s3, p3, b3) =
+                    eval_minima(exposure_minima(&active_threats, bot.feet, v3, self.gravity, true));
+                if (b3 > 200.0 && p3 > 64.0) || s3 < best {
+                    best = s3;
+                    choice = 3;
+                    chosen_dir = [0.0; 2];
+                }
             }
-            for threat in &threats {
-                let [x, y, _] = threat.blast.unwrap_or(threat.path[0]);
-                if let Some(away) = direction(bot.feet[0] - x, bot.feet[1] - y) {
-                    consider(away, jump);
-                    consider([-away[1], away[0]], jump);
-                    consider([away[1], -away[0]], jump);
+
+            // Moves 4-7: cardinal jumps at 300.0 u/s in exact OG order (10=Right, 9=Left, 7=Fwd, 8=Back).
+            if best > 0.0 {
+                let (s, c) = bot.yaw.to_radians().sin_cos();
+                for (cid, dir) in [
+                    (10usize, [s, -c]),
+                    (9usize, [-s, c]),
+                    (7usize, [c, s]),
+                    (8usize, [-c, -s]),
+                ] {
+                    let vj = [dir[0] * 300.0, dir[1] * 300.0, jump_speed];
+                    if !self.safe_deviation(bot.feet, vj) {
+                        continue;
+                    }
+                    let (sj, pj, bj) =
+                        eval_minima(exposure_minima(&active_threats, bot.feet, vj, self.gravity, true));
+                    if sj < best || (bj > 200.0 && pj > 64.0) {
+                        best = sj;
+                        choice = cid;
+                        chosen_dir = dir;
+                        if best == 0.0 || (bj > 200.0 && pj > 64.0) {
+                            break;
+                        }
+                    }
                 }
             }
         }
-        choice
+
+        match choice {
+            0 => {
+                bot.deviation.consecutive_stop_count = 0;
+                bot.deviation.remaining = TICK;
+                None
+            }
+            1 => {
+                bot.deviation.consecutive_stop_count =
+                    bot.deviation.consecutive_stop_count.saturating_add(1);
+                let spd = len3(bot.velocity);
+                if spd > 0.0 {
+                    let scale = (spd - 240.0).max(0.0) / spd;
+                    bot.velocity = bot.velocity.map(|v| v * scale);
+                }
+                bot.deviation.remaining = TICK;
+                Some(([0.0; 2], false))
+            }
+            3 => {
+                bot.deviation.consecutive_stop_count = 0;
+                let spd = len3(bot.velocity);
+                if spd > 0.0 {
+                    let scale = (spd - 240.0).max(0.0) / spd;
+                    bot.velocity = bot.velocity.map(|v| v * scale);
+                }
+                bot.deviation.remaining = TICK;
+                Some(([0.0; 2], true))
+            }
+            2 => {
+                bot.deviation.consecutive_stop_count = 0;
+                bot.deviation.remaining = if has_grenade { 0.3 } else { 0.2 };
+                Some((chosen_dir, true))
+            }
+            7..=10 => {
+                bot.deviation.consecutive_stop_count = 0;
+                bot.velocity = [chosen_dir[0] * 300.0, chosen_dir[1] * 300.0, 0.0];
+                bot.deviation.remaining = if has_grenade { 0.3 } else { 0.2 };
+                Some((chosen_dir, true))
+            }
+            _ => None,
+        }
     }
 }
 
@@ -574,7 +728,7 @@ mod tests {
         assert!(grenade[0].blast.unwrap()[2] < pos[2]);
         shot.pos = grenade[0].blast.unwrap();
         let settled = predict(&shot);
-        assert!(map.projectile_dodge(&bot, &settled, [0.0; 2]).is_some());
+        assert!(map.projectile_dodge(&mut bot, &settled, [0.0; 2]).is_some());
 
         // Force one directional jump, then verify the held move never reissues jump.
         let (feet, dir) = map

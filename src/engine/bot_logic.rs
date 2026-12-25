@@ -839,7 +839,7 @@ impl BotIdealProfile {
                 && name.eq_ignore_ascii_case(b"OB_OTHER_Deviation")
                 && ent.get(b"template") != Some(b"0")
             {
-                if let Some(v) = parse_f32(ent, b"&ENEMY_CRITICAL_DIST") { p.enemy_critical_dist = v.max(64.0); }
+                if let Some(v) = parse_f32(ent, b"&ENEMY_CRITICAL_DIST") { p.enemy_critical_dist = v; }
                 if let Some(v) = parse_f32(ent, b"&BOT_ENEMY_DANGER") { p.bot_enemy_danger = v; }
                 if let Some(v) = parse_f32(ent, b"&ENEMY_DIST_DANGER") { p.enemy_dist_danger = v; }
                 if let Some(v) = parse_f32(ent, b"&ENEMY_VIS_DANGER") { p.enemy_vis_danger = v; }
@@ -2513,8 +2513,11 @@ pub struct CtfItemScoreParams {
     pub is_enemy_flag: bool,
     pub is_dropped_flag: bool,
     pub own_flag_carried: bool,
+    pub own_flag_home: bool,
     pub bot_carries_enemy_flag: bool,
     pub has_usable_weapon: bool,
+    pub bot_armor: i32,
+    pub carrier_stuck_count: i32,
     pub dist_to_bot: f32,
     pub dist_to_own_flag: f32,
     pub base_defender_active: bool,
@@ -2533,16 +2536,19 @@ pub struct CtfItemScoreParams {
 pub fn ctf_take_item_score_delta(p: &CtfItemScoreParams) -> f32 {
     let mut score = 0.0f32;
 
-    // `AICallback_CTF_R_Main` (`0x10095f20`)
+    // `AICallback_CTF_R_Main` (`0x10095f20:239-280`)
     if p.bot_carries_enemy_flag {
         if p.own_flag_carried && p.dist_to_own_flag < 1200.0 {
             if p.dist_to_own_flag > 400.0 {
                 let d = p.dist_to_own_flag.min(1000.0);
                 score -= (d - 400.0) * 2.0;
             }
-        } else if !p.is_own_flag && !p.is_enemy_flag {
-            // Suppress distracting pickups while running the enemy flag home.
+        } else {
+            // Suppress ALL items while running the enemy flag home (flag deltas follow below).
             score -= 32000.0;
+            if (29..=30).contains(&p.item_id) {
+                score -= ((p.bot_armor + 10) * 200) as f32;
+            }
         }
     }
     if p.is_own_flag {
@@ -2574,9 +2580,10 @@ pub fn ctf_take_item_score_delta(p: &CtfItemScoreParams) -> f32 {
 
     // Role-specific CTF rule evaluators.
     match p.role {
-        // `AICallback_CTF_R_Carrier` (`0x100967d0`)
+        // `AICallback_CTF_R_Carrier` (`0x100967d0:115-122`)
         CtfItemRole::Carrier => {
-            if !p.own_flag_carried
+            score += (p.carrier_stuck_count * 400) as f32;
+            if p.own_flag_home
                 && !p.bot_carries_enemy_flag
                 && !p.has_usable_weapon
                 && (13..=28).contains(&p.item_id)
@@ -2614,9 +2621,13 @@ pub fn ctf_take_item_score_delta(p: &CtfItemScoreParams) -> f32 {
                 score += 150.0;
             }
         }
-        // `AICallback_CTF_R_FlagReturn` (`0x10097460`)
-        CtfItemRole::FlagReturn if p.is_own_flag && p.is_dropped_flag => {
-            score += 14000.0;
+        // `AICallback_CTF_R_FlagReturn` (`0x10097460:55-68`)
+        CtfItemRole::FlagReturn => {
+            if p.is_own_flag && p.is_dropped_flag {
+                score += 14000.0;
+            } else {
+                score -= 700.0;
+            }
         }
         _ => {}
     }
@@ -3003,10 +3014,8 @@ pub fn dom_free_walker_point_score(
     if dist3 <= 260.0 {
         score += 5800.0;
     }
-    if !is_recent {
-        if let Some(hops) = hops_if_visible {
-            score += (64i32 - i32::from(hops)).max(0) as f32 * 180.0;
-        }
+    if let Some(hops) = hops_if_visible {
+        score += (64i32 - i32::from(hops)).max(0) as f32 * 180.0;
     }
     if is_recent {
         score -= 1000.0;
@@ -3036,8 +3045,10 @@ pub fn dom_owner_defender_enemy_score_delta(
     score
 }
 
-/// Exact OG `AICallback_DOM_R_OWNER_DEFENDER` (`0x1009bee0`) item pickup penalty.
-pub const DOM_OWNER_DEFENDER_ITEM_PENALTY: f32 = -900.0;
+/// Exact OG `AICallback_DOM_R_OWNER_DEFENDER` (`0x1009bee0:69-77`) item pickup penalty (`senttype == 6`).
+pub const DOM_OWNER_DEFENDER_ITEM_PENALTY: f32 = -800.0;
+/// Exact OG `AICallback_DOM_R_OWNER_DEFENDER` (`0x1009bee0:69-77`) walk penalty (`senttype == 2`).
+pub const DOM_OWNER_DEFENDER_WALK_PENALTY: f32 = -900.0;
 
 /// Exact OG `AICallback_OriginControl_event_entry` (`0x100bada0`) horizontal separation nudge.
 ///
@@ -3150,7 +3161,7 @@ pub fn ctf_base_defender_enemy_score_delta(
     same_cluster: bool,
     adj_cluster: bool,
     enemy_carries_own_flag: bool,
-    bot_has_armor: bool,
+    bot_has_owned_weapons: bool,
 ) -> f32 {
     let mut delta = 0.0f32;
     if dist_enemy_to_own_flag < 1000.0 {
@@ -3166,7 +3177,7 @@ pub fn ctf_base_defender_enemy_score_delta(
     }
     match sent_subtype {
         1 => {
-            if !bot_has_armor {
+            if !bot_has_owned_weapons {
                 delta -= 100.0;
             }
         }
@@ -3271,17 +3282,17 @@ pub fn r_landing_score_delta(sent_type: i32, sent_subtype: i32) -> f32 {
 /// Evaluates `AICallback_ASS_R_Carrier` (`0x1009ef50`).
 ///
 /// Penalizes enemy objectives (`-50` for subtype 1, `-700` for subtypes 2..=4), adjusts
-/// `sent_type == 2` by `-200 + flag_count * 200`, and boosts `sent_type == 6` by
-/// `flag_count * 400`.
-pub fn ass_carrier_score_delta(sent_type: i32, sent_subtype: i32, flag_count: i32) -> f32 {
+/// `sent_type == 2` by `-200 + nav_stuck_count * 200`, and boosts `sent_type == 6` by
+/// `nav_stuck_count * 400`.
+pub fn ass_carrier_score_delta(sent_type: i32, sent_subtype: i32, nav_stuck_count: i32) -> f32 {
     match sent_type {
         1 => match sent_subtype {
             1 => -50.0,
             2..=4 => -700.0,
             _ => 0.0,
         },
-        2 => -200.0 + (flag_count.saturating_mul(200)) as f32,
-        6 => (flag_count.saturating_mul(400)) as f32,
+        2 => -200.0 + (nav_stuck_count.saturating_mul(200)) as f32,
+        6 => (nav_stuck_count.saturating_mul(400)) as f32,
         _ => 0.0,
     }
 }
@@ -5654,7 +5665,8 @@ mod tests {
         assert_eq!(dom_owner_defender_enemy_score_delta(true, true, 3), 1300.0);
         assert_eq!(dom_owner_defender_enemy_score_delta(false, false, 0), -300.0);
         assert_eq!(dom_owner_defender_enemy_score_delta(true, false, 4), -400.0);
-        assert_eq!(DOM_OWNER_DEFENDER_ITEM_PENALTY, -900.0);
+        assert_eq!(DOM_OWNER_DEFENDER_ITEM_PENALTY, -800.0);
+        assert_eq!(DOM_OWNER_DEFENDER_WALK_PENALTY, -900.0);
     }
 
     #[test]
@@ -5882,8 +5894,11 @@ mod tests {
             is_enemy_flag: false,
             is_dropped_flag: false,
             own_flag_carried: false,
+            own_flag_home: true,
             bot_carries_enemy_flag: false,
             has_usable_weapon: false,
+            bot_armor: 0,
+            carrier_stuck_count: 0,
             dist_to_bot: 200.0,
             dist_to_own_flag: 300.0,
             base_defender_active: false,
@@ -5891,11 +5906,14 @@ mod tests {
             same_cluster_as_own_flag: false,
             adj_cluster_as_own_flag: false,
         };
-        // `CTF_R_Carrier`: unarmed weapon boost when own flag is safe.
+        // `CTF_R_Carrier`: unarmed weapon boost when own flag is home (`status == 0`).
         assert_eq!(ctf_take_item_score_delta(&base), 4000.0);
-        // No +4000 once armed or when own flag is carried.
+        // No +4000 once armed, carried, or dropped (`!own_flag_home`).
         assert_eq!(ctf_take_item_score_delta(&CtfItemScoreParams { has_usable_weapon: true, ..base }), 0.0);
-        assert_eq!(ctf_take_item_score_delta(&CtfItemScoreParams { own_flag_carried: true, ..base }), 0.0);
+        assert_eq!(ctf_take_item_score_delta(&CtfItemScoreParams { own_flag_carried: true, own_flag_home: false, ..base }), 0.0);
+        assert_eq!(ctf_take_item_score_delta(&CtfItemScoreParams { own_flag_home: false, ..base }), 0.0);
+        // `CTF_R_Carrier`: `carrier_stuck_count * 400` (`0x100967d0:115`).
+        assert_eq!(ctf_take_item_score_delta(&CtfItemScoreParams { carrier_stuck_count: 3, has_usable_weapon: true, ..base }), 1200.0);
         // `CTF_R_Main`: own flag at base is penalized -2000; dropped own flag + FlagReturn gets +14000 + proximity.
         assert_eq!(
             ctf_take_item_score_delta(&CtfItemScoreParams {
@@ -5916,7 +5934,16 @@ mod tests {
             }),
             300.0 + 450.0 + 1450.0 + 14000.0
         );
-        // `CTF_R_Main`: carrying enemy flag suppresses distracting pickups outside stand standoff.
+        // `CTF_R_FlagReturn`: non-own-dropped items get -700.0 (`0x10097460:55-68`).
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                role: CtfItemRole::FlagReturn,
+                ..base
+            }),
+            -700.0
+        );
+        // `CTF_R_Main`: carrying enemy flag suppresses distracting pickups outside stand standoff,
+        // and armor additionally gets `-(armor + 10) * 200` (`0x10095f20:269`).
         assert_eq!(
             ctf_take_item_score_delta(&CtfItemScoreParams {
                 bot_carries_enemy_flag: true,
@@ -5924,6 +5951,16 @@ mod tests {
                 ..base
             }),
             -32000.0
+        );
+        assert_eq!(
+            ctf_take_item_score_delta(&CtfItemScoreParams {
+                bot_carries_enemy_flag: true,
+                own_flag_carried: false,
+                item_id: 29,
+                bot_armor: 50,
+                ..base
+            }),
+            -32000.0 - 12000.0
         );
         // `CTF_R_Carrier`: both flags carried near own stand boosts health x1.5 and armor x2.0.
         let both_carried = ctf_take_item_score_delta(&CtfItemScoreParams {
@@ -6262,6 +6299,8 @@ mod tests {
         // distant neutral points score `1800.0`, point at `dist=543.1` outside BFS scores `2886.2`.
         assert!((dom_free_walker_point_score(0, 3, true, 1800.0, None, false, 0) - 1800.0).abs() < 1e-3);
         assert!((dom_free_walker_point_score(0, 3, true, 543.1, None, false, 0) - 2886.2).abs() < 1e-2);
+        // `0x100995b0:204-206`: `(64 - hops) * 180` applies even when `is_recent == true`.
+        assert!((dom_free_walker_point_score(0, 3, true, 1800.0, Some(4), true, 0) - (1800.0 + 60.0 * 180.0 - 1000.0)).abs() < 1e-3);
         assert!((dom_free_walker_point_score(0, 3, true, 200.0, Some(4), false, 0) - (1800.0 + 400.0 + 1200.0 + 5800.0 + 60.0 * 180.0)).abs() < 1e-2);
     }
 

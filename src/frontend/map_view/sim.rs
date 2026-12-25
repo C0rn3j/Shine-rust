@@ -1793,7 +1793,7 @@ pub(crate) fn compute_og_recursive_path_steps(
             reverse_override: Option<bool>,
         }
 
-        fn search(ctx: &mut DfsCtx<'_>, curr: usize, depth: usize) {
+        fn search(ctx: &mut DfsCtx<'_>, curr: usize, depth: usize, leaving_hurt: bool) {
             if depth >= 0x40 || *ctx.expansions >= 0x2001 {
                 return;
             }
@@ -1825,6 +1825,7 @@ pub(crate) fn compute_og_recursive_path_steps(
             if neis.is_empty() {
                 return;
             }
+            let u_hurt = ctx.graph[curr].has_trigger_hurt;
             let reverse = ctx
                 .reverse_override
                 .unwrap_or_else(|| super::types::lcg_unit_f32(ctx.rng_seed) > 0.5);
@@ -1834,12 +1835,19 @@ pub(crate) fn compute_og_recursive_path_steps(
                 if next >= ctx.graph.len() {
                     continue;
                 }
+                let v_hurt = ctx.graph[next].has_trigger_hurt;
+                // Exact `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule: forbid
+                // `hurt -> hurt` once not escaping a starting hurt zone (allow goal itself).
+                if u_hurt && !leaving_hurt && v_hurt && next != ctx.goal_idx {
+                    continue;
+                }
+                let next_leaving_hurt = leaving_hurt && v_hurt;
                 let next_h = ctx.hops[curr].saturating_add(1);
                 if !ctx.seen[next] || next_h < ctx.hops[next] {
                     ctx.seen[next] = true;
                     ctx.hops[next] = next_h;
                     ctx.pred[next] = Some(curr);
-                    search(ctx, next, depth + 1);
+                    search(ctx, next, depth + 1, next_leaving_hurt);
                 }
             }
         }
@@ -1856,7 +1864,7 @@ pub(crate) fn compute_og_recursive_path_steps(
             rng_seed: seed,
             reverse_override,
         };
-        search(&mut ctx, from_idx, 0);
+        search(&mut ctx, from_idx, 0, graph[from_idx].has_trigger_hurt);
         best_path
     };
 
