@@ -1,6 +1,6 @@
 //! PRT1 and SPRT1 directed portal flow and SVisibility encoding.
 use crate::brush::{Plane, Point, cross, dot, sub, unit};
-use std::array::from_fn;
+use std::{array::from_fn, sync::OnceLock};
 mod merge;
 mod order;
 mod passage;
@@ -72,6 +72,25 @@ struct Graph {
     outgoing: Vec<Vec<usize>>,
     portals: Vec<Portal>,
     roots: Vec<usize>,
+}
+
+// Each flow sees precisely the rows that would have been complete at
+// this point in the original sequential order. Earlier flows cannot
+// depend on later ones, even when a worker finishes out of order.
+struct FlowRows<'a> {
+    coarse: &'a [Bits],
+    rank: Vec<usize>,
+    exact: Vec<OnceLock<Result<Bits, String>>>,
+}
+
+impl FlowRows<'_> {
+    fn get(&self, id: usize, next: usize) -> Result<&Bits, String> {
+        if self.rank[next] < self.rank[id] {
+            self.exact[next].wait().as_ref().map_err(Clone::clone)
+        } else {
+            Ok(&self.coarse[next])
+        }
+    }
 }
 
 fn stored(x: f64) -> f64 {
@@ -271,13 +290,14 @@ impl Graph {
     fn flow(
         &self,
         id: usize,
-        rows: &[Bits],
+        rows: &FlowRows<'_>,
         passages: Option<&[Vec<Bits>]>,
     ) -> Result<Bits, String> {
         #[derive(Default)]
         struct Frame {
             incoming: usize,
             next: usize,
+            first_unseen: usize,
             source: Vec<Point>,
             pass: Vec<Point>,
             possible: Bits,
@@ -287,9 +307,10 @@ impl Graph {
         let mut stack = vec![Frame {
             incoming: id,
             next: 0,
+            first_unseen: 0,
             source: base.winding.clone(),
             pass: Vec::new(),
-            possible: rows[id].clone(),
+            possible: rows.coarse[id].clone(),
             separators: Default::default(),
         }];
         // Reuse the rejected candidate or the last completed child. The
@@ -328,20 +349,29 @@ impl Graph {
             if d < -p.radius || back > source_radius {
                 continue;
             }
-            // Avoid writing a whole portal bitset until clipping succeeds.
+            // Visibility only grows. Once a whole word of this frame's
+            // candidates is visible, no descendant can add bits there.
+            // Keep the actual bits: paths can cross already seen openings.
+            let words = &frame.possible.0;
+            while frame.first_unseen < words.len()
+                && words[frame.first_unseen] & !visible.0[frame.first_unseen] == 0
+            {
+                frame.first_unseen += 1;
+            }
+            if frame.first_unseen == words.len() {
+                depth -= 1;
+                continue;
+            }
             let mask = passages.map(|table| &table[frame.incoming][slot]);
-            let possible = frame
-                .possible
-                .0
-                .iter()
-                .zip(&rows[next].0)
-                .enumerate()
-                .map(|(i, (a, b))| a & b & mask.map_or(u64::MAX, |m| m.0[i]));
-            let more = possible
-                .clone()
-                .zip(&visible.0)
-                .any(|(word, done)| word & !done != 0);
-            if !more && visible.has(next) {
+            let more = |row: &Bits| {
+                (frame.first_unseen..words.len()).any(|i| {
+                    words[i] & row.0[i] & !visible.0[i] & mask.map_or(u64::MAX, |m| m.0[i]) != 0
+                })
+            };
+            // A new opening needs clipping regardless of its descendants.
+            // Defer waiting for its exact row until the window survives.
+            let seen = visible.has(next);
+            if seen && !more(rows.get(id, next)?) {
                 continue;
             }
             let pass = &mut candidate.pass;
@@ -389,15 +419,27 @@ impl Graph {
                     continue;
                 }
             }
+            let row = rows.get(id, next)?;
+            let descend = seen || more(row);
             visible.set(next);
-            if more {
+            if descend {
                 candidate.incoming = next;
                 candidate.next = 0;
+                candidate.first_unseen = frame.first_unseen;
                 for cache in &mut candidate.separators {
                     cache.reset();
                 }
-                candidate.possible.0.clear();
-                candidate.possible.0.extend(possible);
+                let out = &mut candidate.possible.0;
+                out.resize(words.len(), 0);
+                if let Some(mask) = mask {
+                    for (((dst, a), b), c) in out.iter_mut().zip(words).zip(&row.0).zip(&mask.0) {
+                        *dst = a & b & c;
+                    }
+                } else {
+                    for ((dst, a), b) in out.iter_mut().zip(words).zip(&row.0) {
+                        *dst = a & b;
+                    }
+                }
                 depth += 1;
             }
         }
@@ -434,9 +476,32 @@ impl Graph {
             } else {
                 order::by_flood_size(&self.active_slots, &rows)
             };
-            // Completed rows replace coarse candidates for subsequent flows.
-            for id in order {
-                rows[id] = self.flow(id, &rows, passages.as_deref())?;
+            let mut rank = vec![0; order.len()];
+            for (i, &id) in order.iter().enumerate() {
+                rank[id] = i;
+            }
+            let flow_rows = FlowRows {
+                coarse: &rows,
+                rank,
+                exact: (0..order.len()).map(|_| OnceLock::new()).collect(),
+            };
+            workers.for_each(order.len(), |i| {
+                let id = order[i];
+                let slot = &flow_rows.exact[id];
+                // Wake dependent workers even if this flow unwinds.
+                match std::panic::catch_unwind(|| self.flow(id, &flow_rows, passages.as_deref())) {
+                    Ok(result) => {
+                        let _ = slot.set(result);
+                    }
+                    Err(payload) => {
+                        let _ = slot.set(Err("VIS worker panicked".into()));
+                        std::panic::resume_unwind(payload);
+                    }
+                }
+            })?;
+            let exact = flow_rows.exact;
+            for (row, result) in rows.iter_mut().zip(exact) {
+                *row = result.into_inner().unwrap()?;
             }
         }
         let mut pvs = Vec::new();
@@ -679,10 +744,19 @@ impl Separators {
                 if d > 0. {
                     plane = reverse(plane);
                 }
-                let others = pass.iter().enumerate().filter(|&(k, _)| k != j);
-                if others.clone().any(|(_, &p)| plane.signed(p) < -EPS)
-                    || !others.clone().any(|(_, &p)| plane.signed(p) > EPS)
-                {
+                let mut front = false;
+                for (k, &p) in pass.iter().enumerate() {
+                    if k == j {
+                        continue;
+                    }
+                    let d = plane.signed(p);
+                    if d < -EPS {
+                        front = false;
+                        break;
+                    }
+                    front |= d > EPS;
+                }
+                if !front {
                     continue;
                 }
                 let plane = if flip { reverse(plane) } else { plane };
@@ -785,6 +859,23 @@ mod tests {
     use super::*;
     use crate::spck::{ResourceArchive, word};
     use std::{fs, path::Path};
+
+    #[test]
+    fn finished_rows_are_selected_by_sort_rank() {
+        let rows = FlowRows {
+            coarse: &[Bits(vec![7]), Bits(vec![7]), Bits(vec![7])],
+            rank: vec![1, 2, 0],
+            exact: vec![
+                OnceLock::from(Err("failed flow".into())),
+                OnceLock::from(Ok(Bits(vec![2]))),
+                OnceLock::from(Ok(Bits(vec![4]))),
+            ],
+        };
+        assert_eq!(rows.get(0, 1).unwrap().0, [7]);
+        assert_eq!(rows.get(0, 2).unwrap().0, [4]);
+        assert_eq!(rows.get(0, 0).unwrap().0, [7]);
+        assert_eq!(rows.get(1, 0).err().as_deref(), Some("failed flow"));
+    }
 
     #[test]
     fn sibling_separators_resume_after_early_rejection() {

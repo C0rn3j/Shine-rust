@@ -11,6 +11,38 @@ impl Default for Workers {
 }
 
 impl Workers {
+    // Take the next unclaimed index as soon as a worker finishes. Jobs
+    // may wait for lower indices, so never assign work out of order.
+    pub(crate) fn for_each(
+        self,
+        count: usize,
+        compute: impl Fn(usize) + Sync,
+    ) -> Result<(), String> {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let n = usize::from(self.0).min(count);
+        if n < 2 {
+            (0..count).for_each(compute);
+            return Ok(());
+        }
+        let next = AtomicUsize::new(0);
+        thread::scope(|scope| {
+            for _ in 0..n {
+                thread::Builder::new()
+                    .spawn_scoped(scope, || {
+                        loop {
+                            let i = next.fetch_add(1, Ordering::Relaxed);
+                            if i >= count {
+                                break;
+                            }
+                            compute(i);
+                        }
+                    })
+                    .map_err(|e| format!("cannot start compiler worker: {e}"))?;
+            }
+            Ok(())
+        })
+    }
+
     pub fn new(count: usize) -> Result<Self, String> {
         if !(1..=16).contains(&count) {
             return Err("expected -threads count from 1 to 16".into());

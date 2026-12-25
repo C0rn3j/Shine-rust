@@ -42,7 +42,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-stylesmin N]       v51: crop switched styles above this intensity
   -x87                        Match original single-worker LIGHT red rounding
   -area N  -point N           After +light, multiply area or point light intensity
-  -threads N                  After +vis or +light, select 1–16 workers (default 1)
+  -threads N                  Select 1–16 workers (+vis auto up to 8, +light defaults to 1)
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed v50 BSP without VIS

@@ -125,7 +125,10 @@ fn v50_ruscus58_planes_and_visibility() {
     let entities = parse_map(&src).unwrap();
     // Exact VIS is expensive in debug builds.
     let stages = Stages {
-        vis: (!cfg!(debug_assertions)).then(Default::default),
+        vis: (!cfg!(debug_assertions)).then(|| shinemap::vis::VisOptions {
+            workers: shinemap::Workers::new(4).unwrap(),
+            ..Default::default()
+        }),
         ..Default::default()
     };
     let output = compile_with_options(&entities, None, stages, BspOptions::default()).unwrap();
@@ -247,6 +250,7 @@ fn v51_community_visibility() {
             let options = VisOptions {
                 merge,
                 no_passage,
+                workers: shinemap::Workers::new(4).unwrap(),
                 ..Default::default()
             };
             let data = compile_with_options(&text, clusters, options).unwrap();

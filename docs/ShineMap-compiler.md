@@ -222,11 +222,15 @@ bytes. They can contain remnants of process memory. No level payload is
 copied. This reproduced 250 v50 and 95 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
-Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
+Set `-threads N` separately for VIS and LIGHT (1–16), e.g.
 `+bsp +vis -threads 2 +light -threads 4 room.map`. VIS parallelizes portal
-reachability, v51 passage construction and PVS/PHS assembly. Exact portal
-flow stays serial because it
-uses earlier results to prune later searches. Each traversal reuses winding
+reachability, v51 passage construction, exact portal flow and PVS/PHS
+assembly. The CLI uses up to eight available threads for VIS by default;
+LIGHT and the Rust library default to one. Exact flow takes portals in
+the original sort order. Each worker waits for earlier exact rows when
+needed and uses coarse reachability for later rows even if they have
+already finished. This preserves the single-worker pruning decisions.
+Each traversal reuses winding
 and bitset storage by depth. Outgoing portals share separator planes only
 when their source winding is unchanged. LIGHT distributes grid batches
 and surface sampling. Each worker has its own trace stack and excluded surface.

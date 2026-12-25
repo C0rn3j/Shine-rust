@@ -99,6 +99,17 @@ fn branching_portals_keep_separate_clipped_windows() {
     for no_sort in [false, true] {
         let full = compile(&text, 14, false, no_sort).unwrap();
         assert_eq!(&full[116..], expected.as_flattened());
+        for n in [2, 4, 16] {
+            let options = shinemap::vis::VisOptions {
+                no_sort,
+                workers: shinemap::Workers::new(n).unwrap(),
+                ..Default::default()
+            };
+            assert_eq!(
+                shinemap::vis::compile_with_options(&text, 14, options).unwrap(),
+                full
+            );
+        }
         assert_ne!(full, compile(&text, 14, true, no_sort).unwrap());
     }
 }

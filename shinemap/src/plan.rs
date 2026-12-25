@@ -34,7 +34,12 @@ impl CompilePlan {
                     only_objects: false,
                     options: Default::default(),
                 },
-                Some("+vis") => Pass::Vis(VisOptions::default()),
+                Some("+vis") => Pass::Vis(VisOptions {
+                    workers: Workers::new(
+                        std::thread::available_parallelism().map_or(1, |n| n.get().min(8)),
+                    )?,
+                    ..Default::default()
+                }),
                 Some("+light") => Pass::Light(LightOptions::default()),
                 Some("") => return Err("empty map name".into()),
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
@@ -214,7 +219,13 @@ mod tests {
     #[test]
     fn standalone_vis_does_not_schedule_bsp() {
         let plan = CompilePlan::parse(["+vis", "enter"].map(OsString::from)).unwrap();
-        assert_eq!(plan.passes, [Pass::Vis(VisOptions::default())]);
+        let [Pass::Vis(options)] = plan.passes.as_slice() else {
+            panic!("expected only VIS");
+        };
+        assert!((1..=8).any(|n| options.workers == Workers::new(n).unwrap()));
+        let serial =
+            CompilePlan::parse(["+vis", "-threads", "1", "enter"].map(OsString::from)).unwrap();
+        assert_eq!(serial.passes, [Pass::Vis(VisOptions::default())]);
     }
 
     #[test]
