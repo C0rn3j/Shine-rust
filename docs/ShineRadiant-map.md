@@ -120,10 +120,13 @@ matrix `m[6]`:
 
 `00403265` passes `isDef2` to `ParseMapPatch`. The built-in reader resolves
 the texture or, if `(` comes first, warns and uses `00535318` (`notexture`).
-It reads width, height and three more integers. `0045109f–004510c1` consumes
-a sixth integer only for `patchDef3`. Both built-in writers emit `patchDef2`
-and only the first five integers (`0045121f`, `0045146d`). The sixth field
-does not survive as a header field. Its other uses remain unknown.
+It reads width, height and three more integers (`+0x08`, `+0x0c`, `+0x10` —
+the same three fields written by `ApplyTexdefToSelectedPatches` at `00451db0`
+from the Surface Inspector's `contents`, `surfaceFlags`, `value` fields at
+`0054f028..0054f030`). `0045109f–004510c1` consumes a sixth integer only for
+`patchDef3`. Both built-in writers emit `patchDef2` and only the first five
+integers (`0045121f`, `0045146d`). The sixth field does not survive as a header
+field. Its other uses remain unknown.
 
 `RadiantPatch` (0x2830 bytes) stores the six slots at +0 through +0x14,
 texture pointer at +0x18 and a 16 by 16 array at +0x1c. Each outer group
@@ -326,3 +329,16 @@ This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
   `FreeLibrary` + `LoadLibraryA("qbspdll.dll")` to reload the DLL, resolves
   `FullProcess`, and forwards three arguments. No static call xrefs were found
   in Ghidra.
+- **Project file (`LoadProjectFile`, `00412c30`):** Substitutes `$SEPROJPATH`
+  (`004d7680`) with the project directory, parses the file as a single `.map`
+  entity via `ParseMapEntity(true, null)`, expands relative paths with
+  `GetFullPathNameA` for `basepath`, `remotebasepath`, `entitypath`,
+  `texturepath`, `autosave`, and `mapspath` (`004d74d0..004d74e8`), and reads
+  `brush_primit` (`004d765c`) to select brush-primitive mode.
+- **Pointfile leak path (`LoadMapPointfile`, `00412440`):** Strips the
+  extension from `g_szCurrentMapPath` and appends `.lin` (`004d7484`).
+- **Entity definition files (`LoadEntityDefFile`, `0040c2e0`;
+  `ReloadAllEntityDefs`, `0040c4b0`):** Scan for `/*QUAKED` blocks and pass
+  each to `ParseEntityClassDef` (`0040bb90`). Missing classes requested by a
+  map fall back to placeholder `QUAKED` definitions synthesized by
+  `FindOrCreateEntityClass` (`0040c7e0`).
