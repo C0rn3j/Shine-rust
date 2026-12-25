@@ -280,6 +280,10 @@ See the [TrenchBroom setup guide](../shinemap/trenchbroom/README.md) for
 the Shine game configuration, entity definitions, example room and compile
 profiles. Rewritten and decompiled maps start with `// Game: Shine` and
 `// Format: Quake3 (legacy)` for automatic editor selection.
+Keep a backup before editing. TrenchBroom 2026.2 clears `patchDef2` header
+parameters on save. Use
+[`--restore-patch-headers backup.map edited.map restored.map`](../shinemap/trenchbroom/README.md#recover-patch-parameters-after-saving)
+for unchanged patch grids before compiling.
 
 The [source writer](../shinemap/src/map/writer.rs) takes parsed entities
 before material resolution, group movement or curve generation. It writes

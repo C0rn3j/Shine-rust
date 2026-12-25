@@ -16,6 +16,7 @@ const HELP: &str = "\
 Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
        ShineMap --rewrite-map <source.map> <new.map>  Expand includes and write classic map syntax
+       ShineMap --restore-patch-headers <backup.map> <edited.map> <new.map>
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
        ShineMap --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
        ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
@@ -68,7 +69,7 @@ fn read_file(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
 fn warn_patch_headers(count: usize) {
     if count > 0 {
         eprintln!(
-            "Warning: patches with nonzero header parameters: {count}. TrenchBroom 2026.2 resets them to zero on save. Keep a copy and restore them before compiling."
+            "Warning: patches with nonzero header parameters: {count}. TrenchBroom 2026.2 resets them to zero on save. Keep a backup for --restore-patch-headers."
         );
     }
 }
@@ -421,6 +422,22 @@ fn main() -> ExitCode {
     }
     let format = format.unwrap_or_default();
     let mut args = rest.into_iter().peekable();
+    if args.next_if(|s| s == "--restore-patch-headers").is_some() {
+        let (Some(backup), Some(edited), Some(output), None) =
+            (args.next(), args.next(), args.next(), args.next())
+        else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish((|| {
+            let original = read_file(Path::new(&backup), MAP_LIMIT)?;
+            let edited = read_file(Path::new(&edited), MAP_LIMIT)?;
+            let (source, count) = shinemap::map::restore_patch_headers(&original, &edited)?;
+            write_new(Path::new(&output), &source)?;
+            println!("Restored patch headers: {count}");
+            Ok(())
+        })());
+    }
     if args.next_if(|s| s == "--decompile-map").is_some() {
         let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
             eprintln!("{HELP}");

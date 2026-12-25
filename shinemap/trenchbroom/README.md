@@ -53,12 +53,33 @@ output before compiling the same version again. An existing output raises
 `ShineMap --decompile-map input.slv recovered.map` and `--rewrite-map`
 add the game and format comments automatically. Keep the original file:
 TrenchBroom can reorder faces, and saving can change compiler-specific
-data. **TrenchBroom 2026.2 resets patch header parameters on save.** A
+data. Check curves, groups and legacy text before relying on an editor
+round trip. The FGD covers common entities; its boxes are editing aids.
+SES animations and SMD previews are pending.
+
+## Recover patch parameters after saving
+
+**TrenchBroom 2026.2 resets patch header parameters on save**
+([upstream issue #5673](https://github.com/TrenchBroom/TrenchBroom/issues/5673)). A
 test with `( 3 3 16777217 33 77 )` saved as `( 3 3 0 0 0 )`. ShineMap warns
-about nonzero headers on export. Restore them in a text editor and compile
-that file directly with ShineMap. Check curves, groups and legacy text
-before relying on an editor round trip. The FGD covers common entities;
-its boxes are editing aids. SES animations and SMD previews are pending.
+about nonzero headers on export. Keep the pre-editor source as `backup.map`.
+For sources with includes, first use `ShineMap --rewrite-map source.map backup.map`.
+Edit a separate copy, save it as `edited.map`, then run:
+
+```sh
+ShineMap --restore-patch-headers backup.map edited.map restored.map
+ShineMap --textures Data/Textures --output restored.slv +bsp +vis -fast +light restored.map
+```
+
+Compile the restored file directly. Saving it again in the affected editor
+can erase the fields again. The command accepts standalone maps and writes
+only to a fresh path. It copies the three numeric tokens into zeroed headers,
+preserving other edits, comments and formatting. Reordering patches is fine.
+Only use a backup of the same map: matching relies on the entity's `classname`,
+`targetname` and `origin`, material spelling, grid dimensions and XYZ/ST
+at compiler precision. Missing, changed or duplicate matches for a nonzero
+backup header and conflicting edited values stop the operation. For a moved
+or retextured patch, inspect the backup and transfer the fields manually.
 
 ## Verified scope
 
@@ -70,3 +91,8 @@ save after reopening matched the first byte for byte. Both profiles built
 ShineNative loaded both SLVs. Repeating v51 reported exit code 1 and
 preserved the existing SLV. Windows and macOS editor runs, automatic
 launch and original-game playtesting remain open.
+
+The #5673 reproduction recovered byte-for-byte, including both v50 and
+v51 builds before and after repair. Separately, simulating a reset of all
+2,222 patch headers across 31 decompiled levels restored all 31 sources
+exactly. That simulation did not run the full levels through TrenchBroom.

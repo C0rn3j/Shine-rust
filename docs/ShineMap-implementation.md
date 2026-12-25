@@ -204,7 +204,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compile v50 and v51 from the Linux editor with spaces in the filename,
   check existing-output errors and load both results in ShineNative.
 - [x] Warn on export about nonzero patch parameters reset by TrenchBroom.
-- [ ] Preserve those parameters across editor saves; check groups and legacy text.
+- [x] Recover zeroed headers from a backup with
+  [`--restore-patch-headers`](../shinemap/trenchbroom/README.md#recover-patch-parameters-after-saving).
+  Check the [#5673](https://github.com/TrenchBroom/TrenchBroom/issues/5673)
+  reproduction and simulated resets of 2,222 decompiled patches.
+- [ ] Check groups, modified patch grids and legacy text after saving.
   Add effector and model previews, launch profiles and Windows/macOS tests.
 
 ## 7. Differential tests and regression maps

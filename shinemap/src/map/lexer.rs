@@ -183,7 +183,12 @@ impl<'a> Lexer<'a> {
     }
 
     pub fn double(&mut self) -> Result<f64, String> {
-        std::str::from_utf8(self.word()?)
+        let token = self.word()?;
+        self.parse_double(token)
+    }
+
+    pub fn parse_double(&self, token: &[u8]) -> Result<f64, String> {
+        std::str::from_utf8(token)
             .ok()
             .and_then(|v| v.parse::<f64>().ok())
             .filter(|v| v.is_finite())

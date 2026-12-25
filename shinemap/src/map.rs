@@ -1,8 +1,10 @@
 //! Source map syntax. Preserve original bytes for legacy text and material names.
 mod lexer;
+mod restore;
 mod source;
 mod writer;
 use lexer::Lexer;
+pub use restore::restore_patch_headers;
 pub use source::read_source;
 pub use writer::write_map;
 
@@ -99,6 +101,13 @@ pub struct Patch<'a> {
 
 /// Parse classic brush syntax and patchDef2. This does not validate geometry.
 pub fn parse_map(source: &[u8]) -> Result<Vec<Entity<'_>>, String> {
+    parse_with_headers(source, |_| {})
+}
+
+fn parse_with_headers<'a>(
+    source: &'a [u8],
+    mut header: impl FnMut([&'a [u8]; 3]),
+) -> Result<Vec<Entity<'a>>, String> {
     let mut input = Lexer::new(source);
     let mut entities = Vec::new();
     let mut sides = 0;
@@ -118,7 +127,7 @@ pub fn parse_map(source: &[u8]) -> Result<Vec<Entity<'_>>, String> {
                     return Err(input.error("more than 1024 patches"));
                 }
                 entity.patch_brush_counts.push(entity.brushes.len());
-                entity.patches.push(parse_patch(&mut input)?);
+                entity.patches.push(parse_patch(&mut input, &mut header)?);
                 input.expect(b"}")?;
             } else {
                 let mut brush = Vec::new();
@@ -194,7 +203,10 @@ fn parse_face<'a>(input: &mut Lexer<'a>) -> Result<Face<'a>, String> {
     })
 }
 
-fn parse_patch<'a>(input: &mut Lexer<'a>) -> Result<Patch<'a>, String> {
+fn parse_patch<'a>(
+    input: &mut Lexer<'a>,
+    header: &mut impl FnMut([&'a [u8]; 3]),
+) -> Result<Patch<'a>, String> {
     input.expect(b"{")?;
     let material = input.word()?;
     input.expect(b"(")?;
@@ -205,7 +217,10 @@ fn parse_patch<'a>(input: &mut Lexer<'a>) -> Result<Patch<'a>, String> {
         return Err(input.error("invalid or oversized patch grid"));
     }
     let (width, height) = (width as usize, height as usize);
-    let parameters = [input.double()?, input.double()?, input.double()?];
+    let tokens = [input.word()?, input.word()?, input.word()?];
+    let [a, b, c] = tokens.map(|token| input.parse_double(token));
+    let parameters = [a?, b?, c?];
+    header(tokens);
     input.expect(b")")?;
     input.expect(b"(")?;
     let mut points = vec![[0.; 5]; width * height];
