@@ -6573,4 +6573,29 @@ fn breakable_object_damage_matches_hitscan_falloff_and_splash() {
     let sonic_broken = cloud.objects(&mut sonic_map, SonicStage::Damage, &sonic_rules);
     assert_eq!(sonic_broken.len(), 1);
     assert!(sonic_map.breakables[0].broken);
+
+    // 10. Player splash uses ApplyRadiusDamageToEntities (0x10113e50): enemy vs self scaling,
+    //     AABB closest-point quadratic falloff, Boomer 2x incoming (not on self), and _ftol.
+    let mut self_rules = rules.clone();
+    self_rules.tct_self_radius_damage_factor = 0.5;
+    let feet = [100.0, 0.0, 0.0];
+    // Explosion at x=34 is 50u from player AABB min face (x=84); r=100, dmg=100 -> 0.75 * 100 = 75.
+    let (enemy_dmg, enemy_vel) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, false, false, &self_rules).unwrap();
+    assert_eq!(enemy_dmg, 75);
+    assert!(enemy_vel[0] > 0.0);
+    let (self_dmg, self_vel) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, true, true, &self_rules).unwrap();
+    assert_eq!(self_dmg, 37, "self splash applies 0.5x factor and _ftol (37.5 -> 37), ignoring own Boomer");
+    assert!(self_vel[0] > enemy_vel[0], "Arcade self rocket-jump push uses 1600/200 scale");
+    let (boomer_enemy_dmg, _) = map.player_splash_damage_and_knockback([34.0, 0.0, 28.0], 100.0, 100, feet, false, true, &self_rules).unwrap();
+    assert_eq!(boomer_enemy_dmg, 150, "enemy splash doubles incoming damage when player has Boomer");
+
+    // 11. Thick func_breakable does not self-occlude splash when LOS stops before closest face.
+    // Find enter.SLV's thick *15 panel (~30u thick) or place a thick breakable directly in front of spawn.
+    let mut thick_map = super::load_slv_map("enter.SLV", &maps_dir, Some(&data_dir), |_| Some(1)).unwrap();
+    let idx15 = thick_map.breakables.iter().position(|b| b.model == 15).unwrap();
+    let b15 = &thick_map.breakables[idx15];
+    let face_origin = [b15.bounds_min[0] - 8.0, (b15.bounds_min[1] + b15.bounds_max[1]) * 0.5, (b15.bounds_min[2] + b15.bounds_max[2]) * 0.5];
+    let hp_before = b15.health;
+    let _ = thick_map.damage_breakables_splash(face_origin, 150.0, 90);
+    assert!(thick_map.breakables[idx15].health < hp_before, "thick enter.SLV *15 must not self-occlude splash");
 }

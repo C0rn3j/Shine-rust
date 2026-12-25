@@ -1730,6 +1730,19 @@ impl Sdl3Window {
                     });
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if let Some((idx, _, hit)) = breakable_hit {
+                    let normal = [-proj_dir[0], -proj_dir[1], -proj_dir[2]];
+                    if proj.weapon_idx == 6 {
+                        map.project_surface_mark(hit, normal, 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                        map.spawn_hb_exp_wave(hit, normal, now_sec);
+                    } else if proj.weapon_idx == 3 {
+                        map.project_surface_mark(hit, normal, 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
+                    } else if proj.weapon_idx == 5 {
+                        map.project_surface_mark(hit, normal, 50.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
+                    }
+                    if matches!(proj.weapon_idx, 3 | 5 | 6) {
+                        map.spawn_explosion_sprays(hit, normal, proj.weapon_idx, now_sec);
+                        map.spawn_explosion_debris(hit, normal, proj.weapon_idx);
+                    }
                     let exp_idx = explosions.len();
                     if matches!(proj.weapon_idx, 5 | 6) {
                         direct_bsp_hits.push((exp_idx, true, idx, sess.weapon_rules.damages[proj.weapon_idx]));
@@ -1738,6 +1751,19 @@ impl Sdl3Window {
                     }
                     explosions.push((proj.weapon_idx, hit, proj.color, proj.owner_bot));
                 } else if let Some((idx, _, hit)) = button_hit {
+                    let normal = [-proj_dir[0], -proj_dir[1], -proj_dir[2]];
+                    if proj.weapon_idx == 6 {
+                        map.project_surface_mark(hit, normal, 16.0, crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, [1.0; 4]);
+                        map.spawn_hb_exp_wave(hit, normal, now_sec);
+                    } else if proj.weapon_idx == 3 {
+                        map.project_surface_mark(hit, normal, 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
+                    } else if proj.weapon_idx == 5 {
+                        map.project_surface_mark(hit, normal, 50.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
+                    }
+                    if matches!(proj.weapon_idx, 3 | 5 | 6) {
+                        map.spawn_explosion_sprays(hit, normal, proj.weapon_idx, now_sec);
+                        map.spawn_explosion_debris(hit, normal, proj.weapon_idx);
+                    }
                     let exp_idx = explosions.len();
                     if matches!(proj.weapon_idx, 5 | 6) {
                         direct_bsp_hits.push((exp_idx, false, idx, sess.weapon_rules.damages[proj.weapon_idx]));
@@ -1835,20 +1861,27 @@ impl Sdl3Window {
                         exp_pos, owner_bot, &sess.weapon_rules));
                     continue;
                 } else if matches!(widx, 3 | 5 | 6) {
-                    let (splash_r, splash_dmg) = match widx {
+                    let owner_boomer = match owner_bot {
+                        Some(b) => map.bots.get(b).is_some_and(|bot| bot.boomer_timer > 0.0),
+                        None => sess.boomer_timer > 0.0,
+                    };
+                    let (splash_r, base_splash_dmg) = match widx {
                         3 => (sess.weapon_rules.grenade_radius, sess.weapon_rules.damages[widx]),
                         5 => (sess.weapon_rules.missile_radius, sess.weapon_rules.damages[widx]),
                         // `DetonateProjectileType28` (0x1005e770): 20u splash damage (MOD 9).
                         6 => (20.0, sess.weapon_rules.damages[widx]),
                         _ => unreachable!(),
                     };
+                    // ApplyEntityDamageAndKnockback (0x101131e0, 0x10156898 = 4.0): Boomer 4x outgoing.
+                    let splash_dmg = if owner_boomer { base_splash_dmg * 4 } else { base_splash_dmg };
                     let splash_kills = map.damage_bots_splash_with_rules(exp_pos, splash_r, splash_dmg, owner_bot, &sess.weapon_rules);
                     map.damage_player_corpses_splash(exp_pos, splash_r, splash_dmg);
                     for broken_pos in map.damage_breakables_splash(exp_pos, splash_r, splash_dmg) {
                         play_breakable_sound(&mut self.sfx, map, broken_pos);
                     }
                     map.damage_buttons_splash(exp_pos, splash_r, splash_dmg);
-                    for &(_, is_brk, target_idx, direct_dmg) in direct_bsp_hits.iter().filter(|e| e.0 == exp_idx) {
+                    for &(_, is_brk, target_idx, base_direct_dmg) in direct_bsp_hits.iter().filter(|e| e.0 == exp_idx) {
+                        let direct_dmg = if owner_boomer { base_direct_dmg * 4 } else { base_direct_dmg };
                         if is_brk {
                             if let Some(broken_pos) = map.damage_breakable_direct_if_alive(target_idx, exp_pos, direct_dmg) {
                                 play_breakable_sound(&mut self.sfx, map, broken_pos);
@@ -1894,28 +1927,35 @@ impl Sdl3Window {
                     _ => {}
                 }
 
-                // Splash knockback & self-damage for explosives (enables rocket jumping!)
-                if sess.health > 0 && matches!(widx, 3 | 5) {
-                    let center = [
-                        sess.feet_pos[0],
-                        sess.feet_pos[1],
-                        sess.feet_pos[2] + crate::frontend::map_view::PLAYER_HEIGHT * 0.5,
-                    ];
-                    let dx = center[0] - exp_pos[0];
-                    let dy = center[1] - exp_pos[1];
-                    let dz = center[2] - exp_pos[2];
-                    let dist = (dx * dx + dy * dy + dz * dz).sqrt();
-                    let radius = 140.0;
-                    if dist < radius {
-                        let falloff = 1.0 - dist / radius;
-                        let inv = if dist > 1.0 { 1.0 / dist } else { 0.0 };
-                        let mode_kb = if sess.weapon_rules.tactical_mode { 500.0 / 1600.0 } else { 1.0 };
-                        let push = 620.0 * falloff * sess.weapon_rules.tct_knockback_factor * mode_kb;
-                        sess.velocity[0] += dx * inv * push;
-                        sess.velocity[1] += dy * inv * push;
-                        sess.velocity[2] += (dz * inv * push).max(220.0 * falloff * mode_kb);
-                        sess.on_ground = false;
-                        let raw_splash = (35.0 * falloff * sess.weapon_rules.tct_self_radius_damage_factor).round() as i32;
+                // Splash knockback & damage for explosives matching ApplyRadiusDamageToEntities (0x10113e50).
+                if sess.health > 0 && matches!(widx, 3 | 5 | 6) {
+                    let is_self = owner_bot.is_none();
+                    let owner_boomer = match owner_bot {
+                        Some(b) => map.bots.get(b).is_some_and(|bot| bot.boomer_timer > 0.0),
+                        None => sess.boomer_timer > 0.0,
+                    };
+                    let (splash_r, base_splash_dmg) = match widx {
+                        3 => (sess.weapon_rules.grenade_radius, sess.weapon_rules.damages[widx]),
+                        5 => (sess.weapon_rules.missile_radius, sess.weapon_rules.damages[widx]),
+                        6 => (20.0, sess.weapon_rules.damages[widx]),
+                        _ => unreachable!(),
+                    };
+                    let splash_dmg_in = if owner_boomer { base_splash_dmg * 4 } else { base_splash_dmg };
+                    if let Some((raw_splash, vel_delta)) = map.player_splash_damage_and_knockback(
+                        exp_pos,
+                        splash_r,
+                        splash_dmg_in,
+                        sess.feet_pos,
+                        is_self,
+                        sess.boomer_timer > 0.0,
+                        &sess.weapon_rules,
+                    ) {
+                        sess.velocity[0] += vel_delta[0];
+                        sess.velocity[1] += vel_delta[1];
+                        sess.velocity[2] += vel_delta[2];
+                        if vel_delta[2] > 50.0 {
+                            sess.on_ground = false;
+                        }
                         let absorbed = crate::frontend::map_view::apply_armor_absorption(
                             raw_splash,
                             &mut sess.armor,
@@ -1924,6 +1964,7 @@ impl Sdl3Window {
                         );
                         let splash_dmg = (raw_splash - absorbed).max(0);
                         if splash_dmg > 0 {
+                            let dz = (sess.feet_pos[2] + crate::frontend::map_view::PLAYER_HEIGHT * 0.5) - exp_pos[2];
                             if sess.weapon_rules.tactical_mode {
                                 // `ApplyEntityDamageAndKnockback` (0x101131e0) height-based hitgroup selection
                                 let rel_z = -dz;
@@ -1939,18 +1980,28 @@ impl Sdl3Window {
                                     (f32::from(sess.tactical_organ_damage[loc]) + splash_dmg as f32).min(max_dmg) as i16;
                             }
                             sess.health -= splash_dmg;
-                            if splash_dmg > 0 {
-                                crate::frontend::map_view::apply_body_group_damage(
-                                    &mut sess.body_group_damage,
-                                    &mut sess.body_group_levels,
-                                    splash_dmg as f32,
-                                    None,
-                                );
-                            }
+                            crate::frontend::map_view::apply_body_group_damage(
+                                &mut sess.body_group_damage,
+                                &mut sess.body_group_levels,
+                                splash_dmg as f32,
+                                None,
+                            );
                             if sess.health <= 0 {
-                                sess.frags = sess.frags.saturating_sub(1);
+                                if is_self {
+                                    sess.frags = sess.frags.saturating_sub(1);
+                                    death_msg = Some(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion.").to_vec());
+                                } else {
+                                    let mod_key = match widx {
+                                        3 => "MOD6",
+                                        5 => "MOD8",
+                                        6 => "MOD9",
+                                        _ => "MOD2",
+                                    };
+                                    death_msg = Some(self.sub_menu.localization.get_or(mod_key, b"Killed by an explosion.").to_vec());
+                                }
                                 begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, false);
-                                death_msg = Some(self.sub_menu.localization.get_or("MOD19", b"Killed by own explosion.").to_vec());
+                            } else {
+                                play_player_pain_sound(&mut self.sfx, sess);
                             }
                         }
                     }

@@ -22,16 +22,22 @@ pub struct HitscanHit {
 }
 
 /// Closest-point squared distance from `origin` to axis-aligned box `[mins, maxs]`
-/// (`ApplyRadiusDamageToEntities` `0x10113e50`).
-pub(super) fn aabb_closest_point_dist_sq(origin: [f32; 3], mins: [f32; 3], maxs: [f32; 3]) -> ([f32; 3], f32) {
+/// (`ApplyRadiusDamageToEntities` `0x10113e50`). Returns `(center, closest_point, dist_sq)`.
+pub(super) fn aabb_closest_point(origin: [f32; 3], mins: [f32; 3], maxs: [f32; 3]) -> ([f32; 3], [f32; 3], f32) {
     let mut center = [0.0f32; 3];
+    let mut closest = [0.0f32; 3];
     let mut dist_sq = 0.0f32;
     for axis in 0..3 {
         center[axis] = (mins[axis] + maxs[axis]) * 0.5;
-        let half = (maxs[axis] - mins[axis]).abs() * 0.5;
-        let d = ((origin[axis] - center[axis]).abs() - half).max(0.0);
+        closest[axis] = origin[axis].clamp(mins[axis], maxs[axis]);
+        let d = origin[axis] - closest[axis];
         dist_sq += d * d;
     }
+    (center, closest, dist_sq)
+}
+
+pub(super) fn aabb_closest_point_dist_sq(origin: [f32; 3], mins: [f32; 3], maxs: [f32; 3]) -> ([f32; 3], f32) {
+    let (center, _, dist_sq) = aabb_closest_point(origin, mins, maxs);
     (center, dist_sq)
 }
 
@@ -1157,6 +1163,55 @@ impl LoadedMap {
 
     /// Explosive splash damage and knockback matching `ApplyRadiusDamageToEntities` (`0x10113e50`).
     /// Returns `(attacker_bot, victim_bot)` pairs for bot-vs-bot kills.
+    /// Compute explosion radius damage and knockback for the local player matching
+    /// `ApplyRadiusDamageToEntities` (`0x10113e50`), `CheckDamageTraceToEntity` (`0x101129d0`),
+    /// and `ApplyEntityDamageAndKnockback` (`0x101131e0`).
+    /// Returns `(truncated_damage, velocity_delta)` if the player is in range with clear LOS.
+    pub fn player_splash_damage_and_knockback(
+        &self,
+        origin: [f32; 3],
+        radius: f32,
+        damage: i32,
+        player_feet: [f32; 3],
+        is_self: bool,
+        player_boomer: bool,
+        rules: &WeaponRulesOverrides,
+    ) -> Option<(i32, [f32; 3])> {
+        if !radius.is_finite() || radius <= 0.0 || damage <= 0 {
+            return None;
+        }
+        let rad_sq = radius * radius;
+        let mins = [player_feet[0] - 16.0, player_feet[1] - 16.0, player_feet[2]];
+        let maxs = [player_feet[0] + 16.0, player_feet[1] + 16.0, player_feet[2] + PLAYER_HEIGHT];
+        let (center, dist_sq) = aabb_closest_point_dist_sq(origin, mins, maxs);
+        if !dist_sq.is_finite() || dist_sq >= rad_sq {
+            return None;
+        }
+        let mut raw = (rad_sq - dist_sq) / rad_sq * damage as f32;
+        if is_self {
+            raw *= rules.tct_self_radius_damage_factor;
+        }
+        if player_boomer && !is_self {
+            raw *= 2.0;
+        }
+        if raw <= 0.0 {
+            return None;
+        }
+        if !self.check_damage_trace_to_actor(origin, mins, maxs) {
+            return None;
+        }
+        let delta: [f32; 3] = std::array::from_fn(|i| center[i] - origin[i]);
+        let distance = delta.iter().map(|x| x * x).sum::<f32>().sqrt();
+        let dir = if distance > 1e-4 {
+            delta.map(|v| v / distance)
+        } else {
+            [0.0, 0.0, 1.0]
+        };
+        let push_scale = if is_self && !rules.tactical_mode { 1600.0 } else { 500.0 };
+        let accel = (rules.tct_knockback_factor * (raw * rules.tct_buhhh_kick_factor) * push_scale) / 200.0;
+        Some((raw as i32, dir.map(|v| v * accel)))
+    }
+
     pub fn damage_bots_splash_with_rules(
         &mut self,
         origin: [f32; 3],
@@ -2780,24 +2835,29 @@ impl LoadedMap {
         let mut hits = Vec::new();
         for (idx, brk) in self.breakables.iter().enumerate() {
             if brk.broken { continue; }
-            let (center, dist_sq) = aabb_closest_point_dist_sq(origin, brk.bounds_min, brk.bounds_max);
+            let (center, closest, dist_sq) = aabb_closest_point(origin, brk.bounds_min, brk.bounds_max);
             let raw = (rad_sq - dist_sq) * inv_rad_sq * damage as f32;
             if raw <= 0.0 {
                 continue;
             }
+            let cdelta = [closest[0] - origin[0], closest[1] - origin[1], closest[2] - origin[2]];
+            let cdist = (cdelta[0] * cdelta[0] + cdelta[1] * cdelta[1] + cdelta[2] * cdelta[2]).sqrt();
             let delta = [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]];
             let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
-            if dist > 1e-4 {
-                let dir = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
-                // CheckDamageTraceToEntity (0x101129d0) traces to AABB center; stop slightly short
-                // of the center so the target's own brush face doesn't occlude it.
-                if self.trace_ray(origin, dir, (dist - 2.0).max(0.0)).is_some() {
+            let dir = if dist > 1e-4 {
+                [delta[0] / dist, delta[1] / dist, delta[2] / dist]
+            } else {
+                [0.0, 0.0, 1.0]
+            };
+            if cdist > 1.0 {
+                // Trace to the closest face point (stopping 1u short) so thick breakable brushes
+                // cannot self-occlude when checking splash visibility.
+                let cdir = [cdelta[0] / cdist, cdelta[1] / cdist, cdelta[2] / cdist];
+                if self.trace_ray(origin, cdir, cdist - 1.0).is_some() {
                     continue;
                 }
-                hits.push((idx, center, dir, (raw as i32) as f32));
-            } else {
-                hits.push((idx, center, [0.0, 0.0, 1.0], (raw as i32) as f32));
             }
+            hits.push((idx, center, dir, (raw as i32) as f32));
         }
         let mut broken_positions = Vec::new();
         for (idx, center, dir, dmg) in hits {
@@ -2948,16 +3008,16 @@ impl LoadedMap {
             if !trig.is_button || trig.max_health <= 0.0 || (trig.once && trig.fired) {
                 continue;
             }
-            let (center, dist_sq) = aabb_closest_point_dist_sq(origin, trig.bounds_min, trig.bounds_max);
+            let (_, closest, dist_sq) = aabb_closest_point(origin, trig.bounds_min, trig.bounds_max);
             let raw = (rad_sq - dist_sq) * inv_rad_sq * damage as f32;
             if raw <= 0.0 {
                 continue;
             }
-            let delta = [center[0] - origin[0], center[1] - origin[1], center[2] - origin[2]];
-            let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
-            if dist > 1e-4 {
-                let dir = [delta[0] / dist, delta[1] / dist, delta[2] / dist];
-                if self.trace_ray(origin, dir, (dist - 2.0).max(0.0)).is_some() {
+            let cdelta = [closest[0] - origin[0], closest[1] - origin[1], closest[2] - origin[2]];
+            let cdist = (cdelta[0] * cdelta[0] + cdelta[1] * cdelta[1] + cdelta[2] * cdelta[2]).sqrt();
+            if cdist > 1.0 {
+                let cdir = [cdelta[0] / cdist, cdelta[1] / cdist, cdelta[2] / cdist];
+                if self.trace_ray(origin, cdir, cdist - 1.0).is_some() {
                     continue;
                 }
             }
