@@ -948,6 +948,19 @@
       ],
       "notes": "Per-control sine alpha resets on the first update after 3.14 seconds. Native bevels approximate the DLL image layers; exact focus, tint and visual parity remain unverified."
     },
+    "0x3e510": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/sdl3_window/gl_textures.rs::draw_og_window",
+        "src/frontend/sdl3_window/render.rs::clear_and_swap"
+      ],
+      "evidence": [
+        "src/frontend/sdl3_window/render.rs::staged_menu_shimmer"
+      ],
+      "notes": "WindowBackground uses the test/skygradient2_2 palette and Sparks::Fire3 at 25 Hz. Frame layout 1003e810, draw 1003e780 and source rect 1003b980. Native Fire3 simulation is approximate; title and bevel remain native."
+    },
     "0x45b40": {
       "implementation": "candidate",
       "verification": "unverified",

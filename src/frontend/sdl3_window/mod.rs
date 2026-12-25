@@ -77,6 +77,7 @@ pub struct Sdl3Window {
     sky: Option<GlTexture>,
     clouds: Option<GlTexture>,
     backdrop: Option<GlTexture>,
+    window_background: Option<WindowBackground>,
     desk_logo_3d: Option<DeskLogo3D>,
     textures_dir: Option<PathBuf>,
     mission_preview: Option<GlTexture>,
@@ -425,6 +426,8 @@ impl Sdl3Window {
                     .or_else(|| upload_rgba_texture(d, b"T00/notex", false))
             });
             let desk_logo_3d = load_desk_logo_3d(models_dir.as_deref(), tex_dir.as_deref(), effectors_dir.as_deref());
+            let window_background = tex_dir.as_deref().zip(effectors_dir.as_deref())
+                .and_then(|(textures, effectors)| WindowBackground::load(textures, effectors));
             let data_root = effectors_dir.as_deref().and_then(|d| d.parent());
             let mut fonts = match (tex_dir.as_deref(), sys_dir.as_deref()) {
                 (Some(t), Some(s)) => load_all_renderer_fonts(t, s, data_root),
@@ -455,6 +458,7 @@ impl Sdl3Window {
                 sky,
                 clouds,
                 backdrop,
+                window_background,
                 desk_logo_3d,
                 textures_dir: tex_dir,
                 mission_preview: None,
@@ -1432,6 +1436,9 @@ impl Drop for Sdl3Window {
         unsafe {
             for tex in [self.sky, self.clouds, self.backdrop].into_iter().flatten() {
                 glDeleteTextures(1, &tex.id);
+            }
+            if let Some(bg) = &self.window_background {
+                glDeleteTextures(1, &bg.texture.id);
             }
             if let Some(tex) = self.mission_preview {
                 glDeleteTextures(1, &tex.id);

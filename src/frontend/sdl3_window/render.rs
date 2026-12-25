@@ -62,7 +62,8 @@ fn staged_menu_shimmer() {
     window.mouse_vx = button.x + button.w * 0.5;
     window.mouse_vy = button.y + button.h * 0.5;
     assert!(window.font.is_some());
-    let capture = |seconds| unsafe {
+    unsafe { window.window_background.as_mut().unwrap().update(1.); }
+    let capture = |window: &Sdl3Window, seconds| unsafe {
         glViewport(0, 0, 800, 600);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glMatrixMode(GL_PROJECTION);
@@ -81,9 +82,9 @@ fn staged_menu_shimmer() {
         assert_eq!(crate::frontend::gl_backend::glGetError(), 0);
         pixels
     };
-    let start = capture(0.);
-    let peak = capture(std::f64::consts::FRAC_PI_2);
-    let reset = capture(3.2);
+    let start = capture(&window, 0.);
+    let peak = capture(&window, std::f64::consts::FRAC_PI_2);
+    let reset = capture(&window, 3.2);
     assert_eq!(start.iter().zip(&reset).filter(|(a, b)| a != b).count(), 0);
     let button = &window.layout.settings_buttons[0];
     let mut changed = 0;
@@ -95,6 +96,26 @@ fn staged_menu_shimmer() {
         if y < button.y + button.h - 5. { changed += 1; }
     }
     assert!(changed > 0);
+
+    // A stationary menu must still shimmer without any focused controls.
+    window.mouse_vx = -1.;
+    window.mouse_vy = -1.;
+    let idle = capture(&window, 1.);
+    unsafe { window.window_background.as_mut().unwrap().update(1.02); }
+    assert!(idle == capture(&window, 1.02));
+    unsafe { window.window_background.as_mut().unwrap().update(1.6); }
+    let later = capture(&window, 1.6);
+    let (x, y, w, h) = window.active_sub_window_rect(2);
+    let mut shimmer = 0;
+    for (i, (a, b)) in idle.chunks_exact(4).zip(later.chunks_exact(4)).enumerate() {
+        if a[..3] == b[..3] { continue; }
+        let (u, v) = ((i % 800) as f32 + 0.5, 599.5 - (i / 800) as f32);
+        assert!((x + 2. ..=x + w - 2.).contains(&u));
+        assert!((y + 21. ..=y + h - 2.).contains(&v));
+        if a[0].abs_diff(b[0]) >= 3 { shimmer += 1; }
+    }
+    eprintln!("{shimmer} idle pixels changed by at least 3 shades");
+    assert!(shimmer > 100);
 }
 
 impl Sdl3Window {
@@ -103,6 +124,11 @@ impl Sdl3Window {
         let dt = self.last_frame_time.elapsed().as_secs_f32().min(0.1);
         self.last_frame_time = Instant::now();
         let menu_time = self.start_time.elapsed().as_secs_f64();
+        if (self.active_map.is_none() || self.pause_menu_open || self.quit_confirm_open)
+            && let Some(bg) = &mut self.window_background
+        {
+            unsafe { bg.update(menu_time); }
+        }
         if let Some(sess) = &mut self.game_session {
             sess.announcement_remaining = (sess.announcement_remaining - dt).max(0.0);
         }
@@ -1394,7 +1420,7 @@ impl Sdl3Window {
                         self.draw_sub_window_ui(idx, menu_time);
                     } else {
                         let pm = &self.layout.pause_menu;
-                        draw_og_window(pm.x, pm.y, pm.w, pm.h, &pm.title, self.font.as_ref());
+                        draw_og_window(pm.x, pm.y, pm.w, pm.h, &pm.title, self.font.as_ref(), self.window_background.as_ref());
                         for (i, btn) in pm.buttons.iter().enumerate() {
                             let hovered = !self.console_open
                                 && self.mouse_vx >= btn.x
@@ -1461,6 +1487,7 @@ impl Sdl3Window {
                     self.layout.win_h,
                     &self.layout.win_title,
                     title_font,
+                    self.window_background.as_ref(),
                 );
 
                 for (i, btn) in self.layout.buttons.iter().enumerate() {
@@ -1479,7 +1506,7 @@ impl Sdl3Window {
 
             if self.welcome_open {
                 let wel = &self.layout.welcome;
-                draw_og_window(wel.x, wel.y, wel.w, wel.h, &wel.title, self.font.as_ref());
+                draw_og_window(wel.x, wel.y, wel.w, wel.h, &wel.title, self.font.as_ref(), self.window_background.as_ref());
                 if let Some(font) = &self.font {
                     let black = [0.05, 0.05, 0.06, 1.0];
                     draw_bitmap_text_colored(font, &wel.heading, wel.heading_x, wel.heading_y, 1.0, 1.0, black);
@@ -1547,7 +1574,7 @@ impl Sdl3Window {
         } else {
             &win.title
         };
-        draw_og_window(px, py, pw, ph, title, self.font.as_ref());
+        draw_og_window(px, py, pw, ph, title, self.font.as_ref(), self.window_background.as_ref());
         let enabled = !self.console_open && !self.quit_confirm_open && !self.welcome_open;
         let pulse = |id, focused: bool| self.menu_pulses.sample(id, enabled && focused, now);
         let over = |x: f32, y: f32, w: f32, h: f32| {
@@ -2416,7 +2443,7 @@ impl Sdl3Window {
         let yes_lbl = loc.get_or("Yes", b"Yes");
         let no_lbl = loc.get_or("No", b"No");
         let font = self.font.as_ref();
-        draw_og_window(qx, qy, 440.0, 90.0, title, font);
+        draw_og_window(qx, qy, 440.0, 90.0, title, font, self.window_background.as_ref());
         if let Some(f) = font {
             let mw = measure_bitmap_text_width(f, msg, 1.0);
             draw_bitmap_text_colored(

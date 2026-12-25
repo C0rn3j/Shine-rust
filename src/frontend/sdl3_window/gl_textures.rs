@@ -557,8 +557,51 @@ pub(super) unsafe fn draw_bevel_box(x: f32, y: f32, w: f32, h: f32, fill: [f32; 
     draw_solid_rect(x + w - 2.0, y + 1.0, 1.0, (h - 2.0).max(0.0), br[0], br[1], br[2], br[3]);
 }}
 
-pub(super) unsafe fn draw_og_window(x: f32, y: f32, w: f32, h: f32, title: &[u8], font: Option<&BitmapFont>) { unsafe {
+// 1003e510 binds WindowBackground separately from the desktop logo. Both
+// use Sparks::Fire3, but the menu uses its own pale indexed palette.
+pub(super) struct WindowBackground {
+    fire: DeskFire,
+    frame: Option<u32>,
+    pub(super) texture: GlTexture,
+}
+
+impl WindowBackground {
+    pub(super) fn load(textures: &Path, effectors: &Path) -> Option<Self> {
+        let source = load_named_texture_source(textures, b"test/skygradient2_2", 32 << 20, 8 << 20).ok()?;
+        let palette = source.indexed?.palette;
+        let script = std::fs::read(effectors.join("RudyBear/Procedures4.ses")).ok()?;
+        let fire = DeskFire::from_script(&script, palette).ok()?;
+        let mut id = 0;
+        unsafe {
+            glGenTextures(1, &mut id);
+            if id == 0 { return None; }
+            glBindTexture(GL_TEXTURE_2D, id);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        }
+        Some(Self { fire, frame: None, texture: GlTexture { id, width: 128, height: 128 } })
+    }
+
+    pub(super) unsafe fn update(&mut self, time: f64) { unsafe {
+        let frame = (time * 25.) as u32;
+        if self.frame == Some(frame) { return; }
+        let pixels = self.fire.advance(frame);
+        glBindTexture(GL_TEXTURE_2D, self.texture.id);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA as c_int, 128, 128, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.as_ptr().cast());
+        self.frame = Some(frame);
+    }}
+}
+
+pub(super) unsafe fn draw_og_window(x: f32, y: f32, w: f32, h: f32, title: &[u8], font: Option<&BitmapFont>, background: Option<&WindowBackground>) { unsafe {
     draw_bevel_box(x, y, w, h, [0.76, 0.78, 0.81, 0.88], false);
+    if let Some(bg) = background {
+        // 1003e810 / 1003b980 use identical source and destination sizes.
+        let (bw, bh) = (w - 4., h - 23.);
+        draw_textured_rect(bg.texture, x + 2., y + 21., bw, bh, 0., 0.,
+            bw / bg.texture.width as f32, bh / bg.texture.height as f32, 1.);
+    }
     draw_solid_rect(x + 2.0, y + 2.0, (w - 4.0).max(0.0), 18.0, 0.24, 0.28, 0.34, 0.92);
     if let Some(font) = font {
         draw_bitmap_text_colored(font, title, x + 6.0, y + 4.0, 1.0, 1.0, [0.95, 0.97, 1.0, 1.0]);
