@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **54 have no ShineNative console handler**.
-The other 40 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **50 have no ShineNative console handler**.
+The other 44 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,11 +21,10 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (54)
+### Missing functional commands (50)
 
 - [ ] Command buffer and forwarding: `ParseCommandLine`, `cmd`
 - [ ] Hardware: `joy_advancedupdate`, `vr_ResetTrackers`
-- [ ] Map loading and rotation: `lev`, `mapsloop`, `nextmap`, `changelevel`
 - [ ] Saves: `savegame`, `loadgame`
 - [ ] Cheats: `god`, `notarget`, `fly` (`god` currently appears only in autocomplete)
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
@@ -46,7 +45,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (37)
+### Functional names with native handlers (41)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -58,6 +57,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [x] `bind`, `unbind`, `isbinded`: session keyboard overrides. Mouse and joystick bindings, held actions and persistence remain open.
 - [x] `Togglemenu`, `pause`, `botcommand`, `taunt`: local menus. No server pause broadcast or network messages.
 - [x] `color`: local profile and preview. Team switching, flag drops and server updates remain open.
+- [x] `lev`, `changelevel`, `mapsloop`, `nextmap`: local loading and manual rotation. Full script grammar, server transitions and automatic rotation remain open.
 
 Known gaps to address:
 
@@ -69,7 +69,7 @@ Known gaps to address:
 Other handlers to verify against original behavior: `quit`, `version`,
 `noclip`, `kill`, `drop`, `usemedipack`, `record`, `stop`, `play`, `timedemo`.
 In particular, test these in the relevant client/server modes and check demo
-interoperability. Native `map` doesn't provide the original spelling `lev`.
+interoperability.
 
 ## Scripts and aliases
 
@@ -105,6 +105,26 @@ and allows up to 64 combined script and alias expansions before the queue
 drains, including across `wait` boundaries.
 
 ## General & Match Commands
+- `lev <map> [mode]`: Start a local map with `SinglePlayer` (default),
+  `Deathmatch`, `Team`, `CTF`, `Domination` or `Assault` rules. Clears the
+  map loop on success. Bare `lev` with a map uses single-player rules without
+  campaign briefing or progression.
+- `changelevel <map>`: Load a different map with the active local mode and
+  score/time limits. Players, scores and bots are not transferred.
+- `mapsloop <list>`: Read `Data/Scripts/<list>.txt` and start the first map.
+  The native parser accepts one field per line: `Map`, `GameType`, `Profile`,
+  repeated `Bot`, `TimeLimit` (minutes), and `FragLimit`, `CaptureLimit` or
+  `PointsOfVictory`. Each new `Map` starts another entry. Example:
+
+  ```text
+  Map = enter
+  GameType = Deathmatch
+  Map = rng
+  GameType = Domination
+  PointsOfVictory = 25
+  ```
+
+- `nextmap`: Advance the loaded list, wrapping to its first entry after the last.
 - `pause` / `Togglemenu`: Open or close the local pause menu during a match. Gameplay resumes on closing it.
 - `taunt`: Toggle the taunt menu. Pick 1–5 or cancel with 0.
 - `botcommand`: Toggle the team radio menu. Choose a recipient and order with the number keys; 0 cancels.

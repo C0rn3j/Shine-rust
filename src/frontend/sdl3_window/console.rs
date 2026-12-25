@@ -98,6 +98,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("alias", ConsoleItemKind::Command),
     ("bind", ConsoleItemKind::Command),
     ("botcommand", ConsoleItemKind::Command),
+    ("changelevel", ConsoleItemKind::Command),
     ("clear", ConsoleItemKind::Command),
     ("cl_color", ConsoleItemKind::ArchiveCvar),
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
@@ -114,11 +115,14 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("help", ConsoleItemKind::Command),
     ("isbinded", ConsoleItemKind::Command),
     ("kill", ConsoleItemKind::Command),
+    ("lev", ConsoleItemKind::Command),
     ("load", ConsoleItemKind::Command),
     ("map", ConsoleItemKind::Command),
     ("maps", ConsoleItemKind::Command),
+    ("mapsloop", ConsoleItemKind::Command),
     ("model", ConsoleItemKind::ArchiveCvar),
     ("name", ConsoleItemKind::ArchiveCvar),
+    ("nextmap", ConsoleItemKind::Command),
     ("noclip", ConsoleItemKind::Command),
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
     ("path", ConsoleItemKind::Command),
@@ -647,6 +651,10 @@ impl Sdl3Window {
             self.push_console_line(args[1..].join(&b' '));
         } else if lower.starts_with("playdemo ") {
             self.start_demo(Path::new(cmd[9..].trim()));
+        } else if matches!(verb, "lev" | "changelevel" | "mapsloop" | "nextmap") {
+            if let Err(message) = self.level_command(verb, cmd, engine_state) {
+                self.push_console_line(message);
+            }
         } else if lower.starts_with("map ") {
             let map_name = cmd[4..].trim().to_string();
             if map_name.is_empty() {
@@ -660,7 +668,7 @@ impl Sdl3Window {
             ) {
                 self.load_map_from_layers(
                     &source.path, &source.name, layers, session.mission_index,
-                    source.pack.as_ref(), engine_state,
+                    source.pack.as_ref(), source.level.as_ref(), engine_state,
                 );
             } else {
                 self.push_console_line("No active game to restart.");

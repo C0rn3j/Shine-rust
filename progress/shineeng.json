@@ -1145,6 +1145,18 @@
       ],
       "notes": "Partial native task parser reads mission metadata and roster strings, not full RuleTaskParse semantics. Static dispatch at 0x1002c9c4 selects the Hard list and sets bot_damage_factor to 1.5 for difficulty index 3. Native AI damage is approximate and no DLL equivalence or runtime behavior is verified."
     },
+    "0x50a40": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "notes": "Local .txt map lists from Data/Scripts only."
+    },
+    "0x50d00": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/rotation.rs::parse_rotation"],
+      "evidence": ["src/frontend/sdl3_window/rotation.rs::rotation_parses_named_blocks_and_limits"],
+      "notes": "Line-based subset of Map, GameType, Profile, Bot and Vars."
+    },
     "0x516a0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2920,6 +2932,24 @@
       "switch": "SHINE_FIX_STATUS",
       "notes": "Local status output's second formatting pass is literal and bounded. Actual handler tested with local and remote output and zero or one synthetic player. Initial vsprintf remains unbounded."
     },
+    "0x13e930": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "notes": "Local nextmap and wraparound."
+    },
+    "0x13ead0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "notes": "Local mapsloop launch."
+    },
+    "0x13ec50": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "notes": "Local lev with optional mode. No arbitrary server arguments."
+    },
     "0x13eee0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2927,6 +2957,12 @@
       "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/mod.rs::load_map_from_layers"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Local restart with the original map source, layers and mission. No optional argument handling."
+    },
+    "0x13efb0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_rotation"],
+      "notes": "Local changelevel preserving mode and limits without server client transitions."
     },
     "0x13f1c0": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",

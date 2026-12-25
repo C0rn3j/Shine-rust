@@ -3,10 +3,12 @@
 mod audio;
 mod config_toml;
 mod console;
+mod rotation;
 mod screenshot;
 
 #[derive(Clone)]
 struct RestartSource {
+    level: Option<rotation::Level>,
     path: std::path::PathBuf,
     name: String,
     pack: Option<crate::engine::custom_maps::CustomMapPack>,
@@ -184,6 +186,8 @@ pub struct Sdl3Window {
     active_map: Option<crate::frontend::map_view::LoadedMap>,
     active_data_layers: Option<crate::engine::custom_maps::DataLayers>,
     restart_source: Option<RestartSource>,
+    rotation: Vec<rotation::Level>,
+    rotation_index: usize,
     zoom_fov: f32,
     screenshot_pending: bool,
     active_map_textures: Vec<(u32, Vec<u8>, bool)>,
@@ -582,6 +586,8 @@ impl Sdl3Window {
                 active_map: None,
                 active_data_layers: None,
                 restart_source: None,
+                rotation: Vec::new(),
+                rotation_index: 0,
                 zoom_fov: 22.0,
                 screenshot_pending: false,
                 active_map_textures: Vec::new(),
@@ -846,11 +852,16 @@ impl Sdl3Window {
             layers,
             None,
             Some(&pack),
+            None,
             engine_state,
         );
     }
 
     pub(super) fn load_map(&mut self, map_name: &str, mission_index: Option<usize>, engine_state: &mut EngineFrameState) {
+        self.load_level(map_name, mission_index, None, engine_state);
+    }
+
+    fn load_level(&mut self, map_name: &str, mission_index: Option<usize>, level: Option<&rotation::Level>, engine_state: &mut EngineFrameState) {
         let Some(maps_dir) = find_data_subdir("Maps") else {
             let msg = "Data/Maps directory not found".to_string();
             self.sub_menu.status_line = msg.clone();
@@ -865,7 +876,7 @@ impl Sdl3Window {
         };
         if let Some(og_path) = crate::frontend::map_view::find_map_file_ci(&maps_dir, map_name) {
             let layers = crate::engine::custom_maps::DataLayers::single(base_data);
-            self.load_map_from_layers(&og_path, map_name, layers, mission_index, None, engine_state);
+            self.load_map_from_layers(&og_path, map_name, layers, mission_index, None, level, engine_state);
             return;
         }
         if mission_index.is_none()
@@ -883,6 +894,7 @@ impl Sdl3Window {
                 layers,
                 None,
                 Some(&pack),
+                level,
                 engine_state,
             );
             return;
@@ -899,6 +911,7 @@ impl Sdl3Window {
         layers: crate::engine::custom_maps::DataLayers,
         mission_index: Option<usize>,
         custom_pack: Option<&crate::engine::custom_maps::CustomMapPack>,
+        level: Option<&rotation::Level>,
         engine_state: &mut EngineFrameState,
     ) {
         let tex_dirs = {
@@ -965,7 +978,10 @@ impl Sdl3Window {
                     })
                 };
                 let skill = self.sub_menu.bot_skill.min(3);
-                let (mission_title, task_type, score_limit, time_limit_secs, mission_mod_game, bots, briefing_text) = if let Some(m) = matched_mission {
+                let (mission_title, task_type, score_limit, time_limit_secs, mission_mod_game, bots, briefing_text) = if let Some(level) = level {
+                    (loaded.name.clone(), level.mode.clone(), level.limit, level.seconds,
+                        level.profile.clone(), level.bots.clone(), None)
+                } else if let Some(m) = matched_mission {
                     let title = if m.desc_map.is_empty() {
                         loaded.name.clone()
                     } else {
@@ -1046,7 +1062,7 @@ impl Sdl3Window {
                     Some(tex.id)
                 });
                 for warning in warnings { self.push_console_line(warning); }
-                let rules_name = if mission_index.is_some() {
+                let rules_name = if mission_index.is_some() || task_type == "SinglePlayer" {
                     "SingleRules.scr"
                 } else if task_type.eq_ignore_ascii_case("CTF") || task_type.eq_ignore_ascii_case("Domination") {
                     "CTFRules.scr"
@@ -1203,6 +1219,7 @@ impl Sdl3Window {
                     loaded.spawn_player_burst(feet);
                 }
                 self.restart_source = self.demo_player.is_none().then(|| RestartSource {
+                    level: level.cloned(),
                     path: slv_path.to_owned(),
                     name: map_name.to_owned(),
                     pack: custom_pack.cloned(),

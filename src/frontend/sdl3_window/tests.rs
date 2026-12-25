@@ -240,6 +240,36 @@ fn staged_demo_playback() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+#[ignore = "requires a staged game root, isolated XDG directories and an SDL display"]
+fn staged_console_rotation() {
+    let mut engine = staged_engine();
+    let mut window = Sdl3Window::open("Rotation", 800, 600, false, 24, 8).unwrap();
+    let mut run = |w: &mut Sdl3Window, cmd: &str| {
+        w.console_input = cmd.into();
+        w.execute_console_line(&mut MainLoopState::default(), &mut engine);
+    };
+    run(&mut window, "lev enter");
+    assert_eq!(window.game_session.as_ref().unwrap().task_type, "SinglePlayer");
+    run(&mut window, "lev enter Team");
+    run(&mut window, "restart");
+    assert_eq!(window.game_session.as_ref().unwrap().task_type, "Team");
+    run(&mut window, "changelevel rng");
+    assert_eq!(window.restart_source.as_ref().unwrap().name, "rng");
+    assert_eq!(window.game_session.as_ref().unwrap().task_type, "Team");
+    std::fs::write("Data/Scripts/ConsoleRotation.txt",
+        "Map = enter\nGameType = Deathmatch\nMap = rng\nGameType = Domination\nPointsOfVictory = 25\n").unwrap();
+    run(&mut window, "mapsloop consolerotation");
+    assert_eq!(window.restart_source.as_ref().unwrap().name, "enter");
+    run(&mut window, "nextmap");
+    assert_eq!(window.game_session.as_ref().unwrap().score_limit, Some(25));
+    run(&mut window, "nextmap");
+    assert_eq!(window.restart_source.as_ref().unwrap().name, "enter");
+    run(&mut window, "lev missing-no-such-map");
+    assert_eq!(window.restart_source.as_ref().unwrap().name, "enter");
+}
+
+#[test]
 fn zoom_interpolates_horizontal_angles_and_restores_vertical_fov() {
     let mut zoom = super::session::ViewZoom::default();
     let horizontal = |zoom: &super::session::ViewZoom| {
