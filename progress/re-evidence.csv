@@ -37,3 +37,10 @@ ShineEng,10070080,CSMGMDoorObject::CreateDoorProximityTrigger,abi_verified,Disas
 ShineEng,10070080,CSMGMDoorObject::CreateDoorProximityTrigger,parameters_typed,Only implicit __thiscall CSMGMDoorObject * this parameter is read
 ShineEng,10070080,CSMGMDoorObject::CreateDoorProximityTrigger,return_verified,Returns void; matches disassembly and entry comment
 RendOGL,20044250,TransformVertexTexcoords,boundary_verified,False split 20044260 merged into 20044250 after deleting 20044260 and repairing flow
+ShineMap,00439e10,ApplyFacetTransmission,behavior_understood,docs/ShineMap-compiler.md Material transmission: 0043a128 selects RGB or inverse alpha or their product
+ShineMap,00439e10,ApplyFacetTransmission,parameters_typed,0043a377-0043a380 pushes hit XYZ then facet then effector then scratch and cleans 16 bytes
+ShineMap,0043a230,IntersectLightingFacet,behavior_understood,0043a37b calls the filter without shortening the segment; 0043a3bb stores the fraction for opaque hits
+ShineMap,0043ad90,SampleSunThroughSky,behavior_understood,0043adac uses 8192 units; 0043ae99 retraces to the hit after the inclusive sky bounds test
+ShineMap,00443230,ParseEffectorLightingSettings,behavior_understood,004648a8 keyword table and 00443444 six-float SunParms scan; docs/ShineMap-compiler.md Effector scripts
+ShineMap,00443fb0,ParseEffectorFloat,return_verified,00443fb0 scans %f into the argument slot and loads the float into ST0
+ShineMap,00443fd0,ParseEffectorInteger,return_verified,00443fd0 scans %i into the argument slot and returns it in EAX

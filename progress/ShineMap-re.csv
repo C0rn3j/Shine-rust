@@ -221,11 +221,11 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00439a80,IsLightingPointSolid,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00439a90,TraceLightingBspSegment,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00439ca0,RejectLightingSurfaceSphere,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00439e10,ApplyFacetTransmission,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043a230,IntersectLightingFacet,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00439e10,ApplyFacetTransmission,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,verified,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""docs/ShineMap-compiler.md Material transmission: 0043a128 selects RGB or inverse alpha or their product"",""parameters_typed"":""0043a377-0043a380 pushes hit XYZ then facet then effector then scratch and cleans 16 bytes""}"
+0043a230,IntersectLightingFacet,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""0043a37b calls the filter without shortening the segment; 0043a3bb stores the fraction for opaque hits""}"
 0043a3d0,TraceLightingSegment,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043a640,ResolveWorldSunAndSky,unclassified,False,unknown,review,decompiler-warning|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043ad90,SampleSunThroughSky,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043a640,ResolveWorldSunAndSky,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043ad90,SampleSunThroughSky,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""0043adac uses 8192 units; 0043ae99 retraces to the hit after the inclusive sky bounds test""}"
 0043aee0,EvaluateSurfaceLighting,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043b5b0,BakeSurfaceVertexColors,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043b6d0,ResamplePatchLightingRows,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -257,18 +257,18 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0043f210,FUN_0043f210,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043f220,FUN_0043f220,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0043f240,FUN_0043f240,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043fa20,FUN_0043fa20,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043fb40,FUN_0043fb40,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043fca0,FUN_0043fca0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0043fe60,FUN_0043fe60,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004400e0,FUN_004400e0,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004401e0,FUN_004401e0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00440570,FUN_00440570,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043fa20,BakeEffectorManager::InitializeEffectorTable,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043fb40,BakeEffectorManager::BuildDefaultEffectors,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043fca0,FinalizeBakeEffector,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0043fe60,BakeEffectorManager::ScanEffectorDirectory,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004400e0,AllocateBakeEffector,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004401e0,BakeEffectorManager::ResolveBakeEffector,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00440570,BakeEffectorManager::FindEffectorScript,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00440770,FUN_00440770,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00440960,FUN_00440960,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00440ac0,FUN_00440ac0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00440cf0,FUN_00440cf0,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00441070,FUN_00441070,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00440cf0,ParseEffectorFlare,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00441070,BakeEffectorManager::ParseEffectorParams,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00441d40,FUN_00441d40,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00441e50,FUN_00441e50,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00441f20,FUN_00441f20,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -277,21 +277,21 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 00442230,FUN_00442230,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00442300,FUN_00442300,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00442540,FUN_00442540,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00442780,FUN_00442780,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00443230,ParseEffectorLightingSettings,unclassified,False,unknown,review,decompiler-warning|generic-parameter|undefined-return,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00443590,FUN_00443590,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00442780,ParseEffectorLayer,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00443230,ParseEffectorLightingSettings,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,verified,unknown,[],"{""behavior_understood"":""004648a8 keyword table and 00443444 six-float SunParms scan; docs/ShineMap-compiler.md Effector scripts""}"
+00443590,BakeEffectorManager::ParseEffectorBody,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00443720,FUN_00443720,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00443980,FUN_00443980,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00443ad0,FUN_00443ad0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00443c80,FUN_00443c80,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00443fb0,FUN_00443fb0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00443fd0,FUN_00443fd0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00443ad0,SkipEffectorComments,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00443c80,ReadEffectorDirective,unclassified,False,unknown,review,decompiler-warning|structure-access,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00443fb0,ParseEffectorFloat,unclassified,False,unknown,none,,named,unknown,unknown,unknown,verified,unknown,unknown,unknown,[],"{""return_verified"":""00443fb0 scans %f into the argument slot and loads the float into ST0""}"
+00443fd0,ParseEffectorInteger,unclassified,False,unknown,none,,named,unknown,unknown,unknown,verified,unknown,unknown,unknown,[],"{""return_verified"":""00443fd0 scans %i into the argument slot and returns it in EAX""}"
 00443ff0,FUN_00443ff0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004453b0,FUN_004453b0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004453e0,FUN_004453e0,unclassified,False,unknown,review,decompiler-warning|stack-cleanup,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00445730,FUN_00445730,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00445fc0,FUN_00445fc0,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-00446350,FUN_00446350,unclassified,False,unknown,review,decompiler-warning|register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00445730,LoadBakeTexture,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00445fc0,FUN_00445fc0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+00446350,FUN_00446350,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00446710,FUN_00446710,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00446830,FUN_00446830,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004469d0,FUN_004469d0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -363,7 +363,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0044e570,FUN_0044e570,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0044e5b0,FUN_0044e5b0,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0044e610,FUN_0044e610,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0044e640,FUN_0044e640,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0044e640,PrintCompilerDiagnostic,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0044e6a0,AbortCompiler,unclassified,False,unknown,review,register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0044e750,FUN_0044e750,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0044e760,FUN_0044e760,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -521,7 +521,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0045487a,FUN_0045487a,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0045489d,FUN_0045489d,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 004548cc,FUN_004548cc,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-004548ef,FUN_004548ef,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+004548ef,ScanFormattedString,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00454930,FUN_00454930,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0045494d,FUN_0045494d,unclassified,False,unknown,review,register-or-stack,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 00454a00,_strncmp,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
@@ -765,7 +765,7 @@ address,name,category,thunk,slot_reuse,priority,issues,identified,boundary_verif
 0045ea80,FUN_0045ea80,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0045eafc,FUN_0045eafc,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0045eb80,CompareStringsIgnoreCase,unclassified,False,unknown,review,decompiler-warning|register-or-stack,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
-0045ec50,FUN_0045ec50,unclassified,False,unknown,review,decompiler-warning,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
+0045ec50,CompareStringPrefixIgnoreCase,unclassified,False,unknown,review,decompiler-warning,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0045ed51,FUN_0045ed51,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0045edb2,__mbsnbicoll,unclassified,False,unknown,none,,named,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}
 0045edf1,FUN_0045edf1,unclassified,False,unknown,none,,unknown,unknown,unknown,unknown,unknown,unknown,unknown,unknown,[],{}

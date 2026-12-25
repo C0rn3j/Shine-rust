@@ -224,7 +224,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00439e10,39e10,ApplyFacetTransmission,1047,__cdecl,False,True,decompiler-warning,
 0043a230,3a230,IntersectLightingFacet,410,__cdecl,False,True,decompiler-warning,
 0043a3d0,3a3d0,TraceLightingSegment,619,__cdecl,False,True,decompiler-warning,
-0043a640,3a640,ResolveWorldSunAndSky,1859,__stdcall,False,True,decompiler-warning|undefined-return,
+0043a640,3a640,ResolveWorldSunAndSky,1859,__stdcall,False,True,decompiler-warning,
 0043ad90,3ad90,SampleSunThroughSky,323,__cdecl,False,True,decompiler-warning,
 0043aee0,3aee0,EvaluateSurfaceLighting,1739,__cdecl,False,True,decompiler-warning,
 0043b5b0,3b5b0,BakeSurfaceVertexColors,276,__cdecl,False,True,decompiler-warning,
@@ -257,18 +257,18 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0043f210,3f210,FUN_0043f210,11,__fastcall,False,True,,
 0043f220,3f220,FUN_0043f220,30,__thiscall,False,True,,
 0043f240,3f240,FUN_0043f240,1694,__thiscall,False,True,decompiler-warning,
-0043fa20,3fa20,FUN_0043fa20,275,__fastcall,False,True,decompiler-warning|register-or-stack,unaff_EDI
-0043fb40,3fb40,FUN_0043fb40,343,__fastcall,False,True,register-or-stack,unaff_EDI
-0043fca0,3fca0,FUN_0043fca0,441,__stdcall,False,True,,
-0043fe60,3fe60,FUN_0043fe60,634,__stdcall,False,True,,
-004400e0,400e0,FUN_004400e0,246,__stdcall,False,True,register-or-stack,unaff_ESI
-004401e0,401e0,FUN_004401e0,898,__thiscall,False,True,,
-00440570,40570,FUN_00440570,490,__thiscall,False,True,decompiler-warning|register-or-stack,unaff_EDI
+0043fa20,3fa20,BakeEffectorManager::InitializeEffectorTable,275,__thiscall,False,True,decompiler-warning,
+0043fb40,3fb40,BakeEffectorManager::BuildDefaultEffectors,343,__thiscall,False,True,,
+0043fca0,3fca0,FinalizeBakeEffector,441,__stdcall,False,True,,
+0043fe60,3fe60,BakeEffectorManager::ScanEffectorDirectory,634,__thiscall,False,True,,
+004400e0,400e0,AllocateBakeEffector,246,__stdcall,False,True,,
+004401e0,401e0,BakeEffectorManager::ResolveBakeEffector,898,__thiscall,False,True,,
+00440570,40570,BakeEffectorManager::FindEffectorScript,490,__thiscall,False,True,decompiler-warning,
 00440770,40770,FUN_00440770,463,__stdcall,False,True,,
 00440960,40960,FUN_00440960,338,__thiscall,False,True,decompiler-warning,
 00440ac0,40ac0,FUN_00440ac0,528,__stdcall,False,True,decompiler-warning,
-00440cf0,40cf0,FUN_00440cf0,783,__stdcall,False,True,decompiler-warning,
-00441070,41070,FUN_00441070,3162,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ECX extraout_ECX_00
+00440cf0,40cf0,ParseEffectorFlare,783,__stdcall,False,True,decompiler-warning,
+00441070,41070,BakeEffectorManager::ParseEffectorParams,3162,__thiscall,False,True,decompiler-warning|register-or-stack,extraout_ECX extraout_ECX_00
 00441d40,41d40,FUN_00441d40,249,__stdcall,False,True,,
 00441e50,41e50,FUN_00441e50,202,__stdcall,False,True,,
 00441f20,41f20,FUN_00441f20,202,__stdcall,False,True,,
@@ -277,21 +277,21 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 00442230,42230,FUN_00442230,202,__stdcall,False,True,,
 00442300,42300,FUN_00442300,540,__stdcall,False,True,,
 00442540,42540,FUN_00442540,554,__stdcall,False,True,,
-00442780,42780,FUN_00442780,2624,__stdcall,False,True,,
-00443230,43230,ParseEffectorLightingSettings,804,__stdcall,False,True,decompiler-warning|generic-parameter|undefined-return,
-00443590,43590,FUN_00443590,346,__thiscall,False,True,register-or-stack,unaff_EBX
+00442780,42780,ParseEffectorLayer,2624,__stdcall,False,True,,
+00443230,43230,ParseEffectorLightingSettings,804,__stdcall,False,True,decompiler-warning,
+00443590,43590,BakeEffectorManager::ParseEffectorBody,346,__thiscall,False,True,,
 00443720,43720,FUN_00443720,526,__stdcall,False,True,register-or-stack,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02
 00443980,43980,FUN_00443980,334,__cdecl,False,True,register-or-stack,unaff_EDI
-00443ad0,43ad0,FUN_00443ad0,431,__cdecl,False,True,,
-00443c80,43c80,FUN_00443c80,807,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
-00443fb0,43fb0,FUN_00443fb0,28,__cdecl,False,True,,
-00443fd0,43fd0,FUN_00443fd0,28,__cdecl,False,True,,
+00443ad0,43ad0,SkipEffectorComments,431,__cdecl,False,True,,
+00443c80,43c80,ReadEffectorDirective,807,__cdecl,False,True,decompiler-warning|structure-access,
+00443fb0,43fb0,ParseEffectorFloat,28,__cdecl,False,True,,
+00443fd0,43fd0,ParseEffectorInteger,28,__cdecl,False,True,,
 00443ff0,43ff0,FUN_00443ff0,32,__cdecl,False,True,,
 004453b0,453b0,FUN_004453b0,38,__thiscall,False,True,,
 004453e0,453e0,FUN_004453e0,821,__thiscall,False,True,decompiler-warning|stack-cleanup,
-00445730,45730,FUN_00445730,2181,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
-00445fc0,45fc0,FUN_00445fc0,890,__cdecl,False,True,register-or-stack,unaff_EDI
-00446350,46350,FUN_00446350,945,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
+00445730,45730,LoadBakeTexture,2181,__cdecl,False,True,decompiler-warning|register-or-stack,unaff_EDI
+00445fc0,45fc0,FUN_00445fc0,890,__cdecl,False,True,,
+00446350,46350,FUN_00446350,945,__cdecl,False,True,decompiler-warning,
 00446710,46710,FUN_00446710,280,__cdecl,False,True,,
 00446830,46830,FUN_00446830,411,__cdecl,False,True,,
 004469d0,469d0,FUN_004469d0,165,__fastcall,False,True,,
@@ -363,7 +363,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0044e570,4e570,FUN_0044e570,53,__cdecl,False,True,,
 0044e5b0,4e5b0,FUN_0044e5b0,82,__cdecl,False,True,,
 0044e610,4e610,FUN_0044e610,46,__cdecl,False,True,decompiler-warning,
-0044e640,4e640,FUN_0044e640,84,__cdecl,False,True,,
+0044e640,4e640,PrintCompilerDiagnostic,84,__cdecl,False,True,,
 0044e6a0,4e6a0,AbortCompiler,176,__cdecl,False,True,register-or-stack,in_stack_fffffc00
 0044e750,4e750,FUN_0044e750,6,__cdecl,False,True,,
 0044e760,4e760,FUN_0044e760,5,__cdecl,False,True,,
@@ -521,7 +521,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0045487a,5487a,FUN_0045487a,35,__cdecl,False,True,,
 0045489d,5489d,FUN_0045489d,47,__cdecl,False,True,,
 004548cc,548cc,FUN_004548cc,35,__cdecl,False,True,,
-004548ef,548ef,FUN_004548ef,52,__cdecl,False,True,,
+004548ef,548ef,ScanFormattedString,52,__cdecl,False,True,,
 00454930,54930,FUN_00454930,20,__stdcall,False,True,,
 0045494d,5494d,FUN_0045494d,187,__cdecl,False,True,register-or-stack,extraout_ST0 unaff_retaddr
 00454a00,54a00,_strncmp,56,__cdecl,False,True,,
@@ -765,7 +765,7 @@ address,rva,name,body_size,calling_convention,thunk,decompiled,issues,dependenci
 0045ea80,5ea80,FUN_0045ea80,124,__cdecl,False,True,,
 0045eafc,5eafc,FUN_0045eafc,125,__cdecl,False,True,,
 0045eb80,5eb80,CompareStringsIgnoreCase,208,__cdecl,False,True,decompiler-warning|register-or-stack,extraout_ECX extraout_ECX_00
-0045ec50,5ec50,FUN_0045ec50,257,__cdecl,False,True,decompiler-warning,
+0045ec50,5ec50,CompareStringPrefixIgnoreCase,257,__cdecl,False,True,decompiler-warning,
 0045ed51,5ed51,FUN_0045ed51,97,__cdecl,False,True,,
 0045edb2,5edb2,__mbsnbicoll,63,__cdecl,False,True,,
 0045edf1,5edf1,FUN_0045edf1,110,__stdcall,False,True,,

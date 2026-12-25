@@ -195,6 +195,140 @@ tests `t = (startDistance - 0.1) / (startDistance - endDistance)` against
 `0 < t < currentFraction`, then checks edge planes with tolerance 0.1.
 Material transmission continues at `00439e10`.
 
+### Effector scripts
+
+`0043fa20` initializes a 1024-entry effector cache. `0043fe60` recursively
+collects up to 128 `.ses` buffers in directory enumeration order. The
+`BakeEffectorManager` prefix at `01fdf6f0` holds these pointers, the count
+at `+0x200`, an initialization flag at `+0x204`, and default and model
+fallback pointers at `+0x208` and `+0x218`. `004401e0` matches kind and
+case-insensitive name, then lightmap index (stored -3 accepts any index).
+The compiler can copy an existing record and rebind its lightmap.
+
+`00443c80 ReadEffectorDirective` skips whitespace and comments (`00443ad0`:
+`;`, `//`, `/* … */`), then compares keyword-length prefixes without case
+in table order. It splits the optional single-quoted name and the value
+in place. `=` takes a token through the next whitespace; parentheses or
+braces enclose a block. It returns -2 at end or 0 on an unknown keyword.
+The lighting parser stops on either result. `00443590` dispatches `ShineMap`
+(ID 11 in the table at `00464920`) to `00443230`. The latter prefers a
+quoted name over the value. Integer settings use `%i`, floats use `%f`.
+The audit flags `00443d0d` and `00443d8d` at offset 8 of `EffectorKeyword`.
+Both loops read the next record's token before advancing by eight bytes;
+the table ends with a zero token.
+
+`BakeEffector` is a zero-initialized, 0x2170-byte compiler record. These
+are the 14 entries in its lighting table at `004648a8`, grouped by use:
+
+| Directive | Offset | Effect |
+|---|---:|---|
+| `TransHole`, `NoLightmap` | `50` | OR surface flags with `0x800000`, `0x200000` respectively |
+| `LMRes` | `2110` | Integer sample resolution |
+| `SurfLight`, `SurfColor`, `SurfLStyle` | `2114`, `2118`, `2128` | Intensity, RGB and integer style |
+| `NoSkyLight` | `212c` | Suppress sky bounds for this brush |
+| `SunParms` | `2138`, `2144` | Sun RGB and direction |
+| `LFType`, `LFFunc` | `2150`, `2154` | Transmission mode; only `Modulate` recognized for the function |
+| `LFScale` | `2158` | Float multiplier, default 1 (`004400e0`) |
+| `LFNormalizedColor`, `LFPerPixel` | `215c`, `2160` | Enable peak normalization and texel lookup respectively |
+| `MapTexture` | `2164` | Explicit `BakeTexture` pointer from `00445730` |
+
+Offsets are hexadecimal. `0043fca0` scans eight layers at `+0x60` (stride
+`0x3ec`), each with three `0x134`-byte slots at layer `+4`. Select the first
+active layer with a populated slot whose lightmap marker at slot `+0x130`
+is zero. Save layer and slot indices at `+0x2168/216c` even when an explicit
+texture overrides the slot's image. If no slot qualifies, both indices
+become -1; flags at `+0x54` masked by `0x240000` allow a missing image to
+fall back to `T00/white` (`0043fb40`). Handle absent layers explicitly in
+Rust; the original alpha lookup does not check for -1.
+
+`Params` (`00441070`) stores `Cull` at `+0x5c`: Front 0, Back 1,
+None/TwoSided/Disable 2. `00437e20` checks for 2 when building lights.
+`Layer` (`00442780`) writes slot zero's `TexGen` at slot `+8`:
+Lightmap 1, Texture/Base 2, Environment 3, SphereMap 4 and
+SphereMapEnvironment 5. `TexType` at slot `+0x12c` is Base 0, Bump 1
+or Env 2. The marker used to skip lightmaps is a separate field.
+
+### Material transmission
+
+An opaque hit (`LFType` zero) clears RGB and shortens the segment at
+`0043a3bb`. A filtered hit (`0043a37b`) leaves the fraction alone, even
+when a missing texture forces black. The leaf traversal marks a ray blocked
+when its fraction decreases. Keep these outcomes separate.
+
+`00439e10` starts with alpha 1. If the selected layer's `AlphaGen` at
+`+0x3d4` is `Fixed` (11), use its byte at `+0x3db` divided by 255.
+`00442cee` writes the low byte of `trunc(value * 255)`.
+
+* With `LFPerPixel`, evaluate both facet projections as `dot(xyz, hit)+w`.
+  `00438b40` divides input UVs by the texture dimensions if surface `+120`
+  is zero. For each coordinate use `trunc((u - floor(u)) * dimension)`.
+  Fetch RGBA at `4 * (y * width + x)` and divide by 255. Use texel RGB and
+  multiply alpha by texel alpha. Negative coordinates wrap. `BakeTexture`
+  holds width/height at `+0x8c/90` and RGBA pointer at `+0xa8`. The loader
+  expands indexed, BGR and BGRA inputs; BGR receives alpha 255.
+* Otherwise use nonzero `SurfColor`. If all three components are zero,
+  start with texture header RGB (`+0x94`, from header integers at
+  `+0x60/64/68` divided by 255). With a flare, `RgbStyle Fixed` replaces
+  this with `+0x205c`, `Poly` keeps the header color, and other styles
+  substitute white.
+
+Apply `LFNormalizedColor` to RGB first (`0043a0ab`). Multiply **both**
+RGB and alpha by `LFScale`. Cap alpha above 1; RGB can exceed 1. Multiply
+the running transmission componentwise by the following factor:
+
+| LFType | ID | Factor |
+|---|---:|---|
+| `Color` | 1 | RGB |
+| `Alpha` | 2 | `1 - alpha` |
+| `AlphaColor` or `ColorAlpha` | 3 | `RGB * (1 - alpha)` |
+
+A comment-stripped scan of 115 shipped `.ses` files under `Data/Effectors`
+found 85 Alpha and nine Color directives. All but one use `LFPerPixel`.
+See `Vicont/Translut.ses` (`TlN01`: fixed alpha 0.8; `TlN07`: color scale
+0.25) and `Vicont/Lighting.ses` (`LightingN17`: uniform color scale 2).
+These counts concern script text; they do not establish which maps use it.
+
+`00438b40` solves a 3×3 system for each UV component with the three
+vertex positions as rows. Both projection biases are zero. This can
+produce a singular system even for a valid triangle: in x86 emulation,
+positions `(0,0,0)`, `(1,0,0)`, `(0,1,0)` with UV = XY gave NaNs for
+all six coefficients. Guard nonfinite results before texel indexing in
+Rust. The desired fallback for such faces remains open.
+
+Run `python3 scripts/test-shinemap-filter.py` with Python Unicorn and the
+selected EXE. It emulates `0043fca0`, `00438b40`, `0043a230` and their
+executed callees on synthetic inputs, including all three filter modes,
+edge tolerances and repeated hits. The hit tests supply projection vectors
+and decoded pixels directly. Texture loading and full-map output require
+separate tests.
+
+### Sun and sky
+
+`00443444` scans `SunParms` as six floats initialized to zero: RGB,
+intensity, azimuth A and elevation E. Divide RGB by its peak if nonzero
+and multiply by intensity. Convert degrees using float `1/180` then
+double π. Store `(cos A cos E, sin A cos E, sin E)`.
+
+`0043a640` takes the first side with texture flag `4` per brush, remembers
+its effector and, unless `NoSkyLight`, adds a 28-byte box record using the
+first six axial sides expanded by one unit. Normalize the initial direction
+`(0.45, 0.30, 0.90)`. At `0043a833`, if any sky was seen, the early exit
+checks `NoSkyLight` on the **last resolved effector** in EBX, which can
+differ from the saved sky effector. Test mixed brush order separately.
+
+The first `planet` with nonzero integer `spawnflags` takes precedence:
+normalize its origin with **2000 added to Z** and use its nonzero
+`suncolor`. This path bypasses world `sunorg` and `suncolor`. Otherwise
+resolve world `sunorg` (normalized) and `suncolor` independently, falling
+back to the saved sky effector's direction and color. The vector presence
+test is any absolute component above 0.001. Both paths check world
+`skycolor`, falling back to `SurfLight * SurfColor` when the intensity
+and sum of color components are nonzero.
+
+`0043ad90` traces 8192 units toward the sun. If its hit position lies
+inside any sky box (inclusive), retrace to that position and multiply
+sun RGB by the **second** trace's transmission. No matching box gives black.
+
 ### Surface samples and style packing
 
 `0043b9c0` handles kind 3 with traced vertex colors and returns. Other
@@ -272,7 +406,7 @@ For a Rust port, compare decoded records at each stage. Start with a
 sealed room, a leak and an inline brush; then exercise equal-score splits,
 fast versus full VIS and lightmap page rollover. The original executable
 was not run for this pass. Differential tests should cover clipping at
-exact thresholds, filtering at page edges, material transmission and x87
+exact thresholds, filtering at page edges, end-to-end texture projection and x87
 rounding. Start with one worker: the original uses globals for the current
 style and excluded surface. For parallel Rust workers keep these local
 and assemble style spans in surface order.

@@ -389,8 +389,6 @@ generic-parameter,00435a30,param_4
 generic-parameter,00435a30,param_5
 generic-parameter,00436520,param_1
 generic-parameter,00436520,param_2
-generic-parameter,00443230,param_1
-generic-parameter,00443230,param_2
 generic-parameter,0044c260,param_1
 generic-parameter,0044c5c0,param_1
 generic-parameter,004500f0,param_1
@@ -515,18 +513,10 @@ register-or-stack,00435d30,unaff_EBP unaff_EDI unaff_ESI
 register-or-stack,00436990,unaff_EDI
 register-or-stack,0043c990,extraout_ST0
 register-or-stack,0043e740,extraout_EAX
-register-or-stack,0043fa20,unaff_EDI
-register-or-stack,0043fb40,unaff_EDI
-register-or-stack,004400e0,unaff_ESI
-register-or-stack,00440570,unaff_EDI
 register-or-stack,00441070,extraout_ECX extraout_ECX_00
-register-or-stack,00443590,unaff_EBX
 register-or-stack,00443720,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02
 register-or-stack,00443980,unaff_EDI
-register-or-stack,00443c80,unaff_EDI
 register-or-stack,00445730,unaff_EDI
-register-or-stack,00445fc0,unaff_EDI
-register-or-stack,00446350,unaff_EDI
 register-or-stack,0044e6a0,in_stack_fffffc00
 register-or-stack,00453646,extraout_ECX
 register-or-stack,004536b0,unaff_retaddr
@@ -639,6 +629,8 @@ structure-access,0043b6d0,0043b975 /ghidra-mcp/BakeVertex offset=76 width=4 size
 structure-access,0043b6d0,0043b97a /ghidra-mcp/BakeVertex offset=76 width=4 size=44
 structure-access,0043b6d0,0043b97d /ghidra-mcp/BakeVertex offset=80 width=4 size=44
 structure-access,0043b6d0,0043b982 /ghidra-mcp/BakeVertex offset=80 width=4 size=44
+structure-access,00443c80,00443d0d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
+structure-access,00443c80,00443d8d /ghidra-mcp/EffectorKeyword offset=8 width=4 size=8
 undefined-return,00401fe0,"undefined __cdecl FilterStructuralBrushesIntoTree(int param_1, undefined4 * param_2)"
 undefined-return,00402140,"undefined __cdecl FilterDetailBrushesIntoTree(int param_1, undefined4 * param_2)"
 undefined-return,00428a40,undefined __stdcall BuildPatchDrawSurfaces(void)
@@ -679,10 +671,8 @@ undefined-return,00438470,undefined __stdcall CreateObjectLights(void)
 undefined-return,00438a80,undefined __stdcall AssignInlineSurfaceOrigins(void)
 undefined-return,004396f0,undefined __stdcall BuildLightingFacets(void)
 undefined-return,004399a0,undefined __stdcall BuildLightingTraceData(void)
-undefined-return,0043a640,undefined __stdcall ResolveWorldSunAndSky(void)
 undefined-return,0043d0e0,undefined __stdcall ComputeLightGridBounds(void)
 undefined-return,0043d180,undefined __stdcall BakeWorldLighting(void)
-undefined-return,00443230,"undefined __stdcall ParseEffectorLightingSettings(int param_1, int param_2)"
 undefined-return,0044c260,undefined __cdecl ReadSlvVersion50Archive(char * param_1)
 undefined-return,0044c5c0,undefined __cdecl WriteSlvVersion50Archive(char * param_1)
 undefined-return,0044d090,undefined __stdcall ParseSlvObjectText(void)
