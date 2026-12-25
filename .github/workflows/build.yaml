@@ -1,4 +1,4 @@
-name: Build launchers
+name: Build launchers and ShineMap
 
 on:
   push:
@@ -9,6 +9,39 @@ permissions:
   contents: read
 
 jobs:
+  shinemap:
+    name: ShineMap (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            binary: ShineMap
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            binary: ShineMap.exe
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            binary: ShineMap
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select stable Rust
+        run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+      - name: Test compiler CLI
+        run: cargo +stable test --locked -p shinemap --target ${{ matrix.target }}
+      - name: Build compiler
+        run: cargo +stable build --locked --release -p shinemap --target ${{ matrix.target }}
+      - name: Smoke test release executable
+        run: ./target/${{ matrix.target }}/release/${{ matrix.binary }} --dry-run +bsp +vis -fast +light example
+      - name: Upload compiler
+        uses: actions/upload-artifact@v7
+        with:
+          name: ShineMap-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/${{ matrix.binary }}
+          if-no-files-found: error
+
   linux-native:
     runs-on: ubuntu-latest
     container:

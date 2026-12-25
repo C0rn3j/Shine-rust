@@ -93,13 +93,19 @@ original files and test only on a separate copy of the installation.
 
 ## Build variants
 
-The project builds three variants (paths relative to this directory):
+Launcher variants (paths relative to this directory):
 
 | Variant | Build command | Output |
 | --- | --- | --- |
 | Windows DLL-backed launcher | `cargo build --release --target i686-pc-windows-gnu --bin Shine` | `target/i686-pc-windows-gnu/release/Shine.exe` |
 | Windows native scaffold | `cargo build --release --target x86_64-pc-windows-gnu --bin ShineNative` | `target/x86_64-pc-windows-gnu/release/ShineNative.exe` |
 | Linux native scaffold | `cargo build --release --bin ShineNative` | `target/release/ShineNative` |
+
+The standalone [ShineMap compiler scaffold](docs/ShineMap-compiler.md#rust-cli-scaffold)
+builds with `cargo build --locked --release --bin ShineMap`. CI tests and
+publishes `ShineMap-<target>` artifacts for Linux x86-64, Windows x86-64
+(MSVC) and macOS ARM64. It currently previews BSP/VIS/LIGHT plans with
+`--dry-run`; it cannot produce SLV files yet.
 
 The Windows builds above require the `i686-pc-windows-gnu` (`Shine.exe`) and `x86_64-pc-windows-gnu` (`ShineNative.exe`) Rust targets and MinGW toolchains.
 `ShineNative.exe` dynamically loads 64-bit `SDL3.dll`; place it next to the
