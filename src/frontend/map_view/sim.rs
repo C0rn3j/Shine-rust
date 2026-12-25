@@ -2430,6 +2430,27 @@ impl LoadedMap {
         (one_shots, loops)
     }
 
+    // Dedicated level clock starts at 1.0; initial corner lookup and departure
+    // each schedule a 0.1 s think (100723d0, 100728c0). No player triggers.
+    pub(super) fn warm_trace_lifts(&mut self, time: f32, dt: f64) -> Result<(), &'static str> {
+        if self.lifts.is_empty() { return Ok(()); }
+        let frames = ((time as f64 - 1.2) / dt).round().max(0.);
+        if frames > 1_000_000. {
+            return Err("launch time requires too many mover frames");
+        }
+        for _ in 0..frames as u32 {
+            self.step_lifts(&mut [1e6; 3], &mut [0.0; 3], dt as f32);
+        }
+        Ok(())
+    }
+
+    pub(super) fn step_trace_lifts(&mut self, time: f32, dt: f32) {
+        let elapsed = (time - 1.2).clamp(0.0, dt);
+        if elapsed > 0.0 && !self.lifts.is_empty() {
+            self.step_lifts(&mut [1e6; 3], &mut [0.0; 3], elapsed);
+        }
+    }
+
     /// Advance each lift once, triggered by and carrying all living actors.
     pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
         if !dt.is_finite() || dt <= 0.0 { return DoorSounds::default(); }
@@ -3418,13 +3439,28 @@ impl LoadedMap {
     pub(super) fn trace_box_mask(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3], mask: u32)
         -> Result<(crate::renderer::formats::slv::BrushTrace, bool), crate::renderer::formats::slv::SlvError>
     {
+        self.trace_box_surface(start, end, min, max, mask).map(|(hit, sky, _)| (hit, sky))
+    }
+
+    pub(super) fn trace_box_surface(&self, start: [f32; 3], end: [f32; 3], min: [f32; 3], max: [f32; 3], mask: u32)
+        -> Result<(crate::renderer::formats::slv::BrushTrace, bool, [f32; 3]), crate::renderer::formats::slv::SlvError>
+    {
         let (mut result, tex) = self.collision.trace_world_brush_texture_info(start, end, min, max, self.first_node, mask)?;
         let mut sky = tex.and_then(|t| self.sky_texture_infos.get(t as usize)).copied().unwrap_or(false);
-        let mut merge = |hit: crate::renderer::formats::slv::BrushTrace| {
+        let mut velocity = [0.0; 3];
+        let mut merge = |hit: crate::renderer::formats::slv::BrushTrace, lift: Option<&Lift>| {
             result.start_solid |= hit.start_solid;
             result.all_solid |= hit.all_solid;
             if hit.fraction < result.fraction {
                 sky = false;
+                velocity = lift.map_or([0.0; 3], |l| {
+                    let speed = match l.phase {
+                        LiftPhase::Up if l.waypoint_wait <= 0.0 => l.speed,
+                        LiftPhase::Down => -l.speed,
+                        _ => 0.0,
+                    };
+                    l.direction.map(|d| d * speed)
+                });
                 result.fraction = hit.fraction;
                 result.normal = hit.normal;
             }
@@ -3433,14 +3469,14 @@ impl LoadedMap {
             if let Some(hit) = patch.trace_box(start, end, min, max) {
                 merge(crate::renderer::formats::slv::BrushTrace {
                     fraction: hit.fraction, normal: hit.normal, start_solid: false, all_solid: false,
-                });
+                }, None);
             }
         }
         for lift in &self.lifts {
             let shift = lift.translation();
             let local_start = std::array::from_fn(|i| start[i] - shift[i]);
             let local_end = std::array::from_fn(|i| end[i] - shift[i]);
-            merge(self.collision.trace_world_brushes(local_start, local_end, min, max, lift.first_node, mask)?);
+            merge(self.collision.trace_world_brushes(local_start, local_end, min, max, lift.first_node, mask)?, Some(lift));
         }
         for rot in &self.rotators {
             let mut local_min = [f32::INFINITY; 3];
@@ -3458,9 +3494,9 @@ impl LoadedMap {
             let mut hit = self.collision.trace_world_brushes(local_start, local_end, local_min, local_max,
                 rot.first_node, mask)?;
             hit.normal = rot.rotate_vector(hit.normal, self.rotator_time, false);
-            merge(hit);
+            merge(hit, None);
         }
-        Ok((result, sky))
+        Ok((result, sky, velocity))
     }
 
     /// Step player physics with gravity, jumping, ladder climbing, step-up, and BSP collision (SLV Z-up).

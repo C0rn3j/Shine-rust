@@ -76,17 +76,20 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         })
         .collect::<Result<Vec<_>, _>>()?;
     let data = Path::new(data);
-    let map = load_slv_map(
+    let mut map = load_slv_map(
         &name.to_string_lossy(),
         &data.join("Maps"),
         Some(data),
         |_| None,
     )?;
     let mut out = BufWriter::new(std::fs::File::create(output)?);
+    let initial_lifts = map.lifts.clone();
     for (id, mut shot) in shots {
         if !extra.is_empty() {
             shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
         }
+        map.lifts.clone_from(&initial_lifts);
+        map.warm_trace_lifts(shot.spawn_time, dt)?;
         let mut frame = 0;
         for tick in 0u64.. {
             let dt = if tick == 0 {
@@ -97,6 +100,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
                         break;
                     }
                     frame += 1;
+                    map.step_trace_lifts(shot.spawn_time + frame as f32 * dt as f32, dt as f32);
                 }
                 shot.dispatch_time(dt as f32)
             };
@@ -349,8 +353,10 @@ impl FlightSegment {
         }
         if proj.bounce {
             // Match EntityMoveTrajectoryWithCollision (0x1004bb30) & GrenadeBounceTouchCallback (0x1005ecd0).
-            let trace = map.trace_world_box(proj.pos, next_pos, [-4.0; 3], [4.0; 3]);
-            if let Ok(hit) = trace
+            let trace = map.trace_box_surface(
+                proj.pos, next_pos, [-4.0; 3], [4.0; 3], super::types::CONTENTS_SOLID_MASK,
+            );
+            if let Ok((hit, _, surface)) = trace
                 && hit.fraction < 1.0
             {
                 let n = hit.normal;
@@ -363,6 +369,13 @@ impl FlightSegment {
                 let c = &mut proj.clock;
                 let impact = c.previous + (c.now - c.previous) * frac;
                 proj.vel[2] = c.velocity[2] - (impact - c.epoch) * proj.gravity;
+                // 1004bb30: reflect relative to the hit entity, add its
+                // velocity back, then damp and test for rest in world space.
+                // R(v - u) + u = R(v - 2 n (n.u)) for unit plane normals.
+                let speed = surface[0] * n[0] + surface[1] * n[1] + surface[2] * n[2];
+                for (v, normal) in proj.vel.iter_mut().zip(n) {
+                    *v -= 2.0 * speed * normal;
+                }
                 if crate::frontend::map_view::Projectile::bounce_grenade(&mut proj.vel, n) {
                     proj.pos = hit_pos;
                     c.anchored = false;
