@@ -246,3 +246,22 @@ All five shipped bot scripts (`baster.map`, `Gregor.map`, `Lr300.map`, `mario.ma
 - **`0x1017d79c..0x1017d99f` — 43 ambient / easter-egg (`EE_*`) callbacks** (`EE_Main_*`, `EE_WOMAN_*`, `EE_MAN_*`).
 
 The only other contiguous `(const char *, void *)` table found in `.data` is the 30-entry 8-byte entity spawn table at `0x10173148..0x10173238` (starting at `player_start`).
+
+## 15. 322-Callback Audit Completion & Milestone 10 Verification
+
+All **322** AI callbacks registered in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) were audited against `.cache/ghidra/ShineEng/<va>.c`:
+
+- **Phase 1 — Implemented missing callbacks (`acbfbc7`, `73021f9`):** `OriginControl`, `Landing`, `SlimPolish` (`Check`/`Think` + `trigger_hurt` detour), `Say`, `C_EnemyState`, per-bot `R_*_BaseGetItem`/`TakeItem`/`BaseOrgCtrl`/`Fighting*`/`FindItem_Think`, Assault (`ASS_*`), Domination (`DOM_*`), and `OB_Walk` / `BaseDefender` arrival / lookahead Z-band fixes.
+- **Phase 2 — Behavioral & formula parity fixes:**
+  - **Milestone 7 (`a43ab83`):** unified weapon selection (`select_combat_weapon_with_rules`), Supersonic ammo-slot fix (`ammo[6] > sonic_shot_size`), parallel `.max()` weapon cooldowns, Elektra interval, tier-0 burst/pause, aim-dot thresholds, Supersonic `< 10 deg` gate, projectile lead & post-LOS suppression parity, `rocket_fire_blocked_for_safety(on_ladder, los_lost)`, removed `1600u` cutoff, full `S_Respawn` reset, `slim_polish_trigger_hurt_detour` + `OB_Walk` Z-band.
+  - **Milestone 8 (`d989162`):** `BotEnemyState`-driven `R_FightingPros`/`Duel`, `R_Fighting_Control` Generic `+400.0`, `R_*_Fighting` human-switch & frag-scale/hysteresis fixes, `is_bot_airborne_or_falling` for `R_Baster_BaseOrgCtrl`, `Mario_FindItem_Think` & `find_item_enemy_proximity_score`, `R_*_FightingEvas` early returns, per-bot `R_*_TakeItem`, `pickup_kind_to_og_item_id`, `Lr300` case `0x19` `+1400.0`, `enemy_unseen_time`, unneeded-item penalty, medipack/hurt checks, `TakeItem_Check` `30s` timeout, and `Walk_GetTargetsFild`/`Walk_Check` parity.
+  - **Milestone 9 (`04cc052`):** `ctf_state_idx` (`0..3`), uncapped Pass 1 & stateful `ASS_Commander_Think` (`0x1009cf00`), `ctf_base_defender_enemy_score_delta`, `ctf_take_item_score_delta`, `CTF_Carrier_Check` `dist3_to_stand`, live `chasing_flag_within_800`, `DOM_OWNER_DEFENDER_*` & `dom_free_walker_point_score` parity, `deviation.rs` (`enemy_critical_dist`, `safe_landing` liquid mask, `dirs[2]`, `has_breakaway`, `choice == 3`, GL/RL projectile dodge sub-sampling), `compute_og_recursive_path_steps` OG `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule, per-tick `AICallback_SlimPolish_Check` (`0x100c0710`), and `BaseDefender` idle leash return.
+- **Intentionally excluded (52 callbacks):** **43** ambient Easter Egg (`EE_*`, `1009fcf0..100a4760`) callbacks and **9** trivial OG no-ops (`0x100041f0`).
+- **Preserved intentional OG bugfixes:** Elektra weapon ID `7` (not `6`), HB/Elektra threat-power slots, Shotgun eye-height fix (`0x100b0050`), RL skill-0 cooldown fix (`0x100b2da0`), yaw jitter overwrite fix (`0x100d03d0`), CTF Pass 2 human-closest `BaseDefender` tie-breaker & single-commander design, no 2× double-count on `R_Lr300_TakeItem`, clean match in `check_entity_needs_item_or_ammo`, native weapon indices in `OTHER_Deviation_Think`, real `item_dist` in `R_*_FightingPros`/`Duel`, and `NavPathMode::OgRecursive` default.
+- **Milestone 10 verification results:**
+  - Unit tests (`SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test -p shine-launcher --lib`): **748 passed, 1 failed (pre-existing `airborne_acceleration_and_gravity_are_applied_to_player` in `step_player`), 11 ignored**.
+  - `cargo test -p shine-launcher --test native_launch`: **3 passed, 0 failed**.
+  - `python3 scripts/ai-benchmark.py --build` (`--duration 12.0 --rng const:16383`, 9/9 scenarios, 0 errors, 22 bot-tracks): **overall `mean_dPos = 714.5u`** (vs `705.0u` baseline, `+9.5u`), `af_ctf` **`postDiv = none`** (`Baster = 303.4u`, `LR300 = 764.4u`).
+  - Release `ctf_base_defender` tests: **3 passed, 0 failed** (including 3/3 debug runs of `ctf_base_defender_on_af_does_not_oscillate_for_30s`).
+  - 8-map release soak (`af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf`): **1 passed, 0 failed** (`12.38s`).
+  - Release builds: Linux (`cargo build --release --bin ShineNative`) and Windows (`cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu`) both succeeded.
