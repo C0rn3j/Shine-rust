@@ -708,8 +708,11 @@ All 31 installed levels exported and passed `--check-geometry`, covering
 `Orcstone` and one in `Summoning` were omitted. BSP rebuilt 27 levels
 with installed assets and two (`mining`, `trial`) using fallback dimensions
 because `e1u1.stx` was unavailable. `Cross` and `PONR` still require
-`decor/viz01.smd` and `tank.smd` respectively. These results establish
-rebuild coverage, not original archive or gameplay parity.
+`decor/viz01.smd` and `tank.smd` respectively. All 29 rebuilds completed
+v50 BSP, fast VIS and LIGHT and passed ShineNative's `load_rebaked_levels`
+test. `blade` required traced lighting because `-notrace` exceeded the
+256 switched-style atlas limit; the other 28 used `-notrace`. Original
+archive equality, appearance and gameplay remain unverified.
 
 ### Editing objects in an existing v50 or v51 SLV
 

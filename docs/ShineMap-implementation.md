@@ -192,7 +192,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 - [x] Recover editable brushes, inline pivots and patch grids via
   [`--decompile-map`](ShineMap-compiler.md#recovering-editable-geometry-from-a-v50-or-v51-slv).
-  Check all 31 shipped maps and rebuild BSP for 29.
+  Check all 31 shipped maps; rebuild 29 through BSP, fast VIS and LIGHT
+  and load all 29 in ShineNative.
 - [ ] Resolve missing model assets and compare recovered brush shapes,
   texture alignment, patch positions and entity behavior in game.
 - [ ] Verify the exported `.map` dialect with a checked-in minimal room.
