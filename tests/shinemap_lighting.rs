@@ -63,7 +63,7 @@ fn load_embedded_mesh_and_flares() {
 }
 
 #[test]
-#[ignore = "requires SHINEMAP_RELIT_DIRECTORY containing only newly relit v50 SLVs"]
+#[ignore = "requires SHINEMAP_RELIT_DIRECTORY containing lit v50/v51 SLVs"]
 fn load_rebaked_levels() {
     let dir = std::env::var_os("SHINEMAP_RELIT_DIRECTORY").unwrap();
     let mut count = 0;

@@ -59,14 +59,14 @@ pub(super) fn floats(
 }
 
 pub(super) fn texture(face: &Face<'_>, axes: [[f32; 4]; 2]) -> Result<Vec<u8>, String> {
-    if face.material.is_empty() || face.material.len() > 31 || face.material.contains(&0) {
+    if face.material.is_empty() || face.material.len() > 63 || face.material.contains(&0) {
         return Err(format!(
-            "invalid v50 material name: {}",
+            "invalid material name (expected 1–63 bytes): {}",
             String::from_utf8_lossy(face.material)
         ));
     }
     let [_, flags, value] = face.overrides.unwrap_or_default();
-    let mut record = Vec::with_capacity(76);
+    let mut record = Vec::with_capacity(super::TEX_SIZE);
     floats(&mut record, axes.into_iter().flatten())?;
     words(
         &mut record,
@@ -80,8 +80,7 @@ pub(super) fn texture(face: &Face<'_>, axes: [[f32; 4]; 2]) -> Result<Vec<u8>, S
         ],
     );
     record.extend(face.material);
-    record.resize(72, 0);
-    words(&mut record, [-1]);
+    record.resize(super::TEX_SIZE, 0);
     Ok(record)
 }
 
@@ -151,7 +150,7 @@ impl Draw {
                 let face = &source[i][k];
                 let record = texture(face, projection(side.plane.normal, face.texture))?;
                 ids[j] = *unique.entry(record.clone()).or_insert_with(|| {
-                    let id = (draw.textures.len() / 76) as i32;
+                    let id = (draw.textures.len() / super::TEX_SIZE) as i32;
                     draw.textures.extend(record);
                     id
                 });
@@ -166,7 +165,7 @@ impl Draw {
         let patches = super::patch::prepare(&entity.patches)?;
         let mut references = draw.links.iter().map(Vec::len).sum::<usize>();
         let mut edges = super::junction::Edges::new(options);
-        let parts = super::fog::partition(level, source, patches, &mut draw.fog, options.no_fog)?;
+        let parts = super::fog::partition(level, source, patches, &mut draw.fog, options)?;
         for surface in &parts {
             match surface {
                 Surface::Patch(piece) => edges.register_patch(&piece.patch)?,

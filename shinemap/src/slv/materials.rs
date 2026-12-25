@@ -327,7 +327,7 @@ impl Materials {
         Self::load_names(
             dir,
             textures
-                .as_chunks::<76>()
+                .as_chunks::<{ super::TEX_SIZE }>()
                 .0
                 .iter()
                 // Standalone LIGHT already has projected UVs and contents.
@@ -479,7 +479,7 @@ impl Materials {
 }
 
 fn texture_name(record: &[u8]) -> Vec<u8> {
-    record[40..72]
+    record[40..super::TEX_SIZE]
         .split(|&b| b == 0)
         .next()
         .unwrap()

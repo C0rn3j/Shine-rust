@@ -170,12 +170,22 @@ impl Collision {
 }
 
 pub fn compile_collision(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
+    compile_collision_as(entities, super::Format::default())
+}
+
+pub fn compile_collision_as(
+    entities: &[Entity<'_>],
+    format: super::Format,
+) -> Result<Vec<u8>, String> {
     compile(
         entities,
         false,
         None,
         Stages::default(),
-        BspOptions::default(),
+        BspOptions {
+            format,
+            ..Default::default()
+        },
     )
 }
 
@@ -191,6 +201,8 @@ pub struct Stages {
 
 #[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BspOptions {
+    pub format: super::Format,
+    pub legacy_bugs: bool,
     pub no_fog: bool,
     pub no_tjunctions: bool,
 }
@@ -261,7 +273,7 @@ fn compile(
     out.write_brushes(&level, &draw, world)?;
     out.write_tree(&level, &mut draw)?;
     let mut entries = vec![
-        ("SHeader", b"SBSP\x32\0\0\0".to_vec()),
+        ("SHeader", bsp.format.header()),
         ("SPlanes", Vec::new()),
         ("SLeafs", out.leaves),
         ("SVertexes", draw.vertices),
@@ -309,6 +321,37 @@ fn compile(
         crate::light::bake_with_materials(&mut entries, entities, &level, options, &materials)?;
     } else if render {
         crate::light::layout(&level.world, &mut entries)?;
+    }
+    if bsp.format == super::Format::V50 {
+        let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
+        *table = super::Format::narrow(table)?;
+    }
+    // Optional lumps are produced later than their slots in 0044c5c0.
+    let order = [
+        "SHeader",
+        "SPlanes",
+        "SLeafs",
+        "SVertexes",
+        "SIndexes",
+        "SNodes",
+        "STexInfo",
+        "SSurfaces",
+        "SBrushes",
+        "SFog",
+        "SBrushSides",
+        "SLeafFaces",
+        "SLeafBrushes",
+        "SModels",
+        "SLighting",
+        "SLStyleData",
+        "SLStyles",
+        "SVisibility",
+        "SObjects",
+        "SGridPoints",
+    ];
+    if bsp.legacy_bugs {
+        entries
+            .sort_by_key(|(name, _)| order.iter().position(|v| v == name).unwrap_or(order.len()));
     }
     archive(&entries)
 }

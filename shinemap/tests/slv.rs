@@ -104,7 +104,8 @@ fn rejects_moved_inline_pivot() {
 fn rejects_mismatched_models_and_invalid_archives() {
     let entities = parse_map(b"{classname worldspawn} {classname func_door model *1}").unwrap();
     assert!(update_objects(&fixture(50, true), &entities).is_err());
-    assert!(object_text(&fixture(51, true)).is_err());
+    assert_eq!(object_text(&fixture(51, true)).unwrap(), WORLD);
+    assert!(object_text(&fixture(52, true)).is_err());
     let mut base = fixture(50, true);
     for i in 0..base.len() {
         assert!(object_text(&base[..i]).is_err());
@@ -170,11 +171,6 @@ fn shipped_object_roundtrips() {
             continue;
         }
         let bytes = fs::read(&path).unwrap();
-        let archive = ResourceArchive::parse(&bytes).unwrap();
-        if archive.read(b"SHeader", 8).unwrap().unwrap() == b"SBSP\x33\0\0\0" {
-            assert!(object_text(&bytes).is_err());
-            continue;
-        }
         let original = object_text(&bytes).unwrap();
         let mut source = export_source(&original).unwrap();
         let rebuilt = update_objects(&bytes, &parse_map(&source).unwrap()).unwrap();
@@ -191,5 +187,5 @@ fn shipped_object_roundtrips() {
         tested += 1;
     }
     assert!(tested > 0);
-    println!("{tested} v50 maps checked");
+    println!("{tested} v50/v51 maps checked");
 }

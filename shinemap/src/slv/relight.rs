@@ -1,6 +1,7 @@
-//! Reconstruct the lighting inputs from SBSP 50 disk records.
+//! Reconstruct the lighting inputs from SBSP v50 and v51 disk records.
 use super::{
-    FILE_LIMIT, ResourceArchive, TEXT_LIMIT, compress, key, lump, model_bindings, open, word,
+    FILE_LIMIT, Format, ResourceArchive, TEX_SIZE, TEXT_LIMIT, compress, key, lump, model_bindings,
+    open, word,
 };
 use crate::{
     brush::{Brush, Plane, Point, Side, dot},
@@ -249,10 +250,10 @@ fn brushes(
             let flags = if (t as i32) < 0 {
                 0
             } else {
-                if t as usize >= textures.len() / 76 {
+                if t as usize >= textures.len() / TEX_SIZE {
                     return Err("invalid brush texture".into());
                 }
-                word(textures, t as usize * 76 + 32) as i32
+                word(textures, t as usize * TEX_SIZE + 32) as i32
             };
             if i >= count {
                 continue;
@@ -512,7 +513,7 @@ fn write(
     Ok(out)
 }
 
-/// Bake planar faces and quadratic patches using only the v50 BSP and SObjects.
+/// Bake planar faces and quadratic patches using only the BSP and SObjects.
 pub fn relight(bytes: &[u8], extra_wide: bool, no_trace: bool) -> Result<Vec<u8>, String> {
     relight_with_textures(bytes, extra_wide, no_trace, None)
 }
@@ -562,7 +563,11 @@ pub fn relight_with_options(
             return Err("geometry in SObjects".into());
         }
     }
-    let texture = records::<76>(&file, "STexInfo", 32768)?;
+    let texture =
+        Format::read(&file)?.expand(&lump(&file, "STexInfo", 32768 * TEX_SIZE)?, false)?;
+    if texture.is_empty() {
+        return Err("empty STexInfo".into());
+    }
     let surface = records::<136>(&file, "SSurfaces", 0x20000)?;
     // Unknown kinds can repurpose planar geometry fields.
     for (i, r) in surface.as_chunks::<136>().0.iter().enumerate() {
@@ -602,7 +607,7 @@ pub fn relight_with_options(
         word(&model, 44) as usize,
         &vertex,
         &index,
-        texture.len() / 76,
+        texture.len() / TEX_SIZE,
     )?;
     let level = RebuiltWorld {
         bounds: vec![Bounds::empty(); world.nodes.len()],

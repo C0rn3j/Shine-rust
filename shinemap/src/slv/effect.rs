@@ -78,7 +78,7 @@ pub(super) fn append(
         let record = draw::texture(&face, draw::projection([1., 0., 0.], face.texture))?;
         let color = materials.emission(&record);
         let texture = *unique.entry(record.clone()).or_insert_with(|| {
-            let i = (draw.textures.len() / 76) as i32;
+            let i = (draw.textures.len() / super::TEX_SIZE) as i32;
             draw.textures.extend(record);
             i
         });
@@ -118,7 +118,9 @@ pub(super) fn append_flares(
             continue;
         }
         let texture = word(s, 0) as usize;
-        let Some((color, offset, _, _)) = materials.flare(&draw.textures[texture * 76..]) else {
+        let Some((color, offset, _, _)) =
+            materials.flare(&draw.textures[texture * super::TEX_SIZE..])
+        else {
             continue;
         };
         let normal = from_fn(|k| f32::from_bits(word(s, 100 + k * 4)));
@@ -151,7 +153,7 @@ pub(super) fn assign_styles(surfaces: &mut [u8], textures: &[u8], materials: &Ma
             continue;
         }
         if let Some((_, _, style, no_break)) =
-            materials.flare(&textures[word(s, 0) as usize * 76..])
+            materials.flare(&textures[word(s, 0) as usize * super::TEX_SIZE..])
         {
             s[128..132].copy_from_slice(&style.to_le_bytes());
             if !no_break {

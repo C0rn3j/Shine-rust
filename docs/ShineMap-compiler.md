@@ -27,6 +27,36 @@ filesystem operations. Use `--help` for the supported subset. The compiler
 requires explicit stages, rejects duplicate stages and misplaced options
 (exit 2), and reports compilation errors with exit 1.
 
+### Versions and reconstruction
+
+```sh
+ShineMap --format 51 --output room.slv +bsp +vis +light room.map
+ShineMap --format 50 --convert room.slv room50.slv
+ShineMap --format 51 --convert room50.slv room51.slv
+ShineMap --legacy-bugs --padding-from original.slv --output rebuilt.slv +bsp source.map
+```
+
+New BSP and collision exports default to v50. Use `--format 51` for
+material names up to 63 bytes (v50: 31). Object edits, VIS and LIGHT
+preserve the input version. Conversion requires an explicit target and a
+fresh destination. It changes `SHeader` and `STexInfo`, relocating directory
+offsets as needed. It rejects v50 texture links other than -1, v51 names
+or nonzero padding that would be truncated, and malformed texture records.
+The [round-trip test](../shinemap/tests/format.rs) recovered the exact
+original files for all 31 installed levels, including `PONR` and `halls`.
+ShineNative loaded all 62 converted and restored files. We lack the v51
+compiler and original sources to compare recompilation from `.map`.
+
+`--legacy-bugs` on a new BSP enables the fog defect described below and
+the original directory order. The LZSS encoder follows `00451710` in both
+modes. `00451170` leaves the word at SPCK offset 8 unwritten; directory
+names also have arbitrary bytes after their NUL terminator. New archives
+zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
+with a trusted SLV having the same entry sequence to copy only these unused
+bytes. They can contain remnants of process memory. No level payload is
+copied. This reproduced all 35 original fixture files byte-for-byte. Other compiler
+differences, including worker-dependent lighting, can still affect builds.
+
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
 `+bsp +vis -threads 2 +light -threads 4 room.map`. VIS parallelizes portal
 reachability and PVS/PHS assembly. Exact portal flow stays serial because it
@@ -160,6 +190,7 @@ One deliberate difference: in the `misty` fixture, setting control Z to X
 instead of Y produced zeroed endpoints in ShineMap.exe at the first
 crossing interval. Rust keeps the source endpoints and pads at the seam.
 The [regression test](../shinemap/tests/patch.rs) checks both directions.
+`--legacy-bugs` restores the overwritten control and zero slot for `mistx`.
 Overlapping fog volumes and original-game fog rendering remain unverified.
 
 ### Embedding models and effects
@@ -241,7 +272,7 @@ loads both static and switched lighting. The two colored lights above were
 also tested in both OpenGL backends. See the differential tests below for
 the point-light cases verified against the original.
 
-Standalone `+light` reconstructs the world from v50 disk records, including
+Standalone `+light` reconstructs the world from v50 or v51 disk records, including
 inline origins, planar geometry, patch control grids and `SObjects`. It
 retains existing triangle mesh colors and effect records. Alternate planar
 geometry receives the updated page coordinates. Unrelated payloads keep
@@ -261,7 +292,7 @@ cargo build --locked --release -p shinemap
 target/release/ShineMap --export-collision shinemap/tests/fixtures/room.map room-collision.slv
 ```
 
-This writes a new [v50 archive](../shinemap/src/slv/collision.rs) for offline
+This writes a new [SLV archive](../shinemap/src/slv/collision.rs) for offline
 collision tests. Use a fresh path. Input must be sealed. Inline brush models
 are supported. The compiler rejects patches, curved brushes and missing flood
 seeds. It uses resolved contents, fallback texture
@@ -276,7 +307,7 @@ traces against all six walls, build the compiler as above and run:
 SHINEMAP_BIN="$PWD/target/release/ShineMap" cargo test --locked -p shine-launcher --test shinemap_collision -- --ignored
 ```
 
-### Editing objects in an existing v50 SLV
+### Editing objects in an existing v50 or v51 SLV
 
 Run these commands from the repository root, editing `enter-objects.map`
 between commands. Both output filenames must be unused.
@@ -307,7 +338,7 @@ still need implementation.
 The [writer](../shinemap/src/slv.rs) retains the archive layout, relocates
 directory links and payload offsets and preserves all other stored payloads.
 It supports raw and LZSS object data and verifies decoded text before
-creating the output. Limits: 256 MiB SLV, 256 KiB object lump. No v51 writes.
+creating the output. Limits: 256 MiB SLV, 256 KiB object lump.
 To repeat the installed-data test:
 
 ```sh
@@ -955,6 +986,7 @@ Additional `+bsp` references cover door, pivot, hinge and lampdoor.
 borders against a room edge. These also test the intermediate normal
 rounding at `004285c3` and `0042864a`.
 Use `+bsp` for `fogbox`, `fogarch`, `fogpeak`, `fogabove` and `misty`.
+Use `+bsp` for the original `mistx` and `--legacy-bugs` on the Rust side.
 Use `+bsp -nofog` for `skipfog` and `+bsp -notjunc` for `skipjoin` and
 `skippatch`. Use `+bsp +light` with the original default worker settings
 for `mistylitmany` and `fogboxlitmany`. These match Rust with one and four
@@ -965,7 +997,9 @@ The original default 16-worker runs gave different base and switched light
 bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
 `0043b9c0` writes a shared `g_nBakeStyle` read by `0043aee0`, a possible
 cause for the style differences. Rust standalone LIGHT reproduced all ten lit references. These checks cover
-one room and its variants. Compression, file offsets and logs are excluded.
+one room and its variants. When `SHINEMAP_REFERENCE_DIR` is set, the test
+also checks every byte of the legacy build after restoring unused padding,
+including compressed data and offsets. Logs are excluded.
 
 ```sh
 SHINE_TEST_DATA_DIRECTORY="$PWD/../NMG/HTT/Data" cargo test --locked -p shinemap --test parity -- --ignored

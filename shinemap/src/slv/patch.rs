@@ -125,7 +125,7 @@ pub(super) fn emit(
     let record = draw::texture(&face, draw::projection([1., 0., 0.], face.texture))?;
     let textures = &mut draw.textures;
     let texture = *unique.entry(record.clone()).or_insert_with(|| {
-        let id = (textures.len() / 76) as i32;
+        let id = (textures.len() / super::TEX_SIZE) as i32;
         textures.extend(record);
         id
     });

@@ -1,4 +1,4 @@
-//! Portable front end for the ShineMap v50 compiler.
+//! Portable front end for the ShineMap v50/v51 compiler.
 mod plan;
 
 use plan::{CompilePlan, Pass};
@@ -19,7 +19,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --export-portals <source.map> <new.spt>  Rebuild a sealed world and write PRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
-       ShineMap [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
+       ShineMap --format <50|51> --convert <base.slv> <new.slv>
+       ShineMap [--format <50|51>] [--legacy-bugs] [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
        ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
        ShineMap [--textures <directory>] --output <new.slv> +light <base.slv>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
@@ -28,9 +29,12 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
   -threads N                  After +vis or +light, select 1–16 workers (default 1)
+  --format 50|51              New BSP or collision export (default 50); required for conversion
+  --legacy-bugs               Reproduce the original fog patch endpoint overwrite in +bsp
+  --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
-Collision exports are not playable. All output paths must be new.
+Existing SLV edits retain their format. Collision exports are not playable. All output paths must be new.
 With -onlyobjs keep geometry unchanged; model counts, classes and origins are checked, brush shapes are not.";
 
 const MAP_LIMIT: usize = 64 * 1024 * 1024;
@@ -155,12 +159,19 @@ fn build_bsp(
     textures: Option<&Path>,
     stages: slv::Stages,
     options: slv::BspOptions,
+    padding: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities =
         shinemap::map::parse_map(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    let result = slv::compile_with_options(&entities, textures, stages, options)?;
-    println!("v50 world BSP. Materials without STX dimensions use 64x64.");
+    let mut result = slv::compile_with_options(&entities, textures, stages, options)?;
+    if let Some(path) = padding {
+        slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
+    }
+    println!(
+        "v{} world BSP. Materials without STX dimensions use 64x64.",
+        options.format.version()
+    );
     write_new(output, &result)
 }
 
@@ -199,11 +210,19 @@ fn relight(
     )
 }
 
-fn export_collision(path: &Path, output: &Path, textures: Option<&Path>) -> Result<(), String> {
+fn export_collision(
+    path: &Path,
+    output: &Path,
+    textures: Option<&Path>,
+    format: slv::Format,
+) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities = diagnostic_map(path, &bytes, textures)?;
-    let result = slv::compile_collision(&entities)?;
-    println!("Collision-only v50 SLV: no render surfaces or lighting.");
+    let result = slv::compile_collision_as(&entities, format)?;
+    println!(
+        "Collision-only v{} SLV: no render surfaces or lighting.",
+        format.version()
+    );
     write_new(output, &result)
 }
 
@@ -247,7 +266,76 @@ fn update_objects(base: &Path, output: &Path, path: &Path) -> Result<(), String>
 }
 
 fn main() -> ExitCode {
-    let mut args = env::args_os().skip(1).peekable();
+    let mut raw = env::args_os().skip(1);
+    let mut format = None;
+    let mut legacy_bugs = false;
+    let mut padding = None;
+    let mut rest = Vec::new();
+    while let Some(arg) = raw.next() {
+        if arg == "--format" {
+            if format.is_some() {
+                eprintln!("duplicate --format");
+                return ExitCode::from(2);
+            }
+            format = Some(match raw.next().as_deref().and_then(|v| v.to_str()) {
+                Some("50") => slv::Format::V50,
+                Some("51") => slv::Format::V51,
+                _ => {
+                    eprintln!("expected --format 50 or --format 51");
+                    return ExitCode::from(2);
+                }
+            });
+        } else if arg == "--padding-from" {
+            if padding.is_some() || {
+                padding = raw.next();
+                padding.is_none()
+            } {
+                eprintln!("expected one --padding-from <old.slv>");
+                return ExitCode::from(2);
+            }
+        } else if arg == "--legacy-bugs" {
+            legacy_bugs = true;
+        } else {
+            let takes_path = matches!(arg.to_str(), Some("--textures" | "--from" | "--output"));
+            rest.push(arg);
+            if takes_path && let Some(path) = raw.next() {
+                rest.push(path);
+            }
+        }
+    }
+    if padding.is_some() && !legacy_bugs {
+        eprintln!("--padding-from requires --legacy-bugs");
+        return ExitCode::from(2);
+    }
+    if rest.iter().any(|a| a == "--convert") {
+        let paths = match rest.as_slice() {
+            [mode, src, dst] if mode == "--convert" => Some((src, dst)),
+            [mode, src, out, dst] if mode == "--convert" && out == "--output" => Some((src, dst)),
+            [out, dst, mode, src] if mode == "--convert" && out == "--output" => Some((src, dst)),
+            _ => None,
+        };
+        let (Some((src, dst)), Some(target), false) = (paths, format, legacy_bugs) else {
+            eprintln!("expected --format <50|51> --convert <base.slv> <new.slv>");
+            return ExitCode::from(2);
+        };
+        return finish(
+            read_file(Path::new(src), slv::FILE_LIMIT)
+                .and_then(|bytes| slv::convert(&bytes, target))
+                .and_then(|bytes| write_new(Path::new(dst), &bytes)),
+        );
+    }
+    let build = rest.iter().any(|s| s.eq_ignore_ascii_case("+bsp"))
+        && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
+    if !build
+        && (legacy_bugs || (format.is_some() && !rest.iter().any(|s| s == "--export-collision")))
+    {
+        eprintln!(
+            "--legacy-bugs requires a new BSP; use --convert to change an existing SLV's format"
+        );
+        return ExitCode::from(2);
+    }
+    let format = format.unwrap_or_default();
+    let mut args = rest.into_iter().peekable();
     if args.next_if(|s| s == "--export-objects").is_some() {
         let (Some(base), Some(output), None) = (args.next(), args.next(), args.next()) else {
             eprintln!("{HELP}");
@@ -275,6 +363,7 @@ fn main() -> ExitCode {
                 Path::new(&source),
                 Path::new(&output),
                 dir,
+                format,
             ));
         }
         return finish(export_portals(Path::new(&source), Path::new(&output), dir));
@@ -307,7 +396,7 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         if args.peek().is_some_and(|s| s == "--version") {
-            println!("ShineMap {} (SBSP v50)", env!("CARGO_PKG_VERSION"));
+            println!("ShineMap {} (SBSP v50/v51)", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
     }
@@ -332,13 +421,17 @@ fn main() -> ExitCode {
     } else {
         None
     };
-    let plan = match CompilePlan::parse(args) {
+    let mut plan = match CompilePlan::parse(args) {
         Ok(plan) => plan,
         Err(message) => {
             eprintln!("ShineMap: {message}\n\n{HELP}");
             return ExitCode::from(2);
         }
     };
+    if let Some(Pass::Bsp { options, .. }) = plan.passes.first_mut() {
+        options.format = format;
+        options.legacy_bugs = legacy_bugs;
+    }
     if !dry_run {
         match (plan.passes.as_slice(), output, paths, textures) {
             (
@@ -367,6 +460,7 @@ fn main() -> ExitCode {
                     dir.as_deref().map(Path::new),
                     stages,
                     *options,
+                    padding.as_deref().map(Path::new),
                 ));
             }
             (

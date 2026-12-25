@@ -1,6 +1,6 @@
 # ShineMap Rust implementation checklist
 
-Goal: compile TrenchBroom-authored levels into v50 SLVs playable in the
+Goal: compile TrenchBroom-authored levels into v50 and v51 SLVs playable in the
 original game and ShineNative. See the [compiler research](ShineMap-compiler.md),
 [SLV records](file-formats/SLV.md) and [guide audit](ShineMap-audit.md).
 Check items for the specific capability tested. Track original-game comparisons
@@ -24,7 +24,9 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [ ] Resolve linked textures and remaining effector directives.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
-- [x] Add VIS payloads to new and existing v50 archives. Keep v51 separate.
+- [x] Add VIS payloads to new and existing v50 and v51 archives.
+- [x] Support v51 compilation, longer material names and lossless conversion
+  for representable records. Round-trip all 31 installed archives byte-for-byte.
 - [x] Assign inline model keys and switched light styles; serialize `SObjects`
   for ordinary source entities. Special brush transformations remain open.
 - [x] Export editable entity source and implement standalone `+bsp -onlyobjs`
@@ -100,7 +102,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Build BSP and opaque detail shadows, with inline model origins.
 - [x] Implement point, spot, area and sun/sky sources; test attenuation and shadows.
 - [x] Sample surfaces and curves, including enhanced sampling and edge filtering.
-- [x] Relight archived v50 geometry and test STX and SES emitter colors.
+- [x] Relight archived v50 and v51 geometry and test STX and SES emitter colors.
 - [x] Compare point effect colors with shipped levels and test fixed-color flare styles.
 - [ ] Verify material-aware transmission, reflected light and flare intensity in game.
 - [x] Pack lightmap pages and style spans; test page rollover and switched lights.
@@ -121,7 +123,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compile 34 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compile 35 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

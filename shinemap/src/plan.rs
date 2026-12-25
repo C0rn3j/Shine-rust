@@ -171,7 +171,8 @@ mod tests {
                 only_objects: false,
                 options: BspOptions {
                     no_fog: true,
-                    no_tjunctions: true
+                    no_tjunctions: true,
+                    ..Default::default()
                 }
             }]
         );

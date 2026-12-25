@@ -59,10 +59,10 @@ impl Atlas {
                 continue;
             }
             let id = word(s, 0) as usize;
-            if id >= textures.len() / 76 {
+            if id >= textures.len() / TEX_SIZE {
                 return Err("invalid surface texture".into());
             }
-            let tex = &textures[id * 76..][..76];
+            let tex = &textures[id * TEX_SIZE..][..TEX_SIZE];
             let flare = materials.flare(tex).is_some();
             if word(s, 8) == 4 && word(s, 44) == u32::MAX {
                 let style = word(s, 132) as usize;
@@ -166,7 +166,7 @@ impl Atlas {
                 _ => return Err("invalid surface for lightmap layout".into()),
             }
             let tex = textures
-                .as_chunks::<76>()
+                .as_chunks::<TEX_SIZE>()
                 .0
                 .get(word(s, 0) as usize)
                 .ok_or("invalid surface texture")?;
@@ -175,7 +175,7 @@ impl Atlas {
             put(s, 44, u32::MAX);
             s[112..120].fill(0);
             let group = *names
-                .entry(tex[40..72].to_ascii_lowercase())
+                .entry(tex[40..TEX_SIZE].to_ascii_lowercase())
                 .or_insert_with(|| {
                     groups.push(Vec::new());
                     groups.len() - 1

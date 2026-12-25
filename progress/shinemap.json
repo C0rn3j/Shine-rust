@@ -272,7 +272,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/fog.rs::cut_grid"],
       "evidence": ["shinemap/tests/patch.rs::fog_split_preserves_endpoints_and_lighting_on_both_axes"],
-      "notes": "Rotate grids and interpolate crossing controls. Preserve endpoints when padding odd widths instead of reproducing zeroed vertices."
+      "notes": "Rotate grids and interpolate crossing controls. Preserve endpoints by default; --legacy-bugs reproduces the mistx overwrite and zero slot."
     },
     "0x2e000": {
       "implementation": "candidate",
@@ -536,7 +536,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
-      "notes": "BSP -onlyobjs selects the copy-only v50 entity pass."
+      "notes": "BSP -onlyobjs selects the copy-only entity pass, extended to v51."
     },
     "0x33470": {
       "implementation": "candidate",
@@ -856,7 +856,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/relight.rs::relight", "shinemap/src/slv/collision.rs::compile_world"],
       "evidence": ["shinemap/tests/relight.rs::relight_matches_full_build_and_removes_obsolete_styles"],
-      "notes": "Bake from a new BSP or from existing v50 records and SObjects."
+      "notes": "Bake from a new BSP or from existing v50/v51 records and SObjects."
     },
     "0x43230": {
       "implementation": "candidate",
@@ -904,7 +904,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv.rs::open", "shinemap/src/slv.rs::update_objects"],
       "evidence": ["shinemap/tests/slv.rs::shipped_object_roundtrips", "shinemap/tests/slv.rs::rejects_mismatched_models_and_invalid_archives"],
-      "notes": "Read the v50 header, models and object text needed by the object pass. Other payloads remain encoded."
+      "notes": "Read the header, models and object text needed by the object pass, extended to v51. Other payloads remain encoded."
     },
     "0x4c5c0": {
       "implementation": "candidate",
@@ -912,7 +912,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv.rs::replace_lump", "shinemap/src/slv.rs::compress", "shinemap/src/slv.rs::archive"],
       "evidence": ["shinemap/tests/slv.rs::grows_and_shrinks_both_encodings", "shinemap/tests/slv.rs::shipped_object_roundtrips"],
-      "notes": "Rewrite SObjects in a copy or create a v50 world archive with decoded readback. Original game comparison pending."
+      "notes": "Rewrite SObjects or create a v50 world archive with decoded readback. Rust also supports v51. Original game comparison pending."
     },
     "0x4cfb0": {
       "implementation": "candidate",
@@ -993,6 +993,30 @@
       "rust": ["shinemap/src/bsp.rs::classify"],
       "evidence": ["shinemap/tests/bsp.rs::slope_separates_air_from_solid"],
       "notes": "Classify front, back, crossing and on-plane windings with 0.1 tolerance."
+    },
+    "0x51470": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/lzss.rs::insert"],
+      "evidence": ["shinemap/tests/format.rs::shipped_archives_roundtrip_exactly"],
+      "notes": "Insert by byte comparison, keeping the first longest match and replacing full matches."
+    },
+    "0x515b0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/lzss.rs::remove"],
+      "evidence": ["shinemap/tests/format.rs::shipped_archives_roundtrip_exactly"],
+      "notes": "Remove expired dictionary nodes using the in-order predecessor."
+    },
+    "0x51710": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/lzss.rs::encode"],
+      "evidence": ["shinemap/tests/format.rs::shipped_archives_roundtrip_exactly", "shinemap/tests/parity.rs::original_compiler"],
+      "notes": "Encode SPCK compression 2 with 4096 dictionary slots and 18-byte lookahead."
     }
   },
   "structs": {}

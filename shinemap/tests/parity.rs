@@ -57,22 +57,35 @@ fn check(name: &str, expected: u64) {
         .replace(')', " )");
     let mut stages = Stages::default();
     let bsp = BspOptions {
+        legacy_bugs: name == "mistx",
         no_fog: name == "skipfog",
         no_tjunctions: matches!(name, "skipjoin" | "skippatch"),
+        ..Default::default()
     };
     match name {
         "room" => (),
         "fogbox" | "fogarch" | "fogpeak" | "fogabove" | "misty" | "skipfog" | "mistylitmany"
-        | "fogboxlitmany" => {
+        | "fogboxlitmany" | "mistx" => {
             let base = name.trim_end_matches("litmany");
             let height = match base {
-                "fogpeak" | "misty" => 72,
+                "fogpeak" | "misty" | "mistx" => 72,
                 "fogabove" => 32,
                 _ => 160,
             };
             let fog = include_str!("fixtures/fog.inc").replace(" 160 )", &format!(" {height} )"));
             let patch = match base {
                 "fogbox" => String::new(),
+                "mistx" => {
+                    let mut patch = include_str!("fixtures/arch.inc").to_owned();
+                    for x in [32, 80, 128] {
+                        for y in [32, 80, 128] {
+                            let z = if x == 80 && y == 80 { 112 } else { 48 };
+                            patch = patch
+                                .replace(&format!("( {x} {y} {z} "), &format!("( {x} {y} {x} "));
+                        }
+                    }
+                    patch
+                }
                 "misty" => include_str!("fixtures/arch.inc")
                     .replace(" 32 48 ", " 32 32 ")
                     .replace(" 80 48 ", " 80 80 ")
@@ -195,6 +208,24 @@ fn check(name: &str, expected: u64) {
     )
     .unwrap();
     compare(name, &output, expected);
+    if let Some(dir) = env::var_os("SHINEMAP_REFERENCE_DIR") {
+        let reference = fs::read(PathBuf::from(dir).join(format!("{name}.slv"))).unwrap();
+        let mut restored = compile_with_options(
+            &parse_map(src.as_bytes()).unwrap(),
+            Some(&textures),
+            stages,
+            BspOptions {
+                legacy_bugs: true,
+                ..bsp
+            },
+        )
+        .unwrap();
+        shinemap::slv::restore_padding(&mut restored, &reference).unwrap();
+        assert!(
+            restored == reference,
+            "legacy {name} archive differs after restoring padding"
+        );
+    }
     if stages.light.is_some() || stages.vis.is_some() {
         let workers = shinemap::Workers::new(4).unwrap();
         if let Some(o) = &mut stages.light {
@@ -236,6 +267,7 @@ fn original_compiler() {
         ("skipjoin", 0x71e9bc118f45bd74),
         ("skippatch", 0x6d43a54bc786ff44),
         ("misty", 0x3d44c786daaf0025),
+        ("mistx", 0x6e7475f257a4fca6),
         ("mistylitmany", 0x5472d441f4d00f20),
         ("fogboxlitmany", 0x9b64090d8864cf6e),
         ("fogpeak", 0x294d576b6bfa5e33),

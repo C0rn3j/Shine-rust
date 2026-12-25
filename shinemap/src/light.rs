@@ -1,4 +1,4 @@
-//! SBSP 50 world lighting. Positions and colors stay in floating point
+//! SBSP world lighting. Positions and colors stay in floating point
 //! until the final RGB packing (including the style crop test).
 mod atlas;
 mod grid;
@@ -9,7 +9,7 @@ use crate::{
     brush::{Plane, Point, cross, dot, sub},
     bsp::{Node, World, visible::RebuiltWorld},
     map::Entity,
-    slv::materials::Materials,
+    slv::{Format, TEX_SIZE, materials::Materials},
     spck::word,
 };
 use sources::Sources;
@@ -317,7 +317,8 @@ impl From<(bool, bool)> for LightOptions {
     }
 }
 
-/// Bake planar faces and world patches from the draw lumps.
+/// Bake planar faces and world patches from disk lumps. Headerless inputs
+/// retain the original v50 convention.
 pub fn bake(
     entries: &mut Vec<(&'static str, Vec<u8>)>,
     entities: &[Entity<'_>],
@@ -325,13 +326,28 @@ pub fn bake(
     extra_wide: bool,
     no_trace: bool,
 ) -> Result<(), String> {
-    bake_with_materials(
+    let format = entries
+        .iter()
+        .find(|e| e.0 == "SHeader")
+        .map(|e| Format::parse(&e.1))
+        .transpose()?
+        .unwrap_or_default();
+    let table = &mut entries
+        .iter_mut()
+        .find(|e| e.0 == "STexInfo")
+        .ok_or("missing STexInfo")?
+        .1;
+    let expanded = format.expand(table, false)?;
+    let original = std::mem::replace(table, expanded);
+    let result = bake_with_materials(
         entries,
         entities,
         level,
         (extra_wide, no_trace).into(),
         &Materials::default(),
-    )
+    );
+    entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1 = original;
+    result
 }
 
 pub(crate) fn bake_with_materials(
@@ -350,7 +366,7 @@ pub(crate) fn bake_with_materials(
             .ok_or_else(|| format!("missing or malformed {name} for lighting"))
     };
     let model = lump("SModels", 56usize)?;
-    let textures = lump("STexInfo", 76)?;
+    let textures = lump("STexInfo", TEX_SIZE)?;
     let mut surfaces = lump("SSurfaces", 136)?.clone();
     let mut vertices = lump("SVertexes", 44)?.clone();
     // 00438a80: inline vertices and projection vectors are model-local.

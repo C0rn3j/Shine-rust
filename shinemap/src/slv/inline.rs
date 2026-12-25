@@ -165,7 +165,7 @@ pub(super) fn append(
     };
     let mut unique: HashMap<_, _> = draw
         .textures
-        .as_chunks::<76>()
+        .as_chunks::<{ super::TEX_SIZE }>()
         .0
         .iter()
         .enumerate()
@@ -182,7 +182,7 @@ pub(super) fn append(
                 if render && mask & 0x30000 == 0 {
                     let record = draw::texture(face, draw::projection(plane.normal, face.texture))?;
                     unique.entry(record.clone()).or_insert_with(|| {
-                        let id = (draw.textures.len() / 76) as i32;
+                        let id = (draw.textures.len() / super::TEX_SIZE) as i32;
                         draw.textures.extend(record);
                         id
                     });
@@ -245,7 +245,7 @@ pub(super) fn append(
                     let axes = draw::projection(side.plane.normal, face.texture);
                     let record = draw::texture(face, axes)?;
                     tex = *unique.entry(record.clone()).or_insert_with(|| {
-                        let id = (draw.textures.len() / 76) as i32;
+                        let id = (draw.textures.len() / super::TEX_SIZE) as i32;
                         draw.textures.extend(record);
                         id
                     });

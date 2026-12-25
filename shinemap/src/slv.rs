@@ -1,8 +1,11 @@
-//! SBSP v50 archive output and object-only editing.
+//! SBSP v50/v51 archive output and editing.
 mod collision;
 mod draw;
 mod effect;
 mod fog;
+mod format;
+pub(crate) use format::TEX_SIZE;
+pub use format::{Format, convert};
 mod inline;
 mod junction;
 pub(crate) mod materials;
@@ -13,7 +16,8 @@ use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{
-    BspOptions, Stages, compile_bsp, compile_collision, compile_with_options, compile_world,
+    BspOptions, Stages, compile_bsp, compile_collision, compile_collision_as, compile_with_options,
+    compile_world,
 };
 pub use relight::{relight, relight_with_options, relight_with_textures};
 use std::collections::BTreeMap;
@@ -26,46 +30,50 @@ pub fn resolve_materials(dir: &std::path::Path, entities: &mut [Entity<'_>]) -> 
 }
 const MODEL_SIZE: usize = 56;
 
-// One recent candidate per hash is enough to reuse repeated keys and values.
-// The decoder's dictionary starts at 0xfee. Overlapping copies are permitted.
+mod lzss;
 fn compress(text: &[u8]) -> Vec<u8> {
-    let mut output = (text.len() as u32).to_le_bytes().to_vec();
-    let mut last = vec![usize::MAX; 65536];
-    let mut pos = 0;
-    while pos < text.len() {
-        let flags = output.len();
-        output.push(0);
-        for bit in 0..8 {
-            if pos == text.len() {
-                break;
-            }
-            if let Some(prefix) = text[pos..].get(..3) {
-                let hash = prefix
-                    .iter()
-                    .fold(0u16, |h, &b| h.wrapping_mul(257) ^ b as u16);
-                let prior = std::mem::replace(&mut last[hash as usize], pos);
-                if prior < pos && pos - prior <= 4096 {
-                    let len = text[pos..]
-                        .iter()
-                        .zip(&text[prior..])
-                        .take(18)
-                        .take_while(|(a, b)| a == b)
-                        .count();
-                    if len >= 3 {
-                        let slot = (0xfee + prior) & 4095;
-                        output.push(slot as u8);
-                        output.push(((slot >> 4) as u8 & 0xf0) | (len - 3) as u8);
-                        pos += len;
-                        continue;
-                    }
-                }
-            }
-            output[flags] |= 1 << bit;
-            output.push(text[pos]);
-            pos += 1;
-        }
+    lzss::encode(text)
+}
+
+/// Restore only the unused SPCK header word and bytes after each directory
+/// name's NUL. The original writer left these stack bytes uninitialized.
+/// Accept only an identical directory sequence; never import a payload.
+pub fn restore_padding(output: &mut [u8], reference: &[u8]) -> Result<(), String> {
+    let dest = open(output)?;
+    let src = open(reference)?;
+    if !dest
+        .entries()
+        .iter()
+        .map(|e| e.name)
+        .eq(src.entries().iter().map(|e| e.name))
+    {
+        return Err("padding reference has a different entry sequence".into());
     }
-    output
+    let mut a = word(output, 16) as usize;
+    let mut b = word(reference, 16) as usize;
+    let mut spans = Vec::new();
+    for entry in dest.entries() {
+        // Require the generated, interleaved layout before writing any bytes.
+        if a < 20
+            || entry.file_offset as usize != a + 88
+            || (word(output, a + 72) != u32::MAX
+                && word(output, a + 72) as usize != a + 88 + entry.stored_size as usize)
+        {
+            return Err("unexpected output directory layout".into());
+        }
+        let start = entry.name.len() + 1;
+        if start > 64 {
+            return Err("unterminated entry name".into());
+        }
+        spans.push((a + start..a + 64, b + start..b + 64));
+        a = word(output, a + 72) as usize;
+        b = word(reference, b + 72) as usize;
+    }
+    output[8..12].copy_from_slice(&reference[8..12]);
+    for (to, from) in spans {
+        output[to].copy_from_slice(&reference[from]);
+    }
+    Ok(())
 }
 
 // Interleaved SPCK v1 records, with absolute previous/next directory offsets.
@@ -137,9 +145,7 @@ fn open(bytes: &[u8]) -> Result<ResourceArchive<'_>, String> {
         return Err("invalid SLV size or directory count".into());
     }
     let archive = ResourceArchive::parse(bytes).map_err(|e| format!("SPCK: {e:?}"))?;
-    if lump(&archive, "SHeader", 8)? != b"SBSP\x32\0\0\0" {
-        return Err("expected SBSP version 50".into());
-    }
+    Format::read(&archive)?;
     for name in ["SHeader", "SObjects", "SModels"] {
         if archive
             .entries()

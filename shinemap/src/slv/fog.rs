@@ -22,7 +22,12 @@ pub(super) enum Surface<'a> {
 // 0042e000 tests the volume bounds first, then clips patches against
 // just the two axial Z sides. Discard a tentative split if the second
 // plane rejects the remainder or the grid cannot be cut consistently.
-fn split_patch<'a>(piece: &mut Piece<'a>, volume: &Brush, id: i32) -> Vec<Piece<'a>> {
+fn split_patch<'a>(
+    piece: &mut Piece<'a>,
+    volume: &Brush,
+    id: i32,
+    legacy_bugs: bool,
+) -> Vec<Piece<'a>> {
     let points = &piece.patch.points;
     if (0..3).any(|k| {
         points.iter().all(|p| f64::from(p[k]) < volume.mins[k])
@@ -46,7 +51,7 @@ fn split_patch<'a>(piece: &mut Piece<'a>, volume: &Brush, id: i32) -> Vec<Piece<
         if distances.iter().all(|&d| d >= -0.1) {
             return Vec::new();
         }
-        let Some((back, front)) = cut_grid(&inside, &distances) else {
+        let Some((back, front)) = cut_grid(&inside, &distances, legacy_bugs) else {
             return Vec::new();
         };
         inside = back;
@@ -59,7 +64,11 @@ fn split_patch<'a>(piece: &mut Piece<'a>, volume: &Brush, id: i32) -> Vec<Piece<
 
 // 0042da20 searches rows, then transposes and inverts the grid. A valid
 // cut crosses the same control interval exactly once in every row.
-fn cut_grid<'a>(piece: &Piece<'a>, distances: &[f64]) -> Option<(Piece<'a>, Piece<'a>)> {
+fn cut_grid<'a>(
+    piece: &Piece<'a>,
+    distances: &[f64],
+    legacy_bugs: bool,
+) -> Option<(Piece<'a>, Piece<'a>)> {
     let patch = &piece.patch;
     let (w, h) = (patch.width, patch.height);
     for rotate in [false, true] {
@@ -114,14 +123,21 @@ fn cut_grid<'a>(piece: &Piece<'a>, distances: &[f64]) -> Option<(Piece<'a>, Piec
                 left.patch.points.push(patch.points[i]);
                 left.normals.push(piece.normals[i]);
             }
-            // Pad with the seam control to retain odd dimensions. The old
-            // compiler can overwrite the left endpoint and leave a zero
-            // control here; always keep the actual endpoints.
+            // Pad with the seam control to retain odd dimensions.
             for (dst, n) in [(&mut left, cut + 1), (&mut right, width - cut - 1)] {
                 for _ in n..dst.patch.width {
                     dst.patch.points.push(point);
                     dst.normals.push(normal);
                 }
+            }
+            if legacy_bugs && cut.is_multiple_of(2) {
+                // 0042da20 copies the seam to column cut instead of cut+2.
+                // Recreate the resulting zero slot using initialized storage.
+                let i = y * left.patch.width + cut;
+                left.patch.points[i] = point;
+                left.normals[i] = normal;
+                left.patch.points[i + 2] = [0.; 5];
+                left.normals[i + 2] = [0.; 3];
             }
             for x in cut + 1..width {
                 let i = index(x, y);
@@ -189,7 +205,7 @@ pub(super) fn partition<'a>(
     source: &[Vec<Face<'_>>],
     patches: Vec<Piece<'a>>,
     records: &mut Vec<u8>,
-    no_fog: bool,
+    options: super::BspOptions,
 ) -> Result<Vec<Surface<'a>>, String> {
     let world = &level.world;
     let mut parts: Vec<_> = patches.into_iter().map(Surface::Patch).collect();
@@ -218,7 +234,7 @@ pub(super) fn partition<'a>(
             }));
         }
     }
-    if no_fog {
+    if options.no_fog {
         return Ok(parts);
     }
     let mut controls = parts
@@ -251,7 +267,7 @@ pub(super) fn partition<'a>(
                 Surface::Face(part) => part,
                 Surface::Patch(piece) => {
                     let before = piece.patch.points.len();
-                    let extra = split_patch(piece, volume, id);
+                    let extra = split_patch(piece, volume, id, options.legacy_bugs);
                     controls = controls - before
                         + piece.patch.points.len()
                         + extra.iter().map(|p| p.patch.points.len()).sum::<usize>();
