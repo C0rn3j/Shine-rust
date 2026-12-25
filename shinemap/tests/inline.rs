@@ -49,6 +49,50 @@ fn float(data: &[u8], offset: usize) -> f32 {
 }
 
 #[test]
+fn object_edits_check_model_local_shapes_even_for_identical_classes_and_origins() {
+    let mut entities = room();
+    for (i, entity) in entities[2..].iter_mut().enumerate() {
+        entity.properties = vec![(b"classname", b"func_door"), (b"origin", b"64 64 64")];
+        entity.brushes = vec![cube(32. + 16. * i as f32, 1, 0)];
+    }
+    let bytes = compile_bsp(&entities, None).unwrap();
+    entities[2].properties.push((b"targetname", b"entrance"));
+    entities[2].brushes[0].reverse();
+    update_objects(&bytes, &entities).unwrap();
+    entities.swap(2, 3);
+    let err = update_objects(&bytes, &entities).unwrap_err();
+    assert!(err.contains("model *1") && err.contains("shape"), "{err}");
+}
+
+#[test]
+fn object_edits_detect_changed_world_and_group_planes() {
+    let mut entities = room();
+    entities[1].properties.push((b"origin", b"24 24 24"));
+    entities.push(Entity {
+        properties: vec![(b"classname", b"func_group")],
+        brushes: vec![cube(32., 1, 0), cube(60., 1, 0)],
+        ..Default::default()
+    });
+    let bytes = compile_collision(&entities).unwrap();
+    update_objects(&bytes, &entities).unwrap();
+    // Move just the inside wall plane. Model bounds stay unchanged.
+    for point in &mut entities[0].brushes[0][1].points {
+        point[0] += 1.;
+    }
+    let err = update_objects(&bytes, &entities).unwrap_err();
+    assert!(err.contains("model *0") && err.contains("shape"), "{err}");
+    for point in &mut entities[0].brushes[0][1].points {
+        point[0] -= 1.;
+    }
+    entities.last_mut().unwrap().brushes.pop();
+    assert!(
+        update_objects(&bytes, &entities)
+            .unwrap_err()
+            .contains("brush count")
+    );
+}
+
+#[test]
 fn synthetic_leaves_have_local_bounds_and_reversed_references() {
     let entities = room();
     let bytes = compile_bsp(&entities, None).unwrap();

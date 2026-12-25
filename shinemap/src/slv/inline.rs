@@ -17,7 +17,7 @@ fn lump<'a>(entries: &'a mut [Entry], name: &str) -> &'a mut Vec<u8> {
     &mut entries.iter_mut().find(|e| e.0 == name).unwrap().1
 }
 
-fn origin(index: usize, entity: &Entity<'_>) -> Result<[f32; 3], String> {
+pub(super) fn origin(index: usize, entity: &Entity<'_>) -> Result<[f32; 3], String> {
     if let Some(p) = brush_origin(index, entity)? {
         return Ok(p.map(|v| v as f32));
     }
@@ -41,7 +41,7 @@ fn origin(index: usize, entity: &Entity<'_>) -> Result<[f32; 3], String> {
 
 // 00430050 rebuilds windings relative to the pivot. Both texture offsets
 // use the original unrotated, unscaled axes (confirmed with a 33° door).
-fn local_face<'a>(face: &Face<'a>, pivot: [f32; 3]) -> Result<Face<'a>, String> {
+pub(super) fn local_face<'a>(face: &Face<'a>, pivot: [f32; 3]) -> Result<Face<'a>, String> {
     let mut texture = face.texture;
     if pivot != [0.; 3] {
         let normal = Plane::from_points(face.points)?.normal;

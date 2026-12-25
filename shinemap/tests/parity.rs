@@ -980,6 +980,10 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
     }
     if let Some(dir) = reference_dir(name) {
         let reference = fs::read(dir.join(format!("{name}.slv"))).unwrap();
+        if !bsp.no_water && !bsp.no_detail {
+            shinemap::slv::update_objects(&reference, &parse_map(src.as_bytes()).unwrap())
+                .unwrap_or_else(|e| panic!("{name} object update: {e}"));
+        }
         let mut restored = compile_with_options(
             &parse_map(src.as_bytes()).unwrap(),
             Some(&textures),

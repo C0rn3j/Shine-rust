@@ -355,8 +355,8 @@ or 2048 triangles per face. Positive `[BSP] FogTess` sets the maximum grid
 spacing on fogged planar fragments. It adds a grid when the material has
 none and preserves a finer material grid. Zero leaves the material in control.
 
-Linked STX names, complex layer selection and filtered light transmission
-remain open. Script ordering can differ from the original directory scan.
+Complex layer selection and some filtered light transmission cases remain
+open. Script ordering can differ from the original directory scan.
 
 The [surface writer](../shinemap/src/slv/draw.rs) projects classic brush UVs,
 snaps positions to eighths, triangulates exposed faces and links each surface
@@ -612,10 +612,21 @@ the entire object list. It accepts a matching classic map source too, with
 sequential `*N` assignment for geometry after worldspawn. The compiler
 checks model indices, counts, classes and exact `origin` strings. It rejects
 changed `map_model` and `map_effect` assets, transforms or ordering.
-It cannot catch changed shapes
-or swaps between identical classes. Avoid geometry, origin-brush and
-switched light changes: style numbers are reassigned in entity order and
-the existing geometry, visibility and baked lighting stay unchanged.
+When the input includes geometry, the [collision check](../shinemap/src/slv/object_geometry.rs)
+compares each model's brushes in disk order, including grouped world brushes,
+local pivot translations and generated bevels. Face order may change.
+Swapping two doors with the same class and origin but different solids fails.
+Patch controls, materials, contents and swaps of geometrically identical
+models remain unchecked. A source containing brushes filtered out by
+`-nowater` or `-nodetail` can fail the count check. Use `--export-objects`
+to edit the stored properties of these levels.
+
+Style numbers are reassigned in entity order. The CLI warns when an edit
+changes lighting inputs on a baked level, including light groups, spotlight
+target positions, world lighting keys and planet settings. `-onlyobjs`
+preserves the existing lighting. Run standalone `+light` on the edited file
+to refresh it. Library callers can inspect `update_objects_with_status`
+and its `needs_relight` flag.
 
 An explicit `0x01000000` contents bit on the first side identifies an origin
 brush. Its bounds midpoint supplies the integer `origin` (truncated toward

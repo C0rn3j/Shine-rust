@@ -1,7 +1,7 @@
 //! Reconstruct the lighting inputs from SBSP v50 and v51 disk records.
 use super::{
     FILE_LIMIT, Format, ResourceArchive, TEX_SIZE, TEXT_LIMIT, compress, key, lump, model_bindings,
-    open, word,
+    open, records, span, word,
 };
 use crate::{
     brush::{Brush, Plane, Point, Side, dot},
@@ -14,32 +14,10 @@ use crate::{
 use std::{
     array::from_fn,
     collections::{HashMap, HashSet},
-    ops::Range,
 };
-
-fn records<const N: usize>(
-    file: &ResourceArchive<'_>,
-    name: &str,
-    max: usize,
-) -> Result<Vec<u8>, String> {
-    let data = lump(file, name, max * N)?;
-    if data.is_empty() || data.len() % N != 0 {
-        return Err(format!("invalid {name} size"));
-    }
-    Ok(data)
-}
 
 fn vector(r: &[u8], offset: usize) -> Point {
     from_fn(|i| f32::from_bits(word(r, offset + i * 4)) as f64)
-}
-
-fn span(r: &[u8], offset: usize, limit: usize, name: &str) -> Result<Range<usize>, String> {
-    let first = word(r, offset) as usize;
-    let count = word(r, offset + 4) as usize;
-    if first > limit || count > limit - first {
-        return Err(format!("invalid {name} span"));
-    }
-    Ok(first..first + count)
 }
 
 fn planes(file: &ResourceArchive<'_>, world: &mut World) -> Result<(), String> {

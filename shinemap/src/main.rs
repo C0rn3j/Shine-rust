@@ -46,7 +46,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
 Existing SLV edits retain their format. Collision exports are not playable. All output paths must be new.
-With -onlyobjs keep geometry unchanged; model counts, classes and origins are checked, brush shapes are not.";
+With -onlyobjs keep geometry unchanged. Full maps must match stored collision brushes in model order.
+Object exports have no brushes. Patch controls, materials and baked lighting are not checked.";
 
 const MAP_LIMIT: usize = 64 * 1024 * 1024;
 
@@ -272,8 +273,15 @@ fn update_objects(base: &Path, output: &Path, path: &Path) -> Result<(), String>
     let entities =
         shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
     let bytes = read_file(base, slv::FILE_LIMIT)?;
-    let result = slv::update_objects(&bytes, &entities)?;
-    write_new(output, &result)
+    let result = slv::update_objects_with_status(&bytes, &entities)?;
+    write_new(output, &result.bytes)?;
+    if result.needs_relight {
+        eprintln!(
+            "ShineMap: lighting inputs changed; run +light on {} to refresh baked lighting",
+            output.display()
+        );
+    }
+    Ok(())
 }
 
 fn main() -> ExitCode {

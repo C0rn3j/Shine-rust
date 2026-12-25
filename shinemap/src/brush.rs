@@ -171,7 +171,7 @@ impl Plane {
         dot(self.normal, point) - self.distance
     }
 
-    fn matches(self, other: Self) -> bool {
+    pub(crate) fn matches(self, other: Self) -> bool {
         (self.distance - other.distance).abs() < DIST_EPSILON
             && (0..3).all(|i| (self.normal[i] - other.normal[i]).abs() < NORMAL_EPSILON)
     }

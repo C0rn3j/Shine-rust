@@ -11,6 +11,7 @@ mod inline;
 mod junction;
 pub(crate) mod materials;
 mod mesh;
+mod object_geometry;
 pub(crate) mod patch;
 mod relight;
 mod tess;
@@ -142,6 +143,32 @@ fn lump(archive: &ResourceArchive<'_>, name: &str, limit: usize) -> Result<Vec<u
         .ok_or_else(|| format!("missing {name}"))
 }
 
+fn records<const N: usize>(
+    file: &ResourceArchive<'_>,
+    name: &str,
+    max: usize,
+) -> Result<Vec<u8>, String> {
+    let data = lump(file, name, max * N)?;
+    if data.is_empty() || data.len() % N != 0 {
+        return Err(format!("invalid {name} size"));
+    }
+    Ok(data)
+}
+
+fn span(
+    r: &[u8],
+    offset: usize,
+    limit: usize,
+    name: &str,
+) -> Result<std::ops::Range<usize>, String> {
+    let first = word(r, offset) as usize;
+    let count = word(r, offset + 4) as usize;
+    if first > limit || count > limit - first {
+        return Err(format!("invalid {name} span"));
+    }
+    Ok(first..first + count)
+}
+
 fn open(bytes: &[u8]) -> Result<ResourceArchive<'_>, String> {
     if bytes.len() > FILE_LIMIT || bytes.len() < 20 || word(bytes, 12) > 1024 {
         return Err("invalid SLV size or directory count".into());
@@ -185,6 +212,74 @@ struct Binding<'a> {
 struct Bindings<'a> {
     inline: BTreeMap<usize, Binding<'a>>,
     embedded: Vec<[&'a [u8]; 5]>,
+    lighting: LightingInputs<'a>,
+}
+
+// Keep source order: switched styles are assigned by first targetname,
+// and a spotlight uses the first matching target's position.
+#[derive(Debug, PartialEq)]
+struct LightingInputs<'a> {
+    world: [&'a [u8]; 5],
+    planets: Vec<[&'a [u8]; 3]>,
+    lights: Vec<LightBinding<'a>>,
+}
+
+#[derive(Debug, PartialEq)]
+struct LightBinding<'a> {
+    fields: [&'a [u8]; 11],
+    target_origin: Option<&'a [u8]>,
+}
+
+fn lighting_inputs<'a>(entities: &[Entity<'a>]) -> LightingInputs<'a> {
+    let mut targets = BTreeMap::new();
+    for e in entities {
+        let name = key(e, b"targetname");
+        if !name.is_empty() {
+            targets.entry(name).or_insert_with(|| key(e, b"origin"));
+        }
+    }
+    let mut inputs = LightingInputs {
+        world: [
+            b"ambient".as_slice(),
+            b"_color",
+            b"sunorg",
+            b"suncolor",
+            b"skycolor",
+        ]
+        .map(|k| key(&entities[0], k)),
+        planets: Vec::new(),
+        lights: Vec::new(),
+    };
+    for e in entities {
+        let class = key(e, b"classname");
+        if class.eq_ignore_ascii_case(b"planet") {
+            inputs
+                .planets
+                .push([b"spawnflags".as_slice(), b"origin", b"suncolor"].map(|k| key(e, k)));
+        } else if class
+            .get(..5)
+            .is_some_and(|c| c.eq_ignore_ascii_case(b"light"))
+        {
+            let fields = [
+                b"classname".as_slice(),
+                b"origin",
+                b"light",
+                b"_light",
+                b"_color",
+                b"radius",
+                b"spawnflags",
+                b"target",
+                b"targetname",
+                b"style",
+                b"_style",
+            ];
+            inputs.lights.push(LightBinding {
+                fields: fields.map(|k| key(e, k)),
+                target_origin: targets.get(key(e, b"target")).copied(),
+            });
+        }
+    }
+    inputs
 }
 
 fn model_bindings(text: &[u8], count: usize) -> Result<Bindings<'_>, String> {
@@ -234,10 +329,24 @@ fn model_bindings(text: &[u8], count: usize) -> Result<Bindings<'_>, String> {
     Ok(Bindings {
         inline: bindings,
         embedded,
+        lighting: lighting_inputs(&entities),
     })
 }
 
 pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
+    Ok(update_objects_with_status(bytes, entities)?.bytes)
+}
+
+pub struct ObjectUpdate {
+    pub bytes: Vec<u8>,
+    /// Existing light data was preserved despite changed lighting inputs.
+    pub needs_relight: bool,
+}
+
+pub fn update_objects_with_status(
+    bytes: &[u8],
+    entities: &[Entity<'_>],
+) -> Result<ObjectUpdate, String> {
     let archive = open(bytes)?;
     let models = lump(&archive, "SModels", 2048 * MODEL_SIZE)?;
     if models.is_empty() || models.len() % MODEL_SIZE != 0 {
@@ -245,7 +354,8 @@ pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, 
     }
     let count = models.len() / MODEL_SIZE;
     let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
-    let new = serialize_for(entities, Format::read(&archive)?)?;
+    let format = Format::read(&archive)?;
+    let new = serialize_for(entities, format)?;
     let before = model_bindings(&old, count)?;
     let after = model_bindings(&new, count)?;
     if before.embedded != after.embedded {
@@ -254,11 +364,24 @@ pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, 
     if before.inline != after.inline {
         return Err("inline model classes or origins changed; rebuild geometry".into());
     }
+    object_geometry::check(&archive, &models, entities, format)?;
     let result = replace_lump(bytes, &archive, b"SObjects", &new)?;
     if object_text(&result)? != new {
         return Err("SObjects readback mismatch".into());
     }
-    Ok(result)
+    let needs_relight = before.lighting != after.lighting
+        && [
+            b"SLighting".as_slice(),
+            b"SGridPoints",
+            b"SLStyles",
+            b"SLStyleData",
+        ]
+        .iter()
+        .any(|name| archive.find(name).is_some());
+    Ok(ObjectUpdate {
+        bytes: result,
+        needs_relight,
+    })
 }
 
 /// Add or replace SVisibility without recompressing unrelated archive entries.

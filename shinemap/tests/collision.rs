@@ -89,6 +89,7 @@ fn sloping_detail_keeps_bevels_and_remapped_leaf_reference() {
     }
     source[0].brushes.push(detail);
     let bytes = compile_collision(&source).unwrap();
+    assert!(update_objects(&bytes, &source).is_ok());
     let archive = ResourceArchive::parse(&bytes).unwrap();
     let read = |name: &str| archive.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
     let brushes = read("SBrushes");

@@ -69,6 +69,41 @@ fn standalone_light_keeps_bsp_spacing_in_both_formats() {
 }
 
 #[test]
+fn object_edits_report_stale_lighting_including_spotlight_targets() {
+    use shinemap::slv::update_objects_with_status;
+    let mut entities = room();
+    entities[2].properties.push((b"target", b"aim"));
+    entities
+        .extend(parse_map(br#"{ classname info_null targetname aim origin "80 80 80" }"#).unwrap());
+    let lit = compile(&entities, Some((false, false)));
+    let unlit = compile(&entities, None);
+    entities[0].properties.push((b"message", b"new name"));
+    let stale = |source: &[Entity<'_>]| {
+        update_objects_with_status(&lit, source)
+            .unwrap()
+            .needs_relight
+    };
+    assert!(!stale(&entities));
+    for (index, k, v) in [
+        (0, b"ambient".as_slice(), b"15".as_slice()),
+        (2, b"light", b"60"),
+        (3, b"targetname", b"other"),
+        (4, b"origin", b"96 80 80"),
+    ] {
+        entities[index].properties.push((k, v));
+        assert!(stale(&entities));
+        assert!(
+            !update_objects_with_status(&unlit, &entities)
+                .unwrap()
+                .needs_relight
+        );
+        entities[index].properties.pop();
+    }
+    entities.pop();
+    assert!(stale(&entities));
+}
+
+#[test]
 fn relight_matches_full_build_and_removes_obsolete_styles() {
     let mut entities = room();
     let unlit = compile(&entities, None);
