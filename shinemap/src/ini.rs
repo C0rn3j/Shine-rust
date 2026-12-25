@@ -97,6 +97,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
                 ) => options.no_tjunctions |= enabled()?,
                 (Pass::Vis(o), b"vis", b"fast") => o.fast |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
+                (Pass::Light(o), b"light", b"noflarelights") => o.no_flare_lights |= enabled()?,
                 (Pass::Light(o), b"light", b"scalepointlight" | b"scalearealight") => {
                     let factor = number()?;
                     // 00432e10 ignores zero in the INI, unlike -point or -area.
@@ -140,6 +141,22 @@ mod tests {
     use super::*;
     use crate::plan::CompilePlan;
     use std::ffi::OsString;
+
+    #[test]
+    fn v51_light_switches_and_ini() {
+        for (vertex, grid) in [
+            ("-novertex", "-nogrid"),
+            ("-novertexlighting", "-nogridlighting"),
+        ] {
+            let mut plan =
+                CompilePlan::parse(["+light", vertex, grid, "room"].map(OsString::from)).unwrap();
+            apply(b"[LIGHT]\nNoFlareLights=yes", &mut plan.passes).unwrap();
+            let Pass::Light(o) = plan.passes[0] else {
+                panic!()
+            };
+            assert!(o.no_vertex && o.no_grid && o.no_flare_lights);
+        }
+    }
 
     #[test]
     fn stage_defaults_preserve_explicit_switches() {

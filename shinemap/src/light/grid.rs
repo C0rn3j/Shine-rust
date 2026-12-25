@@ -41,7 +41,12 @@ impl Tracer<'_> {
 }
 
 impl Scene<'_> {
-    pub(super) fn grid(&self, model: &[u8], workers: crate::Workers) -> Result<Vec<u8>, String> {
+    pub(super) fn grid(
+        &self,
+        model: &[u8],
+        options: LightOptions,
+        previous: Option<&[u8]>,
+    ) -> Result<Vec<u8>, String> {
         // 0043d0e0 uses disk bounds directly. Match the runtime's one-unit
         // expansion (200123b0, 2000fca0) so boundary maps pass its size check.
         let min = vector(model, 0);
@@ -66,9 +71,17 @@ impl Scene<'_> {
                 .filter(|&n| n <= 0x200000)
                 .ok_or("light grid exceeds 16 MiB")?;
         }
+        // 004432a0 computes the grid bounds even when tracing is disabled.
+        if options.no_grid {
+            return match previous {
+                Some(data) if data.len() == count * 8 => Ok(data.to_vec()),
+                Some(_) => Err("SGridPoints size does not match world bounds".into()),
+                None => Ok(vec![0; count * 8]),
+            };
+        }
         let mut bytes = Vec::with_capacity(count * 8);
         const BATCH: usize = 128;
-        workers.ordered(
+        options.workers.ordered(
             count.div_ceil(BATCH),
             |batch| {
                 let mut tracer = self.tracer(None);

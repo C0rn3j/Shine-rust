@@ -646,6 +646,13 @@ pub fn relight_with_options(
         ("SSurfaces", surface),
         ("SVertexes", vertex),
     ];
+    if options.no_grid
+        && let Some(data) = file
+            .read(b"SGridPoints", 1 << 24)
+            .map_err(|e| format!("SGridPoints: {e:?}"))?
+    {
+        entries.push(("SGridPoints", data));
+    }
     crate::light::bake_with_materials(
         &mut entries,
         &entities,

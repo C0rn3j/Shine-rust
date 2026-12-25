@@ -490,6 +490,9 @@ pub struct LightOptions {
     pub workers: crate::Workers,
     pub sampling: Sampling,
     pub no_trace: bool,
+    pub no_vertex: bool,
+    pub no_grid: bool,
+    pub no_flare_lights: bool,
     pub border: bool,
     pub point_scale: f32,
     pub area_scale: f32,
@@ -505,6 +508,9 @@ impl Default for LightOptions {
             workers: Default::default(),
             sampling: Sampling::Normal,
             no_trace: false,
+            no_vertex: false,
+            no_grid: false,
+            no_flare_lights: false,
             border: false,
             point_scale: 1.,
             area_scale: 1.,
@@ -581,6 +587,9 @@ pub(crate) fn bake_with_materials(
             .filter(|data| !data.is_empty() && data.len() % stride == 0)
             .ok_or_else(|| format!("missing or malformed {name} for lighting"))
     };
+    if format != Format::V51 && (options.no_vertex || options.no_grid || options.no_flare_lights) {
+        return Err("-novertex, -nogrid and -noflarelights require v51 LIGHT".into());
+    }
     let model = lump("SModels", 56usize)?;
     let textures = lump("STexInfo", TEX_SIZE)?;
     let mut surfaces = lump("SSurfaces", 136)?.clone();
@@ -629,9 +638,13 @@ pub(crate) fn bake_with_materials(
         &mut surfaces,
         &mut vertices,
         materials,
-        options.lm_resolution,
+        options,
     )?;
-    let grid = scene.grid(model, options.workers)?;
+    let previous_grid = entries
+        .iter()
+        .find(|e| e.0 == "SGridPoints")
+        .map(|e| e.1.as_slice());
+    let grid = scene.grid(model, options, previous_grid)?;
     atlas.render(&scene, &mut surfaces, &vertices, options)?;
     // v50 00437ebd stores the truncated length of the diffuse sky RGB
     // vector in each referenced sky texture before normalizing the hue.

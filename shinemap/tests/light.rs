@@ -164,6 +164,48 @@ fn area_emitter_and_sunlight() {
 }
 
 #[test]
+fn v51_skipped_passes_keep_bsp_or_previous_samples() {
+    use shinemap::light::LightOptions;
+    use shinemap::slv::{BspOptions, Format, compile_with_options, relight_with_options};
+    let entities = room(br#"{ classname light origin "80 80 80" light 40 }"#);
+    let build = |format, light| {
+        compile_with_options(
+            &entities,
+            None,
+            Stages { vis: None, light },
+            BspOptions {
+                format,
+                ..Default::default()
+            },
+        )
+    };
+    let skip = LightOptions {
+        no_grid: true,
+        no_vertex: true,
+        ..Default::default()
+    };
+    assert!(build(Format::V50, Some(skip)).unwrap_err().contains("v51"));
+    let bsp = build(Format::V51, None).unwrap();
+    let lit = build(Format::V51, Some(Default::default())).unwrap();
+    let partial = build(Format::V51, Some(skip)).unwrap();
+    let read = |bytes: &[u8], name: &[u8]| {
+        ResourceArchive::parse(bytes)
+            .unwrap()
+            .read(name, 1 << 20)
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(read(&partial, b"SVertexes"), read(&bsp, b"SVertexes"));
+    assert_eq!(
+        read(&partial, b"SGridPoints"),
+        vec![0; read(&lit, b"SGridPoints").len()]
+    );
+    assert!(read(&lit, b"SGridPoints").iter().any(|&v| v != 0));
+    assert_eq!(read(&partial, b"SLighting"), read(&lit, b"SLighting"));
+    assert!(relight_with_options(&lit, skip, None).unwrap() == lit);
+}
+
+#[test]
 fn v50_standalone_light_updates_sky_power_without_touching_other_texture_fields() {
     let mut entities = room(b"");
     entities[0].brushes[5][4].overrides = Some([1, 4, 0]);

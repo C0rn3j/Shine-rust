@@ -98,6 +98,11 @@ impl CompilePlan {
                         (Some(Pass::Light(o)), "-extrawide") => o.sampling = Sampling::ExtraWide,
                         (Some(Pass::Light(o)), "-border") => o.border = true,
                         (Some(Pass::Light(o)), "-notrace") => o.no_trace = true,
+                        (Some(Pass::Light(o)), "-novertex" | "-novertexlighting") => {
+                            o.no_vertex = true
+                        }
+                        (Some(Pass::Light(o)), "-nogrid" | "-nogridlighting") => o.no_grid = true,
+                        (Some(Pass::Light(o)), "-noflarelights") => o.no_flare_lights = true,
                         (Some(Pass::Light(o)), "-x87") => o.x87 = true,
                         _ => return Err(format!("unsupported or misplaced option: {s}")),
                     }

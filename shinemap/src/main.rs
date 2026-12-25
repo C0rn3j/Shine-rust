@@ -32,6 +32,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   +bsp   -onlyobjs            Update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
+         [-novertex] [-nogrid] [-noflarelights]    v51: skip selected lighting passes
   -x87                        Match original single-worker LIGHT red rounding
   -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  After +vis or +light, select 1–16 workers (default 1)

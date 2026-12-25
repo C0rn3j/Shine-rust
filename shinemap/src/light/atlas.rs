@@ -63,7 +63,7 @@ impl Atlas {
         surfaces: &mut [u8],
         vertices: &mut [u8],
         materials: &Materials,
-        resolution: Option<u8>,
+        options: LightOptions,
     ) -> Result<Self, String> {
         // Standalone LIGHT reuses BSP's stored rectangles, even if the
         // current INI would lay out the same faces at another resolution.
@@ -104,6 +104,10 @@ impl Atlas {
             let tex = &textures[id * TEX_SIZE..][..TEX_SIZE];
             let flare = materials.flare(tex).is_some();
             if word(s, 8) == 4 && word(s, 44) == u32::MAX {
+                if options.no_flare_lights {
+                    s[132..136].fill(0);
+                    continue;
+                }
                 let style = word(s, 132) as usize;
                 if (flare && (scene.format == Format::V50 || word(tex, 36) != 0))
                     || (128..256).contains(&style)
@@ -118,7 +122,7 @@ impl Atlas {
                 continue;
             }
             let flags = word(tex, 32);
-            atlas.steps[index] = materials.lightmap_step(tex, resolution);
+            atlas.steps[index] = materials.lightmap_step(tex, options.lm_resolution);
             s[112..120].fill(0);
             let range = span(s, vertices)?;
             let value = word(tex, 36) as i32;
@@ -156,6 +160,9 @@ impl Atlas {
             }
         }
         atlas.pages.resize(pages * PAGE, 0);
+        if options.no_vertex {
+            return Ok(atlas);
+        }
         // 0043b5b0: planar vertex colors are evaluated without tracing.
         for (index, s) in surfaces
             .as_chunks::<136>()

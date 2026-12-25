@@ -799,15 +799,29 @@ fn check(name: &str, expected: u64) {
 
 fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
     let (src, mut stages, mut bsp) = inputs(match name {
-        "v51light" => "lit",
+        "v51light" | "v51novert" | "v51nogrid" | "v51neither" => "lit",
+        "v51noflare" | "v51nogridflare" => "doorlight1",
+        "v51novertpatch" => "bow48l1",
         _ => name.strip_prefix("v51").unwrap_or(name),
     });
     if matches!(
         name,
-        "v51light" | "v51border" | "v51point" | "v51extra" | "v51wide"
+        "v51light"
+            | "v51border"
+            | "v51point"
+            | "v51extra"
+            | "v51wide"
+            | "v51novert"
+            | "v51nogrid"
+            | "v51neither"
     ) {
         stages.vis = None;
         stages.light.as_mut().unwrap().x87 = true;
+    }
+    if let Some(light) = &mut stages.light {
+        light.no_vertex = matches!(name, "v51novert" | "v51neither" | "v51novertpatch");
+        light.no_grid = matches!(name, "v51nogrid" | "v51neither" | "v51nogridflare");
+        light.no_flare_lights = name == "v51noflare";
     }
     let portals_dir = if name.starts_with("v51") {
         bsp.format = shinemap::slv::Format::V51;
@@ -1013,6 +1027,12 @@ fn original_v51_compiler() {
         ("v51bow128l1", 0xa13ae6c2492c3431),
         ("v51light", 0x314445e49a1aaed6),
         ("v51extra", 0x6e1317057990ffd1),
+        ("v51novert", 0xef5f1d87e199aabb),
+        ("v51nogrid", 0xbc6a44aaa4eef7a5),
+        ("v51neither", 0xf9f3f1cce4b515bc),
+        ("v51noflare", 0x21b9c4b6c918fc87),
+        ("v51nogridflare", 0x63799b50e7d591fa),
+        ("v51novertpatch", 0xc48e2e7ffd77e39b),
         ("v51wide", 0x146f05552e950929),
         ("v51border", 0x1faceff4d569cbe9),
         ("v51point", 0x1804db1d27a648e3),
