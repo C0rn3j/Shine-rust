@@ -24,7 +24,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   The [parser tests](../shinemap/tests/map.rs) exercise synthetic inputs;
   original compiler and TrenchBroom round trips remain open.
 - [x] Load loose STX dimensions and defaults, face overrides and selected SES flags.
-- [ ] Resolve linked textures and remaining effector directives.
+- [x] Resolve v50 STX frame links, including cycles and indirect frames.
+- [ ] Resolve remaining effector directives and check links combined with SES overrides.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
 - [x] Add VIS payloads to new and existing v50 and v51 archives.
@@ -176,7 +177,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 244 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Match `-extra` and `-extrawide` on the v51 point-lit room. When
   filling holes, `0043fb10` excludes both high edges of the scratch

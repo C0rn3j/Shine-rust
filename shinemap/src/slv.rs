@@ -27,7 +27,7 @@ use std::collections::BTreeMap;
 pub const FILE_LIMIT: usize = 256 * 1024 * 1024;
 /// Apply the same defaults used by a textured build to diagnostic input.
 pub fn resolve_materials(dir: &std::path::Path, entities: &mut [Entity<'_>]) -> Result<(), String> {
-    materials::Materials::load(dir, entities)?.apply(entities);
+    materials::Materials::load(dir, entities, false)?.apply(entities);
     Ok(())
 }
 const MODEL_SIZE: usize = 56;

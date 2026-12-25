@@ -873,6 +873,7 @@ fn check(name: &str, expected: u64) {
 
 fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
     let (src, mut stages, mut bsp) = inputs(match name {
+        n if n.starts_with("link") => "room",
         "nsmesh" | "v51nsmesh" => "litmesh",
         "nsplayer" | "v51nsplayer" => "litplayer",
         "v51nsbow" | "v51sizebow" => "bow48l1",
@@ -1022,6 +1023,51 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
             expected,
         );
     }
+}
+
+#[test]
+#[ignore = "requires installed a_city_1.stx"]
+fn original_linked_textures() {
+    let dir = env::temp_dir().join(format!("shinemap-links-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let textures = dir.join("Textures");
+    fs::create_dir(&textures).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let city = fs::read_dir(data.join("Textures"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().eq_ignore_ascii_case("a_city_1.stx"))
+        .unwrap();
+    let original = fs::read(city.path()).unwrap();
+    let archive = ResourceArchive::parse(&original).unwrap();
+    let a = "a_city_1/Vil1";
+    let b = "a_city_1/Vil2";
+    let c = "a_city_1/La1";
+    for (name, first, second, expected) in [
+        ("linkone", b, "", 0x77bb2a5946a86121),
+        ("linkloop", b, a, 0x44520d4b42394ac6),
+        ("linkchain", b, c, 0x1e20b6f1067390f3),
+        ("linkshort", "La1", "", 0x02161348f7b09231),
+        ("linkself", a, "", 0x8d7b58cc7759bd8e),
+        ("linkvia", c, b, 0xa05bc2ec5a7cc6e8),
+    ] {
+        let mut bytes = original.clone();
+        for (src, dst) in [(a, first), (first, second)] {
+            if dst.is_empty() {
+                continue;
+            }
+            let entry = archive
+                .find(src.split_once('/').unwrap().1.as_bytes())
+                .unwrap();
+            assert_eq!(entry.compression, 0);
+            let start = entry.file_offset as usize + 44;
+            bytes[start..start + 32].fill(0);
+            bytes[start..start + dst.len()].copy_from_slice(dst.as_bytes());
+        }
+        fs::write(textures.join("a_city_1.stx"), bytes).unwrap();
+        check_with_textures(name, expected, textures.clone());
+    }
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]

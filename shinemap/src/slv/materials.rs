@@ -1,5 +1,6 @@
 //! Resolve SES and STX metadata for BSP and LIGHT.
 mod filter;
+mod links;
 use crate::{
     map::Entity,
     spck::{ResourceArchive, word},
@@ -14,6 +15,7 @@ use std::{
 
 #[derive(Default)]
 pub(crate) struct Materials {
+    links: BTreeMap<Vec<u8>, Vec<u8>>,
     sizes: BTreeMap<Vec<u8>, [f64; 2]>,
     defaults: BTreeMap<Vec<u8>, [i32; 3]>,
     effects: BTreeMap<Vec<u8>, Effect>,
@@ -397,7 +399,11 @@ impl Materials {
             .copied()
             .unwrap_or([64.; 2])
     }
-    pub fn load(dir: &Path, entities: &[Entity<'_>]) -> Result<Self, String> {
+    pub(super) fn load(
+        dir: &Path,
+        entities: &[Entity<'_>],
+        follow_links: bool,
+    ) -> Result<Self, String> {
         let names: BTreeSet<_> = entities
             .iter()
             .flat_map(|e| {
@@ -413,7 +419,7 @@ impl Materials {
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        Self::load_names(dir, &names, &names, &names)
+        Self::load_names(dir, &names, &names, &names, follow_links)
     }
 
     pub(crate) fn sky(&self, name: &[u8]) -> Sky {
@@ -497,7 +503,7 @@ impl Materials {
             .filter(|t| word(&t[..], 32) & 1 != 0 || word(&t[..], 36) != 0)
             .map(|t| texture_name(t))
             .collect();
-        Self::load_names(dir, &names, &images, &visible)
+        Self::load_names(dir, &names, &images, &visible, false)
     }
 
     fn load_names(
@@ -505,6 +511,7 @@ impl Materials {
         names: &BTreeSet<Vec<u8>>,
         images: &BTreeSet<Vec<u8>>,
         visible: &BTreeSet<Vec<u8>>,
+        follow_links: bool,
     ) -> Result<Self, String> {
         let mut result = Self::default();
         if let Some(root) = dir
@@ -601,12 +608,18 @@ impl Materials {
                         .insert(name.clone(), rgb.map(|c| f64::from(c / peak)));
                 }
                 if direct {
+                    if follow_links {
+                        result.cache_link(name, &data)?;
+                    }
                     result.defaults.insert(
                         name.clone(),
                         [0x58, 0x50, 0x5c].map(|i| word(&data, i) as i32),
                     );
                 }
             }
+        }
+        if follow_links {
+            result.load_links(&archives)?;
         }
         Ok(result)
     }

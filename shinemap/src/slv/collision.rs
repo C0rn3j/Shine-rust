@@ -293,7 +293,8 @@ fn compile(
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
     if let Some(dir) = textures {
-        materials = super::materials::Materials::load(dir, entities)?;
+        materials =
+            super::materials::Materials::load(dir, entities, bsp.format == super::Format::V50)?;
         materials.apply(resolved.to_mut());
     }
     let mut planes = crate::brush::PlaneTable::default();
@@ -486,6 +487,7 @@ fn compile(
     if bsp.format == super::Format::V50 {
         let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
         *table = super::Format::narrow(table)?;
+        materials.link_textures(&mut entries)?;
     }
     // Optional lumps are produced later than their slots in 0044c5c0.
     let order = [

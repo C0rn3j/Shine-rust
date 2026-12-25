@@ -219,7 +219,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 244 v50 and 95 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 250 v50 and 95 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -332,6 +332,18 @@ them. It scans a sibling `Effectors/` tree in sorted path order for named SES
 scripts, using `MapTexture` or a direct layer map for dimensions. It recognizes
 `NoLightmap`, `TransHole`, `SurfLight`, `FogOnly`, `SkyBox` and selected
 `Flare` settings. Unmapped names and builds without `--textures` use 64×64 dimensions.
+
+For v50 BSP, `--textures` also supplies the linked frame names at STX
+header offset `0x2c`. The original v50 executable opened a separate
+`Bins/Data/Textures/` path under its working directory for this lookup
+(`004345a0`). To reproduce `original_linked_textures`, put the modified
+`a_city_1.stx` there. Changing only `../Data/Textures/` left every link
+at `-1` in the Wine probes. Each linked frame inherits the projection,
+flags and value of its source. Existing frames can close a cycle, and
+an unqualified name such as `La1` ends the chain. Six probes cover
+single links, self-links, loops, short names and chains including a
+frame absent from the source map. Links combined with SES overrides
+remain unverified. v51 has no link field.
 
 Positive `Params/TessSize` values generate an [alternate mesh](../shinemap/src/slv/tess.rs)
 for each planar face, including inline brushes and fog fragments. The primary
@@ -1416,12 +1428,12 @@ SHINEMAP_AUDIT_EXPORT=/path/to/export cargo test --locked -p shinemap --test par
 
 The inventory groups the staged archives by exact decoded entry names
 and bytes, counting `lmrelit` separately from its source build. The current
-372 staged files gave 325 distinct outputs. The 339 passing cases cover
-316 distinct outputs. Of the nine remaining groups, five `filter*` probes
+378 staged files gave 331 distinct outputs. The 345 passing cases cover
+322 distinct outputs. Of the nine remaining groups, five `filter*` probes
 lacked SES script delimiters, `v51lit` stopped during VIS, and default
 multithreaded `walllamp` and `doorlight` produced different lighting in
 each of four reruns. Their single-worker versions are covered. That leaves
-`v51fogbox` as the one outstanding case among 317 reproducible outputs in
+`v51fogbox` as the one outstanding case among 323 reproducible outputs in
 this snapshot. This measures the staged corpus only; it is not a measure
 of arbitrary map support.
 
