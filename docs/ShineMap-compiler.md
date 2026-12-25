@@ -513,12 +513,34 @@ polar 128 have azimuth zero. This matches the signed truncation range
   `0044e7b0 ConvertSlashesToBackslashes`, `0044e7e0 ExtractFileBaseName`,
   `0044e800 StripFileExtension`, `0044e840 SetDefaultFileExtension`,
   `0044eb00 DuplicateCompilerString`.
-* **Remaining unnamed app functions (~50 / 444)**: internal SMD
-  vector/bone helpers (`00447270`, `00448b40..00449630`,
-  `0044a470..0044b370`, `0044bce0`), low-level INI/file/C++ helper stubs
-  (`0044d760..0044d8a0`, `0044dfb0..0044e4e0`, `0044f400..0044f5f0`), and a
-  few small misc helpers (`0042a940`, `00443ff0`, `004453b0`, `004453e0`,
-  `0044cde0`, `00451470`, `004515b0`, `00452790`).
+* **Completion status: 444 / 444 app functions (`< 0x004535b6`) named in
+  Ghidra** (remaining `FUN_00453646+` are CRT, libjpeg, and libpng library
+  code). Final batch of 50 functions:
+  * **Misc / LZSS / console / INI / collections**:
+    `0042a940 EmitAreaPortalSurface`, `00443ff0 ParseEffectorVec3`,
+    `004453b0 SetEffectorKeywordEntry`, `004453e0 ParseEffectorColorOrRgba`,
+    `0044cde0 UpdateConsoleBspStats`, `0044f400 ConsoleStatsNoOp`,
+    `0044dfb0 CreateDirectoryTree`, `0044e180 InitializeCompilerDirectories`,
+    `0044e4e0 LoadFileToBuffer`, `0044e990 ReallocateCompilerMemoryTracked`,
+    `00451470 LzssInsertNode`, `004515b0 LzssDeleteNode` (4096-byte ring
+    buffer, max match 18), `00452790 DestroyDynArray`,
+    `CIniFile` (`0044d760..0044d8a0`), `CCollection` (`0044f440..0044f5f0`,
+    plus `0044d780`/`0044d7a0`).
+  * **SMD internals & SLV endian wrapper**:
+    `00446d50 CSmdBase_ResetVtable`, `00447270 LoadSmdBoneFaces`,
+    `00448b40 ResolveSmdRootBone`, `00448b90 InitializeSmdBoneArrays`,
+    `00448de0 LinkSmdBoneParentsAndChildren`,
+    `00448ea0 ConvertSmdSpaceAndMatrices`, `00449440 ConvertSmdVecToShine`
+    (`(x,y,z) -> (-z,-x,y)`), `00449460 ConvertSmdVecAltToShine`,
+    `00449480 NormalizeSmdBoneBounds`, `004494b0 SetMatrix4x4Identity`,
+    `004494e0 TranslateMatrix4x4`, `00449550/c0/630 RotateMatrix4x4{X,Y,Z}`,
+    `0044a470 TransformSmdModelGeometry`, `0044a9f0 BuildSmdJointMatrices`,
+    `0044b140 AppendSmdVertex`, `0044b1e0 AppendSmdTexCoord`,
+    `0044b260..0044b370 AppendSmdArrayEntry{A..G}`,
+    `0044bce0 SwapSlvVersion50Endianness`.
+* **Additional `/ghidra-mcp/*` structs created (40 total)**:
+  `DynArray` (12 B), `CMaterial` (100 B), `CResFileEntry` (92 B),
+  `CImageFile` (44 B), `CurvePatchHeader` (76 B), `TJunctionEdge` (80 B).
 
 ### Remaining tests
 
