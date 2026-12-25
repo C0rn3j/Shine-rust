@@ -316,6 +316,38 @@ fn staged_console_commands() {
             && !line.ends_with(b"[invalid or unreadable SLV]")
     }));
     run(&mut window, "map enter");
+    run(&mut window, "pause");
+    assert!(window.pause_menu_open);
+    run(&mut window, "Togglemenu");
+    assert!(!window.pause_menu_open);
+    run(&mut window, "taunt");
+    assert!(window.taunt_menu_open);
+    run(&mut window, "taunt");
+    let task = std::mem::replace(&mut window.game_session.as_mut().unwrap().task_type, "CTF".into());
+    run(&mut window, "botcommand");
+    assert_eq!(window.radio_menu_stage, Some(1));
+    run(&mut window, "botcommand");
+    run(&mut window, "color 7; color");
+    assert_eq!(window.console_lines.last().unwrap(), b"\"color\" is \"1\"");
+    window.game_session.as_mut().unwrap().task_type = task;
+    run(&mut window, "name \"Test Player\"; name");
+    assert_eq!(window.console_lines.last().unwrap(), b"\"name\" is \"Test Player\"");
+    run(&mut window, "bind K \"echo bound; echo key\"; isbinded k");
+    assert!(window.console_lines.last().unwrap().ends_with(b"\"echo bound; echo key\""));
+    let press_k = |w: &mut Sdl3Window| {
+        unsafe extern "C" { fn SDL_PushEvent(event: *mut RawSdlEvent) -> bool; }
+        let mut key = RawSdlEvent { padding: [0; 128] };
+        key.r#type = SDL_EVENT_KEY_DOWN;
+        key.key.key = b'k' as u32;
+        key.key.down = true;
+        assert!(unsafe { SDL_PushEvent(&mut key) });
+        w.poll_events(&mut MainLoopState::default(), &mut staged_engine());
+    };
+    press_k(&mut window);
+    assert!(window.console_lines.ends_with(&[b"bound".to_vec(), b"key".to_vec()]));
+    run(&mut window, "unbind k; isbinded K");
+    press_k(&mut window);
+    assert!(window.console_lines.last().unwrap().ends_with(b"is not bound"));
     run(&mut window, "v_zoomfov");
     assert_eq!(window.console_lines.last().unwrap(), b"\"v_zoomfov\" is \"22\"");
     run(&mut window, "v_zoomfov 200");

@@ -2928,6 +2928,54 @@
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Local restart with the original map source, layers and mission. No optional argument handling."
     },
+    "0x13f1c0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local name query and update without network forwarding."
+    },
+    "0x13f820": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Open native team radio for botcommand."
+    },
+    "0x13f830": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local taunt selection menu."
+    },
+    "0x13fa90": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local color query, preview and team clamp; no server effects."
+    },
+    "0x13fcf0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Pause via local menu; no server pause."
+    },
+    "0x140840": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::run_key_binding"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Session keyboard command overrides only."
+    },
+    "0x1409f0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Query session keyboard commands and recognized local defaults."
+    },
+    "0x140af0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Suppress keyboard action until rebound or application exit."
+    },
     "0x140cf0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2935,6 +2983,12 @@
       "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Stop active demo playback through menu teardown; leave recording alone."
+    },
+    "0x140d20": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Toggle native match menu."
     },
     "0x140d30": {
       "implementation": "candidate",

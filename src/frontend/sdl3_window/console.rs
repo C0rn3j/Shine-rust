@@ -11,10 +11,28 @@ const SCRIPT_LIMIT: usize = 64 * 1024;
 
 #[derive(Default)]
 pub(super) struct ConsoleProgram {
+    // Empty overrides suppress the default gameplay action after unbind.
+    bindings: std::collections::BTreeMap<u32, String>,
     aliases: std::collections::BTreeMap<String, String>,
     pending: Vec<u8>,
     waiting: bool,
     expansions: usize,
+}
+
+fn console_key(name: &str) -> Option<u32> {
+    use super::ffi::*;
+    let lower = name.to_ascii_lowercase();
+    Some(match lower.as_str() {
+        "space" => SDLK_SPACE,
+        "tab" => SDLK_TAB,
+        "up" => SDLK_UP,
+        "down" => SDLK_DOWN,
+        "left" => SDLK_LEFT,
+        "right" => SDLK_RIGHT,
+        "enter" => SDLK_RETURN,
+        key if key.len() == 1 && key.as_bytes()[0].is_ascii_alphanumeric() => key.as_bytes()[0] as u32,
+        key => SDLK_F1 + key.strip_prefix('f')?.parse::<u32>().ok().filter(|n| (2..=12).contains(n))? - 1,
+    })
 }
 
 impl ConsoleProgram {
@@ -78,9 +96,12 @@ impl ConsoleItemKind {
 
 const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("alias", ConsoleItemKind::Command),
+    ("bind", ConsoleItemKind::Command),
+    ("botcommand", ConsoleItemKind::Command),
     ("clear", ConsoleItemKind::Command),
     ("cl_color", ConsoleItemKind::ArchiveCvar),
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
+    ("color", ConsoleItemKind::Command),
     ("dir", ConsoleItemKind::Command),
     ("disconnect", ConsoleItemKind::Command),
     ("echo", ConsoleItemKind::Command),
@@ -91,6 +112,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("give", ConsoleItemKind::Command),
     ("god", ConsoleItemKind::Command),
     ("help", ConsoleItemKind::Command),
+    ("isbinded", ConsoleItemKind::Command),
     ("kill", ConsoleItemKind::Command),
     ("load", ConsoleItemKind::Command),
     ("map", ConsoleItemKind::Command),
@@ -100,6 +122,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("noclip", ConsoleItemKind::Command),
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
     ("path", ConsoleItemKind::Command),
+    ("pause", ConsoleItemKind::Command),
     ("playdemo", ConsoleItemKind::Command),
     ("pointsofvictory", ConsoleItemKind::ClientCvar),
     ("quit", ConsoleItemKind::Command),
@@ -131,8 +154,11 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("screenshot", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
     ("stopdemo", ConsoleItemKind::Command),
+    ("taunt", ConsoleItemKind::Command),
     ("timedemo", ConsoleItemKind::Command),
     ("timelimit", ConsoleItemKind::ClientCvar),
+    ("togglemenu", ConsoleItemKind::Command),
+    ("unbind", ConsoleItemKind::Command),
     ("v_zoomfov", ConsoleItemKind::ClientCvar),
     ("wait", ConsoleItemKind::Command),
     ("weapnext", ConsoleItemKind::Command),
@@ -368,6 +394,19 @@ impl Sdl3Window {
             }
         }
         self.push_console_line(format!("> {cmd}"));
+        self.queue_console_text(&cmd, loop_state, engine_state);
+    }
+
+    pub(super) fn run_key_binding(&mut self, key: u32, repeat: bool, loop_state: &mut MainLoopState, engine_state: &mut EngineFrameState) -> bool {
+        let Some(command) = self.console_program.bindings.get(&key) else { return false };
+        if !repeat && !command.is_empty() {
+            let command = command.clone();
+            self.queue_console_text(&command, loop_state, engine_state);
+        }
+        true
+    }
+
+    fn queue_console_text(&mut self, cmd: &str, loop_state: &mut MainLoopState, engine_state: &mut EngineFrameState) {
         let program = &mut self.console_program;
         if program.pending.len() + cmd.len() + 1 > SCRIPT_LIMIT {
             self.push_console_line("Console command buffer full.");
@@ -427,7 +466,37 @@ impl Sdl3Window {
             (rest.is_empty() || rest.starts_with(' ')).then(|| cmd[name.len()..].trim())
         };
         let verb = lower.split_ascii_whitespace().next().unwrap_or_default();
-        if verb == "alias" {
+        if matches!(verb, "taunt" | "botcommand" | "pause" | "togglemenu") {
+            self.toggle_match_menu(verb);
+        } else if matches!(verb, "bind" | "unbind" | "isbinded") {
+            let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
+            if args.len() < 2 || (verb == "bind" && args.len() < 3) || (verb != "bind" && args.len() != 2) {
+                self.push_console_line("Usage: bind <key> <command> | unbind <key> | isbinded <key>");
+                return;
+            }
+            let name = String::from_utf8_lossy(&args[1]);
+            let Some(key) = console_key(&name) else {
+                self.push_console_line(format!("Unknown or reserved key: {name}"));
+                return;
+            };
+            if verb == "isbinded" {
+                let action = self.console_program.bindings.get(&key).map(String::as_str)
+                    .or_else(|| self.controls_settings.keys.iter().position(|&k| k == key).map(|i| BIND_NAMES[i]))
+                    .or_else(|| match name.to_ascii_lowercase().as_str() {
+                        "t" => Some("taunt"), "r" => Some("botcommand"), "g" => Some("drop"),
+                        "tab" => Some("score"), "f3" => Some("map info"), "f6" => Some("third person"),
+                        _ => None,
+                    });
+                self.push_console_line(match action {
+                    Some(action) if !action.is_empty() => format!("\"{name}\" is bound to \"{action}\""),
+                    _ => format!("\"{name}\" is not bound"),
+                });
+            } else {
+                let action = String::from_utf8_lossy(&args[2..].join(&b' ')).into_owned();
+                self.console_program.bindings.insert(key, action);
+                self.keys_held.remove(&key);
+            }
+        } else if verb == "alias" {
             let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
             if args.len() < 3 || args[1].is_empty() || args[1].iter().any(u8::is_ascii_whitespace) {
                 self.push_console_line("Usage: alias <name> <commands>");
@@ -644,8 +713,10 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Not in a map.".to_string());
             }
+        } else if lower == "name" {
+            self.push_console_line(format!("\"name\" is \"{}\"", self.player_setup.name));
         } else if lower.starts_with("name ") {
-            let new_name = cmd[5..].trim();
+            let new_name = cmd[5..].trim().trim_matches('"');
             if !new_name.is_empty() {
                 self.player_setup.name = new_name.to_string();
                 self.persist_player_setup();
@@ -700,13 +771,19 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Usage: og_inaccuracy <0|1>".to_string());
             }
-        } else if lower.starts_with("cl_color ") {
-            if let Ok(val) = cmd[9..].trim().parse::<i32>() {
-                self.player_setup.color = val;
-                self.persist_player_setup();
-                self.push_console_line(format!("cl_color set to {val}"));
+        } else if let Some(arg) = cmd_arg("color").or_else(|| cmd_arg("cl_color")) {
+            if arg.is_empty() {
+                self.push_console_line(format!("\"{verb}\" is \"{}\"", self.player_setup.color));
+            } else if let Ok(mut val) = arg.parse::<i32>() {
+                if verb == "color" && !matches!(val, 1 | 2)
+                    && self.game_session.as_ref().is_some_and(|s| is_team_game(&s.task_type))
+                {
+                    val = 1;
+                }
+                self.apply_player_skin(self.player_setup.model.clone(), val);
+                self.push_console_line(format!("{verb} set to {val}"));
             } else {
-                self.push_console_line("Usage: cl_color <int>".to_string());
+                self.push_console_line(format!("Usage: {verb} <int>"));
             }
         } else if let Some(arg) = lower.strip_prefix("cl_crosshairetype ") {
             if let Ok(val) = arg.trim().parse::<u8>() {

@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **62 have no ShineNative console handler**.
-The other 32 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **54 have no ShineNative console handler**.
+The other 40 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,19 +21,19 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (62)
+### Missing functional commands (54)
 
 - [ ] Command buffer and forwarding: `ParseCommandLine`, `cmd`
-- [ ] Bindings and hardware: `bind`, `unbind`, `isbinded`, `joy_advancedupdate`, `vr_ResetTrackers`
+- [ ] Hardware: `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Map loading and rotation: `lev`, `mapsloop`, `nextmap`, `changelevel`
-- [ ] Match and saves: `pause`, `savegame`, `loadgame`
+- [ ] Saves: `savegame`, `loadgame`
 - [ ] Cheats: `god`, `notarget`, `fly` (`god` currently appears only in autocomplete)
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
 - [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
 - [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `ping`, `net_stats`
-- [ ] Chat and communication: `say`, `say_team`, `tell`, `message`, `teammessage`, `botcommand`, `taunt`
-- [ ] Teams, player settings and scores: `joinmenu`, `setteam`, `observer`, `color`, `score`, `getscore`
-- [ ] Menus and view: `Togglemenu`, `sizeup`, `sizedown`
+- [ ] Chat and communication: `say`, `say_team`, `tell`, `message`, `teammessage`
+- [ ] Teams and scores: `joinmenu`, `setteam`, `observer`, `score`, `getscore`
+- [ ] View: `sizeup`, `sizedown`
 - [ ] Demo recording and sequencing: `recordclient`, `startdemos`, `demos`
 - [ ] Video: `PlayIntro`, `aviplay`
 - [ ] Bots and AI diagnostics: `bot`, `bornbot`, `removebot`, `ai_botsdump`
@@ -46,7 +46,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (29)
+### Functional names with native handlers (37)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -55,21 +55,30 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [x] `zoomon`, `zoomoff`: local camera and mouse sensitivity; no server forwarding.
 - [x] `screenshot`: numbered 24-bit TGA capture.
 - [x] `alias`, `exec`, `wait`: local command sequences and scripts (see below).
+- [x] `bind`, `unbind`, `isbinded`: session keyboard overrides. Mouse and joystick bindings, held actions and persistence remain open.
+- [x] `Togglemenu`, `pause`, `botcommand`, `taunt`: local menus. No server pause broadcast or network messages.
+- [x] `color`: local profile and preview. Team switching, flag drops and server updates remain open.
 
 Known gaps to address:
 
 - [ ] `spawn`: implement the server sign-on step. Native currently treats it as `respawn`.
 - [ ] `give`: support individual items and original cheat restrictions beyond `give all`.
 - [ ] `cd`: add bare-command help, `on`, `off`, `reset`, `remap`, `close`, `eject` and `info` from `MciCdConsoleCommand`. Define how disc operations work with file-backed music.
-- [ ] `status`, `name`, `disconnect`: cover server/client reporting, name queries and network updates, and connection teardown. Native handles local state.
+- [ ] `status`, `name`, `disconnect`: cover server/client reporting, network updates and connection teardown. Native handles local state.
 
 Other handlers to verify against original behavior: `quit`, `version`,
 `noclip`, `kill`, `drop`, `usemedipack`, `record`, `stop`, `play`, `timedemo`.
 In particular, test these in the relevant client/server modes and check demo
-interoperability. Native `map` and `cl_color` don't provide the
-original spellings `lev` and `color`.
+interoperability. Native `map` doesn't provide the original spelling `lev`.
 
 ## Scripts and aliases
+
+- `bind <key> "<commands>"`: Run a command sequence once per key press during
+  gameplay. Accepts letters, digits, Space, Tab, Enter, arrows (`up`, `down`,
+  `left`, `right`) and F2–F12. Example: `bind F5 "zoomon; screenshot"`.
+- `unbind <key>`: Disable that key's gameplay action for the session, including
+  its default. Menu and console shortcuts are unaffected.
+- `isbinded <key>`: Show the session binding or recognized native default.
 
 - `alias <name> "<commands>"`: Define or replace a case-insensitive shortcut
   for this session. Type its name to run it. Built-in handlers take precedence.
@@ -96,6 +105,9 @@ and allows up to 64 combined script and alias expansions before the queue
 drains, including across `wait` boundaries.
 
 ## General & Match Commands
+- `pause` / `Togglemenu`: Open or close the local pause menu during a match. Gameplay resumes on closing it.
+- `taunt`: Toggle the taunt menu. Pick 1–5 or cancel with 0.
+- `botcommand`: Toggle the team radio menu. Choose a recipient and order with the number keys; 0 cancels.
 - `help`: Prints a short selection of commands.
 - `echo [text ...]`: Prints arguments separated by spaces. Quotes preserve internal spacing; bare `echo` prints a blank line.
 - `maps`: Lists discovered original and custom maps.
@@ -135,7 +147,8 @@ drains, including across `wait` boundaries.
 
 ## Gameplay & Player Cvars
 - `v_zoomfov [degrees]`: Query or set the horizontal zoom angle (default `22`, clamped to `1–160`). Applies for the current runtime without changing the display settings.
-- `name <string>`: Sets the local player name (an original command).
+- `name [string]`: Show or set the local player name. Quotes around names with spaces are optional.
+- `color [index]`: Show or set the local profile color and refresh the preview. Team modes default invalid colors to 1 (valid: 1 or 2).
 - `hand <0|1|2>`, `v_Gun_X`, `v_Gun_Y`, `v_Gun_Z`: Set weapon hand and view offsets.
 - `pointsofvictory [n]`: Gets or sets the points limit.
 - `scr_drawfps`, `scr_graphframetime`, `scr_graphvelocity`, `scr_printspeed`, `scr_centertime`: Screen diagnostics and center-message duration.

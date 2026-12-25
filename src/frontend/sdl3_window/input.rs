@@ -6,6 +6,37 @@ use super::settings::*;
 use super::*;
 
 impl Sdl3Window {
+    pub(super) fn toggle_match_menu(&mut self, menu: &str) {
+        let Some(session) = self.game_session.as_ref() else { return };
+        if menu == "botcommand" && !is_team_game(&session.task_type) {
+            self.push_console_line("Bot commands require a team match.");
+            return;
+        }
+        let was_console = self.console_open;
+        self.console_open = false;
+        self.taunt_menu_open = menu == "taunt" && !self.taunt_menu_open;
+        self.radio_menu_stage = (menu == "botcommand" && self.radio_menu_stage.is_none()).then_some(1);
+        self.radio_target_name.clear();
+        if matches!(menu, "taunt" | "botcommand") && !self.pause_menu_open {
+            if was_console {
+                self.set_relative_mouse(self.controls_settings.capture_mouse);
+            }
+            return;
+        }
+        self.pause_menu_open = matches!(menu, "pause" | "togglemenu") && !self.pause_menu_open;
+        self.selected_button = None;
+        self.settings_sub = None;
+        self.active_slider = None;
+        self.resolution_dropdown_open = false;
+        self.bindings_open = false;
+        self.sub_menu.status_line.clear();
+        self.keys_held.clear();
+        self.mouse_look_dragging = false;
+        self.mouse_left_held = false;
+        self.ui_drag = None;
+        self.set_relative_mouse(!self.pause_menu_open && self.controls_settings.capture_mouse);
+    }
+
     pub fn poll_events(
         &mut self,
         loop_state: &mut MainLoopState,
@@ -132,6 +163,12 @@ impl Sdl3Window {
                         }
                         continue;
                     }
+                    if self.game_session.is_some() && !self.console_open && !self.pause_menu_open
+                        && !self.quit_confirm_open && !self.taunt_menu_open && self.radio_menu_stage.is_none()
+                        && self.run_key_binding(key, raw.key.repeat, loop_state, engine_state)
+                    {
+                        continue;
+                    }
                     if key == SDLK_F3 && self.active_map.is_some() && !self.console_open && !self.pause_menu_open {
                         if !raw.key.repeat {
                             self.show_map_info = !self.show_map_info;
@@ -193,25 +230,11 @@ impl Sdl3Window {
                                         self.sub_menu.status_line.clear();
                                     }
                                 } else {
-                                    self.pause_menu_open = false;
-        self.taunt_menu_open = false;
-        self.radio_menu_stage = None;
-        self.hud_feed.clear();
-                                    self.set_relative_mouse(self.controls_settings.capture_mouse);
+                                    self.toggle_match_menu("togglemenu");
+                                    self.hud_feed.clear();
                                 }
                             } else {
-                                self.pause_menu_open = true;
-                                self.selected_button = None;
-                                self.settings_sub = None;
-                                self.active_slider = None;
-                                self.resolution_dropdown_open = false;
-                                self.bindings_open = false;
-                                self.sub_menu.status_line.clear();
-                                self.keys_held.clear();
-                                self.mouse_look_dragging = false;
-                                self.mouse_left_held = false;
-                                self.ui_drag = None;
-                                self.set_relative_mouse(false);
+                                self.toggle_match_menu("togglemenu");
                             }
                             continue;
                         }
@@ -240,21 +263,11 @@ impl Sdl3Window {
                     }
                     if !self.console_open && self.active_map.is_some() && !self.pause_menu_open {
                         if key == b't' as u32 && self.game_session.is_some() {
-                            self.taunt_menu_open = !self.taunt_menu_open;
-                            self.radio_menu_stage = None;
+                            self.toggle_match_menu("taunt");
                             continue;
                         }
-                        if key == b'r' as u32 && let Some(ref sess) = self.game_session {
-                            let team_game = is_team_game(&sess.task_type);
-                            if team_game {
-                                if self.radio_menu_stage.is_some() {
-                                    self.radio_menu_stage = None;
-                                } else {
-                                    self.radio_menu_stage = Some(1);
-                                    self.radio_target_name.clear();
-                                }
-                                self.taunt_menu_open = false;
-                            }
+                        if key == b'r' as u32 && self.game_session.is_some() {
+                            self.toggle_match_menu("botcommand");
                             continue;
                         }
                         if self.taunt_menu_open && (key == b'0' as u32 || (b'1' as u32..=b'5' as u32).contains(&key)) {
@@ -422,6 +435,8 @@ impl Sdl3Window {
                                 '_'
                             } else if shift && ch == '=' {
                                 '+'
+                            } else if shift && ch == '\'' {
+                                '"'
                             } else {
                                 ch
                             };
