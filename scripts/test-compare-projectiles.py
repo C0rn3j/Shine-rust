@@ -36,6 +36,12 @@ class ProjectileComparison(unittest.TestCase):
         r = tool["compare"](self.track, [a], .01, .01)
         self.assertEqual(r["first"], (b, None))
 
+    def test_incomplete_or_wrong_rate(self):
+        for dt, duration in ((.05, 2), (.1, .1)):
+            with self.assertRaises(ValueError):
+                tool["validate_duration"]({1: self.track}, dt, duration)
+        tool["validate_duration"]({1: self.track}, .05, .05)
+
     def test_identical_and_plot(self):
         self.assertIsNone(tool["compare"](self.track, self.track, 0, 0)["first"])
         tool["plot"](self.path, self.track, self.track)

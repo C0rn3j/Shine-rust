@@ -35,7 +35,7 @@ def scenarios(path):
         key, kind, *coords = line.split()
         key = int(key)
         values = tuple(map(float, coords))
-        if (key in cases or not 0 < key <= 65535 or kind not in ("grenade", "rocket", "blaster")
+        if (key in cases or not 0 < key <= 65535 or kind not in ("grenade", "rocket", "blaster", "sonic")
                 or len(values) != 6 or not all(abs(v) <= 32768 for v in values)):
             raise ValueError(f"invalid scenario: {line}")
         cases[key] = (kind, values)
@@ -80,6 +80,14 @@ def compare(original, native, pos_tol, vel_tol):
         first = (next(iter(original[i:]), None), next(iter(native[i:]), None))
     return dict(first=first, max_position=max_pos, max_velocity=max_vel,
                 samples=[len(original), len(native)])
+
+
+def validate_duration(tracks, dt, seconds):
+    for key, track in tracks.items():
+        if any(abs(s.dt-dt) > 1e-6 for s in track[1:]):
+            raise ValueError(f"{key}: simulation step differs from requested {dt}")
+        if track[-1].event != "explode" and track[-1].tick < math.floor(seconds/dt):
+            raise ValueError(f"{key}: incomplete trace ending at {track[-1]}")
 
 
 def capture(stage, dest, args, dt):
@@ -172,6 +180,12 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True)
     (out / "identity.json").write_text(json.dumps(identity, indent=2))
+    metadata = dict(native_sha256=digest(args.native), rates=rates, map_name=args.map,
+                    position_tolerance=args.position, velocity_tolerance=args.velocity,
+                    reference=str(args.reference) if args.reference else None,
+                    original_runs=0 if args.reference else args.repeat,
+                    launcher_sha256=None if args.reference else digest(args.exe))
+    (out / "run.json").write_text(json.dumps(metadata, indent=2))
     shutil.copyfile(args.scenarios, out / "scenarios.txt")
     results = {}
     with tempfile.TemporaryDirectory() as tmp:
@@ -191,10 +205,12 @@ def main():
                     if read_trace(og, cases) != read_trace(other, cases):
                         raise ValueError(f"OG runs differ at {hz} Hz")
             original = read_trace(og, cases)
+            validate_duration(original, dt, args.seconds)
             native = out / f"native-{hz}.csv"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
                             native, data, args.map, str(dt), str(args.seconds)], check=True, timeout=90)
             actual = read_trace(native, cases)
+            validate_duration(actual, dt, args.seconds)
             for key, (kind, _) in cases.items():
                 name = f"{hz}Hz/{key}/{kind}"
                 result = compare(original[key], actual[key], args.position, args.velocity)
