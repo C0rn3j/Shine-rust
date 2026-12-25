@@ -8,6 +8,13 @@ tool = runpy.run_path(str(Path(__file__).with_name("compare-projectiles.py")))
 
 
 class ProjectileComparison(unittest.TestCase):
+    def test_churn_distinguishes_reuse_from_same_dispatch_order(self):
+        offsets = tool["churn_offsets"]
+        self.assertEqual(offsets((51, 48, 48)), offsets((4, 1, 1)))
+        self.assertNotEqual(offsets((51, 52, 48)), offsets((1, 4, 1)))
+        for ids in [(), (2, 2, 1), (2, 1, 0), (1024, 1, 1)]:
+            self.assertRaises(ValueError, offsets, ids)
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

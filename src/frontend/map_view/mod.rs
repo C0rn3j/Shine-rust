@@ -147,6 +147,7 @@ pub struct LoadedMap {
     pickup_models: Vec<LoadedPickupModel>,
     pickup_simple_icons: std::collections::HashMap<&'static str, u32>,
     pub pickups: Vec<PickupItem>,
+    pub(crate) entity_slots: EntitySlots,
     torch_model: Option<LoadedPickupModel>,
     torches: Vec<([f32; 3], f32, f32)>,
     trees: Vec<TreeMesh>,

@@ -155,9 +155,9 @@ impl Targets {
         self.sample(map, id, tick)
     }
 
-    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, slots: &mut super::super::EntitySlots, projectile: usize) -> std::io::Result<usize> {
+    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, projectile: usize) -> std::io::Result<usize> {
         use super::super::{SonicCloud, SonicStage};
-        let mut cloud = SonicCloud::spawn(slots, projectile, shot.clock.now, shot.pos, None, &self.rules)
+        let mut cloud = SonicCloud::spawn(&mut map.entity_slots, projectile, shot.clock.now, shot.pos, None, &self.rules)
             .ok_or_else(|| std::io::Error::other("no Sonic cloud slot"))?;
         let mut tick = tick;
         let mut previous = shot.clock.now;

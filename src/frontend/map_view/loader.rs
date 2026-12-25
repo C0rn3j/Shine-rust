@@ -1991,6 +1991,7 @@ where
                 idx
             };
             pickups.push(PickupItem {
+                entity_slot: None,
                 origin,
                 yaw,
                 kind,
@@ -2818,6 +2819,7 @@ where
         pickup_models,
         pickup_simple_icons,
         pickups,
+        entity_slots: Default::default(),
         torch_model,
         torches,
         trees,

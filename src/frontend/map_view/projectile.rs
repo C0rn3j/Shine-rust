@@ -65,8 +65,11 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
     }
     let mut starts = std::collections::HashMap::<i64, f32>::new();
     let mut snapshots = std::collections::HashMap::<i64, super::EntitySlots>::new();
+    let churn = matches!(extra, [_, flag] if flag == "--churn");
+    let extra = if churn { &extra[..1] } else { extra };
     if let [file] = extra {
         let slots = Path::new(file).with_extension("slots.txt");
+        if churn && slots.exists() { return Err("churn trials cannot import slots".into()); }
         if slots.exists() {
             for line in std::fs::read_to_string(slots)?.lines() {
                 let (id, list) = line.split_once(' ').ok_or("missing free list")?;
@@ -115,8 +118,23 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
         }
         map.lifts.clone_from(&initial_lifts);
-        let mut slots = snapshots.remove(&id).unwrap_or_default();
-        let projectile = slots.allocate(shot.spawn_time).ok_or("no projectile slot")?;
+        map.entity_slots = snapshots.remove(&id).unwrap_or_default();
+        let mut released = String::new();
+        if churn {
+            // Independent ordered pool per trial. Exercise the live drop and
+            // expiry paths away from the shooter, leaving two drops alive.
+            let delay = match id { 1 => 0.5, 2 => 1.85, 3 => 2.2, _ => return Err("unknown churn trial".into()) };
+            map.pickups.retain(|p| p.entity_slot.is_none());
+            map.entity_slots.time = shot.spawn_time - delay;
+            let first = map.pickups.len();
+            for _ in 0..3 { map.drop_weapon_at([1408., 320., -224.], 5, 1); }
+            if map.pickups.len() != first + 3 { return Err("churn allocation failed".into()); }
+            released = format!(" {}", map.pickups[first].entity_slot.unwrap());
+            map.pickups[first].despawn_timer = Some(0.);
+            map.step_pickups([1e6; 3], 100, 0, 0.);
+            map.entity_slots.time = shot.spawn_time;
+        }
+        let projectile = map.entity_slots.allocate(shot.spawn_time).ok_or("no projectile slot")?;
         map.warm_trace_lifts(shot.spawn_time, dt)?;
         let mut frame = 0;
         for tick in 0u64.. {
@@ -145,8 +163,8 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             if let Some(targets) = &mut targets && feet.is_some() {
                 targets.record(&mut map, &shot, id, tick, event)?;
                 if event == "explode" && shot.weapon_idx == 8 {
-                    let slot = targets.cloud(&mut map, &shot, id, tick, dt, &mut slots, projectile)?;
-                    writeln!(allocations, "{id} {projectile} {slot}")?;
+                    let slot = targets.cloud(&mut map, &shot, id, tick, dt, projectile)?;
+                    writeln!(allocations, "{id} {projectile} {slot}{released}")?;
                 } else if event == "explode" && let Some(target) = &feet {
                     targets.follow(&mut map, id, tick, target.steps, frame_dt)?;
                 }

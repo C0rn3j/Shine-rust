@@ -79,7 +79,7 @@ def read_trace(path, cases, starts=None):
     return tracks
 
 
-def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, steps=None):
+def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, steps=None, churn=False):
     steps = steps or {}
     moving = moving or {}
     states = {key: {} for key in targets}
@@ -91,12 +91,12 @@ def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, st
                 continue
             width = 9 if key in moving else 5
             if slots is not None and key in delayed and tick == tracks[key][-1].tick:
-                if len(values) != width + 2:
+                if len(values) != width + 2 + churn:
                     raise ValueError(f"{path}: missing Sonic entity slots for {key}")
-                shot, wave = map(int, values[width:])
+                shot, wave, *released = map(int, values[width:])
                 if min(shot, wave) <= 0 or shot == wave:
                     raise ValueError(f"{path}: invalid Sonic entity slots")
-                slots[key] = (shot, wave)
+                slots[key] = (shot, wave, *released)
                 values = values[:width]
             values = tuple(map(float, values))
             after = key in delayed and tick > tracks[key][-1].tick
@@ -114,6 +114,14 @@ def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, st
         if key in delayed and len(samples) <= len(tracks[key]):
             raise ValueError(f"{path}: missing delayed target samples for {key}")
     return states
+
+
+def churn_offsets(ids):
+    """Relative to the freed entity; zero identifies exact reuse."""
+    if len(ids) != 3 or not all(0 < slot < 1024 for slot in ids) or ids[0] == ids[1]:
+        raise ValueError(f"invalid churn slots: {ids}")
+    shot, cloud, released = ids
+    return shot - released, cloud - released
 
 
 def compare_target(og, native, velocity_tol, position_tol=.01):
@@ -177,6 +185,26 @@ def within_window(tracks, dt, seconds):
 
 
 def capture(stage, dest, args, dt):
+    if args.churn:
+        # Isolate world effects, trigger state and allocator history.
+        parts = []
+        for line in args.scenarios.read_text().splitlines():
+            if not line.strip():
+                continue
+            trial = stage / "trial.txt"
+            trial.write_text(line + "\n")
+            part = dest.with_suffix(f".trial-{len(parts)+1}.csv")
+            capture_server(stage, part, argparse.Namespace(**{**vars(args), "scenarios": trial}), dt)
+            if part.with_suffix(".slots.txt").exists():
+                raise ValueError("unexpected allocator snapshot during churn")
+            parts.append(part)
+        for suffix in (".csv", ".hits.csv"):
+            dest.with_suffix(suffix).write_bytes(b"".join(p.with_suffix(suffix).read_bytes() for p in parts))
+        return
+    capture_server(stage, dest, args, dt)
+
+
+def capture_server(stage, dest, args, dt):
     folder = stage / "Bin"
     cases = scenarios(args.scenarios)
     follow_frames = sum(int(v[12]) for _, v in cases.values() if len(v) == 13)
@@ -194,6 +222,8 @@ def capture(stage, dest, args, dt):
                SHINE_FIXED_DT=str(dt), SHINE_MAX_FRAMES=str(int(5 + (2 + 65*len(cases)) / dt) + follow_frames),
                SHINE_STARTUP_CMDS=f"sv_GameType DM; lev {args.map} Deathmatch",
                SHINE_PROJECTILE_SCENARIO="scenarios.txt", SHINE_PROJECTILE_TRACE_OG="og.csv")
+    if args.churn:
+        env["SHINE_PROJECTILE_CHURN"] = "1"
     with dest.with_suffix(".log").open("w") as log:
         try:
             subprocess.run(["wine", "Shine.exe", "-dedicated"], cwd=folder, env=env,
@@ -258,6 +288,7 @@ def main():
     p.add_argument("--velocity", type=float, default=.01)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--plots", action="store_true")
+    p.add_argument("--churn", action="store_true", help="Run the three independent Sonic entity reuse trials")
     p.add_argument("--reference", type=Path, help="Reuse a previous capture without Wine")
     p.add_argument("--data", type=Path, default=AI["DEFAULT_DATA_DIR"])
     p.add_argument("--native", type=Path, default=AI["DEFAULT_SHINE_NATIVE"])
@@ -276,6 +307,10 @@ def main():
     level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
     identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
                     seconds=args.seconds)
+    if args.churn:
+        if list(cases) != [1, 2, 3] or any(kind != "sonic" or len(v) != 8 for kind, v in cases.values()):
+            p.error("--churn requires three Sonic target shots numbered 1, 2, 3")
+        identity["churn"] = 1
     if any(len(values) != 6 for _, values in cases.values()):
         identity["rules"] = digest(data / "Scripts/DMRules.scr")
     if args.reference:
@@ -305,7 +340,7 @@ def main():
                 source = args.reference / og.name
                 if targets:
                     shutil.copyfile(source.with_suffix(".hits.csv"), og.with_suffix(".hits.csv"))
-                    if source.with_suffix(".slots.txt").exists():
+                    if not args.churn and source.with_suffix(".slots.txt").exists():
                         shutil.copyfile(source.with_suffix(".slots.txt"), og.with_suffix(".slots.txt"))
                 if source.is_file():
                     shutil.copyfile(source, og)
@@ -330,10 +365,13 @@ def main():
             observed = {}
             if targets:
                 delayed = {k for k in targets if cases[k][0] == "sonic"}
-                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, observed, moving, steps)
+                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, observed, moving, steps, args.churn)
             clock = out / f"launch-{hz}.txt"
             clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
-            if targets and delayed:
+            if args.churn:
+                if og.with_suffix(".slots.txt").exists():
+                    raise ValueError("unexpected allocator snapshot during churn")
+            elif targets and delayed:
                 snapshot = og.with_suffix(".slots.txt")
                 keys = [int(line.split()[0]) for line in snapshot.read_text().splitlines()]
                 if sorted(keys) != sorted(delayed):
@@ -342,17 +380,17 @@ def main():
             native = out / f"native-{hz}.csv"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
                             native, stage / "Data" if not args.reference else data, args.map, str(dt),
-                            str(args.seconds), clock], cwd=out, check=True, timeout=90)
+                            str(args.seconds), clock, *(["--churn"] if args.churn else [])], cwd=out, check=True, timeout=90)
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             if targets:
                 actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual, delayed, moving=moving, steps=steps)
                 allocated = {}
                 for line in native.with_suffix(".slots.txt").read_text().splitlines():
-                    key, shot, cloud = map(int, line.split())
+                    key, shot, cloud, *released = map(int, line.split())
                     if key in allocated or key not in delayed:
                         raise ValueError(f"unexpected native allocation for {key}")
-                    allocated[key] = (shot, cloud)
+                    allocated[key] = (shot, cloud, *released)
             for key, (kind, _) in cases.items():
                 name = f"{hz}Hz/{key}/{kind}"
                 result = compare(original[key], actual[key], args.position, args.velocity)
@@ -362,10 +400,17 @@ def main():
                     result["target"]["samples"] = [len(a), len(b)]
                     result["target"]["failed"] |= len(a) != len(b)
                     if key in delayed:
-                        shot, cloud = observed[key]
+                        shot, cloud = observed[key][:2]
                         result["slots"] = dict(original=observed[key], native=allocated.get(key),
                                                deferred=cloud < shot)
-                        result["target"]["failed"] |= observed[key] != allocated.get(key)
+                        if args.churn:
+                            # The static map occupies different absolute indices.
+                            expected = churn_offsets(observed[key])
+                            predicted = churn_offsets(allocated.get(key, ()))
+                            result["slots"].update(original_offsets=expected, native_offsets=predicted)
+                            result["target"]["failed"] |= expected != predicted
+                        else:
+                            result["target"]["failed"] |= observed[key] != allocated.get(key)
                     for tick in range(min(len(a), len(b))):
                         state = compare_target(expected_hits[key][tick], actual_hits[key][tick], args.velocity, args.position)
                         if state["failed"]:

@@ -1189,7 +1189,6 @@ impl Sdl3Window {
                     impacts: Vec::new(),
                     weapon_rules,
                     sonic_clouds: Vec::new(),
-                    entity_slots: Default::default(),
                     weapon_switch: None,
                     pending_weapon_switch: None,
                     weapon_hand: 0,

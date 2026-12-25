@@ -443,6 +443,7 @@ fn bots_collect_pickups_and_armor_absorbs_combat_damage() {
     bot.feet = [100.0, 100.0, 0.0];
     bot.health = 60;
     let make = |kind| PickupItem { origin: [100.0, 100.0, 0.0], yaw: 0.0, kind,
+        entity_slot: None,
         model_index: 0, respawn_timer: 0.0, despawn_timer: None, drop_to_floor: false,
         mins: [-16.0; 3], maxs: [16.0; 3] };
     map.pickups = vec![make(PickupKind::Health { amount: 25, overheal: false }),
@@ -1888,6 +1889,7 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         torches: Vec::new(),
         trees: Vec::new(),
         pickups: Vec::new(),
+        entity_slots: Default::default(),
         ctf_flag_models: [None, None],
         dom_mark_models: [None, None, None],
         hand_models: Default::default(),
@@ -3673,6 +3675,26 @@ fn third_person_camera_clamps_pitch_and_backs_off() {
     assert!((out_yaw - (map.spawn_yaw - 90.0)).abs() < 1e-4);
     assert!(out_pitch.is_finite() && out_pitch.abs() <= 89.0);
     assert_ne!(cam, eye);
+}
+
+#[test]
+fn dropped_weapon_slots_survive_frame_cleanup_and_cool_down_after_collection() {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+    if !data.join("Maps").is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data.join("Maps"), Some(&data), |_| None).unwrap();
+    map.pickups.clear();
+    map.entity_slots.time = 4.;
+    map.drop_weapon_at(map.spawn_pos, 5, 10);
+    let slot = map.pickups[0].entity_slot.unwrap();
+    map.entity_slots.finish_frame(4., map.pickups.iter().filter_map(|p| p.entity_slot));
+    map.entity_slots.time = 7.;
+    let other = map.entity_slots.allocate(7.).unwrap();
+    assert_ne!(other, slot);
+    let origin = map.pickups[0].origin;
+    assert_eq!(map.step_pickups(origin, 100, 0, 0.05).len(), 1);
+    assert!(map.pickups.is_empty());
+    assert_ne!(map.entity_slots.allocate(9.), Some(slot));
+    assert_eq!(map.entity_slots.allocate(9.01), Some(slot));
 }
 
 #[test]
@@ -5535,6 +5557,7 @@ fn ammo_pickup_blocked_at_max_ammo() {
     let mut map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
     let ammo_kind = PickupKind::Ammo { weapon_idx: 2, amount: 10 };
     map.pickups = vec![PickupItem {
+        entity_slot: None,
         kind: ammo_kind,
         origin: [0.0, 0.0, 0.0],
         yaw: 0.0,
@@ -5895,6 +5918,7 @@ fn mode_pickup_rules_filter_health_and_medipacks_like_og() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
     let mk = |kind| PickupItem {
+        entity_slot: None,
         kind,
         origin: [0.0; 3],
         yaw: 0.0,

@@ -42,6 +42,12 @@ impl EntitySlots {
         Some(slot)
     }
 
+    pub(super) fn release(&mut self, slot: usize) {
+        let index = self.used.iter().position(|&s| s == slot).expect("live entity slot");
+        self.used.swap_remove(index);
+        self.free.push((slot, self.time));
+    }
+
     pub(crate) fn finish_frame(&mut self, now: f32, alive: impl Iterator<Item = usize>) {
         let mut keep = [false; 1024];
         for slot in alive { keep[slot] = true; }

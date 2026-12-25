@@ -66,6 +66,9 @@ python3 scripts/compare-projectiles.py --scenarios tests/projectiles/targets.txt
     --reference tests/projectiles/targets-reference --out /tmp/physics-targets
 python3 scripts/compare-projectiles.py --scenarios tests/projectiles/sonic.txt \
     --reference tests/projectiles/sonic-reference --out /tmp/physics-sonic
+python3 scripts/compare-projectiles.py --churn --scenarios tests/projectiles/churn.txt \
+    --rates 20,30,60,72,120,125,144 \
+    --reference tests/projectiles/churn-reference --out /tmp/physics-churn
 python3 scripts/compare-projectiles.py --scenarios tests/projectiles/moving.txt \
     --reference tests/projectiles/moving-reference --out /tmp/physics-moving
 python3 scripts/compare-projectiles.py --scenarios tests/projectiles/landing.txt \
@@ -194,9 +197,34 @@ with server floats (tolerance 0.001 HP). Think times must agree within
 at 20, 30, 60, 72, 120, 125 and 144 Hz, covering 688 post-impact samples.
 The stationary and moving fixtures cover all seven rates. Across both suites,
 28 immediate and 14 deferred allocations matched in two repeated server runs.
-Live gameplay maintains its own pool for projectiles and Sonic clouds, with
-release at frame end. Other server entity types do not yet share that pool,
-so unrelated spawns and removals can change ordering in a full match.
+The map owns the live pool. Dropped weapons allocate on creation and release
+on collection or expiry. Projectiles and clouds release at frame end. Static
+pickups keep their existing respawn behavior.
+
+### Sonic allocation with unrelated entities
+
+`--churn` runs each shot in a fresh dedicated process to isolate prior blasts,
+door triggers and background spawns. After three seconds the server rebuilds
+the ordered free list (`10058ea0`), creates three generic indexed objects
+(`1005ad30`) and destroys the first (`1005ad50`). Native starts an independent
+ordered pool, drops three weapons and expires the first via pickup processing.
+Only launch times are passed to native. No free-list snapshots are used.
+
+The original target row at impact records projectile, cloud and released
+indices. The static map occupies different indices, so the comparator checks
+both offsets from the released index, including exact reuse:
+
+| Delay before firing | Projectile offset | Cloud offset | First update |
+|---|---:|---:|---|
+| 0.50 s | 3 | 4 | Immediate |
+| 1.85 s | 3 | 0 | Deferred |
+| 2.20 s | 0 | 3 | Immediate |
+
+Two captures agreed byte for byte at each rate. All 21 comparisons passed
+across 1,249 target rows. This covers controlled churn. In an exploratory
+continuous 60 Hz run an additional temporary server object at (864,703,-256)
+occupied index 51 and shifted the next projectile to 52. The cloud still
+reused index 48. Ambient server objects remain outside the native pool.
 
 ## What the comparison caught
 

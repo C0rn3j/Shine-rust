@@ -3916,7 +3916,9 @@ impl LoadedMap {
             [-15.0, -15.0, -15.0],
             [15.0, 15.0, 15.0],
         );
+        let Some(slot) = self.entity_slots.allocate(self.entity_slots.time) else { return };
         self.pickups.push(PickupItem {
+            entity_slot: Some(slot),
             origin,
             yaw: 0.0,
             kind: PickupKind::Weapon { weapon_idx, ammo_amount },
@@ -4053,7 +4055,11 @@ impl LoadedMap {
                 }
             }
         }
-        self.pickups.retain(|p| !matches!(p.despawn_timer, Some(t) if t <= 0.0));
+        self.pickups.retain(|p| {
+            if !matches!(p.despawn_timer, Some(t) if t <= 0.0) { return true; }
+            if let Some(slot) = p.entity_slot { self.entity_slots.release(slot); }
+            false
+        });
         collected
     }
 

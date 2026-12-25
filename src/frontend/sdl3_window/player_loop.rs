@@ -1462,12 +1462,12 @@ impl Sdl3Window {
             // SOLID_BSP target AFTER detonation splash if it survived.
             let mut direct_bsp_hits: Vec<(usize, bool, usize, i32)> = Vec::new();
             let mut drained_projectiles = std::mem::take(&mut sess.projectiles);
-            let launch_time = sess.entity_slots.time;
-            sess.entity_slots.time += dt;
-            let impact_time = sess.entity_slots.time;
+            let launch_time = map.entity_slots.time;
+            map.entity_slots.time += dt;
+            let impact_time = map.entity_slots.time;
             for shot in &mut drained_projectiles {
                 if shot.clock.slot.is_none() {
-                    shot.clock.slot = sess.entity_slots.allocate(launch_time);
+                    shot.clock.slot = map.entity_slots.allocate(launch_time);
                 }
             }
             drained_projectiles.sort_by_key(|shot| shot.clock.slot);
@@ -1673,7 +1673,7 @@ impl Sdl3Window {
             for (exp_idx, (widx, exp_pos, color, owner_bot)) in explosions.into_iter().enumerate() {
                 if widx == 8 {
                     if let Some(cloud) = crate::frontend::map_view::SonicCloud::spawn(
-                        &mut sess.entity_slots, sonic_sources[&exp_idx], impact_time,
+                        &mut map.entity_slots, sonic_sources[&exp_idx], impact_time,
                         exp_pos, owner_bot, &sess.weapon_rules) {
                         map.spawn_sonic_cloud(exp_pos, sess.weapon_rules.sonic_life_time);
                         sess.sonic_clouds.push(cloud);
@@ -1878,8 +1878,9 @@ impl Sdl3Window {
                 true
             });
             sess.sonic_clouds = active;
-            sess.entity_slots.finish_frame(impact_time, sess.projectiles.iter().filter_map(|p| p.clock.slot)
-                .chain(sess.sonic_clouds.iter().map(|c| c.slot)));
+            map.entity_slots.finish_frame(impact_time, sess.projectiles.iter().filter_map(|p| p.clock.slot)
+                .chain(sess.sonic_clouds.iter().map(|c| c.slot))
+                .chain(map.pickups.iter().filter_map(|p| p.entity_slot)));
 
             for (was_alive, bot) in alive_before_player_fire.into_iter().zip(&map.bots) {
                 if was_alive && bot.health <= 0 {

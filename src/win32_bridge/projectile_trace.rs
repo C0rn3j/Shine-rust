@@ -34,6 +34,10 @@ struct Motion {
 }
 
 struct Run {
+    churn: bool,
+    churn_start: Option<f32>,
+    held: Vec<usize>,
+    released: usize,
     shots: std::vec::IntoIter<Shot>,
     output: BufWriter<File>,
     active: usize,
@@ -155,6 +159,11 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
     if shots.is_empty() {
         return Err("empty scenario".into());
     }
+    let churn = std::env::var_os("SHINE_PROJECTILE_CHURN").is_some();
+    if churn && (shots.len() != 1 || shots.iter().any(|s|
+        !(1..=3).contains(&s.id) || s.kind != 16 || s.target.is_none() || s.motion.is_some())) {
+        return Err("churn requires one stationary Sonic trial per server".into());
+    }
     let bots = if shots.iter().any(|s| s.target.is_some()) {
         2
     } else if shots.iter().any(|s| s.fire) {
@@ -188,6 +197,10 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         stationary as *const (),
     )?;
     *RUN.lock().unwrap() = Some(Run {
+        churn,
+        churn_start: None,
+        held: Vec::new(),
+        released: 0,
         shots: shots.into_iter(),
         output,
         active: 0,
@@ -280,6 +293,38 @@ pub(super) unsafe fn frame(base: usize) {
             link(e);
         }
     }
+    if run.churn && !run.shots.as_slice().is_empty() {
+        let now = *((base + SERVER_GAME_TIME_RVA) as *const f32);
+        if run.churn_start.is_none() {
+            run.churn_start = Some(now);
+        }
+        let elapsed = now - run.churn_start.unwrap();
+        if run.released == 0 {
+            if elapsed < 3.0 { return; }
+            // Rebuild in increasing index order after previous frees age out.
+            let rebuild: unsafe extern "thiscall" fn(usize) = std::mem::transmute(base + 0x58ea0);
+            rebuild(base + 0x2a7b88);
+            let create: unsafe extern "C" fn() -> usize = std::mem::transmute(base + 0x5ad30);
+            for _ in 0..3 {
+                let entity = create();
+                if entity == 0 { return fail("churn allocation failed".into()); }
+                run.held.push(entity);
+            }
+            let first = run.held.remove(0);
+            let table = *((base + 0x2a83c0) as *const *const usize);
+            let count = *((base + 0x337e70) as *const usize);
+            run.released = std::slice::from_raw_parts(table, count).iter().position(|&e| e == first).unwrap();
+            let destroy: unsafe extern "thiscall" fn(usize) = std::mem::transmute(base + 0x5ad50);
+            destroy(first);
+            run.churn_start = Some(now);
+            return;
+        }
+        let delay = match run.shots.as_slice()[0].id {
+            1 => 0.5, 2 => 1.85, 3 => 2.2, _ => return fail("invalid churn trial".into()),
+        };
+        if elapsed + 0.001 < delay { return; }
+        run.churn_start = None;
+    }
     let Some(shot) = run.shots.next() else {
         log("projectile trace complete");
         std::process::exit(0);
@@ -312,7 +357,7 @@ pub(super) unsafe fn frame(base: usize) {
         *((ps + 0x160) as *mut i32) = weapon as i32;
         *((ps + 0x1e4) as *mut [i16; 16]) = [100; 16];
         run.firing = shooter;
-        if run.sonic_target {
+        if run.sonic_target && !run.churn {
             // CServer::ServerAllocateObjectIndex (10056920), before either
             // allocation. Preserve free-list order and single-precision ages.
             let server = base + 0x2a7b88;
@@ -457,6 +502,7 @@ impl Run {
             let wave = entities.iter().position(|&e| e != 0 && *(e as *const usize) == base + 0x157db0);
             if let (Some(a), Some(b)) = (shot, wave) {
                 extra = format!(",{a},{b}");
+                if self.churn { extra.push_str(&format!(",{}", self.released)); }
             }
         }
         self.record_target(&extra);

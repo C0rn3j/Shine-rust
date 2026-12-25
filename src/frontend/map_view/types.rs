@@ -1978,6 +1978,7 @@ pub(super) fn pickup_visual_yaw(kind: PickupKind, yaw: f32, time_sec: f32) -> f3
 
 #[derive(Clone, Debug)]
 pub struct PickupItem {
+    pub(crate) entity_slot: Option<usize>,
     pub origin: [f32; 3],
     pub yaw: f32,
     pub kind: PickupKind,
