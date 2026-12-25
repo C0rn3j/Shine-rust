@@ -21,6 +21,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
+       ShineMap --decompile-map <base.slv> <new.map>  Recover editable brushes and patch grids
        ShineMap --format <50|51> --convert <base.slv> <new.slv>
        ShineMap [--format <50|51>] [--legacy-bugs] [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
        ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
@@ -412,6 +413,27 @@ fn main() -> ExitCode {
     }
     let format = format.unwrap_or_default();
     let mut args = rest.into_iter().peekable();
+    if args.next_if(|s| s == "--decompile-map").is_some() {
+        let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish(
+            read_file(Path::new(&source), slv::FILE_LIMIT)
+                .and_then(|bytes| slv::decompile_map(&bytes))
+                .and_then(|map| {
+                    if !map.collapsed.is_empty() {
+                        eprintln!("Warning: omitted zero-thickness collision brushes: {:?}", map.collapsed);
+                    }
+                    eprintln!(
+                        "Reconstructed {} brushes and {} patches; {} fallback materials, {} approximate projections.",
+                        map.brushes, map.patches, map.fallbacks, map.approximations
+                    );
+                    eprintln!("Original groups and face order are lost; embedded models and effects need their assets.");
+                    write_new(Path::new(&output), &map.source)
+                }),
+        );
+    }
     if args.next_if(|s| s == "--rewrite-map").is_some() {
         let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
             eprintln!("{HELP}");

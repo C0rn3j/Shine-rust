@@ -190,6 +190,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 6. TrenchBroom integration (can overlap milestone 2)
 
+- [x] Recover editable brushes, inline pivots and patch grids via
+  [`--decompile-map`](ShineMap-compiler.md#recovering-editable-geometry-from-a-v50-or-v51-slv).
+  Check all 31 shipped maps and rebuild BSP for 29.
+- [ ] Resolve missing model assets and compare recovered brush shapes,
+  texture alignment, patch positions and entity behavior in game.
 - [ ] Verify the exported `.map` dialect with a checked-in minimal room.
 - [ ] Supply game configuration and entity definitions (`.fgd`) with keys,
   defaults, spawn flags, targets and model previews where available.

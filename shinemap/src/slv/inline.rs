@@ -297,6 +297,9 @@ pub(super) fn append(
         edges.finish()?;
         for (mut side, face, tex, two_sided) in drawable {
             let mut points = edges.split(&side.winding)?;
+            if points.is_empty() {
+                continue;
+            }
             draw.emit(&side, face, tex, &points, materials, 0)?;
             if two_sided {
                 side.plane_index ^= 1;

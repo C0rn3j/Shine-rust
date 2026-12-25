@@ -159,9 +159,12 @@ fn triangulate(points: &mut Vec<Point>) -> Result<Vec<i32>, String> {
         let j = (i + 1) % n;
         let v = cross(sub(points[i], center), sub(points[j], center));
         if dot(v, v) == 0. {
-            return Err("degenerate face after vertex snapping".into());
+            continue;
         }
         indices.extend([n as i32, i as i32, j as i32]);
+    }
+    if indices.is_empty() {
+        return Err("degenerate triangle fan".into());
     }
     points.push(center);
     Ok(indices)
@@ -280,6 +283,10 @@ impl Draw {
                 side
             };
             let texture = draw.side_textures[visible.brush][visible.side];
+            let points = edges.split(&visible.points)?;
+            if points.is_empty() {
+                continue;
+            }
             let index = (draw.surfaces.len() / 136) as i32;
             let before = references;
             world.visit_open(side, &visible.points, |id, _| {
@@ -293,7 +300,6 @@ impl Draw {
             if references == before {
                 continue;
             }
-            let points = edges.split(&visible.points)?;
             let fog_grid = if visible.fog >= 0 {
                 options.fog_tess
             } else {

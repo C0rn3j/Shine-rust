@@ -283,8 +283,15 @@ impl Edges {
                 return Err("T-junction repair exceeds 256 vertices".into());
             }
         }
-        if points.len() < 3 {
-            return Err("degenerate face after vertex snapping".into());
+        // A clipped sliver can collapse to a line on the eighth-unit grid.
+        // Discard it before assigning surface IDs or leaf references.
+        if points.len() < 3
+            || points[2..].iter().all(|v| {
+                let a = points[0].position;
+                crate::brush::cross(sub(points[1].position, a), sub(v.position, a)) == [0.; 3]
+            })
+        {
+            return Ok(Vec::new());
         }
         // v51 0042e790 groups inserted vertices with their source edge.
         // Start where both adjacent vertices begin a new edge group.
@@ -310,6 +317,13 @@ fn positions(edges: &mut Edges, polygon: &[Point]) -> Vec<Point> {
         .iter()
         .map(|v| v.position)
         .collect()
+}
+
+#[test]
+fn thin_clipped_faces_collapse_before_leaf_linking() {
+    let edges = Edges::default();
+    let polygon = [[0., 0., 0.], [8., 0., 0.], [4., 0.001, 0.]];
+    assert!(edges.split(&polygon).unwrap().is_empty());
 }
 
 #[test]

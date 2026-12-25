@@ -671,6 +671,46 @@ traces against all six walls, build the compiler as above and run:
 SHINEMAP_BIN="$PWD/target/release/ShineMap" cargo test --locked -p shine-launcher --test shinemap_collision -- --ignored
 ```
 
+### Recovering editable geometry from a v50 or v51 SLV
+
+```sh
+target/release/ShineMap --decompile-map ../NMG/HTT/Data/Maps/halls.slv halls.map
+target/release/ShineMap --check-geometry halls.map
+target/release/ShineMap --textures ../NMG/HTT/Data/Textures --output halls-rebuilt.slv +bsp +vis -fast +light -notrace halls.map
+```
+
+The [exporter](../shinemap/src/slv/decompile.rs) associates `SModels` with
+`SObjects` by `*N`, reverses the compiled brush lists and restores inline
+geometry and texture offsets around the entity origin. It reconstructs
+brush half-spaces from `SBrushSides` and `SPlanes`, clips each candidate
+face to discard bevels, and inverts the two `STexInfo` axes to obtain
+classic texture shifts, rotation and scales. Negative texture indices use
+the placeholder `common/clip`. The CLI reports fallbacks, approximate
+projections and omitted zero-thickness brushes.
+
+The result is an approximation. Near-coincident bevels and narrow slivers
+are filtered heuristically. Original plane points, face order, groups,
+comments and pre-SES material settings are lost. Each kind-2 surface
+becomes a `patchDef2` grid with stored XYZ/ST, including fog fragments
+and generated curves. Inline controls are assumed to be model-local.
+Model and effect entities still require external assets. Rebuild through
+`+bsp` to edit geometry; use `--export-objects` below for property edits
+that preserve the existing BSP, VIS and LIGHT records.
+
+On 378 staged SLVs, using the recovered maps as unmodified `+bsp -onlyobjs`
+inputs passed the geometry checks and preserved every archive byte. This
+checks compatibility with the archived geometry; that command reuses
+the compiled data. Full rebuilds can change brush order within groups,
+plane numbering, triangulation, visibility and lighting.
+
+All 31 installed levels exported and passed `--check-geometry`, covering
+36,348 brushes and 2,222 patch grids. Four zero-thickness brushes in
+`Orcstone` and one in `Summoning` were omitted. BSP rebuilt 27 levels
+with installed assets and two (`mining`, `trial`) using fallback dimensions
+because `e1u1.stx` was unavailable. `Cross` and `PONR` still require
+`decor/viz01.smd` and `tank.smd` respectively. These results establish
+rebuild coverage, not original archive or gameplay parity.
+
 ### Editing objects in an existing v50 or v51 SLV
 
 Run these commands from the repository root, editing `enter-objects.map`

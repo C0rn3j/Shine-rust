@@ -174,14 +174,8 @@ impl Graph {
             };
             let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.
-            let normal = unit(cross(sub(points[1], points[0]), sub(points[2], points[0])))?;
-            let plane = Plane {
-                normal,
-                distance: dot(normal, points[0]),
-            };
-            if points.iter().any(|&p| plane.signed(p).abs() > EPS) {
-                return Err(format!("nonplanar portal {i}"));
-            }
+            let plane = portal_plane(&points)
+                .ok_or_else(|| format!("degenerate or nonplanar portal {i}"))?;
             let (center, radius) = sphere(&points);
             let reversed = points.iter().rev().copied().collect();
             for (from, to, plane, winding) in
@@ -424,6 +418,31 @@ impl Graph {
         )?;
         Ok(pvs)
     }
+}
+
+fn portal_plane(points: &[Point]) -> Option<Plane> {
+    let triangle = |edge: &[Point]| cross(sub(edge[0], points[0]), sub(edge[1], points[0]));
+    let checked = |area| {
+        let normal = unit(area).ok()?;
+        let plane = Plane {
+            normal,
+            distance: dot(normal, points[0]),
+        };
+        points
+            .iter()
+            .all(|&p| plane.signed(p).abs() <= EPS)
+            .then_some(plane)
+    };
+    // Keep the original three-point convention when it works. Rounded
+    // intersections can leave an extremely short first edge (Summoning).
+    // Retry with the largest triangle, retaining the same planarity bound.
+    checked(triangle(&points[1..3])).or_else(|| {
+        let area = points[1..]
+            .windows(2)
+            .map(triangle)
+            .max_by(|&a, &b| dot(a, a).total_cmp(&dot(b, b)))?;
+        checked(area)
+    })
 }
 
 // Keep the front half. The original falls back to the input if splitting

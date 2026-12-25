@@ -1,0 +1,333 @@
+//! Recover editable source from the model's collision solids and draw grids.
+use super::{
+    Format, MODEL_SIZE, TEX_SIZE, draw, inline, key, lump, model_bindings, open, records, span,
+    word,
+};
+use crate::{
+    brush::{Brush, Plane, Point, cross, dot, sub, unit},
+    map::{Face, Patch, parse_map, write_map},
+    objects::TEXT_LIMIT,
+};
+use std::array::from_fn;
+
+#[derive(Default)]
+pub struct MapExport {
+    pub source: Vec<u8>,
+    pub brushes: usize,
+    pub patches: usize,
+    pub fallbacks: usize,
+    pub approximations: usize,
+    /// Brush IDs with zero thickness in at least one axial span.
+    pub collapsed: Vec<usize>,
+}
+
+fn float(bytes: &[u8], offset: usize) -> f32 {
+    f32::from_bits(word(bytes, offset))
+}
+
+fn material(record: &[u8]) -> Result<&[u8], String> {
+    let name = record[40..].split(|&b| b == 0).next().unwrap();
+    if name.is_empty() {
+        return Err("empty texture name".into());
+    }
+    Ok(name)
+}
+
+// Invert draw::projection in the two coordinates selected by the dominant
+// plane axis. Fix the first scale positive; the second carries reflection.
+fn projection(
+    t: &[u8],
+    n: Point,
+    pivot: [f32; 3],
+    stats: &mut MapExport,
+) -> Result<[f32; 5], String> {
+    let base = draw::projection(n, [0., 0., 0., 1., 1.]);
+    let axis = |row: [f32; 4]| row[..3].iter().position(|v| *v != 0.).unwrap();
+    let (a, b) = (axis(base[0]), axis(base[1]));
+    let rows: [[f32; 4]; 2] = from_fn(|i| from_fn(|j| float(t, 16 * i + 4 * j)));
+    if !rows.iter().flatten().all(|v| v.is_finite()) {
+        return Err("nonfinite texture axes".into());
+    }
+    let [u, v] = rows;
+    let sx = u[a].hypot(u[b]).recip();
+    let sy = v[a].hypot(v[b]).recip().copysign(u[b] * v[a] - u[a] * v[b]);
+    let mut result = [
+        u[3] - pivot[a],
+        v[3] + pivot[b],
+        u[b].atan2(u[a]).to_degrees(),
+        sx,
+        sy,
+    ];
+    if !result.iter().all(|v| v.is_finite()) {
+        result[2..].copy_from_slice(&[0., 1., 1.]);
+    }
+    let check = draw::projection(n, result);
+    if (0..2).any(|i| (0..3).any(|j| (check[i][j] - rows[i][j]).abs() > 1e-5)) {
+        stats.approximations += 1;
+    }
+    Ok(result)
+}
+
+fn plane(record: &[u8]) -> Result<Plane, String> {
+    let normal = [0, 4, 8].map(|i| f64::from(float(record, i)));
+    let distance = f64::from(float(record, 12));
+    let length = dot(normal, normal).sqrt();
+    if !length.is_finite()
+        || (length - 1.).abs() > 0.001
+        || !distance.is_finite()
+        || distance.abs() > 65536.
+    {
+        return Err("invalid collision plane".into());
+    }
+    Ok(Plane {
+        normal: normal.map(|v| v / length),
+        distance: distance / length,
+    })
+}
+
+fn points(p: Plane, pivot: [f32; 3]) -> Result<[[f32; 3]; 3], String> {
+    let n = p.normal;
+    let seed = if n[2].abs() > 0.9 {
+        [1., 0., 0.]
+    } else {
+        [0., 0., 1.]
+    };
+    let right = unit(cross(seed, n))?;
+    let up = cross(n, right);
+    let center: Point = from_fn(|i| n[i] * p.distance + f64::from(pivot[i]));
+    // Wide edges limit normal error when the point coordinates round to f32.
+    Ok([[0.; 3], up, right].map(|v| from_fn(|i| (center[i] + v[i] * 1024.) as f32)))
+}
+
+fn solid<'a>(
+    sides: &[[u8; 8]],
+    planes: &[[u8; 20]],
+    textures: &'a [[u8; TEX_SIZE]],
+    contents: i32,
+    pivot: [f32; 3],
+    stats: &mut MapExport,
+) -> Result<Vec<Face<'a>>, String> {
+    if !(6..=255).contains(&sides.len()) {
+        return Err("invalid side count".into());
+    }
+    let bounds = sides
+        .iter()
+        .map(|s| {
+            plane(
+                planes
+                    .get(word(s, 0) as usize)
+                    .ok_or("invalid plane index")?,
+            )
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    for (i, p) in bounds[..6].iter().enumerate() {
+        if p.normal[i / 2] != if i % 2 == 0 { -1. } else { 1. } {
+            return Err("invalid axial side order".into());
+        }
+    }
+    for pair in bounds[..6].as_chunks::<2>().0 {
+        let size = pair[0].distance + pair[1].distance;
+        if size < 0. {
+            return Err("inverted brush bounds".into());
+        }
+        if size == 0. {
+            return Ok(Vec::new());
+        }
+    }
+    // PONR and halls contain additional edge bevels whose planes nearly
+    // coincide with earlier faces. Test displacement over the whole AABB,
+    // since similar normals can have very different distances at the origin.
+    let mid: Point = from_fn(|i| (bounds[i * 2 + 1].distance - bounds[i * 2].distance) * 0.5);
+    let half: Point = from_fn(|i| bounds[i * 2 + 1].distance - mid[i]);
+    let mut active = Vec::<(usize, Plane)>::new();
+    for (i, &p) in bounds.iter().enumerate() {
+        if i >= 6
+            && active.iter().any(|&(_, q)| {
+                let delta = sub(p.normal, q.normal);
+                dot(delta, delta) < 1e-6
+                    && (p.signed(mid) - q.signed(mid)).abs() + dot(delta.map(f64::abs), half) < 0.05
+            })
+        {
+            continue;
+        }
+        active.push((i, p));
+    }
+    let mut faces = Vec::new();
+    let mut scratch = Vec::new();
+    for &(i, p) in &active {
+        // Generated bevels only touch an edge or point of the solid. Older
+        // levels also have oblique bevels nearly parallel to a real face.
+        if sides.len() > 6 {
+            let mut winding = p.base_winding()?;
+            for &(j, other) in &active {
+                if j != i {
+                    other.clip(&mut winding, &mut scratch, 0.)?;
+                }
+            }
+            if winding.len() < 3 || !has_area(&winding) {
+                continue;
+            }
+        }
+        let index = word(&sides[i], 4) as i32;
+        let (material, texture, flags, value) = if index < 0 {
+            stats.fallbacks += 1;
+            (b"common/clip".as_slice(), [0., 0., 0., 1., 1.], 0x80, 0)
+        } else {
+            let t = textures.get(index as usize).ok_or("invalid side texture")?;
+            (
+                material(t)?,
+                projection(t, p.normal, pivot, stats)?,
+                word(t, 32) as i32,
+                word(t, 36) as i32,
+            )
+        };
+        faces.push(Face {
+            points: points(p, pivot)?,
+            material,
+            texture,
+            overrides: Some([contents, flags, value]),
+        });
+    }
+    Brush::build(&faces)?;
+    Ok(faces)
+}
+
+// Float plane stores can leave a narrow sliver on a bevel. Compare area
+// against perimeter so a long sliver cannot pass a fixed area threshold.
+fn has_area(winding: &[Point]) -> bool {
+    let length = |v| dot(v, v).sqrt();
+    let mut area = 0.;
+    let mut perimeter = 0.;
+    for (i, &a) in winding.iter().enumerate() {
+        let b = winding[(i + 1) % winding.len()];
+        perimeter += length(sub(a, b));
+        area += length(cross(sub(a, winding[0]), sub(b, winding[0])));
+    }
+    area > perimeter * 0.005
+}
+
+/// Recover a source approximation, without opening any referenced assets.
+pub fn decompile_map(bytes: &[u8]) -> Result<MapExport, String> {
+    let file = open(bytes)?;
+    let format = Format::read(&file)?;
+    let objects = lump(&file, "SObjects", TEXT_LIMIT)?;
+    let models = records::<MODEL_SIZE>(&file, "SModels", 2048)?;
+    let models = models.as_chunks::<MODEL_SIZE>().0;
+    model_bindings(&objects, models.len())?;
+    let mut entities = parse_map(&objects[..objects.len() - 1])?;
+    let mut owners = vec![0; models.len()];
+    for (i, e) in entities.iter_mut().enumerate() {
+        if !e.brushes.is_empty() || !e.patches.is_empty() {
+            return Err("unexpected geometry in SObjects".into());
+        }
+        if i != 0
+            && let Some(s) = key(e, b"model").strip_prefix(b"*")
+        {
+            // model_bindings has checked range, uniqueness and coverage.
+            let id = std::str::from_utf8(s).unwrap().parse::<usize>().unwrap();
+            owners[id] = i;
+            e.properties.retain(|p| p.0 != b"model");
+        }
+        e.properties.reverse();
+    }
+    let brushes = records::<12>(&file, "SBrushes", 8192)?;
+    let sides = records::<8>(&file, "SBrushSides", 65536)?;
+    let planes = records::<20>(&file, "SPlanes", 65536)?;
+    let textures = format.expand(&lump(&file, "STexInfo", 32768 * TEX_SIZE)?, false)?;
+    let surfaces = lump(&file, "SSurfaces", 0x20000 * 136)?;
+    let vertices = lump(&file, "SVertexes", 0x80000 * 44)?;
+    if !surfaces.len().is_multiple_of(136) || !vertices.len().is_multiple_of(44) {
+        return Err("misaligned draw records".into());
+    }
+    let brushes = brushes.as_chunks::<12>().0;
+    let sides = sides.as_chunks::<8>().0;
+    let planes = planes.as_chunks::<20>().0;
+    let textures = textures.as_chunks::<TEX_SIZE>().0;
+    let surfaces = surfaces.as_chunks::<136>().0;
+    let vertices = vertices.as_chunks::<44>().0;
+    let mut stats = MapExport::default();
+    let (mut first, mut surface, mut side, mut controls) = (0, 0, 0, 0);
+    for (id, m) in models.iter().enumerate() {
+        let entity = &mut entities[owners[id]];
+        let pivot = if id == 0 {
+            [0.; 3]
+        } else {
+            inline::origin(owners[id], entity)?
+        };
+        let solids = span(m, 48, brushes.len(), "model brush")?;
+        let draw = span(m, 40, surfaces.len(), "model surface")?;
+        if solids.start != first || draw.start != surface {
+            return Err("nonconsecutive model spans".into());
+        }
+        first = solids.end;
+        surface = draw.end;
+        for i in solids {
+            let brush = &brushes[i];
+            let range = span(brush, 0, sides.len(), "brush side")?;
+            if range.start != side {
+                return Err("nonconsecutive side spans".into());
+            }
+            side = range.end;
+            let faces = solid(
+                &sides[range],
+                planes,
+                textures,
+                word(brush, 8) as i32,
+                pivot,
+                &mut stats,
+            )
+            .map_err(|e| format!("model *{id}, brush {i}: {e}"))?;
+            if faces.is_empty() {
+                stats.collapsed.push(i);
+                continue;
+            }
+            entity.brushes.push(faces);
+            stats.brushes += 1;
+        }
+        entity.brushes.reverse();
+        for s in surfaces[draw].iter().rev().filter(|s| word(*s, 8) == 2) {
+            let width = word(s, 128) as usize;
+            let height = word(s, 132) as usize;
+            let range = span(s, 12, vertices.len(), "patch vertex")?;
+            controls += range.len();
+            if ![width, height]
+                .iter()
+                .all(|&v| (3..=65).contains(&v) && v % 2 == 1)
+                || width * height != range.len()
+                || controls > 0x80000
+                || stats.patches >= 1024
+            {
+                return Err("invalid or oversized patch grid".into());
+            }
+            let t = textures
+                .get(word(s, 0) as usize)
+                .ok_or("invalid patch texture")?;
+            let points = vertices[range]
+                .iter()
+                .map(|v| {
+                    let mut point = from_fn(|i| float(v, 4 * i));
+                    for (coordinate, shift) in point.iter_mut().zip(pivot) {
+                        if shift != 0. {
+                            *coordinate += shift;
+                        }
+                    }
+                    point
+                })
+                .collect();
+            entity.patches.push(Patch {
+                projection: None,
+                material: material(t)?,
+                width,
+                height,
+                parameters: [(word(t, 32) as i32) as f64, (word(t, 36) as i32) as f64, 0.],
+                points,
+            });
+            stats.patches += 1;
+        }
+    }
+    if (first, surface, side) != (brushes.len(), surfaces.len(), sides.len()) {
+        return Err("incomplete model or side spans".into());
+    }
+    stats.source = write_map(&entities)?;
+    Ok(stats)
+}

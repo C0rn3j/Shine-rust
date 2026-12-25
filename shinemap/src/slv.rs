@@ -1,6 +1,8 @@
 //! SBSP v50/v51 archive output and editing.
 mod collision;
 mod curve;
+mod decompile;
+pub use decompile::{MapExport, decompile_map};
 mod draw;
 mod effect;
 mod fog;
