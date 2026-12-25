@@ -111,6 +111,13 @@ writer (`004033c0`) emits `{\nbrushDef\n{\n` while the clipboard/buffer writer
 (`00403840`) emits `{\nBrushDef\n{\n` (accepted on read because the check is
 case-insensitive).
 
+Three helpers convert between classic texdef parameters and the 2×3 primitive
+matrix `m[6]`:
+
+- `ComposeBrushPrimitiveMatrix` (`0041dde0`): `m = [sx*cos(r), -sy*sin(r), -shiftS, sx*sin(r), sy*cos(r), shiftT]` (degrees converted via `pi/180`).
+- `DecomposeBrushPrimitiveMatrix` (`0041dd20`): `sx = hypot(m[0], m[3])`, `sy = hypot(m[1], m[4])`, `r = atan2(m[3], m[0]) * 180/pi` (±90° when `|m[0]| < 1e-6`), `shiftS = -m[2]`, `shiftT = m[5]`.
+- `RescaleBrushPrimitiveMatrix` (`0041de50`): scales row 0 by `w1/w2` and row 1 by `h1/h2` using texture dimensions at `*(tex + 0x2240) + {0x11c, 0x120}` (defaulting to `2.0` if null).
+
 `00403265` passes `isDef2` to `ParseMapPatch`. The built-in reader resolves
 the texture or, if `(` comes first, warns and uses `00535318` (`notexture`).
 It reads width, height and three more integers. `0045109f–004510c1` consumes
