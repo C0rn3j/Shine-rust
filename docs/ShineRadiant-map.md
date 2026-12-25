@@ -321,10 +321,32 @@ This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
   from the end of the path stopping at `/`. If no `.` is found in the basename,
   it appends the default extension (`.map` or `.reg` from
   `ShowSaveMapOrRegionDialog`, `0041be90`).
-- **Float/integer formatting (`WriteMapBrush`, `004033c0` / `00403840`):**
-  Plane coordinates and `scaleS`/`scaleT` are printed with `%i` when
-  `(float)(int)__ftol(x) == x` and `%f` otherwise. `shiftS`, `shiftT` and
-  `rotation` are always truncated to `%i`.
+- **Brush number and patch control-point formatting (`WriteMapBrush`,
+  `004033c0` / `00403840`; `WriteMapPatch`, `00451410` / `004511d0`):**
+  Plane coordinates, `scaleS`/`scaleT`, and patch control-point `X Y Z S T`
+  floats are printed with `%i` when `(float)(int)__ftol(x) == x` and `%f`
+  otherwise. `shiftS`, `shiftT` and `rotation` are always truncated to `%i`.
+- **BSP compilation pipeline (recovered from unanalyzed block
+  `00419eb0..0041a62c`):**
+  - `RebuildBspCommandsMenu` (`0041c080`) populates the BSP menu from project
+    entity keys starting with `bsp` (IDs `61000+`).
+  - `RunBspCommand` (`00419fb0`) saves the full map (`SaveMapFile(path, false)`),
+    and when `g_bRegionActive` is set also saves a `.reg` copy with
+    `SaveMapFile(regPath, true)`.
+  - If the project entity has a non-empty `rshcmd` key and a
+    `ShineMap Process Client` window is found (via `FindWindowA` /
+    `EnumChildWindows` callback `00419f30`), commands split on `&&` are sent
+    with `GlobalAddAtomA` + `PostMessageA`.
+  - Otherwise `&&` is replaced with ` >>%TEMP%\junk.txt\r\n`, written to
+    `%TEMP%\se1bsp.bat`, and launched via `CreateProcessA` (or a worker thread
+    when preference `+0x1ec` is nonzero).
+  - `PollBspProcessCompletion` (`0041c360`) waits until exit code != `0x103`,
+    logs `%TEMP%\junk.txt` and runtime, calls `LoadMapPointfile()` (`.lin`),
+    and if `RunShine` (`prefs +500`) is `1`, optionally copies the map and
+    launches it via `WinExec`.
+- **`map_model` entity keys (`LoadEntityModelBounds`, `0040c910`):**
+  Reads `model`, `action`, `scale` (float, default `1.0`), and `frame` (int),
+  and includes a legacy `.md3` → `tga` extension check.
 - **In-process BSP entry (`RunQbspDllFullProcess`, `00457e40`):** Always calls
   `FreeLibrary` + `LoadLibraryA("qbspdll.dll")` to reload the DLL, resolves
   `FullProcess`, and forwards three arguments. No static call xrefs were found
