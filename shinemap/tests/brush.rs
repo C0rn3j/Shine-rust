@@ -12,6 +12,34 @@ fn cube() -> Vec<Face<'static>> {
 }
 
 #[test]
+fn adjacent_cubes_share_opposite_plane_indices() {
+    let mut table = shinemap::brush::PlaneTable::default();
+    let mut faces = cube();
+    let a = Brush::build_indexed(&faces, &mut table).unwrap();
+    assert_eq!(table.planes().len(), 12);
+    for face in &mut faces {
+        for point in &mut face.points {
+            point[0] += 64.;
+        }
+    }
+    let b = Brush::build_indexed(&faces, &mut table).unwrap();
+    assert_eq!(table.planes().len(), 14);
+    assert_eq!(a.sides[1].plane_index ^ 1, b.sides[0].plane_index);
+    assert_eq!(a.sides[1].plane_index % 2, 0);
+    let bytes = table.encode_planes();
+    assert_eq!(bytes.len(), 14 * 20);
+    for (i, record) in bytes.as_chunks::<20>().0.iter().enumerate() {
+        let p = table.planes()[i];
+        let axis = u32::from_le_bytes(record[16..20].try_into().unwrap()) as usize;
+        assert_eq!(p.normal[axis], if i % 2 == 0 { 1. } else { -1. });
+        assert_eq!(
+            f32::from_le_bytes(record[12..16].try_into().unwrap()) as f64,
+            p.distance
+        );
+    }
+}
+
+#[test]
 fn cube_has_six_outward_faces() {
     let mut faces = cube();
     faces.reverse();

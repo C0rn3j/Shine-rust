@@ -26,13 +26,37 @@
       "evidence": ["shinemap/tests/brush.rs::cube_has_six_outward_faces"],
       "notes": "Clip source sides before bevel generation. Strict empty and unbounded face diagnostics."
     },
+    "0x2ea50": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["shinemap/src/brush.rs::kind"],
+      "evidence": ["shinemap/tests/brush.rs::adjacent_cubes_share_opposite_plane_indices"],
+      "notes": "Axial and dominant-axis type classification for SPlanes."
+    },
+    "0x2eb40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/brush.rs::intern"],
+      "evidence": ["shinemap/tests/brush.rs::adjacent_cubes_share_opposite_plane_indices"],
+      "notes": "Insert opposite pairs, positive axial normal first, with a 65536-plane cap."
+    },
+    "0x2edb0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/brush.rs::intern"],
+      "evidence": ["shinemap/tests/brush.rs::adjacent_cubes_share_opposite_plane_indices"],
+      "notes": "Look up snapped planes by absolute distance bucket and neighboring buckets."
+    },
     "0x2ef30": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/brush.rs::from_points"],
       "evidence": ["shinemap/tests/brush.rs::plane_snapping_uses_strict_thresholds"],
-      "notes": "Plane orientation and snapping. No global plane index yet."
+      "notes": "Plane orientation and snapping before map-wide paired lookup."
     },
     "0x2f290": {
       "implementation": "candidate",
@@ -121,6 +145,14 @@
       "rust": ["shinemap/src/objects.rs::assign_style"],
       "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
       "notes": "Group light-prefixed classes by ASCII case-insensitive targetname, starting at style 32."
+    },
+    "0x35010": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "test_only",
+      "rust": ["shinemap/src/brush.rs::encode_planes"],
+      "evidence": ["shinemap/tests/brush.rs::adjacent_cubes_share_opposite_plane_indices"],
+      "notes": "Encode only the decoded 20-byte SPlanes records. New BSP archive assembly pending."
     },
     "0x370d0": {
       "implementation": "candidate",

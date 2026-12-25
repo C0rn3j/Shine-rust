@@ -54,9 +54,10 @@ fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
     let entities =
         shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
     if geometry {
+        let mut planes = shinemap::brush::PlaneTable::default();
         for (i, entity) in entities.iter().enumerate() {
             for (j, faces) in entity.brushes.iter().enumerate() {
-                let brush = shinemap::brush::Brush::build(faces)
+                let brush = shinemap::brush::Brush::build_indexed(faces, &mut planes)
                     .map_err(|e| format!("{}: entity {i}, brush {j}: {e}", path.display()))?;
                 println!(
                     "entity {i}, brush {j}: {:?} .. {:?}, volume={}, bevels={}",
@@ -67,6 +68,7 @@ fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
                 );
             }
         }
+        println!("paired plane records={}", planes.planes().len());
     }
     let brushes = entities.iter().flat_map(|e| &e.brushes);
     let patches: usize = entities.iter().map(|e| e.patches.len()).sum();

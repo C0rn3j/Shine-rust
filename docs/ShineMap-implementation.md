@@ -39,8 +39,9 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Build local planes and windings; clip convex brushes and reject degenerate,
   duplicate and mirrored sides. Test axial and distance snapping thresholds.
 - [x] Compute bounds, area, volume and six ordered axial collision sides.
-- [ ] Intern paired planes across brushes and compare threshold cases against
-  original compiler output.
+- [x] Intern paired planes across brushes and encode 20-byte `SPlanes` records.
+  Adjacent cube tests check shared boundary indices and axial pair order.
+- [ ] Compare plane ordering and snapping thresholds against original compiler output.
 - [ ] Split structural brushes, construct BSP nodes and leaves, and classify solids.
 - [ ] Emit collision brushes, axial bevels, brush sides and leaf references to SLV.
 - [ ] Generate faces, texture projections, vertices, indices and world model.

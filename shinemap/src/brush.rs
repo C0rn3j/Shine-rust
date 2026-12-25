@@ -1,6 +1,7 @@
 //! Convex source brushes. Keep clipping intermediates in f64 until disk conversion.
 use crate::map::Face;
 use std::array::from_fn;
+use std::collections::HashMap;
 
 pub type Point = [f64; 3];
 const EXTENT: f64 = 32768.;
@@ -13,8 +14,64 @@ pub struct Plane {
     pub distance: f64,
 }
 
+/// Paired map planes. Flipping the low index bit reverses the half-space.
+#[derive(Default)]
+pub struct PlaneTable {
+    planes: Vec<Plane>,
+    buckets: HashMap<usize, Vec<u16>>,
+}
+
+impl PlaneTable {
+    pub fn planes(&self) -> &[Plane] {
+        &self.planes
+    }
+
+    fn intern(&mut self, plane: Plane) -> Result<(u16, Plane), String> {
+        let bucket = (plane.distance.abs() as usize / 8) & 1023;
+        for key in [(bucket + 1023) & 1023, bucket, (bucket + 1) & 1023] {
+            if let Some(indices) = self.buckets.get(&key) {
+                for &index in indices.iter().rev() {
+                    let existing = self.planes[index as usize];
+                    if plane.matches(existing) {
+                        return Ok((index, existing));
+                    }
+                }
+            }
+        }
+        let first = u16::try_from(self.planes.len()).map_err(|_| "more than 65536 map planes")?;
+        let inverse = Plane {
+            normal: plane.normal.map(|n| -n),
+            distance: -plane.distance,
+        };
+        let negative_axis = plane.normal.contains(&-1.);
+        self.planes.extend(if negative_axis {
+            [inverse, plane]
+        } else {
+            [plane, inverse]
+        });
+        self.buckets
+            .entry(bucket)
+            .or_default()
+            .extend([first, first + 1]);
+        Ok((first + u16::from(negative_axis), plane))
+    }
+
+    /// Decoded SPlanes payload: three normal components, distance and type.
+    pub fn encode_planes(&self) -> Vec<u8> {
+        let mut bytes = Vec::with_capacity(self.planes.len() * 20);
+        for &plane in &self.planes {
+            for value in plane.normal.into_iter().chain([plane.distance]) {
+                bytes.extend_from_slice(&(value as f32).to_le_bytes());
+            }
+            bytes.extend_from_slice(&plane.kind().to_le_bytes());
+        }
+        bytes
+    }
+}
+
 #[derive(Debug)]
 pub struct Side {
+    pub plane_index: u16,
     pub plane: Plane,
     /// Generated collision bevels have no texture or draw polygon.
     pub source: Option<usize>,
@@ -97,9 +154,19 @@ impl Plane {
         dot(self.normal, point) - self.distance
     }
 
-    fn matches(self, other: Self, sign: f64) -> bool {
-        (self.distance - sign * other.distance).abs() < DIST_EPSILON
-            && (0..3).all(|i| (self.normal[i] - sign * other.normal[i]).abs() < NORMAL_EPSILON)
+    fn matches(self, other: Self) -> bool {
+        (self.distance - other.distance).abs() < DIST_EPSILON
+            && (0..3).all(|i| (self.normal[i] - other.normal[i]).abs() < NORMAL_EPSILON)
+    }
+
+    pub fn kind(self) -> u32 {
+        let [x, y, z] = self.normal.map(f64::abs);
+        match [x, y, z].iter().position(|&n| n == 1.) {
+            Some(axis) => axis as u32,
+            None if x >= y && x >= z => 3,
+            None if y >= z => 4,
+            None => 5,
+        }
     }
 
     fn base_winding(self) -> Result<Vec<Point>, String> {
@@ -151,19 +218,23 @@ impl Plane {
     }
 }
 
-fn validate_planes(faces: &[Face<'_>]) -> Result<Vec<Plane>, String> {
+fn validate_planes(
+    faces: &[Face<'_>],
+    table: &mut PlaneTable,
+) -> Result<Vec<(u16, Plane)>, String> {
     let mut planes = Vec::new();
     for (i, face) in faces.iter().enumerate() {
         let plane = Plane::from_points(face.points).map_err(|e| format!("face {i}: {e}"))?;
-        for (j, &previous) in planes.iter().enumerate() {
-            if plane.matches(previous, 1.) {
+        let (index, plane) = table.intern(plane)?;
+        for (j, &(previous, _)) in planes.iter().enumerate() {
+            if index == previous {
                 return Err(format!("face {i}: duplicate of plane {j}"));
             }
-            if plane.matches(previous, -1.) {
+            if index == previous ^ 1 {
                 return Err(format!("face {i}: mirrored plane {j}"));
             }
         }
-        planes.push(plane);
+        planes.push((index, plane));
     }
     if planes.len() < 4 {
         return Err("a closed brush needs at least four planes".into());
@@ -204,12 +275,16 @@ impl Brush {
     }
 
     pub fn build(faces: &[Face<'_>]) -> Result<Self, String> {
-        let planes = validate_planes(faces)?;
+        Self::build_indexed(faces, &mut PlaneTable::default())
+    }
+
+    pub fn build_indexed(faces: &[Face<'_>], table: &mut PlaneTable) -> Result<Self, String> {
+        let planes = validate_planes(faces, table)?;
         let mut sides = Vec::new();
         let mut scratch = Vec::new();
-        for (i, &plane) in planes.iter().enumerate() {
+        for (i, &(plane_index, plane)) in planes.iter().enumerate() {
             let mut winding = plane.base_winding()?;
-            for (j, &other) in planes.iter().enumerate() {
+            for (j, &(_, other)) in planes.iter().enumerate() {
                 if i != j {
                     other.clip(&mut winding, &mut scratch)?;
                 }
@@ -220,15 +295,14 @@ impl Brush {
             // A surviving seed edge can falsely close a brush missing a face.
             for (k, &a) in winding.iter().enumerate() {
                 let b = winding[(k + 1) % winding.len()];
-                if !planes
-                    .iter()
-                    .enumerate()
-                    .any(|(j, &p)| j != i && p.signed(a).abs() < 1e-7 && p.signed(b).abs() < 1e-7)
-                {
+                if !planes.iter().enumerate().any(|(j, &(_, p))| {
+                    j != i && p.signed(a).abs() < 1e-7 && p.signed(b).abs() < 1e-7
+                }) {
                     return Err(format!("face {i}: unbounded edge"));
                 }
             }
             sides.push(Side {
+                plane_index,
                 plane,
                 source: Some(i),
                 winding,
@@ -239,35 +313,38 @@ impl Brush {
         if brush.volume() <= 0. {
             return Err("brush has no volume".into());
         }
-        brush.add_axial_bevels();
+        brush.add_axial_bevels(table)?;
         Ok(brush)
     }
 
-    fn add_axial_bevels(&mut self) {
+    fn add_axial_bevels(&mut self, table: &mut PlaneTable) -> Result<(), String> {
         for axis in 0..3 {
             for (index, sign) in [-1., 1.].into_iter().enumerate() {
                 let dest = axis * 2 + index;
-                let source = self
-                    .sides
-                    .iter()
-                    .position(|s| s.plane.normal[axis] == sign)
-                    .unwrap_or_else(|| {
-                        let mut normal = [0.; 3];
-                        normal[axis] = sign;
-                        let distance = snap(if sign < 0. {
-                            -self.mins[axis]
-                        } else {
-                            self.maxs[axis]
-                        });
-                        self.sides.push(Side {
-                            plane: Plane { normal, distance },
-                            source: None,
-                            winding: vec![],
-                        });
-                        self.sides.len() - 1
+                let source = if let Some(existing) =
+                    self.sides.iter().position(|s| s.plane.normal[axis] == sign)
+                {
+                    existing
+                } else {
+                    let mut normal = [0.; 3];
+                    normal[axis] = sign;
+                    let distance = snap(if sign < 0. {
+                        -self.mins[axis]
+                    } else {
+                        self.maxs[axis]
                     });
+                    let (plane_index, plane) = table.intern(Plane { normal, distance })?;
+                    self.sides.push(Side {
+                        plane_index,
+                        plane,
+                        source: None,
+                        winding: vec![],
+                    });
+                    self.sides.len() - 1
+                };
                 self.sides.swap(dest, source);
             }
         }
+        Ok(())
     }
 }
