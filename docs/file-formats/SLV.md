@@ -26,9 +26,9 @@ beginning with `20` refer to RendOGL and `10` to ShineEng.
 The [ShineMap guide](../ShineMap.md#compiling-your-level) describes
 three compiler stages: `+bsp` builds geometry, `+vis` calculates visibility
 and `+light` bakes lighting. The last two can run independently. A lit
-level can therefore lack `SVisibility`, as `leonova.slv` does. `-onlyobj`
-allows object changes without rebuilding geometry or visibility. The
-guide describes authoring; it does not specify the binary layout.
+level can therefore lack `SVisibility`, as `leonova.slv` does. The guide's
+`-onlyobj` is spelled `-onlyobjs` in this [compiler](../ShineMap-compiler.md)
+at `00463390`. It allows object changes without rebuilding geometry or visibility.
 
 Compiler addresses (`004…`) below are from static analysis of
 `ShineTools_extract_hineT/ShineMap.exe`, SHA-256
@@ -341,6 +341,8 @@ bytes are literals, zero followed by a count emits that many zero bytes.
 Reject truncated pairs, zero counts and overruns. Test target `t` with
 `row[t >> 3] & (1 << (t & 7))`. All 28,186 cluster pairs decode to the
 expected lengths, include themselves and have PVS contained in PHS.
+All 28,186 PHS rows match the union of the original PVS rows selected
+by the source cluster's PVS (`00436ee0`).
 For cluster `-1` or missing visibility (`leonova.slv`), use all ones
 (`200130a0`, `20013120`, `20013190`); derive N from maximum leaf cluster
 plus one.
@@ -375,8 +377,9 @@ from `(64,64,128)`, compute `lo = ceil((worldMin-1)/s)` and
 `hi = floor((worldMax+1)/s)` using model zero's disk bounds. The first
 coordinate is `lo*s`, count `hi-lo+1` (`200123b0`, `2000fca0`). X varies
 fastest: byte offset `8*(x + nx*(y + ny*z))` for zero-based grid indices.
-`enter.SLV` has `30 × 56 × 10` samples (134,400 bytes). Omitting the
-expansion happens to give the same dimensions on all 31 maps, but can
+`enter.SLV` has `30 × 56 × 10` samples (134,400 bytes). The v50 compiler
+at `0043d0e0` snaps the disk bounds directly, without the renderer's
+expansion. This gives the same dimensions on all 31 maps, but can
 drop an outer sample when the disk bounds lie within one unit of it.
 
 Each sample has ambient RGB at `+0`, direct RGB at `+3`, polar angle at
