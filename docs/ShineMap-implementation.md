@@ -193,6 +193,29 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
+### Community sources
+
+`Shine-archive/custom-maps` contains six QuArK level sources and eleven
+`BotMaps` files. All six level sources pass `--check-geometry`. For each
+build, overlay that map's `Data/` on Gold's `Data/` case-insensitively
+in a separate directory, then pass `--textures Data/Textures --legacy-bugs`.
+Five accompanying archives are v50; `ht_dm2` is a reconstruction.
+
+| Source | Brushes | Patches | v50 BSP compared with accompanying SLV |
+|---|---:|---:|---|
+| MaxRoom | 105 | 0 | 618 surfaces in both; animated `site` first vertex UV matches |
+| ht_dm2 | 1136 | 21 | 4213 surfaces in both; identical decoded `SPlanes`, `SNodes`, `SLeafs` and `SIndexes` |
+| customs | 1228 | 0 | 5071 surfaces in both |
+| ruscus58 | 368 | 0 | 2371 surfaces vs 2373 archived; 3862 planes vs 3864 |
+| terzon01 | 465 | 0 | BSP cell lacks portal bounds |
+| ht_dm1 | 1335 | 207 | Missing `fenix.stx`; no matching SLV |
+
+All four successful BSP builds matched decoded `SObjects`, `SBrushes`
+and `SLeafBrushes`. Keep these comparisons separate from exact compiler
+fixtures: the original build settings and asset revisions are uncertain.
+
+### Compiler fixtures
+
 - [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Match `-extra` and `-extrawide` on the v51 point-lit room. When

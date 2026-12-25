@@ -25,6 +25,7 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
+    no_draw: bool,
     filter: filter::Settings,
     sky: Sky,
     lm_res: u32,
@@ -182,6 +183,7 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                 .filter(|x| x.is_finite())
         };
         match (section, key) {
+            (b"shinemap", b"nodraw") => effect.no_draw = true,
             (b"shinemap", b"lftype") => {
                 effect.filter.mode = match value {
                     b"color" => 1,
@@ -305,8 +307,7 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
             _ => (),
         }
     }
-    if effect.filter.mode != 0
-        && effect.image.is_empty()
+    if effect.image.is_empty()
         && let Some(image) = sequence
     {
         effect.image = image;
@@ -575,11 +576,15 @@ impl Materials {
                 let data = archive
                     .read(&key, 64 * 1024 * 1024)
                     .map_err(|e| format!("STX: {e:?}"))?;
-                // The retail common archive lacks the terrain marker.
-                // Keep the 64x64 fallback only when the image is absent.
+                // Retail common.stx lacks editor markers such as caulk and
+                // trigger. Explicit image references and filters still need data.
                 if data.is_none()
                     && direct
-                    && name == b"common/terrain"
+                    && (name == b"common/terrain"
+                        || result
+                            .effects
+                            .get(name)
+                            .is_some_and(|e| e.no_draw && e.image.is_empty()))
                     && !result.effects.get(name).is_some_and(|e| e.filter.mode != 0)
                 {
                     continue;

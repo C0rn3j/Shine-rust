@@ -345,6 +345,51 @@ fn write_stone(dir: &std::path::Path, width: i32, flags: i32) {
 }
 
 #[test]
+fn animated_layer_uses_first_frame_and_nodraw_allows_an_absent_marker() {
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("shinemap-sequence-{}", std::process::id()));
+    let dir = root.join("Textures");
+    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir(root.join("Effectors")).unwrap();
+    write_stone(&dir, 128, 0);
+    let path = dir.join("Stone.StX");
+    let mut stx = fs::read(&path).unwrap();
+    stx[20..27].copy_from_slice(b"site01w");
+    fs::write(path, stx).unwrap();
+    fs::write(
+        root.join("Effectors/demo.ses"),
+        br#"
+        .Effector 'stone/site' (
+            Layer '0' ( Map = $lightmap )
+            Layer '1' ( Sequence ( Maps = stone/site##01_10w Time = 0.5 Loop ) )
+        )
+        .Effector 'stone/caulk' ( ShineMap ( NoDraw NoLightmap ) )
+    "#,
+    )
+    .unwrap();
+    let mut entities = parse_map(ROOM).unwrap();
+    for face in entities[0].brushes.iter_mut().flatten() {
+        face.material = b"stone/site";
+    }
+    let animated = compile_bsp(&entities, Some(&dir)).unwrap();
+    for face in entities[0].brushes.iter_mut().flatten() {
+        face.material = b"stone/site01w";
+        face.overrides = Some([1, 0, 0]);
+    }
+    let direct = compile_bsp(&entities, Some(&dir)).unwrap();
+    assert_eq!(lump(&animated, "SVertexes"), lump(&direct, "SVertexes"));
+    entities[0].brushes[0][0].material = b"stone/caulk";
+    compile_bsp(&entities, Some(&dir)).unwrap();
+    entities[0].brushes[0][0].material = b"stone/missing";
+    assert!(
+        compile_bsp(&entities, Some(&dir))
+            .unwrap_err()
+            .contains("stone/missing")
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn generated_curve_uvs_follow_the_supplied_texture_dimensions() {
     let mut entities = parse_map(ROOM).unwrap();
     for f in entities[0].brushes.iter_mut().flatten() {
