@@ -1772,7 +1772,6 @@ generic-parameter,1000fbd0,param_2
 generic-parameter,10014cf0,param_1
 generic-parameter,10017130,param_1
 generic-parameter,10018cf0,param_1
-generic-parameter,10018d10,param_1
 generic-parameter,10018d30,param_1
 generic-parameter,10018e80,param_1
 generic-parameter,10018f30,param_1
@@ -1849,7 +1848,6 @@ generic-parameter,10031eb0,param_1
 generic-parameter,10035bd0,param_1
 generic-parameter,100367b0,param_1
 generic-parameter,10036830,param_1
-generic-parameter,10038da0,param_1
 generic-parameter,10038dc0,param_1
 generic-parameter,10038e20,param_1
 generic-parameter,10039180,param_1
@@ -1860,37 +1858,18 @@ generic-parameter,100397e0,param_1
 generic-parameter,100397e0,param_2
 generic-parameter,10039870,param_1
 generic-parameter,10039bf0,param_1
-generic-parameter,10039c20,param_1
-generic-parameter,10039c20,param_2
 generic-parameter,10039c70,param_1
 generic-parameter,10039c70,param_2
-generic-parameter,10039d80,param_1
-generic-parameter,10039db0,param_1
 generic-parameter,10039de0,param_1
 generic-parameter,10039fa0,param_1
 generic-parameter,10039fb0,param_1
-generic-parameter,10039fc0,param_1
-generic-parameter,10039fe0,param_1
-generic-parameter,1003a080,param_1
-generic-parameter,1003a090,param_1
-generic-parameter,1003a090,param_2
 generic-parameter,1003a340,param_1
 generic-parameter,1003a3b0,param_1
 generic-parameter,1003a3b0,param_2
-generic-parameter,1003a590,param_1
-generic-parameter,1003a600,param_1
-generic-parameter,1003a600,param_2
-generic-parameter,1003a660,param_1
-generic-parameter,1003a660,param_2
-generic-parameter,1003a6b0,param_1
-generic-parameter,1003a6b0,param_2
 generic-parameter,1003a830,param_1
-generic-parameter,1003a890,param_1
-generic-parameter,1003a8c0,param_1
 generic-parameter,1003a8e0,param_1
 generic-parameter,1003a8e0,param_2
 generic-parameter,1003aa00,param_1
-generic-parameter,1003aa40,param_1
 generic-parameter,1003aa60,param_1
 generic-parameter,1003ab60,param_1
 generic-parameter,1003ab80,param_1
@@ -1909,7 +1888,6 @@ generic-parameter,1003c080,param_1
 generic-parameter,1003c0d0,param_1
 generic-parameter,1003c0d0,param_2
 generic-parameter,1003c0f0,param_1
-generic-parameter,1003c100,param_1
 generic-parameter,1003c120,param_1
 generic-parameter,1003c140,param_1
 generic-parameter,1003c150,param_1
@@ -1917,19 +1895,15 @@ generic-parameter,1003c150,param_2
 generic-parameter,1003c170,param_1
 generic-parameter,1003c170,param_2
 generic-parameter,1003c650,param_1
-generic-parameter,1003c800,param_1
 generic-parameter,1003c830,param_1
 generic-parameter,1003ca90,param_1
 generic-parameter,1003cac0,param_1
 generic-parameter,1003cac0,param_2
 generic-parameter,1003cb20,param_1
 generic-parameter,1003d010,param_1
-generic-parameter,1003d0b0,param_1
 generic-parameter,1003d0e0,param_1
 generic-parameter,1003d200,param_1
 generic-parameter,1003d790,param_1
-generic-parameter,1003d810,param_1
-generic-parameter,1003d830,param_1
 generic-parameter,1003d850,param_1
 generic-parameter,1003d890,param_1
 generic-parameter,1003d890,param_2
@@ -1939,7 +1913,6 @@ generic-parameter,1003d980,param_1
 generic-parameter,1003dac0,param_1
 generic-parameter,1003dad0,param_1
 generic-parameter,1003dad0,param_2
-generic-parameter,1003dcb0,param_1
 generic-parameter,1003dd40,param_1
 generic-parameter,1003ddb0,param_1
 generic-parameter,1003e6f0,param_1
@@ -1947,7 +1920,6 @@ generic-parameter,1003e810,param_1
 generic-parameter,1003e810,param_2
 generic-parameter,1003e8a0,param_1
 generic-parameter,1003e8a0,param_2
-generic-parameter,1003e990,param_1
 generic-parameter,1003ece0,param_1
 generic-parameter,1003ee90,param_1
 generic-parameter,1003f080,param_1
@@ -1962,7 +1934,6 @@ generic-parameter,1003f4c0,param_1
 generic-parameter,1003f710,param_1
 generic-parameter,1003fda0,param_1
 generic-parameter,1003fda0,param_2
-generic-parameter,1003fe50,param_1
 generic-parameter,100400e0,param_1
 generic-parameter,100400e0,param_2
 generic-parameter,10040140,param_1
@@ -1972,7 +1943,6 @@ generic-parameter,10040140,param_4
 generic-parameter,10040560,param_1
 generic-parameter,10040710,param_1
 generic-parameter,10040710,param_2
-generic-parameter,10040bc0,param_1
 generic-parameter,10040be0,param_1
 generic-parameter,10040f80,param_1
 generic-parameter,10040f80,param_2
@@ -1981,7 +1951,6 @@ generic-parameter,100412a0,param_2
 generic-parameter,10041350,param_1
 generic-parameter,10041570,param_1
 generic-parameter,10041b20,param_1
-generic-parameter,10041c80,param_1
 generic-parameter,10041ca0,param_1
 generic-parameter,10041ee0,param_1
 generic-parameter,10041ee0,param_2
@@ -1990,7 +1959,6 @@ generic-parameter,100424a0,param_1
 generic-parameter,100429e0,param_1
 generic-parameter,10042a70,param_1
 generic-parameter,10042a70,param_2
-generic-parameter,10042ac0,param_1
 generic-parameter,10042c60,param_1
 generic-parameter,10042c90,param_1
 generic-parameter,10042fc0,param_1
@@ -2003,7 +1971,6 @@ generic-parameter,10043130,param_2
 generic-parameter,10043720,param_1
 generic-parameter,10043790,param_1
 generic-parameter,100437c0,param_1
-generic-parameter,100438a0,param_1
 generic-parameter,100438c0,param_1
 generic-parameter,100438c0,param_2
 generic-parameter,100438c0,param_3
@@ -2017,20 +1984,17 @@ generic-parameter,100442a0,param_3
 generic-parameter,10044340,param_1
 generic-parameter,10044340,param_2
 generic-parameter,100446e0,param_1
-generic-parameter,100446f0,param_1
 generic-parameter,10044710,param_1
 generic-parameter,100447f0,param_1
 generic-parameter,100447f0,param_2
 generic-parameter,100447f0,param_3
 generic-parameter,100447f0,param_4
 generic-parameter,100447f0,param_5
-generic-parameter,100448a0,param_1
 generic-parameter,100448d0,param_1
 generic-parameter,10044b90,param_1
 generic-parameter,10044cf0,param_1
 generic-parameter,10044cf0,param_2
 generic-parameter,10044f10,param_1
-generic-parameter,10045050,param_1
 generic-parameter,10045070,param_1
 generic-parameter,10045510,param_1
 generic-parameter,100456b0,param_1
@@ -2063,87 +2027,6 @@ generic-parameter,100481a0,param_1
 generic-parameter,10048210,param_1
 generic-parameter,10048230,param_1
 generic-parameter,10048460,param_1
-generic-parameter,100484f0,param_1
-generic-parameter,100484f0,param_2
-generic-parameter,100484f0,param_3
-generic-parameter,100485f0,param_1
-generic-parameter,100485f0,param_2
-generic-parameter,100485f0,param_3
-generic-parameter,100486f0,param_1
-generic-parameter,100486f0,param_2
-generic-parameter,100486f0,param_3
-generic-parameter,100487f0,param_1
-generic-parameter,100487f0,param_2
-generic-parameter,100487f0,param_3
-generic-parameter,100488f0,param_1
-generic-parameter,100488f0,param_2
-generic-parameter,100488f0,param_3
-generic-parameter,100489f0,param_1
-generic-parameter,100489f0,param_2
-generic-parameter,100489f0,param_3
-generic-parameter,10048af0,param_1
-generic-parameter,10048af0,param_2
-generic-parameter,10048af0,param_3
-generic-parameter,10048bf0,param_1
-generic-parameter,10048bf0,param_2
-generic-parameter,10048bf0,param_3
-generic-parameter,10048cf0,param_1
-generic-parameter,10048cf0,param_2
-generic-parameter,10048cf0,param_3
-generic-parameter,10048df0,param_1
-generic-parameter,10048df0,param_2
-generic-parameter,10048df0,param_3
-generic-parameter,10048ef0,param_1
-generic-parameter,10048ef0,param_2
-generic-parameter,10048ef0,param_3
-generic-parameter,10048ff0,param_1
-generic-parameter,10048ff0,param_2
-generic-parameter,10048ff0,param_3
-generic-parameter,100490f0,param_1
-generic-parameter,100490f0,param_2
-generic-parameter,100490f0,param_3
-generic-parameter,100491f0,param_1
-generic-parameter,100491f0,param_2
-generic-parameter,100491f0,param_3
-generic-parameter,100493f0,param_1
-generic-parameter,100493f0,param_2
-generic-parameter,100493f0,param_3
-generic-parameter,100494f0,param_1
-generic-parameter,100494f0,param_2
-generic-parameter,100494f0,param_3
-generic-parameter,100495f0,param_1
-generic-parameter,100495f0,param_2
-generic-parameter,100495f0,param_3
-generic-parameter,100496f0,param_1
-generic-parameter,100496f0,param_2
-generic-parameter,100496f0,param_3
-generic-parameter,100497f0,param_1
-generic-parameter,100497f0,param_2
-generic-parameter,100497f0,param_3
-generic-parameter,100498f0,param_1
-generic-parameter,100498f0,param_2
-generic-parameter,100498f0,param_3
-generic-parameter,100499f0,param_1
-generic-parameter,100499f0,param_2
-generic-parameter,100499f0,param_3
-generic-parameter,10049af0,param_1
-generic-parameter,10049af0,param_2
-generic-parameter,10049af0,param_3
-generic-parameter,10049bf0,param_1
-generic-parameter,10049bf0,param_2
-generic-parameter,10049bf0,param_3
-generic-parameter,10049cf0,param_1
-generic-parameter,10049cf0,param_2
-generic-parameter,10049cf0,param_3
-generic-parameter,10049df0,param_1
-generic-parameter,10049df0,param_2
-generic-parameter,10049df0,param_3
-generic-parameter,10049ef0,param_1
-generic-parameter,10049ef0,param_2
-generic-parameter,10049ef0,param_3
-generic-parameter,10049ff0,param_1
-generic-parameter,10049ff0,param_2
-generic-parameter,10049ff0,param_3
 generic-parameter,1004a1d0,param_1
 generic-parameter,1004a5a0,param_1
 generic-parameter,1004c5e0,param_5
@@ -2158,30 +2041,22 @@ generic-parameter,10050a40,param_1
 generic-parameter,10050d00,param_1
 generic-parameter,10050d00,param_3
 generic-parameter,10051140,param_1
-generic-parameter,10052ff0,param_1
 generic-parameter,10053490,param_1
 generic-parameter,10053750,param_1
 generic-parameter,10053750,param_2
 generic-parameter,10054140,param_1
 generic-parameter,10054430,param_1
 generic-parameter,10054620,param_1
-generic-parameter,100546c0,param_1
 generic-parameter,10054720,param_1
 generic-parameter,10054720,param_2
 generic-parameter,10054720,param_3
 generic-parameter,100554e0,param_1
 generic-parameter,10056f40,param_1
-generic-parameter,10057210,param_1
-generic-parameter,10057350,param_1
 generic-parameter,100573c0,param_1
 generic-parameter,100573c0,param_2
-generic-parameter,10057460,param_1
-generic-parameter,100575b0,param_1
 generic-parameter,10058410,param_1
 generic-parameter,10058c20,param_1
 generic-parameter,10058c20,param_2
-generic-parameter,10058f10,param_1
-generic-parameter,10058f60,param_1
 generic-parameter,1005b210,param_1
 generic-parameter,1005b210,param_2
 generic-parameter,1005b250,param_1
@@ -2218,12 +2093,10 @@ generic-parameter,1005e800,param_1
 generic-parameter,1005e800,param_2
 generic-parameter,1005e800,param_3
 generic-parameter,1005e960,param_1
-generic-parameter,1005e9b0,param_1
 generic-parameter,1005e9d0,param_1
 generic-parameter,1005f080,param_1
 generic-parameter,1005f080,param_2
 generic-parameter,1005f080,param_3
-generic-parameter,1005f230,param_1
 generic-parameter,1005f250,param_1
 generic-parameter,100600c0,param_1
 generic-parameter,100600c0,param_2
@@ -2232,21 +2105,16 @@ generic-parameter,100601c0,param_1
 generic-parameter,100601c0,param_2
 generic-parameter,100601c0,param_3
 generic-parameter,10060320,param_1
-generic-parameter,10060380,param_1
 generic-parameter,100603a0,param_1
 generic-parameter,100603b0,param_1
-generic-parameter,10062b30,param_1
 generic-parameter,100637b0,param_1
-generic-parameter,10063800,param_1
 generic-parameter,10063820,param_1
 generic-parameter,10063830,param_1
 generic-parameter,100638e0,param_1
 generic-parameter,100638e0,param_2
 generic-parameter,10063dd0,param_1
-generic-parameter,10063e20,param_1
 generic-parameter,10063e40,param_1
 generic-parameter,10064030,param_1
-generic-parameter,10064250,param_1
 generic-parameter,100642b0,param_1
 generic-parameter,10064370,param_1
 generic-parameter,10064370,param_2
@@ -2255,7 +2123,6 @@ generic-parameter,10064650,param_1
 generic-parameter,10064a30,param_1
 generic-parameter,10064a30,param_2
 generic-parameter,10064a30,param_3
-generic-parameter,10064b10,param_1
 generic-parameter,10064b90,param_1
 generic-parameter,10064b90,param_2
 generic-parameter,10064b90,param_3
@@ -2263,16 +2130,13 @@ generic-parameter,10064ca0,param_1
 generic-parameter,10064ca0,param_2
 generic-parameter,10064ca0,param_3
 generic-parameter,100655e0,param_1
-generic-parameter,10065630,param_1
 generic-parameter,10065650,param_1
 generic-parameter,10065aa0,param_1
 generic-parameter,10065aa0,param_2
 generic-parameter,10065aa0,param_3
 generic-parameter,10065c00,param_1
-generic-parameter,10065c70,param_1
 generic-parameter,10065c90,param_1
 generic-parameter,10066ae0,param_1
-generic-parameter,10066b30,param_1
 generic-parameter,10066b50,param_1
 generic-parameter,10066d00,param_1
 generic-parameter,10066d30,param_1
@@ -2281,7 +2145,6 @@ generic-parameter,10066d90,param_1
 generic-parameter,10066e20,param_1
 generic-parameter,10066e20,param_2
 generic-parameter,10066e20,param_3
-generic-parameter,10067090,param_1
 generic-parameter,10067780,param_1
 generic-parameter,10067a80,param_1
 generic-parameter,100680b0,param_1
@@ -2298,17 +2161,14 @@ generic-parameter,10068ea0,param_3
 generic-parameter,10069000,param_1
 generic-parameter,100693a0,param_1
 generic-parameter,100694f0,param_1
-generic-parameter,100698b0,param_1
 generic-parameter,100698d0,param_1
 generic-parameter,10069b50,param_1
 generic-parameter,10069b50,param_2
 generic-parameter,10069b50,param_3
-generic-parameter,10069db0,param_1
 generic-parameter,10069dd0,param_1
 generic-parameter,1006a130,param_1
 generic-parameter,1006a130,param_2
 generic-parameter,1006a130,param_3
-generic-parameter,1006a320,param_1
 generic-parameter,1006a340,param_1
 generic-parameter,1006af50,param_1
 generic-parameter,1006af50,param_2
@@ -2322,14 +2182,12 @@ generic-parameter,1006b150,param_3
 generic-parameter,1006b6d0,param_1
 generic-parameter,1006b6d0,param_2
 generic-parameter,1006b6d0,param_3
-generic-parameter,1006b880,param_1
 generic-parameter,1006b8a0,param_1
 generic-parameter,1006b8b0,param_1
 generic-parameter,1006be10,param_1
 generic-parameter,1006be10,param_2
 generic-parameter,1006be10,param_3
 generic-parameter,1006c830,param_1
-generic-parameter,1006c870,param_1
 generic-parameter,1006c890,param_1
 generic-parameter,1006d590,param_1
 generic-parameter,1006d590,param_2
@@ -2347,7 +2205,6 @@ generic-parameter,10071440,param_3
 generic-parameter,10071b70,param_1
 generic-parameter,10071b70,param_2
 generic-parameter,10071b70,param_3
-generic-parameter,10071dc0,param_1
 generic-parameter,10071de0,param_1
 generic-parameter,100721f0,param_1
 generic-parameter,100721f0,param_2
@@ -2359,7 +2216,6 @@ generic-parameter,100742e0,param_1
 generic-parameter,100c9690,param_1
 generic-parameter,100ec4e0,param_1
 generic-parameter,100ecdb0,param_1
-generic-parameter,100ecdf0,param_1
 generic-parameter,100ece10,param_1
 generic-parameter,100ece20,param_1
 generic-parameter,100ece20,param_2
@@ -2590,7 +2446,6 @@ generic-parameter,10149fc0,param_1
 generic-parameter,1014b1b0,param_1
 generic-parameter,1014b1b0,param_2
 generic-parameter,1014b1b0,param_3
-generic-parameter,1014b430,param_1
 generic-parameter,1014b450,param_1
 generic-parameter,1014b7e0,param_1
 generic-parameter,1014b7e0,param_2
@@ -2605,7 +2460,6 @@ generic-parameter,1014bbd0,param_1
 generic-parameter,1014bbd0,param_2
 generic-parameter,1014bd30,param_1
 generic-parameter,1014bd30,param_2
-generic-parameter,1014bee0,param_1
 generic-parameter,1014bf00,param_1
 generic-parameter,1014c9d0,param_1
 generic-parameter,1014ccb0,param_1
@@ -2625,8 +2479,6 @@ generic-parameter,1014dbd0,param_1
 generic-parameter,1014dd70,param_1
 generic-parameter,1014dd70,param_2
 generic-parameter,1014dd70,param_3
-generic-parameter,1014ddf0,param_1
-generic-parameter,1014de10,param_1
 generic-parameter,1014de40,param_1
 generic-parameter,1014de40,param_2
 generic-parameter,1014dec0,param_1
@@ -5122,7 +4974,7 @@ untyped-this,10023b70,void __thiscall ClientDrawAndHandleChatInput(void * this)
 untyped-this,10025980,void __thiscall ClientDrawAndHandleTauntMenu(void * this)
 untyped-this,10025b20,"void __thiscall ClientRenderMapPreviewScene(void * this, undefined4 * viewport, int flags, undefined4 param_3, float fov, float * angles)"
 untyped-this,10038a80,void __thiscall UIInitializeMenuSystem(void * this)
-untyped-this,10038da0,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte param_1)"
+untyped-this,10038da0,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,10038e20,"void __thiscall UiShowMissionResult(void * this, int param_1)"
 untyped-this,10039180,"void __thiscall UIMenuDispatchPointerMove(void * this, int param_1, int param_2)"
 untyped-this,100393e0,"void __thiscall UIMenuDispatchPointerPress(void * this, undefined4 nButton, undefined4 nX, uint dwFlags)"
@@ -5138,7 +4990,7 @@ untyped-this,1003a5b0,"int __thiscall MeasureUIElementTextOrWidth(void * this, i
 untyped-this,1003a740,"void __thiscall DrawUIElementChildRect(void * this, int nChildIndex, int * pRect, int nUnk)"
 untyped-this,1003a860,void __thiscall RemoveUIElementAndNotifyClose(void * this)
 untyped-this,1003a9e0,"uint __thiscall UITextEditTranslateKeyChar(void * this, uint key_char)"
-untyped-this,1003aa40,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte param_1)"
+untyped-this,1003aa40,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,1003aa90,void __thiscall UiComponentResetCursorManager(void * this)
 untyped-this,1003ab40,void __thiscall UIInputToggleCharacterTranslation(void * this)
 untyped-this,1003ab60,"void __thiscall UiComponentContainerDispatchCharacter(void * this, uint param_1)"
@@ -5158,7 +5010,7 @@ untyped-this,1003b520,"void __thiscall UiComponentContainerPointerRelease(void *
 untyped-this,1003b980,"void __thiscall UIDrawImageDescriptorAtOffset(void * this, int nX, int nY, int nOffset, undefined4 * pImage_desc)"
 untyped-this,1003ba00,"void __thiscall DrawUIElementSlotQuad(void * this, int nSlotIndex, int * pRect, void * pDrawDesc)"
 untyped-this,1003c0c0,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)"
-untyped-this,1003c800,"void * __thiscall UILabelDeletingDestructor(void * this, byte param_1)"
+untyped-this,1003c800,"void * __thiscall UILabelDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,1003c8c0,void __thiscall UILabelDraw(void * this)
 untyped-this,1003c990,void __thiscall UILabelClearTextSegments(void * this)
 untyped-this,1003ca00,"void __thiscall UILabelSetText(void * this, char * text)"
@@ -5168,7 +5020,7 @@ untyped-this,1003cf20,"void __thiscall SetUILabelSizeAndRebuildLayout(void * thi
 untyped-this,1003cf40,void __thiscall UILabelNotifyAndRebuildLayout(void * this)
 untyped-this,1003cf60,"int __thiscall UILabelInitialize(void * this, uint nX, uint nY, char * pszText, undefined4 * pSkin, undefined1 bAlign_flag)"
 untyped-this,1003d010,"undefined4 * __thiscall UITextImageControlInitialize(void * this, undefined4 param_1)"
-untyped-this,1003d0b0,"void * __thiscall UITextImageControlDeletingDestructor(void * this, byte param_1)"
+untyped-this,1003d0b0,"void * __thiscall UITextImageControlDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,1003d0d0,void __thiscall ResetUITextImageControlState(void * this)
 untyped-this,1003d0f0,"void __thiscall IgnoreUIElementStub1003d0f0(void * this, int x, int y)"
 untyped-this,1003d110,"void __thiscall SetUIButtonPressedAndInvokeCallback(void * this, int button, int x, int y)"
@@ -5181,7 +5033,7 @@ untyped-this,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * 
 untyped-this,1003d5d0,void __thiscall UITextImageControlResolveImages(void * this)
 untyped-this,1003d600,"void __thiscall UITextImageControlSetImageDescriptors(void * this, int * img_a, int * img_b, int * img_c)"
 untyped-this,1003d790,"undefined4 * __thiscall UIScrollbarInitialize(void * this, undefined4 param_1)"
-untyped-this,1003d830,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte param_1)"
+untyped-this,1003d830,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, byte flag)"
 untyped-this,1003d890,"void __thiscall UIScrollbarSetSize(void * this, uint param_1, uint param_2)"
 untyped-this,1003d8f0,"void __thiscall UIScrollbarSetRangeAndResetValue(void * this, int param_1, int param_2)"
@@ -5191,7 +5043,7 @@ untyped-this,1003daa0,"void __thiscall SetUIScrollbarRangeOrMax(void * this, int
 untyped-this,1003dad0,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)"
 untyped-this,1003dbb0,"void __thiscall UIScrollbarHandlePointerPress(void * this, int nButton, int nX, int nY)"
 untyped-this,1003dc90,"void __thiscall UIScrollbarStopDragging(void * this, int nButton, int nX, int nY)"
-untyped-this,1003dcb0,"void * __thiscall UIImageControlDeletingDestructor(void * this, byte param_1)"
+untyped-this,1003dcb0,"void * __thiscall UIImageControlDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,1003dcd0,"int __thiscall UIImageControlInitialize(void * this, uint nX, uint nY, int * pImage_desc)"
 untyped-this,1003dd50,void __thiscall UIImageControlDraw(void * this)
 untyped-this,1003ddb0,"void __thiscall UIImageControlSetDescriptor(void * this, int * param_1)"
@@ -5218,7 +5070,7 @@ untyped-this,10040710,"void __thiscall UICursorManagerAddImageAndShadow(void * t
 untyped-this,100408c0,"void __thiscall HandleUIMultiImageControlMouseEvent(void * this, int x, int y)"
 untyped-this,10040990,void __thiscall UICursorManagerDrawCurrentImage(void * this)
 untyped-this,10041b70,"int __thiscall UIChoiceControlConstruct(void * this, uint nX, uint nY, uint nWidth, int nHeight)"
-untyped-this,10041c80,"void * __thiscall UIChoiceControlScalarDeletingDestructor(void * this, byte param_1)"
+untyped-this,10041c80,"void * __thiscall UIChoiceControlScalarDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,10041ee0,"void __thiscall UIChoiceControlSelectAtPoint(void * this, int param_1, int param_2, int param_3)"
 untyped-this,10041f40,"void __thiscall UIChoiceControlUpdateHoveredAtPoint(void * this, uint x, uint y)"
 untyped-this,10041fc0,void __thiscall UIChoiceControlResolveImages(void * this)
@@ -5237,7 +5089,7 @@ untyped-this,10042d80,void __thiscall UITextListClearItems(void * this)
 untyped-this,10042fc0,"void __thiscall UIObjectSetThreeFourWordValues2b4(void * this, undefined4 * param_1, undefined4 * param_2, undefined4 * param_3)"
 untyped-this,10043720,"void __thiscall UITextListSelectAndRevealItem(void * this, int param_1)"
 untyped-this,10043790,"void __thiscall UIMultiColumnListSetVisibleStart(void * this, int param_1)"
-untyped-this,100438a0,"void * __thiscall UIMultiColumnListScalarDeletingDestructor(void * this, byte param_1)"
+untyped-this,100438a0,"void * __thiscall UIMultiColumnListScalarDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,100438c0,"void __thiscall UIObjectSetThreeFourWordValues2c0(void * this, undefined4 * param_1, undefined4 * param_2, undefined4 * param_3)"
 untyped-this,10043940,"void __thiscall SelectUIMultiColumnListRowByYOffset(void * this, int button, int x, int y)"
 untyped-this,10043980,"void __thiscall ClearUIMultiColumnListFlagAt179A(void * this, int button, int x, int y)"
@@ -5247,9 +5099,9 @@ untyped-this,10043a20,void __thiscall UIMultiColumnListResolveImages(void * this
 untyped-this,10043c70,"void * __thiscall UIMultiColumnListConstruct(void * this, uint p1, uint p2, int p3, int p4)"
 untyped-this,10044140,void __thiscall UIMultiColumnListClearRows(void * this)
 untyped-this,100442a0,"void __thiscall UIMultiColumnListSetCellText(void * this, int param_1, int param_2, char * param_3)"
-untyped-this,100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte param_1)"
+untyped-this,100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte bDeleteFlags)"
 untyped-this,100447f0,"int __thiscall UIWrappedTextListScrollbarConstruct(void * this, uint param_1, uint param_2, uint param_3, int param_4, undefined4 param_5)"
-untyped-this,100448a0,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)"
+untyped-this,100448a0,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,100448d0,"void __thiscall UIWrappedTextListScrollbarSetValue(void * this, int param_1)"
 untyped-this,10044b90,"void __thiscall UIWrappedTextListScrollbarSetDimmed(void * this, byte param_1)"
 untyped-this,10044ba0,void __thiscall UIWrappedTextListScrollbarDraw(void * this)
@@ -5297,7 +5149,7 @@ untyped-this,1005dfb0,"void * __thiscall DeletingDestructWin32TrackerBase(void *
 untyped-this,1005dfd0,void __thiscall DestructWin32TrackerBase(void * this)
 untyped-this,10063030,"bool __thiscall PickupOrActivateItemEntityWrapper(void * this, CEntity * activator)"
 untyped-this,100638e0,"bool __thiscall ItemInvokePickupCallback(void * this, int param_1, int param_2)"
-untyped-this,10064b10,"void * __thiscall FlagItemObjectDeletingDestructor(void * this, byte param_1)"
+untyped-this,10064b10,"void * __thiscall FlagItemObjectDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,10065110,"bool __thiscall CheckItemEntityPickupAllowed(void * this, CEntity * picker)"
 untyped-this,10067d40,void * __thiscall ConstructBotObjectBase10158554(void * this)
 untyped-this,10067db0,void __thiscall DestructBotObjectBase10158554(void * this)
@@ -5375,7 +5227,7 @@ untyped-this,100ebb00,void * __thiscall ConstructIdealObjectType6(void * this)
 untyped-this,100ebc50,"void __thiscall InvokeIdealObjectCallbackWithCounter(void * this, int pTarget)"
 untyped-this,100ec020,void __thiscall ResizeIdealType6EventArrays(void * this)
 untyped-this,100ec780,"void __thiscall DispatchIdealType6Event(void * this, int eventArg, int param3, int param4)"
-untyped-this,100ecdf0,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte param_1)"
+untyped-this,100ecdf0,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,100ece20,"int __thiscall IdealBucketFindEntryByTypeAndKey(void * this, int param_1, int param_2)"
 untyped-this,100ece70,"int __thiscall IdealBucketInsertSortedEntries(void * this, int param_1)"
 untyped-this,100ecfe0,"void __thiscall SerializeIdealObjectClassname(void * this, undefined4 pArchive)"
@@ -5583,7 +5435,7 @@ untyped-this,1014a0c0,void __thiscall DestructTwoListLinks_1014a0c0(void * this)
 untyped-this,1014c9f0,"int * __thiscall NameTableFindOrAdd(void * this, char * text, int mode)"
 untyped-this,1014cf50,void __thiscall FreeArrayAtObject40c(void * this)
 untyped-this,1014dda0,"void __thiscall FreeVariantBufferNode(void * this, void * node)"
-untyped-this,1014de10,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte param_1)"
+untyped-this,1014de10,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte bDeleteFlags)"
 untyped-this,1014e980,"int __thiscall SaveIniConfigFile(void * this, char * pszFilename)"
 untyped-this,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, char * section_name, char * sub_name, void * callback, int user_data)"
 untyped-this,1014f160,void __thiscall DestructConfigEngineObjectBase(void * this)

@@ -14,23 +14,23 @@ table,name,offset,va,rva,target,function,signature,thunk
 101563a0,g_sDatagramDriverVtable,48,101563d0,1563d0,100054a0,DatagramSendMasterShutdown,void __cdecl DatagramSendMasterShutdown(void),False
 101563a0,g_sDatagramDriverVtable,52,101563d4,1563d4,100054b0,NetworkRequestMasterList,bool __cdecl NetworkRequestMasterList(void),False
 101563a0,g_sDatagramDriverVtable,56,101563d8,1563d8,10005670,NetworkPollMasterListResponses,int __cdecl NetworkPollMasterListResponses(void),False
-10156860,g_sAviRecorderVtable,0,10156860,156860,10018d10,CAviRecorder::AviRecorderDeletingDestructor,"void * __thiscall AviRecorderDeletingDestructor(CAviRecorder * this, byte param_1)",False
+10156860,g_sAviRecorderVtable,0,10156860,156860,10018d10,CAviRecorder::AviRecorderDeletingDestructor,"void * __thiscall AviRecorderDeletingDestructor(CAviRecorder * this, byte bDeleteFlags)",False
 10156874,g_sRenderLightOrEffectParamsVtable,0,10156874,156874,1001bc20,DeletingDestructRenderLightOrEffectParams,"void * __thiscall DeletingDestructRenderLightOrEffectParams(void * this, uint flags)",False
-10156a60,g_sUiCompositeVtable,0,10156a60,156a60,10038da0,UiCompositeDeletingDestructor,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte param_1)",False
-10156a90,g_sUIWindowVtable,0,10156a90,156a90,10039fc0,UIWindow::UIWindowDeletingDestructor,"void * __thiscall UIWindowDeletingDestructor(UIWindow * this, byte param_1)",False
+10156a60,g_sUiCompositeVtable,0,10156a60,156a60,10038da0,UiCompositeDeletingDestructor,"void * __thiscall UiCompositeDeletingDestructor(void * this, byte bDeleteFlags)",False
+10156a90,g_sUIWindowVtable,0,10156a90,156a90,10039fc0,UIWindow::UIWindowDeletingDestructor,"void * __thiscall UIWindowDeletingDestructor(UIWindow * this, byte bDeleteFlags)",False
 10156a90,g_sUIWindowVtable,4,10156a94,156a94,1003a4c0,UIWindow::UIWindowDrawVisibleChildren,void __thiscall UIWindowDrawVisibleChildren(UIWindow * this),False
-10156a90,g_sUIWindowVtable,8,10156a98,156a98,1003a090,UIWindow::UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(UIWindow * this, int param_1, int param_2)",False
+10156a90,g_sUIWindowVtable,8,10156a98,156a98,1003a090,UIWindow::UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(UIWindow * this, int nX, int nY)",False
 10156a90,g_sUIWindowVtable,12,10156a9c,156a9c,1003a1a0,UIWindow::UIWindowDispatchPointerButton,"void __thiscall UIWindowDispatchPointerButton(UIWindow * this, int x, int y, uint button_flags)",False
 10156a90,g_sUIWindowVtable,16,10156aa0,156aa0,1003a290,UIWindow::UIWindowDispatchPointerRelease,"void __thiscall UIWindowDispatchPointerRelease(UIWindow * this, int x, int y, uint button_flags)",False
 10156a90,g_sUIWindowVtable,20,10156aa4,156aa4,1003a070,UIWindow::UIWindowStopDragging,void __thiscall UIWindowStopDragging(UIWindow * this),False
 10156a90,g_sUIWindowVtable,24,10156aa8,156aa8,1003a040,UIWindow::InvokeSelectedUIElementAndClearFlag,void __thiscall InvokeSelectedUIElementAndClearFlag(UIWindow * this),False
-10156a90,g_sUIWindowVtable,28,10156aac,156aac,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint param_1)",False
+10156a90,g_sUIWindowVtable,28,10156aac,156aac,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint dwCharCode)",False
 10156a90,g_sUIWindowVtable,32,10156ab0,156ab0,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * param_1, int param_2)",False
-10156a90,g_sUIWindowVtable,36,10156ab4,156ab4,10039c20,UIWindow::UIContainerSetPositionAndResizeHandle,"void __thiscall UIContainerSetPositionAndResizeHandle(UIWindow * this, int param_1, int param_2)",False
+10156a90,g_sUIWindowVtable,36,10156ab4,156ab4,10039c20,UIWindow::UIContainerSetPositionAndResizeHandle,"void __thiscall UIContainerSetPositionAndResizeHandle(UIWindow * this, int nX, int nY)",False
 10156a90,g_sUIWindowVtable,40,10156ab8,156ab8,10039c70,UIFrameWindow::UIContainerSetSizeAndResizeHandle,"void __thiscall UIContainerSetSizeAndResizeHandle(UIFrameWindow * this, int param_1, int param_2)",False
 10156a90,g_sUIWindowVtable,44,10156abc,156abc,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
 10156a90,g_sUIWindowVtable,48,10156ac0,156ac0,10039f80,UIControl::UIElementSetHidden,void __thiscall UIElementSetHidden(UIControl * this),False
-10156a90,g_sUIWindowVtable,52,10156ac4,156ac4,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,"int __thiscall UIWindowHitTestBoundsOrExtra(UIWindow * this, uint param_1, uint param_2)",False
+10156a90,g_sUIWindowVtable,52,10156ac4,156ac4,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,"int __thiscall UIWindowHitTestBoundsOrExtra(UIWindow * this, uint nX, uint nY)",False
 10156a90,g_sUIWindowVtable,56,10156ac8,156ac8,1003a7e0,UIWindow::UIWindowNotifyChildrenAttached,void __thiscall UIWindowNotifyChildrenAttached(UIWindow * this),False
 10156a90,g_sUIWindowVtable,60,10156acc,156acc,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156a90,g_sUIWindowVtable,64,10156ad0,156ad0,1003a260,UIWindow::UIWindowDispatchChildUpdate,void __thiscall UIWindowDispatchChildUpdate(UIWindow * this),False
@@ -40,11 +40,11 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156a90,g_sUIWindowVtable,80,10156ae0,156ae0,1003a020,UIWindow::ClearUIElementFocusAndInvokeSelected,void __thiscall ClearUIElementFocusAndInvokeSelected(UIWindow * this),False
 10156a90,g_sUIWindowVtable,84,10156ae4,156ae4,1003a000,UIWindow::ResetUIElementSelectionState,void __thiscall ResetUIElementSelectionState(UIWindow * this),False
 10156a90,g_sUIWindowVtable,88,10156ae8,156ae8,10039fb0,UIWindowGetFlag130,byte __fastcall UIWindowGetFlag130(int param_1),False
-10156a90,g_sUIWindowVtable,92,10156aec,156aec,1003a890,UIWindow::UIWindowSetChildAreaRectangle,"void __thiscall UIWindowSetChildAreaRectangle(UIWindow * this, undefined4 * param_1)",False
+10156a90,g_sUIWindowVtable,92,10156aec,156aec,1003a890,UIWindow::UIWindowSetChildAreaRectangle,"void __thiscall UIWindowSetChildAreaRectangle(UIWindow * this, undefined4 * pRect)",False
 10156a90,g_sUIWindowVtable,96,10156af0,156af0,1003a830,UIFrameWindow::UIWindowHandleCloseKey,"void __thiscall UIWindowHandleCloseKey(UIFrameWindow * this, int param_1)",False
-10156a90,g_sUIWindowVtable,100,10156af4,156af4,1003a080,UIWindow::UIWindowSetFlags,"void __thiscall UIWindowSetFlags(UIWindow * this, uint param_1)",False
-10156af8,g_sUiComponentContainerVtable,0,10156af8,156af8,1003aa40,UiComponentContainerDeletingDestructor,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte param_1)",False
-10156b10,g_sUIControlVtable,0,10156b10,156b10,1003c100,UIControl::UIControlDeletingDestructor,"void * __thiscall UIControlDeletingDestructor(UIControl * this, byte param_1)",False
+10156a90,g_sUIWindowVtable,100,10156af4,156af4,1003a080,UIWindow::UIWindowSetFlags,"void __thiscall UIWindowSetFlags(UIWindow * this, uint dwStyleFlags)",False
+10156af8,g_sUiComponentContainerVtable,0,10156af8,156af8,1003aa40,UiComponentContainerDeletingDestructor,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte bDeleteFlags)",False
+10156b10,g_sUIControlVtable,0,10156b10,156b10,1003c100,UIControl::UIControlDeletingDestructor,"void * __thiscall UIControlDeletingDestructor(UIControl * this, byte bDeleteFlags)",False
 10156b10,g_sUIControlVtable,4,10156b14,156b14,1003c140,UIComponentInvokeUpdateCallback,void __fastcall UIComponentInvokeUpdateCallback(int param_1),False
 10156b10,g_sUIControlVtable,8,10156b18,156b18,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10156b10,g_sUIControlVtable,12,10156b1c,156b1c,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
@@ -65,18 +65,18 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156b10,g_sUIControlVtable,72,10156b58,156b58,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 10156b5c,g_sUIWindow10156b5cVtable,0,10156b5c,156b5c,1003c210,UIWindow::DeletingDestructUIWindow10156b5c,"void * __thiscall DeletingDestructUIWindow10156b5c(UIWindow * this, uint flags)",False
 10156b5c,g_sUIWindow10156b5cVtable,4,10156b60,156b60,1003c650,UIDesktopWindowDrawBackdropLogoAndChildren,void __fastcall UIDesktopWindowDrawBackdropLogoAndChildren(void * param_1),False
-10156b5c,g_sUIWindow10156b5cVtable,8,10156b64,156b64,1003a090,UIWindow::UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(UIWindow * this, int param_1, int param_2)",False
+10156b5c,g_sUIWindow10156b5cVtable,8,10156b64,156b64,1003a090,UIWindow::UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(UIWindow * this, int nX, int nY)",False
 10156b5c,g_sUIWindow10156b5cVtable,12,10156b68,156b68,1003a1a0,UIWindow::UIWindowDispatchPointerButton,"void __thiscall UIWindowDispatchPointerButton(UIWindow * this, int x, int y, uint button_flags)",False
 10156b5c,g_sUIWindow10156b5cVtable,16,10156b6c,156b6c,1003a290,UIWindow::UIWindowDispatchPointerRelease,"void __thiscall UIWindowDispatchPointerRelease(UIWindow * this, int x, int y, uint button_flags)",False
 10156b5c,g_sUIWindow10156b5cVtable,20,10156b70,156b70,1003a070,UIWindow::UIWindowStopDragging,void __thiscall UIWindowStopDragging(UIWindow * this),False
 10156b5c,g_sUIWindow10156b5cVtable,24,10156b74,156b74,1003a040,UIWindow::InvokeSelectedUIElementAndClearFlag,void __thiscall InvokeSelectedUIElementAndClearFlag(UIWindow * this),False
-10156b5c,g_sUIWindow10156b5cVtable,28,10156b78,156b78,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint param_1)",False
+10156b5c,g_sUIWindow10156b5cVtable,28,10156b78,156b78,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint dwCharCode)",False
 10156b5c,g_sUIWindow10156b5cVtable,32,10156b7c,156b7c,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * param_1, int param_2)",False
-10156b5c,g_sUIWindow10156b5cVtable,36,10156b80,156b80,10039c20,UIWindow::UIContainerSetPositionAndResizeHandle,"void __thiscall UIContainerSetPositionAndResizeHandle(UIWindow * this, int param_1, int param_2)",False
+10156b5c,g_sUIWindow10156b5cVtable,36,10156b80,156b80,10039c20,UIWindow::UIContainerSetPositionAndResizeHandle,"void __thiscall UIContainerSetPositionAndResizeHandle(UIWindow * this, int nX, int nY)",False
 10156b5c,g_sUIWindow10156b5cVtable,40,10156b84,156b84,1003c530,UIDesktopWindow::UpdateUIWindowLayoutRects,"void __thiscall UpdateUIWindowLayoutRects(UIDesktopWindow * this, undefined4 fWidth, undefined4 fHeight)",False
 10156b5c,g_sUIWindow10156b5cVtable,44,10156b88,156b88,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
 10156b5c,g_sUIWindow10156b5cVtable,48,10156b8c,156b8c,10039f80,UIControl::UIElementSetHidden,void __thiscall UIElementSetHidden(UIControl * this),False
-10156b5c,g_sUIWindow10156b5cVtable,52,10156b90,156b90,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,"int __thiscall UIWindowHitTestBoundsOrExtra(UIWindow * this, uint param_1, uint param_2)",False
+10156b5c,g_sUIWindow10156b5cVtable,52,10156b90,156b90,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,"int __thiscall UIWindowHitTestBoundsOrExtra(UIWindow * this, uint nX, uint nY)",False
 10156b5c,g_sUIWindow10156b5cVtable,56,10156b94,156b94,1003a7e0,UIWindow::UIWindowNotifyChildrenAttached,void __thiscall UIWindowNotifyChildrenAttached(UIWindow * this),False
 10156b5c,g_sUIWindow10156b5cVtable,60,10156b98,156b98,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156b5c,g_sUIWindow10156b5cVtable,64,10156b9c,156b9c,1003c240,UIDesktopWindow::UIDesktopWindowLoadBackdropAndLogo,void __thiscall UIDesktopWindowLoadBackdropAndLogo(UIDesktopWindow * this),False
@@ -86,10 +86,10 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156b5c,g_sUIWindow10156b5cVtable,80,10156bac,156bac,1003a020,UIWindow::ClearUIElementFocusAndInvokeSelected,void __thiscall ClearUIElementFocusAndInvokeSelected(UIWindow * this),False
 10156b5c,g_sUIWindow10156b5cVtable,84,10156bb0,156bb0,1003a000,UIWindow::ResetUIElementSelectionState,void __thiscall ResetUIElementSelectionState(UIWindow * this),False
 10156b5c,g_sUIWindow10156b5cVtable,88,10156bb4,156bb4,10039fb0,UIWindowGetFlag130,byte __fastcall UIWindowGetFlag130(int param_1),False
-10156b5c,g_sUIWindow10156b5cVtable,92,10156bb8,156bb8,1003a890,UIWindow::UIWindowSetChildAreaRectangle,"void __thiscall UIWindowSetChildAreaRectangle(UIWindow * this, undefined4 * param_1)",False
+10156b5c,g_sUIWindow10156b5cVtable,92,10156bb8,156bb8,1003a890,UIWindow::UIWindowSetChildAreaRectangle,"void __thiscall UIWindowSetChildAreaRectangle(UIWindow * this, undefined4 * pRect)",False
 10156b5c,g_sUIWindow10156b5cVtable,96,10156bbc,156bbc,1003a830,UIFrameWindow::UIWindowHandleCloseKey,"void __thiscall UIWindowHandleCloseKey(UIFrameWindow * this, int param_1)",False
-10156b5c,g_sUIWindow10156b5cVtable,100,10156bc0,156bc0,1003a080,UIWindow::UIWindowSetFlags,"void __thiscall UIWindowSetFlags(UIWindow * this, uint param_1)",False
-10156bd0,g_sUILabelVtable,0,10156bd0,156bd0,1003c800,UILabelDeletingDestructor,"void * __thiscall UILabelDeletingDestructor(void * this, byte param_1)",False
+10156b5c,g_sUIWindow10156b5cVtable,100,10156bc0,156bc0,1003a080,UIWindow::UIWindowSetFlags,"void __thiscall UIWindowSetFlags(UIWindow * this, uint dwStyleFlags)",False
+10156bd0,g_sUILabelVtable,0,10156bd0,156bd0,1003c800,UILabelDeletingDestructor,"void * __thiscall UILabelDeletingDestructor(void * this, byte bDeleteFlags)",False
 10156bd0,g_sUILabelVtable,4,10156bd4,156bd4,1003c8c0,UILabelDraw,void __thiscall UILabelDraw(void * this),False
 10156bd0,g_sUILabelVtable,8,10156bd8,156bd8,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10156bd0,g_sUILabelVtable,12,10156bdc,156bdc,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
@@ -108,7 +108,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156bd0,g_sUILabelVtable,64,10156c10,156c10,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156bd0,g_sUILabelVtable,68,10156c14,156c14,10039f90,UIWindowCanAcceptFocusStub,byte __cdecl UIWindowCanAcceptFocusStub(void),False
 10156bd0,g_sUILabelVtable,72,10156c18,156c18,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
-10156c1c,g_sUITextImageControlVtable,0,10156c1c,156c1c,1003d0b0,UITextImageControlDeletingDestructor,"void * __thiscall UITextImageControlDeletingDestructor(void * this, byte param_1)",False
+10156c1c,g_sUITextImageControlVtable,0,10156c1c,156c1c,1003d0b0,UITextImageControlDeletingDestructor,"void * __thiscall UITextImageControlDeletingDestructor(void * this, byte bDeleteFlags)",False
 10156c1c,g_sUITextImageControlVtable,4,10156c20,156c20,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156c1c,g_sUITextImageControlVtable,8,10156c24,156c24,1003d0f0,IgnoreUIElementStub1003d0f0,"void __thiscall IgnoreUIElementStub1003d0f0(void * this, int x, int y)",False
 10156c1c,g_sUITextImageControlVtable,12,10156c28,156c28,1003d110,SetUIButtonPressedAndInvokeCallback,"void __thiscall SetUIButtonPressedAndInvokeCallback(void * this, int button, int x, int y)",False
@@ -127,7 +127,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156c1c,g_sUITextImageControlVtable,64,10156c5c,156c5c,1003d5d0,UITextImageControlResolveImages,void __thiscall UITextImageControlResolveImages(void * this),False
 10156c1c,g_sUITextImageControlVtable,68,10156c60,156c60,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 10156c1c,g_sUITextImageControlVtable,72,10156c64,156c64,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
-10156c68,g_sUIControlVtable_10156c68,0,10156c68,156c68,1003d810,UIControl::UIControlDeletingDestructor,"void * __thiscall UIControlDeletingDestructor(UIControl * this, byte param_1)",False
+10156c68,g_sUIControlVtable_10156c68,0,10156c68,156c68,1003d810,UIControl::UIControlDeletingDestructor,"void * __thiscall UIControlDeletingDestructor(UIControl * this, byte bDeleteFlags)",False
 10156c68,g_sUIControlVtable_10156c68,4,10156c6c,156c6c,1003c140,UIComponentInvokeUpdateCallback,void __fastcall UIComponentInvokeUpdateCallback(int param_1),False
 10156c68,g_sUIControlVtable_10156c68,8,10156c70,156c70,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10156c68,g_sUIControlVtable_10156c68,12,10156c74,156c74,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
@@ -146,7 +146,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156c68,g_sUIControlVtable_10156c68,64,10156ca8,156ca8,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156c68,g_sUIControlVtable_10156c68,68,10156cac,156cac,10039f90,UIWindowCanAcceptFocusStub,byte __cdecl UIWindowCanAcceptFocusStub(void),False
 10156c68,g_sUIControlVtable_10156c68,72,10156cb0,156cb0,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
-10156cb4,g_sUIScrollbarVtable,0,10156cb4,156cb4,1003d830,UIScrollbarDeletingDestructor,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte param_1)",False
+10156cb4,g_sUIScrollbarVtable,0,10156cb4,156cb4,1003d830,UIScrollbarDeletingDestructor,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte bDeleteFlags)",False
 10156cb4,g_sUIScrollbarVtable,4,10156cb8,156cb8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
 10156cb4,g_sUIScrollbarVtable,8,10156cbc,156cbc,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
 10156cb4,g_sUIScrollbarVtable,12,10156cc0,156cc0,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int nButton, int nX, int nY)",False
@@ -167,7 +167,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156cb4,g_sUIScrollbarVtable,72,10156cfc,156cfc,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 10156cb4,g_sUIScrollbarVtable,76,10156d00,156d00,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156cb4,g_sUIScrollbarVtable,80,10156d04,156d04,1003d940,SetUIScrollbarValueAndUpdateThumb,"void __thiscall SetUIScrollbarValueAndUpdateThumb(void * this, int value)",False
-10156d08,g_sUIImageControlVtable,0,10156d08,156d08,1003dcb0,UIImageControlDeletingDestructor,"void * __thiscall UIImageControlDeletingDestructor(void * this, byte param_1)",False
+10156d08,g_sUIImageControlVtable,0,10156d08,156d08,1003dcb0,UIImageControlDeletingDestructor,"void * __thiscall UIImageControlDeletingDestructor(void * this, byte bDeleteFlags)",False
 10156d08,g_sUIImageControlVtable,4,10156d0c,156d0c,1003dd50,UIImageControlDraw,void __thiscall UIImageControlDraw(void * this),False
 10156d08,g_sUIImageControlVtable,8,10156d10,156d10,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10156d08,g_sUIImageControlVtable,12,10156d14,156d14,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
@@ -207,18 +207,18 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156d54,g_sUITextImage10156d54Vtable,72,10156d9c,156d9c,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 10156da0,g_sUIWindow10156da0Vtable,0,10156da0,156da0,1003e1f0,UIWindow::DeletingDestructUIWindow10156da0,"void * __thiscall DeletingDestructUIWindow10156da0(UIWindow * this, uint flags)",False
 10156da0,g_sUIWindow10156da0Vtable,4,10156da4,156da4,1003e780,UIFrameWindow::UIWindowDrawFrameAndChildren,void __thiscall UIWindowDrawFrameAndChildren(UIFrameWindow * this),False
-10156da0,g_sUIWindow10156da0Vtable,8,10156da8,156da8,1003a090,UIWindow::UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(UIWindow * this, int param_1, int param_2)",False
+10156da0,g_sUIWindow10156da0Vtable,8,10156da8,156da8,1003a090,UIWindow::UIWindowDispatchPointerMove,"void __thiscall UIWindowDispatchPointerMove(UIWindow * this, int nX, int nY)",False
 10156da0,g_sUIWindow10156da0Vtable,12,10156dac,156dac,1003a1a0,UIWindow::UIWindowDispatchPointerButton,"void __thiscall UIWindowDispatchPointerButton(UIWindow * this, int x, int y, uint button_flags)",False
 10156da0,g_sUIWindow10156da0Vtable,16,10156db0,156db0,1003a290,UIWindow::UIWindowDispatchPointerRelease,"void __thiscall UIWindowDispatchPointerRelease(UIWindow * this, int x, int y, uint button_flags)",False
 10156da0,g_sUIWindow10156da0Vtable,20,10156db4,156db4,1003a070,UIWindow::UIWindowStopDragging,void __thiscall UIWindowStopDragging(UIWindow * this),False
 10156da0,g_sUIWindow10156da0Vtable,24,10156db8,156db8,1003a040,UIWindow::InvokeSelectedUIElementAndClearFlag,void __thiscall InvokeSelectedUIElementAndClearFlag(UIWindow * this),False
-10156da0,g_sUIWindow10156da0Vtable,28,10156dbc,156dbc,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint param_1)",False
+10156da0,g_sUIWindow10156da0Vtable,28,10156dbc,156dbc,1003a8c0,UIWindow::UIWindowDispatchCharToFocusedChild,"void __thiscall UIWindowDispatchCharToFocusedChild(UIWindow * this, uint dwCharCode)",False
 10156da0,g_sUIWindow10156da0Vtable,32,10156dc0,156dc0,1003a8e0,UIFrameWindow::UIWindowHandleKeyAndFocus,"void __thiscall UIWindowHandleKeyAndFocus(UIFrameWindow * this, void * param_1, int param_2)",False
 10156da0,g_sUIWindow10156da0Vtable,36,10156dc4,156dc4,1003e8a0,UIFrameWindow::UIWindowSetPositionAndLayout,"void __thiscall UIWindowSetPositionAndLayout(UIFrameWindow * this, uint param_1, uint param_2)",False
 10156da0,g_sUIWindow10156da0Vtable,40,10156dc8,156dc8,1003e810,UIFrameWindow::UIWindowSetSizeAndLayout,"void __thiscall UIWindowSetSizeAndLayout(UIFrameWindow * this, uint param_1, uint param_2)",False
 10156da0,g_sUIWindow10156da0Vtable,44,10156dcc,156dcc,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
 10156da0,g_sUIWindow10156da0Vtable,48,10156dd0,156dd0,10039f80,UIControl::UIElementSetHidden,void __thiscall UIElementSetHidden(UIControl * this),False
-10156da0,g_sUIWindow10156da0Vtable,52,10156dd4,156dd4,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,"int __thiscall UIWindowHitTestBoundsOrExtra(UIWindow * this, uint param_1, uint param_2)",False
+10156da0,g_sUIWindow10156da0Vtable,52,10156dd4,156dd4,1003a6b0,UIWindow::UIWindowHitTestBoundsOrExtra,"int __thiscall UIWindowHitTestBoundsOrExtra(UIWindow * this, uint nX, uint nY)",False
 10156da0,g_sUIWindow10156da0Vtable,56,10156dd8,156dd8,1003e510,UIFrameWindow::UIWindowInitFrameTexturesAndNotify,void __thiscall UIWindowInitFrameTexturesAndNotify(UIFrameWindow * this),False
 10156da0,g_sUIWindow10156da0Vtable,60,10156ddc,156ddc,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156da0,g_sUIWindow10156da0Vtable,64,10156de0,156de0,1003e4d0,UIFrameWindow::UIWindowResolveFrameImagesAndUpdateChildren,void __thiscall UIWindowResolveFrameImagesAndUpdateChildren(UIFrameWindow * this),False
@@ -228,10 +228,10 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156da0,g_sUIWindow10156da0Vtable,80,10156df0,156df0,1003e430,UIElementClearFocusAndDimVisual,void __fastcall UIElementClearFocusAndDimVisual(void * this_ptr),False
 10156da0,g_sUIWindow10156da0Vtable,84,10156df4,156df4,1003e480,UIElementResetSelectionAndBrighten,void __fastcall UIElementResetSelectionAndBrighten(void * this_ptr),False
 10156da0,g_sUIWindow10156da0Vtable,88,10156df8,156df8,10039fb0,UIWindowGetFlag130,byte __fastcall UIWindowGetFlag130(int param_1),False
-10156da0,g_sUIWindow10156da0Vtable,92,10156dfc,156dfc,1003a890,UIWindow::UIWindowSetChildAreaRectangle,"void __thiscall UIWindowSetChildAreaRectangle(UIWindow * this, undefined4 * param_1)",False
+10156da0,g_sUIWindow10156da0Vtable,92,10156dfc,156dfc,1003a890,UIWindow::UIWindowSetChildAreaRectangle,"void __thiscall UIWindowSetChildAreaRectangle(UIWindow * this, undefined4 * pRect)",False
 10156da0,g_sUIWindow10156da0Vtable,96,10156e00,156e00,1003a830,UIFrameWindow::UIWindowHandleCloseKey,"void __thiscall UIWindowHandleCloseKey(UIFrameWindow * this, int param_1)",False
-10156da0,g_sUIWindow10156da0Vtable,100,10156e04,156e04,1003a080,UIWindow::UIWindowSetFlags,"void __thiscall UIWindowSetFlags(UIWindow * this, uint param_1)",False
-10156e08,g_sUIElementVtable,0,10156e08,156e08,1003e990,UIControl::UIElementScalarDeletingDestructor_1003e990,"void * __thiscall UIElementScalarDeletingDestructor_1003e990(UIControl * this, byte param_1)",False
+10156da0,g_sUIWindow10156da0Vtable,100,10156e04,156e04,1003a080,UIWindow::UIWindowSetFlags,"void __thiscall UIWindowSetFlags(UIWindow * this, uint dwStyleFlags)",False
+10156e08,g_sUIElementVtable,0,10156e08,156e08,1003e990,UIControl::UIElementScalarDeletingDestructor_1003e990,"void * __thiscall UIElementScalarDeletingDestructor_1003e990(UIControl * this, byte bDeleteFlags)",False
 10156e08,g_sUIElementVtable,4,10156e0c,156e0c,1003ecd0,DrawUITextImageControlWithPulseThunk,void __fastcall DrawUITextImageControlWithPulseThunk(void * control),True
 10156e08,g_sUIElementVtable,8,10156e10,156e10,1003d0f0,IgnoreUIElementStub1003d0f0,"void __thiscall IgnoreUIElementStub1003d0f0(void * this, int x, int y)",False
 10156e08,g_sUIElementVtable,12,10156e14,156e14,1003d110,SetUIButtonPressedAndInvokeCallback,"void __thiscall SetUIButtonPressedAndInvokeCallback(void * this, int button, int x, int y)",False
@@ -307,7 +307,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156eec,g_sUITextImageControlVtable_10156eec,64,10156f2c,156f2c,1003f740,UIControlResolveFourImages_1003f740,void __thiscall UIControlResolveFourImages_1003f740(void * this),False
 10156eec,g_sUITextImageControlVtable_10156eec,68,10156f30,156f30,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 10156eec,g_sUITextImageControlVtable_10156eec,72,10156f34,156f34,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
-10156f38,g_sUITextEditVtable,0,10156f38,156f38,1003fe50,UITextEdit::UITextEditScalarDeletingDestructor_1003fe50,"void * __thiscall UITextEditScalarDeletingDestructor_1003fe50(UITextEdit * this, byte param_1)",False
+10156f38,g_sUITextEditVtable,0,10156f38,156f38,1003fe50,UITextEdit::UITextEditScalarDeletingDestructor_1003fe50,"void * __thiscall UITextEditScalarDeletingDestructor_1003fe50(UITextEdit * this, byte bDeleteFlags)",False
 10156f38,g_sUITextEditVtable,4,10156f3c,156f3c,1003feb0,UITextEdit::UIFramedTextEditDraw,void __thiscall UIFramedTextEditDraw(UITextEdit * this),False
 10156f38,g_sUITextEditVtable,8,10156f40,156f40,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10156f38,g_sUITextEditVtable,12,10156f44,156f44,1003f070,UIControl::InvokeUIControlCallbackAt124,"void __thiscall InvokeUIControlCallbackAt124(UIControl * this, int button, int x, int y)",False
@@ -326,7 +326,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156f38,g_sUITextEditVtable,64,10156f78,156f78,1003fe80,UITextEdit::UIFramedTextEditResolveImages,void __thiscall UIFramedTextEditResolveImages(UITextEdit * this),False
 10156f38,g_sUITextEditVtable,68,10156f7c,156f7c,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 10156f38,g_sUITextEditVtable,72,10156f80,156f80,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
-10156f84,g_sUIWrappedTextListScrollbarVtable,0,10156f84,156f84,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)",False
+10156f84,g_sUIWrappedTextListScrollbarVtable,0,10156f84,156f84,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,4,10156f88,156f88,10040450,UIControlDrawWindowImages_10040450,void __thiscall UIControlDrawWindowImages_10040450(void * this),False
 10156f84,g_sUIWrappedTextListScrollbarVtable,8,10156f8c,156f8c,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,12,10156f90,156f90,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int nButton, int nX, int nY)",False
@@ -347,7 +347,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156f84,g_sUIWrappedTextListScrollbarVtable,72,10156fcc,156fcc,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,76,10156fd0,156fd0,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10156f84,g_sUIWrappedTextListScrollbarVtable,80,10156fd4,156fd4,1003d940,SetUIScrollbarValueAndUpdateThumb,"void __thiscall SetUIScrollbarValueAndUpdateThumb(void * this, int value)",False
-10156fe0,g_sUIKeyBindingControlVtable,0,10156fe0,156fe0,10040bc0,UIKeyBindingControl::UIKeyBindingControlScalarDeletingDestructor,"void * __thiscall UIKeyBindingControlScalarDeletingDestructor(UIKeyBindingControl * this, byte param_1)",False
+10156fe0,g_sUIKeyBindingControlVtable,0,10156fe0,156fe0,10040bc0,UIKeyBindingControl::UIKeyBindingControlScalarDeletingDestructor,"void * __thiscall UIKeyBindingControlScalarDeletingDestructor(UIKeyBindingControl * this, byte bDeleteFlags)",False
 10156fe0,g_sUIKeyBindingControlVtable,4,10156fe4,156fe4,10040c40,DrawUIKeyBindingControlText,void __fastcall DrawUIKeyBindingControlText(UIKeyBindingControl * this),False
 10156fe0,g_sUIKeyBindingControlVtable,8,10156fe8,156fe8,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10156fe0,g_sUIKeyBindingControlVtable,12,10156fec,156fec,10040da0,UIKeyBindingControl::AssignUIKeyBindingFromInputEvent,"void __thiscall AssignUIKeyBindingFromInputEvent(UIKeyBindingControl * this, int event_key, int event_extra, int mouse_button_or_key)",False
@@ -366,7 +366,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156fe0,g_sUIKeyBindingControlVtable,64,10157020,157020,10040fd0,UIKeyBindingControl::UIKeyBindingControlResolveImages,void __thiscall UIKeyBindingControlResolveImages(UIKeyBindingControl * this),False
 10156fe0,g_sUIKeyBindingControlVtable,68,10157024,157024,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 10156fe0,g_sUIKeyBindingControlVtable,72,10157028,157028,10041270,UIKeyBindingControl::SetUIKeyBindingActiveAndRefreshText,"void __thiscall SetUIKeyBindingActiveAndRefreshText(UIKeyBindingControl * this, char active)",False
-1015702c,g_sUIChoiceControlVtable,0,1015702c,15702c,10041c80,UIChoiceControlScalarDeletingDestructor,"void * __thiscall UIChoiceControlScalarDeletingDestructor(void * this, byte param_1)",False
+1015702c,g_sUIChoiceControlVtable,0,1015702c,15702c,10041c80,UIChoiceControlScalarDeletingDestructor,"void * __thiscall UIChoiceControlScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 1015702c,g_sUIChoiceControlVtable,4,10157030,157030,10041d30,DrawUIChoiceControlWithPulse,void __fastcall DrawUIChoiceControlWithPulse(void * control),False
 1015702c,g_sUIChoiceControlVtable,8,10157034,157034,10041f40,UIChoiceControlUpdateHoveredAtPoint,"void __thiscall UIChoiceControlUpdateHoveredAtPoint(void * this, uint x, uint y)",False
 1015702c,g_sUIChoiceControlVtable,12,10157038,157038,10041ee0,UIChoiceControlSelectAtPoint,"void __thiscall UIChoiceControlSelectAtPoint(void * this, int param_1, int param_2, int param_3)",False
@@ -385,7 +385,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015702c,g_sUIChoiceControlVtable,64,1015706c,15706c,10041fc0,UIChoiceControlResolveImages,void __thiscall UIChoiceControlResolveImages(void * this),False
 1015702c,g_sUIChoiceControlVtable,68,10157070,157070,10040bb0,ReturnOneUIControlStub,byte __cdecl ReturnOneUIControlStub(void),False
 1015702c,g_sUIChoiceControlVtable,72,10157074,157074,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
-10157078,g_sUIWrappedTextListScrollbarVtable,0,10157078,157078,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)",False
+10157078,g_sUIWrappedTextListScrollbarVtable,0,10157078,157078,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,4,1015707c,15707c,10042850,UIListScrollbarDraw,void __thiscall UIListScrollbarDraw(void * this),False
 10157078,g_sUIWrappedTextListScrollbarVtable,8,10157080,157080,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,12,10157084,157084,10044cb0,HandleUIScrollbarPointerPressWrapper,"void __thiscall HandleUIScrollbarPointerPressWrapper(void * this, int button, int x, int y)",False
@@ -406,7 +406,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157078,g_sUIWrappedTextListScrollbarVtable,72,101570c0,1570c0,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,76,101570c4,1570c4,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 10157078,g_sUIWrappedTextListScrollbarVtable,80,101570c8,1570c8,100424a0,UIListScrollbarSetValue,"void __thiscall UIListScrollbarSetValue(void * this, int param_1)",False
-101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,0,101570cc,1570cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)",False
+101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,0,101570cc,1570cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,4,101570d0,1570d0,10040450,UIControlDrawWindowImages_10040450,void __thiscall UIControlDrawWindowImages_10040450(void * this),False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,8,101570d4,1570d4,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,12,101570d8,1570d8,10044cb0,HandleUIScrollbarPointerPressWrapper,"void __thiscall HandleUIScrollbarPointerPressWrapper(void * this, int button, int x, int y)",False
@@ -427,7 +427,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,72,10157114,157114,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,76,10157118,157118,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,80,1015711c,15711c,100429e0,UIMultiColumnListScrollbarSetValue,"void __thiscall UIMultiColumnListScrollbarSetValue(void * this, int param_1)",False
-10157120,g_sUITextListVtable,0,10157120,157120,10042ac0,UITextList::UITextListScalarDeletingDestructor,"void * __thiscall UITextListScalarDeletingDestructor(UITextList * this, byte param_1)",False
+10157120,g_sUITextListVtable,0,10157120,157120,10042ac0,UITextList::UITextListScalarDeletingDestructor,"void * __thiscall UITextListScalarDeletingDestructor(UITextList * this, byte bDeleteFlags)",False
 10157120,g_sUITextListVtable,4,10157124,157124,10042e00,UITextListControl::UITextListDraw,void __thiscall UITextListDraw(UITextListControl * this),False
 10157120,g_sUITextListVtable,8,10157128,157128,100430a0,UITextListControl::UpdateUIListBoxHoverRowByYOffset,"void __thiscall UpdateUIListBoxHoverRowByYOffset(UITextListControl * this, int x, int y)",False
 10157120,g_sUITextListVtable,12,1015712c,15712c,10043040,UITextListControl::SelectUIListBoxRowByYOffset,"void __thiscall SelectUIListBoxRowByYOffset(UITextListControl * this, int button, int x, int y)",False
@@ -448,7 +448,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157120,g_sUITextListVtable,72,10157168,157168,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 10157120,g_sUITextListVtable,76,1015716c,15716c,10043560,UITextListControl::AppendUIWrappedTextListColoredLine,"void __thiscall AppendUIWrappedTextListColoredLine(UITextListControl * this, char * text, float * color3, float * color1, float * color2)",False
 10157120,g_sUITextListVtable,80,10157170,157170,10043390,UITextListControl::AppendUIWrappedTextListLine,"void __thiscall AppendUIWrappedTextListLine(UITextListControl * this, char * text)",False
-10157174,g_sUIMultiColumnListVtable,0,10157174,157174,100438a0,UIMultiColumnListScalarDeletingDestructor,"void * __thiscall UIMultiColumnListScalarDeletingDestructor(void * this, byte param_1)",False
+10157174,g_sUIMultiColumnListVtable,0,10157174,157174,100438a0,UIMultiColumnListScalarDeletingDestructor,"void * __thiscall UIMultiColumnListScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 10157174,g_sUIMultiColumnListVtable,4,10157178,157178,10043de0,DrawUIMultiColumnListRows,void __fastcall DrawUIMultiColumnListRows(void * control),False
 10157174,g_sUIMultiColumnListVtable,8,1015717c,15717c,100439a0,UpdateUIMultiColumnListHoverRowByYOffset,"void __thiscall UpdateUIMultiColumnListHoverRowByYOffset(void * this, int x, int y)",False
 10157174,g_sUIMultiColumnListVtable,12,10157180,157180,10043940,SelectUIMultiColumnListRowByYOffset,"void __thiscall SelectUIMultiColumnListRowByYOffset(void * this, int button, int x, int y)",False
@@ -469,8 +469,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157174,g_sUIMultiColumnListVtable,72,101571bc,1571bc,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 10157174,g_sUIMultiColumnListVtable,76,101571c0,1571c0,10044340,UIMultiColumnListAppendRow,"void __cdecl UIMultiColumnListAppendRow(undefined4 * param_1, char * param_2)",False
 10157174,g_sUIMultiColumnListVtable,80,101571c4,1571c4,100445a0,DrawUIQuadWithVertexColorsAndUVs,"void __cdecl DrawUIQuadWithVertexColorsAndUVs(void * control, float r0, float g0, float b0, float a0, float r1, float g1, float b1, float a1, float r2, float g2, float b2, float a2, ...)",False
-101571c8,g_sOwnedListVtable,0,101571c8,1571c8,100446f0,OwnedListScalarDeletingDestructor_100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte param_1)",False
-101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,0,101571cc,1571cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte param_1)",False
+101571c8,g_sOwnedListVtable,0,101571c8,1571c8,100446f0,OwnedListScalarDeletingDestructor_100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte bDeleteFlags)",False
+101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,0,101571cc,1571cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,4,101571d0,1571d0,10044ba0,UIWrappedTextListScrollbarDraw,void __thiscall UIWrappedTextListScrollbarDraw(void * this),False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,8,101571d4,1571d4,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,12,101571d8,1571d8,10044cb0,HandleUIScrollbarPointerPressWrapper,"void __thiscall HandleUIScrollbarPointerPressWrapper(void * this, int button, int x, int y)",False
@@ -491,7 +491,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,72,10157214,157214,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte param_1)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,76,10157218,157218,10006a70,SharedNoOpReturn_10006a70,void __cdecl SharedNoOpReturn_10006a70(void),False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,80,1015721c,15721c,100448d0,UIWrappedTextListScrollbarSetValue,"void __thiscall UIWrappedTextListScrollbarSetValue(void * this, int param_1)",False
-10157220,g_sUIWrappedTextListVtable,0,10157220,157220,10045050,UIWrappedTextList::UIWrappedTextListScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScalarDeletingDestructor(UIWrappedTextList * this, byte param_1)",False
+10157220,g_sUIWrappedTextListVtable,0,10157220,157220,10045050,UIWrappedTextList::UIWrappedTextListScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScalarDeletingDestructor(UIWrappedTextList * this, byte bDeleteFlags)",False
 10157220,g_sUIWrappedTextListVtable,4,10157224,157224,10045140,DrawUIControlWithUpdateCallback,void __fastcall DrawUIControlWithUpdateCallback(void * control),False
 10157220,g_sUIWrappedTextListVtable,8,10157228,157228,10041f90,ReturnVoidStub_10041f90,"void __stdcall ReturnVoidStub_10041f90(int arg1, int arg2)",False
 10157220,g_sUIWrappedTextListVtable,12,1015722c,15722c,1003c0b0,UIControl::UIControlInvokeCallback124,"void __thiscall UIControlInvokeCallback124(UIControl * this, int nButton, int nX, int nY)",False
@@ -531,7 +531,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157688,g_sCServerVtable,68,101576cc,1576cc,10126a00,WriteNonDefaultTypedFieldText,"void __stdcall WriteNonDefaultTypedFieldText(FILE * param_1, int param_2, undefined4 * param_3)",False
 10157688,g_sCServerVtable,72,101576d0,1576d0,101269d0,CIdealWorld::CheckLinkedNodeValue101269d0,"void * __thiscall CheckLinkedNodeValue101269d0(CIdealWorld * this, void * node, void * alt_value)",False
 10157688,g_sCServerVtable,76,101576d4,1576d4,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10157688,g_sCServerVtable,80,101576d8,1576d8,10052ff0,CServer::GameStateScalarDeletingDestructor,"void * __thiscall GameStateScalarDeletingDestructor(CServer * this, byte param_1)",False
+10157688,g_sCServerVtable,80,101576d8,1576d8,10052ff0,CServer::GameStateScalarDeletingDestructor,"void * __thiscall GameStateScalarDeletingDestructor(CServer * this, byte bDeleteFlags)",False
 10157688,g_sCServerVtable,84,101576dc,1576dc,10057200,GetHierarchyNodeAt102a7b38,ShineClassHierarchyNode * __cdecl GetHierarchyNodeAt102a7b38(void),False
 10157688,g_sCServerVtable,88,101576e0,1576e0,10057270,CServer::PrintHierarchyNodeTree10057270,"void __thiscall PrintHierarchyNodeTree10057270(CServer * this, FILE * stream)",False
 10157728,g_sCSObjectVtable,0,10157728,157728,1005c750,CEntity::ServerPrintObjectFieldDescriptors,"void __thiscall ServerPrintObjectFieldDescriptors(CEntity * this, FILE * file)",False
@@ -700,7 +700,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101579b8,g_sCSGrenadeObjectVtable,68,101579fc,1579fc,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 101579b8,g_sCSGrenadeObjectVtable,72,10157a00,157a00,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101579b8,g_sCSGrenadeObjectVtable,76,10157a04,157a04,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-101579b8,g_sCSGrenadeObjectVtable,80,10157a08,157a08,1005e9b0,CSGrenadeObject::CSGrenadeObjectScalarDeletingDestructor,"void * __thiscall CSGrenadeObjectScalarDeletingDestructor(CSGrenadeObject * this, byte param_1)",False
+101579b8,g_sCSGrenadeObjectVtable,80,10157a08,157a08,1005e9b0,CSGrenadeObject::CSGrenadeObjectScalarDeletingDestructor,"void * __thiscall CSGrenadeObjectScalarDeletingDestructor(CSGrenadeObject * this, byte bDeleteFlags)",False
 101579b8,g_sCSGrenadeObjectVtable,84,10157a0c,157a0c,1005e980,GetEntityHierarchyNode10340210,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340210(void),False
 101579b8,g_sCSGrenadeObjectVtable,88,10157a10,157a10,1005e990,CEntity::PrintEntityHierarchyTree1005e990,"void __thiscall PrintEntityHierarchyTree1005e990(CEntity * this, _iobuf * file)",False
 101579b8,g_sCSGrenadeObjectVtable,92,10157a14,157a14,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -742,7 +742,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157a6c,g_sCSMissileObjectVtable,68,10157ab0,157ab0,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10157a6c,g_sCSMissileObjectVtable,72,10157ab4,157ab4,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10157a6c,g_sCSMissileObjectVtable,76,10157ab8,157ab8,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10157a6c,g_sCSMissileObjectVtable,80,10157abc,157abc,1005f230,CSMissileObject::CSMissileObjectScalarDeletingDestructor,"void * __thiscall CSMissileObjectScalarDeletingDestructor(CSMissileObject * this, byte param_1)",False
+10157a6c,g_sCSMissileObjectVtable,80,10157abc,157abc,1005f230,CSMissileObject::CSMissileObjectScalarDeletingDestructor,"void * __thiscall CSMissileObjectScalarDeletingDestructor(CSMissileObject * this, byte bDeleteFlags)",False
 10157a6c,g_sCSMissileObjectVtable,84,10157ac0,157ac0,1005f200,GetEntityHierarchyNode10340298,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340298(void),False
 10157a6c,g_sCSMissileObjectVtable,88,10157ac4,157ac4,1005f210,CEntity::PrintEntityHierarchyTree1005f210,"void __thiscall PrintEntityHierarchyTree1005f210(CEntity * this, _iobuf * file)",False
 10157a6c,g_sCSMissileObjectVtable,92,10157ac8,157ac8,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -865,7 +865,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157c68,g_sCSBoxObjectVtable,68,10157cac,157cac,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10157c68,g_sCSBoxObjectVtable,72,10157cb0,157cb0,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10157c68,g_sCSBoxObjectVtable,76,10157cb4,157cb4,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10157c68,g_sCSBoxObjectVtable,80,10157cb8,157cb8,10060380,CSBoxObject::CSBoxObjectScalarDeletingDestructor,"void * __thiscall CSBoxObjectScalarDeletingDestructor(CSBoxObject * this, byte param_1)",False
+10157c68,g_sCSBoxObjectVtable,80,10157cb8,157cb8,10060380,CSBoxObject::CSBoxObjectScalarDeletingDestructor,"void * __thiscall CSBoxObjectScalarDeletingDestructor(CSBoxObject * this, byte bDeleteFlags)",False
 10157c68,g_sCSBoxObjectVtable,84,10157cbc,157cbc,10060350,GetEntityHierarchyNode103405e0,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode103405e0(void),False
 10157c68,g_sCSBoxObjectVtable,88,10157cc0,157cc0,10060360,CEntity::PrintEntityHierarchyTree10060360,"void __thiscall PrintEntityHierarchyTree10060360(CEntity * this, _iobuf * file)",False
 10157c68,g_sCSBoxObjectVtable,92,10157cc4,157cc4,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1009,7 +1009,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157f50,g_sCSAmmoItemObjectVtable,68,10157f94,157f94,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10157f50,g_sCSAmmoItemObjectVtable,72,10157f98,157f98,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10157f50,g_sCSAmmoItemObjectVtable,76,10157f9c,157f9c,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10157f50,g_sCSAmmoItemObjectVtable,80,10157fa0,157fa0,10063800,CSMedicalPackObject::CSAmmoItemObjectScalarDeletingDestructor,"void * __thiscall CSAmmoItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte param_1)",False
+10157f50,g_sCSAmmoItemObjectVtable,80,10157fa0,157fa0,10063800,CSMedicalPackObject::CSAmmoItemObjectScalarDeletingDestructor,"void * __thiscall CSAmmoItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte bDeleteFlags)",False
 10157f50,g_sCSAmmoItemObjectVtable,84,10157fa4,157fa4,100637d0,GetEntityHierarchyNode10340890,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340890(void),False
 10157f50,g_sCSAmmoItemObjectVtable,88,10157fa8,157fa8,100637e0,CEntity::PrintEntityHierarchyTree100637e0,"void __thiscall PrintEntityHierarchyTree100637e0(CEntity * this, _iobuf * file)",False
 10157f50,g_sCSAmmoItemObjectVtable,92,10157fac,157fac,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1055,7 +1055,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158008,g_sCSArmorItemObjectVtable,68,1015804c,15804c,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158008,g_sCSArmorItemObjectVtable,72,10158050,158050,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158008,g_sCSArmorItemObjectVtable,76,10158054,158054,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10158008,g_sCSArmorItemObjectVtable,80,10158058,158058,10063e20,CSMedicalPackObject::CSArmorItemObjectScalarDeletingDestructor,"void * __thiscall CSArmorItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte param_1)",False
+10158008,g_sCSArmorItemObjectVtable,80,10158058,158058,10063e20,CSMedicalPackObject::CSArmorItemObjectScalarDeletingDestructor,"void * __thiscall CSArmorItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte bDeleteFlags)",False
 10158008,g_sCSArmorItemObjectVtable,84,1015805c,15805c,10063df0,GetEntityHierarchyNode10340910,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340910(void),False
 10158008,g_sCSArmorItemObjectVtable,88,10158060,158060,10063e00,CEntity::PrintEntityHierarchyTree10063e00,"void __thiscall PrintEntityHierarchyTree10063e00(CEntity * this, _iobuf * file)",False
 10158008,g_sCSArmorItemObjectVtable,92,10158064,158064,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1101,7 +1101,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101580c0,g_sCSBaseItemObjectVtable,68,10158104,158104,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 101580c0,g_sCSBaseItemObjectVtable,72,10158108,158108,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101580c0,g_sCSBaseItemObjectVtable,76,1015810c,15810c,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-101580c0,g_sCSBaseItemObjectVtable,80,10158110,158110,10064250,CSBaseItemObject::CSBaseItemObjectScalarDeletingDestructor,"void * __thiscall CSBaseItemObjectScalarDeletingDestructor(CSBaseItemObject * this, byte param_1)",False
+101580c0,g_sCSBaseItemObjectVtable,80,10158110,158110,10064250,CSBaseItemObject::CSBaseItemObjectScalarDeletingDestructor,"void * __thiscall CSBaseItemObjectScalarDeletingDestructor(CSBaseItemObject * this, byte bDeleteFlags)",False
 101580c0,g_sCSBaseItemObjectVtable,84,10158114,158114,10064220,GetEntityHierarchyNode10340940,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340940(void),False
 101580c0,g_sCSBaseItemObjectVtable,88,10158118,158118,10064230,CEntity::PrintEntityHierarchyTree10064230,"void __thiscall PrintEntityHierarchyTree10064230(CEntity * this, _iobuf * file)",False
 101580c0,g_sCSBaseItemObjectVtable,92,1015811c,15811c,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1167,7 +1167,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158230,g_sCSHealthItemObjectVtable,68,10158274,158274,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158230,g_sCSHealthItemObjectVtable,72,10158278,158278,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158230,g_sCSHealthItemObjectVtable,76,1015827c,15827c,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10158230,g_sCSHealthItemObjectVtable,80,10158280,158280,10065630,CSMedicalPackObject::CSHealthItemObjectScalarDeletingDestructor,"void * __thiscall CSHealthItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte param_1)",False
+10158230,g_sCSHealthItemObjectVtable,80,10158280,158280,10065630,CSMedicalPackObject::CSHealthItemObjectScalarDeletingDestructor,"void * __thiscall CSHealthItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte bDeleteFlags)",False
 10158230,g_sCSHealthItemObjectVtable,84,10158284,158284,10065600,GetEntityHierarchyNode10340ae8,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340ae8(void),False
 10158230,g_sCSHealthItemObjectVtable,88,10158288,158288,10065610,CEntity::PrintEntityHierarchyTree10065610,"void __thiscall PrintEntityHierarchyTree10065610(CEntity * this, _iobuf * file)",False
 10158230,g_sCSHealthItemObjectVtable,92,1015828c,15828c,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1213,7 +1213,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101582e8,g_sCSMedicalPackObjectVtable,68,1015832c,15832c,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 101582e8,g_sCSMedicalPackObjectVtable,72,10158330,158330,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101582e8,g_sCSMedicalPackObjectVtable,76,10158334,158334,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-101582e8,g_sCSMedicalPackObjectVtable,80,10158338,158338,10065c70,CSMedicalPackObject::CSMedicalPackObjectScalarDeletingDestructor,"void * __thiscall CSMedicalPackObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte param_1)",False
+101582e8,g_sCSMedicalPackObjectVtable,80,10158338,158338,10065c70,CSMedicalPackObject::CSMedicalPackObjectScalarDeletingDestructor,"void * __thiscall CSMedicalPackObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte bDeleteFlags)",False
 101582e8,g_sCSMedicalPackObjectVtable,84,1015833c,15833c,10065c40,GetEntityHierarchyNode10340b68,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340b68(void),False
 101582e8,g_sCSMedicalPackObjectVtable,88,10158340,158340,10065c50,CEntity::PrintEntityHierarchyTree10065c50,"void __thiscall PrintEntityHierarchyTree10065c50(CEntity * this, _iobuf * file)",False
 101582e8,g_sCSMedicalPackObjectVtable,92,10158344,158344,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1259,7 +1259,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101583a0,g_sCSWeaponItemObjectVtable,68,101583e4,1583e4,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 101583a0,g_sCSWeaponItemObjectVtable,72,101583e8,1583e8,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101583a0,g_sCSWeaponItemObjectVtable,76,101583ec,1583ec,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-101583a0,g_sCSWeaponItemObjectVtable,80,101583f0,1583f0,10066b30,CSMedicalPackObject::CSWeaponItemObjectScalarDeletingDestructor,"void * __thiscall CSWeaponItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte param_1)",False
+101583a0,g_sCSWeaponItemObjectVtable,80,101583f0,1583f0,10066b30,CSMedicalPackObject::CSWeaponItemObjectScalarDeletingDestructor,"void * __thiscall CSWeaponItemObjectScalarDeletingDestructor(CSMedicalPackObject * this, byte bDeleteFlags)",False
 101583a0,g_sCSWeaponItemObjectVtable,84,101583f4,1583f4,10066b00,GetEntityHierarchyNode10340d50,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340d50(void),False
 101583a0,g_sCSWeaponItemObjectVtable,88,101583f8,1583f8,10066b10,CEntity::PrintEntityHierarchyTree10066b10,"void __thiscall PrintEntityHierarchyTree10066b10(CEntity * this, _iobuf * file)",False
 101583a0,g_sCSWeaponItemObjectVtable,92,101583fc,1583fc,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1305,7 +1305,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158488,g_sCSBotObjectVtable,68,101584cc,1584cc,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158488,g_sCSBotObjectVtable,72,101584d0,1584d0,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158488,g_sCSBotObjectVtable,76,101584d4,1584d4,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10158488,g_sCSBotObjectVtable,80,101584d8,1584d8,10067090,CSBotObject::BotObjectDeletingDestructor,"void * __thiscall BotObjectDeletingDestructor(CSBotObject * this, byte param_1)",False
+10158488,g_sCSBotObjectVtable,80,101584d8,1584d8,10067090,CSBotObject::BotObjectDeletingDestructor,"void * __thiscall BotObjectDeletingDestructor(CSBotObject * this, byte bDeleteFlags)",False
 10158488,g_sCSBotObjectVtable,84,101584dc,1584dc,10066ff0,GetEntityHierarchyNode10340db0,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340db0(void),False
 10158488,g_sCSBotObjectVtable,88,101584e0,1584e0,10067000,PrintEntityHierarchyTree10067000,void __stdcall PrintEntityHierarchyTree10067000(_iobuf * file),False
 10158488,g_sCSBotObjectVtable,92,101584e4,1584e4,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1512,7 +1512,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101587d4,g_sCSAirCarBirthObjectVtable,68,10158818,158818,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 101587d4,g_sCSAirCarBirthObjectVtable,72,1015881c,15881c,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101587d4,g_sCSAirCarBirthObjectVtable,76,10158820,158820,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-101587d4,g_sCSAirCarBirthObjectVtable,80,10158824,158824,100698b0,CSAirCarBirthObject::CSAirCarBirthObjectScalarDeletingDestructor,"void * __thiscall CSAirCarBirthObjectScalarDeletingDestructor(CSAirCarBirthObject * this, byte param_1)",False
+101587d4,g_sCSAirCarBirthObjectVtable,80,10158824,158824,100698b0,CSAirCarBirthObject::CSAirCarBirthObjectScalarDeletingDestructor,"void * __thiscall CSAirCarBirthObjectScalarDeletingDestructor(CSAirCarBirthObject * this, byte bDeleteFlags)",False
 101587d4,g_sCSAirCarBirthObjectVtable,84,10158828,158828,100697e0,GetEntityHierarchyNode10340f88,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340f88(void),False
 101587d4,g_sCSAirCarBirthObjectVtable,88,1015882c,15882c,100697f0,PrintEntityHierarchyTree100697f0,void __stdcall PrintEntityHierarchyTree100697f0(_iobuf * file),False
 101587d4,g_sCSAirCarBirthObjectVtable,92,10158830,158830,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1551,7 +1551,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158870,g_sCSBoxStackObjectVtable,68,101588b4,1588b4,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158870,g_sCSBoxStackObjectVtable,72,101588b8,1588b8,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158870,g_sCSBoxStackObjectVtable,76,101588bc,1588bc,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10158870,g_sCSBoxStackObjectVtable,80,101588c0,1588c0,10069db0,CSBoxStackObject::CSBoxStackObjectScalarDeletingDestructor,"void * __thiscall CSBoxStackObjectScalarDeletingDestructor(CSBoxStackObject * this, byte param_1)",False
+10158870,g_sCSBoxStackObjectVtable,80,101588c0,1588c0,10069db0,CSBoxStackObject::CSBoxStackObjectScalarDeletingDestructor,"void * __thiscall CSBoxStackObjectScalarDeletingDestructor(CSBoxStackObject * this, byte bDeleteFlags)",False
 10158870,g_sCSBoxStackObjectVtable,84,101588c4,1588c4,10069ce0,GetEntityHierarchyNode10340fe0,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10340fe0(void),False
 10158870,g_sCSBoxStackObjectVtable,88,101588c8,1588c8,10069cf0,PrintEntityHierarchyTree10069cf0,void __stdcall PrintEntityHierarchyTree10069cf0(_iobuf * file),False
 10158870,g_sCSBoxStackObjectVtable,92,101588cc,1588cc,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1590,7 +1590,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015890c,g_sCSCranPathCornerObjectVtable,68,10158950,158950,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 1015890c,g_sCSCranPathCornerObjectVtable,72,10158954,158954,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015890c,g_sCSCranPathCornerObjectVtable,76,10158958,158958,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-1015890c,g_sCSCranPathCornerObjectVtable,80,1015895c,15895c,1006a320,CSCranPathCornerObject::CSCranPathCornerObjectScalarDeletingDestructor,"void * __thiscall CSCranPathCornerObjectScalarDeletingDestructor(CSCranPathCornerObject * this, byte param_1)",False
+1015890c,g_sCSCranPathCornerObjectVtable,80,1015895c,15895c,1006a320,CSCranPathCornerObject::CSCranPathCornerObjectScalarDeletingDestructor,"void * __thiscall CSCranPathCornerObjectScalarDeletingDestructor(CSCranPathCornerObject * this, byte bDeleteFlags)",False
 1015890c,g_sCSCranPathCornerObjectVtable,84,10158960,158960,1006a2f0,GetEntityHierarchyNode10341060,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode10341060(void),False
 1015890c,g_sCSCranPathCornerObjectVtable,88,10158964,158964,1006a300,PrintEntityHierarchyTree1006a300,void __stdcall PrintEntityHierarchyTree1006a300(_iobuf * file),False
 1015890c,g_sCSCranPathCornerObjectVtable,92,10158968,158968,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1815,7 +1815,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158c90,g_sCSTeleporterDestObjectVtable,68,10158cd4,158cd4,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158c90,g_sCSTeleporterDestObjectVtable,72,10158cd8,158cd8,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158c90,g_sCSTeleporterDestObjectVtable,76,10158cdc,158cdc,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10158c90,g_sCSTeleporterDestObjectVtable,80,10158ce0,158ce0,1006b880,CSTeleporterDestObject::CSTeleporterDestObjectScalarDeletingDestructor,"void * __thiscall CSTeleporterDestObjectScalarDeletingDestructor(CSTeleporterDestObject * this, byte param_1)",False
+10158c90,g_sCSTeleporterDestObjectVtable,80,10158ce0,158ce0,1006b880,CSTeleporterDestObject::CSTeleporterDestObjectScalarDeletingDestructor,"void * __thiscall CSTeleporterDestObjectScalarDeletingDestructor(CSTeleporterDestObject * this, byte bDeleteFlags)",False
 10158c90,g_sCSTeleporterDestObjectVtable,84,10158ce4,158ce4,1006b850,GetEntityHierarchyNode103412d8,ShineClassHierarchyNode * __cdecl GetEntityHierarchyNode103412d8(void),False
 10158c90,g_sCSTeleporterDestObjectVtable,88,10158ce8,158ce8,1006b860,PrintEntityHierarchyTree1006b860,void __stdcall PrintEntityHierarchyTree1006b860(_iobuf * file),False
 10158c90,g_sCSTeleporterDestObjectVtable,92,10158cec,158cec,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -1962,7 +1962,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10158edc,g_sCSMGMBreakableObjectVtable,68,10158f20,158f20,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 10158edc,g_sCSMGMBreakableObjectVtable,72,10158f24,158f24,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 10158edc,g_sCSMGMBreakableObjectVtable,76,10158f28,158f28,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-10158edc,g_sCSMGMBreakableObjectVtable,80,10158f2c,158f2c,1006c870,CSMGMBreakableObject::CSMGMBreakableObjectScalarDeletingDestructor,"void * __thiscall CSMGMBreakableObjectScalarDeletingDestructor(CSMGMBreakableObject * this, byte param_1)",False
+10158edc,g_sCSMGMBreakableObjectVtable,80,10158f2c,158f2c,1006c870,CSMGMBreakableObject::CSMGMBreakableObjectScalarDeletingDestructor,"void * __thiscall CSMGMBreakableObjectScalarDeletingDestructor(CSMGMBreakableObject * this, byte bDeleteFlags)",False
 10158edc,g_sCSMGMBreakableObjectVtable,84,10158f30,158f30,1006c7a0,CSMGMBreakableObjectGetClassDescriptor,ShineClassHierarchyNode * __cdecl CSMGMBreakableObjectGetClassDescriptor(void),False
 10158edc,g_sCSMGMBreakableObjectVtable,88,10158f34,158f34,1006c7b0,PrintHierarchyNode10341438,void __stdcall PrintHierarchyNode10341438(FILE * file),False
 10158edc,g_sCSMGMBreakableObjectVtable,92,10158f38,158f38,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -2288,7 +2288,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101593fc,g_sCSMGMRotDoorObjectVtable,68,10159440,159440,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 101593fc,g_sCSMGMRotDoorObjectVtable,72,10159444,159444,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 101593fc,g_sCSMGMRotDoorObjectVtable,76,10159448,159448,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-101593fc,g_sCSMGMRotDoorObjectVtable,80,1015944c,15944c,10071dc0,CSMGMRotDoorObject::CSMGMRotDoorObjectScalarDeletingDestructor,"void * __thiscall CSMGMRotDoorObjectScalarDeletingDestructor(CSMGMRotDoorObject * this, byte param_1)",False
+101593fc,g_sCSMGMRotDoorObjectVtable,80,1015944c,15944c,10071dc0,CSMGMRotDoorObject::CSMGMRotDoorObjectScalarDeletingDestructor,"void * __thiscall CSMGMRotDoorObjectScalarDeletingDestructor(CSMGMRotDoorObject * this, byte bDeleteFlags)",False
 101593fc,g_sCSMGMRotDoorObjectVtable,84,10159450,159450,10071cf0,GetRotDoorObjectHierarchyNode,ShineClassHierarchyNode * __cdecl GetRotDoorObjectHierarchyNode(void),False
 101593fc,g_sCSMGMRotDoorObjectVtable,88,10159454,159454,10071d00,PrintRotDoorObjectHierarchyTree,void __stdcall PrintRotDoorObjectHierarchyTree(_iobuf * file),False
 101593fc,g_sCSMGMRotDoorObjectVtable,92,10159458,159458,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -2879,7 +2879,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015b0e8,g_sCIdealSentenceObjectVtable,120,1015b160,15b160,100ec5e0,CIdealSentenceObjectSetup,void __fastcall CIdealSentenceObjectSetup(CIdealObject * self),False
 1015b0e8,g_sCIdealSentenceObjectVtable,124,1015b164,15b164,100ec4f0,DestroyIdealType6Object,void __fastcall DestroyIdealType6Object(void * this),False
 1015b0e8,g_sCIdealSentenceObjectVtable,128,1015b168,15b168,100ef7b0,CalculateIdealObjectSerializedSize,int __thiscall CalculateIdealObjectSerializedSize(void * this),False
-1015b16c,g_sIdealBucketTableVtable,0,1015b16c,15b16c,100ecdf0,IdealBucketTableScalarDeletingDestructor,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte param_1)",False
+1015b16c,g_sIdealBucketTableVtable,0,1015b16c,15b16c,100ecdf0,IdealBucketTableScalarDeletingDestructor,"void * __thiscall IdealBucketTableScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,0,1015b17c,15b17c,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,4,1015b180,15b180,100f5580,GetIdealBucket4Capacity,int __cdecl GetIdealBucket4Capacity(void),False
 1015b17c,g_sCIdealWorldSpawnObjectVtable,8,1015b184,15b184,100ee5f0,CIdealObject::DumpIdealObjectDebugInfo,"void __thiscall DumpIdealObjectDebugInfo(CIdealObject * this, void * pFile)",False
@@ -3541,7 +3541,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cad8,g_sCSTargetSpeakerObjectVtable,68,1015cb1c,15cb1c,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,72,1015cb20,15cb20,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,76,1015cb24,15cb24,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-1015cad8,g_sCSTargetSpeakerObjectVtable,80,1015cb28,15cb28,1014b430,CSTargetSpeakerObject::SoundEmitterScalarDeletingDestructor,"void * __thiscall SoundEmitterScalarDeletingDestructor(CSTargetSpeakerObject * this, byte param_1)",False
+1015cad8,g_sCSTargetSpeakerObjectVtable,80,1015cb28,15cb28,1014b430,CSTargetSpeakerObject::SoundEmitterScalarDeletingDestructor,"void * __thiscall SoundEmitterScalarDeletingDestructor(CSTargetSpeakerObject * this, byte bDeleteFlags)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,84,1015cb2c,15cb2c,1014b360,GetVolumeEntityNode104ace00,ShineClassHierarchyNode * __cdecl GetVolumeEntityNode104ace00(void),False
 1015cad8,g_sCSTargetSpeakerObjectVtable,88,1015cb30,15cb30,1014b370,CSSoundEmitter::PrintVolumeEntityHierarchyTree1014b370,"void __thiscall PrintVolumeEntityHierarchyTree1014b370(CSSoundEmitter * this, _iobuf * file)",False
 1015cad8,g_sCSTargetSpeakerObjectVtable,92,1015cb34,15cb34,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -3634,7 +3634,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cc58,g_sCSViewVoiceObjectVtable,68,1015cc9c,15cc9c,1005b8c0,CEntity::SerializeEntityNonDefaultFields,"void __thiscall SerializeEntityNonDefaultFields(CEntity * this, FILE * file, void * obj, void * * field_desc)",False
 1015cc58,g_sCSViewVoiceObjectVtable,72,1015cca0,15cca0,1005b860,CEntity::AppendEntityRefListNode,"void * __thiscall AppendEntityRefListNode(CEntity * this, void * node, uint mask)",False
 1015cc58,g_sCSViewVoiceObjectVtable,76,1015cca4,15cca4,10126990,CShineObject::IterateAndInvokeLinkedList10126990,"void __thiscall IterateAndInvokeLinkedList10126990(CShineObject * this, void * context, void * * head, void * filter)",False
-1015cc58,g_sCSViewVoiceObjectVtable,80,1015cca8,15cca8,1014bee0,CSViewVoiceObject::VoiceObjectScalarDeletingDestructor,"void * __thiscall VoiceObjectScalarDeletingDestructor(CSViewVoiceObject * this, byte param_1)",False
+1015cc58,g_sCSViewVoiceObjectVtable,80,1015cca8,15cca8,1014bee0,CSViewVoiceObject::VoiceObjectScalarDeletingDestructor,"void * __thiscall VoiceObjectScalarDeletingDestructor(CSViewVoiceObject * this, byte bDeleteFlags)",False
 1015cc58,g_sCSViewVoiceObjectVtable,84,1015ccac,15ccac,1014be40,GetVoiceEntityNode104aceb0,ShineClassHierarchyNode * __cdecl GetVoiceEntityNode104aceb0(void),False
 1015cc58,g_sCSViewVoiceObjectVtable,88,1015ccb0,15ccb0,1014be50,CSViewVoiceObject::PrintVoiceEntityHierarchyTree1014be50,"void __thiscall PrintVoiceEntityHierarchyTree1014be50(CSViewVoiceObject * this, _iobuf * file)",False
 1015cc58,g_sCSViewVoiceObjectVtable,92,1015ccb4,15ccb4,1005c630,CEntity::InvokeEntitySlot34IfNonNull,"void __thiscall InvokeEntitySlot34IfNonNull(CEntity * this, void * arg)",False
@@ -3654,9 +3654,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015cc58,g_sCSViewVoiceObjectVtable,148,1015ccec,15ccec,1005bde0,CEntity::SpawnEntityDebrisOrProjectile,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(CEntity * this, char * model_or_class, int speed, int unused, float * source_pos)",False
 1015cc58,g_sCSViewVoiceObjectVtable,152,1015ccf0,15ccf0,1005b170,CEntity::EntityLinkToWorld,void __thiscall EntityLinkToWorld(CEntity * this),False
 1015cd00,g_sShineClassHierarchyNodeVtable,0,1015cd00,15cd00,1014c2a0,ShineClassHierarchyNode::HierarchyNodeScalarDeletingDestructor,"ShineClassHierarchyNode * __thiscall HierarchyNodeScalarDeletingDestructor(ShineClassHierarchyNode * this, byte flags)",False
-1015cd34,g_sConfigFileVtable,0,1015cd34,15cd34,1014ddf0,CConfigFile::ConfigFileDeletingDestructor,"void * __thiscall ConfigFileDeletingDestructor(CConfigFile * this, byte param_1)",False
+1015cd34,g_sConfigFileVtable,0,1015cd34,15cd34,1014ddf0,CConfigFile::ConfigFileDeletingDestructor,"void * __thiscall ConfigFileDeletingDestructor(CConfigFile * this, byte bDeleteFlags)",False
 1015cd34,g_sConfigFileVtable,4,1015cd38,15cd38,1014e9f0,CConfigFile::LogIniParseErrorAndReturnZero,"int __thiscall LogIniParseErrorAndReturnZero(CConfigFile * this, int line_number, char * detail, char * message)",False
-1015cd3c,g_sPointerArrayDerivedVtable,0,1015cd3c,15cd3c,1014de10,PointerArrayDerivedDeletingDestructor,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte param_1)",False
+1015cd3c,g_sPointerArrayDerivedVtable,0,1015cd3c,15cd3c,1014de10,PointerArrayDerivedDeletingDestructor,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte bDeleteFlags)",False
 1015cd3c,g_sPointerArrayDerivedVtable,4,1015cd40,15cd40,1014dda0,FreeVariantBufferNode,"void __thiscall FreeVariantBufferNode(void * this, void * node)",False
 1015cd44,g_sPointerArrayVtable,0,1015cd44,15cd44,10150810,CPointerArray::DeletingDestructPointerArray,"void * __thiscall DeletingDestructPointerArray(CPointerArray * this, uint flags)",False
 1015cd44,g_sPointerArrayVtable,4,1015cd48,15cd48,10150920,NoOpCallback_10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)",False
