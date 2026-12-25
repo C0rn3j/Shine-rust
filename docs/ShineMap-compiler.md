@@ -651,6 +651,12 @@ polar 128 have azimuth zero. This matches the signed truncation range
     (`00459c9b`) and `__startOneArgErrorHandling` (`00459ba7`) stack
     cleanups to `__cdecl void`, and typed the remaining 19 CRT helpers and
     all 43 `Unwind@0045f*` stubs.
+  * Final audit polish: recovered `0043ebf0 JpegErrorExit` (80 B, hidden
+    behind 4 bytes of false defined data before `longjmp`), renamed the
+    last 3 placeholder struct fields (`BspBuildNode.pSurfaceList`,
+    `CImageFile.pExtraList`, `CurvePatchHeader.aHeader` — `audit`
+    `placeholder_fields`: **0**), and added `CSmdSubmesh` (44 B, **50**
+    structs total in `/ghidra-mcp`) typed onto `DestroySmdSubmesh`.
 
 ### Remaining tests
 
