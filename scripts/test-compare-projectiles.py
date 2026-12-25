@@ -55,6 +55,25 @@ class ProjectileComparison(unittest.TestCase):
         self.assertEqual(starts, {1: 1.1})
         self.assertEqual(parsed[1], self.track)
 
+    def test_fire_compares_spawn_instead_of_imposing_pose(self):
+        self.path.write_text("1 fire rocket 0 0 4 0 0\n")
+        cases = tool["scenarios"](self.path)
+        a = self.read(self.spawn + self.motion)
+        self.assertEqual(tool["read_trace"](self.path, cases)[1], a)
+        changed = [a[0]._replace(pos=(0, 0, 4)), a[1]]
+        self.assertEqual(tool["compare"](a, changed, .01, .01)["first"][0].tick, 0)
+
+    def test_target_requires_start_and_end_and_detects_damage_or_push(self):
+        start = "1,0,500,0,0,0,0\n"
+        self.path.write_text(start)
+        with self.assertRaises(ValueError):
+            tool["target_states"](self.path, {1}, {1: self.track})
+        self.path.write_text(start + "1,1,411,0,80,0,-12\n")
+        end = tool["target_states"](self.path, {1}, {1: self.track})[1][1]
+        self.assertFalse(tool["compare_target"](end, end, .01)["failed"])
+        for change in [(410,0,80,0,-12), (411,0,80,0,12), (411,1,80,0,-12)]:
+            self.assertTrue(tool["compare_target"](end, change, .01)["failed"])
+
     def test_identical_and_plot(self):
         self.assertIsNone(tool["compare"](self.track, self.track, 0, 0)["first"])
         tool["plot"](self.path, self.track, self.track)

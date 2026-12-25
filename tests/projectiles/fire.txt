@@ -1,0 +1,12 @@
+1 fire rocket -32 -128 4 0 0
+2 fire blaster -32 -128 4 0 0
+3 fire sonic -32 -128 4 0 0
+4 fire grenade -32 -128 4 0 0
+5 fire rocket -32 -128 4 -90 15
+6 fire blaster -32 -128 4 -90 15
+7 fire sonic -32 -128 4 -90 15
+8 fire grenade -32 -128 4 -90 15
+9 fire rocket -32 -128 4 151 -22
+10 fire blaster -32 -128 4 151 -22
+11 fire sonic -32 -128 4 151 -22
+12 fire grenade -32 -128 4 151 -22

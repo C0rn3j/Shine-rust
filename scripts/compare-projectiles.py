@@ -34,10 +34,14 @@ def scenarios(path):
         if not line.strip():
             continue
         key, kind, *coords = line.split()
+        fire = kind == "fire"
+        if fire:
+            kind = coords.pop(0)
         key = int(key)
         values = tuple(map(float, coords))
         if (key in cases or not 0 < key <= 65535 or kind not in ("grenade", "rocket", "blaster", "sonic")
-                or len(values) != 6 or not all(abs(v) <= 32768 for v in values)):
+                or len(values) not in ((5, 8) if fire else (6,))
+                or not all(abs(v) <= 32768 for v in values)):
             raise ValueError(f"invalid scenario: {line}")
         cases[key] = (kind, values)
     if not cases:
@@ -68,9 +72,35 @@ def read_trace(path, cases, starts=None):
     for key, track in tracks.items():
         if len(track) < 2:
             raise ValueError(f"{path}: missing motion for {key}")
-        if math.dist(track[0].pos + track[0].vel, cases[key][1]) > 0.001:
+        if len(cases[key][1]) == 6 and math.dist(track[0].pos + track[0].vel, cases[key][1]) > 0.001:
             raise ValueError(f"{path}: wrong initial conditions for {key}: {track[0]}")
     return tracks
+
+
+def target_states(path, targets, tracks):
+    states = {key: {} for key in targets}
+    with path.open(newline="") as stream:
+        for row in csv.reader(stream):
+            key, tick, *values = row
+            key, tick = int(key), int(tick)
+            if key not in targets:
+                continue
+            values = tuple(map(float, values))
+            if len(values) != 5 or not all(map(math.isfinite, values)) or tick in states[key]:
+                raise ValueError(f"{path}: invalid target state {row}")
+            states[key][tick] = values
+    for key, samples in states.items():
+        if 0 not in samples or samples[0] != (500., 0., 0., 0., 0.):
+            raise ValueError(f"{path}: wrong target start for {key}: {samples.get(0)}")
+        if tracks[key][-1].tick not in samples:
+            raise ValueError(f"{path}: missing target end for {key}")
+    return states
+
+
+def compare_target(og, native, velocity_tol):
+    error = math.dist(og[2:], native[2:])
+    return dict(original=og, native=native, velocity_error=error,
+                failed=og[:2] != native[:2] or error > velocity_tol)
 
 
 def compare(original, native, pos_tol, vel_tol):
@@ -114,6 +144,8 @@ def capture(stage, dest, args, dt):
     shutil.copyfile(args.scenarios, folder / "scenarios.txt")
     trace = folder / "og.csv"
     trace.unlink(missing_ok=True)
+    hits = folder / "hits.csv"
+    hits.unlink(missing_ok=True)
     env = {k: v for k, v in os.environ.items()
            if k not in ("DISPLAY", "WAYLAND_DISPLAY") and not k.startswith("SHINE_")}
     env.update(WINEPREFIX=str(stage / "wineprefix"), WINEDLLOVERRIDES="mscoree,mshtml=",
@@ -130,6 +162,8 @@ def capture(stage, dest, args, dt):
                 shutil.copyfile(trace, dest.with_suffix(".partial.csv"))
             raise
     shutil.copyfile(trace, dest)
+    if hits.is_file():
+        shutil.copyfile(hits, dest.with_suffix(".hits.csv"))
 
 
 def digest(path):
@@ -192,6 +226,7 @@ def main():
             or not all(0 <= t < math.inf for t in (args.position, args.velocity))):
         p.error("invalid map, duration, rate, repeat count or tolerance")
     cases = scenarios(args.scenarios)
+    targets = {k for k, (_, v) in cases.items() if len(v) == 8}
     data = args.data.resolve()
     level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
     identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
@@ -221,6 +256,8 @@ def main():
             og = out / f"og-{hz}.csv"
             if args.reference:
                 source = args.reference / og.name
+                if targets:
+                    shutil.copyfile(source.with_suffix(".hits.csv"), og.with_suffix(".hits.csv"))
                 if source.is_file():
                     shutil.copyfile(source, og)
                 else:
@@ -233,6 +270,8 @@ def main():
                     capture(stage, other, args, dt)
                     if digest(og) != digest(other):
                         raise ValueError(f"OG runs differ at {hz} Hz")
+                    if targets and digest(og.with_suffix(".hits.csv")) != digest(other.with_suffix(".hits.csv")):
+                        raise ValueError(f"OG target states differ at {hz} Hz")
             starts = {}
             original = read_trace(og, cases, starts)
             within_window(original, dt, args.seconds)
@@ -245,17 +284,24 @@ def main():
                             str(args.seconds), clock], cwd=out, check=True, timeout=90)
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
+            if targets:
+                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original)
+                actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual)
             for key, (kind, _) in cases.items():
                 name = f"{hz}Hz/{key}/{kind}"
                 result = compare(original[key], actual[key], args.position, args.velocity)
+                if key in targets:
+                    result["target"] = compare_target(expected_hits[key][original[key][-1].tick],
+                                                      actual_hits[key][actual[key][-1].tick], args.velocity)
+                result["failed"] = bool(result["first"]) or result.get("target", {}).get("failed", False)
                 results[name] = result
                 if args.plots:
                     plot(out / f"{hz}-{key}.svg", original[key], actual[key])
-                print(name, "FAIL" if result["first"] else "PASS",
+                print(name, "FAIL" if result["failed"] else "PASS",
                       "max Δpos=%.6g Δvel=%.6g" % (result["max_position"], result["max_velocity"]),
-                      result["first"] or "")
+                      result["first"] or "", result.get("target", ""))
             (out / "report.json").write_text(json.dumps(results, indent=2))
-    failures = sum(bool(r["first"]) for r in results.values())
+    failures = sum(r["failed"] for r in results.values())
     print(f"{len(results)} comparisons, {failures} failures")
     return int(bool(failures))
 
