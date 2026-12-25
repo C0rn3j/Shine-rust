@@ -310,14 +310,12 @@ register-or-stack,00435d30,in_stack_00001230 in_stack_00001234 in_stack_00001238
 register-or-stack,004360c0,in_stack_00001208
 register-or-stack,00436640,in_stack_00010a08
 register-or-stack,00436990,unaff_EDI
-register-or-stack,00437390,in_stack_fffff378
 register-or-stack,00437860,extraout_ST0
 register-or-stack,004394c0,extraout_EAX
 register-or-stack,0043a3d0,in_stack_00004018 in_stack_0000401c in_stack_00004020 in_stack_00004024 in_stack_00004028
 register-or-stack,0043b9c0,extraout_EAX in_stack_0000003c in_stack_00000040 in_stack_00000048 in_stack_0000004c in_stack_00000054 in_stack_00000058 in_stack_00000060 in_stack_00000064 in_stack_0000006c in_stack_00000070 in_stack_00000078 in_stack_0000007c in_stack_00000084 in_stack_00000088 in_stack_00000090 in_stack_001500c4
 register-or-stack,0043c990,extraout_ST0 in_stack_00000020 in_stack_00000024 in_stack_0000002c in_stack_00000030 in_stack_0008606c
 register-or-stack,0043d0e0,extraout_ST0 extraout_ST0_00
-register-or-stack,0043d5e0,unaff_EDI
 register-or-stack,00443720,extraout_ECX extraout_ECX_00 extraout_ECX_01 extraout_ECX_02
 register-or-stack,00443980,unaff_EDI
 register-or-stack,00445730,extraout_ST0 extraout_ST0_00 extraout_ST0_01 unaff_EDI
@@ -327,13 +325,6 @@ register-or-stack,0044a000,unaff_EBP unaff_EDI
 register-or-stack,0044bce0,extraout_ST0 extraout_ST0_00 extraout_ST0_01 extraout_ST0_02 extraout_ST0_03 extraout_ST0_04 extraout_ST0_05 extraout_ST0_06 extraout_ST0_07 extraout_ST0_08 extraout_ST0_09 extraout_ST0_10 extraout_ST0_11 extraout_ST0_12
 register-or-stack,0044c5c0,unaff_EDI
 register-or-stack,0044e6a0,in_stack_fffffc00
-register-or-stack,004527b0,unaff_EDI unaff_ESI
-register-or-stack,00452860,unaff_EDI
-register-or-stack,00452a10,unaff_EDI
-register-or-stack,00452b70,unaff_EDI
-register-or-stack,00452d90,unaff_EDI
-register-or-stack,00452f70,unaff_EDI
-register-or-stack,00453480,unaff_EDI
 register-or-stack,00453646,extraout_ECX
 register-or-stack,004536b0,unaff_retaddr
 register-or-stack,004536df,extraout_ST0 unaff_EBX unaff_ESI
@@ -405,7 +396,6 @@ register-or-stack,0045fa20,unaff_EBP
 shared-stack-slot,0042d3d0,stack[0] local iVar19:/int@0042d3f8; local piVar20:/int *@0042d6c2
 shared-stack-slot,0044f330,stack[-36] local CVar6:/wincon.h/COORD@0044f3db; local dwBufferSize:/wincon.h/COORD@0044f3a0
 shared-stack-slot,0045ce49,stack[-112] local iVar7:/int@0045cebd; local pbVar8:/byte *@0045d14e
-stack-cleanup,0044e090,float10 * __stdcall GetTimerSeconds(float10 * __return_storage_ptr__) expected 4 at 0044e0a2: RET
 structure-access,0042e8d0,0042e957 /mbstring.h/_iobuf offset=72 width=4 size=32
 structure-access,0042e8d0,0042e95e /mbstring.h/_iobuf offset=80 width=4 size=32
 structure-access,0042e8d0,0042e975 /mbstring.h/_iobuf offset=72 width=4 size=32
