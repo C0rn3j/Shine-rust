@@ -54,10 +54,18 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   cells at `01e04bc4`), `00437310` `AppendTerrainBrushSide`, and `00437070`
   `EmitTerrainDrawSurface` (allocates `MapDrawSurface` with `nIsMesh=1` and
   averages/normalizes shared vertex normals across cells).
-- **Patches & lightmap atlas:** `0042a0c0` `SubdivideMeshQuads` subdivides
-  mesh quad grids up to `maxsize <= 128`. `004338d0` `AllocatePatchLightmap`
-  calls `SubdivideBakeMesh` and `SubdivideMeshQuads`, then packs into a
-  `128x128` lightmap page.
+- **Patches, lightmap atlas & v51 sampling algorithm:** `0042a0c0`
+  `SubdivideMeshQuads` subdivides mesh quad grids up to `maxsize <= 128`.
+  `004338d0` `AllocatePatchLightmap` calls `SubdivideBakeMesh`,
+  `00429970` `CreateMeshFromPatch` and `SubdivideMeshQuads`, then packs
+  into a `128x128` lightmap page. In `0043fb10` `TraceSurfaceLightmap`
+  (`surfaceType == 2`), v51 repeats that subdivision and verifies
+  `width/height` against `SlvSurface` (`"Patch lightmap miscount"`). Under
+  `-extra`, it doubles both dimensions via `ResamplePatchLightingRows` +
+  `TransposeBakeMesh` twice. Each texel samples from `position + normal`
+  using the vertex normal and a 9-tap orthonormal jitter pattern to escape
+  solids, then writes switched style spans (`SLStyles`/`SLStyleData`) via
+  `00441f60`.
 - **VIS hint portals, separators & merging:** `0043b7c0` `LoadPortalFile`
   reads a 4-field header (`magic`, `clusters`, `portals`, `faces`) and a
   per-portal hint state line; `VisPortal` grew from `0x3c` (60 B) to `0x4c`
