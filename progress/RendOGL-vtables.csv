@@ -491,7 +491,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 20090248,g_sOGLParticleSprayRenderElementVtable,48,20090278,90278,2002cc80,OGLParticleSpray::CheckParticleElementVisible,"int __thiscall CheckParticleElementVisible(OGLParticleSpray * this, void * arg1, void * arg2, void * context)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,52,2009027c,9027c,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
 20090248,g_sOGLParticleSprayRenderElementVtable,56,20090280,90280,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
-20090658,g_apSunFlaresUpdateStageFramesVtable,0,20090658,90658,200406b0,SunFlaresUpdateStageFrames,"int __thiscall SunFlaresUpdateStageFrames(void * this, void * pRenderState, float flTime)",False
+20090658,g_sEffectorBaseVtable,0,20090658,90658,200406b0,OGLEffector::SunFlaresUpdateStageFrames,"int __thiscall SunFlaresUpdateStageFrames(OGLEffector * this, void * pRenderState, float flTime)",False
 20090668,g_sRenderElementBaseVtable_20090668,0,20090668,90668,200412d0,OGLRenderElementBase::DeleteRenderElementBase,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(OGLRenderElementBase * this, byte param_1)",False
 20090668,g_sRenderElementBaseVtable_20090668,4,2009066c,9066c,2001cb10,RenderElementNoOp,void __thiscall RenderElementNoOp(void * this),False
 20090668,g_sRenderElementBaseVtable_20090668,8,20090670,90670,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
@@ -525,7 +525,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 200906e8,g_sRenderElementBaseVtable_200906e8,0,200906e8,906e8,200412d0,OGLRenderElementBase::DeleteRenderElementBase,"OGLRenderElementBase * __thiscall DeleteRenderElementBase(OGLRenderElementBase * this, byte param_1)",False
 200906e8,g_sRenderElementBaseVtable_200906e8,4,200906ec,906ec,20030670,PrepareAnimatedBlendedPolygonRenderElement,void __fastcall PrepareAnimatedBlendedPolygonRenderElement(OGLPolyBlendRenderElement * element),False
 200906e8,g_sRenderElementBaseVtable_200906e8,8,200906f0,906f0,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
-200906e8,g_sRenderElementBaseVtable_200906e8,12,200906f4,906f4,20030540,CheckElementSphereOutsideFrustum,"bool __thiscall CheckElementSphereOutsideFrustum(void * this, void * element)",False
+200906e8,g_sRenderElementBaseVtable_200906e8,12,200906f4,906f4,20030540,OGLRenderElementBase::CheckElementSphereOutsideFrustum,"bool __thiscall CheckElementSphereOutsideFrustum(OGLRenderElementBase * this, void * element)",False
 200906e8,g_sRenderElementBaseVtable_200906e8,16,200906f8,906f8,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 200906e8,g_sRenderElementBaseVtable_200906e8,20,200906fc,906fc,2000c5d0,SharedNoOpPop4,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)",False
 200906e8,g_sRenderElementBaseVtable_200906e8,24,20090700,90700,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,"void __thiscall RenderElementNoOpPop8(OGLSkyZoneRenderElement * this, uint unused_arg1, uint unused_arg2)",False
@@ -750,8 +750,8 @@ table,name,offset,va,rva,target,function,signature,thunk
 200956d4,g_sVertexProgramBaseVtable,4,200956d8,956d8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 200956d4,g_sVertexProgramBaseVtable,8,200956dc,956dc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
 200956d4,g_sVertexProgramBaseVtable,12,200956e0,956e0,2006e970,SharedReturnZeroPop4,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)",False
-200956e4,g_apGetWaveformCurrentValueVtable,0,200956e4,956e4,20081b90,GetWaveformCurrentValue,float __fastcall GetWaveformCurrentValue(void * object),False
-200956e8,g_apEvaluateWaveformWrapperAtGlobalTimeVtable,0,200956e8,956e8,20081ba0,EvaluateWaveformWrapperAtGlobalTime,float __fastcall EvaluateWaveformWrapperAtGlobalTime(void * object),False
+200956e4,g_sGetWaveformCurrentValueVtable,0,200956e4,956e4,20081b90,GetWaveformCurrentValue,float __fastcall GetWaveformCurrentValue(void * object),False
+200956e8,g_sEvaluateWaveformWrapperAtGlobalTimeVtable,0,200956e8,956e8,20081ba0,EvaluateWaveformWrapperAtGlobalTime,float __fastcall EvaluateWaveformWrapperAtGlobalTime(void * object),False
 20095780,g_sImageBaseVtable,0,20095780,95780,20086530,OGLImage::DeleteImageBase,"void * __thiscall DeleteImageBase(OGLImage * this, byte param_1)",False
 20095784,g_sTiffImageVtable,0,20095784,95784,20088810,OGLImage::DeleteTiffImage,"void * __thiscall DeleteTiffImage(OGLImage * this, byte param_1)",False
 20095788,g_sTargaImageVtable,0,20095788,95788,20088880,OGLImage::DeleteTargaImage,"void * __thiscall DeleteTargaImage(OGLImage * this, byte param_1)",False

@@ -2125,7 +2125,7 @@ va,rva,source,label,table,offset,target,function,thunk
 2009027c,9027c,aligned-word,,20090248,52,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,False
 20090280,90280,aligned-word,,20090248,56,2001cb10,RenderElementNoOp,False
 20090284,90284,aligned-word,DAT_20090284,,,2002f240,OGLParticleSpray::ParseParticleSprayParameters,False
-20090658,90658,aligned-word,g_apSunFlaresUpdateStageFramesVtable,20090658,0,200406b0,SunFlaresUpdateStageFrames,False
+20090658,90658,aligned-word,g_sEffectorBaseVtable,20090658,0,200406b0,OGLEffector::SunFlaresUpdateStageFrames,False
 20090668,90668,aligned-word,g_sRenderElementBaseVtable_20090668,20090668,0,200412d0,OGLRenderElementBase::DeleteRenderElementBase,False
 2009066c,9066c,aligned-word,,20090668,4,2001cb10,RenderElementNoOp,False
 20090670,90670,aligned-word,,20090668,8,2006e950,SharedReturnZeroPop8,False
@@ -2161,7 +2161,7 @@ va,rva,source,label,table,offset,target,function,thunk
 200906e8,906e8,aligned-word,g_sRenderElementBaseVtable_200906e8,200906e8,0,200412d0,OGLRenderElementBase::DeleteRenderElementBase,False
 200906ec,906ec,aligned-word,,200906e8,4,20030670,PrepareAnimatedBlendedPolygonRenderElement,False
 200906f0,906f0,aligned-word,,200906e8,8,2006e950,SharedReturnZeroPop8,False
-200906f4,906f4,aligned-word,,200906e8,12,20030540,CheckElementSphereOutsideFrustum,False
+200906f4,906f4,aligned-word,,200906e8,12,20030540,OGLRenderElementBase::CheckElementSphereOutsideFrustum,False
 200906f8,906f8,aligned-word,,200906e8,16,2000c5d0,SharedNoOpPop4,False
 200906fc,906fc,aligned-word,,200906e8,20,2000c5d0,SharedNoOpPop4,False
 20090700,90700,aligned-word,,200906e8,24,2000e2c0,OGLSkyZoneRenderElement::RenderElementNoOpPop8,False
@@ -2388,8 +2388,8 @@ va,rva,source,label,table,offset,target,function,thunk
 200956d8,956d8,aligned-word,,200956d4,4,2006e950,SharedReturnZeroPop8,False
 200956dc,956dc,aligned-word,,200956d4,8,2006e960,ReturnZeroRendererStub,False
 200956e0,956e0,aligned-word,,200956d4,12,2006e970,SharedReturnZeroPop4,False
-200956e4,956e4,aligned-word,g_apGetWaveformCurrentValueVtable,200956e4,0,20081b90,GetWaveformCurrentValue,False
-200956e8,956e8,aligned-word,g_apEvaluateWaveformWrapperAtGlobalTimeVtable,200956e8,0,20081ba0,EvaluateWaveformWrapperAtGlobalTime,False
+200956e4,956e4,aligned-word,g_sGetWaveformCurrentValueVtable,200956e4,0,20081b90,GetWaveformCurrentValue,False
+200956e8,956e8,aligned-word,g_sEvaluateWaveformWrapperAtGlobalTimeVtable,200956e8,0,20081ba0,EvaluateWaveformWrapperAtGlobalTime,False
 20095780,95780,aligned-word,g_sImageBaseVtable,20095780,0,20086530,OGLImage::DeleteImageBase,False
 20095784,95784,aligned-word,g_sTiffImageVtable,20095784,0,20088810,OGLImage::DeleteTiffImage,False
 20095788,95788,aligned-word,g_sTargaImageVtable,20095788,0,20088880,OGLImage::DeleteTargaImage,False

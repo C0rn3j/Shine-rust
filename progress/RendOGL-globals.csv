@@ -264,7 +264,7 @@ address,rva,name,type,size,xref_count,comment
 2009008c,9008c,g_sOGLCurveRenderElementVtable,/ghidra-mcp/OGLCurveRenderElementVtable,72,3,"Vtable (18 slots, 0x48 bytes). Slot 0: OGLCurveRenderElement::DeleteCurveRenderElement (0x2002ba60)."
 200900ec,900ec,g_sRenderElementBaseVtable_200900ec,/ghidra-mcp/OGLRenderElementVtable,64,1,"Vtable (16 slots, 0x40 bytes). Slot 0: DeleteRenderElementBase (0x200412d0)."
 20090248,90248,g_sOGLParticleSprayRenderElementVtable,/ghidra-mcp/OGLRenderElementBase15Vtable,60,4,"OGLParticleSprayRenderElement vtable (16 slots, 0x40 bytes)."
-20090658,90658,g_apSunFlaresUpdateStageFramesVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: SunFlaresUpdateStageFrames (0x200406b0)."
+20090658,90658,g_sEffectorBaseVtable,/ghidra-mcp/OGLEffectorBaseVtable,4,2,Single-slot base vtable written by EffectorAllocate (20039030) and DestructEffector (20036090). Slot 0 is EffectorUpdateStageFrames (200406b0).
 20090668,90668,g_sRenderElementBaseVtable_20090668,/ghidra-mcp/OGLRenderElementBase15Vtable,60,5,"OGLLightFlare render element vtable (16 slots, 0x40 bytes)."
 200906a8,906a8,g_sOGLSkyZoneRenderElementVtable,/ghidra-mcp/OGLRenderElementBase15Vtable,60,3,"OGLSkyZoneRenderElement vtable (16 slots, 0x40 bytes)."
 200906e8,906e8,g_sRenderElementBaseVtable_200906e8,/ghidra-mcp/OGLRenderElementBase15Vtable,60,3,"Sprite effector render element vtable (16 slots, 0x40 bytes)."
@@ -277,8 +277,8 @@ address,rva,name,type,size,xref_count,comment
 200956b4,956b4,g_sVertexProgramVtable,/ghidra-mcp/OGLVertexProgramVtable,16,2,"Vtable (4 slots, 0x10 bytes). Slot 0: DeleteVertexProgram (0x200817d0)."
 200956c4,956c4,g_sVertexProgramInterfaceBaseVtable,/ghidra-mcp/OGLVertexProgramVtable,16,4,"Vtable (4 slots, 0x10 bytes). Slot 0: DeleteVertexProgramInterfaceBase (0x20082470)."
 200956d4,956d4,g_sVertexProgramBaseVtable,/ghidra-mcp/OGLVertexProgramVtable,16,2,"Vtable (4 slots, 0x10 bytes). Slot 0: DeleteVertexProgramBase (0x20081a30)."
-200956e4,956e4,g_apGetWaveformCurrentValueVtable,/void *[1],4,1,"Vtable (1 slots, 0x4 bytes). Slot 0: GetWaveformCurrentValue (0x20081b90)."
-200956e8,956e8,g_apEvaluateWaveformWrapperAtGlobalTimeVtable,/void *[1],4,1,"Vtable (1 slots, 0x4 bytes). Slot 0: EvaluateWaveformWrapperAtGlobalTime (0x20081ba0)."
+200956e4,956e4,g_sGetWaveformCurrentValueVtable,/ghidra-mcp/OGLWaveformEvalVtable,4,1,Single-slot waveform evaluator vtable returning constant float at object+4 (20081b90).
+200956e8,956e8,g_sEvaluateWaveformWrapperAtGlobalTimeVtable,/ghidra-mcp/OGLWaveformEvalVtable,4,1,Single-slot waveform evaluator vtable delegating object+4 to EvaluateEffectorWaveformAtGlobalTime (20081ba0).
 20095780,95780,g_sImageBaseVtable,/ghidra-mcp/OGLImageVtable,4,2,ImageBase vtable (1 slot).
 20095784,95784,g_sTiffImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteTiffImage (0x20088810)."
 20095788,95788,g_sTargaImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteTargaImage (0x20088880)."

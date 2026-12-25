@@ -423,6 +423,7 @@ decompiler-warning,2004daed,Subroutine does not return
 decompiler-warning,2004db10,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2004db10,Subroutine does not return
 decompiler-warning,2004ede0,Subroutine does not return
+decompiler-warning,2004f330,Type propagation algorithm not settling
 decompiler-warning,20050fd0,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,20050fd0,Subroutine does not return
 decompiler-warning,20051be0,Subroutine does not return
@@ -802,23 +803,6 @@ generic-parameter,20020c00,param_1
 generic-parameter,20020c00,param_2
 generic-parameter,20020c00,param_3
 generic-parameter,20020c00,param_4
-generic-parameter,20021950,param_1
-generic-parameter,20021af0,param_1
-generic-parameter,20021af0,param_10
-generic-parameter,20021af0,param_11
-generic-parameter,20021af0,param_12
-generic-parameter,20021af0,param_13
-generic-parameter,20021af0,param_14
-generic-parameter,20021af0,param_15
-generic-parameter,20021af0,param_16
-generic-parameter,20021af0,param_2
-generic-parameter,20021af0,param_3
-generic-parameter,20021af0,param_4
-generic-parameter,20021af0,param_5
-generic-parameter,20021af0,param_6
-generic-parameter,20021af0,param_7
-generic-parameter,20021af0,param_8
-generic-parameter,20021af0,param_9
 generic-parameter,20021bf0,param_1
 generic-parameter,20021cf0,param_1
 generic-parameter,20021d10,param_2
@@ -830,8 +814,6 @@ generic-parameter,200226f0,param_2
 generic-parameter,200226f0,param_3
 generic-parameter,20022750,param_1
 generic-parameter,20022750,param_2
-generic-parameter,20022870,param_1
-generic-parameter,20022870,param_2
 generic-parameter,20022980,param_1
 generic-parameter,20022a70,param_1
 generic-parameter,20022a70,param_2
@@ -1265,8 +1247,6 @@ generic-parameter,200860c0,param_1
 generic-parameter,200860c0,param_2
 generic-parameter,200860c0,param_3
 generic-parameter,200860c0,param_4
-generic-parameter,20086130,param_1
-generic-parameter,20086130,param_2
 generic-parameter,200863f0,param_1
 generic-parameter,20086500,param_1
 generic-parameter,20086530,param_1
@@ -1276,7 +1256,6 @@ generic-parameter,20086a80,param_2
 generic-parameter,20086a80,param_3
 generic-parameter,20087840,param_1
 generic-parameter,200878b0,param_1
-generic-parameter,20087ea0,param_1
 generic-parameter,20088290,param_1
 generic-parameter,20088290,param_2
 generic-parameter,20088290,param_3
@@ -1291,9 +1270,6 @@ generic-parameter,20088630,param_4
 generic-parameter,20088630,param_5
 generic-parameter,20088630,param_6
 generic-parameter,20088630,param_7
-generic-parameter,200886c0,param_1
-generic-parameter,200886c0,param_2
-generic-parameter,200886c0,param_3
 generic-parameter,200886e0,param_1
 generic-parameter,200886e0,param_2
 generic-parameter,20088810,param_1
@@ -2644,11 +2620,9 @@ undefined-return,2008d5e0,undefined Unwind@2008d5e0()
 undefined-return,2008d600,undefined Unwind@2008d600()
 undefined-return,2008d620,undefined Unwind@2008d620()
 undefined-return,2008d640,undefined Unwind@2008d640()
-untyped-this,20002830,"void __thiscall SetThreeWordComponents(void * this, float x, float y, float z)"
 untyped-this,200036d0,"void __thiscall IgnoreTextureProcedureCallbackStub(void * this, int arg1)"
 untyped-this,20003790,"void __thiscall IgnoreTextureProcedureUpdateStub(void * this, int arg1, int arg2, int arg3)"
 untyped-this,20005aa0,"void __thiscall IgnoreTextureProcedureResetStub(void * this, int arg1, int arg2)"
-untyped-this,20006e80,"void __thiscall HandleSparkInput(void * this, int param_1, int param_2, uint param_3)"
 untyped-this,2000c090,"void __thiscall ReturnVoidEffectorStub(void * this, int arg1, int arg2, int arg3)"
 untyped-this,2000c5d0,"void __thiscall SharedNoOpPop4(void * this, uint unused_arg1)"
 untyped-this,2000c5e0,"int __thiscall ReturnZeroEffectorSlotA(void * this, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11)"
@@ -2662,53 +2636,22 @@ untyped-this,2000d2c0,"bool __thiscall CullMeshModelAgainstFrustum(void * this, 
 untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)"
 untyped-this,20013eb0,"int __thiscall FindBoneMaterialIndexByName(void * this, char * material_name)"
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
-untyped-this,20021950,"void __thiscall QuaternionToMatrix4x4Procedural(void * this, float * param_1)"
-untyped-this,20021af0,"void __thiscall SetMatrix4x4Words(void * this, undefined4 param_1, undefined4 param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5, undefined4 param_6, undefined4 param_7, undefined4 param_8, undefined4 param_9, undefined4 param_10, undefined4 param_11, undefined4 param_12, undefined4 param_13, undefined4 param_14, undefined4 param_15, undefined4 param_16)"
-untyped-this,20022850,"void __thiscall CopyThreeWordsProcedural(void * this, float * src)"
-untyped-this,20022870,"void __thiscall TransformPointMatrix4x4Procedural(void * this, float * param_1, float * param_2)"
 untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * param_1, undefined4 param_2)"
 untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)"
 untyped-this,20023f50,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)"
-untyped-this,2002f450,"void __thiscall AddFourFloatComponents(void * this, float * out, float * rhs)"
-untyped-this,2002f480,"void __thiscall SubtractFourFloatComponents(void * this, float * out, float * rhs)"
-untyped-this,2002f4b0,"void __thiscall DivideFourFloatComponents(void * this, float * out, float divisor)"
-untyped-this,2002f530,"void __thiscall AddAndCopyFourFloatComponents(void * this, float * out, float * rhs)"
-untyped-this,2002f580,"void __thiscall ClampFourFloatComponentsInPlace(void * this, float minimum, float maximum)"
-untyped-this,20030540,"bool __thiscall CheckElementSphereOutsideFrustum(void * this, void * element)"
 untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int param_1, int param_2)"
 untyped-this,20033740,"void __thiscall SetPatchFacetBorderOrientation(void * this, int param_1, int param_2, undefined4 param_3, int param_4, int param_5, int * param_6)"
 untyped-this,20033b10,"void __thiscall AddPatchFacetBevelPlanes(void * this, OGLPatchCollisionFacet * facet)"
 untyped-this,20034460,"int __thiscall ValidatePatchFacetWinding(void * this, OGLPatchCollisionFacet * facet)"
-untyped-this,20035260,"void __thiscall TracePatchCollisionFacets(void * this, float param_1, float * param_2, float * param_3, int param_4, int param_5, int param_6)"
 untyped-this,20035850,"undefined4 * __thiscall CreateBaseWindingForPlane(void * this, float * param_1, float param_2)"
 untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
 untyped-this,200369c0,void __thiscall DestructStride120Entry(void * this)
 untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
-untyped-this,200406b0,"int __thiscall SunFlaresUpdateStageFrames(void * this, void * pRenderState, float flTime)"
-untyped-this,20040d80,void __thiscall InitializeTextureLayerModifiers(void * this)
-untyped-this,20053e70,void __thiscall ValidateCombinerProgram(void * this)
-untyped-this,20053ed0,void __thiscall ApplyNvCombinerProgram(void * this)
-untyped-this,20053f80,void __thiscall ValidateAndNormalizeFinalCombiner(void * this)
-untyped-this,20054460,"void __thiscall ValidateGeneralCombinerProgram(void * this, int param_1, int param_2)"
-untyped-this,200546b0,void __thiscall ApplyNvGeneralCombinerStages(void * this)
-untyped-this,200547a0,"void __thiscall ValidateGeneralCombinerStage(void * this, uint param_1)"
-untyped-this,200548d0,"void __thiscall ValidateGeneralCombinerPortion(void * this, uint param_1, uint param_2)"
-untyped-this,200549e0,"void __thiscall OpenGLApplyGeneralCombinerStage(void * this, int param_1, int param_2, int param_3)"
-untyped-this,20054b50,"void __thiscall ValidateGeneralCombinerOperation(void * this, uint param_1, uint param_2)"
 untyped-this,20058c20,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)"
 untyped-this,20058c70,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)"
 untyped-this,20058ca0,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)"
 untyped-this,2005f9a0,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)"
 untyped-this,2005fbe0,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)"
-untyped-this,2006dca0,"void __thiscall CopyThreeDwords(void * this, undefined4 * param_1)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
-untyped-this,20072350,"void __thiscall SubtractVector3ToOutput(void * this, float * out, float * rhs)"
-untyped-this,20072380,"void __thiscall AddVector3ToOutput(void * this, float * out, float * rhs)"
-untyped-this,20072cf0,"void __thiscall DrawEffectorStripsDualTexture(void * this, int * param_1)"
-untyped-this,20072e90,"void __thiscall DrawEffectorTrianglesDualTexture(void * this, int * param_1)"
-untyped-this,20080ea0,"int __thiscall DisableTextureLayerTexgen(void * this, int param_1)"
-untyped-this,20086130,"int * __thiscall FindOrInternName(void * this, char * param_1, int param_2)"
-untyped-this,20087ea0,"void __thiscall ComputeQuantizationBoxAverageColor(void * this, undefined4 * param_1)"
-untyped-this,200886c0,"void __thiscall SetRgbColorOpaque(void * this, undefined1 param_1, undefined1 param_2, undefined1 param_3)"
 untyped-this,2008b600,"type_info * __thiscall DeleteMsvcTypeInfo(void * this, byte param_1)"

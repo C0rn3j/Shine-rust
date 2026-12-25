@@ -37,6 +37,7 @@ path,target,size,pointee,component_offset,uses
 /ehdata.h/ThrowInfo,/ehdata.h/_s_ThrowInfo,16,,,
 /ehdata.h/__ehstate_t,/int,4,,,
 /ghidra-mcp/OGLFindCvarCallback,/ghidra-mcp/functions/OGLFindCvarCallback *,4,/ghidra-mcp/functions/OGLFindCvarCallback,,
+/ghidra-mcp/OGLGeneralCombinerPortion_ptr_4_4,/ghidra-mcp/OGLGeneralCombinerPortion *32,4,/ghidra-mcp/OGLGeneralCombinerPortion,4,
 /ghidra-mcp/OGLParticleMovementStage_ptr_4_4,/ghidra-mcp/OGLParticleMovementStage *32,4,/ghidra-mcp/OGLParticleMovementStage,4,
 /ghidra-mcp/OGLParticleSpray_ptr_24_4,/ghidra-mcp/OGLParticleSpray *32,4,/ghidra-mcp/OGLParticleSpray,24,"[{""kind"":""parameter"",""name"":""stage_config"",""rva"":""76f50"",""storage"":""Stack[0x4]:4"",""va"":""20076f50""}]"
 /mbstring.h/FILE,/mbstring.h/_iobuf,32,,,
