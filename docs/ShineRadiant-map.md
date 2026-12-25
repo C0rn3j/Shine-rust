@@ -330,7 +330,9 @@ This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
   `00419eb0..0041a62c`):**
   - `RebuildBspCommandsMenu` (`0041c080`) populates the BSP menu from project
     entity keys starting with `bsp` (IDs `61000+`).
-  - `RunBspCommand` (`00419fb0`) saves the full map (`SaveMapFile(path, false)`),
+  - `RunBspCommand` (`00419fb0`) expands macros via `ExpandBspCommandMacros`
+    (`00419c20`): `!` → project `rshcmd`, `$` → forward-slash map path, `@` →
+    `"`. It saves the full map (`SaveMapFile(path, false)`),
     and when `g_bRegionActive` is set also saves a `.reg` copy with
     `SaveMapFile(regPath, true)`.
   - If the project entity has a non-empty `rshcmd` key and a
