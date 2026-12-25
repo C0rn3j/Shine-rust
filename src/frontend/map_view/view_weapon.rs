@@ -65,7 +65,7 @@ pub(super) const VIEW_WEAPON_FRAMES: [(u16, u16, u16); 9] = [
 // currently vertical, so convert it to the equivalent horizontal angle.
 pub(super) fn view_weapon_fov_drop(vertical_fov: f32, aspect: f32) -> f32 {
     if !vertical_fov.is_finite() || !aspect.is_finite() || aspect <= 0.0 { return 0.0; }
-    let vertical = vertical_fov.clamp(50.0, 120.0).to_radians();
+    let vertical = vertical_fov.clamp(0.01, 179.0).to_radians();
     let horizontal = (2.0 * ((vertical * 0.5).tan() * aspect).atan()).to_degrees();
     -(horizontal - 90.0).max(0.0) * 0.2
 }

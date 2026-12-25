@@ -1023,7 +1023,9 @@ impl LoadedMap {
         let aspect = (win_w.max(1) as f64) / (win_h.max(1) as f64);
         let near = f64::from(opts.z_near.max(0.1));
         let far = f64::from(opts.z_far.max(opts.z_near + 1.0));
-        let top = near * (f64::from(fov.clamp(50.0, 120.0)) * 0.5).to_radians().tan();
+        // A horizontal zoom of 22 degrees projects to about 12.5 vertical at 16:9.
+        let fov = fov.clamp(0.01, 179.0);
+        let top = near * (f64::from(fov) * 0.5).to_radians().tan();
         let right = top * aspect;
         let (bob_tilt, bob_up) = if opts.third_person_player.is_none() {
             (
@@ -1044,7 +1046,7 @@ impl LoadedMap {
             yaw_deg,
             eff_pitch_deg,
             eff_roll_deg,
-            fov.clamp(50.0, 120.0),
+            fov,
             aspect as f32,
         );
         if !opts.draw_world || opts.no_draw {

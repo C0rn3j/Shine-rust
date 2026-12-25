@@ -102,6 +102,11 @@ impl Sdl3Window {
         // match clock and the team's scheduled think must still advance.
         if let (Some(map), Some(sess)) = (&mut self.active_map, &mut self.game_session) {
             sess.match_elapsed += dt;
+            if sess.health <= 0 {
+                sess.zoom = Default::default();
+            } else {
+                sess.zoom.advance(dt);
+            }
             if sess.task_type.eq_ignore_ascii_case("Domination") {
                 let can_touch = sess.health > 0 && sess.death_cam.is_none() && !sess.noclip;
                 if map.step_domination(sess.feet_pos, can_touch, dt) {

@@ -398,6 +398,9 @@ impl Sdl3Window {
             };
             let gamma = brightness_to_gamma(self.display_settings.brightness);
             let render_fov = self.display_settings.fov as f32;
+            let render_fov = self.game_session.as_ref().map_or(render_fov, |s| {
+                s.zoom.vertical_fov(render_fov, self.zoom_fov, self.width, self.height)
+            });
             #[cfg(test)]
             let (render_fov, dmg_roll) = demo_capture::projection(render_fov, dmg_roll);
             let vp = unsafe { self.game_viewport_pixels() };

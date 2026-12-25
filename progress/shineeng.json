@@ -460,6 +460,14 @@
       ],
       "notes": "Native uses dedicated first-person meshes with per-bone base textures, a flat-normal approximation of the shipped 20% sphere-mapped chrome layer and samples original standing and fire descriptor ranges. Shotgun firing transitions to 70..115 when ammo remains; grenade launcher follows with 70..87 even when empty. Both play reload sounds only with ammo remaining. Rifle approximates the 59..61 post-fire action at the default delay; no rifle reload sound trigger has been verified. MachineGun approximates 20..23 startup, 31..45 held and 24..30 release poses; HyperBlaster approximates 23..33 startup, 34..46 held and 170..200 stop poses and plays start_1 and stop sounds and a managed rotation loop. HyperBlaster firing follows loop events 34, 37, 40, 43 and 46; loop re-entry and its corresponding pose are update-quantized. Its projectile speed uses the DLL default 1400 and damage uses shipped Arcade rules value 17; an 8-unit Arcade-size box is swept against native world geometry and approximate standing bot bounds, ordered against the first world hit; trace-error fallback is a sampled center ray. Default-view blaster spawn uses eye minus 8 units vertically plus 6 units view-right, rounded to whole coordinates; special aiming modes remain unimplemented. Blaster expiry uses the statically scheduled 60 seconds and a generic impact effect; original event visuals and effective radius damage remain unimplemented. Rules/config overrides, Tactical value 75, knockback and damage modifiers are not implemented. Elektra approximates 20..30 startup, 30..50 held loop and 50..60 release poses, with one looping audio stream while held; damage begins immediately. Automatic weapon release interruption is approximate. These transitions and audio are not in-game verified. Other fire intervals are static estimates, not runtime-verified rates; automatic weapon startup, release, event timing and Elektra beam damage are not fully modeled. Other long fire tracks are compressed to the native shot interval. Lighting, other material effects and muzzle flashes remain incomplete; original also applies v_Gun_X/Y/Z."
     },
+    "0x15940": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/session.rs::ViewZoom", "src/frontend/sdl3_window/render.rs::clear_and_swap"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::zoom_interpolates_horizontal_angles_and_restores_vertical_fov"],
+      "notes": "Horizontal zoom interpolation and vertical FOV sensitivity. Uses native base FOV and continuous reversals; excludes underwater and intermission warp."
+    },
     "0x182d0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -2941,6 +2949,22 @@
       "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/session.rs::cycle_owned_weapon_with_ammo"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Local weapnext over nine native weapons; no client forwarding."
+    },
+    "0x141690": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local zoomon only; no server forwarding."
+    },
+    "0x1416e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local zoomoff only; no server forwarding."
     },
     "0x144900": {
       "implementation": "candidate",

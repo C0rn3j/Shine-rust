@@ -79,10 +79,13 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("stopdemo", ConsoleItemKind::Command),
     ("timedemo", ConsoleItemKind::Command),
     ("timelimit", ConsoleItemKind::ClientCvar),
+    ("v_zoomfov", ConsoleItemKind::ClientCvar),
     ("weapnext", ConsoleItemKind::Command),
     ("weapon", ConsoleItemKind::Command),
     ("weapprev", ConsoleItemKind::Command),
     ("writeconfig", ConsoleItemKind::Command),
+    ("zoomoff", ConsoleItemKind::Command),
+    ("zoomon", ConsoleItemKind::Command),
 ];
 
 pub(super) fn console_autocomplete_matches(input: &str) -> Vec<(&'static str, ConsoleItemKind)> {
@@ -319,6 +322,19 @@ impl Sdl3Window {
         if matches!(verb, "path" | "load" | "save") {
             // All three original registrations share the empty callback at 0x100041f0.
             return;
+        } else if matches!(verb, "zoomon" | "zoomoff") {
+            if let Some(sess) = self.game_session.as_mut().filter(|s| s.health > 0) {
+                sess.zoom.enabled = verb == "zoomon";
+            }
+        } else if let Some(arg) = cmd_arg("v_zoomfov") {
+            if !arg.is_empty() {
+                let Some(value) = arg.parse::<f32>().ok().filter(|v| v.is_finite()) else {
+                    self.push_console_line("Usage: v_zoomfov <1-160>");
+                    return;
+                };
+                self.zoom_fov = value.clamp(1.0, 160.0);
+            }
+            self.push_console_line(format!("\"v_zoomfov\" is \"{}\"", self.zoom_fov));
         } else if matches!(verb, "weapon" | "weapnext" | "weapprev") {
             let Some(sess) = self.game_session.as_mut() else {
                 self.push_console_line("Not in a map.");

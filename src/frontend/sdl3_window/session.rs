@@ -632,6 +632,7 @@ pub(super) fn deathmatch_result(limit: Option<i32>, player: i32, bots: impl Iter
 }
 
 pub(super) struct ActiveGameSession {
+    pub(super) zoom: ViewZoom,
     pub(super) mission_title: String,
     pub(super) task_type: String,
     pub(super) score_limit: Option<i32>,
@@ -988,6 +989,30 @@ fn death_cooldown_checks_current_attack_and_extra_force_delay() {
     assert!(forced.advance(0.01, false, 1.0));
 }
 
+#[derive(Default, Debug)]
+pub(super) struct ViewZoom {
+    pub(super) enabled: bool,
+    pub(super) fraction: f32,
+}
+
+impl ViewZoom {
+    pub(super) fn advance(&mut self, dt: f32) {
+        let step = dt / 0.15;
+        self.fraction = (self.fraction + if self.enabled { step } else { -step }).clamp(0.0, 1.0);
+    }
+
+    // Native display settings use vertical degrees; ShineEng interpolates horizontally.
+    pub(super) fn vertical_fov(&self, base: f32, zoom: f32, width: i32, height: i32) -> f32 {
+        if self.fraction == 0.0 {
+            return base;
+        }
+        let aspect = width.max(1) as f32 / height.max(1) as f32;
+        let normal = 2.0 * ((base * 0.5).to_radians().tan() * aspect).atan().to_degrees();
+        let horizontal = normal + (zoom - normal) * self.fraction;
+        2.0 * ((horizontal * 0.5).to_radians().tan() / aspect).atan().to_degrees()
+    }
+}
+
 impl ActiveGameSession {
     pub(super) fn hud_clock(&self) -> u32 {
         let countdown = self.task_type.eq_ignore_ascii_case("Domination");
@@ -995,6 +1020,7 @@ impl ActiveGameSession {
     }
 
     pub(super) fn reset_death_loadout(&mut self) {
+        self.zoom = ViewZoom::default();
         self.active_weapon = 0;
         self.owned_weapons = [true, false, false, false, false, false, false, false, false];
         self.ammo = [999, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -1267,6 +1293,7 @@ fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw
         damage_indicator: None,
         weapon_bar_highlight_timer: 0.0,
         last_pickup_hud: None,
+        zoom: ViewZoom::default(),
         match_elapsed: 0.0,
         third_person: false,
         bob_cycle: 0.0,

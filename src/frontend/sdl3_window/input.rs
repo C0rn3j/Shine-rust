@@ -76,7 +76,13 @@ impl Sdl3Window {
                             (0.0, 0.0)
                         };
                         if dx != 0.0 || dy != 0.0 {
-                            (self.cam_yaw, self.cam_pitch) = self.controls_settings.look(self.cam_yaw, self.cam_pitch, dx, dy);
+                            let scale = self.game_session.as_ref().filter(|s| s.zoom.enabled)
+                                .map_or(1.0, |s| s.zoom.vertical_fov(
+                                    self.display_settings.fov as f32, self.zoom_fov, self.width, self.height,
+                                ) / 75.0);
+                            (self.cam_yaw, self.cam_pitch) = self.controls_settings.look(
+                                self.cam_yaw, self.cam_pitch, dx * scale, dy * scale,
+                            );
                         }
                     }
                     self.last_mouse_x = raw.motion.x;

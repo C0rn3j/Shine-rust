@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **68 have no ShineNative console handler**.
-The other 26 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **66 have no ShineNative console handler**.
+The other 28 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,14 +21,13 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (68)
+### Missing functional commands (66)
 
 - [ ] Command buffer and scripts: `ParseCommandLine`, `exec`, `alias`, `cmd`, `wait`
 - [ ] Bindings and hardware: `bind`, `unbind`, `isbinded`, `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Map loading and rotation: `lev`, `mapsloop`, `nextmap`, `changelevel`
 - [ ] Match and saves: `pause`, `savegame`, `loadgame`
 - [ ] Cheats: `god`, `notarget`, `fly` (`god` currently appears only in autocomplete)
-- [ ] Zoom: `zoomon`, `zoomoff`
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
 - [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
 - [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `ping`, `net_stats`
@@ -47,12 +46,13 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (23)
+### Functional names with native handlers (25)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
 - [x] `echo`: case-insensitive, with quoted arguments.
 - [x] `dir`, `restart`, `stopdemo`: map directory, local restart and demo playback controls.
+- [x] `zoomon`, `zoomoff`: local camera and mouse sensitivity; no server forwarding.
 
 Known gaps to address:
 
@@ -82,6 +82,7 @@ original spellings `lev` and `color`.
 - `respawn` / `spawn`: Moves a living player to a map spawn point. After death, hold attack past the two-second cooldown to respawn. Release attack and jump before firing or jumping again.
 - `kill`: Suicides the local player.
 - `weapon <0-8>`: Selects an owned weapon by zero-based ID (`0` is the pistol). Direct selection allows an empty weapon.
+- `zoomon` / `zoomoff`: Zoom in or restore the normal view over 0.15 seconds of gameplay. Mouse sensitivity scales with vertical field of view while zoom is enabled. Reversing mid-transition continues from the current angle.
 - `weapnext` / `weapprev`: Cycle forward or backward through owned weapons with enough ammo to fire, wrapping at either end. Selection uses the normal holster animation and queues while busy.
 - `drop [weapon]`: Drops the active weapon (or specified weapon).
 - `usemedipack`: Uses a carried medipack (tactical mode).
@@ -101,6 +102,7 @@ original spellings `lev` and `color`.
 - `cd play <track>` / `cd loop <track>` / `cd stop` / `cd pause` / `cd resume`: Controls CD/music track playback.
 
 ## Gameplay & Player Cvars
+- `v_zoomfov [degrees]`: Query or set the horizontal zoom angle (default `22`, clamped to `1–160`). Applies for the current runtime without changing the display settings.
 - `name <string>`: Sets the local player name (an original command).
 - `hand <0|1|2>`, `v_Gun_X`, `v_Gun_Y`, `v_Gun_Z`: Set weapon hand and view offsets.
 - `pointsofvictory [n]`: Gets or sets the points limit.

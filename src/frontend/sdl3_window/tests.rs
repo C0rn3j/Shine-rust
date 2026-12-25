@@ -240,6 +240,24 @@ fn staged_demo_playback() {
 }
 
 #[test]
+fn zoom_interpolates_horizontal_angles_and_restores_vertical_fov() {
+    let mut zoom = super::session::ViewZoom::default();
+    let horizontal = |zoom: &super::session::ViewZoom| {
+        let y = zoom.vertical_fov(90.0, 22.0, 1600, 900);
+        2.0 * ((y * 0.5).to_radians().tan() * 16.0 / 9.0).atan().to_degrees()
+    };
+    let normal = horizontal(&zoom);
+    zoom.enabled = true;
+    zoom.advance(0.075);
+    assert!((horizontal(&zoom) - (normal + 22.0) * 0.5).abs() < 0.001);
+    zoom.advance(0.075);
+    assert!((horizontal(&zoom) - 22.0).abs() < 0.001);
+    zoom.enabled = false;
+    zoom.advance(0.15);
+    assert_eq!(zoom.vertical_fov(90.0, 22.0, 1600, 900), 90.0);
+}
+
+#[test]
 #[cfg(target_os = "linux")]
 #[ignore = "requires a staged game root, isolated XDG directories and an SDL display"]
 fn staged_console_commands() {
@@ -265,6 +283,21 @@ fn staged_console_commands() {
             && !line.ends_with(b"[invalid or unreadable SLV]")
     }));
     run(&mut window, "map enter");
+    run(&mut window, "v_zoomfov");
+    assert_eq!(window.console_lines.last().unwrap(), b"\"v_zoomfov\" is \"22\"");
+    run(&mut window, "v_zoomfov 200");
+    assert_eq!(window.zoom_fov, 160.0);
+    run(&mut window, "v_zoomfov 22");
+    run(&mut window, "v_zoomfov NaN");
+    assert_eq!(window.zoom_fov, 22.0);
+    run(&mut window, "ZOOMON");
+    for _ in 0..4 { window.update_player_movement(0.05); }
+    assert_eq!(window.game_session.as_ref().unwrap().zoom.fraction, 1.0);
+    window.clear_and_swap();
+    assert_eq!(unsafe { glGetError() }, 0);
+    run(&mut window, "zoomoff");
+    for _ in 0..4 { window.update_player_movement(0.05); }
+    assert_eq!(window.game_session.as_ref().unwrap().zoom.fraction, 0.0);
     let s = window.game_session.as_mut().unwrap();
     s.active_weapon = 0;
     s.owned_weapons = [true, true, true, true, false, false, false, false, false];
