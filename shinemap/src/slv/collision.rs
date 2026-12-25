@@ -1,7 +1,7 @@
 //! World model and BSP record emission for geometry and collision exports.
 use super::{archive, draw::Draw, model_bindings, serialize_for};
 use crate::{
-    bsp::{Bounds, Node, visible::RebuiltWorld},
+    bsp::{Bounds, Node, World, portals::Flood, visible::RebuiltWorld},
     map::Entity,
 };
 use std::path::Path;
@@ -399,11 +399,11 @@ fn terrain_sides(
     Ok(())
 }
 
-struct Prepared<'a, 'map> {
+struct Prepared<'a, 'map, T = RebuiltWorld> {
     original: std::borrow::Cow<'a, [Entity<'map>]>,
     resolved: std::borrow::Cow<'a, [Entity<'map>]>,
     text: Vec<u8>,
-    level: RebuiltWorld,
+    level: T,
     materials: super::materials::Materials,
     draw: Draw,
 }
@@ -421,13 +421,27 @@ pub fn build_portals(
     Ok(prepare(entities, true, textures, Stages::default(), bsp)?.level)
 }
 
-fn prepare<'a, 'map>(
+/// Stop after the same structural BSP and object flood used by +bsp.
+pub fn check_leaks(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    format: super::Format,
+) -> Result<(usize, Flood), String> {
+    let bsp = BspOptions {
+        format,
+        ..Default::default()
+    };
+    let mut input = prepare_initial(entities, true, textures, bsp)?;
+    let portals = input.level.portals()?;
+    Ok((portals.len(), input.level.flood(&portals, &input.resolved)?))
+}
+
+fn prepare_initial<'a, 'map>(
     entities: &'a [Entity<'map>],
     render: bool,
     textures: Option<&Path>,
-    stages: Stages,
     bsp: BspOptions,
-) -> Result<Prepared<'a, 'map>, String> {
+) -> Result<Prepared<'a, 'map, World>, String> {
     let mut original = std::borrow::Cow::Borrowed(entities);
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
@@ -568,19 +582,46 @@ fn prepare<'a, 'map>(
     if !render && entities.iter().any(|e| !e.patches.is_empty()) {
         return Err("patches require a rendered model".into());
     }
-    let allow_initial_tree = bsp.legacy_bugs
-        && bsp.format == super::Format::V50
-        && !bsp.leak_test
-        && !bsp.ignore_leak
-        && stages.vis.is_none();
-    let level = RebuiltWorld::build_with_planes(
-        entities,
+    let level = World::build_with_planes(
+        &world.brushes,
         planes,
         bsp.full_detail,
+        bsp.format == super::Format::V51,
+        prebuilt,
+    )?;
+    Ok(Prepared {
+        original,
+        resolved,
+        text,
+        level,
+        materials,
+        draw,
+    })
+}
+
+fn prepare<'a, 'map>(
+    entities: &'a [Entity<'map>],
+    render: bool,
+    textures: Option<&Path>,
+    stages: Stages,
+    bsp: BspOptions,
+) -> Result<Prepared<'a, 'map>, String> {
+    let Prepared {
+        original,
+        resolved,
+        text,
+        level,
+        materials,
+        draw,
+    } = prepare_initial(entities, render, textures, bsp)?;
+    let allow_initial_tree =
+        bsp.legacy_bugs && !bsp.leak_test && !bsp.ignore_leak && stages.vis.is_none();
+    let level = RebuiltWorld::from_initial(
+        level,
+        &resolved,
         bsp.ignore_leak,
         allow_initial_tree,
         bsp.format == super::Format::V51,
-        prebuilt,
     )?;
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());

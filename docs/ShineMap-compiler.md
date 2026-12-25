@@ -264,20 +264,21 @@ brushes. Both preserve source planes and texture records (`0042f9b0`,
 `0042fda0`). `-fulldetail` clears detail before these tests. Translucency
 can restore it, and retained clip brushes still enter the detail pass.
 
-`-leaktest` requests the default strict leak check. In v50 `--legacy-bugs`
+`-leaktest` requests the default strict leak check. In either version's `--legacy-bugs`
 mode without VIS, a failed flood otherwise warns and keeps the initial
 BSP, as in `openhole` and `fulldetail`. This can produce an unsealed level.
 
 An isolated open leaf can lose all its portals when tiny windings are
 discarded. If it has a cluster, no brushes or faces and no area portal,
 ShineMap keeps its cluster and writes the parent node's bounds. With
-`--legacy-bugs` it writes −31073 to +31073 on all axes, as observed in
-four empty leaves of the v50 `terzon01.slv`. Both formats support this
-option; the original v51 values for this case remain unverified.
+`--legacy-bugs` it writes −31073 to +31073 on all axes in v50 and
+99999 to −99999 in v51, as observed in `terzon01.slv`.
 
 `-ignoreleak` permits
 the flood to continue through the exterior node, still requiring a usable
-seed. Use `--check-leaks` for a trail. `-nofill`, `-nomerge`, `-noweld`
+seed. Use `--format 51 --check-leaks room.map room.lin` for a v51 trail.
+The CLI uses the same initial world, material and group preparation as BSP.
+`-nofill`, `-nomerge`, `-noweld`
 and `-nosubdiv` are accepted for compatibility: the cached v50 code only
 reports their settings. They do not disable subdivision or welding.
 The fog brush and its drawable boundaries remain. Both switches can be
@@ -989,6 +990,11 @@ with this asymmetry and a generated top bevel at `65.51502990722656`.
 4. On unignored failure, write `.lin` (`0042e8d0`). `-leaktest` calls
    termination with status **0**. Otherwise clip using the first tree and
    skip the `.spt` write at `0043274d`.
+   v51 `00434ab0` also retains the first tree. Both versions flood in
+   depth-first portal order and trace from the exterior to the shallowest
+   adjacent flooded leaf, keeping the first link on ties (`0042e8d0`,
+   `0042fc80`). The final point uses the last occupant of the seed leaf,
+   without the +1 Z offset used for the flood.
 5. Number clusters, write eligible portals, flood areas, then add detail
    brushes, models and effects. Fog and T-junction repair are optional.
    Allocate lightmaps (`004320d0`) before filtering surfaces (`0042acd0`).

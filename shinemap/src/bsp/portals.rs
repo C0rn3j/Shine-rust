@@ -1,7 +1,7 @@
 //! Convex portals between first-pass BSP leaves and the exterior.
 use super::{Bounds, Node, Plane, Point, World, tiny};
 use crate::map::Entity;
-use std::{array::from_fn, collections::VecDeque, fmt::Write};
+use std::{array::from_fn, fmt::Write};
 
 const SPLIT_EPS: f64 = 0.001;
 
@@ -43,20 +43,84 @@ fn boundary(bounds: Bounds) -> [Plane; 6] {
     })
 }
 
+// 00430d20 / 00432cb0 split both fragments at the same intersections.
+// If only one survives the tiny-winding test it inherits the uncut polygon.
+fn split_portal(points: Vec<Point>, plane: Plane) -> Result<[Vec<Point>; 2], String> {
+    const EPS: f32 = SPLIT_EPS as f32;
+    let whole = |back: bool, points| {
+        if back {
+            [vec![], points]
+        } else {
+            [points, vec![]]
+        }
+    };
+    let mut front = false;
+    let mut back = false;
+    for &p in &points {
+        let d = plane.signed(p) as f32;
+        front |= d > EPS;
+        back |= d < -EPS;
+        if front && back {
+            break;
+        }
+    }
+    if !front || !back {
+        return Ok(whole(!front, points));
+    }
+    let mut halves = [
+        Vec::with_capacity(points.len() + 1),
+        Vec::with_capacity(points.len() + 1),
+    ];
+    let mut a = points[0];
+    let mut da = plane.signed(a) as f32;
+    for &b in points[1..].iter().chain(&points[..1]) {
+        let db = plane.signed(b) as f32;
+        if da >= -EPS {
+            halves[0].push(a);
+        }
+        if da <= EPS {
+            halves[1].push(a);
+        }
+        if (da < -EPS && db > EPS) || (da > EPS && db < -EPS) {
+            let (da, db) = (f64::from(da), f64::from(db));
+            let t = f64::from((da / (da - db)) as f32);
+            let mid = from_fn(|k| {
+                if plane.normal[k].abs() == 1. {
+                    plane.normal[k] * plane.distance
+                } else {
+                    f64::from((a[k] + t * (b[k] - a[k])) as f32)
+                }
+            });
+            halves[0].push(mid);
+            halves[1].push(mid);
+        }
+        a = b;
+        da = db;
+    }
+    if halves.iter().any(|h| h.len() > 128) {
+        return Err("clipped face exceeds 128 points".into());
+    }
+    Ok(match halves.each_ref().map(|h| tiny(h)) {
+        [false, false] => halves,
+        [true, true] => [vec![], vec![]],
+        [first, _] => whole(first, points),
+    })
+}
+
 impl World {
     // 004310d0 / 00433100 visit the front subtree first. Each split prepends the new
     // separator, then detaches and prepends inherited fragments at BOTH
     // endpoints. The opposite endpoint may already be a finished leaf.
     pub(super) fn ordered_portals(
         &self,
-        rendered: &[bool],
+        rendered: Option<&[bool]>,
     ) -> Result<(Vec<Portal>, Vec<Bounds>), String> {
         // ComputePlaneBasisVectors runs before the second portal pass.
         // It clears tiny components only on the rendered orientation.
         // Both children use the same split normal with opposite signs.
         let split_plane = |index: u16| {
             let mut plane = self.planes.stored_plane((index & !1) as usize);
-            if rendered[(index & !1) as usize] {
+            if rendered.is_some_and(|r| r[(index & !1) as usize]) {
                 for n in &mut plane.normal {
                     if n.abs() < 1e-6 {
                         *n = 0.;
@@ -103,14 +167,32 @@ impl World {
             )));
         }
         let mut stack = vec![0usize];
-        let mut bounds = vec![Bounds::empty(); self.nodes.len()];
+        let mut bounds = vec![
+            Bounds::empty();
+            if rendered.is_some() {
+                self.nodes.len()
+            } else {
+                0
+            }
+        ];
+        // During the initial flood pass, a portal whose two endpoints
+        // are leaves will never move again. Record its last insertion
+        // immediately, including exterior walls, to avoid a global sort.
+        let terminal =
+            |id| rendered.is_none() && !matches!(self.nodes.get(id), Some(Node::Split { .. }));
+        let mut result = Vec::new();
+        if terminal(0) {
+            result.extend(records.drain(..).flatten().map(|(p, _)| p));
+        }
         while let Some(id) = stack.pop() {
             // 004310d0 / 00433100 snapshot the inherited portal vertices
             // before splitting. Later cuts can move a bound across an
             // integer, including at the already visited opposite endpoint.
-            for &index in &lists[id] {
-                for &p in &records[index].as_ref().unwrap().0.points {
-                    bounds[id].include(p);
+            if let Some(cell) = bounds.get_mut(id) {
+                for &index in &lists[id] {
+                    for &p in &records[index].as_ref().unwrap().0.points {
+                        cell.include(p);
+                    }
                 }
             }
             let Node::Split { plane, children } = self.nodes[id] else {
@@ -119,7 +201,8 @@ impl World {
             parents[children[0]] = Some((id, plane ^ 1));
             parents[children[1]] = Some((id, plane));
             stack.extend([children[1], children[0]]);
-            let mut points = split_plane(plane).seed_winding::<true>()?;
+            let cut = split_plane(plane);
+            let mut points = cut.seed_winding::<true>()?;
             let mut current = id;
             while let Some((parent, clip)) = parents[current] {
                 split_plane(clip).clip_precision::<true>(&mut points, &mut scratch, SPLIT_EPS)?;
@@ -136,45 +219,52 @@ impl World {
                 clip.clip_precision::<true>(&mut points, &mut scratch, 0.1)?;
             }
             if !tiny(&points) {
-                for child in children {
-                    lists[child].push(records.len());
+                let separator = Portal {
+                    leaves: children,
+                    split: Some(id),
+                    points,
+                };
+                if children.into_iter().all(terminal) {
+                    result.push(separator);
+                } else {
+                    for child in children {
+                        if !terminal(child) {
+                            lists[child].push(records.len());
+                        }
+                    }
+                    records.push(Some((separator, cut)));
                 }
-                records.push(Some((
-                    Portal {
-                        leaves: children,
-                        split: Some(id),
-                        points,
-                    },
-                    split_plane(plane),
-                )));
             }
             for index in std::mem::take(&mut lists[id]).into_iter().rev() {
                 let (portal, generator) = records[index].take().unwrap();
                 let end = usize::from(portal.leaves[1] == id);
                 let other = portal.leaves[1 - end];
-                if let Some(list) = lists.get_mut(other) {
+                if !terminal(other)
+                    && let Some(list) = lists.get_mut(other)
+                {
                     list.retain(|&i| i != index);
                 }
-                let mut fragments = [portal.points.clone(), portal.points.clone()];
-                for (i, points) in fragments.iter_mut().enumerate() {
-                    split_plane(plane ^ (1 - i as u16)).clip_precision::<true>(
-                        points,
-                        &mut scratch,
-                        SPLIT_EPS,
-                    )?;
-                }
-                let keep = fragments.each_ref().map(|points| !tiny(points));
-                for (i, mut points) in fragments.into_iter().enumerate() {
-                    if !keep[i] {
+                let fragments = split_portal(portal.points, cut)?;
+                let mut free = Some(index);
+                for (i, points) in fragments.into_iter().enumerate() {
+                    if points.is_empty() {
                         continue;
-                    }
-                    // 00430d20 / 00432cb0 retain the uncut winding for a one-sided split.
-                    if !keep[1 - i] {
-                        points.clone_from(&portal.points);
                     }
                     let mut leaves = portal.leaves;
                     leaves[end] = children[i];
-                    let slot = if i == 0 || !keep[0] {
+                    let fragment = Portal {
+                        leaves,
+                        split: portal.split,
+                        points,
+                    };
+                    if leaves.into_iter().all(terminal) {
+                        if result.len() >= 1_000_000 {
+                            return Err("too many BSP portals".into());
+                        }
+                        result.push(fragment);
+                        continue;
+                    }
+                    let slot = if let Some(index) = free.take() {
                         index
                     } else {
                         if records.len() >= 1_000_000 {
@@ -183,23 +273,21 @@ impl World {
                         records.push(None);
                         records.len() - 1
                     };
-                    records[slot] = Some((
-                        Portal {
-                            leaves,
-                            split: portal.split,
-                            points,
-                        },
-                        generator,
-                    ));
+                    records[slot] = Some((fragment, generator));
                     for leaf in leaves {
-                        if let Some(list) = lists.get_mut(leaf) {
+                        if !terminal(leaf)
+                            && let Some(list) = lists.get_mut(leaf)
+                        {
                             list.push(slot);
                         }
                     }
                 }
             }
         }
-        let mut result = Vec::new();
+        if rendered.is_none() {
+            result.reverse();
+            return Ok((result, bounds));
+        }
         for (id, list) in lists.into_iter().enumerate() {
             if !matches!(&self.nodes[id],Node::Leaf(l) if l.cluster.is_some()) {
                 continue;
@@ -216,101 +304,9 @@ impl World {
         Ok((result, bounds))
     }
 
-    /// Clip each generator to its cell, then route both endpoints down their
-    /// subtrees. This avoids mutable doubly-linked lists of shared portals.
+    /// First-pass portals in newest-first order at both endpoints.
     pub fn portals(&self) -> Result<Vec<Portal>, String> {
-        let walls = boundary(
-            self.structural_bounds
-                .ok_or("no structural world brushes")?,
-        );
-        let mut portals = Vec::new();
-        let mut scratch = Vec::new();
-        let mut parents = vec![None; self.nodes.len()];
-        for (i, wall) in walls.iter().enumerate() {
-            let mut points = wall.base_winding()?;
-            for (j, other) in walls.iter().enumerate() {
-                if i != j {
-                    other.clip(&mut points, &mut scratch, 0.1)?;
-                }
-            }
-            self.route_portal(
-                Portal {
-                    leaves: [self.nodes.len(), 0],
-                    split: None,
-                    points,
-                },
-                &mut portals,
-            )?;
-        }
-        // Parents always precede their children in the node arena.
-        for (id, node) in self.nodes.iter().enumerate() {
-            let Node::Split { plane, children } = *node else {
-                continue;
-            };
-            parents[children[0]] = Some((id, plane ^ 1));
-            parents[children[1]] = Some((id, plane));
-            let mut points = self.planes.planes()[plane as usize].base_winding()?;
-            let mut current = id;
-            while let Some((parent, clip)) = parents[current] {
-                self.planes.planes()[clip as usize].clip(&mut points, &mut scratch, SPLIT_EPS)?;
-                current = parent;
-            }
-            for wall in walls {
-                wall.clip(&mut points, &mut scratch, 0.1)?;
-            }
-            self.route_portal(
-                Portal {
-                    leaves: children,
-                    split: Some(id),
-                    points,
-                },
-                &mut portals,
-            )?;
-        }
-        Ok(portals)
-    }
-
-    fn route_portal(&self, portal: Portal, result: &mut Vec<Portal>) -> Result<(), String> {
-        let mut stack = vec![portal];
-        let mut scratch = Vec::new();
-        while let Some(p) = stack.pop() {
-            if tiny(&p.points) {
-                continue;
-            }
-            let split =
-                p.leaves
-                    .iter()
-                    .enumerate()
-                    .find_map(|(end, &id)| match self.nodes.get(id) {
-                        Some(Node::Split { plane, children }) => Some((end, *plane, *children)),
-                        _ => None,
-                    });
-            let Some((end, plane, children)) = split else {
-                if result.len() >= 1_000_000 {
-                    return Err("too many BSP portals".into());
-                }
-                result.push(p);
-                continue;
-            };
-            for (child, id) in children.into_iter().enumerate() {
-                let mut leaves = p.leaves;
-                leaves[end] = id;
-                let mut points = p.points.clone();
-                self.planes.planes()[plane as usize ^ (1 - child)].clip(
-                    &mut points,
-                    &mut scratch,
-                    SPLIT_EPS,
-                )?;
-                if !points.is_empty() {
-                    stack.push(Portal {
-                        leaves,
-                        points,
-                        split: p.split,
-                    });
-                }
-            }
-        }
-        Ok(())
+        Ok(self.ordered_portals(None)?.0)
     }
 
     /// Fill unoccupied leaves only after confirming the outside is unreachable.
@@ -337,10 +333,13 @@ impl World {
                 links[id].push(i);
             }
         }
-        let mut queue = VecDeque::new();
-        let mut visited = vec![false; outside + 1];
-        let mut parent = vec![None; outside + 1];
+        let mut stack = Vec::new();
+        let mut depth = vec![0usize; outside + 1];
         let mut seeds = vec![None; outside + 1];
+        let opposite = |id, edge: usize| {
+            let [a, b] = portals[edge].leaves;
+            if a == id { b } else { a }
+        };
         for (i, entity) in entities.iter().enumerate().skip(1) {
             let get = |key: &[u8]| {
                 entity
@@ -363,7 +362,8 @@ impl World {
                 let origin: Point = from_fn(|_| {
                     fields
                         .next()
-                        .and_then(|s| s.parse().ok())
+                        .and_then(|s| s.parse::<f32>().ok())
+                        .map(f64::from)
                         .unwrap_or(f64::NAN)
                 });
                 if !origin.iter().all(|n| n.is_finite()) || fields.next().is_some() {
@@ -377,49 +377,64 @@ impl World {
             let mut sample = origin;
             sample[2] += 1.;
             let id = self.leaf_id(sample).ok_or("missing BSP leaf")?;
-            if visited[id] || matches!(&self.nodes[id],Node::Leaf(l) if l.opaque) {
+            if matches!(&self.nodes[id],Node::Leaf(l) if l.opaque) {
                 continue;
             }
-            visited[id] = true;
+            // 00431410 updates the occupant even on a previously flooded leaf.
             seeds[id] = Some((i, origin));
-            queue.push_back(id);
+            if depth[id] != 0 {
+                continue;
+            }
+            depth[id] = 1;
+            stack.push((id, 0usize));
+            // Resume each parent at its next link, as in 004313b0.
+            while let Some((at, slot)) = stack.last_mut() {
+                let at = *at;
+                let Some(&edge) = links[at].get(*slot) else {
+                    stack.pop();
+                    continue;
+                };
+                *slot += 1;
+                let next = opposite(at, edge);
+                if depth[next] == 0
+                    && !matches!(self.nodes.get(next),Some(Node::Leaf(l)) if l.opaque)
+                {
+                    depth[next] = depth[at] + 1;
+                    stack.push((next, 0));
+                }
+            }
         }
-        if queue.is_empty() {
+        if !depth.contains(&1) {
             return Ok(Flood::NoSeed);
         }
-        while let Some(id) = queue.pop_front() {
-            for &edge in &links[id] {
-                let [a, b] = portals[edge].leaves;
-                let next = if a == id { b } else { a };
-                if visited[next] || matches!(self.nodes.get(next),Some(Node::Leaf(l)) if l.opaque) {
-                    continue;
-                }
-                visited[next] = true;
-                parent[next] = Some((id, edge));
-                // With -ignoreleak, finish the flood through the exterior
-                // node before filling any remaining isolated pockets.
-                if next == outside && !ignore_leak {
-                    let mut trail = Vec::new();
-                    let mut at = outside;
-                    while let Some((prev, index)) = parent[at] {
-                        let points = &portals[index].points;
-                        trail.push(from_fn(|k| {
-                            points.iter().map(|p| p[k]).sum::<f64>() / points.len() as f64
-                        }));
-                        at = prev;
-                    }
-                    let (entity, origin) = seeds[at].ok_or("missing flood origin")?;
-                    trail.push(origin);
-                    return Ok(Flood::Leak { entity, trail });
-                }
-                queue.push_back(next);
+        if depth[outside] != 0 && !ignore_leak {
+            // 0042e8d0 / 0042fc80 take the shallowest flooded neighbor,
+            // keeping the first portal on ties. This can skip DFS ancestors.
+            let mut at = outside;
+            let mut trail = Vec::new();
+            while depth[at] > 1 {
+                let (next, edge) = links[at]
+                    .iter()
+                    .map(|&e| (opposite(at, e), e))
+                    .filter(|&(n, _)| depth[n] > 0 && depth[n] < depth[at])
+                    .min_by_key(|&(n, _)| depth[n])
+                    .ok_or("missing flood predecessor")?;
+                let points = &portals[edge].points;
+                trail.push(from_fn(|k| {
+                    let sum: f32 = points.iter().map(|p| p[k] as f32).sum();
+                    f64::from(sum / points.len() as f32)
+                }));
+                at = next;
             }
+            let (entity, origin) = seeds[at].ok_or("missing flood origin")?;
+            trail.push(origin);
+            return Ok(Flood::Leak { entity, trail });
         }
         let mut inside = 0;
         let mut filled = 0;
         for (id, node) in self.nodes.iter_mut().enumerate() {
             let Node::Leaf(leaf) = node else { continue };
-            if visited[id] {
+            if depth[id] != 0 {
                 inside += 1;
             } else if !leaf.opaque {
                 leaf.opaque = true;

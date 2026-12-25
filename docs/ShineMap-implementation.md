@@ -93,7 +93,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Clip sides into the filled tree, merge visible fragments and rebuild the
   BSP and portals. Number clusters, flood areas and insert detail brushes.
 - [x] Compare portal geometry and cluster order on five community maps in both versions.
-- [ ] Compare leak paths with the original compiler.
+- [x] Match original v50 and v51 `.lin` bytes for five open-room probes,
+  including reversed seeds, two exits and a second occupant in the same leaf.
+  A sixth probe without seeds produces no trail. All twelve `--legacy-bugs`
+  BSP builds match every decoded entry from Wine.
 - [ ] Handle detail, origin, area portals, fog volumes, sky, clip, ladder and
   other brush and face flags from the guide.
 - [x] Emit world Bézier patches and inline brush models with pivot translation.
@@ -343,7 +346,8 @@ has no original v51 visibility reference.
   and skip unsupported uncapped axial profiles while retaining their
   texture and plane records (`00426b60`). Default builds reject them.
 - [x] Reproduce `00432650`'s initial-tree fallback for `openhole` and
-  `fulldetail` with v50 `--legacy-bugs`. Keep `-leaktest` and builds
+  `fulldetail` with v50 `--legacy-bugs` and the corresponding v51
+  fallback (`00434ab0`) on open rooms. Keep `-leaktest` and builds
   requesting VIS strict; `-ignoreleak` still uses the separate flood path.
 - [x] Read v51 SPRT1 with either boolean hint state. Original standalone
   VIS gave identical visibility with all 96 portals marked across four corridors.

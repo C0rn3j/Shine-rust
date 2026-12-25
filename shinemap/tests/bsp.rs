@@ -344,6 +344,79 @@ fn missing_ceiling_leaks_to_seed() {
 }
 
 #[test]
+fn original_leak_trails_follow_seed_and_portal_order() {
+    use shinemap::slv::{Format, check_leaks};
+    // Both Wine compilers: forkab, forkba and same. The two exits
+    // straddle the central wall; reversing the seeds changes the route.
+    for format in [Format::V50, Format::V51] {
+        for (origins, expected) in [
+            (
+                ["-84 85 32", "88 -85 48"],
+                vec![
+                    [152., -76., 64.],
+                    [144., -96., 64.],
+                    [0., -96., 64.],
+                    [-16., -88., 64.],
+                    [-72., 0., 64.],
+                    [-84., 85., 32.],
+                ],
+            ),
+            (
+                ["88 -85 48", "-84 85 32"],
+                vec![
+                    [152., 76., 64.],
+                    [144., 96., 64.],
+                    [0., 96., 64.],
+                    [-16., 88., 64.],
+                    [-72., 0., 64.],
+                    [-16., -88., 64.],
+                    [0., -96., 64.],
+                    [88., -85., 48.],
+                ],
+            ),
+        ] {
+            let src = format!(
+                "{{classname worldspawn}}{{classname info_player_deathmatch origin \"{}\"}}{{classname info_player_deathmatch origin \"{}\"}}",
+                origins[0], origins[1]
+            );
+            let mut entities = parse_map(src.as_bytes()).unwrap();
+            entities[0].brushes = vec![
+                block([-144., -144., -16.], [144., 144., 0.]),
+                block([-144., -144., 128.], [144., 144., 144.]),
+                block([-144., -144., 0.], [-128., 144., 128.]),
+                block([-128., -144., 0.], [144., -128., 128.]),
+                block([-128., 128., 0.], [144., 144., 128.]),
+                block([128., -64., 0.], [144., 64., 128.]),
+                block([-16., -48., 0.], [16., 48., 128.]),
+            ];
+            for b in &mut entities[0].brushes {
+                b.reverse();
+                for face in b {
+                    face.material = b"MaxRoom/wall1";
+                }
+            }
+            let (_, Flood::Leak { entity, trail }) = check_leaks(&entities, None, format).unwrap()
+            else {
+                panic!("expected leak")
+            };
+            assert_eq!(entity, 1);
+            assert_eq!(trail, expected);
+            if origins[0] == "-84 85 32" {
+                entities[0].brushes.truncate(5);
+                entities[2].properties.last_mut().unwrap().1 = b"-81.25 89.5 35.75";
+                let (_, Flood::Leak { entity, trail }) =
+                    check_leaks(&entities, None, format).unwrap()
+                else {
+                    panic!("expected leak")
+                };
+                assert_eq!(entity, 2);
+                assert_eq!(trail.last(), Some(&[-81.25, 89.5, 35.75]));
+            }
+        }
+    }
+}
+
+#[test]
 fn cli_reports_leak_and_protects_existing_trail() {
     use std::{fmt::Write, fs, process::Command};
     let dir = std::env::temp_dir().join(format!("shinemap-leaks-{}", std::process::id()));
@@ -394,7 +467,7 @@ fn cli_reports_leak_and_protects_existing_trail() {
     assert!(
         fs::read_to_string(&trail)
             .unwrap()
-            .ends_with("80.000000 80.000000 80.000000\n")
+            .ends_with("80.000000 80.000000 80.000000\r\n")
     );
     fs::write(&trail, "keep").unwrap();
     assert!(!run(&walls).status.success());

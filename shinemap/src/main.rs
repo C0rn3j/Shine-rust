@@ -18,7 +18,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --rewrite-map <source.map> <new.map>  Expand includes and write classic map syntax
        ShineMap --restore-patch-headers <backup.map> <edited.map> <new.map>
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
-       ShineMap --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
+       ShineMap [--format 50|51] --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
        ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
@@ -45,7 +45,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -threads N                  Select 1–16 workers (+vis auto up to 8, +light defaults to 1)
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
-  --legacy-bugs               Reproduce v51 row splitting and allow unsealed v50 BSP without VIS
+  --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
   --vis-checkpoint <file>     Save or resume exact +vis rows using a trusted local file
 
@@ -171,17 +171,18 @@ fn check_map(path: &Path, geometry: bool, textures: Option<&Path>) -> Result<(),
     Ok(())
 }
 
-fn check_leaks(path: &Path, output: Option<&Path>, textures: Option<&Path>) -> Result<(), String> {
-    use shinemap::bsp::{
-        World,
-        portals::{Flood, line_file},
-    };
+fn check_leaks(
+    path: &Path,
+    output: Option<&Path>,
+    textures: Option<&Path>,
+    format: slv::Format,
+) -> Result<(), String> {
+    use shinemap::bsp::portals::{Flood, line_file};
     let source = read_source(path)?;
-    let entities = diagnostic_map(path, &source, textures, slv::Format::V50)?;
-    let mut world = World::build(&entities[0].brushes)?;
-    let portals = world.portals()?;
-    println!("world portals={}", portals.len());
-    match world.flood(&portals, &entities)? {
+    let entities = build_input(path, &source, false)?;
+    let (count, flood) = slv::check_leaks(&entities, textures, format)?;
+    println!("world portals={count}");
+    match flood {
         Flood::NoSeed => Err("no usable entity origin in open space".into()),
         Flood::Sealed { inside, filled } => {
             println!("sealed: interior leaves={inside}, filled leaves={filled}");
@@ -189,7 +190,7 @@ fn check_leaks(path: &Path, output: Option<&Path>, textures: Option<&Path>) -> R
         }
         Flood::Leak { entity, trail } => {
             if let Some(output) = output {
-                write_new(output, line_file(&trail).as_bytes())?;
+                write_new(output, line_file(&trail).replace('\n', "\r\n").as_bytes())?;
             }
             Err(format!(
                 "leak from entity {entity} to outside ({} trail points)",
@@ -451,9 +452,9 @@ fn main() -> ExitCode {
         && (padding.is_some()
             || (legacy_bugs && !rest.iter().any(|s| s.eq_ignore_ascii_case("+light")))
             || (format.is_some()
-                && !rest
-                    .iter()
-                    .any(|s| s == "--export-collision" || s == "--export-portals")))
+                && !rest.iter().any(|s| {
+                    s == "--export-collision" || s == "--export-portals" || s == "--check-leaks"
+                })))
     {
         eprintln!(
             "--legacy-bugs requires BSP or LIGHT; --padding-from requires a new BSP; use --convert to change an existing SLV's format"
@@ -565,6 +566,7 @@ fn main() -> ExitCode {
             Path::new(&path),
             output.as_deref().map(Path::new),
             dir,
+            format,
         ));
     }
     if let Some(mode) = args.next_if(|s| s == "--check" || s == "--check-geometry") {

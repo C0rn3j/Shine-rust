@@ -361,7 +361,7 @@ impl World {
         Self::build_with_planes(source, PlaneTable::default(), false, false, vec![])
     }
 
-    fn build_with_planes(
+    pub(crate) fn build_with_planes(
         source: &[Vec<Face<'_>>],
         planes: PlaneTable,
         full_detail: bool,

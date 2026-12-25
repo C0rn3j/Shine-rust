@@ -319,45 +319,31 @@ fn near_coplanar_winding_visits_only_the_back_leaf() {
 
 impl RebuiltWorld {
     pub fn build(entities: &[Entity<'_>]) -> Result<Self, String> {
-        Self::build_with_planes(
-            entities,
-            Default::default(),
-            false,
-            false,
-            false,
-            false,
-            vec![],
-        )
+        Self::build_version(entities, false)
     }
 
     pub fn build_v51(entities: &[Entity<'_>]) -> Result<Self, String> {
-        Self::build_with_planes(
-            entities,
-            crate::brush::PlaneTable::for_version(true),
-            false,
-            false,
-            false,
-            true,
-            vec![],
-        )
+        Self::build_version(entities, true)
     }
 
-    pub(crate) fn build_with_planes(
+    fn build_version(entities: &[Entity<'_>], v51: bool) -> Result<Self, String> {
+        let world = World::build_with_planes(
+            &entities.first().ok_or("missing worldspawn")?.brushes,
+            crate::brush::PlaneTable::for_version(v51),
+            false,
+            v51,
+            vec![],
+        )?;
+        Self::from_initial(world, entities, false, false, v51)
+    }
+
+    pub(crate) fn from_initial(
+        mut world: World,
         entities: &[Entity<'_>],
-        planes: crate::brush::PlaneTable,
-        full_detail: bool,
         ignore_leak: bool,
         allow_initial_tree: bool,
         v51: bool,
-        prebuilt: Vec<crate::brush::Brush>,
     ) -> Result<Self, String> {
-        let mut world = World::build_with_planes(
-            &entities.first().ok_or("missing worldspawn")?.brushes,
-            planes,
-            full_detail,
-            v51,
-            prebuilt,
-        )?;
         let initial = world.portals()?;
         let rebuild = match world.flood_with_options(&initial, entities, ignore_leak)? {
             Flood::Sealed { .. } => true,
@@ -389,7 +375,7 @@ impl RebuiltWorld {
                 rendered[side.plane_index as usize] = true;
             }
         }
-        let (ordered, bounds) = world.ordered_portals(&rendered)?;
+        let (ordered, bounds) = world.ordered_portals(Some(&rendered))?;
         let mut portals = Vec::new();
         let mut boundaries = Vec::new();
         for mut portal in ordered {
