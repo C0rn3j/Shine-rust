@@ -49,7 +49,9 @@ impl Sdl3Window {
         let mut raw = RawSdlEvent { padding: [0; 128] };
         unsafe {
             while SDL_PollEvent(&mut raw) {
-                if self.demo_player.is_some() && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL) {
+                if self.demo_player.is_some() && !self.console_open
+                    && !(raw.r#type == SDL_EVENT_KEY_DOWN && matches!(raw.key.key, SDLK_GRAVE | SDLK_F1))
+                    && matches!(raw.r#type, SDL_EVENT_KEY_DOWN | SDL_EVENT_KEY_UP | SDL_EVENT_MOUSE_MOTION | SDL_EVENT_MOUSE_BUTTON_DOWN | SDL_EVENT_MOUSE_BUTTON_UP | SDL_EVENT_MOUSE_WHEEL) {
                     if raw.r#type == SDL_EVENT_KEY_DOWN && raw.key.key == SDLK_ESCAPE {
                         self.exit_to_menu();
                         engine_state.server_active = false;
@@ -151,6 +153,10 @@ impl Sdl3Window {
                         continue;
                     }
                     if key == SDLK_GRAVE || key == SDLK_F1 {
+                        if self.chat_prompt.take().is_some() {
+                            self.console_input.clear();
+                            self.console_cursor = 0;
+                        }
                         self.console_open = !self.console_open;
                         self.resolution_dropdown_open = false;
                         self.res_scrollbar_drag = None;
@@ -198,6 +204,10 @@ impl Sdl3Window {
                     }
                     if key == SDLK_ESCAPE {
                         if self.console_open {
+                            if self.chat_prompt.take().is_some() {
+                                self.console_input.clear();
+                                self.console_cursor = 0;
+                            }
                             if !self.console_ac_dismissed
                                 && !super::console::console_autocomplete_matches(&self.console_input).is_empty()
                             {

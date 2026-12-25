@@ -362,6 +362,20 @@ fn staged_console_commands() {
     window.game_session.as_mut().unwrap().task_type = task;
     run(&mut window, "name \"Test Player\"; name");
     assert_eq!(window.console_lines.last().unwrap(), b"\"name\" is \"Test Player\"");
+    run(&mut window, "message");
+    assert_eq!(window.chat_prompt, Some(false));
+    run(&mut window, "hello; kill");
+    assert_eq!(window.hud_feed.last().unwrap().0, b"Test Player: hello; kill");
+    assert!(window.game_session.as_ref().unwrap().health > 0);
+    run(&mut window, "teammessage");
+    run(&mut window, "ready");
+    assert_eq!(window.hud_feed.last().unwrap().0, b"[team] Test Player: ready");
+    run(&mut window, "tell \"Test Player\" received");
+    assert_eq!(window.hud_feed.last().unwrap().0, b"[to Test Player] Test Player: received");
+    run(&mut window, "say hello; say_team go; score; getscore 0");
+    assert!(window.console_lines.last().unwrap().starts_with(b"0 Test Player:"));
+    run(&mut window, "ping");
+    assert!(window.console_lines.last().unwrap().ends_with(b"local (0 ms)"));
     run(&mut window, "bind K \"echo bound; echo key\"; isbinded k");
     assert!(window.console_lines.last().unwrap().ends_with(b"\"echo bound; echo key\""));
     let press_k = |w: &mut Sdl3Window| {
@@ -451,6 +465,17 @@ fn staged_console_commands() {
     run(&mut window, "STOPDEMO");
     assert!(window.demo_player.is_none() && window.demo_timedemo.is_none());
     assert!(window.active_map.is_none() && window.restart_source.is_none());
+    std::fs::copy("Data/Demos/console-test.sdm", "Data/Demos/second.sdm").unwrap();
+    run(&mut window, "startdemos console-test second");
+    assert_eq!(window.demo_next, Some(1));
+    window.update_demo(0.0, &mut staged_engine());
+    assert_eq!(window.demo_playing_name.as_deref(), Some("second.sdm"));
+    window.update_demo(0.0, &mut staged_engine());
+    assert_eq!(window.demo_next, Some(1));
+    run(&mut window, "stopdemo");
+    assert_eq!(window.demo_next, None);
+    run(&mut window, "demos");
+    assert_eq!(window.demo_next, Some(1));
 }
 
 #[test]

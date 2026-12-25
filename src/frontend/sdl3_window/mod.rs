@@ -3,6 +3,7 @@
 mod audio;
 mod config_toml;
 mod console;
+mod chat;
 mod rotation;
 mod screenshot;
 
@@ -166,6 +167,9 @@ pub struct Sdl3Window {
     velocity_samples: Vec<f32>,
     hud_feed: Vec<(Vec<u8>, f32)>,
     console_input: String,
+    chat_prompt: Option<bool>,
+    demo_list: Vec<PathBuf>,
+    demo_next: Option<usize>,
     console_program: console::ConsoleProgram,
     console_cursor: usize,
     console_ac_dismissed: bool,
@@ -557,6 +561,9 @@ impl Sdl3Window {
                 velocity_samples: Vec::with_capacity(256),
                 hud_feed: Vec::new(),
                 console_input: String::new(),
+                chat_prompt: None,
+                demo_list: Vec::new(),
+                demo_next: None,
                 console_program: Default::default(),
                 console_cursor: 0,
                 console_ac_dismissed: false,
@@ -792,6 +799,8 @@ impl Sdl3Window {
     }
 
     pub(super) fn exit_to_menu(&mut self) {
+        self.chat_prompt = None;
+        self.demo_next = None;
         if self.demo_player.is_some() {
             self.sfx.stop_one_shots();
         }
@@ -1285,7 +1294,7 @@ impl Sdl3Window {
         }
     }
 
-    pub(super) fn start_demo(&mut self, path: &Path) {
+    pub(super) fn start_demo(&mut self, path: &Path) -> bool {
         let result = std::fs::File::open(path)
             .and_then(|file| crate::engine::demo::DemoPlayer::new(std::io::BufReader::new(file)));
         match result {
@@ -1295,11 +1304,13 @@ impl Sdl3Window {
                 self.demo_playing_name = path.file_name().and_then(|n| n.to_str()).map(|s| s.to_string());
                 self.console_open = false;
                 self.push_console_line(format!("Playing demo: {}", path.display()));
+                true
             }
             Err(error) => {
                 let message = format!("Cannot play demo: {error}");
                 self.sub_menu.status_line = message.clone();
                 self.push_console_line(message);
+                false
             }
         }
     }
@@ -1508,6 +1519,7 @@ impl Sdl3Window {
         // Leave that pose visible for clear_and_swap before returning to the menu.
         if finished && !received_snapshot {
             let timedemo_stats = self.demo_timedemo.take();
+            let next = self.demo_next;
             self.exit_to_menu();
             engine_state.server_active = false;
             if let Some((start, frames)) = timedemo_stats {
@@ -1518,6 +1530,9 @@ impl Sdl3Window {
                 self.push_console_line(msg);
             } else {
                 self.sub_menu.status_line = "Demo finished".into();
+                if let Some(index) = next {
+                    self.play_list_entry(index);
+                }
             }
             return;
         }

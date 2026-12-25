@@ -2950,6 +2950,14 @@
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Gravity-free slide movement with native camera axes and speeds."
     },
+    "0x13e630": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Offline ping list only."
+    },
+    "0x13e6b0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Local slot score lookup only."
+    },
     "0x13e930": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/rotation.rs::level_command"],
@@ -2988,6 +2996,18 @@
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Local name query and update without network forwarding."
     },
+    "0x13f7d0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local say display."
+    },
+    "0x13f7e0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Public text prompt."
+    },
+    "0x13f800": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Team text prompt."
+    },
     "0x13f820": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
       "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
@@ -2999,6 +3019,14 @@
       "rust": ["src/frontend/sdl3_window/input.rs::toggle_match_menu"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Local taunt selection menu."
+    },
+    "0x13f840": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local team chat display."
+    },
+    "0x13f850": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::local_chat"], "notes": "Local tell recipient check and display."
     },
     "0x13fa90": {
       "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
@@ -3030,6 +3058,14 @@
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Suppress keyboard action until rebound or application exit."
     },
+    "0x140be0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::play_list_entry"], "notes": "Native startdemos loop."
+    },
+    "0x140cc0": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::play_list_entry"], "notes": "Restart remembered playlist."
+    },
     "0x140cf0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -3051,6 +3087,10 @@
       "rust": ["src/frontend/sdl3_window/console.rs::list_map_directory"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "List SLV names, sizes and worldspawn titles. Native diagnostics combine archive errors."
+    },
+    "0x141250": {
+      "implementation": "candidate", "verification": "unverified", "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/chat.rs::show_scores"], "notes": "Print local player and bot standings."
     },
     "0x141380": {
       "implementation": "candidate",

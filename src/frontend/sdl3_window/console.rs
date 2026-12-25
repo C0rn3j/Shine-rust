@@ -103,6 +103,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("cl_color", ConsoleItemKind::ArchiveCvar),
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
     ("color", ConsoleItemKind::Command),
+    ("demos", ConsoleItemKind::Command),
     ("dir", ConsoleItemKind::Command),
     ("disconnect", ConsoleItemKind::Command),
     ("echo", ConsoleItemKind::Command),
@@ -112,6 +113,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("fraglimit", ConsoleItemKind::ClientCvar),
     ("g_forcerespawn", ConsoleItemKind::ClientCvar),
     ("give", ConsoleItemKind::Command),
+    ("getscore", ConsoleItemKind::Command),
     ("god", ConsoleItemKind::Command),
     ("help", ConsoleItemKind::Command),
     ("isbinded", ConsoleItemKind::Command),
@@ -121,6 +123,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("map", ConsoleItemKind::Command),
     ("maps", ConsoleItemKind::Command),
     ("mapsloop", ConsoleItemKind::Command),
+    ("message", ConsoleItemKind::Command),
     ("model", ConsoleItemKind::ArchiveCvar),
     ("name", ConsoleItemKind::ArchiveCvar),
     ("nextmap", ConsoleItemKind::Command),
@@ -129,6 +132,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("og_inaccuracy", ConsoleItemKind::ClientCvar),
     ("path", ConsoleItemKind::Command),
     ("pause", ConsoleItemKind::Command),
+    ("ping", ConsoleItemKind::Command),
     ("playdemo", ConsoleItemKind::Command),
     ("pointsofvictory", ConsoleItemKind::ClientCvar),
     ("quit", ConsoleItemKind::Command),
@@ -157,10 +161,16 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_zfar", ConsoleItemKind::ClientCvar),
     ("r_znear", ConsoleItemKind::ClientCvar),
     ("save", ConsoleItemKind::Command),
+    ("say", ConsoleItemKind::Command),
+    ("say_team", ConsoleItemKind::Command),
+    ("score", ConsoleItemKind::Command),
     ("screenshot", ConsoleItemKind::Command),
+    ("startdemos", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
     ("stopdemo", ConsoleItemKind::Command),
     ("taunt", ConsoleItemKind::Command),
+    ("teammessage", ConsoleItemKind::Command),
+    ("tell", ConsoleItemKind::Command),
     ("timedemo", ConsoleItemKind::Command),
     ("timelimit", ConsoleItemKind::ClientCvar),
     ("togglemenu", ConsoleItemKind::Command),
@@ -390,6 +400,12 @@ impl Sdl3Window {
         self.console_ac_dismissed = false;
         self.console_history_pos = None;
         self.console_scroll_offset = 0;
+        if let Some(team) = self.chat_prompt.take() {
+            self.console_open = false;
+            self.set_relative_mouse(self.active_map.is_some() && !self.pause_menu_open && self.controls_settings.capture_mouse);
+            self.local_chat(if team { "say_team" } else { "say" }, &cmd);
+            return;
+        }
         if cmd.is_empty() {
             return;
         }
@@ -472,7 +488,11 @@ impl Sdl3Window {
             (rest.is_empty() || rest.starts_with(' ')).then(|| cmd[name.len()..].trim())
         };
         let verb = lower.split_ascii_whitespace().next().unwrap_or_default();
-        if matches!(verb, "taunt" | "botcommand" | "pause" | "togglemenu") {
+        if matches!(verb, "say" | "say_team" | "tell" | "message" | "teammessage") {
+            self.local_chat(verb, cmd[verb.len()..].trim());
+        } else if matches!(verb, "score" | "getscore" | "ping") {
+            self.show_scores(verb, cmd[verb.len()..].trim());
+        } else if matches!(verb, "taunt" | "botcommand" | "pause" | "togglemenu") {
             self.toggle_match_menu(verb);
         } else if matches!(verb, "bind" | "unbind" | "isbinded") {
             let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
@@ -613,6 +633,10 @@ impl Sdl3Window {
         } else if lower == "version" {
             self.push_console_line("Hired Team OS v1.0g (ShineNative SDL3/OpenGL)".to_string());
         } else if lower == "status" {
+            if let (Some(map), Some(sess)) = (&self.active_map, &self.game_session) {
+                self.push_console_line(format!("Map: {} ({})", map.name, sess.task_type));
+                self.show_scores("score", "");
+            }
             self.push_console_line(format!(
                 "res={}x{} fullscreen={} profile={} maps={} custom_maps={}",
                 self.width,
@@ -675,6 +699,32 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("No active game to restart.");
             }
+        } else if verb == "startdemos" || verb == "demos" {
+            if verb == "startdemos" {
+                let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
+                if args.len() < 2 {
+                    self.push_console_line("Usage: startdemos <name> [name ...]");
+                    return;
+                }
+                let Some(dir) = find_data_subdir("Demos") else {
+                    self.push_console_line("Data/Demos directory not found.");
+                    return;
+                };
+                let mut paths = Vec::new();
+                for arg in &args[1..] {
+                    let name = String::from_utf8_lossy(arg);
+                    let mut file = PathBuf::from(name.as_ref());
+                    if file.extension().is_none() { file.set_extension("sdm"); }
+                    let Some(path) = file.to_str().filter(|n| !n.contains(['/', '\\', ':']))
+                        .and_then(|n| crate::engine::custom_maps::find_relative_file_ci(&dir, &[n])) else {
+                        self.push_console_line(format!("Demo not found: {name}"));
+                        return;
+                    };
+                    paths.push(path);
+                }
+                self.demo_list = paths;
+            }
+            self.play_list_entry(0);
         } else if verb == "stopdemo" {
             if self.demo_player.is_some() {
                 self.exit_to_menu();
@@ -1061,6 +1111,17 @@ impl Sdl3Window {
     }
 
 
+    pub(super) fn play_list_entry(&mut self, index: usize) {
+        let Some(path) = self.demo_list.get(index).cloned() else {
+            self.push_console_line("No demos queued. Use startdemos first.");
+            return;
+        };
+        self.demo_next = None;
+        if self.start_demo(&path) {
+            self.demo_next = Some((index + 1) % self.demo_list.len());
+        }
+    }
+
     pub(super) fn complete_console_input(&mut self) {
         let matches = console_autocomplete_matches(&self.console_input);
         if matches.is_empty() {
@@ -1218,11 +1279,12 @@ impl Sdl3Window {
                 );
             }
             let blink = (self.start_time.elapsed().as_millis() / 333).is_multiple_of(2);
-            let prompt = format!("sh> {}", self.console_input);
+            let label = match self.chat_prompt { Some(true) => "team> ", Some(false) => "say> ", None => "sh> " };
+            let prompt = format!("{label}{}", self.console_input);
             draw_bitmap_text(font, prompt.as_bytes(), 12.0, 214.0, 1.0, 1.0);
             if blink {
                 let cur = self.console_cursor.min(self.console_input.len());
-                let prefix = format!("sh> {}", &self.console_input[..cur]);
+                let prefix = format!("{label}{}", &self.console_input[..cur]);
                 let cx = 12.0 + measure_bitmap_text_width(font, prefix.as_bytes(), 1.0);
                 draw_bitmap_text(font, b"_", cx, 218.0, 1.0, 1.0);
             }

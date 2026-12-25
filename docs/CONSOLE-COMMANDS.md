@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **47 have no ShineNative console handler**.
-The other 47 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **37 have no ShineNative console handler**.
+The other 57 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,18 +21,17 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (47)
+### Missing functional commands (37)
 
 - [ ] Command buffer and forwarding: `ParseCommandLine`, `cmd`
 - [ ] Hardware: `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Saves: `savegame`, `loadgame`
 - [ ] Client connection and sign-on: `connect`, `reconnect`, `prespawn`, `begin`
 - [ ] Discovery and master server: `serlist`, `getmasterdata`, `stopmasterdata`
-- [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `ping`, `net_stats`
-- [ ] Chat and communication: `say`, `say_team`, `tell`, `message`, `teammessage`
-- [ ] Teams and scores: `joinmenu`, `setteam`, `observer`, `score`, `getscore`
+- [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `net_stats`
+- [ ] Teams: `joinmenu`, `setteam`, `observer`
 - [ ] View: `sizeup`, `sizedown`
-- [ ] Demo recording and sequencing: `recordclient`, `startdemos`, `demos`
+- [ ] Remote demo recording: `recordclient`
 - [ ] Video: `PlayIntro`, `aviplay`
 - [ ] Bots and AI diagnostics: `bot`, `bornbot`, `removebot`, `ai_botsdump`
 - [ ] Waypoint tools: `build_all_rmaps`, `buildrmap`, `loadrmap`, `savermap`, `RecalcJumpPads`, `ClearMGMFrames`
@@ -44,7 +43,26 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (44)
+### Subsystem blockers
+
+- `connect`, `reconnect`, `prespawn`, `begin`, `cmd`, `recordclient`:
+  [network.rs](../src/engine/network.rs) has handshake codecs and datagram
+  helpers. The SDL loop has no live client channel, sign-on state machine,
+  server command forwarding or incoming snapshot stream to record. This
+  also blocks the original `spawn` and remote `disconnect` behavior.
+- `listen`, `maxplayers`, `net_stats`: no listening server, connected client
+  slots, or transport counters in `Sdl3Window`. `EngineFrameState.server_active`
+  also describes offline matches; toggling it would not open a server.
+- `serlist`, `getmasterdata`, `stopmasterdata`: the native frontend has no
+  LAN discovery socket or cancellable master query and result store. The
+  separate [master service](MASTER-SERVER.md) does not provide this client.
+- `joy_advancedupdate`, `vr_ResetTrackers`: the [SDL bridge](../src/frontend/sdl3_window/ffi.rs)
+  has neither joystick axis mapping nor a VR tracking device interface.
+- `savegame`, `loadgame`: campaign unlocks and settings persist, but no
+  serializer restores the live `ActiveGameSession`, map objects, bot AI,
+  projectiles and timers. Demo snapshots lack the state to resume simulation.
+
+### Functional names with native handlers (54)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -58,6 +76,8 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [x] `color`: local profile and preview. Team switching, flag drops and server updates remain open.
 - [x] `lev`, `changelevel`, `mapsloop`, `nextmap`: local loading and manual rotation. Full script grammar, server transitions and automatic rotation remain open.
 - [x] `god`, `notarget`, `fly`: local gameplay toggles; original multiplayer cheat restrictions remain open.
+- [x] `say`, `say_team`, `tell`, `message`, `teammessage`, `score`, `getscore`, `ping`: local UI and session data only.
+- [x] `startdemos`, `demos`: local playlist playback.
 
 Known gaps to address:
 
@@ -104,6 +124,18 @@ to 64 KiB, processes at most 1,024 statements per pass (discarding excess),
 and allows up to 64 combined script and alias expansions before the queue
 drains, including across `wait` boundaries.
 
+## Chat and scores
+
+These commands use the current local match. Messages appear in the console
+and HUD. No packets are sent and bots do not process chat.
+
+- `say <text>` / `say_team <text>`: Display a public or team-labelled message.
+- `tell <name> <text>`: Show a private message addressed to a local roster name. Quote names containing spaces.
+- `message` / `teammessage`: Open a public or team chat prompt. Enter sends text literally, including semicolons. Escape cancels.
+- `score`: Print roster slots, names, frags, deaths and local ping.
+- `getscore <slot>`: Print one row. Slot 0 is the local player; bots follow in roster order.
+- `ping`: List local participants with zero network latency. This is not a network measurement.
+
 ## General & Match Commands
 - `lev <map> [mode]`: Start a local map with `SinglePlayer` (default),
   `Deathmatch`, `Team`, `CTF`, `Domination` or `Assault` rules. Clears the
@@ -134,7 +166,7 @@ drains, including across `wait` boundaries.
 - `dir`: Scans `Data/Maps` for `.slv` files and prints each filename, size in KiB and map title. Falls back to the filename stem for missing titles and flags unreadable map data.
 - `restart`: Reloads the current local match from the same map file, retaining the campaign mission or custom map pack and resetting match progress. Only the no-argument form is implemented.
 - `version`: Prints the `ShineNative` runtime version string.
-- `status`: Prints resolution, fullscreen state, profile and map counts.
+- `status`: Prints the active map, mode and roster when playing, plus resolution, fullscreen state, profile and map counts.
 - `clear`: Clears the console output history.
 - `screenshot`: Saves the next game or menu frame before drawing the console.
   Uses the first free filename from `Shine00.tga` to `Shine99.tga` in
@@ -160,6 +192,8 @@ drains, including across `wait` boundaries.
 - `give all`: Grants all weapons, full ammo, and tops up health/armor to `200`.
 
 ## Demo & Audio Commands
+- `startdemos <name> [name ...]`: Play a repeating list from `Data/Demos`. The `.sdm` extension is optional. Playback advances on normal completion.
+- `demos`: Restart the last playlist at its first entry. `stopdemo` stops the loop and retains the list. Use F1 or grave to open the console during playback.
 - `record <name> [map]`: Optionally loads a map, then records under `Data/Demos` (default extension `.sdm`).
 - `stop`: Stops recording.
 - `stopdemo`: Ends playback (including a timed demo) and returns to the menu. Does nothing during ordinary gameplay or recording.
