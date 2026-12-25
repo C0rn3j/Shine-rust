@@ -1,46 +1,104 @@
-//! Collect shared edges on the compiler's eighth-unit vertex lattice.
+//! Collect shared edges per model. Planar vertices snap to eighths, but
+//! straight patch borders contribute their actual floating-point endpoints.
 use crate::{
-    brush::{Point, dot, sub, unit},
+    brush::{Point, cross, dot, sub, unit},
     map::Patch,
 };
 use std::collections::{BTreeMap, HashMap};
 
-type Vertex = [i64; 3];
-type Line = (Vertex, Vertex);
-
-fn snap(p: Point) -> Vertex {
-    p.map(|v| (v * 8. + 0.5).floor() as i64)
+const TOLERANCE: f64 = 0.25;
+fn snap(p: Point) -> Point {
+    p.map(|v| (v * 8. + 0.5).floor() / 8.)
 }
-fn point(p: Vertex) -> Point {
-    p.map(|v| v as f64 / 8.)
+fn stored(x: f64) -> f64 {
+    f64::from(x as f32)
 }
 
-fn gcd(mut a: i64, mut b: i64) -> i64 {
-    while b != 0 {
-        (a, b) = (b, a % b);
+struct Line {
+    start: Point,
+    dir: Point,
+    planes: [(Point, f64); 2],
+    vertices: BTreeMap<i32, Point>,
+}
+
+// Monotonic signed key for finite f32 projections, combining both zeros.
+fn key(t: f64) -> i32 {
+    let bits = (t.abs() as f32).to_bits() as i32;
+    if t < 0. { -bits } else { bits }
+}
+
+impl Line {
+    fn new(start: Point, dir: Point) -> Self {
+        // BuildOrthonormalBasis (0044f600).
+        let seed = [dir[2], -dir[0], dir[1]];
+        let projection = dot(seed, dir);
+        let residual = sub(seed, dir.map(|x| x * projection)).map(stored);
+        let right = unit(residual).unwrap_or([0.; 3]).map(stored);
+        let planes = [right, cross(right, dir).map(stored)].map(|n| (n, stored(dot(n, start))));
+        Self {
+            start,
+            dir,
+            planes,
+            vertices: BTreeMap::new(),
+        }
     }
-    a
+    fn contains(&self, p: Point) -> bool {
+        self.planes
+            .iter()
+            .all(|&(n, d)| (dot(n, p) - d).abs() <= TOLERANCE)
+    }
+    fn distance(&self, p: Point) -> f64 {
+        stored(dot(sub(p, self.start), self.dir))
+    }
+    fn insert(&mut self, p: Point) {
+        // 0042cd10 keeps the first representative; the duplicate test
+        // is strict, unlike the inclusive two-plane membership test.
+        let t = self.distance(p);
+        if self
+            .vertices
+            .range(key(t - TOLERANCE)..=key(t + TOLERANCE))
+            .all(|(_, q)| (self.distance(*q) - t).abs() >= TOLERANCE)
+        {
+            self.vertices.insert(key(t), p);
+        }
+    }
 }
 
-// A primitive direction and the moment about the origin are invariant
-// along a line. Canonicalize the direction so opposite edges share a key.
-fn line(a: Vertex, b: Vertex) -> Option<(Line, usize)> {
-    let d: Vertex = std::array::from_fn(|i| b[i] - a[i]);
-    let axis = d.iter().position(|&x| x != 0)?;
-    let divisor = d.map(i64::abs).into_iter().fold(0, gcd) * d[axis].signum();
-    let u = d.map(|x| x / divisor);
-    let moment = std::array::from_fn(|i| {
-        let j = (i + 1) % 3;
-        let k = (i + 2) % 3;
-        a[j] * u[k] - a[k] * u[j]
-    });
-    Some(((u, moment), axis))
+struct Segment {
+    a: Point,
+    b: Point,
+    dir: Point,
+    length: f32,
+}
+
+// 0042d800 returns -1 or 0, never +1. In the CRT sort at 00453bde
+// the forward scan therefore always reaches the end, and the short
+// selection sort (00453d32) always swaps the first item with the last.
+fn order_diagonals(mut items: &mut [Segment]) {
+    while items.len() > 8 {
+        items.swap(0, items.len() / 2);
+        let pivot = items[0].length;
+        let end = items.iter().rposition(|s| s.length < pivot).unwrap_or(0);
+        items.swap(0, end);
+        items = &mut items[..end];
+    }
+    if !items.is_empty() {
+        items.rotate_left(1);
+    }
+}
+
+pub(super) struct Vertex {
+    pub position: Point,
+    pub edge: f32,
+    pub interpolation: Option<(Point, Point, f64)>,
 }
 
 #[derive(Default)]
 pub(super) struct Edges {
-    lines: HashMap<Line, (usize, BTreeMap<i64, Vertex>)>,
-    axial: usize,
+    lines: Vec<Line>,
+    axial: HashMap<(usize, i32, i32), Vec<usize>>,
+    oblique: Vec<usize>,
+    deferred: Vec<Segment>,
     disabled: bool,
 }
 
@@ -52,16 +110,95 @@ impl Edges {
         }
     }
 
-    // 0042d820 stores a temporary edge number in lightmap S. Surfaces
-    // without an atlas allocation retain it in the final vertex record.
-    pub fn number(&self, a: Point, b: Point) -> f32 {
-        line(snap(a), snap(b))
-            .and_then(|(key, _)| {
-                self.lines
-                    .get(&key)
-                    .map(|(id, _)| if axial(key.0) { *id } else { self.axial + id })
-            })
-            .unwrap_or(0) as f32
+    // Index axial lines by their two fixed coordinates. Search neighboring
+    // cells in both dimensions, retaining the earliest qualifying line.
+    fn find(&self, a: Point, b: Point) -> Option<usize> {
+        let mut best = None;
+        let mut consider = |id: usize| {
+            if best.is_none_or(|old| id < old)
+                && self.lines[id].contains(a)
+                && self.lines[id].contains(b)
+            {
+                best = Some(id);
+            }
+        };
+        for axis in 0..3 {
+            let (j, k) = ((axis + 1) % 3, (axis + 2) % 3);
+            if (a[j] - b[j]).abs() > 2. * TOLERANCE || (a[k] - b[k]).abs() > 2. * TOLERANCE {
+                continue;
+            }
+            let cells =
+                |x: f64| ((x - TOLERANCE).floor() as i32)..=((x + TOLERANCE).floor() as i32);
+            for x in cells(a[j]) {
+                for y in cells(a[k]) {
+                    if let Some(ids) = self.axial.get(&(axis, x, y)) {
+                        for &id in ids {
+                            consider(id);
+                        }
+                    }
+                }
+            }
+        }
+        for &id in &self.oblique {
+            consider(id);
+        }
+        best
+    }
+
+    fn add(&mut self, s: Segment) -> Result<(), String> {
+        let Segment { a, b, dir, .. } = s;
+        let id = if let Some(id) = self.find(a, b) {
+            id
+        } else {
+            let id = self.lines.len();
+            if id >= 65536 {
+                return Err("more than 65536 T-junction lines".into());
+            }
+            if let Some(i) = (0..3).find(|&i| dir[(i + 1) % 3] == 0. && dir[(i + 2) % 3] == 0.) {
+                self.axial
+                    .entry((
+                        i,
+                        a[(i + 1) % 3].floor() as i32,
+                        a[(i + 2) % 3].floor() as i32,
+                    ))
+                    .or_default()
+                    .push(id);
+            } else {
+                self.oblique.push(id);
+            }
+            self.lines.push(Line::new(a, dir));
+            id
+        };
+        self.lines[id].insert(a);
+        self.lines[id].insert(b);
+        Ok(())
+    }
+
+    fn segment(&mut self, a: Point, b: Point) -> Result<(), String> {
+        let delta = sub(b, a);
+        let length = dot(delta, delta).sqrt() as f32;
+        if length < 0.1 {
+            return Ok(());
+        }
+        let dir = delta.map(|v| stored(v / f64::from(length)));
+        let segment = Segment { a, b, dir, length };
+        if dir.iter().sum::<f64>().abs() == 1. {
+            return self.add(segment);
+        }
+        if self.deferred.len() >= 65536 {
+            return Err("more than 65536 deferred T-junction edges".into());
+        }
+        self.deferred.push(segment);
+        Ok(())
+    }
+
+    pub fn finish(&mut self) -> Result<(), String> {
+        let mut deferred = std::mem::take(&mut self.deferred);
+        order_diagonals(&mut deferred);
+        for segment in deferred {
+            self.add(segment)?;
+        }
+        Ok(())
     }
     // 0042d230 only registers straight quadratic spans on the four borders.
     // The middle control is a curvature test, never a split vertex.
@@ -70,21 +207,23 @@ impl Edges {
             return Ok(());
         }
         let (w, h) = (patch.width, patch.height);
-        for (start, stride, len) in [(0, 1, w), ((h - 1) * w, 1, w), (0, w, h), (w - 1, w, h)] {
+        for (opposite, stride, len) in [((h - 1) * w, 1, w), (w - 1, w, h)] {
             for i in (0..len - 2).step_by(2) {
-                let [a, b, c] = [i, i + 1, i + 2].map(|j| {
-                    let [x, y, z, ..] = patch.points[start + j * stride];
-                    [x, y, z].map(f64::from)
-                });
-                let Ok(axis) = unit(sub(c, a)) else { continue };
-                let delta = sub(b, a);
-                let t = dot(axis, delta);
-                let residual = sub(delta, axis.map(|v| v * t));
-                if dot(residual, residual) < 0.01 {
-                    if a.into_iter().chain(c).any(|x| x.abs() > 32768.) {
-                        return Err("patch edge outside map bounds".into());
+                for start in [0, opposite] {
+                    let [a, b, c] = [i, i + 1, i + 2].map(|j| {
+                        let [x, y, z, ..] = patch.points[start + j * stride];
+                        [x, y, z].map(f64::from)
+                    });
+                    let Ok(axis) = unit(sub(c, a)) else { continue };
+                    let delta = sub(b, a);
+                    let t = dot(axis, delta);
+                    let residual = sub(delta, axis.map(|v| v * t));
+                    if dot(residual, residual) < 0.01 {
+                        if a.into_iter().chain(c).any(|x| x.abs() > 32768.) {
+                            return Err("patch edge outside map bounds".into());
+                        }
+                        self.segment(a, c)?;
                     }
-                    self.register(&[a, c])?;
                 }
             }
         }
@@ -96,42 +235,46 @@ impl Edges {
             return Ok(());
         }
         for (i, &p) in polygon.iter().enumerate() {
-            let a = snap(p);
-            let b = snap(polygon[(i + 1) % polygon.len()]);
-            let Some((key, k)) = line(a, b) else { continue };
-            // 0042cde0 defers diagonal edges until after all axial lines.
-            let count = self.lines.len();
-            let (_, row) = self.lines.entry(key).or_insert_with(|| {
-                let id = if axial(key.0) {
-                    self.axial += 1;
-                    self.axial - 1
-                } else {
-                    count - self.axial
-                };
-                (id, BTreeMap::new())
-            });
-            row.insert(a[k], a);
-            row.insert(b[k], b);
-            if self.lines.len() > 65536 {
-                return Err("more than 65536 T-junction lines".into());
-            }
+            self.segment(snap(p), snap(polygon[(i + 1) % polygon.len()]))?;
         }
         Ok(())
     }
 
-    pub fn split(&self, polygon: &[Point]) -> Result<Vec<Point>, String> {
+    pub fn split(&self, polygon: &[Point]) -> Result<Vec<Vertex>, String> {
+        debug_assert!(self.deferred.is_empty());
         let mut points = Vec::new();
         for (i, &p) in polygon.iter().enumerate() {
             let a = snap(p);
             let b = snap(polygon[(i + 1) % polygon.len()]);
-            let Some((key, k)) = line(a, b) else { continue };
-            points.push(point(a));
-            if let Some((_, row)) = self.lines.get(&key) {
-                let range = row.range(a[k].min(b[k]) + 1..a[k].max(b[k]));
-                if a[k] < b[k] {
-                    points.extend(range.map(|(_, v)| point(*v)));
-                } else {
-                    points.extend(range.rev().map(|(_, v)| point(*v)));
+            if a == b {
+                continue;
+            }
+            let id = self.find(a, b);
+            points.push(Vertex {
+                position: a,
+                edge: id.unwrap_or(0) as f32,
+                interpolation: None,
+            });
+            if let Some(id) = id {
+                let line = &self.lines[id];
+                let (lo, hi) = (line.distance(a), line.distance(b));
+                let first = points.len();
+                for (_, &p) in line.vertices.range(key(lo.min(hi))..=key(lo.max(hi))) {
+                    let t = line.distance(p);
+                    if (t - lo).abs() <= 0.1 || (t - hi).abs() < 0.1 {
+                        continue;
+                    }
+                    if points.len() >= 256 {
+                        return Err("T-junction repair exceeds 256 vertices".into());
+                    }
+                    points.push(Vertex {
+                        position: p,
+                        edge: 0.,
+                        interpolation: Some((a, b, (t - lo) / (hi - lo))),
+                    });
+                }
+                if lo > hi {
+                    points[first..].reverse();
                 }
             }
             if points.len() > 256 {
@@ -145,8 +288,46 @@ impl Edges {
     }
 }
 
-fn axial(direction: Vertex) -> bool {
-    direction.into_iter().filter(|&x| x != 0).count() == 1
+#[cfg(test)]
+fn positions(edges: &mut Edges, polygon: &[Point]) -> Vec<Point> {
+    edges.finish().unwrap();
+    edges
+        .split(polygon)
+        .unwrap()
+        .iter()
+        .map(|v| v.position)
+        .collect()
+}
+
+#[test]
+fn near_lines_keep_first_projected_vertex_and_both_plane_limits() {
+    let mut edges = Edges::default();
+    let (a, b, c) = ([0., -1., 0.], [16., -1., 0.], [0., -1., 16.]);
+    edges.register(&[a, b, c]).unwrap();
+    let p = [4., -1.25, 0.25];
+    let q = [8., -1.25, 0.25];
+    edges.segment(p, q).unwrap();
+    // Both spans are axial so the first pair wins before diagonal sorting.
+    edges.segment([4.125, -1., 0.], [4.25, -1., 0.]).unwrap();
+    edges.segment([9., -1.251, 0.], [10., -1., 0.]).unwrap();
+    assert_eq!(
+        positions(&mut edges, &[a, b, c]),
+        [a, p, [4.25, -1., 0.], q, b, c]
+    );
+    let split = edges.split(&[a, b, c]).unwrap();
+    assert_eq!(split[1].interpolation, Some((a, b, 0.25)));
+}
+
+#[test]
+fn diagonal_membership_checks_both_ends() {
+    let mut edges = Edges::default();
+    let a = [0., 0., 0.];
+    let b = [32., 32., 0.];
+    let c = [0., 0., 32.];
+    edges.register(&[a, b, c]).unwrap();
+    edges.finish().unwrap();
+    assert!(edges.find([8., 8., 0.125], [16., 16., 0.125]).is_some());
+    assert!(edges.find([8., 8., 0.125], [16., 16., 1.]).is_none());
 }
 
 #[test]
@@ -171,7 +352,7 @@ fn patch_border_registers_only_straight_span_endpoints() {
     edges.register_patch(&patch).unwrap();
     let [a, b, c] = [[0., 0., 0.], [48., 0., 0.], [0., 0., 8.]];
     assert_eq!(
-        edges.split(&[a, b, c]).unwrap(),
+        positions(&mut edges, &[a, b, c]),
         [a, [8., 0., 0.], [24., 0., 0.], b, c]
     );
 }
@@ -185,6 +366,6 @@ fn shared_diagonal_keeps_each_winding_order() {
     let mut edges = Edges::default();
     edges.register(&[a, b, d]).unwrap();
     edges.register(&[b, c, [32., 0., 0.]]).unwrap();
-    assert_eq!(edges.split(&[a, b, d]).unwrap(), [a, c, b, d]);
-    assert_eq!(edges.split(&[b, a, d]).unwrap(), [b, c, a, d]);
+    assert_eq!(positions(&mut edges, &[a, b, d]), [a, c, b, d]);
+    assert_eq!(positions(&mut edges, &[b, a, d]), [b, c, a, d]);
 }

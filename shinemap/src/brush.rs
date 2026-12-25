@@ -26,6 +26,8 @@ pub struct Plane {
 #[derive(Default)]
 pub struct PlaneTable {
     planes: Vec<Plane>,
+    // Keep compiler float stores separate from the f64 clipping geometry.
+    disk_distances: Vec<f32>,
     buckets: HashMap<usize, Vec<u16>>,
 }
 
@@ -59,6 +61,11 @@ impl PlaneTable {
         } else {
             [plane, inverse]
         });
+        self.disk_distances.extend(
+            self.planes[first as usize..]
+                .iter()
+                .map(|p| p.distance as f32),
+        );
         self.buckets
             .entry(bucket)
             .or_default()
@@ -69,9 +76,9 @@ impl PlaneTable {
     /// Decoded SPlanes payload: three normal components, distance and type.
     pub fn encode_planes(&self) -> Vec<u8> {
         let mut bytes = Vec::with_capacity(self.planes.len() * 20);
-        for &plane in &self.planes {
-            for value in plane.normal.into_iter().chain([plane.distance]) {
-                bytes.extend_from_slice(&(value as f32).to_le_bytes());
+        for (&plane, &distance) in self.planes.iter().zip(&self.disk_distances) {
+            for value in plane.normal.map(|n| n as f32).into_iter().chain([distance]) {
+                bytes.extend_from_slice(&value.to_le_bytes());
             }
             bytes.extend_from_slice(&plane.kind().to_le_bytes());
         }
@@ -83,7 +90,7 @@ impl PlaneTable {
 pub struct Side {
     pub plane_index: u16,
     pub plane: Plane,
-    /// Generated collision bevels have no texture or draw polygon.
+    /// Generated collision bevels have no source polygon.
     pub source: Option<usize>,
     pub winding: Vec<Point>,
 }
@@ -199,6 +206,16 @@ impl Plane {
         scratch: &mut Vec<Point>,
         epsilon: f64,
     ) -> Result<(), String> {
+        self.clip_precision::<false>(points, scratch, epsilon)
+    }
+
+    fn clip_precision<const FLOAT_STORES: bool>(
+        self,
+        points: &mut Vec<Point>,
+        scratch: &mut Vec<Point>,
+        epsilon: f64,
+    ) -> Result<(), String> {
+        let store = |v: f64| if FLOAT_STORES { f64::from(v as f32) } else { v };
         if !points.iter().any(|&p| self.signed(p) < -epsilon) {
             points.clear();
             return Ok(());
@@ -209,18 +226,18 @@ impl Plane {
         scratch.clear();
         for (i, &a) in points.iter().enumerate() {
             let b = points[(i + 1) % points.len()];
-            let da = self.signed(a);
-            let db = self.signed(b);
+            let da = store(self.signed(a));
+            let db = store(self.signed(b));
             if da <= epsilon {
                 scratch.push(a);
             }
             if (da < -epsilon && db > epsilon) || (da > epsilon && db < -epsilon) {
-                let t = da / (da - db);
+                let t = store(da / (da - db));
                 scratch.push(from_fn(|k| {
                     if self.normal[k].abs() == 1. {
                         self.normal[k] * self.distance
                     } else {
-                        a[k] + t * (b[k] - a[k])
+                        store(a[k] + t * (b[k] - a[k]))
                     }
                 }));
             }
@@ -240,7 +257,17 @@ fn validate_planes(
     let mut planes = Vec::new();
     for (i, face) in faces.iter().enumerate() {
         let plane = Plane::from_points(face.points).map_err(|e| format!("face {i}: {e}"))?;
+        let previous_count = table.planes.len();
         let (index, plane) = table.intern(plane)?;
+        if index as usize >= previous_count && plane.kind() >= 3 {
+            // 0042effa..0042f020 reloads the normalized float components
+            // before dotting with the first source point.
+            let normal = plane.normal.map(|n| f64::from(n as f32));
+            let d = dot(normal, face.points[0].map(f64::from)) as f32;
+            let distance = snap(f64::from(d)) as f32;
+            table.disk_distances[index as usize] = distance;
+            table.disk_distances[(index ^ 1) as usize] = -distance;
+        }
         for (j, &(previous, _)) in planes.iter().enumerate() {
             if index == previous {
                 return Err(format!("face {i}: duplicate of plane {j}"));
@@ -282,6 +309,48 @@ pub(crate) fn bounds(sides: &[Side]) -> Result<(Point, Point), String> {
 }
 
 impl Brush {
+    // 00401480 computes bounds before adding bevels. Recreate the float
+    // winding stores for disk bounds without weakening f64 closure checks.
+    pub(crate) fn model_bounds(&self, table: &PlaneTable) -> Result<(Point, Point), String> {
+        if self.sides.iter().all(|s| s.plane.kind() < 3) {
+            return Ok((self.mins, self.maxs));
+        }
+        let mut sides: Vec<_> = self
+            .sides
+            .iter()
+            .filter(|s| s.source.is_some())
+            .cloned()
+            .collect();
+        sides.sort_by_key(|s| s.source);
+        let store = |v: f64| f64::from(v as f32);
+        let planes: Vec<_> = sides
+            .iter()
+            .map(|s| Plane {
+                normal: s.plane.normal.map(store),
+                distance: f64::from(table.disk_distances[s.plane_index as usize]),
+            })
+            .collect();
+        let mut scratch = Vec::new();
+        for (i, s) in sides.iter_mut().enumerate() {
+            let mut winding = planes[i].base_winding()?;
+            for p in &mut winding {
+                *p = p.map(store);
+            }
+            for (j, other) in planes.iter().enumerate() {
+                if i != j {
+                    other.clip_precision::<true>(&mut winding, &mut scratch, 0.)?;
+                }
+            }
+            s.winding = winding;
+        }
+        bounds(&sides)
+    }
+
+    // 0042f290 copies the first side's texture when adding each bevel.
+    // If -X itself was generated, it inherited the first source face.
+    pub(crate) fn bevel_source(&self) -> usize {
+        self.sides[0].source.unwrap_or(0)
+    }
     pub fn center(&self) -> Point {
         from_fn(|axis| (self.mins[axis] + self.maxs[axis]) * 0.5)
     }

@@ -54,7 +54,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced all 35 original fixture files byte-for-byte. Other compiler
+copied. This reproduced all 46 original fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -131,7 +131,9 @@ error here; the original warns.
 The `PRT1` text contains cluster and portal counts followed by one polygon
 per connection between open leaves. A single convex room can legitimately
 have one cluster and zero portals. The file is input for VIS. Explicit flags, entity-zero geometry and
-the leak check limitations above apply. Original compiler comparison is pending.
+the leak check limitations above apply. In the four corridor comparisons
+below, cluster IDs and oriented portal polygons matched. The two larger
+SPT files differed in row order and which polygon vertex came first.
 
 ### Compiling a textured room
 
@@ -158,10 +160,17 @@ snaps positions to eighths, triangulates exposed faces and links each surface
 to the open leaves it touches. BSP emits world patches first and assigns page
 coordinates to lightmapped surfaces. Vertices start white; LIGHT supplies
 the atlas pixels. [T-junction repair](../shinemap/src/slv/junction.rs)
-inserts shared vertices on exactly collinear snapped edges within each model.
+groups edges per model. Both endpoints must lie within 0.25 units of each
+of two perpendicular planes through the line (`0042cde0`). Projected
+distances less than 0.25 units apart share the first registered position
+(`0042cd10`). The split pass excludes points near the ends at 0.1 units
+and interpolates UVs along the original edge (`0042d3d0`).
 Patch borders contribute the endpoints of quadratic spans if their middle
-control is less than 0.1 units from the line (`0042d230`, `0042d0f0`). The
-original also groups nearby lines using floating-point tolerances.
+control is less than 0.1 units from the line (`0042d230`, `0042d0f0`).
+These endpoints keep their float coordinates. The original comparator at
+`0042d800` returns only -1 or 0, so deferred diagonal order depends on the
+specific CRT partition and short-sort behavior. Unmapped faces retain the
+resulting edge numbers in lightmap S.
 Both ShineNative OpenGL backends rendered the fixture with distinct walls and
 floor. ShineNative's headless movement test covers spawn, landing, jumping
 and sliding along a wall. Original-game loading remains untested.
@@ -981,6 +990,18 @@ Under Wine, all entries also matched byte-for-byte in direct comparisons:
 split; `+bsp +light` for point; `+bsp +vis +light` for lit, extra, wide and
 border with the corresponding LIGHT switch (wide uses `-extrawide`).
 Additional `+bsp` references cover door, pivot, hinge and lampdoor.
+`diagdoor`, `diagpair` and `diagthree` shear one to three inline brushes and
+disable lightmaps to expose edge numbering. They also check bevel texture
+inheritance, source plane order, float-rounded plane distances and model
+bounds. `nearpatch`, `finepatch`, `limitpatch` and `farpatch` offset a
+straight patch edge by 0.125, 0.21, 0.25 and 0.375 units respectively.
+Only the last one leaves the wall unsplit.
+
+Separate `+bsp +vis` corridor builds (`bendhall`, `zigzag`, `gauntlet`,
+`longhall`) use 1, 3, 7 and 31 alternating partitions. The largest has
+68 clusters and 72 portals. Set `SHINEMAP_PORTAL_DIR` to the original
+`Bin/TempShineMap` directory to rerun standalone VIS using the original
+SPT files and check that the resulting archives are unchanged.
 `joinedge` and `joinpivot` add a second brush along part of a door edge.
 `patchjoin`, `patchbow` and `flatjoin` compare straight and curved patch
 borders against a room edge. These also test the intermediate normal
@@ -996,8 +1017,8 @@ For walllamp1, lampbake1 and doorlight1 use `+bsp -threads 1 +light -threads 1`.
 The original default 16-worker runs gave different base and switched light
 bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
 `0043b9c0` writes a shared `g_nBakeStyle` read by `0043aee0`, a possible
-cause for the style differences. Rust standalone LIGHT reproduced all ten lit references. These checks cover
-one room and its variants. When `SHINEMAP_REFERENCE_DIR` is set, the test
+cause for the style differences. Rust standalone LIGHT reproduced all ten lit references.
+When `SHINEMAP_REFERENCE_DIR` is set, the test
 also checks every byte of the legacy build after restoring unused padding,
 including compressed data and offsets. Logs are excluded.
 

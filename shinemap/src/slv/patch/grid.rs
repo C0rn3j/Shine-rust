@@ -68,7 +68,8 @@ pub(crate) fn normals(patch: &Patch<'_>) -> Vec<Point> {
         for i in 0..p.len() {
             let coordinate = if stride == w { i / w } else { i % w };
             if coordinate % 2 == 1 {
-                p[i] = split(p[i - stride], p[i], p[i + stride])[1];
+                // 00428710 writes each pass back into the float mesh.
+                p[i] = stored(split(p[i - stride], p[i], p[i + stride])[1]);
             }
         }
     }

@@ -242,13 +242,37 @@
       "evidence": ["shinemap/tests/mesh.rs::compare_point_effects"],
       "notes": "Standalone map_effect placement and SES color. Client effect validation incomplete."
     },
+    "0x2cd10": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/junction.rs::Line::insert"],
+      "evidence": ["shinemap/src/slv/junction.rs::near_lines_keep_first_projected_vertex_and_both_plane_limits"],
+      "notes": "Store float projections and suppress duplicates strictly within 0.25."
+    },
+    "0x2cde0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/junction.rs::find", "shinemap/src/slv/junction.rs::segment"],
+      "evidence": ["shinemap/src/slv/junction.rs::diagonal_membership_checks_both_ends", "shinemap/tests/parity.rs::original_compiler"],
+      "notes": "Match both endpoints to perpendicular planes and defer nonaxial registration."
+    },
+    "0x2d0f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/junction.rs::register_patch"],
+      "evidence": ["shinemap/src/slv/junction.rs::patch_border_registers_only_straight_span_endpoints"],
+      "notes": "Test the middle control against the line through the endpoints."
+    },
     "0x2d230": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/junction.rs::register_patch"],
       "evidence": ["shinemap/src/slv/junction.rs::patch_border_registers_only_straight_span_endpoints"],
-      "notes": "Register straight quadratic border spans on the snapped lattice."
+      "notes": "Register straight quadratic border spans using unsnapped patch coordinates."
     },
     "0x2d3d0": {
       "implementation": "candidate",
@@ -256,15 +280,23 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/junction.rs::split"],
       "evidence": ["shinemap/src/slv/junction.rs::shared_diagonal_keeps_each_winding_order"],
-      "notes": "Insert intermediate points on exactly matching snapped world and inline lines. Near-line matching pending."
+      "notes": "Insert intermediate points in winding order, interpolating ST from the original endpoints."
+    },
+    "0x2d800": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/junction.rs::order_diagonals"],
+      "evidence": ["shinemap/tests/parity.rs::original_compiler"],
+      "notes": "Reproduce the observed two-result comparator with CRT partition and short-sort behavior."
     },
     "0x2d820": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv/junction.rs::register", "shinemap/src/slv/junction.rs::number"],
+      "rust": ["shinemap/src/slv/junction.rs::register", "shinemap/src/slv/junction.rs::Edges::finish"],
       "evidence": ["shinemap/tests/parity.rs::original_compiler"],
-      "notes": "Collect lines per model, assign axial indices first and retain edge numbers on unmapped faces. Diagonal ordering remains approximate."
+      "notes": "Collect lines per model, assign axial indices first and retain edge numbers on unmapped faces. Checked with up to three sheared brushes."
     },
     "0x2da20": {
       "implementation": "candidate",
@@ -616,7 +648,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/collision.rs::write_brushes"],
       "evidence": ["shinemap/tests/collision.rs::sloping_detail_keeps_bevels_and_remapped_leaf_reference"],
-      "notes": "Reverse source brush order and emit side texture indices with fallback for bevels and collision exports."
+      "notes": "Reverse source brush order and emit side texture indices, inheriting the first side's texture for generated bevels."
     },
     "0x35160": {
       "implementation": "candidate",

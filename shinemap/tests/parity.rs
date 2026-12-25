@@ -49,6 +49,45 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
     assert_eq!(hash, expected, "{name}");
 }
 
+// A separate sealed world with alternating floor-to-ceiling partitions.
+// The longer variants cross the compiler's 1024-unit block boundaries.
+fn corridor(count: i32) -> String {
+    let w = 192 * (count + 1) + 32;
+    let mut boxes = vec![
+        [0, 16, 0, 544, 0, 160],
+        [w - 16, w, 0, 544, 0, 160],
+        [16, w - 16, 0, 16, 0, 160],
+        [16, w - 16, 528, 544, 0, 160],
+        [16, w - 16, 16, 528, 0, 16],
+        [16, w - 16, 16, 528, 144, 160],
+    ];
+    for i in 0..count {
+        let x = 192 * (i + 1);
+        let y = 16 + 144 * (i % 2);
+        boxes.push([x, x + 32, y, y + 368, 16, 144]);
+    }
+    let mut src = String::from("{\n\"classname\" \"worldspawn\"\n");
+    for bounds in boxes {
+        src += "{\n";
+        for (i, d) in bounds.into_iter().enumerate() {
+            let axis = i / 2;
+            for k in [3, (axis + 1 + i % 2) % 3, (axis + 2 - i % 2) % 3] {
+                let mut v = [0; 3];
+                v[axis] = d;
+                if k < 3 {
+                    v[k] = 1;
+                }
+                let [x, y, z] = v;
+                src += &format!("( {x} {y} {z} ) ");
+            }
+            src += "a_city_1/Vil1 0 0 0 1 1\n";
+        }
+        src += "}\n";
+    }
+    src += "}\n{\n\"classname\" \"info_player_start\"\n\"origin\" \"80 80 80\"\n}\n";
+    src
+}
+
 fn check(name: &str, expected: u64) {
     let mut src = include_str!("fixtures/room.map")
         .replace("stone", "a_city_1/Vil1")
@@ -64,6 +103,15 @@ fn check(name: &str, expected: u64) {
     };
     match name {
         "room" => (),
+        "bendhall" | "zigzag" | "gauntlet" | "longhall" => {
+            src = corridor(match name {
+                "bendhall" => 1,
+                "zigzag" => 3,
+                "gauntlet" => 7,
+                _ => 31,
+            });
+            stages.vis = Some(Default::default());
+        }
         "fogbox" | "fogarch" | "fogpeak" | "fogabove" | "misty" | "skipfog" | "mistylitmany"
         | "fogboxlitmany" | "mistx" => {
             let base = name.trim_end_matches("litmany");
@@ -103,6 +151,40 @@ fn check(name: &str, expected: u64) {
             src = src.replace("a_city_1/SR1", "Flare11");
             stages.light = Some(Default::default());
         }
+        "diagdoor" | "diagpair" | "diagthree" => {
+            let door = include_str!("fixtures/door.inc");
+            let brush = door
+                .split_once("\"80 80 80\"\n")
+                .unwrap()
+                .1
+                .trim_end()
+                .strip_suffix('}')
+                .unwrap();
+            src.push_str("{\n\"classname\" \"func_door\"\n");
+            let count = match name {
+                "diagdoor" => 1,
+                "diagpair" => 2,
+                _ => 3,
+            };
+            for j in 0..count {
+                for line in brush.lines() {
+                    if !line.starts_with('(') {
+                        src.push_str(line);
+                    } else {
+                        for point in line.split("( ").skip(1) {
+                            let mut xyz =
+                                point.split_whitespace().map(|v| v.parse::<i32>().unwrap());
+                            let [x, y, z] = std::array::from_fn(|_| xyz.next().unwrap());
+                            let x = x + (y - 48) * (j + 1) + 128 * j;
+                            src += &format!("( {x} {y} {z} ) ");
+                        }
+                        src += "a_city_1/Vil1 0 0 0 1 1 1 2097152 0";
+                    }
+                    src.push('\n');
+                }
+            }
+            src += "}\n";
+        }
         "door" | "pivot" | "hinge" | "lampdoor" | "lampbake1" | "doorlight1" | "joinedge"
         | "joinpivot" | "skipjoin" => {
             let mut door = include_str!("fixtures/door.inc").to_owned();
@@ -125,13 +207,23 @@ fn check(name: &str, expected: u64) {
                     .replace("0 0 0 1 1\n", "1 2 33 0.5 0.5\n");
             }
         }
-        "arch" | "patchjoin" | "patchbow" | "flatjoin" | "skippatch" => {
+        "arch" | "patchjoin" | "patchbow" | "flatjoin" | "skippatch" | "nearpatch"
+        | "limitpatch" | "farpatch" | "finepatch" => {
             let mut patch = include_str!("fixtures/arch.inc").to_owned();
             if name != "arch" {
                 patch = patch.replace(" 32 48 ", " 16 16 ");
             }
             if name == "patchbow" {
                 patch = patch.replace("80 16 16 0 0", "80 16 17 0 0");
+            }
+            if let Some(z) = match name {
+                "nearpatch" => Some("16.125"),
+                "limitpatch" => Some("16.25"),
+                "farpatch" => Some("16.375"),
+                "finepatch" => Some("16.21"),
+                _ => None,
+            } {
+                patch = patch.replace(" 16 16 ", &format!(" 16 {z} "));
             }
             if name == "flatjoin" {
                 patch = patch
@@ -208,6 +300,16 @@ fn check(name: &str, expected: u64) {
     )
     .unwrap();
     compare(name, &output, expected);
+    if stages.vis.is_some()
+        && let Some(dir) = env::var_os("SHINEMAP_PORTAL_DIR")
+    {
+        let portals = fs::read_to_string(PathBuf::from(dir).join(format!("{name}.spt"))).unwrap();
+        let rebuilt = shinemap::slv::update_visibility(&output, &portals, false, false).unwrap();
+        assert!(
+            rebuilt == output,
+            "{name}: standalone VIS from original portals differs"
+        );
+    }
     if let Some(dir) = env::var_os("SHINEMAP_REFERENCE_DIR") {
         let reference = fs::read(PathBuf::from(dir).join(format!("{name}.slv"))).unwrap();
         let mut restored = compile_with_options(
@@ -260,6 +362,10 @@ fn check(name: &str, expected: u64) {
 fn original_compiler() {
     for (name, expected) in [
         ("room", 0x897d2938ae49b14e),
+        ("bendhall", 0xa5018c7abb29a785),
+        ("zigzag", 0x23b7cb595d4f6cf0),
+        ("gauntlet", 0x9b54b7261a27e592),
+        ("longhall", 0x4520e278bd4ad3e1),
         ("arch", 0x218e37be79f5700e),
         ("fogbox", 0x82f0583357761428),
         ("fogarch", 0xd28019e512077552),
@@ -283,9 +389,16 @@ fn original_compiler() {
         ("extra", 0xf5ed462282e45766),
         ("border", 0xe845590a49d241c7),
         ("door", 0xb20bff1c02b8ea4a),
+        ("diagdoor", 0x5aa4890fef76543f),
+        ("diagpair", 0x94507fc75e6e8cba),
+        ("diagthree", 0xde39504f1a8d93d9),
         ("joinedge", 0x0c37730e9f8f6095),
         ("joinpivot", 0x6df8da384964bf90),
         ("patchjoin", 0x4f532363582d2865),
+        ("nearpatch", 0xb5706557031f8246),
+        ("limitpatch", 0x43ed94a7322eb8fb),
+        ("farpatch", 0xb869bfb933d9f943),
+        ("finepatch", 0xaad71b315a5fb1a5),
         ("patchbow", 0x40b61e78ca80cd59),
         ("flatjoin", 0xb97c6d5696f83cbc),
         ("pivot", 0x18372518ed2988f1),

@@ -81,9 +81,9 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Split patches at fog heights with consistent row or column crossings.
   Compare `-nofog` and `-notjunc` against the original.
 - [ ] Build curved brushes. Verify moving models in game.
-- [x] Repair T-junctions on exactly collinear snapped world and inline brush
-  edges. Register straight quadratic spans along patch borders.
-- [ ] Merge, subdivide and weld surfaces; compare tolerant T-junction repair and
+- [x] Repair T-junctions on nearby world and inline brush edges. Compare
+  patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
+- [ ] Merge, subdivide and weld surfaces; compare
   equal-score splits, bounds and edge continuity.
 - [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
 - [ ] Validate compiler diagnostics and logs.
@@ -95,7 +95,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compute visibility and hearability sets, compress rows and update
   `SVisibility`. Test a U-shaped corridor and offset doorways.
 - [x] Compare decoded visibility with original one- and two-cluster rooms.
-- [ ] Compare larger portal flows on matching SPT files.
+- [x] Compare corridor flows up to 68 clusters using original SPT files.
+- [ ] Compare complex branching flows and match SPT row and winding start order.
 
 ## 5. LIGHT
 
@@ -123,7 +124,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compile 35 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compile 46 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

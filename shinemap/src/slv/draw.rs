@@ -142,8 +142,15 @@ impl Draw {
         let mut unique = HashMap::new();
         for (i, brush) in world.brushes.iter().enumerate() {
             let mut ids = vec![-1; brush.sides.len()];
-            for (j, side) in brush.sides.iter().enumerate() {
-                let Some(k) = side.source else { continue };
+            let mut ordered: Vec<_> = brush
+                .sides
+                .iter()
+                .enumerate()
+                .filter(|(_, s)| s.source.is_some())
+                .collect();
+            ordered.sort_by_key(|(_, s)| s.source);
+            for (j, side) in ordered {
+                let k = side.source.unwrap();
                 if world.contents[i] & 0x30000 != 0 {
                     continue;
                 }
@@ -154,6 +161,17 @@ impl Draw {
                     draw.textures.extend(record);
                     id
                 });
+            }
+            if let Some(first) = brush
+                .sides
+                .iter()
+                .position(|s| s.source == Some(brush.bevel_source()))
+            {
+                for (j, side) in brush.sides.iter().enumerate() {
+                    if side.source.is_none() {
+                        ids[j] = ids[first];
+                    }
+                }
             }
             draw.side_textures.push(ids);
         }
@@ -172,6 +190,7 @@ impl Draw {
                 Surface::Face(visible) => edges.register(&visible.points)?,
             }
         }
+        edges.finish()?;
         for surface in parts {
             let visible = match surface {
                 Surface::Face(visible) => visible,
@@ -213,7 +232,7 @@ impl Draw {
             }
             let size = materials.size(face.material);
             let points = edges.split(&visible.points)?;
-            draw.emit(side, face, texture, &points, size, &edges)?;
+            draw.emit(side, face, texture, &points, size)?;
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
@@ -230,17 +249,13 @@ impl Draw {
         side: &crate::brush::Side,
         face: &Face<'_>,
         texture: i32,
-        polygon: &[Point],
+        polygon: &[super::junction::Vertex],
         size: [f64; 2],
-        edges: &super::junction::Edges,
     ) -> Result<(), String> {
         if polygon.len() > 256 {
             return Err("draw face exceeds 256 points".into());
         }
-        let mut points: Vec<_> = polygon
-            .iter()
-            .map(|p| p.map(|v| (v * 8. + 0.5).floor() / 8.))
-            .collect();
+        let mut points: Vec<_> = polygon.iter().map(|v| v.position).collect();
         let indices = triangulate(&mut points)?;
         let first = self.vertices.len() / 44;
         let start = self.indices.len() / 4;
@@ -261,24 +276,35 @@ impl Draw {
             })
         };
         let mut min = [f64::INFINITY; 2];
-        for &p in &points {
-            let st = uv(p);
+        for v in polygon.iter().filter(|v| v.interpolation.is_none()) {
+            let st = uv(v.position);
             for k in 0..2 {
                 min[k] = min[k].min(st[k].floor());
             }
         }
         for (i, p) in points.iter().enumerate() {
-            let st = uv(*p);
+            // 0042d3d0 interpolates the original face's normalized ST,
+            // even when a patch contributes an off-plane split point.
+            let normalized = |p| -> [f32; 2] {
+                let st = uv(p);
+                from_fn(|k| (st[k] - min[k]) as f32)
+            };
+            let st = if let Some((a, b, t)) = polygon.get(i).and_then(|v| v.interpolation) {
+                let [a, b] = [a, b].map(normalized);
+                from_fn(|k| {
+                    let (x, y) = (f64::from(a[k]), f64::from(b[k]));
+                    (x + (y - x) * t) as f32
+                })
+            } else {
+                normalized(*p)
+            };
             let edge = if face.overrides.unwrap_or_default()[1] & 0x200000 != 0 {
-                edges.number(*p, points[(i + 1) % points.len()])
+                polygon.get(i).map_or(0., |v| v.edge)
             } else {
                 0.
             };
             floats(&mut self.vertices, p.map(|v| v as f32))?;
-            floats(
-                &mut self.vertices,
-                [(st[0] - min[0]) as f32, (st[1] - min[1]) as f32, edge, 0.],
-            )?;
+            floats(&mut self.vertices, [st[0], st[1], edge, 0.])?;
             floats(&mut self.vertices, normal)?;
             words(&mut self.vertices, [-1]);
         }

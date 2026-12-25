@@ -175,10 +175,11 @@ pub(super) fn append(
         // ParseMapBrush registers the source planes and textures before
         // 00430050 rebuilds sides about the pivot. Both sets remain on disk.
         for faces in &entities[index].brushes {
+            // Register bevels before the next brush, in source order.
+            Brush::build_indexed(faces, planes)?;
             let mask = contents(faces);
             for face in faces {
                 let plane = Plane::from_points(face.points)?;
-                planes.intern(plane)?;
                 if render && mask & 0x30000 == 0 {
                     let record = draw::texture(face, draw::projection(plane.normal, face.texture))?;
                     unique.entry(record.clone()).or_insert_with(|| {
@@ -221,8 +222,9 @@ pub(super) fn append(
         for faces in source[range].iter().rev() {
             let brush =
                 Brush::build_indexed(faces, planes).map_err(|e| format!("entity {index}: {e}"))?;
-            bounds.include(brush.mins);
-            bounds.include(brush.maxs);
+            let (mins, maxs) = brush.model_bounds(planes)?;
+            bounds.include(mins);
+            bounds.include(maxs);
             let mask = contents(faces);
             flags |= mask;
             let base = lump(entries, "SBrushSides").len() / 8;
@@ -234,15 +236,19 @@ pub(super) fn append(
                 [base as i32, brush.sides.len() as i32, mask],
             );
             let sides = lump(entries, "SBrushSides");
+            let bevel_source = brush.bevel_source();
             for side in brush.sides {
                 let plane_index = side.plane_index;
                 let mut tex = -1;
-                if render
-                    && mask & 0x30000 == 0
-                    && let Some(k) = side.source
-                {
+                if render && mask & 0x30000 == 0 {
+                    let k = side.source.unwrap_or(bevel_source);
                     let face = &faces[k];
-                    let axes = draw::projection(side.plane.normal, face.texture);
+                    let normal = if side.source.is_some() {
+                        side.plane.normal
+                    } else {
+                        Plane::from_points(face.points)?.normal
+                    };
+                    let axes = draw::projection(normal, face.texture);
                     let record = draw::texture(face, axes)?;
                     tex = *unique.entry(record.clone()).or_insert_with(|| {
                         let id = (draw.textures.len() / super::TEX_SIZE) as i32;
@@ -252,7 +258,7 @@ pub(super) fn append(
                     if tex >= 32768 {
                         return Err("too many texture records".into());
                     }
-                    if face.overrides.unwrap_or_default()[1] & 0x80 == 0 {
+                    if side.source.is_some() && face.overrides.unwrap_or_default()[1] & 0x80 == 0 {
                         edges.register(&side.winding)?;
                         drawable.push((side, face, tex, mask & 0x80 != 0));
                     }
@@ -260,15 +266,16 @@ pub(super) fn append(
                 words(sides, [i32::from(plane_index), tex]);
             }
         }
+        edges.finish()?;
         for (mut side, face, tex, two_sided) in drawable {
             let size = materials.size(face.material);
             let mut points = edges.split(&side.winding)?;
-            draw.emit(&side, face, tex, &points, size, &edges)?;
+            draw.emit(&side, face, tex, &points, size)?;
             if two_sided {
                 side.plane_index ^= 1;
                 side.plane = planes.planes()[side.plane_index as usize];
                 points.reverse();
-                draw.emit(&side, face, tex, &points, size, &edges)?;
+                draw.emit(&side, face, tex, &points, size)?;
             }
         }
         super::effect::append_flares(&mut draw, materials, start as usize, None)?;
