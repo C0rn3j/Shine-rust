@@ -750,7 +750,7 @@ address,rva,name,return,params,comment,implementation,verification,deployment,ru
 10039ae0,39ae0,DestroyOwnedListAtExit,/void,,,unknown,unknown,unknown,,,
 10039af0,39af0,UIPointInRectangleInclusive,/uint,"/int param_1, /int param_2, /int * param_3",,unknown,unknown,unknown,,,
 10039b30,39b30,DetachUIElementFromWindow,/void,/void * this,"If field +0x138 is nonzero, asks a window to detach a child by index; ownership and object type unresolved.",unknown,unknown,unknown,,,
-10039b50,39b50,UpdateUIElementPulseSine,/void,/void * this,"Computes a sine of elapsed timestamp and stores at +0x130, resetting timestamp after a threshold; visual purpose unresolved.",unknown,unknown,unknown,,,
+10039b50,39b50,UpdateUIElementPulseSine,/void,/void * this,"Computes a sine of elapsed timestamp and stores at +0x130, resetting timestamp after a threshold; visual purpose unresolved.",candidate,unverified,native_scaffold,src/frontend/sdl3_window/render.rs::sample; src/frontend/sdl3_window/gl_textures.rs::draw_og_button,,
 10039bf0,39bf0,UIWindowFindFreeChildSlot,/int,/ghidra-mcp/UIWindow * param_1,"Scans 300 child slots, but returns -1 when index 299 is first free; if all 300 are occupied, loop returns 300. Caller bounds and whether the fully occupied state is reachable require verification.",unknown,unknown,unknown,,,
 10039c20,39c20,UIContainerSetPositionAndResizeHandle,/void,"/void * this, /int param_1, /int param_2",,unknown,unknown,unknown,,,
 10039c70,39c70,UIFrameWindow::UIContainerSetSizeAndResizeHandle,/void,"/ghidra-mcp/UIFrameWindow * this, /int param_1, /int param_2",,unknown,unknown,unknown,,,
