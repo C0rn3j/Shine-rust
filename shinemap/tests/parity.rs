@@ -223,7 +223,11 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
                 if line.starts_with('(') {
                     if sides.contains(&side.to_string()) {
                         brush += line.split_once(" 0 0 0 1 1").unwrap().0;
-                        brush += " 0 0 0 1 1 256 32768 0\n";
+                        brush += if sides.ends_with('b') {
+                            " 0 0 0 1 1 256 262144 0\n"
+                        } else {
+                            " 0 0 0 1 1 256 32768 0\n"
+                        };
                     } else {
                         brush += line;
                     }
@@ -972,6 +976,16 @@ fn original_compiler() {
         ("caparc24s01", 0x127a89096d841750),
         ("capvault02s4", 0x8b4f2fd90fd387fe),
         ("capvault02s5", 0xa6cebfd5f8cd7c8e),
+        ("caparc0123s45b", 0x837834d35662df61),
+        ("caparc0145s23b", 0x98d8ca156283c22d),
+        ("caparc2345s01b", 0xd4a3505f3decf18e),
+        ("caparc02s4b", 0x1ada7b6e424d8ef4),
+        ("caparc02s5b", 0x6a85dd4b39423894),
+        ("caparc04s23b", 0xaf5fd76e0e8d25a7),
+        ("caparc24s01b", 0xf5e18010ecfe8984),
+        ("capvault02s4b", 0xb3c6efef0ba4303c),
+        ("capvault02s5b", 0xf70296fb8bc29fd8),
+        ("caps012345b", 0xde2f6e723b530ac9),
         ("vault02", 0x46423ad1c9596c58),
         ("vault03", 0x4990e40733fedf78),
         ("vault04", 0x49e90794714c4978),

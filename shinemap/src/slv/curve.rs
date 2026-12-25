@@ -26,7 +26,7 @@ pub(super) fn convert<'a>(
             0 => (),
             0x2000 => corners.push(i),
             0x4000 => rounds.push(i),
-            0x8000 => caps.push(i),
+            0x8000 | 0x40000 => caps.push(i),
             _ => return Err(format!("unsupported curved side flags {flags:#x}")),
         }
     }
@@ -47,7 +47,14 @@ pub(super) fn convert<'a>(
             if reverse ^ (body.width == 5) ^ (cap % 2 == 0) {
                 rim.reverse();
             }
-            patches.push((cap, project_cap(brush, faces, materials, cap, &rim)));
+            let face = &faces[brush.sides[cap].source.unwrap()];
+            if face.overrides.unwrap_or_default()[1] & 0x40000 != 0 && rim.len() >= 5 {
+                for patch in outer_caps(brush, face, materials, cap, &rim) {
+                    patches.push((cap, patch));
+                }
+            } else {
+                patches.push((cap, project_cap(brush, faces, materials, cap, &rim)));
+            }
         }
     } else if !caps.is_empty() {
         for cap in caps {
@@ -237,9 +244,7 @@ fn project_cap<'a>(
 ) -> Patch<'a> {
     let side = &brush.sides[index];
     let face = &faces[side.source.unwrap()];
-    let [_, flags, value] = face.overrides.unwrap_or_default();
-    let axes = draw::projection(side.plane.normal, face.texture);
-    let size = materials.size(face.material);
+    let [_, flags, _] = face.overrides.unwrap_or_default();
     let lo = brush.mins.map(|x| x as f32);
     let hi = brush.maxs.map(|x| x as f32);
     let mid = std::array::from_fn(|i| (lo[i] + hi[i]) * 0.5);
@@ -262,7 +267,9 @@ fn project_cap<'a>(
             }
             3 => {
                 for k in [x, y] {
-                    p[k] = if col == 2 {
+                    p[k] = if flags & 0x40000 != 0 {
+                        rim[if col == 0 { row } else { 1 }][k]
+                    } else if col == 2 {
                         rim[row][k]
                     } else {
                         lo[k] + hi[k] - rim[1][k]
@@ -303,7 +310,67 @@ fn project_cap<'a>(
             grid.swap(i, 6 + i);
         }
     }
-    // 00427bb0 stores normalized texels, then removes whole repeats.
+    projected_grid(brush, face, materials, index, grid)
+}
+
+// 00405590 emits two strips for a cylinder. Patch preparation reverses
+// their order. A vault already provides the five controls of one strip.
+fn outer_caps<'a>(
+    brush: &Brush,
+    face: &Face<'a>,
+    materials: &Materials,
+    index: usize,
+    rim: &[[f32; 5]],
+) -> Vec<Patch<'a>> {
+    let z = index / 2;
+    let [x, y] = match z {
+        0 => [1, 2],
+        1 => [0, 2],
+        _ => [0, 1],
+    };
+    let lo = brush.mins.map(|x| x as f32);
+    let hi = brush.maxs.map(|x| x as f32);
+    let mid = std::array::from_fn(|i| (lo[i] + hi[i]) * 0.5);
+    let levels = [lo, mid, hi];
+    let mut result = Vec::new();
+    for half in 0..if rim.len() == 9 { 2 } else { 1 } {
+        let mut grid = [[0.; 3]; 15];
+        for (i, p) in grid.iter_mut().enumerate() {
+            let col = if i < 5 { i } else { (i % 5).clamp(1, 3) };
+            if rim.len() == 5 {
+                p.copy_from_slice(&rim[col][..3]);
+            } else {
+                let [a, b] = [[0, 2], [0, 0], [1, 0], [2, 0], [2, 2]][col];
+                p[x] = levels[if matches!(index, 1 | 2 | 5) ^ (half == 0) {
+                    2 - a
+                } else {
+                    a
+                }][x];
+                p[y] = levels[if half == 0 { 2 - b } else { b }][y];
+            }
+            p[z] = levels[2 * (index % 2)][z];
+        }
+        if half == 0 && face.overrides.unwrap_or_default()[1] & 0x100000 != 0 {
+            for i in 0..5 {
+                grid.swap(i, 10 + i);
+            }
+        }
+        result.push(projected_grid(brush, face, materials, index, grid));
+    }
+    result
+}
+
+// 00427bb0 stores normalized texels, then removes whole repeats.
+fn projected_grid<'a, const N: usize>(
+    brush: &Brush,
+    face: &Face<'a>,
+    materials: &Materials,
+    index: usize,
+    grid: [[f32; 3]; N],
+) -> Patch<'a> {
+    let [_, flags, value] = face.overrides.unwrap_or_default();
+    let axes = draw::projection(brush.sides[index].plane.normal, face.texture);
+    let size = materials.size(face.material);
     let mut points = grid.map(|[x, y, z]| {
         let uv = |k: usize| {
             let [a, b, c, d] = axes[k].map(f64::from);
@@ -325,7 +392,7 @@ fn project_cap<'a>(
         material: face.material,
         projection: Some(axes),
         parameters: [flags as f32, value as f32, 0.],
-        width: 3,
+        width: N / 3,
         height: 3,
         points: points.to_vec(),
     }
