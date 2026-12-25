@@ -47,8 +47,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   source maps reproduce the base archive byte-for-byte on unchanged updates.
   Adding an `item_health` to each changed only the decoded `SObjects`
   payload. ShineNative loaded all 113 edited archives with `SLighting`.
-- [ ] Check remaining surface flags and generated curve UVs. Validate edits
-  in the original game. Property-only exports cannot verify brush geometry.
+- [x] Check resolved surface flags, values and generated curve UVs with
+  `--textures`, allowing the baked v50 sky power override.
+- [ ] Validate edits in the original game. Property-only exports cannot
+  verify brush geometry.
 
 ## 2. First playable room
 

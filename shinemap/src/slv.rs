@@ -367,6 +367,8 @@ pub fn update_objects_with_options(
     let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
     let format = Format::read(&archive)?;
     let mut source = std::borrow::Cow::Borrowed(entities);
+    let mut raw = std::borrow::Cow::Borrowed(entities);
+    let mut materials = None;
     // Test before filtering: removing every source brush must not turn a
     // full map into an unchecked property-only export.
     let has_geometry = entities
@@ -374,10 +376,16 @@ pub fn update_objects_with_options(
         .any(|e| !e.brushes.is_empty() || !e.patches.is_empty());
     if has_geometry {
         if let Some(dir) = textures {
-            resolve_materials(dir, source.to_mut())?;
+            let loaded = materials::Materials::load(dir, entities, false)?;
+            loaded.apply(source.to_mut());
+            materials = Some(loaded);
         }
         if options.no_water || options.no_detail {
-            for entity in source.to_mut() {
+            for (entity, original) in source.to_mut().iter_mut().zip(raw.to_mut()) {
+                let mut resolved = entity.brushes.iter();
+                original
+                    .brushes
+                    .retain(|_| !options.skips_brush(resolved.next().unwrap()));
                 entity.brushes.retain(|b| !options.skips_brush(b));
             }
         }
@@ -393,7 +401,14 @@ pub fn update_objects_with_options(
         return Err("inline model classes or origins changed; rebuild geometry".into());
     }
     if has_geometry {
-        object_geometry::check(&archive, &models, entities, format)?;
+        object_geometry::check(
+            &archive,
+            &models,
+            entities,
+            &raw,
+            format,
+            materials.as_ref(),
+        )?;
     }
     let result = replace_lump(bytes, &archive, b"SObjects", &new)?;
     if object_text(&result)? != new {

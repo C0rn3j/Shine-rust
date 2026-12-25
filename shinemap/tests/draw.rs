@@ -395,6 +395,21 @@ fn ses_image_selection_and_surface_defaults() {
     assert!(pixels.iter().any(|p| p[0] > 0));
     assert!(pixels.iter().any(|p| p[2] > 0));
     assert!(pixels.iter().all(|p| p[1] == 0));
+    let check = || {
+        shinemap::slv::update_objects_with_options(
+            &lit,
+            &entities,
+            Some(&textures),
+            Default::default(),
+        )
+    };
+    check().unwrap();
+    fs::write(
+        effects.join("surface.SES"),
+        b".Effector 'Lamp' { ShineMap ( NoLightmap SurfLight = 56 MapTexture = Test/wall ) }",
+    )
+    .unwrap();
+    assert!(check().is_err());
     fs::remove_dir_all(root).unwrap();
     let tex = read(&bytes, "STexInfo");
     let has = |name: &[u8], flags, value| {

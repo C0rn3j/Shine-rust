@@ -59,6 +59,17 @@ pub(super) fn floats(
     Ok(())
 }
 
+pub(super) fn texture_fields(flags: i32, value: i32) -> [i32; 2] {
+    [
+        flags,
+        if flags & 1 != 0 && value == 0 {
+            200
+        } else {
+            value
+        },
+    ]
+}
+
 impl Draw {
     // 0042f9b0 looks up the original flags before applying SES to the
     // stored record. An earlier NoLightmap side may therefore no longer
@@ -104,17 +115,7 @@ impl Draw {
         let [_, flags, value] = face.overrides.unwrap_or_default();
         let mut record = Vec::with_capacity(super::TEX_SIZE);
         floats(&mut record, axes.into_iter().flatten())?;
-        words(
-            &mut record,
-            [
-                flags,
-                if flags & 1 != 0 && value == 0 {
-                    200
-                } else {
-                    value
-                },
-            ],
-        );
+        words(&mut record, texture_fields(flags, value));
         record.extend(face.material);
         // The v51 writer folds names before texture interning. Archive
         // conversion bypasses this path to preserve the original spelling.

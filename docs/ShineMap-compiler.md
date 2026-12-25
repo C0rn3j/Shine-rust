@@ -620,8 +620,11 @@ The check also compares material names and projection axes on textured
 brush sides. For patches it compares grid sizes, positions, material names
 and explicit UVs after reproducing fog cuts. It tries both current and
 legacy pivot and seam behavior because the archive has no mode flag.
-Generated curves use the stored projection; their UVs depend on external
-image dimensions and are excluded from the comparison.
+Generated curves use the stored projection. With `--textures`, the check
+also reconstructs their UVs from the current image dimensions and compares
+surface flags and values against STX and SES defaults. Translated inline
+brushes use the original pre-SES values. The check allows v50 LIGHT to
+overwrite baked sky power.
 
 Use the same `--textures` directory and brush filters as the original build.
 For example, for a map built with `-nodetail`:
@@ -634,8 +637,9 @@ target/release/ShineMap --textures ../Data/Textures --from room.slv --output edi
 brushes participate before model numbers are assigned. Contents are
 checked when all sides have explicit values or `--textures` supplies
 defaults. Either normal or full-detail contents can match the stored
-brush. Surface flags, changed image data and swaps of geometrically
-identical models can still escape detection. Property-only exports
+brush. Without `--textures`, the check allows flags added by SES, skips
+unspecified defaults and omits generated UVs. Changed pixels and swaps
+of geometrically identical models can still escape detection. Property-only exports
 carry no geometry to check.
 
 Style numbers are reassigned in entity order. The CLI warns when an edit

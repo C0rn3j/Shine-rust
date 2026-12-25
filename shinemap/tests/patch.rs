@@ -304,6 +304,29 @@ fn patch_defaults_use_stx_flags_without_rescaling_uvs() {
     grid.parameters = [0., 33., 0.];
     entities[0].patches.push(grid);
 
+    let dir = std::env::temp_dir().join(format!("shinemap-patch-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    write_stone(&dir, 128, 0x400);
+    let compiled = compile_bsp(&entities, Some(&dir)).unwrap();
+    let check = || {
+        shinemap::slv::update_objects_with_options(
+            &compiled,
+            &entities,
+            Some(&dir),
+            Default::default(),
+        )
+    };
+    check().unwrap();
+    write_stone(&dir, 128, 0x200000);
+    assert!(check().is_err());
+    std::fs::remove_dir_all(dir).unwrap();
+    let texture = int(&lump(&compiled, "SSurfaces"), 0) as usize;
+    let record = &lump(&compiled, "STexInfo")[texture * 76..];
+    assert_eq!([int(record, 32), int(record, 36)], [0x400, 33]);
+    assert_eq!(float(&lump(&compiled, "SVertexes"), 12), -1.);
+}
+
+fn write_stone(dir: &std::path::Path, width: i32, flags: i32) {
     // One uncompressed, 108-byte STX header in an SPCK v1 archive.
     let mut bytes = b"SPCK".to_vec();
     for field in [1u32, 0, 1, 20] {
@@ -315,19 +338,44 @@ fn patch_defaults_use_stx_flags_without_rescaling_uvs() {
         bytes.extend(field.to_le_bytes());
     }
     bytes.resize(216, 0);
-    for (offset, value) in [(32, 128i32), (36, 64), (0x50, 0x400), (0x5c, 99)] {
+    for (offset, value) in [(32, width), (36, 64), (0x50, flags), (0x5c, 99)] {
         bytes[108 + offset..112 + offset].copy_from_slice(&value.to_le_bytes());
     }
-    let dir = std::env::temp_dir().join(format!("shinemap-patch-{}", std::process::id()));
-    std::fs::create_dir(&dir).unwrap();
     std::fs::write(dir.join("Stone.StX"), bytes).unwrap();
-    let compiled = compile_bsp(&entities, Some(&dir));
+}
+
+#[test]
+fn generated_curve_uvs_follow_the_supplied_texture_dimensions() {
+    let mut entities = parse_map(ROOM).unwrap();
+    for f in entities[0].brushes.iter_mut().flatten() {
+        f.material = b"stone";
+    }
+    let mut cylinder = parse_map(include_bytes!("fixtures/door.inc")).unwrap()[0]
+        .brushes
+        .remove(0);
+    for (i, f) in cylinder.iter_mut().enumerate() {
+        f.material = b"stone/arch";
+        f.overrides = Some([256, if i < 4 { 0x4000 } else { 0 }, 0]);
+    }
+    entities[0].brushes.push(cylinder);
+    let dir = std::env::temp_dir().join(format!("shinemap-curve-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    write_stone(&dir, 128, 0);
+    let bytes = compile_bsp(&entities, Some(&dir)).unwrap();
+    let check = || {
+        shinemap::slv::update_objects_with_options(
+            &bytes,
+            &entities,
+            Some(&dir),
+            Default::default(),
+        )
+    };
+    check().unwrap();
+    write_stone(&dir, 256, 0);
+    assert!(check().is_err());
+    // No directory means there is no evidence for the original UV scale.
+    update_objects(&bytes, &entities).unwrap();
     std::fs::remove_dir_all(dir).unwrap();
-    let compiled = compiled.unwrap();
-    let texture = int(&lump(&compiled, "SSurfaces"), 0) as usize;
-    let record = &lump(&compiled, "STexInfo")[texture * 76..];
-    assert_eq!([int(record, 32), int(record, 36)], [0x400, 33]);
-    assert_eq!(float(&lump(&compiled, "SVertexes"), 12), -1.);
 }
 
 #[test]

@@ -65,6 +65,24 @@ fn object_edits_check_model_local_shapes_even_for_identical_classes_and_origins(
 }
 
 #[test]
+fn object_edits_check_inline_surface_flags_and_emission() {
+    let mut entities = room();
+    entities[2].brushes[0][0].overrides = Some([1, 1, 0]);
+    let bytes = compile_bsp(&entities, None).unwrap();
+    // Both spellings encode power 200 on an emitting side.
+    entities[2].brushes[0][0].overrides = Some([1, 1, 200]);
+    update_objects(&bytes, &entities).unwrap();
+    for fields in [[1, 1, 201], [1, 129, 200]] {
+        entities[2].brushes[0][0].overrides = Some(fields);
+        assert!(
+            update_objects(&bytes, &entities)
+                .unwrap_err()
+                .contains("flags or value")
+        );
+    }
+}
+
+#[test]
 fn object_edits_check_texture_and_contents_in_local_space() {
     let mut entities = room();
     let bytes = compile_bsp(&entities, None).unwrap();
