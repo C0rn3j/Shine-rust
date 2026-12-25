@@ -631,11 +631,10 @@ polar 128 have azimuth zero. This matches the signed truncation range
     25 SMD/SLV/matrix functions (`00446d50..0044cde0`), 27 curve/light/image
     functions (`00428a40..0043f210`), and 30 effector/INI/cmdlib/console
     functions (`00443930..00453430`).
-  * Validation dropped from **984 → 112** total findings (**849 → 0** in
-    app code `< 0x004535b6`: **0** `stack-cleanup`, **0** `missing-callback`,
+  * Validation dropped from **984 → 0** total findings across the **entire**
+    `ShineMap.exe` binary (**0** `stack-cleanup`, **0** `missing-callback`,
     **0** `undefined-return`, **0** `untyped-this`, **0**
-    `generic-parameter`; only CRT/libjpeg/libpng `>= 0x004535b6` remain at
-    112).
+    `generic-parameter`).
   * Final `undefined-return` sweep typed all remaining 87 app functions
     (geometry/winding/matrix/T-junction/fog, effector/TexMod, SMD array
     helpers, LZSS, console UI, libjpeg/libpng callbacks, `CImageFile_Delete`,
@@ -646,6 +645,12 @@ polar 128 have azimuth zero. This matches the signed truncation range
   * Final `generic-parameter` / `untyped-this` sweep typed the last 40 app
     functions (`004296f0..00450580`), added `Color4f` (16 B, **49** structs
     total in `/ghidra-mcp`), and moved `CopyRect4` into `Color4f`.
+  * CRT / libjpeg / libpng cleanup created and typed the 5 static init
+    no-op stubs (`00441020..00441060`), 4 CRT init stubs
+    (`0045365d`, `0045478f`, `0045511e`, `0045d4a9`), fixed `__math_exit`
+    (`00459c9b`) and `__startOneArgErrorHandling` (`00459ba7`) stack
+    cleanups to `__cdecl void`, and typed the remaining 19 CRT helpers and
+    all 43 `Unwind@0045f*` stubs.
 
 ### Remaining tests
 
