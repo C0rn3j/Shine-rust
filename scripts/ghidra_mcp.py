@@ -29,7 +29,7 @@ PROGRAMS = {
 BINARIES = {
     "/ShineEng.dll": ROOT / "Bin/ShineEng.dll",
     "/RendOGL.dll": ROOT / "Bin/RendOGL.dll",
-    "/ShineMap_v50.exe": ROOT / "ShineTools_extract_hineT/ShineMap.exe",
+    "/ShineMap_v50.exe": ROOT / "Shine-archive/tools/ShineTools_extracted/ShineMap.exe",
     "/ShineMap_v51.exe": ROOT / "Bin/srad/ShineRadiant/ShineMap.exe",
 }
 REPORTS = {"audit": "AuditFunctionBoundaries", "validate": "ValidateAnnotations",

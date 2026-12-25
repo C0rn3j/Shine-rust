@@ -56,7 +56,7 @@ Entries are keyed by executable SHA-256 and function RVA, not the current name.
 ## Export the open program
 
 Run `scripts/update_progress.sh` from any directory to export both DLLs,
-`/ShineMap_v50.exe` (baseline `../ShineTools_extract_hineT/ShineMap.exe`)
+`/ShineMap_v50.exe` (baseline `../Shine-archive/tools/ShineTools_extracted/ShineMap.exe`)
 and `/ShineMap_v51.exe` (baseline `../Bin/srad/ShineRadiant/ShineMap.exe`) and
 regenerate the reports. It prefers the running Ghidra MCP server at
 `http://127.0.0.1:8089` (override with `GHIDRA_MCP_URL`), and requires that

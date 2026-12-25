@@ -5,7 +5,7 @@ path in `Hired team trial gold`: both imports report `ShineMap.exe` internally.
 
 | Ghidra project path | Workspace executable | SHA-256 |
 | --- | --- | --- |
-| `/ShineMap_v50.exe` | `ShineTools_extract_hineT/ShineMap.exe` | `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0` |
+| `/ShineMap_v50.exe` | `Shine-archive/tools/ShineTools_extracted/ShineMap.exe` | `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0` |
 | `/ShineMap_v51.exe` | `Bin/srad/ShineRadiant/ShineMap.exe` | `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02` |
 
 Unless explicitly labeled, addresses and static findings below refer to
