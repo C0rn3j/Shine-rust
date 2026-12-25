@@ -11,6 +11,8 @@ from pathlib import Path
 from ghidra_mcp import BINARIES, ROOT, Session, request
 
 SCRIPT = ROOT / "shine-rust/scripts/ExportProgressInventory.java"
+# The ShineMap CSVs and shinemap.json describe the v50 baseline only.
+REPORT_BINARIES = {k: v for k, v in BINARIES.items() if k != "/ShineMap_v51.exe"}
 HEARTBEAT_SECONDS = 15
 
 
@@ -45,8 +47,12 @@ def run_step(label, action):
 
 def main():
     if sys.argv[1:] == ["--list-binaries"]:
-        for binary in BINARIES.values():
+        for binary in REPORT_BINARIES.values():
             print(binary)
+        return 0
+    if sys.argv[1:] == ["--list-programs"]:
+        for program in REPORT_BINARIES:
+            print(program)
         return 0
     if len(sys.argv) != 3:
         sys.exit("usage: export_progress_mcp.py BASE_URL OUTPUT_DIRECTORY")
@@ -64,7 +70,7 @@ def main():
     if not any(item.get("path") == "/run_ghidra_script" for item in schema.get("tools", [])):
         raise RuntimeError("The reachable server does not advertise /run_ghidra_script")
 
-    for program, binary in BINARIES.items():
+    for program, binary in REPORT_BINARIES.items():
         name = binary.stem
         program_start = time.monotonic()
         session = Session(base, program, request)

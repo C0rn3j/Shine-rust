@@ -23,12 +23,14 @@ CACHE_DIR = SCRIPTS.parent / ".cache" / "ghidra"
 PROGRAMS = {
     "ShineEng": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
     "RendOGL": "24aea8b78d580fd190ab4ae786e0ad879e88ed648dbd0d74259a0f9bb6cae493",
-    "ShineMap": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
+    "ShineMap_v50": "de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0",
+    "ShineMap_v51": "3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02",
 }
 BINARIES = {
     "/ShineEng.dll": ROOT / "Bin/ShineEng.dll",
     "/RendOGL.dll": ROOT / "Bin/RendOGL.dll",
-    "/ShineMap.exe": ROOT / "ShineTools_extract_hineT/ShineMap.exe",
+    "/ShineMap_v50.exe": ROOT / "ShineTools_extract_hineT/ShineMap.exe",
+    "/ShineMap_v51.exe": ROOT / "Bin/srad/ShineRadiant/ShineMap.exe",
 }
 REPORTS = {"audit": "AuditFunctionBoundaries", "validate": "ValidateAnnotations",
            "inventory": "ExportAnalysis", "stale": "AuditStaleReferences"}

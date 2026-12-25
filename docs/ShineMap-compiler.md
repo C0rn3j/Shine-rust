@@ -1,12 +1,22 @@
 # ShineMap compiler: notes for a Rust port
 
-Static analysis of `ShineTools_extract_hineT/ShineMap.exe`, SHA-256
-`de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0`.
-Addresses are PE32 virtual addresses, base `00400000`. Open `/ShineMap.exe`
-in the `Hired team trial gold` Ghidra project. Names and types are recovered
+Both PE32 compilers use image base `00400000`. Select the explicit project
+path in `Hired team trial gold`: both imports report `ShineMap.exe` internally.
+
+| Ghidra project path | Workspace executable | SHA-256 |
+| --- | --- | --- |
+| `/ShineMap_v50.exe` | `ShineTools_extract_hineT/ShineMap.exe` | `de64f7d6fa57af0334c9e018584a3d690aeffa571025c70e199c91dcb009d6f0` |
+| `/ShineMap_v51.exe` | `Bin/srad/ShineRadiant/ShineMap.exe` | `3d07660b6ff2bed62339d51d4eab8c3173e5e79d486fd9b25e2df6d6035dac02` |
+
+Unless explicitly labeled, addresses and static findings below refer to
+**v50**. The v51 import has automatic analysis only; its functions have
+not been manually reversed. Keep v50 names, prototypes and progress
+assignments separate. The older `.cache/ghidra/ShineMap` snapshot contains
+the recovered v50 decompilation. Versioned helper exports use separate
+`ShineMap_v50` and `ShineMap_v51` directories. Names and types are recovered
 interpretations. See the [authoring guide](ShineMap.md) for map semantics and
-[SLV](file-formats/SLV.md) for disk records. This executable reads and writes
-version 50. The producer of version 51 is unknown.
+[SLV](file-formats/SLV.md) for disk records. Staged `+bsp` runs under Wine
+confirmed that the ShineRadiant copy writes `SBSP` version 51.
 
 ## Rust CLI
 
@@ -75,8 +85,8 @@ offsets as needed. It rejects v50 texture links other than -1, v51 names
 or nonzero padding that would be truncated, and malformed texture records.
 The [round-trip test](../shinemap/tests/format.rs) recovered the exact
 original files for all 31 installed levels, including `PONR` and `halls`.
-ShineNative loaded all 62 converted and restored files. We lack the v51
-compiler and original sources to compare recompilation from `.map`.
+ShineNative loaded all 62 converted and restored files. The original `.map`
+sources for `PONR` and `halls` remain unavailable for recompilation.
 
 `--legacy-bugs` on a new BSP enables the fog defect described below and
 the original directory order. For combined or standalone LIGHT it skips

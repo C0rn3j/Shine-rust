@@ -17,11 +17,13 @@ trap 'rm -rf -- "$WORK_DIR"' EXIT
 log "Starting progress update (output=$OUTPUT_DIR, json=$JSON_DIR)"
 binary_paths="$(python3 "$SCRIPTS/export_progress_mcp.py" --list-binaries)"
 mapfile -t binaries <<< "$binary_paths"
+project_paths="$(python3 "$SCRIPTS/export_progress_mcp.py" --list-programs)"
+mapfile -t programs <<< "$project_paths"
 mkdir -p "$OUTPUT_DIR" "$JSON_DIR"
 if python3 "$SCRIPTS/export_progress_mcp.py" \
   "${GHIDRA_MCP_URL:-http://127.0.0.1:8089}" "$WORK_DIR"; then
-  for binary in "${binaries[@]}"; do
-    name="${binary##*/}"
+  for project in "${programs[@]}"; do
+    name="${project##*/}"
     if [[ "${SHINE_UPDATE_DECOMPILE_CACHE:-0}" == "1" ]]; then
       log "Refreshing $name decompile cache..."
       python3 "$SCRIPTS/ghidra_mcp.py" "/$name" export-cache
@@ -43,9 +45,10 @@ else
   cp "$SCRIPTS/ExportProgressInventory.java" \
     "$SCRIPTS/ghidra/"{ExportAnalysis,ValidateAnnotations,AuditFunctionBoundaries,AuditStaleReferences}.java \
     "$WORK_DIR/scripts/"
-  for binary in "${binaries[@]}"; do
-    program="${binary##*/}"
-    name="${program%.*}"
+  for i in "${!binaries[@]}"; do
+    program="${programs[i]##*/}"
+    name="${binaries[i]##*/}"
+    name="${name%.*}"
     log "Running offline headless Ghidra export for $program..."
     /opt/ghidra/support/analyzeHeadless "$ROOT" \
       'Hired team trial gold' -process "$program" -noanalysis -readOnly \

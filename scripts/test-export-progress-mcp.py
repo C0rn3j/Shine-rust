@@ -18,8 +18,15 @@ spec.loader.exec_module(exporter)
 
 class ExportTests(unittest.TestCase):
     def test_compiler_baseline(self):
-        session = exporter.Session("http://localhost", "/ShineMap.exe")
+        session = exporter.Session("http://localhost", "/ShineMap_v50.exe")
         self.assertEqual(session.binary, (exporter.ROOT / "ShineTools_extract_hineT/ShineMap.exe").resolve())
+        newer = exporter.Session("http://localhost", "/ShineMap_v51.exe")
+        self.assertEqual(newer.binary, (exporter.ROOT / "Bin/srad/ShineRadiant/ShineMap.exe").resolve())
+        self.assertNotEqual(session.digest, newer.digest)
+        self.assertIn(session.program, exporter.REPORT_BINARIES)
+        self.assertNotIn(newer.program, exporter.REPORT_BINARIES)
+        with self.assertRaises(ValueError):
+            exporter.Session("http://localhost", "/ShineMap.exe")
         with self.assertRaises(ValueError):
             exporter.Session("http://localhost", "/ShineMap.dll")
 

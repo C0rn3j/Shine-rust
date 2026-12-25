@@ -14,12 +14,12 @@ except ImportError:
     uc = None
 
 
-@unittest.skipUnless(uc and BINARIES["/ShineMap.exe"].exists(), "requires Unicorn and ShineMap.exe")
+@unittest.skipUnless(uc and BINARIES["/ShineMap_v50.exe"].exists(), "requires Unicorn and ShineMap v50")
 class FilterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        image = BINARIES["/ShineMap.exe"].read_bytes()
-        if hashlib.sha256(image).hexdigest() != PROGRAMS["ShineMap"]:
+        image = BINARIES["/ShineMap_v50.exe"].read_bytes()
+        if hashlib.sha256(image).hexdigest() != PROGRAMS["ShineMap_v50"]:
             raise ValueError("unexpected ShineMap.exe baseline")
         # This PE's .text, .rdata and initialized .data have file offset == RVA.
         cls.image = image[0x1000:0x6a000]

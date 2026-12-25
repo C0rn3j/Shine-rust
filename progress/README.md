@@ -54,7 +54,7 @@ Entries are keyed by executable SHA-256 and function RVA, not the current name.
 ## Export the open program
 
 Run `scripts/update_progress.sh` from any directory to export both DLLs
-and `/ShineMap.exe` (baseline `../ShineTools_extract_hineT/ShineMap.exe`
+and `/ShineMap_v50.exe` (baseline `../ShineTools_extract_hineT/ShineMap.exe`
 relative to the repository root) and
 regenerate the reports. It prefers the running Ghidra MCP server at
 `http://127.0.0.1:8089` (override with `GHIDRA_MCP_URL`), and requires that
@@ -63,6 +63,11 @@ the project programs' recorded paths and hashes before exporting; the report
 also checks the selected binaries' hashes. It reads the server's open program state,
 including unsaved changes. The MCP server may copy the Java script into its
 Ghidra script directory when executing an absolute path.
+
+The `ShineMap` reports and `shinemap.json` cover v50 only. The helper also
+accepts `/ShineMap_v51.exe` (`../Bin/srad/ShineRadiant/ShineMap.exe`) for
+separate analysis. It is excluded from automatic reports because both
+executables share a basename and the v50 RVA assignments are version-specific.
 
 If the MCP connection is refused, the script falls back to the read-only
 `analyzeHeadless` commands below; the Ghidra project must not be locked by

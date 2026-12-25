@@ -36,7 +36,9 @@ Compiler addresses (`004…`) below are from static analysis of
 This build checks for version **50** at `0044c327` and writes it at
 `0044c5f5`. Its writer passes the texture, surface, fog and model arrays
 at `0044c8d6`, `0044c936`, `0044c9ee` and `0044cb6a`. The v51 layout
-comes from the loader and two files; their compiler is unidentified.
+was recovered from the loader and two files. The separate Ghidra import
+`/ShineMap_v51.exe` writes v51 levels in controlled tests. See the
+[compiler baselines](../ShineMap-compiler.md) for hashes and paths.
 
 ## Geometry
 

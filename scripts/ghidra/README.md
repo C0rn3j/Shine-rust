@@ -2,9 +2,11 @@
 
 From `shine-rust/` on Linux, use the running project with scripting enabled
 (`GHIDRA_MCP_ALLOW_SCRIPTS=1`). The helper uses `GHIDRA_MCP_URL` or
-`http://127.0.0.1:8089`. Select `/ShineEng.dll`, `/RendOGL.dll` or `/ShineMap.exe`.
-It checks the executable path and Ghidra hash against the selected `Bin/` DLL
-or `ShineTools_extract_hineT/ShineMap.exe` in the workspace. A Python
+`http://127.0.0.1:8089`. Select `/ShineEng.dll`, `/RendOGL.dll`,
+`/ShineMap_v50.exe` or `/ShineMap_v51.exe`. The helper checks the executable
+path and Ghidra hash against the selected `Bin/` DLL or the corresponding
+[compiler baseline](../../docs/ShineMap-compiler.md). Each project path
+has its own cache directory. A Python
 `Session` caches the disk hash until the file identity or open epoch changes.
 The helper rejects mixed-revision reports and serializes Java launches from
 this checkout because the bridge compiles all programs' scripts in one bundle.

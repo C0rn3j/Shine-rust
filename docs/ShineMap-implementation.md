@@ -4,8 +4,10 @@ Goal: compile TrenchBroom-authored levels into v50 and v51 SLVs playable in the
 original game and ShineNative. See the [compiler research](ShineMap-compiler.md),
 [SLV records](file-formats/SLV.md) and [guide audit](ShineMap-audit.md).
 Check items for the specific capability tested. Track original-game comparisons
-separately. Live `/ShineMap.exe` in Ghidra is authoritative for static analysis;
-the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
+separately. `/ShineMap_v50.exe` is the reversed compiler baseline.
+`/ShineMap_v51.exe` is a separate, unreversed import. See the
+[binary identities](ShineMap-compiler.md) before comparing versions.
+The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 1. Compiler foundation and object-only updates
 
