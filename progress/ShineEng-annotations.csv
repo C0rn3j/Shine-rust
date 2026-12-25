@@ -1,6 +1,7 @@
 kind,key,detail
 array-access,1001c340,1001c363 /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
 array-access,1001c630,1001c74c /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
+array-access,1001d310,1001d37f /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
 array-access,1004d940,1004db01 /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
 array-access,1004de00,1004df51 /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
 array-access,1004de00,1004df54 /ghidra-mcp/CUserCmd offset=8 width=4 array=aAngles stride=2
@@ -3214,6 +3215,17 @@ register-or-stack,1006d8e0,in_stack_00000008
 register-or-stack,1006e090,unaff_retaddr
 register-or-stack,1006e160,extraout_ECX unaff_retaddr
 register-or-stack,1006e510,extraout_ECX unaff_retaddr
+register-or-stack,1006e840,unaff_ESI
+register-or-stack,1006eac0,unaff_ESI
+register-or-stack,1006eb90,unaff_ESI
+register-or-stack,1006ee70,unaff_ESI
+register-or-stack,1006ef40,unaff_ESI
+register-or-stack,1006f090,unaff_ESI
+register-or-stack,1006f190,unaff_ESI
+register-or-stack,1006f2d0,unaff_ESI
+register-or-stack,1006f3a0,unaff_ESI
+register-or-stack,1006f550,unaff_ESI
+register-or-stack,1006f620,unaff_ESI
 register-or-stack,1006f940,in_stack_00000008
 register-or-stack,1006fe90,in_stack_00000004 in_stack_00000008 in_stack_0000000c
 register-or-stack,10070080,unaff_ESI
@@ -3224,7 +3236,9 @@ register-or-stack,10071dc0,in_stack_00000008
 register-or-stack,100723a0,in_stack_00000008
 register-or-stack,10072a20,in_stack_00000004 in_stack_00000008
 register-or-stack,10072cc0,in_stack_00000008
+register-or-stack,10073300,unaff_ESI
 register-or-stack,10073d80,in_stack_fffffff4
+register-or-stack,10073ed0,in_stack_ffffffec
 register-or-stack,10074010,unaff_ESI
 register-or-stack,10074240,in_stack_00000004 in_stack_00000008
 register-or-stack,10075444,unaff_EBP
@@ -3516,7 +3530,7 @@ register-or-stack,1012ca90,extraout_var
 register-or-stack,1012d4e0,extraout_var
 register-or-stack,1012d4f0,extraout_var
 register-or-stack,1012d500,extraout_var
-register-or-stack,1012dd70,unaff_EDI unaff_ESI
+register-or-stack,1012dd70,unaff_ESI
 register-or-stack,1012ddf0,unaff_retaddr
 register-or-stack,1012df90,unaff_retaddr
 register-or-stack,1012e590,in_stack_00001018
@@ -4125,7 +4139,7 @@ shared-stack-slot,1001a550,stack[-20] local pszNewValue:/char *@1001a659; local 
 shared-stack-slot,1001a550,stack[0] local baseline:/ghidra-mcp/CUserCmd *@1001a700; local cmd:/ghidra-mcp/CUserCmd *@1001a5ad; local unaff_retaddr:/undefined1@1001a54f
 shared-stack-slot,1001b2b0,stack[-1164] local _Count:/crtdefs.h/size_t@1001b35d; local uVar9:/undefined4@1001b3a8
 shared-stack-slot,1001b520,stack[-1164] local _Count:/crtdefs.h/size_t@1001b5cd; local uVar9:/undefined4@1001b618
-shared-stack-slot,10027120,stack[-60] local pcVar13:/char *@100271bd; local uVar12:/undefined1@10027271
+shared-stack-slot,10027120,stack[-60] local pcVar14:/char *@100271bd; local uVar13:/undefined1@10027271
 shared-stack-slot,10027ce0,stack[-28] local pcVar9:/char *@10027cfe; local uVar10:/undefined4@10027e5a
 shared-stack-slot,10035460,stack[-16] local fVar2:/float@100356c0; local uVar1:/uint@1003548d
 shared-stack-slot,1004c5e0,stack[0] local fVar17:/float@1004c6b1; local unaff_retaddr:/undefined1@1004c5df
@@ -5401,10 +5415,6 @@ untyped-this,1000a5a0,void __thiscall FreeArrayAtObject4(void * this)
 untyped-this,1000ec40,"void __thiscall ClientUpdateAndQueueSnapshotObject(void * this, int param_1)"
 untyped-this,1000f440,"void __thiscall ClientEmitEntitySpriteEffect(void * this, int nEffectId)"
 untyped-this,10017130,"void __thiscall ClientUpdateWeaponProjectileObject(void * this, int param_1)"
-untyped-this,10018d10,"void * __thiscall AviRecorderDeletingDestructor(void * this, byte param_1)"
-untyped-this,10018d60,"bool __thiscall AviRecorderOpenCompressedStream(void * this, int param_1, undefined4 param_2, undefined4 param_3)"
-untyped-this,10018e80,"uint __thiscall AviRecorderWriteVideoFrame(void * this, int * param_1)"
-untyped-this,10018ed0,void __thiscall AviRecorderCloseAndExitLibrary(void * this)
 untyped-this,1001a240,void __thiscall ClientFreeGameAndStopAviRecording(void * this)
 untyped-this,1001abb0,"void __thiscall ClientDisconnectAndReset(void * this, char * param_1, int param_2)"
 untyped-this,1001acd0,"void __thiscall ClientDisconnectAndScheduleNetworkRequest(void * this, uint param_1)"
@@ -5413,7 +5423,6 @@ untyped-this,1001bc20,"void * __thiscall DeletingDestructRenderLightOrEffectPara
 untyped-this,1001bc50,"void __thiscall StepViewWeaponBobOrSpring(void * this, float fDeltaTime)"
 untyped-this,1001bd50,void __thiscall InitializeVectorRecordDefaults_1001bd50(void * this)
 untyped-this,1001bdc0,"void __thiscall StepDampedSpringVector3(void * this, float dt)"
-untyped-this,1001d310,"void __thiscall ClientInputGetUserCommand(void * this, uint param_1, undefined4 * param_2)"
 untyped-this,1001e7a0,"int __thiscall ClientGetSnapshotBySequence(void * this, undefined4 * param_1, undefined4 * param_2)"
 untyped-this,1001fa20,void __thiscall ClientInitializeHudResources(void * this)
 untyped-this,1001fb30,"void __thiscall ClientHudSetField08(void * this, uint param_1)"
@@ -5434,22 +5443,10 @@ untyped-this,100397e0,"void __thiscall UIMenuDispatchKey(void * this, int param_
 untyped-this,10039870,"void __thiscall UiSetMenuState(void * this, int param_1)"
 untyped-this,10039b30,void __thiscall DetachUIElementFromWindow(void * this)
 untyped-this,10039b50,void __thiscall UpdateUIElementPulseSine(void * this)
-untyped-this,10039c20,"void __thiscall UIContainerSetPositionAndResizeHandle(void * this, int param_1, int param_2)"
-untyped-this,10039f70,void __thiscall UIElementSetVisible(void * this)
-untyped-this,10039f80,void __thiscall UIElementSetHidden(void * this)
-untyped-this,10039fa0,"void __thiscall UIElementSetFlag11b(void * this, byte param_1)"
-untyped-this,1003a000,void __thiscall ResetUIElementSelectionState(void * this)
-untyped-this,1003a020,void __thiscall ClearUIElementFocusAndInvokeSelected(void * this)
-untyped-this,1003a040,void __thiscall InvokeSelectedUIElementAndClearFlag(void * this)
-untyped-this,1003a3b0,"void __thiscall UIWindowSetImageDescriptors(void * this, int * param_1, int * param_2)"
 untyped-this,1003a500,"void __thiscall DrawUIElementChildText(void * this, int nChildIndex, int nOffsetX, int nOffsetY, int nArg5, int nArg6, int nArg7, int nArg8, int nArg9, int nArg10)"
 untyped-this,1003a5b0,"int __thiscall MeasureUIElementTextOrWidth(void * this, int nArg)"
-untyped-this,1003a5d0,"void __thiscall UIWindowCopyString64c(void * this, char * src)"
 untyped-this,1003a740,"void __thiscall DrawUIElementChildRect(void * this, int nChildIndex, int * pRect, int nUnk)"
-untyped-this,1003a7b0,"void __thiscall UIWindowCopyString854(void * this, char * src)"
-untyped-this,1003a830,"void __thiscall UIWindowHandleCloseKey(void * this, int param_1)"
 untyped-this,1003a860,void __thiscall RemoveUIElementAndNotifyClose(void * this)
-untyped-this,1003a8e0,"void __thiscall UIWindowHandleKeyAndFocus(void * this, void * param_1, int param_2)"
 untyped-this,1003a9e0,"uint __thiscall UITextEditTranslateKeyChar(void * this, uint key_char)"
 untyped-this,1003aa40,"void * __thiscall UiComponentContainerDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003aa90,void __thiscall UiComponentResetCursorManager(void * this)
@@ -5459,26 +5456,18 @@ untyped-this,1003ab80,"void __thiscall UiComponentContainerHandleKey(void * this
 untyped-this,1003abd0,"void __thiscall DrawUIElementChildFormattedText(void * this, int nChildIndex, int nX, int nY, undefined4 param_4, undefined4 param_5, int * pOutPos, undefined4 param_7, undefined4 param_8, undefined4 param_9, undefined4 param_10)"
 untyped-this,1003ac90,void __thiscall LoadUILocalizationLanguageConfig(void * this)
 untyped-this,1003ad80,int __thiscall UiComponentContainerFindFreeWindowSlot(void * this)
-untyped-this,1003ada0,"int __thiscall AttachUIWindowToContainer(void * this, void * pContainer, void * pWindow)"
-untyped-this,1003ade0,void __thiscall NotifyActiveUIWindowAction(void * this)
 untyped-this,1003ae00,"void __thiscall UiComponentContainerActivateWindow(void * this, int param_1)"
 untyped-this,1003aec0,"int __thiscall UiComponentContainerAddWindow(void * this, int param_1, byte param_2)"
 untyped-this,1003afd0,"int __thiscall UiComponentContainerRemoveWindow(void * this, int param_1)"
 untyped-this,1003b0d0,"int __thiscall UiRemoveIndexedComponent(void * this, int param_1)"
 untyped-this,1003b1a0,"void __thiscall UiComponentContainerClearWindowSlot(void * this, int param_1)"
 untyped-this,1003b1c0,void __thiscall UiComponentContainerDrawWindowsAndCursor(void * this)
-untyped-this,1003b220,void __thiscall UpdateUIContainerChildLayouts(void * this)
 untyped-this,1003b250,"void __thiscall UiComponentContainerDispatchPointerMove(void * this, int param_1, int param_2)"
 untyped-this,1003b390,"void __thiscall UiComponentContainerPointerPress(void * this, void * param_1, uint param_2, uint param_3)"
 untyped-this,1003b520,"void __thiscall UiComponentContainerPointerRelease(void * this, int param_1, int param_2, int param_3)"
 untyped-this,1003b980,"void __thiscall UIDrawImageDescriptorAtOffset(void * this, int param_1, int param_2, int param_3, undefined4 * param_4)"
 untyped-this,1003ba00,"void __thiscall DrawUIElementSlotQuad(void * this, int nSlotIndex, int * pRect, void * pDrawDesc)"
-untyped-this,1003c0b0,"void __thiscall UIControlInvokeCallback124(void * this, int param_1, int param_2, int param_3)"
 untyped-this,1003c0c0,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)"
-untyped-this,1003c0d0,"void __thiscall UIControlInvokeCallback128(void * this, int param_1, undefined4 param_2)"
-untyped-this,1003c100,"void * __thiscall UIControlDeletingDestructor(void * this, byte param_1)"
-untyped-this,1003c150,"void __thiscall UIElementSetPosition(void * this, uint param_1, uint param_2)"
-untyped-this,1003c170,"void __thiscall UIElementSetSize(void * this, uint param_1, uint param_2)"
 untyped-this,1003c800,"void * __thiscall UILabelDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003c8c0,void __thiscall UILabelDraw(void * this)
 untyped-this,1003c990,void __thiscall UILabelClearTextSegments(void * this)
@@ -5502,7 +5491,6 @@ untyped-this,1003d550,"void __thiscall UIElementSetThreeColorDescriptors(void * 
 untyped-this,1003d5d0,void __thiscall UITextImageControlResolveImages(void * this)
 untyped-this,1003d600,"void __thiscall UITextImageControlSetImageDescriptors(void * this, int * img_a, int * img_b, int * img_c)"
 untyped-this,1003d790,"undefined4 * __thiscall UIScrollbarInitialize(void * this, undefined4 param_1)"
-untyped-this,1003d810,"void * __thiscall UIControlDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003d830,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte param_1)"
 untyped-this,1003d870,"void __thiscall UIScrollbarSetHorizontalAndUpdate(void * this, byte flag)"
 untyped-this,1003d890,"void __thiscall UIScrollbarSetSize(void * this, uint param_1, uint param_2)"
@@ -5523,14 +5511,11 @@ untyped-this,1003de80,void __thiscall DestructUITextImageDerived10156d54(void * 
 untyped-this,1003de90,void __thiscall UITextImageDerivedControlResolveExtraImages(void * this)
 untyped-this,1003dec0,"void __thiscall UITextImageDerivedControlSetSixImages(void * this, uint id_a, uint id_b, uint id_c, int * img_a, int * img_b, int * img_c)"
 untyped-this,1003e060,"void __thiscall HandleUITextImageControlReleaseAndClick(void * this, int button, int x, int y)"
-untyped-this,1003e210,"UIWindow * __thiscall UIWindowConstruct(void * this, uint param_1, uint param_2, void * param_3, void * param_4, void * param_5, char param_6)"
 untyped-this,1003e8e0,"void * __thiscall ConstructUITextImage10156e08(void * this, int x, int y, int w, int h, char * text)"
-untyped-this,1003e990,"void * __thiscall UIElementScalarDeletingDestructor_1003e990(void * this, byte param_1)"
 untyped-this,1003ee40,"void * __thiscall DeletingDestructUIImage10156e54(void * this, uint flags)"
 untyped-this,1003ee60,void __thiscall UIImageControlResolveBothDescriptors(void * this)
 untyped-this,1003ee80,void __thiscall DestructUIImageDerived10156e54(void * this)
 untyped-this,1003ee90,"void __thiscall UIImageControlSetFirstDescriptor(void * this, int * param_1)"
-untyped-this,1003f070,"void __thiscall InvokeUIControlCallbackAt124(void * this, int button, int x, int y)"
 untyped-this,1003f5a0,"void * __thiscall ConstructUITextImageControlType1(void * this, int nX, int nY, int nW, int nH, char * pszText, int nFont)"
 untyped-this,1003f5e0,"void * __thiscall DeletingDestructUITextImageControl(void * this, byte bDeleteFlag)"
 untyped-this,1003f610,"void * __thiscall ConstructUITextImageControl(void * this, int nX, int nY, int nW, int nH, char * pszText, int nFont, int nType)"
@@ -5583,7 +5568,6 @@ untyped-this,10044cd0,"void __thiscall StopUIScrollbarDraggingWrapper(void * thi
 untyped-this,10045970,"void __thiscall Copy40ByteRecord(void * this, undefined4 * param_1)"
 untyped-this,100459c0,"void __thiscall Copy48ByteRecord(void * this, undefined4 * param_1)"
 untyped-this,10045a10,"void __thiscall Array48ByteElementsGrowCount(void * this, int param_1)"
-untyped-this,10045a60,"void __thiscall PointerVectorGrowCount(void * this, int param_1)"
 untyped-this,10045fb0,"int __thiscall ClientBeginRenderFrame(void * this, undefined4 param_1)"
 untyped-this,10046010,void __thiscall ClientEndRenderFrame(void * this)
 untyped-this,100466a0,"void __thiscall ClientRenderFrameLayers(void * this, float param_1, undefined4 param_2)"
@@ -5599,7 +5583,6 @@ untyped-this,1004c5e0,"float __thiscall EntityStepPushAndRotatePhysics(void * th
 untyped-this,1004ff50,void __thiscall FreeGameRulesStringArray(void * this)
 untyped-this,10050a40,"void __thiscall GameRulesLoadMapsLoopScript(void * this, uint param_1)"
 untyped-this,100510c0,void __thiscall GameRulesClearMapsLoop(void * this)
-untyped-this,10052c30,"void __thiscall PointerVectorAppend_10052c30(void * this, void * item)"
 untyped-this,10052c90,void __thiscall DynamicArrayFreeAndClear(void * this)
 untyped-this,10052d00,void __thiscall DestructGameStateArrays_10052d00(void * this)
 untyped-this,10052f00,void __thiscall DestructArrays_10052f00(void * this)
@@ -5608,16 +5591,8 @@ untyped-this,10057120,void __thiscall ClearObjectPointerTable_10057120(void * th
 untyped-this,1005a0d0,void __thiscall InitializeSevenListSentinels(void * this)
 untyped-this,1005a920,"void __thiscall RecordPlayerItemPickupEvent(void * this, int nEventType, int nItemId)"
 untyped-this,1005b210,"int __thiscall ServerParseObjectKeyAndRecordMapCvar(void * this, uint param_1, uint param_2)"
-untyped-this,1005b650,"void __thiscall InvokeEntityCallbackAtD4(void * this, void * arg1, void * arg2, void * arg3)"
-untyped-this,1005b680,"void __thiscall CEntity_UseThunk(void * this, uint param_1, uint param_2)"
-untyped-this,1005b6a0,void __thiscall ResolveEntityTargetAndSetMatchingBacklink(void * this)
-untyped-this,1005b8c0,"void __thiscall SerializeEntityNonDefaultFields(void * this, FILE * file, void * obj, void * * field_desc)"
-untyped-this,1005bd90,"void __thiscall InvokeEntityCallbackAtE8(void * this, void * arg1, void * arg2, void * arg3, void * arg4, void * arg5)"
-untyped-this,1005bdc0,"void __thiscall InvokeEntityCallbackAtE0(void * this, void * arg1)"
-untyped-this,1005bde0,"CEntity * __thiscall SpawnEntityDebrisOrProjectile(void * this, char * model_or_class, int speed, int unused, float * source_pos)"
 untyped-this,1005c2f0,"float __thiscall GetClampedPlayerStatSum(void * this, CPlayerState * player_state)"
 untyped-this,1005c530,"void __thiscall ServerObjectWriteSaveRecord(void * this, FILE * param_1, undefined4 param_2)"
-untyped-this,1005c630,"void __thiscall InvokeEntitySlot34IfNonNull(void * this, void * arg)"
 untyped-this,1005c750,"void __thiscall ServerPrintObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,1005c8a0,"void * __thiscall DeletingDestructEngineObjectBase(void * this, uint flags)"
 untyped-this,1005c950,"void __thiscall InputRegisterKeyBinding(void * this, int key_code, int modifiers, char * cmd_name, int flags, char * desc)"
@@ -5638,7 +5613,6 @@ untyped-this,10062a90,"int __thiscall CSBaseItemObjectParseFields(void * this, u
 untyped-this,10062ad0,"void __thiscall PrintItemCountObjectFieldDescriptors(void * this, FILE * file)"
 untyped-this,10063030,"bool __thiscall PickupOrActivateItemEntityWrapper(void * this, CEntity * activator)"
 untyped-this,100638e0,"bool __thiscall ItemInvokePickupCallback(void * this, int param_1, int param_2)"
-untyped-this,10064650,"float __thiscall GetItemRespawnDelay(void * this, float param_1)"
 untyped-this,10064810,"void __thiscall WriteEntityItemCountFields(void * this, void * writer)"
 untyped-this,10064840,"void __thiscall ReadBaseItemFields(void * this, void * pArchive, void * pContext)"
 untyped-this,10064b10,"void * __thiscall FlagItemObjectDeletingDestructor(void * this, byte param_1)"
@@ -5660,27 +5634,6 @@ untyped-this,1006b830,CEntity * __thiscall CSTeleporterDestObjectConstruct(void 
 untyped-this,1006b880,"void * __thiscall CSTeleporterDestObjectScalarDeletingDestructor(void * this, byte param_1)"
 untyped-this,1006cdc0,"void __thiscall PrintCSMGMButtonObjectHierarchy(void * this, void * out)"
 untyped-this,1006da80,void __thiscall ResetKranStateFlags(void * this)
-untyped-this,1006ddb0,"int __thiscall KranMoveTowardDestination(void * this, int param_1)"
-untyped-this,1006e840,int __thiscall KranStartNextMoveOrWait(void * this)
-untyped-this,1006e940,void __thiscall KranPopPathWaypoint(void * this)
-untyped-this,1006eac0,void __thiscall KranStartReturnToTarget(void * this)
-untyped-this,1006eb90,void __thiscall KranAdvanceState4To5(void * this)
-untyped-this,1006eca0,void __thiscall KranAdvanceState5To6(void * this)
-untyped-this,1006ecf0,"void __thiscall KranAttachCargoToHook(void * this, void * cargo)"
-untyped-this,1006ed80,"void __thiscall KranDetachCargoFromHook(void * this, void * cargo, void * hook)"
-untyped-this,1006ee30,void __thiscall KranAdvanceState6To7(void * this)
-untyped-this,1006ee70,void __thiscall KranAdvanceState7To8(void * this)
-untyped-this,1006ef40,void __thiscall KranAdvanceState8To9(void * this)
-untyped-this,1006f040,void __thiscall KranAdvanceState11To12(void * this)
-untyped-this,1006f090,int __thiscall KranStartState13Move(void * this)
-untyped-this,1006f190,void __thiscall KranAdvancePathWaypoint(void * this)
-untyped-this,1006f2d0,void __thiscall KranStartState15Move(void * this)
-untyped-this,1006f3a0,void __thiscall KranAdvanceState15To16(void * this)
-untyped-this,1006f4c0,void __thiscall KranAdvanceState16To17(void * this)
-untyped-this,1006f510,void __thiscall KranAdvanceState17To18(void * this)
-untyped-this,1006f550,void __thiscall KranAdvanceState18To19(void * this)
-untyped-this,1006f620,void __thiscall KranAdvanceState19To20(void * this)
-untyped-this,1006f720,void __thiscall KranAdvanceStateToIdle(void * this)
 untyped-this,10071290,void __thiscall SetMoverStateClosing(void * this)
 untyped-this,100712b0,void __thiscall SetMoverStateOpening(void * this)
 untyped-this,100715f0,"void * __thiscall CSMGMRotateObjectScalarDeletingDestructor(void * this, byte flags)"
@@ -5691,17 +5644,12 @@ untyped-this,100728c0,void __thiscall FindTrainInitialPathCorner(void * this)
 untyped-this,10072d30,"void __thiscall WriteMovedGeomModelFields(void * this, void * pArchive)"
 untyped-this,10072d60,"void __thiscall ReadMovedGeomModelFields(void * this, void * pArchive, void * pContext)"
 untyped-this,10072da0,void __thiscall ResolveMovedGeomModelReferences(void * this)
-untyped-this,10073300,void __thiscall UpdateMoverTargetAndVelocity(void * this)
-untyped-this,10073870,void __thiscall StepMoverTowardTarget(void * this)
-untyped-this,10073ed0,void __thiscall StartMoverToSelectedEndpoint(void * this)
 untyped-this,100742e0,"void __thiscall TriggerSoundAndForwardTouch(void * this, int param_1)"
 untyped-this,10074420,void __thiscall DispatchMoverPendingState(void * this)
 untyped-this,10074440,void __thiscall ResolveMovedGeomModelTargets(void * this)
 untyped-this,10074ff0,void __thiscall PrecacheMovedGeomModelSounds(void * this)
 untyped-this,100c6340,void * __thiscall ConstructIdealXDataBase(void * this)
-untyped-this,100c6390,"void * __thiscall DeletingDestructIdealXDataBase(void * this, uint flags)"
 untyped-this,100c63b0,void __thiscall DestructIdealXDataBase(void * this)
-untyped-this,100c63c0,"int __thiscall ResetIdealXDataActiveFlagAndReturnNegOne(void * this, int arg1)"
 untyped-this,100c6bb0,"void __thiscall ValidateIdealXDataEntitySlot(void * this, int nSlotIndex)"
 untyped-this,100c7220,"void __thiscall PrintIdealXDataHierarchyTree100c7220(void * this, _iobuf * file)"
 untyped-this,100c7600,"int * __thiscall AddIdealStringTableEntry(void * this, char * pszKey, char * pszValue, char * pszComment)"
@@ -5784,16 +5732,13 @@ untyped-this,100f4390,"uint __thiscall GetIdealBucket32Packed5BitField(void * th
 untyped-this,100f4670,"void __thiscall InsertIdealBucket32Entry(void * this, uint slotIndex, int entry, char mode)"
 untyped-this,100f4a20,"void __thiscall UnlinkPackedBucketEntry(void * this, uint nSlotIndex, uint nBucketIndex)"
 untyped-this,100f8020,"void __thiscall SendBotDebugPrintToClients(void * this, char * message, int flags)"
-untyped-this,100f82a0,"void * __thiscall DeletingDestructIdealActionContext(void * this, uint flags)"
 untyped-this,100f82c0,void __thiscall DestructIdealActionContext(void * this)
 untyped-this,100f82f0,void __thiscall InitializeRecord5cFields(void * this)
 untyped-this,100f8340,void __thiscall ValidateIdealXDataTargetAndSource(void * this)
 untyped-this,100f83c0,"void __thiscall FormatIdealEventTypeName(void * this, char * outBuffer)"
 untyped-this,100f9ff0,"void __thiscall SetIdealObjectTargetAndIds(void * this, CEntity * pTarget)"
 untyped-this,100fa070,"void __thiscall WriteIdealMapHeaderFile(void * this, void * file)"
-untyped-this,100fa530,"void __thiscall ParseMaxRadiusWaypointField(void * this, void * obj, char * value)"
 untyped-this,100fa550,"int __thiscall ApplyEntityKeyValueFromDescriptor(void * this, char * key, char * value, EntityFieldDescriptor * field_table)"
-untyped-this,100faac0,"void __thiscall PrintIdealEventHierarchyTree100faac0(void * this, _iobuf * file)"
 untyped-this,100fad20,"void __thiscall UnlinkAndReleaseEventHeapNode(void * this, int node)"
 untyped-this,100fad90,void __thiscall ResetRecord5cPool(void * this)
 untyped-this,100fae00,"void __thiscall LinkEventHeapNodeToFreeList(void * this, int index)"
@@ -5828,22 +5773,13 @@ untyped-this,10122a50,void __thiscall UpdatePlayerWishMovementVectors(void * thi
 untyped-this,10123080,"uint __thiscall TryStepUpPlayerMove(void * this, char bCheckStep)"
 untyped-this,10123a30,bool __thiscall CheckBotCanStandAtPos(void * this)
 untyped-this,10123a90,"void __thiscall PlayerAccelerateAirVelocity(void * this, float * param_1, float param_2)"
-untyped-this,10123b60,"void __thiscall CommandBufferAppendText(void * this, char * text)"
-untyped-this,10123bd0,"void __thiscall CommandBufferPrependText(void * this, char * param_1)"
-untyped-this,10123c80,void __thiscall CommandBufferExecutePending(void * this)
-untyped-this,10124270,void __thiscall CommandSystemInitialize(void * this)
-untyped-this,101242f0,int __thiscall CommandArgumentsGetCount(void * this)
-untyped-this,10124300,"char * __thiscall CommandArgumentsGetByIndex(void * this, uint index)"
-untyped-this,10124330,"void __thiscall CommandArgumentsTokenize(void * this, byte * param_1)"
 untyped-this,101245a0,"void __thiscall CommandExecuteText(void * this, byte * param_1, undefined4 param_2)"
 untyped-this,10125b50,void __thiscall ConsoleVariableUnlinkFromLists(void * this)
 untyped-this,10126720,void * __thiscall BaseListNodeConstructNoOp(void * this)
 untyped-this,10126950,void __thiscall ConstructRootObjectBase(void * this)
-untyped-this,10126960,"void * __thiscall DeletingDestructRootObjectBase(void * this, uint flags)"
 untyped-this,10126990,"void __thiscall IterateAndInvokeLinkedList10126990(void * this, void * context, void * * head, void * filter)"
 untyped-this,10127100,"int __thiscall FindCaseInsensitiveEntry10127100(void * this, char * name, void * out_value, void * * head, void * filter)"
 untyped-this,101277c0,"void __thiscall PrintTypedFieldDescriptors(void * this, FILE * file, ShineTypedFieldDescriptor * fields)"
-untyped-this,10127850,"void __thiscall PrintHierarchyTree10127850(void * this, _iobuf * file)"
 untyped-this,101289d0,"void __thiscall BuildClippedBrushWinding(void * this, int param_1, int param_2, int param_3, int param_4, float * param_5, int param_6, int param_7, undefined4 param_8, int param_9, int * param_10, int * param_11, undefined4 param_12, undefined4 param_13)"
 untyped-this,1012bfd0,void __thiscall MciOpenDiscTray(void * this)
 untyped-this,1012c010,void __thiscall MciCloseDiscTray(void * this)
@@ -5854,8 +5790,6 @@ untyped-this,1012c400,void __thiscall MciResumePlayback(void * this)
 untyped-this,1012d080,void __thiscall MciShutdownCdAudio(void * this)
 untyped-this,1012d2c0,void __thiscall WinsockDrainListenSocket(void * this)
 untyped-this,1012db30,"int __thiscall WinsockEnableBroadcast(void * this, undefined4 param_1)"
-untyped-this,1012dd70,"int __thiscall WinsockReverseResolveAddress(void * this, int param_1, int param_2)"
-untyped-this,1012ddf0,"int __thiscall WinsockResolveAddressAndPort(void * this, int param_1, int param_2)"
 untyped-this,1012e6b0,"void * __thiscall SelectBestSoundChannelSlot(void * this, int priority, int channel_flags)"
 untyped-this,1012e870,"int __thiscall SoftwareSoundMixerPlay(void * this, uint param_1, uint param_2, uint param_3, uint param_4, uint * param_5, undefined4 param_6, undefined4 param_7, uint param_8, uint param_9)"
 untyped-this,1012eb20,"int __thiscall ClearSoundChannelsByEntityAndChannel(void * this, int nChannelIndex, uint nEntityNum, undefined4 uUnused, uint nMask)"
@@ -5870,13 +5804,7 @@ untyped-this,1012ef10,int __thiscall InitializeWaveOutAudioDevice(void * this)
 untyped-this,1012f2b0,void __thiscall SubmitWaveOutAudioBuffers(void * this)
 untyped-this,1012f3c0,"void __thiscall MixAndSubmitWaveOutSamples(void * this, int sampleEnd)"
 untyped-this,1012f580,"void __thiscall MixSoftwareSoundSamplesToBuffer(void * this, int nEndSampleTime)"
-untyped-this,1012f7f0,"uint * __thiscall MemoryPoolAllocate(void * this, int param_1, uint param_2)"
-untyped-this,1012fd10,"uint __thiscall MemoryPoolReallocate(void * this, uint param_1, uint param_2, undefined4 param_3)"
-untyped-this,1012ff50,"void __thiscall MemoryPoolFree(void * this, int * param_1)"
-untyped-this,101301f0,void __thiscall DumpMemoryAllocationStatus(void * this)
-untyped-this,101304e0,void __thiscall VerifyMemoryPoolFreeListLinks(void * this)
 untyped-this,10130670,"void * __thiscall GetInputKeySlotByIndex(void * this, uint packed_handle)"
-untyped-this,101306b0,void __thiscall InitializeVirtualMemoryPool(void * this)
 untyped-this,10130ad0,"void * __thiscall DeletingDestructEngineSystemBase(void * this, uint flags)"
 untyped-this,10130af0,void __thiscall DestructEngineSystemBase(void * this)
 untyped-this,10130b10,"void __thiscall SystemArgumentCallbackForwarder(void * this, int param_1, char * * param_2, int * param_3)"
@@ -5888,13 +5816,9 @@ untyped-this,10130db0,void __thiscall ReleaseWin32MouseCaptureAndClip(void * thi
 untyped-this,10131f20,void * __thiscall ConstructWin32JoystickDevice(void * this)
 untyped-this,10132060,void __thiscall DestructWin32JoystickDevice(void * this)
 untyped-this,101325f0,int __thiscall PollWin32JoystickPosition(void * this)
-untyped-this,10132a90,"void * __thiscall DeletingDestructWin32TrackerDriver(void * this, uint flags)"
 untyped-this,10132ab0,"void * __thiscall ConstructDirectInputManager(void * this, int nArg)"
 untyped-this,10132b80,void __thiscall DestructWin32TrackerDriver(void * this)
 untyped-this,10132c60,void __thiscall LoadTrackerDriverDll(void * this)
-untyped-this,10132db0,int __thiscall InitializeWin32TrackerDriver(void * this)
-untyped-this,10132e60,void __thiscall ShutdownWin32TrackerDriver(void * this)
-untyped-this,10132ed0,void __thiscall PollWin32TrackerOrientation(void * this)
 untyped-this,10132f50,void * __thiscall ConstructDirectInputBase(void * this)
 untyped-this,10132f70,"void * __thiscall DeletingDestructDirectInputBase(void * this, uint flags)"
 untyped-this,10132fe0,void __thiscall DestructComInterfaceWrapper(void * this)
@@ -5917,10 +5841,7 @@ untyped-this,10133410,"void __thiscall SetDirectInputDataFormat(void * this, und
 untyped-this,10133460,"void __thiscall GetDirectInputDeviceProperty(void * this, undefined4 rguidProp, int pDiph)"
 untyped-this,101334e0,void __thiscall UnacquireDirectInputDevice(void * this)
 untyped-this,10133520,void __thiscall PollDirectInputDevice2(void * this)
-untyped-this,101335a0,"void * __thiscall DeletingDestructDirectInputManager(void * this, uint flags)"
 untyped-this,101335c0,void __thiscall DestructDirectInputManager(void * this)
-untyped-this,101337d0,void __thiscall AcquireDirectInputMouse(void * this)
-untyped-this,101337f0,void __thiscall UnacquireDirectInputMouse(void * this)
 untyped-this,10133a00,void * __thiscall ConstructDirectInputManager(void * this)
 untyped-this,10133a40,"void * __thiscall DeletingDestructSoundSystemBase(void * this, uint flags)"
 untyped-this,10133a60,void __thiscall DestructDirectInputManagerDerived(void * this)
@@ -6036,27 +5957,11 @@ untyped-this,1014d6b0,"void * __thiscall ResourceFileReadEntryToCache(void * thi
 untyped-this,1014d940,"int __thiscall ResourceFileReadEntryIntoBuffer(void * this, int param_1, void * param_2)"
 untyped-this,1014db80,"int __thiscall ResourceFileGetCachedEntryBuffer(void * this, int param_1)"
 untyped-this,1014dda0,"void __thiscall FreeVariantBufferNode(void * this, void * node)"
-untyped-this,1014ddf0,"void * __thiscall ConfigFileDeletingDestructor(void * this, byte param_1)"
 untyped-this,1014de10,"void * __thiscall PointerArrayDerivedDeletingDestructor(void * this, byte param_1)"
-untyped-this,1014de40,"int __thiscall ConfigFileConstructAndLoad(void * this, char * param_1, undefined1 param_2)"
-untyped-this,1014df10,"int __thiscall ConfigFileLoad(void * this, char * param_1)"
-untyped-this,1014dfe0,"int __thiscall ConfigParseLines(void * this, void * pfnCallback, void * pContext)"
 untyped-this,1014e980,"int __thiscall SaveIniConfigFile(void * this, char * pszFilename)"
-untyped-this,1014e9f0,"int __thiscall LogIniParseErrorAndReturnZero(void * this, int line_number, char * detail, char * message)"
-untyped-this,1014ea90,"int __thiscall ConfigEnumerateSectionKeys(void * this, char * pszSection, void * pfnCallback, void * pContext)"
 untyped-this,1014eb00,"int __thiscall EnumerateConfigSectionEntries(void * this, char * section_name, char * sub_name, void * callback, int user_data)"
-untyped-this,1014ec20,"int __thiscall ConfigFindSection(void * this, char * param_1)"
-untyped-this,1014ec90,"int __thiscall ConfigFindSectionKey(void * this, char * param_1, char * param_2, undefined4 * param_3, undefined4 * param_4)"
-untyped-this,1014ed20,"int __thiscall ConfigSetSectionEntryBytes(void * this, char * param_1, char * param_2, undefined4 * param_3, uint param_4)"
-untyped-this,1014ef10,"int __thiscall ConfigSetSectionKeyString(void * this, char * sectionName, char * keyName, char * value)"
-untyped-this,1014f090,"void __thiscall ConfigClearSectionEntry(void * this, char * pszSection, char * pszKey)"
 untyped-this,1014f160,void __thiscall DestructConfigEngineObjectBase(void * this)
 untyped-this,10150510,"void * __thiscall ConstructNamedColorEntry(void * this, char * pszName, void * pColorRgba)"
 untyped-this,10150540,"void * __thiscall ConstructColorRgba(void * this, float fR, float fG, float fB, float fA)"
-untyped-this,101507a0,"undefined4 * __thiscall PointerArrayConstruct(void * this, int param_1, undefined4 param_2)"
-untyped-this,10150810,"void * __thiscall DeletingDestructPointerArray(void * this, uint flags)"
-untyped-this,10150890,void __thiscall PointerArrayClearElements(void * this)
-untyped-this,101508c0,"void __thiscall PointerArrayResize(void * this, int param_1)"
 untyped-this,10150920,"void __thiscall NoOpCallback_10150920(void * this, int arg1)"
-untyped-this,10150930,"int __thiscall PointerArrayRemoveAt(void * this, int index)"
 untyped-this,10150996,"void * __thiscall TypeInfoScalarDeletingDestructor(void * this, byte flags)"
