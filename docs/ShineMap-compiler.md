@@ -75,7 +75,7 @@ Static comparison of `/ShineMap_v50.exe` (859 non-external functions) and
   `0043b7c0` after the 128 check); `VisPortal` grew from `0x3c` (60 B) to
   `0x4c` (76 B) and `VisCluster` grew from `0x208` (520 B) to `0x20c`
   (524 B, merged parent cluster index at `+4`). `0043cd40`
-  `ParseVisibilityOptions` adds `-merge` and `-delprt`. `0043c330`
+  `ParseVisibilityOptions` adds `-merge`, `-nopassage` and `-delprt`. `0043c330`
   `MergeVisLeaves` refuses to merge clusters separated by a hint portal
   (`VisPortal+0x04 != 0`); `0043c9a0` `MergeVisPortals` merges coplanar
   adjacent portals, bitwise-ORs their hint flags, and recomputes bounding
@@ -224,7 +224,8 @@ differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
 `+bsp +vis -threads 2 +light -threads 4 room.map`. VIS parallelizes portal
-reachability and PVS/PHS assembly. Exact portal flow stays serial because it
+reachability, v51 passage construction and PVS/PHS assembly. Exact portal
+flow stays serial because it
 uses earlier results to prune later searches. Each traversal reuses winding
 and bitset storage by depth. Outgoing portals share separator planes only
 when their source winding is unchanged. LIGHT distributes grid batches
@@ -566,6 +567,27 @@ under original v51 VIS. Each trailing face contains a vertex count, one
 cluster ID and a winding. These faces constrain merging without adding
 graph edges.
 
+Exact SPRT1 VIS builds a visibility mask for each pair of consecutive
+directed portals (`0043ad60`). It intersects the two reachability sets,
+then clips candidate windings against separators from both directions.
+The traversal intersects these masks with the remaining candidates at
+each step (`0043a270`). `+vis -nopassage` or `[VIS] NoPassage=1` selects
+direct flow (`00439970`), which uses the destination radius for both
+sphere tests. Passage flow uses the source radius for the reverse test.
+`-fast` skips both exact paths. PRT1 continues to use direct flow.
+Rust limits passage mask storage to 256 MiB; use `-nopassage` if the
+graph exceeds this limit.
+
+Both v51 paths use 32-point clipping buffers and the parent source
+winding to construct separators. They cache each direction separately.
+If the first candidate is rejected partway through, subsequent siblings
+reuse only the planes collected before rejection. Continuing the list
+would hide clusters visible in the original output.
+Unless `-nosort` is set, v51 orders all directed slots by reachability
+count, including discarded slots with count zero. The original sort's
+tie order (`0046fa64`, `0046fbb8`) matters because each completed portal
+can prune later searches.
+
 Use `--format 51 --output merged.slv +bsp +vis -merge room.map` or
 `--from room51.slv --output merged.slv +vis -merge room51.spt`.
 `[VIS] Merge=1` enables the same pass. The compiler tests adjacent leaves
@@ -584,11 +606,24 @@ without `--textures` as `maxroom.spt`, `ht_dm2.spt`, `ruscus58.spt`,
 active portal counts. Original `-merge -fast` faulted under Wine after
 logging those counts, so the logs cannot establish final visibility parity.
 Rust standalone and combined fast merge builds matched each other on all
-six maps. With `-merge -threads 1` and the same Rust-generated BSP and
-SPRT1 inputs, original exact VIS matched MaxRoom byte-for-byte in
-`SVisibility`. `ht_dm2` differed in 451 PVS and 491 PHS rows; `ruscus58`
-differed in 645 PVS and 585 PHS rows. The v51 driver (`0043cf30`) has
-a separate passage-flow path that Rust does not yet implement.
+six maps.
+
+Exact VIS comparisons used identical Rust-generated BSP and SPRT1 inputs
+with original v51 `+vis -threads 1` under Wine and Rust `+vis -threads 4`.
+Cells show differing PVS / PHS rows; **match** means byte-identical
+decoded `SVisibility`.
+
+| Map | Default | `-merge` | `-merge -nopassage` |
+|---|---:|---:|---:|
+| MaxRoom | match | match | match |
+| `ht_dm2` | match | match | 24 / 12 |
+| `ruscus58` | 2 / 0 | 1 / 0 | 95 / 8 |
+
+Rust misses bits 598 and 599 of `ruscus58` row 25 in both passage runs.
+Without merging it also misses bits 589 and 628 of row 298. The release
+test `v51_community_passage_visibility` checks the four matching passage
+results with one Rust worker using `SHINEMAP_COMMUNITY_SPRT_DIR`.
+These comparisons isolate VIS from source-map and BSP differences.
 
 `--format 51 --export-portals` writes SPRT1 with Windows line endings.
 The rebuilt tree carries hints from surface flags `0x20` and `0x100`;

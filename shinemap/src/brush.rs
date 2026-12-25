@@ -209,7 +209,7 @@ impl Plane {
         self.clip_precision::<false>(points, scratch, epsilon)
     }
 
-    fn clip_precision<const FLOAT_STORES: bool>(
+    pub(crate) fn clip_precision<const FLOAT_STORES: bool>(
         self,
         points: &mut Vec<Point>,
         scratch: &mut Vec<Point>,

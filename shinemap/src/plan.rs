@@ -62,6 +62,7 @@ impl CompilePlan {
                         (Some(Pass::Vis(o)), "-fast") => o.fast = true,
                         (Some(Pass::Vis(o)), "-nosort") => o.no_sort = true,
                         (Some(Pass::Vis(o)), "-merge") => o.merge = true,
+                        (Some(Pass::Vis(o)), "-nopassage") => o.no_passage = true,
                         (
                             Some(
                                 Pass::Vis(VisOptions { workers, .. })
@@ -196,7 +197,8 @@ mod tests {
                     workers: Workers::new(2).unwrap(),
                     fast: true,
                     no_sort: true,
-                    merge: false
+                    merge: false,
+                    no_passage: false
                 }),
                 Pass::Light(LightOptions {
                     workers: Workers::new(4).unwrap(),

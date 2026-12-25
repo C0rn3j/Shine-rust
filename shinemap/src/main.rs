@@ -34,6 +34,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-leaktest]          Require a sealed world even with --legacy-bugs
   +bsp   -onlyobjs            Update objects in an existing SLV
   +vis   [-fast] [-nosort] [-merge]  Compute visibility; v51 -merge joins convex clusters
+         [-nopassage]        Use direct portal flow instead of v51 passage filtering
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
          [-novertex] [-nogrid] [-noflarelights]    v51: skip selected lighting passes
          [-nosurf]            Trace BSP solids only, skipping surface shadows and filters

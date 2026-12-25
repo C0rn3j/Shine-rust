@@ -147,6 +147,32 @@ fn v51_merged_corridor_visibility() {
     }
 }
 
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_COMMUNITY_SPRT_DIR; expensive exact VIS"]
+fn v51_community_passage_visibility() {
+    use shinemap::vis::{VisOptions, compile_with_options};
+    let dir = std::path::PathBuf::from(std::env::var_os("SHINEMAP_COMMUNITY_SPRT_DIR").unwrap());
+    // FNV-1a of decoded original v51 +vis -threads 1, without and with -merge.
+    for (name, clusters, plain, merged) in [
+        ("maxroom", 14, 0x0b1e591c806b7d3b, 0x0b1e591c806b7d3b),
+        ("ht_dm2", 827, 0x16428845c104f5c7, 0x6eb9a8481fc72542),
+    ] {
+        let text = std::fs::read_to_string(dir.join(format!("{name}.spt"))).unwrap();
+        for (merge, expected) in [(false, plain), (true, merged)] {
+            let options = VisOptions {
+                merge,
+                ..Default::default()
+            };
+            let data = compile_with_options(&text, clusters, options).unwrap();
+            let hash = data.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            });
+            assert_eq!(hash, expected, "{name} merge={merge}");
+        }
+    }
+}
+
 // A separate sealed world with alternating floor-to-ceiling partitions.
 // The longer variants cross the compiler's 1024-unit block boundaries.
 fn corridor(count: i32) -> String {

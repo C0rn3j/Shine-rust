@@ -280,9 +280,12 @@ archive. `customs` exceeded a 250-second exact VIS test budget.
 - [x] Implement v51 VIS `-merge` and `[VIS] Merge`, including boundary
   checks, hint handling, portal joins and expansion to BSP cluster IDs.
   Match eight corridor visibility results and six community merge counts.
-- [ ] Compare v51 passage flow against direct portal flow on the same
-  SPRT1 inputs. Exact merged visibility matches MaxRoom but differs on
-  `ht_dm2` and `ruscus58`.
+- [x] Implement v51 passage filtering, `-nopassage`, `[VIS] NoPassage`,
+  separate directional separator caches and original flood-size tie ordering.
+  Match MaxRoom and `ht_dm2` with and without merging in passage mode.
+- [ ] Resolve remaining `ruscus58` passage differences (four missing PVS
+  bits without merging, two with merging) and direct `-merge -nopassage`
+  differences on `ht_dm2` and `ruscus58`.
 - [ ] Resolve v51 fog side indices and lighting differences.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

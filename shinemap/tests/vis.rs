@@ -21,6 +21,26 @@ fn corridor(offset: i32) -> String {
 }
 
 #[test]
+fn v51_reverse_sphere_test_matches_original_in_both_modes() {
+    use shinemap::vis::{VisOptions, compile_with_options};
+    let text = "SPRT1 3 2 0
+        4 0 1 0 (0 0 0) (0 128 0) (0 128 128) (0 0 128)
+        4 1 2 0 (32 16 8) (40 16 8) (40 16 0) (32 16 0)";
+    // Original v51 +vis -threads 1, with and without -nopassage.
+    for (no_passage, first) in [(false, 7), (true, 3)] {
+        for n in [1, 4] {
+            let options = VisOptions {
+                no_passage,
+                workers: shinemap::Workers::new(n).unwrap(),
+                ..Default::default()
+            };
+            let data = compile_with_options(text, 3, options).unwrap();
+            assert_eq!(&data[28..], &[first, 7, 7, 7, 7, 7]);
+        }
+    }
+}
+
+#[test]
 fn clipping_blocks_offset_doorway_but_keeps_hearability() {
     for no_sort in [false, true] {
         let full = compile(&corridor(64), 4, false, no_sort).unwrap();
@@ -33,6 +53,7 @@ fn clipping_blocks_offset_doorway_but_keeps_hearability() {
                 fast,
                 no_sort,
                 merge: false,
+                no_passage: false,
                 workers: shinemap::Workers::new(4).unwrap(),
             };
             assert_eq!(

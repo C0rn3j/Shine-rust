@@ -117,7 +117,8 @@ impl Graph {
             remap[i] = next;
             next += usize::from(keep);
         }
-        let mut keep = active.into_iter();
+        self.active_slots = active;
+        let mut keep = self.active_slots.iter().copied();
         self.portals.retain(|_| keep.next().unwrap());
         for id in self.outgoing.iter_mut().flatten() {
             *id = remap[*id];
