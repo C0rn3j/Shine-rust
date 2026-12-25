@@ -553,7 +553,7 @@ impl LoadedMap {
                     }
                     if let Some(matrix) = weapon_matrix {
                         let show_flash = opts.mirror_player_fire_age.is_some_and(|age| age < 0.132);
-                        self.draw_held_weapon(pweapon, matrix, show_flash);
+                        self.draw_held_weapon(pweapon, matrix, show_flash, None);
                     }
                     glPopMatrix();
                 }
@@ -671,7 +671,7 @@ impl LoadedMap {
                         }
                     }
                     if let Some(matrix) = weapon_matrix {
-                        self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0);
+                        self.draw_held_weapon(bot.active_weapon, matrix, bot.fire_animation_remaining > 0.0, None);
                     }
                     glPopMatrix();
                 }

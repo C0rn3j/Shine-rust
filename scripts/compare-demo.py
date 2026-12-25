@@ -298,7 +298,7 @@ def main():
         launcher, binary = (p.resolve(strict=True) for p in args.prebuilt)
     else:
         launcher = artifact("build", "--release", "--bin", "Shine", "--target", TARGET)
-        binary = artifact("test", "--release", "--lib", "--no-run")
+        binary = artifact("test", "--release", "--lib", "-p", "shine-launcher", "--no-run")
         print(f"Built {launcher} and {binary}", flush=True)
     for preset in PRESETS if args.preset == "all" else (args.preset,):
         run_args = argparse.Namespace(**vars(args))

@@ -1628,10 +1628,22 @@ impl Sdl3Window {
                     if !map.has_demo_smd_model(model_name)
                         && let Some(l) = layers.as_ref()
                     {
+                        let prev_nomip = map.no_mipmaps_textures().len();
                         map.load_demo_smd_model_with_layers(l, model_name, |tex_name| {
                             upload_rgba_texture_from_dirs(&tex_dirs, tex_name, true, tex_opts)
                                 .map(|t| t.id)
                         });
+                        let mag_filter = if self.display_settings.linear_filter || self.advanced_graphics.trilinear_filter {
+                            GL_LINEAR
+                        } else {
+                            GL_NEAREST
+                        };
+                        for &tex_id in &map.no_mipmaps_textures()[prev_nomip..] {
+                            unsafe {
+                                glBindTexture(GL_TEXTURE_2D, tex_id);
+                                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, mag_filter);
+                            }
+                        }
                     }
                     map.demo_entities.push(crate::frontend::map_view::DemoRenderEntity::from_snapshot(
                         obj, model_name, origin, yaw, time, player.actor_shot(num),

@@ -606,6 +606,16 @@ pub(super) fn effector_uses_lighting_diffuse(
     false
 }
 
+/// Returns `true` if the effector script specifies `Nomipmaps`.
+pub(super) fn effector_has_nomipmaps(
+    effector_name: &[u8],
+    scripts: Option<&EffectorScriptIndex>,
+) -> bool {
+    scripts
+        .and_then(|idx| std::str::from_utf8(effector_name).ok().and_then(|s| idx.get(s)))
+        .is_some_and(|tokens| tokens.iter().any(|t| t.eq_ignore_ascii_case("nomipmaps")))
+}
+
 // Player materials are named <model>_<skin>0; model names can contain underscores.
 // Only select an actual scripted team material, so custom models keep their default.
 pub(super) fn player_team_texture_name(

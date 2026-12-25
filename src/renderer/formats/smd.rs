@@ -18,6 +18,8 @@ pub struct SmdModelData {
     pub normals: Vec<[f32; 3]>,
     /// Bone-local converted vertices retained for per-instance rigid posing.
     pub rigid_source_vertices: Option<Vec<[f32; 3]>>,
+    /// Bone-local converted normals retained for per-instance rigid posing.
+    pub rigid_source_normals: Option<Vec<[f32; 3]>>,
     pub texcoords: Vec<[f32; 2]>,
     pub faces: Vec<([u16; 3], [u16; 3])>,
     pub bounds_min: [f32; 3],
@@ -70,7 +72,7 @@ impl SmdModelData {
         }
         if let Some(material) = &skeleton.first_material { self.default_effector = material.clone(); }
         if let Ok(normals) = skeleton.rigid_normals(&self.normals) {
-            self.normals = normals;
+            self.rigid_source_normals = Some(std::mem::replace(&mut self.normals, normals));
         }
         self.rigid_source_vertices = Some(std::mem::replace(&mut self.vertices, vertices));
         self.bounds_min = min;
@@ -192,6 +194,7 @@ impl SmdModelData {
             vertices,
             normals,
             rigid_source_vertices: None,
+            rigid_source_normals: None,
             texcoords,
             faces,
             bounds_min,
@@ -213,9 +216,25 @@ mod tests {
             if !path.exists() { continue; }
             let mut model = super::SmdModelData::parse(&std::fs::read(&path).unwrap()).unwrap();
             let raw = model.vertices.clone();
+            let raw_normals = model.normals.clone();
             assert!(model.prepare_rigid_player_preview(), "{}", path.display());
             assert_ne!(model.vertices, raw, "{}", path.display());
             assert!(model.vertices.iter().flatten().all(|v| v.is_finite()));
+            let src_normals = model.rigid_source_normals.as_deref().expect("rigid_source_normals");
+            assert_eq!(src_normals, raw_normals.as_slice(), "{}", path.display());
+            let skel = model.skeleton.as_ref().unwrap();
+            let pose_bones = skel.pose_bones.as_ref().unwrap();
+            let zero_anim = vec![([0.0f32; 3], [0.0f32; 3]); pose_bones.len()];
+            let mats = super::super::skeleton::pose_matrices(pose_bones, &zero_anim).unwrap();
+            let posed_n = skel.rigid_normals_from_matrices(src_normals, &mats).unwrap();
+            assert_eq!(posed_n.len(), model.normals.len());
+            for (a, b) in posed_n.iter().zip(&model.normals) {
+                let len = (a[0]*a[0] + a[1]*a[1] + a[2]*a[2]).sqrt();
+                assert!((len - 1.0).abs() < 1e-4, "non-unit normal in {}: {len}", path.display());
+                for k in 0..3 {
+                    assert!((a[k] - b[k]).abs() < 1e-3, "normal mismatch in {}: {a:?} vs {b:?}", path.display());
+                }
+            }
         }
     }
     #[test]
@@ -256,6 +275,7 @@ mod tests {
                 vertices: vec![],
                 normals: vec![],
                 rigid_source_vertices: None,
+                rigid_source_normals: None,
                 texcoords: vec![],
                 faces: vec![],
                 bounds_min: [-1.0, -2.0, -3.0],

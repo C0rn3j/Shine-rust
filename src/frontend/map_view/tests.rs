@@ -43,11 +43,11 @@ fn loaded_map_uses_dedicated_first_person_weapon_meshes() {
         if [2, 5, 6].contains(&index) {
             assert!(view.groups.iter().any(|group| group.chrome_texture != 0), "{}", weapon.name);
         }
-        let idle = view_weapon_pose(view, index, None, false).expect("shipped idle pose");
+        let (idle, _) = view_weapon_pose(view, index, None, false).expect("shipped idle pose");
         let (_, first, last) = VIEW_WEAPON_FRAMES[index];
         let duration = (last - first) as f32 * view.action.as_ref().unwrap().frame_time.unwrap();
         let time = duration.min(weapon.fire_interval) * 0.5;
-        let firing = view_weapon_pose(view, index, Some(time), false).expect("shipped firing pose");
+        let (firing, _) = view_weapon_pose(view, index, Some(time), false).expect("shipped firing pose");
         assert_eq!(idle.len(), view.mesh.vertices.len());
         assert!(idle.iter().zip(&firing).any(|(a, b)| a != b), "{}", weapon.name);
     }
@@ -60,8 +60,8 @@ fn shotgun_reload_moves_rendered_mesh_vertices_when_available() {
     let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
     let view = map.hand_models[2].as_ref().unwrap().view.as_ref().unwrap();
     let frame_time = map.view_weapon_frame_time(2);
-    let idle = view_weapon_pose(view, 2, None, true).unwrap();
-    let reload = view_weapon_pose(view, 2, Some(shotgun_cycle_times(frame_time).0 + 10.0 * frame_time * 0.8), true).unwrap();
+    let (idle, _) = view_weapon_pose(view, 2, None, true).unwrap();
+    let (reload, _) = view_weapon_pose(view, 2, Some(shotgun_cycle_times(frame_time).0 + 10.0 * frame_time * 0.8), true).unwrap();
     let max_movement = view.groups.iter().flat_map(|group| &group.corners)
         .map(|&(index, _)| {
             let i = index as usize;
@@ -76,8 +76,8 @@ fn grenade_post_fire_moves_rendered_mesh_vertices_when_available() {
     let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
     let view = map.hand_models[3].as_ref().unwrap().view.as_ref().unwrap();
     let frame_time = map.view_weapon_frame_time(3);
-    let idle = view_weapon_pose(view, 3, None, false).unwrap();
-    let reload = view_weapon_pose(view, 3, Some(grenade_cycle_times(frame_time).0 + 8.0 * frame_time), false).unwrap();
+    let (idle, _) = view_weapon_pose(view, 3, None, false).unwrap();
+    let (reload, _) = view_weapon_pose(view, 3, Some(grenade_cycle_times(frame_time).0 + 8.0 * frame_time), false).unwrap();
     let max_movement = view.groups.iter().flat_map(|group| &group.corners)
         .map(|&(index, _)| {
             let i = index as usize;
@@ -92,8 +92,8 @@ fn elektra_release_moves_rendered_mesh_vertices_when_available() {
     let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
     let view = map.hand_models[7].as_ref().unwrap().view.as_ref().unwrap();
     let frame_time = map.view_weapon_frame_time(7);
-    let start = release_weapon_pose(view, 7, 0.0).unwrap();
-    let later = release_weapon_pose(view, 7, 5.0 * frame_time).unwrap();
+    let (start, _) = release_weapon_pose(view, 7, 0.0).unwrap();
+    let (later, _) = release_weapon_pose(view, 7, 5.0 * frame_time).unwrap();
     let max_movement = view.groups.iter().flat_map(|group| &group.corners)
         .map(|&(index, _)| {
             let i = index as usize;
@@ -108,8 +108,8 @@ fn hyperblaster_release_moves_rendered_mesh_vertices_when_available() {
     let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
     let view = map.hand_models[6].as_ref().unwrap().view.as_ref().unwrap();
     let frame_time = map.view_weapon_frame_time(6);
-    let start = release_weapon_pose(view, 6, 0.0).unwrap();
-    let later = release_weapon_pose(view, 6, 15.0 * frame_time).unwrap();
+    let (start, _) = release_weapon_pose(view, 6, 0.0).unwrap();
+    let (later, _) = release_weapon_pose(view, 6, 15.0 * frame_time).unwrap();
     let max_movement = view.groups.iter().flat_map(|group| &group.corners)
         .map(|&(index, _)| {
             let i = index as usize;

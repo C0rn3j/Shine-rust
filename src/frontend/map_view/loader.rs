@@ -1975,6 +1975,12 @@ where
                 // Level SMD vertices are bone-local: health25 and shotgun use
                 // different Joint1 bases. Pose once before the world-Z spin.
                 mesh.prepare_rigid_player_preview();
+                if tex_id != 0
+                    && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
+                    && !no_mipmaps_textures.contains(&tex_id)
+                {
+                    no_mipmaps_textures.push(tex_id);
+                }
                 let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
                 pickup_models.push(LoadedPickupModel {
                     mesh,
@@ -2102,7 +2108,14 @@ where
                     })
                     .unwrap_or(0);
                 mesh.prepare_rigid_player_preview();
-                torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id, lighting_diffuse: true });
+                if tex_id != 0
+                    && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
+                    && !no_mipmaps_textures.contains(&tex_id)
+                {
+                    no_mipmaps_textures.push(tex_id);
+                }
+                let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
+                torch_model = Some(LoadedPickupModel { mesh, texture_id: tex_id, lighting_diffuse });
             }
             torches.push((origin, pitch, yaw));
             target_speakers.push(TargetSpeaker {
@@ -2417,6 +2430,13 @@ where
                     }
                 })
                 .unwrap_or(0);
+            if tex_id != 0
+                && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
+                && !no_mipmaps_textures.contains(&tex_id)
+            {
+                no_mipmaps_textures.push(tex_id);
+            }
+            let held_lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
             // The hands/ meshes are player attachments. The camera has a
             // separate, articulated model under models/<weapon>/<weapon>.smd.
             let basename = wdef.hand_smd.rsplit('/').next().unwrap_or("").trim_end_matches(".smd");
@@ -2442,6 +2462,13 @@ where
                             texture_cache.insert(key, id);
                             id
                         }).unwrap_or(0);
+                        if texture != 0
+                            && effector_has_nomipmaps(material, scripts.as_ref())
+                            && !no_mipmaps_textures.contains(&texture)
+                        {
+                            no_mipmaps_textures.push(texture);
+                        }
+                        let lighting_diffuse = effector_uses_lighting_diffuse(material, scripts.as_ref());
                         let chrome_texture = std::str::from_utf8(material).ok()
                             .and_then(|name| scripts.as_ref()?.get(name))
                             .filter(|tokens| view_weapon_chrome_layer(tokens))
@@ -2462,7 +2489,14 @@ where
                                 }
                             }
                         }
-                        if !vertices.is_empty() { groups.push(ViewWeaponGroup { texture, chrome_texture, corners: vertices }); }
+                        if !vertices.is_empty() {
+                            groups.push(ViewWeaponGroup {
+                                texture,
+                                chrome_texture,
+                                lighting_diffuse,
+                                corners: vertices,
+                            });
+                        }
                     }
                     let animation_file = format!("{basename}.sma");
                     let script_file = format!("{basename}.sms");
@@ -2515,6 +2549,7 @@ where
                 view: view_model,
                 attachment: if mesh.prepare_rigid_player_preview() { Some(mesh) } else { None },
                 texture_id: tex_id,
+                lighting_diffuse: held_lighting_diffuse,
             });
         }
     }
@@ -2546,7 +2581,14 @@ where
                 }
             })
             .unwrap_or(0);
-        Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse: true })
+        if texture_id != 0
+            && effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
+            && !no_mipmaps_textures.contains(&texture_id)
+        {
+            no_mipmaps_textures.push(texture_id);
+        }
+        let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
+        Some(LoadedPickupModel { mesh, texture_id, lighting_diffuse })
     };
     let debris_model = load_simple_smd(&["models", "grenadeDebris.smd"]);
     // g_aClient_gib_media_ids (0x1016da98):
@@ -2860,6 +2902,10 @@ impl LoadedMap {
         self.demo_smd_models.contains_key(&model_name.to_ascii_lowercase())
     }
 
+    pub fn no_mipmaps_textures(&self) -> &[u32] {
+        &self.no_mipmaps_textures
+    }
+
     /// Loads and caches a single recorded demo `.smd` model under `data_dir/models/`.
     /// Any uploaded GL texture is registered in `owned_textures` for automatic cleanup.
     pub fn load_demo_smd_model<F: FnMut(&[u8]) -> Option<u32>>(
@@ -2901,7 +2947,14 @@ impl LoadedMap {
                 layers, stem.as_bytes(), false, None, scripts.as_ref(), &mut upload_texture,
             )
         {
-            if texture != 0 { self.owned_textures.push(texture); }
+            if texture != 0 {
+                self.owned_textures.push(texture);
+                if effector_has_nomipmaps(&player.model.mesh.default_effector, scripts.as_ref())
+                    && !self.no_mipmaps_textures.contains(&texture)
+                {
+                    self.no_mipmaps_textures.push(texture);
+                }
+            }
             self.demo_smd_models.insert(key, Some(super::DemoModel::Player(player)));
             return true;
         }
@@ -2915,8 +2968,14 @@ impl LoadedMap {
                     .unwrap_or(0);
                 if texture_id != 0 {
                     self.owned_textures.push(texture_id);
+                    if effector_has_nomipmaps(&mesh.default_effector, scripts.as_ref())
+                        && !self.no_mipmaps_textures.contains(&texture_id)
+                    {
+                        self.no_mipmaps_textures.push(texture_id);
+                    }
                 }
-                LoadedPickupModel { mesh, texture_id, lighting_diffuse: true }
+                let lighting_diffuse = effector_uses_lighting_diffuse(&mesh.default_effector, scripts.as_ref());
+                LoadedPickupModel { mesh, texture_id, lighting_diffuse }
             });
         let ok = loaded.is_some();
         self.demo_smd_models.insert(key, loaded.map(super::DemoModel::Rigid));

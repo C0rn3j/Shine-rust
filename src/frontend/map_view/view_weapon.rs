@@ -14,6 +14,7 @@ pub(super) struct HeldWeaponModel {
     pub(super) view: Option<ViewWeaponModel>,
     pub(super) attachment: Option<crate::renderer::formats::smd::SmdModelData>,
     pub(super) texture_id: u32,
+    pub(super) lighting_diffuse: bool,
 }
 
 pub(super) struct ViewWeaponModel {
@@ -25,6 +26,7 @@ pub(super) struct ViewWeaponModel {
 pub(super) struct ViewWeaponGroup {
     pub(super) texture: u32,
     pub(super) chrome_texture: u32,
+    pub(super) lighting_diffuse: bool,
     pub(super) corners: Vec<(u16, u16)>,
 }
 
@@ -43,7 +45,7 @@ pub(super) fn view_weapon_chrome_layer(tokens: &[String]) -> bool {
 pub(super) fn shipped_weapon_chrome_layers_are_recognized_without_false_base_matches() {
     let Some(data) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
     let scripts = EffectorScriptIndex::scan_directory(Path::new(&data)).unwrap();
-    for name in ["shotgunEnv", "RLauncherEnv", "HyperblasterEnv"] {
+    for name in ["pistolCover", "shotgunEnv", "RLauncherEnv", "HyperblasterEnv"] {
         assert!(view_weapon_chrome_layer(scripts.get(name).unwrap()), "{name}");
     }
     for name in ["Hand", "shotgun", "RLauncher"] {
@@ -455,11 +457,46 @@ pub(super) fn view_weapon_posed_matrices(
     model.mesh.skeleton.as_ref()?.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()
 }
 
-pub(super) fn view_weapon_pose(model: &ViewWeaponModel, weapon: usize, fire_elapsed: Option<f32>, shotgun_reload: bool) -> Option<Vec<[f32; 3]>> {
+fn pose_view_weapon_frame(
+    model: &ViewWeaponModel,
+    frame: u16,
+    next: u16,
+    fraction: f32,
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>)> {
+    let action = model.action.as_ref()?;
+    let skeleton = model.mesh.skeleton.as_ref()?;
+    let source_verts = model.mesh.rigid_source_vertices.as_deref()?;
+    let slot = crate::renderer::formats::sma::PoseSlot {
+        action_index: 0,
+        frame,
+        next_frame: next,
+        fraction,
+        flags: 8,
+        blend_mode: 0,
+        first: 0,
+        last: 0,
+        mode6_progress: None,
+    };
+    let matrices = skeleton.layered_pose_matrices(std::slice::from_ref(action), &[slot], false).ok()?;
+    let vertices = skeleton
+        .skinned_vertices_from_matrices(source_verts, &matrices)
+        .or_else(|_| skeleton.rigid_vertices_from_matrices(source_verts, &matrices))
+        .ok()?;
+    let normals = model.mesh.rigid_source_normals.as_deref()
+        .and_then(|src| skeleton.rigid_normals_from_matrices(src, &matrices).ok())
+        .unwrap_or_else(|| model.mesh.normals.clone());
+    Some((vertices, normals))
+}
+
+pub(super) fn view_weapon_pose(
+    model: &ViewWeaponModel,
+    weapon: usize,
+    fire_elapsed: Option<f32>,
+    shotgun_reload: bool,
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>)> {
     let action = model.action.as_ref()?;
     let (frame, next, fraction) = view_weapon_frame(weapon, fire_elapsed, action.frame_time?, shotgun_reload)?;
-    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
-        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
+    pose_view_weapon_frame(model, frame, next, fraction)
 }
 
 pub(super) fn release_weapon_frame(weapon: usize, elapsed: f32, frame_time: f32) -> Option<(u16, u16, f32)> {
@@ -616,18 +653,47 @@ pub(super) fn sonic_fire_uses_first_frame_unscaled_then_doubled() {
     assert_eq!(view_weapon_frame(8, Some(end_t + 0.001), ft, false), Some((101, 101, 0.0)));
 }
 
-pub(super) fn switch_weapon_pose(model: &ViewWeaponModel, weapon: usize, is_draw: bool, elapsed: f32) -> Option<Vec<[f32; 3]>> {
+pub(super) fn switch_weapon_pose(
+    model: &ViewWeaponModel,
+    weapon: usize,
+    is_draw: bool,
+    elapsed: f32,
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>)> {
     let action = model.action.as_ref()?;
     let (frame, next, fraction) = switch_weapon_frame(weapon, is_draw, elapsed, action.frame_time?)?;
-    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
-        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
+    pose_view_weapon_frame(model, frame, next, fraction)
 }
 
-pub(super) fn release_weapon_pose(model: &ViewWeaponModel, weapon: usize, elapsed: f32) -> Option<Vec<[f32; 3]>> {
+pub(super) fn release_weapon_pose(
+    model: &ViewWeaponModel,
+    weapon: usize,
+    elapsed: f32,
+) -> Option<(Vec<[f32; 3]>, Vec<[f32; 3]>)> {
     let action = model.action.as_ref()?;
     let (frame, next, fraction) = release_weapon_frame(weapon, elapsed, action.frame_time?)?;
-    model.mesh.skeleton.as_ref()?.animated_rigid_vertices(
-        model.mesh.rigid_source_vertices.as_deref()?, action, frame, next, fraction).ok()
+    pose_view_weapon_frame(model, frame, next, fraction)
+}
+
+/// Compute `SphereMapEnvironment` UVs (`ComputeSphereMapEntityAxisTexcoords` 0x20043de0)
+/// for a first-person viewmodel vertex normal in model space.
+/// `ClientQueueFirstPersonWeaponModel` (0x10014a80) sets entity `aRender_axis = [forward, -right, up]`,
+/// so model-space `(nx, ny, nz)` maps to world normal:
+/// `world_n = nx * cam_forward + (-ny * x_scale) * cam_right + nz * cam_up`,
+/// and `(s, t) = ((world_n.x + 1) * 0.5, (world_n.y + 1) * 0.5)`.
+pub(super) fn view_weapon_sphere_map_env_uv(
+    model_normal: [f32; 3],
+    cam_right: [f32; 3],
+    cam_forward: [f32; 3],
+    cam_up: [f32; 3],
+    x_scale: f32,
+) -> [f32; 2] {
+    let wx = model_normal[0] * cam_forward[0]
+        - model_normal[1] * x_scale * cam_right[0]
+        + model_normal[2] * cam_up[0];
+    let wy = model_normal[0] * cam_forward[1]
+        - model_normal[1] * x_scale * cam_right[1]
+        + model_normal[2] * cam_up[1];
+    [(wx + 1.0) * 0.5, (wy + 1.0) * 0.5]
 }
 
 #[test]

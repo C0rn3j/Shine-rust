@@ -408,6 +408,34 @@ impl Skeleton {
         Ok(output)
     }
 
+    /// Transform bone-local converted normals by each bone's model-space pose
+    /// matrix (upper-left 3x3 rotation) and renormalize.
+    pub fn rigid_normals_from_matrices(&self, normals: &[[f32; 3]], matrices: &[[f32; 16]])
+        -> Result<Vec<[f32; 3]>, &'static str>
+    {
+        if matrices.len() != self.vertex_ranges.len() { return Err("bone count mismatch"); }
+        let mut output = normals.to_vec();
+        let mut assigned = vec![false; normals.len()];
+        for (m, &(first, count)) in matrices.iter().zip(&self.vertex_ranges) {
+            let end = first.checked_add(count).filter(|&n| n <= normals.len()).ok_or("vertex range out of bounds")?;
+            for i in first..end {
+                if assigned[i] { return Err("overlapping vertex ranges"); }
+                assigned[i] = true;
+                let n = normals[i];
+                let q = [
+                    m[0]*n[0] + m[4]*n[1] + m[8]*n[2],
+                    m[1]*n[0] + m[5]*n[1] + m[9]*n[2],
+                    m[2]*n[0] + m[6]*n[1] + m[10]*n[2],
+                ];
+                if q.iter().any(|v| !v.is_finite()) { return Err("nonfinite animated normal"); }
+                let len = (q[0]*q[0] + q[1]*q[1] + q[2]*q[2]).sqrt();
+                output[i] = if len > 1e-8 { [q[0]/len, q[1]/len, q[2]/len] } else { [0.0, 0.0, 1.0] };
+            }
+        }
+        if assigned.iter().any(|v| !v) { return Err("unassigned normals"); }
+        Ok(output)
+    }
+
     /// Skin vertices using the exact `BuildSmdSkinnedBoneVertices` (RendOGL `0x200194f0`)
     /// joint-weight blend and dependent-vertex seam averaging, then transform each
     /// bone's vertices by its model-space pose matrix.
