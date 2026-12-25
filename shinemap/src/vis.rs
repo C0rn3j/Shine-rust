@@ -78,15 +78,11 @@ fn stored(x: f64) -> f64 {
     f64::from(x as f32)
 }
 
-fn sphere(points: &[Point], extended: bool) -> (Point, f64) {
-    // 0043b580 accumulates in registers, then stores the sum and the mean.
+fn sphere(points: &[Point]) -> (Point, f64) {
+    // 00436890 / 0043b580 accumulate in registers, then store the sum and mean.
     let center = from_fn(|k| {
         let sum = points.iter().map(|p| p[k]).sum::<f64>();
-        if extended {
-            stored(stored(sum) / points.len() as f64)
-        } else {
-            sum / points.len() as f64
-        }
+        stored(stored(sum) / points.len() as f64)
     });
     let radius = points
         .iter()
@@ -96,7 +92,7 @@ fn sphere(points: &[Point], extended: bool) -> (Point, f64) {
         })
         .fold(0., f64::max)
         .sqrt();
-    (center, if extended { stored(radius) } else { radius })
+    (center, stored(radius))
 }
 
 struct Tokens<'a>(&'a str);
@@ -191,9 +187,9 @@ impl Graph {
             };
             let points = input.winding(len)?;
             // PRT1 windings face the first cluster. Flow points toward the destination.
-            let plane = portal_plane(&points, extended)
+            let plane = portal_plane(&points)
                 .ok_or_else(|| format!("degenerate or nonplanar portal {i}"))?;
-            let (center, radius) = sphere(&points, extended);
+            let (center, radius) = sphere(&points);
             let reversed = points.iter().rev().copied().collect();
             for (from, to, plane, winding) in
                 [(a, b, plane, points), (b, a, reverse(plane), reversed)]
@@ -352,7 +348,7 @@ impl Graph {
             pass.clone_from(&p.winding);
             let limit = if self.extended { 32 } else { 12 };
             if d <= p.radius {
-                clip_limited(pass, base.plane, &mut scratch, limit)?;
+                clip_limited(pass, base.plane, &mut scratch, limit);
             }
             if pass.is_empty() {
                 continue;
@@ -360,7 +356,7 @@ impl Graph {
             let source = &mut candidate.source;
             source.clone_from(&frame.source);
             if back >= -source_radius {
-                clip_limited(source, reverse(p.plane), &mut scratch, limit)?;
+                clip_limited(source, reverse(p.plane), &mut scratch, limit);
             }
             if source.is_empty() {
                 continue;
@@ -383,11 +379,11 @@ impl Graph {
                         }
                     }
                 } else if back < -source_radius || *source == frame.source {
-                    frame.separators[0].clip(&frame.source, &frame.pass, pass, &mut scratch)?;
+                    frame.separators[0].clip(&frame.source, &frame.pass, pass, &mut scratch);
                 } else {
                     // v50 uses the newly clipped source immediately.
                     temporary.reset();
-                    temporary.clip(source, &frame.pass, pass, &mut scratch)?;
+                    temporary.clip(source, &frame.pass, pass, &mut scratch);
                 }
                 if pass.is_empty() {
                     continue;
@@ -433,13 +429,11 @@ impl Graph {
             } else {
                 None
             };
-            let mut order: Vec<_> = (0..rows.len()).collect();
-            if self.extended && !no_sort {
-                order = order::v51(&self.active_slots, &rows);
-            } else if !no_sort {
-                order
-                    .sort_by_cached_key(|&i| rows[i].0.iter().map(|w| w.count_ones()).sum::<u32>());
-            }
+            let order = if no_sort {
+                (0..rows.len()).collect()
+            } else {
+                order::by_flood_size(&self.active_slots, &rows)
+            };
             // Completed rows replace coarse candidates for subsequent flows.
             for id in order {
                 rows[id] = self.flow(id, &rows, passages.as_deref())?;
@@ -479,17 +473,13 @@ impl Graph {
     }
 }
 
-fn portal_plane(points: &[Point], extended: bool) -> Option<Plane> {
+fn portal_plane(points: &[Point]) -> Option<Plane> {
     let triangle = |edge: &[Point]| cross(sub(edge[0], points[0]), sub(edge[1], points[0]));
     let checked = |area| {
-        let mut normal = unit(area).ok()?;
-        if extended {
-            normal = normal.map(stored);
-        }
-        let distance = dot(normal, points[0]);
+        let normal = unit(area).ok()?.map(stored);
         let plane = Plane {
             normal,
-            distance: if extended { stored(distance) } else { distance },
+            distance: stored(dot(normal, points[0])),
         };
         points
             .iter()
@@ -499,14 +489,12 @@ fn portal_plane(points: &[Point], extended: bool) -> Option<Plane> {
     // Keep the original three-point convention when it works. Rounded
     // intersections can leave an extremely short first edge (Summoning).
     // Retry with the largest triangle, retaining the same planarity bound.
-    let first = if extended {
-        // 0043b140 measures both edges from vertex 1, spilling x/y
+    let first = {
+        // 00436520 / 0043b140 measure both edges from vertex 1, spilling x/y
         // of the first edge and the cross product before normalization.
         let [x, y, z] = sub(points[0], points[1]);
         let [x, y, z] = cross(sub(points[2], points[1]), [stored(x), stored(y), z]);
         [stored(x), stored(y), z]
-    } else {
-        triangle(&points[1..3])
     };
     checked(first).or_else(|| {
         let area = points[1..]
@@ -519,63 +507,50 @@ fn portal_plane(points: &[Point], extended: bool) -> Option<Plane> {
 
 // Keep the front half. The original falls back to the input if splitting
 // would overflow its scratch winding (12 points in v50, 32 in v51).
-fn clip_limited(
-    points: &mut Vec<Point>,
-    plane: Plane,
-    scratch: &mut Vec<Point>,
-    limit: usize,
-) -> Result<(), String> {
+fn clip_limited(points: &mut Vec<Point>, plane: Plane, scratch: &mut Vec<Point>, limit: usize) {
     if points.iter().all(|&p| plane.signed(p) >= -EPS) {
-        return Ok(());
+        return;
     }
     // A real split swaps the input winding into scratch. All-front was
     // handled above and an all-back clip simply clears the input.
-    if limit == 32 {
-        // 004391e0 and 0043a7f0 classify before storing distances.
-        // The intersection fraction stays in an x87 register.
-        scratch.clear();
-        let mut a = points[0];
-        let mut da = plane.signed(a);
-        let mut front = false;
-        for &b in points[1..].iter().chain(&points[..1]) {
+    // 00435660, 004391e0 and 0043a7f0 classify before storing distances.
+    // The intersection fraction stays in an x87 register.
+    scratch.clear();
+    let mut a = points[0];
+    let mut da = plane.signed(a);
+    let mut front = false;
+    for &b in points[1..].iter().chain(&points[..1]) {
+        if scratch.len() == limit {
+            return;
+        }
+        let db = plane.signed(b);
+        front |= da > EPS;
+        if da >= -EPS {
+            scratch.push(a);
+        }
+        if (da > EPS && db < -EPS) || (da < -EPS && db > EPS) {
             if scratch.len() == limit {
-                return Ok(());
+                return;
             }
-            let db = plane.signed(b);
-            front |= da > EPS;
-            if da >= -EPS {
-                scratch.push(a);
-            }
-            if (da > EPS && db < -EPS) || (da < -EPS && db > EPS) {
-                if scratch.len() == limit {
-                    return Ok(());
+            let t = stored(da) / (stored(da) - stored(db));
+            scratch.push(from_fn(|k| {
+                if plane.normal[k].abs() == 1. {
+                    plane.normal[k] * plane.distance
+                } else {
+                    stored(a[k] + t * (b[k] - a[k]))
                 }
-                let t = stored(da) / (stored(da) - stored(db));
-                scratch.push(from_fn(|k| {
-                    if plane.normal[k].abs() == 1. {
-                        plane.normal[k] * plane.distance
-                    } else {
-                        stored(a[k] + t * (b[k] - a[k]))
-                    }
-                }));
-            }
-            a = b;
-            da = db;
+            }));
         }
-        if !front {
-            scratch.clear();
-        }
-        std::mem::swap(points, scratch);
-    } else {
-        reverse(plane).clip(points, scratch, EPS)?;
+        a = b;
+        da = db;
     }
-    if points.len() > limit {
-        std::mem::swap(points, scratch);
+    if !front {
+        scratch.clear();
     }
-    Ok(())
+    std::mem::swap(points, scratch);
 }
 
-// Compute planes lazily. v50 resumes at the next edge after early rejection.
+// Compute planes lazily. v50 resumes at the next vertex after early rejection.
 #[derive(Default)]
 struct Separators {
     planes: Vec<Plane>,
@@ -602,13 +577,17 @@ impl Separators {
                 self.edge = source.len();
                 source.len() + pass.len()
             };
-            while let Some(plane) = self.next_until::<true, false>(source, pass, end)? {
+            while let Some(plane) = self.next_until::<false>(source, pass, end) {
+                // 004398a2 aborts when the directional count reaches 128.
+                if self.planes.len() >= 127 {
+                    return Err("v51 VIS exceeds 127 separators in one direction".into());
+                }
                 self.planes.push(plane);
                 let d = plane.signed(center);
                 if d < -radius {
                     target.clear();
                 } else if d <= radius {
-                    clip_limited(target, plane, scratch, 32)?;
+                    clip_limited(target, plane, scratch, 32);
                 }
                 if target.is_empty() {
                     break;
@@ -616,7 +595,7 @@ impl Separators {
             }
         } else {
             for &plane in &self.planes {
-                clip_limited(target, plane, scratch, 32)?;
+                clip_limited(target, plane, scratch, 32);
                 if target.is_empty() {
                     break;
                 }
@@ -637,31 +616,28 @@ impl Separators {
         pass: &[Point],
         target: &mut Vec<Point>,
         scratch: &mut Vec<Point>,
-    ) -> Result<(), String> {
+    ) {
         for &plane in &self.planes {
-            clip_limited(target, plane, scratch, 12)?;
+            clip_limited(target, plane, scratch, 12);
             if target.is_empty() {
-                return Ok(());
+                return;
             }
         }
-        while let Some(plane) =
-            self.next_until::<false, false>(source, pass, source.len() + pass.len())?
-        {
+        while let Some(plane) = self.next_until::<false>(source, pass, source.len() + pass.len()) {
             self.planes.push(plane);
-            clip_limited(target, plane, scratch, 12)?;
+            clip_limited(target, plane, scratch, 12);
             if target.is_empty() {
                 break;
             }
         }
-        Ok(())
     }
 
-    fn next_until<const V51: bool, const PASSAGE: bool>(
+    fn next_until<const PASSAGE: bool>(
         &mut self,
         source: &[Point],
         pass: &[Point],
         end: usize,
-    ) -> Result<Option<Plane>, String> {
+    ) -> Option<Plane> {
         while self.edge < end {
             let flip = self.edge >= source.len();
             let (source, pass, i) = if flip {
@@ -671,43 +647,35 @@ impl Separators {
             };
             self.edge += 1;
             let a = source[i];
-            let store = |x: f64| if V51 { f64::from(x as f32) } else { x };
-            let edge = sub(source[(i + 1) % source.len()], a).map(store);
+            let next = (i + 1) % source.len();
+            let edge = sub(source[next], a).map(stored);
             for (j, &b) in pass
                 .iter()
                 .enumerate()
                 .skip(std::mem::take(&mut self.vertex))
             {
                 let mut v = cross(edge, sub(b, a));
-                // 004395a0 spills the first two components before normalization.
-                v[0] = store(v[0]);
-                v[1] = store(v[1]);
+                // 00435a30 / 004395a0 spill x and y before normalization.
+                v[0] = stored(v[0]);
+                v[1] = stored(v[1]);
                 // Recursive clipping multiplies the live Z by its stored
                 // copy (0043965f); passage construction squares live Z.
-                let z = if V51 && !PASSAGE { stored(v[2]) } else { v[2] };
-                let length2 = if V51 {
-                    v[2] * z + v[1] * v[1] + v[0] * v[0]
-                } else {
-                    dot(v, v)
-                };
+                let z = if PASSAGE { v[2] } else { stored(v[2]) };
+                let length2 = v[2] * z + v[1] * v[1] + v[0] * v[0];
                 if length2 < EPS {
                     continue;
                 }
-                let normal = if V51 {
-                    v[2] = z;
-                    let scale = length2.sqrt().recip();
-                    v.map(|c| stored(c * scale))
-                } else {
-                    unit(v)?
-                };
+                v[2] = z;
+                let scale = length2.sqrt().recip();
+                let normal = v.map(|c| stored(c * scale));
                 let mut plane = Plane {
                     normal,
-                    distance: store(dot(normal, b)),
+                    distance: stored(dot(normal, b)),
                 };
                 let Some(d) = source
                     .iter()
                     .enumerate()
-                    .filter(|&(k, _)| !V51 || (k != i && k != (i + 1) % source.len()))
+                    .filter(|&(k, _)| k != i && k != next)
                     .map(|(_, &p)| plane.signed(p))
                     .find(|x| x.abs() > EPS)
                 else {
@@ -716,7 +684,7 @@ impl Separators {
                 if d > 0. {
                     plane = reverse(plane);
                 }
-                let others = pass.iter().enumerate().filter(|&(k, _)| !V51 || k != j);
+                let others = pass.iter().enumerate().filter(|&(k, _)| k != j);
                 if others.clone().any(|(_, &p)| plane.signed(p) < -EPS)
                     || !others.clone().any(|(_, &p)| plane.signed(p) > EPS)
                 {
@@ -725,14 +693,14 @@ impl Separators {
                 let plane = if flip { reverse(plane) } else { plane };
                 // 00439915 continues with the next pass vertex on this
                 // edge. CreatePassages stops at the first valid plane.
-                if V51 && !PASSAGE && j + 1 < pass.len() {
+                if !PASSAGE && j + 1 < pass.len() {
                     self.edge -= 1;
                     self.vertex = j + 1;
                 }
-                return Ok(Some(plane));
+                return Some(plane);
             }
         }
-        Ok(None)
+        None
     }
 }
 
@@ -833,23 +801,22 @@ mod tests {
         let mut cache = Separators::default();
         let mut scratch = Vec::new();
         let mut rejected = square(8., 0.).map(|[x, y, z]| [x, y, z - 12.]).to_vec();
-        cache
-            .clip(&source, &pass, &mut rejected, &mut scratch)
-            .unwrap();
+        cache.clip(&source, &pass, &mut rejected, &mut scratch);
         assert!(rejected.is_empty());
-        assert!(cache.edge > 0 && cache.edge < 8);
+        // The first valid vertex on the third edge rejected this target.
+        // A sibling still needs the second plane from that same edge.
+        assert_eq!(cache.planes.len(), 5);
+        assert_eq!(cache.edge, 2);
+        assert_ne!(cache.vertex, 0);
         for offset in [0., 3., -3., 12.] {
             let mut actual = square(8., offset).to_vec();
             let mut expected = actual.clone();
-            Separators::default()
-                .clip(&source, &pass, &mut expected, &mut scratch)
-                .unwrap();
-            cache
-                .clip(&source, &pass, &mut actual, &mut scratch)
-                .unwrap();
+            Separators::default().clip(&source, &pass, &mut expected, &mut scratch);
+            cache.clip(&source, &pass, &mut actual, &mut scratch);
             assert_eq!(actual, expected);
         }
         assert_eq!(cache.edge, 8);
+        assert_eq!(cache.planes.len(), 16);
         cache.reset();
         assert!(cache.planes.is_empty());
         assert_eq!(cache.edge, 0);
@@ -886,13 +853,13 @@ mod tests {
     }
 
     #[test]
-    fn v51_clip_keeps_the_fraction_in_register_precision() {
+    fn clip_keeps_the_fraction_in_register_precision() {
         let mut points = vec![[-1., -1., 0.], [2., 2., 0.], [2., 2., 1.], [-1., -1., 1.]];
         let plane = Plane {
             normal: [1., 0., 0.],
             distance: 0.,
         };
-        clip_limited(&mut points, plane, &mut vec![], 32).unwrap();
+        clip_limited(&mut points, plane, &mut vec![], 32);
         // Storing 1/3 as f32 before interpolation leaves a nonzero Y.
         assert_eq!(points[0], [0., 0., 0.]);
         assert_eq!(points[3], [0., 0., 1.]);
@@ -912,17 +879,16 @@ mod tests {
             normal: [1., 0., 0.],
             distance: -9.,
         };
-        clip_limited(&mut points, plane, &mut scratch, 12).unwrap();
+        clip_limited(&mut points, plane, &mut scratch, 12);
         assert_eq!(points, original);
-        assert_eq!(scratch.len(), 13);
-        clip_limited(&mut points, plane, &mut scratch, 32).unwrap();
+        clip_limited(&mut points, plane, &mut scratch, 32);
         assert_eq!(points.len(), 13);
         points = original;
         plane.distance = 0.;
-        clip_limited(&mut points, plane, &mut scratch, 12).unwrap();
+        clip_limited(&mut points, plane, &mut scratch, 12);
         assert_eq!(points.len(), 7);
         plane.distance = 11.;
-        clip_limited(&mut points, plane, &mut scratch, 12).unwrap();
+        clip_limited(&mut points, plane, &mut scratch, 12);
         assert!(points.is_empty());
     }
 

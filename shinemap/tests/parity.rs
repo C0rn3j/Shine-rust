@@ -119,6 +119,27 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
 }
 
 #[test]
+fn v50_corridor_portal_order() {
+    // Original bendhall, zigzag, gauntlet and longhall .spt files.
+    // The longer two exercise portal transfers across BSP block splits.
+    for (count, expected) in [
+        (1, 0x80e4e4c95f7a3599),
+        (3, 0x3ed1e0fec4916cbd),
+        (7, 0x76439284f13ff823),
+        (31, 0x74443bd4f985272c),
+    ] {
+        let src = corridor(count);
+        let entities = parse_map(src.as_bytes()).unwrap();
+        let level = shinemap::bsp::visible::RebuiltWorld::build(&entities).unwrap();
+        let text = level.portal_file().unwrap().replace('\n', "\r\n");
+        let hash = text.bytes().fold(0xcbf29ce484222325u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+        });
+        assert_eq!(hash, expected, "partitions={count}");
+    }
+}
+
+#[test]
 fn v51_merged_corridor_visibility() {
     use shinemap::vis::{VisOptions, compile_with_options};
     // FNV-1a of decoded SVisibility from standalone +vis -merge -threads 1.
@@ -1069,6 +1090,26 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
             }
             let rebuilt = shinemap::slv::update_visibility(&output, &hinted, false, false).unwrap();
             assert!(rebuilt == output, "{name}: hinted portal VIS differs");
+        } else {
+            let mut entities = source.clone();
+            if bsp.full_detail {
+                // The fullvis fixture uses explicit detail contents. The
+                // public geometry builder has no stage switches.
+                for face in entities[0].brushes.iter_mut().flatten() {
+                    if let Some(fields) = &mut face.overrides {
+                        fields[0] &= !0x0800_0000;
+                    }
+                }
+            }
+            let generated = shinemap::bsp::visible::RebuiltWorld::build(&entities)
+                .unwrap()
+                .portal_file()
+                .unwrap();
+            assert_eq!(
+                generated.replace('\n', "\r\n"),
+                portals,
+                "{name}: PRT1 export"
+            );
         }
     }
     if let Some(dir) = reference_dir(name) {

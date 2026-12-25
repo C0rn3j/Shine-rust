@@ -345,7 +345,7 @@ fn cli_reports_leak_and_protects_existing_trail() {
     assert!(!export("room.spt").status.success());
     assert_eq!(
         fs::read_to_string(dir.join("room.spt")).unwrap(),
-        "PRT1\n1\n0\n"
+        "PRT1\r\n1\r\n0\r\n"
     );
     walls.pop();
     let leak = run(&walls);

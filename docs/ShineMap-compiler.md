@@ -550,14 +550,21 @@ target/release/ShineMap --format 51 --export-portals shinemap/tests/fixtures/roo
 ```
 
 The combined command passes the generated portal text directly to VIS
-(`PRT1` for v50, `SPRT1` for v51). The
-standalone command checks the cluster count and retains unrelated stored
+(`PRT1` for v50, `SPRT1` for v51). Both CLI exports use Windows line
+endings. The standalone command checks the cluster count and retains unrelated stored
 payloads. Use an SPT from the same BSP build: equal counts cannot prove that
 the geometry matches. `-fast` skips separator clipping; `-nosort` retains
 input portal order. The [Rust implementation](../shinemap/src/vis.rs) uses
 an explicit traversal stack and version-specific clipping. The corpus test reconstructs
 the complete decoded visibility lump from **existing** PVS rows. It checks
 hearability, offsets and compression independently of portal flow.
+
+The v50 writer follows the portal list at the first endpoint (`00432290`).
+Splitting a portal relinks both endpoints, which can change the order
+in a leaf already visited. The CLI matched 61 staged v50 sidecars
+byte-for-byte, including `fullvis` after clearing explicit detail bits
+as in the original `-fulldetail` run. Five other staged sidecars lacked
+matching source fixtures in this comparison.
 
 Standalone VIS also accepts the observed v51 `SPRT1` variant. Its header
 adds a boundary face count after the cluster and portal counts. Each portal
@@ -589,9 +596,9 @@ valid pass vertices (`00439915`).
 If the first candidate is rejected partway through, subsequent siblings
 reuse only the planes collected before rejection. Continuing the list
 would hide clusters visible in the original output.
-Unless `-nosort` is set, v51 orders all directed slots by reachability
-count, including discarded slots with count zero. The original sort's
-tie order (`0046fa64`, `0046fbb8`) matters because each completed portal
+Unless `-nosort` is set, both versions order directed slots by reachability
+count. v51 includes discarded slots with count zero. The original sort's
+tie order (v50 `00453bde`, v51 `0046fa64`) matters because each completed portal
 can prune later searches.
 
 Use `--format 51 --output merged.slv +bsp +vis -merge room.map` or
@@ -620,6 +627,9 @@ MaxRoom, `ht_dm2` and `ruscus58` each matched decoded `SVisibility`
 byte-for-byte in default, `-merge` and `-merge -nopassage` modes.
 The release test `v51_community_visibility` checks these nine results
 with one Rust worker using `SHINEMAP_COMMUNITY_SPRT_DIR`.
+On `ht_dm2`, v51 `-nopassage` and `-merge -nopassage -nosort` also
+matched the original. The v50 compiler and Rust matched default and
+fast VIS on identical PRT1 inputs for all three maps.
 These comparisons isolate VIS from source-map and BSP differences.
 
 `--format 51 --export-portals` writes SPRT1 with Windows line endings.
@@ -953,6 +963,9 @@ round up to multiples of 64 bits. Keep their index spaces separate.
 * `004360c0` takes a sorted index. `00435d30` intersects candidate sets,
   using final bits for completed portals (status 2), coarse bits otherwise.
   It clips windings against planes and separators before recursing.
+  v50 uses the newly clipped source immediately, tests all valid pass
+  vertices (`00435a30`) and keeps the original winding if the split
+  exceeds its 12-point scratch space (`00435660`).
 * `00436640` unions outgoing visibility, maps portal bits to destination
   clusters and includes self. Keep these original PVS rows immutable.
   `00436ee0` computes `PHS[c] = OR(PVS[t] for t in PVS[c])` in one pass.

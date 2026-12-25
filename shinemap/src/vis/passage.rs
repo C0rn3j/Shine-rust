@@ -54,14 +54,14 @@ impl Graph {
                     separators.reset();
                     let end = from.winding.len() + to.winding.len();
                     while let Some(plane) =
-                        separators.next_until::<true, true>(&from.winding, &to.winding, end)?
+                        separators.next_until::<true>(&from.winding, &to.winding, end)
                     {
                         separators.planes.push(plane);
                     }
                     let mut mask = Bits::new(count);
                     for k in rows[i].members() {
                         if rows[j].has(k)
-                            && separators.admits(&self.portals[k], &mut winding, &mut scratch)?
+                            && separators.admits(&self.portals[k], &mut winding, &mut scratch)
                         {
                             mask.set(k);
                         }
@@ -80,28 +80,23 @@ impl Graph {
 }
 
 impl Separators {
-    fn admits(
-        &self,
-        portal: &Portal,
-        winding: &mut Vec<Point>,
-        scratch: &mut Vec<Point>,
-    ) -> Result<bool, String> {
+    fn admits(&self, portal: &Portal, winding: &mut Vec<Point>, scratch: &mut Vec<Point>) -> bool {
         for &plane in &self.planes {
             if plane.signed(portal.center) < EPS - portal.radius
                 || !portal.winding.iter().any(|&p| plane.signed(p) > EPS)
             {
-                return Ok(false);
+                return false;
             }
         }
         // The individual plane tests may pass on different vertices.
         // 0043a7f0 clips the same polygon against every separator.
         winding.clone_from(&portal.winding);
         for &plane in &self.planes {
-            clip_limited(winding, plane, scratch, 32)?;
+            clip_limited(winding, plane, scratch, 32);
             if winding.is_empty() {
-                return Ok(false);
+                return false;
             }
         }
-        Ok(true)
+        true
     }
 }

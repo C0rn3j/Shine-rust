@@ -143,7 +143,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   staged sidecars and two additional hint probes byte-for-byte. On six
   community sources without external textures, standalone fast VIS using
   each exported SPRT1 produced the same archive as combined v51 BSP/VIS.
-- [ ] Compare complex branching flows, mixed hints and v50 SPT ordering.
+- [x] Match 61 staged v50 PRT1 exports, including winding rotations and
+  linked-list order on multi-block corridors.
+- [ ] Compare additional complex branching flows and mixed hints.
 
 ## 5. LIGHT
 
@@ -246,11 +248,13 @@ indices differ from the community archive. Both versions of `ht_dm1`
 loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode and
-`ht_dm2` with `-fast` only (161,255 bytes vs 122,809 for exact VIS).
-MaxRoom and `ht_dm2` also loaded after full exact VIS builds. Optimized
-exact VIS preserved the previous compiler's bytes on `ht_dm2` and `ruscus58`.
-For `ruscus58`, 205 PVS bits and 19 PHS bits differ from the community
-archive. `customs` exceeded a 250-second exact VIS test budget.
+`ht_dm2` with `-fast` only (161,255 bytes vs 122,799 for exact VIS).
+For `ruscus58`, exact VIS on the reordered Rust PRT1 misses only clusters
+194 and 196 in row 360; all PHS rows match the community archive.
+A fresh original v50 BSP build reproduced the archived planes, nodes,
+leaves, brush sides, surfaces and indices. Of its 2,821 portal records,
+925 lines differ from Rust, including small coordinate differences.
+`customs` exceeded a 250-second exact VIS test budget.
 
 ### Compiler fixtures
 

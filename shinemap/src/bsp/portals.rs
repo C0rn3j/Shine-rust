@@ -44,7 +44,7 @@ fn boundary(bounds: Bounds) -> [Plane; 6] {
 }
 
 impl World {
-    // 00433100 visits the front subtree first. Each split prepends the new
+    // 004310d0 / 00433100 visit the front subtree first. Each split prepends the new
     // separator, then detaches and prepends inherited fragments at BOTH
     // endpoints. The opposite endpoint may already be a finished leaf.
     pub(super) fn ordered_portals(&self) -> Result<Vec<Portal>, String> {
@@ -103,7 +103,7 @@ impl World {
                     if !keep[i] {
                         continue;
                     }
-                    // 00432cb0 retains the uncut winding for a one-sided split.
+                    // 00430d20 / 00432cb0 retain the uncut winding for a one-sided split.
                     if !keep[1 - i] {
                         points.clone_from(&portal.points);
                     }

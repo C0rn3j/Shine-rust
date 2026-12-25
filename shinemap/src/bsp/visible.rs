@@ -326,41 +326,34 @@ impl RebuiltWorld {
             return Err("rebuilt world has no open clusters".into());
         }
         let bounds = world.portal_bounds(&portals);
+        // The bounds also use solid and exterior portals. Both versions
+        // write VIS openings in leaf list order (00432290 / 00434210).
+        drop(portals);
+        portals = Vec::new();
+        let mut boundaries = Vec::new();
+        for mut portal in world.ordered_portals()? {
+            let clusters = portal.leaves.map(|id| match &world.nodes[id] {
+                Node::Leaf(l) => l.cluster,
+                _ => unreachable!(),
+            });
+            let cluster = match clusters {
+                [Some(_), Some(_)] => {
+                    portals.push(portal);
+                    continue;
+                }
+                [Some(id), None] if v51 => id,
+                [None, Some(id)] if v51 => {
+                    // 00434530 reverses the second endpoint's winding.
+                    portal.points.reverse();
+                    id
+                }
+                _ => continue,
+            };
+            boundaries.push((cluster, portal.points));
+        }
         if v51 {
-            // The bounds also use solid and exterior portals. For VIS use
-            // the linked-list traversal, including its tiny-fragment rule.
-            drop(portals);
-            portals = Vec::new();
-            let mut boundaries = Vec::new();
-            for mut portal in world.ordered_portals()? {
-                let clusters = portal.leaves.map(|id| match &world.nodes[id] {
-                    Node::Leaf(l) => l.cluster,
-                    _ => unreachable!(),
-                });
-                let cluster = match clusters {
-                    [Some(_), Some(_)] => {
-                        portals.push(portal);
-                        continue;
-                    }
-                    [Some(id), None] => id,
-                    [None, Some(id)] => {
-                        // 00434530 reverses the second endpoint's winding.
-                        portal.points.reverse();
-                        id
-                    }
-                    _ => continue,
-                };
-                boundaries.push((cluster, portal.points));
-            }
             boundaries.sort_by_key(|(id, _)| *id);
             world.boundary_faces = Some(boundaries);
-        } else {
-            portals.retain(|p| {
-                p.split.is_some()
-                    && p.leaves
-                        .iter()
-                        .all(|&id| matches!(&world.nodes[id],Node::Leaf(l) if !l.opaque))
-            });
         }
         let (areas, portal_areas) = world.assign_areas(&order, &portals)?;
         for i in 0..world.brushes.len() {
@@ -440,21 +433,21 @@ impl RebuiltWorld {
                 let hint = self.world.hint_nodes.contains(&portal.split.unwrap());
                 write!(text, "{} ", u8::from(hint)).unwrap();
             }
-            write_winding(&mut text, points, extended);
+            write_winding(&mut text, points);
         }
         for (cluster, points) in boundaries {
             write!(text, "{} {cluster} ", points.len()).unwrap();
-            write_winding(&mut text, points, true);
+            write_winding(&mut text, points);
         }
         Ok(text)
     }
 }
 
-fn write_winding(text: &mut String, points: &[Point], extended: bool) {
+fn write_winding(text: &mut String, points: &[Point]) {
     for point in points {
         text.push('(');
         for &v in point {
-            let v = if extended { f64::from(v as f32) } else { v };
+            let v = f64::from(v as f32);
             let rounded = (v + 0.5).floor();
             if (v - rounded).abs() < 0.001 {
                 write!(text, "{} ", rounded as i32).unwrap();

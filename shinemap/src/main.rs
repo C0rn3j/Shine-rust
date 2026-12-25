@@ -304,8 +304,9 @@ fn export_portals(
     );
     let text = match format {
         slv::Format::V50 => rebuilt.portal_file()?,
-        slv::Format::V51 => rebuilt.sprt_file()?.replace('\n', "\r\n"),
-    };
+        slv::Format::V51 => rebuilt.sprt_file()?,
+    }
+    .replace('\n', "\r\n");
     write_new(output, text.as_bytes())
 }
 

@@ -98,7 +98,7 @@ impl Graph {
                         let hint = self.portals[second].hint;
                         let portal = &mut self.portals[first];
                         portal.hint |= hint;
-                        (portal.center, portal.radius) = sphere(&points, true);
+                        (portal.center, portal.radius) = sphere(&points);
                         portal.winding = points;
                         links.remove(j);
                         continue 'again;

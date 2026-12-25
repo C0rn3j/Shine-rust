@@ -1,14 +1,14 @@
-//! v51 sorts all directed slots, even those discarded during merging.
+//! Both versions sort all directed slots, even those discarded by v51 merging.
 //! Equal flood sizes matter because completed rows prune subsequent flows.
 use super::Bits;
 
 #[test]
 fn tie_order_includes_removed_slots() {
     let rows = vec![Bits::new(8); 8];
-    assert_eq!(v51(&[true; 8], &rows), [1, 2, 3, 4, 5, 6, 7, 0]);
+    assert_eq!(by_flood_size(&[true; 8], &rows), [1, 2, 3, 4, 5, 6, 7, 0]);
     let mut active = [true; 9];
     active[1] = false;
-    assert_eq!(v51(&active, &rows), [3, 1, 2, 0, 4, 5, 6, 7]);
+    assert_eq!(by_flood_size(&active, &rows), [3, 1, 2, 0, 4, 5, 6, 7]);
     let mut mixed = [
         (3, 0),
         (2, 1),
@@ -24,7 +24,7 @@ fn tie_order_includes_removed_slots() {
     assert_eq!(mixed.map(|s| s.0), [0, 1, 2, 2, 2, 3, 3, 4, 4]);
 }
 
-pub(super) fn v51(active: &[bool], rows: &[Bits]) -> Vec<usize> {
+pub(super) fn by_flood_size(active: &[bool], rows: &[Bits]) -> Vec<usize> {
     let mut ids = rows.iter().enumerate();
     let mut slots: Vec<_> = active
         .iter()
@@ -44,7 +44,7 @@ pub(super) fn v51(active: &[bool], rows: &[Bits]) -> Vec<usize> {
         .collect()
 }
 
-// 0046fa64 partitions around the middle element. The two scans skip
+// 00453bde / 0046fa64 partition around the middle element. The two scans skip
 // equal keys from opposite ends; neither partition includes their overlap.
 fn sort(slots: &mut [(u32, usize)]) {
     let mut pending = vec![slots];
