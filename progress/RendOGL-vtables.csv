@@ -739,9 +739,9 @@ table,name,offset,va,rva,target,function,signature,thunk
 20095650,g_sCLightOGL_mfUploadBlockVtable,8,20095658,95658,2005fbc0,DisableSecondTextureUnit,void __cdecl DisableSecondTextureUnit(void),False
 20095650,g_sCLightOGL_mfUploadBlockVtable,12,2009565c,9565c,2005fbe0,CLightOGL::UpdateLightmapTextureStyles,"int __thiscall UpdateLightmapTextureStyles(CLightOGL * this, OGLTextureInfo * pLightmapTex)",False
 200956b4,g_sVertexProgramVtable,0,200956b4,956b4,200817d0,OGLVertexProgram::DeleteVertexProgram,"OGLVertexProgram * __thiscall DeleteVertexProgram(OGLVertexProgram * this, byte bDeleteFlags)",False
-200956b4,g_sVertexProgramVtable,4,200956b8,956b8,20081db0,OGLVertexProgram::ParseVertexProgramScript,"int __thiscall ParseVertexProgramScript(OGLVertexProgram * this, char * param_1, int param_2)",False
+200956b4,g_sVertexProgramVtable,4,200956b8,956b8,20081db0,OGLVertexProgram::ParseVertexProgramScript,"int __thiscall ParseVertexProgramScript(OGLVertexProgram * this, char * script, int flags)",False
 200956b4,g_sVertexProgramVtable,8,200956bc,956bc,200821a0,CompileAndUploadVertexProgram,int __fastcall CompileAndUploadVertexProgram(void * param_1),False
-200956b4,g_sVertexProgramVtable,12,200956c0,956c0,20082380,OGLVertexProgram::BindOrDisableVertexProgram,"int __thiscall BindOrDisableVertexProgram(OGLVertexProgram * this, int param_1)",False
+200956b4,g_sVertexProgramVtable,12,200956c0,956c0,20082380,OGLVertexProgram::BindOrDisableVertexProgram,"int __thiscall BindOrDisableVertexProgram(OGLVertexProgram * this, int enable)",False
 200956c4,g_sVertexProgramInterfaceBaseVtable,0,200956c4,956c4,20082470,OGLVertexProgram::DeleteVertexProgramInterfaceBase,"undefined4 * __thiscall DeleteVertexProgramInterfaceBase(OGLVertexProgram * this, byte bDeleteFlags)",False
 200956c4,g_sVertexProgramInterfaceBaseVtable,4,200956c8,956c8,2006e950,SharedReturnZeroPop8,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)",False
 200956c4,g_sVertexProgramInterfaceBaseVtable,8,200956cc,956cc,2006e960,ReturnZeroRendererStub,int __cdecl ReturnZeroRendererStub(void),False
