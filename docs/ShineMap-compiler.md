@@ -607,10 +607,24 @@ polar 128 have azimuth zero. This matches the signed truncation range
     `0044d720` `__stdcall` `RET 0x4`).
   * Moved **31** `__thiscall` methods into their Ghidra class namespaces via
     `set_function_this_type` (`CResFile` ×10, `CImageFile` ×9, `CImagePng` ×2,
-    `CSmdModel` ×3, `DynArray` ×3, `CIniFile` ×4). App-code `validate`
-    findings dropped from 984 total to 914 total (802 app: 0 `stack-cleanup`,
-    0 `missing-callback`, 7 `untyped-this`, 241 `undefined-return`,
-    554 `generic-parameter`).
+    `CSmdModel` ×3, `DynArray` ×3, `CIniFile` ×4).
+  * Follow-up grinding pass: created `CCollection` (20 B) and
+    `EffectorColorEntry` (20 B) in `/ghidra-mcp` (48 structs total), moved
+    `ParseEffectorDeformVertexes` (`BakeEffectorManager`),
+    `SetEffectorKeywordEntry` (`EffectorColorEntry`),
+    `CIniCollection_Delete` / `CCollection_{Initialize,Delete,EnsureCapacity}`
+    (`CCollection`), and `CSmdBase_NoOpStub` (`CSmdModel`, `RET 0x8`) into
+    their class namespaces (`untyped-this` down to 1: `CopyRect4`).
+  * Typed **145+ additional app prototypes**: `BuildCurvedBrushPatch`,
+    `BuildCurvePatch6B`, all 40 4-arg curve patch builders
+    (`CurvePatchHeader *`, `void *`, `void *`, `int`), 6 arc-length UV
+    helpers, 21 BSP/portals/VIS/SLV functions (`00430050..00437e20`),
+    25 SMD/SLV/matrix functions (`00446d50..0044cde0`), 27 curve/light/image
+    functions (`00428a40..0043f210`), and 30 effector/INI/cmdlib/console
+    functions (`00443930..00453430`).
+  * Validation dropped from **984 → 468** total findings (**849 → 356** in
+    app code `< 0x004535b6`: 0 `stack-cleanup`, 0 `missing-callback`,
+    1 `untyped-this`, 87 `undefined-return`, 268 `generic-parameter`).
 
 ### Remaining tests
 
