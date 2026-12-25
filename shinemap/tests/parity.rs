@@ -211,6 +211,20 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        name if name.starts_with("bow") => {
+            let (height, lit) = name[3..].split_once('l').unwrap();
+            src = inputs("arch")
+                .0
+                .replace("80 80 112", &format!("80 80 {height}"));
+            if lit == "1" {
+                src += inputs("lit").0.split_once("\"80 80 80\"\n}\n").unwrap().1;
+                stages.light = Some(LightOptions {
+                    legacy_bugs: true,
+                    x87: true,
+                    ..Default::default()
+                });
+            }
+        }
         name if name.starts_with("movinglf") => {
             src = inputs(&name[6..]).0;
             let start = src.rfind("\n{\n(").unwrap();
@@ -663,6 +677,8 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
     }
     let portals_dir = if name.starts_with("v51") {
         bsp.format = shinemap::slv::Format::V51;
+        bsp.legacy_bugs =
+            name.starts_with("v51bow") || matches!(name, "v51arch" | "v51nearpatch" | "v51fogarch");
         "SHINEMAP_V51_PORTAL_DIR"
     } else {
         "SHINEMAP_PORTAL_DIR"
@@ -810,6 +826,21 @@ fn original_filters() {
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_v51_compiler() {
     for (name, expected) in [
+        ("v51arch", 0x9eea6b2db06df427),
+        ("v51nearpatch", 0x471239db32da4054),
+        ("v51fogarch", 0x5e0522a73563104d),
+        ("v51lampbake1", 0xa4176d2950438845),
+        ("v51bow48l0", 0x457688a0d69f19d),
+        ("v51bow48l1", 0x71bfff882d7464c6),
+        ("v51bow64l0", 0x4b4210779c8aedf5),
+        ("v51bow64l1", 0x8501a43acc8cbc8),
+        ("v51bow80l0", 0x1c0cd1e634985320),
+        ("v51bow80l1", 0x588844f5b7e379da),
+        ("v51bow96l0", 0x2d2648066051c30c),
+        ("v51bow96l1", 0xfcec48edd82df293),
+        ("v51bow112l1", 0xd71632c6650d3909),
+        ("v51bow128l0", 0xb279a7f1c69cc231),
+        ("v51bow128l1", 0xa13ae6c2492c3431),
         ("v51light", 0x314445e49a1aaed6),
         ("v51border", 0x1faceff4d569cbe9),
         ("v51point", 0x1804db1d27a648e3),

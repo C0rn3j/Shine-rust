@@ -146,15 +146,23 @@ pub(super) fn append_flares(
 }
 
 // Only new builds allocate styles. Relighting retains the stored assignments.
-pub(super) fn assign_styles(surfaces: &mut [u8], textures: &[u8], materials: &Materials) {
+pub(super) fn assign_styles(
+    surfaces: &mut [u8],
+    textures: &[u8],
+    materials: &Materials,
+    format: super::Format,
+) {
     let mut next = 128u32..256;
     for s in surfaces.as_chunks_mut::<136>().0 {
         if word(s, 8) != 4 {
             continue;
         }
-        if let Some((_, _, style, no_break)) =
-            materials.flare(&textures[word(s, 0) as usize * super::TEX_SIZE..])
-        {
+        let texture = &textures[word(s, 0) as usize * super::TEX_SIZE..];
+        // 004429f0 skips unpowered flares before consuming a style.
+        if format == super::Format::V51 && word(texture, 36) == 0 {
+            continue;
+        }
+        if let Some((_, _, style, no_break)) = materials.flare(texture) {
             s[128..132].copy_from_slice(&style.to_le_bytes());
             if !no_break {
                 s[132..].copy_from_slice(&next.next().unwrap_or_default().to_le_bytes());

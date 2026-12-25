@@ -70,6 +70,7 @@ fn scaled_red(red: f64, max: f64, extended: bool) -> u8 {
 }
 
 struct Scene<'a> {
+    format: Format,
     x87: bool,
     world: &'a World,
     sources: Sources,
@@ -448,7 +449,7 @@ pub(crate) fn layout(
     world: &World,
     entries: &mut [(&str, Vec<u8>)],
     materials: &Materials,
-    resolution: Option<u8>,
+    options: crate::slv::BspOptions,
 ) -> Result<(), String> {
     let (mut textures, mut surfaces, mut vertices, mut models) = (None, None, None, None);
     for (name, data) in entries {
@@ -467,7 +468,7 @@ pub(crate) fn layout(
         surfaces.ok_or("missing SSurfaces")?,
         vertices.ok_or("missing SVertexes")?,
         materials,
-        resolution,
+        options,
     )?;
     Ok(())
 }
@@ -554,6 +555,7 @@ pub fn bake(
         level,
         (extra_wide, no_trace).into(),
         &Materials::default(),
+        format,
     );
     entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1 = original;
     result
@@ -565,6 +567,7 @@ pub(crate) fn bake_with_materials(
     level: &RebuiltWorld,
     options: LightOptions,
     materials: &Materials,
+    format: Format,
 ) -> Result<(), String> {
     let lump = |name, stride| {
         entries
@@ -598,6 +601,7 @@ pub(crate) fn bake_with_materials(
             .fill(origin);
     }
     let mut scene = Scene {
+        format,
         x87: options.x87,
         world: &level.world,
         sources: Sources::new(entities, &level.world, options, materials)?,

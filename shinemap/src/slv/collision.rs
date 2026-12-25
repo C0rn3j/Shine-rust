@@ -369,7 +369,7 @@ fn compile(
         entries.push(("SVisibility", data));
     }
     if render {
-        crate::light::layout(&level.world, &mut entries, &materials, bsp.lm_resolution)?;
+        crate::light::layout(&level.world, &mut entries, &materials, bsp)?;
     }
     if let Some(mut options) = stages.light {
         options.legacy_bugs |= bsp.legacy_bugs;
@@ -378,8 +378,15 @@ fn compile(
         let mut records = entries.iter_mut();
         let textures = &records.find(|e| e.0 == "STexInfo").unwrap().1;
         let surfaces = &mut records.find(|e| e.0 == "SSurfaces").unwrap().1;
-        super::effect::assign_styles(surfaces, textures, &materials);
-        crate::light::bake_with_materials(&mut entries, entities, &level, options, &materials)?;
+        super::effect::assign_styles(surfaces, textures, &materials, bsp.format);
+        crate::light::bake_with_materials(
+            &mut entries,
+            entities,
+            &level,
+            options,
+            &materials,
+            bsp.format,
+        )?;
     }
     if bsp.format == super::Format::V50 {
         let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;

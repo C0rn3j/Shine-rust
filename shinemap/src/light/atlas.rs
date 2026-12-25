@@ -105,7 +105,9 @@ impl Atlas {
             let flare = materials.flare(tex).is_some();
             if word(s, 8) == 4 && word(s, 44) == u32::MAX {
                 let style = word(s, 132) as usize;
-                if flare || (128..256).contains(&style) {
+                if (flare && (scene.format == Format::V50 || word(tex, 36) != 0))
+                    || (128..256).contains(&style)
+                {
                     scene.sources.flare(
                         style,
                         vector(s, 64),
@@ -140,6 +142,11 @@ impl Atlas {
                     }
                 }
                 2 => {
+                    // v51 0043e160 checks nNumIndexes before dispatching
+                    // to BuildPatchLightingFacets. BSP patches have none.
+                    if scene.format == Format::V51 && word(s, 24) == 0 {
+                        continue;
+                    }
                     // +76/+88 are shared patch LOD bounds, not projection axes.
                     let filter = materials.texture_filter(tex);
                     let mesh = Mesh::shadow(s, &vertices[range], filter.is_some())?;
@@ -184,7 +191,7 @@ impl Layout {
         surfaces: &mut [u8],
         vertices: &mut [u8],
         materials: &Materials,
-        resolution: Option<u8>,
+        options: crate::slv::BspOptions,
     ) -> Result<(), String> {
         let mut atlas = Self {
             skyline: [0; SIZE],
@@ -233,8 +240,10 @@ impl Layout {
             for index in group.into_iter().rev() {
                 let s = &mut surfaces[index * 136..][..136];
                 let range = span(s, vertices)?;
+                let tex = &textures[word(s, 0) as usize * TEX_SIZE..];
+                let spacing = materials.lightmap_step(tex, options.lm_resolution);
                 if word(s, 8) == 2 {
-                    atlas.project_patch(s, &mut vertices[range])?;
+                    atlas.project_patch(s, &mut vertices[range], options, spacing)?;
                     continue;
                 }
                 let plane = world
@@ -242,13 +251,7 @@ impl Layout {
                     .planes()
                     .get(word(s, 124) as usize)
                     .ok_or("invalid face plane")?;
-                let tex = &textures[word(s, 0) as usize * TEX_SIZE..];
-                atlas.project(
-                    s,
-                    vertices,
-                    *plane,
-                    materials.lightmap_step(tex, resolution),
-                )?;
+                atlas.project(s, vertices, *plane, spacing)?;
             }
         }
         Ok(())
@@ -282,8 +285,14 @@ impl Layout {
         Ok(xy)
     }
 
-    fn project_patch(&mut self, s: &mut [u8], vertices: &mut [u8]) -> Result<(), String> {
-        let mesh = Mesh::from_disk(s, vertices, 20.)?;
+    fn project_patch(
+        &mut self,
+        s: &mut [u8],
+        vertices: &mut [u8],
+        options: crate::slv::BspOptions,
+        spacing: f64,
+    ) -> Result<(), String> {
+        let mesh = Mesh::lightmap(s, vertices, options.format, options.legacy_bugs, spacing)?;
         let width = word(s, 128) as usize;
         let xy = self.rectangle(s, mesh.columns.len(), mesh.rows.len())?;
         for (i, v) in vertices.as_chunks_mut::<44>().0.iter_mut().enumerate() {
@@ -291,7 +300,7 @@ impl Layout {
                 let control = if axis == 0 { i % width } else { i / width };
                 let sample = ids
                     .iter()
-                    .position(|&id| id == control)
+                    .position(|&id| id >= control)
                     .ok_or("lost patch control during subdivision")?;
                 let uv = ((xy[axis] + sample) as f32 + 0.5) / SIZE as f32;
                 put(v, 20 + 4 * axis, uv.to_bits());
@@ -469,7 +478,7 @@ impl Tracer<'_> {
         let translation = scene.origins[index];
         let positions = if word(s, 8) == 2 {
             let controls = &vertices[span(s, vertices)?];
-            let mesh = Mesh::from_disk(s, controls, 20.)?;
+            let mesh = Mesh::lightmap(s, controls, scene.format, options.legacy_bugs, spacing)?;
             let samples = if (w, h) == (mesh.columns.len(), mesh.rows.len()) {
                 mesh.samples(extra)
             } else {

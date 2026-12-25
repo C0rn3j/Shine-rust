@@ -164,10 +164,17 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 214 v50 and 25 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 214 v50 and 40 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Read v51 SPRT1 with zero portal flags and validate against four corridors.
-- [ ] Resolve v51 patch subdivision, fog side indices, T-junction ordering,
+- [x] Rebuild v51 patch lightmap grids for BSP and LIGHT (`004338d0`,
+  `0043fb10`). Remove nearly collinear controls, then resample at the
+  material spacing. `--legacy-bugs` approximates the faulty vertical test
+  in `00429140` by repeatedly splitting the first span to 127 rows. Six
+  heights matched with point lighting; unusual coordinates can take a
+  different branch in the original. `0043e160` skips zero-index patches
+  during facet construction. `004429f0` skips zero-power flares.
+- [ ] Resolve v51 fog side indices, T-junction ordering,
   lighting differences and nonzero SPRT1 flags.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

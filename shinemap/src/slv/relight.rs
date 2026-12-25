@@ -581,8 +581,8 @@ pub fn relight_with_options(
             return Err("geometry in SObjects".into());
         }
     }
-    let texture =
-        Format::read(&file)?.expand(&lump(&file, "STexInfo", 32768 * TEX_SIZE)?, false)?;
+    let format = Format::read(&file)?;
+    let texture = format.expand(&lump(&file, "STexInfo", 32768 * TEX_SIZE)?, false)?;
     if texture.is_empty() {
         return Err("empty STexInfo".into());
     }
@@ -646,6 +646,13 @@ pub fn relight_with_options(
         ("SSurfaces", surface),
         ("SVertexes", vertex),
     ];
-    crate::light::bake_with_materials(&mut entries, &entities, &level, options, &materials)?;
+    crate::light::bake_with_materials(
+        &mut entries,
+        &entities,
+        &level,
+        options,
+        &materials,
+        format,
+    )?;
     write(bytes, &file, &entries[2..])
 }

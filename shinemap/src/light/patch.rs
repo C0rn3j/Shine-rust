@@ -1,10 +1,12 @@
 //! Quadratic patches use separate meshes for lightmap samples and shadow facets.
 use super::*;
 use crate::{map::Patch, slv::patch::grid::normals};
+mod v51;
 
 pub(super) struct Mesh {
     points: Vec<Point>,
     uv: Vec<Point>,
+    sample_normals: Vec<Point>,
     pub columns: Vec<usize>,
     pub rows: Vec<usize>,
 }
@@ -19,16 +21,23 @@ fn curve(a: Point, b: Point, c: Point) -> Point {
 
 // 00428ef0: retain the original control ordinal at each sample. 004319c0
 // finds its first occurrence to assign each original vertex's atlas UV.
-fn subdivide(lines: &mut [Vec<Point>], uv: &mut [Vec<Point>], limit: f64) -> Vec<usize> {
+fn subdivide(
+    lines: &mut [Vec<Point>],
+    uv: &mut [Vec<Point>],
+    limit: f64,
+    cap: usize,
+    repeat_first: bool,
+) -> Vec<usize> {
     let mut ids: Vec<_> = (0..lines[0].len()).collect();
     let mut i = 1;
-    while i + 1 < ids.len() && ids.len() + 2 <= 64 {
-        let split = lines.iter().any(|line| {
-            let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
-            length(sub(a, b)) > limit
-                || length(sub(b, c)) > limit
-                || length(sub(b, curve(a, b, c))) > 8.
-        });
+    while i + 1 < ids.len() && ids.len() + 2 <= cap {
+        let split = repeat_first
+            || lines.iter().any(|line| {
+                let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
+                length(sub(a, b)) > limit
+                    || length(sub(b, c)) > limit
+                    || length(sub(b, curve(a, b, c))) > 8.
+            });
         if !split {
             i += 2;
             continue;
@@ -37,20 +46,43 @@ fn subdivide(lines: &mut [Vec<Point>], uv: &mut [Vec<Point>], limit: f64) -> Vec
         ids.splice(i..=i, [left, center, center]);
         for line in lines.iter_mut().chain(uv.iter_mut()) {
             let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
-            line.splice(i..=i, [midpoint(a, b), curve(a, b, c), midpoint(b, c)]);
+            let mut inserted = [midpoint(a, b), curve(a, b, c), midpoint(b, c)];
+            if cap == 128 {
+                inserted = inserted.map(|p| p.map(|v| f64::from(v as f32)));
+            }
+            line.splice(i..=i, inserted);
         }
     }
     ids
 }
 
 impl Mesh {
-    pub fn from_disk(s: &[u8], vertices: &[u8], limit: f64) -> Result<Self, String> {
-        Self::build(s, vertices, limit, false)
+    pub fn lightmap(
+        s: &[u8],
+        vertices: &[u8],
+        format: Format,
+        legacy: bool,
+        spacing: f64,
+    ) -> Result<Self, String> {
+        if format == Format::V51 {
+            let mut mesh = Self::build(s, vertices, 999., false, 128, legacy)?;
+            mesh.resample(spacing);
+            Ok(mesh)
+        } else {
+            Self::build(s, vertices, 20., false, 64, false)
+        }
     }
     pub fn shadow(s: &[u8], vertices: &[u8], filtered: bool) -> Result<Self, String> {
-        Self::build(s, vertices, 9999., filtered)
+        Self::build(s, vertices, 9999., filtered, 64, false)
     }
-    fn build(s: &[u8], vertices: &[u8], limit: f64, filtered: bool) -> Result<Self, String> {
+    fn build(
+        s: &[u8],
+        vertices: &[u8],
+        limit: f64,
+        filtered: bool,
+        cap: usize,
+        legacy_rows: bool,
+    ) -> Result<Self, String> {
         let [w, h] = [128, 132].map(|i| word(s, i) as usize);
         if [w, h].iter().any(|n| !(3..=65).contains(n) || n % 2 == 0)
             || w * h * 44 != vertices.len()
@@ -83,7 +115,7 @@ impl Mesh {
         } else {
             Vec::new()
         };
-        let columns = subdivide(&mut lines, &mut uv_lines, limit);
+        let columns = subdivide(&mut lines, &mut uv_lines, limit, cap, false);
         let mut transposed: Vec<Vec<Point>> = (0..columns.len())
             .map(|i| lines.iter().map(|line| line[i]).collect())
             .collect();
@@ -94,7 +126,9 @@ impl Mesh {
         } else {
             Vec::new()
         };
-        let rows = subdivide(&mut transposed, &mut uv_columns, limit);
+        // v51 004295d3 writes only the Z result to the first component
+        // of each test vector. Ordinary maps repeatedly split row one.
+        let rows = subdivide(&mut transposed, &mut uv_columns, limit, cap, legacy_rows);
         let mut points = Vec::with_capacity(rows.len() * columns.len());
         let mut uv = Vec::new();
         for y in 0..rows.len() {
@@ -102,6 +136,7 @@ impl Mesh {
             uv.extend(uv_columns.iter().map(|column| column[y]));
         }
         Ok(Self {
+            sample_normals: Vec::new(),
             points,
             uv,
             columns,
@@ -109,9 +144,22 @@ impl Mesh {
         })
     }
 
+    pub fn samples(mut self, wide: bool) -> Vec<(Point, Point)> {
+        let (width, height) = (self.columns.len(), self.rows.len());
+        if self.sample_normals.is_empty() {
+            self.smooth(false);
+        }
+        expand_samples(
+            self.points.into_iter().zip(self.sample_normals).collect(),
+            width,
+            height,
+            wide,
+        )
+    }
+
     // 00428710 smooths odd controls before 00428250 computes normals.
     // The BSP normal helper includes that smoothing on its own private copy.
-    pub fn samples(mut self, wide: bool) -> Vec<(Point, Point)> {
+    fn smooth(&mut self, store_floats: bool) {
         let (width, height) = (self.columns.len(), self.rows.len());
         let patch = Patch {
             projection: None,
@@ -134,11 +182,13 @@ impl Mesh {
                         self.points[i],
                         self.points[i + stride],
                     );
+                    if store_floats {
+                        self.points[i] = self.points[i].map(|v| f64::from(v as f32));
+                    }
                 }
             }
         }
-        let samples: Vec<_> = self.points.into_iter().zip(normals(&patch)).collect();
-        expand_samples(samples, width, height, wide)
+        self.sample_normals = normals(&patch);
     }
 }
 

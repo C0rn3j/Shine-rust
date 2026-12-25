@@ -36,7 +36,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -threads N                  After +vis or +light, select 1–16 workers (default 1)
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              New BSP or collision export (default 50); required for conversion
-  --legacy-bugs               Reproduce BSP fog endpoint and LIGHT empty-style bugs
+  --legacy-bugs               Reproduce compiler quirks including v51 patch row splitting
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
