@@ -3,6 +3,7 @@
 mod audio;
 mod config_toml;
 mod console;
+mod screenshot;
 
 #[derive(Clone)]
 struct RestartSource {
@@ -183,6 +184,7 @@ pub struct Sdl3Window {
     active_data_layers: Option<crate::engine::custom_maps::DataLayers>,
     restart_source: Option<RestartSource>,
     zoom_fov: f32,
+    screenshot_pending: bool,
     active_map_textures: Vec<(u32, Vec<u8>, bool)>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
@@ -579,6 +581,7 @@ impl Sdl3Window {
                 active_data_layers: None,
                 restart_source: None,
                 zoom_fov: 22.0,
+                screenshot_pending: false,
                 active_map_textures: Vec::new(),
                 demo_player: None,
                 demo_playing_name: None,

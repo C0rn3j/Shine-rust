@@ -75,6 +75,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_zfar", ConsoleItemKind::ClientCvar),
     ("r_znear", ConsoleItemKind::ClientCvar),
     ("save", ConsoleItemKind::Command),
+    ("screenshot", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
     ("stopdemo", ConsoleItemKind::Command),
     ("timedemo", ConsoleItemKind::Command),
@@ -416,6 +417,8 @@ impl Sdl3Window {
                 self.sub_menu.maps.len(),
                 self.sub_menu.custom_maps.len()
             ));
+        } else if verb == "screenshot" {
+            self.screenshot_pending = true;
         } else if verb == "dir" {
             self.list_map_directory();
         } else if lower == "maps" {

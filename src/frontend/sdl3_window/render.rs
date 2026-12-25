@@ -1438,6 +1438,7 @@ impl Sdl3Window {
                 if self.quit_confirm_open {
                     self.draw_quit_confirm_dialog(w, h, menu_time);
                 }
+                self.capture_pending_screenshot();
                 self.draw_console_overlay(w);
                 glDisable(GL_BLEND);
                 crate::frontend::gl_backend::flush_frame();
@@ -1557,6 +1558,7 @@ impl Sdl3Window {
                 draw_bitmap_text(font, clock.as_bytes(), w - 60.0, h - 20.0, 1.0, 1.0);
             }
 
+            self.capture_pending_screenshot();
             self.draw_console_overlay(w);
 
             glDisable(GL_BLEND);

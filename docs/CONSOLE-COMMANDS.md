@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **66 have no ShineNative console handler**.
-The other 28 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **65 have no ShineNative console handler**.
+The other 29 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,7 +21,7 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (66)
+### Missing functional commands (65)
 
 - [ ] Command buffer and scripts: `ParseCommandLine`, `exec`, `alias`, `cmd`, `wait`
 - [ ] Bindings and hardware: `bind`, `unbind`, `isbinded`, `joy_advancedupdate`, `vr_ResetTrackers`
@@ -33,7 +33,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [ ] Server administration and diagnostics: `listen`, `maxplayers`, `kick`, `ping`, `net_stats`
 - [ ] Chat and communication: `say`, `say_team`, `tell`, `message`, `teammessage`, `botcommand`, `taunt`
 - [ ] Teams, player settings and scores: `joinmenu`, `setteam`, `observer`, `color`, `score`, `getscore`
-- [ ] Menus, view and capture: `Togglemenu`, `sizeup`, `sizedown`, `screenshot`
+- [ ] Menus and view: `Togglemenu`, `sizeup`, `sizedown`
 - [ ] Demo recording and sequencing: `recordclient`, `startdemos`, `demos`
 - [ ] Video: `PlayIntro`, `aviplay`
 - [ ] Bots and AI diagnostics: `bot`, `bornbot`, `removebot`, `ai_botsdump`
@@ -46,13 +46,14 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (25)
+### Functional names with native handlers (26)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
 - [x] `echo`: case-insensitive, with quoted arguments.
 - [x] `dir`, `restart`, `stopdemo`: map directory, local restart and demo playback controls.
 - [x] `zoomon`, `zoomoff`: local camera and mouse sensitivity; no server forwarding.
+- [x] `screenshot`: numbered 24-bit TGA capture.
 
 Known gaps to address:
 
@@ -76,6 +77,10 @@ original spellings `lev` and `color`.
 - `version`: Prints the `ShineNative` runtime version string.
 - `status`: Prints resolution, fullscreen state, profile and map counts.
 - `clear`: Clears the console output history.
+- `screenshot`: Saves the next game or menu frame before drawing the console.
+  Uses the first free filename from `Shine00.tga` to `Shine99.tga` in
+  `Screenshots/` beside `Shine.toml`. Reports an error if all slots are taken.
+  Multiple requests before the next frame produce one image.
 - `quit` / `exit`: Exits `ShineNative`.
 - `map <mapname>`: Loads a `.slv` map directly into a single-player match.
 - `disconnect`: Leaves the current match and returns to the main menu.

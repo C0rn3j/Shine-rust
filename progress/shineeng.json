@@ -2966,6 +2966,14 @@
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Local zoomoff only; no server forwarding."
     },
+    "0x141790": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/screenshot.rs::capture_pending_screenshot", "src/frontend/sdl3_window/screenshot.rs::save_tga"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Capture before the next console overlay; use exclusive creation for Shine00.tga through Shine99.tga in user data."
+    },
     "0x144900": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -3419,6 +3427,14 @@
       ],
       "switch": "SHINE_REPLACE_SCRIPT_SKIP",
       "notes": "Nine direct calls, sampled all initial byte values and three skip sets. Aliasing and indirect coverage remain unknown."
+    },
+    "0x150590": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/screenshot.rs::write_tga"],
+      "evidence": ["src/frontend/sdl3_window/screenshot.rs::screenshot_preserves_bottom_up_rows_and_writes_24_bit_bgr"],
+      "notes": "Screenshot path only: uncompressed 24-bit TGA from bottom-up RGBA readback."
     },
     "0x1507a0": {
       "implementation": "candidate",

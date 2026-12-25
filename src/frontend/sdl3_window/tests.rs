@@ -293,7 +293,17 @@ fn staged_console_commands() {
     run(&mut window, "ZOOMON");
     for _ in 0..4 { window.update_player_movement(0.05); }
     assert_eq!(window.game_session.as_ref().unwrap().zoom.fraction, 1.0);
+    let shots = super::settings::native_progress_dir().unwrap().parent().unwrap().join("Screenshots");
+    std::fs::create_dir_all(&shots).unwrap();
+    std::fs::write(shots.join("Shine00.tga"), b"keep").unwrap();
+    run(&mut window, "screenshot");
     window.clear_and_swap();
+    assert_eq!(std::fs::read(shots.join("Shine00.tga")).unwrap(), b"keep");
+    let shot = std::fs::read(shots.join("Shine01.tga")).unwrap();
+    let (_, _, w, h) = unsafe { window.game_viewport_pixels() };
+    assert_eq!(shot.len(), 18 + (w * h * 3) as usize);
+    assert!(shot[18..].windows(2).any(|p| p[0] != p[1]));
+    assert!(!window.screenshot_pending);
     assert_eq!(unsafe { glGetError() }, 0);
     run(&mut window, "zoomoff");
     for _ in 0..4 { window.update_player_movement(0.05); }
