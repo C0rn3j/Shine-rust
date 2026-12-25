@@ -523,6 +523,14 @@ pub fn relight_with_textures(
     no_trace: bool,
     dir: Option<&std::path::Path>,
 ) -> Result<Vec<u8>, String> {
+    relight_with_options(bytes, (extra_wide, no_trace).into(), dir)
+}
+
+pub fn relight_with_options(
+    bytes: &[u8],
+    options: crate::light::LightOptions,
+    dir: Option<&std::path::Path>,
+) -> Result<Vec<u8>, String> {
     let file = open(bytes)?;
     let mut names = HashSet::new();
     let mut regions = Vec::with_capacity(2 * file.entries().len() + 1);
@@ -615,13 +623,6 @@ pub fn relight_with_textures(
         ("SSurfaces", surface),
         ("SVertexes", vertex),
     ];
-    crate::light::bake_with_materials(
-        &mut entries,
-        &entities,
-        &level,
-        extra_wide,
-        no_trace,
-        &materials,
-    )?;
+    crate::light::bake_with_materials(&mut entries, &entities, &level, options, &materials)?;
     write(bytes, &file, &entries[2..])
 }

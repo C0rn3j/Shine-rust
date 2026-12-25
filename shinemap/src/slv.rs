@@ -13,7 +13,7 @@ use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{Stages, compile_bsp, compile_collision, compile_world};
-pub use relight::{relight, relight_with_textures};
+pub use relight::{relight, relight_with_options, relight_with_textures};
 use std::collections::BTreeMap;
 
 pub const FILE_LIMIT: usize = 256 * 1024 * 1024;

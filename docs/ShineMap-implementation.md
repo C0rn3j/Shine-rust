@@ -89,7 +89,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Implement fast visibility, full portal flow and sorting controls.
 - [x] Compute visibility and hearability sets, compress rows and update
   `SVisibility`. Test a U-shaped corridor and offset doorways.
-- [ ] Compare generated PVS against original compiler runs on matching SPT files.
+- [x] Compare decoded visibility with original one- and two-cluster rooms.
+- [ ] Compare larger portal flows on matching SPT files.
 
 ## 5. LIGHT
 
@@ -117,8 +118,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [ ] In a staged installation, compile identical fixtures with the selected
-  original compiler and Rust. Record inputs, settings, versions and diagnostics.
+- [x] Compile twelve [matched fixtures](ShineMap-compiler.md#differential-tests)
+  under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.
 - [ ] Compare collision traces, visibility, lighting and gameplay in both engines.

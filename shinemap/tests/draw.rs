@@ -31,7 +31,7 @@ fn linked_and_standalone_flares() {
         Some(&dir),
         Stages {
             vis: Some((false, false)),
-            light: Some((false, false)),
+            light: Some(Default::default()),
         },
     )
     .unwrap();
@@ -134,7 +134,8 @@ fn planar_room_links_geometry_and_collision() {
         let tex = int(s, 0);
         assert_eq!(int(s, 12), i as i32 * 4);
         assert_eq!(int(s, 20), i as i32 * 6);
-        assert_eq!(int(s, 44), -1);
+        assert_eq!(int(s, 44), 0);
+        assert_eq!([int(s, 56), int(s, 60)], [9, 9]);
         assert_eq!(int(s, 120), 1);
         assert!(textures[tex as usize * 76 + 40..].starts_with(b"a_city_1/"));
         assert!(
@@ -269,7 +270,7 @@ fn ses_image_selection_and_surface_defaults() {
         Some(&textures),
         Stages {
             vis: None,
-            light: Some((false, false)),
+            light: Some(Default::default()),
         },
     )
     .unwrap();

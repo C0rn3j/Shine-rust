@@ -407,12 +407,12 @@ impl Materials {
                 }
                 result.sizes.insert(name.clone(), size.map(f64::from));
                 // 00445730 and 00437e20: normalize STX average RGB by peak.
-                let rgb = [0x60, 0x64, 0x68].map(|i| word(&data, i));
-                let peak = *rgb.iter().max().unwrap();
-                if peak > 0 {
+                let rgb = [0x60, 0x64, 0x68].map(|i| word(&data, i) as f32 * (1.0 / 255.0));
+                let peak = rgb.into_iter().fold(0f32, f32::max);
+                if peak > 0. {
                     result
                         .colors
-                        .insert(name.clone(), rgb.map(|c| f64::from(c) / f64::from(peak)));
+                        .insert(name.clone(), rgb.map(|c| f64::from(c / peak)));
                 }
                 if direct {
                     result.defaults.insert(

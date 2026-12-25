@@ -1,0 +1,154 @@
+//! Decoded references from ShineMap.exe de64f7d6 under Wine.
+use shinemap::{
+    light::{LightOptions, Sampling},
+    map::parse_map,
+    slv::{Stages, compile_world, relight_with_options},
+    spck::ResourceArchive,
+};
+use std::{collections::BTreeMap, env, fs, path::PathBuf};
+
+fn decoded(bytes: &[u8]) -> BTreeMap<Vec<u8>, Vec<u8>> {
+    let file = ResourceArchive::parse(bytes).unwrap();
+    let mut result = BTreeMap::new();
+    for entry in file.entries() {
+        let data = file.read(entry.name, 1 << 26).unwrap().unwrap();
+        assert!(result.insert(entry.name.to_vec(), data).is_none());
+    }
+    result
+}
+
+fn compare(name: &str, bytes: &[u8], expected: u64) {
+    let lumps = decoded(bytes);
+    if let Some(dir) = env::var_os("SHINEMAP_REFERENCE_DIR") {
+        let original = decoded(&fs::read(PathBuf::from(dir).join(format!("{name}.slv"))).unwrap());
+        assert!(
+            original.keys().eq(lumps.keys()),
+            "{name}: entry set differs"
+        );
+        for (key, a) in original {
+            let b = &lumps[&key];
+            let label = String::from_utf8_lossy(&key);
+            assert_eq!(a.len(), b.len(), "{name} {label}");
+            if let Some(i) = a.iter().zip(b).position(|(x, y)| x != y) {
+                panic!("{name} {label} +{i}: original {}, Rust {}", a[i], b[i]);
+            }
+        }
+    }
+    // FNV-1a over sorted, length-delimited decoded entries, ignoring packing.
+    let mut hash = 0xcbf29ce484222325u64;
+    for (key, data) in lumps {
+        for byte in key
+            .into_iter()
+            .chain([0])
+            .chain((data.len() as u64).to_le_bytes())
+            .chain(data)
+        {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+        }
+    }
+    assert_eq!(hash, expected, "{name}");
+}
+
+fn check(name: &str, expected: u64) {
+    let mut src = include_str!("fixtures/room.map")
+        .replace("stone", "a_city_1/Vil1")
+        .replace(")(", ") (")
+        .replace('(', "( ")
+        .replace(')', " )");
+    let mut stages = Stages::default();
+    match name {
+        "room" => (),
+        "arch" => {
+            let patch = include_str!("fixtures/arch.inc");
+            src = src.replacen("}\n}\n{", &format!("}}\n{patch}\n}}\n{{"), 1);
+        }
+        "split" => {
+            src = src
+                .split("( ")
+                .enumerate()
+                .map(|(i, s)| {
+                    if i == 0 {
+                        return s.to_owned();
+                    }
+                    let (x, rest) = s.split_once(' ').unwrap();
+                    format!("( {} {rest}", x.parse::<i32>().unwrap() - 80)
+                })
+                .collect::<String>()
+                .replace("80 80 80", "10 80 80");
+            stages.vis = Some((false, false));
+        }
+        "rotate" => src = src.replace("0 0 0 0.5 0.5", "13 -7 33 0.5 0.5"),
+        "lit" | "wide" | "point" | "extra" | "border" => {
+            let intensity = if name == "point" { 240 } else { 60 };
+            src += &format!(
+                "{{\n\"classname\" \"light\"\n\"origin\" \"45 52 96\"\n\"light\" \"{intensity}\"\n\"_color\" \"1 .3 .12\"\n}}\n"
+            );
+            stages.vis = (name != "point").then_some((false, false));
+            stages.light = Some(LightOptions {
+                sampling: match name {
+                    "wide" => Sampling::ExtraWide,
+                    "extra" => Sampling::Extra,
+                    _ => Sampling::Normal,
+                },
+                border: name == "border",
+                no_trace: false,
+            });
+        }
+        "mesh" | "angles" | "player" => {
+            let model = if name == "player" {
+                "players/baster.smd"
+            } else {
+                "dish.smd"
+            };
+            let angle = if name == "angles" {
+                "\"angles\" \"22 43 -75\""
+            } else {
+                "\"angle\" \"90\""
+            };
+            src += &format!(
+                "{{\n\"classname\" \"map_model\"\n\"origin\" \"80 80 80\"\n\"model\" \"{model}\"\n{angle}\n}}\n"
+            );
+        }
+        _ => unreachable!(),
+    }
+    if let Some(dir) = env::var_os("SHINEMAP_FIXTURE_DIR") {
+        use std::io::Write;
+        fs::File::create_new(PathBuf::from(dir).join(format!("{name}.map")))
+            .unwrap()
+            .write_all(src.as_bytes())
+            .unwrap();
+    }
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let output =
+        compile_world(&parse_map(src.as_bytes()).unwrap(), Some(&textures), stages).unwrap();
+    compare(name, &output, expected);
+    if let Some(options) = stages.light {
+        compare(
+            name,
+            &relight_with_options(&output, options, Some(&textures)).unwrap(),
+            expected,
+        );
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_compiler() {
+    for (name, expected) in [
+        ("room", 0x897d2938ae49b14e),
+        ("arch", 0x218e37be79f5700e),
+        ("split", 0x2db3f846bb6a1980),
+        ("rotate", 0xea528929fc07a346),
+        ("lit", 0x139fe5a98815fa64),
+        ("point", 0xc48763288123ede2),
+        ("wide", 0x6099311348bdb719),
+        ("mesh", 0xd80a361495377c12),
+        ("angles", 0xb76605fb7da870d0),
+        ("player", 0x5d2e2f4dc4bf23c1),
+        ("extra", 0xf5ed462282e45766),
+        ("border", 0xe845590a49d241c7),
+    ] {
+        check(name, expected);
+    }
+}

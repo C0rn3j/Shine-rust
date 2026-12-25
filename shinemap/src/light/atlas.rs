@@ -6,6 +6,22 @@ const SIZE: usize = 128;
 const PAGE: usize = SIZE * SIZE * 3;
 const STEP: f64 = 16.;
 
+// 0043c5ee: the sample buffer is f32. Red stays on the FPU stack until
+// truncation; green and blue are stored back after the double-precision scale.
+fn lightmap_rgb(color: Point) -> [u8; 3] {
+    let v = color.map(|x| f64::from(x as f32));
+    let max = peak(v);
+    if max <= 255. {
+        return v.map(|x| x as u8);
+    }
+    let scale = 255. / max;
+    [
+        (v[0] * scale) as u8,
+        (v[1] * scale) as f32 as u8,
+        (v[2] * scale) as f32 as u8,
+    ]
+}
+
 pub(super) struct Atlas {
     pub pages: Vec<u8>,
     pub styles: Vec<u8>,
@@ -27,8 +43,6 @@ fn span(s: &[u8], vertices: &[u8]) -> Result<std::ops::Range<usize>, String> {
 }
 
 impl Atlas {
-    // 004320d0 prepends each surface to its material's list, then visits
-    // materials in first-seen order. Rendering still follows disk order.
     pub fn allocate(
         scene: &mut Scene<'_>,
         textures: &[u8],
@@ -36,14 +50,7 @@ impl Atlas {
         vertices: &mut [u8],
         materials: &Materials,
     ) -> Result<Self, String> {
-        let mut atlas = Self {
-            pages: vec![0; PAGE],
-            styles: Vec::new(),
-            data: Vec::new(),
-            skyline: [0; SIZE],
-        };
-        let mut groups = Vec::<Vec<usize>>::new();
-        let mut names = HashMap::new();
+        let atlas = Self::layout(scene.world, textures, surfaces, vertices)?;
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
             // Triangle meshes and effects carry no baked page. Retain their
             // original metadata and vertex colors during standalone LIGHT.
@@ -89,7 +96,6 @@ impl Atlas {
                             vector(s, 100),
                         )?;
                     }
-                    s[64..100].fill(0);
                 }
                 2 => {
                     // +76/+88 are shared patch LOD bounds, not projection axes.
@@ -97,35 +103,6 @@ impl Atlas {
                     scene.patch_facets(index, mesh, emission)?;
                 }
                 _ => return Err("lighting requires planar faces or quadratic patches".into()),
-            }
-            s[44..64].fill(0);
-            put(s, 44, u32::MAX);
-            s[112..120].fill(0);
-            let group = *names
-                .entry(tex[40..72].to_ascii_lowercase())
-                .or_insert_with(|| {
-                    groups.push(Vec::new());
-                    groups.len() - 1
-                });
-            if flags & 0x200000 == 0 {
-                groups[group].push(index);
-            }
-        }
-        for group in groups {
-            for index in group.into_iter().rev() {
-                let s = &mut surfaces[index * 136..][..136];
-                let range = span(s, vertices)?;
-                if word(s, 8) == 2 {
-                    atlas.project_patch(s, &mut vertices[range])?;
-                    continue;
-                }
-                let plane = scene
-                    .world
-                    .planes
-                    .planes()
-                    .get(word(s, 124) as usize)
-                    .ok_or("invalid face plane")?;
-                atlas.project(s, vertices, *plane)?;
             }
         }
         // 0043b5b0: planar vertex colors are evaluated without tracing.
@@ -147,6 +124,67 @@ impl Atlas {
                 }
                 v[40..43].copy_from_slice(&rgb(color));
                 v[43] = 255;
+            }
+        }
+        Ok(atlas)
+    }
+
+    // 004320d0 prepends each surface to its material's list, then visits
+    // materials in first-seen order. BSP writes the layout even without LIGHT.
+    pub fn layout(
+        world: &World,
+        textures: &[u8],
+        surfaces: &mut [u8],
+        vertices: &mut [u8],
+    ) -> Result<Self, String> {
+        let mut atlas = Self {
+            pages: vec![0; PAGE],
+            styles: Vec::new(),
+            data: Vec::new(),
+            skyline: [0; SIZE],
+        };
+        let mut groups = Vec::<Vec<usize>>::new();
+        let mut names = HashMap::new();
+        for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
+            match word(s, 8) {
+                1 => s[64..100].fill(0),
+                2 => (),
+                3 | 4 if word(s, 44) == u32::MAX => continue,
+                _ => return Err("invalid surface for lightmap layout".into()),
+            }
+            let tex = textures
+                .as_chunks::<76>()
+                .0
+                .get(word(s, 0) as usize)
+                .ok_or("invalid surface texture")?;
+            let flags = word(tex, 32);
+            s[44..64].fill(0);
+            put(s, 44, u32::MAX);
+            s[112..120].fill(0);
+            let group = *names
+                .entry(tex[40..72].to_ascii_lowercase())
+                .or_insert_with(|| {
+                    groups.push(Vec::new());
+                    groups.len() - 1
+                });
+            if flags & 0x200000 == 0 {
+                groups[group].push(index);
+            }
+        }
+        for group in groups {
+            for index in group.into_iter().rev() {
+                let s = &mut surfaces[index * 136..][..136];
+                let range = span(s, vertices)?;
+                if word(s, 8) == 2 {
+                    atlas.project_patch(s, &mut vertices[range])?;
+                    continue;
+                }
+                let plane = world
+                    .planes
+                    .planes()
+                    .get(word(s, 124) as usize)
+                    .ok_or("invalid face plane")?;
+                atlas.project(s, vertices, *plane)?;
             }
         }
         Ok(atlas)
@@ -271,8 +309,9 @@ impl Atlas {
         scene: &mut Scene<'_>,
         surfaces: &mut [u8],
         vertices: &[u8],
-        wide: bool,
+        options: LightOptions,
     ) -> Result<(), String> {
+        let extra = options.sampling != Sampling::Normal;
         let styles: Vec<_> = scene.sources.styles.keys().copied().collect();
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
             let [page, x, y, w, h] = [44, 48, 52, 56, 60].map(|i| word(s, i) as usize);
@@ -286,7 +325,7 @@ impl Atlas {
                 if (w, h) != (mesh.columns.len(), mesh.rows.len()) {
                     return Err("patch lightmap size mismatch".into());
                 }
-                mesh.samples(wide)
+                mesh.samples(extra)
                     .into_iter()
                     .map(|(p, n)| {
                         // BuildOrthonormalBasis, 0044f600.
@@ -297,7 +336,7 @@ impl Atlas {
                     })
                     .collect()
             } else {
-                scene.samples(s, translation, w, h, wide)
+                scene.samples(s, translation, w, h, extra)
             };
             for &style in &styles {
                 let mut colors = Vec::with_capacity(positions.len());
@@ -309,13 +348,20 @@ impl Atlas {
                     }
                     colors.push(color);
                 }
-                filter(&mut colors, &positions, w, h, wide);
+                filter(&mut colors, &positions, w, h, options.sampling);
                 if style == 0 {
                     for j in 0..h {
                         let start = page * PAGE + ((y + j) * SIZE + x) * 3;
                         for i in 0..w {
                             let at = start + i * 3;
-                            self.pages[at..at + 3].copy_from_slice(&rgb(colors[j * w + i]));
+                            let rgb = if options.border
+                                && (i == 0 || j == 0 || i + 1 == w || j + 1 == h)
+                            {
+                                [255, 0, 0]
+                            } else {
+                                lightmap_rgb(colors[j * w + i])
+                            };
+                            self.pages[at..at + 3].copy_from_slice(&rgb);
                         }
                     }
                 } else {
@@ -362,7 +408,7 @@ impl Atlas {
         }
         for j in top..bottom {
             for c in &colors[j * w + left..j * w + right] {
-                self.data.extend(rgb(*c));
+                self.data.extend(lightmap_rgb(*c));
             }
         }
         Ok(())
@@ -425,9 +471,13 @@ fn filter(
     positions: &[Option<(Point, Point)>],
     w: usize,
     h: usize,
-    wide: bool,
+    sampling: Sampling,
 ) {
-    let (nx, ny) = if wide { (2 * w, 2 * h) } else { (w, h) };
+    let (nx, ny) = if sampling != Sampling::Normal {
+        (2 * w, 2 * h)
+    } else {
+        (w, h)
+    };
     for (i, p) in positions.iter().enumerate() {
         if p.is_some() {
             continue;
@@ -435,8 +485,14 @@ fn filter(
         let (x, y) = (i % nx, i / nx);
         let mut sum = BLACK;
         let mut count = 0;
-        for row in y.saturating_sub(1)..=(y + 1).min(ny - 1) {
-            for col in x.saturating_sub(1)..=(x + 1).min(nx - 1) {
+        // Inclusive upper limits in the original admit the zero-filled
+        // padding of its 256-wide scratch buffer as black neighbors.
+        for row in y.saturating_sub(1)..=(y + 1).min(255) {
+            for col in x.saturating_sub(1)..=(x + 1).min(255) {
+                if row == ny || col == nx {
+                    count += 1;
+                    continue;
+                }
                 let j = row * nx + col;
                 if positions[j].is_some() {
                     sum = add(sum, colors[j]);
@@ -448,30 +504,34 @@ fn filter(
             colors[i] = scale(sum, 1. / count as f64);
         }
     }
-    if !wide {
+    if sampling == Sampling::Normal {
         return;
     }
-    let mut blocks = Vec::with_capacity(w * h);
-    for y in 0..h {
-        for x in 0..w {
-            let i = 2 * (y * nx + x);
-            blocks.push(add(
-                add(colors[i], colors[i + 1]),
-                add(colors[i + nx], colors[i + nx + 1]),
-            ));
+    // The original writes into the top-left quarter of a column-major buffer.
+    // Subsequent taps can therefore read already filtered samples.
+    for x in 0..w {
+        for y in 0..h {
+            let mut sum = BLACK;
+            let mut count = 0;
+            for (dx, dy) in [(0, 0), (0, -1), (0, 1), (-1, 0), (1, 0)] {
+                let a = x.wrapping_add_signed(dx);
+                let b = y.wrapping_add_signed(dy);
+                if a >= w || b >= h {
+                    continue;
+                }
+                let i = 2 * (b * nx + a);
+                for j in [i, i + 1, i + nx, i + nx + 1] {
+                    sum = add(sum, colors[j]);
+                }
+                count += 4;
+                if sampling == Sampling::Extra {
+                    break;
+                }
+            }
+            colors[y * nx + x] = scale(sum, 1. / count as f64).map(|c| f64::from(c as f32));
         }
     }
-    for i in 0..w * h {
-        let mut sum = blocks[i];
-        let mut count = 4;
-        for (dx, dy) in [(-1, 0), (1, 0), (0, -1), (0, 1)] {
-            let x = (i % w).wrapping_add_signed(dx);
-            let y = (i / w).wrapping_add_signed(dy);
-            if x < w && y < h {
-                sum = add(sum, blocks[y * w + x]);
-                count += 4;
-            }
-        }
-        colors[i] = scale(sum, 1. / count as f64);
+    for y in 1..h {
+        colors.copy_within(y * nx..y * nx + w, y * w);
     }
 }

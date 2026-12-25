@@ -4,8 +4,14 @@ use super::resource::ResourceArchive;
 
 #[path = "../../../shared/smd_pose.rs"]
 mod smd_pose;
-pub use smd_pose::{PoseBone, pose_matrices};
+pub use smd_pose::PoseBone;
 use smd_pose::rigid_bind_components;
+
+pub fn pose_matrices(bones: &[PoseBone], animated: &[([f32; 3], [f32; 3])])
+    -> Result<Vec<[f32; 16]>, &'static str>
+{
+    smd_pose::pose_matrices::<false>(bones, animated)
+}
 
 /// Select an attachment only when the submitted entity requests one and both
 /// registry and pose indices are valid. Index zero is the null model.

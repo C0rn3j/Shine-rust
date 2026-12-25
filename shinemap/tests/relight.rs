@@ -22,7 +22,7 @@ fn compile(entities: &[Entity<'_>], light: Option<(bool, bool)>) -> Vec<u8> {
         None,
         Stages {
             vis: Some((true, false)),
-            light,
+            light: light.map(Into::into),
         },
     )
     .unwrap()
@@ -66,7 +66,7 @@ fn quadratic_patch_uses_archived_control_grid() {
     let input = compile(&entities, None);
     let output = relight(&input, true, false).unwrap();
     assert_eq!(output, compile(&entities, Some((true, false))));
-    let bad = change(&input, b"SSurfaces", 6 * 136 + 128, u32::MAX);
+    let bad = change(&input, b"SSurfaces", 128, u32::MAX);
     assert!(relight(&bad, true, false).is_err());
 }
 

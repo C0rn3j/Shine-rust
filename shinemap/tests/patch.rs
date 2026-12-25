@@ -50,7 +50,7 @@ fn patch_only_inline_model_has_local_controls_and_a_synthetic_leaf() {
         None,
         Stages {
             vis: None,
-            light: Some((false, false)),
+            light: Some(Default::default()),
         },
     )
     .unwrap();
@@ -87,11 +87,11 @@ fn curved_controls_keep_normalized_uvs_and_white_vertices() {
     let bytes = compile_bsp(&entities, None).unwrap();
     assert_eq!(int(&lump(&bytes, "SModels"), 44), 7);
     let surfaces = lump(&bytes, "SSurfaces");
-    let s = &surfaces[6 * 136..];
-    assert_eq!(s.len(), 136);
+    assert_eq!(surfaces.len(), 7 * 136);
+    let s = &surfaces[..136];
     assert_eq!(
         [4, 8, 12, 16, 20, 24, 44, 120, 128, 132].map(|i| int(s, i)),
-        [-1, 2, 24, 9, 36, 0, -1, 1, 3, 3]
+        [-1, 2, 0, 9, 0, 0, 0, 1, 3, 3]
     );
     assert_eq!(
         [76, 80, 84, 88, 92, 96].map(|i| float(s, i)),
@@ -102,7 +102,7 @@ fn curved_controls_keep_normalized_uvs_and_white_vertices() {
     assert!(tex[40..].starts_with(b"arch\0"));
     assert_eq!([int(tex, 32), int(tex, 36)], [1, 77]);
     let vertices = lump(&bytes, "SVertexes");
-    let grid = &vertices[24 * 44..];
+    let grid = &vertices[..9 * 44];
     assert_eq!(grid.len(), 9 * 44);
     for (i, v) in grid.as_chunks::<44>().0.iter().enumerate() {
         assert_eq!(
@@ -152,7 +152,7 @@ fn leaf_filter_subdivides_before_visiting_controls() {
         refs.as_chunks::<4>()
             .0
             .iter()
-            .filter(|v| int(*v, 0) == 6)
+            .filter(|v| int(*v, 0) == 0)
             .count(),
         1
     );
@@ -171,7 +171,7 @@ fn connected_grids_share_lod_bounds_but_only_link_their_own_clusters() {
     let bytes = compile_bsp(&entities, None).unwrap();
     let surfaces = lump(&bytes, "SSurfaces");
     assert_eq!(lump(&bytes, "STexInfo").len(), 8 * 76);
-    for s in surfaces[6 * 136..].as_chunks::<136>().0 {
+    for s in surfaces[..2 * 136].as_chunks::<136>().0 {
         assert_eq!([float(s, 76), float(s, 88)], [-40., 60.]);
     }
     let refs = lump(&bytes, "SLeafFaces");
@@ -191,9 +191,9 @@ fn connected_grids_share_lod_bounds_but_only_link_their_own_clusters() {
             counts[id] += 1;
         }
     }
-    assert_eq!(counts[6..], [1, 2]);
-    counts[..6].sort();
-    assert_eq!(counts[..6], [1, 1, 2, 2, 2, 2]);
+    assert_eq!(counts[..2], [1, 2]);
+    counts[2..].sort();
+    assert_eq!(counts[2..], [1, 1, 2, 2, 2, 2]);
 }
 
 #[test]
@@ -227,10 +227,10 @@ fn patch_defaults_use_stx_flags_without_rescaling_uvs() {
     let compiled = compile_bsp(&entities, Some(&dir));
     std::fs::remove_dir_all(dir).unwrap();
     let compiled = compiled.unwrap();
-    let texture = int(&lump(&compiled, "SSurfaces"), 6 * 136) as usize;
+    let texture = int(&lump(&compiled, "SSurfaces"), 0) as usize;
     let record = &lump(&compiled, "STexInfo")[texture * 76..];
     assert_eq!([int(record, 32), int(record, 36)], [0x400, 33]);
-    assert_eq!(float(&lump(&compiled, "SVertexes"), 24 * 44 + 12), -1.);
+    assert_eq!(float(&lump(&compiled, "SVertexes"), 12), -1.);
 }
 
 #[test]

@@ -33,7 +33,12 @@ struct Collision {
 }
 
 impl Collision {
-    fn write_brushes(&mut self, level: &RebuiltWorld, draw: &Draw) -> Result<(), String> {
+    fn write_brushes(
+        &mut self,
+        level: &RebuiltWorld,
+        draw: &Draw,
+        entity: &Entity<'_>,
+    ) -> Result<(), String> {
         let world = &level.world;
         let mut bounds = Bounds::empty();
         // The source parser prepends each brush to the model's list.
@@ -56,6 +61,12 @@ impl Collision {
                 // Negative texture references resolve to the engine fallback.
                 let texture = draw.side_textures.get(index).map_or(-1, |s| s[i]);
                 words(&mut self.sides, [i32::from(side.plane_index), texture]);
+            }
+        }
+        // BeginSlvModelRecord includes patch controls after the brush list.
+        for patch in entity.patches.iter().rev() {
+            for p in &patch.points {
+                bounds.include([p[0], p[1], p[2]].map(f64::from));
             }
         }
         for v in bounds.min.into_iter().chain(bounds.max) {
@@ -165,8 +176,7 @@ pub fn compile_bsp(entities: &[Entity<'_>], textures: Option<&Path>) -> Result<V
 pub struct Stages {
     /// (fast, no_sort)
     pub vis: Option<(bool, bool)>,
-    /// (extra_wide, no_trace)
-    pub light: Option<(bool, bool)>,
+    pub light: Option<crate::light::LightOptions>,
 }
 
 pub fn compile_world(
@@ -224,7 +234,7 @@ fn compile(
     if stages.light.is_some() {
         super::effect::assign_styles(&mut draw, &materials);
     }
-    out.write_brushes(&level, &draw)?;
+    out.write_brushes(&level, &draw, world)?;
     out.write_tree(&level, &mut draw)?;
     let mut entries = vec![
         ("SHeader", b"SBSP\x32\0\0\0".to_vec()),
@@ -262,15 +272,10 @@ fn compile(
         let data = crate::vis::compile(&level.portal_file()?, level.clusters, fast, no_sort)?;
         entries.push(("SVisibility", data));
     }
-    if let Some((extra_wide, no_trace)) = stages.light {
-        crate::light::bake_with_materials(
-            &mut entries,
-            entities,
-            &level,
-            extra_wide,
-            no_trace,
-            &materials,
-        )?;
+    if let Some(options) = stages.light {
+        crate::light::bake_with_materials(&mut entries, entities, &level, options, &materials)?;
+    } else if render {
+        crate::light::layout(&level.world, &mut entries)?;
     }
     archive(&entries)
 }

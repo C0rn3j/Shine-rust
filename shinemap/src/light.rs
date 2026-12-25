@@ -242,6 +242,54 @@ impl Scene<'_> {
     }
 }
 
+pub(crate) fn layout(world: &World, entries: &mut [(&str, Vec<u8>)]) -> Result<(), String> {
+    let (mut textures, mut surfaces, mut vertices) = (None, None, None);
+    for (name, data) in entries {
+        match *name {
+            "STexInfo" => textures = Some(data),
+            "SSurfaces" => surfaces = Some(data),
+            "SVertexes" => vertices = Some(data),
+            _ => (),
+        }
+    }
+    atlas::Atlas::layout(
+        world,
+        textures.ok_or("missing STexInfo")?,
+        surfaces.ok_or("missing SSurfaces")?,
+        vertices.ok_or("missing SVertexes")?,
+    )?;
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Sampling {
+    #[default]
+    Normal,
+    Extra,
+    ExtraWide,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct LightOptions {
+    pub sampling: Sampling,
+    pub no_trace: bool,
+    pub border: bool,
+}
+
+impl From<(bool, bool)> for LightOptions {
+    fn from((wide, no_trace): (bool, bool)) -> Self {
+        Self {
+            sampling: if wide {
+                Sampling::ExtraWide
+            } else {
+                Sampling::Normal
+            },
+            no_trace,
+            border: false,
+        }
+    }
+}
+
 /// Bake planar faces and world patches from the draw lumps.
 pub fn bake(
     entries: &mut Vec<(&'static str, Vec<u8>)>,
@@ -254,8 +302,7 @@ pub fn bake(
         entries,
         entities,
         level,
-        extra_wide,
-        no_trace,
+        (extra_wide, no_trace).into(),
         &Materials::default(),
     )
 }
@@ -264,8 +311,7 @@ pub(crate) fn bake_with_materials(
     entries: &mut Vec<(&'static str, Vec<u8>)>,
     entities: &[Entity<'_>],
     level: &RebuiltWorld,
-    extra_wide: bool,
-    no_trace: bool,
+    options: LightOptions,
     materials: &Materials,
 ) -> Result<(), String> {
     let lump = |name, stride| {
@@ -302,7 +348,7 @@ pub(crate) fn bake_with_materials(
     let mut scene = Scene {
         world: &level.world,
         sources: Sources::new(entities, &level.world)?,
-        no_trace,
+        no_trace: options.no_trace,
         pending: Vec::new(),
         detail: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],
@@ -319,7 +365,7 @@ pub(crate) fn bake_with_materials(
         materials,
     )?;
     let grid = scene.grid(model)?;
-    atlas.render(&mut scene, &mut surfaces, &vertices, extra_wide)?;
+    atlas.render(&mut scene, &mut surfaces, &vertices, options)?;
     entries.retain(|e| {
         !matches!(
             e.0,

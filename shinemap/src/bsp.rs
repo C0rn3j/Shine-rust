@@ -53,8 +53,13 @@ impl Bounds {
 
     pub(crate) fn include(&mut self, p: Point) {
         for (i, v) in p.into_iter().enumerate() {
-            self.min[i] = self.min[i].min(v);
-            self.max[i] = self.max[i].max(v);
+            // Strict comparisons preserve the first zero's sign (00435160).
+            if v < self.min[i] {
+                self.min[i] = v;
+            }
+            if v > self.max[i] {
+                self.max[i] = v;
+            }
         }
     }
 }

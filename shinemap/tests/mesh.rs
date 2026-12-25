@@ -70,7 +70,7 @@ fn compare_point_effects() {
         for (i, (x, y)) in a.iter().zip(&b).enumerate() {
             for k in (0..48).step_by(4) {
                 assert!(
-                    (f(x, k) - f(y, k)).abs() < 0.00001,
+                    word(x, k) == word(y, k),
                     "{level} effect {i} +{k}: {} vs {}",
                     f(x, k),
                     f(y, k)
@@ -137,27 +137,33 @@ fn compare_embedded_models() {
         let rebuilt = meshes(&output);
         assert_eq!(original.len(), rebuilt.len(), "{level}");
         let mut max_error = [0f32; 3];
+        let mut mismatches = [0usize; 3];
         for (i, (a, b)) in original.iter().zip(&rebuilt).enumerate() {
             assert_eq!(a.0, b.0, "{level} material {i}");
             assert_eq!(a.3, b.3, "{level} triangles {i}");
             assert_eq!(a.2.len(), b.2.len());
             for k in (0..40).step_by(4) {
+                mismatches[0] += usize::from(word(&a.1, k) != word(&b.1, k));
                 max_error[0] = max_error[0].max((f(&a.1, k) - f(&b.1, k)).abs());
             }
             for (p, q) in a.2.as_chunks::<44>().0.iter().zip(b.2.as_chunks::<44>().0) {
                 assert_eq!(p[12..20], q[12..20], "{level} uv {i}");
                 for k in [0, 4, 8, 28, 32, 36] {
                     let group = if k < 12 { 1 } else { 2 };
+                    mismatches[group] += usize::from(word(p, k) != word(q, k));
                     max_error[group] = max_error[group].max((f(p, k) - f(q, k)).abs());
                 }
             }
         }
         total += original.len();
         eprintln!(
-            "{level}: {} meshes; max bounds/position/normal differences {max_error:?}",
+            "{level}: {} meshes; differing bounds/position/normal words {mismatches:?}, max differences {max_error:?}",
             original.len()
         );
-        assert!(max_error[0] < 0.002 && max_error[1] < 0.002 && max_error[2] < 0.0001);
+        assert_eq!(
+            mismatches, [0; 3],
+            "{level}: expected bit-exact SMD geometry"
+        );
     }
     assert_eq!(total, 193);
 }

@@ -160,7 +160,9 @@ impl Draw {
         if unique.len() > 32768 {
             return Err("too many texture records".into());
         }
-        let mut references = 0;
+        // 00432650 builds world patches before clipped brush surfaces.
+        super::patch::append(&mut draw, &mut unique, &entity.patches, Some(level))?;
+        let mut references = draw.links.iter().map(Vec::len).sum::<usize>();
         let mut edges = super::junction::Edges::default();
         let parts = super::fog::partition(level, source, &mut draw.fog)?;
         for visible in &parts {
@@ -198,7 +200,6 @@ impl Draw {
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
-        super::patch::append(&mut draw, &mut unique, &entity.patches, Some(level))?;
         super::mesh::append(&mut draw, &mut unique, level, entities, textures)?;
         super::effect::append(&mut draw, &mut unique, level, entities, materials)?;
         if draw.surfaces.is_empty() {
@@ -236,7 +237,9 @@ impl Draw {
         let uv = |p: Point| -> [f64; 2] {
             from_fn(|i| {
                 let [x, y, z, w] = axes[i].map(f64::from);
-                (dot([x, y, z], p) + w) / size[i]
+                // 004296f0 stores both texel and normalized coordinates
+                // before subtracting the whole repeats shared by this face.
+                f64::from((dot([x, y, z], p) + w) as f32 / size[i] as f32)
             })
         };
         let mut min = [f64::INFINITY; 2];

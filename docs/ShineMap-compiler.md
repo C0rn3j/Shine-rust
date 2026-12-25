@@ -113,8 +113,9 @@ remain open. Script ordering can differ from the original directory scan.
 
 The [surface writer](../shinemap/src/slv/draw.rs) projects classic brush UVs,
 snaps positions to eighths, triangulates exposed faces and links each surface
-to the open leaves it touches. It uses explicit surface flags, white vertices
-and lightmap page `-1` before lighting. [T-junction repair](../shinemap/src/slv/junction.rs)
+to the open leaves it touches. BSP emits world patches first and assigns page
+coordinates to lightmapped surfaces. Vertices start white; LIGHT supplies
+the atlas pixels. [T-junction repair](../shinemap/src/slv/junction.rs)
 inserts shared vertices on exactly collinear snapped world edges. The
 original also groups nearby lines using floating-point tolerances.
 Both ShineNative OpenGL backends rendered the fixture with distinct walls and
@@ -151,8 +152,11 @@ ambiguous names, symlink components and nonrigid bind matrices fail the build.
 Each drawable bone supplies a kind-3 mesh with its first skin, local indices,
 split UV seams and no baked page. Nonzero `angle` overrides `angles`.
 The [installed-data test](../shinemap/tests/mesh.rs) compares 193 meshes
-from five maps. Material names, UVs and indices matched exactly; maximum
-position error was 0.000245 units. `Cross.slv` needs `decor/viz01.smd`,
+from five maps. Material names, UVs, indices, positions, normals and bounds
+matched bit-for-bit on Linux x86-64. The compiler models the float stores in
+`0044b390`, including the singular Euler angle literal `1.570795`, and combines
+placement and joint matrices before transforming vertices. ShineNative retains
+its existing animation arithmetic. `Cross.slv` needs `decor/viz01.smd`,
 which was absent locally.
 
 The [effect writer](../shinemap/src/slv/effect.rs) uses `clefname` for
@@ -161,7 +165,7 @@ with SES flares. Cached `0042a940` computes the vertex mean plus the normal
 times `Offset` (default 1), copies fog and texture indices, and links the
 face at +128. LIGHT assigns up to 128 breakable styles starting at 128
 and uses point emission. The comparison covers position, RGB and direction
-for 135 standalone records in seven levels. Inline flares, complete SES
+for 135 standalone records in seven levels, all bit-exact. Inline flares, complete SES
 validation and original-game light intensity remain unverified.
 
 ### Compiling visibility
@@ -199,12 +203,15 @@ SHINEMAP_BIN="$PWD/target/release/ShineMap" cargo test --locked -p shine-launche
 The [baker](../shinemap/src/light.rs) packs 128×128 RGB pages and writes
 lightmap coordinates, vertex colors, switched style spans and grid lighting.
 It supports point and target-directed lights, area emitters, sky lighting and
-opaque BSP/detail shadows. `-extrawide` increases sampling density. `-notrace`
+opaque BSP/detail shadows. `-extra` doubles both sampling dimensions;
+`-extrawide` also filters adjacent blocks. `-border` marks atlas rectangle
+edges in red for inspection. `-notrace`
 skips surface shadow tests; grid lights still trace. With `--textures`, area
 emitters use `SurfColor` or peak-normalized STX average RGB. Missing color
 data defaults to white. The [renderer test](../tests/shinemap_lighting.rs)
 loads both static and switched lighting. The two colored lights above were
-also tested in both OpenGL backends. Original LIGHT output parity is unverified.
+also tested in both OpenGL backends. See the differential tests below for
+the point-light cases verified against the original.
 
 Standalone `+light` reconstructs the world from v50 disk records, including
 inline origins, planar geometry, patch control grids and `SObjects`. It
@@ -621,7 +628,9 @@ by the material resolution (`+0x2110`, fallback `00464038`, initially 16):
 Accept the first nonsolid point. `-notrace` bypasses the solidity test.
 After nine failures, mark the sample for averaging from unmarked neighbors
 in a 3×3 window. Extra sampling averages a 2×2 block; `-extrawide` adds
-four taps per available cardinal neighbor. `-border` paints the base
+four taps per available cardinal neighbor. The filter writes in place in
+column-major order. Hole filling includes zero-initialized padding at the
+upper coordinate limits of smaller rectangles. `-border` paints the base
 rectangle perimeter red.
 
 Style zero writes to the RGB atlas. For each populated nonzero style,
@@ -904,10 +913,29 @@ polar 128 have azimuth zero. This matches the signed truncation range
 
 ### Remaining tests
 
-For a Rust port, compare decoded records at each stage. Start with a
-sealed room, a leak and an inline brush; then exercise equal-score splits,
-fast versus full VIS and lightmap page rollover. The original executable
-was not run for this pass. Differential tests should cover clipping at
+### Differential tests
+
+The [parity test](../shinemap/tests/parity.rs) compares sorted, decoded SPCK
+entries against checksums from the original executable identified above.
+Under Wine, all entries also matched byte-for-byte in direct comparisons:
+`+bsp` for room, rotate, arch, mesh, angles and player; `+bsp +vis` for
+split; `+bsp +light` for point; `+bsp +vis +light` for lit, extra, wide and
+border with the corresponding LIGHT switch (wide uses `-extrawide`).
+Rust standalone LIGHT reproduced the five lit references. These checks cover
+one room and its variants. Compression, file offsets and logs are excluded.
+
+```sh
+SHINE_TEST_DATA_DIRECTORY="$PWD/../NMG/HTT/Data" cargo test --locked -p shinemap --test parity -- --ignored
+```
+
+Set `SHINEMAP_FIXTURE_DIR` to an empty directory to export the inputs. In an
+isolated installation, put those files under `Bin/Maps`, run `ShineMap.exe`
+from `Bin` with the stages above and each map stem, and retain the logs in
+`Bin/TempShineMap`. Set `SHINEMAP_REFERENCE_DIR` to that installation's
+`Data/Maps` on a second test run, with the export variable unset, to check
+every byte and report the first divergent lump and offset.
+
+Further differential tests should cover leaks, inline brushes, clipping at
 exact thresholds, filtering at page edges, end-to-end texture projection and x87
 rounding. Start with one worker: the original uses globals for the current
 style and excluded surface. For parallel Rust workers keep these local

@@ -299,7 +299,9 @@ impl Light {
                 } else {
                     length(delta)
                 };
-                let c = normal.map_or(1., |n| dot(n, dir));
+                // 0043b0f4 stores normalized components as floats while
+                // keeping the distance on the FPU stack for attenuation.
+                let c = normal.map_or(1., |n| dot(n, dir.map(|x| f64::from(x as f32))));
                 if d == 0. || c <= 0. {
                     return None;
                 }
@@ -315,6 +317,7 @@ impl Light {
                 } else {
                     intensity / (d * d) * c
                 };
+                let strength = f64::from(strength as f32);
                 if strength <= 1. {
                     return None;
                 }

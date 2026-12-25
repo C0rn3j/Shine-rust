@@ -48,7 +48,9 @@ impl PlaneTable {
         }
         let first = u16::try_from(self.planes.len()).map_err(|_| "more than 65536 map planes")?;
         let inverse = Plane {
-            normal: plane.normal.map(|n| -n),
+            // The original subtracts the normal from a zero vector. Unary
+            // negation would write -0 for both unused axial components.
+            normal: plane.normal.map(|n| 0. - n),
             distance: -plane.distance,
         };
         let negative_axis = plane.normal.contains(&-1.);
@@ -264,8 +266,12 @@ pub(crate) fn bounds(sides: &[Side]) -> Result<(Point, Point), String> {
                 if !(-EXTENT..=EXTENT).contains(&p[i]) {
                     return Err("brush exceeds world bounds".into());
                 }
-                mins[i] = mins[i].min(p[i]);
-                maxs[i] = maxs[i].max(p[i]);
+                if p[i] < mins[i] {
+                    mins[i] = p[i];
+                }
+                if p[i] > maxs[i] {
+                    maxs[i] = p[i];
+                }
             }
         }
     }

@@ -62,7 +62,9 @@ pub(super) fn partition(
 ) -> Result<Vec<Part>, String> {
     let world = &level.world;
     let mut parts = Vec::new();
-    for face in &level.faces {
+    // Visible faces are collected in split-candidate order. The draw pass
+    // walks the prepended brush list, then each brush's sides forwards.
+    for face in level.faces.iter().rev() {
         let (brush, side) = (face.brush, face.side);
         let face_id = world.brushes[brush].sides[side].source.unwrap();
         if source[brush][face_id].overrides.unwrap_or_default()[1] & 0x80 != 0 {

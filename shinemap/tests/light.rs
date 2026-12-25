@@ -22,7 +22,7 @@ fn lit(e: &[Entity<'_>], wide: bool, no_trace: bool) -> Lumps {
         None,
         Stages {
             vis: None,
-            light: Some((wide, no_trace)),
+            light: Some((wide, no_trace).into()),
         },
     )
     .unwrap();
@@ -54,7 +54,8 @@ fn floor(l: &Lumps) -> &[u8] {
         .as_chunks::<136>()
         .0
         .iter()
-        .find(|s| float(&s[..], 108) == 1.)
+        .filter(|s| float(&s[..], 108) == 1.)
+        .min_by(|a, b| float(&a[..], 72).total_cmp(&float(&b[..], 72)))
         .unwrap()
 }
 fn pixel(l: &Lumps, s: &[u8], x: usize, y: usize) -> [u8; 3] {

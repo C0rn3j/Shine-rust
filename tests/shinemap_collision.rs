@@ -44,7 +44,8 @@ fn check_room(bytes: &[u8], render: bool) {
             assert_eq!(mesh.vertices.len(), 4);
             assert_eq!(mesh.indices.len(), 6);
             assert!(mesh.uv_normalized);
-            assert_eq!(mesh.lightmap, -1);
+            // BSP assigns page coordinates before LIGHT writes any pixels.
+            assert_eq!(mesh.lightmap, 0);
             for v in mesh.vertices {
                 let facing: f32 = (0..3)
                     .map(|k| (start[k] - v.position[k]) * v.normal[k])

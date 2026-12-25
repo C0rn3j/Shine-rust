@@ -1,3 +1,4 @@
+use shinemap::light::{LightOptions, Sampling};
 use std::{ffi::OsString, path::PathBuf};
 
 // Declaration order is execution order in RunShineMapCompiler (00433470).
@@ -5,7 +6,7 @@ use std::{ffi::OsString, path::PathBuf};
 pub enum Pass {
     Bsp { only_objects: bool },
     Vis { fast: bool, no_sort: bool },
-    Light { extra_wide: bool, no_trace: bool },
+    Light(LightOptions),
 }
 
 pub struct CompilePlan {
@@ -30,10 +31,7 @@ impl CompilePlan {
                     fast: false,
                     no_sort: false,
                 },
-                Some("+light") => Pass::Light {
-                    extra_wide: false,
-                    no_trace: false,
-                },
+                Some("+light") => Pass::Light(LightOptions::default()),
                 Some("") => return Err("empty map name".into()),
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
                 Some(s) if s.starts_with('-') => {
@@ -41,8 +39,14 @@ impl CompilePlan {
                         (Some(Pass::Bsp { only_objects }), "-onlyobjs") => *only_objects = true,
                         (Some(Pass::Vis { fast, .. }), "-fast") => *fast = true,
                         (Some(Pass::Vis { no_sort, .. }), "-nosort") => *no_sort = true,
-                        (Some(Pass::Light { extra_wide, .. }), "-extrawide") => *extra_wide = true,
-                        (Some(Pass::Light { no_trace, .. }), "-notrace") => *no_trace = true,
+                        (Some(Pass::Light(o)), "-extra") => {
+                            if o.sampling == Sampling::Normal {
+                                o.sampling = Sampling::Extra
+                            }
+                        }
+                        (Some(Pass::Light(o)), "-extrawide") => o.sampling = Sampling::ExtraWide,
+                        (Some(Pass::Light(o)), "-border") => o.border = true,
+                        (Some(Pass::Light(o)), "-notrace") => o.no_trace = true,
                         _ => return Err(format!("unsupported or misplaced option: {s}")),
                     }
                     continue;
@@ -66,7 +70,7 @@ impl CompilePlan {
         passes.sort_by_key(|pass| match pass {
             Pass::Bsp { .. } => 0,
             Pass::Vis { .. } => 1,
-            Pass::Light { .. } => 2,
+            Pass::Light(_) => 2,
         });
         Ok(Self {
             map: map.ok_or("missing map name or path")?,
@@ -85,6 +89,8 @@ mod tests {
             [
                 "+LIGHT",
                 "-extrawide",
+                "-extra",
+                "-border",
                 "-notrace",
                 "+vis",
                 "-FAST",
@@ -105,10 +111,11 @@ mod tests {
                     fast: true,
                     no_sort: true
                 },
-                Pass::Light {
-                    extra_wide: true,
+                Pass::Light(LightOptions {
+                    sampling: Sampling::ExtraWide,
+                    border: true,
                     no_trace: true
-                },
+                }),
             ]
         );
     }

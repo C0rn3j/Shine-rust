@@ -7,7 +7,7 @@ use super::{
 use crate::{
     bsp::{Bounds, visible::RebuiltWorld},
     map::{Entity, Face},
-    smd_pose::{PoseBone, pose_matrices, rigid_bind_components},
+    smd_pose::{PoseBone, mul, pose_matrices, rigid_bind_components},
     spck::{ResourceArchive, word},
 };
 use std::{
@@ -160,8 +160,9 @@ impl Model {
             }
             let m = from_fn(|k| float(b, matrix + 4 * k));
             let offset = from_fn(|k| float(b, 64 + 4 * k));
-            let (base_translation, base_rotation) =
+            let (base_translation, _) =
                 rigid_bind_components(&m, offset, scale).ok_or("nonrigid SMD bind transform")?;
+            let base_rotation = bind_angles(&m);
             joints.push(PoseBone {
                 parent: None,
                 flags: word(b, matrix - 4),
@@ -175,7 +176,7 @@ impl Model {
             }
             joint.parent = parents[i];
         }
-        let pose = pose_matrices(&joints, &vec![([0.; 3], [0.; 3]); count])?;
+        let pose = pose_matrices::<true>(&joints, &vec![([0.; 3], [0.; 3]); count])?;
         let optional = |key: &[u8]| {
             file.read(key, 1 << 20)
                 .map(|v| v.unwrap_or_default())
@@ -211,9 +212,53 @@ impl Model {
     }
 }
 
+// XYZ branch of 0044b390. Both secondary columns are projected off
+// the original first column before normalization, then stored as floats.
+fn bind_angles(m: &[f32; 16]) -> [f32; 3] {
+    let column = |k: usize| [m[k], m[k + 1], m[k + 2]].map(f64::from);
+    let first = column(0);
+    let normalize = |v: [f64; 3]| {
+        // FST leaves the unrounded value in ST(0) for the next operation.
+        // Later components reload the single-precision copy from memory.
+        let [x, y, z] = v.map(|c| f64::from(c as f32));
+        let len = (v[2] * z + y * y + x * x).sqrt();
+        [
+            (x / len) as f32,
+            y as f32 / len as f32,
+            z as f32 / len as f32,
+        ]
+        .map(f64::from)
+    };
+    let project = |v: [f64; 3]| {
+        let d = crate::brush::dot(first, v);
+        normalize(from_fn(|i| {
+            v[i] - (if i == 0 { d } else { f64::from(d as f32) }) * first[i]
+        }))
+    };
+    let [a, b, c] = [normalize(first), project(column(4)), project(column(8))];
+    let sy = -a[2];
+    let cy = (1. - sy * sy).sqrt() as f32;
+    let angles = if cy >= 1e-5 {
+        [b[2].atan2(c[2]), sy.atan2(f64::from(cy)), a[1].atan2(a[0])]
+    } else {
+        // Literal double at 00460390, deliberately less than pi/2.
+        let half = f64::from_bits(0x3ff921f9f01b866e);
+        [(-c[1]).atan2(b[1]), half.copysign(sy), 0.]
+    };
+    let [x, y, z] =
+        angles.map(|v| (f64::from(v as f32) * 180. * std::f64::consts::FRAC_1_PI) as f32);
+    [-x, y, -z]
+}
+
 fn transform(m: &[f32; 16], p: [f32; 3], position: bool) -> [f32; 3] {
     from_fn(|i| {
-        m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + if position { m[12 + i] } else { 0. }
+        let term = |k: usize| f64::from(m[4 * k + i]) * f64::from(p[k]);
+        let sum = match (position, i) {
+            (true, 0) | (false, 1) => term(0) + term(1) + term(2),
+            (false, 2) => term(0) + term(2) + term(1),
+            _ => term(1) + term(2) + term(0),
+        };
+        (sum + if position { f64::from(m[12 + i]) } else { 0. }) as f32
     })
 }
 
@@ -234,7 +279,7 @@ impl Output<'_> {
         };
         let origin = vector(entity, b"origin")?;
         // 0044a470 concatenates translation, Z, Y, X in that order.
-        let placement = pose_matrices(
+        let placement = pose_matrices::<true>(
             &[PoseBone {
                 parent: None,
                 flags: 8 | 6,
@@ -312,6 +357,7 @@ impl Output<'_> {
             }
             let mut bounds = Bounds::empty();
             let mut points = Vec::new();
+            let matrix = mul::<true>(&placement, &model.pose[id]);
             for slot in &slots {
                 let (mut p, mut n, uv) = if let Some((vertex, uv)) = *slot {
                     let convert = |i: usize| {
@@ -330,8 +376,8 @@ impl Output<'_> {
                     ([0.; 3], [0.; 3], [0.; 2])
                 };
                 if transform_pose {
-                    p = transform(&placement, transform(&model.pose[id], p, true), true);
-                    n = transform(&placement, transform(&model.pose[id], n, false), false);
+                    p = transform(&matrix, p, true);
+                    n = transform(&matrix, n, false);
                 }
                 if p.iter().any(|v| v.abs() > 32768.) {
                     return Err("SMD vertex outside world limits".into());
@@ -370,9 +416,9 @@ impl Output<'_> {
                 r[16 + k] = ((lo + hi) * 0.5).to_bits() as i32;
                 r[19 + k] = lo.to_bits() as i32;
                 r[22 + k] = hi.to_bits() as i32;
-                diagonal += (hi - lo).powi(2);
+                diagonal += (f64::from(hi) - f64::from(lo)).powi(2);
             }
-            r[25] = diagonal.sqrt().to_bits() as i32;
+            r[25] = (diagonal.sqrt() as f32).to_bits() as i32;
             words(&mut draw.surfaces, r);
         }
         Ok(())

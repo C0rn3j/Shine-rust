@@ -25,7 +25,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
-  +light [-extrawide] [-notrace]  Bake lighting into the SLV
+  +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
 Collision exports are not playable. All output paths must be new.
@@ -167,7 +167,7 @@ fn update_vis(
     portals: &Path,
     fast: bool,
     no_sort: bool,
-    lighting: Option<(bool, bool)>,
+    lighting: Option<shinemap::light::LightOptions>,
     textures: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_file(base, slv::FILE_LIMIT)?;
@@ -178,11 +178,8 @@ fn update_vis(
         fast,
         no_sort,
     )?;
-    if let Some((wide, no_trace)) = lighting {
-        write_new(
-            output,
-            &slv::relight_with_textures(&vis, wide, no_trace, textures)?,
-        )
+    if let Some(options) = lighting {
+        write_new(output, &slv::relight_with_options(&vis, options, textures)?)
     } else {
         write_new(output, &vis)
     }
@@ -191,14 +188,13 @@ fn update_vis(
 fn relight(
     base: &Path,
     output: &Path,
-    wide: bool,
-    no_trace: bool,
+    options: shinemap::light::LightOptions,
     textures: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_file(base, slv::FILE_LIMIT)?;
     write_new(
         output,
-        &slv::relight_with_textures(&bytes, wide, no_trace, textures)?,
+        &slv::relight_with_options(&bytes, options, textures)?,
     )
 }
 
@@ -359,10 +355,7 @@ fn main() -> ExitCode {
                 for pass in rest {
                     match *pass {
                         Pass::Vis { fast, no_sort } => stages.vis = Some((fast, no_sort)),
-                        Pass::Light {
-                            extra_wide,
-                            no_trace,
-                        } => stages.light = Some((extra_wide, no_trace)),
+                        Pass::Light(options) => stages.light = Some(options),
                         Pass::Bsp { .. } => unreachable!(),
                     }
                 }
@@ -376,22 +369,11 @@ fn main() -> ExitCode {
             ([Pass::Bsp { only_objects: true }], None, Some((base, out)), None) => {
                 return finish(update_objects(Path::new(&base), Path::new(&out), &plan.map));
             }
-            (
-                [
-                    Pass::Light {
-                        extra_wide,
-                        no_trace,
-                    },
-                ],
-                Some(out),
-                None,
-                dir,
-            ) => {
+            ([Pass::Light(options)], Some(out), None, dir) => {
                 return finish(relight(
                     &plan.map,
                     Path::new(&out),
-                    *extra_wide,
-                    *no_trace,
+                    *options,
                     dir.as_deref().map(Path::new),
                 ));
             }
@@ -399,12 +381,7 @@ fn main() -> ExitCode {
                 if dir.is_none() || !rest.is_empty() =>
             {
                 let lighting = match rest {
-                    [
-                        Pass::Light {
-                            extra_wide,
-                            no_trace,
-                        },
-                    ] => Some((*extra_wide, *no_trace)),
+                    [Pass::Light(options)] => Some(*options),
                     [] => None,
                     _ => unreachable!(),
                 };
