@@ -6,6 +6,8 @@ equivalence; consult each document's stated limitations.
 
 - [Shine file formats](file-formats/README.md), including [levels](file-formats/SLV.md),
   [effectors](file-formats/SES.md), [textures](file-formats/STX.md) and [demos](file-formats/SDM.md)
+- [ShineMap guide](ShineMap.md), [implementation audit and checklist](ShineMap-audit.md)
+  and [compiler research](ShineMap-compiler.md)
 - [Movement, gravity and collision](PHYSICS-RE.md)
 - [Patch collision](PATCH-COLLISION-RE.md)
 - [Native runtime parity checklist](TODO_AI.md)
