@@ -12,6 +12,7 @@ pub(crate) mod materials;
 mod mesh;
 pub(crate) mod patch;
 mod relight;
+mod tess;
 use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize};
 use crate::spck::{ResourceArchive, word};

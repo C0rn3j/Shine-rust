@@ -101,6 +101,16 @@ fn check(name: &str, expected: u64) {
         no_tjunctions: matches!(name, "skipjoin" | "skippatch"),
         ..Default::default()
     };
+    let fixture = name;
+    let name = match fixture {
+        "tessdiag" => "diagdoor",
+        "tesspivot" => "pivot",
+        "tess64" | "tess128" => "room",
+        "tesslit" => "lit",
+        "tessdoor" => "door",
+        "tessfog" => "fogbox",
+        _ => name,
+    };
     match name {
         "room" => (),
         "bendhall" | "zigzag" | "gauntlet" | "longhall" => {
@@ -283,6 +293,20 @@ fn check(name: &str, expected: u64) {
         }
         _ => unreachable!(),
     }
+    let name = fixture;
+    src = match name {
+        "tessdiag" | "tesspivot" => {
+            let (room, door) = src.split_once("\"func_door\"").unwrap();
+            format!(
+                "{room}\"func_door\"{}",
+                door.replace("a_city_1/Vil1", "mymoph1")
+            )
+        }
+        "tessdoor" => src.replace("( 49 48 112 ) a_city_1/Vil1", "( 49 48 112 ) mymoph1"),
+        "tess128" => src.replace("a_city_1/SR1", "MMorphN05"),
+        "tess64" | "tesslit" | "tessfog" => src.replace("a_city_1/SR1", "mymoph1"),
+        _ => src,
+    };
     if let Some(dir) = env::var_os("SHINEMAP_FIXTURE_DIR") {
         use std::io::Write;
         fs::File::create_new(PathBuf::from(dir).join(format!("{name}.map")))
@@ -362,6 +386,13 @@ fn check(name: &str, expected: u64) {
 fn original_compiler() {
     for (name, expected) in [
         ("room", 0x897d2938ae49b14e),
+        ("tess64", 0x1ce2929ba3f536b9),
+        ("tess128", 0x5273f3fa2fffefdc),
+        ("tesslit", 0xacd1b972f21be7e3),
+        ("tessdoor", 0xcce5c02f86f560bf),
+        ("tessfog", 0xa14570c9f62c5e5d),
+        ("tessdiag", 0xdb801e3efc35656d),
+        ("tesspivot", 0x44d1dfff25b0d86d),
         ("bendhall", 0xa5018c7abb29a785),
         ("zigzag", 0x23b7cb595d4f6cf0),
         ("gauntlet", 0x9b54b7261a27e592),

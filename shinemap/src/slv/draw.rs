@@ -230,9 +230,8 @@ impl Draw {
             if references == before {
                 continue;
             }
-            let size = materials.size(face.material);
             let points = edges.split(&visible.points)?;
-            draw.emit(side, face, texture, &points, size)?;
+            draw.emit(side, face, texture, &points, materials)?;
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
@@ -250,8 +249,9 @@ impl Draw {
         face: &Face<'_>,
         texture: i32,
         polygon: &[super::junction::Vertex],
-        size: [f64; 2],
+        materials: &Materials,
     ) -> Result<(), String> {
+        let size = materials.size(face.material);
         if polygon.len() > 256 {
             return Err("draw face exceeds 256 points".into());
         }
@@ -322,8 +322,13 @@ impl Draw {
         surface[25..28].copy_from_slice(&normal.map(|v| v.to_bits() as i32));
         surface[30] = 1;
         surface[31] = i32::from(side.plane_index);
-        words(&mut self.surfaces, surface);
         words(&mut self.indices, indices);
+        let grid = materials.tess_size(face.material);
+        if grid != 0 {
+            let spans = super::tess::append(&mut self.vertices, &mut self.indices, first, grid)?;
+            surface[7..11].copy_from_slice(&spans);
+        }
+        words(&mut self.surfaces, surface);
         Ok(())
     }
 }

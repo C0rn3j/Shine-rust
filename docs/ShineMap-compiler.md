@@ -54,7 +54,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced all 46 original fixture files byte-for-byte. Other compiler
+copied. This reproduced all 53 original fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -152,6 +152,15 @@ them. It scans a sibling `Effectors/` tree in sorted path order for named SES
 scripts, using `MapTexture` or a direct layer map for dimensions. It recognizes
 `NoLightmap`, `TransHole`, `SurfLight`, `FogOnly`, `SkyBox` and selected
 `Flare` settings. Unmapped names and builds without `--textures` use 64×64 dimensions.
+
+Positive `Params/TessSize` values generate an [alternate mesh](../shinemap/src/slv/tess.rs)
+for each planar face, including inline brushes and fog fragments. The primary
+polygon remains intact. Grid cuts run in X, Y, Z order, visiting the lower
+half first. Each piece becomes a triangle fan. Welding keeps the first UVs
+at matching positions. Both meshes receive lightmap coordinates. The compiler
+rejects polygons above 64 points and alternate meshes above 1024 vertices
+or 2048 triangles per face. The `FogTess` INI override remains unsupported.
+
 Linked STX names, complex layer selection and filtered light transmission
 remain open. Script ordering can differ from the original directory scan.
 
@@ -990,6 +999,10 @@ Under Wine, all entries also matched byte-for-byte in direct comparisons:
 split; `+bsp +light` for point; `+bsp +vis +light` for lit, extra, wide and
 border with the corresponding LIGHT switch (wide uses `-extrawide`).
 Additional `+bsp` references cover door, pivot, hinge and lampdoor.
+`tess64`, `tess128`, `tessdoor`, `tessfog`, `tessdiag` and `tesspivot`
+use the installed `mymoph1` and `MMorphN05` effectors to check grid spacing,
+fog fragments, slanted faces without lightmaps and cuts through the local
+origin. `tesslit` also runs VIS and LIGHT.
 `diagdoor`, `diagpair` and `diagthree` shear one to three inline brushes and
 disable lightmaps to expose edge numbering. They also check bevel texture
 inheritance, source plane order, float-rounded plane distances and model
@@ -1017,7 +1030,7 @@ For walllamp1, lampbake1 and doorlight1 use `+bsp -threads 1 +light -threads 1`.
 The original default 16-worker runs gave different base and switched light
 bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
 `0043b9c0` writes a shared `g_nBakeStyle` read by `0043aee0`, a possible
-cause for the style differences. Rust standalone LIGHT reproduced all ten lit references.
+cause for the style differences. Rust standalone LIGHT reproduced all eleven lit references.
 When `SHINEMAP_REFERENCE_DIR` is set, the test
 also checks every byte of the legacy build after restoring unused padding,
 including compressed data and offsets. Logs are excluded.

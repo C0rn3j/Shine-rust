@@ -170,6 +170,46 @@
       "evidence": ["shinemap/tests/draw.rs::linked_and_standalone_flares"],
       "notes": "Face-linked flare position, normal, color and fog. Planar world faces only."
     },
+    "0x2b100": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/tess.rs::split"],
+      "evidence": ["shinemap/src/slv/tess.rs::split_interpolates_both_uv_pairs_and_shares_on_plane_vertices"],
+      "notes": "Split along negative axial planes with 0.1 tolerance and interpolate both UV pairs."
+    },
+    "0x2b730": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/tess.rs::append"],
+      "evidence": ["shinemap/tests/draw.rs::tess_size_preserves_primary_face_and_writes_local_indices"],
+      "notes": "Generate triangle fans with a 2048 triangle limit."
+    },
+    "0x2b850": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/tess.rs::append"],
+      "evidence": ["shinemap/tests/parity.rs::original_compiler"],
+      "notes": "Visit low grid halves first with an explicit stack. FogTess INI settings pending."
+    },
+    "0x2b9d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/tess.rs::weld"],
+      "evidence": ["shinemap/src/slv/tess.rs::weld_keeps_first_uv_and_checks_each_component"],
+      "notes": "First XYZ match within 0.001 per component wins."
+    },
+    "0x2baf0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/tess.rs::append", "shinemap/src/slv/draw.rs::emit"],
+      "evidence": ["shinemap/tests/parity.rs::original_compiler"],
+      "notes": "Write alternate spans immediately after each primary face and preserve zero normal and color fields."
+    },
     "0x2bc60": {
       "implementation": "candidate",
       "verification": "unverified",

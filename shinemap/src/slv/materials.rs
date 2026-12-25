@@ -20,6 +20,7 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
+    tess_size: u32,
     color: Option<[f64; 3]>,
     flags: i32,
     value: i32,
@@ -182,6 +183,7 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                     .unwrap_or_default() as i32
             }
             (b"params", b"skybox") => effect.flags |= 4,
+            (b"params", b"tesssize") => effect.tess_size = number().unwrap_or_default() as u32,
             (b"params", b"fogonly") => effect.flags |= 0x200410,
             (b"shinemap", b"maptexture") => {
                 effect.image = value.to_vec();
@@ -247,6 +249,11 @@ impl Materials {
             }
         }
         Ok(())
+    }
+    pub(super) fn tess_size(&self, name: &[u8]) -> u32 {
+        self.effects
+            .get(&name.to_ascii_lowercase())
+            .map_or(0, |e| e.tess_size)
     }
     pub fn size(&self, name: &[u8]) -> [f64; 2] {
         self.sizes

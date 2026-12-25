@@ -268,14 +268,13 @@ pub(super) fn append(
         }
         edges.finish()?;
         for (mut side, face, tex, two_sided) in drawable {
-            let size = materials.size(face.material);
             let mut points = edges.split(&side.winding)?;
-            draw.emit(&side, face, tex, &points, size)?;
+            draw.emit(&side, face, tex, &points, materials)?;
             if two_sided {
                 side.plane_index ^= 1;
                 side.plane = planes.planes()[side.plane_index as usize];
                 points.reverse();
-                draw.emit(&side, face, tex, &points, size)?;
+                draw.emit(&side, face, tex, &points, materials)?;
             }
         }
         super::effect::append_flares(&mut draw, materials, start as usize, None)?;

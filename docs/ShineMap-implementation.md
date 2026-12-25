@@ -83,7 +83,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [ ] Build curved brushes. Verify moving models in game.
 - [x] Repair T-junctions on nearby world and inline brush edges. Compare
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
-- [ ] Merge, subdivide and weld surfaces; compare
+- [x] Subdivide and weld alternate planar meshes for SES `TessSize`.
+- [ ] Check surface merging and the `FogTess` override; compare
   equal-score splits, bounds and edge continuity.
 - [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
 - [ ] Validate compiler diagnostics and logs.
@@ -124,7 +125,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compile 46 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compile 53 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

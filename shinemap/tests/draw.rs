@@ -4,6 +4,60 @@ use std::{fs, path::Path, process::Command};
 const ROOM: &[u8] = include_bytes!("fixtures/room.map");
 
 #[test]
+fn tess_size_preserves_primary_face_and_writes_local_indices() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, convert};
+    let root = std::env::temp_dir().join(format!("shinemap-tess-{}", std::process::id()));
+    let dir = root.join("Textures");
+    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir_all(root.join("Effectors")).unwrap();
+    let script = root.join("Effectors/grid.ses");
+    let mut room = parse_map(ROOM).unwrap();
+    for face in room[0].brushes.iter_mut().flatten() {
+        face.material = if face.material == b"a_city_1/SR1" {
+            b"Grid"
+        } else {
+            b"stone"
+        };
+    }
+    let compile = |format| {
+        compile_with_options(
+            &room,
+            Some(&dir),
+            Default::default(),
+            BspOptions {
+                format,
+                ..Default::default()
+            },
+        )
+    };
+    fs::write(&script, b".Effector 'grid' ( Params ( TessSize = 64 ) )").unwrap();
+    let output = compile(Format::V50).unwrap();
+    assert_eq!(
+        convert(&output, Format::V51).unwrap(),
+        compile(Format::V51).unwrap()
+    );
+    let s = read(&output, "SSurfaces");
+    assert_eq!(
+        [12, 16, 20, 24, 28, 32, 36, 40].map(|i| int(&s, i)),
+        [0, 4, 0, 6, 4, 16, 6, 54]
+    );
+    let indices = read(&output, "SIndexes");
+    assert!((6..60).all(|i| (0..16).contains(&int(&indices, i * 4))));
+    let v = read(&output, "SVertexes");
+    for p in v[4 * 44..20 * 44].as_chunks::<44>().0 {
+        assert!(int(p, 20) != 0 && int(p, 24) != 0);
+        assert_eq!(&p[28..], &[0; 16]);
+    }
+    fs::write(&script, b".Effector 'grid' ( Params ( TessSize = 1 ) )").unwrap();
+    assert!(
+        compile(Format::V50)
+            .unwrap_err()
+            .contains("TessSize exceeds")
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn linked_and_standalone_flares() {
     use shinemap::slv::{Stages, compile_world, relight_with_textures};
     let root = std::env::temp_dir().join(format!("shinemap-flare-{}", std::process::id()));
