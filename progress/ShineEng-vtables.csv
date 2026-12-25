@@ -148,7 +148,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156c68,g_sUIControlVtable_10156c68,72,10156cb0,156cb0,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte bFlag)",False
 10156cb4,g_sUIScrollbarVtable,0,10156cb4,156cb4,1003d830,UIScrollbarDeletingDestructor,"void * __thiscall UIScrollbarDeletingDestructor(void * this, byte bDeleteFlags)",False
 10156cb4,g_sUIScrollbarVtable,4,10156cb8,156cb8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
-10156cb4,g_sUIScrollbarVtable,8,10156cbc,156cbc,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
+10156cb4,g_sUIScrollbarVtable,8,10156cbc,156cbc,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int nX, int nY)",False
 10156cb4,g_sUIScrollbarVtable,12,10156cc0,156cc0,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int nButton, int nX, int nY)",False
 10156cb4,g_sUIScrollbarVtable,16,10156cc4,156cc4,1003dc90,UIScrollbarStopDragging,"void __thiscall UIScrollbarStopDragging(void * this, int nButton, int nX, int nY)",False
 10156cb4,g_sUIScrollbarVtable,20,10156cc8,156cc8,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -156,7 +156,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156cb4,g_sUIScrollbarVtable,28,10156cd0,156cd0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 10156cb4,g_sUIScrollbarVtable,32,10156cd4,156cd4,1003c0d0,UIControl::UIControlInvokeCallback128,"void __thiscall UIControlInvokeCallback128(UIControl * this, int param_1, undefined4 param_2)",False
 10156cb4,g_sUIScrollbarVtable,36,10156cd8,156cd8,1003c150,UIControl::UIElementSetPosition,"void __thiscall UIElementSetPosition(UIControl * this, uint nX, uint nY)",False
-10156cb4,g_sUIScrollbarVtable,40,10156cdc,156cdc,1003d890,UIScrollbarSetSize,"void __thiscall UIScrollbarSetSize(void * this, uint param_1, uint param_2)",False
+10156cb4,g_sUIScrollbarVtable,40,10156cdc,156cdc,1003d890,UIScrollbarSetSize,"void __thiscall UIScrollbarSetSize(void * this, uint nWidth, uint nHeight)",False
 10156cb4,g_sUIScrollbarVtable,44,10156ce0,156ce0,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
 10156cb4,g_sUIScrollbarVtable,48,10156ce4,156ce4,10039f80,UIControl::UIElementSetHidden,void __thiscall UIElementSetHidden(UIControl * this),False
 10156cb4,g_sUIScrollbarVtable,52,10156ce8,156ce8,1003a690,UIWindow::UIWindowHitTestBounds,"int __thiscall UIWindowHitTestBounds(UIWindow * this, int x, int y)",False
@@ -328,7 +328,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156f38,g_sUITextEditVtable,72,10156f80,156f80,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte bFlag)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,0,10156f84,156f84,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,4,10156f88,156f88,10040450,UIControlDrawWindowImages_10040450,void __thiscall UIControlDrawWindowImages_10040450(void * this),False
-10156f84,g_sUIWrappedTextListScrollbarVtable,8,10156f8c,156f8c,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
+10156f84,g_sUIWrappedTextListScrollbarVtable,8,10156f8c,156f8c,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int nX, int nY)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,12,10156f90,156f90,1003dbb0,UIScrollbarHandlePointerPress,"void __thiscall UIScrollbarHandlePointerPress(void * this, int nButton, int nX, int nY)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,16,10156f94,156f94,1003dc90,UIScrollbarStopDragging,"void __thiscall UIScrollbarStopDragging(void * this, int nButton, int nX, int nY)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,20,10156f98,156f98,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -336,7 +336,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10156f84,g_sUIWrappedTextListScrollbarVtable,28,10156fa0,156fa0,1003c0c0,UIControlNoopWithArg,"void __thiscall UIControlNoopWithArg(void * this, uint unused_arg1)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,32,10156fa4,156fa4,1003c0d0,UIControl::UIControlInvokeCallback128,"void __thiscall UIControlInvokeCallback128(UIControl * this, int param_1, undefined4 param_2)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,36,10156fa8,156fa8,1003c150,UIControl::UIElementSetPosition,"void __thiscall UIElementSetPosition(UIControl * this, uint nX, uint nY)",False
-10156f84,g_sUIWrappedTextListScrollbarVtable,40,10156fac,156fac,1003d890,UIScrollbarSetSize,"void __thiscall UIScrollbarSetSize(void * this, uint param_1, uint param_2)",False
+10156f84,g_sUIWrappedTextListScrollbarVtable,40,10156fac,156fac,1003d890,UIScrollbarSetSize,"void __thiscall UIScrollbarSetSize(void * this, uint nWidth, uint nHeight)",False
 10156f84,g_sUIWrappedTextListScrollbarVtable,44,10156fb0,156fb0,10039f70,UIControl::UIElementSetVisible,void __thiscall UIElementSetVisible(UIControl * this),False
 10156f84,g_sUIWrappedTextListScrollbarVtable,48,10156fb4,156fb4,10039f80,UIControl::UIElementSetHidden,void __thiscall UIElementSetHidden(UIControl * this),False
 10156f84,g_sUIWrappedTextListScrollbarVtable,52,10156fb8,156fb8,1003a690,UIWindow::UIWindowHitTestBounds,"int __thiscall UIWindowHitTestBounds(UIWindow * this, int x, int y)",False
@@ -369,7 +369,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015702c,g_sUIChoiceControlVtable,0,1015702c,15702c,10041c80,UIChoiceControlScalarDeletingDestructor,"void * __thiscall UIChoiceControlScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 1015702c,g_sUIChoiceControlVtable,4,10157030,157030,10041d30,DrawUIChoiceControlWithPulse,void __fastcall DrawUIChoiceControlWithPulse(void * control),False
 1015702c,g_sUIChoiceControlVtable,8,10157034,157034,10041f40,UIChoiceControlUpdateHoveredAtPoint,"void __thiscall UIChoiceControlUpdateHoveredAtPoint(void * this, uint x, uint y)",False
-1015702c,g_sUIChoiceControlVtable,12,10157038,157038,10041ee0,UIChoiceControlSelectAtPoint,"void __thiscall UIChoiceControlSelectAtPoint(void * this, int param_1, int param_2, int param_3)",False
+1015702c,g_sUIChoiceControlVtable,12,10157038,157038,10041ee0,UIChoiceControlSelectAtPoint,"void __thiscall UIChoiceControlSelectAtPoint(void * this, int nX, int nY, int nButton)",False
 1015702c,g_sUIChoiceControlVtable,16,1015703c,15703c,1003c130,ReturnVoidStub_1003c130,"void __stdcall ReturnVoidStub_1003c130(int arg1, int arg2, int arg3)",False
 1015702c,g_sUIChoiceControlVtable,20,10157040,157040,10040fb0,SetUIKeyBindingCaptureFlag,void __fastcall SetUIKeyBindingCaptureFlag(UIKeyBindingControl * this),False
 1015702c,g_sUIChoiceControlVtable,24,10157044,157044,10041fa0,ResetUIKeyBindingCaptureState,void __fastcall ResetUIKeyBindingCaptureState(UIKeyBindingControl * this),False
@@ -387,7 +387,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015702c,g_sUIChoiceControlVtable,72,10157074,157074,10039fa0,UIControl::UIElementSetFlag11b,"void __thiscall UIElementSetFlag11b(UIControl * this, byte bFlag)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,0,10157078,157078,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,4,1015707c,15707c,10042850,UIListScrollbarDraw,void __thiscall UIListScrollbarDraw(void * this),False
-10157078,g_sUIWrappedTextListScrollbarVtable,8,10157080,157080,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
+10157078,g_sUIWrappedTextListScrollbarVtable,8,10157080,157080,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int nX, int nY)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,12,10157084,157084,10044cb0,HandleUIScrollbarPointerPressWrapper,"void __thiscall HandleUIScrollbarPointerPressWrapper(void * this, int button, int x, int y)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,16,10157088,157088,10044cd0,StopUIScrollbarDraggingWrapper,"void __thiscall StopUIScrollbarDraggingWrapper(void * this, int button, int x, int y)",False
 10157078,g_sUIWrappedTextListScrollbarVtable,20,1015708c,15708c,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -408,7 +408,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 10157078,g_sUIWrappedTextListScrollbarVtable,80,101570c8,1570c8,100424a0,UIListScrollbarSetValue,"void __thiscall UIListScrollbarSetValue(void * this, int param_1)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,0,101570cc,1570cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,4,101570d0,1570d0,10040450,UIControlDrawWindowImages_10040450,void __thiscall UIControlDrawWindowImages_10040450(void * this),False
-101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,8,101570d4,1570d4,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
+101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,8,101570d4,1570d4,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int nX, int nY)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,12,101570d8,1570d8,10044cb0,HandleUIScrollbarPointerPressWrapper,"void __thiscall HandleUIScrollbarPointerPressWrapper(void * this, int button, int x, int y)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,16,101570dc,1570dc,10044cd0,StopUIScrollbarDraggingWrapper,"void __thiscall StopUIScrollbarDraggingWrapper(void * this, int button, int x, int y)",False
 101570cc,g_sUIWrappedTextListScrollbarVtable_101570cc,20,101570e0,1570e0,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -472,7 +472,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 101571c8,g_sOwnedListVtable,0,101571c8,1571c8,100446f0,OwnedListScalarDeletingDestructor_100446f0,"void * __thiscall OwnedListScalarDeletingDestructor_100446f0(void * this, byte bDeleteFlags)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,0,101571cc,1571cc,100448a0,UIWrappedTextListScrollbarScalarDeletingDestructor,"void * __thiscall UIWrappedTextListScrollbarScalarDeletingDestructor(void * this, byte bDeleteFlags)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,4,101571d0,1571d0,10044ba0,UIWrappedTextListScrollbarDraw,void __thiscall UIWrappedTextListScrollbarDraw(void * this),False
-101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,8,101571d4,1571d4,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int param_1, int param_2)",False
+101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,8,101571d4,1571d4,1003dad0,UIScrollbarHandlePointerMove,"void __thiscall UIScrollbarHandlePointerMove(void * this, int nX, int nY)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,12,101571d8,1571d8,10044cb0,HandleUIScrollbarPointerPressWrapper,"void __thiscall HandleUIScrollbarPointerPressWrapper(void * this, int button, int x, int y)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,16,101571dc,1571dc,10044cd0,StopUIScrollbarDraggingWrapper,"void __thiscall StopUIScrollbarDraggingWrapper(void * this, int button, int x, int y)",False
 101571cc,g_sUIWrappedTextListScrollbarVtable_101571cc,20,101571e0,1571e0,100041f0,SPI_jnmInit,void __cdecl SPI_jnmInit(void),False
@@ -3350,7 +3350,7 @@ table,name,offset,va,rva,target,function,signature,thunk
 1015bf5c,g_sDirectInputBaseVtable,4,1015bf60,15bf60,10133010,CDirectInputBase::SetDirectInputInterfacePointer,"uint __thiscall SetDirectInputInterfacePointer(CDirectInputBase * this, void * lpDirectInput)",False
 1015bf5c,g_sDirectInputBaseVtable,8,1015bf64,15bf64,10133030,CDirectInputBase::ReleaseDirectInputBaseInterfaces,void __thiscall ReleaseDirectInputBaseInterfaces(CDirectInputBase * this),False
 1015bf68,g_sInputDeviceBaseVtable,0,1015bf68,15bf68,10132ff0,DestroyInputDeviceBase,"void * __thiscall DestroyInputDeviceBase(void * this, byte flags)",False
-1015bf6c,g_sDirectInputDeviceVtable,0,1015bf6c,15bf6c,101331b0,DeletingDestructDirectInputDevice,"void * __thiscall DeletingDestructDirectInputDevice(void * this, uint flags)",False
+1015bf6c,g_sDirectInputDeviceVtable,0,1015bf6c,15bf6c,101331b0,CDirectInputDevice::DeletingDestructDirectInputDevice,"void * __thiscall DeletingDestructDirectInputDevice(CDirectInputDevice * this, uint flags)",False
 1015bf70,g_sDirectInputManagerVtable,0,1015bf70,15bf70,101335a0,CDirectInputManager::DeletingDestructDirectInputManager,"void * __thiscall DeletingDestructDirectInputManager(CDirectInputManager * this, uint flags)",False
 1015bf70,g_sDirectInputManagerVtable,4,1015bf74,15bf74,10133620,InitializeDirectInputKeyboardDevice,int __fastcall InitializeDirectInputKeyboardDevice(void * device),False
 1015bf70,g_sDirectInputManagerVtable,8,1015bf78,15bf78,10133810,ShutdownDirectInputMouseDevice,void __fastcall ShutdownDirectInputMouseDevice(void * this_ptr),False
