@@ -246,6 +246,10 @@ fn split_brush(
 // ParseBrushSides applies defaults before ResolveBrushContentsFromSides
 // compares sides. Missing material definitions currently start with zero flags.
 pub(crate) fn contents(faces: &[Face<'_>]) -> i32 {
+    brush_contents(faces, false)
+}
+
+pub(crate) fn brush_contents(faces: &[Face<'_>], full_detail: bool) -> i32 {
     if faces
         .first()
         .and_then(|f| f.overrides)
@@ -259,6 +263,10 @@ pub(crate) fn contents(faces: &[Face<'_>]) -> i32 {
         let [mut value, flags, _] = face.overrides.unwrap_or_default();
         if flags & 0x10 != 0 || value & 0x30000 != 0 {
             value |= 0x0800_0000;
+        }
+        // 0042f9b0 clears detail before applying fog and resolving Trans.
+        if full_detail {
+            value &= !0x0800_0000;
         }
         if value & 0x303ff == 0 {
             value |= 1;
@@ -281,9 +289,26 @@ pub(crate) fn contents(faces: &[Face<'_>]) -> i32 {
     value
 }
 
+// 0042fda0 forces clip brushes into the detail pass independently of
+// the stored contents bit, even under -fulldetail.
+pub(crate) fn detail(contents: i32) -> bool {
+    contents & 0x0803_0000 != 0
+}
+
 impl World {
     pub fn build(source: &[Vec<Face<'_>>]) -> Result<Self, String> {
-        let mut world = Self::default();
+        Self::build_with_planes(source, PlaneTable::default(), false)
+    }
+
+    fn build_with_planes(
+        source: &[Vec<Face<'_>>],
+        planes: PlaneTable,
+        full_detail: bool,
+    ) -> Result<Self, String> {
+        let mut world = Self {
+            planes,
+            ..Self::default()
+        };
         let mut faces = Vec::new();
         let mut brushes = Vec::new();
         let mut bounds = Bounds::empty();
@@ -293,13 +318,13 @@ impl World {
                     .map_err(|e| format!("brush {number}: {e}"))?,
             );
             let brush = &world.brushes[number];
-            let contents = contents(input);
+            let contents = brush_contents(input, full_detail);
             world.contents.push(contents);
             if contents & 0x01000000 != 0 {
                 return Err(format!("brush {number}: origin brush in worldspawn"));
             }
             // Detail brushes and curved brushes converted to patches don't split the tree.
-            if contents & (0x0800_0000 | 0x100) != 0 {
+            if detail(contents) || contents & 0x100 != 0 {
                 continue;
             }
             bounds.include(brush.mins);
@@ -368,7 +393,7 @@ impl World {
             match &mut self.nodes[id] {
                 Node::Leaf(leaf) => {
                     leaf.brushes.push(number);
-                    if contents & 0x0800_0000 != 0 {
+                    if detail(contents) {
                         continue;
                     }
                     leaf.opaque |= contents & 0x10008000 == 0;

@@ -158,7 +158,7 @@ impl World {
         self.build_tree(bounds, faces)?;
         for i in 0..self.brushes.len() {
             let contents = self.contents[i];
-            if contents & 0x0800_0100 != 0 {
+            if super::detail(contents) || contents & 0x100 != 0 {
                 continue;
             }
             self.filter(i, contents, self.brushes[i].clone())?;
@@ -263,9 +263,22 @@ impl World {
 
 impl RebuiltWorld {
     pub fn build(entities: &[Entity<'_>]) -> Result<Self, String> {
-        let mut world = World::build(&entities.first().ok_or("missing worldspawn")?.brushes)?;
+        Self::build_with_planes(entities, Default::default(), false, false)
+    }
+
+    pub(crate) fn build_with_planes(
+        entities: &[Entity<'_>],
+        planes: crate::brush::PlaneTable,
+        full_detail: bool,
+        ignore_leak: bool,
+    ) -> Result<Self, String> {
+        let mut world = World::build_with_planes(
+            &entities.first().ok_or("missing worldspawn")?.brushes,
+            planes,
+            full_detail,
+        )?;
         let initial = world.portals()?;
-        match world.flood(&initial, entities)? {
+        match world.flood_with_options(&initial, entities, ignore_leak)? {
             Flood::Sealed { .. } => (),
             Flood::NoSeed => return Err("no usable entity origin in open space".into()),
             Flood::Leak { entity, .. } => {
@@ -291,7 +304,7 @@ impl RebuiltWorld {
         let (areas, portal_areas) = world.assign_areas(&order, &portals)?;
         for i in 0..world.brushes.len() {
             let contents = world.contents[i];
-            if contents & 0x0800_0100 == 0x0800_0000 {
+            if super::detail(contents) && contents & 0x100 == 0 {
                 world.filter(i, contents, world.brushes[i].clone())?;
             }
         }

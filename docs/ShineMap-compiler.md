@@ -50,7 +50,7 @@ The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:
 
 | Section | Supported keys |
 | --- | --- |
-| BSP | `FogTess`, `NoFog`, `NoTJunctions` |
+| BSP | `FogTess`, `NoFog`, `NoTJunctions`, `NoWater` |
 | VIS | `Fast`, `NoSort` |
 | LIGHT | `LMResolution`, `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight` |
 
@@ -99,7 +99,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 85 v50 and 22 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 100 v50 and 22 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -111,6 +111,18 @@ The compiler writes results in input order, including switched light spans.
 
 `+bsp -notjunc` skips shared-edge repair for world geometry and inline
 models. `+bsp -nofog` skips fog assignment, splitting and `SFog` output.
+
+`-nowater` removes water, slime and lava (`0x38`). `-nodetail` removes
+brushes with resolved detail contents, including ordinary clip and translucent
+brushes. Both preserve source planes and texture records (`0042f9b0`,
+`0042fda0`). `-fulldetail` clears detail before these tests. Translucency
+can restore it, and retained clip brushes still enter the detail pass.
+
+`-leaktest` requests the default strict leak check. `-ignoreleak` permits
+the flood to continue through the exterior node, still requiring a usable
+seed. Use `--check-leaks` for a trail. `-nofill`, `-nomerge`, `-noweld`
+and `-nosubdiv` are accepted for compatibility: the cached v50 code only
+reports their settings. They do not disable subdivision or welding.
 The fog brush and its drawable boundaries remain. Both switches can be
 combined, and both are incompatible with `-onlyobjs`.
 
@@ -1125,6 +1137,11 @@ world. `lmfrac` checks the stored reciprocal scale at a spacing of 11.
 For `lmrelit`, copy `lmlit.slv` to `lmrelit.slv`, set `LMResolution=16`
 and run `ShineMap.exe +light lmrelit`. Only `SLighting` changed among
 decoded entries. These tests use a disposable installation.
+
+For the brush tests, use `-nowater` on `dropwater`, `dropslime`, `droplava`;
+`-nodetail` on the other `drop*` cases; `-fulldetail` on `full*` (add
+`+vis` for `fullvis`); both detail switches on `bothdetail`; `-ignoreleak`
+on `ignorehole`. `keepdetail` uses plain `+bsp`. `inowater` uses its INI.
 
 ### v51 executable comparisons
 

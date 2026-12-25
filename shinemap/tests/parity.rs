@@ -186,6 +186,13 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     let bsp = BspOptions {
         legacy_bugs: name == "mistx",
         no_fog: name == "skipfog",
+        no_water: matches!(name, "dropwater" | "droplava" | "dropslime"),
+        no_detail: matches!(
+            name,
+            "dropdetail" | "dropfirst" | "dropdoor" | "dropclip" | "droptrans" | "bothdetail"
+        ),
+        full_detail: matches!(name, "fullsolid" | "fullclip" | "bothdetail" | "fullvis"),
+        ignore_leak: name == "ignorehole",
         no_tjunctions: matches!(name, "skipjoin" | "skippatch"),
         ..Default::default()
     };
@@ -201,6 +208,42 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        "ignorehole" => {
+            let last = src.rfind("\n{\n(").unwrap();
+            src.replace_range(last..src.find("\n}\n}\n{").unwrap() + 2, "");
+        }
+        "dropwater" | "dropslime" | "droplava" | "dropdetail" | "dropfirst" | "dropdoor"
+        | "dropclip" | "droptrans" | "fullclip" | "fullsolid" | "bothdetail" | "fullvis"
+        | "keepdetail" => {
+            let (contents, flags) = match name {
+                "dropwater" => (32, 0),
+                "dropslime" => (16, 0),
+                "droplava" => (8, 0),
+                "dropclip" | "fullclip" => (65536, 0),
+                "droptrans" => (1, 16),
+                _ => (134217729, 0),
+            };
+            let door = include_str!("fixtures/door.inc")
+                .replace("\"origin\" \"80 80 80\"\n", "")
+                .replace(" 0 0 0 1 1", &format!(" 0 0 0 1 1 {contents} {flags} 0"));
+            if name == "dropdoor" {
+                src += &door;
+            } else {
+                let brush = &door[door.find("\n{\n").unwrap()..door.rfind('}').unwrap()];
+                let at = if name == "dropfirst" {
+                    src.find("\n{\n(").unwrap()
+                } else {
+                    src.find("\n}\n}\n{").unwrap() + 2
+                };
+                src.insert_str(at, brush.trim_end());
+            }
+            if matches!(name, "fullsolid" | "bothdetail" | "fullvis") {
+                src = src.replace("80 80 80", "32 32 32");
+            }
+            if name == "fullvis" {
+                stages.vis = Some(Default::default());
+            }
+        }
         "mixed" => src = src.replacen("a_city_1/Vil1", "A_CITY_1/VIL1", 1),
         "bendhall" | "zigzag" | "gauntlet" | "longhall" => {
             src = corridor(match name {
@@ -523,6 +566,12 @@ fn original_ini_settings() {
     for (name, base, settings, expected) in [
         ("lm8", "room", "[LIGHT]\nLMResolution=8", 0x4c1038852fc86816),
         (
+            "inowater",
+            "dropwater",
+            "[BSP]\nNoWater=1",
+            0xf127fa65a4b75619,
+        ),
+        (
             "lm32",
             "room",
             "[LIGHT]\nLMResolution=32",
@@ -768,6 +817,20 @@ fn original_ini_settings() {
 fn original_compiler() {
     for (name, expected) in [
         ("room", 0x897d2938ae49b14e),
+        ("ignorehole", 0x1dc86a710b25fb24),
+        ("dropwater", 0xf127fa65a4b75619),
+        ("dropslime", 0xf127fa65a4b75619),
+        ("droplava", 0xf127fa65a4b75619),
+        ("dropdetail", 0xf127fa65a4b75619),
+        ("dropclip", 0xf127fa65a4b75619),
+        ("droptrans", 0xd7f575d335d43237),
+        ("dropfirst", 0xa3e779d795546509),
+        ("dropdoor", 0x40210e696baa0799),
+        ("keepdetail", 0x380470ed6346fa0a),
+        ("fullclip", 0xd69615c103abce7d),
+        ("fullsolid", 0xc9349414b6e5470),
+        ("bothdetail", 0xc9349414b6e5470),
+        ("fullvis", 0xf7fc22707330da79),
         ("tess64", 0x1ce2929ba3f536b9),
         ("tess128", 0x5273f3fa2fffefdc),
         ("tesslit", 0xacd1b972f21be7e3),

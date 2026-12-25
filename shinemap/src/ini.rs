@@ -49,6 +49,14 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<(), String> {
                 (
                     Pass::Bsp {
                         only_objects: false,
+                        options,
+                    },
+                    b"bsp",
+                    b"nowater",
+                ) => options.no_water |= enabled()?,
+                (
+                    Pass::Bsp {
+                        only_objects: false,
                         options: shinemap::slv::BspOptions { lm_resolution, .. },
                     }
                     | Pass::Light(shinemap::light::LightOptions { lm_resolution, .. }),

@@ -178,7 +178,7 @@ pub(super) fn append(
         for faces in &entities[index].brushes {
             // Register bevels before the next brush, in source order.
             Brush::build_indexed(faces, planes)?;
-            let mask = contents(faces);
+            let mask = crate::bsp::brush_contents(faces, options.full_detail);
             for face in faces {
                 let plane = Plane::from_points(face.points)?;
                 if render && mask & 0x30000 == 0 {
@@ -227,7 +227,7 @@ pub(super) fn append(
             let (mins, maxs) = brush.model_bounds(planes)?;
             bounds.include(mins);
             bounds.include(maxs);
-            let mask = contents(faces);
+            let mask = crate::bsp::brush_contents(faces, options.full_detail);
             flags |= mask;
             let base = lump(entries, "SBrushSides").len() / 8;
             if base + brush.sides.len() > 65536 || brush.sides.len() > 255 {

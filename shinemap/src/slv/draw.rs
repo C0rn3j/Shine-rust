@@ -134,6 +134,7 @@ fn triangulate(points: &mut Vec<Point>) -> Result<Vec<i32>, String> {
 
 impl Draw {
     pub fn build(
+        self,
         level: &RebuiltWorld,
         entities: &[crate::map::Entity<'_>],
         materials: &Materials,
@@ -144,11 +145,17 @@ impl Draw {
         let entity = &entities[0];
         let source = &entity.brushes;
         let mut draw = Self {
-            format: options.format,
             links: vec![Vec::new(); world.nodes.len()],
-            ..Self::default()
+            ..self
         };
-        let mut unique = HashMap::new();
+        let mut unique: HashMap<_, _> = draw
+            .textures
+            .as_chunks::<{ super::TEX_SIZE }>()
+            .0
+            .iter()
+            .enumerate()
+            .map(|(i, t)| (t.to_vec(), i as i32))
+            .collect();
         for (i, brush) in world.brushes.iter().enumerate() {
             let mut ids = vec![-1; brush.sides.len()];
             let mut ordered: Vec<_> = brush

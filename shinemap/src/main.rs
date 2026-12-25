@@ -26,6 +26,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap [--textures <directory>] --output <new.slv> +light <base.slv>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-nofog] [-notjunc]  Build geometry, optionally skipping fog or edge repair
+         [-nowater] [-nodetail] [-fulldetail]  Omit liquids, omit detail or make it structural
+         [-ignoreleak]        Continue through exterior leaves; still requires a flood seed
   +bsp   -onlyobjs            Update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV

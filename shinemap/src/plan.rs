@@ -22,6 +22,7 @@ pub struct CompilePlan {
 impl CompilePlan {
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self, String> {
         let mut passes = Vec::new();
+        let mut leak_test = false;
         let mut map = None;
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
@@ -45,6 +46,20 @@ impl CompilePlan {
                             options.no_tjunctions = true
                         }
                         (Some(Pass::Bsp { options, .. }), "-nofog") => options.no_fog = true,
+                        (Some(Pass::Bsp { options, .. }), "-nowater") => options.no_water = true,
+                        (Some(Pass::Bsp { options, .. }), "-nodetail") => options.no_detail = true,
+                        (Some(Pass::Bsp { options, .. }), "-fulldetail") => {
+                            options.full_detail = true
+                        }
+                        (Some(Pass::Bsp { options, .. }), "-ignoreleak") => {
+                            options.ignore_leak = true
+                        }
+                        (Some(Pass::Bsp { .. }), "-leaktest") => leak_test = true,
+                        // 00432880 sets diagnostic globals only for these.
+                        (
+                            Some(Pass::Bsp { .. }),
+                            "-noweld" | "-nomerge" | "-nosubdiv" | "-nofill",
+                        ) => (),
                         (Some(Pass::Vis(o)), "-fast") => o.fast = true,
                         (Some(Pass::Vis(o)), "-nosort") => o.no_sort = true,
                         (
@@ -103,6 +118,9 @@ impl CompilePlan {
         }
         if passes.is_empty() {
             return Err("select at least one of +bsp, +vis, +light".into());
+        }
+        if leak_test && passes.iter().any(|p| matches!(p,Pass::Bsp{only_objects,options} if *only_objects || options.ignore_leak)) {
+            return Err("-leaktest conflicts with -ignoreleak and -onlyobjs".into());
         }
         if passes.iter().any(
             |p| matches!(p,Pass::Bsp{only_objects:true,options} if *options!=BspOptions::default()),
@@ -180,14 +198,30 @@ mod tests {
 
     #[test]
     fn bsp_geometry_switches() {
-        let plan =
-            CompilePlan::parse(["+bsp", "-noFog", "-notjunc", "room"].map(OsString::from)).unwrap();
+        let plan = CompilePlan::parse(
+            [
+                "+bsp",
+                "-noFog",
+                "-notjunc",
+                "-nowater",
+                "-nodetail",
+                "-fulldetail",
+                "-ignoreleak",
+                "room",
+            ]
+            .map(OsString::from),
+        )
+        .unwrap();
         assert_eq!(
             plan.passes,
             [Pass::Bsp {
                 only_objects: false,
                 options: BspOptions {
                     no_fog: true,
+                    no_water: true,
+                    no_detail: true,
+                    full_detail: true,
+                    ignore_leak: true,
                     no_tjunctions: true,
                     ..Default::default()
                 }
@@ -205,6 +239,9 @@ mod tests {
             "+vis -nofog map",
             "+light -notjunc map",
             "+bsp -onlyobjs -nofog map",
+            "+bsp -leaktest -ignoreleak map",
+            "+bsp -onlyobjs -leaktest map",
+            "+vis -nowater map",
             "+bad map",
             "+bsp +BSP map",
             "+light map extra",

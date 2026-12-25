@@ -143,6 +143,15 @@ impl World {
 
     /// Fill unoccupied leaves only after confirming the outside is unreachable.
     pub fn flood(&mut self, portals: &[Portal], entities: &[Entity<'_>]) -> Result<Flood, String> {
+        self.flood_with_options(portals, entities, false)
+    }
+
+    pub(super) fn flood_with_options(
+        &mut self,
+        portals: &[Portal],
+        entities: &[Entity<'_>],
+        ignore_leak: bool,
+    ) -> Result<Flood, String> {
         let outside = self.nodes.len();
         let mut links = vec![Vec::new(); outside + 1];
         for (i, p) in portals.iter().enumerate() {
@@ -215,7 +224,9 @@ impl World {
                 }
                 visited[next] = true;
                 parent[next] = Some((id, edge));
-                if next == outside {
+                // With -ignoreleak, finish the flood through the exterior
+                // node before filling any remaining isolated pockets.
+                if next == outside && !ignore_leak {
                     let mut trail = Vec::new();
                     let mut at = outside;
                     while let Some((prev, index)) = parent[at] {

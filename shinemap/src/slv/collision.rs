@@ -156,7 +156,7 @@ impl Collision {
                     // brushes. Each list retains source order on disk.
                     let detail = leaf
                         .brushes
-                        .partition_point(|&i| world.contents[i] & 0x0800_0000 == 0);
+                        .partition_point(|&i| !crate::bsp::detail(world.contents[i]));
                     for &index in leaf.brushes[detail..].iter().chain(&leaf.brushes[..detail]) {
                         contents |= world.contents[index];
                         words(&mut self.refs, [(world.brushes.len() - 1 - index) as i32]);
@@ -204,6 +204,10 @@ pub struct BspOptions {
     pub format: super::Format,
     pub legacy_bugs: bool,
     pub no_fog: bool,
+    pub no_water: bool,
+    pub no_detail: bool,
+    pub full_detail: bool,
+    pub ignore_leak: bool,
     /// Maximum grid spacing for fogged planar faces; zero uses SES alone.
     pub fog_tess: u32,
     /// Planar lightmap spacing in world units. Defaults to 16.
@@ -235,12 +239,51 @@ fn compile(
     stages: Stages,
     bsp: BspOptions,
 ) -> Result<Vec<u8>, String> {
-    let original = entities;
+    let mut original = std::borrow::Cow::Borrowed(entities);
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
     if let Some(dir) = textures {
         materials = super::materials::Materials::load(dir, entities)?;
         materials.apply(resolved.to_mut());
+    }
+    let mut planes = crate::brush::PlaneTable::default();
+    let mut draw = Draw {
+        format: bsp.format,
+        ..Default::default()
+    };
+    if bsp.no_water || bsp.no_detail {
+        let skip = |faces: &[crate::map::Face<'_>]| {
+            let mask = crate::bsp::brush_contents(faces, bsp.full_detail);
+            (bsp.no_water && mask & 0x38 != 0) || (bsp.no_detail && mask & 0x0800_0000 != 0)
+        };
+        if resolved.iter().flat_map(|e| &e.brushes).any(|b| skip(b)) {
+            // 0042f9b0 interns each side before 0042fda0 drops the brush.
+            // Keep the raw and material-resolved lists aligned for pivots.
+            let mut unique = std::collections::HashSet::new();
+            for (entity, raw) in resolved.to_mut().iter_mut().zip(original.to_mut()) {
+                for faces in &entity.brushes {
+                    for face in faces {
+                        let (_, plane) =
+                            planes.intern(crate::brush::Plane::from_points(face.points)?)?;
+                        let record = draw
+                            .texture(face, super::draw::projection(plane.normal, face.texture))?;
+                        if unique.insert(record.clone()) {
+                            if unique.len() > 32768 {
+                                return Err("too many texture records".into());
+                            }
+                            draw.textures.extend(record);
+                        }
+                    }
+                    if !skip(faces) && !crate::brush::is_origin(faces) {
+                        crate::brush::Brush::build_indexed(faces, &mut planes)?;
+                    }
+                }
+                let mut resolved_brushes = entity.brushes.iter();
+                raw.brushes
+                    .retain(|_| !skip(resolved_brushes.next().unwrap()));
+                entity.brushes.retain(|faces| !skip(faces));
+            }
+        }
     }
     let text = serialize(&resolved)?;
     if resolved.iter().skip(1).any(|e| e.world_geometry()) {
@@ -264,16 +307,15 @@ fn compile(
     }) {
         return Err("curved brush collision is unsupported".into());
     }
-    let mut level = RebuiltWorld::build(entities)?;
+    let mut level =
+        RebuiltWorld::build_with_planes(entities, planes, bsp.full_detail, bsp.ignore_leak)?;
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());
     }
     let mut out = Collision::default();
-    let mut draw = if render {
-        Draw::build(&level, entities, &materials, textures, bsp)?
-    } else {
-        Draw::default()
-    };
+    if render {
+        draw = draw.build(&level, entities, &materials, textures, bsp)?;
+    }
     out.write_brushes(&level, &draw, world)?;
     out.write_tree(&level, &mut draw)?;
     let mut entries = vec![
@@ -298,7 +340,7 @@ fn compile(
     super::inline::append(
         &mut entries,
         entities,
-        original,
+        &original,
         &materials,
         render,
         &mut level.world.planes,
