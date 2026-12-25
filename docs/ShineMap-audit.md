@@ -271,3 +271,37 @@ external to the runtime.
   reload the output and verify `lev` startup. Check logs for outside leaks,
   mixed face contents, leaf/portal errors, unbounded nodes, fog touching
   moving brushes and multiple visible fog sides.
+
+## Deferred: EffectLab.slv test map
+
+Revisit once the [SLV format](file-formats/SLV.md) is better understood.
+First validate the original `ShineMap.exe` workflow under Wine in a staged
+installation. Compile a small room and verify geometry, collision, visibility
+and lighting in both the original game and ShineNative. A complete Rust
+compiler port is optional for this approach.
+
+- [ ] Generate `EffectLab.map` programmatically with connected rooms, labelled
+  specimens and stable camera positions. Keep the generator and test cases
+  under version control so new discoveries can be added and rebuilt.
+- [ ] Cover the following rooms. Track missing assets and unsupported
+  directives separately so one failed example is easy to isolate.
+
+  | Room | Test cases |
+  |---|---|
+  | Materials | Standard effects table, static cutouts and two-sided surfaces |
+  | Flags | All 15 waving variants, especially `FlagPinkDirtHole` against a contrasting background |
+  | Animation | `OverFlareN01`, scrolling, morphing and sequences |
+  | Water | Ripples, reflection, refraction and procedural water |
+  | Fire | Spark types, lightning and procedural textures |
+  | Lighting | Lightmaps, colored lights, coronas and light styles |
+  | Mirrors | Reflections, portals and transparency |
+  | Atmosphere | Fog boundaries, skyboxes and sky lightning |
+  | Particles | Particle types, motion, collision and secondary sparks |
+  | Interactive objects | Doors, buttons, lifts, breakables and triggers |
+  | Physics | Ladders, collision masks, swimming and jump pads |
+  | Gameplay | Pickups, weapons, teleporters and spawn points |
+
+- [ ] Load the same compiled SLV in both engines. Record camera poses,
+  timestamps, graphics settings and trigger sequences. Automate screenshot
+  comparisons against original-game captures for both ShineNative backends.
+  Record gameplay outcomes separately for cases such as collision and respawn.
