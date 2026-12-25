@@ -58,6 +58,8 @@ pub struct Face<'a> {
 
 #[derive(Clone, Debug)]
 pub struct Patch<'a> {
+    /// Generated curved brushes retain the active side's texture axes.
+    pub projection: Option<[[f32; 4]; 2]>,
     pub material: &'a [u8],
     pub width: usize,
     pub height: usize,
@@ -187,6 +189,7 @@ fn parse_patch<'a>(input: &mut Lexer<'a>) -> Result<Patch<'a>, String> {
     input.expect(b")")?;
     input.expect(b"}")?;
     Ok(Patch {
+        projection: None,
         material,
         width,
         height,

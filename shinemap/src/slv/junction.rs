@@ -333,6 +333,7 @@ fn diagonal_membership_checks_both_ends() {
 #[test]
 fn patch_border_registers_only_straight_span_endpoints() {
     let mut patch = Patch {
+        projection: None,
         width: 5,
         height: 3,
         material: b"grid",

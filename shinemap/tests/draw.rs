@@ -4,6 +4,28 @@ use std::{fs, path::Path, process::Command};
 const ROOM: &[u8] = include_bytes!("fixtures/room.map");
 
 #[test]
+fn curved_brush_becomes_a_patch_without_collision() {
+    let mut room = parse_map(ROOM).unwrap();
+    let mut door = parse_map(include_bytes!("fixtures/door.inc")).unwrap();
+    let mut brush = door[0].brushes.pop().unwrap();
+    for (i, f) in brush.iter_mut().enumerate() {
+        f.overrides = Some([256, if i < 4 { 0x4000 } else { 0 }, 0]);
+    }
+    room[0].brushes.push(brush);
+    let bytes = compile_bsp(&room, None).unwrap();
+    let surfaces = read(&bytes, "SSurfaces");
+    assert_eq!(int(&surfaces, 8), 2);
+    assert_eq!((int(&surfaces, 128), int(&surfaces, 132)), (9, 3));
+    assert_eq!(read(&bytes, "SBrushes").len(), 6 * 12);
+    room[0].brushes.last_mut().unwrap()[0].overrides = Some([256, 0, 0]);
+    assert!(
+        compile_bsp(&room, None)
+            .unwrap_err()
+            .contains("curved brush")
+    );
+}
+
+#[test]
 fn tess_size_preserves_primary_face_and_writes_local_indices() {
     use shinemap::slv::{BspOptions, Format, compile_with_options, convert};
     let root = std::env::temp_dir().join(format!("shinemap-tess-{}", std::process::id()));

@@ -204,8 +204,12 @@ pub(super) fn append(
             let mut local = entities[index].patches.clone();
             for grid in &mut local {
                 for p in &mut grid.points {
-                    for k in 0..3 {
-                        p[k] -= pivot[k];
+                    // v50 translates brush planes at 00430050, leaving
+                    // patch controls in world coordinates (arcpivot).
+                    if !options.legacy_bugs {
+                        for k in 0..3 {
+                            p[k] -= pivot[k];
+                        }
                     }
                     bounds.include(std::array::from_fn(|k| f64::from(p[k])));
                 }

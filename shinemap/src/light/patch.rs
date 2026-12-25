@@ -85,6 +85,7 @@ impl Mesh {
     pub fn samples(mut self, wide: bool) -> Vec<(Point, Point)> {
         let (width, height) = (self.columns.len(), self.rows.len());
         let patch = Patch {
+            projection: None,
             width,
             height,
             parameters: [0.; 3],

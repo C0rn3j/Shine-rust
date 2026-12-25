@@ -184,7 +184,7 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
         .replace(')', " )");
     let mut stages = Stages::default();
     let bsp = BspOptions {
-        legacy_bugs: name == "mistx",
+        legacy_bugs: matches!(name, "mistx" | "arcpivot" | "patchpivot"),
         no_fog: name == "skipfog",
         no_water: matches!(name, "dropwater" | "droplava" | "dropslime"),
         no_detail: matches!(
@@ -208,6 +208,62 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        "oval" | "pipex" | "pipey" | "pipez" | "bendxz" => {
+            let base = match name {
+                "oval" => "arc012345",
+                "pipex" => "arc2345",
+                "pipey" => "arc0145",
+                "pipez" => "arc0123",
+                _ => "arc04",
+            };
+            src = inputs(base).0;
+            let start = src.rfind("\n{\n(").unwrap();
+            let brush = src[start..]
+                .replace("112 48 48", "128 48 48")
+                .replace("112 48 49", "128 48 49")
+                .replace("112 49 48", "128 49 48")
+                .replace("48 48 112", "48 48 96")
+                .replace("48 49 112", "48 49 96")
+                .replace("49 48 112", "49 48 96");
+            src.replace_range(start.., &brush);
+        }
+        "arcdoor" | "arcpivot" | "patchpivot" => {
+            let base = inputs("arc02").0;
+            let brush = if name == "patchpivot" {
+                include_str!("fixtures/arch.inc")
+            } else {
+                &base[base.rfind("\n{\n(").unwrap() + 1..base.find("\n}\n}\n{").unwrap() + 2]
+            };
+            src += "{\n\"classname\" \"func_door\"\n";
+            if name != "arcdoor" {
+                src += "\"origin\" \"80 80 80\"\n";
+            }
+            src += brush;
+            src += "\n}\n";
+        }
+        "arclight" => {
+            src = inputs("arc0123").0;
+            stages.light = Some(Default::default());
+        }
+        name if name
+            .strip_prefix("arc")
+            .is_some_and(|s| s.bytes().all(|b| b.is_ascii_digit())) =>
+        {
+            let sides = &name[3..];
+            let (base, _, _) = inputs("keepdetail");
+            let mut chunks = base.split("134217729 0 0");
+            src = chunks.next().unwrap().to_owned();
+            for (i, chunk) in chunks.enumerate() {
+                let flag = if !sides.contains(&i.to_string()) {
+                    0
+                } else if sides.len() == 2 {
+                    8192
+                } else {
+                    16384
+                };
+                src += &format!("256 {flag} 0{chunk}");
+            }
+        }
         "ignorehole" => {
             let last = src.rfind("\n{\n(").unwrap();
             src.replace_range(last..src.find("\n}\n}\n{").unwrap() + 2, "");
@@ -817,6 +873,31 @@ fn original_ini_settings() {
 fn original_compiler() {
     for (name, expected) in [
         ("room", 0x897d2938ae49b14e),
+        ("arc02", 0x724b6c1c35644f90),
+        ("oval", 0x3deea996cbcecbd0),
+        ("pipex", 0xb32272e65328045c),
+        ("pipey", 0x6ef027f196d580f6),
+        ("pipez", 0xdb974dff9f7c40d8),
+        ("bendxz", 0x61fd8cf02629d3b0),
+        ("arcdoor", 0xcd2ae71771bae09b),
+        ("arcpivot", 0x15c26c68abb77583),
+        ("patchpivot", 0xf513a9871c2a99b1),
+        ("arclight", 0xc6db266850fb4c72),
+        ("arc03", 0x36c7362f9dfb1af8),
+        ("arc04", 0x66957fb4a85336c0),
+        ("arc05", 0x81858a964f0cc528),
+        ("arc12", 0x49fb64a4c6c1cfb8),
+        ("arc13", 0x3b3e6e5a36cb3610),
+        ("arc14", 0x3748dfd46bd7cc28),
+        ("arc15", 0xf465246a3f878c40),
+        ("arc24", 0x11f45aaae62f9b90),
+        ("arc25", 0x37dcfabf511eb4b8),
+        ("arc34", 0xe130649b7338f670),
+        ("arc35", 0x9aeac86958ed04d0),
+        ("arc0123", 0xa01b119f5c72cae0),
+        ("arc0145", 0xec49f2d6194cdb20),
+        ("arc2345", 0x34e88ff177c2e4d0),
+        ("arc012345", 0x15bbc4af02aaac5f),
         ("ignorehole", 0x1dc86a710b25fb24),
         ("dropwater", 0xf127fa65a4b75619),
         ("dropslime", 0xf127fa65a4b75619),

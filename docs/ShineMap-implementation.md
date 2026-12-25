@@ -83,7 +83,16 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Emit inline flares. Compare door and rotating brush records with ShineMap.
 - [x] Split patches at fog heights with consistent row or column crossings.
   Compare `-nofog` and `-notjunc` against the original.
-- [ ] Build curved brushes. Verify moving models in game.
+- [x] Convert axial six-sided [curved brushes](../shinemap/src/slv/curve.rs)
+  (contents `256`) to render patches, retaining source planes and texture
+  records without adding collision solids. Set surface flags `8192` on two
+  adjacent sides for a bend, or `16384` on four sides around an axis for a
+  cylinder or all six sides for a sphere. Use plain `+bsp` for the `arc*`,
+  `pipe*`, `bendxz`, `oval` and `patchpivot` references except `arclight`
+  (`+bsp +light -threads 1`). `--legacy-bugs` leaves inline controls in
+  world coordinates as in `arcpivot` and `patchpivot`.
+- [ ] Implement mixed and five-side curves, projected caps, inverted curves
+  and non-axial shapes. Verify moving models in game.
 - [x] Repair T-junctions on nearby world and inline brush edges. Compare
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
 - [x] Subdivide and weld alternate planar meshes for SES `TessSize`.
@@ -132,7 +141,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 100 v50 and 22 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 125 v50 and 22 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Read v51 SPRT1 with zero portal flags and validate against four corridors.
 - [ ] Resolve v51 patch subdivision, fog side indices, T-junction ordering,

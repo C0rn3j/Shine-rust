@@ -251,12 +251,14 @@ fn compile(
         format: bsp.format,
         ..Default::default()
     };
-    if bsp.no_water || bsp.no_detail {
+    {
         let skip = |faces: &[crate::map::Face<'_>]| {
             let mask = crate::bsp::brush_contents(faces, bsp.full_detail);
             (bsp.no_water && mask & 0x38 != 0) || (bsp.no_detail && mask & 0x0800_0000 != 0)
         };
-        if resolved.iter().flat_map(|e| &e.brushes).any(|b| skip(b)) {
+        let curve = |faces: &[crate::map::Face<'_>]| crate::bsp::contents(faces) & 0x100 != 0;
+        let remove = |faces: &[crate::map::Face<'_>]| skip(faces) || curve(faces);
+        if resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
             let mut unique = std::collections::HashSet::new();
@@ -275,13 +277,18 @@ fn compile(
                         }
                     }
                     if !skip(faces) && !crate::brush::is_origin(faces) {
-                        crate::brush::Brush::build_indexed(faces, &mut planes)?;
+                        let brush = crate::brush::Brush::build_indexed(faces, &mut planes)?;
+                        if curve(faces) {
+                            entity
+                                .patches
+                                .push(super::curve::convert(&brush, faces, &materials)?);
+                        }
                     }
                 }
                 let mut resolved_brushes = entity.brushes.iter();
                 raw.brushes
-                    .retain(|_| !skip(resolved_brushes.next().unwrap()));
-                entity.brushes.retain(|faces| !skip(faces));
+                    .retain(|_| !remove(resolved_brushes.next().unwrap()));
+                entity.brushes.retain(|faces| !remove(faces));
             }
         }
     }
@@ -299,13 +306,6 @@ fn compile(
     }
     if !render && entities.iter().any(|e| !e.patches.is_empty()) {
         return Err("patches require a rendered model".into());
-    }
-    if world.brushes.iter().any(|b| {
-        b.first()
-            .and_then(|f| f.overrides)
-            .is_some_and(|v| v[0] & 0x100 != 0)
-    }) {
-        return Err("curved brush collision is unsupported".into());
     }
     let mut level =
         RebuiltWorld::build_with_planes(entities, planes, bsp.full_detail, bsp.ignore_leak)?;

@@ -122,7 +122,10 @@ pub(super) fn emit(
         points: [[0.; 3]; 3],
         texture: [0., 0., 0., 1., 1.],
     };
-    let record = draw.texture(&face, draw::projection([1., 0., 0.], face.texture))?;
+    let axes = patch
+        .projection
+        .unwrap_or_else(|| draw::projection([1., 0., 0.], face.texture));
+    let record = draw.texture(&face, axes)?;
     let textures = &mut draw.textures;
     let texture = *unique.entry(record.clone()).or_insert_with(|| {
         let id = (textures.len() / super::TEX_SIZE) as i32;

@@ -1,5 +1,6 @@
 //! SBSP v50/v51 archive output and editing.
 mod collision;
+mod curve;
 mod draw;
 mod effect;
 mod fog;

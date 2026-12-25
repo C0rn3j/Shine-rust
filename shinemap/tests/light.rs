@@ -270,6 +270,7 @@ fn canopy() -> shinemap::map::Patch<'static> {
         }
     }
     shinemap::map::Patch {
+        projection: None,
         width: 3,
         height: 3,
         material: b"canopy",
