@@ -138,3 +138,73 @@ without the terminating NUL. The clipboard format `RadiantClippings` holds
 a little-endian 32-bit byte count followed by that text. Paste (`00468450`)
 adds a NUL and passes the text to `ImportMapText` (`00410590`), reusing
 the file reader's tokenizer and entity parser.
+
+## File load, world selection and cleanup
+
+`LoadMapFile` clears the current map (`0040f10a`) before opening the input.
+`ClearCurrentMap` (`0040ef20`) can offer to copy a selection; the flag at
+`004e9abc` gates pasting it back at `0040f30f`. `ReadFileIntoBuffer`
+(`0047e530`) opens `rb`, allocates length + 1 and terminates the bytes with
+NUL. An open failure returns -1 with a null buffer. The loader then reaches
+the same world check as end of input.
+
+- Exact `worldspawn`: warn on duplicates and replace `g_pWorldEntity`
+  (`0040f1d7–0040f1ec`). There is no brush merge at this assignment. If no
+  world was found, `0040f294` calls `CreateNewMap`, which clears the parsed
+  state and constructs a fresh `worldspawn`.
+- Exact `group_info`: `ImportMapGroup` (`0043b570`) transfers the pair list
+  into a 12-byte `RadiantGroup` (next, pairs, tree item) and prepends it to
+  `0053ac48`. The loader frees the original entity. `WriteMapGroups`
+  (`0043b8e0`, format `004dcc58`) emits groups head first after ordinary
+  entities, retaining only `classname` and `group`. Extra keys are lost.
+  `func_group` follows the ordinary entity path. The five archived
+  `custom-maps/*/Source/*.map` files contain 55 exact `func_group` entries
+  and no exact `group_info` entries, so the latter finding is static only.
+- Other entities: append at `0040f248` using the sentinel at `004e9500`.
+  Save walks +4 in input order. It caches the next pointer before freeing
+  non-world entities with empty **in-memory** brush lists (`0040f7f7`).
+  A point entity can have an editor brush even when its text has no brushes.
+
+After rebuilding each active brush, `0040f350` rejects an empty face list.
+If preference +0x224 is enabled, `IsBrushTooSmall` (`0040ed80`) also rejects
+any brush with an axis extent strictly below the float at preference +0x220.
+Both paths free the brush at `0040f383`. The threshold's default is unknown.
+
+The initial camera search (`0040f3a3–0040f425`) takes the first exact match
+in list order for each successive class: `info_player_start`,
+`info_player_deathmatch` (queried twice), `team_CTF_redplayer`,
+`team_CTF_blueplayer`, `team_CTF_redspawn`, `team_CTF_bluespawn`.
+The chosen `origin` feeds both views and `angle` feeds camera yaw.
+
+## Full save, region export and autosave
+
+`SaveMapFile(path, regionOnly)` prompts for a null or empty path. Full saves
+strip the extension, append `.bak`, delete the previous backup and move the
+original before opening the target in `w` mode (`0040f739–0040f79c`).
+Neither backup result gates the open. An open failure logs an error and
+skips serialization. A successful open leads to world output, numbered
+entity comments starting at 1, group records and close. The comment precedes
+the region test, so a filtered entity can leave a comment alone.
+
+Region saves skip backup rotation. Two separate conditions matter:
+
+- `regionOnly` makes `WriteMapEntity` replace each exact `info_player_start`
+  reaching it with just the classname, integer camera XYZ and integer yaw
+  (`0040ddbe–0040de4f`). This precedes overlap filtering. Other entities
+  need at least one overlapping brush; each emitted brush is tested again.
+- With `g_bRegionActive` also set, `AddRegionWalls` (`0040fb20`) builds four
+  temporary `REGION` brushes, one per X/Y side. Each spans 16 units outside
+  and one inside, extends 16 past both ends on the other horizontal axis,
+  and covers Z from -131072 to +131072. The loop at `0040fd32` links them
+  to the selection and world. `0040f862` frees them after output closes.
+
+`g_nMapEditState` (`004e9ab4`) has three observed values. Load and save
+clear it to 0; `MarkMapModified` sets 1. `CheckMapAutosave` (`00412a50`)
+requires 1, a prior timestamp and elapsed time strictly above the configured
+minutes × 60000. When enabled it calls full save with the project `autosave`
+key, or `SaveMapSnapshot` for a named map with snapshots enabled. Snapshot
+names use `snapshots` and `%s.%i`, probing from zero until the first open
+failure. Existing files totaling over 12 MiB trigger a warning after the
+save attempt. The caller sets state 2 without checking success (`00412b7f`).
+This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
+(`0041bc40`) still prompts for either nonzero state.
