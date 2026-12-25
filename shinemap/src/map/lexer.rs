@@ -5,6 +5,12 @@ pub(super) struct Token<'a> {
     quoted: bool,
 }
 
+pub(super) struct Include<'a> {
+    pub range: std::ops::Range<usize>,
+    pub line: usize,
+    pub file: &'a [u8],
+}
+
 pub(super) struct Lexer<'a> {
     rest: &'a [u8],
     line: usize,
@@ -83,15 +89,43 @@ impl<'a> Lexer<'a> {
         if text.len() >= 1024 || text.contains(&0) {
             return Err(format!("line {line}: oversized token or embedded NUL"));
         }
-        if !quoted && text == b"$include" {
-            return Err(self.error("$include is not supported yet"));
-        }
         Ok(Some(Token { text, line, quoted }))
+    }
+
+    // File input alone may open includes. Embedded SLV object text and
+    // parse_map's byte-slice interface never perform filesystem operations.
+    pub(super) fn next_include(&mut self, len: usize) -> Result<Option<Include<'a>>, String> {
+        while let Some(t) = self.read_token()? {
+            if t.quoted || t.text != b"$include" {
+                continue;
+            }
+            let before = self.rest.len() + t.text.len();
+            let name = self
+                .read_token()?
+                .filter(|v| {
+                    v.line == t.line && !v.text.is_empty() && (v.quoted || !delimiter(v.text[0]))
+                })
+                .ok_or_else(|| {
+                    format!("line {}: expected include filename on same line", t.line)
+                })?;
+            return Ok(Some(Include {
+                range: len - before..len - self.rest.len(),
+                line: t.line,
+                file: name.text,
+            }));
+        }
+        Ok(None)
     }
 
     pub fn peek(&mut self) -> Result<Option<Token<'a>>, String> {
         if self.pending.is_none() {
             self.pending = self.read_token()?;
+            if self
+                .pending
+                .is_some_and(|t| !t.quoted && t.text == b"$include")
+            {
+                return Err(self.error("$include requires file input"));
+            }
         }
         Ok(self.pending)
     }

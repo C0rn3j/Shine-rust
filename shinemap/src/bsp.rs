@@ -240,7 +240,14 @@ fn split_brush(
 
 // ParseBrushSides applies defaults before ResolveBrushContentsFromSides
 // compares sides. Missing material definitions currently start with zero flags.
-fn contents(faces: &[Face<'_>]) -> i32 {
+pub(crate) fn contents(faces: &[Face<'_>]) -> i32 {
+    if faces
+        .first()
+        .and_then(|f| f.overrides)
+        .is_some_and(|v| v[0] == 0x8000)
+    {
+        return 0x8000;
+    }
     let mut first = None;
     let mut translucent = false;
     for face in faces {
@@ -359,7 +366,7 @@ impl World {
                     if contents & 0x0800_0000 != 0 {
                         continue;
                     }
-                    leaf.opaque |= contents & 0x10000000 == 0;
+                    leaf.opaque |= contents & 0x10008000 == 0;
                     leaf.area_portal = !leaf.opaque && (leaf.area_portal || contents & 0x8000 != 0);
                 }
                 Node::Split { plane, children } => {

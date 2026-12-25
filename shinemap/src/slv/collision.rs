@@ -154,18 +154,46 @@ impl Collision {
 }
 
 pub fn compile_collision(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
-    compile(entities, false, None)
+    compile(entities, false, None, Stages::default())
 }
 
 pub fn compile_bsp(entities: &[Entity<'_>], textures: Option<&Path>) -> Result<Vec<u8>, String> {
-    compile(entities, true, textures)
+    compile_world(entities, textures, Stages::default())
+}
+
+#[derive(Default, Clone, Copy)]
+pub struct Stages {
+    /// (fast, no_sort)
+    pub vis: Option<(bool, bool)>,
+    /// (extra_wide, no_trace)
+    pub light: Option<(bool, bool)>,
+}
+
+pub fn compile_world(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    stages: Stages,
+) -> Result<Vec<u8>, String> {
+    compile(entities, true, textures, stages)
 }
 
 fn compile(
     entities: &[Entity<'_>],
     render: bool,
     textures: Option<&Path>,
+    stages: Stages,
 ) -> Result<Vec<u8>, String> {
+    let mut resolved = std::borrow::Cow::Borrowed(entities);
+    let mut materials = super::materials::Materials::default();
+    if let Some(dir) = textures {
+        materials = super::materials::Materials::load(dir, entities)?;
+        materials.apply(resolved.to_mut());
+    }
+    let text = serialize(&resolved)?;
+    if resolved.iter().skip(1).any(|e| e.world_geometry()) {
+        crate::map::move_world_geometry(resolved.to_mut())?;
+    }
+    let entities = &resolved[..];
     let world = entities.first().ok_or("missing worldspawn")?;
     if world.properties.is_empty() {
         return Err("missing worldspawn properties".into());
@@ -173,10 +201,8 @@ fn compile(
     if world.brushes.len() > 8192 {
         return Err("more than 8192 world brushes".into());
     }
-    if entities.iter().any(|e| !e.patches.is_empty())
-        || entities.iter().skip(1).any(|e| !e.brushes.is_empty())
-    {
-        return Err("BSP output requires world brushes and point entities only".into());
+    if !render && entities.iter().any(|e| !e.patches.is_empty()) {
+        return Err("patches require a rendered model".into());
     }
     if world.brushes.iter().any(|b| {
         b.first()
@@ -185,23 +211,21 @@ fn compile(
     }) {
         return Err("curved brush collision is unsupported".into());
     }
-    let text = serialize(entities)?;
-    model_bindings(&text, 1)?;
-    let level = RebuiltWorld::build(entities)?;
+    let mut level = RebuiltWorld::build(entities)?;
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());
     }
     let mut out = Collision::default();
     let mut draw = if render {
-        Draw::build(&level, &world.brushes, textures)?
+        Draw::build(&level, world, &materials)?
     } else {
         Draw::default()
     };
     out.write_brushes(&level, &draw)?;
     out.write_tree(&level, &mut draw)?;
-    archive(&[
+    let mut entries = vec![
         ("SHeader", b"SBSP\x32\0\0\0".to_vec()),
-        ("SPlanes", level.world.planes.encode_planes()),
+        ("SPlanes", Vec::new()),
         ("SLeafs", out.leaves),
         ("SVertexes", draw.vertices),
         ("SIndexes", draw.indices),
@@ -214,5 +238,36 @@ fn compile(
         ("SLeafBrushes", out.refs),
         ("SModels", out.model),
         ("SObjects", text),
-    ])
+    ];
+    if !draw.fog.is_empty() {
+        entries.push(("SFog", draw.fog));
+    }
+    super::inline::append(
+        &mut entries,
+        entities,
+        &materials,
+        render,
+        &mut level.world.planes,
+    )?;
+    entries.iter_mut().find(|e| e.0 == "SPlanes").unwrap().1 = level.world.planes.encode_planes();
+    let models = entries.iter().find(|e| e.0 == "SModels").unwrap().1.len() / 56;
+    model_bindings(
+        &entries.iter().find(|e| e.0 == "SObjects").unwrap().1,
+        models,
+    )?;
+    if let Some((fast, no_sort)) = stages.vis {
+        let data = crate::vis::compile(&level.portal_file()?, level.clusters, fast, no_sort)?;
+        entries.push(("SVisibility", data));
+    }
+    if let Some((extra_wide, no_trace)) = stages.light {
+        crate::light::bake_with_materials(
+            &mut entries,
+            entities,
+            &level,
+            extra_wide,
+            no_trace,
+            &materials,
+        )?;
+    }
+    archive(&entries)
 }

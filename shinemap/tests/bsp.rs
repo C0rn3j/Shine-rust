@@ -135,6 +135,59 @@ fn split_room_merges_fragments_and_exports_one_portal() {
 }
 
 #[test]
+fn u_corridor_hides_the_other_arm() {
+    let mut entities = parse_map(b"{classname worldspawn}{origin \"32 32 80\"}").unwrap();
+    entities[0].brushes = room();
+    entities[0]
+        .brushes
+        .push(block([64., 16., 16.], [96., 112., 144.]));
+    let level = RebuiltWorld::build(&entities).unwrap();
+    let cluster = |x, y| level.world.leaf_at([x, y, 80.]).unwrap().cluster.unwrap();
+    let left = cluster(32., 32.);
+    let right = cluster(128., 32.);
+    let spt = level.portal_file().unwrap();
+    assert!(level.clusters <= 8);
+    for no_sort in [false, true] {
+        let data = shinemap::vis::compile(&spt, level.clusters, false, no_sort).unwrap();
+        let visible = |a: usize, b: usize| {
+            let pos = 4 + 8 * a;
+            let row = u32::from_le_bytes(data[pos..pos + 4].try_into().unwrap()) as usize;
+            data[row] & (1 << b) != 0
+        };
+        assert!(!visible(left, right) && !visible(right, left), "{spt}");
+        assert!(visible(left, cluster(32., 128.)) && visible(right, cluster(128., 128.)));
+        assert!(visible(cluster(32., 128.), cluster(128., 128.)));
+    }
+}
+
+#[test]
+fn groups_seal_world_and_area_portals_get_styles_without_inline_models() {
+    use shinemap::slv::{compile_bsp, object_text};
+    let mut entities=parse_map(br#"{classname worldspawn}{origin "40 80 80"}{classname func_group}{classname func_areaportal style 99}"#).unwrap();
+    entities[2].brushes = room();
+    entities[3]
+        .brushes
+        .push(block([76., 16., 16.], [84., 144., 144.]));
+    let bytes = compile_bsp(&entities, None).unwrap();
+    let text = String::from_utf8(object_text(&bytes).unwrap()).unwrap();
+    assert!(text.contains("\"style\" \"1\""));
+    assert!(!text.contains("\"model\""));
+    let mut extra = entities.clone();
+    extra[3]
+        .brushes
+        .push(block([100., 16., 16.], [108., 144., 144.]));
+    assert!(
+        compile_bsp(&extra, None)
+            .unwrap_err()
+            .contains("exactly one brush")
+    );
+    shinemap::map::move_world_geometry(&mut entities).unwrap();
+    let level = RebuiltWorld::build(&entities).unwrap();
+    assert_eq!(level.areas, 2);
+    assert_eq!(level.portal_areas[&6], [0, 1]);
+}
+
+#[test]
 fn area_portal_separates_floods_but_retains_vis_links() {
     let mut entities = parse_map(b"{classname worldspawn}{origin \"40 80 80\"}").unwrap();
     entities[0].brushes = room();

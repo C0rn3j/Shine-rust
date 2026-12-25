@@ -8,7 +8,7 @@ interpretations. See the [authoring guide](ShineMap.md) for map semantics and
 [SLV](file-formats/SLV.md) for disk records. This executable reads and writes
 version 50. The producer of version 51 is unknown.
 
-## Rust CLI scaffold
+## Rust CLI
 
 The [ShineMap package](../shinemap/src/main.rs) uses only the standard
 library. From the repository root:
@@ -23,16 +23,20 @@ cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide
 
 `--dry-run` is a Rust-only preview of stage order and options. It accepts a
 single trailing map name or path, preserves its spelling and performs no
-filesystem operations. Use `--help` for the supported subset. The scaffold
+filesystem operations. Use `--help` for the supported subset. The compiler
 requires explicit stages, rejects duplicate stages and misplaced options
-(exit 2), and rejects unimplemented stages (exit 1).
+(exit 2), and reports compilation errors with exit 1.
 
 `--check` reads one explicit file (up to 64 MiB) and counts entities, brushes,
 faces and patches. The [source parser](../shinemap/src/map.rs) preserves legacy
 bytes and accepts classic five-parameter faces with optional three-integer
 overrides and `patchDef2` grids (at most 1,048,576 points per grid). The file
 and grid size caps are Rust safeguards. Adjacent delimiters are accepted.
-`$include` and Valve 220 texture axes are unsupported. Successful parsing
+File input expands `$include "parts/walls.map"` relative to the including
+file. Paths must be UTF-8 and stay within the main source directory. The
+reader caps the stack at seven files and the total at 4,096 files and 64 MiB.
+This differs from the original game-relative path lookup. Embedded object
+text cannot open files. Valve 220 texture axes are unsupported. Successful parsing
 does not validate convexity, world sealing or materials. See the
 [implementation checklist](ShineMap-implementation.md) for remaining work.
 
@@ -42,8 +46,7 @@ faces by zero-based index. It runs the [first world BSP pass](../shinemap/src/bs
 on entity zero and reports internal nodes, leaves and opaque leaves. Missing
 material flags default to zero, so ordinary unmarked brushes act as solids.
 The `brush.map` syntax fixture explicitly sets PlayerClip and therefore
-produces a single empty leaf. Patch tessellation and output of new levels
-remain pending. The [brush code](../shinemap/src/brush.rs) uses f64
+produces a single empty leaf. The [brush code](../shinemap/src/brush.rs) uses f64
 intermediates, rejects empty sides and checks that every edge is supported
 by another plane. This strict diagnostic can reject brushes the original
 compiler would repair or skip. The [geometry tests](../shinemap/tests/brush.rs)
@@ -66,8 +69,8 @@ eight units and splits portals down to leaf pairs. A successful flood marks
 unvisited open leaves opaque in memory. A leak trail runs from the exterior
 through portal centers to the original entity position. Multi-source breadth-
 first traversal can choose a different route from the original recursive
-flood. Results depend on explicit contents and flags until material lookup
-is implemented. Only entity zero contributes world geometry.
+flood. Use the same `--textures` directory for leak checks, portal export
+and compilation. Only entity zero contributes structural world geometry.
 
 ### Exporting visibility portals
 
@@ -85,8 +88,7 @@ error here; the original warns.
 
 The `PRT1` text contains cluster and portal counts followed by one polygon
 per connection between open leaves. A single convex room can legitimately
-have one cluster and zero portals. The file is input for VIS; no visibility
-rows are emitted yet. Explicit flags, entity-zero geometry and
+have one cluster and zero portals. The file is input for VIS. Explicit flags, entity-zero geometry and
 the leak check limitations above apply. Original compiler comparison is pending.
 
 ### Compiling a textured room
@@ -96,18 +98,97 @@ cargo build --locked --release -p shinemap
 target/release/ShineMap --textures ../NMG/HTT/Data/Textures --output room.slv +bsp shinemap/tests/fixtures/room.map
 ```
 
-Choose a fresh output path. `+bsp` accepts sealed planar world brushes and
-point entities. The [fixture](../shinemap/tests/fixtures/room.map) uses four
+Choose a fresh output path. `+bsp` accepts sealed planar world brushes,
+point entities, inline brush models and world or inline `patchDef2` surfaces. The
+[fixture](../shinemap/tests/fixtures/room.map) uses four
 textures from `a_city_1.stx`. With `--textures`, direct `pack/entry` names
-must resolve in loose STX archives. Bare names and builds without that option
-use 64×64 dimensions. Effector scripts and linked textures remain unsupported.
+must resolve in loose STX archives. The [material reader](../shinemap/src/slv/materials.rs)
+uses STX contents, flags and light values unless the face explicitly overrides
+them. It scans a sibling `Effectors/` tree in sorted path order for named SES
+scripts, using `MapTexture` or a direct layer map for dimensions. It recognizes
+`NoLightmap`, `TransHole`, `SurfLight`, `FogOnly`, `SkyBox` and basic flare
+flags. Unmapped names and builds without `--textures` use 64×64 dimensions.
+Linked STX names, complex layer selection and filtered light transmission
+remain open. Script ordering can differ from the original directory scan.
 
 The [surface writer](../shinemap/src/slv/draw.rs) projects classic brush UVs,
 snaps positions to eighths, triangulates exposed faces and links each surface
 to the open leaves it touches. It uses explicit surface flags, white vertices
-and lightmap page `-1`. VIS, light baking and T-junction repair are pending.
+and lightmap page `-1` before lighting. [T-junction repair](../shinemap/src/slv/junction.rs)
+inserts shared vertices on exactly collinear snapped world edges. The
+original also groups nearby lines using floating-point tolerances.
 Both ShineNative OpenGL backends rendered the fixture with distinct walls and
-floor. Original-game loading and player movement remain untested.
+floor. ShineNative's headless movement test covers spawn, landing, jumping
+and sliding along a wall. Original-game loading remains untested.
+
+Inline brush models have a separate leaf and local planes relative to the
+origin or explicit origin brush. A moving brush cannot seal a world leak.
+World patch surfaces retain the control grid, normalized UVs, smoothed normals
+and shared bounds for connected grids. Subdivision determines which open
+leaves reference them. Inline patches use model-local controls and a synthetic
+leaf. The pivot translation for patches is a compatibility choice; the cached
+`00430050` explicitly translates brush planes. Curved brush primitives remain unsupported.
+
+`func_group` contributes geometry to the world. `func_areaportal` moves its
+single brush to the world and gets a sequential `style` starting at 1.
+Convex fog volumes split planar faces and add reversed boundaries and `SFog`
+records. Patch splitting at fog boundaries and original-game fog rendering
+remain unverified.
+
+### Compiling visibility
+
+```sh
+target/release/ShineMap --output visible.slv +bsp +vis shinemap/tests/fixtures/room.map
+target/release/ShineMap --export-portals shinemap/tests/fixtures/room.map room.spt
+target/release/ShineMap --from room.slv --output fast.slv +vis -fast room.spt
+```
+
+The combined command passes the generated PRT1 text directly to VIS. The
+standalone command checks the cluster count and retains unrelated stored
+payloads. Use an SPT from the same BSP build: equal counts cannot prove that
+the geometry matches. `-fast` skips separator clipping; `-nosort` retains
+input portal order. The [Rust implementation](../shinemap/src/vis.rs) uses
+an explicit traversal stack and f64 clipping. The corpus test reconstructs
+the complete decoded visibility lump from **existing** PVS rows. It checks
+hearability, offsets and compression independently of portal flow.
+
+### Baking lighting
+
+Add light entities to a sealed room, for example:
+
+```text
+{ "classname" "light" "origin" "45 52 96" "light" "60" "_color" "1 .3 .12" }
+{ "classname" "light" "origin" "118 110 64" "light" "55" "_color" ".15 .4 1" }
+```
+
+```sh
+target/release/ShineMap --textures ../NMG/HTT/Data/Textures --output lit.slv +bsp +vis +light -extrawide lit.map
+target/release/ShineMap --textures ../NMG/HTT/Data/Textures --output relit.slv +light room.slv
+SHINEMAP_BIN="$PWD/target/release/ShineMap" cargo test --locked -p shine-launcher --test shinemap_lighting --test shinemap_movement --test shinemap_collision -- --ignored --skip load_rebaked_levels
+```
+
+The [baker](../shinemap/src/light.rs) packs 128×128 RGB pages and writes
+lightmap coordinates, vertex colors, switched style spans and grid lighting.
+It supports point and target-directed lights, area emitters, sky lighting and
+opaque BSP/detail shadows. `-extrawide` increases sampling density. `-notrace`
+skips surface shadow tests; grid lights still trace. With `--textures`, area
+emitters use `SurfColor` or peak-normalized STX average RGB. Missing color
+data defaults to white. The [renderer test](../tests/shinemap_lighting.rs)
+loads both static and switched lighting. The two colored lights above were
+also tested in both OpenGL backends. Original LIGHT output parity is unverified.
+
+Standalone `+light` reconstructs the world from v50 disk records, including
+inline origins, planar geometry, patch control grids and `SObjects`. It
+retains existing triangle mesh colors and effect records. Alternate planar
+geometry receives the updated page coordinates. Unrelated payloads keep
+their stored bytes. Standalone LIGHT without `--textures` rebaked all 29
+installed v50 maps. ShineNative loaded each copy and checked its surface page
+references. This check does not compare the new pixels to the originals.
+To check a directory of rebaked copies with ShineNative:
+
+```sh
+SHINEMAP_RELIT_DIRECTORY=/path/to/copies cargo test --locked -p shine-launcher --test shinemap_lighting load_rebaked_levels -- --ignored
+```
 
 ### Exporting world collision
 
@@ -117,9 +198,9 @@ target/release/ShineMap --export-collision shinemap/tests/fixtures/room.map room
 ```
 
 This writes a new [v50 archive](../shinemap/src/slv/collision.rs) for offline
-collision tests. Use a fresh path. Input must be sealed, with world brushes
-and point entities only. The compiler rejects patches, curved brushes, inline
-models and missing flood seeds. It uses explicit contents, fallback texture
+collision tests. Use a fresh path. Input must be sealed. Inline brush models
+are supported. The compiler rejects patches, curved brushes and missing flood
+seeds. It uses resolved contents, fallback texture
 references (`-1`) and empty draw arrays. No lighting, visibility or render
 surfaces are generated. Do not install these files as playable maps.
 

@@ -1,0 +1,250 @@
+use shinemap::{
+    map::{Patch, parse_map},
+    slv::compile_bsp,
+    spck::ResourceArchive,
+};
+
+const ROOM: &[u8] = include_bytes!("fixtures/room.map");
+
+fn lump(bytes: &[u8], name: &str) -> Vec<u8> {
+    ResourceArchive::parse(bytes)
+        .unwrap()
+        .read(name.as_bytes(), 1 << 20)
+        .unwrap()
+        .unwrap()
+}
+
+fn int(record: &[u8], offset: usize) -> i32 {
+    i32::from_le_bytes(record[offset..offset + 4].try_into().unwrap())
+}
+
+fn float(record: &[u8], offset: usize) -> f32 {
+    f32::from_bits(int(record, offset) as u32)
+}
+
+fn patch() -> Patch<'static> {
+    parse_map(
+        b"{{patchDef2 { arch (3 3 1 77 0) (
+        ((32 32 48 -1 0)(32 80 48 -1 1)(32 128 48 -1 2))
+        ((80 32 48 0 0)(80 80 112 0 1)(80 128 48 0 2))
+        ((128 32 48 1 0)(128 80 48 1 1)(128 128 48 1 2))
+    ) }}}",
+    )
+    .unwrap()
+    .remove(0)
+    .patches
+    .remove(0)
+}
+
+#[test]
+fn patch_only_inline_model_has_local_controls_and_a_synthetic_leaf() {
+    use shinemap::slv::{Stages, compile_world, relight};
+    let mut entities = parse_map(ROOM).unwrap();
+    let mut model = parse_map(br#"{classname func_wall origin "80 80 48"}"#)
+        .unwrap()
+        .remove(0);
+    model.patches.push(patch());
+    entities.push(model);
+    let bytes = compile_world(
+        &entities,
+        None,
+        Stages {
+            vis: None,
+            light: Some((false, false)),
+        },
+    )
+    .unwrap();
+    let models = lump(&bytes, "SModels");
+    let m = &models[56..];
+    assert_eq!(m.len(), 56);
+    assert_eq!([float(m, 0), float(m, 4), float(m, 8)], [-48., -48., 0.]);
+    assert_eq!([int(m, 40), int(m, 44), int(m, 52)], [6, 1, 0]);
+    let leaves = lump(&bytes, "SLeafs");
+    let leaf = &leaves[(!int(m, 36)) as usize * 48..];
+    assert_eq!(int(leaf, 36), 1);
+    assert_eq!(
+        int(&lump(&bytes, "SLeafFaces"), int(leaf, 32) as usize * 4),
+        6
+    );
+    let surfaces = lump(&bytes, "SSurfaces");
+    let s = &surfaces[6 * 136..];
+    assert_eq!(int(s, 8), 2);
+    assert_eq!(int(s, 44), 0);
+    assert_eq!(
+        float(&lump(&bytes, "SVertexes"), int(s, 12) as usize * 44),
+        -48.
+    );
+    assert_eq!(
+        lump(&relight(&bytes, false, false).unwrap(), "SLighting"),
+        lump(&bytes, "SLighting")
+    );
+}
+
+#[test]
+fn curved_controls_keep_normalized_uvs_and_white_vertices() {
+    let mut entities = parse_map(ROOM).unwrap();
+    entities[0].patches.push(patch());
+    let bytes = compile_bsp(&entities, None).unwrap();
+    assert_eq!(int(&lump(&bytes, "SModels"), 44), 7);
+    let surfaces = lump(&bytes, "SSurfaces");
+    let s = &surfaces[6 * 136..];
+    assert_eq!(s.len(), 136);
+    assert_eq!(
+        [4, 8, 12, 16, 20, 24, 44, 120, 128, 132].map(|i| int(s, i)),
+        [-1, 2, 24, 9, 36, 0, -1, 1, 3, 3]
+    );
+    assert_eq!(
+        [76, 80, 84, 88, 92, 96].map(|i| float(s, i)),
+        [32., 32., 48., 128., 128., 112.]
+    );
+    let textures = lump(&bytes, "STexInfo");
+    let tex = &textures[int(s, 0) as usize * 76..];
+    assert!(tex[40..].starts_with(b"arch\0"));
+    assert_eq!([int(tex, 32), int(tex, 36)], [1, 77]);
+    let vertices = lump(&bytes, "SVertexes");
+    let grid = &vertices[24 * 44..];
+    assert_eq!(grid.len(), 9 * 44);
+    for (i, v) in grid.as_chunks::<44>().0.iter().enumerate() {
+        assert_eq!(
+            [0, 4, 8, 12, 16].map(|k| float(v, k)),
+            entities[0].patches[0].points[i]
+        );
+        assert_eq!(int(v, 40), -1);
+        assert!(float(v, 36) > 0.9);
+    }
+    assert!(float(grid, 28) < 0.);
+    assert_eq!(lump(&bytes, "SIndexes").len(), 36 * 4);
+    assert_eq!(lump(&bytes, "SLeafFaces").len(), 7 * 4);
+}
+
+fn split_room() -> Vec<shinemap::map::Entity<'static>> {
+    let mut entities = parse_map(ROOM).unwrap();
+    entities[1]
+        .properties
+        .iter_mut()
+        .find(|p| p.0 == b"origin")
+        .unwrap()
+        .1 = b"10 80 80";
+    for p in entities[0]
+        .brushes
+        .iter_mut()
+        .flatten()
+        .flat_map(|f| &mut f.points)
+    {
+        p[0] -= 80.;
+    }
+    entities
+}
+
+#[test]
+fn leaf_filter_subdivides_before_visiting_controls() {
+    let mut entities = split_room();
+    let mut grid = patch();
+    // The middle control crosses x=0, but after subdivision every sample
+    // lies at x <= -5. A control-hull test would mark both clusters.
+    for (i, p) in grid.points.iter_mut().enumerate() {
+        p[0] = [-20., 10., -20.][i % 3];
+    }
+    entities[0].patches.push(grid);
+    let bytes = compile_bsp(&entities, None).unwrap();
+    let refs = lump(&bytes, "SLeafFaces");
+    assert_eq!(
+        refs.as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|v| int(*v, 0) == 6)
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn connected_grids_share_lod_bounds_but_only_link_their_own_clusters() {
+    let mut entities = split_room();
+    for (start, step) in [(-40., 40.), (40., 10.)] {
+        let mut grid = patch();
+        for (i, p) in grid.points.iter_mut().enumerate() {
+            p[0] = start + step * (i % 3) as f32;
+        }
+        entities[0].patches.push(grid);
+    }
+    let bytes = compile_bsp(&entities, None).unwrap();
+    let surfaces = lump(&bytes, "SSurfaces");
+    assert_eq!(lump(&bytes, "STexInfo").len(), 8 * 76);
+    for s in surfaces[6 * 136..].as_chunks::<136>().0 {
+        assert_eq!([float(s, 76), float(s, 88)], [-40., 60.]);
+    }
+    let refs = lump(&bytes, "SLeafFaces");
+    let mut counts = [0; 8];
+    for leaf in lump(&bytes, "SLeafs").as_chunks::<48>().0.iter().skip(1) {
+        let start = int(leaf, 32) as usize;
+        let count = int(leaf, 36) as usize;
+        if int(leaf, 0) < 0 {
+            assert_eq!(count, 0);
+            continue;
+        }
+        let ids: Vec<_> = (start..start + count)
+            .map(|k| int(&refs, k * 4) as usize)
+            .collect();
+        assert!(ids.windows(2).all(|pair| pair[0] > pair[1]));
+        for id in ids {
+            counts[id] += 1;
+        }
+    }
+    assert_eq!(counts[6..], [1, 2]);
+    counts[..6].sort();
+    assert_eq!(counts[..6], [1, 1, 2, 2, 2, 2]);
+}
+
+#[test]
+fn patch_defaults_use_stx_flags_without_rescaling_uvs() {
+    let mut entities = parse_map(ROOM).unwrap();
+    for face in entities[0].brushes.iter_mut().flatten() {
+        face.material = b"stone";
+    }
+    let mut grid = patch();
+    grid.material = b"STONE/arch";
+    grid.parameters = [0., 33., 0.];
+    entities[0].patches.push(grid);
+
+    // One uncompressed, 108-byte STX header in an SPCK v1 archive.
+    let mut bytes = b"SPCK".to_vec();
+    for field in [1u32, 0, 1, 20] {
+        bytes.extend(field.to_le_bytes());
+    }
+    bytes.extend(b"Arch");
+    bytes.resize(84, 0);
+    for field in [108i32, 108, -1, -1, 0, 0] {
+        bytes.extend(field.to_le_bytes());
+    }
+    bytes.resize(216, 0);
+    for (offset, value) in [(32, 128i32), (36, 64), (0x50, 0x400), (0x5c, 99)] {
+        bytes[108 + offset..112 + offset].copy_from_slice(&value.to_le_bytes());
+    }
+    let dir = std::env::temp_dir().join(format!("shinemap-patch-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::write(dir.join("Stone.StX"), bytes).unwrap();
+    let compiled = compile_bsp(&entities, Some(&dir));
+    std::fs::remove_dir_all(dir).unwrap();
+    let compiled = compiled.unwrap();
+    let texture = int(&lump(&compiled, "SSurfaces"), 6 * 136) as usize;
+    let record = &lump(&compiled, "STexInfo")[texture * 76..];
+    assert_eq!([int(record, 32), int(record, 36)], [0x400, 33]);
+    assert_eq!(float(&lump(&compiled, "SVertexes"), 24 * 44 + 12), -1.);
+}
+
+#[test]
+fn rejects_invalid_control_grids() {
+    for width in [1, 2, 4, 67] {
+        let mut entities = parse_map(ROOM).unwrap();
+        let mut grid = patch();
+        grid.width = width;
+        grid.points.resize(width * 3, [0.; 5]);
+        entities[0].patches.push(grid);
+        assert!(
+            compile_bsp(&entities, None)
+                .unwrap_err()
+                .contains("patch dimensions")
+        );
+    }
+}

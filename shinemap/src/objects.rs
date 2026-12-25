@@ -84,6 +84,7 @@ pub(crate) fn brush_origin(index: usize, entity: &Entity<'_>) -> Result<Option<[
 pub fn serialize(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut inline = 0;
+    let mut portals = 0;
     let mut targets = Vec::new();
     for (index, entity) in entities.iter().enumerate() {
         let mut properties: Properties = entity
@@ -97,7 +98,13 @@ pub fn serialize(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
             set(&mut properties, b"origin", format!("{x} {y} {z}"));
         }
         if index != 0 {
-            if has_geometry {
+            if entity.class_is(b"func_areaportal") && !entity.brushes.is_empty() {
+                if entity.brushes.len() != 1 {
+                    return Err("func_areaportal requires exactly one brush".into());
+                }
+                portals += 1;
+                set(&mut properties, b"style", portals.to_string());
+            } else if has_geometry && !entity.world_geometry() {
                 inline += 1;
                 set(&mut properties, b"model", format!("*{inline}"));
             }

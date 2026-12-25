@@ -14,6 +14,40 @@ fn int(data: &[u8], offset: usize) -> i32 {
 }
 
 #[test]
+fn half_room_fog_splits_walls_and_reverses_the_volume_boundary() {
+    let mut entities = parse_map(ROOM).unwrap();
+    let mut volume = entities[0].brushes[0].clone();
+    for (i, f) in volume.iter_mut().enumerate() {
+        f.material = b"mist";
+        f.overrides = Some([0xc0, 0x200410, 0]);
+        if i == 1 {
+            for p in &mut f.points {
+                p[0] = 80.;
+            }
+        }
+    }
+    entities[0].brushes.push(volume);
+    let bytes = compile_bsp(&entities, None).unwrap();
+    let fog = read(&bytes, "SFog");
+    assert_eq!(fog.len(), 72);
+    assert!(fog.starts_with(b"mist\0"));
+    assert_eq!(int(&fog, 64), 0);
+    assert_eq!(int(&read(&bytes, "SBrushes"), 8), 0x180000c0);
+    let surfaces = read(&bytes, "SSurfaces");
+    let vertices = read(&bytes, "SVertexes");
+    let mut counts = [0; 2];
+    for s in surfaces.as_chunks::<136>().0 {
+        let inside = int(s, 4) == 0;
+        counts[usize::from(inside)] += 1;
+        for i in int(s, 12)..int(s, 12) + int(s, 16) {
+            let x = f32::from_bits(int(&vertices, i as usize * 44) as u32);
+            assert!(if inside { x <= 80. } else { x >= 80. });
+        }
+    }
+    assert_eq!(counts, [6, 6]);
+}
+
+#[test]
 fn planar_room_links_geometry_and_collision() {
     let entities = parse_map(ROOM).unwrap();
     let bytes = compile_bsp(&entities, None).unwrap();
@@ -114,6 +148,83 @@ fn bsp_cli_writes_once() {
     assert!(!run().status.success());
     assert_eq!(read(&fs::read(path).unwrap(), "SSurfaces").len(), 6 * 136);
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn ses_image_selection_and_surface_defaults() {
+    let root = std::env::temp_dir().join(format!("shinemap-ses-{}", std::process::id()));
+    let textures = root.join("Textures");
+    let effects = root.join("Effectors/nested");
+    fs::create_dir_all(&textures).unwrap();
+    fs::create_dir_all(&effects).unwrap();
+    fs::write(
+        effects.join("surface.SES"),
+        br#"
+        // .Effector 'lamp' (ShineMap (SurfLight = 1))
+        .Effector 'Lamp' {
+            Layer '0' (Map = $lightmap)
+            Layer '1' (Map = missing/ignored)
+            ShineMap ( NoLightmap /* TransHole */ SurfLight = 55 MapTexture = Test/wall SurfColor (0 0 1) )
+        }
+    "#,
+    )
+    .unwrap();
+    let mut data = b"SPCK".to_vec();
+    for field in [1u32, 0, 1, 20] {
+        data.extend(field.to_le_bytes());
+    }
+    data.extend(b"wall");
+    data.resize(84, 0);
+    for field in [108i32, 108, -1, -1, 0, 0] {
+        data.extend(field.to_le_bytes());
+    }
+    data.resize(216, 0);
+    for (i, v) in [
+        (32, 128i32),
+        (36, 64),
+        (0x50, 1),
+        (0x58, 1),
+        (0x5c, 123),
+        (0x60, 180),
+    ] {
+        data[108 + i..112 + i].copy_from_slice(&v.to_le_bytes());
+    }
+    fs::write(textures.join("test.stx"), data).unwrap();
+    let mut entities = parse_map(ROOM).unwrap();
+    for f in entities[0].brushes.iter_mut().flatten() {
+        f.material = b"Test/wall";
+    }
+    entities[0].brushes[0][1].material = b"LAMP";
+    entities[0].brushes[1][0].overrides = Some([1, 0, 0]);
+    let bytes = compile_bsp(&entities, Some(&textures)).unwrap();
+    use shinemap::slv::{Stages, compile_world, relight_with_textures};
+    let lit = compile_world(
+        &entities,
+        Some(&textures),
+        Stages {
+            vis: None,
+            light: Some((false, false)),
+        },
+    )
+    .unwrap();
+    let relit = relight_with_textures(&bytes, false, false, Some(&textures)).unwrap();
+    let pages = read(&lit, "SLighting");
+    assert_eq!(pages, read(&relit, "SLighting"));
+    let pixels = pages.as_chunks::<3>().0;
+    assert!(pixels.iter().any(|p| p[0] > 0));
+    assert!(pixels.iter().any(|p| p[2] > 0));
+    assert!(pixels.iter().all(|p| p[1] == 0));
+    fs::remove_dir_all(root).unwrap();
+    let tex = read(&bytes, "STexInfo");
+    let has = |name: &[u8], flags, value| {
+        tex.as_chunks::<76>()
+            .0
+            .iter()
+            .any(|t| t[40..].starts_with(name) && int(t, 32) == flags && int(t, 36) == value)
+    };
+    assert!(has(b"LAMP", 0x200000, 55));
+    assert!(has(b"Test/wall", 1, 123));
+    assert!(has(b"Test/wall", 0, 0));
 }
 
 #[test]

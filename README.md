@@ -110,7 +110,9 @@ of a v50 SLV](docs/ShineMap-compiler.md#editing-objects-in-an-existing-v50-slv).
 It can also [check for leaks](docs/ShineMap-compiler.md#checking-for-leaks)
 and [export `.spt` portals](docs/ShineMap-compiler.md#exporting-visibility-portals)
 from brush maps. [Compile a textured room](docs/ShineMap-compiler.md#compiling-a-textured-room)
-with `+bsp` for ShineNative. VIS and lighting are pending.
+with `+bsp` for ShineNative. Add [`+vis`](docs/ShineMap-compiler.md#compiling-visibility)
+to calculate visibility and hearability, and [`+light`](docs/ShineMap-compiler.md#baking-lighting)
+to bake lightmaps, switched styles and grid lighting.
 [Collision-only SLV exports](docs/ShineMap-compiler.md#exporting-world-collision)
 support offline traces in ShineNative. They have no render surfaces and are
 not playable.

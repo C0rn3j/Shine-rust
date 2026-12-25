@@ -1,0 +1,403 @@
+//! Resolve the subset of SES and STX metadata used before BSP construction.
+use crate::{
+    map::Entity,
+    spck::{ResourceArchive, word},
+};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    io::Read,
+    path::Path,
+};
+
+#[derive(Default)]
+pub(crate) struct Materials {
+    sizes: BTreeMap<Vec<u8>, [f64; 2]>,
+    defaults: BTreeMap<Vec<u8>, [i32; 3]>,
+    effects: BTreeMap<Vec<u8>, Effect>,
+    colors: BTreeMap<Vec<u8>, [f64; 3]>,
+}
+
+#[derive(Default)]
+struct Effect {
+    color: Option<[f64; 3]>,
+    flags: i32,
+    value: i32,
+    flare: bool,
+    image: Vec<u8>,
+}
+
+fn read(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .and_then(|f| f.take(limit as u64 + 1).read_to_end(&mut bytes))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if bytes.len() > limit {
+        return Err(format!("{} exceeds file limit", path.display()));
+    }
+    Ok(bytes)
+}
+
+// Keep names as byte slices, including legacy code pages. The original
+// accepts single-quoted arguments and both kinds of block delimiters.
+fn tokens(mut input: &[u8]) -> Vec<&[u8]> {
+    let mut out = Vec::new();
+    while let Some(&c) = input.first() {
+        if c.is_ascii_whitespace() {
+            input = &input[1..];
+            continue;
+        }
+        if c == b';' || input.starts_with(b"//") {
+            input = &input[input
+                .iter()
+                .position(|&b| b == b'\n')
+                .unwrap_or(input.len())..];
+            continue;
+        }
+        if let Some(rest) = input.strip_prefix(b"/*") {
+            let Some(i) = rest.windows(2).position(|w| w == b"*/") else {
+                break;
+            };
+            input = &rest[i + 2..];
+            continue;
+        }
+        if c == b'\'' {
+            input = &input[1..];
+            let Some(i) = input.iter().position(|&b| b == b'\'') else {
+                break;
+            };
+            out.push(&input[..i]);
+            input = &input[i + 1..];
+            continue;
+        }
+        let n = input
+            .iter()
+            .position(|b| b.is_ascii_whitespace() || b"(){}=';".contains(b))
+            .unwrap_or(input.len())
+            .max(1);
+        out.push(&input[..n]);
+        input = &input[n..];
+    }
+    out
+}
+
+fn parse_effect(body: &[&[u8]]) -> Effect {
+    let mut effect = Effect::default();
+    let mut section = &[][..];
+    let mut depth = 0;
+    let mut explicit = false;
+    for (i, &key) in body.iter().enumerate() {
+        match key {
+            b"(" | b"{" => {
+                depth += 1;
+                continue;
+            }
+            b")" | b"}" => {
+                depth -= 1;
+                continue;
+            }
+            _ => (),
+        }
+        if depth == 0 {
+            if [b"shinemap".as_slice(), b"params", b"layer"].contains(&key) {
+                section = key;
+            } else if key == b"flare" {
+                effect.flare = true;
+                section = b"";
+            }
+            continue;
+        }
+        if depth != 1 {
+            continue;
+        }
+        let rest = &body[i + 1..];
+        let value = rest
+            .get(usize::from(rest.first() == Some(&b"=".as_slice())))
+            .copied()
+            .unwrap_or_default();
+        match (section, key) {
+            (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
+            (b"shinemap", b"transhole") => effect.flags |= 0x800000,
+            (b"shinemap", b"surfcolor") => {
+                let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
+                let mut components = args
+                    .iter()
+                    .skip_while(|&&s| matches!(s, b"(" | b"{"))
+                    .flat_map(|v| v.split(u8::is_ascii_whitespace))
+                    .filter(|v| !v.is_empty());
+                let mut rgb = [0.; 3];
+                if rgb.iter_mut().all(|c| {
+                    let Some(v) = components
+                        .next()
+                        .and_then(|b| std::str::from_utf8(b).ok())
+                        .and_then(|s| s.parse::<f64>().ok())
+                        .filter(|v| v.is_finite())
+                    else {
+                        return false;
+                    };
+                    *c = v;
+                    true
+                }) && rgb != [0.; 3]
+                {
+                    effect.color = Some(rgb);
+                }
+            }
+            (b"shinemap", b"surflight") => {
+                effect.value = std::str::from_utf8(value)
+                    .ok()
+                    .and_then(|s| s.parse::<f32>().ok())
+                    .unwrap_or_default() as i32
+            }
+            (b"params", b"skybox") => effect.flags |= 4,
+            (b"params", b"fogonly") => effect.flags |= 0x200410,
+            (b"shinemap", b"maptexture") => {
+                effect.image = value.to_vec();
+                explicit = true;
+            }
+            (b"layer", b"map") if !explicit && effect.image.is_empty() && value.contains(&b'/') => {
+                effect.image = value.to_vec()
+            }
+            _ => (),
+        }
+    }
+    effect
+}
+
+impl Materials {
+    fn scripts(&mut self, root: &Path, names: &BTreeSet<Vec<u8>>) -> Result<(), String> {
+        let mut stack = vec![root.to_owned()];
+        let mut paths = Vec::new();
+        while let Some(dir) = stack.pop() {
+            for entry in fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+                let entry = entry.map_err(|e| e.to_string())?;
+                let kind = entry.file_type().map_err(|e| e.to_string())?;
+                let path = entry.path();
+                if kind.is_dir() {
+                    stack.push(path);
+                } else if kind.is_file()
+                    && path
+                        .extension()
+                        .is_some_and(|s| s.eq_ignore_ascii_case("ses"))
+                {
+                    paths.push(path);
+                    if paths.len() > 128 {
+                        return Err("more than 128 effector scripts".into());
+                    }
+                }
+            }
+        }
+        paths.sort();
+        for path in paths {
+            let mut bytes = read(&path, 2 * 1024 * 1024)?;
+            bytes.make_ascii_lowercase();
+            let items = tokens(&bytes);
+            for (i, w) in items.windows(3).enumerate() {
+                if w[0] != b".effector" || !names.contains(w[1]) || !matches!(w[2], b"(" | b"{") {
+                    continue;
+                }
+                let body = &items[i + 3..];
+                let mut depth = 1;
+                let end = body
+                    .iter()
+                    .position(|&s| {
+                        match s {
+                            b"(" | b"{" => depth += 1,
+                            b")" | b"}" => depth -= 1,
+                            _ => (),
+                        }
+                        depth == 0
+                    })
+                    .ok_or_else(|| format!("{}: unterminated effector", path.display()))?;
+                self.effects
+                    .entry(w[1].to_vec())
+                    .or_insert_with(|| parse_effect(&body[..end]));
+            }
+        }
+        Ok(())
+    }
+    pub fn size(&self, name: &[u8]) -> [f64; 2] {
+        self.sizes
+            .get(&name.to_ascii_lowercase())
+            .copied()
+            .unwrap_or([64.; 2])
+    }
+    pub fn load(dir: &Path, entities: &[Entity<'_>]) -> Result<Self, String> {
+        let names: BTreeSet<_> = entities
+            .iter()
+            .flat_map(|e| {
+                e.brushes
+                    .iter()
+                    .flatten()
+                    .map(|f| f.material)
+                    .chain(e.patches.iter().map(|p| p.material))
+            })
+            .map(|s| s.to_ascii_lowercase())
+            .collect();
+        Self::load_names(dir, names)
+    }
+
+    pub fn emission(&self, texture: &[u8]) -> [f64; 3] {
+        let name = texture_name(texture);
+        if let Some(effect) = self.effects.get(&name) {
+            if let Some(color) = effect.color {
+                return color;
+            }
+            if effect.flare {
+                return [1.; 3];
+            }
+        }
+        self.colors.get(&name).copied().unwrap_or([1.; 3])
+    }
+
+    pub fn from_disk(dir: &Path, textures: &[u8]) -> Result<Self, String> {
+        Self::load_names(
+            dir,
+            textures
+                .as_chunks::<76>()
+                .0
+                .iter()
+                // Standalone LIGHT already has projected UVs and contents.
+                // Only emitting materials need the original image's RGB.
+                .filter(|t| word(&t[..], 32) & 1 != 0 || word(&t[..], 36) != 0)
+                .map(|t| texture_name(t))
+                .collect(),
+        )
+    }
+
+    fn load_names(dir: &Path, names: BTreeSet<Vec<u8>>) -> Result<Self, String> {
+        let mut result = Self::default();
+        if let Some(root) = dir
+            .parent()
+            .map(|p| p.join("Effectors"))
+            .filter(|p| p.is_dir())
+        {
+            result.scripts(&root, &names)?;
+        }
+        let mut needed = BTreeMap::<_, Vec<_>>::new();
+        for name in &names {
+            let image = result
+                .effects
+                .get(name)
+                .map(|e| &e.image)
+                .filter(|s| !s.is_empty())
+                .unwrap_or(name);
+            if let Some(i) = image.iter().position(|&c| matches!(c, b'/' | b'\\')) {
+                let key = image[i + 1..].split(|&c| c == b'.').next().unwrap();
+                needed.entry(image[..i].to_vec()).or_default().push((
+                    name,
+                    key.to_vec(),
+                    image == name,
+                ));
+            }
+        }
+        let mut archives = BTreeMap::new();
+        for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+            let path = entry.map_err(|e| e.to_string())?.path();
+            if !path
+                .extension()
+                .is_some_and(|s| s.eq_ignore_ascii_case("stx"))
+            {
+                continue;
+            }
+            let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+                continue;
+            };
+            if archives
+                .insert(stem.as_bytes().to_ascii_lowercase(), path)
+                .is_some()
+            {
+                return Err("ambiguous STX archive names".into());
+            }
+        }
+        for (stem, entries) in needed {
+            let path = archives
+                .get(&stem)
+                .ok_or_else(|| format!("missing {}.stx", String::from_utf8_lossy(&stem)))?;
+            let bytes = read(path, 128 * 1024 * 1024)?;
+            let archive =
+                ResourceArchive::parse(&bytes).map_err(|e| format!("{}: {e:?}", path.display()))?;
+            for (name, key, direct) in entries {
+                let data = archive
+                    .read(&key, 64 * 1024 * 1024)
+                    .map_err(|e| format!("STX: {e:?}"))?
+                    .filter(|b| b.len() >= 108)
+                    .ok_or_else(|| {
+                        format!(
+                            "missing or invalid texture {}",
+                            String::from_utf8_lossy(name)
+                        )
+                    })?;
+                let size = [word(&data, 32), word(&data, 36)];
+                if size.iter().any(|&v| v == 0 || v > 65536) {
+                    return Err("invalid STX dimensions".into());
+                }
+                result.sizes.insert(name.clone(), size.map(f64::from));
+                // 00445730 and 00437e20: normalize STX average RGB by peak.
+                let rgb = [0x60, 0x64, 0x68].map(|i| word(&data, i));
+                let peak = *rgb.iter().max().unwrap();
+                if peak > 0 {
+                    result
+                        .colors
+                        .insert(name.clone(), rgb.map(|c| f64::from(c) / f64::from(peak)));
+                }
+                if direct {
+                    result.defaults.insert(
+                        name.clone(),
+                        [0x58, 0x50, 0x5c].map(|i| word(&data, i) as i32),
+                    );
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    pub fn apply(&self, entities: &mut [Entity<'_>]) {
+        for entity in entities {
+            for face in entity.brushes.iter_mut().flatten() {
+                let name = face.material.to_ascii_lowercase();
+                let mut fields = face
+                    .overrides
+                    .or_else(|| self.defaults.get(&name).copied())
+                    .unwrap_or_default();
+                if let Some(effect) = self.effects.get(&name) {
+                    fields[1] |= effect.flags;
+                    if fields[1] & 1 != 0 {
+                        if fields[2] == 0 {
+                            fields[2] = 200;
+                        }
+                    } else if effect.flare && (fields[2] != 0 || effect.value == 0) {
+                        fields[1] |= 1;
+                        if fields[2] == 0 {
+                            fields[2] = 200;
+                        }
+                    } else {
+                        fields[2] = effect.value;
+                    }
+                    if fields[1] & 0x400 != 0 {
+                        fields[0] |= 0x0800_0080;
+                    }
+                }
+                face.overrides = Some(fields);
+            }
+            for patch in &mut entity.patches {
+                let name = patch.material.to_ascii_lowercase();
+                let mut flags = patch.parameters[0] as i32;
+                if flags == 0 {
+                    flags = self.defaults.get(&name).map_or(0, |v| v[1]);
+                }
+                if let Some(effect) = self.effects.get(&name) {
+                    flags |= effect.flags;
+                }
+                patch.parameters[0] = flags as f32;
+            }
+        }
+    }
+}
+
+fn texture_name(record: &[u8]) -> Vec<u8> {
+    record[40..72]
+        .split(|&b| b == 0)
+        .next()
+        .unwrap()
+        .to_ascii_lowercase()
+}

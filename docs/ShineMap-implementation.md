@@ -14,17 +14,17 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [ ] Complete per-stage switches, values, defaults and error diagnostics.
 - [ ] Resolve `shinemap.ini`, input paths, data directories, cache, logs and outputs.
 - [x] Tokenize map source with line tracking, quoted strings, comments and lookahead.
-- [ ] Support bounded `$include` expansion and report include chains.
+- [x] Support bounded file-relative `$include` expansion and report include chains.
 - [x] Read entities, ordered key/value pairs and classic brush faces with texture parameters.
 - [x] Read `patchDef2` dimensions, control points and UVs in compiler order.
 - [x] Check syntax with `ShineMap --check shinemap/tests/fixtures/brush.map`.
   The [parser tests](../shinemap/tests/map.rs) exercise synthetic inputs;
   original compiler and TrenchBroom round trips remain open.
-- [ ] Resolve effector/material defaults and face overrides; load textures and SMD
-  models. Evaluate sharing portable archive and format code with ShineNative.
+- [x] Load loose STX dimensions and defaults, face overrides and selected SES flags.
+- [ ] Resolve linked textures, remaining effector directives and SMD models.
 - [x] Read and write v50 SPCK collision archives, checking each decoded payload
   before output. Test compression, bounds and version checks.
-- [ ] Extend the writer to VIS and LIGHT payloads. Keep v51 separate.
+- [x] Add VIS payloads to new and existing v50 archives. Keep v51 separate.
 - [x] Assign inline model keys and switched light styles; serialize `SObjects`
   for ordinary source entities. Special brush transformations remain open.
 - [x] Export editable entity source and implement standalone `+bsp -onlyobjs`
@@ -56,8 +56,9 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Generate planar faces, texture projections, vertices, indices and model surface spans.
 - [x] Write a [minimal SLV](ShineMap-compiler.md#compiling-a-textured-room) with worldspawn
   and a player spawn. Render the room in both ShineNative OpenGL backends.
-- [ ] Load the sealed
-  room in both engines and walk against each wall, floor and ceiling.
+- [x] Check [ShineNative movement](../tests/shinemap_movement.rs), including
+  spawn, gravity, jump, wall blocking and sliding into a corner.
+- [ ] Load the sealed room and check movement in the original game.
 
 ## 3. Complete BSP
 
@@ -69,28 +70,35 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [ ] Compare portal geometry, cluster order and leak paths with the original compiler.
 - [ ] Handle detail, origin, area portals, fog volumes, sky, clip, ladder and
   other brush and face flags from the guide.
-- [ ] Build curved brushes, Bézier patches, embedded map models and inline
-  brush models. Test a rotating object and a moving door.
-- [ ] Merge, subdivide and weld surfaces; repair T-junctions and compare
+- [x] Emit world Bézier patches and inline brush models with pivot translation.
+- [x] Build inline patches and move group and area portal geometry into the world.
+- [x] Split planar faces at convex fog volumes and write `SFog` records.
+- [ ] Build curved brushes, fog-split patches and embedded map models.
+  Test a rotating object and a moving door.
+- [x] Repair T-junctions between exactly collinear snapped planar world edges.
+- [ ] Merge, subdivide and weld surfaces; compare tolerant T-junction repair and
   equal-score splits, bounds and edge continuity.
 - [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
 - [ ] Validate compiler diagnostics and logs.
 
 ## 4. VIS
 
-- [ ] Load SLV and SPT independently; validate clusters and directed portals.
-- [ ] Implement fast visibility, full portal flow and sorting controls.
-- [ ] Compute visibility and hearability sets, compress rows and update
-  `SVisibility`. Compare decoded rows across a U-shaped corridor and a door.
+- [x] Load SLV and SPT independently; validate clusters and directed portals.
+- [x] Implement fast visibility, full portal flow and sorting controls.
+- [x] Compute visibility and hearability sets, compress rows and update
+  `SVisibility`. Test a U-shaped corridor and offset doorways.
+- [ ] Compare generated PVS against original compiler runs on matching SPT files.
 
 ## 5. LIGHT
 
-- [ ] Build trace geometry, inline origins and material-aware occlusion.
-- [ ] Implement point, spot, area and sun/sky sources; verify attenuation,
-  shadowing, transmitted light and reflected-light behavior.
-- [ ] Sample surfaces and curves, including enhanced sampling and edge filtering.
-- [ ] Pack lightmap pages and style spans; test page rollover and switched lights.
-- [ ] Bake grid samples and verify the resulting lighting lumps in both engines.
+- [x] Build BSP and opaque detail shadows, with inline model origins.
+- [x] Implement point, spot, area and sun/sky sources; test attenuation and shadows.
+- [x] Sample surfaces and curves, including enhanced sampling and edge filtering.
+- [x] Relight archived v50 geometry and test STX and SES emitter colors.
+- [ ] Verify material-aware transmission, reflected light and flare colors.
+- [x] Pack lightmap pages and style spans; test page rollover and switched lights.
+- [x] Bake grid samples and load a lit room in both ShineNative renderers.
+- [ ] Verify the resulting lighting lumps in the original game.
 - [ ] Establish a single-worker baseline before parallelizing VIS/LIGHT;
   compare deterministic output across worker counts and check rounding differences.
 

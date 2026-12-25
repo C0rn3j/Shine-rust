@@ -1,0 +1,324 @@
+use shinemap::{
+    map::{Entity, parse_map},
+    slv::{Stages, compile_world},
+    spck::ResourceArchive,
+};
+use std::collections::BTreeMap;
+
+const ROOM: &[u8] = include_bytes!("fixtures/room.map");
+type Lumps = BTreeMap<&'static str, Vec<u8>>;
+
+fn room(extra: &'static [u8]) -> Vec<Entity<'static>> {
+    let mut entities = parse_map(ROOM).unwrap();
+    if !extra.is_empty() {
+        entities.extend(parse_map(extra).unwrap());
+    }
+    entities
+}
+
+fn lit(e: &[Entity<'_>], wide: bool, no_trace: bool) -> Lumps {
+    let bytes = compile_world(
+        e,
+        None,
+        Stages {
+            vis: None,
+            light: Some((wide, no_trace)),
+        },
+    )
+    .unwrap();
+    let file = ResourceArchive::parse(&bytes).unwrap();
+    [
+        "SSurfaces",
+        "SVertexes",
+        "SLighting",
+        "SGridPoints",
+        "SLStyles",
+        "SLStyleData",
+    ]
+    .into_iter()
+    .filter_map(|name| {
+        file.read(name.as_bytes(), 1 << 20)
+            .unwrap()
+            .map(|data| (name, data))
+    })
+    .collect()
+}
+fn word(s: &[u8], i: usize) -> usize {
+    u32::from_le_bytes(s[i..i + 4].try_into().unwrap()) as usize
+}
+fn float(s: &[u8], i: usize) -> f32 {
+    f32::from_bits(word(s, i) as u32)
+}
+fn floor(l: &Lumps) -> &[u8] {
+    l["SSurfaces"]
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .find(|s| float(&s[..], 108) == 1.)
+        .unwrap()
+}
+fn pixel(l: &Lumps, s: &[u8], x: usize, y: usize) -> [u8; 3] {
+    let off = ((word(s, 44) * 128 + word(s, 52) + y) * 128 + word(s, 48) + x) * 3;
+    l["SLighting"][off..off + 3].try_into().unwrap()
+}
+
+#[test]
+fn room_projection_point_falloff_vertex_and_grid() {
+    let entities = room(br#"{ classname light origin "80 80 80" light 40 _color "4 2 0" }"#);
+    let l = lit(&entities, false, false);
+    let s = floor(&l);
+    assert_eq!(l["SLighting"].len(), 49152);
+    assert_eq!([word(s, 56), word(s, 60)], [9, 9]);
+    assert_eq!(
+        [64, 68, 72, 76, 80, 84, 88, 92, 96].map(|i| float(s, i)),
+        [16., 16., 16., 16., 0., 0., 0., 16., 0.]
+    );
+    // Sample one unit off the floor: 40*7500 / 63^2.
+    assert_eq!(pixel(&l, s, 4, 4), [75, 37, 0]);
+    let first = word(s, 12) * 44;
+    for v in l["SVertexes"][first..first + 4 * 44].as_chunks::<44>().0 {
+        assert_eq!(&v[40..], [14, 7, 0, 255]);
+        for i in 0..2 {
+            assert_eq!(
+                float(v, 20 + i * 4) * 128.,
+                word(s, 48 + i * 4) as f32 + 0.5 + (float(v, i * 4) - 16.) / 16.
+            );
+        }
+    }
+    let grid = &l["SGridPoints"];
+    assert_eq!(grid.len(), 3 * 3 * 2 * 8);
+    let i = (9 + 3 + 1) * 8;
+    assert_eq!(&grid[i..i + 6], &[26, 13, 0, 106, 53, 0]);
+    assert_eq!(grid[i + 7], 31);
+    let wide = lit(&entities, true, false);
+    assert!(pixel(&wide, floor(&wide), 4, 4)[0] < 75);
+    assert_eq!(wide["SGridPoints"], *grid);
+}
+
+#[test]
+fn grouped_style_crop_and_grid_exclusion() {
+    let e = room(
+        br#"{ classname light origin "80 80 80" light 1 targetname switch }
+                      { classname Light_spot origin "80 80 80" light 1 targetname SWITCH }"#,
+    );
+    let l = lit(&e, false, false);
+    assert!(l["SLighting"].iter().all(|&b| b == 0));
+    assert_eq!(l["SLStyles"].len(), 6 * 24);
+    for (s, r) in l["SSurfaces"]
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .zip(l["SLStyles"].as_chunks::<24>().0)
+    {
+        assert_eq!(word(s, 112), 1);
+        assert_eq!(word(r, 0), 32);
+        assert!(word(r, 12) < word(s, 56));
+        assert!(word(r, 16) < word(s, 60));
+    }
+    assert!(l["SLStyleData"].contains(&3));
+    assert!(
+        l["SGridPoints"]
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .all(|p| p[..6] == [0; 6])
+    );
+}
+
+#[test]
+fn bsp_shadow_and_no_trace() {
+    let mut e = room(br#"{ classname light origin "112 80 80" light 100 }"#);
+    let mut obstacle = parse_map(ROOM).unwrap()[0].brushes.remove(0);
+    for face in &mut obstacle {
+        for p in &mut face.points {
+            p[0] += 64.;
+            p[1] = p[1] * 0.5 + 40.;
+            p[2] *= 0.6;
+        }
+    }
+    e[0].brushes.push(obstacle);
+    let dark = lit(&e, false, false);
+    let bright = lit(&e, false, true);
+    assert_eq!(pixel(&dark, floor(&dark), 1, 4), [0; 3]);
+    assert!(pixel(&bright, floor(&bright), 1, 4)[0] > 0);
+    assert_eq!(dark["SGridPoints"], bright["SGridPoints"]);
+    for face in e[0].brushes.last_mut().unwrap() {
+        face.overrides = Some([0x0800_0001, 0, 0]);
+    }
+    let detail = lit(&e, false, false);
+    assert_eq!(pixel(&detail, floor(&detail), 1, 4), [0; 3]);
+}
+
+#[test]
+fn area_emitter_and_sunlight() {
+    let mut e = room(b"");
+    e[0].brushes[5][4].overrides = Some([1, 1, 200]);
+    let l = lit(&e, false, false);
+    assert!(pixel(&l, floor(&l), 4, 4)[0] > 0);
+    e[0].brushes[5][4].overrides = Some([1, 4, 0]);
+    e[0].properties.push((b"sunorg", b"0 0 1"));
+    e[0].properties.push((b"suncolor", b"20 60 100"));
+    let l = lit(&e, false, false);
+    assert_eq!(pixel(&l, floor(&l), 4, 4), [20, 60, 100]);
+}
+
+#[test]
+fn spot_cone_is_surface_only_and_linear_light_uses_distance() {
+    let e = room(
+        br#"{ classname light origin "80 80 80" light 40 target aim radius 16 }
+                      { classname info_null origin "80 80 17" targetname aim }"#,
+    );
+    let l = lit(&e, false, false);
+    assert_eq!(pixel(&l, floor(&l), 4, 4), [75; 3]);
+    assert_eq!(pixel(&l, floor(&l), 6, 4), [0; 3]);
+    let p = room(br#"{ classname light origin "80 80 80" light 40 }"#);
+    assert_eq!(l["SGridPoints"], lit(&p, false, false)["SGridPoints"]);
+    let linear = room(br#"{ classname light origin "80 80 80" light 100 spawnflags 8 }"#);
+    let l = lit(&linear, false, false);
+    assert_eq!(pixel(&l, floor(&l), 4, 4), [30; 3]);
+}
+
+#[test]
+fn atlas_rollover_and_unmapped_faces() {
+    let mut e = room(b"");
+    // At 8x scale, each interior rectangle is 65x65, so two cannot
+    // share a 128x128 page.
+    for face in e[0].brushes.iter_mut().flatten() {
+        for p in &mut face.points {
+            *p = p.map(|x| x * 8.);
+        }
+    }
+    e[1].properties.push((b"origin", b"640 640 640"));
+    e[0].brushes[0][1].overrides = Some([1, 0x200000, 0]);
+    e[0].properties.push((b"ambient", b"30"));
+    e[0].properties.push((b"_color", b"0.5 0 1"));
+    let l = lit(&e, false, false);
+    let mut pages: Vec<_> = l["SSurfaces"]
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .map(|s| word(s, 44))
+        .collect();
+    pages.sort_unstable();
+    assert_eq!(pages, [0, 1, 2, 3, 4, u32::MAX as usize]);
+    assert_eq!(l["SLighting"].len(), 5 * 49152);
+    assert_eq!(pixel(&l, floor(&l), 32, 32), [15, 0, 30]);
+}
+
+fn canopy() -> shinemap::map::Patch<'static> {
+    let mut points = Vec::new();
+    for y in [48., 80., 112.] {
+        for x in [32., 80., 128.] {
+            let z = if x == 80. && y == 80. { 96. } else { 64. };
+            points.push([x, y, z, x / 32., y / 32.]);
+        }
+    }
+    shinemap::map::Patch {
+        width: 3,
+        height: 3,
+        material: b"canopy",
+        parameters: [0.; 3],
+        points,
+    }
+}
+
+fn patch_surface(l: &Lumps) -> &[u8] {
+    l["SSurfaces"]
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .find(|s| word(&s[..], 8) == 2)
+        .unwrap()
+}
+
+#[test]
+fn curved_lightmap_preserves_lod_bounds_and_maps_control_ordinals() {
+    let mut e = room(
+        br#"{ classname light origin "80 80 120" light 10 _color "1 0 0" }
+                         { classname light origin "80 80 120" light 5 style 3 _color "0 1 0" }"#,
+    );
+    e[0].patches.push(canopy());
+    let l = lit(&e, false, false);
+    let s = patch_surface(&l);
+    assert_eq!([56, 60, 112, 128, 132].map(|i| word(s, i)), [9, 5, 1, 3, 3]);
+    assert_eq!(
+        [76, 80, 84, 88, 92, 96].map(|i| float(s, i)),
+        [32., 48., 64., 128., 112., 96.]
+    );
+    // Smoothed center is at z=72, then offset one unit along the normal.
+    assert_eq!(pixel(&l, s, 4, 2), [33, 0, 0]);
+    let start = word(s, 12) * 44;
+    for (i, v) in l["SVertexes"][start..start + 9 * 44]
+        .as_chunks::<44>()
+        .0
+        .iter()
+        .enumerate()
+    {
+        assert_eq!(
+            [0, 4, 8, 12, 16].map(|k| float(v, k)),
+            e[0].patches[0].points[i]
+        );
+        assert_eq!(
+            float(v, 20) * 128.,
+            (word(s, 48) + 4 * (i % 3)) as f32 + 0.5
+        );
+        assert_eq!(
+            float(v, 24) * 128.,
+            (word(s, 52) + 2 * (i / 3)) as f32 + 0.5
+        );
+        assert_eq!(&v[41..], [0, 0, 255]);
+    }
+    assert_eq!(pixel(&l, floor(&l), 4, 4), [0; 3]);
+    let untraced = lit(&e, false, true);
+    assert!(pixel(&untraced, floor(&untraced), 4, 4)[0] > 0);
+    let wide = lit(&e, true, false);
+    let center = pixel(&wide, patch_surface(&wide), 4, 2)[0];
+    assert!((1..33).contains(&center));
+    assert_eq!(wide["SGridPoints"], l["SGridPoints"]);
+}
+
+#[test]
+fn unmapped_emissive_patch_lights_ceiling_and_grid() {
+    let mut e = room(b"");
+    let mut patch = canopy();
+    patch.parameters = [0x200001 as f32, 200., 0.];
+    e[0].patches.push(patch);
+    let l = lit(&e, false, false);
+    let s = patch_surface(&l);
+    assert_eq!(word(s, 44), u32::MAX as usize);
+    assert_eq!(float(s, 96), 96.);
+    let ceiling = l["SSurfaces"]
+        .as_chunks::<136>()
+        .0
+        .iter()
+        .find(|s| float(&s[..], 108) == -1.)
+        .unwrap();
+    assert!(pixel(&l, ceiling, 4, 4)[0] > 0);
+    assert!(l["SGridPoints"].as_chunks::<8>().0.iter().any(|g| g[3] > 0));
+}
+
+#[test]
+fn unequal_patch_spans_and_translucent_shadow_bypass() {
+    let mut e = room(br#"{ classname light origin "80 80 120" light 10 }"#);
+    let mut patch = canopy();
+    patch.width = 5;
+    patch.points.clear();
+    for y in [64., 80., 96.] {
+        for x in [24., 32., 40., 88., 136.] {
+            patch.points.push([x, y, 64., 0., 0.]);
+        }
+    }
+    patch.parameters[0] = 0x10 as f32;
+    e[0].patches.push(patch);
+    let l = lit(&e, false, false);
+    let s = patch_surface(&l);
+    assert_eq!([word(s, 56), word(s, 60)], [11, 3]);
+    let first = word(s, 12) * 44;
+    for (i, column) in [0, 1, 2, 6, 10].into_iter().enumerate() {
+        assert_eq!(
+            float(&l["SVertexes"], first + i * 44 + 20) * 128.,
+            (word(s, 48) + column) as f32 + 0.5
+        );
+    }
+    assert!(pixel(&l, floor(&l), 4, 4)[0] > 0);
+}

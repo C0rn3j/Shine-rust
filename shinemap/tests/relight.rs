@@ -1,0 +1,186 @@
+use shinemap::{
+    map::{Entity, parse_map},
+    slv::{Stages, compile_world, relight, update_objects},
+    spck::ResourceArchive,
+};
+
+fn room() -> Vec<Entity<'static>> {
+    let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+    entities.extend(
+        parse_map(
+            br#"{ classname light origin "112 80 80" light 1 light 40 }
+        { classname light origin "48 80 80" light 10 targetname switch }"#,
+        )
+        .unwrap(),
+    );
+    entities
+}
+
+fn compile(entities: &[Entity<'_>], light: Option<(bool, bool)>) -> Vec<u8> {
+    compile_world(
+        entities,
+        None,
+        Stages {
+            vis: Some((true, false)),
+            light,
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn relight_matches_full_build_and_removes_obsolete_styles() {
+    let mut entities = room();
+    let unlit = compile(&entities, None);
+    let lit = relight(&unlit, false, false).unwrap();
+    assert_eq!(lit, compile(&entities, Some((false, false))));
+    assert_eq!(lit, relight(&lit, false, false).unwrap());
+    assert!(
+        ResourceArchive::parse(&lit)
+            .unwrap()
+            .find(b"SLStyles")
+            .is_some()
+    );
+    entities.pop();
+    let edited = update_objects(&lit, &entities).unwrap();
+    let updated = relight(&edited, true, true).unwrap();
+    assert_eq!(updated, compile(&entities, Some((true, true))));
+    let archive = ResourceArchive::parse(&updated).unwrap();
+    assert!(archive.find(b"SLStyles").is_none());
+    assert!(archive.find(b"SLStyleData").is_none());
+}
+
+#[test]
+fn quadratic_patch_uses_archived_control_grid() {
+    let mut entities = room();
+    entities[0].patches = parse_map(
+        b"{{patchDef2 { arch (3 3 0 0 0) (
+        ((32 32 48 -1 0)(32 80 48 -1 1)(32 128 48 -1 2))
+        ((80 32 48 0 0)(80 80 112 0 1)(80 128 48 0 2))
+        ((128 32 48 1 0)(128 80 48 1 1)(128 128 48 1 2))
+    ) }}}",
+    )
+    .unwrap()
+    .remove(0)
+    .patches;
+    let input = compile(&entities, None);
+    let output = relight(&input, true, false).unwrap();
+    assert_eq!(output, compile(&entities, Some((true, false))));
+    let bad = change(&input, b"SSurfaces", 6 * 136 + 128, u32::MAX);
+    assert!(relight(&bad, true, false).is_err());
+}
+
+#[test]
+fn sky_detail_shadow_and_inline_origin_use_disk_geometry() {
+    let mut entities = room();
+    entities[0].properties.extend([
+        (b"sunorg".as_slice(), b"0 0 1".as_slice()),
+        (b"suncolor", b"30 50 80"),
+    ]);
+    entities[0].brushes[5][4].overrides = Some([1, 4, 0]);
+    let mut obstacle = parse_map(include_bytes!("fixtures/room.map")).unwrap()[0]
+        .brushes
+        .remove(0);
+    for face in &mut obstacle {
+        face.overrides = Some([0x0800_0001, 0, 0]);
+        for p in &mut face.points {
+            p[0] += 64.;
+            p[1] = p[1] * 0.5 + 40.;
+            p[2] *= 0.6;
+        }
+    }
+    entities[0].brushes.push(obstacle);
+    let mut door = parse_map(include_bytes!("fixtures/brush.map"))
+        .unwrap()
+        .remove(0);
+    door.properties = vec![(b"classname", b"func_door"), (b"origin", b"40 50 60")];
+    for face in &mut door.brushes[0] {
+        face.overrides = Some([1, 0, 0]);
+        face.material = b"brick";
+    }
+    entities.push(door);
+    let input = compile(&entities, None);
+    for flags in [(false, false), (true, true)] {
+        let output = relight(&input, flags.0, flags.1).unwrap();
+        assert_eq!(output, compile(&entities, Some(flags)));
+    }
+}
+
+// Keep the directory in place and redirect one entry to an uncompressed
+// copy, so malformed fields exercise record validation after SPCK decoding.
+fn change(input: &[u8], name: &[u8], offset: usize, value: u32) -> Vec<u8> {
+    let archive = ResourceArchive::parse(input).unwrap();
+    let mut data = archive.read(name, 1 << 20).unwrap().unwrap();
+    data[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    let entry = archive.find(name).unwrap();
+    let record = entry.file_offset as usize - 88;
+    let mut out = input.to_vec();
+    out[record + 64..record + 68].copy_from_slice(&(data.len() as u32).to_le_bytes());
+    out[record + 68..record + 72].copy_from_slice(&(input.len() as u32).to_le_bytes());
+    out[record + 84..record + 88].fill(0);
+    out.extend(data);
+    out
+}
+
+#[test]
+fn reject_bad_disk_links_and_unsupported_geometry() {
+    let input = compile(&room(), None);
+    for (name, offset, value) in [
+        ("SHeader", 4, 51),
+        ("SNodes", 4, 0),
+        ("SNodes", 8, i32::MIN as u32),
+        ("SLeafs", 32, u32::MAX),
+        ("SLeafFaces", 0, u32::MAX),
+        ("SLeafBrushes", 0, u32::MAX),
+        ("SBrushSides", 0, u32::MAX),
+        ("SBrushes", 4, u32::MAX),
+        ("SModels", 44, u32::MAX),
+        ("SSurfaces", 8, 2),
+        ("SSurfaces", 8, 5),
+        ("SSurfaces", 8, 4),
+        ("SSurfaces", 124, u32::MAX),
+        ("SPlanes", 0, f32::NAN.to_bits()),
+        ("SVertexes", 0, f32::INFINITY.to_bits()),
+        ("SIndexes", 0, u32::MAX),
+    ] {
+        assert!(
+            relight(
+                &change(&input, name.as_bytes(), offset, value),
+                false,
+                false
+            )
+            .is_err(),
+            "{name}+{offset}"
+        );
+    }
+}
+
+#[test]
+fn unrelated_entries_retain_stored_payload_and_metadata() {
+    let mut input = compile(&room(), None);
+    let vis = ResourceArchive::parse(&input)
+        .unwrap()
+        .find(b"SVisibility")
+        .unwrap()
+        .file_offset as usize;
+    input[vis - 88..vis - 88 + 11].copy_from_slice(b"OtherStuff!");
+    input[vis - 8..vis].copy_from_slice(&[42, 0, 0, 0, 99, 0, 0, 0]);
+    let output = relight(&input, false, false).unwrap();
+    let archive = ResourceArchive::parse(&output).unwrap();
+    for before in ResourceArchive::parse(&input).unwrap().entries() {
+        if matches!(before.name, b"SSurfaces" | b"SVertexes") {
+            continue;
+        }
+        let after = archive.find(before.name).unwrap();
+        assert_eq!(
+            (after.metadata, after.compression),
+            (before.metadata, before.compression)
+        );
+        let i = before.file_offset as usize;
+        let j = after.file_offset as usize;
+        assert_eq!(
+            &input[i..i + before.stored_size as usize],
+            &output[j..j + after.stored_size as usize]
+        );
+    }
+}

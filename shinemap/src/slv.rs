@@ -1,13 +1,25 @@
 //! SBSP v50 archive output and object-only editing.
 mod collision;
 mod draw;
+mod fog;
+mod inline;
+mod junction;
+pub(crate) mod materials;
+pub(crate) mod patch;
+mod relight;
 use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize};
 use crate::spck::{ResourceArchive, word};
-pub use collision::{compile_bsp, compile_collision};
+pub use collision::{Stages, compile_bsp, compile_collision, compile_world};
+pub use relight::{relight, relight_with_textures};
 use std::collections::BTreeMap;
 
 pub const FILE_LIMIT: usize = 256 * 1024 * 1024;
+/// Apply the same defaults used by a textured build to diagnostic input.
+pub fn resolve_materials(dir: &std::path::Path, entities: &mut [Entity<'_>]) -> Result<(), String> {
+    materials::Materials::load(dir, entities)?.apply(entities);
+    Ok(())
+}
 const MODEL_SIZE: usize = 56;
 
 // One recent candidate per hash is enough to reuse repeated keys and values.
@@ -195,21 +207,90 @@ pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, 
     if model_bindings(&old, count)? != model_bindings(&new, count)? {
         return Err("inline model classes or origins changed; rebuild geometry".into());
     }
-    let result = replace_text(bytes, &archive, &new)?;
+    let result = replace_lump(bytes, &archive, b"SObjects", &new)?;
     if object_text(&result)? != new {
         return Err("SObjects readback mismatch".into());
     }
     Ok(result)
 }
 
-// Splice only the object payload, shifting absolute offsets where necessary.
+/// Add or replace SVisibility without recompressing unrelated archive entries.
+pub fn update_visibility(
+    bytes: &[u8],
+    portals: &str,
+    fast: bool,
+    no_sort: bool,
+) -> Result<Vec<u8>, String> {
+    let archive = open(bytes)?;
+    let leaves = lump(&archive, "SLeafs", 65536 * 48)?;
+    let (records, tail) = leaves.as_chunks::<48>();
+    if !tail.is_empty() || records.len() < 2 {
+        return Err("invalid SLeafs size".into());
+    }
+    let mut ids = std::collections::BTreeSet::new();
+    for leaf in &records[1..] {
+        let id = word(leaf, 0) as i32;
+        if id >= 0 {
+            ids.insert(id as usize);
+        }
+    }
+    if ids.iter().copied().ne(0..ids.len()) {
+        return Err("invalid BSP cluster sequence".into());
+    }
+    let data = crate::vis::compile(portals, ids.len(), fast, no_sort)?;
+    let name = b"SVisibility";
+    let count = archive
+        .entries()
+        .iter()
+        .filter(|e| e.name.eq_ignore_ascii_case(name))
+        .count();
+    let result = match count {
+        0 => {
+            let mut last = word(bytes, 16) as usize;
+            for _ in 1..archive.entries().len() {
+                last = word(bytes, last + 72) as usize;
+            }
+            let stored = compress(&data);
+            let pos = bytes.len();
+            if pos + 88 + stored.len() > FILE_LIMIT {
+                return Err("SLV exceeds file limit".into());
+            }
+            let mut out = bytes.to_vec();
+            out[12..16].copy_from_slice(&(word(bytes, 12) + 1).to_le_bytes());
+            out[last + 72..last + 76].copy_from_slice(&(pos as u32).to_le_bytes());
+            out.extend(name);
+            out.resize(pos + 64, 0);
+            for v in [
+                stored.len() as u32,
+                (pos + 88) as u32,
+                u32::MAX,
+                last as u32,
+                0,
+                2,
+            ] {
+                out.extend(v.to_le_bytes());
+            }
+            out.extend(stored);
+            out
+        }
+        1 => replace_lump(bytes, &archive, name, &data)?,
+        _ => return Err("duplicate SVisibility".into()),
+    };
+    if lump(&open(&result)?, "SVisibility", data.len())? != data {
+        return Err("SVisibility readback mismatch".into());
+    }
+    Ok(result)
+}
+
+// Splice only the selected payload, shifting absolute offsets where necessary.
 // Preserve the original directory layout, record padding and opaque metadata.
-fn replace_text(
+fn replace_lump(
     bytes: &[u8],
     archive: &ResourceArchive<'_>,
+    name: &[u8],
     text: &[u8],
 ) -> Result<Vec<u8>, String> {
-    let objects = archive.find(b"SObjects").ok_or("missing SObjects")?;
+    let objects = archive.find(name).ok_or("missing SLV entry")?;
     let start = objects.file_offset as usize;
     let end = start + objects.stored_size as usize;
     let payload = if objects.compression == 2 {
@@ -219,7 +300,7 @@ fn replace_text(
     };
     let size = bytes.len() - (end - start) + payload.len();
     if start < 20 || end == start || size > FILE_LIMIT {
-        return Err("invalid SObjects region or output size".into());
+        return Err("invalid SLV entry region or output size".into());
     }
     let shift = |offset: usize| {
         if offset >= end {
@@ -253,7 +334,7 @@ fn replace_text(
     for entry in archive.entries() {
         let next = word(bytes, record + 72);
         let dest = shift(record);
-        let size = if entry.name.eq_ignore_ascii_case(b"SObjects") {
+        let size = if entry.name.eq_ignore_ascii_case(name) {
             payload.len() as u32
         } else {
             entry.stored_size

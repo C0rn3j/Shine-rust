@@ -1,15 +1,52 @@
 //! Source map syntax. Preserve original bytes for legacy text and material names.
 mod lexer;
+mod source;
 use lexer::Lexer;
+pub use source::read_source;
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Entity<'a> {
     pub properties: Vec<(&'a [u8], &'a [u8])>,
     pub brushes: Vec<Vec<Face<'a>>>,
     pub patches: Vec<Patch<'a>>,
 }
 
-#[derive(Debug)]
+impl Entity<'_> {
+    pub(crate) fn class_is(&self, class: &[u8]) -> bool {
+        self.properties
+            .iter()
+            .rev()
+            .find(|p| p.0 == b"classname")
+            .is_some_and(|p| p.1.eq_ignore_ascii_case(class))
+    }
+
+    pub(crate) fn world_geometry(&self) -> bool {
+        self.class_is(b"func_group")
+            || (self.class_is(b"func_areaportal") && !self.brushes.is_empty())
+    }
+}
+
+// 00430050 moves the group's linked brush list one element at a time,
+// reversing its order, but splices the patch list as a whole.
+pub fn move_world_geometry(entities: &mut [Entity<'_>]) -> Result<(), String> {
+    let (world, others) = entities.split_first_mut().ok_or("missing worldspawn")?;
+    for e in others.iter_mut().filter(|e| e.world_geometry()) {
+        if e.class_is(b"func_areaportal") {
+            if e.brushes.len() != 1 {
+                return Err("func_areaportal requires exactly one brush".into());
+            }
+            for f in &mut e.brushes[0] {
+                let fields = f.overrides.get_or_insert([0; 3]);
+                fields[0] = 0x8000;
+            }
+        }
+        world.brushes.extend(e.brushes.drain(..).rev());
+        world.patches.append(&mut e.patches);
+    }
+    Ok(())
+}
+
+#[derive(Clone, Debug)]
 pub struct Face<'a> {
     pub points: [[f32; 3]; 3],
     pub material: &'a [u8],
@@ -19,7 +56,7 @@ pub struct Face<'a> {
     pub overrides: Option<[i32; 3]>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Patch<'a> {
     pub material: &'a [u8],
     pub width: usize,

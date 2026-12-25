@@ -1,0 +1,238 @@
+//! Inline brush models: one open leaf per model, outside the world BSP.
+use super::{
+    collision::words,
+    draw::{self, Draw},
+};
+use crate::{
+    brush::{Brush, Plane, PlaneTable, dot, is_origin},
+    bsp::{Bounds, contents},
+    map::{Entity, Face},
+    objects::brush_origin,
+};
+use std::{array::from_fn, collections::HashMap, mem};
+
+type Entry = (&'static str, Vec<u8>);
+
+fn lump<'a>(entries: &'a mut [Entry], name: &str) -> &'a mut Vec<u8> {
+    &mut entries.iter_mut().find(|e| e.0 == name).unwrap().1
+}
+
+fn origin(index: usize, entity: &Entity<'_>) -> Result<[f32; 3], String> {
+    if let Some(p) = brush_origin(index, entity)? {
+        return Ok(p.map(|v| v as f32));
+    }
+    let Some((_, raw)) = entity.properties.iter().rev().find(|p| p.0 == b"origin") else {
+        return Ok([0.; 3]);
+    };
+    let mut fields = std::str::from_utf8(raw)
+        .unwrap_or("")
+        .split_ascii_whitespace();
+    let point = from_fn(|_| {
+        fields
+            .next()
+            .and_then(|s| s.parse().ok())
+            .unwrap_or(f32::NAN)
+    });
+    if fields.next().is_some() || !point.iter().all(|v| v.is_finite()) {
+        return Err(format!("entity {index}: invalid origin"));
+    }
+    Ok(point)
+}
+
+// 00430050 rebuilds windings relative to the pivot. 004348f0 adds the
+// rotated, unscaled S and the original unrotated T offset to the shifts.
+fn local_face<'a>(face: &Face<'a>, pivot: [f32; 3]) -> Result<Face<'a>, String> {
+    let mut texture = face.texture;
+    if pivot != [0.; 3] {
+        let normal = Plane::from_points(face.points)?.normal;
+        for i in 0..2 {
+            let angle = if i == 0 { texture[2] } else { 0. };
+            let [x, y, z, _] = draw::projection(normal, [0., 0., angle, 1., 1.])[i];
+            texture[i] += dot([x, y, z].map(f64::from), pivot.map(f64::from)) as f32;
+        }
+    }
+    Ok(Face {
+        points: face.points.map(|p| from_fn(|i| p[i] - pivot[i])),
+        material: face.material,
+        texture,
+        overrides: face.overrides,
+    })
+}
+
+// 004327d0 prepends copies of the output brushes. Surface references
+// likewise form a reversed list. 0042c260 leaves cluster, area and bounds zero.
+fn finish(
+    entries: &mut [Entry],
+    bounds: Bounds,
+    brushes: std::ops::Range<i32>,
+    surfaces: std::ops::Range<i32>,
+    flags: i32,
+) -> Result<(), String> {
+    let leaf = lump(entries, "SLeafs").len() / 48;
+    let first_face = lump(entries, "SLeafFaces").len() / 4;
+    let first_brush = lump(entries, "SLeafBrushes").len() / 4;
+    if leaf >= 256000 || first_face + surfaces.len() > 128000 || first_brush > i16::MAX as usize {
+        return Err("inline leaf or reference limit exceeded".into());
+    }
+    let models = lump(entries, "SModels");
+    for v in bounds.min.into_iter().chain(bounds.max) {
+        models.extend((v as f32).to_le_bytes());
+    }
+    words(
+        models,
+        [
+            0,
+            0,
+            0,
+            !(leaf as i32),
+            surfaces.start,
+            surfaces.len() as i32,
+            brushes.start,
+            brushes.len() as i32,
+        ],
+    );
+    let leaves = lump(entries, "SLeafs");
+    words(leaves, [0; 8]);
+    words(leaves, [first_face as i32, surfaces.len() as i32]);
+    leaves.extend((first_brush as i16).to_le_bytes());
+    leaves.extend((brushes.len() as i16).to_le_bytes());
+    words(leaves, [flags]);
+    words(lump(entries, "SLeafFaces"), surfaces.rev());
+    words(lump(entries, "SLeafBrushes"), brushes.rev());
+    Ok(())
+}
+
+pub(super) fn append(
+    entries: &mut [Entry],
+    entities: &[Entity<'_>],
+    materials: &super::materials::Materials,
+    render: bool,
+    planes: &mut PlaneTable,
+) -> Result<(), String> {
+    let mut source = Vec::new();
+    let mut models = Vec::new();
+    for (i, entity) in entities.iter().enumerate().skip(1) {
+        if entity.patches.is_empty() && !entity.brushes.iter().any(|b| !is_origin(b)) {
+            continue;
+        }
+        let pivot = origin(i, entity)?;
+        let start = source.len();
+        for faces in entity.brushes.iter().filter(|b| !is_origin(b)) {
+            if source.len() + lump(entries, "SBrushes").len() / 12 >= 8192 {
+                return Err("more than 8192 brushes".into());
+            }
+            if contents(faces) & 0x100 != 0 {
+                return Err(format!("entity {i}: curved brush collision is unsupported"));
+            }
+            source.push(
+                faces
+                    .iter()
+                    .map(|f| local_face(f, pivot))
+                    .collect::<Result<Vec<_>, _>>()?,
+            );
+        }
+        models.push((i, start..source.len(), pivot));
+    }
+    if models.is_empty() {
+        return Ok(());
+    }
+    if models.len() >= 1024 {
+        return Err("more than 1024 models".into());
+    }
+    let mut draw = Draw {
+        vertices: mem::take(lump(entries, "SVertexes")),
+        indices: mem::take(lump(entries, "SIndexes")),
+        surfaces: mem::take(lump(entries, "SSurfaces")),
+        textures: mem::take(lump(entries, "STexInfo")),
+        ..Draw::default()
+    };
+    let mut unique: HashMap<_, _> = draw
+        .textures
+        .as_chunks::<76>()
+        .0
+        .iter()
+        .enumerate()
+        .map(|(i, data)| (data.to_vec(), i as i32))
+        .collect();
+    for (index, range, pivot) in models {
+        let first = (lump(entries, "SBrushes").len() / 12) as i32;
+        let start = (draw.surfaces.len() / 136) as i32;
+        let mut bounds = Bounds::empty();
+        let mut flags = 0;
+        if !entities[index].patches.is_empty() {
+            let mut local = entities[index].patches.clone();
+            for grid in &mut local {
+                for p in &mut grid.points {
+                    for k in 0..3 {
+                        p[k] -= pivot[k];
+                    }
+                    bounds.include(std::array::from_fn(|k| f64::from(p[k])));
+                }
+            }
+            // Share the world patch encoder; finish() links this entire span
+            // to the synthetic model leaf instead of walking the world BSP.
+            super::patch::append(&mut draw, &mut unique, &local, None)?;
+        }
+        for faces in source[range].iter().rev() {
+            let brush =
+                Brush::build_indexed(faces, planes).map_err(|e| format!("entity {index}: {e}"))?;
+            bounds.include(brush.mins);
+            bounds.include(brush.maxs);
+            let mask = contents(faces);
+            flags |= mask;
+            let base = lump(entries, "SBrushSides").len() / 8;
+            if base + brush.sides.len() > 65536 || brush.sides.len() > 255 {
+                return Err(format!("entity {index}: collision side limit exceeded"));
+            }
+            words(
+                lump(entries, "SBrushes"),
+                [base as i32, brush.sides.len() as i32, mask],
+            );
+            let sides = lump(entries, "SBrushSides");
+            for side in &brush.sides {
+                let mut tex = -1;
+                if render
+                    && mask & 0x30000 == 0
+                    && let Some(k) = side.source
+                {
+                    let face = &faces[k];
+                    let axes = draw::projection(side.plane.normal, face.texture);
+                    let record = draw::texture(face, axes)?;
+                    tex = *unique.entry(record.clone()).or_insert_with(|| {
+                        let id = (draw.textures.len() / 76) as i32;
+                        draw.textures.extend(record);
+                        id
+                    });
+                    if tex >= 32768 {
+                        return Err("too many texture records".into());
+                    }
+                    if face.overrides.unwrap_or_default()[1] & 0x80 == 0 {
+                        let size = materials.size(face.material);
+                        draw.emit(side, face, tex, &side.winding, size)?;
+                        if mask & 0x80 != 0 {
+                            let mut back = side.clone();
+                            back.plane_index ^= 1;
+                            back.plane = planes.planes()[back.plane_index as usize];
+                            back.winding.reverse();
+                            draw.emit(&back, face, tex, &back.winding, size)?;
+                        }
+                    }
+                }
+                words(sides, [i32::from(side.plane_index), tex]);
+            }
+        }
+        let end = (lump(entries, "SBrushes").len() / 12) as i32;
+        finish(
+            entries,
+            bounds,
+            first..end,
+            start..(draw.surfaces.len() / 136) as i32,
+            flags,
+        )?;
+    }
+    *lump(entries, "SVertexes") = draw.vertices;
+    *lump(entries, "SIndexes") = draw.indices;
+    *lump(entries, "SSurfaces") = draw.surfaces;
+    *lump(entries, "STexInfo") = draw.textures;
+    Ok(())
+}

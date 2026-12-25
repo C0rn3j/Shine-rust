@@ -1,0 +1,323 @@
+use super::*;
+use crate::brush::{Plane, cross};
+use std::collections::BTreeMap;
+
+pub(super) struct Sources {
+    pub ambient: Point,
+    pub styles: BTreeMap<usize, Vec<Light>>,
+    pub sky: Vec<(Point, Point)>,
+    pub sun: Point,
+    pub sun_dir: Point,
+    sky_color: Point,
+}
+
+pub(super) struct Light {
+    pub origin: Point,
+    color: Point,
+    kind: Kind,
+}
+
+enum Kind {
+    Local {
+        intensity: f64,
+        linear: bool,
+        cone: Option<(Point, f64)>,
+    },
+    Area {
+        plane: Plane,
+        polygon: Vec<Point>,
+        two_sided: bool,
+    },
+}
+
+fn get<'a>(e: &Entity<'a>, key: &[u8]) -> &'a [u8] {
+    e.properties
+        .iter()
+        .rev()
+        .find(|p| p.0 == key)
+        .map_or(b"", |p| p.1)
+}
+pub(super) fn vec3(e: &Entity<'_>, key: &[u8]) -> Point {
+    let mut values = get(e, key)
+        .split(|b| b.is_ascii_whitespace())
+        .filter(|v| !v.is_empty());
+    from_fn(|_| {
+        values
+            .next()
+            .and_then(|v| std::str::from_utf8(v).ok()?.parse::<f32>().ok())
+            .filter(|v| v.is_finite())
+            .unwrap_or_default() as f64
+    })
+}
+fn number(e: &Entity<'_>, key: &[u8]) -> f64 {
+    vec3(e, key)[0]
+}
+fn fallback(value: f64, default: f64) -> f64 {
+    if value == 0. { default } else { value }
+}
+fn by_peak(v: Point) -> Point {
+    if peak(v) == 0. {
+        BLACK
+    } else {
+        scale(v, 1. / peak(v))
+    }
+}
+fn present(v: Point) -> bool {
+    v.iter().any(|x| x.abs() > 0.001)
+}
+
+impl Sources {
+    // 00438470 and 0043a640. Mirror objects::serialize's switched groups,
+    // since the input entities still carry their original style properties.
+    pub fn new(entities: &[Entity<'_>], world: &World) -> Result<Self, String> {
+        let w = entities.first().ok_or("lighting needs worldspawn")?;
+        let mut styles = BTreeMap::<usize, Vec<Light>>::new();
+        styles.insert(0, Vec::new());
+        let mut groups = Vec::<&[u8]>::new();
+        for e in entities {
+            if !get(e, b"classname")
+                .get(..5)
+                .is_some_and(|c| c.eq_ignore_ascii_case(b"light"))
+            {
+                continue;
+            }
+            let name = get(e, b"targetname");
+            let mut style = number(e, b"style") as i32;
+            if !name.is_empty() {
+                let id = groups
+                    .iter()
+                    .position(|g| g.eq_ignore_ascii_case(name))
+                    .unwrap_or_else(|| {
+                        groups.push(name);
+                        groups.len() - 1
+                    });
+                style = 32 + id as i32;
+            }
+            let override_style = number(e, b"_style") as i32;
+            if override_style != 0 {
+                style = override_style;
+            }
+            if style > 255 {
+                return Err("light style exceeds 255".into());
+            }
+            let origin = vec3(e, b"origin");
+            let color = if get(e, b"_color").is_empty() {
+                [1.; 3]
+            } else {
+                by_peak(vec3(e, b"_color"))
+            };
+            let intensity = fallback(number(e, b"light"), fallback(number(e, b"_light"), 300.));
+            let target = get(e, b"target");
+            let cone = entities
+                .iter()
+                .find(|t| !target.is_empty() && get(t, b"targetname") == target)
+                .map(|t| {
+                    let axis = sub(vec3(t, b"origin"), origin);
+                    (
+                        normalized(axis),
+                        (fallback(number(e, b"radius"), 64.) + 16.) / fallback(length(axis), 64.),
+                    )
+                });
+            let kind = Kind::Local {
+                intensity: (intensity * 7500.) as i32 as f64,
+                linear: number(e, b"spawnflags") as i32 & 8 != 0,
+                cone,
+            };
+            styles
+                .entry(style.max(0) as usize)
+                .or_default()
+                .push(Light {
+                    origin,
+                    color,
+                    kind,
+                });
+        }
+        let mut sky = Vec::new();
+        for (faces, brush) in w.brushes.iter().zip(&world.brushes) {
+            if faces
+                .iter()
+                .any(|f| f.overrides.unwrap_or_default()[1] & 4 != 0)
+            {
+                sky.push((brush.mins, brush.maxs));
+            }
+        }
+        let (direction, sun) = if let Some(planet) = entities.iter().find(|e| {
+            get(e, b"classname").eq_ignore_ascii_case(b"planet")
+                && number(e, b"spawnflags") as i32 != 0
+        }) {
+            (
+                add(vec3(planet, b"origin"), [0., 0., 2000.]),
+                vec3(planet, b"suncolor"),
+            )
+        } else {
+            (vec3(w, b"sunorg"), vec3(w, b"suncolor"))
+        };
+        Ok(Self {
+            ambient: scale(vec3(w, b"_color"), number(w, b"ambient")),
+            styles,
+            sky,
+            sun_dir: normalized(if present(direction) {
+                direction
+            } else {
+                [0.45, 0.30, 0.90]
+            }),
+            sun: if present(sun) { sun } else { BLACK },
+            sky_color: vec3(w, b"skycolor"),
+        })
+    }
+
+    // 00437e20 / 00437860. Default material subdivision and white emission
+    // when no effector or texture header color is available.
+    pub fn emitter(
+        &mut self,
+        Emission {
+            flags,
+            value,
+            color,
+        }: Emission,
+        vertices: impl Iterator<Item = Point>,
+        normal: Point,
+    ) -> Result<(), String> {
+        let color = if flags & 4 != 0 {
+            if !present(self.sky_color) {
+                return Ok(());
+            }
+            scale(by_peak(self.sky_color), length(self.sky_color))
+        } else if value != 0 || flags & 1 != 0 {
+            scale(color, fallback(value as f64, 200.))
+        } else {
+            return Ok(());
+        };
+        let mut pending = vec![vertices.collect::<Vec<_>>()];
+        while let Some(polygon) = pending.pop() {
+            if polygon.len() < 3 {
+                continue;
+            }
+            let mut split = false;
+            for axis in 0..3 {
+                let lo = polygon
+                    .iter()
+                    .map(|p| p[axis])
+                    .fold(f64::INFINITY, f64::min);
+                let hi = polygon
+                    .iter()
+                    .map(|p| p[axis])
+                    .fold(f64::NEG_INFINITY, f64::max);
+                if hi - lo <= 999. {
+                    continue;
+                }
+                for sign in [-1., 1.] {
+                    let mut part = polygon.clone();
+                    let mut cut = Plane {
+                        normal: BLACK,
+                        distance: sign * (lo + hi) * 0.5,
+                    };
+                    cut.normal[axis] = sign;
+                    cut.clip(&mut part, &mut Vec::new(), 0.1)?;
+                    pending.push(part);
+                }
+                split = true;
+                break;
+            }
+            if split {
+                continue;
+            }
+            let center = scale(
+                polygon.iter().copied().fold(BLACK, add),
+                1. / polygon.len() as f64,
+            );
+            let plane = Plane {
+                normal,
+                distance: dot(center, normal),
+            };
+            self.styles.get_mut(&0).unwrap().push(Light {
+                origin: add(center, normal),
+                color: scale(color, 0.75),
+                kind: Kind::Area {
+                    plane,
+                    polygon,
+                    two_sided: flags & 0x400 != 0,
+                },
+            });
+        }
+        Ok(())
+    }
+}
+
+// 004387f0: projected solid angle divided by pi.
+fn form_factor(polygon: &[Point], p: Point, n: Point) -> f64 {
+    let mut a = normalized(sub(*polygon.last().unwrap(), p));
+    let mut sum = 0.;
+    for &vertex in polygon {
+        let b = normalized(sub(vertex, p));
+        let edge = cross(a, b);
+        let sine = length(edge);
+        if sine > 1e-6 {
+            sum += dot(edge, n) / sine * sine.atan2(dot(a, b));
+        }
+        a = b;
+    }
+    sum / std::f64::consts::TAU
+}
+
+impl Light {
+    // 0043aee0 / 0043c700. Grid samples have no receiving plane.
+    pub fn evaluate(&self, p: Point, normal: Option<Point>) -> Option<(Point, Point)> {
+        let delta = sub(self.origin, p);
+        let dir = normalized(delta);
+        let strength = match &self.kind {
+            Kind::Local {
+                intensity,
+                linear,
+                cone,
+            } => {
+                let d = if normal.is_none() {
+                    length(delta).max(16.)
+                } else {
+                    length(delta)
+                };
+                let c = normal.map_or(1., |n| dot(n, dir));
+                if d == 0. || c <= 0. {
+                    return None;
+                }
+                let strength = if let (Some(_), Some((axis, slope))) = (normal, cone) {
+                    let z = -dot(delta, *axis);
+                    let margin = z * slope - length(add(delta, scale(*axis, z)));
+                    if z < 0. || margin <= 0. {
+                        return None;
+                    }
+                    intensity / (d * d) * c * (margin / 32.).min(1.)
+                } else if *linear {
+                    intensity * 0.000125 * c - d
+                } else {
+                    intensity / (d * d) * c
+                };
+                if strength <= 1. {
+                    return None;
+                }
+                strength
+            }
+            Kind::Area {
+                plane,
+                polygon,
+                two_sided,
+            } => {
+                let d = plane.signed(p);
+                if !two_sided && d < if normal.is_some() { -1. } else { 1. } {
+                    return None;
+                }
+                let sample = if normal.is_some() && d.abs() < 8. {
+                    add(p, scale(plane.normal, 8. - d))
+                } else {
+                    p
+                };
+                let f = form_factor(polygon, sample, normal.unwrap_or(dir));
+                if f <= 0. && !two_sided {
+                    return None;
+                }
+                f.abs()
+            }
+        };
+        Some((dir, scale(self.color, strength)))
+    }
+}

@@ -118,11 +118,8 @@ fn collision_rejects_leaks_and_unsupported_geometry() {
     let ceiling = source[0].brushes.pop().unwrap();
     assert!(compile_collision(&source).unwrap_err().contains("leak"));
     source[1].brushes.push(ceiling);
-    assert!(
-        compile_collision(&source)
-            .unwrap_err()
-            .contains("point entities")
-    );
+    // Moving the ceiling to an inline model cannot seal the structural BSP.
+    assert!(compile_collision(&source).unwrap_err().contains("leak"));
     let mut source = parse_map(ROOM).unwrap();
     source[0].brushes[0][0].overrides = Some([0x100, 0, 0]);
     assert!(compile_collision(&source).unwrap_err().contains("curved"));

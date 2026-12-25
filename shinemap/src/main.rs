@@ -2,7 +2,7 @@
 mod plan;
 
 use plan::{CompilePlan, Pass};
-use shinemap::{objects, slv};
+use shinemap::{map::read_source, objects, slv};
 use std::{
     env,
     fs::File,
@@ -19,13 +19,15 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --export-portals <source.map> <new.spt>  Rebuild a sealed world and write PRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
-       ShineMap [--textures <directory>] --output <new.slv> +bsp <source.map>
+       ShineMap [--textures <directory>] --output <new.slv> +bsp [+vis] [+light] <source.map>
+       ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
+       ShineMap [--textures <directory>] --output <new.slv> +light <base.slv>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extrawide] [-notrace]  Bake lighting into the SLV
 
-Use --dry-run for stage combinations, +vis and +light. Only standalone +bsp writes SLVs.
+Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
 Collision exports are not playable. All output paths must be new.
 With -onlyobjs keep geometry unchanged; model counts, classes and origins are checked, brush shapes are not.";
 
@@ -53,10 +55,23 @@ fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
-    let source = read_file(path, MAP_LIMIT)?;
-    let entities =
-        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+fn diagnostic_map<'a>(
+    path: &Path,
+    source: &'a [u8],
+    textures: Option<&Path>,
+) -> Result<Vec<shinemap::map::Entity<'a>>, String> {
+    let mut entities =
+        shinemap::map::parse_map(source).map_err(|e| format!("{}: {e}", path.display()))?;
+    if let Some(dir) = textures {
+        slv::resolve_materials(dir, &mut entities)?;
+    }
+    shinemap::map::move_world_geometry(&mut entities)?;
+    Ok(entities)
+}
+
+fn check_map(path: &Path, geometry: bool, textures: Option<&Path>) -> Result<(), String> {
+    let source = read_source(path)?;
+    let entities = diagnostic_map(path, &source, textures)?;
     if geometry {
         use shinemap::bsp::{Node, World};
         let mut world = World::build(&entities[0].brushes)
@@ -104,14 +119,13 @@ fn check_map(path: &Path, geometry: bool) -> Result<(), String> {
     Ok(())
 }
 
-fn check_leaks(path: &Path, output: Option<&Path>) -> Result<(), String> {
+fn check_leaks(path: &Path, output: Option<&Path>, textures: Option<&Path>) -> Result<(), String> {
     use shinemap::bsp::{
         World,
         portals::{Flood, line_file},
     };
-    let source = read_file(path, MAP_LIMIT)?;
-    let entities =
-        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+    let source = read_source(path)?;
+    let entities = diagnostic_map(path, &source, textures)?;
     let mut world = World::build(&entities[0].brushes)?;
     let portals = world.portals()?;
     println!("world portals={}", portals.len());
@@ -133,28 +147,72 @@ fn check_leaks(path: &Path, output: Option<&Path>) -> Result<(), String> {
     }
 }
 
-fn build_bsp(path: &Path, output: &Path, textures: Option<&Path>) -> Result<(), String> {
-    let bytes = read_file(path, MAP_LIMIT)?;
+fn build_bsp(
+    path: &Path,
+    output: &Path,
+    textures: Option<&Path>,
+    stages: slv::Stages,
+) -> Result<(), String> {
+    let bytes = read_source(path)?;
     let entities =
         shinemap::map::parse_map(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    let result = slv::compile_bsp(&entities, textures)?;
-    println!("Unlit v50 world BSP. Materials without STX dimensions use 64x64.");
+    let result = slv::compile_world(&entities, textures, stages)?;
+    println!("v50 world BSP. Materials without STX dimensions use 64x64.");
     write_new(output, &result)
 }
 
-fn export_collision(path: &Path, output: &Path) -> Result<(), String> {
-    let bytes = read_file(path, MAP_LIMIT)?;
-    let entities =
-        shinemap::map::parse_map(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+fn update_vis(
+    base: &Path,
+    output: &Path,
+    portals: &Path,
+    fast: bool,
+    no_sort: bool,
+    lighting: Option<(bool, bool)>,
+    textures: Option<&Path>,
+) -> Result<(), String> {
+    let bytes = read_file(base, slv::FILE_LIMIT)?;
+    let text = read_file(portals, MAP_LIMIT)?;
+    let vis = slv::update_visibility(
+        &bytes,
+        std::str::from_utf8(&text).map_err(|_| "invalid portal text")?,
+        fast,
+        no_sort,
+    )?;
+    if let Some((wide, no_trace)) = lighting {
+        write_new(
+            output,
+            &slv::relight_with_textures(&vis, wide, no_trace, textures)?,
+        )
+    } else {
+        write_new(output, &vis)
+    }
+}
+
+fn relight(
+    base: &Path,
+    output: &Path,
+    wide: bool,
+    no_trace: bool,
+    textures: Option<&Path>,
+) -> Result<(), String> {
+    let bytes = read_file(base, slv::FILE_LIMIT)?;
+    write_new(
+        output,
+        &slv::relight_with_textures(&bytes, wide, no_trace, textures)?,
+    )
+}
+
+fn export_collision(path: &Path, output: &Path, textures: Option<&Path>) -> Result<(), String> {
+    let bytes = read_source(path)?;
+    let entities = diagnostic_map(path, &bytes, textures)?;
     let result = slv::compile_collision(&entities)?;
     println!("Collision-only v50 SLV: no render surfaces or lighting.");
     write_new(output, &result)
 }
 
-fn export_portals(path: &Path, output: &Path) -> Result<(), String> {
-    let source = read_file(path, MAP_LIMIT)?;
-    let entities =
-        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+fn export_portals(path: &Path, output: &Path, textures: Option<&Path>) -> Result<(), String> {
+    let source = read_source(path)?;
+    let entities = diagnostic_map(path, &source, textures)?;
     let rebuilt = shinemap::bsp::visible::RebuiltWorld::build(&entities)?;
     println!(
         "visible faces={}, clusters={}, portals={}, areas={}",
@@ -183,7 +241,7 @@ fn export_objects(base: &Path, output: &Path) -> Result<(), String> {
 }
 
 fn update_objects(base: &Path, output: &Path, path: &Path) -> Result<(), String> {
-    let source = read_file(path, MAP_LIMIT)?;
+    let source = read_source(path)?;
     let entities =
         shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
     let bytes = read_file(base, slv::FILE_LIMIT)?;
@@ -200,15 +258,29 @@ fn main() -> ExitCode {
         };
         return finish(export_objects(Path::new(&base), Path::new(&output)));
     }
+    let textures = if args.next_if(|s| s == "--textures").is_some() {
+        let Some(dir) = args.next() else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        Some(dir)
+    } else {
+        None
+    };
+    let dir = textures.as_deref().map(Path::new);
     if let Some(mode) = args.next_if(|s| s == "--export-portals" || s == "--export-collision") {
         let (Some(source), Some(output), None) = (args.next(), args.next(), args.next()) else {
             eprintln!("{HELP}");
             return ExitCode::from(2);
         };
         if mode == "--export-collision" {
-            return finish(export_collision(Path::new(&source), Path::new(&output)));
+            return finish(export_collision(
+                Path::new(&source),
+                Path::new(&output),
+                dir,
+            ));
         }
-        return finish(export_portals(Path::new(&source), Path::new(&output)));
+        return finish(export_portals(Path::new(&source), Path::new(&output), dir));
     }
     if args.next_if(|s| s == "--check-leaks").is_some() {
         if !(1..=2).contains(&args.len()) {
@@ -220,6 +292,7 @@ fn main() -> ExitCode {
         return finish(check_leaks(
             Path::new(&path),
             output.as_deref().map(Path::new),
+            dir,
         ));
     }
     if let Some(mode) = args.next_if(|s| s == "--check" || s == "--check-geometry") {
@@ -229,7 +302,7 @@ fn main() -> ExitCode {
         }
         let arg = args.next().unwrap();
         let path = Path::new(&arg);
-        return finish(check_map(path, mode == "--check-geometry"));
+        return finish(check_map(path, mode == "--check-geometry", dir));
     }
     if args.len() == 1 {
         if args.peek().is_some_and(|s| s == "--help" || s == "-h") {
@@ -237,20 +310,11 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         if args.peek().is_some_and(|s| s == "--version") {
-            println!("ShineMap {} (scaffold)", env!("CARGO_PKG_VERSION"));
+            println!("ShineMap {} (SBSP v50)", env!("CARGO_PKG_VERSION"));
             return ExitCode::SUCCESS;
         }
     }
     let dry_run = args.next_if(|s| s == "--dry-run").is_some();
-    let textures = if !dry_run && args.next_if(|s| s == "--textures").is_some() {
-        let Some(dir) = args.next() else {
-            eprintln!("{HELP}");
-            return ExitCode::from(2);
-        };
-        Some(dir)
-    } else {
-        None
-    };
     let output = if !dry_run && args.next_if(|s| s == "--output").is_some() {
         let Some(path) = args.next() else {
             eprintln!("{HELP}");
@@ -279,47 +343,86 @@ fn main() -> ExitCode {
         }
     };
     if !dry_run {
-        if plan.passes
-            == [Pass::Bsp {
-                only_objects: false,
-            }]
-            && output.is_none()
-        {
-            eprintln!("ShineMap: +bsp requires --output <new.slv>");
-            return ExitCode::from(2);
-        }
-        if output.is_some() || textures.is_some() {
-            if let Some(output) = output
-                && paths.is_none()
-                && plan.passes
-                    == [Pass::Bsp {
+        match (plan.passes.as_slice(), output, paths, textures) {
+            (
+                [
+                    Pass::Bsp {
                         only_objects: false,
-                    }]
-            {
+                    },
+                    rest @ ..,
+                ],
+                Some(out),
+                None,
+                dir,
+            ) => {
+                let mut stages = slv::Stages::default();
+                for pass in rest {
+                    match *pass {
+                        Pass::Vis { fast, no_sort } => stages.vis = Some((fast, no_sort)),
+                        Pass::Light {
+                            extra_wide,
+                            no_trace,
+                        } => stages.light = Some((extra_wide, no_trace)),
+                        Pass::Bsp { .. } => unreachable!(),
+                    }
+                }
                 return finish(build_bsp(
                     &plan.map,
-                    Path::new(&output),
-                    textures.as_deref().map(Path::new),
+                    Path::new(&out),
+                    dir.as_deref().map(Path::new),
+                    stages,
                 ));
             }
-            eprintln!("{HELP}");
-            return ExitCode::from(2);
-        }
-        if plan.passes == [Pass::Bsp { only_objects: true }] {
-            let Some((base, output)) = paths else {
-                eprintln!("ShineMap: -onlyobjs requires --from and --output\n{HELP}");
+            ([Pass::Bsp { only_objects: true }], None, Some((base, out)), None) => {
+                return finish(update_objects(Path::new(&base), Path::new(&out), &plan.map));
+            }
+            (
+                [
+                    Pass::Light {
+                        extra_wide,
+                        no_trace,
+                    },
+                ],
+                Some(out),
+                None,
+                dir,
+            ) => {
+                return finish(relight(
+                    &plan.map,
+                    Path::new(&out),
+                    *extra_wide,
+                    *no_trace,
+                    dir.as_deref().map(Path::new),
+                ));
+            }
+            ([Pass::Vis { fast, no_sort }, rest @ ..], None, Some((base, out)), dir)
+                if dir.is_none() || !rest.is_empty() =>
+            {
+                let lighting = match rest {
+                    [
+                        Pass::Light {
+                            extra_wide,
+                            no_trace,
+                        },
+                    ] => Some((*extra_wide, *no_trace)),
+                    [] => None,
+                    _ => unreachable!(),
+                };
+                return finish(update_vis(
+                    Path::new(&base),
+                    Path::new(&out),
+                    &plan.map,
+                    *fast,
+                    *no_sort,
+                    lighting,
+                    dir.as_deref().map(Path::new),
+                ));
+            }
+            _ => {
+                eprintln!("ShineMap: invalid stage combination or missing --output/--from\n{HELP}");
                 return ExitCode::from(2);
-            };
-            return finish(update_objects(
-                Path::new(&base),
-                Path::new(&output),
-                &plan.map,
-            ));
+            }
         }
-        eprintln!(
-            "ShineMap: the selected compilation is not implemented; use --dry-run to inspect the plan"
-        );
-        return ExitCode::FAILURE;
     }
     println!("Map: {}", plan.map.display());
     for pass in plan.passes {

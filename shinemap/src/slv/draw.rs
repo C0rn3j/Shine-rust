@@ -1,12 +1,11 @@
 //! Unlit planar world surfaces for SBSP 50.
-use super::collision::words;
+use super::{collision::words, materials::Materials};
 use crate::{
     brush::{Point, cross, dot, sub},
     bsp::visible::RebuiltWorld,
     map::Face,
-    spck::{ResourceArchive, word},
 };
-use std::{array::from_fn, collections::HashMap, fs, io::Read, path::Path};
+use std::{array::from_fn, collections::HashMap};
 
 #[derive(Default)]
 pub(super) struct Draw {
@@ -15,12 +14,13 @@ pub(super) struct Draw {
     pub indices: Vec<u8>,
     pub surfaces: Vec<u8>,
     pub leaf_faces: Vec<u8>,
+    pub fog: Vec<u8>,
     pub links: Vec<Vec<i32>>,
     pub side_textures: Vec<Vec<i32>>,
 }
 
 // Axis table at 00463874: strict greatest dot product, ties Z, X, Y.
-fn projection(normal: Point, [s, t, angle, sx, sy]: [f32; 5]) -> [[f32; 4]; 2] {
+pub(super) fn projection(normal: Point, [s, t, angle, sx, sy]: [f32; 5]) -> [[f32; 4]; 2] {
     let [x, y, z] = normal.map(f64::abs);
     let (a, b) = if z >= x.max(y) {
         (0, 1)
@@ -45,79 +45,6 @@ fn projection(normal: Point, [s, t, angle, sx, sy]: [f32; 5]) -> [[f32; 4]; 2] {
     axes
 }
 
-// Match directory entries instead of treating material names as filesystem paths.
-fn dimensions(
-    dir: Option<&Path>,
-    source: &[Vec<Face<'_>>],
-) -> Result<HashMap<Vec<u8>, [f64; 2]>, String> {
-    let mut sizes = HashMap::new();
-    let Some(dir) = dir else { return Ok(sizes) };
-    let mut archives = HashMap::new();
-    for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
-        let path = entry.map_err(|e| e.to_string())?.path();
-        if !path
-            .extension()
-            .is_some_and(|s| s.eq_ignore_ascii_case("stx"))
-        {
-            continue;
-        }
-        let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-            continue;
-        };
-        if archives
-            .insert(stem.as_bytes().to_ascii_lowercase(), path)
-            .is_some()
-        {
-            return Err("ambiguous STX archive names".into());
-        }
-    }
-    let mut needed = HashMap::<_, std::collections::BTreeSet<_>>::new();
-    for face in source.iter().flatten() {
-        let name = face.material;
-        if let Some(i) = name.iter().position(|&b| b == b'/' || b == b'\\') {
-            let entry = &name[i + 1..];
-            let key = entry.split(|&b| b == b'.').next().unwrap_or_default();
-            needed
-                .entry(name[..i].to_ascii_lowercase())
-                .or_default()
-                .insert((name, key));
-        }
-    }
-    for (stem, names) in needed {
-        let path = archives
-            .get(&stem)
-            .ok_or_else(|| format!("missing {}.stx", String::from_utf8_lossy(&stem)))?;
-        let mut bytes = Vec::new();
-        const LIMIT: usize = 128 * 1024 * 1024;
-        fs::File::open(path)
-            .and_then(|f| f.take(LIMIT as u64 + 1).read_to_end(&mut bytes))
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-        if bytes.len() > LIMIT {
-            return Err("STX exceeds 128 MiB".into());
-        }
-        let archive =
-            ResourceArchive::parse(&bytes).map_err(|e| format!("{}: {e:?}", path.display()))?;
-        for (name, key) in names {
-            let data = archive
-                .read(key, 64 * 1024 * 1024)
-                .map_err(|e| format!("STX: {e:?}"))?
-                .filter(|b| b.len() >= 108)
-                .ok_or_else(|| {
-                    format!(
-                        "missing or invalid texture {}",
-                        String::from_utf8_lossy(name)
-                    )
-                })?;
-            let size = [word(&data, 32), word(&data, 36)];
-            if size.iter().any(|&v| v == 0 || v > 65536) {
-                return Err("invalid STX dimensions".into());
-            }
-            sizes.insert(name.to_vec(), size.map(f64::from));
-        }
-    }
-    Ok(sizes)
-}
-
 fn floats(bytes: &mut Vec<u8>, values: impl IntoIterator<Item = f32>) -> Result<(), String> {
     for v in values {
         if !v.is_finite() {
@@ -128,7 +55,7 @@ fn floats(bytes: &mut Vec<u8>, values: impl IntoIterator<Item = f32>) -> Result<
     Ok(())
 }
 
-fn texture(face: &Face<'_>, axes: [[f32; 4]; 2]) -> Result<Vec<u8>, String> {
+pub(super) fn texture(face: &Face<'_>, axes: [[f32; 4]; 2]) -> Result<Vec<u8>, String> {
     if face.material.is_empty() || face.material.len() > 31 || face.material.contains(&0) {
         return Err(format!(
             "invalid v50 material name: {}",
@@ -198,11 +125,11 @@ fn triangulate(points: &mut Vec<Point>) -> Result<Vec<i32>, String> {
 impl Draw {
     pub fn build(
         level: &RebuiltWorld,
-        source: &[Vec<Face<'_>>],
-        dir: Option<&Path>,
+        entity: &crate::map::Entity<'_>,
+        materials: &Materials,
     ) -> Result<Self, String> {
         let world = &level.world;
-        let sizes = dimensions(dir, source)?;
+        let source = &entity.brushes;
         let mut draw = Self {
             links: vec![Vec::new(); world.nodes.len()],
             ..Self::default()
@@ -229,12 +156,23 @@ impl Draw {
             return Err("too many texture records".into());
         }
         let mut references = 0;
-        for visible in &level.faces {
+        let mut edges = super::junction::Edges::default();
+        let parts = super::fog::partition(level, source, &mut draw.fog)?;
+        for visible in &parts {
+            edges.register(&visible.points)?;
+        }
+        for visible in parts {
             let side = &world.brushes[visible.brush].sides[visible.side];
             let face = &source[visible.brush][side.source.unwrap()];
-            if face.overrides.unwrap_or_default()[1] & 0x80 != 0 {
-                continue;
-            }
+            let mut back;
+            let side = if visible.reverse {
+                back = side.clone();
+                back.plane_index ^= 1;
+                back.plane = world.planes.planes()[back.plane_index as usize];
+                &back
+            } else {
+                side
+            };
             let texture = draw.side_textures[visible.brush][visible.side];
             let index = (draw.surfaces.len() / 136) as i32;
             let before = references;
@@ -249,16 +187,20 @@ impl Draw {
             if references == before {
                 continue;
             }
-            let size = sizes.get(face.material).copied().unwrap_or([64.; 2]);
-            draw.emit(side, face, texture, &visible.points, size)?;
+            let size = materials.size(face.material);
+            let points = edges.split(&visible.points)?;
+            draw.emit(side, face, texture, &points, size)?;
+            let pos = index as usize * 136 + 4;
+            draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
+        super::patch::append(&mut draw, &mut unique, &entity.patches, Some(level))?;
         if draw.surfaces.is_empty() {
             return Err("world has no drawable faces".into());
         }
         Ok(draw)
     }
 
-    fn emit(
+    pub(super) fn emit(
         &mut self,
         side: &crate::brush::Side,
         face: &Face<'_>,
@@ -266,8 +208,8 @@ impl Draw {
         polygon: &[Point],
         size: [f64; 2],
     ) -> Result<(), String> {
-        if polygon.len() > 64 {
-            return Err("draw face exceeds 64 points".into());
+        if polygon.len() > 256 {
+            return Err("draw face exceeds 256 points".into());
         }
         let mut points: Vec<_> = polygon
             .iter()

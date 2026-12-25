@@ -50,6 +50,30 @@
       "evidence": ["shinemap/tests/bsp.rs::detail_reaches_leaf_without_blocking_cluster"],
       "notes": "Filter detail references after area flooding without changing opacity."
     },
+    "0x28250": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/patch/grid.rs::normals"],
+      "evidence": ["shinemap/tests/patch.rs::curved_controls_keep_normalized_uvs_and_white_vertices"],
+      "notes": "Compute normals across quadratic control grids."
+    },
+    "0x28a40": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/patch/grid.rs::group_bounds"],
+      "evidence": ["shinemap/tests/patch.rs::connected_grids_share_lod_bounds_but_only_link_their_own_clusters"],
+      "notes": "Connected world patches share LOD bounds."
+    },
+    "0x28ef0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/patch/grid.rs::subdivide", "shinemap/src/light/patch.rs::subdivide"],
+      "evidence": ["shinemap/tests/patch.rs::leaf_filter_subdivides_before_visiting_controls"],
+      "notes": "Adaptive mesh subdivision for leaf assignment and lighting."
+    },
     "0x296f0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -72,7 +96,23 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp/visible.rs::visible_faces"],
       "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
-      "notes": "Collect exposed source sides for planar surfaces. Reversed fog sides pending."
+      "notes": "Collect exposed source sides for planar surfaces. Fog partitioning adds reversed sides."
+    },
+    "0x29e80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/patch.rs::link"],
+      "evidence": ["shinemap/tests/patch.rs::leaf_filter_subdivides_before_visiting_controls"],
+      "notes": "Filter subdivided patch points into the rebuilt tree."
+    },
+    "0x29f50": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/patch.rs::append"],
+      "evidence": ["shinemap/tests/patch.rs::curved_controls_keep_normalized_uvs_and_white_vertices"],
+      "notes": "Emit world and inline control grids. World patches follow planar faces; original order differs."
     },
     "0x2a100": {
       "implementation": "candidate",
@@ -88,7 +128,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/draw.rs::emit"],
       "evidence": ["tests/shinemap_collision.rs::trace_compiled_room"],
-      "notes": "Write unlit kind 1 surfaces and white vertices. Lightmap basis and allocation pending."
+      "notes": "Write kind 1 surfaces and white vertices. LIGHT adds the lightmap projection."
     },
     "0x2a360": {
       "implementation": "candidate",
@@ -162,6 +202,30 @@
       "evidence": ["shinemap/tests/bsp.rs::split_room_merges_fragments_and_exports_one_portal"],
       "notes": "Number nonopaque leaves in front-first traversal order."
     },
+    "0x2d3d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/junction.rs::split"],
+      "evidence": ["shinemap/src/slv/junction.rs::shared_diagonal_keeps_each_winding_order"],
+      "notes": "Insert intermediate points on exactly matching snapped world lines. Near-line matching and patch edges pending."
+    },
+    "0x2e200": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/fog.rs::split"],
+      "evidence": ["shinemap/tests/draw.rs::half_room_fog_splits_walls_and_reverses_the_volume_boundary"],
+      "notes": "Split planar windings against non-bevel fog planes."
+    },
+    "0x2e5a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/fog.rs::partition"],
+      "evidence": ["shinemap/tests/draw.rs::half_room_fog_splits_walls_and_reverses_the_volume_boundary"],
+      "notes": "Write fog records, visible sides and planar surface associations. Patch splitting pending."
+    },
     "0x2e8d0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -208,7 +272,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp.rs::contents"],
       "evidence": ["shinemap/tests/bsp.rs::clip_and_detail_do_not_partition_world"],
-      "notes": "First-side contents and explicit translucency flags. Material defaults and mixed-side warnings pending."
+      "notes": "First-side contents with resolved translucency flags. Mixed-side warnings pending."
     },
     "0x2f290": {
       "implementation": "candidate",
@@ -218,13 +282,21 @@
       "evidence": ["shinemap/tests/brush.rs::sloping_tetrahedron_adds_three_bevels"],
       "notes": "Order six axial planes, generating missing ones from bounds. No texture assignment."
     },
+    "0x2f570": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/materials.rs::apply"],
+      "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults"],
+      "notes": "Merge selected SES flags and light values before BSP construction."
+    },
     "0x2f6a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/map.rs::parse_patch"],
       "evidence": ["shinemap/tests/map.rs::patch_columns_become_rows"],
-      "notes": "Read patchDef2 syntax and reorder XYZ/ST points. Material resolution and patch processing pending."
+      "notes": "Read patchDef2 syntax, reorder XYZ/ST points and apply default texture flags."
     },
     "0x2f9b0": {
       "implementation": "candidate",
@@ -232,7 +304,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/map.rs::parse_face"],
       "evidence": ["shinemap/tests/map.rs::brush_parameters_and_overrides"],
-      "notes": "Source plane points, texture parameters and explicit overrides. Plane construction is separate; no material defaults."
+      "notes": "Source plane points, texture parameters and explicit overrides. STX defaults resolved before the BSP pass."
     },
     "0x2fcd0": {
       "implementation": "candidate",
@@ -248,15 +320,15 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/brush.rs::is_origin", "shinemap/src/brush.rs::center", "shinemap/src/objects.rs::brush_origin"],
       "evidence": ["shinemap/tests/brush.rs::origin_brush_sets_pivot_without_consuming_model_index", "shinemap/tests/slv.rs::rejects_moved_inline_pivot"],
-      "notes": "Explicit first-side origin contents: assign integer center and omit marker from geometry count. Material defaults and model-local transforms pending."
+      "notes": "Assign integer center and omit origin marker from geometry count."
     },
     "0x30050": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/map.rs::parse_map"],
-      "evidence": ["shinemap/tests/map.rs::brush_parameters_and_overrides"],
-      "notes": "Parse source entities and dispatch primitives. No class-specific transformations, origin shifts or geometry processing."
+      "rust": ["shinemap/src/map.rs::parse_map", "shinemap/src/slv/inline.rs::local_face", "shinemap/src/map.rs::move_world_geometry"],
+      "evidence": ["shinemap/tests/map.rs::brush_parameters_and_overrides", "shinemap/tests/inline.rs::synthetic_leaves_have_local_bounds_and_reversed_references"],
+      "notes": "Parse source entities, dispatch primitives and translate brush models into local space."
     },
     "0x30590": {
       "implementation": "candidate",
@@ -330,6 +402,30 @@
       "evidence": ["shinemap/tests/bsp.rs::sealed_room_fills_only_outside"],
       "notes": "On successful flood mark unreachable open leaves opaque in memory."
     },
+    "0x31910": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/atlas.rs::pack"],
+      "evidence": ["shinemap/tests/light.rs::atlas_rollover_and_unmapped_faces"],
+      "notes": "Skyline placement and rollover for RGB pages."
+    },
+    "0x319c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/atlas.rs::project_patch"],
+      "evidence": ["shinemap/tests/light.rs::curved_lightmap_preserves_lod_bounds_and_maps_control_ordinals"],
+      "notes": "Map patch controls to subdivided atlas samples."
+    },
+    "0x31b60": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/atlas.rs::project"],
+      "evidence": ["shinemap/tests/light.rs::room_projection_point_falloff_vertex_and_grid"],
+      "notes": "Dominant-axis lightmap basis and vertex half-texel coordinates."
+    },
     "0x32290": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -352,7 +448,15 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/bsp/visible.rs::build"],
       "evidence": ["shinemap/tests/bsp.rs::second_pass_keeps_only_inner_faces"],
-      "notes": "Sealed world path through detail insertion and planar surfaces. Effects and inline models pending."
+      "notes": "Sealed world path through detail insertion, planar faces and patch surfaces."
+    },
+    "0x327d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/inline.rs::append", "shinemap/src/slv/inline.rs::finish"],
+      "evidence": ["shinemap/tests/inline.rs::synthetic_leaves_have_local_bounds_and_reversed_references"],
+      "notes": "One synthetic leaf per brush model with local bounds and negative head index."
     },
     "0x32880": {
       "implementation": "candidate",
@@ -368,23 +472,23 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/main.rs::main", "shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options", "shinemap/tests/cli.rs::bsp_requires_an_explicit_output", "shinemap/tests/draw.rs::bsp_cli_writes_once"],
-      "notes": "Executes standalone world BSP or object updates. VIS and LIGHT planning only."
+      "notes": "Executes world BSP, object updates and combined or standalone VIS."
     },
     "0x33e40": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/map/lexer.rs::read_token"],
-      "evidence": ["shinemap/tests/map.rs::preserves_legacy_bytes_comments_and_duplicate_keys"],
-      "notes": "Byte-oriented map lexer with lookahead. Accepts adjacent delimiters; rejects $include until path handling is implemented."
+      "rust": ["shinemap/src/map/lexer.rs::read_token", "shinemap/src/map/source.rs::read_source"],
+      "evidence": ["shinemap/tests/map.rs::preserves_legacy_bytes_comments_and_duplicate_keys", "shinemap/tests/cli.rs::nested_includes_respect_quotes_and_report_cycles"],
+      "notes": "Byte-oriented lexer with bounded file-relative includes. Original game-relative lookup differs."
     },
     "0x345a0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv/draw.rs::dimensions"],
+      "rust": ["shinemap/src/slv/materials.rs::load"],
       "evidence": ["shinemap/tests/draw.rs::loose_stx_sizes_control_uv_repeats"],
-      "notes": "Read dimensions from named loose STX entries. Linked textures pending."
+      "notes": "Read dimensions, flags, contents and light values from loose STX entries. Linked textures pending."
     },
     "0x34850": {
       "implementation": "candidate",
@@ -448,7 +552,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/collision.rs::write_brushes"],
       "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip"],
-      "notes": "World model bounds from source brushes. Patches and inline models unsupported."
+      "notes": "World bounds from source brushes. Inline models have separate records."
     },
     "0x35370": {
       "implementation": "candidate",
@@ -474,13 +578,197 @@
       "evidence": ["shinemap/tests/collision.rs::room_disk_layout_and_object_roundtrip"],
       "notes": "Single world head at zero with full brush and surface spans."
     },
+    "0x35660": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::clip"],
+      "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
+      "notes": "Clip front winding with 0.1 tolerance and 12-point scratch fallback."
+    },
+    "0x35a30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::separators"],
+      "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
+      "notes": "Construct edge/point separating planes in both directions."
+    },
+    "0x35d30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::flow"],
+      "evidence": ["shinemap/tests/bsp.rs::u_corridor_hides_the_other_arm"],
+      "notes": "Explicit stack with candidate intersections and clipped source and pass windings."
+    },
+    "0x360c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::visibility", "shinemap/src/vis.rs::flow"],
+      "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
+      "notes": "Single worker computes final portal rows using previously completed rows."
+    },
+    "0x36220": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::reachable"],
+      "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
+      "notes": "Iterative flood along facing portals."
+    },
+    "0x362d0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::reachable"],
+      "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
+      "notes": "Evaluate facing lazily during flood. Fast mode retains these rows."
+    },
+    "0x36520": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::parse"],
+      "evidence": ["shinemap/tests/bsp.rs::u_corridor_hides_the_other_arm"],
+      "notes": "Compute directed planes from the first three portal points."
+    },
+    "0x36610": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::visibility"],
+      "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
+      "notes": "Stable ascending candidate counts unless -nosort."
+    },
+    "0x36640": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::visibility"],
+      "evidence": ["shinemap/tests/bsp.rs::u_corridor_hides_the_other_arm"],
+      "notes": "Union outgoing portal visibility and include direct destinations and self."
+    },
+    "0x36890": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::parse"],
+      "evidence": ["shinemap/tests/vis.rs::clipping_blocks_offset_doorway_but_keeps_hearability"],
+      "notes": "Compute winding centroid and maximum radius for clipping."
+    },
+    "0x36990": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::parse"],
+      "evidence": ["shinemap/tests/vis.rs::malformed_portals_are_rejected"],
+      "notes": "PRT1 input, paired portals and per-cluster outgoing lists."
+    },
+    "0x36ee0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::encode"],
+      "evidence": ["shinemap/src/vis.rs::shipped_visibility_from_decoded_pvs"],
+      "notes": "Rebuilt 28,186 PHS rows from immutable shipped PVS rows."
+    },
     "0x370d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
-      "notes": "VIS option planning only: -fast and -nosort."
+      "notes": "VIS supports -fast and -nosort."
+    },
+    "0x37390": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::compile", "shinemap/src/slv.rs::update_visibility"],
+      "evidence": ["shinemap/tests/vis.rs::standalone_and_combined_cli_match", "tests/shinemap_movement.rs::move_player_in_compiled_room"],
+      "notes": "Standalone or combined BSP/VIS on fresh output paths. Original portal-flow comparison pending."
+    },
+    "0x37e20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/materials.rs::emission", "shinemap/src/light/sources.rs::emitter"],
+      "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults"],
+      "notes": "Area emission from SurfColor and normalized STX RGB. Flare generation pending."
+    },
+    "0x38470": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/sources.rs::new"],
+      "evidence": ["shinemap/tests/light.rs::spot_cone_is_surface_only_and_linear_light_uses_distance"],
+      "notes": "Resolve object lights, targets and switched groups."
+    },
+    "0x387f0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/sources.rs::form_factor"],
+      "evidence": ["shinemap/tests/light.rs::area_emitter_and_sunlight"],
+      "notes": "Evaluate polygon area light contributions."
+    },
+    "0x398e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/relight.rs::tree"],
+      "evidence": ["shinemap/tests/relight.rs::reject_bad_disk_links_and_unsupported_geometry"],
+      "notes": "Decode and validate disk topology for standalone lighting."
+    },
+    "0x39a90": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light.rs::trace"],
+      "evidence": ["shinemap/tests/light.rs::bsp_shadow_and_no_trace"],
+      "notes": "Near-first iterative BSP traversal with opaque detail and patch facets."
+    },
+    "0x3a230": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light.rs::hit"],
+      "evidence": ["shinemap/tests/light.rs::unequal_patch_spans_and_translucent_shadow_bypass"],
+      "notes": "Opaque facet intersection. Effector transmission still pending."
+    },
+    "0x3aee0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light.rs::contributions", "shinemap/src/light/sources.rs::evaluate"],
+      "evidence": ["shinemap/tests/light.rs::area_emitter_and_sunlight", "shinemap/tests/light.rs::spot_cone_is_surface_only_and_linear_light_uses_distance"],
+      "notes": "Point, cone, polygon and sky lighting with occlusion."
+    },
+    "0x3b9c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/atlas.rs::render", "shinemap/src/light/atlas.rs::filter"],
+      "evidence": ["shinemap/tests/light.rs::grouped_style_crop_and_grid_exclusion", "tests/shinemap_lighting.rs::load_lit_room"],
+      "notes": "Sample pages and style rectangles with optional extra-wide filtering."
+    },
+    "0x3c990": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light/grid.rs::grid_position", "shinemap/src/light/grid.rs::grid"],
+      "evidence": ["shinemap/tests/light.rs::room_projection_point_falloff_vertex_and_grid"],
+      "notes": "Trace grid samples and encode ambient, directional RGB and angles."
+    },
+    "0x3d180": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/light.rs::bake"],
+      "evidence": ["tests/shinemap_lighting.rs::load_lit_room"],
+      "notes": "Single-worker LIGHT for world geometry and brush model origins."
     },
     "0x3d2a0": {
       "implementation": "candidate",
@@ -488,7 +776,31 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
-      "notes": "LIGHT option planning only: -extrawide and -notrace."
+      "notes": "LIGHT supports -extrawide and -notrace."
+    },
+    "0x3d5e0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/relight.rs::relight", "shinemap/src/slv/collision.rs::compile_world"],
+      "evidence": ["shinemap/tests/relight.rs::relight_matches_full_build_and_removes_obsolete_styles"],
+      "notes": "Bake from a new BSP or from existing v50 records and SObjects."
+    },
+    "0x43230": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/materials.rs::parse_effect"],
+      "evidence": ["shinemap/tests/draw.rs::ses_image_selection_and_surface_defaults"],
+      "notes": "Read NoLightmap, TransHole, SurfLight and MapTexture. Additional lighting directives pending."
+    },
+    "0x4bc80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/vis.rs::compress_row"],
+      "evidence": ["shinemap/src/vis.rs::zero_runs_and_partial_bytes", "shinemap/src/vis.rs::shipped_visibility_from_decoded_pvs"],
+      "notes": "Zero runs split at 255. Reproduced 30 complete decoded visibility lumps from original PVS."
     },
     "0x4c260": {
       "implementation": "candidate",
@@ -502,7 +814,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv.rs::replace_text", "shinemap/src/slv.rs::compress", "shinemap/src/slv.rs::archive"],
+      "rust": ["shinemap/src/slv.rs::replace_lump", "shinemap/src/slv.rs::compress", "shinemap/src/slv.rs::archive"],
       "evidence": ["shinemap/tests/slv.rs::grows_and_shrinks_both_encodings", "shinemap/tests/slv.rs::shipped_object_roundtrips"],
       "notes": "Rewrite SObjects in a copy or create a v50 world archive with decoded readback. Original game comparison pending."
     },
