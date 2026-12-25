@@ -155,10 +155,10 @@ impl Targets {
         self.sample(map, id, tick)
     }
 
-    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, deferred: bool) -> std::io::Result<()> {
+    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, slots: &mut super::super::EntitySlots, projectile: usize) -> std::io::Result<usize> {
         use super::super::{SonicCloud, SonicStage};
-        let mut cloud = SonicCloud::new(shot.pos, None, &self.rules);
-        if deferred { cloud.defer_first_frame(shot.clock.now); }
+        let mut cloud = SonicCloud::spawn(slots, projectile, shot.clock.now, shot.pos, None, &self.rules)
+            .ok_or_else(|| std::io::Error::other("no Sonic cloud slot"))?;
         let mut tick = tick;
         let mut previous = shot.clock.now;
         for _ in 0..= (60. / dt).ceil() as u64 {
@@ -178,7 +178,7 @@ impl Targets {
             let [x,y,z] = bot.velocity;
             let motion = self.motion(map);
             writeln!(self.output, "{id},{tick},{health},{},{x},{y},{z}{motion},{time},{elapsed}", bot.armor)?;
-            if matches!(stage, SonicStage::Remove) { return Ok(()); }
+            if matches!(stage, SonicStage::Remove) { return Ok(cloud.slot); }
         }
         Err(std::io::Error::other("Sonic cloud exceeded trace limit"))
     }

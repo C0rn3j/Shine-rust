@@ -1,6 +1,58 @@
 //! Native VolumeBuhh simulation. See docs/SONIC-EXPLOSION.md.
 use super::{LoadedMap, types::*};
 
+/// CServer::ServerAllocateObjectIndex (10056920). The cursor advances
+/// after swapping the selected entry with the head of the free list.
+#[derive(Clone, Debug)]
+pub(crate) struct EntitySlots {
+    pub(crate) time: f32,
+    free: Vec<(usize, f32)>,
+    used: Vec<usize>,
+}
+
+impl Default for EntitySlots {
+    fn default() -> Self {
+        Self { time: 1.1, free: (1..1024).rev().map(|i| (i, 0.)).collect(), used: Vec::new() }
+    }
+}
+
+impl EntitySlots {
+    pub(super) fn from_snapshot(line: &str) -> Option<Self> {
+        let mut seen = [false; 1024];
+        let mut free = Vec::new();
+        for pair in line.split_whitespace() {
+            let (index, time) = pair.split_once(':')?;
+            let index = index.parse::<usize>().ok()?;
+            let time = time.parse::<f32>().ok()?;
+            if index == 0 || !time.is_finite() || std::mem::replace(seen.get_mut(index)?, true) {
+                return None;
+            }
+            free.push((index, time));
+        }
+        free.reverse();
+        (free.len() >= 2).then_some(Self { time: 0., free, used: Vec::new() })
+    }
+
+    pub(crate) fn allocate(&mut self, now: f32) -> Option<usize> {
+        let head = self.free.len().checked_sub(1)?;
+        let threshold = (now - 2.).max(1.);
+        let i = self.free.iter().rposition(|&(_, time)| time < threshold).unwrap_or(head);
+        let (slot, _) = self.free.swap_remove(i);
+        self.used.push(slot);
+        Some(slot)
+    }
+
+    pub(crate) fn finish_frame(&mut self, now: f32, alive: impl Iterator<Item = usize>) {
+        let mut keep = [false; 1024];
+        for slot in alive { keep[slot] = true; }
+        self.used.sort_unstable();
+        self.used.retain(|&slot| {
+            if !keep[slot] { self.free.push((slot, now)); }
+            keep[slot]
+        });
+    }
+}
+
 type V = [f32; 3];
 fn clear_path(map: &LoadedMap, a: V, b: V) -> bool {
     map.trace_box_mask(a, b, [-1.; 3], [1.; 3], 0x103)
@@ -39,6 +91,8 @@ struct Lobe {
 
 #[derive(Debug)]
 pub(crate) struct SonicCloud {
+    pub(crate) slot: usize,
+    skip_dispatch: bool,
     pub origin: V,
     pub owner: Option<usize>,
     stage: SonicStage,
@@ -54,9 +108,12 @@ pub(crate) struct SonicCloud {
 }
 
 impl SonicCloud {
-    // A lower-numbered server entity slot has already run this frame.
-    pub(super) fn defer_first_frame(&mut self, now: f32) {
-        self.clock = Some((now, now + self.delay, now));
+    pub(crate) fn spawn(slots: &mut EntitySlots, projectile: usize, now: f32,
+        origin: V, owner: Option<usize>, rules: &WeaponRulesOverrides) -> Option<Self> {
+        let mut cloud = Self::new(origin, owner, rules);
+        cloud.slot = slots.allocate(now)?;
+        cloud.skip_dispatch = cloud.slot < projectile;
+        Some(cloud)
     }
 
     pub(super) fn pending_damage(&self, slot: usize) -> f32 {
@@ -65,6 +122,8 @@ impl SonicCloud {
 
     pub fn new(origin: V, owner: Option<usize>, rules: &WeaponRulesOverrides) -> Self {
         Self {
+            slot: 0,
+            skip_dispatch: false,
             origin,
             owner,
             stage: SonicStage::Damage,
@@ -85,6 +144,7 @@ impl SonicCloud {
         let (end, next, start) = self.clock.unwrap_or((now, now + self.delay, now));
         let end = if self.clock.is_some() { end + dt } else { end };
         self.clock = Some((end, next, start));
+        if std::mem::take(&mut self.skip_dispatch) { return None; }
         if next as f64 > end as f64 + 0.001 { return None; }
         let split = end > next && end - next < dt;
         let time = if split { next } else { end };
@@ -495,6 +555,31 @@ impl LoadedMap {
 mod tests {
     use super::*;
     use SonicStage::*;
+
+    #[test]
+    fn sonic_live_slot_reuse_skips_only_the_already_visited_frame() {
+        let rules = WeaponRulesOverrides { sonic_prepare_buhhh_time: 0., ..Default::default() };
+        let mut pool = EntitySlots::default();
+        let first = pool.allocate(1.1).unwrap();
+        let mut immediate = SonicCloud::spawn(&mut pool, first, 1.2, [0.; 3], None, &rules).unwrap();
+        assert!(immediate.slot > first);
+        assert_eq!(immediate.step(1.2, 0.05, 2.), Some((Damage, 1.2, 0.05)));
+        pool.finish_frame(1.25, [immediate.slot].into_iter());
+        // Exactly two seconds is still ineligible. During flight the
+        // original projectile's slot becomes available below the new one.
+        let second = pool.allocate(3.25).unwrap();
+        assert!(second > immediate.slot);
+        let mut deferred = SonicCloud::spawn(&mut pool, second, 3.3, [0.; 3], None, &rules).unwrap();
+        assert_eq!(deferred.slot, first);
+        assert_eq!(deferred.step(3.3, 0.05, 2.), None);
+        let (stage, time, elapsed) = deferred.step(3.35, 0.05, 2.).unwrap();
+        assert_eq!(stage, Damage);
+        // The next frame straddles the deadline by a rounding residual,
+        // as in Enter's 120 Hz deferred capture.
+        assert_eq!(deferred.clock.unwrap().0, 3.3_f32 + 0.05);
+        assert_eq!(time, 3.3);
+        assert!(elapsed > 0. && elapsed < 1e-6);
+    }
 
     #[test]
     fn sonic_thinks_reschedule_from_actual_frame() {

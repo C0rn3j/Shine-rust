@@ -64,14 +64,18 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         return Err("expected positive finite dt and seconds and a tick count fitting u32".into());
     }
     let mut starts = std::collections::HashMap::<i64, f32>::new();
-    let mut deferred = std::collections::HashSet::<i64>::new();
+    let mut snapshots = std::collections::HashMap::<i64, super::EntitySlots>::new();
     if let [file] = extra {
+        let slots = Path::new(file).with_extension("slots.txt");
+        if slots.exists() {
+            for line in std::fs::read_to_string(slots)?.lines() {
+                let (id, list) = line.split_once(' ').ok_or("missing free list")?;
+                let pool = super::EntitySlots::from_snapshot(list).ok_or("invalid free list")?;
+                if snapshots.insert(id.parse()?, pool).is_some() { return Err("duplicate free list".into()); }
+            }
+        }
         for line in std::fs::read_to_string(file)?.lines() {
             let (id, value) = line.split_once(' ').ok_or("invalid launch clock")?;
-            let value = if let Some(time) = value.strip_suffix(" defer") {
-                deferred.insert(id.parse()?);
-                time
-            } else { value };
             let time = value.parse::<f32>()?;
             if !time.is_finite() || starts.insert(id.parse()?, time).is_some() {
                 return Err("invalid or duplicate launch time".into());
@@ -97,6 +101,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         |_| None,
     )?;
     let mut out = BufWriter::new(std::fs::File::create(output)?);
+    let mut allocations = std::fs::File::create(Path::new(output).with_extension("slots.txt"))?;
     let mut targets = if shots.iter().any(|(_, _, feet)| feet.is_some()) {
         Some(target::Targets::new(data, Path::new(output))?)
     } else { None };
@@ -110,6 +115,8 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             shot.spawn_time = *starts.get(&id).ok_or("missing launch time")?;
         }
         map.lifts.clone_from(&initial_lifts);
+        let mut slots = snapshots.remove(&id).unwrap_or_default();
+        let projectile = slots.allocate(shot.spawn_time).ok_or("no projectile slot")?;
         map.warm_trace_lifts(shot.spawn_time, dt)?;
         let mut frame = 0;
         for tick in 0u64.. {
@@ -137,7 +144,8 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             if let Some(targets) = &mut targets && feet.is_some() {
                 targets.record(&mut map, &shot, id, tick, event)?;
                 if event == "explode" && shot.weapon_idx == 8 {
-                    targets.cloud(&mut map, &shot, id, tick, dt, deferred.contains(&id))?;
+                    let slot = targets.cloud(&mut map, &shot, id, tick, dt, &mut slots, projectile)?;
+                    writeln!(allocations, "{id} {projectile} {slot}")?;
                 } else if event == "explode" && let Some(target) = &feet {
                     targets.follow(&mut map, id, tick, target.steps, frame_dt)?;
                 }
@@ -162,6 +170,7 @@ pub(super) const PROJECTILE_MASK: u32 = 0x0203_0103;
 /// Keep the server clock in f32: its rounding affects both splits and fuses.
 #[derive(Clone, Debug, Default)]
 pub struct ProjectileClock {
+    pub(crate) slot: Option<usize>,
     started: bool,
     previous: f32,
     end: f32,

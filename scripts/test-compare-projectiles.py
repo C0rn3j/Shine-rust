@@ -113,11 +113,11 @@ class ProjectileComparison(unittest.TestCase):
         rows = "1,0,500,0,0,0,0\n1,1,500,0,0,0,0,17,14\n"
         self.path.write_text(rows)
         with self.assertRaises(ValueError):
-            tool["target_states"](self.path, {1}, {1: self.track}, {1}, set())
+            tool["target_states"](self.path, {1}, {1: self.track}, {1}, {})
         self.path.write_text(rows + "1,2,419.0454,0,0,0,0,1.3,0.05\n")
-        deferred = set()
-        state = tool["target_states"](self.path, {1}, {1: self.track}, {1}, deferred)[1][2]
-        self.assertEqual(deferred, {1})
+        slots = {}
+        state = tool["target_states"](self.path, {1}, {1: self.track}, {1}, slots)[1][2]
+        self.assertLess(slots[1][1], slots[1][0])
         for i in (0, 4, 5, 6):
             changed = list(state)
             changed[i] += .02

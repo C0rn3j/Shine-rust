@@ -1,14 +1,18 @@
 {
-  "native_sha256": "71dc4b579dd2529bec6fef22886443d403cbd496de1079d8cd786376c11a48e7",
+  "native_sha256": "abbbd5d28e04938bd2c2a8ccc1a1a6bdbaec585cc34fe981428a0fb93cff959c",
   "rates": [
     20,
+    30,
     60,
-    120
+    72,
+    120,
+    125,
+    144
   ],
   "map_name": "enter",
   "position_tolerance": 0.01,
   "velocity_tolerance": 0.01,
   "reference": null,
   "original_runs": 2,
-  "launcher_sha256": "1b1c86bbfb911ec728f10c18ee34092c9d791a7191b856c05de2654e59011381"
+  "launcher_sha256": "0ddeb93292f9f18e2445d354328d99946dcc913c817691371f3dcc5d73e3d2c6"
 }

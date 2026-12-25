@@ -1460,10 +1460,21 @@ impl Sdl3Window {
             // Rocket (0x1005f5f0) and HyperBlaster (0x1005e680) apply direct damage to a struck
             // SOLID_BSP target AFTER detonation splash if it survived.
             let mut direct_bsp_hits: Vec<(usize, bool, usize, i32)> = Vec::new();
-            let drained_projectiles = std::mem::take(&mut sess.projectiles);
+            let mut drained_projectiles = std::mem::take(&mut sess.projectiles);
+            let launch_time = sess.entity_slots.time;
+            sess.entity_slots.time += dt;
+            let impact_time = sess.entity_slots.time;
+            for shot in &mut drained_projectiles {
+                if shot.clock.slot.is_none() {
+                    shot.clock.slot = sess.entity_slots.allocate(launch_time);
+                }
+            }
+            drained_projectiles.sort_by_key(|shot| shot.clock.slot);
+            let mut sonic_sources = std::collections::BTreeMap::new();
             let mut shots = drained_projectiles.into_iter();
             let mut remainder = None;
             while let Some(mut proj) = remainder.take().or_else(|| shots.next()) {
+                let Some(slot) = proj.clock.slot else { continue };
                 let dt = proj.dispatch_time(dt);
                 let mut keep = |shot: crate::frontend::map_view::Projectile| {
                     if shot.clock.has_remainder() {
@@ -1486,6 +1497,7 @@ impl Sdl3Window {
                 let old_pos = proj.pos;
                 let flight = match begin_step(map, &mut proj, dt) {
                     ProjectileStep::Fuse => {
+                        if proj.weapon_idx == 8 { sonic_sources.insert(explosions.len(), slot); }
                         map.trigger_surface_flare_at_point(proj.pos, 30.0, now_sec);
                         map.project_surface_mark(proj.pos, [0.0, 0.0, 1.0], 30.0, crate::frontend::map_view::SurfaceMarkKind::Burn, [1.0; 4]);
                         map.spawn_explosion_sprays(proj.pos, [0.0, 0.0, 1.0], proj.weapon_idx, now_sec);
@@ -1525,12 +1537,16 @@ impl Sdl3Window {
                         play_breakable_sound(&mut self.sfx, map, hit);
                     }
                     if let Some(hit) = breakable.map(|b| b.0).or(button).or(actor) {
+                        sonic_sources.insert(explosions.len(), slot);
                         explosions.push((8, hit, proj.color, proj.owner_bot));
                     } else {
                         match flight.finish(map, &mut proj) {
                             Contact::Sky => {}
                             Contact::Move => keep(proj),
-                            _ => explosions.push((8, proj.pos, proj.color, proj.owner_bot)),
+                            _ => {
+                                sonic_sources.insert(explosions.len(), slot);
+                                explosions.push((8, proj.pos, proj.color, proj.owner_bot));
+                            }
                         }
                     }
                     continue;
@@ -1653,12 +1669,14 @@ impl Sdl3Window {
                 self.sfx.play_at("misc/gib_sound.wav", pos, 1.0);
             }
 
-            let mut existing_clouds = sess.sonic_clouds.len();
             for (exp_idx, (widx, exp_pos, color, owner_bot)) in explosions.into_iter().enumerate() {
                 if widx == 8 {
-                    map.spawn_sonic_cloud(exp_pos, sess.weapon_rules.sonic_life_time);
-                    sess.sonic_clouds.push(crate::frontend::map_view::SonicCloud::new(
-                        exp_pos, owner_bot, &sess.weapon_rules));
+                    if let Some(cloud) = crate::frontend::map_view::SonicCloud::spawn(
+                        &mut sess.entity_slots, sonic_sources[&exp_idx], impact_time,
+                        exp_pos, owner_bot, &sess.weapon_rules) {
+                        map.spawn_sonic_cloud(exp_pos, sess.weapon_rules.sonic_life_time);
+                        sess.sonic_clouds.push(cloud);
+                    }
                     continue;
                 } else if matches!(widx, 3 | 5 | 6) {
                     let owner_boomer = match owner_bot {
@@ -1808,13 +1826,10 @@ impl Sdl3Window {
 
             // The visual cloud starts on impact; the volume's think clock starts there too.
             let mut active = std::mem::take(&mut sess.sonic_clouds);
+            active.sort_by_key(|cloud| cloud.slot);
             active.retain_mut(|cloud| {
                 use crate::frontend::map_view::{SonicStage, WorldEffectKind};
-                let elapsed = if existing_clouds > 0 {
-                    existing_clouds -= 1;
-                    dt
-                } else { 0.0 };
-                let Some((event, _, dt)) = cloud.step(now_sec, elapsed, sess.weapon_rules.sonic_life_time) else { return true };
+                let Some((event, _, dt)) = cloud.step(impact_time, dt, sess.weapon_rules.sonic_life_time) else { return true };
                 match event {
                     SonicStage::Damage => cloud.trace(map),
                     SonicStage::Burst => {
@@ -1862,6 +1877,8 @@ impl Sdl3Window {
                 true
             });
             sess.sonic_clouds = active;
+            sess.entity_slots.finish_frame(impact_time, sess.projectiles.iter().filter_map(|p| p.clock.slot)
+                .chain(sess.sonic_clouds.iter().map(|c| c.slot)));
 
             for (was_alive, bot) in alive_before_player_fire.into_iter().zip(&map.bots) {
                 if was_alive && bot.health <= 0 {

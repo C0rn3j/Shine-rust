@@ -79,7 +79,7 @@ def read_trace(path, cases, starts=None):
     return tracks
 
 
-def target_states(path, targets, tracks, delayed=(), deferred=None, moving=None, steps=None):
+def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, steps=None):
     steps = steps or {}
     moving = moving or {}
     states = {key: {} for key in targets}
@@ -90,14 +90,13 @@ def target_states(path, targets, tracks, delayed=(), deferred=None, moving=None,
             if key not in targets:
                 continue
             width = 9 if key in moving else 5
-            if deferred is not None and key in delayed and tick == tracks[key][-1].tick:
+            if slots is not None and key in delayed and tick == tracks[key][-1].tick:
                 if len(values) != width + 2:
                     raise ValueError(f"{path}: missing Sonic entity slots for {key}")
                 shot, wave = map(int, values[width:])
                 if min(shot, wave) <= 0 or shot == wave:
                     raise ValueError(f"{path}: invalid Sonic entity slots")
-                if wave < shot:
-                    deferred.add(key)
+                slots[key] = (shot, wave)
                 values = values[:width]
             values = tuple(map(float, values))
             after = key in delayed and tick > tracks[key][-1].tick
@@ -186,6 +185,8 @@ def capture(stage, dest, args, dt):
     trace.unlink(missing_ok=True)
     hits = folder / "hits.csv"
     hits.unlink(missing_ok=True)
+    slots = folder / "slots.txt"
+    slots.unlink(missing_ok=True)
     env = {k: v for k, v in os.environ.items()
            if k not in ("DISPLAY", "WAYLAND_DISPLAY") and not k.startswith("SHINE_")}
     env.update(WINEPREFIX=str(stage / "wineprefix"), WINEDLLOVERRIDES="mscoree,mshtml=",
@@ -202,6 +203,8 @@ def capture(stage, dest, args, dt):
                 shutil.copyfile(trace, dest.with_suffix(".partial.csv"))
             raise
     shutil.copyfile(trace, dest)
+    if slots.exists():
+        shutil.copyfile(slots, dest.with_suffix(".slots.txt"))
     if hits.is_file():
         shutil.copyfile(hits, dest.with_suffix(".hits.csv"))
 
@@ -302,6 +305,8 @@ def main():
                 source = args.reference / og.name
                 if targets:
                     shutil.copyfile(source.with_suffix(".hits.csv"), og.with_suffix(".hits.csv"))
+                    if source.with_suffix(".slots.txt").exists():
+                        shutil.copyfile(source.with_suffix(".slots.txt"), og.with_suffix(".slots.txt"))
                 if source.is_file():
                     shutil.copyfile(source, og)
                 else:
@@ -312,6 +317,8 @@ def main():
                 for n in range(1, args.repeat):
                     other = out / f"og-{hz}-{n}.csv"
                     capture(stage, other, args, dt)
+                    if og.with_suffix(".slots.txt").exists() and digest(og.with_suffix(".slots.txt")) != digest(other.with_suffix(".slots.txt")):
+                        raise ValueError(f"OG pre-launch allocator states differ at {hz} Hz")
                     if digest(og) != digest(other):
                         raise ValueError(f"OG runs differ at {hz} Hz")
                     if targets and digest(og.with_suffix(".hits.csv")) != digest(other.with_suffix(".hits.csv")):
@@ -320,12 +327,18 @@ def main():
             original = read_trace(og, cases, starts)
             within_window(original, dt, args.seconds)
             validate_duration(original, dt, args.seconds)
-            deferred = set()
+            observed = {}
             if targets:
                 delayed = {k for k in targets if cases[k][0] == "sonic"}
-                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, deferred, moving, steps)
+                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, observed, moving, steps)
             clock = out / f"launch-{hz}.txt"
-            clock.write_text("".join(f"{key} {starts[key]}" + (" defer" if key in deferred else "") + "\n" for key in cases))
+            clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
+            if targets and delayed:
+                snapshot = og.with_suffix(".slots.txt")
+                keys = [int(line.split()[0]) for line in snapshot.read_text().splitlines()]
+                if sorted(keys) != sorted(delayed):
+                    raise ValueError(f"{snapshot}: expected one allocator state per Sonic target")
+                shutil.copyfile(snapshot, clock.with_suffix(".slots.txt"))
             native = out / f"native-{hz}.csv"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
                             native, stage / "Data" if not args.reference else data, args.map, str(dt),
@@ -334,6 +347,12 @@ def main():
             validate_duration(actual, dt, args.seconds)
             if targets:
                 actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual, delayed, moving=moving, steps=steps)
+                allocated = {}
+                for line in native.with_suffix(".slots.txt").read_text().splitlines():
+                    key, shot, cloud = map(int, line.split())
+                    if key in allocated or key not in delayed:
+                        raise ValueError(f"unexpected native allocation for {key}")
+                    allocated[key] = (shot, cloud)
             for key, (kind, _) in cases.items():
                 name = f"{hz}Hz/{key}/{kind}"
                 result = compare(original[key], actual[key], args.position, args.velocity)
@@ -342,6 +361,11 @@ def main():
                     result["target"] = compare_target(a[len(a)-1], b[len(b)-1], args.velocity, args.position)
                     result["target"]["samples"] = [len(a), len(b)]
                     result["target"]["failed"] |= len(a) != len(b)
+                    if key in delayed:
+                        shot, cloud = observed[key]
+                        result["slots"] = dict(original=observed[key], native=allocated.get(key),
+                                               deferred=cloud < shot)
+                        result["target"]["failed"] |= observed[key] != allocated.get(key)
                     for tick in range(min(len(a), len(b))):
                         state = compare_target(expected_hits[key][tick], actual_hits[key][tick], args.velocity, args.position)
                         if state["failed"]:

@@ -312,6 +312,29 @@ pub(super) unsafe fn frame(base: usize) {
         *((ps + 0x160) as *mut i32) = weapon as i32;
         *((ps + 0x1e4) as *mut [i16; 16]) = [100; 16];
         run.firing = shooter;
+        if run.sonic_target {
+            // CServer::ServerAllocateObjectIndex (10056920), before either
+            // allocation. Preserve free-list order and single-precision ages.
+            let server = base + 0x2a7b88;
+            let cursor = *((server + 0x834) as *const usize);
+            let indices = *((server + 0x1c) as *const *const usize);
+            let times = *((server + 0x828) as *const *const f32);
+            let mut row = shot.id.to_string();
+            let mut ready = 0;
+            let threshold = (*((base + SERVER_GAME_TIME_RVA) as *const f32) - 2.).max(1.);
+            for i in cursor..1024 {
+                let slot = *indices.add(i);
+                if !(1..1024).contains(&slot) { return fail("invalid free entity index".into()); }
+                let time = *times.add(slot);
+                row.push_str(&format!(" {slot}:{time}"));
+                // Later entries cannot win either scan as time advances.
+                if time < threshold { ready += 1; }
+                if ready == 2 { break; }
+            }
+            let mut file = std::fs::OpenOptions::new().create(true).append(true)
+                .open("slots.txt").unwrap();
+            writeln!(file, "{row}").unwrap();
+        }
         // SpawnOwnedProjectileEntity immediately dispatches movement, even
         // with zero lag compensation. Release the lock for that callback.
         drop(guard);

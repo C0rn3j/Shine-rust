@@ -157,8 +157,16 @@ and truncates each Sonic pulse before calculating armor consumption.
 
 The Sonic suite keeps sampling until `VolumeBuhhAdvanceEffectStages` removes
 the cloud. The original impact target row appends projectile and volume slot
-numbers. A lower volume slot has already run, so the launch clock file adds
-`defer` for that shot. Each subsequent target row appends think time and
+numbers. These are assertions only. The launch clock contains IDs and times.
+Before firing, the server records the ordered free indices and release times
+through the second eligible entry in `og-HZ.slots.txt`. Native allocates the
+projectile at launch and the volume at impact, using `ServerAllocateObjectIndex`
+(`10056920`): swap the first entry freed before `max(1, now - 2)` with the
+head, then consume the head. An entry can become eligible during flight.
+The comparator checks both IDs in `report.json` against the original.
+A lower volume slot has already run this frame. Its first dispatch waits
+until the next frame, retaining the original deadline. A split can leave
+only a rounding residual before the deadline. Each subsequent target row appends think time and
 effective frame delta in seconds. In `sonic.txt` both simulations reset the target to a
 stationary grounded pose before each think, preserving health. This measures
 individual impulses, not the subsequent motion of an airborne actor.
@@ -168,8 +176,11 @@ pulses. The tester subtracts that pending damage from health for comparison
 with server floats (tolerance 0.001 HP). Think times must agree within
 0.00001 s and frame deltas within 0.000001 s. The three Enter cases passed
 at 20, 30, 60, 72, 120, 125 and 144 Hz, covering 688 post-impact samples.
-Saved fixtures cover 20, 60 and 120 Hz. The live native loop processes new
-clouds immediately; only the tester models the original entity slot order.
+The stationary and moving fixtures cover all seven rates. Across both suites,
+28 immediate and 14 deferred allocations matched in two repeated server runs.
+Live gameplay maintains its own pool for projectiles and Sonic clouds, with
+release at frame end. Other server entity types do not yet share that pool,
+so unrelated spawns and removals can change ordering in a full match.
 
 ## What the comparison caught
 
