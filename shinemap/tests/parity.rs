@@ -211,6 +211,26 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        "precfilterred22" => {
+            let (src, mut stages, bsp) = inputs("filterred2");
+            stages.light.as_mut().unwrap().x87 = false;
+            return (src, stages, bsp);
+        }
+        "extrasolo" | "pointsolo" | "litsolo" | "mistylit" | "fogboxlit" | "preclit1"
+        | "preclit2" => {
+            let base = match name {
+                "mistylit" => "mistylitmany",
+                "fogboxlit" => "fogboxlitmany",
+                "preclit1" | "preclit2" => "lit",
+                _ => name.trim_end_matches("solo"),
+            };
+            let (src, mut stages, bsp) = inputs(base);
+            if name.starts_with("preclit") {
+                stages.vis = None;
+            }
+            stages.light.as_mut().unwrap().x87 = name != "preclit2";
+            return (src, stages, bsp);
+        }
         name if name.starts_with("bow") => {
             let (height, lit) = name[3..].split_once('l').unwrap();
             src = inputs("arch")
@@ -671,7 +691,10 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
         "v51light" => "lit",
         _ => name.strip_prefix("v51").unwrap_or(name),
     });
-    if matches!(name, "v51light" | "v51border" | "v51point") {
+    if matches!(
+        name,
+        "v51light" | "v51border" | "v51point" | "v51extra" | "v51wide"
+    ) {
         stages.vis = None;
         stages.light.as_mut().unwrap().x87 = true;
     }
@@ -818,6 +841,16 @@ fn original_filters() {
                 .unwrap();
         }
         check_with_textures(&fixture, hash, textures.clone());
+        if name == "red" {
+            if let Some(root) = env::var_os("SHINEMAP_FIXTURE_DIR") {
+                fs::copy(
+                    effects.join("probe.ses"),
+                    PathBuf::from(root).join("precfilterred22.ses"),
+                )
+                .unwrap();
+            }
+            check_with_textures("precfilterred22", 0xe7bfe44dc8a9fbaa, textures.clone());
+        }
         let panes = match name {
             "alpha" => [0xc55e2c551dd3cd2, 0xd2404dc66be3e2a6],
             "pix" => [0xc9805e8abb9841b, 0x10fa5886adcec167],
@@ -868,6 +901,8 @@ fn original_v51_compiler() {
         ("v51bow128l0", 0xb279a7f1c69cc231),
         ("v51bow128l1", 0xa13ae6c2492c3431),
         ("v51light", 0x314445e49a1aaed6),
+        ("v51extra", 0x6e1317057990ffd1),
+        ("v51wide", 0x146f05552e950929),
         ("v51border", 0x1faceff4d569cbe9),
         ("v51point", 0x1804db1d27a648e3),
         ("v51room", 0x496349920e89906d),
@@ -1305,6 +1340,13 @@ fn original_compiler() {
         ("lit", 0x139fe5a98815fa64),
         ("point", 0xc48763288123ede2),
         ("wide", 0x6099311348bdb719),
+        ("extrasolo", 0x7a377742da967d89),
+        ("litsolo", 0xda7b05020c5fa328),
+        ("pointsolo", 0xbde2a2dbe82f9518),
+        ("mistylit", 0x6b5fcafaf5509c7e),
+        ("fogboxlit", 0x7fec9ee6b424762),
+        ("preclit1", 0x9be21664565de36b),
+        ("preclit2", 0x92791bf4c7ace1e7),
         ("mesh", 0xd80a361495377c12),
         ("angles", 0xb76605fb7da870d0),
         ("player", 0x5d2e2f4dc4bf23c1),

@@ -164,8 +164,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 214 v50 and 50 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 222 v50 and 52 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
+- [x] Match `-extra` and `-extrawide` on the v51 point-lit room. When
+  filling holes, `0043fb10` excludes both high edges of the scratch
+  buffer. v50 counts the extra row and column as black neighbors.
 - [x] Read v51 SPRT1 with either boolean hint state. Original standalone
   VIS gave identical visibility with all 96 portals marked across four corridors.
 - [x] Rebuild v51 patch lightmap grids for BSP and LIGHT (`004338d0`,

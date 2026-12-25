@@ -517,7 +517,14 @@ impl Tracer<'_> {
                 }
                 colors.push(color);
             }
-            filter(&mut colors, &positions, w, h, options.sampling);
+            filter(
+                &mut colors,
+                &positions,
+                w,
+                h,
+                options.sampling,
+                scene.format,
+            );
             if style == 0 {
                 let mut pixels = Vec::with_capacity(w * h * 3);
                 for j in 0..h {
@@ -647,6 +654,7 @@ fn filter(
     w: usize,
     h: usize,
     sampling: Sampling,
+    format: Format,
 ) {
     let (nx, ny) = if sampling != Sampling::Normal {
         (2 * w, 2 * h)
@@ -660,12 +668,12 @@ fn filter(
         let (x, y) = (i % nx, i / nx);
         let mut sum = BLACK;
         let mut count = 0;
-        // Inclusive upper limits in the original admit the zero-filled
-        // padding of its 256-wide scratch buffer as black neighbors.
+        // v50 admits black padding in its 256-wide scratch buffer.
+        // v51 0043fb10 uses strict bounds on both axes instead.
         for row in y.saturating_sub(1)..=(y + 1).min(255) {
             for col in x.saturating_sub(1)..=(x + 1).min(255) {
                 if row == ny || col == nx {
-                    count += 1;
+                    count += usize::from(format == Format::V50);
                     continue;
                 }
                 let j = row * nx + col;
