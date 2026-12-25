@@ -140,8 +140,29 @@ editor accepts.
 
 With `0050ba48` enabled, the reader can prepend a trailing key/value pair
 at +0x2828 (`0045115a`); the writer traverses the list after the grid
-(`00451611`). The plugin pointer at +0x282c provides separate header
-callbacks. Plugin behavior remains unresolved.
+(`00451611`).
+
+`patch +0x14` (written only by `patchDef3` at `004510c1`, omitted by both
+built-in `patchDef2` writers) is the patch's type/flags word used internally
+(e.g. `0x20` checked at `0044f10f` and set at `004537d3`, cleared to `0` at
+`0044e78e`).
+
+### Surface-properties plugin hooks (`DAT_0050baa9`)
+
+`DAT_0050baa9` is set to `1` at `00448979` and cleared at `00448d1d`. When
+nonzero, metadata I/O delegates to `pluginData` (`face +0x9c` or
+`patch +0x282c`):
+
+| Vtable offset | Callers | Role |
+|---|---|---|
+| `+0x04` | `FreeMapFace`, `RemoveEmptyBrushFaces`, `FreeMapPatch` | Destructor |
+| `+0x0c` | `ParseMapBrush` (`00402e60`) | Read classic face metadata |
+| `+0x10` | `WriteMapBrush` (`004033c0`), `WriteMapBrushToBuffer` (`00403840`) | Write face metadata (target in `004e8b3c` / `004e8b38`) |
+| `+0x24` | `ParseMapPatch` (`00450da0`) | Read patch texture and header |
+| `+0x28` | `WriteMapPatch` (`00451410`) | Write patch texture and header (`004e8b3c`) |
+
+`WriteMapPatchToBuffer` (`004511d0`, clipboard) does **not** invoke the patch
+plugin callback and always emits the built-in `patchDef2` header.
 
 `CalculatePatchBounds` (`0044c460`) scans control XYZ. `CreatePatchBrush`
 (`0044cb60`) expands each zero-extent axis by four units on both sides,
