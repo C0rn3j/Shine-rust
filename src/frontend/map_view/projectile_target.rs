@@ -48,6 +48,7 @@ impl FlightSegment {
 }
 
 pub(super) struct Target {
+    shooter: [f32; 3],
     pub(super) steps: u64,
     steering: i8,
     feet: [f32; 3],
@@ -60,14 +61,17 @@ pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<Target>)> {
     if matches!(fields.len(), 11 | 15 | 16 | 17) && fields[1] == "fire" {
         let (id, shot) = scenario(&fields[..8].join(" "))?;
         let feet: [f32; 3] = [fields[8].parse().ok()?, fields[9].parse().ok()?, fields[10].parse().ok()?];
-        let mut target = Target { feet, velocity: None, armor: 0, steps: 0, steering: 0 };
+        let shooter = [fields[3].parse().ok()?, fields[4].parse().ok()?, fields[5].parse().ok()?];
+        let mut target = Target { shooter, feet, velocity: None, armor: 0, steps: 0, steering: 0 };
         if fields.len() == 17 {
             target.steering = fields[16].parse().ok()?;
-            if !matches!(target.steering, -1 | 1 | 2 | 3) { return None; }
+            if !matches!(target.steering, -1 | 1 | 2 | 3 | 4 | 5) { return None; }
         }
         if fields.len() >= 16 {
             target.steps = fields[15].parse().ok()?;
-            if shot.weapon_idx == 8 || !(1..=2000).contains(&target.steps) { return None; }
+            if shot.weapon_idx == 8 {
+                if target.steering != 4 || target.steps != 0 { return None; }
+            } else if !(1..=2000).contains(&target.steps) { return None; }
         }
         if fields.len() >= 15 {
             let v: [f32; 3] = [fields[11].parse().ok()?, fields[12].parse().ok()?, fields[13].parse().ok()?];
@@ -105,16 +109,18 @@ impl Targets {
             return Ok(());
         };
         if map.bots.is_empty() {
-            let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"Mario m=lr300").unwrap()];
+            let logic: &[u8] = if target.steering >= 4 { b"LR300 t=2 s=0 n=Target" } else { b"Mario m=lr300" };
+            let roster = [crate::engine::bot_logic::BotRosterEntry::parse(logic).unwrap()];
             map.spawn_bot_previews(data, &roster, false, |_| None);
         }
         let bot = map.bots.first_mut().ok_or("could not create target bot")?;
         bot.feet = target.feet;
-        bot.health = 500;
+        bot.health = if target.steering == 5 { 30 } else { 500 };
         bot.armor = target.armor;
         bot.velocity = target.velocity.unwrap_or_default();
         bot.on_ground = true;
         bot.knockback_time = 0.;
+        if target.steering >= 4 { bot.yaw = 180.; }
         Ok(())
     }
 
@@ -139,6 +145,25 @@ impl Targets {
         let mut landing = 0.;
         let mut triggered = false;
         for frame in 1..=target.steps {
+            if target.steering >= 4 {
+                // First observation runs at the end of the impact frame.
+                if frame > 1 {
+                    now += dt;
+                    map.set_sim_time(now);
+                    map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                }
+                map.entity_slots.time = now;
+                map.entity_slots.finish_frame(now, map.pickups.iter().filter_map(|p| p.entity_slot));
+                if map.bots[0].take_gibbed() {
+                    map.entity_slots.gib_event();
+                    triggered = true;
+                }
+                let suffix = if target.steering != 5 { "" } else if map.entity_slots.has_gib_event() {
+                    ",1"
+                } else if triggered { ",2" } else { ",0" };
+                self.sample(map, id, tick + frame, suffix)?;
+                continue;
+            }
             now += dt;
             // CUserCmd and the previous command time are both stored as floats.
             let dt = now - (now - dt);
@@ -182,15 +207,26 @@ impl Targets {
         self.sample(map, id, tick, "")
     }
 
-    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, projectile: usize) -> std::io::Result<usize> {
+    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, projectile: usize, target: &Target) -> std::io::Result<usize> {
         use super::super::{SonicCloud, SonicStage};
         let mut cloud = SonicCloud::spawn(&mut map.entity_slots, projectile, shot.clock.now, shot.pos, None, &self.rules)
             .ok_or_else(|| std::io::Error::other("no Sonic cloud slot"))?;
         let mut tick = tick;
         let mut previous = shot.clock.now;
-        for _ in 0..= (60. / dt).ceil() as u64 {
+        map.entity_slots.time = shot.clock.now;
+        for frame in 0..= (60. / dt).ceil() as u64 {
+            if target.steering == 4 && frame > 0 {
+                map.set_sim_time(map.entity_slots.time + dt);
+                map.step_bots_with_rules_and_projectiles(target.shooter, 500., false, false, dt, None, &self.rules, &[]);
+                map.entity_slots.time += dt;
+                map.entity_slots.finish_frame(map.entity_slots.time, std::iter::once(cloud.slot)
+                    .chain(map.pickups.iter().filter_map(|p| p.entity_slot)));
+                if map.bots[0].take_gibbed() { map.entity_slots.gib_event(); }
+            }
             let Some((stage, time, elapsed)) = cloud.step(shot.clock.now, dt, self.rules.sonic_life_time) else { continue };
-            if self.moving {
+            if target.steering == 4 {
+                // Production bot movement already integrated each server frame.
+            } else if self.moving {
                 self.drift(map, time - previous);
                 previous = time;
             } else {
@@ -214,7 +250,8 @@ impl Targets {
         let bot = &map.bots[0];
         let [vx, vy, vz] = bot.velocity;
         let motion = self.motion(map);
-        writeln!(self.output, "{id},{tick},{},{},{vx},{vy},{vz}{motion}{suffix}", bot.health, bot.armor)
+        let health = if bot.health == 0 { bot.death_raw_health } else { bot.health };
+        writeln!(self.output, "{id},{tick},{health},{},{vx},{vy},{vz}{motion}{suffix}", bot.armor)
     }
 }
 

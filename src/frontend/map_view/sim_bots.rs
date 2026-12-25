@@ -744,22 +744,29 @@ impl LoadedMap {
                 dropped_weapons.push((bot.feet, bot.active_weapon, bot.ammo[bot.active_weapon]));
             }
             if bot.health <= 0 {
-                if !bot.gibbed
-                    && (!bot.on_ground || bot.velocity[0] != 0.0 || bot.velocity[1] != 0.0 || bot.velocity[2] != 0.0)
-                {
-                    self.step_player_with_actors(
-                        &mut bot.feet,
-                        &mut bot.velocity,
-                        &mut bot.on_ground,
-                        [0.0; 2],
-                        false,
-                        false,
-                        0.0,
-                        dt,
-                        &[],
-                        &mut bot.knockback_time,
-                        &mut bot.landing_time,
-                    );
+                // Removing the model on a gib does not stop dead-player
+                // movement. ApplyPlayerGroundFriction (10121710) subtracts
+                // 20 units/s per grounded dead-player command.
+                // ThinkBotObject runs every 100 ms. A deadline inside a
+                // movement dispatch creates two distinct dead-player commands.
+                let start = self.entity_slots.time;
+                let deadline = ((start + 0.001) * 10.).floor() * 0.1 + 0.1;
+                let first = if deadline < start + dt - 0.001 { deadline - start } else { dt };
+                for (part, slice) in [first, dt - first].into_iter().enumerate() {
+                    if slice <= 0. { continue; }
+                    if bot.on_ground && (part > 0 || bot.respawn_timer < BOT_RESPAWN_DELAY) {
+                        let speed = bot.velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
+                        bot.velocity = if speed > 20. {
+                            bot.velocity.map(|v| v / speed * (speed - 20.))
+                        } else { [0.; 3] };
+                    }
+                    if !bot.on_ground || bot.velocity != [0.; 3] {
+                        self.step_player_with_actors(
+                            &mut bot.feet, &mut bot.velocity, &mut bot.on_ground,
+                            [0.; 2], false, false, 0., slice, &[],
+                            &mut bot.knockback_time, &mut bot.landing_time,
+                        );
+                    }
                 }
                 // Fallback until objective/event execution is ported: treat the
                 // S_Respawn attack request as held while dead. Button encoding

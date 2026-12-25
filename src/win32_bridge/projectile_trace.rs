@@ -112,10 +112,12 @@ fn parse(line: &str) -> Option<Shot> {
         if steps > 2000 || (steps > 0 && kind == 16) { return None; }
         let steering = match fields.next() {
             None => 0,
+            Some("4") if steps > 0 || kind == 16 => 4,
+            Some("5") if steps > 0 => 5,
             Some(value) if steps > 0 => match value.parse().ok()? { n @ (-1 | 1 | 2 | 3) => n, _ => return None },
             _ => return None,
         };
-        Some(Motion { event: None, steering, pm: [0; 2], steps, pos: target?, vel, armor, health: 500., grounded: true, time: 0. })
+        Some(Motion { event: None, steering, pm: [0; 2], steps, pos: target?, vel, armor, health: if steering == 5 { 30. } else { 500. }, grounded: true, time: 0. })
     } else { None };
     fields.next().is_none().then_some(Shot {
         motion,
@@ -271,6 +273,33 @@ pub(super) unsafe fn frame(base: usize) {
         return;
     }
     if let Some(m) = run.motion.as_mut().filter(|m| m.steps > 0) {
+        if m.steering >= 4 {
+            m.steps -= 1;
+            let mut suffix = String::new();
+            if m.steering == 5 {
+                let table = *((base + 0x2a83c0) as *const *const usize);
+                let count = *((base + 0x337e70) as *const usize);
+                if m.event.is_none() {
+                    for (i, &e) in std::slice::from_raw_parts(table, count).iter().enumerate() {
+                        if e != 0 && *((e + 0x8c) as *const usize) == base + 0x1766e0
+                            && *((e + 0x2dc) as *const i32) == 47
+                            && (*( (e + 0x1c) as *const [f32; 3])).iter().zip(m.pos)
+                                .all(|(a,b)| (*a-b).abs() <= 1.) {
+                            m.event = Some((i, e, *((e + 0x368) as *const f32)));
+                            break;
+                        }
+                    }
+                }
+                let state = match m.event {
+                    None => 0,
+                    Some((i, ptr, start)) if *table.add(i) == ptr && *((ptr + 0x368) as *const f32) == start => 1,
+                    _ => 2,
+                };
+                suffix = format!(",{state}");
+            }
+            run.record_target(&suffix);
+            return;
+        }
         let forward = match m.steering {
             2 => if m.pos[0] < 128. { 1 } else { -1 },
             3 => if m.pos[0] < 96. { 1 } else { -1 },
@@ -344,7 +373,10 @@ pub(super) unsafe fn frame(base: usize) {
             return;
         }
         for &e in &players {
-            *((e + 0x34) as *mut f32) = 0.0;
+            // Preserve ThinkBotObject's deadline for autonomous trials.
+            if !run.shots.as_slice().first().is_some_and(|s| s.motion.as_ref().is_some_and(|m| m.steering >= 4)) {
+                *((e + 0x34) as *mut f32) = 0.0;
+            }
             *((e + 0x87) as *mut u8) = 0;
             link(e);
         }
@@ -416,7 +448,7 @@ pub(super) unsafe fn frame(base: usize) {
         *((ps + 0x160) as *mut i32) = weapon as i32;
         *((ps + 0x1e4) as *mut [i16; 16]) = [100; 16];
         run.firing = shooter;
-        if run.sonic_target && !run.churn {
+        if run.sonic_target && !run.churn && !run.motion.as_ref().is_some_and(|m| m.steering == 4) {
             // CServer::ServerAllocateObjectIndex (10056920), before either
             // allocation. Preserve free-list order and single-precision ages.
             let server = base + 0x2a7b88;
@@ -613,11 +645,13 @@ unsafe extern "thiscall" fn cloud_think(ent: usize) {
         drop(guard);
         return original(ent);
     };
-    for &(bot, pos) in &run.poses { pin(bot, pos); }
-    *((run.target + 0x48) as *mut u32) |= 0x200;
     let time = *((base + SERVER_GAME_TIME_RVA) as *const f32);
-    let travel = run.motion.as_ref().map_or(0., |m| time - m.time);
-    run.restore_target(time, travel);
+    if !run.motion.as_ref().is_some_and(|m| m.steering == 4) {
+        for &(bot, pos) in &run.poses { pin(bot, pos); }
+        *((run.target + 0x48) as *mut u32) |= 0x200;
+        let travel = run.motion.as_ref().map_or(0., |m| time - m.time);
+        run.restore_target(time, travel);
+    }
     let dt = *((base + 0x34d840) as *const f64);
     drop(guard);
     original(ent);

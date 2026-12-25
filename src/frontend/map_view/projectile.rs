@@ -198,7 +198,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             if let Some(targets) = &mut targets && feet.is_some() {
                 targets.record(&mut map, &shot, id, tick, event)?;
                 if event == "explode" && shot.weapon_idx == 8 {
-                    let slot = targets.cloud(&mut map, &shot, id, tick, dt, projectile)?;
+                    let slot = targets.cloud(&mut map, &shot, id, tick, dt, projectile, feet.as_ref().unwrap())?;
                     if continuous {
                         map.entity_slots.time = shot.clock.now;
                         map.entity_slots.release(projectile);

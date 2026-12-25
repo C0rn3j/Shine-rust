@@ -42,8 +42,9 @@ def scenarios(path):
         if (key in cases or not 0 < key <= 65535 or kind not in ("grenade", "rocket", "blaster", "sonic")
                 or len(values) not in ((5, 8, 12, 13, 14) if fire else (6,))
                 or (len(values) >= 12 and not (values[11].is_integer() and 0 <= values[11] <= 200))
-                or (len(values) >= 13 and (kind == "sonic" or not values[12].is_integer() or not 1 <= values[12] <= 2000))
-                or (len(values) == 14 and coords[13] not in ("-1", "1", "2", "3"))
+                or (len(values) >= 13 and not (len(values) == 14 and kind == "sonic" and coords[12:] == ["0","4"])
+                    and (kind == "sonic" or not values[12].is_integer() or not 1 <= values[12] <= 2000))
+                or (len(values) == 14 and coords[13] not in ("-1", "1", "2", "3", "4", "5"))
                 or not all(abs(v) <= 32768 for v in values)):
             raise ValueError(f"invalid scenario: {line}")
         cases[key] = (kind, values)
@@ -138,6 +139,16 @@ def compare_target(og, native, velocity_tol, position_tol=.01):
                 or (moving and og[8] != native[8])
                 or (len(og) == 10 and og[-1] != native[-1])
                 or abs(og[0]-native[0]) > (.001 if delayed else 0) or error > velocity_tol)
+
+
+def cloud_schedule(samples, actual, impact):
+    """Check every think even after an actor state has diverged."""
+    expected = [samples[i][-2:] for i in range(impact + 1, len(samples))]
+    predicted = [actual[i][-2:] for i in range(impact + 1, len(actual))]
+    failed = len(expected) != len(predicted) or any(
+        abs(t - u) > 1e-5 or abs(dt - du) > 1e-6
+        for (t, dt), (u, du) in zip(expected, predicted))
+    return dict(samples=[len(expected), len(predicted)], failed=failed)
 
 
 def compare(original, native, pos_tol, vel_tol):
@@ -312,7 +323,12 @@ def main():
     targets = {k for k, (_, v) in cases.items() if len(v) >= 8}
     moving = {k: (500., v[11], *v[8:11], *v[5:8], 1.) for k, (_, v) in cases.items() if len(v) >= 12}
     steps = {k: int(v[12]) for k, (_, v) in cases.items() if len(v) >= 13}
-    triggers = {k for k, (_, v) in cases.items() if len(v) == 14 and v[13] == 3}
+    triggers = {k for k, (_, v) in cases.items() if len(v) == 14 and v[13] in (3, 5)}
+    autonomous = {k for k, (_, v) in cases.items() if len(v) == 14 and v[13] in (4, 5)}
+    for k in triggers & autonomous:
+        moving[k] = (30., *moving[k][1:])
+    if autonomous and (len(cases) != 1 or args.churn):
+        p.error("production bot trials require a fresh single-shot server")
     data = args.data.resolve()
     level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
     identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
@@ -386,9 +402,9 @@ def main():
             clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
             if args.continuous:
                 shutil.copyfile(og.with_suffix(".events.txt"), clock.with_suffix(".events.txt"))
-            if args.churn:
+            if args.churn or autonomous:
                 if og.with_suffix(".slots.txt").exists():
-                    raise ValueError("unexpected allocator snapshot during churn")
+                    raise ValueError("unexpected allocator snapshot")
             elif targets and delayed:
                 snapshot = og.with_suffix(".slots.txt")
                 keys = [int(line.split()[0]) for line in snapshot.read_text().splitlines()]
@@ -418,6 +434,8 @@ def main():
                     result["target"]["samples"] = [len(a), len(b)]
                     result["target"]["failed"] |= len(a) != len(b)
                     if key in delayed:
+                        result["cloud_schedule"] = cloud_schedule(a, b, original[key][-1].tick)
+                        result["target"]["failed"] |= result["cloud_schedule"]["failed"]
                         shot, cloud = observed[key][:2]
                         result["slots"] = dict(original=observed[key], native=allocated.get(key),
                                                deferred=cloud < shot)
@@ -427,6 +445,11 @@ def main():
                             predicted = churn_offsets(allocated.get(key, ()))
                             result["slots"].update(original_offsets=expected, native_offsets=predicted)
                             result["target"]["failed"] |= expected != predicted
+                        elif key in autonomous:
+                            predicted = allocated[key]
+                            mismatch = cloud - shot != predicted[1] - predicted[0]
+                            result["slots"]["failed"] = mismatch
+                            result["target"]["failed"] |= mismatch
                         else:
                             result["target"]["failed"] |= observed[key] != allocated.get(key)
                     for tick in range(min(len(a), len(b))):

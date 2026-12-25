@@ -8,6 +8,15 @@ tool = runpy.run_path(str(Path(__file__).with_name("compare-projectiles.py")))
 
 
 class ProjectileComparison(unittest.TestCase):
+    def test_cloud_schedule_checks_later_dispatches_despite_motion_difference(self):
+        samples = {0: (), 1: (400, 1., .01), 2: (390, 1.1, .02)}
+        actual = {**samples, 1: (300, 1., .01)}
+        self.assertFalse(tool["cloud_schedule"](samples, actual, 0)["failed"])
+        actual[2] = (300, 1.1, .03)
+        self.assertTrue(tool["cloud_schedule"](samples, actual, 0)["failed"])
+        del actual[2]
+        self.assertTrue(tool["cloud_schedule"](samples, actual, 0)["failed"])
+
     def test_actor_event_phase_is_exact(self):
         state = (473., 0., 120., 0., 0., 96., -128., 4., 1.)
         for phase in (0, 1, 2):
@@ -16,7 +25,7 @@ class ProjectileComparison(unittest.TestCase):
 
     def test_steering_requires_a_follow_window(self):
         prefix = "1 fire rocket -32 -128 4 0 0 64 -128 36 0 0 0 50 "
-        for suffix in ("0 1", "60 4", "60 1.5"):
+        for suffix in ("0 1", "60 6", "60 1.5"):
             self.path.write_text(prefix + suffix)
             self.assertRaises(ValueError, tool["scenarios"], self.path)
 
