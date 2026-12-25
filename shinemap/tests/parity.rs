@@ -186,7 +186,16 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     let bsp = BspOptions {
         legacy_bugs: matches!(
             name,
-            "mistx" | "arcpivot" | "patchpivot" | "adome" | "invball"
+            "mistx"
+                | "fogx"
+                | "arcpivot"
+                | "patchpivot"
+                | "adome"
+                | "invball"
+                | "curveb"
+                | "curvebendb"
+                | "curveone"
+                | "curvefour"
         ),
         no_fog: name == "skipfog",
         no_water: matches!(name, "dropwater" | "droplava" | "dropslime"),
@@ -211,6 +220,36 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        "fogx" | "fogy" => {
+            src = inputs(if name == "fogx" { "mistx" } else { "misty" })
+                .0
+                .replace("( 3 3 0 0 0 )", "( 3 3 3 0 0 )");
+        }
+        "nomerge" => {
+            src = inputs("keepdetail")
+                .0
+                .replace("\"80 80 80\"", "\"32 32 32\"")
+        }
+        "curveb" | "curvebendb" | "curved" | "curveone" | "curvefour" => {
+            let (sides, flag) = match name {
+                "curveb" => ("0", 16384),
+                "curvebendb" => ("02", 16384),
+                "curved" => ("0", 262144),
+                "curveone" => ("0", 8192),
+                _ => ("0123", 8192),
+            };
+            let base = inputs("keepdetail").0;
+            let mut chunks = base.split("134217729 0 0");
+            src = chunks.next().unwrap().to_owned();
+            for (i, chunk) in chunks.enumerate() {
+                let flags = if sides.contains(&i.to_string()) {
+                    flag
+                } else {
+                    0
+                };
+                src += &format!("256 {flags} 0{chunk}");
+            }
+        }
         "precfilterred22" => {
             let (src, mut stages, bsp) = inputs("filterred2");
             stages.light.as_mut().unwrap().x87 = false;
@@ -1215,6 +1254,14 @@ fn original_compiler() {
         ("lfsolid16", 0xbaac19ad3ccd2b70),
         ("room", 0x897d2938ae49b14e),
         ("arc02", 0x724b6c1c35644f90),
+        ("curveb", 0xcb1a763193b705e7),
+        ("curvebendb", 0x2b280a0852ed98a9),
+        ("curved", 0xd72d142100e0b646),
+        ("curveone", 0x537da326f61b9f47),
+        ("curvefour", 0x634080fc026f5b69),
+        ("fogx", 0x77be0b9f600f7874),
+        ("fogy", 0xea76cb4ccd1129cf),
+        ("nomerge", 0x9500d5ce34e78fe1),
         ("caps0", 0xde3888331a568bfa),
         ("caps1", 0x552c230a855d75b5),
         ("caps2", 0x950226b8cdc2b3f5),

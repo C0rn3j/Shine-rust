@@ -33,8 +33,17 @@ pub(super) fn convert<'a>(
     let mut patches = Vec::new();
     let active = corners.iter().chain(&rounds).min().copied();
     if let Some(i) = active {
-        let (body, axis, reverse) =
-            sweep(brush, faces, materials, legacy, &corners, &rounds, invert)?;
+        let Some((body, axis, reverse)) =
+            sweep(brush, faces, materials, legacy, &corners, &rounds, invert)
+        else {
+            // 00426b60 warns and discards a zero-sized patch, leaving
+            // its already interned planes and textures in the archive.
+            if legacy && caps.is_empty() {
+                eprintln!("ShineMap: skipping curved brush with unsupported side combination");
+                return Ok(Vec::new());
+            }
+            return Err("unsupported curved brush side combination".into());
+        };
         patches.push((i, body));
         if !caps.is_empty()
             && (corners.len() + rounds.len() >= 5 || caps.iter().any(|c| c / 2 != axis))
@@ -75,7 +84,7 @@ fn sweep<'a>(
     corners: &[usize],
     rounds: &[usize],
     invert: bool,
-) -> Result<(Patch<'a>, usize, bool), String> {
+) -> Option<(Patch<'a>, usize, bool)> {
     // Each profile is swept across the remaining axis. Coordinates index
     // the minimum, midpoint and maximum of the two cross-section axes.
     const RING: [[usize; 2]; 9] = [
@@ -124,7 +133,7 @@ fn sweep<'a>(
             };
             (axes, reverse, path)
         }
-        _ => return Err("unsupported curved brush side combination".into()),
+        _ => return None,
     };
     let active = corners.iter().chain(rounds).min().unwrap();
     let side = &brush.sides[*active];
@@ -220,7 +229,7 @@ fn sweep<'a>(
             }
         }
     }
-    Ok((
+    Some((
         Patch {
             projection: Some(draw::projection(side.plane.normal, face.texture)),
             material: face.material,

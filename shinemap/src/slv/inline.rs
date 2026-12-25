@@ -176,7 +176,15 @@ pub(super) fn append(
         // ParseMapBrush registers the source planes and textures before
         // 00430050 rebuilds sides about the pivot. Both sets remain on disk.
         let mut source_ids = Vec::new();
-        for (faces, raw) in entities[index].brushes.iter().zip(&original[index].brushes) {
+        let entity = &entities[index];
+        let mut next_patch = 0;
+        for (i, (faces, raw)) in entity
+            .brushes
+            .iter()
+            .zip(&original[index].brushes)
+            .enumerate()
+        {
+            super::patch::register_through(&mut draw, &mut unique, entity, &mut next_patch, i)?;
             // Register bevels before the next brush, in source order.
             Brush::build_indexed(faces, planes)?;
             let mask = crate::bsp::brush_contents(faces, options.full_detail);
@@ -196,6 +204,13 @@ pub(super) fn append(
                 source_ids.push(ids);
             }
         }
+        super::patch::register_through(
+            &mut draw,
+            &mut unique,
+            entity,
+            &mut next_patch,
+            usize::MAX,
+        )?;
         let first = (lump(entries, "SBrushes").len() / 12) as i32;
         let start = (draw.surfaces.len() / 136) as i32;
         let mut bounds = Bounds::empty();

@@ -96,6 +96,57 @@ pub(super) fn prepare<'a>(patches: &[Patch<'a>]) -> Result<Vec<Piece<'a>>, Strin
         .collect())
 }
 
+// ParseMapPatch (0042f6a0) interns the material immediately. Surface
+// emission happens later, in reverse order and possibly after fog splits.
+fn texture(draw: &draw::Draw, patch: &Patch<'_>) -> Result<Vec<u8>, String> {
+    let [mask, value, _] = patch.parameters.map(|v| v as i32);
+    let face = Face {
+        material: patch.material,
+        overrides: Some([0, mask, value]),
+        points: [[0.; 3]; 3],
+        texture: [0., 0., 0., 1., 1.],
+    };
+    let axes = patch
+        .projection
+        .unwrap_or_else(|| draw::projection([1., 0., 0.], face.texture));
+    draw.texture(&face, axes)
+}
+
+pub(super) fn register_through(
+    draw: &mut draw::Draw,
+    unique: &mut HashMap<Vec<u8>, i32>,
+    entity: &crate::map::Entity<'_>,
+    next: &mut usize,
+    brush: usize,
+) -> Result<(), String> {
+    while let Some(&at) = entity.patch_brush_counts.get(*next)
+        && at <= brush
+        && let Some(patch) = entity.patches.get(*next)
+    {
+        intern(draw, unique, patch)?;
+        *next += 1;
+    }
+    Ok(())
+}
+
+fn intern(
+    draw: &mut draw::Draw,
+    unique: &mut HashMap<Vec<u8>, i32>,
+    patch: &Patch<'_>,
+) -> Result<i32, String> {
+    let record = texture(draw, patch)?;
+    let textures = &mut draw.textures;
+    let texture = *unique.entry(record.clone()).or_insert_with(|| {
+        let id = (textures.len() / super::TEX_SIZE) as i32;
+        textures.extend(record);
+        id
+    });
+    if texture >= 32768 {
+        return Err("too many texture records".into());
+    }
+    Ok(texture)
+}
+
 pub(super) fn emit(
     draw: &mut draw::Draw,
     unique: &mut HashMap<Vec<u8>, i32>,
@@ -115,26 +166,7 @@ pub(super) fn emit(
         return Err("patch geometry exceeds v50 limits".into());
     }
     let first_index = (draw.indices.len() / 4) as i32;
-    let [mask, value, _] = patch.parameters.map(|v| v as i32);
-    let face = Face {
-        material: patch.material,
-        overrides: Some([0, mask, value]),
-        points: [[0.; 3]; 3],
-        texture: [0., 0., 0., 1., 1.],
-    };
-    let axes = patch
-        .projection
-        .unwrap_or_else(|| draw::projection([1., 0., 0.], face.texture));
-    let record = draw.texture(&face, axes)?;
-    let textures = &mut draw.textures;
-    let texture = *unique.entry(record.clone()).or_insert_with(|| {
-        let id = (textures.len() / super::TEX_SIZE) as i32;
-        textures.extend(record);
-        id
-    });
-    if texture >= 32768 {
-        return Err("too many texture records".into());
-    }
+    let texture = intern(draw, unique, patch)?;
     if let Some(level) = level {
         link(
             level,

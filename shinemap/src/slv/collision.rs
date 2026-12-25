@@ -261,20 +261,26 @@ fn compile(
         if resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
-            let mut unique = std::collections::HashSet::new();
+            let mut unique = std::collections::HashMap::new();
             for (entity, raw) in resolved.to_mut().iter_mut().zip(original.to_mut()) {
-                for faces in &entity.brushes {
+                let mut next_patch = 0;
+                for (i, faces) in entity.brushes.iter().enumerate() {
+                    super::patch::register_through(
+                        &mut draw,
+                        &mut unique,
+                        entity,
+                        &mut next_patch,
+                        i,
+                    )?;
                     for face in faces {
                         let (_, plane) =
                             planes.intern(crate::brush::Plane::from_points(face.points)?)?;
-                        let record = draw
-                            .texture(face, super::draw::projection(plane.normal, face.texture))?;
-                        if unique.insert(record.clone()) {
-                            if unique.len() > 32768 {
-                                return Err("too many texture records".into());
-                            }
-                            draw.textures.extend(record);
-                        }
+                        draw.source_texture(
+                            &mut unique,
+                            face,
+                            super::draw::projection(plane.normal, face.texture),
+                            face.overrides.unwrap_or_default(),
+                        )?;
                     }
                     if !skip(faces) && !crate::brush::is_origin(faces) {
                         let brush = crate::brush::Brush::build_indexed(faces, &mut planes)?;
@@ -288,6 +294,13 @@ fn compile(
                         }
                     }
                 }
+                super::patch::register_through(
+                    &mut draw,
+                    &mut unique,
+                    entity,
+                    &mut next_patch,
+                    usize::MAX,
+                )?;
                 let mut resolved_brushes = entity.brushes.iter();
                 raw.brushes
                     .retain(|_| !remove(resolved_brushes.next().unwrap()));

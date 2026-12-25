@@ -192,7 +192,9 @@ impl Draw {
             .enumerate()
             .map(|(i, t)| (t.to_vec(), i as i32))
             .collect();
+        let mut next_patch = 0;
         for (i, brush) in world.brushes.iter().enumerate() {
+            super::patch::register_through(&mut draw, &mut unique, entity, &mut next_patch, i)?;
             let mut ids = vec![-1; brush.sides.len()];
             let mut ordered: Vec<_> = brush
                 .sides
@@ -228,6 +230,13 @@ impl Draw {
             }
             draw.side_textures.push(ids);
         }
+        super::patch::register_through(
+            &mut draw,
+            &mut unique,
+            entity,
+            &mut next_patch,
+            usize::MAX,
+        )?;
         if unique.len() > 32768 {
             return Err("too many texture records".into());
         }

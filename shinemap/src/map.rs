@@ -9,6 +9,9 @@ pub struct Entity<'a> {
     pub properties: Vec<(&'a [u8], &'a [u8])>,
     pub brushes: Vec<Vec<Face<'a>>>,
     pub patches: Vec<Patch<'a>>,
+    /// Number of preceding brushes per parsed patch, for source texture order.
+    /// Programmatically appended patches default to the end of the entity.
+    pub patch_brush_counts: Vec<usize>,
 }
 
 impl Entity<'_> {
@@ -40,6 +43,14 @@ pub fn move_world_geometry(entities: &mut [Entity<'_>]) -> Result<(), String> {
                 fields[0] = 0x8000;
             }
         }
+        world
+            .patch_brush_counts
+            .resize(world.patches.len(), world.brushes.len());
+        world.patch_brush_counts.extend(
+            e.patch_brush_counts
+                .drain(..)
+                .map(|n| world.brushes.len() + n.min(e.brushes.len())),
+        );
         world.brushes.extend(e.brushes.drain(..).rev());
         world.patches.append(&mut e.patches);
     }
@@ -88,6 +99,7 @@ pub fn parse_map(source: &[u8]) -> Result<Vec<Entity<'_>>, String> {
                 if patches > 1024 {
                     return Err(input.error("more than 1024 patches"));
                 }
+                entity.patch_brush_counts.push(entity.brushes.len());
                 entity.patches.push(parse_patch(&mut input)?);
                 input.expect(b"}")?;
             } else {
