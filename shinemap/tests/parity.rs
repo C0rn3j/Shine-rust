@@ -103,7 +103,11 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
             }
         }
     }
-    // FNV-1a over sorted, length-delimited decoded entries, ignoring packing.
+    assert_eq!(decoded_hash(lumps), expected, "{name}");
+}
+
+// FNV-1a over sorted, length-delimited decoded entries, ignoring packing.
+fn decoded_hash(lumps: BTreeMap<Vec<u8>, Vec<u8>>) -> u64 {
     let mut hash = 0xcbf29ce484222325u64;
     for (key, data) in lumps {
         for byte in key
@@ -115,7 +119,27 @@ fn compare(name: &str, bytes: &[u8], expected: u64) {
             hash = (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3);
         }
     }
-    assert_eq!(hash, expected, "{name}");
+    hash
+}
+
+#[test]
+#[ignore = "requires SHINEMAP_MAXROOM containing Data/Maps/maxroom.map and overlaid assets"]
+fn v50_maxroom_bsp() {
+    let root = PathBuf::from(env::var_os("SHINEMAP_MAXROOM").unwrap());
+    let src = fs::read(root.join("Data/Maps/maxroom.map")).unwrap();
+    let output = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&root.join("Data/Textures")),
+        Stages::default(),
+        BspOptions {
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    // Independent v50 +bsp -threads 1, including fan centers and the
+    // scratch edge indices left on unlightmapped split faces.
+    assert_eq!(decoded_hash(decoded(&output)), 0x4c9b55d822869ab9);
 }
 
 #[test]
@@ -171,6 +195,8 @@ fn community_group_and_pivot_order() {
             assert_eq!(hash("SIndexes"), 0xc75695f9e84004e7);
             assert_eq!(hash("SModels"), 0x54d09987b902d8bc);
             assert_eq!(records[b"SSurfaces".as_slice()].len(), 4227 * 136);
+            assert_eq!(hash("SSurfaces"), 0xc5d1cbdf500ebd26);
+            assert_eq!(hash("SVertexes"), 0xc7e7d3d5ad71ba5b);
             assert_eq!(hash("SBrushSides"), 0xaf3b4fa4316aa6f7);
             assert_eq!(hash("SPlanes"), 0x93a892a1d1893bee);
             assert_eq!(hash("SBrushes"), 0x645eaee0a5453e74);
@@ -236,6 +262,8 @@ fn v50_ruscus58_planes_and_visibility() {
             ("STexInfo", 0x4cd8c4667a82180a),
             ("SIndexes", 0x57ec3c5241dde01b),
             ("SBrushSides", 0xae3ce8f72916f056),
+            ("SSurfaces", 0x4d33fa50631ae596),
+            ("SVertexes", 0xd9a73fb96f5ff253),
         ] {
             let data = bsp.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
             assert_eq!(hash(&data), expected, "{name}");

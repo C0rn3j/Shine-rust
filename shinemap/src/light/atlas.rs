@@ -207,7 +207,7 @@ impl Layout {
     // 004320d0 prepends each surface to its material's list, then visits
     // materials in first-seen order. BSP writes the layout even without LIGHT.
     pub fn layout(
-        world: &World,
+        planes: &[u8],
         models: &[u8],
         textures: &[u8],
         surfaces: &mut [u8],
@@ -265,12 +265,18 @@ impl Layout {
                     atlas.project_patch(s, &mut vertices[range], options, spacing)?;
                     continue;
                 }
-                let plane = world
-                    .planes
-                    .planes()
+                // 00431b60 reads the float plane after face emission has
+                // cleared tiny components on the rendered side.
+                let record = planes
+                    .as_chunks::<20>()
+                    .0
                     .get(word(s, 124) as usize)
                     .ok_or("invalid face plane")?;
-                atlas.project(s, vertices, *plane, spacing)?;
+                let plane = crate::brush::Plane {
+                    normal: vector(record, 0),
+                    distance: f64::from(f32::from_bits(word(record, 12))),
+                };
+                atlas.project(s, vertices, plane, spacing)?;
             }
         }
         Ok(())
@@ -392,7 +398,7 @@ impl Layout {
             if extent[i] > SIZE as f64 {
                 inv = (f64::from(inv) * SIZE as f64 / extent[i]) as f32;
             }
-            let step = 1. / f64::from(inv);
+            let step = f64::from(inv.recip());
             basis[i + 1][axis] = step;
             basis[i + 1][major] = -step * n[axis] / n[major];
             for range in [primary.clone(), alt.clone()] {
@@ -408,6 +414,15 @@ impl Layout {
                     put(v, 20 + 4 * i, (uv as f32).to_bits());
                 }
             }
+        }
+        // A complete fan has one triangle per perimeter edge and its
+        // extra vertex last. Average the projected UVs, not the positions.
+        let count = primary.len() / 44;
+        if count >= 4 && word(s, 24) as usize == (count - 1) * 3 {
+            let (corners, center) = vertices[primary].split_at_mut((count - 1) * 44);
+            let [u, v] = crate::slv::fan_average(corners, 20);
+            put(center, 20, u.to_bits());
+            put(center, 24, v.to_bits());
         }
         for (i, v) in basis.into_iter().flatten().enumerate() {
             put(

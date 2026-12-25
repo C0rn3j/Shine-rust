@@ -132,7 +132,6 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
     let mut explicit = false;
     let mut layer = 0;
     let mut image_layer = None;
-    let mut sequence = None;
     for (i, &key) in body.iter().enumerate() {
         match key {
             b"(" | b"{" => {
@@ -163,10 +162,16 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
         if depth == 2
             && section == b"layer"
             && key == b"maps"
-            && sequence.is_none()
+            && image_layer.is_none()
             && body.get(i + 1) == Some(&b"=".as_slice())
+            && let Some(image) = body.get(i + 2).and_then(|v| first_frame(v))
         {
-            sequence = body.get(i + 2).and_then(|v| first_frame(v));
+            // An animated base layer owns the UV scale even when a
+            // later reflection layer names a static image (Tablo2–4).
+            image_layer = Some(layer);
+            if !explicit {
+                effect.image = image;
+            }
         }
         if depth != 1 {
             continue;
@@ -342,11 +347,6 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
             }
             _ => (),
         }
-    }
-    if effect.image.is_empty()
-        && let Some(image) = sequence
-    {
-        effect.image = image;
     }
     if let Some(rgb) = effect.color
         && rgb.iter().sum::<f64>() != 0.

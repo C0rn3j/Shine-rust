@@ -447,14 +447,15 @@ impl Tracer<'_> {
 }
 
 pub(crate) fn layout(
-    world: &World,
     entries: &mut [(&str, Vec<u8>)],
     materials: &Materials,
     options: crate::slv::BspOptions,
 ) -> Result<(), String> {
     let (mut textures, mut surfaces, mut vertices, mut models) = (None, None, None, None);
+    let mut planes = None;
     for (name, data) in entries {
         match *name {
+            "SPlanes" => planes = Some(data),
             "STexInfo" => textures = Some(data),
             "SSurfaces" => surfaces = Some(data),
             "SVertexes" => vertices = Some(data),
@@ -463,7 +464,7 @@ pub(crate) fn layout(
         }
     }
     atlas::Layout::layout(
-        world,
+        planes.ok_or("missing SPlanes")?,
         models.ok_or("missing SModels")?,
         textures.ok_or("missing STexInfo")?,
         surfaces.ok_or("missing SSurfaces")?,

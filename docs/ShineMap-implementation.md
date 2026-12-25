@@ -240,6 +240,13 @@ All five builds with references matched decoded `SObjects` and `SBrushes`.
 All except `ht_dm2` matched `SLeafBrushes`. Keep these comparisons separate from exact compiler
 fixtures: the original build settings and asset revisions are uncertain.
 
+With the same overlay, a fresh Wine v50 `+bsp -threads 1` run on
+MaxRoom matched every decoded legacy BSP entry. Set `SHINEMAP_MAXROOM`
+to a directory with `Data/Maps/maxroom.map`, `Data/Textures` and
+`Data/Effectors` to run `v50_maxroom_bsp`. This includes the edge IDs
+left in reused T-junction scratch slots on unlightmapped split faces.
+Legacy mode initializes those slots to zero per model.
+
 ShineNative loaded all twelve legacy `+bsp +vis -fast +light -threads 4`
 outputs (six sources, both formats). Full-source `-onlyobjs` updates
 with unchanged inputs preserved every archive byte. For `terzon01`,
@@ -260,8 +267,8 @@ leaves, brush sides, surfaces and indices. Of its 2,821 portal records,
 IDs and vertex counts agree. All 3,266 brush sides, 4,016 leaf-face
 references and 2,136 texture records match the original BSP byte-for-byte.
 LIGHT changes five sky records, matching the distributed texture table.
-All 12,190 vertex positions and normals and the complete index table
-match in legacy mode. Texture and lightmap coordinates still differ. Set
+All 12,190 vertices, 2,373 surfaces and the complete index table
+match in legacy mode. Only `SNodes` and `SLeafs` differ from fresh v50 BSP. Set
 `SHINEMAP_RUSCUS58_TEXTURES` to the overlaid texture directory and `SHINEMAP_RUSCUS58_MAP` to the
 source file for `v50_ruscus58_planes_and_visibility` (VIS in release only).
 Fresh Wine runs on the `ht_dm2` reconstruction match Rust's texture
@@ -270,7 +277,10 @@ tables in both versions (1,445 v50 and 1,594 v51 records), plus all
 planes and 8,168 brush sides including edge bevels. Both versions match
 `SModels` and `SBrushes` and emit the original surface count (4,227
 v50 and 4,219 v51). Both index tables match byte-for-byte, as do
-all vertex positions and normals. v50 matches all 7,019 leaf-face references; v51 writes
+all vertex positions and normals. In v50 all 19,994 vertex records and
+4,227 surface records match, including the animated Tablo materials and
+patch lightmap rectangles. Only `SNodes` and `SLeafs` differ from fresh
+v50 BSP. v50 matches all 7,019 leaf-face references; v51 writes
 7,006 vs 6,999. Set `SHINEMAP_HT_DM2`
 to the directory containing `source.map` and `Data/Textures` for
 `community_group_and_pivot_order`.

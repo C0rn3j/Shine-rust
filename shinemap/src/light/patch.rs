@@ -46,10 +46,12 @@ fn subdivide(
         ids.splice(i..=i, [left, center, center]);
         for line in lines.iter_mut().chain(uv.iter_mut()) {
             let (a, b, c) = (line[i - 1], line[i], line[i + 1]);
-            let mut inserted = [midpoint(a, b), curve(a, b, c), midpoint(b, c)];
-            if cap == 128 {
-                inserted = inserted.map(|p| p.map(|v| f64::from(v as f32)));
-            }
+            // 00428e30 writes both half-edges to float vertices before
+            // 00428ef0 interpolates the center and tests the next span.
+            let half = |a, b| midpoint(a, b).map(|v| f64::from(v as f32));
+            let left = half(a, b);
+            let right = half(b, c);
+            let inserted = [left, half(left, right), right];
             line.splice(i..=i, inserted);
         }
     }

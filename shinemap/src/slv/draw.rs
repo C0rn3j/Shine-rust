@@ -399,7 +399,20 @@ impl Draw {
                 let [x, y, z, w] = axes[i].map(f64::from);
                 // 004296f0 stores both texel and normalized coordinates
                 // before subtracting the whole repeats shared by this face.
-                f64::from((dot([x, y, z], p) + w) as f32 / size[i] as f32)
+                // A large integral texel offset can cancel one product
+                // exactly. Cancel it first so a tiny rotated component
+                // survives as it does in the wider x87 accumulator.
+                let [a, b, c] = [x * p[0], y * p[1], z * p[2]];
+                let texel = if a == -w {
+                    b + c
+                } else if b == -w {
+                    a + c
+                } else if c == -w {
+                    a + b
+                } else {
+                    a + b + c + w
+                };
+                f64::from(texel as f32 / size[i] as f32)
             })
         };
         let mut min = [f64::INFINITY; 2];
@@ -410,6 +423,14 @@ impl Draw {
             }
         }
         for (i, p) in points.iter().enumerate() {
+            if i == polygon.len() {
+                let uv = super::fan_average::<4>(&self.vertices[first * 44..], 12);
+                floats(&mut self.vertices, p.map(|v| v as f32))?;
+                floats(&mut self.vertices, uv)?;
+                floats(&mut self.vertices, normal)?;
+                words(&mut self.vertices, [-1]);
+                continue;
+            }
             // 0042d3d0 interpolates the original face's normalized ST,
             // even when a patch contributes an off-plane split point.
             let normalized = |p| -> [f32; 2] {

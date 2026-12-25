@@ -99,6 +99,7 @@ pub(super) struct Edges {
     axial: HashMap<(usize, i32, i32), Vec<usize>>,
     oblique: Vec<usize>,
     deferred: Vec<Segment>,
+    scratch_edges: Vec<f32>,
     disabled: bool,
     legacy_bugs: bool,
     rotate_after_split: bool,
@@ -179,12 +180,18 @@ impl Edges {
     }
 
     fn segment(&mut self, a: Point, b: Point) -> Result<(), String> {
-        let delta = sub(b, a);
-        let length = dot(delta, delta).sqrt() as f32;
+        // 0042ce07 multiplies live Z by its stored copy. The edge length
+        // stays in the FPU through normalization, then rounds for sorting.
+        let raw = sub(b, a);
+        let delta = raw.map(stored);
+        let [x, y, z] = delta;
+        let magnitude = (raw[2] * z + y * y + x * x).sqrt();
+        let length = magnitude as f32;
         if length < 0.1 {
             return Ok(());
         }
-        let dir = delta.map(|v| stored(v / f64::from(length)));
+        let scale = magnitude.recip();
+        let dir = delta.map(|v| stored(v * scale));
         let segment = Segment { a, b, dir, length };
         if dir.iter().sum::<f64>().abs() == 1. {
             return self.add(segment);
@@ -244,7 +251,7 @@ impl Edges {
         Ok(())
     }
 
-    pub fn split(&self, polygon: &[Point]) -> Result<Vec<Vertex>, String> {
+    pub fn split(&mut self, polygon: &[Point]) -> Result<Vec<Vertex>, String> {
         debug_assert!(self.deferred.is_empty());
         let mut points = Vec::new();
         for (i, &p) in polygon.iter().enumerate() {
@@ -283,6 +290,21 @@ impl Edges {
             }
             if points.len() > 256 {
                 return Err("T-junction repair exceeds 256 vertices".into());
+            }
+        }
+        // 0042d3d0 copies full corner records but leaves the lightmap
+        // field untouched for inserted vertices. Reuse initialized slots
+        // in pre-rotation order; only unlightmapped faces expose them.
+        if self.legacy_bugs && !self.rotate_after_split {
+            if self.scratch_edges.len() < points.len() {
+                self.scratch_edges.resize(points.len(), 0.);
+            }
+            for (p, slot) in points.iter_mut().zip(&mut self.scratch_edges) {
+                if p.interpolation.is_some() {
+                    p.edge = *slot;
+                } else {
+                    *slot = p.edge;
+                }
             }
         }
         // A clipped sliver can collapse to a line on the eighth-unit grid.
@@ -324,10 +346,10 @@ fn positions(edges: &mut Edges, polygon: &[Point]) -> Vec<Point> {
 
 #[test]
 fn thin_clipped_faces_collapse_before_leaf_linking() {
-    let edges = Edges::default();
+    let mut edges = Edges::default();
     let polygon = [[0., 0., 0.], [8., 0., 0.], [4., 0.001, 0.]];
     assert!(edges.split(&polygon).unwrap().is_empty());
-    let legacy = Edges {
+    let mut legacy = Edges {
         legacy_bugs: true,
         ..Default::default()
     };

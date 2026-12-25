@@ -397,6 +397,7 @@ fn animated_layer_uses_first_frame_and_nodraw_allows_an_absent_marker() {
         .Effector 'stone/site' (
             Layer '0' ( Map = $lightmap )
             Layer '1' ( Sequence ( Maps = stone/site##01_10w Time = 0.5 Loop ) )
+            Layer '2' ( Map = env/Chrome TexGen = Environment )
         )
         .Effector 'stone/caulk' ( ShineMap ( NoDraw NoLightmap ) )
     "#,

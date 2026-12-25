@@ -667,7 +667,7 @@ fn compile(
         if let Some(size) = stages.light.and_then(|o| o.sample_size) {
             layout.lm_resolution = Some(size);
         }
-        crate::light::layout(&level.world, &mut entries, &materials, layout)?;
+        crate::light::layout(&mut entries, &materials, layout)?;
     }
     if let Some(mut options) = stages.light {
         options.legacy_bugs |= bsp.legacy_bugs;

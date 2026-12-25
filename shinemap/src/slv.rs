@@ -44,6 +44,20 @@ pub fn resolve_materials_as(
 const MODEL_SIZE: usize = 56;
 
 mod lzss;
+// 0042a750 accumulates each stored corner component in a float before
+// dividing by the corner count. BSP and atlas layout emit the two UV sets
+// separately, while the original adds the center after both projections.
+pub(crate) fn fan_average<const N: usize>(corners: &[u8], offset: usize) -> [f32; N] {
+    let mut sums = [0f32; N];
+    let vertices = corners.as_chunks::<44>().0;
+    for v in vertices {
+        for (k, sum) in sums.iter_mut().enumerate() {
+            *sum += f32::from_bits(crate::spck::word(v, offset + k * 4));
+        }
+    }
+    sums.map(|v| v / vertices.len() as f32)
+}
+
 fn compress(text: &[u8]) -> Vec<u8> {
     lzss::encode(text)
 }
