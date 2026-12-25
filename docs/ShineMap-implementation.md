@@ -268,7 +268,8 @@ IDs and vertex counts agree. All 3,266 brush sides, 4,016 leaf-face
 references and 2,136 texture records match the original BSP byte-for-byte.
 LIGHT changes five sky records, matching the distributed texture table.
 All 12,190 vertices, 2,373 surfaces and the complete index table
-match in legacy mode. Only `SNodes` and `SLeafs` differ from fresh v50 BSP. Set
+match in legacy mode. Only leaf 487's maximum Y differs from fresh
+v50 BSP (268 vs 267). Set
 `SHINEMAP_RUSCUS58_TEXTURES` to the overlaid texture directory and `SHINEMAP_RUSCUS58_MAP` to the
 source file for `v50_ruscus58_planes_and_visibility` (VIS in release only).
 Fresh Wine runs on the `ht_dm2` reconstruction match Rust's texture
@@ -279,8 +280,8 @@ planes and 8,168 brush sides including edge bevels. Both versions match
 v50 and 4,219 v51). Both index tables match byte-for-byte, as do
 all vertex positions and normals. In v50 all 19,994 vertex records and
 4,227 surface records match, including the animated Tablo materials and
-patch lightmap rectangles. Only `SNodes` and `SLeafs` differ from fresh
-v50 BSP. v50 matches all 7,019 leaf-face references; v51 writes
+patch lightmap rectangles. All decoded entries match fresh v50 BSP.
+v50 matches all 7,019 leaf-face references; v51 writes
 7,006 vs 6,999. Set `SHINEMAP_HT_DM2`
 to the directory containing `source.map` and `Data/Textures` for
 `community_group_and_pivot_order`.

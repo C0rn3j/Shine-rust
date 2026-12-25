@@ -197,6 +197,8 @@ fn community_group_and_pivot_order() {
             assert_eq!(records[b"SSurfaces".as_slice()].len(), 4227 * 136);
             assert_eq!(hash("SSurfaces"), 0xc5d1cbdf500ebd26);
             assert_eq!(hash("SVertexes"), 0xc7e7d3d5ad71ba5b);
+            assert_eq!(hash("SNodes"), 0x1f2ff92bcd9ed817);
+            assert_eq!(hash("SLeafs"), 0x575d0a4e31f9bf71);
             assert_eq!(hash("SBrushSides"), 0xaf3b4fa4316aa6f7);
             assert_eq!(hash("SPlanes"), 0x93a892a1d1893bee);
             assert_eq!(hash("SBrushes"), 0x645eaee0a5453e74);
@@ -264,6 +266,7 @@ fn v50_ruscus58_planes_and_visibility() {
             ("SBrushSides", 0xae3ce8f72916f056),
             ("SSurfaces", 0x4d33fa50631ae596),
             ("SVertexes", 0xd9a73fb96f5ff253),
+            ("SNodes", 0x5f14bbd7ca642773),
         ] {
             let data = bsp.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
             assert_eq!(hash(&data), expected, "{name}");

@@ -47,7 +47,7 @@ impl World {
     // 004310d0 / 00433100 visit the front subtree first. Each split prepends the new
     // separator, then detaches and prepends inherited fragments at BOTH
     // endpoints. The opposite endpoint may already be a finished leaf.
-    pub(super) fn ordered_portals(&self) -> Result<Vec<Portal>, String> {
+    pub(super) fn ordered_portals(&self) -> Result<(Vec<Portal>, Vec<Bounds>), String> {
         let walls = boundary(
             self.structural_bounds
                 .ok_or("no structural world brushes")?,
@@ -56,8 +56,33 @@ impl World {
         let mut records = Vec::<Option<Portal>>::new();
         let mut parents = vec![None; self.nodes.len()];
         let mut scratch = Vec::new();
+        // Keep exterior fragments for cell bounds. The outside endpoint
+        // is never split, so it needs no adjacency list.
+        for (i, wall) in walls.iter().enumerate() {
+            let mut points = wall.seed_winding::<true>()?;
+            for (j, other) in walls.iter().enumerate() {
+                if i != j {
+                    other.clip_precision::<true>(&mut points, &mut scratch, 0.1)?;
+                }
+            }
+            lists[0].push(records.len());
+            records.push(Some(Portal {
+                leaves: [self.nodes.len(), 0],
+                split: None,
+                points,
+            }));
+        }
         let mut stack = vec![(0, false)];
+        let mut bounds = vec![Bounds::empty(); self.nodes.len()];
         while let Some((id, odd)) = stack.pop() {
+            // 004310d0 / 00433100 snapshot the inherited portal vertices
+            // before splitting. Later cuts can move a bound across an
+            // integer, including at the already visited opposite endpoint.
+            for &index in &lists[id] {
+                for &p in &records[index].as_ref().unwrap().points {
+                    bounds[id].include(p);
+                }
+            }
             let Node::Split { plane, children } = self.nodes[id] else {
                 continue;
             };
@@ -98,7 +123,9 @@ impl World {
                 let portal = records[index].take().unwrap();
                 let end = usize::from(portal.leaves[1] == id);
                 let other = portal.leaves[1 - end];
-                lists[other].retain(|&i| i != index);
+                if let Some(list) = lists.get_mut(other) {
+                    list.retain(|&i| i != index);
+                }
                 let mut fragments = [portal.points.clone(), portal.points.clone()];
                 for (i, points) in fragments.iter_mut().enumerate() {
                     self.planes
@@ -131,7 +158,9 @@ impl World {
                         points,
                     });
                     for leaf in leaves {
-                        lists[leaf].push(slot);
+                        if let Some(list) = lists.get_mut(leaf) {
+                            list.push(slot);
+                        }
                     }
                 }
             }
@@ -143,6 +172,7 @@ impl World {
             }
             for index in list.into_iter().rev() {
                 if let Some(p) = &records[index]
+                    && p.split.is_some()
                     && (p.leaves[0] == id
                         || matches!(&self.nodes[p.leaves[0]],Node::Leaf(l) if l.cluster.is_none()))
                 {
@@ -150,7 +180,7 @@ impl World {
                 }
             }
         }
-        Ok(result)
+        Ok((result, bounds))
     }
 
     /// Clip each generator to its cell, then route both endpoints down their

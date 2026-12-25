@@ -196,33 +196,6 @@ impl World {
         Ok(())
     }
 
-    // Include exterior and solid-facing portals before pruning VIS links.
-    // The node arena allocates parents before children, so combine in reverse.
-    fn portal_bounds(&self, portals: &[Portal]) -> Vec<Bounds> {
-        let mut bounds = vec![Bounds::empty(); self.nodes.len()];
-        for portal in portals {
-            for id in portal.leaves {
-                if let Some(b) = bounds.get_mut(id) {
-                    for &p in &portal.points {
-                        b.include(p);
-                    }
-                }
-            }
-        }
-        for (id, node) in self.nodes.iter().enumerate().rev() {
-            if let Node::Split { children, .. } = node {
-                for &child in children {
-                    let b = bounds[child];
-                    if b.min[0].is_finite() {
-                        bounds[id].include(b.min);
-                        bounds[id].include(b.max);
-                    }
-                }
-            }
-        }
-        bounds
-    }
-
     fn number_clusters(&mut self) -> Vec<usize> {
         let mut order = Vec::new();
         let mut stack = vec![0];
@@ -387,25 +360,19 @@ impl RebuiltWorld {
             }
         };
         let faces = world.visible_faces()?;
-        let mut portals = if rebuild {
-            drop(initial);
+        drop(initial);
+        if rebuild {
             world.rebuild(&faces, &entities[0].brushes, v51)?;
-            world.portals()?
-        } else {
-            initial
-        };
+        }
         let order = world.number_clusters();
         let clusters = order.len();
         if clusters == 0 {
             return Err("rebuilt world has no open clusters".into());
         }
-        let bounds = world.portal_bounds(&portals);
-        // The bounds also use solid and exterior portals. Both versions
-        // write VIS openings in leaf list order (00432290 / 00434210).
-        drop(portals);
-        portals = Vec::new();
+        let (ordered, bounds) = world.ordered_portals()?;
+        let mut portals = Vec::new();
         let mut boundaries = Vec::new();
-        for mut portal in world.ordered_portals()? {
+        for mut portal in ordered {
             let clusters = portal.leaves.map(|id| match &world.nodes[id] {
                 Node::Leaf(l) => l.cluster,
                 _ => unreachable!(),
