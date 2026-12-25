@@ -2372,10 +2372,10 @@ va,rva,source,label,table,offset,target,function,thunk
 200953b8,953b8,aligned-word,,200953b4,4,2006e950,SharedReturnZeroPop8,False
 200953bc,953bc,aligned-word,,200953b4,8,2006e960,ReturnZeroRendererStub,False
 200953c0,953c0,aligned-word,,200953b4,12,2006e970,SharedReturnZeroPop4,False
-20095650,95650,aligned-word,g_sCLightOGL_mfUploadBlockVtable,20095650,0,2005f9a0,CLightOGL_mfUploadBlock,False
+20095650,95650,aligned-word,g_sCLightOGL_mfUploadBlockVtable,20095650,0,2005f9a0,CLightOGL::CLightOGL_mfUploadBlock,False
 20095654,95654,aligned-word,,20095650,4,2005fab0,InitializePbufferAndSecondTextureUnit,False
 20095658,95658,aligned-word,,20095650,8,2005fbc0,DisableSecondTextureUnit,False
-2009565c,9565c,aligned-word,,20095650,12,2005fbe0,UpdateLightmapTextureStyles,False
+2009565c,9565c,aligned-word,,20095650,12,2005fbe0,CLightOGL::UpdateLightmapTextureStyles,False
 200956b4,956b4,aligned-word,g_sVertexProgramVtable,200956b4,0,200817d0,OGLVertexProgram::DeleteVertexProgram,False
 200956b8,956b8,aligned-word,,200956b4,4,20081db0,OGLVertexProgram::ParseVertexProgramScript,False
 200956bc,956bc,aligned-word,,200956b4,8,200821a0,CompileAndUploadVertexProgram,False

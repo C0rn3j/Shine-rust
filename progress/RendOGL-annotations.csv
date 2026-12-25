@@ -697,40 +697,18 @@ decompiler-warning,2008ba82,Could not recover jumptable at 0x2008ba82. Too many 
 decompiler-warning,2008ba82,Treating indirect jump as call
 decompiler-warning,2008e780,Globals starting with '_' overlap smaller symbols at the same address
 decompiler-warning,2008e8e0,Globals starting with '_' overlap smaller symbols at the same address
-generic-parameter,20001970,param_1
-generic-parameter,20001970,param_2
-generic-parameter,20001970,param_3
-generic-parameter,20001970,param_4
-generic-parameter,20001970,param_5
 generic-parameter,20001a20,param_1
-generic-parameter,20001a80,param_1
-generic-parameter,20001a80,param_2
-generic-parameter,20001a80,param_3
-generic-parameter,20001a80,param_4
-generic-parameter,20001cf0,param_1
-generic-parameter,20001cf0,param_2
-generic-parameter,20001cf0,param_3
 generic-parameter,20001d80,param_1
 generic-parameter,20001d80,param_2
-generic-parameter,20001e50,param_1
-generic-parameter,20001e50,param_2
-generic-parameter,20001e50,param_3
 generic-parameter,20002170,param_1
 generic-parameter,20002200,param_1
 generic-parameter,20002230,param_1
 generic-parameter,20002230,param_2
-generic-parameter,20002850,param_1
-generic-parameter,20002850,param_2
-generic-parameter,20002850,param_3
-generic-parameter,20002850,param_4
 generic-parameter,200029b0,param_1
 generic-parameter,200036e0,param_1
 generic-parameter,20003880,param_1
 generic-parameter,20003940,param_1
 generic-parameter,20003960,param_1
-generic-parameter,20003c40,param_1
-generic-parameter,20003c40,param_2
-generic-parameter,20003c40,param_3
 generic-parameter,20004810,param_1
 generic-parameter,20004830,param_1
 generic-parameter,200059f0,param_1
@@ -740,9 +718,6 @@ generic-parameter,20006d70,param_2
 generic-parameter,20006d70,param_3
 generic-parameter,20006d70,param_4
 generic-parameter,20006d70,param_5
-generic-parameter,20006e80,param_1
-generic-parameter,20006e80,param_2
-generic-parameter,20006e80,param_3
 generic-parameter,20007250,param_1
 generic-parameter,20007350,param_1
 generic-parameter,20007350,param_2
@@ -756,14 +731,6 @@ generic-parameter,2000c130,param_1
 generic-parameter,2000c150,param_1
 generic-parameter,2000d2c0,param_1
 generic-parameter,2000d2c0,param_2
-generic-parameter,2000d510,param_1
-generic-parameter,2000d510,param_2
-generic-parameter,2000d510,param_3
-generic-parameter,2000d510,param_4
-generic-parameter,2000d510,param_5
-generic-parameter,2000d510,param_6
-generic-parameter,2000d510,param_7
-generic-parameter,2000d510,param_8
 generic-parameter,2000e1f0,param_1
 generic-parameter,2000e2d0,param_1
 generic-parameter,2000e2d0,param_2
@@ -778,9 +745,6 @@ generic-parameter,200186e0,param_2
 generic-parameter,20018e30,param_1
 generic-parameter,200194e0,param_1
 generic-parameter,2001ac40,param_1
-generic-parameter,2001b9c0,param_1
-generic-parameter,2001b9c0,param_2
-generic-parameter,2001b9c0,param_3
 generic-parameter,2001c690,param_1
 generic-parameter,2001c690,param_2
 generic-parameter,2001c690,param_3
@@ -799,19 +763,12 @@ generic-parameter,2001d800,param_1
 generic-parameter,2001db40,param_1
 generic-parameter,2001fec0,param_1
 generic-parameter,20020260,param_2
-generic-parameter,20020c00,param_1
-generic-parameter,20020c00,param_2
-generic-parameter,20020c00,param_3
-generic-parameter,20020c00,param_4
 generic-parameter,20021bf0,param_1
 generic-parameter,20021cf0,param_1
 generic-parameter,20021d10,param_2
 generic-parameter,200221c0,param_1
 generic-parameter,200221c0,param_2
 generic-parameter,20022690,param_1
-generic-parameter,200226f0,param_1
-generic-parameter,200226f0,param_2
-generic-parameter,200226f0,param_3
 generic-parameter,20022750,param_1
 generic-parameter,20022750,param_2
 generic-parameter,20022980,param_1
@@ -832,11 +789,6 @@ generic-parameter,20025ee0,param_1
 generic-parameter,20025ee0,param_2
 generic-parameter,20026560,param_2
 generic-parameter,200269b0,param_2
-generic-parameter,20027d30,param_1
-generic-parameter,20027d30,param_2
-generic-parameter,20027d30,param_3
-generic-parameter,20027d30,param_4
-generic-parameter,20027d30,param_5
 generic-parameter,20028a90,param_1
 generic-parameter,20028df0,param_1
 generic-parameter,20028df0,param_2
@@ -856,12 +808,6 @@ generic-parameter,200322c0,param_2
 generic-parameter,200322d0,param_1
 generic-parameter,20033190,param_1
 generic-parameter,20033190,param_2
-generic-parameter,20033740,param_1
-generic-parameter,20033740,param_2
-generic-parameter,20033740,param_3
-generic-parameter,20033740,param_4
-generic-parameter,20033740,param_5
-generic-parameter,20033740,param_6
 generic-parameter,20034880,param_1
 generic-parameter,20034880,param_2
 generic-parameter,20034880,param_3
@@ -872,14 +818,6 @@ generic-parameter,20034fb0,param_2
 generic-parameter,20034fb0,param_3
 generic-parameter,20034fb0,param_4
 generic-parameter,20034fb0,param_5
-generic-parameter,20035260,param_1
-generic-parameter,20035260,param_2
-generic-parameter,20035260,param_3
-generic-parameter,20035260,param_4
-generic-parameter,20035260,param_5
-generic-parameter,20035260,param_6
-generic-parameter,20035850,param_1
-generic-parameter,20035850,param_2
 generic-parameter,20035bd0,param_2
 generic-parameter,20036770,param_1
 generic-parameter,20038750,param_1
@@ -890,28 +828,6 @@ generic-parameter,20039bf0,param_3
 generic-parameter,20039eb0,param_2
 generic-parameter,20039eb0,param_4
 generic-parameter,2003a820,param_2
-generic-parameter,2003be00,param_1
-generic-parameter,2003be00,param_2
-generic-parameter,2003be00,param_3
-generic-parameter,2003c080,param_1
-generic-parameter,2003c080,param_2
-generic-parameter,2003c080,param_3
-generic-parameter,2003c210,param_1
-generic-parameter,2003c210,param_2
-generic-parameter,2003c210,param_3
-generic-parameter,2003c370,param_1
-generic-parameter,2003c370,param_2
-generic-parameter,2003c370,param_3
-generic-parameter,2003ca40,param_1
-generic-parameter,2003ca40,param_2
-generic-parameter,2003ca40,param_3
-generic-parameter,2003ced0,param_1
-generic-parameter,2003ced0,param_2
-generic-parameter,2003ced0,param_3
-generic-parameter,2003ced0,param_4
-generic-parameter,2003ebe0,param_1
-generic-parameter,2003ebe0,param_2
-generic-parameter,2003ebe0,param_3
 generic-parameter,2003ee00,param_2
 generic-parameter,2003f230,param_1
 generic-parameter,2003f230,param_2
@@ -943,43 +859,19 @@ generic-parameter,20044f90,param_1
 generic-parameter,20045250,param_1
 generic-parameter,20045250,param_2
 generic-parameter,20045250,param_3
-generic-parameter,20045880,param_1
-generic-parameter,20045880,param_2
-generic-parameter,20045880,param_3
-generic-parameter,20045880,param_4
-generic-parameter,20045880,param_5
-generic-parameter,20045880,param_6
 generic-parameter,20047ca0,param_1
 generic-parameter,20048c40,param_1
 generic-parameter,200491c0,param_2
 generic-parameter,20049d80,param_1
 generic-parameter,20049d90,param_1
 generic-parameter,20049d90,param_2
-generic-parameter,20049e20,param_1
-generic-parameter,20049e20,param_2
-generic-parameter,20049e20,param_3
-generic-parameter,20049e20,param_4
 generic-parameter,20049e80,param_1
 generic-parameter,20049ea0,param_1
-generic-parameter,2004b250,param_1
-generic-parameter,2004b250,param_2
-generic-parameter,2004b250,param_3
-generic-parameter,2004b250,param_4
 generic-parameter,2004b2f0,param_1
 generic-parameter,2004b2f0,param_2
 generic-parameter,2004b2f0,param_3
 generic-parameter,2004b3a0,param_1
 generic-parameter,2004b3a0,param_2
-generic-parameter,2004bc30,param_1
-generic-parameter,2004bc30,param_2
-generic-parameter,2004bc30,param_3
-generic-parameter,2004bc30,param_4
-generic-parameter,2004bc30,param_5
-generic-parameter,2004bc30,param_6
-generic-parameter,2004bd10,param_1
-generic-parameter,2004bd10,param_2
-generic-parameter,2004bd10,param_3
-generic-parameter,2004bd10,param_4
 generic-parameter,2004bd50,param_1
 generic-parameter,2004c220,param_1
 generic-parameter,2004c450,param_1
@@ -999,30 +891,10 @@ generic-parameter,20053440,param_1
 generic-parameter,20053440,param_2
 generic-parameter,20053440,param_3
 generic-parameter,200534c0,param_1
-generic-parameter,20053520,param_1
-generic-parameter,20053520,param_2
-generic-parameter,20053520,param_3
-generic-parameter,20053520,param_4
-generic-parameter,20053520,param_5
-generic-parameter,20053520,param_6
-generic-parameter,200535b0,param_1
-generic-parameter,200535b0,param_10
-generic-parameter,200535b0,param_2
-generic-parameter,200535b0,param_3
-generic-parameter,200535b0,param_4
-generic-parameter,200535b0,param_5
-generic-parameter,200535b0,param_6
-generic-parameter,200535b0,param_7
-generic-parameter,200535b0,param_8
-generic-parameter,200535b0,param_9
 generic-parameter,20053660,param_1
 generic-parameter,20053660,param_2
 generic-parameter,200536e0,param_1
 generic-parameter,200536e0,param_2
-generic-parameter,20053750,param_1
-generic-parameter,20053750,param_2
-generic-parameter,20053750,param_3
-generic-parameter,20053750,param_4
 generic-parameter,200537d0,param_1
 generic-parameter,200537d0,param_2
 generic-parameter,200537d0,param_3
@@ -1046,14 +918,6 @@ generic-parameter,200549e0,param_2
 generic-parameter,200549e0,param_3
 generic-parameter,20054b50,param_1
 generic-parameter,20054b50,param_2
-generic-parameter,20054c70,param_1
-generic-parameter,20054c70,param_2
-generic-parameter,20054c70,param_3
-generic-parameter,20054c70,param_4
-generic-parameter,20054c70,param_5
-generic-parameter,20054c70,param_6
-generic-parameter,20054c70,param_7
-generic-parameter,20054c70,param_8
 generic-parameter,200551d0,param_1
 generic-parameter,20055200,param_1
 generic-parameter,20055490,param_1
@@ -1066,17 +930,6 @@ generic-parameter,20056180,param_2
 generic-parameter,200563b0,param_1
 generic-parameter,20056960,param_1
 generic-parameter,20057900,param_1
-generic-parameter,20058050,param_1
-generic-parameter,20058050,param_2
-generic-parameter,20058050,param_3
-generic-parameter,20058050,param_4
-generic-parameter,20058050,param_5
-generic-parameter,20058080,param_1
-generic-parameter,20058080,param_2
-generic-parameter,20058080,param_3
-generic-parameter,20058080,param_4
-generic-parameter,20058080,param_5
-generic-parameter,20058080,param_6
 generic-parameter,200580b0,param_1
 generic-parameter,200580b0,param_2
 generic-parameter,20058600,param_1
@@ -1101,46 +954,17 @@ generic-parameter,2005b640,param_1
 generic-parameter,2005f020,param_1
 generic-parameter,20060d60,param_1
 generic-parameter,20060d60,param_2
-generic-parameter,200617e0,param_1
-generic-parameter,200617e0,param_2
-generic-parameter,200617e0,param_3
-generic-parameter,200617e0,param_4
-generic-parameter,20061c40,param_1
-generic-parameter,20061c40,param_2
-generic-parameter,20061c40,param_3
-generic-parameter,20061c40,param_4
 generic-parameter,200637c0,param_1
 generic-parameter,200637c0,param_2
 generic-parameter,20063a40,param_1
 generic-parameter,20063a40,param_2
 generic-parameter,20063a40,param_3
-generic-parameter,200647f0,param_1
-generic-parameter,200647f0,param_2
-generic-parameter,200647f0,param_3
-generic-parameter,200647f0,param_4
 generic-parameter,20064980,param_1
 generic-parameter,20064980,param_2
 generic-parameter,20064980,param_3
-generic-parameter,20065120,param_1
-generic-parameter,20065120,param_2
-generic-parameter,20065120,param_3
-generic-parameter,20065120,param_4
-generic-parameter,20065b30,param_1
-generic-parameter,20065b30,param_2
-generic-parameter,20065b30,param_3
-generic-parameter,20065b30,param_4
-generic-parameter,20065bf0,param_1
-generic-parameter,20065bf0,param_2
-generic-parameter,20065bf0,param_3
-generic-parameter,20065bf0,param_4
 generic-parameter,20066910,param_1
 generic-parameter,20066910,param_2
 generic-parameter,2006bf10,param_1
-generic-parameter,2006c0a0,param_1
-generic-parameter,2006c0a0,param_2
-generic-parameter,2006c0a0,param_3
-generic-parameter,2006c0a0,param_4
-generic-parameter,2006c0a0,param_5
 generic-parameter,2006c470,param_1
 generic-parameter,2006c470,param_2
 generic-parameter,2006c470,param_3
@@ -1188,12 +1012,6 @@ generic-parameter,2007b0d0,param_1
 generic-parameter,2007b610,param_1
 generic-parameter,2007bf50,param_1
 generic-parameter,2007c460,param_1
-generic-parameter,2007f9e0,param_1
-generic-parameter,2007f9e0,param_2
-generic-parameter,2007f9e0,param_3
-generic-parameter,2007f9e0,param_4
-generic-parameter,2007f9e0,param_5
-generic-parameter,2007f9e0,param_6
 generic-parameter,20080ea0,param_1
 generic-parameter,20081520,param_1
 generic-parameter,20081520,param_2
@@ -1216,15 +1034,6 @@ generic-parameter,20082470,param_1
 generic-parameter,20082490,param_1
 generic-parameter,20082490,param_2
 generic-parameter,20082490,param_3
-generic-parameter,200824b0,param_1
-generic-parameter,200824b0,param_2
-generic-parameter,200824b0,param_3
-generic-parameter,200824b0,param_4
-generic-parameter,200824b0,param_5
-generic-parameter,200825b0,param_1
-generic-parameter,200825b0,param_2
-generic-parameter,200825b0,param_3
-generic-parameter,200825b0,param_4
 generic-parameter,20082600,param_1
 generic-parameter,20082da0,param_1
 generic-parameter,20082da0,param_2
@@ -1243,10 +1052,6 @@ generic-parameter,20085ce0,param_2
 generic-parameter,20085d70,param_1
 generic-parameter,20085dd0,param_1
 generic-parameter,20085f70,param_3
-generic-parameter,200860c0,param_1
-generic-parameter,200860c0,param_2
-generic-parameter,200860c0,param_3
-generic-parameter,200860c0,param_4
 generic-parameter,200863f0,param_1
 generic-parameter,20086500,param_1
 generic-parameter,20086530,param_1
@@ -1256,20 +1061,6 @@ generic-parameter,20086a80,param_2
 generic-parameter,20086a80,param_3
 generic-parameter,20087840,param_1
 generic-parameter,200878b0,param_1
-generic-parameter,20088290,param_1
-generic-parameter,20088290,param_2
-generic-parameter,20088290,param_3
-generic-parameter,20088290,param_4
-generic-parameter,20088290,param_5
-generic-parameter,20088290,param_6
-generic-parameter,20088290,param_7
-generic-parameter,20088630,param_1
-generic-parameter,20088630,param_2
-generic-parameter,20088630,param_3
-generic-parameter,20088630,param_4
-generic-parameter,20088630,param_5
-generic-parameter,20088630,param_6
-generic-parameter,20088630,param_7
 generic-parameter,200886e0,param_1
 generic-parameter,200886e0,param_2
 generic-parameter,20088810,param_1
@@ -1301,11 +1092,6 @@ generic-parameter,2008a8c0,param_1
 generic-parameter,2008a8d0,param_2
 generic-parameter,2008abf0,param_1
 generic-parameter,2008ac10,param_1
-generic-parameter,2008ac70,param_3
-generic-parameter,2008ac70,param_4
-generic-parameter,2008ac70,param_5
-generic-parameter,2008ac70,param_6
-generic-parameter,2008ac70,param_7
 generic-parameter,2008b150,param_1
 generic-parameter,2008b420,param_1
 generic-parameter,2008b5e0,param_2
@@ -2640,18 +2426,11 @@ untyped-this,20022a70,"void __thiscall VirtualForwardSlot14(void * this, int * p
 untyped-this,20023e60,"void * __thiscall AllocateRenderObjectWithEffector(void * this, int p1, int p2, int p3)"
 untyped-this,20023f50,"void __thiscall InvokeSlot8WithZeroFlag(void * this, void * arg)"
 untyped-this,200322c0,"int __thiscall ReturnTrueStub(void * this, int param_1, int param_2)"
-untyped-this,20033740,"void __thiscall SetPatchFacetBorderOrientation(void * this, int param_1, int param_2, undefined4 param_3, int param_4, int param_5, int * param_6)"
-untyped-this,20033b10,"void __thiscall AddPatchFacetBevelPlanes(void * this, OGLPatchCollisionFacet * facet)"
-untyped-this,20034460,"int __thiscall ValidatePatchFacetWinding(void * this, OGLPatchCollisionFacet * facet)"
-untyped-this,20035850,"undefined4 * __thiscall CreateBaseWindingForPlane(void * this, float * param_1, float param_2)"
 untyped-this,20036960,int __thiscall ConstructSixteenStride120Entries(void * this)
-untyped-this,200369c0,void __thiscall DestructStride120Entry(void * this)
 untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
 untyped-this,20058c20,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)"
 untyped-this,20058c70,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)"
 untyped-this,20058ca0,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)"
-untyped-this,2005f9a0,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)"
-untyped-this,2005fbe0,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
 untyped-this,2008b600,"type_info * __thiscall DeleteMsvcTypeInfo(void * this, byte param_1)"
