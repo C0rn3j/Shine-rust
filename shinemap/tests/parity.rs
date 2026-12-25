@@ -58,6 +58,28 @@ fn check(name: &str, expected: u64) {
     let mut stages = Stages::default();
     match name {
         "room" => (),
+        "walllamp1" => {
+            src = src.replace("a_city_1/SR1", "Flare11");
+            stages.light = Some(Default::default());
+        }
+        "door" | "pivot" | "hinge" | "lampdoor" | "lampbake1" | "doorlight1" => {
+            let mut door = include_str!("fixtures/door.inc").to_owned();
+            if matches!(name, "door" | "doorlight1") {
+                door = door.replace("\"origin\" \"80 80 80\"\n", "");
+            }
+            if matches!(name, "lampdoor" | "lampbake1" | "doorlight1") {
+                door = door.replace("( 49 48 112 ) a_city_1/Vil1", "( 49 48 112 ) Flare11");
+            }
+            if matches!(name, "lampbake1" | "doorlight1") {
+                stages.light = Some(Default::default());
+            }
+            src += &door;
+            if name == "hinge" {
+                src = src
+                    .replace("func_door", "func_rotating")
+                    .replace("0 0 0 1 1\n", "1 2 33 0.5 0.5\n");
+            }
+        }
         "arch" => {
             let patch = include_str!("fixtures/arch.inc");
             src = src.replacen("}\n}\n{", &format!("}}\n{patch}\n}}\n{{"), 1);
@@ -148,6 +170,13 @@ fn original_compiler() {
         ("player", 0x5d2e2f4dc4bf23c1),
         ("extra", 0xf5ed462282e45766),
         ("border", 0xe845590a49d241c7),
+        ("door", 0xb20bff1c02b8ea4a),
+        ("pivot", 0x18372518ed2988f1),
+        ("hinge", 0x6b2396754e9a9406),
+        ("lampdoor", 0x689622c06f92cdf8),
+        ("lampbake1", 0xb7723a97abb80c09),
+        ("walllamp1", 0x96266641084ac2e5),
+        ("doorlight1", 0xf13c2f1d1a9ef556),
     ] {
         check(name, expected);
     }

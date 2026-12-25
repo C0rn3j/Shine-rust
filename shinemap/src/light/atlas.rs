@@ -45,12 +45,13 @@ fn span(s: &[u8], vertices: &[u8]) -> Result<std::ops::Range<usize>, String> {
 impl Atlas {
     pub fn allocate(
         scene: &mut Scene<'_>,
+        models: &[u8],
         textures: &[u8],
         surfaces: &mut [u8],
         vertices: &mut [u8],
         materials: &Materials,
     ) -> Result<Self, String> {
-        let atlas = Self::layout(scene.world, textures, surfaces, vertices)?;
+        let atlas = Self::layout(scene.world, models, textures, surfaces, vertices)?;
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
             // Triangle meshes and effects carry no baked page. Retain their
             // original metadata and vertex colors during standalone LIGHT.
@@ -133,6 +134,7 @@ impl Atlas {
     // materials in first-seen order. BSP writes the layout even without LIGHT.
     pub fn layout(
         world: &World,
+        models: &[u8],
         textures: &[u8],
         surfaces: &mut [u8],
         vertices: &mut [u8],
@@ -145,7 +147,18 @@ impl Atlas {
         };
         let mut groups = Vec::<Vec<usize>>::new();
         let mut names = HashMap::new();
+        // 004320d0 resets the material lists for each model but keeps
+        // packing rectangles into the same skyline.
+        let mut starts = models
+            .as_chunks::<56>()
+            .0
+            .iter()
+            .map(|m| word(m, 40) as usize)
+            .peekable();
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
+            while starts.next_if_eq(&index).is_some() {
+                names.clear();
+            }
             match word(s, 8) {
                 1 => s[64..100].fill(0),
                 2 => (),

@@ -124,6 +124,9 @@ and sliding along a wall. Original-game loading remains untested.
 
 Inline brush models have a separate leaf and local planes relative to the
 origin or explicit origin brush. A moving brush cannot seal a world leak.
+The source plane and texture tables retain the original records when a
+pivot adds local ones. Both shifts use unrotated, unscaled texture axes.
+Each model groups its own materials before packing into a shared lightmap atlas.
 World patch surfaces retain the control grid, normalized UVs, smoothed normals
 and shared bounds for connected grids. Subdivision determines which open
 leaves reference them. Inline patches use model-local controls and a synthetic
@@ -165,8 +168,10 @@ with SES flares. Cached `0042a940` computes the vertex mean plus the normal
 times `Offset` (default 1), copies fog and texture indices, and links the
 face at +128. LIGHT assigns up to 128 breakable styles starting at 128
 and uses point emission. The comparison covers position, RGB and direction
-for 135 standalone records in seven levels, all bit-exact. Inline flares, complete SES
-validation and original-game light intensity remain unverified.
+for 135 standalone records in seven levels, all bit-exact. Inline flares
+follow their model's faces, use model-local coordinates and share the world
+style counter. Complete SES validation and original-game light intensity
+remain unverified.
 
 ### Compiling visibility
 
@@ -921,7 +926,12 @@ Under Wine, all entries also matched byte-for-byte in direct comparisons:
 `+bsp` for room, rotate, arch, mesh, angles and player; `+bsp +vis` for
 split; `+bsp +light` for point; `+bsp +vis +light` for lit, extra, wide and
 border with the corresponding LIGHT switch (wide uses `-extrawide`).
-Rust standalone LIGHT reproduced the five lit references. These checks cover
+Additional `+bsp` references cover door, pivot, hinge and lampdoor.
+For walllamp1, lampbake1 and doorlight1 use `+bsp -threads 1 +light -threads 1`.
+The original default 16-worker runs gave different base and switched light
+bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
+`0043b9c0` writes a shared `g_nBakeStyle` read by `0043aee0`, a possible
+cause. Rust standalone LIGHT reproduced all eight lit references. These checks cover
 one room and its variants. Compression, file offsets and logs are excluded.
 
 ```sh

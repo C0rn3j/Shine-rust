@@ -243,17 +243,19 @@ impl Scene<'_> {
 }
 
 pub(crate) fn layout(world: &World, entries: &mut [(&str, Vec<u8>)]) -> Result<(), String> {
-    let (mut textures, mut surfaces, mut vertices) = (None, None, None);
+    let (mut textures, mut surfaces, mut vertices, mut models) = (None, None, None, None);
     for (name, data) in entries {
         match *name {
             "STexInfo" => textures = Some(data),
             "SSurfaces" => surfaces = Some(data),
             "SVertexes" => vertices = Some(data),
+            "SModels" => models = Some(data),
             _ => (),
         }
     }
     atlas::Atlas::layout(
         world,
+        models.ok_or("missing SModels")?,
         textures.ok_or("missing STexInfo")?,
         surfaces.ok_or("missing SSurfaces")?,
         vertices.ok_or("missing SVertexes")?,
@@ -359,6 +361,7 @@ pub(crate) fn bake_with_materials(
     scene.index_detail(level, &entities[0])?;
     let mut atlas = atlas::Atlas::allocate(
         &mut scene,
+        model,
         textures,
         &mut surfaces,
         &mut vertices,

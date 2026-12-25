@@ -39,16 +39,15 @@ fn origin(index: usize, entity: &Entity<'_>) -> Result<[f32; 3], String> {
     Ok(point)
 }
 
-// 00430050 rebuilds windings relative to the pivot. 004348f0 adds the
-// rotated, unscaled S and the original unrotated T offset to the shifts.
+// 00430050 rebuilds windings relative to the pivot. Both texture offsets
+// use the original unrotated, unscaled axes (confirmed with a 33° door).
 fn local_face<'a>(face: &Face<'a>, pivot: [f32; 3]) -> Result<Face<'a>, String> {
     let mut texture = face.texture;
     if pivot != [0.; 3] {
         let normal = Plane::from_points(face.points)?.normal;
-        for i in 0..2 {
-            let angle = if i == 0 { texture[2] } else { 0. };
-            let [x, y, z, _] = draw::projection(normal, [0., 0., angle, 1., 1.])[i];
-            texture[i] += dot([x, y, z].map(f64::from), pivot.map(f64::from)) as f32;
+        let axes = draw::projection(normal, [0., 0., 0., 1., 1.]);
+        for (shift, [x, y, z, _]) in texture.iter_mut().zip(axes) {
+            *shift += dot([x, y, z].map(f64::from), pivot.map(f64::from)) as f32;
         }
     }
     Ok(Face {
@@ -105,6 +104,7 @@ fn finish(
 pub(super) fn append(
     entries: &mut [Entry],
     entities: &[Entity<'_>],
+    original: &[Entity<'_>],
     materials: &super::materials::Materials,
     render: bool,
     planes: &mut PlaneTable,
@@ -117,7 +117,12 @@ pub(super) fn append(
         }
         let pivot = origin(i, entity)?;
         let start = source.len();
-        for faces in entity.brushes.iter().filter(|b| !is_origin(b)) {
+        for (faces, raw) in entity
+            .brushes
+            .iter()
+            .zip(&original[i].brushes)
+            .filter(|(b, _)| !is_origin(b))
+        {
             if source.len() + lump(entries, "SBrushes").len() / 12 >= 8192 {
                 return Err("more than 8192 brushes".into());
             }
@@ -127,8 +132,19 @@ pub(super) fn append(
             source.push(
                 faces
                     .iter()
-                    .map(|f| local_face(f, pivot))
-                    .collect::<Result<Vec<_>, _>>()?,
+                    .zip(raw)
+                    .map(|(f, raw)| {
+                        let mut local = local_face(f, pivot)?;
+                        // Translation calls FindOrCreateSlvTextureInfo without
+                        // reapplying SES. Keep resolved contents for collision.
+                        if pivot != [0.; 3] {
+                            let mut fields = materials.defaults_for(raw);
+                            fields[0] = f.overrides.unwrap_or_default()[0];
+                            local.overrides = Some(fields);
+                        }
+                        Ok(local)
+                    })
+                    .collect::<Result<Vec<_>, String>>()?,
             );
         }
         models.push((i, start..source.len(), pivot));
@@ -155,6 +171,26 @@ pub(super) fn append(
         .map(|(i, data)| (data.to_vec(), i as i32))
         .collect();
     for (index, range, pivot) in models {
+        // ParseMapBrush registers the source planes and textures before
+        // 00430050 rebuilds sides about the pivot. Both sets remain on disk.
+        for faces in &entities[index].brushes {
+            let mask = contents(faces);
+            for face in faces {
+                let plane = Plane::from_points(face.points)?;
+                planes.intern(plane)?;
+                if render && mask & 0x30000 == 0 {
+                    let record = draw::texture(face, draw::projection(plane.normal, face.texture))?;
+                    unique.entry(record.clone()).or_insert_with(|| {
+                        let id = (draw.textures.len() / 76) as i32;
+                        draw.textures.extend(record);
+                        id
+                    });
+                    if unique.len() > 32768 {
+                        return Err("too many texture records".into());
+                    }
+                }
+            }
+        }
         let first = (lump(entries, "SBrushes").len() / 12) as i32;
         let start = (draw.surfaces.len() / 136) as i32;
         let mut bounds = Bounds::empty();
@@ -221,6 +257,7 @@ pub(super) fn append(
                 words(sides, [i32::from(side.plane_index), tex]);
             }
         }
+        super::effect::append_flares(&mut draw, materials, start as usize, None)?;
         let end = (lump(entries, "SBrushes").len() / 12) as i32;
         finish(
             entries,

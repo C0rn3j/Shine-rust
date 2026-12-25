@@ -60,6 +60,37 @@ fn linked_and_standalone_flares() {
     let relit = relight_with_textures(&output, false, false, Some(&dir)).unwrap();
     assert_eq!(read(&relit, "SLStyles"), read(&output, "SLStyles"));
     assert_eq!(read(&relit, "SSurfaces"), surfaces);
+    let mut with_door = room.clone();
+    let mut door = parse_map(include_bytes!("fixtures/door.inc"))
+        .unwrap()
+        .remove(0);
+    for (i, face) in door.brushes[0].iter_mut().enumerate() {
+        face.material = if i == 5 { b"Lamp" } else { b"stone" };
+    }
+    with_door.push(door);
+    let bytes = compile_world(
+        &with_door,
+        Some(&dir),
+        Stages {
+            vis: None,
+            light: Some(Default::default()),
+        },
+    )
+    .unwrap();
+    let models = read(&bytes, "SModels");
+    let start = int(&models, 56 + 40) as usize;
+    assert_eq!(int(&models, 56 + 44), 7);
+    let data = read(&bytes, "SSurfaces");
+    let records = data.as_chunks::<136>().0;
+    assert_eq!(int(&records[start + 5], 128) as usize, start + 6);
+    let effect = &records[start + 6];
+    assert_eq!(int(effect, 8), 4);
+    assert_eq!(int(effect, 132), 130);
+    assert_eq!(xyz(effect, 64), [0., 0., 36.]);
+    let refs = read(&bytes, "SLeafFaces");
+    assert_eq!(int(&refs, refs.len() - 7 * 4) as usize, start + 6);
+    let relit = relight_with_textures(&bytes, false, false, Some(&dir)).unwrap();
+    assert_eq!(read(&relit, "SSurfaces"), data);
     room.last_mut().unwrap().properties.push((b"angle", b"90"));
     assert!(
         shinemap::slv::update_objects(&output, &room)
@@ -289,7 +320,7 @@ fn ses_image_selection_and_surface_defaults() {
             .iter()
             .any(|t| t[40..].starts_with(name) && int(t, 32) == flags && int(t, 36) == value)
     };
-    assert!(has(b"LAMP", 0x200000, 55));
+    assert!(has(b"LAMP", 0x200001, 55));
     assert!(has(b"Test/wall", 1, 123));
     assert!(has(b"Test/wall", 0, 0));
 }

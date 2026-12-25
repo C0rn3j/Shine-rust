@@ -425,14 +425,21 @@ impl Materials {
         Ok(result)
     }
 
+    pub(super) fn defaults_for(&self, face: &crate::map::Face<'_>) -> [i32; 3] {
+        face.overrides
+            .or_else(|| {
+                self.defaults
+                    .get(&face.material.to_ascii_lowercase())
+                    .copied()
+            })
+            .unwrap_or_default()
+    }
+
     pub fn apply(&self, entities: &mut [Entity<'_>]) {
         for entity in entities {
             for face in entity.brushes.iter_mut().flatten() {
                 let name = face.material.to_ascii_lowercase();
-                let mut fields = face
-                    .overrides
-                    .or_else(|| self.defaults.get(&name).copied())
-                    .unwrap_or_default();
+                let mut fields = self.defaults_for(face);
                 if let Some(effect) = self.effects.get(&name) {
                     fields[1] |= effect.flags;
                     if fields[1] & 1 != 0 {
@@ -446,6 +453,9 @@ impl Materials {
                         }
                     } else {
                         fields[2] = effect.value;
+                        if fields[2] != 0 {
+                            fields[1] |= 1;
+                        }
                     }
                     if fields[1] & 0x400 != 0 {
                         fields[0] |= 0x0800_0080;

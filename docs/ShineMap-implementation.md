@@ -75,8 +75,8 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Split planar faces at convex fog volumes and write `SFog` records.
 - [x] Embed rigid `map_model` meshes and link their vertices to open leaves.
 - [x] Emit `map_effect` and planar world flares, including face references.
-- [ ] Build curved brushes, fog-split patches and inline flares.
-  Test a rotating object and a moving door.
+- [x] Emit inline flares. Compare door and rotating brush records with ShineMap.
+- [ ] Build curved brushes and fog-split patches. Verify moving models in game.
 - [x] Repair T-junctions between exactly collinear snapped planar world edges.
 - [ ] Merge, subdivide and weld surfaces; compare tolerant T-junction repair and
   equal-score splits, bounds and edge continuity.
@@ -118,7 +118,7 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compile twelve [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compile nineteen [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [ ] Compare decoded BSP, VIS and LIGHT records after each stage, including
   standalone reruns. Explain tolerated numeric differences.

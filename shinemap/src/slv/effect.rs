@@ -25,7 +25,7 @@ impl Effect {
     fn write(
         self,
         draw: &mut Draw,
-        level: &RebuiltWorld,
+        level: Option<&RebuiltWorld>,
         total: &mut usize,
     ) -> Result<i32, String> {
         let index = (draw.surfaces.len() / 136) as i32;
@@ -45,13 +45,15 @@ impl Effect {
             }
             r[start..start + 3].copy_from_slice(&v.map(|x| x.to_bits() as i32));
         }
-        patch::link(
-            level,
-            &mut draw.links,
-            index,
-            std::iter::once(self.position.map(f64::from)),
-            total,
-        )?;
+        if let Some(level) = level {
+            patch::link(
+                level,
+                &mut draw.links,
+                index,
+                std::iter::once(self.position.map(f64::from)),
+                total,
+            )?;
+        }
         words(&mut draw.surfaces, r);
         Ok(index)
     }
@@ -65,7 +67,6 @@ pub(super) fn append(
     materials: &Materials,
 ) -> Result<(), String> {
     let mut total = draw.links.iter().map(Vec::len).sum();
-    let end = draw.surfaces.len();
     for e in entities.iter().filter(|e| e.class_is(b"map_effect")) {
         let material = field(e, b"clefname");
         let face = Face {
@@ -97,9 +98,21 @@ pub(super) fn append(
             color,
             normal,
         }
-        .write(draw, level, &mut total)?;
+        .write(draw, Some(level), &mut total)?;
     }
-    for base in (0..end).step_by(136) {
+    append_flares(draw, materials, 0, Some(level))
+}
+
+// 0042acd0 appends linked effects after the current model's original
+// surfaces. Inline models link the entire resulting span in inline::finish.
+pub(super) fn append_flares(
+    draw: &mut Draw,
+    materials: &Materials,
+    first_surface: usize,
+    level: Option<&RebuiltWorld>,
+) -> Result<(), String> {
+    let mut total = draw.links.iter().map(Vec::len).sum();
+    for base in (first_surface * 136..draw.surfaces.len()).step_by(136) {
         let s = &draw.surfaces[base..base + 136];
         if word(s, 8) != 1 {
             continue;
@@ -131,14 +144,14 @@ pub(super) fn append(
 }
 
 // Only new builds allocate styles. Relighting retains the stored assignments.
-pub(super) fn assign_styles(draw: &mut Draw, materials: &Materials) {
+pub(super) fn assign_styles(surfaces: &mut [u8], textures: &[u8], materials: &Materials) {
     let mut next = 128u32..256;
-    for s in draw.surfaces.as_chunks_mut::<136>().0 {
+    for s in surfaces.as_chunks_mut::<136>().0 {
         if word(s, 8) != 4 {
             continue;
         }
         if let Some((_, _, style, no_break)) =
-            materials.flare(&draw.textures[word(s, 0) as usize * 76..])
+            materials.flare(&textures[word(s, 0) as usize * 76..])
         {
             s[128..132].copy_from_slice(&style.to_le_bytes());
             if !no_break {

@@ -193,6 +193,7 @@ fn compile(
     textures: Option<&Path>,
     stages: Stages,
 ) -> Result<Vec<u8>, String> {
+    let original = entities;
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
     if let Some(dir) = textures {
@@ -231,9 +232,6 @@ fn compile(
     } else {
         Draw::default()
     };
-    if stages.light.is_some() {
-        super::effect::assign_styles(&mut draw, &materials);
-    }
     out.write_brushes(&level, &draw, world)?;
     out.write_tree(&level, &mut draw)?;
     let mut entries = vec![
@@ -258,6 +256,7 @@ fn compile(
     super::inline::append(
         &mut entries,
         entities,
+        original,
         &materials,
         render,
         &mut level.world.planes,
@@ -273,6 +272,12 @@ fn compile(
         entries.push(("SVisibility", data));
     }
     if let Some(options) = stages.light {
+        // Allocate styles once across the final world and inline spans.
+        // The archive builder above places STexInfo before SSurfaces.
+        let mut records = entries.iter_mut();
+        let textures = &records.find(|e| e.0 == "STexInfo").unwrap().1;
+        let surfaces = &mut records.find(|e| e.0 == "SSurfaces").unwrap().1;
+        super::effect::assign_styles(surfaces, textures, &materials);
         crate::light::bake_with_materials(&mut entries, entities, &level, options, &materials)?;
     } else if render {
         crate::light::layout(&level.world, &mut entries)?;
