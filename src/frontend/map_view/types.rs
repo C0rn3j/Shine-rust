@@ -3356,12 +3356,6 @@ pub(super) struct BotItemState {
     /// `C_ItemState` ring buffer at `+0x70` (up to 8 failed/blocked positions).
     pub(super) bad_positions: Vec<[f32; 3]>,
     pub(super) bad_cursor: usize,
-    /// `C_ItemState` perceived respawn time (`slot 1`), last-seen time (`slot 2`), availability.
-    pub(super) perceived_respawn_time: f32,
-    pub(super) last_seen_time: f32,
-    pub(super) last_seen_available: bool,
-    /// `TakeItem_Think` (`0x100b7b80`) 7-slot recent waypoint ring buffer.
-    pub(super) recent_waypoints: [usize; 7],
 }
 
 impl BotItemState {
@@ -3401,11 +3395,9 @@ pub(super) fn item_state_key(origin: [f32; 3]) -> [i32; 3] {
 #[derive(Clone, Debug)]
 pub(super) struct BotEnemyState {
     pub(super) last_seen_pos: [f32; 3],
-    pub(super) last_seen_time: f32,
     pub(super) last_visible_time: f32,
     pub(super) visible_now: bool,
     pub(super) estimated_hp: f32,
-    pub(super) estimated_armor: i32,
     pub(super) attacker_target: Option<Option<usize>>,
     pub(super) attacker_expire_time: f32,
 }
@@ -3414,11 +3406,9 @@ impl Default for BotEnemyState {
     fn default() -> Self {
         Self {
             last_seen_pos: [0.0; 3],
-            last_seen_time: -100.0,
             last_visible_time: -100.0,
             visible_now: false,
             estimated_hp: 100.0,
-            estimated_armor: 0,
             attacker_target: None,
             attacker_expire_time: 0.0,
         }
@@ -3446,6 +3436,8 @@ pub(super) struct BotAiRuntimeState {
     pub(super) say_burst_count: u32,
     /// Spawn/reset timestamp for `enemy_unseen_time` in `R_*_BaseGetItem`.
     pub(super) spawn_time: f32,
+    /// `AICallback_S_TakeItem` (`0x100c46a0:83`) / `TakeItem_Check` (`0x100b7520:115`) 30.0s deadline.
+    pub(super) take_item_timeout: f32,
     /// `OB_Fighting` -> `{Duel, Pros, Evas}` sub-objective state (`0x100b8f20`..`0x100be8f0`).
     pub(super) combat_submode: Option<crate::engine::bot_logic::CombatSubMode>,
     pub(super) combat_start_dist: f32,

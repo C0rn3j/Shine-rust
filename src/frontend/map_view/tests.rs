@@ -1125,6 +1125,11 @@ fn enter_loads_first_mission_bot_previews() {
     map.bots[1].yaw = (origin[1] - second[1]).atan2(origin[0] - second[0]).to_degrees();
     map.bots[0].fire_cooldown = 0.0;
     map.bots[1].fire_cooldown = 0.0;
+    // Reset prior combat targets so bots[1] evaluates the idle player as on line 1099
+    // (with OG's non-inverted `R_*_Fighting` rule `0x10079850`, an enemy bot actively
+    // shooting bots[1] wins +150 over an idle player).
+    map.bots[0].combat_target = None;
+    map.bots[1].combat_target = None;
     let impossible_damage: i32 = map.step_bots(origin, true, true, 0.01, None).player_damage.iter().map(|(_, damage)| damage).sum();
     // Skill 0 bot fires Pistol (base 6, impossible 9); lead falloff truncates 6 -> 5 and 9 -> 8 at ~60u.
     assert!(impossible_damage > damage, "impossible difficulty should boost bot hitscan damage after falloff ({impossible_damage} vs {damage})");

@@ -1297,11 +1297,13 @@ pub fn find_item_fp_factor_for_persona(
         if item_z > high_start {
             fp += ((item_z - high_start) * 0.005).clamp(0.0, 2.56);
         }
-        if persona == BotItemPersona::Lr300 {
-            fp += (52.0 - hops) * urge * 0.03;
-        } else {
-            let h = hops.clamp(0.0, 64.0);
-            fp += (10.0 - h.sqrt()) * 6.0 * urge * 0.03;
+        match persona {
+            BotItemPersona::Lr300 => fp += (52.0 - hops) * urge * 0.03,
+            BotItemPersona::Mario => fp += (85.0 - hops) * urge * 0.02,
+            _ => {
+                let h = hops.clamp(0.0, 64.0);
+                fp += (10.0 - h.sqrt()) * 6.0 * urge * 0.03;
+            }
         }
     } else {
         let low_start = bot_z - 100.0;
@@ -1629,8 +1631,11 @@ pub fn evaluate_bot_item_goal_lr300(item_id: u32, s: &BotItemEvalInput) -> Optio
         0x16 => (if unarmed { 900.0 } else { 0.0 }) + if !ow[5] { 180.0 } else { (60 - a[5]) as f32 },
         0x19 => {
             let mut v = if unarmed { 2400.0 } else { 0.0 };
+            if !(ow[4] && a[4] > 0) {
+                v += 1400.0;
+            }
             if !ow[4] {
-                v += 1400.0 + s.enemy_unseen_time.clamp(0.0, 50.0) * 100.0 + 700.0;
+                v += s.enemy_unseen_time.clamp(0.0, 50.0) * 100.0 + 700.0;
             } else {
                 v += ((50 - a[4]) * 20) as f32;
             }
@@ -2041,7 +2046,7 @@ pub fn fighting_control_enemy_score_delta_for_persona(
     enemy_frags: i32,
     dz: f32,
     dist: f32,
-    is_human: bool,
+    enemy_visible: bool,
 ) -> f32 {
     match persona {
         BotItemPersona::Generic => fighting_control_enemy_score_delta(
@@ -2050,7 +2055,7 @@ pub fn fighting_control_enemy_score_delta_for_persona(
             enemy_health,
             dz,
             dist,
-            is_human,
+            enemy_visible,
         ),
         BotItemPersona::Mario => {
             let mut s = if targeting_me { 250.0 } else { 0.0 };
@@ -2082,8 +2087,9 @@ pub fn find_item_enemy_proximity_score(
     has_usable_weapon: bool,
     has_usable_rl: bool,
     has_usable_rifle: bool,
+    bot_pos: [f32; 3],
     item_pos: [f32; 3],
-    enemies: &[([f32; 3], f32, bool, bool)], // (pos, bot_dist, is_current_enemy, targets_me)
+    enemies: &[([f32; 3], bool, bool)], // (pos, is_current_enemy, targets_me)
 ) -> f32 {
     let power = match persona {
         BotItemPersona::Mario => {
@@ -2101,7 +2107,14 @@ pub fn find_item_enemy_proximity_score(
         _ => return 0.0,
     };
     let mut sum = 0.0f32;
-    for &(epos, bot_dist, is_cur, targets_me) in enemies {
+    for &(epos, is_cur, targets_me) in enemies {
+        let bx = epos[0] - bot_pos[0];
+        let by = epos[1] - bot_pos[1];
+        let mut bz = epos[2] - bot_pos[2];
+        if (power <= 0.0 && epos[2] > bot_pos[2]) || (power > 0.0 && epos[2] < bot_pos[2]) {
+            bz *= 0.7;
+        }
+        let bot_dist = (bx * bx + by * by + bz * bz).sqrt();
         let dx = item_pos[0] - epos[0];
         let dy = item_pos[1] - epos[1];
         let dz = item_pos[2] - epos[2];
@@ -2290,8 +2303,8 @@ pub fn fighting_enemy_score_delta_for_persona(
     let (ratio_thresh, dist_num, vis_bonus, vis_slope, tgt_mult, tgt_bonus, frag_scale) =
         match persona {
             BotItemPersona::Baster => (1.4, 50.0, 150.0, 0.003, 20.0, 50.0, 12.0),
-            BotItemPersona::Mario => (1.4, 40.0, 550.0, 0.008, 150.0, 150.0, 0.0),
-            BotItemPersona::Lr300 => (1.5, 0.2, 550.0, 0.006, 20.0, 50.0, 0.0),
+            BotItemPersona::Mario => (1.4, 40.0, 550.0, 0.008, 150.0, 150.0, 40.0),
+            BotItemPersona::Lr300 => (1.5, 0.2, 550.0, 0.006, 20.0, 50.0, 12.0),
             BotItemPersona::Ron => (1.5, 0.2, 350.0, 0.004, 20.0, 50.0, 12.0),
             BotItemPersona::Gregor => (1.5, 0.2, 250.0, 0.004, 20.0, 50.0, 12.0),
             BotItemPersona::Generic => (1.5, 0.2, 250.0, 0.003, 20.0, 50.0, 0.0),
@@ -2341,6 +2354,7 @@ pub fn take_item_score_delta_for_persona(
     cand_pickup_score: f32,
     cand_fp: f32,
     cand_respawn_remaining: f32,
+    has_valid_nav: bool,
     direct_path: bool,
     remaining_nav_hops: i32,
 ) -> f32 {
@@ -2365,14 +2379,15 @@ pub fn take_item_score_delta_for_persona(
     }
 
     let (dist_scale, hp_scale, direct_bonus, hop_scale, closer_bonus) = match persona {
-        BotItemPersona::Baster => (0.015, 0.03, 200.0, 10.0, 130.0),
+        BotItemPersona::Baster => (0.015, 0.03, 500.0, 10.0, 130.0),
         BotItemPersona::Mario => (0.01, 0.03, 300.0, 5.0, 130.0),
-        BotItemPersona::Ron => (0.012, 0.03, 200.0, 10.0, 100.0),
+        BotItemPersona::Ron => (0.012, 0.03, 500.0, 8.0, 100.0),
         BotItemPersona::Gregor => (0.005, 0.03, 200.0, 10.0, 150.0),
         BotItemPersona::Generic => (0.005, 0.1, 200.0, 10.0, 0.0),
         BotItemPersona::Lr300 => unreachable!(),
     };
 
+    let eff_cur_goal = if cur_dist < 1000.0 { cur_goal_score } else { 0.0 };
     let mut base = if cur_dist < 1000.0 {
         let mut g = (1000.0 - cur_dist) * cur_goal_score * dist_scale;
         if persona != BotItemPersona::Generic && cur_dist < 300.0 {
@@ -2385,20 +2400,22 @@ pub fn take_item_score_delta_for_persona(
     } else {
         0.0
     };
-    base += if direct_path {
-        direct_bonus
-    } else {
-        (remaining_nav_hops.max(0) as f32) * hop_scale
-    };
+    if has_valid_nav {
+        base += if direct_path {
+            direct_bonus
+        } else {
+            ((64 - remaining_nav_hops).max(0) as f32) * hop_scale
+        };
+    }
 
     match persona {
         BotItemPersona::Mario => -130.0,
         BotItemPersona::Generic => -2000.0 - base,
         BotItemPersona::Baster | BotItemPersona::Ron | BotItemPersona::Gregor => {
             if cand_dist < cur_dist {
-                -(cur_goal_score + closer_bonus)
+                -(eff_cur_goal + closer_bonus)
             } else {
-                -((cand_dist / (cur_dist + 1.0)) * cur_goal_score + 130.0)
+                -((cand_dist / (cur_dist + 1.0)) * eff_cur_goal + 130.0)
             }
         }
         BotItemPersona::Lr300 => unreachable!(),
@@ -2418,6 +2435,7 @@ pub fn take_item_combat_movement_penalty_for_persona(
     cur_item_id: i32,
     bot_health: f32,
     has_usable_weapon: bool,
+    has_any_owned_weapon: bool,
     has_valid_nav: bool,
     direct_path: bool,
     remaining_nav_hops: i32,
@@ -2453,7 +2471,12 @@ pub fn take_item_combat_movement_penalty_for_persona(
         };
     }
     let mut delta = -base;
-    if !has_usable_weapon {
+    let unarmed = if persona == BotItemPersona::Generic {
+        !has_any_owned_weapon
+    } else {
+        !has_usable_weapon
+    };
+    if unarmed {
         if is_weapon {
             delta -= base * unarmed_mult;
         }
@@ -2633,7 +2656,8 @@ pub fn base_org_ctrl_item_score_delta(
 pub fn fighting_evas_item_score_delta(
     item_id: u32,
     bot_hp: f32,
-    has_usable_weapon: bool,
+    has_medipack: bool,
+    has_any_owned_weapon: bool,
     item_dist: f32,
     enemy_dist: f32,
     dot_to_enemy: f32,
@@ -2642,7 +2666,8 @@ pub fn fighting_evas_item_score_delta(
         BotItemPersona::Generic,
         item_id,
         bot_hp,
-        has_usable_weapon,
+        has_medipack,
+        has_any_owned_weapon,
         item_dist,
         enemy_dist,
         dot_to_enemy,
@@ -2657,27 +2682,30 @@ pub fn fighting_evas_item_score_delta(
 ///   against `300.0^2`).
 /// - All five per-bot overrides fix medipack `hp < 25` bonus (`+200.0`) and health
 ///   `25 <= hp < 50` slope (`(hp - 50.0) * 4.0 + 100.0`).
+#[allow(clippy::too_many_arguments)]
 pub fn fighting_evas_item_score_delta_for_persona(
     persona: BotItemPersona,
     item_id: u32,
     bot_hp: f32,
-    has_usable_weapon: bool,
+    has_medipack: bool,
+    has_any_owned_weapon: bool,
     item_dist: f32,
     enemy_dist: f32,
     dot_to_enemy: f32,
     fp: f32,
 ) -> f32 {
     let mut score = -100.0;
-    if enemy_dist <= item_dist * 0.7 {
-        score -= dot_to_enemy * 100.0;
-        if !matches!(persona, BotItemPersona::Generic | BotItemPersona::Mario)
-            && item_dist < 90_000.0
-        {
-            score += (fp + 1.0) * (300.0 - item_dist * 0.003_333_333_4) * 0.5;
-        }
+    if enemy_dist > item_dist * 0.7 {
+        return score;
+    }
+    score -= dot_to_enemy * 100.0;
+    if !matches!(persona, BotItemPersona::Generic | BotItemPersona::Mario)
+        && item_dist < 90_000.0
+    {
+        score += (fp + 1.0) * (300.0 - item_dist * 0.003_333_333_4) * 0.5;
     }
     match item_id {
-        0 => {
+        0 if !has_medipack => {
             score += 100.0;
             if bot_hp < 50.0 {
                 score += 50.0;
@@ -2697,7 +2725,7 @@ pub fn fighting_evas_item_score_delta_for_persona(
                 };
             }
         }
-        0x0e..=0x12 | 0x14 | 0x16 | 0x19 if !has_usable_weapon => {
+        0x0e..=0x12 | 0x14 | 0x16 | 0x19 if !has_any_owned_weapon => {
             score += 250.0;
         }
         _ => {}
@@ -2797,7 +2825,7 @@ pub fn fighting_item_score_delta_for_persona(
         if !has_usable_weapon {
             score += 200.0;
         }
-        if !owned_weapons[5] {
+        if !(owned_weapons[5] && ammo[5] > 0) {
             score += 350.0;
         }
     }
@@ -2928,7 +2956,7 @@ pub fn fighting_control_enemy_score_delta(
     enemy_hp: f32,
     enemy_dz: f32,
     dist: f32,
-    is_human_target: bool,
+    enemy_visible: bool,
 ) -> f32 {
     let mut score = 0.0;
     if targeting_me {
@@ -2941,7 +2969,7 @@ pub fn fighting_control_enemy_score_delta(
         score += 150.0;
     }
     score += (1000.0 - dist.min(1000.0)) * 0.25;
-    if is_human_target {
+    if enemy_visible {
         score += 400.0;
     }
     score
@@ -5531,20 +5559,23 @@ mod tests {
         let brk = base_org_ctrl_item_score_delta(300.0, false, true, false, false);
         assert!((brk - (91.0 - 100.0 - 300.0 - 50.0 - 2000.0)).abs() < 1e-3);
 
-        // `AICallback_R_FightingEvas` (`0x100c3430`)
-        assert!((fighting_evas_item_score_delta(0, 20.0, true, 500.0, 200.0, 1.0) - (-40.0)).abs() < 1e-3);
-        assert!((fighting_evas_item_score_delta(2, 20.0, true, 500.0, 450.0, 1.0) - 100.0).abs() < 1e-3);
-        assert!((fighting_evas_item_score_delta(0x11, 100.0, false, 500.0, 450.0, 1.0) - 150.0).abs() < 1e-3);
+        // `AICallback_R_FightingEvas` (`0x100c3430`): early return when `enemy_dist > item_dist * 0.7`.
+        assert!((fighting_evas_item_score_delta(0, 20.0, false, true, 500.0, 200.0, 1.0) - (-40.0)).abs() < 1e-3);
+        assert!((fighting_evas_item_score_delta(0, 20.0, true, true, 500.0, 200.0, 1.0) - (-200.0)).abs() < 1e-3);
+        assert!((fighting_evas_item_score_delta(2, 20.0, false, true, 500.0, 350.0, 1.0) - 0.0).abs() < 1e-3);
+        assert!((fighting_evas_item_score_delta(2, 20.0, false, true, 500.0, 450.0, 1.0) - (-100.0)).abs() < 1e-3);
+        assert!((fighting_evas_item_score_delta(0x11, 100.0, false, false, 500.0, 350.0, 1.0) - 50.0).abs() < 1e-3);
+        assert!((fighting_evas_item_score_delta(0x11, 100.0, false, false, 500.0, 450.0, 1.0) - (-100.0)).abs() < 1e-3);
 
         // `AICallback_DOM_R_PointsDefender` (`0x1009b8d0`)
         assert_eq!(dom_points_defender_item_score_delta(250.0), 200.0);
         assert!((dom_points_defender_item_score_delta(600.0) - (-2800.0)).abs() < 1e-3);
         assert!((dom_points_defender_item_score_delta(1500.0) - (-8400.0)).abs() < 1e-3);
 
-        // `AICallback_R_Fighting_Control` (`0x100c3170`)
-        // targeting_me (+150), (100-50)*4 (+200), dz=-120 (+150), dist=200 (+200), human (+400) = 1100
+        // `AICallback_R_Fighting_Control` (`0x100c3170:81`): +400 checks `enemy_visible`.
+        // targeting_me (+150), (100-50)*4 (+200), dz=-120 (+150), dist=200 (+200), visible (+400) = 1100
         assert!((fighting_control_enemy_score_delta(true, 100.0, 50.0, -120.0, 200.0, true) - 1100.0).abs() < 1e-3);
-        // not targeting, (40-80)*4 (-160), dz=120 (-150), dist=1500 (+0), bot (+0) = -310
+        // not targeting, (40-80)*4 (-160), dz=120 (-150), dist=1500 (+0), not visible (+0) = -310
         assert!((fighting_control_enemy_score_delta(false, 40.0, 80.0, 120.0, 1500.0, false) - (-310.0)).abs() < 1e-3);
     }
 
@@ -6001,9 +6032,19 @@ mod tests {
         assert!((lr_in - (-0.6 + 42.0 * 0.03)).abs() < 1e-5);
         let lr_out = find_item_fp_factor_for_persona(BotItemPersona::Lr300, 48, 1200.0, 0.0, None);
         assert!((lr_out - (-0.6 + 5.0 + 1.3)).abs() < 1e-5);
-        // `Mario_FindItem_Think` (`0x1007b350`) clamps outside-BFS drop delta at `1000 * 0.006 = 6.0`.
+        // `Mario_FindItem_Think` (`0x1007b350:371`) uses `(85 - hops) * urge * 0.02` inside BFS
+        // and clamps outside-BFS drop delta at `1000 * 0.006 = 6.0`.
+        let ma_in = find_item_fp_factor_for_persona(BotItemPersona::Mario, 48, 0.0, 0.0, Some(10.0));
+        assert!((ma_in - (-0.6 + 75.0 * 0.02)).abs() < 1e-5);
         let ma_out = find_item_fp_factor_for_persona(BotItemPersona::Mario, 48, 1200.0, 0.0, None);
         assert!((ma_out - (-0.6 + 6.0 + 0.7)).abs() < 1e-5);
+        // `Lr300` `case 0x19` (`0x10085450:271`): `+1400.0` applies when rifle is owned but empty.
+        let mut s_lr_empty = s;
+        s_lr_empty.owned_weapons[4] = true;
+        s_lr_empty.ammo[4] = 0;
+        s_lr_empty.item_staleness = 4.0; // mult = 1.0
+        let lr_rifle = evaluate_bot_item_goal_lr300(0x19, &s_lr_empty).unwrap();
+        assert!((lr_rifle - (2400.0 + 1400.0 + 1000.0)).abs() < 1e-3);
         // `R_Baster_Fighting_Control` (`0x1007a380`) & `R_Mario_Fighting_Control` (`0x10080850`).
         let baster_fc = fighting_control_enemy_score_delta_for_persona(
             BotItemPersona::Baster, true, 100.0, 100.0, 2, 5, 0.0, 200.0, false,
@@ -6013,14 +6054,24 @@ mod tests {
             BotItemPersona::Mario, true, 100.0, 100.0, 2, 5, 0.0, 400.0, false,
         );
         assert!((mario_fc - (250.0 + 160000.0 * 0.00234375 + 60.0)).abs() < 1e-3);
-        // `Mario_FindItem_Think` (`0x1007b350`) enemy proximity score term:
+        // `Mario_FindItem_Think` (`0x1007b350`) enemy proximity score term + `dz * 0.7`.
+        // `bot_pos = [-288, 0, 0]` puts bot 800u from enemy at `[512, 0, 0]`, while item is 512u away (`scale = 0.1`).
         let prox = find_item_enemy_proximity_score(
             BotItemPersona::Mario, 100.0, 50, true, true, false,
+            [-288.0, 0.0, 0.0],
             [0.0, 0.0, 0.0],
-            &[([512.0, 0.0, 0.0], 800.0, true, true)],
+            &[([512.0, 0.0, 0.0], true, true)],
         );
         // power = 50 + 0 + 50 = 100; weight = 3; scale = 0.1; sum = 3 * 512 * 0.1 = 153.6; * 100 * 0.01 = 153.6
         assert!((prox - 153.6).abs() < 1e-3);
+        let prox_dz = find_item_enemy_proximity_score(
+            BotItemPersona::Mario, 100.0, 50, true, true, false,
+            [0.0, 0.0, 200.0],
+            [0.0, 0.0, 0.0],
+            &[([300.0, 0.0, 0.0], false, false)],
+        );
+        // power=100>0 & epos.z<bot.z => bz = -200*0.7 = -140 => bot_dist = hypot(300,140)=331.06 > item_d=300 => scale=0.1
+        assert!((prox_dz - ((1024.0 - 300.0) * 0.1)).abs() < 1e-3);
         // `R_Baster_FightingPros` (`0x1007a900`) & `R_Mario_FightingPros` (`0x10080dc0`).
         let baster_fp = fighting_pros_item_score_delta_for_persona(
             BotItemPersona::Baster, 200.0, 100.0, 0, 100.0, false, 400.0, 500.0, 0.5, 1.0,
@@ -6061,42 +6112,58 @@ mod tests {
         // `R_*_TakeItem` (`0x10079460`..`0x10091550` / `0x100c23e0`) category-6 competing items.
         assert!(
             (take_item_score_delta_for_persona(
-                BotItemPersona::Baster, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, 0
+                BotItemPersona::Baster, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, true, 0
             ) - (-230.0))
                 .abs()
                 < 1e-3
         );
         assert!(
             (take_item_score_delta_for_persona(
-                BotItemPersona::Ron, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, 0
+                BotItemPersona::Ron, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, true, 0
             ) - (-200.0))
                 .abs()
                 < 1e-3
         );
         assert!(
             (take_item_score_delta_for_persona(
-                BotItemPersona::Gregor, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, 0
+                BotItemPersona::Gregor, 500.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, true, 0
             ) - (-250.0))
+                .abs()
+                < 1e-3
+        );
+        // `cur_d >= 1000.0` zeroes `eff_cur_goal` for Baster/Ron/Gregor (`0x10079460:36`).
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Baster, 1200.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, true, 0
+            ) - (-130.0))
+                .abs()
+                < 1e-3
+        );
+        // Generic uses Baster 500/Ron 500,8 direct bonus & `(64 - rem_hops) * hop_scale` when `has_valid_nav`.
+        assert!(
+            (take_item_score_delta_for_persona(
+                BotItemPersona::Generic, 1200.0, 100.0, false, 100.0, 300.0, true, 0.0, 0.0, 0.0, true, false, 54
+            ) - (-2100.0))
                 .abs()
                 < 1e-3
         );
         assert!(
             (take_item_score_delta_for_persona(
-                BotItemPersona::Mario, 500.0, 100.0, false, 100.0, 800.0, true, 0.0, 0.0, 0.0, true, 0
+                BotItemPersona::Mario, 500.0, 100.0, false, 100.0, 800.0, true, 0.0, 0.0, 0.0, true, true, 0
             ) - (-130.0))
                 .abs()
                 < 1e-3
         );
         assert!(
             (take_item_score_delta_for_persona(
-                BotItemPersona::Lr300, 500.0, 100.0, false, 100.0, 800.0, false, 50.0, 0.5, 0.0, true, 0
+                BotItemPersona::Lr300, 500.0, 100.0, false, 100.0, 800.0, false, 50.0, 0.5, 0.0, true, true, 0
             ) - (-2000.0))
                 .abs()
                 < 1e-3
         );
         assert!(
             (take_item_score_delta_for_persona(
-                BotItemPersona::Lr300, 500.0, 100.0, false, 100.0, 800.0, true, 50.0, 0.5, 2.0, true, 0
+                BotItemPersona::Lr300, 500.0, 100.0, false, 100.0, 800.0, true, 50.0, 0.5, 2.0, true, true, 0
             ) - (-700.0))
                 .abs()
                 < 1e-3
@@ -6106,14 +6173,15 @@ mod tests {
             BotItemPersona::Baster, 10_000.0, 10_000.0, false, true, false, false, 1, 4,
         );
         assert!((b_en - (150.0 + 190_000.0 * 0.003 + 36.0)).abs() < 1e-3);
+        // `Mario` (`0x1007fd30:175`) `frag_scale = 40.0`, `Lr300` (`0x100866c0:254`) `frag_scale = 12.0`.
         let m_en = fighting_enemy_score_delta_for_persona(
-            BotItemPersona::Mario, 10_000.0, 10_000.0, true, true, false, true, 1, 4,
+            BotItemPersona::Mario, 10_000.0, 10_000.0, true, true, false, false, 1, 4,
         );
-        assert!((m_en - (150.0 + 150.0)).abs() < 1e-3);
+        assert!((m_en - 120.0).abs() < 1e-3);
         let l_en = fighting_enemy_score_delta_for_persona(
             BotItemPersona::Lr300, 10_000.0, 10_000.0, false, true, false, false, 1, 4,
         );
-        assert!((l_en - (550.0 + 190_000.0 * 0.006)).abs() < 1e-3);
+        assert!((l_en - (550.0 + 190_000.0 * 0.006 + 36.0)).abs() < 1e-3);
         // `EvaluateEnemyThreatPower` (`0x100c11e0`) & relative delta (`0x100c2d22`).
         let mut ow = [false; 9];
         let mut am = [0i32; 9];
@@ -6154,6 +6222,7 @@ mod tests {
             25,
             100.0,
             false,
+            false,
             true,
             false,
             51,
@@ -6168,12 +6237,27 @@ mod tests {
             25,
             100.0,
             false,
+            false,
             true,
             false,
             10,
         );
         // `base = 500 * 600 * 0.015 + (64 - 10) * 10 = 4500 + 540 = 5040`; `-5 * 5040 = -25200`.
         assert!((ba_mid - (-25_200.0)).abs() < 1e-2);
+        // `Generic` checks `has_any_owned_weapon` (`aStats[7] == 0`), NOT `has_usable_weapon`.
+        let gen_owned = take_item_combat_movement_penalty_for_persona(
+            BotItemPersona::Generic,
+            1200.0,
+            800.0,
+            25,
+            100.0,
+            false,
+            true,
+            true,
+            false,
+            54,
+        );
+        assert!((gen_owned - (-100.0)).abs() < 1e-3);
         // `DOM_FREE_WALKER_Think` (`0x100995b0`): matches OG `tmm_dom` `LR300` frame `00005.0`:
         // distant neutral points score `1800.0`, point at `dist=543.1` outside BFS scores `2886.2`.
         assert!((dom_free_walker_point_score(0, 3, true, 1800.0, None, false, 0) - 1800.0).abs() < 1e-3);

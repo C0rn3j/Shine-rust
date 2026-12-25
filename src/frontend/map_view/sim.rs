@@ -708,7 +708,7 @@ impl LoadedMap {
             for pt in graph.iter_mut() {
                 if !pt.has_trigger_hurt {
                     pt.has_trigger_hurt = self.hurts.iter().any(|h| {
-                        h.active && h.damage > 1 && (0..3).all(|a| {
+                        h.active && h.damage > 0 && (0..3).all(|a| {
                             pt.origin[a] >= h.bounds_min[a] && pt.origin[a] <= h.bounds_max[a]
                         })
                     });
