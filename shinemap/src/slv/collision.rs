@@ -89,7 +89,12 @@ impl Collision {
         Ok(())
     }
 
-    fn write_tree(&mut self, level: &RebuiltWorld, draw: &mut Draw) -> Result<(), String> {
+    fn write_tree(
+        &mut self,
+        level: &RebuiltWorld,
+        draw: &mut Draw,
+        legacy: bool,
+    ) -> Result<(), String> {
         let world = &level.world;
         if !matches!(world.nodes.first(), Some(Node::Split { .. })) {
             return Err("world requires a BSP root split".into());
@@ -100,16 +105,16 @@ impl Collision {
         words(&mut self.leaves, [1]);
         let mut order = Vec::new();
         let mut ids = vec![0; world.nodes.len()];
-        let mut stack = vec![0];
+        let mut stack = vec![(0, 0)];
         let mut nodes = 0i32;
         let mut leaves = 1i32;
-        while let Some(id) = stack.pop() {
-            order.push(id);
+        while let Some((id, parent)) = stack.pop() {
+            order.push((id, parent));
             match world.nodes[id] {
                 Node::Split { children, .. } => {
                     ids[id] = nodes;
                     nodes += 1;
-                    stack.extend([children[1], children[0]]);
+                    stack.extend([(children[1], id), (children[0], id)]);
                 }
                 Node::Leaf(_) => {
                     ids[id] = !leaves;
@@ -117,7 +122,7 @@ impl Collision {
                 }
             }
         }
-        for id in order {
+        for (id, parent) in order {
             match &world.nodes[id] {
                 Node::Split {
                     plane,
@@ -137,8 +142,30 @@ impl Collision {
                             leaf.area.map_or(-1, |i| i as i32),
                         ],
                     );
-                    write_bounds(&mut self.leaves, level.bounds[id])?;
                     let refs = draw.links.get(id).map_or(&[][..], Vec::as_slice);
+                    let mut bounds = level.bounds[id];
+                    if bounds.min == [f64::INFINITY; 3]
+                        && bounds.max == [f64::NEG_INFINITY; 3]
+                        && leaf.brushes.is_empty()
+                        && refs.is_empty()
+                        && !leaf.opaque
+                        && leaf.cluster.is_some()
+                        && !leaf.area_portal
+                    {
+                        // Tiny portals may all be discarded for a sliver of open
+                        // space. Keep the leaf and its cluster number. terzon01
+                        // stores +/-31073 here, consistent with narrowing
+                        // the empty bounds (+99999, -99999) to signed shorts.
+                        bounds = if legacy {
+                            Bounds {
+                                min: [-31073.; 3],
+                                max: [31073.; 3],
+                            }
+                        } else {
+                            level.bounds[parent]
+                        };
+                    }
+                    write_bounds(&mut self.leaves, bounds)?;
                     let first = if leaf.opaque {
                         0
                     } else {
@@ -167,6 +194,63 @@ impl Collision {
         }
         Ok(())
     }
+}
+
+#[test]
+fn isolated_open_leaf_preserves_cluster_and_uses_finite_bounds() {
+    use crate::bsp::{Leaf, World};
+    let mut world = World::default();
+    world.nodes = vec![
+        Node::Split {
+            plane: 0,
+            children: [1, 2],
+        },
+        Node::Leaf(Leaf {
+            cluster: Some(7),
+            area: Some(3),
+            ..Default::default()
+        }),
+        Node::Leaf(Leaf {
+            opaque: true,
+            ..Default::default()
+        }),
+    ];
+    let parent = Bounds {
+        min: [-32.; 3],
+        max: [64.; 3],
+    };
+    let mut level = RebuiltWorld {
+        world,
+        bounds: vec![parent, Bounds::empty(), parent],
+        faces: vec![],
+        portals: vec![],
+        clusters: 8,
+        areas: 4,
+        portal_areas: Default::default(),
+    };
+    for (legacy, lo, hi) in [(false, -32, 64), (true, -31073, 31073)] {
+        let mut out = Collision::default();
+        out.write_tree(&level, &mut Draw::default(), legacy)
+            .unwrap();
+        let mut expected = Vec::new();
+        words(&mut expected, [7, 3, lo, lo, lo, hi, hi, hi, 0, 0, 0, 0]);
+        assert_eq!(&out.leaves[48..96], expected);
+        let mut draw = Draw {
+            links: vec![vec![], vec![0]],
+            ..Default::default()
+        };
+        assert!(
+            Collision::default()
+                .write_tree(&level, &mut draw, legacy)
+                .is_err()
+        );
+    }
+    level.bounds[2] = Bounds::empty();
+    assert!(
+        Collision::default()
+            .write_tree(&level, &mut Draw::default(), true)
+            .is_err()
+    );
 }
 
 pub fn compile_collision(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
@@ -430,7 +514,7 @@ fn compile(
         )?;
     }
     out.write_brushes(&level, &draw, world)?;
-    out.write_tree(&level, &mut draw)?;
+    out.write_tree(&level, &mut draw, bsp.legacy_bugs)?;
     let mut entries = vec![
         ("SHeader", bsp.format.header()),
         ("SPlanes", Vec::new()),

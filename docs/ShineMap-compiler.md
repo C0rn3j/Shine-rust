@@ -243,6 +243,14 @@ can restore it, and retained clip brushes still enter the detail pass.
 `-leaktest` requests the default strict leak check. In v50 `--legacy-bugs`
 mode without VIS, a failed flood otherwise warns and keeps the initial
 BSP, as in `openhole` and `fulldetail`. This can produce an unsealed level.
+
+An isolated open leaf can lose all its portals when tiny windings are
+discarded. If it has a cluster, no brushes or faces and no area portal,
+ShineMap keeps its cluster and writes the parent node's bounds. With
+`--legacy-bugs` it writes −31073 to +31073 on all axes, as observed in
+four empty leaves of the v50 `terzon01.slv`. Both formats support this
+option; the original v51 values for this case remain unverified.
+
 `-ignoreleak` permits
 the flood to continue through the exterior node, still requiring a usable
 seed. Use `--check-leaks` for a trail. `-nofill`, `-nomerge`, `-noweld`

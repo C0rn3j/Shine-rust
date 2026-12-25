@@ -207,20 +207,26 @@ Five accompanying archives are v50; `ht_dm2` is a reconstruction.
 | ht_dm2 | 1136 | 21 | 4213 surfaces in both; identical decoded `SPlanes`, `SNodes`, `SLeafs` and `SIndexes` |
 | customs | 1228 | 0 | 5071 surfaces in both |
 | ruscus58 | 368 | 0 | 2371 surfaces vs 2373 archived; 3862 planes vs 3864 |
-| terzon01 | 465 | 0 | BSP cell lacks portal bounds |
-| ht_dm1 | 1335 | 207 | Missing `fenix.stx`; no matching SLV |
+| terzon01 | 465 | 0 | 2427 surfaces vs 2457 archived; 1654 clusters vs 1665 |
+| ht_dm1 | 1335 | 207 | Built without `--textures`; missing `fenix.stx` and no matching SLV |
 
-All four successful BSP builds matched decoded `SObjects`, `SBrushes`
-and `SLeafBrushes`. Keep these comparisons separate from exact compiler
+All five builds with references matched decoded `SObjects` and `SBrushes`.
+All except `terzon01` also matched `SLeafBrushes`. Keep these comparisons separate from exact compiler
 fixtures: the original build settings and asset revisions are uncertain.
 
-ShineNative loaded all four `+bsp +vis -fast -threads 4 +light -threads 4`
-outputs. Decoded `SVisibility` matched MaxRoom with either VIS mode and
+ShineNative loaded all six `+bsp +vis -fast -threads 4 +light -threads 4`
+outputs. For `terzon01`, both v50 and v51 loaded in default and legacy
+modes. Only `SLeafs` differed between modes in each version: four isolated
+open leaves used parent bounds or the archived ±31073 values. The leaf
+indices differ from the community archive. Both versions of `ht_dm1`
+loaded with fallback 64×64 dimensions; material appearance is unverified.
+
+Decoded `SVisibility` matched MaxRoom with either VIS mode and
 `ht_dm2` with `-fast` only (161,255 bytes vs 122,809 for exact VIS).
-MaxRoom also loaded after a full exact VIS build. `customs` and `ruscus58`
-exceeded a 45-second `+bsp +vis` test budget in exact mode; their fast
-visibility differed from the archives. Both completed `+bsp +light` within
-that budget.
+MaxRoom and `ht_dm2` also loaded after full exact VIS builds. Optimized
+exact VIS preserved the previous compiler's bytes on `ht_dm2` and `ruscus58`.
+For `ruscus58`, 205 PVS bits and 19 PHS bits differ from the community
+archive. `customs` exceeded a 250-second exact VIS test budget.
 
 ### Compiler fixtures
 
