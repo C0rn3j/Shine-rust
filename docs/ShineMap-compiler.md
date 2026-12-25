@@ -586,8 +586,10 @@ each step (`0043a270`). `+vis -nopassage` or `[VIS] NoPassage=1` selects
 direct flow (`00439970`), which uses the destination radius for both
 sphere tests. Passage flow uses the source radius for the reverse test.
 `-fast` skips both exact paths. PRT1 continues to use direct flow.
-Rust limits passage mask storage to 256 MiB; use `-nopassage` if the
-graph exceeds this limit.
+Rust intersects the two reachability rows before testing a passage,
+skips unreachable pairs and stores only nonzero 64-bit words when that
+saves space. The 256 MiB limit applies to the resulting table, including
+its indices. Use `-nopassage` if the graph still exceeds this limit.
 
 Both v51 paths use 32-point clipping buffers and the parent source
 winding to construct separators. They cache each direction separately.
@@ -635,7 +637,7 @@ with original v51 `+vis -threads 1` under Wine and Rust `+vis -threads 4`.
 MaxRoom, `ht_dm2` and `ruscus58` each matched decoded `SVisibility`
 byte-for-byte in default, `-merge` and `-merge -nopassage` modes.
 The release test `v51_community_visibility` checks these nine results
-with one Rust worker using `SHINEMAP_COMMUNITY_SPRT_DIR`.
+with four Rust workers using `SHINEMAP_COMMUNITY_SPRT_DIR`.
 On `ht_dm2`, v51 `-nopassage` and `-merge -nopassage -nosort` also
 matched the original. The v50 compiler and Rust matched default and
 fast VIS on identical PRT1 inputs for all three maps.

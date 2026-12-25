@@ -4,6 +4,7 @@ use std::{array::from_fn, sync::OnceLock};
 mod merge;
 mod order;
 mod passage;
+use passage::Mask;
 
 const EPS: f64 = 0.1;
 const LIMIT: usize = 4 * 1024 * 1024;
@@ -291,7 +292,7 @@ impl Graph {
         &self,
         id: usize,
         rows: &FlowRows<'_>,
-        passages: Option<&[Vec<Bits>]>,
+        passages: Option<&[Vec<Mask>]>,
     ) -> Result<Bits, String> {
         #[derive(Default)]
         struct Frame {
@@ -364,9 +365,17 @@ impl Graph {
             }
             let mask = passages.map(|table| &table[frame.incoming][slot]);
             let more = |row: &Bits| {
-                (frame.first_unseen..words.len()).any(|i| {
-                    words[i] & row.0[i] & !visible.0[i] & mask.map_or(u64::MAX, |m| m.0[i]) != 0
-                })
+                let unseen = |i: usize| words[i] & row.0[i] & !visible.0[i];
+                let range = frame.first_unseen..words.len();
+                match mask {
+                    None => range.into_iter().any(|i| unseen(i) != 0),
+                    Some(Mask::Dense(bits)) => {
+                        range.into_iter().any(|i| unseen(i) & bits.0[i] != 0)
+                    }
+                    Some(Mask::Sparse(entries)) => entries
+                        .iter()
+                        .any(|&(i, bits)| unseen(usize::from(i)) & bits != 0),
+                }
             };
             // A new opening needs clipping regardless of its descendants.
             // Defer waiting for its exact row until the window survives.
@@ -431,7 +440,13 @@ impl Graph {
                 }
                 let out = &mut candidate.possible.0;
                 out.resize(words.len(), 0);
-                if let Some(mask) = mask {
+                if let Some(Mask::Sparse(entries)) = mask {
+                    out.fill(0);
+                    for &(i, bits) in entries {
+                        let i = usize::from(i);
+                        out[i] = words[i] & row.0[i] & bits;
+                    }
+                } else if let Some(Mask::Dense(mask)) = mask {
                     for (((dst, a), b), c) in out.iter_mut().zip(words).zip(&row.0).zip(&mask.0) {
                         *dst = a & b & c;
                     }

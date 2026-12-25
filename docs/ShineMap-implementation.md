@@ -259,7 +259,13 @@ but 3,229 texture indices differ. Set `SHINEMAP_RUSCUS58_MAP` to the
 source file for `v50_ruscus58_planes_and_visibility` (VIS in release only).
 ShineNative loaded the traced v50 rebuild, and a full-source `-onlyobjs`
 update with unchanged inputs preserved its archive bytes.
-`customs` exceeded a 250-second exact VIS test budget.
+Standalone exact VIS measurements on the same saved portal inputs,
+before and after parallelizing exact flow (release build, four workers):
+`ht_dm2` v50 took 15.1 then 5.2 seconds and `ruscus58` v51 took 45.9
+then 16.5 seconds. Both complete archives matched their earlier Rust
+builds. These are individual runs on a shared machine; the v50 inputs
+predate the latest BSP rounding changes. `customs` exceeded a 250-second
+exact VIS test budget with serial flow.
 
 ### Compiler fixtures
 

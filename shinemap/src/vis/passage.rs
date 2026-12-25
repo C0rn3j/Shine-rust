@@ -3,6 +3,63 @@
 use super::{Bits, EPS, Graph, Point, Portal, Separators, clip_limited};
 use crate::Workers;
 
+// Most pairs have very few surviving destinations. Keep dense words
+// when indices would cost more than the zero words they replace.
+pub(super) enum Mask {
+    Dense(Bits),
+    Sparse(Box<[(u16, u64)]>),
+}
+
+impl Mask {
+    fn pack(bits: Bits) -> Self {
+        let count = bits.0.iter().filter(|&&w| w != 0).count();
+        if count * size_of::<(u16, u64)>() >= bits.0.len() * 8 {
+            return Self::Dense(bits);
+        }
+        let mut words = Vec::with_capacity(count);
+        for (i, word) in bits.0.into_iter().enumerate() {
+            if word != 0 {
+                // At most 32768 directed portals, or 512 words.
+                words.push((i as u16, word));
+            }
+        }
+        Self::Sparse(words.into_boxed_slice())
+    }
+
+    fn bytes(&self) -> usize {
+        match self {
+            Self::Dense(bits) => bits.0.capacity() * 8,
+            Self::Sparse(words) => size_of_val(&**words),
+        }
+    }
+}
+
+#[test]
+fn sparse_passages_keep_high_portal_indices() {
+    // Independent chains keep the destination set tiny even though the
+    // graph spans several words. The last chain starts at portal 192.
+    let mut text = String::from("SPRT1 132 99 0\n");
+    for chain in 0..33 {
+        for step in 0..3 {
+            let a = chain * 4 + step;
+            let x = step * 32;
+            text.push_str(&format!(
+                "4 {a} {} 0 ({x} 0 0)({x} 8 0)({x} 8 8)({x} 0 8)\n",
+                a + 1
+            ));
+        }
+    }
+    let graph = Graph::parse(&text, false).unwrap();
+    let rows: Vec<_> = graph.portals.iter().map(|p| graph.reachable(p)).collect();
+    let masks = graph.passages(&rows, Workers::default()).unwrap();
+    let Mask::Sparse(words) = &masks[192][1] else {
+        panic!("expected sparse passage")
+    };
+    assert_eq!(&**words, &[(3, 1 << 4)]);
+    let vis = graph.visibility(super::VisOptions::default()).unwrap();
+    assert_eq!(vis[128].members().collect::<Vec<_>>(), [128, 129, 130, 131]);
+}
+
 #[test]
 fn passage_masks_reject_offset_windows_before_flow() {
     let graph = Graph::parse(
@@ -18,7 +75,10 @@ fn passage_masks_reject_offset_windows_before_flow() {
     assert!(rows[0].has(6) && rows[2].has(6));
     for n in [1, 4] {
         let masks = graph.passages(&rows, Workers::new(n).unwrap()).unwrap();
-        assert_eq!(masks[0][1].members().collect::<Vec<_>>(), [4]);
+        let Mask::Dense(bits) = &masks[0][1] else {
+            panic!("one nonzero word")
+        };
+        assert_eq!(bits.members().collect::<Vec<_>>(), [4]);
     }
 }
 
@@ -27,17 +87,18 @@ impl Graph {
         &self,
         rows: &[Bits],
         workers: Workers,
-    ) -> Result<Vec<Vec<Bits>>, String> {
+    ) -> Result<Vec<Vec<Mask>>, String> {
         let count = self.portals.len();
         let pairs = self
             .portals
             .iter()
             .map(|p| self.outgoing[p.to].len())
             .sum::<usize>();
-        let bytes = count.div_ceil(64) * 8 + size_of::<Bits>();
-        if pairs > (256 << 20) / bytes {
-            return Err("VIS passages exceed 256 MiB; use -nopassage for direct flow".into());
-        }
+        const LIMIT: usize = 256 << 20;
+        const ERROR: &str = "VIS passages exceed 256 MiB; use -nopassage for direct flow";
+        let mut remaining = LIMIT
+            .checked_sub(pairs * size_of::<Mask>() + count * size_of::<Vec<Mask>>())
+            .ok_or(ERROR)?;
         let mut table = Vec::with_capacity(count);
         workers.ordered(
             count,
@@ -48,6 +109,11 @@ impl Graph {
                 let mut scratch = Vec::new();
                 let mut masks = Vec::with_capacity(self.outgoing[from.to].len());
                 for &j in &self.outgoing[from.to] {
+                    // The incoming row is always part of frame.possible.
+                    if !rows[i].has(j) {
+                        masks.push(Mask::Sparse(Box::default()));
+                        continue;
+                    }
                     // Use both full windings here, independent of clipping in
                     // a particular recursive flow and before publishing exact rows.
                     let to = &self.portals[j];
@@ -59,18 +125,24 @@ impl Graph {
                         separators.planes.push(plane);
                     }
                     let mut mask = Bits::new(count);
-                    for k in rows[i].members() {
-                        if rows[j].has(k)
-                            && separators.admits(&self.portals[k], &mut winding, &mut scratch)
-                        {
-                            mask.set(k);
+                    for (word, (&a, &b)) in rows[i].0.iter().zip(&rows[j].0).enumerate() {
+                        let mut candidates = a & b;
+                        while candidates != 0 {
+                            let k = word * 64 + candidates.trailing_zeros() as usize;
+                            candidates &= candidates - 1;
+                            if separators.admits(&self.portals[k], &mut winding, &mut scratch) {
+                                mask.set(k);
+                            }
                         }
                     }
-                    masks.push(mask);
+                    masks.push(Mask::pack(mask));
                 }
                 Ok(masks)
             },
             |_, masks| {
+                for mask in &masks {
+                    remaining = remaining.checked_sub(mask.bytes()).ok_or(ERROR)?;
+                }
                 table.push(masks);
                 Ok(())
             },
