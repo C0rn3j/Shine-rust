@@ -311,6 +311,13 @@ FNV-1a `754a06182cd33049`. ShineNative loaded the fallback-texture
 build after `+light -notrace`. This is a Rust performance reference;
 original exact visibility on this input remains unverified.
 
+`--vis-checkpoint` saves exact directed portal rows for either version.
+An interrupted four-worker standalone v50 `ruscus58` run left 3,031
+of 5,642 rows after four seconds. Resuming with eight workers took
+17.04 seconds and reproduced the original visibility hash. Reusing the
+complete file took 0.031 seconds and produced the identical SLV. This
+measures repeat builds; cold exact flow still has the cost above.
+
 On `customs`, standalone v51 exact VIS with eight workers completed in
 202.8 seconds using sparse passage masks. The 2,620-cluster graph would
 require 469 MiB of dense mask words alone. ShineNative loaded the result

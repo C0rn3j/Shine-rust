@@ -230,6 +230,25 @@ LIGHT and the Rust library default to one. Exact flow takes portals in
 the original sort order. Each worker waits for earlier exact rows when
 needed and uses coarse reachability for later rows even if they have
 already finished. This preserves the single-worker pruning decisions.
+
+For long exact VIS builds, add `--vis-checkpoint <file>`:
+
+```sh
+target/release/ShineMap --vis-checkpoint room.vis --output room.slv +bsp +vis -threads 8 +light room.map
+```
+
+After an interruption, repeat the command. Completed portal rows survive
+and a partial final row is recomputed. You can change worker counts, run
+standalone `+vis`, or reuse a complete checkpoint for a new output path.
+Partial resumes rebuild coarse reachability and any passage masks. A
+complete checkpoint skips both. The compiler compares the exact portal
+text, merge, passage and sorting options and rejects incompatible files.
+Use a new checkpoint path when those change. `-fast` cannot use checkpoints.
+Keep checkpoints separate from inputs and outputs, and only use files you
+trust. Row checksums detect accidental corruption. Budget approximately
+the portal text size plus one bit per pair of directed portals and 12 bytes
+per row, with rows rounded up to whole 64-bit words.
+
 Each traversal reuses winding
 and bitset storage by depth. Outgoing portals share separator planes only
 when their source winding is unchanged. LIGHT distributes grid batches

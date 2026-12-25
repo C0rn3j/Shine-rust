@@ -270,6 +270,7 @@ pub fn compile_collision_as(
             format,
             ..Default::default()
         },
+        None,
     )
 }
 
@@ -323,7 +324,20 @@ pub fn compile_with_options(
     stages: Stages,
     bsp: BspOptions,
 ) -> Result<Vec<u8>, String> {
-    compile(entities, true, textures, stages, bsp)
+    compile_with_vis_checkpoint(entities, textures, stages, bsp, None)
+}
+
+pub fn compile_with_vis_checkpoint(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    stages: Stages,
+    bsp: BspOptions,
+    checkpoint: Option<&Path>,
+) -> Result<Vec<u8>, String> {
+    if checkpoint.is_some() && stages.vis.is_none() {
+        return Err("VIS checkpoints require +vis".into());
+    }
+    compile(entities, true, textures, stages, bsp, checkpoint)
 }
 
 pub(super) fn terrain_group(entity: &Entity<'_>) -> bool {
@@ -583,6 +597,7 @@ fn compile(
     textures: Option<&Path>,
     stages: Stages,
     bsp: BspOptions,
+    checkpoint: Option<&Path>,
 ) -> Result<Vec<u8>, String> {
     let Prepared {
         original,
@@ -658,7 +673,8 @@ fn compile(
             super::Format::V50 => level.portal_file()?,
             super::Format::V51 => level.sprt_file()?,
         };
-        let data = crate::vis::compile_with_options(&portals, level.clusters, options)?;
+        let data =
+            crate::vis::compile_with_checkpoint(&portals, level.clusters, options, checkpoint)?;
         entries.push(("SVisibility", data));
     }
     if render {

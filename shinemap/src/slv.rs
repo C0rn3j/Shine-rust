@@ -22,7 +22,7 @@ use crate::objects::{TEXT_LIMIT, serialize_for};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{
     BspOptions, Stages, build_portals, compile_bsp, compile_collision, compile_collision_as,
-    compile_with_options, compile_world,
+    compile_with_options, compile_with_vis_checkpoint, compile_world,
 };
 pub use relight::{relight, relight_with_options, relight_with_textures};
 use std::collections::BTreeMap;
@@ -476,6 +476,15 @@ pub fn update_visibility_with_options(
     portals: &str,
     options: crate::vis::VisOptions,
 ) -> Result<Vec<u8>, String> {
+    update_visibility_with_checkpoint(bytes, portals, options, None)
+}
+
+pub fn update_visibility_with_checkpoint(
+    bytes: &[u8],
+    portals: &str,
+    options: crate::vis::VisOptions,
+    checkpoint: Option<&std::path::Path>,
+) -> Result<Vec<u8>, String> {
     let archive = open(bytes)?;
     if options.merge && Format::read(&archive)? != Format::V51 {
         return Err("-merge requires a v51 SLV".into());
@@ -495,7 +504,7 @@ pub fn update_visibility_with_options(
     if ids.iter().copied().ne(0..ids.len()) {
         return Err("invalid BSP cluster sequence".into());
     }
-    let data = crate::vis::compile_with_options(portals, ids.len(), options)?;
+    let data = crate::vis::compile_with_checkpoint(portals, ids.len(), options, checkpoint)?;
     let name = b"SVisibility";
     let count = archive
         .entries()

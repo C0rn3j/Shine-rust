@@ -47,6 +47,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed v50 BSP without VIS
   --padding-from <old.slv>    With --legacy-bugs, restore unused SPCK bytes from a trusted copy
+  --vis-checkpoint <file>     Save or resume exact +vis rows using a trusted local file
 
 Use --dry-run to inspect stage order. Diagnostics also accept a leading --textures <directory>.
 Existing SLV edits retain their format. Collision exports are not playable. All output paths must be new.
@@ -205,10 +206,12 @@ fn build_bsp(
     stages: slv::Stages,
     options: slv::BspOptions,
     padding: Option<&Path>,
+    checkpoint: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities = build_input(path, &bytes, false)?;
-    let mut result = slv::compile_with_options(&entities, textures, stages, options)?;
+    let mut result =
+        slv::compile_with_vis_checkpoint(&entities, textures, stages, options, checkpoint)?;
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
     }
@@ -226,13 +229,15 @@ fn update_vis(
     options: shinemap::vis::VisOptions,
     lighting: Option<shinemap::light::LightOptions>,
     textures: Option<&Path>,
+    checkpoint: Option<&Path>,
 ) -> Result<(), String> {
     let bytes = read_file(base, slv::FILE_LIMIT)?;
     let text = read_file(portals, MAP_LIMIT)?;
-    let vis = slv::update_visibility_with_options(
+    let vis = slv::update_visibility_with_checkpoint(
         &bytes,
         std::str::from_utf8(&text).map_err(|_| "invalid portal text")?,
         options,
+        checkpoint,
     )?;
     write_update(output, &vis, lighting, textures)
 }
@@ -350,6 +355,7 @@ fn main() -> ExitCode {
     let mut format = None;
     let mut legacy_bugs = false;
     let mut padding = None;
+    let mut checkpoint = None;
     let mut ini = None;
     let mut rest = Vec::new();
     while let Some(arg) = raw.next() {
@@ -374,6 +380,14 @@ fn main() -> ExitCode {
                 eprintln!("expected one --ini <ShineMap.ini>");
                 return ExitCode::from(2);
             }
+        } else if arg == "--vis-checkpoint" {
+            if checkpoint.is_some() || {
+                checkpoint = raw.next();
+                checkpoint.is_none()
+            } {
+                eprintln!("expected one --vis-checkpoint <file>");
+                return ExitCode::from(2);
+            }
         } else if arg == "--padding-from" {
             if padding.is_some() || {
                 padding = raw.next();
@@ -391,6 +405,16 @@ fn main() -> ExitCode {
                 rest.push(path);
             }
         }
+    }
+    let checkpoint = checkpoint.as_deref().map(Path::new);
+    if let Some(path) = checkpoint
+        && (!rest.iter().any(|arg| arg.eq_ignore_ascii_case("+vis"))
+            || rest
+                .windows(2)
+                .any(|p| p[0] == "--output" && Path::new(&p[1]) == path))
+    {
+        eprintln!("--vis-checkpoint requires +vis and a separate checkpoint path");
+        return ExitCode::from(2);
     }
     if ini.is_some()
         && !rest
@@ -599,6 +623,15 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    if checkpoint.is_some()
+        && !plan
+            .passes
+            .iter()
+            .any(|p| matches!(p, Pass::Vis(v) if !v.fast))
+    {
+        eprintln!("--vis-checkpoint requires exact +vis");
+        return ExitCode::from(2);
+    }
     if let Some(Pass::Bsp { options, .. }) = plan.passes.first_mut() {
         options.format = format;
         options.legacy_bugs = legacy_bugs;
@@ -635,6 +668,7 @@ fn main() -> ExitCode {
                     stages,
                     *options,
                     padding.as_deref().map(Path::new),
+                    checkpoint,
                 ));
             }
             (
@@ -691,6 +725,7 @@ fn main() -> ExitCode {
                     *options,
                     lighting,
                     dir.as_deref().map(Path::new),
+                    checkpoint,
                 ));
             }
             _ => {

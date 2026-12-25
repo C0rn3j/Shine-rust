@@ -56,7 +56,9 @@ fn sparse_passages_keep_high_portal_indices() {
         panic!("expected sparse passage")
     };
     assert_eq!(&**words, &[(3, 1 << 4)]);
-    let vis = graph.visibility(super::VisOptions::default()).unwrap();
+    let vis = graph
+        .visibility(super::VisOptions::default(), &text, None)
+        .unwrap();
     assert_eq!(vis[128].members().collect::<Vec<_>>(), [128, 129, 130, 131]);
 }
 

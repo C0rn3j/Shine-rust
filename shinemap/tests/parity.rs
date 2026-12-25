@@ -449,6 +449,57 @@ fn v51_community_visibility() {
 
 // A separate sealed world with alternating floor-to-ceiling partitions.
 // The longer variants cross the compiler's 1024-unit block boundaries.
+#[test]
+fn resume_exact_vis_after_partial_row() {
+    use std::process::Command;
+    let dir = env::temp_dir().join(format!("shinemap-resume-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(dir.join("test.map"), corridor(6)).unwrap();
+    for version in ["50", "51"] {
+        let cache = dir.join(format!("{version}.vis"));
+        let run = |out: &str, extra: &[&str]| {
+            Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+                .current_dir(&dir)
+                .args(["--format", version, "--output", out, "+bsp", "+vis"])
+                .args(extra)
+                .arg("test.map")
+                .output()
+                .unwrap()
+        };
+        let name = cache.file_name().unwrap().to_str().unwrap();
+        let args = ["--vis-checkpoint", name, "-threads", "3"];
+        assert!(run("reference.slv", &["-threads", "1"]).status.success());
+        assert!(run("first.slv", &args).status.success());
+        let data = fs::read(&cache).unwrap();
+        fs::write(&cache, &data[..data.len() - 3]).unwrap();
+        let resumed = run("resumed.slv", &["--vis-checkpoint", name, "-threads", "1"]);
+        assert!(resumed.status.success(), "{:?}", resumed.stderr);
+        assert!(String::from_utf8_lossy(&resumed.stderr).contains("reused"));
+        assert_eq!(fs::read(&cache).unwrap(), data);
+        assert!(run("cached.slv", &args).status.success());
+        let expected = fs::read(dir.join("reference.slv")).unwrap();
+        for out in ["reference.slv", "first.slv", "resumed.slv", "cached.slv"] {
+            let path = dir.join(out);
+            assert!(fs::read(&path).unwrap() == expected);
+            fs::remove_file(path).unwrap();
+        }
+        for flag in ["-fast", "-nosort"] {
+            assert!(
+                !run("bad.slv", &["--vis-checkpoint", name, flag])
+                    .status
+                    .success()
+            );
+        }
+        let mut damaged = data;
+        *damaged.last_mut().unwrap() ^= 1;
+        fs::write(&cache, &damaged).unwrap();
+        assert!(!run("bad.slv", &args).status.success());
+        assert!(!dir.join("bad.slv").exists());
+        assert_eq!(fs::read(&cache).unwrap(), damaged);
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
 fn corridor(count: i32) -> String {
     let w = 192 * (count + 1) + 32;
     let mut boxes = vec![

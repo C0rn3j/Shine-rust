@@ -1,6 +1,7 @@
 //! PRT1 and SPRT1 directed portal flow and SVisibility encoding.
 use crate::brush::{Plane, Point, cross, dot, sub, unit};
 use std::{array::from_fn, sync::OnceLock};
+mod checkpoint;
 mod merge;
 mod order;
 mod passage;
@@ -463,15 +464,31 @@ impl Graph {
 
     fn visibility(
         &self,
-        VisOptions {
+        options @ VisOptions {
             fast,
             no_sort,
             workers,
             merge,
             no_passage,
         }: VisOptions,
+        text: &str,
+        path: Option<&std::path::Path>,
     ) -> Result<Vec<Bits>, String> {
+        let exact_count = if fast { 0 } else { self.portals.len() };
+        let exact: Vec<_> = (0..exact_count).map(|_| OnceLock::new()).collect();
+        let checkpoint = path
+            .map(|path| {
+                checkpoint::Checkpoint::open(path, text, options, &exact)
+                    .map_err(|e| format!("{}: {e}", path.display()))
+            })
+            .transpose()?;
         let mut rows = Vec::with_capacity(self.portals.len());
+        if checkpoint.is_some() && exact.iter().all(|slot| slot.get().is_some()) {
+            for slot in exact {
+                rows.push(slot.into_inner().unwrap()?);
+            }
+            return self.cluster_visibility(&rows, workers, merge);
+        }
         workers.ordered(
             self.portals.len(),
             |i| Ok(self.reachable(&self.portals[i])),
@@ -498,13 +515,22 @@ impl Graph {
             let flow_rows = FlowRows {
                 coarse: &rows,
                 rank,
-                exact: (0..order.len()).map(|_| OnceLock::new()).collect(),
+                exact,
             };
             workers.for_each(order.len(), |i| {
                 let id = order[i];
                 let slot = &flow_rows.exact[id];
+                if slot.get().is_some() {
+                    return;
+                }
                 // Wake dependent workers even if this flow unwinds.
-                match std::panic::catch_unwind(|| self.flow(id, &flow_rows, passages.as_deref())) {
+                match std::panic::catch_unwind(|| {
+                    let row = self.flow(id, &flow_rows, passages.as_deref())?;
+                    if let Some(cache) = &checkpoint {
+                        cache.save(id, &row)?;
+                    }
+                    Ok(row)
+                }) {
                     Ok(result) => {
                         let _ = slot.set(result);
                     }
@@ -519,6 +545,15 @@ impl Graph {
                 *row = result.into_inner().unwrap()?;
             }
         }
+        self.cluster_visibility(&rows, workers, merge)
+    }
+
+    fn cluster_visibility(
+        &self,
+        rows: &[Bits],
+        workers: crate::Workers,
+        merge: bool,
+    ) -> Result<Vec<Bits>, String> {
         let mut pvs = Vec::new();
         workers.ordered(
             self.outgoing.len(),
@@ -897,11 +932,23 @@ pub fn compile_with_options(
     clusters: usize,
     options: VisOptions,
 ) -> Result<Vec<u8>, String> {
+    compile_with_checkpoint(text, clusters, options, None)
+}
+
+pub(crate) fn compile_with_checkpoint(
+    text: &str,
+    clusters: usize,
+    options: VisOptions,
+    path: Option<&std::path::Path>,
+) -> Result<Vec<u8>, String> {
+    if path.is_some() && options.fast {
+        return Err("VIS checkpoints require exact visibility".into());
+    }
     let graph = Graph::parse(text, options.merge)?;
     if graph.outgoing.len() != clusters {
         return Err("portal and BSP cluster counts differ".into());
     }
-    encode(&graph.visibility(options)?, options.workers)
+    encode(&graph.visibility(options, text, path)?, options.workers)
 }
 
 #[cfg(test)]
