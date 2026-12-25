@@ -146,6 +146,7 @@ pub(crate) enum ProjectileStep {
 }
 
 pub(crate) struct FlightSegment {
+    gravity_step: f32,
     pub next_pos: [f32; 3],
     pub delta: [f32; 3],
     pub distance: f32,
@@ -197,7 +198,8 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
     let next_pos = [
         proj.pos[0] + proj.vel[0] * step_dt,
         proj.pos[1] + proj.vel[1] * step_dt,
-        proj.pos[2] + proj.vel[2] * step_dt,
+        // ClientEvaluateTrajectory (0x1000d8b0), ballistic kind 6.
+        proj.pos[2] + (proj.vel[2] + 0.5 * proj.gravity * step_dt) * step_dt,
     ];
     // Projectiles enter `trigger_teleport` (`TeleportEntityToTarget` 0x1006b420):
     // non-player entities redirect velocity horizontally along dest_yaw clamped to
@@ -220,7 +222,7 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
     let distance = delta.iter().map(|v| v * v).sum::<f32>().sqrt();
     // Arcade w_missile_size is 8; the original blaster uses half
     // that value as each extent. Rules overrides are not yet loaded.
-    let wall_hit = if proj.weapon_idx == 6 || proj.weapon_idx == 8 {
+    let wall_hit = if matches!(proj.weapon_idx, 5 | 6 | 8) {
         let half = if proj.weapon_idx == 8 {
             SONIC_HALF_EXTENT
         } else {
@@ -255,6 +257,7 @@ pub(crate) fn begin_step(map: &LoadedMap, proj: &mut Projectile, dt: f32) -> Pro
         [0.0, 0.0, 1.0]
     };
     Flight(FlightSegment {
+        gravity_step: proj.gravity * step_dt,
         next_pos,
         delta,
         distance,
@@ -290,11 +293,12 @@ impl FlightSegment {
             ..
         } = *self;
         if let Some(hit) = wall_hit {
-            if proj.weapon_idx == 8 && map.sonic_sky(proj.pos, next_pos) {
+            if (proj.weapon_idx == 8 && map.sonic_sky(proj.pos, next_pos))
+                || (proj.weapon_idx != 8 && map.trace_world_sky_hit(proj.pos, next_pos)) {
                 return Sky;
             }
             proj.pos = hit;
-            return Wall;
+            return if proj.weapon_idx == 5 { Solid } else { Wall };
         }
         if proj.bounce {
             // Match EntityMoveTrajectoryWithCollision (0x1004bb30) & GrenadeBounceTouchCallback (0x1005ecd0).
@@ -308,6 +312,8 @@ impl FlightSegment {
                 }
                 let frac = hit.fraction.clamp(0.0, 1.0);
                 let hit_pos: [f32; 3] = std::array::from_fn(|i| proj.pos[i] + delta[i] * frac);
+                // 0x1004bb30 evaluates velocity at the fractional impact time.
+                proj.vel[2] += self.gravity_step * (1.0 - frac);
                 if crate::frontend::map_view::Projectile::bounce_grenade(&mut proj.vel, n) {
                     proj.pos = hit_pos;
                     return Rest;

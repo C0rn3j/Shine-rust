@@ -1734,7 +1734,7 @@ impl Sdl3Window {
                                 6 => (crate::frontend::map_view::SurfaceMarkKind::HyperBlaster, 16.0),
                                 _ => (crate::frontend::map_view::SurfaceMarkKind::Bullet, 8.0),
                             };
-                            let normal = map.surface_normal_at_hit(proj.pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
+                            let normal = map.surface_normal_at_hit(old_pos, next_pos, [-proj_dir[0], -proj_dir[1], -proj_dir[2]]);
                             map.project_surface_mark(proj.pos, normal, mark_rad, mark_kind, [1.0; 4]);
                             if proj.weapon_idx == 6 {
                                 map.spawn_hb_exp_wave(proj.pos, normal, now_sec);

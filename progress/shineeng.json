@@ -1107,6 +1107,21 @@
       ],
       "notes": "Models the 93 server/weapon/tactical/AI/respawn console variable defaults and flags."
     },
+    "0x4bb30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/projectile.rs::begin_step",
+        "src/frontend/map_view/projectile.rs::finish",
+        "src/frontend/map_view/types.rs::bounce_grenade"
+      ],
+      "evidence": [
+        "scripts/compare-projectiles.py",
+        "src/frontend/map_view/projectile.rs::enter_floor_contacts_and_fuse"
+      ],
+      "notes": "Static-world swept hulls and grenade contact velocity at fractional impact time. Moving surfaces need separate comparison."
+    },
     "0x4d940": {
       "implementation": "candidate",
       "verification": "unverified",
