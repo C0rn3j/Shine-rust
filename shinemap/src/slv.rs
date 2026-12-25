@@ -21,8 +21,8 @@ use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize_for};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{
-    BspOptions, Stages, compile_bsp, compile_collision, compile_collision_as, compile_with_options,
-    compile_world,
+    BspOptions, Stages, build_portals, compile_bsp, compile_collision, compile_collision_as,
+    compile_with_options, compile_world,
 };
 pub use relight::{relight, relight_with_options, relight_with_textures};
 use std::collections::BTreeMap;

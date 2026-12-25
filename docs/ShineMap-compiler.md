@@ -584,6 +584,13 @@ byte-for-byte, including `fullvis` after clearing explicit detail bits
 as in the original `-fulldetail` run. Five other staged sidecars lacked
 matching source fixtures in this comparison.
 
+`--export-portals` shares the default BSP preparation path with combined
+compilation. In particular it registers moving models and groups in MAP
+order before moving group brushes into the world. The `ht_dm2`
+regression compares standalone fast VIS against the combined archive
+in both formats. Equal cluster counts alone do not establish that the
+portal files belong to the same BSP.
+
 Standalone VIS also accepts the observed v51 `SPRT1` variant. Its header
 adds a boundary face count after the cluster and portal counts. Each portal
 has a hint bit after the two cluster IDs and at most 31 vertices (`0043b7c0`).

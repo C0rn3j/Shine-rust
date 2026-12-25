@@ -380,13 +380,35 @@ fn terrain_sides(
     Ok(())
 }
 
-fn compile(
+struct Prepared<'a, 'map> {
+    original: std::borrow::Cow<'a, [Entity<'map>]>,
+    resolved: std::borrow::Cow<'a, [Entity<'map>]>,
+    text: Vec<u8>,
+    level: RebuiltWorld,
+    materials: super::materials::Materials,
+    draw: Draw,
+}
+
+/// Use the same parse order, pivots, brush filters and plane table as +bsp.
+pub fn build_portals(
     entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    format: super::Format,
+) -> Result<RebuiltWorld, String> {
+    let bsp = BspOptions {
+        format,
+        ..Default::default()
+    };
+    Ok(prepare(entities, true, textures, Stages::default(), bsp)?.level)
+}
+
+fn prepare<'a, 'map>(
+    entities: &'a [Entity<'map>],
     render: bool,
     textures: Option<&Path>,
     stages: Stages,
     bsp: BspOptions,
-) -> Result<Vec<u8>, String> {
+) -> Result<Prepared<'a, 'map>, String> {
     let mut original = std::borrow::Cow::Borrowed(entities);
     let mut resolved = std::borrow::Cow::Borrowed(entities);
     let mut materials = super::materials::Materials::default();
@@ -533,7 +555,7 @@ fn compile(
         && !bsp.leak_test
         && !bsp.ignore_leak
         && stages.vis.is_none();
-    let mut level = RebuiltWorld::build_with_planes(
+    let level = RebuiltWorld::build_with_planes(
         entities,
         planes,
         bsp.full_detail,
@@ -545,6 +567,33 @@ fn compile(
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());
     }
+    Ok(Prepared {
+        original,
+        resolved,
+        text,
+        level,
+        materials,
+        draw,
+    })
+}
+
+fn compile(
+    entities: &[Entity<'_>],
+    render: bool,
+    textures: Option<&Path>,
+    stages: Stages,
+    bsp: BspOptions,
+) -> Result<Vec<u8>, String> {
+    let Prepared {
+        original,
+        resolved,
+        text,
+        mut level,
+        materials,
+        mut draw,
+    } = prepare(entities, render, textures, stages, bsp)?;
+    let entities = &resolved[..];
+    let world = &entities[0];
     let mut out = Collision::default();
     if render {
         draw = draw.build(

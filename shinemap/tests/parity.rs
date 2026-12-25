@@ -129,10 +129,17 @@ fn community_group_and_pivot_order() {
         (Format::V50, 0xa0427fc42f2245d5),
         (Format::V51, 0x2cc5997cffbcffd3),
     ] {
+        let textures = root.join("Data/Textures");
         let output = compile_with_options(
             &entities,
-            Some(&root.join("Data/Textures")),
-            Stages::default(),
+            Some(&textures),
+            Stages {
+                vis: Some(shinemap::vis::VisOptions {
+                    fast: true,
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
             BspOptions {
                 format,
                 legacy_bugs: true,
@@ -140,6 +147,16 @@ fn community_group_and_pivot_order() {
             },
         )
         .unwrap();
+        // Moving the groups before registering planes used to produce a
+        // different portal order even when the cluster counts agreed.
+        let level = shinemap::slv::build_portals(&entities, Some(&textures), format).unwrap();
+        let portals = match format {
+            Format::V50 => level.portal_file(),
+            Format::V51 => level.sprt_file(),
+        }
+        .unwrap();
+        let standalone = shinemap::slv::update_visibility(&output, &portals, true, false).unwrap();
+        assert!(standalone == output, "{format:?} standalone VIS diverged");
         let records = decoded(&output);
         let hash = |name: &str| {
             records[name.as_bytes()]
@@ -168,7 +185,7 @@ fn community_group_and_pivot_order() {
         let update = shinemap::slv::update_objects_with_options(
             &output,
             &entities,
-            Some(&root.join("Data/Textures")),
+            Some(&textures),
             BspOptions::default(),
         )
         .unwrap();

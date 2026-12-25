@@ -290,12 +290,8 @@ fn export_portals(
     format: slv::Format,
 ) -> Result<(), String> {
     let source = read_source(path)?;
-    let entities = diagnostic_map(path, &source, textures, format)?;
-    use shinemap::bsp::visible::RebuiltWorld;
-    let rebuilt = match format {
-        slv::Format::V50 => RebuiltWorld::build(&entities)?,
-        slv::Format::V51 => RebuiltWorld::build_v51(&entities)?,
-    };
+    let entities = build_input(path, &source, false)?;
+    let rebuilt = slv::build_portals(&entities, textures, format)?;
     println!(
         "visible faces={}, clusters={}, portals={}, areas={}",
         rebuilt.faces.len(),

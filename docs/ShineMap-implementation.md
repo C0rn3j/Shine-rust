@@ -240,15 +240,18 @@ All five builds with references matched decoded `SObjects` and `SBrushes`.
 All except `ht_dm2` matched `SLeafBrushes`. Keep these comparisons separate from exact compiler
 fixtures: the original build settings and asset revisions are uncertain.
 
-ShineNative loaded all six `+bsp +vis -fast -threads 4 +light -threads 4`
-outputs. For `terzon01`, both v50 and v51 loaded in default and legacy
-modes. Only `SLeafs` differed between modes in each version: four isolated
-open leaves used parent bounds or the archived ±31073 values. The leaf
-indices differ from the community archive. Both versions of `ht_dm1`
+ShineNative loaded all twelve legacy `+bsp +vis -fast +light -threads 4`
+outputs (six sources, both formats). Full-source `-onlyobjs` updates
+with unchanged inputs preserved every archive byte. For `terzon01`,
+four isolated open leaves use parent bounds in corrected mode or the
+archived ±31073 values in legacy mode. Both versions of `ht_dm1`
 loaded with fallback 64×64 dimensions; material appearance is unverified.
 
-Decoded `SVisibility` matched MaxRoom with either VIS mode and
-`ht_dm2` with `-fast` only (161,255 bytes vs 122,799 for exact VIS).
+Decoded `SVisibility` matched MaxRoom with either VIS mode.
+For `ht_dm2`, v50 fast VIS on the fresh Wine portals reproduces the
+combined Rust result. It differs from the distributed 161,255-byte
+visibility table at 235 bytes. Moving groups before plane registration
+previously reproduced the distributed table but diverged from Wine.
 For `ruscus58`, exact VIS matches all 140,642 decoded bytes of the
 community archive, both with the original v50 PRT1 and from Rust BSP.
 A fresh original v50 BSP build reproduced the archived planes, nodes,
