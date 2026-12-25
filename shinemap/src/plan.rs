@@ -1,11 +1,15 @@
 use shinemap::light::{LightOptions, Sampling};
+use shinemap::slv::BspOptions;
 use shinemap::{Workers, vis::VisOptions};
 use std::{ffi::OsString, path::PathBuf};
 
 // Declaration order is execution order in RunShineMapCompiler (00433470).
 #[derive(Debug, PartialEq, Eq)]
 pub enum Pass {
-    Bsp { only_objects: bool },
+    Bsp {
+        only_objects: bool,
+        options: BspOptions,
+    },
     Vis(VisOptions),
     Light(LightOptions),
 }
@@ -28,6 +32,7 @@ impl CompilePlan {
             let pass = match token.to_str() {
                 Some("+bsp") => Pass::Bsp {
                     only_objects: false,
+                    options: Default::default(),
                 },
                 Some("+vis") => Pass::Vis(VisOptions::default()),
                 Some("+light") => Pass::Light(LightOptions::default()),
@@ -35,7 +40,11 @@ impl CompilePlan {
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
                 Some(s) if s.starts_with('-') => {
                     match (passes.last_mut(), s) {
-                        (Some(Pass::Bsp { only_objects }), "-onlyobjs") => *only_objects = true,
+                        (Some(Pass::Bsp { only_objects, .. }), "-onlyobjs") => *only_objects = true,
+                        (Some(Pass::Bsp { options, .. }), "-notjunc") => {
+                            options.no_tjunctions = true
+                        }
+                        (Some(Pass::Bsp { options, .. }), "-nofog") => options.no_fog = true,
                         (Some(Pass::Vis(o)), "-fast") => o.fast = true,
                         (Some(Pass::Vis(o)), "-nosort") => o.no_sort = true,
                         (
@@ -78,6 +87,11 @@ impl CompilePlan {
         }
         if passes.is_empty() {
             return Err("select at least one of +bsp, +vis, +light".into());
+        }
+        if passes.iter().any(
+            |p| matches!(p,Pass::Bsp{only_objects:true,options} if *options!=BspOptions::default()),
+        ) {
+            return Err("geometry options cannot be used with -onlyobjs".into());
         }
         passes.sort_by_key(|pass| match pass {
             Pass::Bsp { .. } => 0,
@@ -122,7 +136,10 @@ mod tests {
         assert_eq!(
             plan.passes,
             [
-                Pass::Bsp { only_objects: true },
+                Pass::Bsp {
+                    only_objects: true,
+                    options: Default::default()
+                },
                 Pass::Vis(VisOptions {
                     workers: Workers::new(2).unwrap(),
                     fast: true,
@@ -145,12 +162,31 @@ mod tests {
     }
 
     #[test]
+    fn bsp_geometry_switches() {
+        let plan =
+            CompilePlan::parse(["+bsp", "-noFog", "-notjunc", "room"].map(OsString::from)).unwrap();
+        assert_eq!(
+            plan.passes,
+            [Pass::Bsp {
+                only_objects: false,
+                options: BspOptions {
+                    no_fog: true,
+                    no_tjunctions: true
+                }
+            }]
+        );
+    }
+
+    #[test]
     fn rejects_invalid_commands() {
         for args in [
             "",
             "map",
             "+bsp",
             "+vis -onlyobjs map",
+            "+vis -nofog map",
+            "+light -notjunc map",
+            "+bsp -onlyobjs -nofog map",
             "+bad map",
             "+bsp +BSP map",
             "+light map extra",

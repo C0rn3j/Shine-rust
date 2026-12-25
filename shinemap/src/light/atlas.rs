@@ -413,11 +413,15 @@ impl Tracer<'_> {
             mesh.samples(extra)
                 .into_iter()
                 .map(|(p, n)| {
+                    // 0043b9c0 loads BakeVertex floats, then stores the
+                    // offset sample before calling BuildOrthonormalBasis.
+                    let n = n.map(|x| f64::from(x as f32));
+                    let origin = add(p, n).map(|x| f64::from(x as f32));
                     // BuildOrthonormalBasis, 0044f600.
                     let seed = [n[2], -n[0], n[1]];
                     let u = normalized(sub(seed, scale(n, dot(seed, n))));
                     let v = cross(u, n);
-                    self.sample(add(add(p, n), translation), u, v, n)
+                    self.sample(add(origin, translation), u, v, n)
                 })
                 .collect()
         } else {

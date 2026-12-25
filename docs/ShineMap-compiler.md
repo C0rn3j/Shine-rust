@@ -34,6 +34,11 @@ uses earlier results to prune later searches. LIGHT distributes grid batches
 and surface sampling. Each worker has its own trace stack and excluded surface.
 The compiler writes results in input order, including switched light spans.
 
+`+bsp -notjunc` skips shared-edge repair for world geometry and inline
+models. `+bsp -nofog` skips fog assignment, splitting and `SFog` output.
+The fog brush and its drawable boundaries remain. Both switches can be
+combined, and both are incompatible with `-onlyobjs`.
+
 `--check` reads one explicit file (up to 64 MiB) and counts entities, brushes,
 faces and patches. The [source parser](../shinemap/src/map.rs) preserves legacy
 bytes and accepts classic five-parameter faces with optional three-integer
@@ -145,8 +150,17 @@ leaf. The pivot translation for patches is a compatibility choice; the cached
 `func_group` contributes geometry to the world. `func_areaportal` moves its
 single brush to the world and gets a sequential `style` starting at 1.
 Convex fog volumes split planar faces and add reversed boundaries and `SFog`
-records. Patch splitting at fog boundaries and original-game fog rendering
-remain unverified.
+records. After a bounding-box overlap test, `0042e000` clips patch grids
+only against the bottom and top planes. A cut must cross the same control
+interval once in each row, optionally after rotating the grid. The compiler
+interpolates positions, UVs and normals and repeats seam controls to keep
+odd dimensions. An inconsistent cut leaves the patch unchanged.
+
+One deliberate difference: in the `misty` fixture, setting control Z to X
+instead of Y produced zeroed endpoints in ShineMap.exe at the first
+crossing interval. Rust keeps the source endpoints and pads at the seam.
+The [regression test](../shinemap/tests/patch.rs) checks both directions.
+Overlapping fog volumes and original-game fog rendering remain unverified.
 
 ### Embedding models and effects
 
@@ -940,11 +954,17 @@ Additional `+bsp` references cover door, pivot, hinge and lampdoor.
 `patchjoin`, `patchbow` and `flatjoin` compare straight and curved patch
 borders against a room edge. These also test the intermediate normal
 rounding at `004285c3` and `0042864a`.
+Use `+bsp` for `fogbox`, `fogarch`, `fogpeak`, `fogabove` and `misty`.
+Use `+bsp -nofog` for `skipfog` and `+bsp -notjunc` for `skipjoin` and
+`skippatch`. Use `+bsp +light` with the original default worker settings
+for `mistylitmany` and `fogboxlitmany`. These match Rust with one and four
+workers. The original with `+light -threads 1` differed from its default
+run by one red level at eight and two pixels respectively.
 For walllamp1, lampbake1 and doorlight1 use `+bsp -threads 1 +light -threads 1`.
 The original default 16-worker runs gave different base and switched light
 bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
 `0043b9c0` writes a shared `g_nBakeStyle` read by `0043aee0`, a possible
-cause. Rust standalone LIGHT reproduced all eight lit references. These checks cover
+cause for the style differences. Rust standalone LIGHT reproduced all ten lit references. These checks cover
 one room and its variants. Compression, file offsets and logs are excluded.
 
 ```sh

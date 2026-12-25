@@ -126,7 +126,7 @@
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
-      "rust": ["shinemap/src/slv/patch.rs::append"],
+      "rust": ["shinemap/src/slv/patch.rs::prepare", "shinemap/src/slv/patch.rs::emit"],
       "evidence": ["shinemap/tests/patch.rs::curved_controls_keep_normalized_uvs_and_white_vertices"],
       "notes": "Emit world and inline control grids. World patches follow planar faces; original order differs."
     },
@@ -242,13 +242,45 @@
       "evidence": ["shinemap/tests/mesh.rs::compare_point_effects"],
       "notes": "Standalone map_effect placement and SES color. Client effect validation incomplete."
     },
+    "0x2d230": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/junction.rs::register_patch"],
+      "evidence": ["shinemap/src/slv/junction.rs::patch_border_registers_only_straight_span_endpoints"],
+      "notes": "Register straight quadratic border spans on the snapped lattice."
+    },
     "0x2d3d0": {
       "implementation": "candidate",
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/junction.rs::split"],
       "evidence": ["shinemap/src/slv/junction.rs::shared_diagonal_keeps_each_winding_order"],
-      "notes": "Insert intermediate points on exactly matching snapped world lines. Near-line matching and patch edges pending."
+      "notes": "Insert intermediate points on exactly matching snapped world and inline lines. Near-line matching pending."
+    },
+    "0x2d820": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/junction.rs::register", "shinemap/src/slv/junction.rs::number"],
+      "evidence": ["shinemap/tests/parity.rs::original_compiler"],
+      "notes": "Collect lines per model, assign axial indices first and retain edge numbers on unmapped faces. Diagonal ordering remains approximate."
+    },
+    "0x2da20": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/fog.rs::cut_grid"],
+      "evidence": ["shinemap/tests/patch.rs::fog_split_preserves_endpoints_and_lighting_on_both_axes"],
+      "notes": "Rotate grids and interpolate crossing controls. Preserve endpoints when padding odd widths instead of reproducing zeroed vertices."
+    },
+    "0x2e000": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv/fog.rs::split_patch"],
+      "evidence": ["shinemap/tests/parity.rs::original_compiler"],
+      "notes": "Clip overlapping controls against the two axial Z sides. Keep the original grid if consistent cuts are impossible."
     },
     "0x2e200": {
       "implementation": "candidate",
@@ -264,7 +296,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/slv/fog.rs::partition"],
       "evidence": ["shinemap/tests/draw.rs::half_room_fog_splits_walls_and_reverses_the_volume_boundary"],
-      "notes": "Write fog records, visible sides and planar surface associations. Patch splitting pending."
+      "notes": "Write fog records, visible sides and planar and patch associations. Overlapping volumes and effect associations need comparison."
     },
     "0x2e8d0": {
       "implementation": "candidate",

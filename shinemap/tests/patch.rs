@@ -37,6 +37,61 @@ fn patch() -> Patch<'static> {
 }
 
 #[test]
+fn fog_split_preserves_endpoints_and_lighting_on_both_axes() {
+    use shinemap::slv::{Stages, compile_world, relight};
+    for axis in [0, 1] {
+        let mut entities = parse_map(ROOM).unwrap();
+        let mut grid = patch();
+        for p in &mut grid.points {
+            p[2] = p[axis];
+        }
+        entities[0].patches.push(grid);
+        let text = format!(
+            "{{{}}}",
+            include_str!("fixtures/fog.inc").replace(" 160 )", " 72 )")
+        );
+        let mut fog = parse_map(text.as_bytes()).unwrap();
+        entities[0].brushes.append(&mut fog[0].brushes);
+        let bytes = compile_world(
+            &entities,
+            None,
+            Stages {
+                vis: None,
+                light: Some(Default::default()),
+            },
+        )
+        .unwrap();
+        let surfaces = lump(&bytes, "SSurfaces");
+        let vertices = lump(&bytes, "SVertexes");
+        let mut pieces = Vec::new();
+        for s in surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .filter(|s| int(&s[..], 8) == 2)
+        {
+            assert_eq!([int(s, 128), int(s, 132), int(s, 16)], [3, 3, 9]);
+            let first = int(s, 12) as usize;
+            let mut heights = Vec::new();
+            for v in &vertices.as_chunks::<44>().0[first..first + 9] {
+                let z = float(v, 8);
+                assert_eq!(z, float(v, axis * 4));
+                heights.push(z as i32);
+                if z == 72. {
+                    let expected = if axis == 0 { -1. / 6. } else { 5. / 6. };
+                    assert_eq!(float(v, 12 + axis * 4), expected);
+                }
+            }
+            heights.sort_unstable();
+            pieces.push((int(s, 4), heights[0], heights[8]));
+        }
+        assert_eq!(pieces, [(0, 32, 72), (-1, 72, 128)]);
+        let rebaked = relight(&bytes, false, false).unwrap();
+        assert_eq!(lump(&rebaked, "SLighting"), lump(&bytes, "SLighting"));
+    }
+}
+
+#[test]
 fn patch_only_inline_model_has_local_controls_and_a_synthetic_leaf() {
     use shinemap::slv::{Stages, compile_world, relight};
     let mut entities = parse_map(ROOM).unwrap();

@@ -38,12 +38,37 @@ fn line(a: Vertex, b: Vertex) -> Option<(Line, usize)> {
 }
 
 #[derive(Default)]
-pub(super) struct Edges(HashMap<Line, BTreeMap<i64, Vertex>>);
+pub(super) struct Edges {
+    lines: HashMap<Line, (usize, BTreeMap<i64, Vertex>)>,
+    axial: usize,
+    disabled: bool,
+}
 
 impl Edges {
+    pub fn new(options: super::BspOptions) -> Self {
+        Self {
+            disabled: options.no_tjunctions,
+            ..Default::default()
+        }
+    }
+
+    // 0042d820 stores a temporary edge number in lightmap S. Surfaces
+    // without an atlas allocation retain it in the final vertex record.
+    pub fn number(&self, a: Point, b: Point) -> f32 {
+        line(snap(a), snap(b))
+            .and_then(|(key, _)| {
+                self.lines
+                    .get(&key)
+                    .map(|(id, _)| if axial(key.0) { *id } else { self.axial + id })
+            })
+            .unwrap_or(0) as f32
+    }
     // 0042d230 only registers straight quadratic spans on the four borders.
     // The middle control is a curvature test, never a split vertex.
     pub fn register_patch(&mut self, patch: &Patch<'_>) -> Result<(), String> {
+        if self.disabled {
+            return Ok(());
+        }
         let (w, h) = (patch.width, patch.height);
         for (start, stride, len) in [(0, 1, w), ((h - 1) * w, 1, w), (0, w, h), (w - 1, w, h)] {
             for i in (0..len - 2).step_by(2) {
@@ -67,14 +92,27 @@ impl Edges {
     }
 
     pub fn register(&mut self, polygon: &[Point]) -> Result<(), String> {
+        if self.disabled {
+            return Ok(());
+        }
         for (i, &p) in polygon.iter().enumerate() {
             let a = snap(p);
             let b = snap(polygon[(i + 1) % polygon.len()]);
             let Some((key, k)) = line(a, b) else { continue };
-            let row = self.0.entry(key).or_default();
+            // 0042cde0 defers diagonal edges until after all axial lines.
+            let count = self.lines.len();
+            let (_, row) = self.lines.entry(key).or_insert_with(|| {
+                let id = if axial(key.0) {
+                    self.axial += 1;
+                    self.axial - 1
+                } else {
+                    count - self.axial
+                };
+                (id, BTreeMap::new())
+            });
             row.insert(a[k], a);
             row.insert(b[k], b);
-            if self.0.len() > 65536 {
+            if self.lines.len() > 65536 {
                 return Err("more than 65536 T-junction lines".into());
             }
         }
@@ -88,7 +126,7 @@ impl Edges {
             let b = snap(polygon[(i + 1) % polygon.len()]);
             let Some((key, k)) = line(a, b) else { continue };
             points.push(point(a));
-            if let Some(row) = self.0.get(&key) {
+            if let Some((_, row)) = self.lines.get(&key) {
                 let range = row.range(a[k].min(b[k]) + 1..a[k].max(b[k]));
                 if a[k] < b[k] {
                     points.extend(range.map(|(_, v)| point(*v)));
@@ -105,6 +143,10 @@ impl Edges {
         }
         Ok(points)
     }
+}
+
+fn axial(direction: Vertex) -> bool {
+    direction.into_iter().filter(|&x| x != 0).count() == 1
 }
 
 #[test]

@@ -131,6 +131,7 @@ impl Draw {
         entities: &[crate::map::Entity<'_>],
         materials: &Materials,
         textures: Option<&std::path::Path>,
+        options: super::BspOptions,
     ) -> Result<Self, String> {
         let world = &level.world;
         let entity = &entities[0];
@@ -161,17 +162,31 @@ impl Draw {
             return Err("too many texture records".into());
         }
         // 00432650 builds world patches before clipped brush surfaces.
-        super::patch::append(&mut draw, &mut unique, &entity.patches, Some(level))?;
+        use super::fog::Surface;
+        let patches = super::patch::prepare(&entity.patches)?;
         let mut references = draw.links.iter().map(Vec::len).sum::<usize>();
-        let mut edges = super::junction::Edges::default();
-        for patch in &entity.patches {
-            edges.register_patch(patch)?;
+        let mut edges = super::junction::Edges::new(options);
+        let parts = super::fog::partition(level, source, patches, &mut draw.fog, options.no_fog)?;
+        for surface in &parts {
+            match surface {
+                Surface::Patch(piece) => edges.register_patch(&piece.patch)?,
+                Surface::Face(visible) => edges.register(&visible.points)?,
+            }
         }
-        let parts = super::fog::partition(level, source, &mut draw.fog)?;
-        for visible in &parts {
-            edges.register(&visible.points)?;
-        }
-        for visible in parts {
+        for surface in parts {
+            let visible = match surface {
+                Surface::Face(visible) => visible,
+                Surface::Patch(piece) => {
+                    super::patch::emit(
+                        &mut draw,
+                        &mut unique,
+                        &piece,
+                        Some(level),
+                        &mut references,
+                    )?;
+                    continue;
+                }
+            };
             let side = &world.brushes[visible.brush].sides[visible.side];
             let face = &source[visible.brush][side.source.unwrap()];
             let mut back;
@@ -199,7 +214,7 @@ impl Draw {
             }
             let size = materials.size(face.material);
             let points = edges.split(&visible.points)?;
-            draw.emit(side, face, texture, &points, size)?;
+            draw.emit(side, face, texture, &points, size, &edges)?;
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
@@ -218,6 +233,7 @@ impl Draw {
         texture: i32,
         polygon: &[Point],
         size: [f64; 2],
+        edges: &super::junction::Edges,
     ) -> Result<(), String> {
         if polygon.len() > 256 {
             return Err("draw face exceeds 256 points".into());
@@ -252,12 +268,17 @@ impl Draw {
                 min[k] = min[k].min(st[k].floor());
             }
         }
-        for p in &points {
+        for (i, p) in points.iter().enumerate() {
             let st = uv(*p);
+            let edge = if face.overrides.unwrap_or_default()[1] & 0x200000 != 0 {
+                edges.number(*p, points[(i + 1) % points.len()])
+            } else {
+                0.
+            };
             floats(&mut self.vertices, p.map(|v| v as f32))?;
             floats(
                 &mut self.vertices,
-                [(st[0] - min[0]) as f32, (st[1] - min[1]) as f32, 0., 0.],
+                [(st[0] - min[0]) as f32, (st[1] - min[1]) as f32, edge, 0.],
             )?;
             floats(&mut self.vertices, normal)?;
             words(&mut self.vertices, [-1]);

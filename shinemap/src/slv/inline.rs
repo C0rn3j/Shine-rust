@@ -108,6 +108,7 @@ pub(super) fn append(
     materials: &super::materials::Materials,
     render: bool,
     planes: &mut PlaneTable,
+    options: super::BspOptions,
 ) -> Result<(), String> {
     let mut source = Vec::new();
     let mut models = Vec::new();
@@ -195,7 +196,7 @@ pub(super) fn append(
         let start = (draw.surfaces.len() / 136) as i32;
         let mut bounds = Bounds::empty();
         let mut flags = 0;
-        let mut edges = super::junction::Edges::default();
+        let mut edges = super::junction::Edges::new(options);
         if !entities[index].patches.is_empty() {
             let mut local = entities[index].patches.clone();
             for grid in &mut local {
@@ -208,9 +209,10 @@ pub(super) fn append(
             }
             // Share the world patch encoder; finish() links this entire span
             // to the synthetic model leaf instead of walking the world BSP.
-            super::patch::append(&mut draw, &mut unique, &local, None)?;
-            for patch in &local {
-                edges.register_patch(patch)?;
+            let mut total = 0;
+            for piece in super::patch::prepare(&local)? {
+                super::patch::emit(&mut draw, &mut unique, &piece, None, &mut total)?;
+                edges.register_patch(&piece.patch)?;
             }
         }
         // 004327d0 repairs edges across the model's drawable faces before
@@ -261,12 +263,12 @@ pub(super) fn append(
         for (mut side, face, tex, two_sided) in drawable {
             let size = materials.size(face.material);
             let mut points = edges.split(&side.winding)?;
-            draw.emit(&side, face, tex, &points, size)?;
+            draw.emit(&side, face, tex, &points, size, &edges)?;
             if two_sided {
                 side.plane_index ^= 1;
                 side.plane = planes.planes()[side.plane_index as usize];
                 points.reverse();
-                draw.emit(&side, face, tex, &points, size)?;
+                draw.emit(&side, face, tex, &points, size, &edges)?;
             }
         }
         super::effect::append_flares(&mut draw, materials, start as usize, None)?;

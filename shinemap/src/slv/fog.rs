@@ -1,5 +1,6 @@
-//! Split planar world surfaces against convex fog volumes (0042e200).
+//! Split world faces and quadratic grids against fog (0042e5a0).
 use super::collision::words;
+use super::patch::Piece;
 use crate::{
     brush::{Brush, Point},
     bsp::visible::RebuiltWorld,
@@ -12,6 +13,134 @@ pub(super) struct Part {
     pub reverse: bool,
     pub points: Vec<Point>,
     pub fog: i32,
+}
+pub(super) enum Surface<'a> {
+    Face(Part),
+    Patch(Piece<'a>),
+}
+
+// 0042e000 tests the volume bounds first, then clips patches against
+// just the two axial Z sides. Discard a tentative split if the second
+// plane rejects the remainder or the grid cannot be cut consistently.
+fn split_patch<'a>(piece: &mut Piece<'a>, volume: &Brush, id: i32) -> Vec<Piece<'a>> {
+    let points = &piece.patch.points;
+    if (0..3).any(|k| {
+        points.iter().all(|p| f64::from(p[k]) < volume.mins[k])
+            || points.iter().all(|p| f64::from(p[k]) > volume.maxs[k])
+    }) {
+        return Vec::new();
+    }
+    let mut inside = piece.clone();
+    let mut outside = Vec::new();
+    for boundary in &volume.sides[4..6] {
+        let plane = boundary.plane;
+        let distances: Vec<_> = inside
+            .patch
+            .points
+            .iter()
+            .map(|&[x, y, z, ..]| plane.signed([x, y, z].map(f64::from)))
+            .collect();
+        if distances.iter().all(|&d| d <= 0.1) {
+            continue;
+        }
+        if distances.iter().all(|&d| d >= -0.1) {
+            return Vec::new();
+        }
+        let Some((back, front)) = cut_grid(&inside, &distances) else {
+            return Vec::new();
+        };
+        inside = back;
+        outside.push(front);
+    }
+    inside.fog = id;
+    *piece = inside;
+    outside
+}
+
+// 0042da20 searches rows, then transposes and inverts the grid. A valid
+// cut crosses the same control interval exactly once in every row.
+fn cut_grid<'a>(piece: &Piece<'a>, distances: &[f64]) -> Option<(Piece<'a>, Piece<'a>)> {
+    let patch = &piece.patch;
+    let (w, h) = (patch.width, patch.height);
+    for rotate in [false, true] {
+        let (width, height) = if rotate { (h, w) } else { (w, h) };
+        let index = |x: usize, y: usize| {
+            if rotate {
+                (h - 1 - x) * w + y
+            } else {
+                y * w + x
+            }
+        };
+        let crossings = |y| {
+            (0..width - 1).filter(move |&x| {
+                (distances[index(x, y)] < 0.) != (distances[index(x + 1, y)] < 0.)
+            })
+        };
+        let Some(cut) = crossings(0).next() else {
+            continue;
+        };
+        let left_inside = distances[index(0, 0)] < 0.;
+        if (0..height)
+            .any(|y| crossings(y).ne([cut]) || (distances[index(0, y)] < 0.) != left_inside)
+        {
+            return None;
+        }
+        let empty = |width| Piece {
+            patch: crate::map::Patch {
+                width,
+                height,
+                points: Vec::with_capacity(width * height),
+                ..*patch
+            },
+            normals: Vec::with_capacity(width * height),
+            bounds: piece.bounds,
+            fog: piece.fog,
+        };
+        let mut left = empty((cut + 2) | 1);
+        let mut right = empty((width - cut) | 1);
+        for y in 0..height {
+            let a = index(cut, y);
+            let b = index(cut + 1, y);
+            let t = distances[a] / (distances[a] - distances[b]);
+            let mix = |x: f64, y: f64| x + (y - x) * t;
+            let point = std::array::from_fn(|k| {
+                mix(patch.points[a][k].into(), patch.points[b][k].into()) as f32
+            });
+            let normal = std::array::from_fn(|k| {
+                f64::from(mix(piece.normals[a][k], piece.normals[b][k]) as f32)
+            });
+            for x in 0..=cut {
+                let i = index(x, y);
+                left.patch.points.push(patch.points[i]);
+                left.normals.push(piece.normals[i]);
+            }
+            // Pad with the seam control to retain odd dimensions. The old
+            // compiler can overwrite the left endpoint and leave a zero
+            // control here; always keep the actual endpoints.
+            for (dst, n) in [(&mut left, cut + 1), (&mut right, width - cut - 1)] {
+                for _ in n..dst.patch.width {
+                    dst.patch.points.push(point);
+                    dst.normals.push(normal);
+                }
+            }
+            for x in cut + 1..width {
+                let i = index(x, y);
+                right.patch.points.push(patch.points[i]);
+                right.normals.push(piece.normals[i]);
+            }
+        }
+        let (inside, mut outside) = if left_inside {
+            (left, right)
+        } else {
+            (right, left)
+        };
+        outside.bounds = crate::bsp::Bounds {
+            min: [0.; 3],
+            max: [0.; 3],
+        };
+        return Some((inside, outside));
+    }
+    None
 }
 
 type Fragments = (Vec<Point>, Vec<Vec<Point>>);
@@ -55,13 +184,15 @@ fn split(points: &[Point], plane: u16, volume: &Brush) -> Result<Option<Fragment
     Ok(Some((inside, outside)))
 }
 
-pub(super) fn partition(
+pub(super) fn partition<'a>(
     level: &RebuiltWorld,
     source: &[Vec<Face<'_>>],
+    patches: Vec<Piece<'a>>,
     records: &mut Vec<u8>,
-) -> Result<Vec<Part>, String> {
+    no_fog: bool,
+) -> Result<Vec<Surface<'a>>, String> {
     let world = &level.world;
-    let mut parts = Vec::new();
+    let mut parts: Vec<_> = patches.into_iter().map(Surface::Patch).collect();
     // Visible faces are collected in split-candidate order. The draw pass
     // walks the prepended brush list, then each brush's sides forwards.
     for face in level.faces.iter().rev() {
@@ -70,23 +201,33 @@ pub(super) fn partition(
         if source[brush][face_id].overrides.unwrap_or_default()[1] & 0x80 != 0 {
             continue;
         }
-        parts.push(Part {
+        parts.push(Surface::Face(Part {
             brush,
             side,
             reverse: false,
             points: face.points.clone(),
             fog: -1,
-        });
+        }));
         if world.contents[brush] & 0x80 != 0 {
-            parts.push(Part {
+            parts.push(Surface::Face(Part {
                 brush,
                 side,
                 reverse: true,
                 points: face.points.iter().rev().copied().collect(),
                 fog: -1,
-            });
+            }));
         }
     }
+    if no_fog {
+        return Ok(parts);
+    }
+    let mut controls = parts
+        .iter()
+        .map(|part| match part {
+            Surface::Patch(p) => p.patch.points.len(),
+            _ => 0,
+        })
+        .sum::<usize>();
     for (i, volume) in world.brushes.iter().enumerate().rev() {
         if world.contents[i] & 0x80 == 0 {
             continue;
@@ -105,7 +246,22 @@ pub(super) fn partition(
             .material;
         let mut visible = -1;
         let mut fragments = Vec::new();
-        for part in &mut parts {
+        for surface in &mut parts {
+            let part = match surface {
+                Surface::Face(part) => part,
+                Surface::Patch(piece) => {
+                    let before = piece.patch.points.len();
+                    let extra = split_patch(piece, volume, id);
+                    controls = controls - before
+                        + piece.patch.points.len()
+                        + extra.iter().map(|p| p.patch.points.len()).sum::<usize>();
+                    if controls > 0x80000 {
+                        return Err("fog patch vertices exceed v50 limit".into());
+                    }
+                    fragments.extend(extra.into_iter().map(Surface::Patch));
+                    continue;
+                }
+            };
             if part.brush == i && !part.reverse && part.side <= 6 {
                 visible = part.side as i32;
             }
@@ -113,7 +269,7 @@ pub(super) fn partition(
                 world.brushes[part.brush].sides[part.side].plane_index ^ u16::from(part.reverse);
             if let Some((inside, outside)) = split(&part.points, plane, volume)? {
                 for points in outside {
-                    fragments.push(Part { points, ..*part });
+                    fragments.push(Surface::Face(Part { points, ..*part }));
                     if fragments.len() > 0x20000 {
                         return Err("too many fog fragments".into());
                     }

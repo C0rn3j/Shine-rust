@@ -152,7 +152,12 @@ impl Collision {
                         self.leaves.extend(field.to_le_bytes());
                     }
                     let mut contents = 0;
-                    for &index in &leaf.brushes {
+                    // Detail filtering prepends a second list to the structural
+                    // brushes. Each list retains source order on disk.
+                    let detail = leaf
+                        .brushes
+                        .partition_point(|&i| world.contents[i] & 0x0800_0000 == 0);
+                    for &index in leaf.brushes[detail..].iter().chain(&leaf.brushes[..detail]) {
                         contents |= world.contents[index];
                         words(&mut self.refs, [(world.brushes.len() - 1 - index) as i32]);
                     }
@@ -165,7 +170,13 @@ impl Collision {
 }
 
 pub fn compile_collision(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
-    compile(entities, false, None, Stages::default())
+    compile(
+        entities,
+        false,
+        None,
+        Stages::default(),
+        BspOptions::default(),
+    )
 }
 
 pub fn compile_bsp(entities: &[Entity<'_>], textures: Option<&Path>) -> Result<Vec<u8>, String> {
@@ -178,12 +189,27 @@ pub struct Stages {
     pub light: Option<crate::light::LightOptions>,
 }
 
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BspOptions {
+    pub no_fog: bool,
+    pub no_tjunctions: bool,
+}
+
 pub fn compile_world(
     entities: &[Entity<'_>],
     textures: Option<&Path>,
     stages: Stages,
 ) -> Result<Vec<u8>, String> {
-    compile(entities, true, textures, stages)
+    compile_with_options(entities, textures, stages, BspOptions::default())
+}
+
+pub fn compile_with_options(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    stages: Stages,
+    bsp: BspOptions,
+) -> Result<Vec<u8>, String> {
+    compile(entities, true, textures, stages, bsp)
 }
 
 fn compile(
@@ -191,6 +217,7 @@ fn compile(
     render: bool,
     textures: Option<&Path>,
     stages: Stages,
+    bsp: BspOptions,
 ) -> Result<Vec<u8>, String> {
     let original = entities;
     let mut resolved = std::borrow::Cow::Borrowed(entities);
@@ -227,7 +254,7 @@ fn compile(
     }
     let mut out = Collision::default();
     let mut draw = if render {
-        Draw::build(&level, entities, &materials, textures)?
+        Draw::build(&level, entities, &materials, textures, bsp)?
     } else {
         Draw::default()
     };
@@ -259,6 +286,7 @@ fn compile(
         &materials,
         render,
         &mut level.world.planes,
+        bsp,
     )?;
     entries.iter_mut().find(|e| e.0 == "SPlanes").unwrap().1 = level.world.planes.encode_planes();
     let models = entries.iter().find(|e| e.0 == "SModels").unwrap().1.len() / 56;

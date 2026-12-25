@@ -23,7 +23,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --from <base.slv> --output <new.slv> +vis [+light] <portals.spt>
        ShineMap [--textures <directory>] --output <new.slv> +light <base.slv>
        ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
-  +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
+  +bsp   [-nofog] [-notjunc]  Build geometry, optionally skipping fog or edge repair
+  +bsp   -onlyobjs            Update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
   -threads N                  After +vis or +light, select 1–16 workers (default 1)
@@ -153,11 +154,12 @@ fn build_bsp(
     output: &Path,
     textures: Option<&Path>,
     stages: slv::Stages,
+    options: slv::BspOptions,
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities =
         shinemap::map::parse_map(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-    let result = slv::compile_world(&entities, textures, stages)?;
+    let result = slv::compile_with_options(&entities, textures, stages, options)?;
     println!("v50 world BSP. Materials without STX dimensions use 64x64.");
     write_new(output, &result)
 }
@@ -343,6 +345,7 @@ fn main() -> ExitCode {
                 [
                     Pass::Bsp {
                         only_objects: false,
+                        options,
                     },
                     rest @ ..,
                 ],
@@ -363,9 +366,19 @@ fn main() -> ExitCode {
                     Path::new(&out),
                     dir.as_deref().map(Path::new),
                     stages,
+                    *options,
                 ));
             }
-            ([Pass::Bsp { only_objects: true }], None, Some((base, out)), None) => {
+            (
+                [
+                    Pass::Bsp {
+                        only_objects: true, ..
+                    },
+                ],
+                None,
+                Some((base, out)),
+                None,
+            ) => {
                 return finish(update_objects(Path::new(&base), Path::new(&out), &plan.map));
             }
             ([Pass::Light(options)], Some(out), None, dir) => {

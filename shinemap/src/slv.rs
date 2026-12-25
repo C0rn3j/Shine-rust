@@ -12,7 +12,9 @@ mod relight;
 use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize};
 use crate::spck::{ResourceArchive, word};
-pub use collision::{Stages, compile_bsp, compile_collision, compile_world};
+pub use collision::{
+    BspOptions, Stages, compile_bsp, compile_collision, compile_with_options, compile_world,
+};
 pub use relight::{relight, relight_with_options, relight_with_textures};
 use std::collections::BTreeMap;
 

@@ -2,7 +2,7 @@
 use shinemap::{
     light::{LightOptions, Sampling},
     map::parse_map,
-    slv::{Stages, compile_world, relight_with_options},
+    slv::{BspOptions, Stages, compile_with_options, relight_with_options},
     spck::ResourceArchive,
 };
 use std::{collections::BTreeMap, env, fs, path::PathBuf};
@@ -56,19 +56,47 @@ fn check(name: &str, expected: u64) {
         .replace('(', "( ")
         .replace(')', " )");
     let mut stages = Stages::default();
+    let bsp = BspOptions {
+        no_fog: name == "skipfog",
+        no_tjunctions: matches!(name, "skipjoin" | "skippatch"),
+    };
     match name {
         "room" => (),
+        "fogbox" | "fogarch" | "fogpeak" | "fogabove" | "misty" | "skipfog" | "mistylitmany"
+        | "fogboxlitmany" => {
+            let base = name.trim_end_matches("litmany");
+            let height = match base {
+                "fogpeak" | "misty" => 72,
+                "fogabove" => 32,
+                _ => 160,
+            };
+            let fog = include_str!("fixtures/fog.inc").replace(" 160 )", &format!(" {height} )"));
+            let patch = match base {
+                "fogbox" => String::new(),
+                "misty" => include_str!("fixtures/arch.inc")
+                    .replace(" 32 48 ", " 32 32 ")
+                    .replace(" 80 48 ", " 80 80 ")
+                    .replace(" 80 112 ", " 80 80 ")
+                    .replace(" 128 48 ", " 128 128 "),
+                _ => include_str!("fixtures/arch.inc").to_owned(),
+            };
+            src = src.replacen("}\n}\n{", &format!("}}\n{patch}{fog}}}\n{{"), 1);
+            if base != name {
+                src += "{\n\"classname\" \"light\"\n\"origin\" \"45 52 96\"\n\"light\" \"60\"\n\"_color\" \"1 .3 .12\"\n}\n";
+                stages.light = Some(Default::default());
+            }
+        }
         "walllamp1" => {
             src = src.replace("a_city_1/SR1", "Flare11");
             stages.light = Some(Default::default());
         }
         "door" | "pivot" | "hinge" | "lampdoor" | "lampbake1" | "doorlight1" | "joinedge"
-        | "joinpivot" => {
+        | "joinpivot" | "skipjoin" => {
             let mut door = include_str!("fixtures/door.inc").to_owned();
-            if matches!(name, "joinedge" | "joinpivot") {
+            if matches!(name, "joinedge" | "joinpivot" | "skipjoin") {
                 door.insert_str(door.rfind('}').unwrap(), include_str!("fixtures/join.inc"));
             }
-            if matches!(name, "door" | "doorlight1" | "joinedge") {
+            if matches!(name, "door" | "doorlight1" | "joinedge" | "skipjoin") {
                 door = door.replace("\"origin\" \"80 80 80\"\n", "");
             }
             if matches!(name, "lampdoor" | "lampbake1" | "doorlight1") {
@@ -84,7 +112,7 @@ fn check(name: &str, expected: u64) {
                     .replace("0 0 0 1 1\n", "1 2 33 0.5 0.5\n");
             }
         }
-        "arch" | "patchjoin" | "patchbow" | "flatjoin" => {
+        "arch" | "patchjoin" | "patchbow" | "flatjoin" | "skippatch" => {
             let mut patch = include_str!("fixtures/arch.inc").to_owned();
             if name != "arch" {
                 patch = patch.replace(" 32 48 ", " 16 16 ");
@@ -159,8 +187,13 @@ fn check(name: &str, expected: u64) {
     }
     let textures =
         PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
-    let output =
-        compile_world(&parse_map(src.as_bytes()).unwrap(), Some(&textures), stages).unwrap();
+    let output = compile_with_options(
+        &parse_map(src.as_bytes()).unwrap(),
+        Some(&textures),
+        stages,
+        bsp,
+    )
+    .unwrap();
     compare(name, &output, expected);
     if stages.light.is_some() || stages.vis.is_some() {
         let workers = shinemap::Workers::new(4).unwrap();
@@ -170,8 +203,13 @@ fn check(name: &str, expected: u64) {
         if let Some(o) = &mut stages.vis {
             o.workers = workers;
         }
-        let parallel =
-            compile_world(&parse_map(src.as_bytes()).unwrap(), Some(&textures), stages).unwrap();
+        let parallel = compile_with_options(
+            &parse_map(src.as_bytes()).unwrap(),
+            Some(&textures),
+            stages,
+            bsp,
+        )
+        .unwrap();
         assert!(
             output == parallel,
             "{name}: output changed with four workers"
@@ -192,6 +230,16 @@ fn original_compiler() {
     for (name, expected) in [
         ("room", 0x897d2938ae49b14e),
         ("arch", 0x218e37be79f5700e),
+        ("fogbox", 0x82f0583357761428),
+        ("fogarch", 0xd28019e512077552),
+        ("skipfog", 0xbb610266e895697e),
+        ("skipjoin", 0x71e9bc118f45bd74),
+        ("skippatch", 0x6d43a54bc786ff44),
+        ("misty", 0x3d44c786daaf0025),
+        ("mistylitmany", 0x5472d441f4d00f20),
+        ("fogboxlitmany", 0x9b64090d8864cf6e),
+        ("fogpeak", 0x294d576b6bfa5e33),
+        ("fogabove", 0x77aa628da8313d90),
         ("split", 0x2db3f846bb6a1980),
         ("rotate", 0xea528929fc07a346),
         ("lit", 0x139fe5a98815fa64),

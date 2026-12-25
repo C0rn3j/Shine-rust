@@ -5,7 +5,7 @@ pub(crate) mod grid;
 use super::{collision::words, draw};
 use crate::{
     brush::Point,
-    bsp::{Node, visible::RebuiltWorld},
+    bsp::{Bounds, Node, visible::RebuiltWorld},
     map::{Face, Patch},
 };
 use std::collections::HashMap;
@@ -46,21 +46,19 @@ pub(super) fn link(
     Ok(())
 }
 
-pub(super) fn append(
-    draw: &mut draw::Draw,
-    unique: &mut HashMap<Vec<u8>, i32>,
-    patches: &[Patch<'_>],
-    level: Option<&RebuiltWorld>,
-) -> Result<(), String> {
-    if patches.is_empty() {
-        return Ok(());
-    }
-    let mut vertices = draw.vertices.len() / 44;
-    let mut surfaces = draw.surfaces.len() / 136;
-    if patches.len() > 1024 || surfaces + patches.len() > 0x20000 {
+#[derive(Clone)]
+pub(super) struct Piece<'a> {
+    pub patch: Patch<'a>,
+    pub normals: Vec<Point>,
+    pub bounds: Bounds,
+    pub fog: i32,
+}
+
+pub(super) fn prepare<'a>(patches: &[Patch<'a>]) -> Result<Vec<Piece<'a>>, String> {
+    if patches.len() > 1024 {
         return Err("too many patch surfaces".into());
     }
-    let mut count = vertices;
+    let mut count = 0;
     for patch in patches {
         if ![patch.width, patch.height]
             .into_iter()
@@ -83,75 +81,101 @@ pub(super) fn append(
             return Err("patch vertices exceed v50 limit".into());
         }
     }
-    let mut total = draw.links.iter().map(Vec::len).sum();
-    let first_index = (draw.indices.len() / 4) as i32;
     let bounds = grid::group_bounds(patches);
     // ParseMapPatch prepends each grid to the object's list.
-    for (patch, bounds) in patches.iter().zip(bounds).rev() {
-        let [mask, value, _] = patch.parameters.map(|v| v as i32);
-        let face = Face {
-            material: patch.material,
-            overrides: Some([0, mask, value]),
-            points: [[0.; 3]; 3],
-            texture: [0., 0., 0., 1., 1.],
-        };
-        let record = draw::texture(&face, draw::projection([1., 0., 0.], face.texture))?;
-        let textures = &mut draw.textures;
-        let texture = *unique.entry(record.clone()).or_insert_with(|| {
-            let id = (textures.len() / 76) as i32;
-            textures.extend(record);
-            id
-        });
-        if texture >= 32768 {
-            return Err("too many texture records".into());
-        }
-        if let Some(level) = level {
-            link(
-                level,
-                &mut draw.links,
-                surfaces as i32,
-                grid::samples(patch),
-                &mut total,
-            )?;
-        }
-        // 00428860 computes normals on a smoothed copy. 00429f50 writes
-        // original XYZ/ST, unlit lightmap coordinates, normals and white RGBA.
-        let out = &mut draw.vertices;
-        for (point, normal) in patch.points.iter().zip(grid::normals(patch)) {
-            words(
-                out,
-                point
-                    .iter()
-                    .copied()
-                    .chain([0.; 2])
-                    .chain(normal.map(|n| n as f32))
-                    .map(|v| v.to_bits() as i32),
-            );
-            words(out, [-1]);
-        }
-        let mut surface = [0; 34];
-        surface[..7].copy_from_slice(&[
-            texture,
-            -1,
-            2,
-            vertices as i32,
-            patch.points.len() as i32,
-            first_index,
-            0,
-        ]);
-        surface[11] = -1;
-        for (field, v) in surface[19..25]
-            .iter_mut()
-            .zip(bounds.min.into_iter().chain(bounds.max))
-        {
-            *field = (v as f32).to_bits() as i32;
-        }
-        surface[30] = 1;
-        surface[32] = patch.width as i32;
-        surface[33] = patch.height as i32;
-        words(&mut draw.surfaces, surface);
-        surfaces += 1;
-        vertices += patch.points.len();
+    Ok(patches
+        .iter()
+        .zip(bounds)
+        .rev()
+        .map(|(patch, bounds)| Piece {
+            patch: patch.clone(),
+            normals: grid::normals(patch),
+            bounds,
+            fog: -1,
+        })
+        .collect())
+}
+
+pub(super) fn emit(
+    draw: &mut draw::Draw,
+    unique: &mut HashMap<Vec<u8>, i32>,
+    piece: &Piece<'_>,
+    level: Option<&RebuiltWorld>,
+    total: &mut usize,
+) -> Result<(), String> {
+    let Piece {
+        patch,
+        normals,
+        bounds,
+        fog,
+    } = piece;
+    let vertices = draw.vertices.len() / 44;
+    let surfaces = draw.surfaces.len() / 136;
+    if surfaces >= 0x20000 || vertices + patch.points.len() > 0x80000 {
+        return Err("patch geometry exceeds v50 limits".into());
     }
+    let first_index = (draw.indices.len() / 4) as i32;
+    let [mask, value, _] = patch.parameters.map(|v| v as i32);
+    let face = Face {
+        material: patch.material,
+        overrides: Some([0, mask, value]),
+        points: [[0.; 3]; 3],
+        texture: [0., 0., 0., 1., 1.],
+    };
+    let record = draw::texture(&face, draw::projection([1., 0., 0.], face.texture))?;
+    let textures = &mut draw.textures;
+    let texture = *unique.entry(record.clone()).or_insert_with(|| {
+        let id = (textures.len() / 76) as i32;
+        textures.extend(record);
+        id
+    });
+    if texture >= 32768 {
+        return Err("too many texture records".into());
+    }
+    if let Some(level) = level {
+        link(
+            level,
+            &mut draw.links,
+            surfaces as i32,
+            grid::samples(patch),
+            total,
+        )?;
+    }
+    // 00428860 computes normals on a smoothed copy. 00429f50 writes
+    // original XYZ/ST, unlit lightmap coordinates, normals and white RGBA.
+    let out = &mut draw.vertices;
+    for (point, normal) in patch.points.iter().zip(normals) {
+        words(
+            out,
+            point
+                .iter()
+                .copied()
+                .chain([0.; 2])
+                .chain(normal.map(|n| n as f32))
+                .map(|v| v.to_bits() as i32),
+        );
+        words(out, [-1]);
+    }
+    let mut surface = [0; 34];
+    surface[..7].copy_from_slice(&[
+        texture,
+        *fog,
+        2,
+        vertices as i32,
+        patch.points.len() as i32,
+        first_index,
+        0,
+    ]);
+    surface[11] = -1;
+    for (field, v) in surface[19..25]
+        .iter_mut()
+        .zip(bounds.min.into_iter().chain(bounds.max))
+    {
+        *field = (v as f32).to_bits() as i32;
+    }
+    surface[30] = 1;
+    surface[32] = patch.width as i32;
+    surface[33] = patch.height as i32;
+    words(&mut draw.surfaces, surface);
     Ok(())
 }
