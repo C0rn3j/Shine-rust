@@ -209,7 +209,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 214 v50 and 50 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 233 v50 and 52 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -228,7 +228,10 @@ brushes. Both preserve source planes and texture records (`0042f9b0`,
 `0042fda0`). `-fulldetail` clears detail before these tests. Translucency
 can restore it, and retained clip brushes still enter the detail pass.
 
-`-leaktest` requests the default strict leak check. `-ignoreleak` permits
+`-leaktest` requests the default strict leak check. In v50 `--legacy-bugs`
+mode without VIS, a failed flood otherwise warns and keeps the initial
+BSP, as in `openhole` and `fulldetail`. This can produce an unsealed level.
+`-ignoreleak` permits
 the flood to continue through the exterior node, still requiring a usable
 seed. Use `--check-leaks` for a trail. `-nofill`, `-nomerge`, `-noweld`
 and `-nosubdiv` are accepted for compatibility: the cached v50 code only
@@ -1262,11 +1265,15 @@ bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.
 cause for the style differences. Rust standalone LIGHT reproduced all eleven
 lit references in this group.
 
-`original_sky_settings` compares `sunup`, `sundown` and `sungreen`.
+`original_sky_settings` compares `sunup`, `sundown`, `sundiff` and `sungreen`.
 For each `+bsp +light` run, install only its matching exported `.ses` in
 the disposable `Data/Effectors` directory. They share the `TestDay` name.
 Use parentheses for `SunParms (1 3 5 100 0 90)` and `SurfColor (0 1 0)`;
 the original reported script errors with quoted vectors after `=`.
+The `sundiff` probe exercises that fallback: `SurfColor = '0 1 0'`
+gave the same output as `SurfColor (1 1 1)`. With `SurfLight = 80`,
+v50 LIGHT stores `floor(length([80,80,80])) = 138` in the sky texture
+value (`00437ebd`). Rust preserves this syntax quirk in legacy mode.
 
 `original_ini_settings` adds 28 CLI builds and one standalone relight.
 For each exported `.map`,
@@ -1309,15 +1316,22 @@ New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
 `v51mixed` changes the case of one repeated brush material and gives
 identical decoded entries to `v51room`. Conversion preserves existing bytes.
 
-The 50 matches cover selected rooms, corridors, inline geometry, tessellation,
+The 52 matches cover selected rooms, corridors, inline geometry, tessellation,
 embedded meshes, flares and patches. The legacy `v51arch` grid is 9×11;
 the default symmetric subdivision gives 9×9. Six patch heights match with
 point lighting. The v51 facet builder skips patches with zero indices,
 so those patches receive lighting without casting shadows. After T-junction
 repair, `0042e790` rotates the winding to the first vertex whose two
-neighbors both start new source edges, if one exists. `fogbox` still
-differs at `SFog+68`. Enhanced sampling and switched flare styles need
-further comparison.
+neighbors both start new source edges, if one exists. `v51extra` and
+`v51wide` match after excluding scratch-buffer padding from the average
+of open neighbors (`0043fb10`).
+
+`v51fogbox` still differs at `SFog+68`. `0042ab00` separately allocates
+the reversed fog side. `0042f900` divides its address minus the brush's
+side-array address by 136 and accepts negative results below seven. Under
+Wine the original probe repeatedly gave -1017; adding a `message` property
+gave 1 and the tessellated variant gave -1649. Rust retains the valid
+forward side index. Restoring SPCK padding does not change this field.
 
 ### Running comparisons
 
@@ -1335,6 +1349,26 @@ from `Bin` with the stages above and each map stem, and retain the logs in
 `Bin/TempShineMap`. Set `SHINEMAP_REFERENCE_DIR` to that installation's
 `Data/Maps` on a second test run, with the export variable unset, to check
 every byte and report the first divergent lump and offset.
+
+### Counting fixture coverage
+
+After a successful full parity run with a fresh export, set both reference
+directory variables (they can point to the same directory) and run:
+
+```sh
+SHINEMAP_AUDIT_EXPORT=/path/to/export cargo test --locked -p shinemap --test parity staged_inventory -- --ignored --nocapture
+```
+
+The inventory groups the staged archives by exact decoded entry names
+and bytes, counting `lmrelit` separately from its source build. The current
+318 staged files gave 280 distinct outputs. The 285 passing cases cover
+271 distinct outputs. Of the nine remaining groups, five `filter*` probes
+lacked SES script delimiters, `v51lit` stopped during VIS, and default
+multithreaded `walllamp` and `doorlight` produced different lighting in
+each of four reruns. Their single-worker versions are covered. That leaves
+`v51fogbox` as the one outstanding case among 272 reproducible outputs in
+this snapshot. This measures the staged corpus only; it is not a measure
+of arbitrary map support.
 
 Further differential tests should cover leaks, multi-brush models, clipping at
 exact thresholds, filtering at page edges, end-to-end texture projection and x87

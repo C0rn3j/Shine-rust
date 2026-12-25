@@ -548,7 +548,7 @@ pub fn bake(
         .ok_or("missing STexInfo")?
         .1;
     let expanded = format.expand(table, false)?;
-    let original = std::mem::replace(table, expanded);
+    let mut original = std::mem::replace(table, expanded);
     let result = bake_with_materials(
         entries,
         entities,
@@ -557,7 +557,11 @@ pub fn bake(
         &Materials::default(),
         format,
     );
-    entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1 = original;
+    let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
+    if result.is_ok() {
+        format.copy_baked_values(&mut original, table);
+    }
+    *table = original;
     result
 }
 
@@ -604,7 +608,7 @@ pub(crate) fn bake_with_materials(
         format,
         x87: options.x87,
         world: &level.world,
-        sources: Sources::new(entities, &level.world, options, materials)?,
+        sources: Sources::new(entities, &level.world, options, materials, format)?,
         no_trace: options.no_trace,
         detail: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],
@@ -629,6 +633,23 @@ pub(crate) fn bake_with_materials(
     )?;
     let grid = scene.grid(model, options.workers)?;
     atlas.render(&scene, &mut surfaces, &vertices, options)?;
+    // v50 00437ebd stores the truncated length of the diffuse sky RGB
+    // vector in each referenced sky texture before normalizing the hue.
+    if format == Format::V50
+        && let Some(value) = scene.sources.sky_value()
+    {
+        let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
+        for surface in surfaces.as_chunks::<136>().0 {
+            if let Some(tex) = table
+                .as_chunks_mut::<TEX_SIZE>()
+                .0
+                .get_mut(word(surface, 0) as usize)
+                && word(tex, 32) & 4 != 0
+            {
+                tex[36..40].copy_from_slice(&value.to_le_bytes());
+            }
+        }
+    }
     entries.retain(|e| {
         !matches!(
             e.0,

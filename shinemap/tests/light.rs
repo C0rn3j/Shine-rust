@@ -164,6 +164,33 @@ fn area_emitter_and_sunlight() {
 }
 
 #[test]
+fn v50_standalone_light_updates_sky_power_without_touching_other_texture_fields() {
+    let mut entities = room(b"");
+    entities[0].brushes[5][4].overrides = Some([1, 4, 0]);
+    entities[0].properties.push((b"skycolor", b"30 40 0"));
+    let bsp = shinemap::slv::compile_bsp(&entities, None).unwrap();
+    let relit = shinemap::slv::relight(&bsp, false, false).unwrap();
+    let textures = |bytes: &[u8]| {
+        ResourceArchive::parse(bytes)
+            .unwrap()
+            .read(b"STexInfo", 1 << 20)
+            .unwrap()
+            .unwrap()
+    };
+    let mut expected = textures(&bsp);
+    let sky = expected
+        .as_chunks_mut::<76>()
+        .0
+        .iter_mut()
+        .find(|t| word(&t[..], 32) & 4 != 0)
+        .unwrap();
+    assert_eq!(word(sky, 36), 0);
+    sky[36..40].copy_from_slice(&50i32.to_le_bytes());
+    assert_eq!(textures(&relit), expected);
+    assert!(shinemap::slv::relight(&relit, false, false).unwrap() == relit);
+}
+
+#[test]
 fn sky_effector_defaults_and_world_overrides_survive_relighting() {
     use std::fs;
     let root = std::env::temp_dir().join(format!("shinemap-sky-{}", std::process::id()));

@@ -26,6 +26,66 @@ fn reference_dir(name: &str) -> Option<PathBuf> {
     .map(PathBuf::from)
 }
 
+// Run after a successful parity export into a fresh directory. Compare
+// actual decoded bytes, including entry names, independent of SPCK padding.
+#[test]
+#[ignore = "optional inventory of staged original compiler outputs"]
+fn staged_inventory() {
+    let Some(export) = env::var_os("SHINEMAP_AUDIT_EXPORT") else {
+        return;
+    };
+    let cases: std::collections::BTreeSet<_> = fs::read_dir(export)
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|ext| ext == "map"))
+        .map(|p| p.file_stem().unwrap().to_str().unwrap().to_owned())
+        // Standalone LIGHT uses lmlit.slv as input and has no separate map.
+        .chain(["lmrelit".to_owned()])
+        .collect();
+    assert!(cases.contains("lmlit"), "expected a complete parity export");
+    let directories: std::collections::BTreeSet<_> = ["room", "v51room"]
+        .map(|n| reference_dir(n).unwrap().canonicalize().unwrap())
+        .into();
+    let mut groups = BTreeMap::new();
+    let mut found = std::collections::BTreeSet::new();
+    for dir in directories {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if !path.extension().is_some_and(|ext| ext == "slv") {
+                continue;
+            }
+            let name = path.file_stem().unwrap().to_str().unwrap().to_owned();
+            if cases.contains(&name) {
+                assert!(found.insert(name.clone()), "duplicate reference: {name}");
+            }
+            groups
+                .entry(decoded(&fs::read(path).unwrap()))
+                .or_insert_with(Vec::new)
+                .push(name);
+        }
+    }
+    assert_eq!(found, cases, "missing original references");
+    let mut remaining = Vec::new();
+    let mut matched = 0;
+    for mut names in groups.into_values() {
+        if names.iter().any(|n| cases.contains(n)) {
+            matched += 1;
+        } else {
+            names.sort();
+            remaining.push(names.join(", "));
+        }
+    }
+    remaining.sort();
+    println!(
+        "{} cases, {matched} distinct decoded outputs; {} other groups:",
+        cases.len(),
+        remaining.len()
+    );
+    for group in remaining {
+        println!("{group}");
+    }
+}
+
 fn compare(name: &str, bytes: &[u8], expected: u64) {
     let lumps = decoded(bytes);
     if let Some(dir) = reference_dir(name) {
@@ -122,6 +182,11 @@ fn original_sky_settings() {
     };
     for (name, settings, hash) in [
         ("sunup", "SunParms (1 3 5 100 0 90)", 0xd0a99dd7db7e3327),
+        (
+            "sundiff",
+            "SurfLight = 80\n SurfColor = '0 1 0'",
+            0xa2c9c1cadd010daf,
+        ),
         (
             "sundown",
             "NoSkyLight\n SunParms (1 3 5 100 0 90)",

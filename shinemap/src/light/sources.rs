@@ -69,6 +69,10 @@ fn present(v: Point) -> bool {
 }
 
 impl Sources {
+    pub(super) fn sky_value(&self) -> Option<i32> {
+        present(self.sky_color).then(|| length(self.sky_color) as i32)
+    }
+
     // 0043818f: kind-4 flares use the same point scale as light entities.
     pub fn flare(
         &mut self,
@@ -99,6 +103,7 @@ impl Sources {
         world: &World,
         options: LightOptions,
         materials: &Materials,
+        format: Format,
     ) -> Result<Self, String> {
         let point_scale = f64::from(7500. * options.point_scale);
         let area_scale = f64::from(0.75 * options.area_scale);
@@ -219,6 +224,11 @@ impl Sources {
             sun: if present(sun) { sun } else { BLACK },
             sky_color: if present(sky_color) {
                 sky_color
+            } else if format == Format::V50
+                && options.legacy_bugs
+                && let Some(color) = fallback_sky.legacy_diffuse
+            {
+                color
             } else {
                 fallback_sky.diffuse
             },

@@ -513,7 +513,7 @@ fn write(
         }
     }
     for &(name, ref data) in baked {
-        if same_set || matches!(name, "SSurfaces" | "SVertexes") {
+        if same_set || matches!(name, "SSurfaces" | "SVertexes" | "STexInfo") {
             continue;
         }
         let mut record = [0; 88];
@@ -654,5 +654,12 @@ pub fn relight_with_options(
         &materials,
         format,
     )?;
-    write(bytes, &file, &entries[2..])
+    if entries[1].1 != texture {
+        let mut disk = lump(&file, "STexInfo", 32768 * TEX_SIZE)?;
+        format.copy_baked_values(&mut disk, &entries[1].1);
+        entries[1].1 = disk;
+        write(bytes, &file, &entries[1..])
+    } else {
+        write(bytes, &file, &entries[2..])
+    }
 }

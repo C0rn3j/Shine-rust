@@ -60,8 +60,17 @@ impl Format {
         Ok(())
     }
 
-    // Lighting never rewrites STexInfo, so links in the original file
-    // remain intact. Conversion must reject links it cannot represent.
+    // LIGHT updates only the value word, preserving disk names and v50
+    // links. Conversion must reject links it cannot represent.
+    pub(crate) fn copy_baked_values(self, disk: &mut [u8], expanded: &[u8]) {
+        for (dst, src) in disk
+            .chunks_exact_mut(self.stride())
+            .zip(expanded.as_chunks::<TEX_SIZE>().0)
+        {
+            dst[36..40].copy_from_slice(&src[36..40]);
+        }
+    }
+
     pub(crate) fn expand(self, data: &[u8], converting: bool) -> Result<Vec<u8>, String> {
         self.validate(data)?;
         if self == Self::V51 {

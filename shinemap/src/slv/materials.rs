@@ -99,6 +99,7 @@ pub(crate) struct Sky {
     pub direction: [f64; 3],
     pub sun: [f64; 3],
     pub diffuse: [f64; 3],
+    pub legacy_diffuse: Option<[f64; 3]>,
 }
 
 fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
@@ -121,6 +122,7 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
 fn parse_effect(body: &[&[u8]]) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
+    let mut quoted_color = false;
     let mut section = &[][..];
     let mut depth = 0;
     let mut explicit = false;
@@ -276,6 +278,8 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
                         }
                     } else {
                         effect.color = Some(rgb);
+                        quoted_color = rest.first() == Some(&b"=".as_slice())
+                            && value.iter().any(u8::is_ascii_whitespace);
                     }
                 }
             }
@@ -309,6 +313,11 @@ fn parse_effect(body: &[&[u8]]) -> Effect {
         && rgb.iter().sum::<f64>() != 0.
     {
         effect.sky.diffuse = rgb.map(|c| f64::from(c as f32 * surf_light));
+        // v50 treats SurfColor = 'r g b' as an invalid color and falls
+        // back to white (004453e0). Parenthesized vectors parse normally.
+        if quoted_color {
+            effect.sky.legacy_diffuse = Some([f64::from(surf_light); 3]);
+        }
     }
     effect
 }
