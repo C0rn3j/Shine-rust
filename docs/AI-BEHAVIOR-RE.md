@@ -213,11 +213,17 @@ Returns `true` only when all conditions hold:
 
 ## 13. `ShineNative` Parity Notes & Fixed OG Bugs
 
-### OG Bugs Intentionally Fixed in `ShineNative`
-- **Elektra weapon-ID typo** (`EvaluateBotFightingWeaponScores`, `0x100b9760`): OG writes weapon ID `6` (Hyperblaster) instead of `7` (Elektra) in all three scoring winner slots. `ShineNative` (`types.rs::select_combat_weapon_with_elevation`) selects the real weapon ID `7`.
-- **Shotgun eye-height normalization bug** (`0x100b0050`): OG subtracts `55.0` eye height *after* normalizing `dir.z`. `ShineNative` uses proper aim vectors matching the `_1` variant (`0x100b0410`).
-- **Rocket skill-0 gate bypass** (`0x100b2da0`): OG checks `skill != 0` instead of `skill < 9`, causing skill-0 bots to ignore the `(9 - skill) * 0.35s` cooldown. `ShineNative` gates skills `0..=8` consistently.
-- **Yaw-jitter overwrite bug** (`UpdateBotMovementAndAimControls`, `0x100d03d0`): OG writes the second `rand()` call to pitch jitter (`+0x13e0`) instead of yaw jitter (`+0x13e4`). `ShineNative` applies independent pitch/yaw jitter components.
+### OG Bugs Intentionally Fixed in `ShineNative` (toggleable via `SHINE_AI_LEGACY_OG_BUGS=1` / `--legacy-og-bugs`)
+Normal gameplay keeps all fixes enabled by default (`false`). For OG parity testing, pass `SHINE_AI_LEGACY_OG_BUGS=1` (or `--legacy-og-bugs` on `ShineNative --ai-trace`, `scripts/compare-ai.py`, `scripts/ai-benchmark.py`, and `scripts/verify-ai.sh`), or use `bot_logic::ScopedLegacyOgBugs::enter(true)` in unit tests, to re-enable these 8 verified OG `ShineEng.dll` bugs:
+- **Elektra weapon-ID typo** (`EvaluateBotFightingWeaponScores`, `0x100b9760`): Generic evaluator writes weapon ID `6` (Hyperblaster) instead of `7` (Elektra).
+- **Enemy threat-power HB/Elektra bugs** (`EvaluateEnemyThreatPower`, `0x100c11e0`): case `0x40` (HB) checks RL mask bit `0x20`, and Elektra reads `ammo[5]` (RL rockets) instead of `ammo[7]`.
+- **`CheckEntityNeedsItemOrAmmo` missing-`break` fallthrough** (`0x100b7260`): cases `0x0e -> 0x0f -> 0x11 -> 0x10 -> 0x12` fall through into the Shotgun ammo cap check.
+- **`OTHER_Deviation_Think` bitmask-vs-index bug** (`0x100ac8a0`): compares weapon bitmask (`1 << w`) against `enemy_critical_weapon` and indices `3 | 5` (so the `1.5x` multiplier always applies).
+- **`R_Lr300_TakeItem` 2× competing-item double-count** (`0x10086230`): re-adds `(cand_fp + 1.0) * cand_pickup_score` on top of `base_score`.
+- **Shotgun tier-0 eye-height normalization bug** (`0x100b0050`): subtracts `55.0` from `dir.z` *after* normalizing `dir`.
+- **Rocket skill-0 gate bypass** (`0x100b2da0`): checks `skill != 0` instead of `skill < 9`, bypassing the `(9 - skill) * 0.35s` cooldown at `skill == 0`.
+- **CTF Pass 2 human-closest `BaseDefender` tie-breaker** (`0x10093ea0`): disabled in legacy mode so Pass 2 assigns unassigned teammates (including human `id == 0`) strictly in `id` order.
+- **Yaw-jitter overwrite bug** (`UpdateBotMovementAndAimControls`, `0x100d03d0`): OG writes the second `rand()` call to pitch jitter (`+0x13e0`) instead of yaw jitter (`+0x13e4`). `ShineNative` applies independent pitch/yaw jitter components (not modeled in the legacy toggle).
 - **Disconnected `refpoint` graph trapping**: `SearchWaypointPathRecursive` (`0x100d1f10`) searches forward from the bot's nearest `refpoint` and can get trapped in small disconnected components (71 on `af`, 206 on `dl`, 379 on `locust`). `ShineNative` runs reverse Dijkstra from `goal_idx` with a `.take(32)` same-floor start-node search (`sim.rs::domination_next_waypoint_goal_with_los`) so bots always pick the nearest *connected* same-floor start node and never stall underneath overhead pickups.
 
 ### Intentional Non-OG Behavior Patches in `ShineNative`

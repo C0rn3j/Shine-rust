@@ -258,12 +258,17 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
                 pin_spawns = Some(next(i)?.to_string());
                 i += 2;
             }
+            "--legacy-og-bugs" => {
+                shine_launcher::engine::bot_logic::set_legacy_og_bugs(true);
+                i += 1;
+            }
             "--help" | "-h" => {
                 eprintln!(
                     "Usage: ShineNative --ai-trace [--data <dir>] [--map <name>] [--mode dm|tdm|ctf|dom]\n\
                      \x20 [--bots \"Baster t=1 s=0 n=Baster;LR300 t=2 s=0 n=LR300\"]\n\
                      \x20 [--duration 10.0] [--dt 0.05] [--start-time 1.0] [--pin-spawns \"x,y,z,yaw;...\"]\n\
-                     Env: SHINE_AI_DETERMINISTIC=1 SHINE_AI_TRACE=1 SHINE_AI_TRACE_STEP=0.1 SHINE_AI_TRACE_OUT=<path>"
+                     \x20 [--legacy-og-bugs]\n\
+                     Env: SHINE_AI_DETERMINISTIC=1 SHINE_AI_TRACE=1 SHINE_AI_TRACE_STEP=0.1 SHINE_AI_TRACE_OUT=<path> SHINE_AI_LEGACY_OG_BUGS=1"
                 );
                 return Ok(());
             }

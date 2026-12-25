@@ -3,6 +3,64 @@
 //! These records describe original-engine behavior; parsing them does not
 //! execute the instruction, rule, objective, or procedure graph.
 
+use std::cell::Cell;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering};
+
+// 0 = unset (fall back to SHINE_AI_LEGACY_OG_BUGS env var), 1 = force false, 2 = force true.
+static LEGACY_OG_BUGS_OVERRIDE: AtomicU8 = AtomicU8::new(0);
+static LEGACY_OG_BUGS_ENV: OnceLock<bool> = OnceLock::new();
+
+thread_local! {
+    static LEGACY_OG_BUGS_TLS: Cell<Option<bool>> = const { Cell::new(None) };
+}
+
+fn parse_legacy_og_bugs_env() -> bool {
+    std::env::var("SHINE_AI_LEGACY_OG_BUGS").ok().is_some_and(|v| {
+        matches!(
+            v.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
+}
+
+/// Returns `true` when parity testing mode simulating verified OG `ShineEng.dll`
+/// AI bugs is enabled via `SHINE_AI_LEGACY_OG_BUGS=1`, `--legacy-og-bugs`, or
+/// [`ScopedLegacyOgBugs`]. Defaults to `false`.
+pub fn legacy_og_bugs_enabled() -> bool {
+    if let Some(tls) = LEGACY_OG_BUGS_TLS.with(Cell::get) {
+        return tls;
+    }
+    match LEGACY_OG_BUGS_OVERRIDE.load(Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => *LEGACY_OG_BUGS_ENV.get_or_init(parse_legacy_og_bugs_env),
+    }
+}
+
+/// Overrides [`legacy_og_bugs_enabled`] process-wide (used by `--legacy-og-bugs`).
+pub fn set_legacy_og_bugs(enabled: bool) {
+    LEGACY_OG_BUGS_OVERRIDE.store(if enabled { 2 } else { 1 }, Ordering::Relaxed);
+}
+
+/// Thread-local guard enabling or disabling OG legacy bug simulation for the
+/// current thread without racing parallel unit tests.
+pub struct ScopedLegacyOgBugs(Option<bool>);
+
+impl ScopedLegacyOgBugs {
+    pub fn enter(enabled: bool) -> Self {
+        let prev = LEGACY_OG_BUGS_TLS.with(|slot| slot.replace(Some(enabled)));
+        Self(prev)
+    }
+}
+
+impl Drop for ScopedLegacyOgBugs {
+    fn drop(&mut self) {
+        let prev = self.0;
+        LEGACY_OG_BUGS_TLS.with(|slot| slot.set(prev));
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct LogicEntity {
     /// Ordered pairs are retained, including unknown and duplicate keys.
@@ -816,13 +874,24 @@ fn proc_name_to_persona(proc_name: &[u8]) -> BotItemPersona {
 impl BotIdealProfile {
     /// OTHER_Deviation_Think accumulates danger over visible enemies.
     pub fn deviation_danger(&self, distance: f32, targeting_me: bool, weapon: Option<usize>) -> f32 {
+        let legacy = legacy_og_bugs_enabled();
         let mut danger = self.enemy_vis_danger;
         if targeting_me {
             danger += self.bot_enemy_danger;
             if distance <= self.enemy_critical_dist { danger += self.enemy_dist_danger; }
-            if weapon == Some(self.enemy_critical_weapon) { danger += self.enemy_weapon_danger; }
+            let weapon_cmp = if legacy { weapon.map(|w| 1usize << w) } else { weapon };
+            if weapon_cmp == Some(self.enemy_critical_weapon) { danger += self.enemy_weapon_danger; }
         }
-        if matches!(weapon, Some(3 | 5)) { danger } else { danger * 1.5 }
+        if legacy {
+            // Exact OG `OTHER_Deviation_Think` (`0x100ac8a0`) bug: compares weapon bitmask
+            // against indices 3/5, which never matches a power-of-two bitmask.
+            let weapon_mask = weapon.map(|w| 1usize << w);
+            if matches!(weapon_mask, Some(3 | 5)) { danger } else { danger * 1.5 }
+        } else if matches!(weapon, Some(3 | 5)) {
+            danger
+        } else {
+            danger * 1.5
+        }
     }
 
     /// Extract parameter overrides from parsed `AI_Ideal_*` entities.
@@ -1395,6 +1464,22 @@ pub struct BotItemEvalInput {
 /// Preserves the 95% ammo/health thresholds; returns `false` when the bot does not need the item
 /// (which causes `R_*_BaseGetItem` to apply `-100.0` and skip `ScoreBotItemGoal*`).
 pub fn check_entity_needs_item_or_ammo(item_id: u32, s: &BotItemEvalInput) -> bool {
+    if legacy_og_bugs_enabled() && matches!(item_id, 0x0e | 0x0f | 0x11 | 0x10) {
+        // Exact OG `CheckEntityNeedsItemOrAmmo` (`0x100b7260`) missing-`break` fallthrough:
+        // 0x0e -> 0x0f -> 0x11 -> 0x10 -> 0x12.
+        let hb_full = s.owned_weapons[6] && s.ammo[6] > 199;
+        let sonic_full = s.owned_weapons[8] && s.ammo[6] > 199;
+        let mg_full = s.owned_weapons[1] && s.ammo[1] > 199;
+        let elektra_full = s.owned_weapons[7] && s.ammo[7] > 199;
+        let sg_full = s.owned_weapons[2] && s.ammo[2] > 49;
+        return match item_id {
+            0x0e => !(hb_full || sonic_full || mg_full || elektra_full || sg_full),
+            0x0f => !(sonic_full || mg_full || elektra_full || sg_full),
+            0x11 => !(mg_full || elektra_full || sg_full),
+            0x10 => !(elektra_full || sg_full),
+            _ => unreachable!(),
+        };
+    }
     match item_id {
         0 => !(s.health > 90.0 && s.has_medipack),
         1..=3 => s.health <= 95.0,
@@ -2212,8 +2297,18 @@ pub fn evaluate_enemy_threat_power(
     owned_weapons: &[bool; 9],
     ammo: &[i32; 9],
 ) -> f32 {
+    let legacy = legacy_og_bugs_enabled();
     let dist = (delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]).sqrt();
-    let has = |idx: usize| idx < 9 && owned_weapons[idx] && if idx == 8 { ammo[6] > 0 } else { ammo[idx] > 0 };
+    let elektra_ammo = if legacy { ammo[5] } else { ammo[7] };
+    let has = |idx: usize| {
+        idx < 9
+            && owned_weapons[idx]
+            && match idx {
+                7 => elektra_ammo > 0,
+                8 => ammo[6] > 0,
+                _ => ammo[idx] > 0,
+            }
+    };
     let mut power = 100.0;
     // MG (1, mask 0x02)
     if has(1) {
@@ -2246,7 +2341,7 @@ pub fn evaluate_enemy_threat_power(
     }
     // Elektra / Rail (7, mask 0x80)
     if has(7) {
-        power += (ammo[7].min(30) * 4) as f32;
+        power += (elektra_ammo.min(30) * 4) as f32;
     }
     // Extra (8, mask 0x100)
     if has(8) {
@@ -2259,7 +2354,7 @@ pub fn evaluate_enemy_threat_power(
         3 if has(3) => 80.0,
         4 if has(4) => 120.0,
         5 if has(5) => 120.0,
-        6 if has(6) => 100.0,
+        6 if if legacy { has(5) } else { has(6) } => 100.0,
         7 if has(7) => 250.0,
         8 if has(8) => 100.0,
         _ => 0.0,
@@ -2369,12 +2464,14 @@ pub fn take_item_score_delta_for_persona(
             return -2000.0;
         }
         let mut delta = 0.0;
+        if legacy_og_bugs_enabled() {
+            delta += (cand_fp + 1.0) * cand_pickup_score;
+        }
         if cand_respawn_remaining > 5.0 {
             delta -= 1500.0;
         } else if cand_respawn_remaining > 0.0 {
             delta -= (cand_respawn_remaining + 5.0) * 100.0;
         }
-        let _ = (cand_fp, cand_pickup_score);
         return delta;
     }
 
@@ -3988,7 +4085,12 @@ pub fn evaluate_bot_combat_weapons_and_profiles(inp: &CombatWeaponEvalInput) -> 
             BotItemPersona::Generic => (0.0, 0.0),
         };
         apply_hyst(7, &mut v, [keep; 3], sw, true);
-        consider(7, v, [true; 3]);
+        let elektra_id = if legacy_og_bugs_enabled() && inp.persona == BotItemPersona::Generic {
+            6
+        } else {
+            7
+        };
+        consider(elektra_id, v, [true; 3]);
     }
 
     // Exact OG `SelectBotFightingWeapon` (`0x100bbd70`): start from Pros (slot 1),
@@ -6545,5 +6647,107 @@ mod tests {
         assert!(!ass_base_defender_should_return(1000.0, true, true));
         assert!(!ass_carrier_check_ready(10.0, 13.5));
         assert!(ass_carrier_check_ready(10.0, 14.0));
+    }
+
+    #[test]
+    fn legacy_og_bugs_flag_toggles_all_bot_logic_fixes() {
+        assert!(!legacy_og_bugs_enabled());
+
+        // 1. Generic EvaluateBotFightingWeaponScores Elektra typo (`7` -> `6`).
+        let mut ow = [false; 9];
+        ow[0] = true;
+        ow[7] = true;
+        let mut ammo = [0; 9];
+        ammo[7] = 50;
+        let inp = CombatWeaponEvalInput {
+            persona: BotItemPersona::Generic,
+            distance: 300.0,
+            dz_bot_minus_enemy: 0.0,
+            health: 100.0,
+            skill: 5,
+            active_weapon: 0,
+            visible: true,
+            owned_weapons: ow,
+            ammo,
+            sonic_shot_size: 20,
+            gravity: 800.0,
+            max_lead_dist: 2048.0,
+            pistol_hspread: 0,
+            pistol_vspread: 0,
+            shotgun_hspread: 0,
+            shotgun_vspread: 0,
+        };
+        assert_eq!(evaluate_bot_combat_weapons_and_profiles(&inp).selected_weapon, 7);
+        {
+            let _g = ScopedLegacyOgBugs::enter(true);
+            assert_eq!(evaluate_bot_combat_weapons_and_profiles(&inp).selected_weapon, 6);
+        }
+
+        // 2. EvaluateEnemyThreatPower HB active bit (0x20) & Elektra ammo slot (ammo[5]).
+        let mut ow_t = [false; 9];
+        ow_t[5] = true;
+        ow_t[6] = true;
+        ow_t[7] = true;
+        let mut ammo_t = [0; 9];
+        ammo_t[5] = 10;
+        ammo_t[6] = 0;
+        ammo_t[7] = 25;
+        let fixed_hb = evaluate_enemy_threat_power([0.0; 3], 6, &ow_t, &ammo_t);
+        let fixed_el = evaluate_enemy_threat_power([0.0; 3], 7, &ow_t, &ammo_t);
+        {
+            let _g = ScopedLegacyOgBugs::enter(true);
+            let leg_hb = evaluate_enemy_threat_power([0.0; 3], 6, &ow_t, &ammo_t);
+            let leg_el = evaluate_enemy_threat_power([0.0; 3], 7, &ow_t, &ammo_t);
+            assert!(leg_hb > fixed_hb - 60.0 + 90.0 - 1.0, "expected legacy HB bonus from RL bit: {leg_hb} vs {fixed_hb}");
+            assert!((fixed_el - leg_el - 60.0).abs() < 1e-3, "expected legacy Elektra to read ammo[5]=10 vs ammo[7]=25: {fixed_el} vs {leg_el}");
+        }
+
+        // 3. CheckEntityNeedsItemOrAmmo fallthrough (0x0e -> 0x12).
+        let mut ow_n = [false; 9];
+        ow_n[2] = true;
+        let mut ammo_n = [0; 9];
+        ammo_n[2] = 50;
+        let eval_in = BotItemEvalInput {
+            health: 100.0,
+            armor: 0,
+            has_medipack: false,
+            owned_weapons: ow_n,
+            ammo: ammo_n,
+            has_usable_weapon: true,
+            item_staleness: 0.0,
+            enemy_unseen_time: 0.0,
+            hurt_damage: 0.0,
+            sonic_shot_size: 20,
+        };
+        assert!(check_entity_needs_item_or_ammo(0x0e, &eval_in));
+        {
+            let _g = ScopedLegacyOgBugs::enter(true);
+            assert!(!check_entity_needs_item_or_ammo(0x0e, &eval_in));
+        }
+
+        // 4. OTHER_Deviation_Think bitmask-vs-index bug.
+        let mut prof = BotIdealProfile::default();
+        prof.enemy_critical_weapon = 1 << 5; // bitmask for RL
+        prof.enemy_weapon_danger = 10.0;
+        prof.enemy_vis_danger = 2.0;
+        let d_fixed = prof.deviation_danger(500.0, true, Some(5));
+        {
+            let _g = ScopedLegacyOgBugs::enter(true);
+            let d_leg = prof.deviation_danger(500.0, true, Some(5));
+            assert!(d_leg > d_fixed);
+        }
+
+        // 5. R_Lr300_TakeItem double-count.
+        let lr_fixed = take_item_score_delta_for_persona(
+            BotItemPersona::Lr300, 100.0, 50.0, false, 100.0, 100.0, true, 120.0, 1.5, 0.0, true, true, 0,
+        );
+        {
+            let _g = ScopedLegacyOgBugs::enter(true);
+            let lr_leg = take_item_score_delta_for_persona(
+                BotItemPersona::Lr300, 100.0, 50.0, false, 100.0, 100.0, true, 120.0, 1.5, 0.0, true, true, 0,
+            );
+            assert!((lr_fixed - 0.0).abs() < 1e-3);
+            assert!((lr_leg - 300.0).abs() < 1e-3);
+        }
     }
 }

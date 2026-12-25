@@ -134,8 +134,14 @@ pub(super) fn bot_weapon_fire_cooldown(
         2 => wdef_interval.max(0.35).max(skill_delay * 0.20),
         // Grenade launcher (`0x100b2440` / `0x100b2720`) / Rocket launcher (`0x100b2da0` / `0x100b30a0`)
         // / Supersonic (`0x100b5840`): parallel `max(wdef_interval, (9 - skill) * 0.35s)`.
-        // Preserves RL skill-0 cooldown fix (no bypass at `skill == 0`).
-        3 | 5 | 8 => wdef_interval.max(skill_delay * 0.35),
+        // Preserves RL skill-0 cooldown fix unless `legacy_og_bugs_enabled()`.
+        3 | 5 | 8 => {
+            if crate::engine::bot_logic::legacy_og_bugs_enabled() && weapon_idx == 5 && skill == 0 {
+                wdef_interval
+            } else {
+                wdef_interval.max(skill_delay * 0.35)
+            }
+        }
         // Rifle (`0x100b07c0` / `0x100b0aa0`): parallel `max(wdef_interval, rifle_delay, (9 - skill) * 0.20s)`.
         4 => wdef_interval.max(rifle_delay).max(skill_delay * 0.20),
         _ => wdef_interval.max(0.35).max(skill_delay * 0.20),
@@ -1961,6 +1967,18 @@ impl LoadedMap {
                     while dpitch > 180.0 { dpitch -= 360.0; }
                     while dpitch <= -180.0 { dpitch += 360.0; }
                     dpitch.hypot(dyaw) < 10.0
+                } else if crate::engine::bot_logic::legacy_og_bugs_enabled()
+                    && weapon_idx == 2
+                    && skill <= 4
+                {
+                    // Exact OG `AICallback_SHOTGUN_Fire_Check_0` (`0x100b0050:76-96`):
+                    // subtracts `55.0` eye height from `dir.z` *after* normalizing.
+                    let inv = if target_dist > 1e-4 { 1.0 / target_dist } else { 0.0 };
+                    let dir = [delta[0] * inv, delta[1] * inv, delta[2] * inv - 55.0];
+                    let (sy, cy) = bot.yaw.to_radians().sin_cos();
+                    let (sp, cp) = bot.aim_pitch.to_radians().sin_cos();
+                    let fwd = [cp * cy, cp * sy, -sp];
+                    fwd[0] * dir[0] + fwd[1] * dir[1] + fwd[2] * dir[2] > 0.75
                 } else {
                     facing_dot > bot_weapon_aim_dot_threshold(weapon_idx, skill)
                 };

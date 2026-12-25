@@ -75,7 +75,9 @@ remove the `--reference` line from the loop **and retain `--rates 20,60,120`**
 The default two captures check repeatability. Inspect `og-HZ.controls.txt`
 for objective and path transitions and `og-HZ.bot-moves.txt` for braking,
 axes and movement. For native decisions, prefix a single run with
-`SHINE_AI_TRACE=1` and inspect `[AI_TRACE]` on stderr.
+`SHINE_AI_TRACE=1` and inspect `[AI_TRACE]` on stderr. Add
+`SHINE_AI_LEGACY_OG_BUGS=1` to simulate the verified OG `ShineEng.dll` AI bugs
+during parity comparisons (off by default; see [AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md)).
 
 At 60 Hz the native rocket target enters `OB_Fighting` at 1.20 s. The
 original begins in `OB_Respawn`, selects `OB_TakeItem` at 1.40 s and

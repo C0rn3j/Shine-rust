@@ -316,6 +316,16 @@ All **322** AI callbacks in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e8
 - `SHINE_SOAK_MAPS=af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf ... all_maps_bots_do_not_freeze_or_oscillate -- --ignored --nocapture`: **1 passed, 0 failed** (`12.38s`).
 - Release builds: Linux (`ShineNative`) and Windows (`x86_64-pc-windows-gnu`) both succeeded.
 
+### Legacy OG-Bugs Parity Flag (`--legacy-og-bugs` / `SHINE_AI_LEGACY_OG_BUGS=1`)
+For strict OG parity testing against `ShineEng.dll`, normal gameplay keeps all intentional bugfixes enabled, while passing `--legacy-og-bugs` (or `SHINE_AI_LEGACY_OG_BUGS=1`) re-enables the 8 verified OG bugs (see [AI-BEHAVIOR-RE.md §13](AI-BEHAVIOR-RE.md)):
+```sh
+ShineNative --ai-trace --legacy-og-bugs ...
+python3 scripts/compare-ai.py --legacy-og-bugs --map af --mode ctf
+python3 scripts/ai-benchmark.py --legacy-og-bugs
+./scripts/verify-ai.sh --legacy-og-bugs
+```
+Verified on the 9-scenario cached benchmark (`--duration 12.0 --rng const:16383`): **overall `mean_dPos = 715.4u`** (vs `714.5u` default; `Orcstone_dm` `LR300`: `770.3u -> 671.1u`, `Cross_dm` `LR300`: `641.1u -> 636.7u`, `Requiem_tdm` `Baster`/`LR300`: `342.0u -> 366.3u` / `576.2u -> 623.3u`).
+
 ### Latest Multi-Map Benchmark (`scripts/ai-benchmark.py --build`, `const:16383`, 9/9 0 errors, overall `mean_dPos = 714.5u` vs `705.0u` baseline)
 | Scenario | Bot | OG/Nat | mean_dPos | max_dPos | postDiv |
 |---|---|---:|---:|---:|---:|

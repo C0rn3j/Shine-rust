@@ -23,6 +23,10 @@ while [[ $# -gt 0 ]]; do
             FULL=1
             shift
             ;;
+        --legacy-og-bugs)
+            BENCH_ARGS+=("$1")
+            shift
+            ;;
         --maps|--diff-baseline|--save-baseline|--fail-on-regression)
             BENCH_ARGS+=("$1" "$2")
             shift 2

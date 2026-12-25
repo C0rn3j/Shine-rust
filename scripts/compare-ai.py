@@ -348,6 +348,7 @@ def run_native(
     rng: str,
     pin_spawns: Optional[str],
     pathing: str,
+    legacy_og_bugs: bool = False,
 ) -> Path:
     env = os.environ.copy()
     env.update(
@@ -359,6 +360,8 @@ def run_native(
             "SHINE_AI_PATHING": pathing,
         }
     )
+    if legacy_og_bugs:
+        env["SHINE_AI_LEGACY_OG_BUGS"] = "1"
     cmd = [
         str(shine_native),
         "--ai-trace",
@@ -379,6 +382,8 @@ def run_native(
     ]
     if pin_spawns:
         cmd.extend(["--pin-spawns", pin_spawns])
+    if legacy_og_bugs:
+        cmd.append("--legacy-og-bugs")
     res = subprocess.run(cmd, env=env, capture_output=True, text=True, check=False)
     if res.returncode != 0:
         raise RuntimeError(f"ShineNative --ai-trace failed ({res.returncode}): {res.stderr.strip()}")
@@ -593,6 +598,7 @@ def main() -> int:
     parser.add_argument("--dt", type=float, default=0.05, help="Fixed simulation step in seconds (default: 0.05)")
     parser.add_argument("--rng", default="const:16383", help="RNG mode for Shine.exe (default: const:16383)")
     parser.add_argument("--pathing", default="og", choices=["og", "dijkstra"], help="ShineNative SHINE_AI_PATHING (default: og)")
+    parser.add_argument("--legacy-og-bugs", action="store_true", help="Enable SHINE_AI_LEGACY_OG_BUGS=1 to simulate verified OG ShineEng.dll AI bugs")
     parser.add_argument("--no-pin-spawns", action="store_true", help="Do not pin ShineNative initial spawns to OG's landed spawns")
     parser.add_argument("--pin-airborne", action="store_true", help="Pin ShineNative to OG's initial t=1.10s airborne pose instead of landed pose")
     parser.add_argument("--ignore-before", type=float, default=1.4, help="Secondary post-startup divergence cutoff in seconds (default: 1.4)")
@@ -712,7 +718,8 @@ def main() -> int:
 
         native_trace_path = stage / "native-trace.log"
         if not args.quiet:
-            print(f"Running ShineNative --ai-trace (pathing={args.pathing})...")
+            legacy_lbl = ", legacy-og-bugs" if args.legacy_og_bugs else ""
+            print(f"Running ShineNative --ai-trace (pathing={args.pathing}{legacy_lbl})...")
         run_native(
             args.shine_native,
             args.data,
@@ -725,6 +732,7 @@ def main() -> int:
             args.rng,
             pin_spawns,
             args.pathing,
+            legacy_og_bugs=args.legacy_og_bugs,
         )
         nat_samples = parse_trace_file(native_trace_path)
         if args.keep_dir is not None and not args.quiet:

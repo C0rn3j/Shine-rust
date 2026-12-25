@@ -410,18 +410,20 @@ impl CtfMatch {
                 .collect();
             // Intentional Pass 2 tie-breaker: place a human teammate closest to own stand into
             // `BaseDefender` first; Pass 1 then keeps it sticky without any radius check.
-            if r == CtfRole::BaseDefender {
-                unassigned.sort_by_key(|a| {
-                    let is_closest_human = a.id == 0
-                        && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
-                    (!is_closest_human, a.id)
-                });
-            } else if r == CtfRole::Carrier && order.contains(&CtfRole::BaseDefender) {
-                unassigned.sort_by_key(|a| {
-                    let is_closest_human = a.id == 0
-                        && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
-                    (is_closest_human, a.id)
-                });
+            if !crate::engine::bot_logic::legacy_og_bugs_enabled() {
+                if r == CtfRole::BaseDefender {
+                    unassigned.sort_by_key(|a| {
+                        let is_closest_human = a.id == 0
+                            && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
+                        (!is_closest_human, a.id)
+                    });
+                } else if r == CtfRole::Carrier && order.contains(&CtfRole::BaseDefender) {
+                    unassigned.sort_by_key(|a| {
+                        let is_closest_human = a.id == 0
+                            && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
+                        (is_closest_human, a.id)
+                    });
+                }
             }
             for a in unassigned {
                 if counts[slot] >= caps[slot] {
@@ -911,5 +913,21 @@ mod tests {
         game.flags[0] = FlagState::Home;
         assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
         assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
+    }
+
+    #[test]
+    fn legacy_og_bugs_disables_ctf_human_base_defender_tie_breaker() {
+        let human_in_base = actor(0, Team::Blue, 5.0);
+        let b1 = actor(1, Team::Blue, 100.0);
+        let b2 = actor(2, Team::Blue, 200.0);
+        let r1 = actor(3, Team::Red, 290.0);
+        let actors = [human_in_base, b1, b2, r1];
+
+        let fixed = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
+        assert_eq!(fixed.assign_role(&actors, human_in_base), CtfRole::BaseDefender);
+
+        let _g = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
+        let legacy = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
+        assert_eq!(legacy.assign_role(&actors, human_in_base), CtfRole::Carrier);
     }
 }

@@ -987,6 +987,19 @@ fn projectile_lead_aim_point_and_rocket_safety_match_og() {
 }
 
 #[test]
+fn legacy_og_bugs_flag_toggles_rl_skill_0_cooldown_bypass() {
+    use super::sim_bots::bot_weapon_fire_cooldown;
+    let mut burst = 0.0;
+    let mut pause = 0.0;
+    let fixed = bot_weapon_fire_cooldown(5, 0, 0.8, 0.0, 0, true, &mut burst, &mut pause);
+    assert!((fixed - 3.15).abs() < 1e-4, "expected fixed RL skill-0 cooldown 3.15, got {fixed}");
+
+    let _g = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
+    let legacy = bot_weapon_fire_cooldown(5, 0, 0.8, 0.0, 0, true, &mut burst, &mut pause);
+    assert!((legacy - 0.8).abs() < 1e-4, "expected legacy RL skill-0 bypass 0.8, got {legacy}");
+}
+
+#[test]
 fn ctf_flag_visuals_match_og_rotation_carried_offset_and_dlights() {
     let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
     let data = Path::new(&dir);
