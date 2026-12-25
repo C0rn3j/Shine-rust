@@ -2472,6 +2472,7 @@ fn rotator_pushes_or_damages_when_blocked() {
     map.first_node = !0;
     map.rotators = vec![RotatingBrush { submodel: 1, targetname: None, origin: [0.; 3], axis: [0., 0., 1.], speed: 90.,
         starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 7,
+        simulation_time: None,
         first_node: !1, bounds_min: [-31., -4., -41.], bounds_max: [31., 4., 41.],
         sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
         door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
@@ -3018,6 +3019,7 @@ fn translucent_depth_uses_view_and_moving_brush_transforms() {
     let view = [1., 0., 0., 0., 0., 1., 1., 0., 0., 0., 1., 0., 0., 0., -5., 1.];
     let rot = RotatingBrush { submodel: 1, targetname: None, origin: [0., 10., 0.], axis: [0., 0., 1.], speed: 90.,
         starts_on: true, active: true, base_angle: 0., changed_at: 0., damage: 0,
+        simulation_time: None,
         first_node: 0, bounds_min: [0.; 3], bounds_max: [0.; 3],
         sounds: MoverSoundSet::default(), door_target_angle: None, door_wait: 0., door_phase: LiftPhase::Bottom,
         door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
@@ -3027,6 +3029,7 @@ fn translucent_depth_uses_view_and_moving_brush_transforms() {
         direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
         phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
         waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0., train_time: 0., train_leg: None,
+        correction: None,
         damage: 0., damage_cooldown: 0.,
         portal_areas: None, portal_open: false };
     let depth = surface_eye_depth([2., 0., 1.], Some(&rot), Some(&lift), 1., &view);

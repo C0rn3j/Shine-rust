@@ -1661,6 +1661,7 @@ pub(super) struct Lift {
     /// Single-precision server time, leg deadline and integrated brush origin.
     pub(super) train_time: f32,
     pub(super) train_leg: Option<(f32, [f32; 3])>,
+    pub(super) correction: Option<(f32, f32)>,
     /// Block/crush damage from `dmg` keyvalue (OG `func_train` defaults to 100.0 unless spawnflags & 4).
     pub(super) damage: f32,
     /// Cooldown until next blocked damage tick (OG `HandleTrainBlockedDamage`: 0.5s).
@@ -1696,6 +1697,7 @@ pub(super) struct RotatingBrush {
     pub(super) active: bool,
     pub(super) base_angle: f32,
     pub(super) changed_at: f32,
+    pub(super) simulation_time: Option<f32>,
     pub(super) damage: i32,
     pub(super) first_node: i32,
     pub(super) bounds_min: [f32; 3],
@@ -1714,6 +1716,10 @@ pub(super) struct RotatingBrush {
 
 impl RotatingBrush {
     pub(super) fn angle(&self, time: f32) -> f32 {
+        self.angle_at(self.simulation_time.unwrap_or(time))
+    }
+
+    pub(super) fn angle_at(&self, time: f32) -> f32 {
         if self.door_target_angle.is_some() {
             return self.door_angle;
         }
@@ -1731,7 +1737,7 @@ impl RotatingBrush {
             return;
         }
         self.base_angle = self.angle(time);
-        self.changed_at = time;
+        self.changed_at = self.simulation_time.unwrap_or(time);
         self.active = !self.active;
     }
 

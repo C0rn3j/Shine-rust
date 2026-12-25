@@ -241,6 +241,14 @@ impl LoadedMap {
         if time.is_finite() && time >= 0.0 { self.rotator_time = time; }
     }
 
+    /// Dedicated play starts at server time 1.1 with 0.3 s of rotation.
+    /// Hold the pose between simulation steps, including paused renders.
+    fn set_brush_server_time(&mut self, server_time: f32) {
+        for rot in &mut self.rotators {
+            rot.simulation_time = Some((server_time - 0.8).max(0.));
+        }
+    }
+
     /// Approximate player touch dispatch and moving-brush contact. Returns
     /// damage for an unresolved push, rate-limited independently of hazards.
     pub fn step_rotators(&mut self, feet: &mut [f32; 3], dt: f32) -> i32 {
@@ -406,8 +414,8 @@ impl LoadedMap {
                 if rot.door_target_angle.is_some() {
                     (true, prev_door_angles[rot_index], rot.door_angle)
                 } else {
-                    let previous = (time - dt).max(rot.changed_at);
-                    (false, rot.angle(previous), rot.angle(time))
+                    let previous = (rot.simulation_time.unwrap_or(time) - dt).max(rot.changed_at);
+                    (false, rot.angle_at(previous), rot.angle(time))
                 }
             };
             let delta_angle = curr_angle - prev_angle;
@@ -459,7 +467,7 @@ impl LoadedMap {
                     rot.door_angle = prev_angle;
                 } else {
                     rot.base_angle = prev_angle;
-                    rot.changed_at = time;
+                    rot.changed_at = rot.simulation_time.unwrap_or(time);
                 }
                 if is_door {
                     if self.rotator_damage_cooldown <= 0.0 && rot.damage > 0 {
@@ -2427,18 +2435,20 @@ impl LoadedMap {
         Ok(())
     }
 
-    pub(super) fn step_trace_lifts(&mut self, time: f32, dt: f32) {
-        // The dedicated server has simulated 0.3 s at the first launch (1.1).
-        self.set_rotator_time(time - 0.8);
+    pub fn step_brush_frame(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3],
+        time: f32, dt: f32) -> DoorSounds {
+        self.set_brush_server_time(time);
         let elapsed = (time - 1.2).clamp(0.0, dt);
         let elapsed = if elapsed > dt - 1e-5 { dt } else { elapsed };
-        if elapsed > 1e-6 && !self.lifts.is_empty() {
-            self.step_lifts(&mut [1e6; 3], &mut [0.0; 3], elapsed);
-        }
+        self.advance_lifts(feet, velocity, dt, elapsed)
     }
 
     /// Advance each lift once, triggered by and carrying all living actors.
     pub fn step_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32) -> DoorSounds {
+        self.advance_lifts(feet, velocity, dt, dt)
+    }
+
+    fn advance_lifts(&mut self, feet: &mut [f32; 3], velocity: &mut [f32; 3], dt: f32, train_dt: f32) -> DoorSounds {
         if !dt.is_finite() || dt <= 0.0 { return DoorSounds::default(); }
         let collision = &self.collision;
         let patch_collision = &self.patch_collision;
@@ -2450,6 +2460,8 @@ impl LoadedMap {
         let mut triggered_targets: Vec<String> = Vec::new();
         for lift in &mut self.lifts {
             if !lift.waypoints.is_empty() {
+                let dt = train_dt;
+                if dt <= 1e-6 { continue; }
                 lift.damage_cooldown = (lift.damage_cooldown - dt).max(0.0);
                 let prev_bounds_min = lift.bounds_min;
                 let prev_bounds_max = lift.bounds_max;
@@ -2459,6 +2471,7 @@ impl LoadedMap {
                 let prev_waypoint_idx = lift.waypoint_idx;
                 let prev_waypoint_wait = lift.waypoint_wait;
                 let prev_leg = lift.train_leg;
+                let prev_correction = lift.correction;
                 let now = lift.train_time;
                 lift.train_time += dt;
                 let old_translation = lift.translation();
@@ -2496,13 +2509,25 @@ impl LoadedMap {
                     (lift.bounds_min[2] + lift.bounds_max[2]) * 0.5 + lift.direction[2] * lift.offset,
                 ];
                 if lift.waypoint_wait > 0.0 {
-                    lift.waypoint_wait = (lift.waypoint_wait - dt).max(0.0);
-                    if lift.waypoint_wait < dt * 0.01 {
+                    let deadline = lift.train_leg.map_or(now + lift.waypoint_wait, |leg| leg.0);
+                    if let Some((until, speed)) = lift.correction {
+                        if lift.train_time + 0.001 >= until {
+                            lift.correction = None;
+                            lift.offset = 0.;
+                        } else {
+                            lift.offset += speed * dt;
+                        }
+                    }
+                    lift.waypoint_wait = (deadline - lift.train_time).max(0.);
+                    if lift.waypoint_wait <= 0.001 {
                         lift.waypoint_wait = 0.0;
                         let prev_idx = lift.waypoint_idx;
                         let next_idx = (prev_idx + 1) % lift.waypoints.len();
                         teleported = lift.waypoints[next_idx].teleport;
                         depart_from_current(lift);
+                        let start = deadline.max(now).min(lift.train_time);
+                        lift.offset = (lift.train_time - start) * lift.speed;
+                        lift.train_leg = Some((start + lift.distance / lift.speed, lift.translation()));
                         if let Some(path) = &lift.sounds.sound_start {
                             sounds.one_shots.push((path.clone(), center));
                         }
@@ -2518,11 +2543,12 @@ impl LoadedMap {
                     let (deadline, mut origin) = lift.train_leg.unwrap_or_else(|| {
                         (now + (lift.distance - old) / lift.speed, lift.translation())
                     });
-                    let elapsed = (dt - (lift.train_time - deadline).max(0.)).max(0.);
+                    let excess = (lift.train_time - deadline).clamp(0., dt);
+                    let elapsed = dt - excess;
                     for i in 0..3 { origin[i] += lift.direction[i] * lift.speed * elapsed; }
                     lift.train_leg = Some((deadline, origin));
-                    lift.offset = (old + lift.speed * dt).min(lift.distance);
-                    if lift.distance - lift.offset < lift.speed * dt * 0.01 {
+                    lift.offset = (old + lift.speed * elapsed).min(lift.distance);
+                    if lift.train_time + 0.001 >= deadline {
                         let prev_idx = lift.waypoint_idx;
                         let dest_idx = (prev_idx + 1) % lift.waypoints.len();
                         let step_delta = [
@@ -2538,7 +2564,15 @@ impl LoadedMap {
                         if wait > 0.0 {
                             lift.offset = 0.0;
                             let exact = (0..3).all(|i| origin[i] == lift.bounds_min[i] - lift.initial_bounds_min[i]);
-                            lift.waypoint_wait = wait + if exact { 0. } else { 0.1 };
+                            let arrival = lift.train_time.min(deadline);
+                            let until = arrival + if exact { 0. } else { 0.1 };
+                            if !exact {
+                                let residual = (0..3).map(|i| (lift.bounds_min[i] - lift.initial_bounds_min[i] - origin[i]) * lift.direction[i]).sum::<f32>();
+                                lift.correction = Some((until, residual * 10.));
+                                lift.offset = -residual + excess * residual * 10.;
+                            }
+                            lift.train_leg = Some((until + wait, origin));
+                            lift.waypoint_wait = until + wait - lift.train_time;
                             if let Some(path) = &lift.sounds.sound_stop {
                                 sounds.one_shots.push((path.clone(), center));
                             }
@@ -2617,6 +2651,7 @@ impl LoadedMap {
                         lift.waypoint_idx = prev_waypoint_idx;
                         lift.waypoint_wait = prev_waypoint_wait;
                         lift.train_leg = prev_leg;
+                        lift.correction = prev_correction;
                         lift.train_time = now;
                         if lift.damage > 0.0 && lift.damage_cooldown <= 0.0 {
                             lift.damage_cooldown = 0.5;
@@ -3460,6 +3495,7 @@ impl LoadedMap {
                 velocity = lift.map_or([0.0; 3], |l| {
                     let speed = match l.phase {
                         LiftPhase::Up if l.waypoint_wait <= 0.0 => l.speed,
+                        LiftPhase::Up => l.correction.map_or(0., |(_, speed)| speed),
                         LiftPhase::Down => -l.speed,
                         _ => 0.0,
                     };
@@ -3767,6 +3803,12 @@ impl LoadedMap {
                         }
                     }
                 }
+            }
+            // Leaving a ramp must not turn a walking projection into a
+            // jump. Retain the small flat-floor overbounce from impacts.
+            if !jump && !kicked && *on_ground && swept_velocity[2] > 10.
+                && ground_plane.is_some_and(|n| n[2] < 0.99) {
+                swept_velocity[2] = 0.;
             }
             *feet = swept_feet;
             *velocity = swept_velocity;

@@ -289,7 +289,8 @@ impl Sdl3Window {
                 wish = [0.0; 2];
             }
             let jump = jump_held && !sess.respawn_input_locked && sess.health > 0;
-            let door_sounds = map.step_lifts(&mut sess.feet_pos, &mut sess.velocity, dt);
+            let door_sounds = map.step_brush_frame(&mut sess.feet_pos, &mut sess.velocity,
+                1.1 + sess.match_elapsed + dt, dt);
             let rotator_damage = map.step_rotators(&mut sess.feet_pos, dt).max(door_sounds.crush_damage);
             map.step_breakables(dt);
             map.step_surface_flares(self.start_time.elapsed().as_secs_f32());

@@ -79,6 +79,9 @@ python3 scripts/compare-projectiles.py --scenarios tests/projectiles/rotating.tx
 python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/waypoints.txt \
     --rates 10,20,30,40,60,100,120 \
     --reference tests/projectiles/waypoints-reference --out /tmp/physics-waypoints
+python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/cycles.txt \
+    --rates 10,20,30,40,60,100,120 \
+    --reference tests/projectiles/cycles-reference --out /tmp/physics-cycles
 ```
 
 Omit `--reference` to capture again. `id fire kind x y z yaw pitch [tx ty tz]`
@@ -107,11 +110,24 @@ descending train pushing into a grenade before its next sweep.
 The original crane reached Z=25 exactly at 10 Hz. At 20 Hz the integrated
 origin was 25.000172, causing `StepMoverTowardTarget` to schedule one more
 0.1 s correction before the five-second wait. The difference shifts the
-return leg by four units. These captures cover the first turnaround only.
-Enter's mirror uses the dedicated level's measured phase (0.3 seconds of
-rotation at server time 1.1); the live renderer uses its own clock.
-All 91 comparisons passed over 7,618 dispatch samples. Maximum position
+return leg by four units. The mirror and first turnaround suites passed
+all 91 comparisons over 7,618 dispatch samples. Maximum position
 and velocity errors were 0.007533 and 0.006777 respectively.
+
+`cycles.txt` fires 24 consecutive grenades through the third ascent.
+Two dedicated-server captures agreed byte for byte at each rate. All 168
+comparisons passed over 21,972 samples (maximum position error 0.005083,
+velocity error 0.005880). The crane uses absolute single-precision deadlines.
+When a wait ends inside a frame, the remaining time advances the next leg.
+The small correction velocity at a corner contributes to grenade rebound.
+At 120 Hz, shot 24 bounces on dispatch 46 at Z=211.97269 with Vz=-271.2639.
+
+Live play and the tester call `step_brush_frame` before projectile movement.
+Enter's mirror has rotated for 0.3 seconds at server time 1.1. Rendering and
+collision use the same simulation pose between steps. The continuous-frame
+Rust test varies wall time independently and checks the 20 Hz mirror rebound
+and 120 Hz crane rebound without resetting lift state or warming from a shot
+timestamp. This tests brush transforms and physics without opening a window.
 
 `report.json` lists each side's contacts with the dispatch tick, elapsed
 seconds, position and outgoing velocity. Time is summed over dispatches,

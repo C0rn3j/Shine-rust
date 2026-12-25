@@ -128,7 +128,8 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
                         break;
                     }
                     frame += 1;
-                    map.step_trace_lifts(shot.spawn_time + frame as f32 * dt as f32, dt as f32);
+                    map.step_brush_frame(&mut [1e6; 3], &mut [0.; 3],
+                        shot.spawn_time + frame as f32 * dt as f32, dt as f32);
                 }
                 shot.dispatch_time(dt as f32)
             };
@@ -493,6 +494,52 @@ impl FlightSegment {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn continuous_brush_frames_match_server_contacts_despite_wall_clock_changes() {
+        let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data");
+        if !data.join("Maps").is_dir() { return; }
+        for (name, line, hz, warmup, dispatch, height, rebound) in [
+            ("Enter", "2 grenade 224 -1728 64 0 320 -90", 20., 3, 4, 39.3624, [148.3561, -145.78912, -141.33282]),
+            ("Refinery", "24 grenade 521 -135 16 0 0 700", 120., 6348, 46, 211.97269, [0., 0., -271.2639]),
+        ] {
+            let mut map = load_slv_map(name, &data.join("Maps"), Some(&data), |_| None).unwrap();
+            let (_, mut shot) = scenario(line).unwrap();
+            let dt = 1. / hz;
+            let mut elapsed = 0.;
+            let mut server = 1.1;
+            let mut feet = [1e6; 3];
+            let mut tick = 0;
+            'frames: for frame in 0..warmup + 100 {
+                if frame == warmup { shot.spawn_time = server; }
+                map.set_rotator_time(900. + frame as f32 * 0.41);
+                map.step_brush_frame(&mut feet, &mut [0.; 3], 1.1 + elapsed + dt, dt);
+                elapsed += dt;
+                server += dt;
+                if frame < warmup { continue; }
+                if name == "Enter" {
+                    let mirror = &map.rotators[0];
+                    assert!((mirror.angle(5000.) - (server - 0.8) * 35.).abs() < 0.001);
+                    map.step_rotators(&mut feet, dt);
+                }
+                loop {
+                    tick += 1;
+                    let slice = shot.dispatch_time(dt);
+                    let event = trace_step(&mut map, &mut shot, slice);
+                    if event == Some("bounce") {
+                        assert!((shot.pos[2] - height).abs() < 0.01, "{name} {:?}", shot.pos);
+                        for (a, b) in shot.vel.into_iter().zip(rebound) {
+                            assert!((a - b).abs() < 0.01, "{name} {:?}", shot.vel);
+                        }
+                        assert_eq!(tick, dispatch);
+                        break 'frames;
+                    }
+                    if !shot.clock.has_remainder() { break; }
+                }
+            }
+            assert_eq!(tick, dispatch, "{name} missing rebound");
+        }
+    }
 
     #[test]
     fn scenario_requires_exact_finite_vectors() {
