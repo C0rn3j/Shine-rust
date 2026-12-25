@@ -15,6 +15,20 @@ pub struct Entity<'a> {
 }
 
 impl Entity<'_> {
+    // v51 004320b1 uses strcmp for group_info and a case-insensitive
+    // comparison for func_group. Only the latter contributes geometry.
+    pub(crate) fn group_info(&self) -> bool {
+        self.properties
+            .iter()
+            .rev()
+            .find(|p| p.0 == b"classname")
+            .is_some_and(|p| p.1 == b"group_info")
+    }
+
+    pub(crate) fn editor_group(&self) -> bool {
+        self.group_info() || self.class_is(b"func_group")
+    }
+
     pub(crate) fn class_is(&self, class: &[u8]) -> bool {
         self.properties
             .iter()

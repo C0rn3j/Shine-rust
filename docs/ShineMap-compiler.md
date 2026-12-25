@@ -219,7 +219,7 @@ names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
 with a trusted SLV having the same entry sequence to copy only these unused
 bytes. They can contain remnants of process memory. No level payload is
-copied. This reproduced 239 v50 and 80 v51 fixture files byte-for-byte. Other compiler
+copied. This reproduced 244 v50 and 95 v51 fixture files byte-for-byte. Other compiler
 differences, including worker-dependent lighting, can still affect builds.
 
 Set `-threads N` separately for VIS and LIGHT (1–16, default 1), e.g.
@@ -411,7 +411,25 @@ for `arclight`. They cover all twelve bends, all three cylinder axes,
 both dome profiles in all six orientations, spheres, unequal dimensions,
 inversion, inline models, twelve vault orientations and eighteen cap cases.
 
-`func_group` contributes geometry to the world. `func_areaportal` moves its
+`func_group` contributes geometry to the world. v50 keeps its properties
+in `SObjects`; v51 removes the entity after moving its geometry. v51
+also discards exact-case `group_info` entities, including their brushes,
+after interning source planes and textures (`00431ea0`). `Group_Info`
+survives in both versions. These rules also apply to object-only updates.
+
+For v51 `func_group` with `"terrain" "1"`, `00437cc0` requires `effector`,
+positive `layers` and `alphamap`. It remaps visible sides to `common/terrain`
+unless their material name already contains `terrain`. Original texture
+records remain. `00434ab0` starts the world surface range after the temporary
+terrain cells. The ten terrain probes emitted planar faces, including
+`v51twocell` with two separated blocks and `v51terrshadow` with LIGHT.
+Changing the layer count, alphamap and effector together in `v51terrlayers`
+left all decoded entries unchanged. Rust reproduces these disk records
+and checks the required keys. It does not sample the alphamap, validate
+its dimensions or build intermediate blended meshes. Sloped terrain and
+original-game rendering remain unverified.
+
+`func_areaportal` moves its
 single brush to the world and gets a sequential `style` starting at 1.
 Convex fog volumes split planar faces and add reversed boundaries and `SFog`
 records. After a bounding-box overlap test, `0042e000` clips patch grids
@@ -1329,7 +1347,7 @@ New v51 builds lowercase ASCII material names in `STexInfo` and `SFog`.
 `v51mixed` changes the case of one repeated brush material and gives
 identical decoded entries to `v51room`. Conversion preserves existing bytes.
 
-The 80 matches cover selected rooms, corridors, inline geometry, tessellation,
+The 95 matches cover selected rooms, corridors, inline geometry, tessellation,
 embedded meshes, flares and patches. The legacy `v51arch` grid is 9×11;
 the default symmetric subdivision gives 9×9. Six patch heights match with
 point lighting. The v51 facet builder skips patches with zero indices,
@@ -1398,12 +1416,12 @@ SHINEMAP_AUDIT_EXPORT=/path/to/export cargo test --locked -p shinemap --test par
 
 The inventory groups the staged archives by exact decoded entry names
 and bytes, counting `lmrelit` separately from its source build. The current
-352 staged files gave 310 distinct outputs. The 319 passing cases cover
-301 distinct outputs. Of the nine remaining groups, five `filter*` probes
+372 staged files gave 325 distinct outputs. The 339 passing cases cover
+316 distinct outputs. Of the nine remaining groups, five `filter*` probes
 lacked SES script delimiters, `v51lit` stopped during VIS, and default
 multithreaded `walllamp` and `doorlight` produced different lighting in
 each of four reruns. Their single-worker versions are covered. That leaves
-`v51fogbox` as the one outstanding case among 302 reproducible outputs in
+`v51fogbox` as the one outstanding case among 317 reproducible outputs in
 this snapshot. This measures the staged corpus only; it is not a measure
 of arbitrary map support.
 

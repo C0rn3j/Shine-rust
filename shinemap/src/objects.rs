@@ -82,11 +82,21 @@ pub(crate) fn brush_origin(index: usize, entity: &Entity<'_>) -> Result<Option<[
 }
 
 pub fn serialize(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
+    serialize_for(entities, crate::slv::Format::V50)
+}
+
+pub(crate) fn serialize_for(
+    entities: &[Entity<'_>],
+    format: crate::slv::Format,
+) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut inline = 0;
     let mut portals = 0;
     let mut targets = Vec::new();
     for (index, entity) in entities.iter().enumerate() {
+        if index != 0 && format == crate::slv::Format::V51 && entity.editor_group() {
+            continue;
+        }
         let mut properties: Properties = entity
             .properties
             .iter()

@@ -1,5 +1,5 @@
 //! World model and BSP record emission for geometry and collision exports.
-use super::{archive, draw::Draw, model_bindings, serialize};
+use super::{archive, draw::Draw, model_bindings, serialize_for};
 use crate::{
     bsp::{Bounds, Node, visible::RebuiltWorld},
     map::Entity,
@@ -234,6 +234,54 @@ pub fn compile_with_options(
     compile(entities, true, textures, stages, bsp)
 }
 
+fn terrain_group(entity: &Entity<'_>) -> bool {
+    entity.class_is(b"func_group") && super::mesh::field(entity, b"terrain") == b"1"
+}
+
+// 00437cc0 remaps ordinary visible sides after all original texture records
+// for the group have been interned. 00434ab0 starts the world's draw span
+// after the temporary terrain cells. The resulting SLV has planar sides.
+fn terrain_sides(
+    entity: &mut Entity<'_>,
+    draw: &mut Draw,
+    unique: &mut std::collections::HashMap<Vec<u8>, i32>,
+) -> Result<(), String> {
+    use super::mesh::field;
+    if field(entity, b"effector").is_empty() {
+        return Err("terrain group requires an effector".into());
+    }
+    if !std::str::from_utf8(field(entity, b"layers"))
+        .ok()
+        .and_then(|v| v.parse::<i32>().ok())
+        .is_some_and(|n| n > 0)
+    {
+        return Err("terrain group requires a positive layers count".into());
+    }
+    if field(entity, b"alphamap").is_empty() {
+        return Err("terrain group requires an alphamap".into());
+    }
+    for face in entity.brushes.iter_mut().rev().flatten() {
+        let fields = face.overrides.unwrap_or_default();
+        if fields[1] & 0x80 != 0
+            || face
+                .material
+                .windows(7)
+                .any(|s| s.eq_ignore_ascii_case(b"terrain"))
+        {
+            continue;
+        }
+        face.material = b"common/terrain";
+        let plane = crate::brush::Plane::from_points(face.points)?;
+        draw.source_texture(
+            unique,
+            face,
+            super::draw::projection(plane.normal, face.texture),
+            fields,
+        )?;
+    }
+    Ok(())
+}
+
 fn compile(
     entities: &[Entity<'_>],
     render: bool,
@@ -260,7 +308,14 @@ fn compile(
         };
         let curve = |faces: &[crate::map::Face<'_>]| crate::bsp::contents(faces) & 0x100 != 0;
         let remove = |faces: &[crate::map::Face<'_>]| skip(faces) || curve(faces);
-        if resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
+        // v51 drops group_info after parsing its sides, so their planes and
+        // textures remain in the global tables even without a runtime model.
+        let preload_groups = bsp.format == super::Format::V51
+            && resolved.iter().skip(1).any(|e| {
+                terrain_group(e)
+                    || (e.group_info() && (!e.brushes.is_empty() || !e.patches.is_empty()))
+            });
+        if preload_groups || resolved.iter().flat_map(|e| &e.brushes).any(|b| remove(b)) {
             // 0042f9b0 interns each side before 0042fda0 drops the brush.
             // Keep the raw and material-resolved lists aligned for pivots.
             let mut unique = std::collections::HashMap::new();
@@ -307,13 +362,23 @@ fn compile(
                 raw.brushes
                     .retain(|_| !remove(resolved_brushes.next().unwrap()));
                 entity.brushes.retain(|faces| !remove(faces));
+                if bsp.format == super::Format::V51 && terrain_group(entity) {
+                    terrain_sides(entity, &mut draw, &mut unique)?;
+                }
             }
         }
     }
-    let text = serialize(&resolved)?;
+    let text = serialize_for(&resolved, bsp.format)?;
     if resolved.iter().skip(1).any(|e| e.world_geometry()) {
         crate::map::move_world_geometry(resolved.to_mut())?;
         crate::map::move_world_geometry(original.to_mut())?;
+    }
+    if bsp.format == super::Format::V51 && resolved.iter().skip(1).any(Entity::editor_group) {
+        for list in [&mut resolved, &mut original] {
+            list.to_mut()
+                .extract_if(1.., |e| e.editor_group())
+                .for_each(drop);
+        }
     }
     let entities = &resolved[..];
     let world = entities.first().ok_or("missing worldspawn")?;

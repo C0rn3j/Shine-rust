@@ -15,7 +15,7 @@ pub(crate) mod patch;
 mod relight;
 mod tess;
 use crate::map::{Entity, parse_map};
-use crate::objects::{TEXT_LIMIT, serialize};
+use crate::objects::{TEXT_LIMIT, serialize_for};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{
     BspOptions, Stages, compile_bsp, compile_collision, compile_collision_as, compile_with_options,
@@ -245,7 +245,7 @@ pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, 
     }
     let count = models.len() / MODEL_SIZE;
     let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
-    let new = serialize(entities)?;
+    let new = serialize_for(entities, Format::read(&archive)?)?;
     let before = model_bindings(&old, count)?;
     let after = model_bindings(&new, count)?;
     if before.embedded != after.embedded {

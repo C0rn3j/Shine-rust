@@ -17,6 +17,59 @@ fn lump(bytes: &[u8], name: &[u8]) -> Vec<u8> {
 }
 
 #[test]
+fn v51_editor_groups_are_removed_before_flood_and_object_updates() {
+    let mut entities = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+    entities.extend(
+        parse_map(
+            br#"{ classname group_info origin "1024 1024 1024" }
+        { classname Func_Group origin "2048 2048 2048" }
+        { classname Group_Info name preserved }"#,
+        )
+        .unwrap(),
+    );
+    let bytes = compile_with_options(
+        &entities,
+        None,
+        Stages::default(),
+        BspOptions {
+            format: Format::V51,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let text = String::from_utf8(lump(&bytes, b"SObjects")).unwrap();
+    assert!(!text.contains("group_info") && !text.contains("Func_Group"));
+    assert!(text.contains("Group_Info"));
+    assert!(update_objects(&bytes, &entities).unwrap() == bytes);
+}
+
+#[test]
+fn v51_terrain_requires_all_three_settings() {
+    for (fields, missing) in [
+        ("layers 2 alphamap test", "effector"),
+        ("effector grass layers 0 alphamap test", "layers"),
+        ("effector grass layers 2", "alphamap"),
+    ] {
+        let src = format!(
+            "{}{{ classname func_group terrain 1 {fields} }}",
+            include_str!("fixtures/room.map")
+        );
+        let entities = parse_map(src.as_bytes()).unwrap();
+        let err = compile_with_options(
+            &entities,
+            None,
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                ..Default::default()
+            },
+        )
+        .unwrap_err();
+        assert!(err.contains(missing), "{err}");
+    }
+}
+
+#[test]
 fn extended_names_survive_all_stages() {
     let name = "a".repeat(63);
     let source = include_str!("fixtures/room.map").replace("a_city_1/SR1", &name);

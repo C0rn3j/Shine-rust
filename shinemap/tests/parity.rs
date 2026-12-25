@@ -292,6 +292,67 @@ fn inputs(name: &str) -> (String, Stages, BspOptions) {
     };
     match name {
         "room" => (),
+        "editor" | "mixededitor" | "emptygroup" | "group" | "discard" => {
+            let meta = "{\n\"classname\" \"group_info\"\n\"name\" \"test\"\n}\n";
+            let door = include_str!("fixtures/door.inc").replace("\"origin\" \"80 80 80\"\n", "");
+            src += &match name {
+                "editor" => format!("{meta}{door}"),
+                "mixededitor" => meta.replace("group_info", "Group_Info"),
+                "emptygroup" => meta.replace("group_info", "func_group"),
+                _ => door
+                    .replace(
+                        "func_door",
+                        if name == "discard" {
+                            "group_info"
+                        } else {
+                            "func_group"
+                        },
+                    )
+                    .replace("112", "72"),
+            };
+        }
+        "plain" | "terrain" | "marker" | "otherterr" | "altmat" | "twocell" | "terrshadow"
+        | "terrskip" | "terrmix" | "terrlayers" => {
+            let group = inputs("group").0;
+            let (before, brush) = group.split_once("\"func_group\"\n{").unwrap();
+            src = format!(
+                "{before}\"func_group\"\n\"terrain\" \"1\"\n\"effector\" \"grass\"\n\"layers\" \"2\"\n\"alphamap\" \"a_city_1/Vil1\"\n{{"
+            );
+            if name == "marker" {
+                src = src.replace("\"terrain\" \"1\"", "\"terrain\" \"0\"");
+            }
+            if name == "terrlayers" {
+                src = src
+                    .replace("\"layers\" \"2\"", "\"layers\" \"4\"")
+                    .replace("\"grass\"", "\"gravel\"")
+                    .replace("\"a_city_1/Vil1\"", "\"a_city_1/Vil2\"");
+            }
+            src += &match name {
+                "terrain" | "marker" => brush.replace("a_city_1/Vil1", "common/terrain"),
+                "otherterr" => brush.replace("a_city_1/Vil1", "rockterrain"),
+                "terrmix" => brush.replacen("a_city_1/Vil1", "rockterrain", 1),
+                "terrskip" => brush.replacen(" 0 0 0 1 1", " 0 0 0 1 1 1 128 0", 1),
+                "altmat" => brush
+                    .replace("Vil1", "Vil2")
+                    .replace(" 0 0 0 1 1", " 3 6 0 1 1"),
+                "twocell" => format!(
+                    "{}{{\n{}",
+                    brush.strip_suffix("}\n").unwrap(),
+                    brush
+                        .replace("48 ", "100 ")
+                        .replace("49 ", "101 ")
+                        .replace("72 ", "124 ")
+                ),
+                _ => brush.to_owned(),
+            };
+            if name == "terrshadow" {
+                src += inputs("lit").0.strip_prefix(&inputs("room").0).unwrap();
+                stages.light = Some(LightOptions {
+                    x87: true,
+                    ..Default::default()
+                });
+            }
+        }
         "fogx" | "fogy" => {
             src = inputs(if name == "fogx" { "mistx" } else { "misty" })
                 .0
@@ -1103,6 +1164,21 @@ fn original_v51_compiler() {
         ("v51border", 0x1faceff4d569cbe9),
         ("v51point", 0x1804db1d27a648e3),
         ("v51room", 0x496349920e89906d),
+        ("v51editor", 0xd1ea923f846f4f1f),
+        ("v51mixededitor", 0x6d8921389cc542f8),
+        ("v51group", 0xb9dc08b744d7a9aa),
+        ("v51emptygroup", 0x496349920e89906d),
+        ("v51discard", 0x3d355db2291b0b1a),
+        ("v51terrain", 0x34b73f910e4cd3bb),
+        ("v51plain", 0x34b73f910e4cd3bb),
+        ("v51marker", 0x34b73f910e4cd3bb),
+        ("v51altmat", 0x3a5a70d6efde5095),
+        ("v51otherterr", 0x4426aafe8c56cf96),
+        ("v51twocell", 0x6bcd165caaf0fa98),
+        ("v51terrshadow", 0x134d07e40e19b5bf),
+        ("v51terrskip", 0x770ab565642f4317),
+        ("v51terrmix", 0xfe73345e206b511f),
+        ("v51terrlayers", 0x34b73f910e4cd3bb),
         ("v51mixed", 0x496349920e89906d),
         ("v51bendhall", 0x3cd4d57e84a71cc5),
         ("v51zigzag", 0xef5886c5c5b5d7a4),
@@ -1427,6 +1503,11 @@ fn original_compiler() {
         ("lfsolid0", 0xcf5adf1002370ae8),
         ("lfsolid16", 0xbaac19ad3ccd2b70),
         ("room", 0x897d2938ae49b14e),
+        ("editor", 0xd891511fe2e30251),
+        ("mixededitor", 0xde9c571a95acd119),
+        ("group", 0x2bb664528edefe11),
+        ("emptygroup", 0xae4d32a82df73eb7),
+        ("discard", 0x2fdb7069b527b3d0),
         ("arc02", 0x724b6c1c35644f90),
         ("curveb", 0xcb1a763193b705e7),
         ("curvebendb", 0x2b280a0852ed98a9),

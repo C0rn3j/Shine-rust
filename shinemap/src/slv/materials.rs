@@ -567,14 +567,22 @@ impl Materials {
             for (name, key, direct) in entries {
                 let data = archive
                     .read(&key, 64 * 1024 * 1024)
-                    .map_err(|e| format!("STX: {e:?}"))?
-                    .filter(|b| b.len() >= 108)
-                    .ok_or_else(|| {
-                        format!(
-                            "missing or invalid texture {}",
-                            String::from_utf8_lossy(name)
-                        )
-                    })?;
+                    .map_err(|e| format!("STX: {e:?}"))?;
+                // The retail common archive lacks the terrain marker.
+                // Keep the 64x64 fallback only when the image is absent.
+                if data.is_none()
+                    && direct
+                    && name == b"common/terrain"
+                    && !result.effects.get(name).is_some_and(|e| e.filter.mode != 0)
+                {
+                    continue;
+                }
+                let data = data.filter(|b| b.len() >= 108).ok_or_else(|| {
+                    format!(
+                        "missing or invalid texture {}",
+                        String::from_utf8_lossy(name)
+                    )
+                })?;
                 let size = [word(&data, 32), word(&data, 36)];
                 if size.iter().any(|&v| v == 0 || v > 65536) {
                     return Err("invalid STX dimensions".into());

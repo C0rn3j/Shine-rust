@@ -77,6 +77,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   other brush and face flags from the guide.
 - [x] Emit world Bézier patches and inline brush models with pivot translation.
 - [x] Build inline patches and move group and area portal geometry into the world.
+- [x] Match version-specific `group_info` and `func_group` removal, including
+  plane retention and object-only updates. Reproduce the planar terrain
+  records observed in ten v51 group probes.
+- [ ] Check alphamap dimensions, terrain cell blending and sloped terrain.
 - [x] Split planar faces at convex fog volumes and write `SFog` records.
 - [x] Embed rigid `map_model` meshes and link their vertices to open leaves.
 - [x] Emit `map_effect` and planar world flares, including face references.
@@ -172,7 +176,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 7. Differential tests and regression maps
 
-- [x] Compare 239 v50 and 80 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
+- [x] Compare 244 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)
   under Wine and Rust. Compare every decoded entry and rerun standalone LIGHT.
 - [x] Match `-extra` and `-extrawide` on the v51 point-lit room. When
   filling holes, `0043fb10` excludes both high edges of the scratch
