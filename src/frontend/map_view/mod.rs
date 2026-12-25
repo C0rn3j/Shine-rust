@@ -19,6 +19,8 @@ mod types;
 mod view_weapon;
 mod weapon_rules;
 #[cfg(test)]
+mod shinemap_audit;
+#[cfg(test)]
 mod tests;
 
 use std::os::raw::c_int;
