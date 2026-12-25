@@ -622,9 +622,17 @@ polar 128 have azimuth zero. This matches the signed truncation range
     25 SMD/SLV/matrix functions (`00446d50..0044cde0`), 27 curve/light/image
     functions (`00428a40..0043f210`), and 30 effector/INI/cmdlib/console
     functions (`00443930..00453430`).
-  * Validation dropped from **984 → 468** total findings (**849 → 356** in
-    app code `< 0x004535b6`: 0 `stack-cleanup`, 0 `missing-callback`,
-    1 `untyped-this`, 87 `undefined-return`, 268 `generic-parameter`).
+  * Validation dropped from **984 → 201** total findings (**849 → 89** in
+    app code `< 0x004535b6`: **0** `stack-cleanup`, **0** `missing-callback`,
+    **0** `undefined-return`, **1** `untyped-this` (`CopyRect4`), **88**
+    `generic-parameter`; CRT `>= 0x004535b6` left untouched at 112).
+  * Final `undefined-return` sweep typed all remaining 87 app functions
+    (geometry/winding/matrix/T-junction/fog, effector/TexMod, SMD array
+    helpers, LZSS, console UI, libjpeg/libpng callbacks, `CImageFile_Delete`,
+    `CSmdBase_Delete`, `CSmdModel_LoadGeometryCallback`, `InitDynArray`
+    renamed from `GetSmdBasePtr` at `0044b130`, `ReadTrimmedIniLine`,
+    `CIniFile_ParseStream`, `CIniFile_VtableStub` fixed to `RET 0xc`, and
+    `RunIndexedWorkerLoop`).
 
 ### Remaining tests
 
