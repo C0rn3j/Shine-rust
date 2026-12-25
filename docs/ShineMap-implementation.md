@@ -161,6 +161,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Sample surfaces and curves, including enhanced sampling and edge filtering.
 - [x] Relight archived v50 and v51 geometry and test STX and SES emitter colors.
 - [x] Compare point effect colors with shipped levels and test fixed-color flare styles.
+- [x] Match the v51 16-unit minimum surface falloff distance and exclude
+  world ambient from switched styles. Four standalone Wine LIGHT runs on
+  Rust room BSPs match every decoded entry in both combined and standalone
+  Rust builds (`original_close_light_and_switched_ambient`).
+- [x] Match the order of nearby lightmap samples in each version, store ray
+  splits as floats and accumulate polygon edge angles in winding order.
 - [x] Apply SES `LFType` Color, Alpha and ColorAlpha to world planar
   shadow hits during compilation and standalone LIGHT. Compare fixed alpha,
   normalized color, scale, sequence frame zero and per-pixel STX samples
@@ -277,11 +283,20 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
 For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
-`--legacy-bugs +light -x87` differs from Wine in 47 of 196,608 `SLighting`
-bytes and 47 of 42,768 `SGridPoints` bytes in v50. v51 differs in 158
-lighting bytes, 63 grid bytes and 12 of 129,492 `SVertexes` bytes (RGB
-on four vertices). All other decoded entries match. These comparisons
-use the overlaid textures and effectors.
+`--legacy-bugs +light -x87` differs from Wine in 45 of 196,608 `SLighting`
+bytes and 42 of 42,768 `SGridPoints` bytes in v50. v51 differs in 44
+lighting bytes and 66 grid bytes. All other decoded entries match, including
+all 129,492 vertex bytes. The earlier v51 comparison had 158 lighting,
+63 grid and 12 vertex differences. These comparisons use the overlaid
+textures and effectors.
+
+For planar grids with at least 16 samples, LIGHT bounds the actual open
+sample positions after nudging and excludes lights that cannot contribute
+anywhere in that box. All twelve community archives matched the build
+without this optimization. With four workers, median standalone release
+LIGHT user CPU time across three runs per binary dropped from 5.79 to
+4.90 seconds on v51 `customs` and 3.44 to 3.23 on v51 `ht_dm2`. These
+measurements isolate the grid optimization from the parity changes.
 
 For `ht_dm2`, v50 fast VIS on the fresh Wine portals reproduces the
 combined Rust result. It differs from the distributed 161,255-byte

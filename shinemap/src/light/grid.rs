@@ -1,9 +1,5 @@
 use super::*;
 
-fn stored(v: Point) -> Point {
-    v.map(|c| f64::from(c as f32))
-}
-
 // 0043ceca / 0043cf79 keep the first product on the FPU stack, then
 // reload the scale and store the remaining products as floats.
 fn grid_rgb(v: Point, extended: bool) -> [u8; 3] {
@@ -100,11 +96,17 @@ impl Scene<'_> {
                     };
                     lights.clear();
                     let mut sum = BLACK;
-                    tracer.contributions(p, None, 0, |dir, color| {
-                        let color = stored(color);
-                        sum = stored(add(sum, scale(direction_xy(dir), length(color))));
-                        lights.push((stored(dir), color));
-                    });
+                    tracer.contributions(
+                        p,
+                        None,
+                        0,
+                        self.sources.styles[&0].iter(),
+                        |dir, color| {
+                            let color = stored(color);
+                            sum = stored(add(sum, scale(direction_xy(dir), length(color))));
+                            lights.push((stored(dir), color));
+                        },
+                    );
                     let direction = direction_xy(normalized(sum));
                     let mut ambient = self.sources.ambient;
                     let mut direct = BLACK;

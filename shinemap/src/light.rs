@@ -28,6 +28,9 @@ fn add(a: Point, b: Point) -> Point {
 fn scale(v: Point, k: f64) -> Point {
     v.map(|x| x * k)
 }
+fn stored(v: Point) -> Point {
+    v.map(|c| f64::from(c as f32))
+}
 fn length(v: Point) -> f64 {
     dot(v, v).sqrt()
 }
@@ -69,10 +72,47 @@ fn scaled_red(red: f64, max: f64, extended: bool) -> u8 {
     }
 }
 
+// 00441150: keep the disk plane with its children so each ray can
+// traverse the tree without loading brush geometry or leaf contents.
+enum TraceNode {
+    Leaf {
+        solid: bool,
+    },
+    Split {
+        plane: Plane,
+        children: [usize; 2],
+        axis: Option<usize>,
+    },
+}
+
+impl TraceNode {
+    fn build(world: &World) -> Vec<Self> {
+        world
+            .nodes
+            .iter()
+            .map(|node| match *node {
+                Node::Leaf(ref leaf) => Self::Leaf {
+                    solid: leaf.cluster.is_none(),
+                },
+                Node::Split { plane, children } => {
+                    let plane = world.planes.stored_plane(plane as usize);
+                    let axis = plane.normal.iter().position(|&n| n == 1.);
+                    Self::Split {
+                        plane,
+                        children,
+                        axis,
+                    }
+                }
+            })
+            .collect()
+    }
+}
+
 struct Scene<'a> {
     format: Format,
     x87: bool,
     world: &'a World,
+    trace_nodes: Vec<TraceNode>,
     sources: Sources,
     no_trace: bool,
     no_surface_trace: bool,
@@ -325,9 +365,9 @@ impl Tracer<'_> {
         // of a split. Only deferred far segments need stack storage.
         let (mut id, mut a, mut b) = (0, start, end);
         loop {
-            match &self.scene.world.nodes[id] {
-                Node::Leaf(leaf) => {
-                    if leaf.cluster.is_none() {
+            match &self.scene.trace_nodes[id] {
+                TraceNode::Leaf { solid } => {
+                    if *solid {
                         return Some(a);
                     }
                     if !point && !self.no_surface_trace && !self.leaf_facets[id].is_empty() {
@@ -357,12 +397,14 @@ impl Tracer<'_> {
                     }
                     (id, a, b) = self.pending.pop()?;
                 }
-                Node::Split {
+                TraceNode::Split {
                     plane,
+                    axis,
                     children: [front, back],
                 } => {
-                    let plane = self.world.planes.planes()[*plane as usize];
-                    let da = plane.signed(a);
+                    let signed =
+                        |p: Point| axis.map_or_else(|| plane.signed(p), |k| p[k] - plane.distance);
+                    let da = signed(a);
                     if point {
                         if da == 0. {
                             self.pending.push((*back, a, b));
@@ -370,13 +412,15 @@ impl Tracer<'_> {
                         id = if da < 0. { *back } else { *front };
                         continue;
                     }
-                    let db = plane.signed(b);
+                    let db = signed(b);
                     if da >= -0.1 && db >= -0.1 {
                         id = *front;
                     } else if da < 0.1 && db < 0.1 {
                         id = *back;
                     } else {
-                        let mid = add(a, scale(sub(b, a), da / (da - db)));
+                        // 00441b18 keeps the fraction live and stores all
+                        // three coordinates before descending either child.
+                        let mid = stored(add(a, scale(sub(b, a), da / (da - db))));
                         let (near, far) = if da < 0. {
                             (back, front)
                         } else {
@@ -396,22 +440,21 @@ impl Tracer<'_> {
     }
 
     // Grid lights always trace (0043c700); -notrace affects planar samples.
-    fn contributions(
+    fn contributions<'a>(
         &mut self,
         p: Point,
         normal: Option<Point>,
         style: usize,
+        lights: impl DoubleEndedIterator<Item = &'a sources::Light>,
         mut emit: impl FnMut(Point, Point),
     ) {
         let mut count = 0;
-        for light in self.scene.sources.styles[&style].iter().rev() {
-            let Some((dir, color)) = light.evaluate(p, normal) else {
+        for light in lights.rev() {
+            let Some((dir, color)) = light.evaluate(p, normal, self.format, || {
+                (normal.is_none() || !self.no_trace) && self.trace(p, light.origin, false).is_some()
+            }) else {
                 continue;
             };
-            if (normal.is_none() || !self.no_trace) && self.trace(p, light.origin, false).is_some()
-            {
-                continue;
-            }
             // 0043c700 tests blockage only. Surface lighting (0043aee0)
             // also multiplies by the accumulated transmission.
             let color = if normal.is_some() && !self.no_trace {
@@ -636,6 +679,7 @@ pub(crate) fn bake_with_materials(
         format,
         x87: options.x87,
         world: &level.world,
+        trace_nodes: TraceNode::build(&level.world),
         sources: Sources::new(entities, &level.world, options, materials, format)?,
         no_trace: options.no_trace,
         no_surface_trace: options.no_surface_trace,

@@ -313,37 +313,120 @@ impl Sources {
     }
 }
 
-// 004387f0: projected solid angle divided by pi.
+// 004387f0 / 0043ed00: store the normalized directions, cosine and
+// running angle sum as floats. Close the polygon with its first ray.
 fn form_factor(polygon: &[Point], p: Point, n: Point) -> f64 {
-    let mut a = normalized(sub(*polygon.last().unwrap(), p));
-    let mut sum = 0.;
-    for &vertex in polygon {
-        let b = normalized(sub(vertex, p));
-        let edge = cross(a, b);
+    let ray = |vertex| stored(normalized(stored(sub(vertex, p))));
+    let first = ray(polygon[0]);
+    let mut a = first;
+    let mut sum = 0f32;
+    for b in polygon[1..].iter().copied().map(ray).chain([first]) {
+        let edge = stored(cross(a, b));
         let sine = length(edge);
-        if sine > 1e-6 {
-            sum += dot(edge, n) / sine * sine.atan2(dot(a, b));
+        if sine >= 0.0001 {
+            let cosine = f64::from(dot(a, b) as f32).clamp(-1., 1.);
+            let axis = stored(scale(edge, 1. / sine));
+            let next = f64::from(sum) + dot(axis, n) * cosine.acos();
+            sum = next as f32;
+            if next > 6.3 || f64::from(sum) < -6.3 {
+                return 0.;
+            }
         }
         a = b;
     }
-    sum / std::f64::consts::TAU
+    f64::from(sum) / std::f64::consts::TAU
+}
+
+#[test]
+fn planar_grid_keeps_emitters_at_the_visibility_boundary() {
+    let lo = [-4., 1., 0.];
+    let hi = [4., 8., 2.];
+    let mut light = Light {
+        origin: [0., 0., 0.],
+        color: [1.; 3],
+        kind: Kind::Local {
+            intensity: 7500.,
+            linear: false,
+            cone: None,
+        },
+    };
+    for format in [Format::V50, Format::V51] {
+        assert!(light.reaches(lo, hi, [0., -1., 0.], format));
+        assert!(!light.reaches(lo, hi, [0., 1., 0.], format));
+        assert!(light.reaches(lo, hi, [1., 0., 0.], format));
+    }
+    // At the furthest corner, the emitter plane distance is exactly -1.
+    // The v51 receiver test also admits equality at the bottom of the grid.
+    light.kind = Kind::Area {
+        plane: Plane {
+            normal: [0., -1., 0.],
+            distance: 0.,
+        },
+        polygon: vec![],
+        two_sided: false,
+    };
+    assert!(light.reaches(lo, hi, [0., 0., 1.], Format::V51));
+    assert!(!light.reaches([-4., 1.001, 0.], hi, [0., 0., 1.], Format::V51));
 }
 
 impl Light {
+    // Conservative bounds for a whole planar sample grid. Use the actual
+    // nudged samples: the surface polygon can be smaller than its atlas rect.
+    pub fn reaches(&self, lo: Point, hi: Point, n: Point, format: Format) -> bool {
+        let support = |axis: Point| from_fn(|k| if axis[k] < 0. { lo[k] } else { hi[k] });
+        if format == Format::V51 && dot(n, self.origin) < dot(n, support(n.map(|x| -x))) {
+            return false;
+        }
+        match self.kind {
+            Kind::Area {
+                plane, two_sided, ..
+            } => two_sided || plane.signed(support(plane.normal)) >= -1.,
+            Kind::Local { .. } => {
+                // With an axial normal the cosine sign is determined by
+                // one coordinate even after rounding the light direction.
+                for k in 0..3 {
+                    if n[(k + 1) % 3] == 0. && n[(k + 2) % 3] == 0. {
+                        return (n[k] > 0. && self.origin[k] > lo[k])
+                            || (n[k] < 0. && self.origin[k] < hi[k]);
+                    }
+                }
+                true
+            }
+        }
+    }
+
     // 0043aee0 / 0043c700. Grid samples have no receiving plane.
-    pub fn evaluate(&self, p: Point, normal: Option<Point>) -> Option<(Point, Point)> {
+    pub fn evaluate(
+        &self,
+        p: Point,
+        normal: Option<Point>,
+        format: Format,
+        blocked: impl FnOnce() -> bool,
+    ) -> Option<(Point, Point)> {
+        // 0043efe0 rejects emitters behind the receiver before dispatch,
+        // including two-sided area emitters. v50 skips this test.
+        if format == Format::V51 && normal.is_some_and(|n| dot(n, self.origin) < dot(n, p)) {
+            return None;
+        }
         let delta = sub(self.origin, p);
-        let dir = normalized(delta);
+        let dir;
         let strength = match &self.kind {
             Kind::Local {
                 intensity,
                 linear,
                 cone,
             } => {
-                let d = if normal.is_none() {
-                    length(delta).max(16.)
+                let distance = length(delta);
+                dir = if distance == 0. {
+                    BLACK
                 } else {
-                    length(delta)
+                    delta.map(|x| x / distance)
+                };
+                // v51 clamps point and spot attenuation after normalizing.
+                let d = if normal.is_none() || format == Format::V51 {
+                    distance.max(16.)
+                } else {
+                    distance
                 };
                 // 0043b0f4 stores normalized components as floats while
                 // keeping the distance on the FPU stack for attenuation.
@@ -364,7 +447,7 @@ impl Light {
                     intensity / (d * d) * c
                 };
                 let strength = f64::from(strength as f32);
-                if strength <= 1. {
+                if strength <= 1. || blocked() {
                     return None;
                 }
                 strength
@@ -375,15 +458,22 @@ impl Light {
                 two_sided,
             } => {
                 let d = plane.signed(p);
-                if !two_sided && d < if normal.is_some() { -1. } else { 1. } {
+                if (!two_sided && d < if normal.is_some() { -1. } else { 1. }) || blocked() {
                     return None;
                 }
+                // Trace before computing the projected solid angle. Only
+                // grid samples consume the direction of an area light.
+                dir = if normal.is_none() {
+                    normalized(delta)
+                } else {
+                    BLACK
+                };
                 let sample = if normal.is_some() && d.abs() < 8. {
                     add(p, scale(plane.normal, 8. - d))
                 } else {
                     p
                 };
-                let f = form_factor(polygon, sample, normal.unwrap_or(dir));
+                let f = form_factor(polygon, sample, normal.unwrap_or_else(|| stored(dir)));
                 if f <= 0. && !two_sided {
                     return None;
                 }

@@ -123,6 +123,60 @@ fn decoded_hash(lumps: BTreeMap<Vec<u8>, Vec<u8>>) -> u64 {
 }
 
 #[test]
+fn original_close_light_and_switched_ambient() {
+    use shinemap::slv::Format;
+    // Original standalone +light -threads 1 on Rust BSPs. The center
+    // sample is eight units from the light. v51 clamps to sixteen and
+    // includes world ambient only in the base style.
+    let room = include_str!("fixtures/room.map").to_owned()
+        + "\n{\n\"classname\" \"light\"\n\"origin\" \"80 80 25\"\n\"light\" \"1\"\n}\n";
+    let switched = room.replace(
+        "\"worldspawn\"",
+        "\"worldspawn\"\n\"ambient\" \"20\"\n\"_color\" \"1 0 0\"",
+    ) + "{\n\"classname\" \"light\"\n\"origin\" \"80 80 80\"\n\"style\" \"3\"\n\"light\" \"10\"\n}\n";
+    for (format, source, expected) in [
+        (Format::V50, &room, 0x089276c293dabdcd),
+        (Format::V51, &room, 0xd57ce17675ca9e3a),
+        (Format::V50, &switched, 0xa089b2bbb3d34c4a),
+        (Format::V51, &switched, 0x51e59193952fb465),
+    ] {
+        let entities = parse_map(source.as_bytes()).unwrap();
+        let bsp = BspOptions {
+            format,
+            legacy_bugs: true,
+            ..Default::default()
+        };
+        let light = LightOptions {
+            legacy_bugs: true,
+            x87: true,
+            ..Default::default()
+        };
+        let base = compile_with_options(&entities, None, Stages::default(), bsp).unwrap();
+        let relit = relight_with_options(&base, light, None).unwrap();
+        let combined = compile_with_options(
+            &entities,
+            None,
+            Stages {
+                light: Some(light),
+                vis: None,
+            },
+            bsp,
+        )
+        .unwrap();
+        assert_eq!(
+            decoded_hash(decoded(&relit)),
+            expected,
+            "{format:?} standalone"
+        );
+        assert_eq!(
+            decoded_hash(decoded(&combined)),
+            expected,
+            "{format:?} combined"
+        );
+    }
+}
+
+#[test]
 #[ignore = "requires SHINEMAP_MAXROOM containing Data/Maps/maxroom.map and overlaid assets"]
 fn community_maxroom_bsp() {
     use shinemap::slv::Format;

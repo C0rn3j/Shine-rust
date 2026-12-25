@@ -179,12 +179,14 @@ impl Atlas {
                 // 0043b9c0 / v51 0043fb72: kind 3 always traces, even
                 // when -novertex suppresses planar and patch samples.
                 if mesh {
-                    tracer.contributions(p, Some(n), 0, |_, c| color = add(color, c));
+                    tracer.contributions(p, Some(n), 0, scene.sources.styles[&0].iter(), |_, c| {
+                        color = add(color, c)
+                    });
                     v[40..43].copy_from_slice(&rgb(color));
                     continue;
                 }
                 for light in scene.sources.styles[&0].iter().rev() {
-                    if let Some((_, c)) = light.evaluate(p, Some(n)) {
+                    if let Some((_, c)) = light.evaluate(p, Some(n), scene.format, || false) {
                         color = add(color, c);
                     }
                 }
@@ -579,6 +581,17 @@ impl Tracer<'_> {
         } else {
             self.samples(s, translation, w, h, extra, spacing)
         };
+        let bounds = (word(s, 8) != 2 && positions.len() >= 16).then(|| {
+            let mut lo = [f64::INFINITY; 3];
+            let mut hi = [f64::NEG_INFINITY; 3];
+            for (p, _) in positions.iter().flatten() {
+                for k in 0..3 {
+                    lo[k] = lo[k].min(p[k]);
+                    hi[k] = hi[k].max(p[k]);
+                }
+            }
+            (lo, hi, vector(s, 100))
+        });
         let mut rects = Vec::new();
         for (&style, lights) in &scene.sources.styles {
             // 0043b9c0 checks the style list before evaluating sunlight or
@@ -586,12 +599,22 @@ impl Tracer<'_> {
             if options.legacy_bugs && lights.is_empty() {
                 continue;
             }
+            let candidates: Vec<_> = lights
+                .iter()
+                .filter(|light| {
+                    bounds.is_none_or(|(lo, hi, n)| light.reaches(lo, hi, n, scene.format))
+                })
+                .collect();
             let mut colors = Vec::with_capacity(positions.len());
             for &p in &positions {
                 let mut color = BLACK;
                 if let Some((p, n)) = p {
-                    color = scene.sources.ambient;
-                    self.contributions(p, Some(n), style, |_, c| color = add(color, c));
+                    if style == 0 || scene.format == Format::V50 {
+                        color = scene.sources.ambient;
+                    }
+                    self.contributions(p, Some(n), style, candidates.iter().copied(), |_, c| {
+                        color = add(color, c)
+                    });
                 }
                 colors.push(color);
             }
@@ -689,31 +712,38 @@ impl Tracer<'_> {
         n: Point,
         spacing: f64,
     ) -> Option<(Point, Point)> {
+        // Same tables (00463f00 / 004823b8), opposite basis order:
+        // v50 multiplies the first offset by V, v51 by U.
+        let (u, v) = if self.format == Format::V50 {
+            (v, u)
+        } else {
+            (u, v)
+        };
         let offsets = [
             (0, 0),
             (-1, -1),
-            (-1, 0),
-            (-1, 1),
             (0, -1),
-            (0, 1),
             (1, -1),
+            (-1, 0),
             (1, 0),
+            (-1, 1),
+            (0, 1),
             (1, 1),
         ];
         // v51 0043ffd1 multiplies by a fixed 1/16 (0047d348),
         // independent of the requested spacing and material LMRes.
-        let spacing = if self.format == Format::V51 {
-            16.
+        let step = if self.format == Format::V51 {
+            1. / 16.
         } else {
-            spacing
+            f64::from((1. / spacing) as f32)
         };
         offsets
             .into_iter()
             .map(|(a, b)| {
-                add(
+                stored(add(
                     p,
-                    add(scale(u, a as f64 / spacing), scale(v, b as f64 / spacing)),
-                )
+                    add(scale(u, a as f64 * step), scale(v, b as f64 * step)),
+                ))
             })
             .find(|&q| self.no_trace || self.open(q))
             .map(|q| (q, n))
@@ -729,9 +759,9 @@ impl Tracer<'_> {
         spacing: f64,
     ) -> Vec<Option<(Point, Point)>> {
         let [origin, mut u, mut v, n] = [64, 76, 88, 100].map(|i| vector(s, i));
-        let mut base = add(add(origin, n), translation);
+        let mut base = origin;
         let factor = if wide {
-            base = sub(base, scale(add(u, v), 0.25));
+            base = stored(sub(base, scale(add(u, v), 0.25)));
             u = scale(u, 0.5);
             v = scale(v, 0.5);
             2
@@ -741,7 +771,8 @@ impl Tracer<'_> {
         let mut samples = Vec::with_capacity(w * h * factor * factor);
         for y in 0..h * factor {
             for x in 0..w * factor {
-                let p = add(base, add(scale(u, x as f64), scale(v, y as f64)));
+                let delta = add(scale(u, x as f64), scale(v, y as f64));
+                let p = stored(add(stored(add(add(delta, base), n)), translation));
                 samples.push(self.sample(p, u, v, n, spacing));
             }
         }
