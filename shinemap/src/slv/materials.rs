@@ -362,12 +362,6 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
 }
 
 impl Materials {
-    pub(crate) fn filter(&self, name: &[u8]) -> Option<&std::sync::Arc<Filter>> {
-        if self.filters.is_empty() {
-            return None;
-        }
-        self.filters.get(&name.to_ascii_lowercase())
-    }
     pub(crate) fn texture_filter(&self, texture: &[u8]) -> Option<&std::sync::Arc<Filter>> {
         if self.filters.is_empty() {
             return None;

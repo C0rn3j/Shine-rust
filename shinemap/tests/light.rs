@@ -128,14 +128,15 @@ fn grouped_style_crop_and_grid_exclusion() {
 
 #[test]
 fn bsp_shadow_and_no_trace() {
-    let bsp_only = |e: &[Entity<'_>]| {
+    let shadow_map = |e: &[Entity<'_>], no_surface_trace| {
         let bytes = compile_world(
             e,
             None,
             Stages {
                 vis: None,
                 light: Some(shinemap::light::LightOptions {
-                    no_surface_trace: true,
+                    no_surface_trace,
+                    x87: true,
                     ..Default::default()
                 }),
             },
@@ -159,7 +160,16 @@ fn bsp_shadow_and_no_trace() {
     e[0].brushes.push(obstacle);
     let dark = lit(&e, false, false);
     let bright = lit(&e, false, true);
-    assert_eq!(bsp_only(&e), dark["SLighting"]);
+    // Original v50 +light -threads 1: even this structural brush
+    // occludes two additional RGB samples compared with -nosurf.
+    for (no_surface_trace, expected) in [(false, 0x9d3c1ee062a2af59), (true, 0xfe813906ab6e6831)] {
+        let hash = shadow_map(&e, no_surface_trace)
+            .iter()
+            .fold(0xcbf29ce484222325u64, |h, &b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            });
+        assert_eq!(hash, expected);
+    }
     assert_eq!(pixel(&dark, floor(&dark), 1, 4), [0; 3]);
     assert!(pixel(&bright, floor(&bright), 1, 4)[0] > 0);
     assert_eq!(dark["SGridPoints"], bright["SGridPoints"]);
@@ -168,7 +178,7 @@ fn bsp_shadow_and_no_trace() {
     }
     let detail = lit(&e, false, false);
     assert_eq!(pixel(&detail, floor(&detail), 1, 4), [0; 3]);
-    assert_ne!(bsp_only(&e), detail["SLighting"]);
+    assert_ne!(shadow_map(&e, true), shadow_map(&e, false));
 }
 
 #[test]

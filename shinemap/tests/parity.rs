@@ -190,6 +190,44 @@ fn community_maxroom_bsp() {
 }
 
 #[test]
+#[ignore = "requires SHINEMAP_MAXROOM with overlaid assets"]
+fn maxroom_grid_shadows_and_saturation() {
+    use shinemap::slv::Format;
+    let root = PathBuf::from(env::var_os("SHINEMAP_MAXROOM").unwrap());
+    let src = fs::read(root.join("Data/Maps/maxroom.map")).unwrap();
+    let entities = parse_map(&src).unwrap();
+    let textures = root.join("Data/Textures");
+    for (format, green) in [(Format::V50, 254), (Format::V51, 255)] {
+        let output = compile_with_options(
+            &entities,
+            Some(&textures),
+            Stages {
+                vis: None,
+                light: Some(LightOptions {
+                    legacy_bugs: true,
+                    x87: true,
+                    ..Default::default()
+                }),
+            },
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let data = decoded(&output);
+        let grid = data[b"SGridPoints".as_slice()].as_chunks::<8>().0;
+        // Original single-worker LIGHT: saturated green and three samples
+        // along the shadow cast by structural geometry.
+        assert_eq!(grid[1868], [132, 132, 126, 255, green, 246, 55, 22]);
+        assert_eq!(grid[1956], [57, 57, 51, 139, 139, 122, 60, 2]);
+        assert_eq!(grid[1972], [44, 44, 39, 126, 126, 110, 60, 6]);
+        assert_eq!(grid[2550], [57, 57, 51, 137, 137, 120, 69, 4]);
+    }
+}
+
+#[test]
 #[ignore = "requires SHINEMAP_TERZON01 containing Data/Maps/terzon01.map and overlaid assets"]
 fn community_terzon01_bsp() {
     use shinemap::slv::Format;

@@ -432,13 +432,13 @@ impl Scene<'_> {
         if flags & 0x10 != 0 && filter.is_none() {
             return Ok(());
         }
-        let facet = self.detail.len();
+        let facet = self.facets.len();
         if facet >= 1 << 20 {
             return Err("too many lighting facets".into());
         }
-        let mut surface = Facet::new(plane, points, Some(index));
+        let mut surface = Facet::new(plane, points, index);
         surface.filter = filter;
-        self.detail.push(surface);
+        self.facets.push(surface);
         // Meshes and patches don't split the tree. Register on each side
         // of a BSP split touched by its convex hull.
         let mut nodes = vec![0];

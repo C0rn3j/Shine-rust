@@ -723,7 +723,9 @@ The installed `PONR` and `halls` maps have 374 lightmapped patches between
 them, including even dimensions. Both relit copies loaded in ShineNative.
 
 It supports point and target-directed lights, area emitters, sky lighting and
-opaque BSP/detail shadows. `-extra` doubles both sampling dimensions;
+opaque shadows from the BSP and rendered world faces. `-nosurf` retains
+BSP solid tests but skips shadow facets. This can change lighting even
+on structural brushes, especially around edges. `-extra` doubles both sampling dimensions;
 `-extrawide` also filters adjacent blocks. `-border` marks atlas rectangle
 edges in red for inspection. `-notrace`
 skips surface shadow tests; grid lights still trace. With `--textures`, area

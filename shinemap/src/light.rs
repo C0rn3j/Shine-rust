@@ -116,7 +116,7 @@ struct Scene<'a> {
     sources: Sources,
     no_trace: bool,
     no_surface_trace: bool,
-    detail: Vec<Facet>,
+    facets: Vec<Facet>,
     leaf_facets: Vec<Vec<usize>>,
     facet_links: usize,
     origins: Vec<Point>,
@@ -127,6 +127,7 @@ struct Scene<'a> {
 struct Tracer<'a> {
     scene: &'a Scene<'a>,
     pending: Vec<(usize, Point, Point)>,
+    segments: Vec<(usize, Point, Point)>,
     excluded: Option<usize>,
     transmission: [f32; 3],
 }
@@ -138,12 +139,11 @@ impl<'a> std::ops::Deref for Tracer<'a> {
     }
 }
 
-// Opaque detail brushes never split the BSP. Index their convex faces by
-// open leaf, using the same front and edge tolerances as 0043a230.
+// Shadow facets use the front and edge tolerances of 0043a230.
 struct Facet {
     plane: Plane,
     edges: Vec<Plane>,
-    surface: Option<usize>,
+    surface: usize,
     filter: Option<Box<SurfaceFilter>>,
 }
 
@@ -210,7 +210,7 @@ impl SurfaceFilter {
 }
 
 impl Facet {
-    fn new(plane: Plane, points: &[Point], surface: Option<usize>) -> Self {
+    fn new(plane: Plane, points: &[Point], surface: usize) -> Self {
         let edges = points
             .iter()
             .enumerate()
@@ -247,42 +247,9 @@ impl Facet {
 }
 
 impl Scene<'_> {
-    fn index_detail(
-        &mut self,
-        level: &RebuiltWorld,
-        worldspawn: &Entity<'_>,
-        materials: &Materials,
-    ) -> Result<(), String> {
-        for face in &level.faces {
-            if self.world.contents[face.brush] & 0x1800_0000 != 0x0800_0000 {
-                continue;
-            }
-            let side = &self.world.brushes[face.brush].sides[face.side];
-            let Some(source) = side.source else { continue };
-            let flags = worldspawn.brushes[face.brush][source]
-                .overrides
-                .unwrap_or_default()[1];
-            if flags & 0x80 != 0
-                || materials
-                    .filter(worldspawn.brushes[face.brush][source].material)
-                    .is_some()
-            {
-                continue;
-            }
-            let points = &face.points;
-            let index = self.detail.len();
-            self.detail.push(Facet::new(side.plane, points, None));
-            self.world.visit_open(side, points, |id, _| {
-                self.leaf_facets[id].push(index);
-                Ok(())
-            })?;
-        }
-        Ok(())
-    }
-
-    // Index the same serialized world polygons for combined and standalone
-    // LIGHT, with the same stored UVs and polygon boundaries.
-    fn index_filters(
+    // 0043e160 builds facets from indexed draw surfaces, including
+    // structural faces. Both LIGHT paths use the snapped disk polygons.
+    fn index_planar(
         &mut self,
         materials: &Materials,
         textures: &[u8],
@@ -292,33 +259,31 @@ impl Scene<'_> {
     ) -> Result<(), String> {
         let textures = textures.as_chunks::<TEX_SIZE>().0;
         let vertices = vertices.as_chunks::<44>().0;
-        for s in surfaces.as_chunks::<136>().0.iter().take(count) {
-            if word(s, 8) != 1 {
+        for (surface, s) in surfaces.as_chunks::<136>().0.iter().take(count).enumerate() {
+            if word(s, 8) != 1 || word(s, 24) == 0 {
                 continue;
             }
             let t = textures
                 .get(word(s, 0) as usize)
                 .ok_or("invalid lighting texture")?;
-            let Some(material) = materials.texture_filter(t) else {
+            let material = materials.texture_filter(t);
+            // 004396f0 skips unfiltered translucent surfaces. v51
+            // 0043e160 retains them when they have a lightmap page.
+            if word(t, 32) & 0x10 != 0
+                && material.is_none()
+                && (self.format == Format::V50 || word(s, 44) == u32::MAX)
+            {
                 continue;
-            };
+            }
             let plane_index = word(s, 124);
-            let plane = *self
-                .world
-                .planes
-                .planes()
-                .get(plane_index as usize)
-                .ok_or("invalid filter plane")?;
-            let side = crate::brush::Side {
-                plane_index: plane_index as u16,
-                plane,
-                source: None,
-                winding: Vec::new(),
-            };
+            if plane_index as usize >= self.world.planes.planes().len() {
+                return Err("invalid shadow plane".into());
+            }
+            let plane = self.world.planes.stored_plane(plane_index as usize);
             let first = word(s, 12) as usize;
             let mut n = word(s, 16) as usize;
             if !(3..=257).contains(&n) {
-                return Err("invalid filter polygon".into());
+                return Err("invalid shadow polygon".into());
             }
             if word(s, 24) as usize == 3 * (n - 1) {
                 n -= 1;
@@ -326,21 +291,22 @@ impl Scene<'_> {
             let polygon = vertices
                 .get(first..)
                 .and_then(|v| v.get(..n))
-                .ok_or("invalid filter vertices")?;
+                .ok_or("invalid shadow vertices")?;
             let points: Vec<_> = polygon.iter().map(|v| vector(v, 0)).collect();
-            let mut facet = Facet::new(plane, &points, None);
-            facet.filter = Some(Box::new(SurfaceFilter::planar(
-                material,
-                t,
-                polygon,
-                word(s, 120) != 0,
-            )));
-            let index = self.detail.len();
-            self.detail.push(facet);
-            self.world.visit_open(&side, &points, |id, _| {
-                self.leaf_facets[id].push(index);
-                Ok(())
-            })?;
+            let mut facet = Facet::new(plane, &points, surface);
+            facet.filter =
+                material.map(|m| Box::new(SurfaceFilter::planar(m, t, polygon, word(s, 120) != 0)));
+            let index = self.facets.len();
+            self.facets.push(facet);
+            self.world
+                .visit_winding(Some(plane_index as u16), points, |id, _| {
+                    self.facet_links += 1;
+                    if self.facet_links > 1 << 23 {
+                        return Err("too many lighting facet leaf references".into());
+                    }
+                    self.leaf_facets[id].push(index);
+                    Ok(())
+                })?;
         }
         Ok(())
     }
@@ -349,6 +315,7 @@ impl Scene<'_> {
         Tracer {
             scene: self,
             pending: Vec::new(),
+            segments: Vec::new(),
             excluded,
             transmission: [1.; 3],
         }
@@ -358,44 +325,33 @@ impl Scene<'_> {
 impl Tracer<'_> {
     // 004399d0, 00439a90. A point on a split belongs to both sides.
     // A ray in the tolerance band goes to the front child first.
-    fn trace(&mut self, start: Point, end: Point, point: bool) -> Option<Point> {
+    fn trace<const POINT: bool, const SKY: bool>(
+        &mut self,
+        start: Point,
+        end: Point,
+    ) -> Option<Point> {
         self.transmission = [1.; 3];
         self.pending.clear();
+        self.segments.clear();
         // Descend directly through single-child tests and the near side
         // of a split. Only deferred far segments need stack storage.
         let (mut id, mut a, mut b) = (0, start, end);
-        loop {
+        let solid = loop {
             match &self.scene.trace_nodes[id] {
                 TraceNode::Leaf { solid } => {
                     if *solid {
-                        return Some(a);
-                    }
-                    if !point && !self.no_surface_trace && !self.leaf_facets[id].is_empty() {
-                        let mut hit = None;
-                        for &i in &self.scene.leaf_facets[id] {
-                            let facet = &self.scene.detail[i];
-                            if self.excluded.is_some() && self.excluded == facet.surface {
-                                continue;
-                            }
-                            let Some((t, p)) = facet.hit(start, end) else {
-                                continue;
-                            };
-                            if dot(sub(p, a), sub(p, b)) > 0. {
-                                continue;
-                            }
-                            if let Some(filter) = &facet.filter {
-                                let uv = filter.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
-                                let factor = filter.material.factor(uv);
-                                self.transmission = from_fn(|k| self.transmission[k] * factor[k]);
-                            } else if hit.is_none_or(|(old, _)| t < old) {
-                                hit = Some((t, p));
-                            }
+                        if !SKY {
+                            return Some(a);
                         }
-                        if let Some((_, p)) = hit {
-                            return Some(p);
-                        }
+                        break Some(a);
                     }
-                    (id, a, b) = self.pending.pop()?;
+                    if !POINT && !self.no_surface_trace && !self.leaf_facets[id].is_empty() {
+                        self.segments.push((id, a, b));
+                    }
+                    let Some(segment) = self.pending.pop() else {
+                        break None;
+                    };
+                    (id, a, b) = segment;
                 }
                 TraceNode::Split {
                     plane,
@@ -405,7 +361,7 @@ impl Tracer<'_> {
                     let signed =
                         |p: Point| axis.map_or_else(|| plane.signed(p), |k| p[k] - plane.distance);
                     let da = signed(a);
-                    if point {
+                    if POINT {
                         if da == 0. {
                             self.pending.push((*back, a, b));
                         }
@@ -432,11 +388,41 @@ impl Tracer<'_> {
                     }
                 }
             }
+        };
+        // 00441b80 walks the BSP first. Only sky rays need the nearest
+        // facet when a later segment already entered a solid leaf.
+        for &(id, a, b) in &self.segments {
+            let mut hit = None;
+            for &i in &self.scene.leaf_facets[id] {
+                let facet = &self.scene.facets[i];
+                if self.excluded == Some(facet.surface) {
+                    continue;
+                }
+                let Some((t, p)) = facet.hit(start, end) else {
+                    continue;
+                };
+                if dot(sub(p, a), sub(p, b)) > 0. {
+                    continue;
+                }
+                if let Some(filter) = &facet.filter {
+                    let uv = filter.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
+                    let factor = filter.material.factor(uv);
+                    self.transmission = from_fn(|k| self.transmission[k] * factor[k]);
+                } else if !SKY {
+                    return Some(p);
+                } else if hit.is_none_or(|(old, _)| t < old) {
+                    hit = Some((t, p));
+                }
+            }
+            if let Some((_, p)) = hit {
+                return Some(p);
+            }
         }
+        solid
     }
 
     fn open(&mut self, p: Point) -> bool {
-        self.trace(p, p, true).is_none()
+        self.trace::<true, false>(p, p).is_none()
     }
 
     // Grid lights always trace (0043c700); -notrace affects planar samples.
@@ -451,7 +437,8 @@ impl Tracer<'_> {
         let mut count = 0;
         for light in lights.rev() {
             let Some((dir, color)) = light.evaluate(p, normal, self.format, || {
-                (normal.is_none() || !self.no_trace) && self.trace(p, light.origin, false).is_some()
+                (normal.is_none() || !self.no_trace)
+                    && self.trace::<false, false>(p, light.origin).is_some()
             }) else {
                 continue;
             };
@@ -474,7 +461,7 @@ impl Tracer<'_> {
             && cosine > 0.
             && self.sources.sun != BLACK
             && !self.sources.sky.is_empty()
-            && let Some(hit) = self.trace(p, add(p, scale(dir, 8192.)), false)
+            && let Some(hit) = self.trace::<false, true>(p, add(p, scale(dir, 8192.)))
             && self
                 .sources
                 .sky
@@ -683,19 +670,20 @@ pub(crate) fn bake_with_materials(
         sources: Sources::new(entities, &level.world, options, materials, format)?,
         no_trace: options.no_trace,
         no_surface_trace: options.no_surface_trace,
-        detail: Vec::new(),
+        facets: Vec::new(),
         leaf_facets: vec![Vec::new(); level.world.nodes.len()],
         facet_links: 0,
         origins,
     };
-    scene.index_detail(level, &entities[0], materials)?;
-    scene.index_filters(
-        materials,
-        textures,
-        &surfaces,
-        &vertices,
-        word(model, 44) as usize,
-    )?;
+    if !options.no_surface_trace {
+        scene.index_planar(
+            materials,
+            textures,
+            &surfaces,
+            &vertices,
+            word(model, 44) as usize,
+        )?;
+    }
     if surfaces
         .as_chunks::<136>()
         .0

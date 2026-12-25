@@ -167,6 +167,13 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Rust builds (`original_close_light_and_switched_ambient`).
 - [x] Match the order of nearby lightmap samples in each version, store ray
   splits as floats and accumulate polygon edge angles in winding order.
+- [x] Trace structural and detail shadows from the same snapped world
+  polygons in combined and standalone LIGHT. Original v50 `+light` and
+  `+light -nosurf` differ at two RGB samples in `bsp_shadow_and_no_trace`;
+  both complete lightmaps match with `-x87`.
+- [x] Match v51 grid direction stores, color accumulation and final RGB
+  scaling (`0043ea7f`, `0043eb50`, `00441f60`). Check saturated green
+  and structural shadows in `maxroom_grid_shadows_and_saturation`.
 - [x] Apply SES `LFType` Color, Alpha and ColorAlpha to world planar
   shadow hits during compilation and standalone LIGHT. Compare fixed alpha,
   normalized color, scale, sequence frame zero and per-pixel STX samples
@@ -283,12 +290,12 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
 For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
-`--legacy-bugs +light -x87` differs from Wine in 45 of 196,608 `SLighting`
-bytes and 42 of 42,768 `SGridPoints` bytes in v50. v51 differs in 44
-lighting bytes and 66 grid bytes. All other decoded entries match, including
-all 129,492 vertex bytes. The earlier v51 comparison had 158 lighting,
-63 grid and 12 vertex differences. These comparisons use the overlaid
-textures and effectors.
+`--legacy-bugs +light -x87` differs from Wine in 15 of 196,608 `SLighting`
+bytes and 8 of 42,768 `SGridPoints` bytes in v50. v51 differs in 14
+lighting bytes and 5 grid bytes. All other decoded entries match, including
+all 129,492 vertex bytes. These comparisons use the overlaid textures and
+effectors. The original combines some adjacent triangles into quads;
+Rust still tests each convex planar polygon as a single facet.
 
 For planar grids with at least 16 samples, LIGHT bounds the actual open
 sample positions after nudging and excludes lights that cannot contribute

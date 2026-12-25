@@ -5,16 +5,10 @@ use super::{
 };
 use crate::{
     brush::{Brush, Plane, Point, Side, dot},
-    bsp::{
-        Bounds, Leaf, Node, World,
-        visible::{RebuiltWorld, VisibleFace},
-    },
+    bsp::{Bounds, Leaf, Node, World, visible::RebuiltWorld},
     map::{Entity, Face, parse_map},
 };
-use std::{
-    array::from_fn,
-    collections::{HashMap, HashSet},
-};
+use std::{array::from_fn, collections::HashSet};
 
 fn vector(r: &[u8], offset: usize) -> Point {
     from_fn(|i| f32::from_bits(word(r, offset + i * 4)) as f64)
@@ -190,8 +184,6 @@ fn models(
     Ok(())
 }
 
-type DetailSides = HashMap<(u32, u32), Vec<(usize, usize)>>;
-
 fn brushes<'a>(
     file: &ResourceArchive<'_>,
     world: &mut World,
@@ -199,9 +191,8 @@ fn brushes<'a>(
     brushes: &[u8],
     count: usize,
     textures: &'a [u8],
-) -> Result<DetailSides, String> {
+) -> Result<(), String> {
     let sides = records::<8>(file, "SBrushSides", 65536)?;
-    let mut detail = DetailSides::new();
     let mut end = 0;
     for (i, r) in brushes.as_chunks::<12>().0.iter().enumerate() {
         let range = span(r, 0, sides.len() / 8, "brush side")?;
@@ -243,16 +234,13 @@ fn brushes<'a>(
                     _ => {}
                 }
             }
-            if contents & 0x1800_0000 == 0x0800_0000 && flags & 0x80 == 0 {
-                detail.entry((p, t)).or_default().push((i, j));
-            }
             brush.sides.push(Side {
                 plane_index: p as u16,
                 plane,
                 source: Some(j),
                 winding: Vec::new(),
             });
-            // Sky and transmission both need the original material.
+            // Sky bounds still need the original brush material.
             let material = if (t as i32) >= 0 {
                 textures[t as usize * TEX_SIZE + 40..(t as usize + 1) * TEX_SIZE]
                     .split(|&b| b == 0)
@@ -284,19 +272,16 @@ fn brushes<'a>(
     if end != sides.len() / 8 {
         return Err("unowned brush sides".into());
     }
-    Ok(detail)
+    Ok(())
 }
 
 fn surfaces(
     world: &World,
-    detail: &DetailSides,
     entries: &[u8],
-    count: usize,
     vertices: &[u8],
     indices: &[u8],
     textures: usize,
-) -> Result<Vec<VisibleFace>, String> {
-    let mut faces = Vec::new();
+) -> Result<(), String> {
     let mut used = vec![false; vertices.len() / 44];
     for (i, r) in entries.as_chunks::<136>().0.iter().enumerate() {
         let t = word(r, 0);
@@ -388,7 +373,6 @@ fn surfaces(
         {
             return Err(format!("invalid planar geometry at surface {i}"));
         }
-        let mut points = Vec::with_capacity(v.len());
         for j in v {
             let a = vector(vertices, 44 * j);
             let n = vector(vertices, 44 * j + 28);
@@ -399,30 +383,9 @@ fn surfaces(
             {
                 return Err(format!("invalid planar vertex {j}"));
             }
-            points.push(a);
-        }
-        // Draw::emit rounds coordinates to eighths. A center fan's final
-        // vertex is interior and must not contribute a clipping edge.
-        if ix.len() == 3 * (points.len() - 1) {
-            points.pop();
-        }
-        if i < count
-            && let Some(sides) = detail.get(&(p, t))
-            && let Some(&(brush, side)) = sides.iter().find(|&&(b, _)| {
-                world.brushes[b]
-                    .sides
-                    .iter()
-                    .all(|s| points.iter().all(|&a| s.plane.signed(a) <= 0.2))
-            })
-        {
-            faces.push(VisibleFace {
-                brush,
-                side,
-                points,
-            });
         }
     }
-    Ok(faces)
+    Ok(())
 }
 
 /// Repack the directory with the original stored bytes and metadata for every
@@ -588,7 +551,7 @@ pub fn relight_with_options(
         surface.len() / 136,
         brush.len() / 12,
     )?;
-    let detail = brushes(
+    brushes(
         &file,
         &mut world,
         &mut entities[0],
@@ -596,19 +559,11 @@ pub fn relight_with_options(
         word(&model, 52) as usize,
         &texture,
     )?;
-    let faces = surfaces(
-        &world,
-        &detail,
-        &surface,
-        word(&model, 44) as usize,
-        &vertex,
-        &index,
-        texture.len() / TEX_SIZE,
-    )?;
+    surfaces(&world, &surface, &vertex, &index, texture.len() / TEX_SIZE)?;
     let level = RebuiltWorld {
         bounds: vec![Bounds::empty(); world.nodes.len()],
         world,
-        faces,
+        faces: Vec::new(),
         portals: Vec::new(),
         clusters: 0,
         areas: 0,

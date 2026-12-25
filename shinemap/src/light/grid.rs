@@ -107,19 +107,36 @@ impl Scene<'_> {
                             lights.push((stored(dir), color));
                         },
                     );
-                    let direction = direction_xy(normalized(sum));
+                    // v51 0043ea7f stores all three normalized components.
+                    let v51 = self.format == Format::V51;
+                    let direction = if v51 {
+                        stored(normalized(sum))
+                    } else {
+                        direction_xy(normalized(sum))
+                    };
                     let mut ambient = self.sources.ambient;
                     let mut direct = BLACK;
                     for &(dir, color) in &lights {
                         let weight = dot(direction, dir).max(0.);
                         direct = add(direct, scale(color, weight));
-                        direct[2] = f64::from(direct[2] as f32);
                         ambient = add(ambient, scale(color, 0.25 * (1. - weight)));
-                        ambient[1] = f64::from(ambient[1] as f32);
-                        ambient[2] = f64::from(ambient[2] as f32);
+                        if !v51 {
+                            direct[2] = f64::from(direct[2] as f32);
+                            ambient[1] = f64::from(ambient[1] as f32);
+                            ambient[2] = f64::from(ambient[2] as f32);
+                        }
                     }
-                    bytes.extend(grid_rgb(add(ambient, scale(direct, 0.25)), self.x87));
-                    bytes.extend(grid_rgb(direct, self.x87));
+                    if v51 {
+                        // 0043eb50 stores green and blue after summing all
+                        // contributions. Red stays live for the ambient mix.
+                        for k in 1..3 {
+                            direct[k] = f64::from(direct[k] as f32);
+                            ambient[k] = f64::from(ambient[k] as f32);
+                        }
+                    }
+                    let pack = if v51 { atlas::lightmap_rgb } else { grid_rgb };
+                    bytes.extend(pack(add(ambient, scale(direct, 0.25)), self.x87));
+                    bytes.extend(pack(direct, self.x87));
                     bytes.extend(angles(normalized(stored(direction))));
                 }
                 Ok(bytes)

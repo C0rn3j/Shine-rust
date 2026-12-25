@@ -7,7 +7,7 @@ const PAGE: usize = SIZE * SIZE * 3;
 
 // 0043c5ee: the sample buffer is f32. Red stays on the FPU stack until
 // truncation; green and blue are stored back after the double-precision scale.
-fn lightmap_rgb(color: Point, extended: bool) -> [u8; 3] {
+pub(super) fn lightmap_rgb(color: Point, extended: bool) -> [u8; 3] {
     let v = color.map(|x| f64::from(x as f32));
     let max = peak(v);
     if max <= 255. {
