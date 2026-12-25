@@ -26,8 +26,13 @@ the CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   bounds and version checks. Keep v51 separate until its producer is understood.
 - [x] Assign inline model keys and switched light styles; serialize `SObjects`
   for ordinary source entities. Special brush transformations remain open.
-- [ ] Implement `+bsp -onlyobjs` on a copy. Detect incompatible geometry,
-  preserve other lumps and verify the updated entities in both engines.
+- [x] Export editable entity source and implement standalone `+bsp -onlyobjs`
+  on a fresh output path. Check inline model indices, counts and classes.
+  [Round-trip tests](../shinemap/tests/slv.rs) compare original object text
+  and verify untouched payloads after an edit.
+- [ ] Detect changes to brush shapes, same-class inline model ordering, origin
+  pivots and baked light bindings. Validate edited levels in both games;
+  ShineNative's offline `PreparedLevel` reader accepted 29 edited v50 copies.
 
 ## 2. First playable room
 

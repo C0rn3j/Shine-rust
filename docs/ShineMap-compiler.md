@@ -24,7 +24,7 @@ cargo run --locked --bin ShineMap -- --dry-run +bsp +vis -fast +light -extrawide
 single trailing map name or path, preserves its spelling and performs no
 filesystem operations. Use `--help` for the supported subset. The scaffold
 requires explicit stages, rejects duplicate stages and misplaced options
-(exit 2), and fails actual compilation (exit 1).
+(exit 2), and rejects unimplemented stages (exit 1).
 
 `--check` reads one explicit file (up to 64 MiB) and counts entities, brushes,
 faces and patches. The [source parser](../shinemap/src/map.rs) preserves legacy
@@ -34,6 +34,36 @@ and grid size caps are Rust safeguards. Adjacent delimiters are accepted.
 `$include` and Valve 220 texture axes are unsupported. Successful parsing
 does not validate convexity, world sealing or materials. See the
 [implementation checklist](ShineMap-implementation.md) for remaining work.
+
+### Editing objects in an existing v50 SLV
+
+Run these commands from the repository root, editing `enter-objects.map`
+between commands. Both output filenames must be unused.
+
+```sh
+target/release/ShineMap --export-objects ../NMG/HTT/Data/Maps/enter.SLV enter-objects.map
+target/release/ShineMap --from ../NMG/HTT/Data/Maps/enter.SLV --output enter-edited.slv +bsp -onlyobjs enter-objects.map
+```
+
+The export contains properties and explicit `*N` references. It cannot
+recover source brushes. Keep the world first and preserve inline models;
+try changing the world message or moving a pickup. The update replaces
+the entire object list. It accepts a matching classic map source too, with
+sequential `*N` assignment for geometry after worldspawn. The compiler
+checks model indices, counts and classes but cannot catch changed shapes
+or swaps between identical classes. Avoid geometry, origin-brush and
+switched light changes: style numbers are reassigned in entity order and
+the existing geometry, visibility and baked lighting stay unchanged.
+
+The [writer](../shinemap/src/slv.rs) retains the archive layout, relocates
+directory links and payload offsets and preserves all other stored payloads.
+It supports raw and LZSS object data and verifies decoded text before
+creating the output. Limits: 256 MiB SLV, 256 KiB object lump. No v51 writes.
+To repeat the installed-data test:
+
+```sh
+SHINE_TEST_DATA_DIRECTORY="$PWD/../NMG/HTT/Data" cargo test --locked -p shinemap --test slv -- --include-ignored
+```
 
 ## Stage boundaries
 

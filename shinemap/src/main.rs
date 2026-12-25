@@ -1,29 +1,57 @@
 //! Portable front end for the ShineMap v50 compiler.
 mod plan;
 
-use plan::CompilePlan;
-use std::{env, fs::File, io::Read, path::Path, process::ExitCode};
+use plan::{CompilePlan, Pass};
+use shinemap::{objects, slv};
+use std::{
+    env,
+    fs::File,
+    io::{Read, Write},
+    path::Path,
+    process::ExitCode,
+};
 
 const HELP: &str = "\
 Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --check <source.map>  Check source syntax and count objects
+       ShineMap --export-objects <base.slv> <new.map>
+       ShineMap --from <base.slv> --output <new.slv> +bsp -onlyobjs <source.map>
   +bsp   [-onlyobjs]      Build geometry or update objects in an existing SLV
   +vis   [-fast] [-nosort]  Compute visibility using the SLV and SPT
   +light [-extrawide] [-notrace]  Bake lighting into the SLV
 
 Select one or more stages. Options follow their stage.
-Compilation and SLV output are not implemented.";
+Only v50 object updates are implemented. Output paths must be new.
+Keep geometry unchanged; model counts and classes are checked, brush shapes are not.";
 
-fn check_map(path: &Path) -> Result<(), String> {
-    const LIMIT: u64 = 64 * 1024 * 1024;
+const MAP_LIMIT: usize = 64 * 1024 * 1024;
+
+fn read_file(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     let mut source = Vec::new();
     File::open(path)
-        .and_then(|file| file.take(LIMIT + 1).read_to_end(&mut source))
-        .map_err(|e| e.to_string())?;
-    if source.len() as u64 > LIMIT {
-        return Err("map exceeds the 64 MiB input limit".into());
+        .and_then(|file| file.take(limit as u64 + 1).read_to_end(&mut source))
+        .map_err(|e| format!("{}: {e}", path.display()))?;
+    if source.len() > limit {
+        return Err(format!("{} exceeds {limit} bytes", path.display()));
     }
-    let entities = shinemap::map::parse_map(&source)?;
+    Ok(source)
+}
+
+fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut file = File::create_new(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if let Err(e) = file.write_all(bytes).and_then(|_| file.sync_all()) {
+        drop(file);
+        let _ = std::fs::remove_file(path);
+        return Err(format!("{}: {e}", path.display()));
+    }
+    println!("Wrote {} ({} bytes)", path.display(), bytes.len());
+    Ok(())
+}
+
+fn check_map(path: &Path) -> Result<(), String> {
+    let source = read_file(path, MAP_LIMIT)?;
+    let entities =
+        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
     let brushes = entities.iter().flat_map(|e| &e.brushes);
     let patches: usize = entities.iter().map(|e| e.patches.len()).sum();
     let faces: usize = brushes.clone().map(Vec::len).sum();
@@ -36,8 +64,40 @@ fn check_map(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn finish(result: Result<(), String>) -> ExitCode {
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("ShineMap: {message}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn export_objects(base: &Path, output: &Path) -> Result<(), String> {
+    let bytes = read_file(base, slv::FILE_LIMIT)?;
+    let text = slv::object_text(&bytes)?;
+    write_new(output, &objects::export_source(&text)?)
+}
+
+fn update_objects(base: &Path, output: &Path, path: &Path) -> Result<(), String> {
+    let source = read_file(path, MAP_LIMIT)?;
+    let entities =
+        shinemap::map::parse_map(&source).map_err(|e| format!("{}: {e}", path.display()))?;
+    let bytes = read_file(base, slv::FILE_LIMIT)?;
+    let result = slv::update_objects(&bytes, &entities)?;
+    write_new(output, &result)
+}
+
 fn main() -> ExitCode {
     let mut args = env::args_os().skip(1).peekable();
+    if args.next_if(|s| s == "--export-objects").is_some() {
+        let (Some(base), Some(output), None) = (args.next(), args.next(), args.next()) else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        return finish(export_objects(Path::new(&base), Path::new(&output)));
+    }
     if args.next_if(|s| s == "--check").is_some() {
         if args.len() != 1 {
             eprintln!("{HELP}");
@@ -45,13 +105,7 @@ fn main() -> ExitCode {
         }
         let arg = args.next().unwrap();
         let path = Path::new(&arg);
-        return match check_map(path) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(message) => {
-                eprintln!("ShineMap: {}: {message}", path.display());
-                ExitCode::FAILURE
-            }
-        };
+        return finish(check_map(path));
     }
     if args.len() == 1 {
         if args.peek().is_some_and(|s| s == "--help" || s == "-h") {
@@ -64,6 +118,17 @@ fn main() -> ExitCode {
         }
     }
     let dry_run = args.next_if(|s| s == "--dry-run").is_some();
+    let paths = if !dry_run && args.next_if(|s| s == "--from").is_some() {
+        let (Some(base), Some(_), Some(output)) =
+            (args.next(), args.next_if(|s| s == "--output"), args.next())
+        else {
+            eprintln!("{HELP}");
+            return ExitCode::from(2);
+        };
+        Some((base, output))
+    } else {
+        None
+    };
     let plan = match CompilePlan::parse(args) {
         Ok(plan) => plan,
         Err(message) => {
@@ -72,7 +137,20 @@ fn main() -> ExitCode {
         }
     };
     if !dry_run {
-        eprintln!("ShineMap: compilation is not implemented; use --dry-run to inspect the plan");
+        if plan.passes == [Pass::Bsp { only_objects: true }] {
+            let Some((base, output)) = paths else {
+                eprintln!("ShineMap: -onlyobjs requires --from and --output\n{HELP}");
+                return ExitCode::from(2);
+            };
+            return finish(update_objects(
+                Path::new(&base),
+                Path::new(&output),
+                &plan.map,
+            ));
+        }
+        eprintln!(
+            "ShineMap: the selected compilation is not implemented; use --dry-run to inspect the plan"
+        );
         return ExitCode::FAILURE;
     }
     println!("Map: {}", plan.map.display());

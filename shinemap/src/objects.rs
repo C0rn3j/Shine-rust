@@ -96,6 +96,27 @@ pub fn serialize(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// Recover editable property order, retaining explicit *N model references.
+/// Compiled object text cannot reconstruct source brushes.
+pub fn export_source(text: &[u8]) -> Result<Vec<u8>, String> {
+    let entities = crate::map::parse_map(
+        text.strip_suffix(&[0])
+            .ok_or("missing SObjects terminator")?,
+    )?;
+    let mut out = Vec::new();
+    for entity in entities {
+        out.extend_from_slice(b"{\n");
+        for (key, value) in entity.properties.iter().rev() {
+            write_field(&mut out, key)?;
+            out.push(b' ');
+            write_field(&mut out, value)?;
+            out.push(b'\n');
+        }
+        out.extend_from_slice(b"}\n");
+    }
+    Ok(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

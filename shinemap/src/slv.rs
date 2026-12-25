@@ -1,0 +1,210 @@
+//! Object-only editing of existing SBSP v50 levels.
+use crate::map::{Entity, parse_map};
+use crate::objects::{TEXT_LIMIT, serialize};
+use crate::spck::{ResourceArchive, word};
+use std::collections::BTreeMap;
+
+pub const FILE_LIMIT: usize = 256 * 1024 * 1024;
+const MODEL_SIZE: usize = 56;
+
+// One recent candidate per hash is enough to reuse repeated keys and values.
+// The decoder's dictionary starts at 0xfee. Overlapping copies are permitted.
+fn compress(text: &[u8]) -> Vec<u8> {
+    let mut output = (text.len() as u32).to_le_bytes().to_vec();
+    let mut last = vec![usize::MAX; 65536];
+    let mut pos = 0;
+    while pos < text.len() {
+        let flags = output.len();
+        output.push(0);
+        for bit in 0..8 {
+            if pos == text.len() {
+                break;
+            }
+            if let Some(prefix) = text[pos..].get(..3) {
+                let hash = prefix
+                    .iter()
+                    .fold(0u16, |h, &b| h.wrapping_mul(257) ^ b as u16);
+                let prior = std::mem::replace(&mut last[hash as usize], pos);
+                if prior < pos && pos - prior <= 4096 {
+                    let len = text[pos..]
+                        .iter()
+                        .zip(&text[prior..])
+                        .take(18)
+                        .take_while(|(a, b)| a == b)
+                        .count();
+                    if len >= 3 {
+                        let slot = (0xfee + prior) & 4095;
+                        output.push(slot as u8);
+                        output.push(((slot >> 4) as u8 & 0xf0) | (len - 3) as u8);
+                        pos += len;
+                        continue;
+                    }
+                }
+            }
+            output[flags] |= 1 << bit;
+            output.push(text[pos]);
+            pos += 1;
+        }
+    }
+    output
+}
+
+fn lump(archive: &ResourceArchive<'_>, name: &str, limit: usize) -> Result<Vec<u8>, String> {
+    archive
+        .read(name.as_bytes(), limit)
+        .map_err(|e| format!("{name}: {e:?}"))?
+        .ok_or_else(|| format!("missing {name}"))
+}
+
+fn open(bytes: &[u8]) -> Result<ResourceArchive<'_>, String> {
+    if bytes.len() > FILE_LIMIT || bytes.len() < 20 || word(bytes, 12) > 1024 {
+        return Err("invalid SLV size or directory count".into());
+    }
+    let archive = ResourceArchive::parse(bytes).map_err(|e| format!("SPCK: {e:?}"))?;
+    if lump(&archive, "SHeader", 8)? != b"SBSP\x32\0\0\0" {
+        return Err("expected SBSP version 50".into());
+    }
+    for name in ["SHeader", "SObjects", "SModels"] {
+        if archive
+            .entries()
+            .iter()
+            .filter(|e| e.name.eq_ignore_ascii_case(name.as_bytes()))
+            .count()
+            != 1
+        {
+            return Err(format!("expected exactly one {name} entry"));
+        }
+    }
+    Ok(archive)
+}
+
+pub fn object_text(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    lump(&open(bytes)?, "SObjects", TEXT_LIMIT)
+}
+
+// Compiled objects list the most recently set property first.
+fn key<'a>(entity: &Entity<'a>, name: &[u8]) -> &'a [u8] {
+    entity
+        .properties
+        .iter()
+        .find(|p| p.0 == name)
+        .map_or(b"", |p| p.1)
+}
+
+fn model_classes(text: &[u8], count: usize) -> Result<BTreeMap<usize, &[u8]>, String> {
+    let source = text
+        .strip_suffix(&[0])
+        .ok_or("missing SObjects terminator")?;
+    let entities = parse_map(source)?;
+    if !key(&entities[0], b"classname").eq_ignore_ascii_case(b"worldspawn") {
+        return Err("first entity must be worldspawn".into());
+    }
+    let mut classes = BTreeMap::new();
+    for entity in &entities[1..] {
+        if let Some(suffix) = key(entity, b"model").strip_prefix(b"*") {
+            let index = std::str::from_utf8(suffix)
+                .ok()
+                .and_then(|s| s.parse::<usize>().ok())
+                .filter(|&i| i > 0 && i < count)
+                .ok_or("invalid inline model index")?;
+            if classes.insert(index, key(entity, b"classname")).is_some() {
+                return Err(format!("duplicate inline model *{index}"));
+            }
+        }
+    }
+    if classes.len() + 1 != count {
+        return Err("inline model count differs from SModels".into());
+    }
+    Ok(classes)
+}
+
+pub fn update_objects(bytes: &[u8], entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
+    let archive = open(bytes)?;
+    let models = lump(&archive, "SModels", 2048 * MODEL_SIZE)?;
+    if models.is_empty() || models.len() % MODEL_SIZE != 0 {
+        return Err("invalid SModels size".into());
+    }
+    let count = models.len() / MODEL_SIZE;
+    let old = lump(&archive, "SObjects", TEXT_LIMIT)?;
+    let new = serialize(entities)?;
+    if model_classes(&old, count)? != model_classes(&new, count)? {
+        return Err("inline model classes changed; rebuild geometry".into());
+    }
+    let result = replace_text(bytes, &archive, &new)?;
+    if object_text(&result)? != new {
+        return Err("SObjects readback mismatch".into());
+    }
+    Ok(result)
+}
+
+// Splice only the object payload, shifting absolute offsets where necessary.
+// Preserve the original directory layout, record padding and opaque metadata.
+fn replace_text(
+    bytes: &[u8],
+    archive: &ResourceArchive<'_>,
+    text: &[u8],
+) -> Result<Vec<u8>, String> {
+    let objects = archive.find(b"SObjects").ok_or("missing SObjects")?;
+    let start = objects.file_offset as usize;
+    let end = start + objects.stored_size as usize;
+    let payload = if objects.compression == 2 {
+        compress(text)
+    } else {
+        text.to_vec()
+    };
+    let size = bytes.len() - (end - start) + payload.len();
+    if start < 20 || end == start || size > FILE_LIMIT {
+        return Err("invalid SObjects region or output size".into());
+    }
+    let shift = |offset: usize| {
+        if offset >= end {
+            offset - (end - start) + payload.len()
+        } else {
+            offset
+        }
+    };
+    let mut record = word(bytes, 16) as usize;
+    let mut prev = u32::MAX;
+    let mut regions = Vec::with_capacity(2 * archive.entries().len() + 1);
+    regions.push(0..20);
+    for entry in archive.entries() {
+        let pos = entry.file_offset as usize;
+        regions.push(record..record + 88);
+        if entry.stored_size > 0 {
+            regions.push(pos..pos + entry.stored_size as usize);
+        }
+        record = word(bytes, record + 72) as usize;
+    }
+    regions.sort_by_key(|r| r.start);
+    if regions.windows(2).any(|p| p[0].end > p[1].start) {
+        return Err("overlapping SPCK records or payloads".into());
+    }
+    let mut out = Vec::with_capacity(size);
+    out.extend_from_slice(&bytes[..start]);
+    out.extend_from_slice(&payload);
+    out.extend_from_slice(&bytes[end..]);
+    record = word(bytes, 16) as usize;
+    out[16..20].copy_from_slice(&(shift(record) as u32).to_le_bytes());
+    for entry in archive.entries() {
+        let next = word(bytes, record + 72);
+        let dest = shift(record);
+        let size = if entry.name.eq_ignore_ascii_case(b"SObjects") {
+            payload.len() as u32
+        } else {
+            entry.stored_size
+        };
+        let offset = shift(entry.file_offset as usize) as u32;
+        let link = if (next as i32) < 0 {
+            next
+        } else {
+            shift(next as usize) as u32
+        };
+        for (i, value) in [size, offset, link, prev].into_iter().enumerate() {
+            let p = dest + 64 + i * 4;
+            out[p..p + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        prev = dest as u32;
+        record = next as usize;
+    }
+    Ok(out)
+}

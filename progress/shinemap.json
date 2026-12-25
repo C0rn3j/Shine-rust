@@ -40,7 +40,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
-      "notes": "BSP option planning only: -onlyobjs."
+      "notes": "BSP -onlyobjs selects the copy-only v50 entity pass."
     },
     "0x33470": {
       "implementation": "candidate",
@@ -48,7 +48,7 @@
       "deployment": "native_scaffold",
       "rust": ["shinemap/src/main.rs::main", "shinemap/src/plan.rs::parse"],
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options", "shinemap/tests/cli.rs::compilation_cannot_report_success"],
-      "notes": "Plans selected passes in BSP, VIS, LIGHT order. Separate --check reads source syntax. No settings, compilation or output yet."
+      "notes": "Plans BSP, VIS, LIGHT and executes standalone -onlyobjs with explicit input and output paths. No geometry, VIS or LIGHT compilation."
     },
     "0x33e40": {
       "implementation": "candidate",
@@ -61,7 +61,7 @@
     "0x34e40": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["shinemap/src/objects.rs::serialize"],
       "evidence": ["shinemap/src/objects.rs::model_numbering_and_property_order"],
       "notes": "Assign consecutive inline keys to non-world geometry in source order. No special brush transformations."
@@ -69,7 +69,7 @@
     "0x34eb0": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["shinemap/src/objects.rs::assign_style"],
       "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
       "notes": "Group light-prefixed classes by ASCII case-insensitive targetname, starting at style 32."
@@ -90,6 +90,22 @@
       "evidence": ["shinemap/src/plan.rs::stage_order_and_options"],
       "notes": "LIGHT option planning only: -extrawide and -notrace."
     },
+    "0x4c260": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv.rs::open", "shinemap/src/slv.rs::update_objects"],
+      "evidence": ["shinemap/tests/slv.rs::shipped_object_roundtrips", "shinemap/tests/slv.rs::rejects_mismatched_models_and_invalid_archives"],
+      "notes": "Read the v50 header, models and object text needed by the object pass. Other payloads remain encoded."
+    },
+    "0x4c5c0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["shinemap/src/slv.rs::replace_text", "shinemap/src/slv.rs::compress"],
+      "evidence": ["shinemap/tests/slv.rs::grows_and_shrinks_both_encodings", "shinemap/tests/slv.rs::shipped_object_roundtrips"],
+      "notes": "Rewrite SObjects in a copy of an existing v50 archive, retaining unrelated stored bytes. No general level writer or original game comparison."
+    },
     "0x4cfb0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -101,7 +117,7 @@
     "0x4d280": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["shinemap/src/objects.rs::serialize"],
       "evidence": ["shinemap/src/objects.rs::model_numbering_and_property_order"],
       "notes": "LF-terminated quoted fields in reverse source order and one final NUL; preserve non-ASCII bytes."
@@ -109,7 +125,7 @@
     "0x4d490": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["shinemap/src/objects.rs::set"],
       "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
       "notes": "Update last matching source property or add a new head entry."
@@ -117,7 +133,7 @@
     "0x4d530": {
       "implementation": "candidate",
       "verification": "unverified",
-      "deployment": "test_only",
+      "deployment": "native_scaffold",
       "rust": ["shinemap/src/objects.rs::get"],
       "evidence": ["shinemap/src/objects.rs::grouped_styles_and_last_key_wins"],
       "notes": "Exact key match from the head of the property list."

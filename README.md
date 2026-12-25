@@ -104,8 +104,10 @@ Launcher variants (paths relative to this directory):
 The standalone [ShineMap compiler scaffold](docs/ShineMap-compiler.md#rust-cli-scaffold)
 builds with `cargo build --locked --release --bin ShineMap`. CI tests and
 publishes `ShineMap-<target>` artifacts for Linux x86-64, Windows x86-64
-(MSVC) and macOS ARM64. It checks classic `.map` syntax with `--check` and
-previews BSP/VIS/LIGHT plans with `--dry-run`; it cannot produce SLV files yet.
+(MSVC) and macOS ARM64. It checks classic `.map` syntax with `--check`,
+previews BSP/VIS/LIGHT plans with `--dry-run` and can [edit objects in a copy
+of a v50 SLV](docs/ShineMap-compiler.md#editing-objects-in-an-existing-v50-slv).
+Building new geometry remains open.
 
 The Windows builds above require the `i686-pc-windows-gnu` (`Shine.exe`) and `x86_64-pc-windows-gnu` (`ShineNative.exe`) Rust targets and MinGW toolchains.
 `ShineNative.exe` dynamically loads 64-bit `SDL3.dll`; place it next to the
