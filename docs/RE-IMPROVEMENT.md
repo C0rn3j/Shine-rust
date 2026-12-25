@@ -20,20 +20,22 @@ Metrics from the committed exports under [progress/](../progress/README.md):
 | Metric | `ShineEng.dll` | `RendOGL.dll` |
 |---|---:|---:|
 | Functions | 6,845 | 1,834 |
-| Structs (`/ghidra-mcp/` vtable structs) | 317 (33) | 265 (15) |
+| Structs (`/ghidra-mcp/` vtable structs) | 317 (33) | 266 (16) |
 | Enums | 74 | 56 |
 | Exported vtables (slots) | 160 (3,662) | 52 (763) |
 | Class / factory records (`ShineEng-classes.csv`) | 206 (100 nodes, 106 factories) | 0 (no RTTI in either DLL) |
 | RE priority `high` | **0** | **0** |
-| RE priority `review` | 2,471 | 718 |
+| RE priority `review` | 2,471 | 668 |
 | Virtual-method `stack-cleanup` mismatches | **0** | **0** |
 | Non-virtual `stack-cleanup` mismatches | **0** | **0** |
 | Locked `unknown`-CC functions | 117 | **0** |
 | `structure-access` | 104 | 47 |
-| `placeholder-field` | 43 | 4 |
-| `untyped-this` | 731 | 140 |
+| `placeholder-field` | 43 | **0** |
+| `pointer-stride` | **0** | **0** |
+| `untyped-this` | 731 | 68 |
 | `undefined-return` (non-EH remaining) | 1,130 (**0**) | 593 (**0**) |
 | `generic-parameter` | 1,354 | 657 |
+| Unnamed `FUN_*` / `thunk_FUN_*` | 373 | **0** |
 | `pointer-cvar` / `undefined-global` | **0** / **0** | **0** / **0** |
 | `missing-callback` | **0** | **0** |
 | `shadowed-global` / `global-prefix` | **0** / **0** | **0** / **0** |
@@ -206,6 +208,17 @@ Do not spend turns trying to "fix" these:
   `1006e160`, `1006e510`, `10097460`, `100ed090`, and `2000f0d0` (total
   `structure-access`: `ShineEng` `148` → `104`, `RendOGL` `83` → `47`), and
   filled `OGLSceneRenderEntry::nLast_render_frame` (`+0x3f8`).
+- [x] `RendOGL.dll` vtable, placeholder-field, pointer-stride, `FUN_*`, and
+  `untyped-this` cleanup: created `/ghidra-mcp/OGLImageVtable` (`4`B) and 12
+  `FunctionDefinition` slot types, typed `OGLPixelShaderVtable`,
+  `OGLVertexProgramVtable`, and `OGLTerrainVtable` (`+0x40..+0x48`), typed
+  `OGLImage::vtable`, `OGLPixelShader::pVtable`, `OGLVertexProgram::vtable`,
+  renamed the 9 image vtable globals to `g_s*ImageVtable`, cleared all 4
+  `placeholder-field` hits (`OGLEffectorManagerHeader` script maps,
+  `OGLRenderElementBase::dwIs_surface_element`,
+  `OGLCurveRenderElement::aUnused_gap_18`), fixed `2002d380` `pointer-stride`
+  (`2` → `0`), renamed all 19 `.CRT$XCU` static-initializer `FUN_*` entries
+  (`19` → `0`), and reduced `RendOGL` `untyped-this` (`140` → `68`).
 - [ ] Create inheritance-embedded structs under `/ghidra-mcp/` for remaining
   instantiated `CEntity` / `CSMovedObject` / `CSMovedGeomModelObject` /
   `CIdealObject` / `CUIControl` subclasses using exact `operator new()` and

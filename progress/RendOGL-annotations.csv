@@ -1353,12 +1353,6 @@ generic-parameter,20580030,param_1
 generic-parameter,2058027c,param_1
 generic-parameter,205804e8,param_1
 generic-parameter,2058073c,param_1
-placeholder-field,/ghidra-mcp/OGLCurveRenderElement+24:aUnknown_18,"6 sites; examples [2000c495, 2000c49d, 2002b9b3, 2002b9b6, 2002b9b9]"
-placeholder-field,/ghidra-mcp/OGLEffectorManagerHeader+0:unknown_00,"12 sites; examples [2003ad96, 2003ada8, 2003adb4, 2003adcc, 2003adea]"
-placeholder-field,/ghidra-mcp/OGLEffectorManagerHeader+4:unknown_04,"14 sites; examples [2003ad2d, 2003ad9c, 2003adba, 2003add2, 2003adde]"
-placeholder-field,/ghidra-mcp/OGLRenderElementBase+12:dwReserved_0c,"33 sites; examples [2000e242, 20013279, 20013298, 2001329b, 200133c5]"
-pointer-stride,2002d380,2002d3a2 /ghidra-mcp/OGLParticleMovementStage element=28 step=-24
-pointer-stride,2002d380,2002d47c /ghidra-mcp/OGLParticleMovementStage element=28 step=24
 register-or-stack,20001061,unaff_EBP
 register-or-stack,200010ec,unaff_EBP
 register-or-stack,200029b0,unaff_FS_OFFSET
@@ -1593,8 +1587,6 @@ register-or-stack,2004b3a0,extraout_ECX
 register-or-stack,2004b5cb,unaff_EBP
 register-or-stack,2004b6bb,unaff_EBP
 register-or-stack,2004b84a,unaff_EBP
-register-or-stack,2004bc30,unaff_ESI unaff_retaddr
-register-or-stack,2004bd10,unaff_ESI unaff_retaddr
 register-or-stack,2004c510,extraout_EAX extraout_EAX_00 unaff_ESI
 register-or-stack,2004d0d0,unaff_FS_OFFSET
 register-or-stack,2004d2f4,unaff_EBP
@@ -2669,9 +2661,6 @@ untyped-this,2000c640,"int __thiscall ReturnNegOneEffectorSlotB(void * this, int
 untyped-this,2000d2c0,"bool __thiscall CullMeshModelAgainstFrustum(void * this, int param_1, int param_2)"
 untyped-this,2000e2d0,"int __thiscall RenderElementReturnOnePop8(void * this, int param_1, int param_2)"
 untyped-this,20013eb0,"int __thiscall FindBoneMaterialIndexByName(void * this, char * material_name)"
-untyped-this,20013fa0,"int __thiscall FindSmdBoneByBaseName(void * this, char * base_name)"
-untyped-this,200186e0,"void __thiscall UpdateSmdBoneHierarchyTransforms(void * this, OGLSmdBoneLink * bone_link, float * param_2)"
-untyped-this,20018e30,"void __thiscall CullSmdBonesAndAssignFog(void * this, int param_1)"
 untyped-this,2001cb10,void __thiscall RenderElementNoOp(void * this)
 untyped-this,20021950,"void __thiscall QuaternionToMatrix4x4Procedural(void * this, float * param_1)"
 untyped-this,20021af0,"void __thiscall SetMatrix4x4Words(void * this, undefined4 param_1, undefined4 param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5, undefined4 param_6, undefined4 param_7, undefined4 param_8, undefined4 param_9, undefined4 param_10, undefined4 param_11, undefined4 param_12, undefined4 param_13, undefined4 param_14, undefined4 param_15, undefined4 param_16)"
@@ -2697,25 +2686,6 @@ untyped-this,200369c0,void __thiscall DestructStride120Entry(void * this)
 untyped-this,2003ab10,"int __thiscall EffectorCompileParams(void * this, OGLEffector * effector, int extra_arg)"
 untyped-this,200406b0,"int __thiscall SunFlaresUpdateStageFrames(void * this, void * pRenderState, float flTime)"
 untyped-this,20040d80,void __thiscall InitializeTextureLayerModifiers(void * this)
-untyped-this,20045250,"int __thiscall WrapFontTextFromCurrentCursor(void * this, char * param_1, int param_2, int * param_3)"
-untyped-this,20045550,"int * __thiscall MeasureAndWrapFontText(void * this, int * out_width, int max_width, int * out_height, int * out_lines)"
-untyped-this,20045880,"void __thiscall DrawScaledFontGlyph(void * this, int param_1, undefined4 param_2, undefined4 param_3, uint param_4, float param_5, float param_6)"
-untyped-this,20045ed0,"OGLTextureInfo * __thiscall FindOrCreateLightTextureImage(void * this, char * pszName, int nWidth, int nHeight, uint dwGlTexId)"
-untyped-this,200463a0,void __thiscall InitializeLightMaterialColors(void * this)
-untyped-this,20048720,void __thiscall UpdateBspPotentialVisibility(void * this)
-untyped-this,200489f0,void __thiscall OccludeBspWorld(void * this)
-untyped-this,20049e50,"OGLEffector * __thiscall FindOrCreateEffectorVirtual(void * this, char * name, int lightmap_index, int media_type, uint flags)"
-untyped-this,20049eb0,void __thiscall ResetSceneRenderQueues(void * this)
-untyped-this,2004aa00,"int __thiscall BuildPortalOrMirrorCoordinateFrames(void * this, int p1, int p2, int p3, int p4, int p5, int p6)"
-untyped-this,2004aed0,"int __thiscall BuildPortalViewState(void * this, int p1, int p2, int p3, int p4)"
-untyped-this,2004bc30,"void __thiscall ResolveMaterialAndDispatchDraw8c(void * this, int param_1, int param_2, int param_3, int param_4, int param_5, int param_6)"
-untyped-this,2004bd10,"void __thiscall ResolveMaterialAndDispatchDraw98(void * this, int param_1, int param_2, int param_3, int param_4)"
-untyped-this,2004bd50,"void __thiscall DrawRendererStatusOverlay(void * this, int * param_1)"
-untyped-this,2004c220,"void __thiscall DrawEchoReplyOverlay(void * this, int param_1)"
-untyped-this,2004c2a0,"char * __thiscall GetStringSlotByIndex400(void * this, int index)"
-untyped-this,2004c510,"OGLRenderElementBase * __thiscall CreateRenderElementByType(void * this, int type)"
-untyped-this,20053d90,void __thiscall ClearCombinerErrorList(void * this)
-untyped-this,20053e10,"void __thiscall AppendCombinerLineError(void * this, undefined4 message, undefined4 param_2)"
 untyped-this,20053e70,void __thiscall ValidateCombinerProgram(void * this)
 untyped-this,20053ed0,void __thiscall ApplyNvCombinerProgram(void * this)
 untyped-this,20053f80,void __thiscall ValidateAndNormalizeFinalCombiner(void * this)
@@ -2725,70 +2695,20 @@ untyped-this,200547a0,"void __thiscall ValidateGeneralCombinerStage(void * this,
 untyped-this,200548d0,"void __thiscall ValidateGeneralCombinerPortion(void * this, uint param_1, uint param_2)"
 untyped-this,200549e0,"void __thiscall OpenGLApplyGeneralCombinerStage(void * this, int param_1, int param_2, int param_3)"
 untyped-this,20054b50,"void __thiscall ValidateGeneralCombinerOperation(void * this, uint param_1, uint param_2)"
-untyped-this,20054c70,"void __thiscall InitializeTextureShaderInstruction(void * this, undefined2 param_1, undefined4 param_2, undefined4 param_3, undefined4 param_4, undefined4 param_5, undefined4 param_6, undefined4 param_7, undefined4 param_8)"
-untyped-this,20055210,"void * __thiscall AppendTextureShaderInstruction(void * this, undefined4 instruction)"
-untyped-this,20055260,void __thiscall ApplyTextureShaderInstructions(void * this)
-untyped-this,20056180,"void __thiscall SetOrthographic2DViewport(void * this, int param_1, int param_2)"
-untyped-this,20056880,void __thiscall BeginSceneAndResetRenderQueues(void * this)
-untyped-this,20058bd0,"void __thiscall SelectRendererFontIndex(void * this, int font_index)"
-untyped-this,20058c00,int __thiscall GetSelectedRendererFontSlot(void * this)
 untyped-this,20058c20,"void __thiscall GetFontGlyphSizeByCharacterCode(void * this, int param_1, int * param_2, int * param_3)"
 untyped-this,20058c70,"int __thiscall GetFontGlyphWidthByCharacterCode(void * this, int param_1)"
 untyped-this,20058ca0,"int __thiscall GetFontGlyphHeightByCharacterCode(void * this, int param_1)"
-untyped-this,200592e0,"OGLTextureLayer * __thiscall DeleteTextureLayer(void * this, byte param_1)"
 untyped-this,2005f9a0,"void __thiscall CLightOGL_mfUploadBlock(void * this, uchar * pRgbaPixels)"
 untyped-this,2005fbe0,"int __thiscall UpdateLightmapTextureStyles(void * this, OGLTextureInfo * pLightmapTex)"
 untyped-this,2006dca0,"void __thiscall CopyThreeDwords(void * this, undefined4 * param_1)"
-untyped-this,2006dd40,void __thiscall DestructStride12Grid(void * this)
-untyped-this,2006dd50,"void __thiscall ResizeStride12Grid(void * this, int width, int height)"
-untyped-this,2006ddc0,"void __thiscall FillStride12Grid(void * this, undefined4 * value)"
-untyped-this,2006de00,"void __thiscall ConstructWindowsPbuffer(void * this, undefined4 width, undefined4 height, undefined4 flags)"
-untyped-this,2006de60,void __thiscall RecreateLostWindowsPbuffer(void * this)
-untyped-this,2006e350,"void * __thiscall DeletePixelShader(void * this, byte param_1)"
-untyped-this,2006e820,"int __thiscall BindOrDisablePixelShader(void * this, int param_1)"
 untyped-this,2006e950,"int __thiscall SharedReturnZeroPop8(void * this, uint unused_arg1, uint unused_arg2)"
 untyped-this,2006e970,"int __thiscall SharedReturnZeroPop4(void * this, uint unused_arg1)"
-untyped-this,2006e980,"undefined4 * __thiscall DeletePixelShaderInterfaceBase(void * this, byte param_1)"
 untyped-this,20072350,"void __thiscall SubtractVector3ToOutput(void * this, float * out, float * rhs)"
 untyped-this,20072380,"void __thiscall AddVector3ToOutput(void * this, float * out, float * rhs)"
 untyped-this,20072cf0,"void __thiscall DrawEffectorStripsDualTexture(void * this, int * param_1)"
 untyped-this,20072e90,"void __thiscall DrawEffectorTrianglesDualTexture(void * this, int * param_1)"
-untyped-this,200747d0,"void __thiscall RenderSortedSurfaceRange(void * this, OGLEffector * param_1, int param_2)"
-untyped-this,20074ca0,"void __thiscall RenderSortedSurfaceRangeWithTimingLog(void * this, OGLEffector * param_1, int param_2)"
-untyped-this,2007a0d0,bool __thiscall MakeWindowsRendererContextCurrent(void * this)
-untyped-this,2007a0f0,"void __thiscall LogWindowsPixelFormat(void * this, HDC param_1, int param_2)"
-untyped-this,2007bf50,"void __thiscall ShutdownWindowsOpenGLRenderer(void * this, int param_1)"
-untyped-this,2007c460,"void __thiscall ClearRendererResources(void * this, uint param_1)"
 untyped-this,20080ea0,"int __thiscall DisableTextureLayerTexgen(void * this, int param_1)"
-untyped-this,20081a30,"void * __thiscall DeleteVertexProgramBase(void * this, byte param_1)"
-untyped-this,20081bb0,"int __thiscall ParseVertexProgramParameterVector(void * this, char * param_1, int param_2, int param_3)"
-untyped-this,20081db0,"int __thiscall ParseVertexProgramScript(void * this, char * param_1, int param_2)"
-untyped-this,200822c0,"void __thiscall UploadNvVertexProgram(void * this, int param_1, int param_2)"
-untyped-this,20082380,"int __thiscall BindOrDisableVertexProgram(void * this, int param_1)"
-untyped-this,20082470,"undefined4 * __thiscall DeleteVertexProgramInterfaceBase(void * this, byte param_1)"
-untyped-this,20084ea0,void __thiscall DestructResourceCacheEntry(void * this)
-untyped-this,20084ee0,"int * __thiscall ConstructResourceFileHandle(void * this, char * param_1)"
-untyped-this,20085630,"int __thiscall FindResourceEntry(void * this, char * entry_name)"
-untyped-this,20085930,"uint __thiscall ReadResourceEntryIntoBuffer(void * this, int param_1, void * param_2)"
-untyped-this,20085b50,"void __thiscall ReadResourceEntryByNameIntoBuffer(void * this, char * param_1, uint param_2)"
-untyped-this,20085ce0,"void __thiscall ReadResourceEntryChunkByName(void * this, char * param_1, uint param_2)"
 untyped-this,20086130,"int * __thiscall FindOrInternName(void * this, char * param_1, int param_2)"
-untyped-this,20086530,"void * __thiscall DeleteImageBase(void * this, byte param_1)"
-untyped-this,20086550,void __thiscall DestructImageBase(void * this)
-untyped-this,200865a0,"void __thiscall AllocateImagePixelBuffers(void * this, int param_1, int param_2)"
-untyped-this,20086620,void __thiscall FreeImageColorHashTable(void * this)
 untyped-this,20087ea0,"void __thiscall ComputeQuantizationBoxAverageColor(void * this, undefined4 * param_1)"
 untyped-this,200886c0,"void __thiscall SetRgbColorOpaque(void * this, undefined1 param_1, undefined1 param_2, undefined1 param_3)"
-untyped-this,200886e0,"void * __thiscall ConstructTiffImageFromCurrentPath(void * this, int param_1, int param_2)"
-untyped-this,20088810,"void * __thiscall DeleteTiffImage(void * this, byte param_1)"
-untyped-this,20088880,"void * __thiscall DeleteTargaImage(void * this, byte param_1)"
-untyped-this,200888a0,"undefined4 * __thiscall ConstructTargaImageFromMemory(void * this, undefined4 * param_1, byte * param_2)"
-untyped-this,20089080,"void * __thiscall DeleteJpegImage(void * this, byte param_1)"
-untyped-this,200890a0,"void * __thiscall ConstructJpegImageWithIntelLibrary(void * this, int param_1, int param_2)"
-untyped-this,20089360,"void * __thiscall DeletePcxImage(void * this, byte param_1)"
-untyped-this,200895f0,"void __thiscall DecodeBmpImageData(void * this, int param_1, int param_2)"
-untyped-this,20089a40,"undefined4 * __thiscall ConstructBmpImageFromMemory(void * this, short * param_1, int param_2)"
-untyped-this,20089ae0,"void * __thiscall DeleteBmpImage(void * this, byte param_1)"
-untyped-this,20089cd0,"void * __thiscall DeleteDdsImage(void * this, byte param_1)"
-untyped-this,2008a8a0,"void * __thiscall DestroyGifImage(void * this, byte flags)"
 untyped-this,2008b600,"type_info * __thiscall DeleteMsvcTypeInfo(void * this, byte param_1)"

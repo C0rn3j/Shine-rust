@@ -279,15 +279,15 @@ address,rva,name,type,size,xref_count,comment
 200956d4,956d4,g_sVertexProgramBaseVtable,/ghidra-mcp/OGLVertexProgramVtable,16,2,"Vtable (4 slots, 0x10 bytes). Slot 0: DeleteVertexProgramBase (0x20081a30)."
 200956e4,956e4,g_apGetWaveformCurrentValueVtable,/void *[1],4,1,"Vtable (1 slots, 0x4 bytes). Slot 0: GetWaveformCurrentValue (0x20081b90)."
 200956e8,956e8,g_apEvaluateWaveformWrapperAtGlobalTimeVtable,/void *[1],4,1,"Vtable (1 slots, 0x4 bytes). Slot 0: EvaluateWaveformWrapperAtGlobalTime (0x20081ba0)."
-20095780,95780,g_apImageBaseVtable,/void *[1],4,2,ImageBase vtable (1 slot).
-20095784,95784,g_apTiffImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteTiffImage (0x20088810)."
-20095788,95788,g_apTargaImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteTargaImage (0x20088880)."
-2009578c,9578c,g_apJpegImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteJpegImage (0x20089080)."
-20095790,95790,g_apPcxImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletePcxImage (0x20089360)."
-20095794,95794,g_apBmpImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteBmpImage (0x20089ae0)."
-20095798,95798,g_apDdsImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteDdsImage (0x20089cd0)."
-2009579c,9579c,g_apGifImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DestroyGifImage (0x2008a8a0)."
-200957a0,957a0,g_apPngImageVtable,/void *[1],4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletePngImage (0x2008abf0)."
+20095780,95780,g_sImageBaseVtable,/ghidra-mcp/OGLImageVtable,4,2,ImageBase vtable (1 slot).
+20095784,95784,g_sTiffImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteTiffImage (0x20088810)."
+20095788,95788,g_sTargaImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteTargaImage (0x20088880)."
+2009578c,9578c,g_sJpegImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteJpegImage (0x20089080)."
+20095790,95790,g_sPcxImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletePcxImage (0x20089360)."
+20095794,95794,g_sBmpImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteBmpImage (0x20089ae0)."
+20095798,95798,g_sDdsImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeleteDdsImage (0x20089cd0)."
+2009579c,9579c,g_sGifImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DestroyGifImage (0x2008a8a0)."
+200957a0,957a0,g_sPngImageVtable,/ghidra-mcp/OGLImageVtable,4,2,"Vtable (1 slots, 0x4 bytes). Slot 0: DeletePngImage (0x2008abf0)."
 200957a8,957a8,type_info::vftable,/pointer,4,3,
 2009c088,9c088,.PAX::RTTI_Type_Descriptor,/TypeDescriptor,8,0,.PAX RTTI Type Descriptor
 2009c098,9c098,.PAD::RTTI_Type_Descriptor,/TypeDescriptor,8,152,.PAD RTTI Type Descriptor
