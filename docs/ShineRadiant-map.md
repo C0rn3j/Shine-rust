@@ -338,7 +338,8 @@ This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
   - If the project entity has a non-empty `rshcmd` key and a
     `ShineMap Process Client` window is found (via `FindWindowA` /
     `EnumChildWindows` callback `00419f30`), commands split on `&&` are sent
-    with `GlobalAddAtomA` + `PostMessageA`.
+    with `GlobalAddAtomA` + `PostMessageA` (`Q3MPC_AddCommand`, registered by
+    `RegisterQ3MpcMessage` at `00419f80`).
   - Otherwise `&&` is replaced with ` >>%TEMP%\junk.txt\r\n`, written to
     `%TEMP%\se1bsp.bat`, and launched via `CreateProcessA` (or a worker thread
     when preference `+0x1ec` is nonzero).
@@ -351,8 +352,8 @@ This suppresses another autosave until an edit, while `ConfirmDiscardMapChanges`
   and includes a legacy `.md3` → `tga` extension check.
 - **In-process BSP entry (`RunQbspDllFullProcess`, `00457e40`):** Always calls
   `FreeLibrary` + `LoadLibraryA("qbspdll.dll")` to reload the DLL, resolves
-  `FullProcess`, and forwards three arguments. No static call xrefs were found
-  in Ghidra.
+  `FullProcess`, and forwards three arguments. Invoked from the recovered
+  worker thread `RunQbspDllThreadProc` (`00419ee0`).
 - **Project file (`LoadProjectFile`, `00412c30`):** Substitutes `$SEPROJPATH`
   (`004d7680`) with the project directory, parses the file as a single `.map`
   entity via `ParseMapEntity(true, null)`, expands relative paths with
