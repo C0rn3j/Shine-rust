@@ -1,0 +1,61 @@
+name: Build stxtool
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: stxtool (${{ matrix.platform }})
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x86_64
+            container: archlinux/archlinux:base-devel
+            binary: stxtool
+          - os: windows-latest
+            platform: windows-x86_64
+            binary: stxtool.exe
+          - os: macos-latest
+            platform: macos-arm64
+            binary: stxtool
+    steps:
+      - uses: actions/checkout@v7
+
+      # stxtool uses the launcher's format readers, so the linker needs
+      # the native libraries even though the CLI doesn't initialize them.
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: pacman -Syu --noconfirm --needed rust sdl3 dav1d opus
+
+      - name: Install macOS build dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install sdl3 dav1d opus
+          echo "RUSTFLAGS=-L /opt/homebrew/lib -C link-arg=-Wl,-dead_strip_dylibs" >> "$GITHUB_ENV"
+
+      - name: Build release executable
+        run: cargo build --locked --release --bin stxtool
+
+      - name: Round-trip a raw texture entry
+        shell: bash
+        run: |
+          tool=./target/release/${{ matrix.binary }}
+          printf 'stxtool smoke test\n' > probe.raw
+          "$tool" pack probe.stx probe.raw
+          "$tool" list probe.stx
+          "$tool" unpack probe.stx unpacked --raw
+          cmp probe.raw unpacked/probe.raw
+
+      - name: Upload executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: stxtool-${{ matrix.platform }}
+          path: target/release/${{ matrix.binary }}
+          if-no-files-found: error

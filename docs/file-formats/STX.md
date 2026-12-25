@@ -252,6 +252,11 @@ The two converters below are PE32 i386 console executables from `ShineTools_extr
 
 Source: [src/bin/stxtool.rs](../../src/bin/stxtool.rs) (binary target in [Cargo.toml](../../Cargo.toml), zero extra crate dependencies).
 
+For on-demand binaries, select **Actions → Build stxtool → Run workflow** on
+GitHub. Each run builds Linux x86-64, Windows x86-64 and macOS ARM64, tests
+a raw entry round trip and uploads one executable per platform. On Linux
+and macOS, run `chmod +x stxtool` after extracting the artifact.
+
 Build:
 ```sh
 cargo build --release --bin stxtool
