@@ -64,9 +64,14 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
         return Err("expected positive finite dt and seconds and a tick count fitting u32".into());
     }
     let mut starts = std::collections::HashMap::<i64, f32>::new();
+    let mut deferred = std::collections::HashSet::<i64>::new();
     if let [file] = extra {
         for line in std::fs::read_to_string(file)?.lines() {
             let (id, value) = line.split_once(' ').ok_or("invalid launch clock")?;
+            let value = if let Some(time) = value.strip_suffix(" defer") {
+                deferred.insert(id.parse()?);
+                time
+            } else { value };
             let time = value.parse::<f32>()?;
             if !time.is_finite() || starts.insert(id.parse()?, time).is_some() {
                 return Err("invalid or duplicate launch time".into());
@@ -129,6 +134,9 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
             let [x, y, z] = shot.pos;
             if let Some(targets) = &mut targets && feet.is_some() {
                 targets.record(&mut map, &shot, id, tick, event)?;
+                if event == "explode" && shot.weapon_idx == 8 {
+                    targets.cloud(&mut map, &shot, id, tick, dt, deferred.contains(&id))?;
+                }
             }
             let [vx, vy, vz] = shot.vel;
             writeln!(out, "{id},{tick},{dt},{event},{x},{y},{z},{vx},{vy},{vz}")?;

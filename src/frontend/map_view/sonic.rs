@@ -44,6 +44,7 @@ pub(crate) struct SonicCloud {
     stage: SonicStage,
     age: f32,
     delay: f32,
+    clock: Option<(f32, f32, f32)>,
     radius: f32,
     damage: f32,
     length: f32,
@@ -53,6 +54,15 @@ pub(crate) struct SonicCloud {
 }
 
 impl SonicCloud {
+    // A lower-numbered server entity slot has already run this frame.
+    pub(super) fn defer_first_frame(&mut self, now: f32) {
+        self.clock = Some((now, now + self.delay, now));
+    }
+
+    pub(super) fn pending_damage(&self, slot: usize) -> f32 {
+        self.remainder.get(slot).copied().unwrap_or_default()
+    }
+
     pub fn new(origin: V, owner: Option<usize>, rules: &WeaponRulesOverrides) -> Self {
         Self {
             origin,
@@ -60,6 +70,7 @@ impl SonicCloud {
             stage: SonicStage::Damage,
             age: 0.,
             delay: cached(rules.sonic_prepare_buhhh_time),
+            clock: None,
             radius: rules.sonic_init_damage_radius,
             damage: rules.sonic_damage,
             length: 4. * rules.sonic_init_damage_radius,
@@ -68,15 +79,24 @@ impl SonicCloud {
         }
     }
 
-    // 10061ae0: at most one think per frame; schedule from actual execution time.
-    pub fn advance(&mut self, dt: f32, lifetime: f32) -> Option<SonicStage> {
+    // EntityRunMovementByType splits the frame at the volume's think deadline.
+    // Wind and cloud damage use only the portion preceding the split.
+    pub fn step(&mut self, now: f32, dt: f32, lifetime: f32) -> Option<(SonicStage, f32, f32)> {
+        let (end, next, start) = self.clock.unwrap_or((now, now + self.delay, now));
+        let end = if self.clock.is_some() { end + dt } else { end };
+        self.clock = Some((end, next, start));
+        if next as f64 > end as f64 + 0.001 { return None; }
+        let split = end > next && end - next < dt;
+        let time = if split { next } else { end };
+        let elapsed = if split { dt - (end - next) } else { dt };
+        let start = if self.stage == SonicStage::Damage { time } else { start };
+        self.clock = Some((end, (time as f64 + 0.1) as f32, start));
+        self.age = time - start;
+        Some((self.transition(lifetime), time, elapsed))
+    }
+
+    fn transition(&mut self, lifetime: f32) -> SonicStage {
         use SonicStage::*;
-        self.age += dt;
-        self.delay -= dt;
-        if self.delay > 1e-6 {
-            return None;
-        }
-        self.delay = 0.1;
         let event = self.stage;
         self.stage = match event {
             Damage => {
@@ -88,7 +108,7 @@ impl SonicCloud {
             Wind if self.age <= lifetime => Wind,
             Wind | Remove => Remove,
         };
-        Some(event)
+        event
     }
 
     // 10060cb0..10060e30: trace once, then use the amplified radius for eligibility.
@@ -474,14 +494,16 @@ mod tests {
     fn sonic_thinks_reschedule_from_actual_frame() {
         assert_eq!(Projectile::initial_lifetime(8), 60.);
         let mut cloud = SonicCloud::new([0.; 3], None, &Default::default());
-        assert_eq!(cloud.advance(0.7, 0.3), None);
-        assert_eq!(cloud.advance(0.31, 0.3), Some(Damage));
-        assert_eq!(cloud.advance(0.05, 0.3), None);
-        assert_eq!(cloud.advance(0.05, 0.3), Some(Burst));
-        assert_eq!(cloud.advance(0.1, 0.3), Some(Wait));
-        assert_eq!(cloud.advance(0.1, 0.3), Some(Wind));
-        assert_eq!(cloud.advance(0.2, 0.3), Some(Wind));
-        assert_eq!(cloud.advance(0.1, 0.3), Some(Remove));
+        assert_eq!(cloud.step(0., 0., 0.35), None);
+        assert_eq!(cloud.step(0.7, 0.7, 0.35), None);
+        let (stage, time, dt) = cloud.step(1.01, 0.31, 0.35).unwrap();
+        assert_eq!((stage, time), (Damage, 1.));
+        assert!((dt - 0.30).abs() < 1e-6);
+        for stage in [Burst, Wait, Wind, Wind, Remove] {
+            let (actual, _, dt) = cloud.step(0., 0.1, 0.35).unwrap();
+            assert_eq!(actual, stage);
+            assert!((dt - 0.09).abs() < 1e-6);
+        }
     }
 
     #[test]
@@ -578,7 +600,7 @@ mod tests {
             assert_eq!(r.sonic_shot_size, 100);
             let feet = map.spawn_pos;
             let mut c = SonicCloud::new([feet[0], feet[1], feet[2] + 32.], None, &r);
-            assert_eq!(c.advance(0., 3.), Some(Damage));
+            assert_eq!(c.step(0., 0., 3.).unwrap().0, Damage);
             c.trace(&map);
             assert!(c.damage > damage && c.radius > 256.);
             let bot = &mut map.bots[0];

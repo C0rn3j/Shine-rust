@@ -1813,7 +1813,7 @@ impl Sdl3Window {
                     existing_clouds -= 1;
                     dt
                 } else { 0.0 };
-                let Some(event) = cloud.advance(elapsed, sess.weapon_rules.sonic_life_time) else { return true };
+                let Some((event, _, dt)) = cloud.step(now_sec, elapsed, sess.weapon_rules.sonic_life_time) else { return true };
                 match event {
                     SonicStage::Damage => cloud.trace(map),
                     SonicStage::Burst => {

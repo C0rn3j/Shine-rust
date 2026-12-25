@@ -74,6 +74,20 @@ class ProjectileComparison(unittest.TestCase):
         for change in [(410,0,80,0,-12), (411,0,80,0,12), (411,1,80,0,-12)]:
             self.assertTrue(tool["compare_target"](end, change, .01)["failed"])
 
+    def test_sonic_requires_delayed_samples_and_compares_clocks(self):
+        rows = "1,0,500,0,0,0,0\n1,1,500,0,0,0,0,17,14\n"
+        self.path.write_text(rows)
+        with self.assertRaises(ValueError):
+            tool["target_states"](self.path, {1}, {1: self.track}, {1}, set())
+        self.path.write_text(rows + "1,2,419.0454,0,0,0,0,1.3,0.05\n")
+        deferred = set()
+        state = tool["target_states"](self.path, {1}, {1: self.track}, {1}, deferred)[1][2]
+        self.assertEqual(deferred, {1})
+        for i in (0, 4, 5, 6):
+            changed = list(state)
+            changed[i] += .02
+            self.assertTrue(tool["compare_target"](state, changed, .01)["failed"])
+
     def test_identical_and_plot(self):
         self.assertIsNone(tool["compare"](self.track, self.track, 0, 0)["first"])
         tool["plot"](self.path, self.track, self.track)

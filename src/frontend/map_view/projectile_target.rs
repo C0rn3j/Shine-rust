@@ -97,6 +97,32 @@ impl Targets {
             };
             map.damage_bots_splash_with_rules(shot.pos, radius, self.rules.damages[shot.weapon_idx], None, &self.rules);
         }
+        self.sample(map, id, tick)
+    }
+
+    pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, deferred: bool) -> std::io::Result<()> {
+        use super::super::{SonicCloud, SonicStage};
+        let mut cloud = SonicCloud::new(shot.pos, None, &self.rules);
+        if deferred { cloud.defer_first_frame(shot.clock.now); }
+        let mut tick = tick;
+        for _ in 0..= (60. / dt).ceil() as u64 {
+            let Some((stage, time, elapsed)) = cloud.step(shot.clock.now, dt, self.rules.sonic_life_time) else { continue };
+            let bot = &mut map.bots[0];
+            bot.velocity = [0.; 3];
+            bot.on_ground = true;
+            if matches!(stage, SonicStage::Damage) { cloud.trace(map); }
+            cloud.bots(map, stage, elapsed, &self.rules, &mut [true]);
+            tick += 1;
+            let bot = &map.bots[0];
+            let health = bot.health as f32 - cloud.pending_damage(1);
+            let [x,y,z] = bot.velocity;
+            writeln!(self.output, "{id},{tick},{health},{},{x},{y},{z},{time},{elapsed}", bot.armor)?;
+            if matches!(stage, SonicStage::Remove) { return Ok(()); }
+        }
+        Err(std::io::Error::other("Sonic cloud exceeded trace limit"))
+    }
+
+    fn sample(&mut self, map: &LoadedMap, id: i64, tick: u64) -> std::io::Result<()> {
         let bot = &map.bots[0];
         let [vx, vy, vz] = bot.velocity;
         writeln!(self.output, "{id},{tick},{},{},{vx},{vy},{vz}", bot.health, bot.armor)

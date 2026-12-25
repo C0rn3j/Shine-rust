@@ -7,7 +7,7 @@
 //! `id fire kind x y z yaw pitch [tx ty tz]` adds its own bot(s) after
 //! the map command. Positions are feet, pitch positive up.
 //! Target rows go to hits.csv: id,tick,health,armor,vx,vy,vz.
-//! Samples end at projectile removal, before delayed sonic shockwave damage.
+//! Sonic targets append one sample per volume think through removal.
 
 use super::*;
 use std::io::BufWriter;
@@ -28,6 +28,7 @@ struct Run {
     id: i32,
     tick: u32,
     grenade: bool,
+    sonic_target: bool,
     firing: usize,
     target: usize,
     hits: Option<File>,
@@ -145,6 +146,13 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         None
     };
     let output = BufWriter::new(File::create(output).map_err(|e| e.to_string())?);
+    if shots.iter().any(|s| s.kind == 16 && s.target.is_some()) {
+        let slot = (engine as usize + 0x157e34) as *mut usize;
+        if *slot != engine as usize + 0x61ae0 {
+            return Err("unexpected Sonic think slot".into());
+        }
+        patch_iat_slot(slot, cloud_think as *const () as usize)?;
+    }
     install_call_hook(
         engine,
         0x5b545,
@@ -164,6 +172,7 @@ pub(super) unsafe fn install(engine: Handle) -> Result<bool, String> {
         id: 0,
         tick: 0,
         grenade: false,
+        sonic_target: false,
         firing: 0,
         target: 0,
         hits,
@@ -209,7 +218,7 @@ pub(super) unsafe fn frame(base: usize) {
             let e = *table.add(i);
             // 1005fb90 creates a separate VolumeBuhh object. Its delayed
             // wind (10062090) can redirect the next shot long after removal.
-            if e != 0 && *(e as *const usize) == base + 0x157db0 && !run.shots.as_slice().is_empty()
+            if e != 0 && *(e as *const usize) == base + 0x157db0 && (run.sonic_target || !run.shots.as_slice().is_empty())
             {
                 return;
             }
@@ -237,6 +246,7 @@ pub(super) unsafe fn frame(base: usize) {
         std::process::exit(0);
     };
     run.id = shot.id;
+    run.sonic_target = shot.kind == 16 && shot.target.is_some();
     run.tick = 0;
     run.grenade = shot.kind == 12;
     run.target = 0;
@@ -356,6 +366,20 @@ impl Run {
         {
             return fail(e.to_string());
         }
+        let mut extra = String::new();
+        if self.sonic_target && event == "explode" {
+            let table = *((base + 0x2a83c0) as *const *const usize);
+            let entities = std::slice::from_raw_parts(table, *((base + 0x337e70) as *const usize));
+            let shot = entities.iter().position(|&e| e == ent);
+            let wave = entities.iter().position(|&e| e != 0 && *(e as *const usize) == base + 0x157db0);
+            if let (Some(a), Some(b)) = (shot, wave) {
+                extra = format!(",{a},{b}");
+            }
+        }
+        self.record_target(&extra);
+    }
+
+    unsafe fn record_target(&mut self, timing: &str) {
         if self.target != 0 {
             let e = self.target;
             let health = *((e + 0x4c) as *const f32);
@@ -363,7 +387,7 @@ impl Run {
             let [vx, vy, vz] = *((e + 0x28) as *const [f32; 3]);
             if let Err(e) = writeln!(
                 self.hits.as_mut().unwrap(),
-                "{},{},{health},{armor},{vx},{vy},{vz}",
+                "{},{},{health},{armor},{vx},{vy},{vz}{timing}",
                 self.id,
                 self.tick
             ) {
@@ -379,6 +403,23 @@ unsafe extern "thiscall" fn moving(world: usize, ent: usize) {
 }
 unsafe extern "thiscall" fn stationary(world: usize, ent: usize) {
     dispatch(world, ent, 0x4b620);
+}
+
+unsafe extern "thiscall" fn cloud_think(ent: usize) {
+    let base = ENGINE_BASE.load(Ordering::Relaxed);
+    let original: unsafe extern "thiscall" fn(usize) = std::mem::transmute(base + 0x61ae0);
+    let mut guard = RUN.lock().unwrap();
+    let Some(run) = guard.as_mut().filter(|r| r.sonic_target) else {
+        drop(guard);
+        return original(ent);
+    };
+    for &(bot, pos) in &run.poses { pin(bot, pos); }
+    *((run.target + 0x48) as *mut u32) |= 0x200;
+    let time = *((base + SERVER_GAME_TIME_RVA) as *const f32);
+    let dt = *((base + 0x34d840) as *const f64);
+    drop(guard);
+    original(ent);
+    RUN.lock().unwrap().as_mut().unwrap().record_target(&format!(",{time},{dt}"));
 }
 
 unsafe fn dispatch(world: usize, ent: usize, rva: usize) {

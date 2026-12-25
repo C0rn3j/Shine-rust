@@ -64,6 +64,8 @@ python3 scripts/compare-projectiles.py --scenarios tests/projectiles/fire.txt \
     --reference tests/projectiles/fire-reference --out /tmp/physics-fire
 python3 scripts/compare-projectiles.py --scenarios tests/projectiles/targets.txt \
     --reference tests/projectiles/targets-reference --out /tmp/physics-targets
+python3 scripts/compare-projectiles.py --scenarios tests/projectiles/sonic.txt \
+    --reference tests/projectiles/sonic-reference --out /tmp/physics-sonic
 python3 scripts/compare-projectiles.py --map Refinery --scenarios tests/projectiles/refinery.txt \
     --reference tests/projectiles/refinery-reference --out /tmp/physics-crane
 ```
@@ -80,8 +82,26 @@ At 20, 60 and 120 Hz all 36 launches and trajectories matched, as did
 and zero armor. Direct rocket, HyperBlaster and grenade impacts left 411,
 484 and 391 health. Three lateral rocket offsets left 418, 439 and 500.
 The comparator checks health and armor exactly and velocity within tolerance
-through removal. Delayed Sonic damage, armor absorption, moving actors,
+through removal. Armor absorption, moving actors,
 rotating surfaces and crane waypoint transitions remain unverified.
+
+### Delayed Sonic effects
+
+The Sonic suite keeps sampling until `VolumeBuhhAdvanceEffectStages` removes
+the cloud. The original impact target row appends projectile and volume slot
+numbers. A lower volume slot has already run, so the launch clock file adds
+`defer` for that shot. Each subsequent target row appends think time and
+effective frame delta in seconds. Both simulations reset the target to a
+stationary grounded pose before each think, preserving health. This measures
+individual impulses, not the subsequent motion of an airborne actor.
+
+The native game uses integer health and carries fractional damage between
+pulses. The tester subtracts that pending damage from health for comparison
+with server floats (tolerance 0.001 HP). Think times must agree within
+0.00001 s and frame deltas within 0.000001 s. The three Enter cases passed
+at 20, 30, 60, 72, 120, 125 and 144 Hz, covering 688 post-impact samples.
+Saved fixtures cover 20, 60 and 120 Hz. The live native loop processes new
+clouds immediately; only the tester models the original entity slot order.
 
 ## What the comparison caught
 

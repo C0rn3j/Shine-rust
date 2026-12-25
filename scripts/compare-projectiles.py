@@ -77,7 +77,7 @@ def read_trace(path, cases, starts=None):
     return tracks
 
 
-def target_states(path, targets, tracks):
+def target_states(path, targets, tracks, delayed=(), deferred=None):
     states = {key: {} for key in targets}
     with path.open(newline="") as stream:
         for row in csv.reader(stream):
@@ -85,9 +85,19 @@ def target_states(path, targets, tracks):
             key, tick = int(key), int(tick)
             if key not in targets:
                 continue
+            if deferred is not None and key in delayed and tick == tracks[key][-1].tick:
+                if len(values) != 7:
+                    raise ValueError(f"{path}: missing Sonic entity slots for {key}")
+                shot, wave = map(int, values[5:])
+                if min(shot, wave) <= 0 or shot == wave:
+                    raise ValueError(f"{path}: invalid Sonic entity slots")
+                if wave < shot:
+                    deferred.add(key)
+                values = values[:5]
             values = tuple(map(float, values))
-            if (len(values) != 5 or not all(map(math.isfinite, values))
-                    or tick != len(states[key]) or tick > tracks[key][-1].tick):
+            after = key in delayed and tick > tracks[key][-1].tick
+            if (len(values) != (7 if after else 5) or not all(map(math.isfinite, values))
+                    or tick != len(states[key]) or (key not in delayed and tick > tracks[key][-1].tick)):
                 raise ValueError(f"{path}: invalid target state {row}")
             states[key][tick] = values
     for key, samples in states.items():
@@ -95,13 +105,18 @@ def target_states(path, targets, tracks):
             raise ValueError(f"{path}: wrong target start for {key}: {samples.get(0)}")
         if tracks[key][-1].tick not in samples:
             raise ValueError(f"{path}: missing target end for {key}")
+        if key in delayed and len(samples) <= len(tracks[key]):
+            raise ValueError(f"{path}: missing delayed target samples for {key}")
     return states
 
 
 def compare_target(og, native, velocity_tol):
-    error = math.dist(og[2:], native[2:])
+    error = math.dist(og[2:5], native[2:5])
+    delayed = len(og) == len(native) == 7
+    timing = delayed and (abs(og[5]-native[5]) > 1e-5 or abs(og[6]-native[6]) > 1e-6)
     return dict(original=og, native=native, velocity_error=error,
-                failed=og[:2] != native[:2] or error > velocity_tol)
+                failed=len(og) != len(native) or timing or og[1] != native[1]
+                or abs(og[0]-native[0]) > (.001 if delayed else 0) or error > velocity_tol)
 
 
 def compare(original, native, pos_tol, vel_tol):
@@ -281,8 +296,12 @@ def main():
             original = read_trace(og, cases, starts)
             within_window(original, dt, args.seconds)
             validate_duration(original, dt, args.seconds)
+            deferred = set()
+            if targets:
+                delayed = {k for k in targets if cases[k][0] == "sonic"}
+                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, deferred)
             clock = out / f"launch-{hz}.txt"
-            clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
+            clock.write_text("".join(f"{key} {starts[key]}" + (" defer" if key in deferred else "") + "\n" for key in cases))
             native = out / f"native-{hz}.csv"
             subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
                             native, stage / "Data" if not args.reference else data, args.map, str(dt),
@@ -290,15 +309,16 @@ def main():
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             if targets:
-                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original)
-                actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual)
+                actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual, delayed)
             for key, (kind, _) in cases.items():
                 name = f"{hz}Hz/{key}/{kind}"
                 result = compare(original[key], actual[key], args.position, args.velocity)
                 if key in targets:
-                    result["target"] = compare_target(expected_hits[key][original[key][-1].tick],
-                                                      actual_hits[key][actual[key][-1].tick], args.velocity)
-                    for tick in range(min(len(original[key]), len(actual[key]))):
+                    a, b = expected_hits[key], actual_hits[key]
+                    result["target"] = compare_target(a[len(a)-1], b[len(b)-1], args.velocity)
+                    result["target"]["samples"] = [len(a), len(b)]
+                    result["target"]["failed"] |= len(a) != len(b)
+                    for tick in range(min(len(a), len(b))):
                         state = compare_target(expected_hits[key][tick], actual_hits[key][tick], args.velocity)
                         if state["failed"]:
                             result["target"]["first_difference"] = dict(tick=tick, **state)
