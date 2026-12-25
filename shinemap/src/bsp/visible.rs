@@ -124,10 +124,17 @@ impl World {
             if self.contents[brush] & (0x30000 | 0x100) != 0 {
                 continue;
             }
+            // The original clips the stored brush polygon. Near a shared
+            // apex its two intersections can snap to the same corner.
+            let stored = b
+                .sides
+                .iter()
+                .any(|s| s.source.is_some() && s.plane.kind() >= 3)
+                .then(|| b.stored_sides(&self.planes))
+                .transpose()?;
             for (side, s) in b.sides.iter().enumerate().rev() {
-                if s.source.is_none() {
-                    continue;
-                }
+                let Some(k) = s.source else { continue };
+                let s = stored.as_ref().map_or(s, |sides| &sides[k]);
                 let points = self.exposed(s)?;
                 if points.len() >= 3 {
                     faces.push(VisibleFace {

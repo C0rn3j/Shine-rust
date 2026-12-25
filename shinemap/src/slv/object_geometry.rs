@@ -95,8 +95,8 @@ impl<'a> DrawRecords<'a> {
 
 // Edge bevels depend on the previously interned float planes. Replay in
 // parse order before the world groups are reversed and spliced together.
-fn edge_hulls(entities: &[Entity<'_>]) -> Result<Vec<Vec<Option<Brush>>>, String> {
-    let mut table = crate::brush::PlaneTable::for_version(true);
+fn source_hulls(entities: &[Entity<'_>], v51: bool) -> Result<Vec<Vec<Option<Brush>>>, String> {
+    let mut table = crate::brush::PlaneTable::for_version(v51);
     let mut hulls = Vec::<Vec<Option<Brush>>>::new();
     for (index, entity) in entities.iter().enumerate() {
         let mut brushes = Vec::new();
@@ -134,7 +134,7 @@ pub(super) fn check(
     materials: Option<&Materials>,
 ) -> Result<(), String> {
     let mut source = entities.to_vec();
-    let mut hulls = None;
+    let mut hulls = source_hulls(entities, format == Format::V51)?;
     if format == Format::V51 {
         for group in source
             .iter_mut()
@@ -222,18 +222,16 @@ pub(super) fn check(
                 .map(|f| inline::local_face(f, pivot))
                 .collect::<Result<Vec<_>, _>>()?;
             // Converting an archive preserves its original collision hull.
-            let mut brush =
-                Brush::build(&local).map_err(|e| format!("model *{id}, brush {number}: {e}"))?;
-            if stored.len() > brush.sides.len() {
-                if hulls.is_none() {
-                    hulls = Some(edge_hulls(entities)?);
-                }
-                brush = hulls
-                    .as_mut()
-                    .and_then(|h| h.get_mut(index))
-                    .and_then(|b| b.get_mut(source_index))
-                    .and_then(Option::take)
-                    .ok_or("missing source brush for edge bevels")?;
+            let mut brush = hulls
+                .get_mut(index)
+                .and_then(|b| b.get_mut(source_index))
+                .and_then(Option::take)
+                .ok_or("missing source brush for geometry check")?;
+            if stored.len() != brush.sides.len() {
+                brush = Brush::build_indexed(
+                    &local,
+                    &mut crate::brush::PlaneTable::for_version(format == Format::V50),
+                )?;
             }
             // Face order and the three points chosen to define each plane
             // may change without changing the solid. Include generated bevels.
@@ -250,7 +248,10 @@ pub(super) fn check(
                     .iter()
                     .position(|(p, _)| p.matches(side.plane))
                     .ok_or_else(changed)?;
-                let (_, texture) = stored.swap_remove(i);
+                // A v51 edge bevel can snap onto an earlier source plane.
+                // Preserve disk order so its inherited texture cannot mask
+                // the source face's actual projection.
+                let (_, texture) = stored.remove(i);
                 let Some(k) = side.source else { continue };
                 if (texture as i32) < 0 {
                     continue;

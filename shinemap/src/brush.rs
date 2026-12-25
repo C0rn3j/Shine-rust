@@ -419,7 +419,7 @@ impl Brush {
         bounds(&self.stored_sides(table)?)
     }
 
-    fn stored_sides(&self, table: &PlaneTable) -> Result<Vec<Side>, String> {
+    pub(crate) fn stored_sides(&self, table: &PlaneTable) -> Result<Vec<Side>, String> {
         let mut sides: Vec<_> = self
             .sides
             .iter()

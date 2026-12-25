@@ -151,6 +151,8 @@ fn community_group_and_pivot_order() {
         assert_eq!(hash("STexInfo"), expected, "{format:?}");
         if format == Format::V50 {
             assert_eq!(hash("SLeafFaces"), 0x8acfa8deb9066e12);
+            assert_eq!(hash("SIndexes"), 0xc75695f9e84004e7);
+            assert_eq!(hash("SModels"), 0x54d09987b902d8bc);
             assert_eq!(records[b"SSurfaces".as_slice()].len(), 4227 * 136);
             assert_eq!(hash("SBrushSides"), 0xaf3b4fa4316aa6f7);
             assert_eq!(hash("SPlanes"), 0x93a892a1d1893bee);
@@ -158,6 +160,8 @@ fn community_group_and_pivot_order() {
         } else {
             assert_eq!(records[b"SSurfaces".as_slice()].len(), 4219 * 136);
             assert_eq!(hash("SBrushSides"), 0x4b604f1ff658d038);
+            assert_eq!(hash("SIndexes"), 0x0cef957c7f2f87bc);
+            assert_eq!(hash("SModels"), 0x6b3d74776471dda4);
             assert_eq!(hash("SPlanes"), 0x01cfd7274e7b3b9e);
             assert_eq!(hash("SBrushes"), 0x81da8891bcc8d5d9);
         }
@@ -203,13 +207,17 @@ fn v50_ruscus58_planes_and_visibility() {
             &entities,
             Some(std::path::Path::new(&dir)),
             Stages::default(),
-            BspOptions::default(),
+            BspOptions {
+                legacy_bugs: true,
+                ..Default::default()
+            },
         )
         .unwrap();
         let bsp = ResourceArchive::parse(&bsp).unwrap();
         // Original v50 BSP, before LIGHT updates the five sky records.
         for (name, expected) in [
             ("STexInfo", 0x4cd8c4667a82180a),
+            ("SIndexes", 0x57ec3c5241dde01b),
             ("SBrushSides", 0xae3ce8f72916f056),
         ] {
             let data = bsp.read(name.as_bytes(), 1 << 20).unwrap().unwrap();
