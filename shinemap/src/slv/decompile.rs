@@ -15,6 +15,7 @@ pub struct MapExport {
     pub source: Vec<u8>,
     pub brushes: usize,
     pub patches: usize,
+    pub nonzero_patch_headers: usize,
     pub fallbacks: usize,
     pub approximations: usize,
     /// Brush IDs with zero thickness in at least one axial span.
@@ -323,6 +324,9 @@ pub fn decompile_map(bytes: &[u8]) -> Result<MapExport, String> {
                 points,
             });
             stats.patches += 1;
+            if word(t, 32) != 0 || word(t, 36) != 0 {
+                stats.nonzero_patch_headers += 1;
+            }
         }
     }
     if (first, surface, side) != (brushes.len(), surfaces.len(), sides.len()) {

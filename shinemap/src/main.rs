@@ -65,6 +65,14 @@ fn read_file(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     Ok(source)
 }
 
+fn warn_patch_headers(count: usize) {
+    if count > 0 {
+        eprintln!(
+            "Warning: patches with nonzero header parameters: {count}. TrenchBroom 2026.2 resets them to zero on save. Keep a copy and restore them before compiling."
+        );
+    }
+}
+
 fn write_new(path: &Path, bytes: &[u8]) -> Result<(), String> {
     let mut file = File::create_new(path).map_err(|e| format!("{}: {e}", path.display()))?;
     if let Err(e) = file.write_all(bytes).and_then(|_| file.sync_all()) {
@@ -422,6 +430,7 @@ fn main() -> ExitCode {
             read_file(Path::new(&source), slv::FILE_LIMIT)
                 .and_then(|bytes| slv::decompile_map(&bytes))
                 .and_then(|map| {
+                    warn_patch_headers(map.nonzero_patch_headers);
                     if !map.collapsed.is_empty() {
                         eprintln!("Warning: omitted zero-thickness collision brushes: {:?}", map.collapsed);
                     }
@@ -441,6 +450,13 @@ fn main() -> ExitCode {
         };
         return finish(read_source(Path::new(&source)).and_then(|bytes| {
             let entities = shinemap::map::parse_map(&bytes)?;
+            warn_patch_headers(
+                entities
+                    .iter()
+                    .flat_map(|e| &e.patches)
+                    .filter(|p| p.parameters != [0.; 3])
+                    .count(),
+            );
             write_new(Path::new(&output), &shinemap::map::write_map(&entities)?)
         }));
     }

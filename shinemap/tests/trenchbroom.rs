@@ -40,8 +40,20 @@ fn editor_room_retains_projection_flags_and_patch_in_both_formats() {
         )
         .unwrap();
         let exported = decompile_map(&slv).unwrap();
+        assert_eq!(exported.nonzero_patch_headers, 0);
         assert!(exported.source.starts_with(header));
         let recovered = parse_map(&exported.source).unwrap();
         assert!(update_objects(&slv, &recovered).unwrap() == slv);
     }
+}
+
+#[test]
+fn warn_about_patch_flags_lost_on_editor_save() {
+    let source = include_str!("../trenchbroom/room.map").replace("3 3 0 0 0", "3 3 32 77 0");
+    let entities = parse_map(source.as_bytes()).unwrap();
+    let slv = shinemap::slv::compile_bsp(&entities, None).unwrap();
+    let exported = decompile_map(&slv).unwrap();
+    assert_eq!(exported.nonzero_patch_headers, 1);
+    let recovered = parse_map(&exported.source).unwrap();
+    assert_eq!(recovered[0].patches[0].parameters, [32., 77., 0.]);
 }

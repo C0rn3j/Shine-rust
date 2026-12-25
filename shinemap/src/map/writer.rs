@@ -101,7 +101,9 @@ pub fn write_map(entities: &[Entity<'_>]) -> Result<Vec<u8>, String> {
     if !(1..=2048).contains(&entities.len()) {
         return Err("invalid map entity count".into());
     }
-    let mut out = Vec::new();
+    // Let TrenchBroom select classic face projections and patchDef2 without
+    // prompting on every recovered or rewritten file. Shine ignores comments.
+    let mut out = b"// Game: Shine\n// Format: Quake3 (legacy)\n".to_vec();
     let mut sides = 0;
     let mut patches = 0;
     for entity in entities {

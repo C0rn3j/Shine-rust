@@ -24,8 +24,8 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Write classic brush and patch source with `--rewrite-map`, preserving
   texture order and precision. Check repeat rewrites on 350 sources, both
   formats on six community maps and six original compiler runs under Wine.
-  See the [parser tests](../shinemap/tests/map.rs). TrenchBroom save/reopen
-  remains open.
+  See the [parser tests](../shinemap/tests/map.rs) and the TrenchBroom
+  room check in section 6.
 - [x] Load loose STX dimensions and defaults, face overrides and selected SES flags.
 - [x] Resolve v50 STX frame links, including cycles and indirect frames.
 - [ ] Resolve remaining effector directives and check links combined with SES overrides.
@@ -196,13 +196,16 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   and load all 29 in ShineNative.
 - [ ] Resolve missing model assets and compare recovered brush shapes,
   texture alignment, patch positions and entity behavior in game.
-- [ ] Verify the exported `.map` dialect with a checked-in minimal room.
-- [ ] Supply game configuration and entity definitions (`.fgd`) with keys,
-  defaults, spawn flags, targets and model previews where available.
-- [ ] Expose textures, effector previews and brush/surface flags; verify a
-  save/reopen round trip preserves names, UVs and flags.
-- [ ] Configure compile and launch profiles for all three platforms. Exercise
-  paths with spaces and surface compiler errors in the editor.
+- [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
+  2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
+  and patch XYZ/ST. Include game/format comments in generated maps.
+- [x] Supply [game configuration and FGD](../shinemap/trenchbroom/README.md)
+  with 57 point and brush classes, selected flags, defaults and targets.
+- [x] Compile v50 and v51 from the Linux editor with spaces in the filename,
+  check existing-output errors and load both results in ShineNative.
+- [x] Warn on export about nonzero patch parameters reset by TrenchBroom.
+- [ ] Preserve those parameters across editor saves; check groups and legacy text.
+  Add effector and model previews, launch profiles and Windows/macOS tests.
 
 ## 7. Differential tests and regression maps
 

@@ -276,6 +276,11 @@ does not validate convexity, world sealing or materials. See the
 ShineMap --rewrite-map source.map flattened.map
 ```
 
+See the [TrenchBroom setup guide](../shinemap/trenchbroom/README.md) for
+the Shine game configuration, entity definitions, example room and compile
+profiles. Rewritten and decompiled maps start with `// Game: Shine` and
+`// Format: Quake3 (legacy)` for automatic editor selection.
+
 The [source writer](../shinemap/src/map/writer.rs) takes parsed entities
 before material resolution, group movement or curve generation. It writes
 one self-contained file on a fresh path. Includes are expanded, comments

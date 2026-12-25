@@ -53,7 +53,10 @@ output before compiling the same version again. An existing output raises
 `ShineMap --decompile-map input.slv recovered.map` and `--rewrite-map`
 add the game and format comments automatically. Keep the original file:
 TrenchBroom can reorder faces, and saving can change compiler-specific
-data. Check nonzero patch header values, curves, groups and legacy text
+data. **TrenchBroom 2026.2 resets patch header parameters on save.** A
+test with `( 3 3 16777217 33 77 )` saved as `( 3 3 0 0 0 )`. ShineMap warns
+about nonzero headers on export. Restore them in a text editor and compile
+that file directly with ShineMap. Check curves, groups and legacy text
 before relying on an editor round trip. The FGD covers common entities;
 its boxes are editing aids. SES animations and SMD previews are pending.
 
