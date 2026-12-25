@@ -549,16 +549,23 @@ polar 128 have azimuth zero. This matches the signed truncation range
   `g_nImageDecodeError`, `g_nWorkerThreads`, `g_pActiveSmdResFile`,
   `g_nAllocatedBytes`, `g_nLastTimerSecond`, `g_nProgressBarValue`,
   `g_nConsoleLogRow`, `g_nStartTimerSecond`) and applied typed struct
-  pointer prototypes to 21 core functions (`ClassifyBrushMostlySide`,
-  `ComputeBrushVolume`, `FilterBrushIntoTreeRecursive`,
-  `ProjectCurvedPatchUvs`, `ConvertCurvedBrushToPatches`,
-  `InvertBakeMeshRows`, `CreatePatchDrawSurface`, `AllocateMapDrawSurface`,
+  pointer prototypes to **45** functions across core BSP/curve/T-junction
+  helpers (`ClassifyBrushMostlySide`, `ComputeBrushVolume`,
+  `FilterBrushIntoTreeRecursive`, `ProjectCurvedPatchUvs`,
+  `ConvertCurvedBrushToPatches`, `InvertBakeMeshRows`,
+  `CreatePatchDrawSurface`, `AllocateMapDrawSurface`,
   `NumberBspClustersRecursive`, `FreeBspPortal`, `RemovePortalFromNode`,
   `FloodAreaNodeRecursive`, `FindAndFloodAreasRecursive`,
   `FillOutsideNodesRecursive`, `FindOrCreateMaterial`,
   `InsertTJunctionVertex`, `BuildBaseNodePortalWinding`,
-  `LoadImageFileFromDisk`, `DecodeImageBuffer`, `LoadSmdModelForMap`,
-  `DestroyDynArray`).
+  `DestroyDynArray`), `CResFile_*` (11 methods), `CImageFile` / texture
+  loaders (`LoadImageFileFromDisk`, `DecodeImageBuffer`,
+  `ConvertImageToBakeTexture`, `LoadTextureImageFromDisk`), memory/winding
+  helpers (`AllocateCompilerMemory`, `ReallocateCompilerMemory`,
+  `FreeCompilerMemory`, `AllocateWinding`, `FreeWinding`,
+  `CheckWindingHuge`, `ReverseWinding`), `CSmdModel` (`LoadSmdModelForMap`,
+  `DestroySmdModelObject`, `BuildSmdModelFromLumps`,
+  `ParseSmdModelArchive`), and `CIniFile_Destroy`.
 
 ### Remaining tests
 
