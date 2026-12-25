@@ -164,6 +164,9 @@ impl Draw {
         super::patch::append(&mut draw, &mut unique, &entity.patches, Some(level))?;
         let mut references = draw.links.iter().map(Vec::len).sum::<usize>();
         let mut edges = super::junction::Edges::default();
+        for patch in &entity.patches {
+            edges.register_patch(patch)?;
+        }
         let parts = super::fog::partition(level, source, &mut draw.fog)?;
         for visible in &parts {
             edges.register(&visible.points)?;

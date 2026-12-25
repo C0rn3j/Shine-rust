@@ -195,6 +195,7 @@ pub(super) fn append(
         let start = (draw.surfaces.len() / 136) as i32;
         let mut bounds = Bounds::empty();
         let mut flags = 0;
+        let mut edges = super::junction::Edges::default();
         if !entities[index].patches.is_empty() {
             let mut local = entities[index].patches.clone();
             for grid in &mut local {
@@ -208,7 +209,13 @@ pub(super) fn append(
             // Share the world patch encoder; finish() links this entire span
             // to the synthetic model leaf instead of walking the world BSP.
             super::patch::append(&mut draw, &mut unique, &local, None)?;
+            for patch in &local {
+                edges.register_patch(patch)?;
+            }
         }
+        // 004327d0 repairs edges across the model's drawable faces before
+        // triangulation. Separate models can move apart at runtime.
+        let mut drawable = Vec::new();
         for faces in source[range].iter().rev() {
             let brush =
                 Brush::build_indexed(faces, planes).map_err(|e| format!("entity {index}: {e}"))?;
@@ -225,7 +232,8 @@ pub(super) fn append(
                 [base as i32, brush.sides.len() as i32, mask],
             );
             let sides = lump(entries, "SBrushSides");
-            for side in &brush.sides {
+            for side in brush.sides {
+                let plane_index = side.plane_index;
                 let mut tex = -1;
                 if render
                     && mask & 0x30000 == 0
@@ -243,18 +251,22 @@ pub(super) fn append(
                         return Err("too many texture records".into());
                     }
                     if face.overrides.unwrap_or_default()[1] & 0x80 == 0 {
-                        let size = materials.size(face.material);
-                        draw.emit(side, face, tex, &side.winding, size)?;
-                        if mask & 0x80 != 0 {
-                            let mut back = side.clone();
-                            back.plane_index ^= 1;
-                            back.plane = planes.planes()[back.plane_index as usize];
-                            back.winding.reverse();
-                            draw.emit(&back, face, tex, &back.winding, size)?;
-                        }
+                        edges.register(&side.winding)?;
+                        drawable.push((side, face, tex, mask & 0x80 != 0));
                     }
                 }
-                words(sides, [i32::from(side.plane_index), tex]);
+                words(sides, [i32::from(plane_index), tex]);
+            }
+        }
+        for (mut side, face, tex, two_sided) in drawable {
+            let size = materials.size(face.material);
+            let mut points = edges.split(&side.winding)?;
+            draw.emit(&side, face, tex, &points, size)?;
+            if two_sided {
+                side.plane_index ^= 1;
+                side.plane = planes.planes()[side.plane_index as usize];
+                points.reverse();
+                draw.emit(&side, face, tex, &points, size)?;
             }
         }
         super::effect::append_flares(&mut draw, materials, start as usize, None)?;

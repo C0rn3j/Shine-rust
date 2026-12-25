@@ -123,7 +123,9 @@ snaps positions to eighths, triangulates exposed faces and links each surface
 to the open leaves it touches. BSP emits world patches first and assigns page
 coordinates to lightmapped surfaces. Vertices start white; LIGHT supplies
 the atlas pixels. [T-junction repair](../shinemap/src/slv/junction.rs)
-inserts shared vertices on exactly collinear snapped world edges. The
+inserts shared vertices on exactly collinear snapped edges within each model.
+Patch borders contribute the endpoints of quadratic spans if their middle
+control is less than 0.1 units from the line (`0042d230`, `0042d0f0`). The
 original also groups nearby lines using floating-point tolerances.
 Both ShineNative OpenGL backends rendered the fixture with distinct walls and
 floor. ShineNative's headless movement test covers spawn, landing, jumping
@@ -934,6 +936,10 @@ Under Wine, all entries also matched byte-for-byte in direct comparisons:
 split; `+bsp +light` for point; `+bsp +vis +light` for lit, extra, wide and
 border with the corresponding LIGHT switch (wide uses `-extrawide`).
 Additional `+bsp` references cover door, pivot, hinge and lampdoor.
+`joinedge` and `joinpivot` add a second brush along part of a door edge.
+`patchjoin`, `patchbow` and `flatjoin` compare straight and curved patch
+borders against a room edge. These also test the intermediate normal
+rounding at `004285c3` and `0042864a`.
 For walllamp1, lampbake1 and doorlight1 use `+bsp -threads 1 +light -threads 1`.
 The original default 16-worker runs gave different base and switched light
 bytes for walllamp and doorlight. Two single-worker walllamp runs agreed.

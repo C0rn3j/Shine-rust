@@ -102,20 +102,37 @@ pub(crate) fn normals(patch: &Patch<'_>) -> Vec<Point> {
                 (1..=3).find_map(|step| {
                     let x = coordinate((i % w) as i32 + dx * step, w, wrap_x)?;
                     let y = coordinate((i / w) as i32 + dy * step, h, wrap_y)?;
-                    unit(sub(p[y * w + x], p[i])).ok()
+                    unit(sub(p[y * w + x], p[i])).ok().map(stored)
                 })
             });
             let mut sum = [0.; 3];
             for k in 0..8 {
-                if let (Some(a), Some(b)) = (neighbours[(k + 1) % 8], neighbours[k])
-                    && let Ok(n) = unit(cross(a, b))
-                {
+                if let (Some(a), Some(b)) = (neighbours[(k + 1) % 8], neighbours[k]) {
+                    // 004285c3 keeps the unrounded Z in the x87 register
+                    // for the first multiply, then reloads all components.
+                    let raw = cross(a, b);
+                    let [x, y, z] = stored(raw);
+                    let len = (raw[2] * z + y * y + x * x).sqrt();
+                    if len == 0. {
+                        continue;
+                    }
+                    let n = stored([x, y, z].map(|v| v / len));
                     sum = from_fn(|j| sum[j] + n[j]);
                 }
             }
-            unit(sum).unwrap_or_default()
+            let len = dot(sum, sum).sqrt();
+            if len == 0. {
+                return [0.; 3];
+            }
+            // 0042864a spills Y for the final scaling only.
+            sum[1] = f64::from(sum[1] as f32);
+            sum.map(|v| v / len)
         })
         .collect()
+}
+
+fn stored(p: Point) -> Point {
+    p.map(|v| f64::from(v as f32))
 }
 
 // 00428a40 / 004289f0: shared LOD bounds for the connected component

@@ -62,9 +62,13 @@ fn check(name: &str, expected: u64) {
             src = src.replace("a_city_1/SR1", "Flare11");
             stages.light = Some(Default::default());
         }
-        "door" | "pivot" | "hinge" | "lampdoor" | "lampbake1" | "doorlight1" => {
+        "door" | "pivot" | "hinge" | "lampdoor" | "lampbake1" | "doorlight1" | "joinedge"
+        | "joinpivot" => {
             let mut door = include_str!("fixtures/door.inc").to_owned();
-            if matches!(name, "door" | "doorlight1") {
+            if matches!(name, "joinedge" | "joinpivot") {
+                door.insert_str(door.rfind('}').unwrap(), include_str!("fixtures/join.inc"));
+            }
+            if matches!(name, "door" | "doorlight1" | "joinedge") {
                 door = door.replace("\"origin\" \"80 80 80\"\n", "");
             }
             if matches!(name, "lampdoor" | "lampbake1" | "doorlight1") {
@@ -80,8 +84,20 @@ fn check(name: &str, expected: u64) {
                     .replace("0 0 0 1 1\n", "1 2 33 0.5 0.5\n");
             }
         }
-        "arch" => {
-            let patch = include_str!("fixtures/arch.inc");
+        "arch" | "patchjoin" | "patchbow" | "flatjoin" => {
+            let mut patch = include_str!("fixtures/arch.inc").to_owned();
+            if name != "arch" {
+                patch = patch.replace(" 32 48 ", " 16 16 ");
+            }
+            if name == "patchbow" {
+                patch = patch.replace("80 16 16 0 0", "80 16 17 0 0");
+            }
+            if name == "flatjoin" {
+                patch = patch
+                    .replace(" 80 48 ", " 80 16 ")
+                    .replace(" 128 48 ", " 128 16 ")
+                    .replace(" 80 112 ", " 80 16 ");
+            }
             src = src.replacen("}\n}\n{", &format!("}}\n{patch}\n}}\n{{"), 1);
         }
         "split" => {
@@ -187,6 +203,11 @@ fn original_compiler() {
         ("extra", 0xf5ed462282e45766),
         ("border", 0xe845590a49d241c7),
         ("door", 0xb20bff1c02b8ea4a),
+        ("joinedge", 0x0c37730e9f8f6095),
+        ("joinpivot", 0x6df8da384964bf90),
+        ("patchjoin", 0x4f532363582d2865),
+        ("patchbow", 0x40b61e78ca80cd59),
+        ("flatjoin", 0xb97c6d5696f83cbc),
         ("pivot", 0x18372518ed2988f1),
         ("hinge", 0x6b2396754e9a9406),
         ("lampdoor", 0x689622c06f92cdf8),

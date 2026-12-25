@@ -1,5 +1,8 @@
 //! Collect shared edges on the compiler's eighth-unit vertex lattice.
-use crate::brush::Point;
+use crate::{
+    brush::{Point, dot, sub, unit},
+    map::Patch,
+};
 use std::collections::{BTreeMap, HashMap};
 
 type Vertex = [i64; 3];
@@ -38,6 +41,31 @@ fn line(a: Vertex, b: Vertex) -> Option<(Line, usize)> {
 pub(super) struct Edges(HashMap<Line, BTreeMap<i64, Vertex>>);
 
 impl Edges {
+    // 0042d230 only registers straight quadratic spans on the four borders.
+    // The middle control is a curvature test, never a split vertex.
+    pub fn register_patch(&mut self, patch: &Patch<'_>) -> Result<(), String> {
+        let (w, h) = (patch.width, patch.height);
+        for (start, stride, len) in [(0, 1, w), ((h - 1) * w, 1, w), (0, w, h), (w - 1, w, h)] {
+            for i in (0..len - 2).step_by(2) {
+                let [a, b, c] = [i, i + 1, i + 2].map(|j| {
+                    let [x, y, z, ..] = patch.points[start + j * stride];
+                    [x, y, z].map(f64::from)
+                });
+                let Ok(axis) = unit(sub(c, a)) else { continue };
+                let delta = sub(b, a);
+                let t = dot(axis, delta);
+                let residual = sub(delta, axis.map(|v| v * t));
+                if dot(residual, residual) < 0.01 {
+                    if a.into_iter().chain(c).any(|x| x.abs() > 32768.) {
+                        return Err("patch edge outside map bounds".into());
+                    }
+                    self.register(&[a, c])?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub fn register(&mut self, polygon: &[Point]) -> Result<(), String> {
         for (i, &p) in polygon.iter().enumerate() {
             let a = snap(p);
@@ -77,6 +105,33 @@ impl Edges {
         }
         Ok(points)
     }
+}
+
+#[test]
+fn patch_border_registers_only_straight_span_endpoints() {
+    let mut patch = Patch {
+        width: 5,
+        height: 3,
+        material: b"grid",
+        parameters: [0.; 3],
+        points: Vec::new(),
+    };
+    for y in 0..3 {
+        for x in 1..=5 {
+            patch
+                .points
+                .push([x as f32 * 8., y as f32 * 8., 0., 0., 0.]);
+        }
+    }
+    patch.points[1][2] = 0.09;
+    patch.points[3][2] = 0.11;
+    let mut edges = Edges::default();
+    edges.register_patch(&patch).unwrap();
+    let [a, b, c] = [[0., 0., 0.], [48., 0., 0.], [0., 0., 8.]];
+    assert_eq!(
+        edges.split(&[a, b, c]).unwrap(),
+        [a, [8., 0., 0.], [24., 0., 0.], b, c]
+    );
 }
 
 #[test]
