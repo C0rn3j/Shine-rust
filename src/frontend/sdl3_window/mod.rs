@@ -3,6 +3,13 @@
 mod audio;
 mod config_toml;
 mod console;
+
+#[derive(Clone)]
+struct RestartSource {
+    path: std::path::PathBuf,
+    name: String,
+    pack: Option<crate::engine::custom_maps::CustomMapPack>,
+}
 mod ffi;
 mod gl_textures;
 mod input;
@@ -174,6 +181,7 @@ pub struct Sdl3Window {
     sfx: SfxPlayer,
     active_map: Option<crate::frontend::map_view::LoadedMap>,
     active_data_layers: Option<crate::engine::custom_maps::DataLayers>,
+    restart_source: Option<RestartSource>,
     active_map_textures: Vec<(u32, Vec<u8>, bool)>,
     demo_player: Option<crate::engine::demo::DemoPlayer<std::io::BufReader<std::fs::File>>>,
     demo_playing_name: Option<String>,
@@ -568,6 +576,7 @@ impl Sdl3Window {
                 },
                 active_map: None,
                 active_data_layers: None,
+                restart_source: None,
                 active_map_textures: Vec::new(),
                 demo_player: None,
                 demo_playing_name: None,
@@ -777,6 +786,7 @@ impl Sdl3Window {
         let was_in_game = self.active_map.is_some();
         self.active_map = None;
         self.active_data_layers = None;
+        self.restart_source = None;
         self.active_map_textures.clear();
         self.sfx.set_overlay_sounds_dirs(Vec::new());
         self.pause_menu_open = false;
@@ -1184,6 +1194,11 @@ impl Sdl3Window {
                 if self.demo_player.is_none() && briefing_text.is_none() {
                     loaded.spawn_player_burst(feet);
                 }
+                self.restart_source = self.demo_player.is_none().then(|| RestartSource {
+                    path: slv_path.to_owned(),
+                    name: map_name.to_owned(),
+                    pack: custom_pack.cloned(),
+                });
                 self.active_data_layers = Some(layers);
                 self.active_map = Some(loaded);
                 self.sfx.play("misc/spawn.wav");

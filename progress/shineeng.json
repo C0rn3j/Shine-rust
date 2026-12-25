@@ -2894,6 +2894,30 @@
       "switch": "SHINE_FIX_STATUS",
       "notes": "Local status output's second formatting pass is literal and bounded. Actual handler tested with local and remote output and zero or one synthetic player. Initial vsprintf remains unbounded."
     },
+    "0x13eee0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line", "src/frontend/sdl3_window/mod.rs::load_map_from_layers"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Local restart with the original map source, layers and mission. No optional argument handling."
+    },
+    "0x140cf0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "Stop active demo playback through menu teardown; leave recording alone."
+    },
+    "0x140d30": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::list_map_directory"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
+      "notes": "List SLV names, sizes and worldspawn titles. Native diagnostics combine archive errors."
+    },
     "0x141380": {
       "implementation": "candidate",
       "verification": "unverified",

@@ -29,6 +29,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("clear", ConsoleItemKind::Command),
     ("cl_color", ConsoleItemKind::ArchiveCvar),
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
+    ("dir", ConsoleItemKind::Command),
     ("disconnect", ConsoleItemKind::Command),
     ("echo", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
@@ -50,6 +51,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("pointsofvictory", ConsoleItemKind::ClientCvar),
     ("quit", ConsoleItemKind::Command),
     ("record", ConsoleItemKind::Command),
+    ("restart", ConsoleItemKind::Command),
     ("r_ambient_light_scale", ConsoleItemKind::ClientCvar),
     ("r_detail_distance", ConsoleItemKind::ClientCvar),
     ("r_detail_nums", ConsoleItemKind::ClientCvar),
@@ -74,6 +76,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("r_znear", ConsoleItemKind::ClientCvar),
     ("save", ConsoleItemKind::Command),
     ("stop", ConsoleItemKind::Command),
+    ("stopdemo", ConsoleItemKind::Command),
     ("timedemo", ConsoleItemKind::Command),
     ("timelimit", ConsoleItemKind::ClientCvar),
     ("weapnext", ConsoleItemKind::Command),
@@ -120,6 +123,34 @@ pub(super) const BOOL_RENDER_CVARS: &[BoolRenderCvar] = &[
 ];
 
 impl Sdl3Window {
+    fn list_map_directory(&mut self) {
+        let Some(dir) = find_data_subdir("Maps") else {
+            self.push_console_line("Data/Maps directory not found.");
+            return;
+        };
+        let names = scan_extension(Some(dir.clone()), ".slv");
+        self.push_console_line(format!("Maps list from directory <{}>", dir.display()));
+        self.push_console_line("Name   Len   Title");
+        let mut count = 0;
+        for name in names {
+            let path = dir.join(&name);
+            let Ok(meta) = path.metadata() else { continue };
+            if !meta.is_file() || name.starts_with('.') {
+                continue;
+            }
+            let title = match crate::renderer::formats::slv::read_slv_objects_from_file(&path) {
+                Ok(objects) => {
+                    let stem = &name[..name.len() - 4];
+                    crate::engine::custom_maps::parse_slv_metadata_from_objects(&objects, stem, stem).0
+                }
+                Err(_) => "[invalid or unreadable SLV]".to_owned(),
+            };
+            self.push_console_line(format!("{name}   {:.3}k   {title}", meta.len() as f64 / 1024.0));
+            count += 1;
+        }
+        self.push_console_line(format!("End list ({count} maps)"));
+    }
+
     pub(super) fn persist_player_setup(&self) {
         let _ = self.persist_config();
     }
@@ -369,6 +400,8 @@ impl Sdl3Window {
                 self.sub_menu.maps.len(),
                 self.sub_menu.custom_maps.len()
             ));
+        } else if verb == "dir" {
+            self.list_map_directory();
         } else if lower == "maps" {
             if !self.sub_menu.maps.is_empty() {
                 let og_list = self.sub_menu.maps.join(", ");
@@ -402,6 +435,22 @@ impl Sdl3Window {
                 self.push_console_line("Usage: map <name>".to_string());
             } else {
                 self.load_map(&map_name, None, engine_state);
+            }
+        } else if verb == "restart" {
+            if let (Some(source), Some(layers), Some(session)) = (
+                self.restart_source.clone(), self.active_data_layers.clone(), self.game_session.as_ref(),
+            ) {
+                self.load_map_from_layers(
+                    &source.path, &source.name, layers, session.mission_index,
+                    source.pack.as_ref(), engine_state,
+                );
+            } else {
+                self.push_console_line("No active game to restart.");
+            }
+        } else if verb == "stopdemo" {
+            if self.demo_player.is_some() {
+                self.exit_to_menu();
+                engine_state.server_active = false;
             }
         } else if lower == "disconnect" {
             self.exit_to_menu();

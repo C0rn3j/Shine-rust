@@ -257,6 +257,13 @@ fn staged_console_commands() {
     assert_eq!(window.console_lines.last().unwrap(), b"one  two three");
     run(&mut window, "echo");
     assert!(window.console_lines.last().unwrap().is_empty());
+    run(&mut window, "restart");
+    assert_eq!(window.console_lines.last().unwrap(), b"No active game to restart.");
+    run(&mut window, "DIR");
+    assert!(window.console_lines.iter().any(|line| {
+        line.to_ascii_lowercase().starts_with(b"enter.slv ") && line.contains(&b'k')
+            && !line.ends_with(b"[invalid or unreadable SLV]")
+    }));
     run(&mut window, "map enter");
     let s = window.game_session.as_mut().unwrap();
     s.active_weapon = 0;
@@ -272,6 +279,20 @@ fn staged_console_commands() {
         assert_eq!(window.game_session.as_ref().unwrap().weapon_switch,
             Some(super::session::WeaponSwitchState::Holster { target, elapsed: 0.0 }));
     }
+    window.game_session.as_mut().unwrap().frags = 42;
+    run(&mut window, "restart");
+    assert_eq!(window.game_session.as_ref().unwrap().frags, 0);
+    assert_eq!(window.restart_source.as_ref().unwrap().name, "enter");
+    std::fs::create_dir_all("Data/Demos").unwrap();
+    run(&mut window, "record console-test");
+    run(&mut window, "stopdemo");
+    assert!(window.demo_recorder.is_some());
+    run(&mut window, "stop");
+    run(&mut window, "timedemo console-test");
+    assert!(window.demo_player.is_some());
+    run(&mut window, "STOPDEMO");
+    assert!(window.demo_player.is_none() && window.demo_timedemo.is_none());
+    assert!(window.active_map.is_none() && window.restart_source.is_none());
 }
 
 #[test]

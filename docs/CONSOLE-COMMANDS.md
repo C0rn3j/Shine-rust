@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **71 have no ShineNative console handler**.
-The other 23 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **68 have no ShineNative console handler**.
+The other 26 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,11 +21,11 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (71)
+### Missing functional commands (68)
 
 - [ ] Command buffer and scripts: `ParseCommandLine`, `exec`, `alias`, `cmd`, `wait`
 - [ ] Bindings and hardware: `bind`, `unbind`, `isbinded`, `joy_advancedupdate`, `vr_ResetTrackers`
-- [ ] Map listing, loading and rotation: `dir`, `lev`, `mapsloop`, `nextmap`, `restart`, `changelevel`
+- [ ] Map loading and rotation: `lev`, `mapsloop`, `nextmap`, `changelevel`
 - [ ] Match and saves: `pause`, `savegame`, `loadgame`
 - [ ] Cheats: `god`, `notarget`, `fly` (`god` currently appears only in autocomplete)
 - [ ] Zoom: `zoomon`, `zoomoff`
@@ -35,7 +35,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [ ] Chat and communication: `say`, `say_team`, `tell`, `message`, `teammessage`, `botcommand`, `taunt`
 - [ ] Teams, player settings and scores: `joinmenu`, `setteam`, `observer`, `color`, `score`, `getscore`
 - [ ] Menus, view and capture: `Togglemenu`, `sizeup`, `sizedown`, `screenshot`
-- [ ] Demo recording and sequencing: `recordclient`, `startdemos`, `demos`, `stopdemo`
+- [ ] Demo recording and sequencing: `recordclient`, `startdemos`, `demos`
 - [ ] Video: `PlayIntro`, `aviplay`
 - [ ] Bots and AI diagnostics: `bot`, `bornbot`, `removebot`, `ai_botsdump`
 - [ ] Waypoint tools: `build_all_rmaps`, `buildrmap`, `loadrmap`, `savermap`, `RecalcJumpPads`, `ClearMGMFrames`
@@ -47,11 +47,12 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (20)
+### Functional names with native handlers (23)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
 - [x] `echo`: case-insensitive, with quoted arguments.
+- [x] `dir`, `restart`, `stopdemo`: map directory, local restart and demo playback controls.
 
 Known gaps to address:
 
@@ -63,13 +64,15 @@ Known gaps to address:
 Other handlers to verify against original behavior: `quit`, `version`,
 `noclip`, `kill`, `drop`, `usemedipack`, `record`, `stop`, `play`, `timedemo`.
 In particular, test these in the relevant client/server modes and check demo
-interoperability. Native `map`, `maps` and `cl_color` don't provide the
-original spellings `lev`, `dir` and `color`.
+interoperability. Native `map` and `cl_color` don't provide the
+original spellings `lev` and `color`.
 
 ## General & Match Commands
 - `help`: Prints a short selection of commands.
 - `echo [text ...]`: Prints arguments separated by spaces. Quotes preserve internal spacing; bare `echo` prints a blank line.
 - `maps`: Lists discovered original and custom maps.
+- `dir`: Scans `Data/Maps` for `.slv` files and prints each filename, size in KiB and map title. Falls back to the filename stem for missing titles and flags unreadable map data.
+- `restart`: Reloads the current local match from the same map file, retaining the campaign mission or custom map pack and resetting match progress. Only the no-argument form is implemented.
 - `version`: Prints the `ShineNative` runtime version string.
 - `status`: Prints resolution, fullscreen state, profile and map counts.
 - `clear`: Clears the console output history.
@@ -91,6 +94,7 @@ original spellings `lev`, `dir` and `color`.
 ## Demo & Audio Commands
 - `record <name> [map]`: Optionally loads a map, then records under `Data/Demos` (default extension `.sdm`).
 - `stop`: Stops recording.
+- `stopdemo`: Ends playback (including a timed demo) and returns to the menu. Does nothing during ordinary gameplay or recording.
 - `play <name>` / `playdemo <path>`: Plays a demo by name under `Data/Demos` or by explicit path.
 - `timedemo <name>`: Benchmarks demo playback.
 - `cd volume <0.0-1.0>`: Sets music volume.
