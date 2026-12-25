@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Compare fixed-step server and live native projectile motion on a shipped map."""
+import argparse
+import csv
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import runpy
+import shutil
+import subprocess
+import tempfile
+from typing import NamedTuple
+
+AI = runpy.run_path(str(Path(__file__).with_name("compare-ai.py")))
+ROOT = AI["REPO_ROOT"]
+ENGINE = "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70"
+
+
+class Sample(NamedTuple):
+    tick: int
+    dt: float
+    event: str
+    pos: tuple
+    vel: tuple
+
+
+def scenarios(path):
+    cases = {}
+    for line in path.read_text().splitlines():
+        if not line.strip():
+            continue
+        key, kind, *coords = line.split()
+        key = int(key)
+        values = tuple(map(float, coords))
+        if (key in cases or not 0 < key <= 65535 or kind not in ("grenade", "rocket", "blaster")
+                or len(values) != 6 or not all(abs(v) <= 32768 for v in values)):
+            raise ValueError(f"invalid scenario: {line}")
+        cases[key] = (kind, values)
+    if not cases:
+        raise ValueError("empty scenario file")
+    return cases
+
+
+def read_trace(path, cases):
+    tracks = {key: [] for key in cases}
+    with path.open(newline="") as stream:
+        for line, row in enumerate(csv.reader(stream), 1):
+            key, tick, dt, event, *xyz = row
+            track = tracks[int(key)]
+            values = tuple(map(float, xyz))
+            sample = Sample(int(tick), float(dt), event, values[:3], values[3:])
+            if (len(values) != 6 or not all(map(math.isfinite, (*values, sample.dt)))
+                    or sample.tick != len(track) or (sample.tick == 0) != (event == "spawn")
+                    or event not in {"spawn", "move", "bounce", "rest", "explode"}
+                    or (track and track[-1].event == "explode")):
+                raise ValueError(f"{path}:{line}: invalid sample {row}")
+            track.append(sample)
+    for key, track in tracks.items():
+        if len(track) < 2:
+            raise ValueError(f"{path}: missing motion for {key}")
+        if math.dist(track[0].pos + track[0].vel, cases[key][1]) > 0.001:
+            raise ValueError(f"{path}: wrong initial conditions for {key}: {track[0]}")
+    return tracks
+
+
+def compare(original, native, pos_tol, vel_tol):
+    first = None
+    max_pos = max_vel = 0.0
+    for a, b in zip(original, native):
+        dp, dv = math.dist(a.pos, b.pos), math.dist(a.vel, b.vel)
+        max_pos, max_vel = max(max_pos, dp), max(max_vel, dv)
+        if first is None and (a.event != b.event or a.tick != b.tick or abs(a.dt-b.dt) > 1e-6
+                              or dp > pos_tol or dv > vel_tol):
+            first = (a, b)
+    if first is None and len(original) != len(native):
+        i = min(len(original), len(native))
+        first = (next(iter(original[i:]), None), next(iter(native[i:]), None))
+    return dict(first=first, max_position=max_pos, max_velocity=max_vel,
+                samples=[len(original), len(native)])
+
+
+def capture(stage, dest, args, dt):
+    folder = stage / "Bin"
+    shutil.copyfile(args.scenarios, folder / "scenarios.txt")
+    trace = folder / "og.csv"
+    trace.unlink(missing_ok=True)
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("DISPLAY", "WAYLAND_DISPLAY") and not k.startswith("SHINE_")}
+    env.update(WINEPREFIX=str(stage / "wineprefix"), WINEDLLOVERRIDES="mscoree,mshtml=",
+               WINEDEBUG="-all", SHINE_DETERMINISTIC_RNG="const:16383",
+               SHINE_FIXED_DT=str(dt), SHINE_STOP_AT_TIME=str(2 + args.seconds),
+               SHINE_STARTUP_CMDS=f"sv_GameType DM; lev {args.map} Deathmatch",
+               SHINE_PROJECTILE_SCENARIO="scenarios.txt", SHINE_PROJECTILE_TRACE_OG="og.csv")
+    with dest.with_suffix(".log").open("w") as log:
+        subprocess.run(["wine", "Shine.exe", "-dedicated"], cwd=folder, env=env,
+                       stdout=log, stderr=subprocess.STDOUT, timeout=90, check=True)
+    shutil.copyfile(trace, dest)
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def plot(path, original, native):
+    """Overlay projections and component errors without a plotting dependency."""
+    svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="900" height="680">',
+           '<rect width="100%" height="100%" fill="white"/>',
+           '<text x="20" y="24" fill="#12558b">Original (solid)</text>',
+           '<text x="180" y="24" fill="#c74a19">Native (dashed); dots = events</text>']
+    errors = [(a.tick, math.dist(a.pos, b.pos), math.dist(a.vel, b.vel))
+              for a, b in zip(original, native)]
+    for i, label in enumerate(("X / Y", "X / Z", "Tick / position error", "Tick / velocity error")):
+        x, y = 30 + 440*(i % 2), 80 + 315*(i // 2)
+        if i < 2:
+            lines = [[(s.pos[0], s.pos[i+1], s.event != "move") for s in track]
+                     for track in (original, native)]
+        else:
+            lines = [[(e[0], e[i-1], False) for e in errors]]
+        xs, ys, _ = zip(*(point for line in lines for point in line))
+        sx, sy = 380/(max(xs)-min(xs) or 1), 240/(max(ys)-min(ys) or 1)
+        if i < 2:
+            sx = sy = min(sx, sy)
+        svg.append(f'<text x="{x}" y="{y-12}">{label} [{min(xs):.5g}, {max(xs):.5g}]'
+                   f' / [{min(ys):.5g}, {max(ys):.5g}]</text>')
+        svg.append(f'<rect x="{x}" y="{y}" width="380" height="240" fill="#edf1f5"/>')
+        for line, color, dash in zip(lines, ("#12558b", "#c74a19"), ("none", "5 3")):
+            points = []
+            for u, v, mark in line:
+                a, b = x+(u-min(xs))*sx, y+240-(v-min(ys))*sy
+                points.append(f"{a:.2f},{b:.2f}")
+                if mark:
+                    svg.append(f'<circle cx="{a}" cy="{b}" r="3" fill="{color}"/>')
+            svg.append(f'<polyline points="{" ".join(points)}" fill="none" stroke="{color}"'
+                       f' stroke-width="2" stroke-dasharray="{dash}"/>')
+    path.write_text("\n".join(svg + ["</svg>"]))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--map", default="enter")
+    p.add_argument("--scenarios", type=Path, default=ROOT / "tests/projectiles/enter.txt")
+    p.add_argument("--rates", default="20,60,120")
+    p.add_argument("--seconds", type=float, default=4.)
+    p.add_argument("--repeat", type=int, default=2)
+    p.add_argument("--position", type=float, default=.01)
+    p.add_argument("--velocity", type=float, default=.01)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--plots", action="store_true")
+    p.add_argument("--reference", type=Path, help="Reuse a previous capture without Wine")
+    p.add_argument("--data", type=Path, default=AI["DEFAULT_DATA_DIR"])
+    p.add_argument("--native", type=Path, default=AI["DEFAULT_SHINE_NATIVE"])
+    p.add_argument("--exe", type=Path, default=AI["DEFAULT_SHINE_EXE"])
+    args = p.parse_args()
+    rates = list(map(int, args.rates.split(",")))
+    if (not re.fullmatch(r"[a-zA-Z0-9_-]+", args.map) or not 0 < args.seconds <= 60
+            or not all(10 <= hz <= 500 for hz in rates) or args.repeat < 1
+            or not all(0 <= t < math.inf for t in (args.position, args.velocity))):
+        p.error("invalid map, duration, rate, repeat count or tolerance")
+    cases = scenarios(args.scenarios)
+    data = args.data.resolve()
+    level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
+    identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
+                    seconds=args.seconds)
+    if args.reference:
+        if json.loads((args.reference / "identity.json").read_text()) != identity:
+            p.error("reference input mismatch")
+    elif digest(AI["DEFAULT_BASELINE_BIN_DIR"] / "ShineEng.dll") != ENGINE:
+        p.error("unexpected ShineEng.dll")
+    out = args.out.resolve()
+    out.mkdir(parents=True)
+    (out / "identity.json").write_text(json.dumps(identity, indent=2))
+    shutil.copyfile(args.scenarios, out / "scenarios.txt")
+    results = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        stage = Path(tmp)
+        if not args.reference:
+            AI["stage_og_dir"](stage, args.exe, data)
+        for hz in rates:
+            dt = 1 / hz
+            og = out / f"og-{hz}.csv"
+            if args.reference:
+                shutil.copyfile(args.reference / og.name, og)
+            else:
+                capture(stage, og, args, dt)
+                for n in range(1, args.repeat):
+                    other = out / f"og-{hz}-{n}.csv"
+                    capture(stage, other, args, dt)
+                    if read_trace(og, cases) != read_trace(other, cases):
+                        raise ValueError(f"OG runs differ at {hz} Hz")
+            original = read_trace(og, cases)
+            native = out / f"native-{hz}.csv"
+            subprocess.run([args.native.resolve(), "--projectile-trace", out / "scenarios.txt",
+                            native, data, args.map, str(dt), str(args.seconds)], check=True, timeout=90)
+            actual = read_trace(native, cases)
+            for key, (kind, _) in cases.items():
+                name = f"{hz}Hz/{key}/{kind}"
+                result = compare(original[key], actual[key], args.position, args.velocity)
+                results[name] = result
+                if args.plots:
+                    plot(out / f"{hz}-{key}.svg", original[key], actual[key])
+                print(name, "FAIL" if result["first"] else "PASS",
+                      "max Δpos=%.6g Δvel=%.6g" % (result["max_position"], result["max_velocity"]),
+                      result["first"] or "")
+            (out / "report.json").write_text(json.dumps(results, indent=2))
+    failures = sum(bool(r["first"]) for r in results.values())
+    print(f"{len(results)} comparisons, {failures} failures")
+    return int(bool(failures))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
