@@ -23,6 +23,8 @@ struct Shot {
 }
 
 struct Motion {
+    event: Option<(usize, usize, f32)>,
+    steering: i8,
     pm: [u32; 2],
     steps: u32,
     pos: [f32; 3],
@@ -108,7 +110,12 @@ fn parse(line: &str) -> Option<Shot> {
         if !vel.iter().all(|v| v.is_finite()) || !(0..=200).contains(&armor) { return None; }
         let steps = fields.next().map_or(Some(0), |s| s.parse().ok())?;
         if steps > 2000 || (steps > 0 && kind == 16) { return None; }
-        Some(Motion { pm: [0; 2], steps, pos: target?, vel, armor, health: 500., grounded: true, time: 0. })
+        let steering = match fields.next() {
+            None => 0,
+            Some(value) if steps > 0 => match value.parse().ok()? { n @ (-1 | 1 | 2 | 3) => n, _ => return None },
+            _ => return None,
+        };
+        Some(Motion { event: None, steering, pm: [0; 2], steps, pos: target?, vel, armor, health: 500., grounded: true, time: 0. })
     } else { None };
     fields.next().is_none().then_some(Shot {
         motion,
@@ -264,6 +271,11 @@ pub(super) unsafe fn frame(base: usize) {
         return;
     }
     if let Some(m) = run.motion.as_mut().filter(|m| m.steps > 0) {
+        let forward = match m.steering {
+            2 => if m.pos[0] < 128. { 1 } else { -1 },
+            3 => if m.pos[0] < 96. { 1 } else { -1 },
+            axis => axis,
+        };
         let e = run.target;
         let now = *((base + 0x337a08) as *const f32);
         let dt = f64::from_bits(FIXED_DT_BITS.load(Ordering::Relaxed)) as f32;
@@ -273,10 +285,35 @@ pub(super) unsafe fn frame(base: usize) {
         *((ps + 0xc) as *mut f32) = now - dt;
         let mut cmd = [0u32; 16];
         cmd[0] = now.to_bits();
+        cmd[2] = ((forward * 127) as u8 as u32) << 16;
         let step: unsafe extern "stdcall" fn(usize, *mut u32) = std::mem::transmute(base + 0x4d940);
         drop(guard);
         step(e, cmd.as_mut_ptr());
-        RUN.lock().unwrap().as_mut().unwrap().record_target("");
+        let mut guard = RUN.lock().unwrap();
+        let run = guard.as_mut().unwrap();
+        let m = run.motion.as_mut().unwrap();
+        let mut suffix = String::new();
+        if m.steering == 3 {
+            // One-shot test trigger. Observe the indexed entity through removal.
+            let table = *((base + 0x2a83c0) as *const *const usize);
+            let origin = (e + 0x1c) as *const f32;
+            if m.event.is_none() && *origin >= 96. {
+                let spawn: unsafe extern "C" fn(i32, *const f32, i32) -> usize =
+                    std::mem::transmute(base + 0x5abf0);
+                let entity = spawn(47, origin, 0);
+                if entity == 0 { return fail("actor event allocation failed".into()); }
+                let count = *((base + 0x337e70) as *const usize);
+                let index = std::slice::from_raw_parts(table, count).iter().position(|&p| p == entity).unwrap();
+                m.event = Some((index, entity, *((entity + 0x368) as *const f32)));
+            }
+            let state = match m.event {
+                None => 0,
+                Some((i, ptr, start)) if *table.add(i) == ptr && *((ptr + 0x368) as *const f32) == start => 1,
+                _ => 2,
+            };
+            suffix = format!(",{state}");
+        }
+        run.record_target(&suffix);
         return;
     }
     if run.churn {
@@ -479,7 +516,7 @@ impl Run {
         m.time = time;
         pin(e, m.pos);
         // Keep autonomous bot commands from consuming the knockback timer
-        // between our neutral commands (dwPm_flags, flPm_time).
+        // between our controlled commands (dwPm_flags, flPm_time).
         if m.steps > 0 { *((ps + 0x18) as *mut [u32; 2]) = m.pm; }
         *((e + 0x28) as *mut [f32;3]) = m.vel;
         *((ps + 0xbc) as *mut [f32;3]) = m.vel;

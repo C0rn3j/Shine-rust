@@ -316,6 +316,7 @@ impl Sdl3Window {
                 map.step_player_timed(
                     &mut sess.feet_pos, &mut sess.velocity, &mut sess.on_ground,
                     wish, jump, sprint, self.cam_pitch, dt, &mut sess.knockback_time,
+                    &mut sess.landing_time,
                 );
             }
             if !sess.fly && jump && was_on_ground && !sess.on_ground {

@@ -40,9 +40,10 @@ def scenarios(path):
         key = int(key)
         values = tuple(map(float, coords))
         if (key in cases or not 0 < key <= 65535 or kind not in ("grenade", "rocket", "blaster", "sonic")
-                or len(values) not in ((5, 8, 12, 13) if fire else (6,))
+                or len(values) not in ((5, 8, 12, 13, 14) if fire else (6,))
                 or (len(values) >= 12 and not (values[11].is_integer() and 0 <= values[11] <= 200))
-                or (len(values) == 13 and (kind == "sonic" or not values[12].is_integer() or not 1 <= values[12] <= 2000))
+                or (len(values) >= 13 and (kind == "sonic" or not values[12].is_integer() or not 1 <= values[12] <= 2000))
+                or (len(values) == 14 and coords[13] not in ("-1", "1", "2", "3"))
                 or not all(abs(v) <= 32768 for v in values)):
             raise ValueError(f"invalid scenario: {line}")
         cases[key] = (kind, values)
@@ -79,7 +80,7 @@ def read_trace(path, cases, starts=None):
     return tracks
 
 
-def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, steps=None, churn=False):
+def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, steps=None, churn=False, triggers=()):
     steps = steps or {}
     moving = moving or {}
     states = {key: {} for key in targets}
@@ -100,7 +101,9 @@ def target_states(path, targets, tracks, delayed=(), slots=None, moving=None, st
                 values = values[:width]
             values = tuple(map(float, values))
             after = key in delayed and tick > tracks[key][-1].tick
-            if (len(values) != width + 2 * after or not all(map(math.isfinite, values))
+            trigger = key in triggers and tick > tracks[key][-1].tick
+            if (len(values) != width + 2 * after + trigger or not all(map(math.isfinite, values))
+                    or (trigger and values[-1] not in (0, 1, 2))
                     or (width == 9 and values[8] not in (0, 1))
                     or tick != len(states[key]) or (key not in delayed and tick > tracks[key][-1].tick + steps.get(key, 0))):
                 raise ValueError(f"{path}: invalid target state {row}")
@@ -133,6 +136,7 @@ def compare_target(og, native, velocity_tol, position_tol=.01):
     return dict(original=og, native=native, velocity_error=error, position_error=position,
                 failed=len(og) != len(native) or timing or og[1] != native[1] or position > position_tol
                 or (moving and og[8] != native[8])
+                or (len(og) == 10 and og[-1] != native[-1])
                 or abs(og[0]-native[0]) > (.001 if delayed else 0) or error > velocity_tol)
 
 
@@ -207,7 +211,7 @@ def capture(stage, dest, args, dt):
 def capture_server(stage, dest, args, dt):
     folder = stage / "Bin"
     cases = scenarios(args.scenarios)
-    follow_frames = sum(int(v[12]) for _, v in cases.values() if len(v) == 13)
+    follow_frames = sum(int(v[12]) for _, v in cases.values() if len(v) >= 13)
     shutil.copyfile(args.scenarios, folder / "scenarios.txt")
     trace = folder / "og.csv"
     trace.unlink(missing_ok=True)
@@ -307,7 +311,8 @@ def main():
     cases = scenarios(args.scenarios)
     targets = {k for k, (_, v) in cases.items() if len(v) >= 8}
     moving = {k: (500., v[11], *v[8:11], *v[5:8], 1.) for k, (_, v) in cases.items() if len(v) >= 12}
-    steps = {k: int(v[12]) for k, (_, v) in cases.items() if len(v) == 13}
+    steps = {k: int(v[12]) for k, (_, v) in cases.items() if len(v) >= 13}
+    triggers = {k for k, (_, v) in cases.items() if len(v) == 14 and v[13] == 3}
     data = args.data.resolve()
     level = next(f for f in (data / "Maps").iterdir() if f.name.lower() == args.map.lower()+".slv")
     identity = dict(engine=ENGINE, map=digest(level), scenarios=digest(args.scenarios),
@@ -376,7 +381,7 @@ def main():
             observed = {}
             if targets:
                 delayed = {k for k in targets if cases[k][0] == "sonic"}
-                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, observed, moving, steps, args.churn)
+                expected_hits = target_states(og.with_suffix(".hits.csv"), targets, original, delayed, observed, moving, steps, args.churn, triggers)
             clock = out / f"launch-{hz}.txt"
             clock.write_text("".join(f"{key} {starts[key]}\n" for key in cases))
             if args.continuous:
@@ -397,7 +402,7 @@ def main():
             actual = read_trace(native, cases)
             validate_duration(actual, dt, args.seconds)
             if targets:
-                actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual, delayed, moving=moving, steps=steps)
+                actual_hits = target_states(native.with_suffix(".hits.csv"), targets, actual, delayed, moving=moving, steps=steps, triggers=triggers)
                 allocated = {}
                 for line in native.with_suffix(".slots.txt").read_text().splitlines():
                     key, shot, cloud, *released = map(int, line.split())

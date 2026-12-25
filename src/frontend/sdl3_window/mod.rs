@@ -1164,6 +1164,7 @@ impl Sdl3Window {
                     velocity: [0.0; 3],
                     on_ground: false,
                     knockback_time: 0.,
+                    landing_time: 0.,
                     noclip: false,
                     god: false,
                     notarget: false,

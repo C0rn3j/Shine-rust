@@ -250,6 +250,30 @@ and offsets are 3/0. Two captures per rate agreed byte for byte. All 21
 comparisons passed over 1,250 target rows. This tests scheduling given
 actor callbacks; it does not predict when autonomous bots cause them.
 
+### Post-impact steering and actor-triggered events
+
+```sh
+python3 scripts/compare-projectiles.py --scenarios tests/projectiles/steering.txt \
+    --rates 10,20,30,40,60,100,120 \
+    --reference tests/projectiles/steering-reference --out /tmp/physics-steering
+```
+
+An optional integer after the follow-frame count selects a command policy.
+`1` and `-1` hold forward and backward at full input. `2` and `3` steer
+toward X=128 and X=96 respectively, using each engine's own position each
+frame. Mode 3 creates one temporary event on the first crossing of X=96.
+Its post-impact target rows append `0` before creation, `1` while the
+event exists, and `2` after removal. The original checks the entity table;
+native advances its own allocator. No event timestamps are imported.
+These are deterministic test controllers, independent of production bot AI.
+
+At 60 Hz the event appears at tick 15 and disappears at tick 33. At the
+wall, the blaster target retains 320 units/s horizontal velocity on tick
+23 while its position is constrained. `PlayerCategorizeGroundTrace` sets a
+250 ms landing timer when prior vertical velocity was below -200 units/s.
+Two captures per rate agreed byte for byte; 28 comparisons passed across
+1,832 target samples, including event creation and removal at all seven rates.
+
 ## What the comparison caught
 
 The original native motion failed 48 of the 84 standard comparisons. The

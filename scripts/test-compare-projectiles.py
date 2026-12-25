@@ -8,6 +8,18 @@ tool = runpy.run_path(str(Path(__file__).with_name("compare-projectiles.py")))
 
 
 class ProjectileComparison(unittest.TestCase):
+    def test_actor_event_phase_is_exact(self):
+        state = (473., 0., 120., 0., 0., 96., -128., 4., 1.)
+        for phase in (0, 1, 2):
+            result = tool["compare_target"](state + (1,), state + (phase,), .01)
+            self.assertEqual(result["failed"], phase != 1)
+
+    def test_steering_requires_a_follow_window(self):
+        prefix = "1 fire rocket -32 -128 4 0 0 64 -128 36 0 0 0 50 "
+        for suffix in ("0 1", "60 4", "60 1.5"):
+            self.path.write_text(prefix + suffix)
+            self.assertRaises(ValueError, tool["scenarios"], self.path)
+
     def test_churn_distinguishes_reuse_from_same_dispatch_order(self):
         offsets = tool["churn_offsets"]
         self.assertEqual(offsets((51, 48, 48)), offsets((4, 1, 1)))

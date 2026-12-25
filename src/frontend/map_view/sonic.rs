@@ -41,6 +41,8 @@ impl EntitySlots {
         }
     }
 
+    pub(super) fn has_gib_event(&self) -> bool { !self.gib_events.is_empty() }
+
     pub(super) fn rebuild_order(&mut self) {
         self.free.sort_unstable_by_key(|&(slot, _)| std::cmp::Reverse(slot));
     }

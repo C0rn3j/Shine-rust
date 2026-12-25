@@ -49,6 +49,7 @@ impl FlightSegment {
 
 pub(super) struct Target {
     pub(super) steps: u64,
+    steering: i8,
     feet: [f32; 3],
     velocity: Option<[f32; 3]>,
     armor: i32,
@@ -56,11 +57,15 @@ pub(super) struct Target {
 
 pub(super) fn parse(line: &str) -> Option<(i64, Projectile, Option<Target>)> {
     let fields = line.split_whitespace().collect::<Vec<_>>();
-    if matches!(fields.len(), 11 | 15 | 16) && fields[1] == "fire" {
+    if matches!(fields.len(), 11 | 15 | 16 | 17) && fields[1] == "fire" {
         let (id, shot) = scenario(&fields[..8].join(" "))?;
         let feet: [f32; 3] = [fields[8].parse().ok()?, fields[9].parse().ok()?, fields[10].parse().ok()?];
-        let mut target = Target { feet, velocity: None, armor: 0, steps: 0 };
-        if fields.len() == 16 {
+        let mut target = Target { feet, velocity: None, armor: 0, steps: 0, steering: 0 };
+        if fields.len() == 17 {
+            target.steering = fields[16].parse().ok()?;
+            if !matches!(target.steering, -1 | 1 | 2 | 3) { return None; }
+        }
+        if fields.len() >= 16 {
             target.steps = fields[15].parse().ok()?;
             if shot.weapon_idx == 8 || !(1..=2000).contains(&target.steps) { return None; }
         }
@@ -127,17 +132,39 @@ impl Targets {
         format!(",{x},{y},{z},{}", bot.on_ground as u8)
     }
 
-    pub(super) fn follow(&mut self, map: &mut LoadedMap, id: i64, tick: u64, steps: u64, dt: f32) -> std::io::Result<()> {
+    pub(super) fn follow(&mut self, map: &mut LoadedMap, id: i64, tick: u64, target: &Target, dt: f32, mut now: f32) -> std::io::Result<()> {
         let bot = &map.bots[0];
         let (mut feet, mut velocity, mut ground) = (bot.feet, bot.velocity, bot.on_ground);
         let mut timer = bot.knockback_time;
-        for frame in 1..=steps {
-            map.step_player_with_actors(&mut feet, &mut velocity, &mut ground, [0.; 2], false, false, 0., dt, &[], &mut timer);
+        let mut landing = 0.;
+        let mut triggered = false;
+        for frame in 1..=target.steps {
+            now += dt;
+            // CUserCmd and the previous command time are both stored as floats.
+            let dt = now - (now - dt);
+            let forward = match target.steering {
+                2 => if feet[0] < 128. { 1. } else { -1. },
+                3 => if feet[0] < 96. { 1. } else { -1. },
+                axis => axis as f32,
+            };
+            map.step_player_with_actors(&mut feet, &mut velocity, &mut ground, [forward, 0.], false, false, 0., dt, &[], &mut timer, &mut landing);
             let bot = &mut map.bots[0];
             bot.feet = feet;
             bot.velocity = velocity;
             bot.on_ground = ground;
-            self.sample(map, id, tick + frame)?;
+            let mut suffix = String::new();
+            if target.steering == 3 {
+                let pool = &mut map.entity_slots;
+                pool.time = now;
+                pool.finish_frame(now, std::iter::empty());
+                if !triggered && feet[0] >= 96. {
+                    pool.gib_event();
+                    triggered = true;
+                }
+                let state = if !triggered { 0 } else if pool.has_gib_event() { 1 } else { 2 };
+                suffix = format!(",{state}");
+            }
+            self.sample(map, id, tick + frame, &suffix)?;
         }
         Ok(())
     }
@@ -152,7 +179,7 @@ impl Targets {
             };
             map.damage_bots_splash_with_rules(shot.pos, radius, self.rules.damages[shot.weapon_idx], None, &self.rules);
         }
-        self.sample(map, id, tick)
+        self.sample(map, id, tick, "")
     }
 
     pub(super) fn cloud(&mut self, map: &mut LoadedMap, shot: &Projectile, id: i64, tick: u64, dt: f32, projectile: usize) -> std::io::Result<usize> {
@@ -183,11 +210,11 @@ impl Targets {
         Err(std::io::Error::other("Sonic cloud exceeded trace limit"))
     }
 
-    fn sample(&mut self, map: &LoadedMap, id: i64, tick: u64) -> std::io::Result<()> {
+    fn sample(&mut self, map: &LoadedMap, id: i64, tick: u64, suffix: &str) -> std::io::Result<()> {
         let bot = &map.bots[0];
         let [vx, vy, vz] = bot.velocity;
         let motion = self.motion(map);
-        writeln!(self.output, "{id},{tick},{},{},{vx},{vy},{vz}{motion}", bot.health, bot.armor)
+        writeln!(self.output, "{id},{tick},{},{},{vx},{vy},{vz}{motion}{suffix}", bot.health, bot.armor)
     }
 }
 

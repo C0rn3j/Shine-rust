@@ -811,6 +811,7 @@ impl LoadedMap {
             ));
             self.bots.push(BotActor { roster: entry.clone(), logic, ideal_profile, feet, yaw, health: 100, armor: 0,
                 knockback_time: 0.,
+                landing_time: 0.,
                 owned_weapons: [true, false, false, false, false, false, false, false, false],
                 ammo: [999, 0, 0, 0, 0, 0, 0, 0, 0], frags: 0, deaths: 0,
                 respawn_timer: 0.0, velocity: [0.0; 3], on_ground: false, fire_cooldown: 0.5, fire_burst_elapsed: 0.0, fire_pause_remaining: 0.0, fire_animation_remaining: 0.0, aiming: false, aim_pitch: 0.0, switch_animation_remaining: 0.0, reload_sound_timer: None, hyperblaster_stop_timer: None,
@@ -3565,14 +3566,14 @@ impl LoadedMap {
         pitch_deg: f32,
         dt: f32,
     ) {
-        self.step_player_timed(feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, dt, &mut 0.);
+        self.step_player_timed(feet, velocity, on_ground, wish_xy, jump, _sprint, pitch_deg, dt, &mut 0., &mut 0.);
     }
 
     pub fn step_player_timed(&self, feet: &mut [f32; 3], velocity: &mut [f32; 3],
         on_ground: &mut bool, wish_xy: [f32; 2], jump: bool, sprint: bool,
-        pitch_deg: f32, dt: f32, knockback_time: &mut f32) {
+        pitch_deg: f32, dt: f32, knockback_time: &mut f32, landing_time: &mut f32) {
         let actors: Vec<_> = self.bots.iter().filter(|bot| bot.health > 0).map(|bot| bot.feet).collect();
-        self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump, sprint, pitch_deg, dt, &actors, knockback_time);
+        self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump, sprint, pitch_deg, dt, &actors, knockback_time, landing_time);
     }
 
     pub(super) fn step_player_with_actors(
@@ -3587,15 +3588,18 @@ impl LoadedMap {
         dt: f32,
         actors: &[[f32; 3]],
         knockback_time: &mut f32,
+        landing_time: &mut f32,
     ) {
         // StepPlayerMovementSimulation (10122960) caps each command slice.
         let mut dt = dt.min(1.);
         while dt > 0.066 {
             self.step_player_with_actors(feet, velocity, on_ground, wish_xy, jump,
-                _sprint, pitch_deg, 0.066, actors, knockback_time);
+                _sprint, pitch_deg, 0.066, actors, knockback_time, landing_time);
             dt -= 0.066;
         }
         *knockback_time = (*knockback_time - dt).max(0.);
+        *landing_time = (*landing_time - dt).max(0.);
+        let previous_vz = velocity[2];
         let kicked = *knockback_time > 0.;
         let on_ladder = (self.box_contents(*feet, PLAYER_RADIUS + 4.0, PLAYER_HEIGHT) & CONTENTS_LADDER) != 0;
         let water_level = if on_ladder { 0 } else { self.player_water_level(*feet) };
@@ -3665,6 +3669,9 @@ impl LoadedMap {
                 }
             }
         } else {
+            if !*on_ground && velocity.iter().map(|v| v * v).sum::<f32>() < 1. {
+                *velocity = [0.; 3];
+            }
             if jump && *on_ground {
                 let jump_scale = if water_level == 1 { OG_WATERJUMP_FACTOR } else { 1.0 };
                 velocity[2] += self.movement.jump_speed * jump_scale;
@@ -3740,8 +3747,8 @@ impl LoadedMap {
         let ground_plane = (ground.fraction < 1.0 && !ground.all_solid).then_some(ground.normal);
         if *on_ground && !on_ladder {
             if let Some(normal) = ground_plane.filter(|n| n[2] >= 0.7) {
-                if kicked && !swimming {
-                    swept_velocity[2] -= self.gravity * dt;
+                if (kicked || (normal[2] == 1. && wish_xy != [0.; 2])) && !swimming {
+                    if kicked { swept_velocity[2] -= self.gravity * dt; }
                     let speed = swept_velocity.iter().map(|v| v*v).sum::<f32>().sqrt();
                     let dot = (0..3).map(|i| swept_velocity[i] * normal[i]).sum::<f32>();
                     if dot < 0. {
@@ -3768,7 +3775,7 @@ impl LoadedMap {
             step_slide_candidate(&mut swept_feet, &mut swept_velocity, dt, gravity, ground_plane, &mut trace);
             // While the movement timer runs, the slide constrains position
             // but the next command retains the incoming impulse and gravity.
-            if kicked && !*on_ground && !swimming && !on_ladder {
+            if (kicked && !*on_ground || *landing_time > 0.) && !swimming && !on_ladder {
                 swept_velocity = incoming;
                 swept_velocity[2] -= gravity * dt;
             }
@@ -3814,7 +3821,11 @@ impl LoadedMap {
             *velocity = swept_velocity;
             let separating = swept_velocity[2] > 0.0 &&
                 (0..3).map(|i| swept_velocity[i] * ground.normal[i]).sum::<f32>() > 10.0;
-            *on_ground = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
+            let landed = !on_ladder && ground.fraction < 1.0 && ground.normal[2] >= 0.7 && !separating;
+            // PlayerCategorizeGroundTrace (10121e00): PMF_TIME_LAND keeps
+            // slide velocity without suppressing ground friction or steering.
+            if landed && !*on_ground && previous_vz < -200. { *landing_time = 0.25; }
+            *on_ground = landed;
             // Landing categorizes the next command; friction runs at its start.
             velocity[2] += gravity_trigger_velocity_delta(&self.gravity_triggers, *feet, self.gravity, dt);
             return;

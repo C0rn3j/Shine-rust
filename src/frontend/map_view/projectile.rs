@@ -205,7 +205,7 @@ pub fn trace_projectiles(args: &[OsString]) -> Result<(), Box<dyn std::error::Er
                     }
                     writeln!(allocations, "{id} {projectile} {slot}{released}")?;
                 } else if event == "explode" && let Some(target) = &feet {
-                    targets.follow(&mut map, id, tick, target.steps, frame_dt)?;
+                    targets.follow(&mut map, id, tick, target, frame_dt, shot.clock.now)?;
                 }
             }
             let [vx, vy, vz] = shot.vel;
