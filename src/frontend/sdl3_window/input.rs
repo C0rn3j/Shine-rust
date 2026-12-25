@@ -11,6 +11,10 @@ impl Sdl3Window {
         loop_state: &mut MainLoopState,
         engine_state: &mut EngineFrameState,
     ) {
+        self.resume_console_commands(loop_state, engine_state);
+        if loop_state.quit_requested {
+            return;
+        }
         let mut raw = RawSdlEvent { padding: [0; 128] };
         unsafe {
             while SDL_PollEvent(&mut raw) {

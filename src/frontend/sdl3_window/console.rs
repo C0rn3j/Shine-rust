@@ -7,6 +7,57 @@ use super::session::*;
 use super::settings::*;
 use super::*;
 
+const SCRIPT_LIMIT: usize = 64 * 1024;
+
+#[derive(Default)]
+pub(super) struct ConsoleProgram {
+    aliases: std::collections::BTreeMap<String, String>,
+    pending: Vec<u8>,
+    waiting: bool,
+    expansions: usize,
+}
+
+impl ConsoleProgram {
+    fn prepend(&mut self, body: &str) -> Result<(), &'static str> {
+        // Keep this budget across wait boundaries, including mutually recursive scripts.
+        if self.expansions >= 64 {
+            return Err("Console expansion limit reached.");
+        }
+        if body.len() + self.pending.len() + 1 > SCRIPT_LIMIT {
+            return Err("Console command buffer full.");
+        }
+        self.expansions += 1;
+        self.pending.splice(..0, body.bytes().chain(std::iter::once(b'\n')));
+        Ok(())
+    }
+}
+
+fn read_console_script(name: &str) -> Result<String, String> {
+    use std::io::Read;
+    let path = Path::new(name);
+    if path.file_name() != Some(name.as_ref()) || name.contains(['/', '\\', ':'])
+        || !path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("cfg"))
+    {
+        return Err("Usage: exec <filename.cfg> (in ShineNative/Scripts)".into());
+    }
+    let dir = native_progress_dir().and_then(|p| p.parent().map(|d| d.join("Scripts")))
+        .ok_or("No user data directory.")?;
+    let path = dir.join(name);
+    let error = |e| format!("Cannot exec {}: {e}", path.display());
+    if !path.symlink_metadata().map_err(error)?.is_file() {
+        return Err("Expected a regular script file.".into());
+    }
+    let mut body = String::new();
+    std::fs::File::open(&path).map_err(error)?.take(SCRIPT_LIMIT as u64)
+        .read_to_string(&mut body).map_err(error)?;
+    if body.len() >= SCRIPT_LIMIT || body.contains('\0') {
+        return Err("Invalid or oversized console script.".into());
+    }
+    Ok(body.trim_start_matches('\u{feff}').lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .collect::<Vec<_>>().join("\n"))
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum ConsoleItemKind {
     Command,
@@ -26,12 +77,14 @@ impl ConsoleItemKind {
 }
 
 const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
+    ("alias", ConsoleItemKind::Command),
     ("clear", ConsoleItemKind::Command),
     ("cl_color", ConsoleItemKind::ArchiveCvar),
     ("cl_crosshairetype", ConsoleItemKind::ArchiveCvar),
     ("dir", ConsoleItemKind::Command),
     ("disconnect", ConsoleItemKind::Command),
     ("echo", ConsoleItemKind::Command),
+    ("exec", ConsoleItemKind::Command),
     ("exit", ConsoleItemKind::Command),
     ("fraglimit", ConsoleItemKind::ClientCvar),
     ("g_forcerespawn", ConsoleItemKind::ClientCvar),
@@ -81,6 +134,7 @@ const CONSOLE_AUTOCOMPLETE_ITEMS: &[(&str, ConsoleItemKind)] = &[
     ("timedemo", ConsoleItemKind::Command),
     ("timelimit", ConsoleItemKind::ClientCvar),
     ("v_zoomfov", ConsoleItemKind::ClientCvar),
+    ("wait", ConsoleItemKind::Command),
     ("weapnext", ConsoleItemKind::Command),
     ("weapon", ConsoleItemKind::Command),
     ("weapprev", ConsoleItemKind::Command),
@@ -314,13 +368,89 @@ impl Sdl3Window {
             }
         }
         self.push_console_line(format!("> {cmd}"));
+        let program = &mut self.console_program;
+        if program.pending.len() + cmd.len() + 1 > SCRIPT_LIMIT {
+            self.push_console_line("Console command buffer full.");
+            return;
+        }
+        program.pending.extend_from_slice(cmd.as_bytes());
+        program.pending.push(b'\n');
+        if !program.waiting {
+            self.resume_console_commands(loop_state, engine_state);
+        }
+    }
+
+    pub(super) fn resume_console_commands(
+        &mut self,
+        loop_state: &mut MainLoopState,
+        engine_state: &mut EngineFrameState,
+    ) {
+        self.console_program.waiting = false;
+        // Remove one statement before dispatch: exec and aliases can insert work at the front.
+        for _ in 0..1024 {
+            if self.console_program.pending.is_empty() || loop_state.quit_requested {
+                self.console_program.expansions = 0;
+                return;
+            }
+            let mut line = Vec::new();
+            crate::engine::runtime::execute_pending_commands(&mut self.console_program.pending, |cmd| {
+                line.extend_from_slice(cmd);
+                false
+            });
+            let text = String::from_utf8_lossy(&line);
+            let cmd = text.trim();
+            if cmd.is_empty() || cmd.starts_with("//") {
+                continue;
+            }
+            if cmd.split_ascii_whitespace().next().is_some_and(|v| v.eq_ignore_ascii_case("wait")) {
+                self.console_program.waiting = true;
+                return;
+            }
+            self.dispatch_console_command(cmd, loop_state, engine_state);
+        }
+        self.console_program.expansions = 0;
+        if !self.console_program.pending.is_empty() {
+            self.console_program.pending.clear();
+            self.push_console_line("Console command limit reached.");
+        }
+    }
+
+    fn dispatch_console_command(
+        &mut self,
+        cmd: &str,
+        loop_state: &mut MainLoopState,
+        engine_state: &mut EngineFrameState,
+    ) {
         let lower = cmd.to_ascii_lowercase();
         let cmd_arg = |name: &str| -> Option<&str> {
             let rest = lower.strip_prefix(name)?;
             (rest.is_empty() || rest.starts_with(' ')).then(|| cmd[name.len()..].trim())
         };
         let verb = lower.split_ascii_whitespace().next().unwrap_or_default();
-        if matches!(verb, "path" | "load" | "save") {
+        if verb == "alias" {
+            let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
+            if args.len() < 3 || args[1].is_empty() || args[1].iter().any(u8::is_ascii_whitespace) {
+                self.push_console_line("Usage: alias <name> <commands>");
+                return;
+            }
+            let name = String::from_utf8_lossy(&args[1]).to_ascii_lowercase();
+            let body = String::from_utf8_lossy(&args[2..].join(&b' ')).into_owned();
+            self.console_program.aliases.insert(name, body);
+        } else if verb == "exec" {
+            let args = crate::engine::runtime::tokenize_console_command(cmd.as_bytes());
+            if args.len() != 2 {
+                self.push_console_line("Usage: exec <filename.cfg>");
+                return;
+            }
+            let name = String::from_utf8_lossy(&args[1]);
+            match read_console_script(&name) {
+                Ok(body) => match self.console_program.prepend(&body) {
+                    Ok(()) => self.push_console_line(format!("execing {name}")),
+                    Err(msg) => self.push_console_line(msg),
+                },
+                Err(msg) => self.push_console_line(msg),
+            }
+        } else if matches!(verb, "path" | "load" | "save") {
             // All three original registrations share the empty callback at 0x100041f0.
             return;
         } else if matches!(verb, "zoomon" | "zoomoff") {
@@ -578,8 +708,8 @@ impl Sdl3Window {
             } else {
                 self.push_console_line("Usage: cl_color <int>".to_string());
             }
-        } else if lower.starts_with("cl_crosshairetype ") {
-            if let Ok(val) = cmd[18..].trim().parse::<u8>() {
+        } else if let Some(arg) = lower.strip_prefix("cl_crosshairetype ") {
+            if let Ok(val) = arg.trim().parse::<u8>() {
                 self.player_setup.crosshair_type = val.min(12);
                 self.persist_player_setup();
                 self.push_console_line(format!("cl_crosshairetype set to {}", self.player_setup.crosshair_type));
@@ -819,7 +949,13 @@ impl Sdl3Window {
         } else if let Some(val) = self.query_renderer_cvar(&lower) {
             self.push_console_line(format!("\"{lower}\" is \"{val}\""));
         } else {
-            let name = cmd.split_whitespace().next().unwrap_or(&cmd);
+            if let Some(body) = self.console_program.aliases.get(verb).cloned() {
+                if let Err(msg) = self.console_program.prepend(&body) {
+                    self.push_console_line(msg);
+                }
+                return;
+            }
+            let name = cmd.split_whitespace().next().unwrap_or(cmd);
             self.push_console_line(format!("Command '{name}' does not exist."));
         }
     }

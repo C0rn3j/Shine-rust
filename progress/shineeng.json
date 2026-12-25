@@ -2244,12 +2244,22 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/engine/runtime.rs::execute_pending_commands"
+        "src/engine/runtime.rs::execute_pending_commands",
+        "src/frontend/sdl3_window/console.rs::resume_console_commands"
       ],
       "evidence": [
-        "src/engine/runtime.rs::command_buffer_executes_unquoted_semicolons_and_newlines"
+        "src/engine/runtime.rs::command_buffer_executes_unquoted_semicolons_and_newlines",
+        "src/frontend/sdl3_window/tests.rs::staged_console_scripts"
       ],
-      "notes": "Models CommandBufferExecutePending splitting at unquoted semicolons or newlines and stopping on abort flag. ShineNative reports unknown console commands immediately and leaves the buffer untouched."
+      "notes": "ShineNative uses a separate bounded frontend buffer. The wait callback at 0x10123b50 sets the stop flag; native resumes at the next event poll."
+    },
+    "0x123fa0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::read_console_script", "src/frontend/sdl3_window/console.rs::dispatch_console_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_scripts"],
+      "notes": "Exec prepends a UTF-8 .cfg from the user Scripts directory. File location, format and expansion limits are native restrictions."
     },
     "0x124060": {
       "implementation": "candidate",
@@ -2258,6 +2268,14 @@
       "rust": ["src/frontend/sdl3_window/console.rs::execute_console_line"],
       "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_commands"],
       "notes": "Echo tokenized arguments as one native console line."
+    },
+    "0x124130": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/sdl3_window/console.rs::dispatch_console_command"],
+      "evidence": ["src/frontend/sdl3_window/tests.rs::staged_console_scripts"],
+      "notes": "Session aliases prepend tokenized command bodies. Bound expansion across waits and replace earlier definitions."
     },
     "0x124270": {
       "implementation": "candidate",

@@ -260,6 +260,39 @@ fn zoom_interpolates_horizontal_angles_and_restores_vertical_fov() {
 #[test]
 #[cfg(target_os = "linux")]
 #[ignore = "requires a staged game root, isolated XDG directories and an SDL display"]
+fn staged_console_scripts() {
+    let mut engine = staged_engine();
+    let mut state = MainLoopState::default();
+    let mut window = Sdl3Window::open("Scripts", 800, 600, false, 24, 8).unwrap();
+    let scripts = super::settings::native_progress_dir().unwrap().parent().unwrap().join("Scripts");
+    std::fs::create_dir_all(&scripts).unwrap();
+    std::fs::write(scripts.join("test script.cfg"),
+        "\u{feff}// ignored; quit\r\nalias greet \"echo first; wait; echo second\"\r\nGREET").unwrap();
+    window.console_input = "exec \"test script.cfg\"; echo \"third; part\"".into();
+    window.execute_console_line(&mut state, &mut engine);
+    assert_eq!(window.console_lines.last().unwrap(), b"first");
+    assert!(!state.quit_requested);
+    window.console_input = "unfinished input".into();
+    window.poll_events(&mut state, &mut engine);
+    assert!(window.console_lines.ends_with(&[b"second".to_vec(), b"third; part".to_vec()]));
+    assert_eq!(window.console_input, "unfinished input");
+    assert_eq!(window.console_history.len(), 1);
+    window.console_input = "alias greet echo replaced; greet".into();
+    window.execute_console_line(&mut state, &mut engine);
+    assert_eq!(window.console_lines.last().unwrap(), b"replaced");
+    window.console_input = "alias a b; alias b a; a; echo recovered".into();
+    window.execute_console_line(&mut state, &mut engine);
+    assert!(window.console_lines.ends_with(&[
+        b"Console expansion limit reached.".to_vec(), b"recovered".to_vec(),
+    ]));
+    window.console_input = "exec ../outside.cfg".into();
+    window.execute_console_line(&mut state, &mut engine);
+    assert!(window.console_lines.last().unwrap().starts_with(b"Usage: exec"));
+}
+
+#[test]
+#[cfg(target_os = "linux")]
+#[ignore = "requires a staged game root, isolated XDG directories and an SDL display"]
 fn staged_console_commands() {
     let mut engine = staged_engine();
     let mut window = Sdl3Window::open("Console", 800, 600, false, 24, 8).unwrap();

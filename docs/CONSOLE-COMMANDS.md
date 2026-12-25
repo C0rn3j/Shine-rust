@@ -2,8 +2,8 @@
 
 ## Original command parity checklist
 
-Of **94 original command names**, **65 have no ShineNative console handler**.
-The other 29 (including 3 original no-ops) have a dispatch
+Of **94 original command names**, **62 have no ShineNative console handler**.
+The other 32 (including 3 original no-ops) have a dispatch
 branch, including partial implementations. The [native reference](#general--match-commands)
 below also includes native-only names.
 
@@ -21,9 +21,9 @@ Coverage means typing the name reaches a branch in
 Stored handler addresses, autocomplete, key bindings and menu actions alone
 don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 
-### Missing functional commands (65)
+### Missing functional commands (62)
 
-- [ ] Command buffer and scripts: `ParseCommandLine`, `exec`, `alias`, `cmd`, `wait`
+- [ ] Command buffer and forwarding: `ParseCommandLine`, `cmd`
 - [ ] Bindings and hardware: `bind`, `unbind`, `isbinded`, `joy_advancedupdate`, `vr_ResetTrackers`
 - [ ] Map loading and rotation: `lev`, `mapsloop`, `nextmap`, `changelevel`
 - [ ] Match and saves: `pause`, `savegame`, `loadgame`
@@ -46,7 +46,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
   `0x100041f0`). They accept and ignore arguments without reading or writing files. Actual original saves use
   `savegame` and `loadgame`.
 
-### Functional names with native handlers (26)
+### Functional names with native handlers (29)
 
 - [x] `weapon`, `weapnext`, `weapprev`: local weapon selection and cycling
   (see below). Network forwarding is still pending.
@@ -54,6 +54,7 @@ don't qualify. This is a source comparison; behavior hasn't been tested in-game.
 - [x] `dir`, `restart`, `stopdemo`: map directory, local restart and demo playback controls.
 - [x] `zoomon`, `zoomoff`: local camera and mouse sensitivity; no server forwarding.
 - [x] `screenshot`: numbered 24-bit TGA capture.
+- [x] `alias`, `exec`, `wait`: local command sequences and scripts (see below).
 
 Known gaps to address:
 
@@ -67,6 +68,32 @@ Other handlers to verify against original behavior: `quit`, `version`,
 In particular, test these in the relevant client/server modes and check demo
 interoperability. Native `map` and `cl_color` don't provide the
 original spellings `lev` and `color`.
+
+## Scripts and aliases
+
+- `alias <name> "<commands>"`: Define or replace a case-insensitive shortcut
+  for this session. Type its name to run it. Built-in handlers take precedence.
+- `wait`: Pause the command sequence until the next SDL event poll. The game
+  keeps running.
+- `exec <filename.cfg>`: Run a trusted UTF-8 console script before the rest of
+  the current sequence. Put the file in `Scripts/` beside `Shine.toml`
+  (create the folder if needed). Quote filenames containing spaces. Native
+  accepts regular `.cfg` files only, without subdirectories or symlinks.
+
+Separate commands with newlines or unquoted semicolons. In scripts, start
+comment lines with `//`. For example, save this as `Scripts/hello.cfg` and
+type `exec hello.cfg`:
+
+```text
+alias greet "echo Hello; wait; echo Back next frame"
+greet
+echo "Finished; this semicolon is text"
+```
+
+Only the submitted line enters console history. Native limits pending text
+to 64 KiB, processes at most 1,024 statements per pass (discarding excess),
+and allows up to 64 combined script and alias expansions before the queue
+drains, including across `wait` boundaries.
 
 ## General & Match Commands
 - `help`: Prints a short selection of commands.

@@ -164,6 +164,7 @@ pub struct Sdl3Window {
     velocity_samples: Vec<f32>,
     hud_feed: Vec<(Vec<u8>, f32)>,
     console_input: String,
+    console_program: console::ConsoleProgram,
     console_cursor: usize,
     console_ac_dismissed: bool,
     console_lines: Vec<Vec<u8>>,
@@ -552,6 +553,7 @@ impl Sdl3Window {
                 velocity_samples: Vec::with_capacity(256),
                 hud_feed: Vec::new(),
                 console_input: String::new(),
+                console_program: Default::default(),
                 console_cursor: 0,
                 console_ac_dismissed: false,
                 console_lines: vec![
