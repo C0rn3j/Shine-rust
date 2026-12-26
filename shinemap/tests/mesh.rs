@@ -14,6 +14,45 @@ fn f(b: &[u8], i: usize) -> f32 {
 type Mesh = (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>);
 
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with retail models"]
+fn editor_preview_tracks_placed_meshes_across_bones() {
+    let root = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let mut room = parse_map(include_bytes!("fixtures/room.map")).unwrap();
+    room.extend(
+        parse_map(br#"{ classname map_model model players/baster.smd origin "80 80 20" }"#)
+            .unwrap(),
+    );
+    let placed = meshes(&compile_bsp(&room, Some(&root.join("Textures"))).unwrap());
+    assert!(placed.len() > 1);
+    let obj =
+        shinemap::slv::model_preview(&fs::read(root.join("models/players/baster.smd")).unwrap())
+            .unwrap();
+    let text = std::str::from_utf8(&obj).unwrap();
+    let mut positions = text.lines().filter_map(|s| s.strip_prefix("v "));
+    let mut faces = text
+        .lines()
+        .filter_map(|s| s.strip_prefix("f "))
+        .flat_map(str::split_whitespace);
+    let mut base = 1;
+    for (_, _, vertices, indices) in placed {
+        for v in vertices.as_chunks::<44>().0 {
+            let mut xyz = positions.next().unwrap().split_whitespace();
+            for (offset, origin) in [(4, 80.), (8, 20.), (0, 80.)] {
+                let local = xyz.next().unwrap().parse::<f32>().unwrap();
+                assert!((local + origin - f(v, offset)).abs() < 0.0001);
+            }
+            assert!(xyz.next().is_none());
+        }
+        for i in indices.as_chunks::<4>().0 {
+            let index = base + word(i, 0);
+            assert_eq!(faces.next().unwrap(), format!("{index}/{index}"));
+        }
+        base += vertices.len() / 44;
+    }
+    assert!(positions.next().is_none() && faces.next().is_none());
+}
+
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with retail maps and effectors"]
 fn compare_point_effects() {
     fn effects(bytes: &[u8]) -> Vec<[u8; 48]> {
