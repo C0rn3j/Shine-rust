@@ -354,6 +354,13 @@ On v51 `ht_dm2`, the same rounding change corrected 29 `SLighting` bytes
 for `+light -extra -notrace -nogrid`. All decoded entries now match
 (`0x86c2c42778ac6b7d`), as does the combined archive with trusted padding.
 
+`-extra` averages disjoint 2×2 blocks directly into packed rows. The
+overlapping `-extrawide` filter retains its original traversal order.
+With patch rounding fixed in both binaries, four alternating runs per
+binary of v51 `-extra -notrace -nogrid -x87 -threads 4` produced identical
+archives. Median user CPU time went from 5.50 to 5.17 s on `ht_dm2` and
+21.25 to 21.10 s on `customs`; the latter difference is within run variance.
+
 The CLI now selects up to eight LIGHT workers. With the same release
 binary and original v51 BSPs, median standalone `--legacy-bugs +light
 -x87` wall time across three runs per setting fell from 5.03 to 1.21 s

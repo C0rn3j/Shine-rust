@@ -969,6 +969,19 @@ fn filter(
     if sampling == Sampling::Normal {
         return;
     }
+    if sampling == Sampling::Extra {
+        // Each 2x2 block is read once. Write packed rows directly: the
+        // destination never overtakes the next unread input block.
+        for y in 0..h {
+            for x in 0..w {
+                let i = 2 * (y * nx + x);
+                let top = add(colors[i], colors[i + 1]);
+                let sum = add(add(top, colors[i + nx]), colors[i + nx + 1]);
+                colors[y * w + x] = stored(scale(sum, 0.25));
+            }
+        }
+        return;
+    }
     // The original writes into the top-left quarter of a column-major buffer.
     // Subsequent taps can therefore read already filtered samples.
     for x in 0..w {
@@ -986,9 +999,6 @@ fn filter(
                     sum = add(sum, colors[j]);
                 }
                 count += 4;
-                if sampling == Sampling::Extra {
-                    break;
-                }
             }
             colors[y * nx + x] = scale(sum, 1. / count as f64).map(|c| f64::from(c as f32));
         }
