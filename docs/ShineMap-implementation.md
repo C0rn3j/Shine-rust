@@ -532,6 +532,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   In four alternating `ht_dm2` zero-bounce builds (new, old, old, new),
   mean peak RSS fell from 55,148 to 53,136 KiB. All four 1,108,221-byte
   archives matched. Wall times overlapped (18.09–21.49 s).
+  The final implementation reproduced the previous 949,207-byte
+  two-bounce archive with four workers (107,328 KiB peak RSS).
+  All 48 volume unit tests passed, along with both `ht_dm2` two-bounce
+  grids, `ruscus58` coarse and standalone relights, and the zero- and
+  one-bounce `halls` and `PONR` references.
 - [x] Rebuild all 31 installed levels with their stored versions, using
   `--keep-v50-contents` for v50 and recovered model inputs for `Cross`
   and `PONR`. All 36,348 surviving brush contents and 31 object entries
