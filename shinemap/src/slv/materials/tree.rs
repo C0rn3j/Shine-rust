@@ -19,13 +19,20 @@ pub(crate) struct Tree {
 
 impl Tree {
     // 00447d10 constructor, 0044d040 range parsing and 00448390..004484e0
-    // setters. The export lacks the keyword table and floating constants;
-    // SES spellings and the angle convention follow the native renderer.
+    // setters. The keyword table at 00483758 assigns Fullness to +2c
+    // (random variation) and Balance to +34 (the split ratio).
     pub(super) fn parse(tokens: &[&[u8]]) -> Option<Self> {
         let [b"tree", b"(" | b"{", rest @ ..] = tokens else {
             return None;
         };
         let mut rest = rest;
+        // 0047107b and 00447d53. Start each effector at the first tree's
+        // stream position; the original process shares both RNGs.
+        let mut seed = 1u32;
+        let mut random = || {
+            seed = seed.wrapping_mul(214013).wrapping_add(2531011);
+            (seed >> 16) & 32767
+        };
         let mut tree = Self {
             radius: 0.12,
             balance: 0.,
@@ -35,51 +42,56 @@ impl Tree {
             scale: 0.,
             cutoff: 0.07,
             depth: 31,
-            character: 0,
+            character: random() * 10 / 32768,
         };
-        // Deterministic MSVC rand sequence local to this effector. The
-        // constructor consumes the first draw before reading directives.
-        let mut seed = 1u32;
-        let mut random = || {
-            seed = seed.wrapping_mul(214013).wrapping_add(2531011);
-            ((seed >> 16) & 32767) as f32 / 32767.
-        };
-        random();
         while let Some((&key, tail)) = rest.split_first() {
             if matches!(key, b")" | b"}") {
                 break;
             }
             rest = tail.strip_prefix(&[b"=".as_slice()]).unwrap_or(tail);
-            if !matches!(rest.first().copied(), Some(b"(" | b"{")) {
-                // EfBark and EfLeaves name render materials. Neither affects
-                // branch positions or the emitted effect's texture index.
-                rest = rest.get(1..).unwrap_or_default();
+            // ReadEffectorDirective (0044dbc0) also accepts quoted and
+            // equals-delimited scalar values in place of a range block.
+            let args = if matches!(rest.first().copied(), Some(b"(" | b"{")) {
+                let end = rest.iter().position(|&s| matches!(s, b")" | b"}"))?;
+                let args = &rest[1..end];
+                rest = &rest[end + 1..];
+                args
+            } else {
+                let (args, tail) = rest.split_at_checked(1)?;
+                rest = tail;
+                args
+            };
+            if matches!(key, b"efbark" | b"efleaves") {
                 continue;
             }
-            let end = rest.iter().position(|&s| matches!(s, b")" | b"}"))?;
-            let mut values = rest[1..end]
+            let mut values = args
                 .iter()
                 .flat_map(|s| s.split(u8::is_ascii_whitespace))
                 .filter_map(|s| std::str::from_utf8(s).ok()?.parse::<f32>().ok());
-            rest = &rest[end + 1..];
             let Some(lo) = values.next() else { continue };
             let hi = values.next().unwrap_or(lo);
-            let value = lo + (hi - lo) * random();
+            // 0044d41f uses a stored float reciprocal. Integer directives
+            // go directly through __ftol before the float spill.
+            let sample = f64::from(lo)
+                + (f64::from(hi) - f64::from(lo)) * f64::from(random()) * f64::from(1f32 / 32767.);
+            let value = sample as f32;
             if !value.is_finite() {
                 continue;
             }
             match key {
                 b"branchsize" => tree.radius = value,
-                b"balance" => tree.balance = value,
+                b"balance" => tree.balance = value.clamp(0., 1.),
                 b"spread" => tree.spread = value,
-                b"fullness" => tree.fullness = value.clamp(0., 1.),
+                b"fullness" => tree.fullness = value,
                 b"twist" => tree.twist = value,
                 b"scale" => tree.scale = value,
-                b"treedepth" => tree.depth = (value as usize).clamp(10, 64),
-                b"character" => tree.character = value as u32,
-                // 00448410 has a quartic response; its two coefficients
-                // are unavailable. Use the renderer's direct cutoff.
-                b"depth" => tree.cutoff = value.clamp(0.02, 0.6),
+                b"treedepth" => tree.depth = (sample as usize).clamp(10, 64),
+                b"character" => tree.character = (sample as i32).max(0) as u32,
+                // 00448410, constants 0047d484 and 0047d488.
+                b"depth" => {
+                    tree.cutoff = ((1. - f64::from(value)).powi(4) * f64::from(0.49f32)
+                        + f64::from(0.01f32)) as f32
+                }
                 _ => {}
             }
         }
@@ -89,10 +101,11 @@ impl Tree {
     pub(crate) fn positions(&self, budget: &mut usize) -> Result<Vec<Vec3>, String> {
         let mut points = Vec::new();
         let root = Frame {
+            twist: 0.,
             origin: [0.; 3],
             axes: [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]],
         };
-        let mut state = self.character.wrapping_add(1);
+        let mut state = BranchRandom::root(self.character);
         self.branch(&root, 1., 1, &mut state, &mut points, budget)?;
         // 00445da0 extends the trunk half a unit below its origin.
         root.ring(self.radius * 1.5, -0.5, self.scale, &mut points);
@@ -109,27 +122,24 @@ impl Tree {
         frame: &Frame,
         size: f32,
         depth: usize,
-        state: &mut u32,
+        state: &mut BranchRandom,
         points: &mut Vec<Vec3>,
         budget: &mut usize,
     ) -> Result<(), String> {
         *budget = budget
             .checked_sub(1)
             .ok_or("procedural tree branch budget exceeded")?;
-        // The constants in 00448de0 and the noise table in 00448fc0 are
-        // unresolved. Use deterministic variation and a rotating split axis.
-        let [a, b] = [1. - self.fullness, self.fullness].map(|weight| {
-            *state = state.wrapping_mul(1664525).wrapping_add(1013904223);
-            let noise = (*state >> 8) as f32 / 16777216.;
-            (weight.sqrt() + (noise * 0.3 - 0.1) * self.balance).clamp(0., 1.)
+        let [a, b] = [1. - f64::from(self.balance), f64::from(self.balance)].map(|weight| {
+            let jitter = ((f64::from(state.next()) * 0.3 - 0.1) * f64::from(self.fullness)) as f32;
+            (weight.sqrt() + f64::from(jitter)).clamp(0., 1.) as f32
         });
         frame.ring(self.radius, self.radius, self.scale, points);
         frame.ring(self.radius * a.max(b), 1. - self.radius, self.scale, points);
         if depth < self.depth {
-            for (factor, bend) in [(a, self.fullness), (b, self.fullness - 1.)] {
+            let twist = frame.twist + self.twist;
+            for (factor, bend) in [(a, self.balance), (b, self.balance - 1.)] {
                 if size * factor >= self.cutoff {
-                    let child =
-                        frame.child(self.twist * depth as f32, bend * self.spread * 90., factor);
+                    let child = frame.child(twist, bend * self.spread * 90., factor);
                     self.branch(&child, size * factor, depth + 1, state, points, budget)?;
                 }
             }
@@ -154,7 +164,72 @@ fn v51_tree_ranges_depth_and_branch_rings() {
     assert!(tree.positions(&mut 9).is_err());
 }
 
+#[test]
+fn v51_tree_keyword_table_and_generator() {
+    let tokens = super::tokens(b"'tree' { balance = .25 fullness '.75' depth (.5) character (3) }");
+    let tree = Tree::parse(&tokens).unwrap();
+    assert_eq!((tree.balance, tree.fullness), (0.25, 0.75));
+    assert_eq!(tree.cutoff, 0.040625);
+    let mut random = BranchRandom::root(tree.character);
+    assert_eq!(random.0, 984943658);
+    random.next();
+    assert_eq!(random.0, 1144108930);
+    assert_eq!(split_axis(0.), [0., 1.]);
+    assert_eq!(split_axis(-90.), [-1., 0.]);
+    assert_eq!(split_axis(32.25), split_axis(392.25));
+}
+
+// 004472a0 initializes the double seed to 1. Products in 00448de0 are
+// exact integers below 2^53, so modular arithmetic gives the same states.
+struct BranchRandom(u64);
+
+impl BranchRandom {
+    const MOD: u64 = 2147483647;
+    fn root(character: u32) -> Self {
+        // 00447db8 consumes one value, then 00447f30 replaces the root
+        // Character times. Skip ahead without an input-sized loop.
+        let mut count = character + 1;
+        let mut multiplier = 16807;
+        let mut state = 1;
+        while count != 0 {
+            if count & 1 != 0 {
+                state = state * multiplier % Self::MOD;
+            }
+            multiplier = multiplier * multiplier % Self::MOD;
+            count >>= 1;
+        }
+        Self(state)
+    }
+
+    fn next(&mut self) -> f32 {
+        self.0 = self.0 * 16807 % Self::MOD;
+        (self.0 as f64 / Self::MOD as f64) as f32
+    }
+}
+
+// 00448e20 tabulates a quarter sine wave at 0.1 degree intervals;
+// 00448f30 interpolates neighboring (sin, cos) pairs before normalization.
+fn split_axis(twist: f32) -> [f32; 2] {
+    let angle = (f64::from(twist) * 10.).rem_euclid(3600.);
+    let sample = |i: usize| {
+        let j = i % 900;
+        let sine = |k: usize| (k as f64 * std::f64::consts::PI / 1800.).sin();
+        let (s, c) = (sine(j), sine(900 - j));
+        match (i / 900) % 4 {
+            0 => [s, c],
+            1 => [c, -s],
+            2 => [-s, -c],
+            _ => [-c, s],
+        }
+    };
+    let a = sample(angle as usize);
+    let b = sample(angle as usize + 1);
+    let t = angle.fract();
+    from_fn(|i| (a[i] * (1. - t) + b[i] * t) as f32)
+}
+
 struct Frame {
+    twist: f32,
     origin: Vec3,
     axes: [Vec3; 3],
 }
@@ -165,16 +240,19 @@ impl Frame {
     }
 
     fn child(&self, twist: f32, bend: f32, scale: f32) -> Self {
-        let (y, x) = twist.to_radians().sin_cos();
-        let (s, c) = bend.to_radians().sin_cos();
-        let t = 1. - c;
+        let [x, y] = split_axis(twist);
+        let (s, c) =
+            (f64::from(bend) * std::f64::consts::PI * f64::from(1f32 / 180.) * 0.5).sin_cos();
+        let k = (s / f64::from(x).hypot(f64::from(y))) as f32;
+        let (x, y, w) = (x * k, y * k, c as f32);
         let axes = [
-            [c + x * x * t, x * y * t, -y * s],
-            [x * y * t, c + y * y * t, x * s],
-            [y * s, -x * s, c],
+            [1. - 2. * y * y, 2. * x * y, -2. * y * w],
+            [2. * x * y, 1. - 2. * x * x, 2. * x * w],
+            [2. * y * w, -2. * x * w, 1. - 2. * (x * x + y * y)],
         ]
-        .map(|axis| self.transform(axis).map(|v| v * scale));
+        .map(|axis| self.transform(axis.map(|v| v * scale)));
         Self {
+            twist,
             origin: from_fn(|i| self.origin[i] + self.axes[2][i]),
             axes,
         }
@@ -183,7 +261,8 @@ impl Frame {
     fn ring(&self, radius: f32, z: f32, scale: f32, out: &mut Vec<Vec3>) {
         // 00447e20, 00446de0: six sides. Omit the coincident UV seam.
         for i in 0..6 {
-            let (s, c) = (i as f32 * std::f32::consts::TAU / 6.).sin_cos();
+            let (s, c) = (i as f64 * std::f64::consts::TAU / 6.).sin_cos();
+            let (s, c) = (s as f32, c as f32);
             let delta = self.transform([radius * c, radius * s, z]);
             out.push(from_fn(|k| (self.origin[k] + delta[k]) * scale));
         }

@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 pub struct TerrainBlend {
     pub material: Vec<u8>,
     pub seam: bool,
+    /// Grid coordinates used with `material` to identify a terrain cell.
+    pub cell: [usize; 2],
     /// Brush winding order; alpha is 255 on the maximum layer.
     pub corners: Vec<(Point, u8)>,
 }
@@ -91,14 +93,16 @@ impl AlphaMaps {
                 max[k] = max[k].max(b.maxs[k] as f32);
             }
         }
-        if !field(group, b"mins").is_empty() {
-            min = vector(group, b"mins")?;
+        // 00481c0c / 00481c08 are the singular keys "min" and "max".
+        if !field(group, b"min").is_empty() {
+            min = vector(group, b"min")?;
         }
-        if !field(group, b"maxs").is_empty() {
-            max = vector(group, b"maxs")?;
+        if !field(group, b"max").is_empty() {
+            max = vector(group, b"max")?;
         }
-        let min = min.map(|x| (x + 0.5).floor());
-        let max = max.map(|x| (x + 0.5).floor());
+        // 00436fde uses a double bias; winding positions use 0047d24c (float).
+        let min = min.map(|x| (f64::from(x) + 0.1).floor());
+        let max = max.map(|x| (f64::from(x) + 0.1).floor());
         let span = [max[0] - min[0], max[1] - min[1]];
         if span.iter().any(|&v| !v.is_finite() || v <= 0.) {
             return Err("invalid terrain XY bounds".into());
@@ -114,15 +118,23 @@ impl AlphaMaps {
                 e.insert(map)
             }
         };
-        let sample = |p: Point| {
-            let delta = [p[0] as f32 - min[0], max[1] - p[1] as f32];
-            // __ftol operands are absent in the export. Interpolate between
-            // the two edge texels and truncate the interior coordinates.
+        // 00437d48..7d7e: ceil(span/2048) along each axis.
+        let grid = span.map(|n| (n / 2048.).ceil() as usize);
+        let sample = |p: Point, cell: &mut [usize; 2]| {
+            let p = p.map(|x| f64::from(x as f32));
+            let bias = f64::from(0.1f32);
+            let delta = [p[0] + bias - min[0], max[1] - p[1] + bias];
+            // 00437edd spills U to float; V stays on the x87 stack. Both
+            // dimensions are decremented before __ftol (00437f80..7fac).
             let [x, y] = [0, 1].map(|i| {
-                let uv = ((delta[i] + 0.5).floor() / span[i]).clamp(0., 1.);
-                (uv * (size[i] - 1) as f32) as usize
+                let uv = (delta[i].floor() / span[i]).clamp(0., 1.);
+                let stored = f64::from(uv as f32);
+                cell[i] = cell[i].min((stored * grid[i] as f64) as usize);
+                let coord = if i == 0 { stored } else { uv };
+                (coord * (size[i] - 1) as f64) as usize
             });
-            bytes[y * size[0] + x].min((layers - 1).min(255) as u8)
+            let layer = bytes[y * size[0] + x].min((layers - 1).min(255) as u8);
+            (p.map(|x| (x + bias).floor()), layer)
         };
         let mut brushes = brushes.iter().rev();
         for faces in group
@@ -143,7 +155,9 @@ impl AlphaMaps {
                 {
                     continue;
                 }
-                let mut corners: Vec<_> = side.winding.iter().map(|&p| (p, sample(p))).collect();
+                let mut cell = grid.map(|count| count - 1);
+                let mut corners: Vec<_> =
+                    side.winding.iter().map(|&p| sample(p, &mut cell)).collect();
                 let lo = corners.iter().map(|c| c.1).min().unwrap();
                 let hi = corners.iter().map(|c| c.1).max().unwrap();
                 let seam = marker && corners.iter().any(|c| c.1 != lo && c.1 != hi);
@@ -163,6 +177,7 @@ impl AlphaMaps {
                     *alpha = if *alpha == hi { 255 } else { 0 };
                 }
                 emit(TerrainBlend {
+                    cell,
                     material,
                     seam,
                     corners,
@@ -235,6 +250,23 @@ fn terrain_stx_layers_and_seam_override() {
             .count(),
         2
     );
+    // The singular bounds keys override the brush. With the 0.1 bias
+    // min.x snaps to -2049 and max.x to 16. Both X faces lie in cell 1.
+    group.properties.extend([
+        (b"min".as_slice(), b"-2048.4 0 0".as_slice()),
+        (b"max".as_slice(), b"16 160 160".as_slice()),
+    ]);
+    let shifted = options.terrain_blends(&group, &dir).unwrap();
+    assert!(shifted.iter().all(|b| b.cell == [1, 0]));
+    assert!(shifted.iter().any(|b| b.material == b"Moss_1to2"));
+    group.properties.push((b"max", b"-2048.5 160 160"));
+    assert!(
+        options
+            .terrain_blends(&group, &dir)
+            .unwrap_err()
+            .contains("bounds")
+    );
+    group.properties.truncate(group.properties.len() - 3);
     image[108..112].fill(1);
     write(&image);
     assert!(
