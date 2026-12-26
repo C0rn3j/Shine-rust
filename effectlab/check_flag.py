@@ -1,5 +1,6 @@
 """Check Materials01 against OG and save full-screen difference sheets."""
 import argparse
+import json
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
@@ -7,6 +8,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageStat
 
 def check_flag(root):
     captures = root / "Materials01/captures"
+    frames = json.loads((captures / "report.json").read_text())["frames"]
     failures = []
     for frame in ("live20", "live23"):
         og = Image.open(captures / f"{frame}.png").convert("RGB")
@@ -34,8 +36,16 @@ def check_flag(root):
             dots = sum(sum(area.histogram()[1:]) for area in background)
             worst = max(area.getextrema()[1] for area in background)
             print(f"{backend} {frame}: {dots} background pixels differ, maximum delta {worst}")
-            if backend == "modern" and dots:
+            if dots:
                 failures.append(f"{backend} {frame} background")
+            weapon = peak.crop((378, 300, 561, 480))
+            hist = weapon.histogram()
+            error = int(sum(ImageStat.Stat(delta.crop((378, 300, 561, 480))).sum))
+            print(f"{backend} {frame}: {sum(hist[1:])} weapon pixels differ, "
+                  f"{sum(hist[6:])} above 5, total absolute RGB error {error}")
+            # Archived captures lack the independent landing spring.
+            if "weapon_spring" in frames[frame] and (error > 10000 or sum(hist[6:]) > 50):
+                failures.append(f"{backend} {frame} weapon")
             mask = peak.point(lambda v: 255 if v else 0)
             amplified = delta.point(lambda v: min(255, v * 8))
             sheet = Image.new("RGB", (1310, 1050), "#171b22")

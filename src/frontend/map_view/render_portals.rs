@@ -417,7 +417,7 @@ impl LoadedMap {
                 }
             }
 
-            let modern_single_pass_lm = crate::frontend::gl_backend::is_modern();
+            let modern_single_pass_lm = supports_single_pass_lightmaps();
             let mut portal_batched_opaque: Vec<(u8, u32, u32, usize)> = if modern_single_pass_lm {
                 Vec::with_capacity(opaque_visible.len())
             } else {

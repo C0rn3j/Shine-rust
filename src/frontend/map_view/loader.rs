@@ -2540,9 +2540,14 @@ where
                             .and_then(|name| scripts.as_ref()?.get(name))
                             .filter(|tokens| view_weapon_chrome_layer(tokens))
                             .map(|_| {
-                                let key = b"env/chrome".to_vec();
+                                // Nomipmaps applies to every layer. Keep a separate
+                                // texture object so world chrome retains its filter.
+                                let chrome = b"env/chrome";
+                                let no_mips = effector_has_nomipmaps(material, scripts.as_ref());
+                                let key = if no_mips { b"env/chrome:nomips".to_vec() } else { chrome.to_vec() };
                                 if let Some(&id) = texture_cache.get(&key) { return id; }
-                                let id = upload_texture(&key).unwrap_or(0);
+                                let id = upload_texture(chrome).unwrap_or(0);
+                                if id != 0 && no_mips { no_mipmaps_textures.push(id); }
                                 if id != 0 { owned_textures.push(id); }
                                 texture_cache.insert(key, id);
                                 id

@@ -1344,7 +1344,10 @@ impl LoadedMap {
 
             glMatrixMode(GL_PROJECTION);
             glLoadIdentity();
-            glFrustum(-right, right, -top, top, near, far);
+            // Round once after computing the matrix. Legacy glFrustum can
+            // round the input bounds to floats before dividing.
+            let projection = crate::frontend::gl_backend::math::frustum(-right, right, -top, top, near, far);
+            glMultMatrixf(projection.as_ptr());
 
             glMatrixMode(GL_MODELVIEW);
             glLoadIdentity();
@@ -1395,7 +1398,7 @@ impl LoadedMap {
             // coplanar overlapping BSP faces (e.g. dem.slv surfaces 3447 & 3482 on
             // y=-1344) overwrite each other as base*lm rather than double-multiplying
             // the framebuffer lightmap into black moire artifacts.
-            let modern_single_pass_lm = crate::frontend::gl_backend::is_modern();
+            let modern_single_pass_lm = supports_single_pass_lightmaps();
             let mut batched_opaque: Vec<(u8, u32, u32, usize)> = if modern_single_pass_lm {
                 Vec::with_capacity(self.surfaces.len())
             } else {
@@ -4850,7 +4853,15 @@ impl LoadedMap {
                     };
                     // Transform world light direction into Z-up camera/viewmodel coordinates
                     // where viewmodel vertices are emitted as (-y * x_scale, x, z).
-                    let cam_fwd = cam_forward;
+                    // RendOGL 20043de0 uses the entity axes, including the
+                    // weapon's sway and recoil, for sphere-map coordinates.
+                    let mut weapon_mv = [0.0; 16];
+                    glGetFloatv(GL_MODELVIEW_MATRIX, weapon_mv.as_mut_ptr());
+                    let axis = |col: usize| std::array::from_fn(|i| {
+                        weapon_mv[col] * cam_right[i] + weapon_mv[col + 1] * cam_up[i]
+                            - weapon_mv[col + 2] * cam_forward[i]
+                    });
+                    let (cam_right, cam_fwd, cam_up) = (axis(0), axis(4), axis(8));
                     let local_ldir = [
                         vm_ldir[0] * cam_right[0] + vm_ldir[1] * cam_right[1] + vm_ldir[2] * cam_right[2],
                         vm_ldir[0] * cam_fwd[0] + vm_ldir[1] * cam_fwd[1] + vm_ldir[2] * cam_fwd[2],

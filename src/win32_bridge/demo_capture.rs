@@ -159,6 +159,12 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
             // ScrollVertexTexcoords reads this second clock directly.
             let material = ptr::read_volatile((c.renderer + 0x54287c) as *const f32);
             write!(file, " {scene} {material}")?;
+            // ClientCalculateViewWeaponTransform reads the three spring offsets
+            // at 100148f5. Camera origin alone loses the independent landing dip.
+            for axis in 0..3 {
+                let offset = ptr::read_volatile((c.engine + 0x28ff80 + axis * 4) as *const f32);
+                write!(file, " {offset}")?;
+            }
         }
         writeln!(file)?;
         if c.frames.binary_search(&n).is_err() {

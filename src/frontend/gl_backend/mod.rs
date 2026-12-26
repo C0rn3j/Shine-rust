@@ -252,9 +252,27 @@ pub fn flush_frame() {
     });
 }
 
-/// Binds a secondary lightmap texture on unit 1 for single-pass diffuse*lightmap rendering
-/// in Modern mode (`0` disables the secondary lightmap sampler). No-op in Legacy mode.
+pub fn supports_single_pass_lightmaps() -> bool {
+    is_modern() || LEGACY_MULTI.get().is_some()
+}
+
+/// Modulate diffuse and lightmap before framebuffer quantization. Always
+/// restore the active unit so subsequent base texture binds target unit 0.
 pub fn set_lightmap_texture(texture: u32) {
+    if let Some(multi) = LEGACY_MULTI.get() {
+        unsafe {
+            (multi.active)(0x84c1);
+            if texture == 0 {
+                raw::glDisable(GL_TEXTURE_2D);
+            } else {
+                raw::glEnable(GL_TEXTURE_2D);
+                raw::glBindTexture(GL_TEXTURE_2D, texture);
+                raw::glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE);
+            }
+            (multi.active)(0x84c0);
+        }
+        return;
+    }
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
             state.set_lightmap_texture(texture);
@@ -303,18 +321,17 @@ pub unsafe fn set_detail_mask(texture: u32) -> bool {
 
 #[inline]
 pub unsafe fn detail_mask_uv(s: f32, t: f32) {
-    if let Some(multi) = LEGACY_MULTI.get() {
-        unsafe { (multi.coord)(0x84c1, s, t) };
-    } else {
-        glTexCoord2fLightmap(s, t);
-    }
+    glTexCoord2fLightmap(s, t);
 }
 
-/// Sets the secondary lightmap UV coordinate for the next `glVertex*` in Modern mode.
-/// No-op in Legacy mode.
+/// Sets the secondary texture coordinate for the next vertex.
 #[inline]
 #[allow(non_snake_case)]
 pub fn glTexCoord2fLightmap(s_coord: f32, t_coord: f32) {
+    if let Some(multi) = LEGACY_MULTI.get() {
+        unsafe { (multi.coord)(0x84c1, s_coord, t_coord) };
+        return;
+    }
     ACTIVE_BACKEND.with(|cell| {
         if let ActiveBackend::Modern(ref mut state) = *cell.borrow_mut() {
             state.texcoord2f_lm(s_coord, t_coord);
