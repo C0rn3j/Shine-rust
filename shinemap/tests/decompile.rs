@@ -87,6 +87,87 @@ fn cli_requires_fresh_output_and_valid_geometry_lumps() {
 }
 
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with shipped maps and textures"]
+fn recovered_spawn_maps_keep_objects_brush_bounds_and_patch_controls() {
+    fn geometry(bytes: &[u8]) -> (Vec<[f32; 6]>, Vec<Vec<u8>>) {
+        let archive = ResourceArchive::parse(bytes).unwrap();
+        let read = |key| archive.read(key, 1 << 24).unwrap().unwrap();
+        let word = |data: &[u8], i| u32::from_le_bytes(data[i..][..4].try_into().unwrap()) as usize;
+        let planes = read(b"SPlanes");
+        let sides = read(b"SBrushSides");
+        let bounds = read(b"SBrushes")
+            .as_chunks::<12>()
+            .0
+            .iter()
+            .map(|brush| {
+                std::array::from_fn(|i| {
+                    let plane = word(&sides, (word(brush, 0) + i) * 8);
+                    f32::from_bits(word(&planes, plane * 20 + 12) as u32)
+                })
+            })
+            .collect();
+        let vertices = read(b"SVertexes");
+        let mut grids = Vec::new();
+        for surface in read(b"SSurfaces")
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .filter(|&s| word(s, 8) == 2)
+        {
+            let mut grid = surface[128..136].to_vec();
+            let start = word(surface, 12);
+            for i in start..start + word(surface, 16) {
+                grid.extend_from_slice(&vertices[i * 44..][..20]);
+            }
+            grids.push(grid);
+        }
+        grids.sort_unstable();
+        (bounds, grids)
+    }
+
+    let root = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    for (name, format, brushes, patches) in [
+        ("esut", Format::V50, 597, 74),
+        ("ruiner", Format::V50, 576, 27),
+        ("Site667", Format::V50, 254, 11),
+        ("halls", Format::V51, 1164, 330),
+    ] {
+        let original = fs::read(root.join(format!("Maps/{name}.slv"))).unwrap();
+        let map = decompile_map(&original).unwrap();
+        let rebuilt = compile_with_options(
+            &parse_map(&map.source).unwrap(),
+            Some(&root.join("Textures")),
+            Default::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            object_text(&original).unwrap(),
+            object_text(&rebuilt).unwrap(),
+            "{name}"
+        );
+        let (a, x) = geometry(&original);
+        let (b, y) = geometry(&rebuilt);
+        assert_eq!(
+            (a.len(), b.len(), x.len()),
+            (brushes, brushes, patches),
+            "{name}"
+        );
+        assert!(x == y, "{name}: changed patch dimensions or XYZ/ST");
+        for (i, (old, new)) in a.iter().zip(b).enumerate() {
+            assert!(
+                old.iter().zip(new).all(|(p, q)| (p - q).abs() < 0.01),
+                "{name} brush {i}: {old:?} vs {new:?}"
+            );
+        }
+    }
+}
+
+#[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY with loose SLVs"]
 fn shipped_collision_brushes_and_patch_grids() {
     let root = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap();

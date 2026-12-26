@@ -1407,6 +1407,14 @@ classic texture shifts, rotation and scales. Negative texture indices use
 the placeholder `common/clip`. The CLI reports fallbacks, approximate
 projections and omitted zero-thickness brushes.
 
+The exporter tries nearby float angles, half and full turns, and signed
+scales. It accepts a correction only when both projected XYZ axes compare
+equal to the stored values. Across the 31 shipped SLVs this reduced
+face-axis mismatches from 6,239 to 365 before MAP serialization. In all
+365 remaining cases the two rows restricted to the selected coordinate
+pair have zero determinant. This check excludes offsets and treats signed
+zeros as equal.
+
 The result is an approximation. Near-coincident bevels and narrow slivers
 are filtered heuristically. Original plane points, face order, groups,
 comments and pre-SES material settings are lost. Each kind-2 surface
@@ -1431,7 +1439,14 @@ because `e1u1.stx` was unavailable. `Cross` and `PONR` still require
 v50 BSP, fast VIS and LIGHT and passed ShineNative's `load_rebaked_levels`
 test. `blade` required traced lighting because `-notrace` exceeded the
 256 switched-style atlas limit; the other 28 used `-notrace`. Original
-archive equality, appearance and gameplay remain unverified.
+archive equality remains unverified.
+
+For `esut`, `ruiner`, `Site667` (v50) and `halls` (v51), the
+`recovered_spawn_maps_keep_objects_brush_bounds_and_patch_controls`
+regression checks original object text, 2,591 ordered brush bounds
+(within 0.01 world units), and the dimensions and exact XYZ/ST bytes of
+442 patch grids, including duplicates. This checks axial bounds only;
+sloped faces can still differ.
 
 ### Editing objects in an existing v50 or v51 SLV
 

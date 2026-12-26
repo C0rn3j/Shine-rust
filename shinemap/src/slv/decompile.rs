@@ -35,7 +35,7 @@ fn material(record: &[u8]) -> Result<&[u8], String> {
 }
 
 // Invert draw::projection in the two coordinates selected by the dominant
-// plane axis. Fix the first scale positive; the second carries reflection.
+// plane axis. Start with a positive first scale and a signed second one.
 fn projection(
     t: &[u8],
     n: Point,
@@ -62,15 +62,62 @@ fn projection(
     if !result.iter().all(|v| v.is_finite()) {
         result[2..].copy_from_slice(&[0., 1., 1.]);
     }
-    // The compiler stores sine and cosine at different precision. atan2
-    // can consequently miss a whole-degree rotation by a few ULPs.
-    // Accept a reconstructed angle only if both scaled axes match.
+    // Pivot shifts are undone by inline::local_face. Compare the axes
+    // independently so an offset cannot hide an exact rotation.
+    let matches = |trial| {
+        let projected = draw::projection(n, trial);
+        (0..2).all(|i| projected[i][..3] == rows[i][..3])
+    };
     let angle = result[2];
     for candidate in [angle, angle.round(), angle.round().rem_euclid(360.)] {
         let mut trial = result;
         trial[2] = candidate;
-        if draw::projection(n, trial) == rows {
+        if matches(trial) {
             return Ok(trial);
+        }
+    }
+    // Sine and cosine have different float stores. A half-turn with
+    // both scales negated, or even a full turn, can change the bits.
+    // Recover each divisor from its larger component; division rounding
+    // can put the original divisor one float either side of the estimate.
+    for rotation in [
+        angle,
+        angle + 180.,
+        angle - 180.,
+        angle + 360.,
+        angle - 360.,
+    ] {
+        let neighbors = std::iter::successors(Some([rotation, rotation]), |[lo, hi]| {
+            Some([lo.next_down(), hi.next_up()])
+        });
+        for candidate in [rotation.round(), rotation]
+            .into_iter()
+            .chain(neighbors.skip(1).take(3).flatten())
+        {
+            let unit = draw::projection(n, [0., 0., candidate, 1., 1.]);
+            let mut trial = result;
+            trial[2] = candidate;
+            for i in 0..2 {
+                let j = if rows[i][a].abs() >= rows[i][b].abs() {
+                    a
+                } else {
+                    b
+                };
+                let estimate = unit[i][j] / rows[i][j];
+                if let Some(scale) = [estimate, estimate.next_down(), estimate.next_up()]
+                    .into_iter()
+                    .find(|&s| {
+                        s.is_finite()
+                            && s != 0.
+                            && [a, b].into_iter().all(|k| unit[i][k] / s == rows[i][k])
+                    })
+                {
+                    trial[3 + i] = scale;
+                }
+            }
+            if matches(trial) {
+                return Ok(trial);
+            }
         }
     }
     let check = draw::projection(n, result);
@@ -78,6 +125,31 @@ fn projection(
         stats.approximations += 1;
     }
     Ok(result)
+}
+
+#[test]
+fn recover_scaled_and_reflected_axes_at_inline_pivots() {
+    for normal in [[1., 0., 0.], [0., 1., 0.], [0., 0., 1.]] {
+        for (angle, sx, sy) in [
+            (215., 1., -1.),
+            (35., -1., 1.),
+            (-90., 1., -0.89443),
+            (271.25, 0.7, 1.3),
+        ] {
+            let rows = draw::projection(normal, [17., -13., angle, sx, sy]);
+            let record: Vec<_> = rows
+                .into_iter()
+                .flatten()
+                .flat_map(f32::to_le_bytes)
+                .collect();
+            let mut stats = MapExport::default();
+            let recovered = projection(&record, normal, [16., 32., 48.], &mut stats).unwrap();
+            let axes = draw::projection(normal, recovered);
+            for i in 0..2 {
+                assert_eq!(axes[i][..3], rows[i][..3], "{angle} {sx} {sy}");
+            }
+        }
+    }
 }
 
 fn plane(record: &[u8]) -> Result<Plane, String> {
