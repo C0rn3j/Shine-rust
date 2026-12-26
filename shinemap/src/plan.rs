@@ -110,9 +110,10 @@ impl CompilePlan {
                         // 00432880 sets diagnostic globals only for these.
                         (
                             Some(Pass::Bsp { .. }),
-                            "-noweld" | "-nomerge" | "-nosubdiv" | "-nofill",
+                            // -draw only sets the v50 drawflag log message;
+                            // both BSP builders call a stub for -glview.
+                            "-noweld" | "-nomerge" | "-nosubdiv" | "-nofill" | "-draw" | "-glview",
                         ) => (),
-                        // The portable compiler only writes explicit output paths.
                         (Some(Pass::Bsp { .. }), "-testexpand") => test_expand = true,
                         (Some(Pass::Bsp { .. }), "-fakemap") => fake_map = true,
                         (Some(Pass::Bsp { .. } | Pass::Vis(_)), "-tmpout") => tmp_out = true,
@@ -296,7 +297,7 @@ mod tests {
     fn compatibility_switches_leave_payload_options_alone() {
         let parse = |s: &str| CompilePlan::parse(s.split_whitespace().map(OsString::from)).unwrap();
         let plan = parse(
-            "+bsp -verboseobjects -tmpout -fakemap -testexpand +vis -tmpin -tmpout -delprt +light -v -notracetrees -dump room",
+            "+bsp -draw -glview -verboseobjects -tmpout -fakemap -testexpand +vis -tmpin -tmpout -delprt +light -v -notracetrees -dump room",
         );
         assert!(plan.verbose);
         assert!(plan.fake_map && plan.test_expand);

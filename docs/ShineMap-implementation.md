@@ -127,7 +127,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Support alternate `262144` caps on axial brushes. Mark the ends of
   bends for a 3×3 outside grid, vaults for one 5×3 strip and cylinders for
   two 5×3 strips per end. The `cap*b` parity cases run with plain `+bsp`.
-- [ ] Implement non-axial shapes. Verify moving models in game.
+- [x] Reconstruct non-axial curve brushes from shared corners. All 116
+  decoded BSP comparisons matched, including alternate bend caps in v51.
+- [ ] Verify moving models in game.
 - [x] Repair T-junctions on nearby world and inline brush edges. Compare
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
 - [x] Subdivide and weld alternate planar meshes for SES `TessSize`.
@@ -155,9 +157,18 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   each exported SPRT1 produced the same archive as combined v51 BSP/VIS.
 - [x] Match 61 staged v50 PRT1 exports, including winding rotations and
   linked-list order on multi-block corridors.
-- [ ] Compare additional complex branching flows and mixed hints.
+- [x] Compare v51 `terzon01` exact VIS against Wine: all 515,550 bytes
+  match. Two narrow portals need their first triangle for flow even
+  though the widest triangle is used to validate the winding. Regenerate
+  old SPRT1 checkpoints; PRT1 checkpoints remain compatible.
 
 ## 5. LIGHT
+
+- [x] Implement v51 `-vol` / `-new`, clipped lightmap samples and
+  radiosity. The original uses a five-unit bounce offset and a gain of
+  0.05. Compare sealed-room direct, one-bounce and two-bounce bakes.
+- [x] Handle reversed emitters for `Cull = None` and v51 `SurfLStyle`.
+  Ten combined LIGHT probes matched every decoded record.
 
 - [x] Build BSP and opaque detail shadows, with inline model origins.
 - [x] Implement point, spot, area and sun/sky sources; test attenuation and shadows.

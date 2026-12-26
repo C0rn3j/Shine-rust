@@ -55,7 +55,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -x87                        Match original single-worker LIGHT red rounding
   -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  Select 1–16 workers per stage (BSP serial, VIS/LIGHT auto up to 8)
-  Compatibility only: BSP -noweld -nomerge -nosubdiv -nofill -verboseobjects
+  BSP compatibility: -noweld -nomerge -nosubdiv -nofill -verboseobjects -draw -glview
   -dump                       Print classic v51 LIGHT occlusion masks (1 = blocked)
   -tmpin / -tmpout            Resolve implicit SLV paths under the system temp directory
   -delprt                     Remove the standalone .spt after successful VIS output
