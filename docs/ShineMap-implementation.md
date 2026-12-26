@@ -623,6 +623,10 @@ Suspending a traversal releases the cache.
 With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
 CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
 checkpoint comparison matched every directed row and the complete archive.
+The first cold eight-worker run with this cache took 297.5 s (690.8 s
+user CPU) with zero reused rows. All 18,912 directed rows and the full
+1,026,871-byte archive matched the uncached baseline. These measurements
+use the earlier common portal input, not a fresh original VIS reference.
 
 `--vis-checkpoint` saves exact directed portal rows for either version.
 An interrupted four-worker standalone v50 `ruscus58` run left 3,031
