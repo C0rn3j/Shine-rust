@@ -1105,6 +1105,37 @@ fn v51_merged_corridor_visibility() {
 
 #[cfg(not(debug_assertions))]
 #[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINEMAP_HT_DM1_MAP; expensive exact VIS"]
+fn ht_dm1_original_standalone_visibility() {
+    use shinemap::{
+        slv::Format,
+        vis::{VisOptions, compile_with_options},
+    };
+    let source = fs::read(env::var_os("SHINEMAP_HT_DM1_MAP").unwrap()).unwrap();
+    let entities = parse_map(&source).unwrap();
+    // Original standalone +vis -threads 1 using Rust BSPs and sidecars.
+    // No STX dimensions: the source-only release lacks fenix.stx.
+    for (format, expected) in [
+        (Format::V50, 0x4a17486a0902038e),
+        (Format::V51, 0x5d38b87bae2c5983),
+    ] {
+        let level = shinemap::slv::build_portals(&entities, None, format).unwrap();
+        let text = match format {
+            Format::V50 => level.portal_file(),
+            Format::V51 => level.sprt_file(),
+        }
+        .unwrap();
+        let options = VisOptions {
+            workers: shinemap::Workers::new(4).unwrap(),
+            ..Default::default()
+        };
+        let vis = compile_with_options(&text, 879, options).unwrap();
+        assert_eq!(lump_hash(&vis), expected, "{format:?}");
+    }
+}
+
+#[test]
 #[ignore = "requires SHINEMAP_COMMUNITY_SPRT_DIR; expensive exact VIS"]
 fn v51_community_visibility() {
     use shinemap::vis::{VisOptions, compile_with_options};

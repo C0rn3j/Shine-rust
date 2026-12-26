@@ -528,6 +528,15 @@ Fresh Wine BSP/FastVis matched both formats (`0xebffe498983dc910` /
 `0x876af59ba4e9e2e1`). All four combined builds matched byte-for-byte
 with trusted padding restoration, without using distributed visibility.
 
+`ht_dm1_original_standalone_visibility` (release, set `SHINEMAP_HT_DM1_MAP`
+to the source-only MAP) uses Rust BSPs with fallback dimensions and their
+2,418-portal sidecars. Wine standalone `+vis -threads 1` matched all 879
+clusters: v50 `SVisibility` 134,229 bytes (`0x4a17486a0902038e`), v51
+134,253 bytes (`0x5d38b87bae2c5983`). Standalone Rust VIS matched all 16
+decoded entries but appended visibility after objects. Combined legacy
+BSP/VIS with trusted padding matched both Wine archives byte-for-byte.
+This tests VIS independently of the missing `fenix.stx`.
+
 The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
 `SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS
 on that BSP's PRT1 differs from the distributed PVS in 3,957,087 bits
