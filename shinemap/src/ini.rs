@@ -293,6 +293,8 @@ pub fn apply(
             }
         }
     }
+    // 004437f0 reports ExtraWide even when Extra is off.
+    diagnostics.extra_wide = wide;
     // 0043b9c0 only consults ExtraWide inside the Extra sampling path.
     // The CLI's -extrawide switch sets both flags; the INI keys are independent.
     for pass in passes {

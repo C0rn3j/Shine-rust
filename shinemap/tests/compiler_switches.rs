@@ -1,6 +1,68 @@
 use std::{fs, process::Command};
 
 #[test]
+fn lighting_diagnostics_follow_wine_stage_order() {
+    let dir = std::env::temp_dir().join(format!("shine-light-report-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    fs::write(
+        dir.join("test.ini"),
+        "[LIGHT]\nScalePointLight=.7\nExtraWide=1\nStylesMin=11\nLMResolution=8\n",
+    )
+    .unwrap();
+    for (version, flags, expected) in [
+        (
+            "50",
+            &[][..],
+            "Extra wide detail tracing\n\tarea light scaling at 0.125000\n\tpoint light scaling at 3412.500000\n\tDefault Lightmap resolution: 8",
+        ),
+        (
+            "51",
+            &["-notracetrees"][..],
+            "Extra wide detail tracing\n\tNot tracing Procedural trees\n\tMin styles value: 11\n\tarea light scaling at 0.125000\n\tpoint light scaling at 3412.500000\n\tDefault Lightmap resolution: 8",
+        ),
+        (
+            "51",
+            &[
+                "-vol",
+                "-threads",
+                "3",
+                "-samplesize",
+                "4",
+                "-noflarelights",
+            ][..],
+            "area light scaling at 0.125000\n\tpoint light scaling at 3412.500000\n\tnum threads = 3\n\tNo lighting from Light Flares\n\tDefault Lightmap resolution: 4",
+        ),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args([
+                "--dry-run",
+                "--format",
+                version,
+                "--ini",
+                "test.ini",
+                "+bsp",
+                "+light",
+                "-area",
+                ".5",
+                "-point",
+                ".5",
+                "-point",
+                "1.3",
+            ])
+            .args(flags)
+            .arg("room.map")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{:?}", output.stderr);
+        let text = String::from_utf8(output.stdout).unwrap();
+        assert!(text.contains("sampling: Normal"), "{text}");
+        assert!(text.contains(expected), "{text}");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn cli_point_factors_round_the_scaled_power_like_wine() {
     let dir = std::env::temp_dir().join(format!("shine-power-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

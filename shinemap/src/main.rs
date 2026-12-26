@@ -786,37 +786,34 @@ fn main() -> ExitCode {
         Ok(bytes) => bytes,
         Err(message) => return finish(Err(message)),
     };
-    if ini.is_some() || plan.diagnostics.test_level == Some(0) {
-        let v51 = if let Some(bytes) = &base {
-            match shinemap::spck::ResourceArchive::parse(bytes).and_then(|a| a.read(b"SHeader", 8))
-            {
-                Ok(Some(header)) => header == b"SBSP\x33\0\0\0",
-                _ => return finish(Err("invalid SLV header".into())),
-            }
-        } else {
-            !build || format == slv::Format::V51
-        };
-        if let Some((path, bytes)) = ini {
-            match ini::apply(
-                &bytes,
-                &mut plan.passes,
-                v51,
-                legacy_bugs,
-                &mut plan.diagnostics,
-            ) {
-                Ok(verbose) => plan.verbose |= verbose,
-                Err(message) => {
-                    eprintln!("ShineMap: {}: {message}", path.display());
-                    return ExitCode::from(2);
-                }
+    let v51 = if let Some(bytes) = &base {
+        match shinemap::spck::ResourceArchive::parse(bytes).and_then(|a| a.read(b"SHeader", 8)) {
+            Ok(Some(header)) => header == b"SBSP\x33\0\0\0",
+            _ => return finish(Err("invalid SLV header".into())),
+        }
+    } else {
+        !build || format == slv::Format::V51
+    };
+    if let Some((path, bytes)) = ini {
+        match ini::apply(
+            &bytes,
+            &mut plan.passes,
+            v51,
+            legacy_bugs,
+            &mut plan.diagnostics,
+        ) {
+            Ok(verbose) => plan.verbose |= verbose,
+            Err(message) => {
+                eprintln!("ShineMap: {}: {message}", path.display());
+                return ExitCode::from(2);
             }
         }
-        // v51 0043cf30 prints only a nonzero final level. Keep Some(0)
-        // through INI lookup so -level 0 can suppress a configured level.
-        // v50 004370d0 prints the switch value even when zero.
-        if v51 && plan.diagnostics.test_level == Some(0) {
-            plan.diagnostics.test_level = None;
-        }
+    }
+    // v51 0043cf30 prints only a nonzero final level. Keep Some(0)
+    // through INI lookup so -level 0 can suppress a configured level.
+    // v50 004370d0 prints the switch value even when zero.
+    if v51 && plan.diagnostics.test_level == Some(0) {
+        plan.diagnostics.test_level = None;
     }
     if let Err(message) = plan::apply_light_scales(&mut plan.passes, scales) {
         eprintln!("ShineMap: {message}");
@@ -848,7 +845,7 @@ fn main() -> ExitCode {
         println!("Map: {}", plan.map.display());
         for pass in &plan.passes {
             println!("{pass:?}");
-            for line in plan.diagnostics.lines(pass) {
+            for line in plan.diagnostics.lines(pass, v51) {
                 println!("\t{line}");
             }
         }
@@ -930,7 +927,7 @@ fn main() -> ExitCode {
             }
             for pass in &plan.passes {
                 write!(file, "{pass:?}\r\n")?;
-                for line in plan.diagnostics.lines(pass) {
+                for line in plan.diagnostics.lines(pass, v51) {
                     write!(file, "\t{line}\r\n")?;
                 }
             }

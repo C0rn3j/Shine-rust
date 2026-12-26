@@ -64,6 +64,8 @@ pub struct CompilePlan {
 #[derive(Default)]
 pub struct Diagnostics {
     pub test_level: Option<i32>,
+    pub extra_wide: bool,
+    light_threads: Option<usize>,
     micro: f32,
     draw: bool,
     no_weld: bool,
@@ -74,7 +76,7 @@ pub struct Diagnostics {
 }
 
 impl Diagnostics {
-    pub fn lines(&self, pass: &Pass) -> Vec<String> {
+    pub fn lines(&self, pass: &Pass, v51: bool) -> Vec<String> {
         fn flags(lines: &mut Vec<String>, pairs: &[(bool, &str)]) {
             for &(enabled, name) in pairs {
                 if enabled {
@@ -162,9 +164,26 @@ impl Diagnostics {
                     for (enabled, message) in [
                         (o.no_trace, "No occlusion tracing"),
                         (o.patch_shadows, "Patch shadow casting enabled"),
-                        (o.no_trace_trees, "Not tracing Procedural trees"),
+                    ] {
+                        if enabled {
+                            lines.push(message.into());
+                        }
+                    }
+                    if self.extra_wide || o.sampling == Sampling::ExtraWide {
+                        lines.push("Extra wide detail tracing".into());
+                    } else if o.sampling == Sampling::Extra {
+                        lines.push("Extra detail tracing".into());
+                    }
+                    if v51 && o.no_trace_trees {
+                        lines.push("Not tracing Procedural trees".into());
+                    }
+                    if v51 {
+                        lines.push(format!("Min styles value: {}", o.styles_min.unwrap_or(5)));
+                    }
+                    for (enabled, message) in [
                         (o.border, "Adding debug border to lightmaps"),
                         (o.no_surface_trace, "Not tracing against surfaces"),
+                        (o.no_flare_lights, "No lighting from Light Flares"),
                         (o.no_vertex, "No vertex lighting"),
                         (o.no_grid, "No grid lighting"),
                         (o.dump, "Dumping occlusion maps"),
@@ -174,9 +193,24 @@ impl Diagnostics {
                         }
                     }
                 }
-                if o.no_flare_lights {
-                    lines.push("No lighting from Light Flares".into());
+                for (name, value, default) in [
+                    ("area", o.area_scale * 0.25, 0.25),
+                    ("point", o.point_power_scale(), 7500.),
+                ] {
+                    if value != default {
+                        lines.push(format!("{name} light scaling at {value:.6}"));
+                    }
                 }
+                if o.volume.is_some() {
+                    if let Some(n) = self.light_threads {
+                        lines.push(format!("num threads = {n}"));
+                    }
+                    if o.no_flare_lights {
+                        lines.push("No lighting from Light Flares".into());
+                    }
+                }
+                let resolution = o.sample_size.or(o.lm_resolution).unwrap_or(16);
+                lines.push(format!("Default Lightmap resolution: {resolution}"));
             }
         }
         lines
@@ -324,7 +358,10 @@ impl CompilePlan {
                             let workers = Workers::new(count)?;
                             match pass {
                                 Pass::Vis(o) => o.workers = workers,
-                                Pass::Light(o) => o.workers = workers,
+                                Pass::Light(o) => {
+                                    diagnostics.light_threads = Some(count);
+                                    o.workers = workers;
+                                }
                                 // The BSP builder currently runs serially.
                                 Pass::Bsp { .. } => (),
                             }

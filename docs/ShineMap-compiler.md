@@ -248,6 +248,10 @@ Unknown keys are ignored. The compiler only reads an INI supplied with
 Use `--log <new.log>` to save a CRLF build report with the resolved map,
 base archive when applicable, stage options, output, result and elapsed time.
 The portable CLI requires a fresh log path. Preview creates no files.
+LIGHT reports the effective power scales when changed, default lightmap
+resolution, classic sampling flags, v51 classic style minimum and explicit
+volume worker count. As in the original classic log, `ExtraWide=1` alone
+prints `Extra wide detail tracing` even though sampling requires `Extra`.
 The report and verbose preview include diagnostic-only switches such as
 `-micro`, `-level` and `-noweld`. The v51 `-level`
 argument overrides INI `TestLevel`. An explicit zero suppresses the v51
