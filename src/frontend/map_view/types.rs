@@ -1802,6 +1802,8 @@ pub(super) struct Lift {
     pub(super) bounds_max: [f32; 3],
     pub(super) trigger_min: [f32; 3],
     pub(super) trigger_max: [f32; 3],
+    pub(super) extra_triggers: Vec<([f32; 3], [f32; 3])>,
+    pub(super) wait: f32,
     pub(super) distance: f32,
     pub(super) direction: [f32; 3],
     pub(super) automatic: bool,

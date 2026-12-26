@@ -1441,7 +1441,7 @@ fn tactical_hit_location_and_bleed_rules_match_og() {
     assert!((tactical_jump_speed(270.0, 20, &rules) - 270.0).abs() < 1e-4);
     assert!((tactical_jump_speed(270.0, 65, &rules) - 195.0).abs() < 1e-4);
     assert!((tactical_jump_speed(270.0, 120, &rules) - 120.0).abs() < 1e-4);
-    assert_ne!(viewmodel_bob_angles(0.5, 200.0, true, 0), [0.0; 3]);
+    assert_ne!(viewmodel_bob_angles(0.5, 200.0, 1.0, 0), [0.0; 3]);
 }
 
 #[test]
@@ -1799,6 +1799,9 @@ fn airborne_acceleration_and_gravity_are_applied_to_player() {
     let data = Path::new(&dir);
     let map = load_slv_map("Enter", &data.join("Maps"), Some(data), |_| None).unwrap();
     let mut feet = map.spawn_pos;
+    if let Ok(hit) = map.trace_player_box(feet, [feet[0], feet[1], feet[2] - 64.0], &[]) {
+        feet[2] -= hit.fraction * 64.0;
+    }
     let mut velocity = [320.0, 0.0, 0.0];
     let mut grounded = true;
     map.step_player(&mut feet, &mut velocity, &mut grounded,
@@ -3392,7 +3395,7 @@ fn translucent_depth_uses_view_and_moving_brush_transforms() {
         door_angle: 0., door_automatic: false, trigger_min: [0.; 3], trigger_max: [0.; 3],
         portal_areas: None, portal_open: false };
     let lift = Lift { submodel: 1, demo_translation: None, targetname: None, target: None, spawnflags: 0, first_node: 0, initial_bounds_min: [0.; 3], bounds_min: [0.; 3], bounds_max: [0.; 3],
-        trigger_min: [0.; 3], trigger_max: [0.; 3], distance: 0.,
+        trigger_min: [0.; 3], trigger_max: [0.; 3], extra_triggers: Vec::new(), wait: 3.0, distance: 0.,
         direction: [0., 1., 0.], automatic: false, speed: 0., offset: 3.,
         phase: LiftPhase::Bottom, sounds: MoverSoundSet::default(),
         waypoints: Vec::new(), waypoint_idx: 0, waypoint_wait: 0., train_time: 0., train_leg: None,
@@ -3482,7 +3485,7 @@ fn enter_lift_moves_its_brush_and_carries_player_both_ways() {
     if !data.is_dir() { return; }
     let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
     assert_eq!(map.lifts.len(), 3);
-    assert!((map.lifts[2].distance - 180.0).abs() < 0.1);
+    assert!((map.lifts[2].distance - 182.0).abs() < 0.1);
     assert!(map.surfaces.iter().any(|s| s.mover == Some(2)));
     let mut feet = [1376.0, 928.0, -249.0];
     let mut velocity = [0.0; 3];
@@ -3497,12 +3500,78 @@ fn enter_lift_moves_its_brush_and_carries_player_both_ways() {
     let top_sound = map.step_lifts(&mut feet, &mut velocity, 0.5);
     assert!(top_sound.stopped);
     assert!(top_sound.one_shots.iter().any(|(p, _)| p == "elevator/fast_platf_end.wav"));
-    assert!((feet[2] + 69.0).abs() < 0.1);
+    assert!((feet[2] + 67.0).abs() < 0.1);
     let down_start = map.step_lifts(&mut feet, &mut velocity, 3.0);
     assert!(down_start.started);
     let down_stop = map.step_lifts(&mut feet, &mut velocity, 1.0);
     assert!(down_stop.stopped);
     assert!((feet[2] + 249.0).abs() < 0.1);
+}
+
+#[test]
+fn func_door_and_plat_respect_wait_extra_triggers_and_inset_plat_bounds() {
+    let make_sub = || crate::renderer::formats::slv::Submodel {
+        bounds_min: [0.0, 0.0, 0.0],
+        bounds_max: [100.0, 100.0, 100.0],
+        origin: [0.0; 3],
+        radius: 0.0,
+        source_words: [0; 3],
+    };
+    let submodels = vec![make_sub(), make_sub(), make_sub()];
+    let objects = concat!(
+        r#"{ "classname" "func_door" "model" "*1" "angle" "-1" "speed" "100" "lip" "8" "wait" "1.5" "targetname" "d1" }"#, "\n",
+        r#"{ "classname" "trigger_multiple" "target" "d1" "origin" "0 0 0" }"#, "\n",
+        r#"{ "classname" "trigger_multiple" "target" "d1" "origin" "500 0 0" }"#, "\n",
+        r#"{ "classname" "func_door" "model" "*2" "angle" "-1" "speed" "100" "lip" "8" "wait" "-1" }"#, "\n",
+        r#"{ "classname" "func_plat" "model" "*2" "lip" "8" }"#, "\n",
+    );
+    let parsed = super::loader_entities::parse_lifts(objects.as_bytes(), &submodels);
+    assert_eq!(parsed.len(), 3);
+    // Distance uses full inflated bounds (100 - 8 = 92), no -2.0 trim.
+    let d1 = &parsed[0].1;
+    assert!((d1.distance - 92.0).abs() < 1e-4, "expected 92.0, got {}", d1.distance);
+    assert!((d1.wait - 1.5).abs() < 1e-4);
+    assert_eq!(d1.extra_triggers.len(), 1);
+    let stay_open = &parsed[1].1;
+    assert!((stay_open.wait + 1.0).abs() < 1e-4);
+    let plat = &parsed[2].1;
+    assert!((plat.distance - 92.0).abs() < 1e-4);
+    // CreateDoorTriggerVolumeEntity (0x100710f0): 25u XY inset, z_max = bounds_max[2] + 8.
+    assert_eq!(plat.trigger_min, [25.0, 25.0, 8.0]);
+    assert_eq!(plat.trigger_max, [75.0, 75.0, 108.0]);
+
+    // Runtime check with minimal LoadedMap using Enter so we exercise advance_lifts end-to-end.
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, None, |_| None).unwrap();
+    // Second trigger_multiple activates lift d1; custom wait=1.5 starts descending after 1.5s.
+    map.lifts[2].automatic = false;
+    map.lifts[2].wait = 1.5;
+    map.lifts[2].trigger_min = [-50.0, -50.0, -50.0];
+    map.lifts[2].trigger_max = [50.0, 50.0, 50.0];
+    map.lifts[2].extra_triggers = vec![([400.0, 400.0, 0.0], [500.0, 500.0, 100.0])];
+    let mut feet = [450.0, 450.0, 10.0];
+    let mut vel = [0.0; 3];
+    map.step_lifts(&mut feet, &mut vel, 0.1);
+    assert_eq!(map.lifts[2].phase, LiftPhase::Up);
+    map.step_lifts(&mut feet, &mut vel, 1.0);
+    assert!(matches!(map.lifts[2].phase, LiftPhase::Waiting(_)));
+    feet = [900.0, 900.0, 0.0];
+    map.step_lifts(&mut feet, &mut vel, 1.0);
+    assert!(matches!(map.lifts[2].phase, LiftPhase::Waiting(_)));
+    map.step_lifts(&mut feet, &mut vel, 0.6);
+    assert_eq!(map.lifts[2].phase, LiftPhase::Down);
+
+    // Negative wait holds door open indefinitely.
+    map.lifts[2].offset = 0.0;
+    map.lifts[2].phase = LiftPhase::Bottom;
+    map.lifts[2].wait = -1.0;
+    feet = [450.0, 450.0, 10.0];
+    map.step_lifts(&mut feet, &mut vel, 0.1);
+    map.step_lifts(&mut feet, &mut vel, 1.0);
+    feet = [900.0, 900.0, 0.0];
+    map.step_lifts(&mut feet, &mut vel, 100.0);
+    assert!(matches!(map.lifts[2].phase, LiftPhase::Waiting(t) if t.is_infinite()));
 }
 
 #[test]

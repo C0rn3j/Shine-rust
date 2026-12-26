@@ -405,6 +405,8 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
                 bounds_max,
                 trigger_min: bounds_min,
                 trigger_max: bounds_max,
+                extra_triggers: Vec::new(),
+                wait: 0.0,
                 distance,
                 direction,
                 automatic: true,
@@ -441,37 +443,64 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
         let bounds_min = std::array::from_fn(|i| sub.bounds_min[i] + origin[i]);
         let bounds_max = std::array::from_fn(|i| sub.bounds_max[i] + origin[i]);
         let automatic = !is_button && door.get("targetname").is_none();
-        let (trigger_min, trigger_max) = if is_button {
-            // Driven by EffectTrigger / damage_button_ray instead of an auto-door box.
-            ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3])
-        } else if automatic {
-            (std::array::from_fn(|i| bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
-             std::array::from_fn(|i| bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }))
-        } else {
-            let name = door.get("targetname").unwrap();
-            // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`) when no `trigger_multiple` matches.
-            entities.iter()
-                .find(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
-                    && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
-                .and_then(|trigger| resolve_entity_bounds(trigger, submodels))
-                .unwrap_or(([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]))
-        };
         // InitializeButtonEntityOnSpawn (0x1006d1c0) defaults: lip=4.0, speed=40.0, no default MGM door sounds.
         let lip = ent_f32(door, "lip", if is_button { 4.0 } else { 8.0 }, |v| v.is_finite());
         let speed = ent_f32(door, "speed", if is_plat { 200.0 } else if is_button { 40.0 } else { 100.0 }, |v| v.is_finite() && *v > 0.0);
+        let raw_wait = ent_f32(door, "wait", if is_button { 1.0 } else { 3.0 }, |v| v.is_finite());
+        let wait = if !is_button && raw_wait == 0.0 { 3.0 } else { raw_wait };
         let height_override = is_plat.then(|| {
             door.get("height").and_then(|s| s.trim().parse::<f32>().ok()).filter(|v| v.is_finite() && *v > 0.0)
         }).flatten();
-        // OG InitializeButtonEntityOnSpawn (0x1006d1c0) computes travel distance directly from
-        // the inflated inline-model bounds (aMaxs - aMins) - lip.
-        let inflate_trim = if is_button { 0.0 } else { 2.0 };
+        // WorldInitializeInlineModels (0x10127d50), InitializeDoorEntityOnSpawn (0x1006f970),
+        // InitializePlatEntityOnSpawn (0x10070e80), and InitializeButtonEntityOnSpawn (0x1006d1c0)
+        // all compute travel distance directly from the inflated inline-model bounds without subtracting 2.0.
         let distance = height_override.unwrap_or_else(|| {
             (0..3).map(|i|
-                direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i] - inflate_trim)
+                direction[i].abs() * (sub.bounds_max[i] - sub.bounds_min[i])
             ).sum::<f32>() - lip
         });
         if !distance.is_finite() || distance <= 0.0 { continue; }
         let spawnflags = ent_u32(door, "spawnflags");
+        let (trigger_min, trigger_max, extra_triggers) = if is_button {
+            // Driven by EffectTrigger / damage_button_ray instead of an auto-door box.
+            ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3], Vec::new())
+        } else if is_plat && automatic {
+            // CreateDoorTriggerVolumeEntity (0x100710f0): inset 25u XY trigger; PLAT_LOW_TRIGGER (spawnflags & 1) caps z_max.
+            let mut min_x = bounds_min[0] + 25.0;
+            let mut max_x = bounds_max[0] - 25.0;
+            if max_x <= min_x {
+                min_x = (bounds_min[0] + bounds_max[0]) * 0.5;
+                max_x = min_x + 1.0;
+            }
+            let mut min_y = bounds_min[1] + 25.0;
+            let mut max_y = bounds_max[1] - 25.0;
+            if max_y <= min_y {
+                min_y = (bounds_min[1] + bounds_max[1]) * 0.5;
+                max_y = min_y + 1.0;
+            }
+            let mut max_z = bounds_max[2] + 8.0;
+            let min_z = max_z - (distance + lip);
+            if spawnflags & 1 != 0 {
+                max_z = min_z + 8.0;
+            }
+            ([min_x, min_y, min_z], [max_x, max_y, max_z], Vec::new())
+        } else if automatic {
+            (std::array::from_fn(|i| bounds_min[i] - if i < 2 { 60.0 } else { 0.0 }),
+             std::array::from_fn(|i| bounds_max[i] + if i < 2 { 60.0 } else { 0.0 }),
+             Vec::new())
+        } else {
+            let name = door.get("targetname").unwrap();
+            // Triggered via `trigger_targets` (e.g. `func_button`, `trigger_once`, `trigger_relay`) when no `trigger_multiple` matches.
+            let mut matching = entities.iter()
+                .filter(|e| e.get("classname").is_some_and(|s| s.eq_ignore_ascii_case("trigger_multiple"))
+                    && e.get("target").is_some_and(|s| s.eq_ignore_ascii_case(name)))
+                .filter_map(|trigger| resolve_entity_bounds(trigger, submodels));
+            if let Some((first_min, first_max)) = matching.next() {
+                (first_min, first_max, matching.collect())
+            } else {
+                ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3], Vec::new())
+            }
+        };
         // InitializeDoorEntityOnSpawn (0x1006f970): func_door START_OPEN (spawnflags & 1)
         // opens the area portal, moves origin to aPos2 (bounds + direction * distance), and
         // swaps aPos1/aPos2 so travel proceeds in -direction back to the closed doorway.
@@ -500,7 +529,7 @@ pub(super) fn parse_lifts(objects: &[u8], submodels: &[crate::renderer::formats:
             target: ent_lower_nonempty(door, "target"),
             spawnflags,
             first_node: sub.source_words[0], initial_bounds_min: sub.bounds_min, bounds_min,
-            bounds_max, trigger_min, trigger_max,
+            bounds_max, trigger_min, trigger_max, extra_triggers, wait,
             distance, direction, automatic, speed, offset: 0.0, phase: LiftPhase::Bottom,
             sounds: parse_mover_sounds(door, !is_button),
             waypoints: Vec::new(),

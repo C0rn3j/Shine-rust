@@ -3925,18 +3925,29 @@ impl LoadedMap {
                 continue;
             }
             let top = lift.bounds_max[2] - 1.0 + lift.offset;
-            let trigger = actors.iter().any(|(feet, _)| feet[0] + PLAYER_RADIUS >= lift.trigger_min[0]
-                && feet[0] - PLAYER_RADIUS <= lift.trigger_max[0]
-                && feet[1] + PLAYER_RADIUS >= lift.trigger_min[1]
-                && feet[1] - PLAYER_RADIUS <= lift.trigger_max[1]
-                && feet[2] <= lift.trigger_max[2]
-                && feet[2] + PLAYER_HEIGHT >= lift.trigger_min[2]);
+            let in_box = |feet: &[f32; 3], tmin: [f32; 3], tmax: [f32; 3]| {
+                feet[0] + PLAYER_RADIUS >= tmin[0]
+                    && feet[0] - PLAYER_RADIUS <= tmax[0]
+                    && feet[1] + PLAYER_RADIUS >= tmin[1]
+                    && feet[1] - PLAYER_RADIUS <= tmax[1]
+                    && feet[2] <= tmax[2]
+                    && feet[2] + PLAYER_HEIGHT >= tmin[2]
+            };
+            let trigger = actors.iter().any(|(feet, _)| {
+                in_box(feet, lift.trigger_min, lift.trigger_max)
+                    || lift.extra_triggers.iter().any(|&(tmin, tmax)| in_box(feet, tmin, tmax))
+            });
+            let wait_time = if lift.wait < 0.0 || (lift.spawnflags & 0x20 != 0) {
+                f32::INFINITY
+            } else {
+                lift.wait
+            };
             let waiting = matches!(lift.phase, LiftPhase::Waiting(_));
             let previous_phase = lift.phase;
             match lift.phase {
                 LiftPhase::Bottom if trigger => lift.phase = LiftPhase::Up,
                 LiftPhase::Down if trigger && lift.automatic => lift.phase = LiftPhase::Up,
-                LiftPhase::Waiting(_) if trigger && lift.automatic => lift.phase = LiftPhase::Waiting(3.0),
+                LiftPhase::Waiting(_) if trigger && lift.automatic => lift.phase = LiftPhase::Waiting(wait_time),
                 LiftPhase::Waiting(t) if t <= dt => lift.phase = LiftPhase::Down,
                 LiftPhase::Waiting(t) => lift.phase = LiftPhase::Waiting(t - dt),
                 _ => {}
@@ -3945,7 +3956,7 @@ impl LoadedMap {
             match lift.phase {
                 LiftPhase::Up => {
                     lift.offset = (old + lift.speed * dt).min(lift.distance);
-                    if lift.offset >= lift.distance { lift.phase = LiftPhase::Waiting(3.0); }
+                    if lift.offset >= lift.distance { lift.phase = LiftPhase::Waiting(wait_time); }
                 }
                 LiftPhase::Down if !waiting => {
                     lift.offset = (old - lift.speed * dt).max(0.0);
