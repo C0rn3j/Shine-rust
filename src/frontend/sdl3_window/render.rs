@@ -688,17 +688,33 @@ impl Sdl3Window {
                     }
                     // Leave room for the FPS counter, score row and debug speed readout.
                     const INFO_Y: f32 = 96.0;
-                    const INFO_HEIGHT: f32 = 42.0;
+                    const INFO_HEIGHT: f32 = 60.0;
                     if self.show_map_info {
                         draw_solid_rect(8.0, INFO_Y, (w - 16.0).min(640.0), INFO_HEIGHT, 0.03, 0.05, 0.09, 0.68);
                         let line1 = format!(
-                            "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}  |  Pos ({:.0}, {:.0}, {:.0})",
+                            "{title} [{mode}]  |  Skill {skill}  Bots {bots_n}  |  {}",
                             if noclip { "NOCLIP" } else { "WALK" },
-                            self.cam_pos[0], self.cam_pos[1], self.cam_pos[2]
+                        );
+                        // Match the eye and angles used by the world view, including bob.
+                        let mut eye = render_cam_pos;
+                        let mut pitch = render_cam_pitch;
+                        if tp_player.is_none() {
+                            eye[2] += bob_pru[2];
+                            pitch += bob_pru[0] + run_pr[0];
+                        }
+                        let (forward, _, _) = crate::frontend::map_view::camera_axes(render_cam_yaw, pitch);
+                        let hit = map.trace_ray(eye, forward, self.z_far).map_or_else(
+                            || "none".to_owned(),
+                            |[x, y, z]| format!("({x:.1}, {y:.1}, {z:.1})"),
+                        );
+                        let pose = format!(
+                            "Pos ({:.2}, {:.2}, {:.2})  Yaw {render_cam_yaw:.2}  Pitch {pitch:.2}  Hit {hit}",
+                            eye[0], eye[1], eye[2]
                         );
                         let line2 = "WASD + Space: Move/Jump  |  LMB: Fire  |  Tab: Roster  |  ~/F1: Console  |  ESC: Menu";
                         draw_bitmap_text(font, line1.as_bytes(), 16.0, INFO_Y + 6.0, 1.0, 1.0);
-                        draw_bitmap_text(font, line2.as_bytes(), 16.0, INFO_Y + 24.0, 1.0, 1.0);
+                        draw_bitmap_text(font, pose.as_bytes(), 16.0, INFO_Y + 24.0, 1.0, 1.0);
+                        draw_bitmap_text(font, line2.as_bytes(), 16.0, INFO_Y + 42.0, 1.0, 1.0);
                     }
                     if self.game_options.show_fps {
                         let fps_val = self.fps_smoothed.round();
