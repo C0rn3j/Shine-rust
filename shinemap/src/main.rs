@@ -794,7 +794,7 @@ fn main() -> ExitCode {
         } else {
             !build || format == slv::Format::V51
         };
-        match ini::apply(&bytes, &mut plan.passes, v51) {
+        match ini::apply(&bytes, &mut plan.passes, v51, legacy_bugs) {
             Ok(verbose) => plan.verbose |= verbose,
             Err(message) => {
                 eprintln!("ShineMap: {}: {message}", path.display());

@@ -88,16 +88,73 @@ pub fn directories(
     Ok(dirs)
 }
 
-fn boolean(value: &[u8]) -> Option<bool> {
+// 0046fcdb consumes a signed decimal prefix with 32-bit arithmetic.
+fn integer(value: &[u8], legacy: bool) -> Option<i32> {
+    if !legacy {
+        return std::str::from_utf8(value).ok()?.parse().ok();
+    }
+    let digits = value
+        .strip_prefix(b"+")
+        .or_else(|| value.strip_prefix(b"-"))
+        .unwrap_or(value);
+    let n = digits
+        .iter()
+        .take_while(|b| b.is_ascii_digit())
+        .fold(0i32, |n, b| {
+            n.wrapping_mul(10).wrapping_add(i32::from(b - b'0'))
+        });
+    Some(if value.starts_with(b"-") {
+        n.wrapping_neg()
+    } else {
+        n
+    })
+}
+
+// ConvertStringToDouble (0046fc84) accepts trailing text. A partial
+// exponent ends the number before the 'e'. Keep nonfinite scales out.
+fn real(value: &[u8], legacy: bool) -> Option<f32> {
+    if !legacy {
+        return std::str::from_utf8(value)
+            .ok()?
+            .parse::<f32>()
+            .ok()
+            .filter(|v| v.is_finite());
+    }
+    let sign = |i| usize::from(matches!(value.get(i), Some(b'+' | b'-')));
+    let digits = |i| value[i..].iter().take_while(|b| b.is_ascii_digit()).count();
+    let start = sign(0);
+    let mut end = start + digits(start);
+    if value.get(end) == Some(&b'.') {
+        end += 1;
+        end += digits(end);
+    }
+    if !value[start..end].iter().any(u8::is_ascii_digit) {
+        return Some(0.);
+    }
+    if matches!(value.get(end), Some(b'e' | b'E')) {
+        let exponent = end + 1 + sign(end + 1);
+        let count = digits(exponent);
+        if count > 0 {
+            end = exponent + count;
+        }
+    }
+    let result = std::str::from_utf8(&value[..end])
+        .ok()?
+        .parse::<f64>()
+        .ok()? as f32;
+    result.is_finite().then_some(result)
+}
+
+fn boolean(value: &[u8], legacy: bool) -> Option<bool> {
     match value.to_ascii_lowercase().as_slice() {
         b"yes" | b"true" | b"on" => Some(true),
         b"no" | b"false" | b"off" => Some(false),
-        v => Some(std::str::from_utf8(v).ok()?.parse::<i32>().ok()? != 0),
+        v => Some(integer(v, legacy)? != 0),
     }
 }
 
 /// Returns whether a selected stage requested verbose diagnostics.
-pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool) -> Result<bool, String> {
+pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool, legacy: bool) -> Result<bool, String> {
     let mut section = Vec::new();
     let mut sections = HashSet::new();
     let mut keys = HashSet::new();
@@ -140,14 +197,8 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool) -> Result<bool, Strin
                 line + 1
             )
         };
-        let enabled = || boolean(value).ok_or_else(invalid);
-        let number = || {
-            std::str::from_utf8(value)
-                .ok()
-                .and_then(|v| v.parse::<f32>().ok())
-                .filter(|v| v.is_finite())
-                .ok_or_else(invalid)
-        };
+        let enabled = || boolean(value, legacy).ok_or_else(invalid);
+        let number = || real(value, legacy).ok_or_else(invalid);
         for pass in passes.iter_mut() {
             match (pass, section.as_slice(), key.as_slice()) {
                 (Pass::Bsp { .. }, b"bsp", b"verbose") | (Pass::Vis(_), b"vis", b"verbose") => {
@@ -174,10 +225,14 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool) -> Result<bool, Strin
                     b"bsp",
                     b"fogtess",
                 ) => {
-                    options.fog_tess = std::str::from_utf8(value)
-                        .ok()
-                        .and_then(|v| v.parse::<u32>().ok())
-                        .ok_or_else(invalid)?;
+                    options.fog_tess = if legacy {
+                        integer(value, true).ok_or_else(invalid)?.max(0) as u32
+                    } else {
+                        std::str::from_utf8(value)
+                            .ok()
+                            .and_then(|v| v.parse::<u32>().ok())
+                            .ok_or_else(invalid)?
+                    };
                 }
                 (
                     Pass::Bsp {
@@ -199,10 +254,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool) -> Result<bool, Strin
                 (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
                 (Pass::Vis(_), b"vis", b"testlevel") => {
                     // Parsed for diagnostics only, like -level.
-                    std::str::from_utf8(value)
-                        .ok()
-                        .and_then(|v| v.parse::<i32>().ok())
-                        .ok_or_else(invalid)?;
+                    integer(value, legacy).ok_or_else(invalid)?;
                 }
                 (Pass::Vis(o), b"vis", b"merge") if v51 => o.merge |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nopassage") if v51 => o.no_passage |= enabled()?,
@@ -214,10 +266,7 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool) -> Result<bool, Strin
                     o.no_flare_lights |= enabled()?
                 }
                 (Pass::Light(o), b"light", b"stylesmin") if v51 && o.styles_min.is_none() => {
-                    let n = std::str::from_utf8(value)
-                        .ok()
-                        .and_then(|v| v.parse::<i32>().ok())
-                        .ok_or_else(invalid)?;
+                    let n = integer(value, legacy).ok_or_else(invalid)?;
                     o.styles_min = Some(if (1..=128).contains(&n) { n } else { 5 });
                 }
                 (Pass::Light(o), b"light", b"scalepointlight" | b"scalearealight") => {
@@ -265,7 +314,32 @@ mod tests {
     use std::ffi::OsString;
 
     fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<bool, String> {
-        super::apply(bytes, passes, true)
+        super::apply(bytes, passes, true, false)
+    }
+
+    #[test]
+    fn legacy_ini_uses_signed_numeric_prefixes() {
+        let ini = b"[BSP]\nFogTess=-2unit\nNoFog=garbage\n[LIGHT]\nScalePointLight=1.5e+0units\nLMResolution=8px\nExtra=+01xx\nExtraWide=bad\nStylesMin=11x";
+        for v51 in [false, true] {
+            let mut plan =
+                CompilePlan::parse(["+bsp", "+light", "room"].map(OsString::from)).unwrap();
+            assert!(super::apply(ini, &mut plan.passes, v51, false).is_err());
+            super::apply(ini, &mut plan.passes, v51, true).unwrap();
+            let [Pass::Bsp { options, .. }, Pass::Light(light)] = plan.passes.as_slice() else {
+                panic!()
+            };
+            assert_eq!(options.fog_tess, 0);
+            assert!(!options.no_fog);
+            assert_eq!(options.lm_resolution, Some(8));
+            assert_eq!(light.point_scale, 1.5);
+            assert_eq!(light.sampling, Sampling::Extra);
+            assert_eq!(light.styles_min, v51.then_some(11));
+        }
+        assert_eq!(integer(b"4294967297!", true), Some(1));
+        assert_eq!(real(b"-.25E2x", true), Some(-25.));
+        assert_eq!(real(b"2e+", true), Some(2.));
+        assert_eq!(real(b"-.", true), Some(0.));
+        assert_eq!(real(b"1e50000", true), None);
     }
 
     #[test]
@@ -285,7 +359,7 @@ mod tests {
         for v51 in [true, false] {
             let mut plan =
                 CompilePlan::parse(["+bsp", "+vis", "+light", "room"].map(OsString::from)).unwrap();
-            assert!(super::apply(ini, &mut plan.passes, v51).unwrap());
+            assert!(super::apply(ini, &mut plan.passes, v51, false).unwrap());
             let [_, Pass::Vis(vis), Pass::Light(light)] = plan.passes.as_slice() else {
                 panic!()
             };
@@ -294,7 +368,7 @@ mod tests {
             assert_eq!(light.no_flare_lights, v51);
             assert_eq!(light.styles_min, v51.then_some(11));
             assert_eq!(
-                super::apply(b"[LIGHT]\nNoTraceTrees=bad", &mut plan.passes, v51).is_err(),
+                super::apply(b"[LIGHT]\nNoTraceTrees=bad", &mut plan.passes, v51, false).is_err(),
                 v51
             );
         }
