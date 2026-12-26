@@ -928,9 +928,10 @@
       ],
       "evidence": [
         "effectlab/check_visibility.py",
+        "src/renderer/water.rs::liquid_tint_matches_archive_before_resampling",
         "tests/effectlab.rs::effectlab_gameplay"
       ],
-      "notes": "Submerged01-03: approximate liquid RGB with the procedural source average at the containing world brush's upward exit. Apply 0.4 tint after the view weapon. Original effector RGB derivation, stacked liquids and moving volumes remain unverified."
+      "notes": "Submerged01-03: integer channel means before resampling match the three texture archive RGB records read by 2007e450/2007ee90. Apply 0.4 tint after the view weapon. Other texture formats, stacked liquids and moving volumes remain unverified."
     },
     "0x57d00": {
       "implementation": "candidate",

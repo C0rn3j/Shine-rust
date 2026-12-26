@@ -125,6 +125,7 @@ pub struct WaterProcedure {
     parity: bool,
     wave_lookup: [u8; 1024],
     source: Vec<[u8; 4]>,
+    source_mean: [u8; 3],
     output: Vec<[u8; 4]>,
     rng: WaterRandom,
     last_step: Option<u64>,
@@ -419,6 +420,13 @@ impl WaterProcedure {
         if w == 0 || h == 0 || w.checked_mul(h)? != pixels.len() {
             return None;
         }
+        // RendOGL 2007e450/2007ee90 read integer RGB means at archive
+        // offsets 0x60..0x6c. Compute them before procedure resampling.
+        let mut sum = [0u64; 3];
+        for pixel in pixels {
+            for i in 0..3 { sum[i] += u64::from(pixel[i]); }
+        }
+        let source_mean = sum.map(|v| (v / pixels.len() as u64) as u8);
         let mut source = Vec::with_capacity(usize_tex * vsize_tex);
         for y in 0..vsize_tex {
             for x in 0..usize_tex {
@@ -474,6 +482,7 @@ impl WaterProcedure {
             parity: false,
             wave_lookup,
             source,
+            source_mean,
             output: vec![[0; 4]; usize_tex * vsize_tex],
             rng: WaterRandom::new(),
             last_step: None,
@@ -484,11 +493,7 @@ impl WaterProcedure {
     }
 
     pub(crate) fn source_rgb(&self) -> [f32; 3] {
-        let mut sum = [0u32; 3];
-        for pixel in &self.source {
-            for i in 0..3 { sum[i] += u32::from(pixel[i]); }
-        }
-        sum.map(|v| v as f32 / (255.0 * self.source.len() as f32))
+        self.source_mean.map(|v| f32::from(v) * (1.0 / 255.0))
     }
 
     pub fn width(&self) -> usize {
@@ -832,6 +837,26 @@ impl WaterProcedure {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn liquid_tint_matches_archive_before_resampling() {
+        let script = b"TexProcedure 'Water::Test' ( USize = 8 VSize = 8 FrameRate = 25 )";
+        let p = WaterProcedure::from_named_script(script, "water::test", 3, 1,
+            &[[0; 4], [0; 4], [254, 5, 1, 255]]).unwrap();
+        assert_eq!(p.source_mean, [84, 1, 0]);
+        let Some(dir) = std::env::var_os("SHINE_TEST_DATA_DIRECTORY") else { return };
+        let path = std::fs::read_dir(std::path::Path::new(&dir).join("Textures")).unwrap()
+            .flatten().find(|f| f.file_name().eq_ignore_ascii_case("liquids.stx")).unwrap().path();
+        let bytes = std::fs::read(path).unwrap();
+        let pack = crate::renderer::formats::resource::ResourceArchive::parse(&bytes).unwrap();
+        for name in ["w01blue01", "w02green01", "w03yell01"] {
+            let raw = pack.read(name.as_bytes(), 4194304).unwrap().unwrap();
+            let tex = pack.load_texture_source(name.as_bytes(), 4194304).unwrap().unwrap();
+            let p = WaterProcedure::from_named_script(script, "water::test", tex.width, tex.height, &tex.pixels).unwrap();
+            let stored = [96, 100, 104].map(|i| u32::from_le_bytes(raw[i..i+4].try_into().unwrap()));
+            assert_eq!(p.source_mean.map(u32::from), stored, "{name}");
+        }
+    }
 
     #[test]
     fn water_blocks_match_scalar() {
