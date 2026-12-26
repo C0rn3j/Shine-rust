@@ -471,6 +471,14 @@ alternating runs per binary with four workers, median user CPU time for
 the coarse flood and passage construction fell from 4.00 to 3.83 seconds
 on `customs` and 236 to 226 ms on `ht_dm2`. Both mask hashes were unchanged.
 
+Exact flow now classifies all four corners of a quad together and reuses
+their distances on split edges. The general winding path still handles
+larger openings and the original scratch limits. On fresh `ht_dm2` BSPs
+and portals, median four-worker user CPU time over three runs per binary
+fell from 16.89 to 16.24 seconds for v50 and 9.54 to 9.28 seconds for
+v51. The complete archives matched. Wall times varied under concurrent
+load. These measurements do not establish a speedup on `customs`.
+
 Standalone exact VIS measurements on the same saved portal inputs,
 before and after parallelizing exact flow (release build, four workers):
 `ht_dm2` v50 took 15.1 then 5.2 seconds and `ruscus58` v51 took 45.9

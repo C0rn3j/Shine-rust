@@ -687,6 +687,49 @@ fn portal_plane(points: &[Point]) -> Option<Plane> {
 // Keep the front half. The original falls back to the input if splitting
 // would overflow its scratch winding (12 points in v50, 32 in v51).
 fn clip_limited(points: &mut Vec<Point>, plane: Plane, scratch: &mut Vec<Point>, limit: usize) {
+    if let &[a, b, c, d] = points.as_slice() {
+        // Most openings are quads. Classify all four corners together and
+        // reuse the live distances for split edges, including the wraparound.
+        let distances = [a, b, c, d].map(|p| plane.signed(p));
+        if distances.iter().all(|&d| d >= -EPS) {
+            return;
+        }
+        if distances.iter().all(|&d| d <= EPS) {
+            points.clear();
+            return;
+        }
+        // At most eight outputs, even for alternating sides. Both versions
+        // have room for the entire result (12 and 32 points respectively).
+        debug_assert!(limit >= 8);
+        scratch.clear();
+        for i in 0..4 {
+            let j = (i + 1) & 3;
+            let (da, db) = (distances[i], distances[j]);
+            if da >= -EPS {
+                scratch.push(points[i]);
+            }
+            if (da > EPS && db < -EPS) || (da < -EPS && db > EPS) {
+                scratch.push(crossing(points[i], points[j], da, db, plane));
+            }
+        }
+        std::mem::swap(points, scratch);
+        return;
+    }
+    clip_general(points, plane, scratch, limit);
+}
+
+fn crossing(a: Point, b: Point, da: f64, db: f64, plane: Plane) -> Point {
+    let t = stored(da) / (stored(da) - stored(db));
+    from_fn(|k| {
+        if plane.normal[k].abs() == 1. {
+            plane.normal[k] * plane.distance
+        } else {
+            stored(a[k] + t * (b[k] - a[k]))
+        }
+    })
+}
+
+fn clip_general(points: &mut Vec<Point>, plane: Plane, scratch: &mut Vec<Point>, limit: usize) {
     if points.iter().all(|&p| plane.signed(p) >= -EPS) {
         return;
     }
@@ -711,14 +754,7 @@ fn clip_limited(points: &mut Vec<Point>, plane: Plane, scratch: &mut Vec<Point>,
             if scratch.len() == limit {
                 return;
             }
-            let t = stored(da) / (stored(da) - stored(db));
-            scratch.push(from_fn(|k| {
-                if plane.normal[k].abs() == 1. {
-                    plane.normal[k] * plane.distance
-                } else {
-                    stored(a[k] + t * (b[k] - a[k]))
-                }
-            }));
+            scratch.push(crossing(a, b, da, db, plane));
         }
         a = b;
         da = db;
@@ -1185,6 +1221,31 @@ mod tests {
             .unwrap();
         assert!(!middle.is_empty());
         assert_eq!(cache.planes.len(), prefix);
+    }
+
+    #[test]
+    fn quad_clip_matches_general_at_both_tolerances() {
+        let sides = [-2., -EPS, 0., EPS, 3.];
+        for mut pattern in 0..sides.len().pow(4) {
+            let points: Vec<_> = (0..4)
+                .map(|i| {
+                    let x = sides[pattern % sides.len()];
+                    pattern /= sides.len();
+                    [x, i as f64, (i * i) as f64]
+                })
+                .collect();
+            for normal in [[1., 0., 0.], [0.6, 0.8, 0.]] {
+                let plane = Plane {
+                    normal,
+                    distance: 0.,
+                };
+                let mut expected = points.clone();
+                clip_general(&mut expected, plane, &mut Vec::new(), 12);
+                let mut actual = points.clone();
+                clip_limited(&mut actual, plane, &mut Vec::new(), 12);
+                assert_eq!(actual, expected, "{points:?} {normal:?}");
+            }
+        }
     }
 
     #[test]
