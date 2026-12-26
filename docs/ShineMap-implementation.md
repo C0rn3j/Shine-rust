@@ -139,6 +139,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 - [x] Load SLV and SPT independently; validate clusters and directed portals.
 - [x] Implement fast visibility, full portal flow and sorting controls.
+- [x] Accept the guide's `-level 4` option. On fresh `ht_dm2` sidecars,
+  both original versions with `-threads 1 -level 4` produced their plain
+  exact VIS results (122,794 bytes v50; 123,355 v51). Both `-fast` runs
+  produced 161,255 bytes. Rust matched all four decoded tables byte-for-byte.
 - [x] Compute visibility and hearability sets, compress rows and update
   `SVisibility`. Test a U-shaped corridor and offset doorways.
 - [x] Compare decoded visibility with original one- and two-cluster rooms.
@@ -222,6 +226,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   with 57 point and brush classes, selected flags, defaults and targets.
 - [x] Compile v50 and v51 from the Linux editor with spaces in the filename,
   check existing-output errors and load both results in ShineNative.
+- [x] Add FullVis, Objects and Relight alongside FastVis for both formats,
+  following ShineRadiant's `Shine.se1`. Ran the expanded profile commands
+  outside the editor. On `room.map`, changing the light from 300 to 80
+  changed only `SObjects` with Objects; Relight also changed `SLighting`,
+  `SGridPoints` and `SVertexes`. On unchanged `ht_dm2` both update paths
+  reproduced the complete FullVis archives in both formats.
 - [x] Warn on export about nonzero patch parameters reset by TrenchBroom.
 - [x] Recover zeroed headers from a backup with
   [`--restore-patch-headers`](../shinemap/trenchbroom/README.md#recover-patch-parameters-after-saving).

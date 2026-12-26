@@ -597,6 +597,21 @@ an explicit traversal stack and version-specific clipping. The corpus test recon
 the complete decoded visibility lump from **existing** PVS rows. It checks
 hearability, offsets and compression independently of portal flow.
 
+ShineRadiant's `RunBspCommand` (`00419fb0`) saves the map, expands the
+project command (`00419c20`) and sends it to the process client or runs
+a batch file. In `Bin/srad/ShineRadiant/Shine.se1`, FullVis runs BSP,
+plain VIS and LIGHT separately. FastVis adds `-fast`. Objects and Relight
+skip VIS by updating the objects in an existing BSP, with LIGHT added for
+Relight. The [TrenchBroom profiles](../shinemap/trenchbroom/README.md#compile)
+combine the corresponding stages and write separate files for edits.
+
+The guide recommends `+vis -level 4` for final builds. Both binaries parse
+the number (v50 `004370d0`, v51 `0043cd40`), but neither flow reads it.
+The v50 setting at `01d47cfc` is only written; the v51 setting at `01eabc78`
+is read for logging by `0043cf30`. Rust accepts a signed integer here.
+It leaves `-fast`, sorting, passage selection and checkpoint identity
+unchanged. Use plain `+vis` for exact visibility.
+
 The v50 writer follows the portal list at the first endpoint (`00432290`).
 Splitting a portal relinks both endpoints, which can change the order
 in a leaf already visited. The CLI matched 61 staged v50 sidecars

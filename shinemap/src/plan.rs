@@ -65,6 +65,13 @@ impl CompilePlan {
                             "-noweld" | "-nomerge" | "-nosubdiv" | "-nofill",
                         ) => (),
                         (Some(Pass::Vis(o)), "-fast") => o.fast = true,
+                        // v50 004370d0 and v51 0043cd40 parse TestLevel.
+                        // Neither portal flow reads it, even for -level 4.
+                        (Some(Pass::Vis(_)), "-level") => {
+                            args.next()
+                                .and_then(|v| v.to_str()?.parse::<i32>().ok())
+                                .ok_or("missing or invalid -level integer")?;
+                        }
                         (Some(Pass::Vis(o)), "-nosort") => o.no_sort = true,
                         (Some(Pass::Vis(o)), "-merge") => o.merge = true,
                         (Some(Pass::Vis(o)), "-nopassage") => o.no_passage = true,
@@ -214,6 +221,20 @@ mod tests {
                 }),
             ]
         );
+    }
+
+    #[test]
+    fn vis_test_level_does_not_change_flow_or_override_fast() {
+        let parse = |s: &str| CompilePlan::parse(s.split_whitespace().map(OsString::from));
+        for mode in ["", "-fast"] {
+            let plain = parse(&format!("+vis {mode} room")).unwrap();
+            let level = parse(&format!("+vis {mode} -level 4 room")).unwrap();
+            assert_eq!(level.passes, plain.passes);
+            assert_eq!(level.map, plain.map);
+        }
+        for bad in ["+vis -level", "+vis -level x room", "+light -level 4 room"] {
+            assert!(parse(bad).is_err());
+        }
     }
 
     #[test]

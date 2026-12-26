@@ -40,15 +40,27 @@ ShineMap, recovering existing levels and other compiler options.
 
 ## Compile
 
-Use **Run → Compile Map** and choose **ShineMap v50** or **ShineMap v51**.
-Both profiles export the current map with editor metadata stripped, then
-run BSP, fast VIS and traced LIGHT in the map directory. Reserve
+Use **Run → Compile Map** and choose a v50 or v51 profile. Each profile
+exports the current map with editor metadata stripped. Reserve
 `<name>-compile.map` for this export: TrenchBroom replaces it on each run.
 Keep your editable source under a different name.
 
-ShineMap creates `<name>-v50.slv` or `<name>-v51.slv`. Move the previous
-output before compiling the same version again. An existing output raises
-`File exists` in the compile window and remains intact.
+| Profile | When to use it | Output (v50 example) |
+| --- | --- | --- |
+| FastVis | Preview geometry with approximate visibility and traced lighting | `<name>-v50.slv` |
+| FullVis | Build with exact visibility and traced lighting | `<name>-v50.slv` |
+| Objects | Edit entity properties without changing baked lighting | `<name>-v50-objects.slv` |
+| Relight | Edit lights and rebake while keeping the existing visibility | `<name>-v50-relit.slv` |
+
+Objects and Relight read the matching FastVis or FullVis output in the
+map directory. Keep that base file in place. Each run applies the current
+MAP to the base, so changes from earlier runs must still be in the MAP.
+Rebuild after geometry or material edits. Relighting a FastVis build
+keeps its approximate visibility.
+
+Move the previous **output** before repeating a profile or switching
+between FastVis and FullVis. An existing output raises `File exists`
+in the compile window and remains intact.
 
 ### Compiling a saved map directly
 
