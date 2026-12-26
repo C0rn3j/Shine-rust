@@ -115,7 +115,7 @@ fn chop_brush(
     let eps = f64::from(0.1f32);
     for side in &brush.sides {
         let p = planes.stored_plane(side.plane_index as usize);
-        let distance = |q| f64::from(p.signed(q) as f32);
+        let distance = |q| cast::winding_distance(p, q);
         if inside.iter().all(|&q| distance(q) >= -eps) {
             out.truncate(start);
             out.push(polygon);
@@ -123,9 +123,12 @@ fn chop_brush(
         }
         if inside.iter().any(|&q| distance(q) > eps) {
             let mut outside = inside.clone();
-            cast::reverse(p).clip_precision::<true>(&mut outside, &mut scratch, eps)?;
+            cast::chop(&mut outside, &mut scratch, p, eps);
+            cast::chop(&mut inside, &mut scratch, cast::reverse(p), eps);
+            if inside.len() > 128 || outside.len() > 128 {
+                return Err("clipped face exceeds 128 points".into());
+            }
             out.push(outside);
-            p.clip_precision::<true>(&mut inside, &mut scratch, eps)?;
         }
     }
     Ok(())

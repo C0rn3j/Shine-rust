@@ -8,10 +8,15 @@ fn float(x: f64) -> f64 {
     f64::from(x as f32)
 }
 
-// 0045c7d9 spills the dot product before subtracting the plane distance.
+// Both SplitVolumeWinding (00459a6a) and ChopVolumeWinding (0045c7d9)
+// spill the dot product before subtracting the plane distance.
+pub(super) fn winding_distance(edge: Plane, p: Point) -> f64 {
+    float(float(dot(edge.normal, p)) - edge.distance)
+}
+
 pub(super) fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane, epsilon: f64) {
     let dist = |p| {
-        let d = float(float(dot(edge.normal, p)) - edge.distance);
+        let d = winding_distance(edge, p);
         if d.abs() <= epsilon { 0. } else { d }
     };
     scratch.clear();
@@ -56,18 +61,18 @@ pub(super) fn visit_volume(
             }
             Node::Split { plane, children } => {
                 let p = world.planes.stored_plane(*plane as usize);
-                let front = points.iter().any(|&v| float(p.signed(v)) > eps);
-                let back = points.iter().any(|&v| float(p.signed(v)) < -eps);
+                let front = points.iter().any(|&v| winding_distance(p, v) > eps);
+                let back = points.iter().any(|&v| winding_distance(p, v) < -eps);
                 match (front, back) {
                     (true, true) => {
-                        for child in [0, 1] {
+                        for (child, edge) in children.iter().zip([p, reverse(p)]) {
                             let mut part = points.clone();
-                            world
-                                .planes
-                                .stored_plane(*plane as usize ^ (1 - child))
-                                .clip_precision::<true>(&mut part, &mut scratch, eps)?;
+                            chop(&mut part, &mut scratch, edge, eps);
+                            if part.len() > 128 {
+                                return Err("clipped face exceeds 128 points".into());
+                            }
                             if part.len() >= 3 {
-                                pending.push((children[child], part));
+                                pending.push((*child, part));
                             }
                         }
                     }

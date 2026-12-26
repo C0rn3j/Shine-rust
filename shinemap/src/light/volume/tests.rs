@@ -1512,6 +1512,17 @@ fn coplanar_volume_links_both_leaves_but_measures_only_the_facing_side() {
 }
 
 #[test]
+fn split_distance_rounds_the_dot_product_before_the_coplanar_test() {
+    let plane = Plane {
+        normal: stored([0.6, 0.8, 0.]),
+        distance: 1024.,
+    };
+    let p = stored([1024.0001, 512.12488, 0.]);
+    assert!(plane.signed(p) > 0.1);
+    assert_eq!(cast::winding_distance(plane, p), 0.0999755859375);
+}
+
+#[test]
 fn stitching_chops_solid_interiors_but_keeps_coplanar_faces() {
     let entities = parse_map(include_bytes!("../../../tests/fixtures/room.map")).unwrap();
     let level = RebuiltWorld::build_v51(&entities).unwrap();
