@@ -2414,7 +2414,7 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
 
 #[test]
 #[ignore = "requires installed a_city_1.stx"]
-fn original_sloped_terrain() {
+fn original_terrain_surfaces_and_planes() {
     let root = env::temp_dir().join(format!("shinemap-slope-{}", std::process::id()));
     let textures = root.join("Textures");
     let effects = root.join("Effectors");
@@ -2440,6 +2440,87 @@ fn original_sloped_terrain() {
     )
     .unwrap();
     fs::write(effects.join("land.ses"), ".StartScript\n.Effector 'common/terrain'\n(\n ShineMap\n (\n MapTexture = a_city_1/Vil1\n )\n)\n.EndScript\n").unwrap();
+    // Wine v51 +bsp -threads 1. Move the floor's outer face away
+    // from Z=0 to expose the plane interned by AppendTerrainBrushSide.
+    let plain = inputs("plain")
+        .0
+        .replace("\"layers\" \"2\"", "\"layers\" \"256\"");
+    let (prefix, sides) = plain.rsplit_once("{\n").unwrap();
+    let marker = src.replace("\"layers\" \"2\"", "\"layers\" \"256\"");
+    let groups = parse_map(marker.as_bytes()).unwrap();
+    // Wine breakpoint at EmitTerrainDrawSurface (00437070), before
+    // the world draw range excludes these cells. The last three sides
+    // share a material until -showseams separates the horizontal pair.
+    for show_seams in [false, true] {
+        let options = BspOptions { show_seams, ..bsp };
+        let blends = options
+            .terrain_blends(groups.last().unwrap(), &textures)
+            .unwrap();
+        let output = compile_with_options(&groups, Some(&textures), stages, options).unwrap();
+        assert_eq!(decoded_hash(decoded(&output)), 0x4fcd7e0325ffb8ab);
+        let horizontal = if show_seams {
+            "common/white"
+        } else {
+            "grass_89to255"
+        };
+        let materials = [
+            "grass_89to92",
+            "grass_255",
+            "grass_92to255",
+            "grass_89to255",
+            horizontal,
+            horizontal,
+        ];
+        assert_eq!(blends.len(), materials.len());
+        for (i, (blend, material)) in blends.iter().zip(materials).enumerate() {
+            assert_eq!(blend.material, material.as_bytes());
+            assert_eq!(blend.seam, i >= 4);
+            assert_eq!(blend.corners.len(), 4);
+            for &([x, y, _], alpha) in &blend.corners {
+                let high = if i == 0 { y == 48. } else { x == 72. };
+                assert_eq!(alpha, if high { 255 } else { 0 });
+            }
+        }
+    }
+    let mut reordered = sides.lines().collect::<Vec<_>>();
+    reordered[..6].rotate_left(3);
+    for (map, hashes) in [
+        (plain.clone(), [0x4fcd7e0325ffb8ab, 0x0c158d82d5a0b87e]),
+        (marker, [0x4fcd7e0325ffb8ab, 0x0c158d82d5a0b87e]),
+        (
+            format!("{prefix}{{\n{}", sides.replace("0 0 0 1 1", "3 7 30 1 1")),
+            [0xc1a94b538f356f1a, 0x41b351175a5a83c3],
+        ),
+        (
+            format!("{prefix}{{\n{}\n", reordered.join("\n")),
+            [0xfe0b73f1982530f7, 0x7c942613197a684a],
+        ),
+        (
+            format!(
+                "{prefix}{{\n{}",
+                sides.replace("0 0 0 1 1", "0 0 0 1 1 1 128 0")
+            ),
+            [0x98444502a09248d0, 0x9887dcd7a29140ed],
+        ),
+    ] {
+        let lowered = map.replace(
+            "( 0 0 0 ) ( 1 0 0 ) ( 0 1 0 )",
+            "( 0 0 -8 ) ( 1 0 -8 ) ( 0 1 -8 )",
+        );
+        for (input, expected) in [map, lowered].into_iter().zip(hashes) {
+            let entities = parse_map(input.as_bytes()).unwrap();
+            let output = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+            let entries = decoded(&output);
+            assert!(
+                entries[b"SSurfaces".as_slice()]
+                    .as_chunks::<136>()
+                    .0
+                    .iter()
+                    .all(|s| s[8..12] == 1u32.to_le_bytes())
+            );
+            assert_eq!(decoded_hash(entries), expected, "{input}");
+        }
+    }
     for (plane, hash) in [
         ("( 60 48 72 ) ( 60 49 72 ) ( 61 48 71 )", 0x04106340037d0294),
         ("( 60 48 72 ) ( 60 49 72 ) ( 63 48 71 )", 0xd252bddaf39d3ded),

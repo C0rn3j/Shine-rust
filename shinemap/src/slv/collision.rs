@@ -392,21 +392,31 @@ pub(super) fn remap_terrain(face: &mut crate::map::Face<'_>) -> bool {
 // after the temporary terrain cells. The resulting SLV has planar sides.
 fn terrain_sides(
     entity: &mut Entity<'_>,
+    brushes: &[crate::brush::Brush],
     draw: &mut Draw,
     unique: &mut std::collections::HashMap<Vec<u8>, i32>,
 ) -> Result<(), String> {
-    for face in entity.brushes.iter_mut().rev().flatten() {
-        let fields = face.overrides.unwrap_or_default();
-        if !remap_terrain(face) {
-            continue;
+    // SetTerrainTextures walks the built brush, whose axial sides have
+    // already been moved to -X,+X,-Y,+Y,-Z,+Z order.
+    let faces = entity
+        .brushes
+        .iter_mut()
+        .filter(|f| !crate::brush::is_origin(f));
+    for (faces, brush) in faces.rev().zip(brushes.iter().rev()) {
+        for i in brush.sides.iter().filter_map(|side| side.source) {
+            let face = &mut faces[i];
+            let fields = face.overrides.unwrap_or_default();
+            if !remap_terrain(face) {
+                continue;
+            }
+            let plane = crate::brush::Plane::from_points(face.points)?;
+            draw.source_texture(
+                unique,
+                face,
+                super::draw::projection(plane.normal, face.texture),
+                fields,
+            )?;
         }
-        let plane = crate::brush::Plane::from_points(face.points)?;
-        draw.source_texture(
-            unique,
-            face,
-            super::draw::projection(plane.normal, face.texture),
-            fields,
-        )?;
     }
     Ok(())
 }
@@ -606,12 +616,14 @@ fn prepare_initial<'a, 'map>(
                 }
                 if bsp.format == super::Format::V51 && terrain_group(entity) {
                     let mut seams = 0;
+                    let mut has_winding = false;
                     alpha_maps.visit(
                         entity,
                         &prebuilt[first..],
                         assets.textures,
                         bsp,
                         |blend| {
+                            has_winding = true;
                             seams += usize::from(blend.seam);
                         },
                     )?;
@@ -620,7 +632,15 @@ fn prepare_initial<'a, 'map>(
                             "terrain group {index}: {seams} multi-layer seams (common/white)"
                         );
                     }
-                    terrain_sides(entity, &mut draw, &mut unique)?;
+                    // AppendTerrainBrushSide (00437310) interns the XY
+                    // projection plane even for temporary marker meshes.
+                    if has_winding {
+                        planes.intern(crate::brush::Plane {
+                            normal: [0., 0., 1.],
+                            distance: 0.,
+                        })?;
+                    }
+                    terrain_sides(entity, &prebuilt[first..], &mut draw, &mut unique)?;
                     ids.iter_mut().for_each(Vec::clear);
                 }
                 // Match move_world_geometry and the v51 group removal below.

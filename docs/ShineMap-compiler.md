@@ -812,6 +812,18 @@ after restoring unused SPCK padding. Original texture
 records remain. `00434ab0` starts the world surface range after the temporary
 terrain cells. The ten terrain probes emitted planar faces, including
 `v51twocell` with two separated blocks and `v51terrshadow` with LIGHT.
+Ten further Wine builds with 256 layers also emitted only planar surfaces.
+`00437cc0` registers replacement textures in built brush order (axial
+sides first), which changes `STexInfo`, `SBrushSides` and `SSurfaces`
+when source faces are shuffled. `00437310` interns the Z=0 plane pair
+for terrain projection. Moving the outer floor to Z=-8 exposed those
+two extra `SPlanes` records; skipping all six ordinary sides with flag
+`0x80` left the pair absent.
+At `00437070` Wine showed four temporary cells for the marker block:
+`grass_89to92`, `grass_255`, `grass_92to255` and `grass_89to255`.
+With `-showseams` the two horizontal faces moved to a fifth cell,
+`common/white`. The regression checks material selection and alpha at
+each winding corner before comparing the decoded archive.
 Changing the layer count, alphamap and effector together in `v51terrlayers`
 left all decoded entries unchanged. Rust checks the alphamap dimensions,
 samples each winding corner and selects a layer pair in 2048-unit cells.
