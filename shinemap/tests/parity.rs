@@ -157,6 +157,62 @@ fn relight_preserves_both_v51_patch_layouts() {
 
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_rotating_platform_and_stationary_control() {
+    use shinemap::slv::Format;
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let room = include_str!("../trenchbroom/room.map");
+    let walls = room.split_once("// brush 6").unwrap().0;
+    let objects = room
+        .split_once("// entity 1")
+        .unwrap()
+        .1
+        .replace("info_player_start", "info_player_deathmatch")
+        .replace("80 80 80", "104 80 80");
+    let platform = include_str!("fixtures/platform.inc");
+    // Both versions of +bsp +light -threads 1, also played under ShineEng.
+    for (class, flags, v50, v51) in [
+        ("func_rotating", 1, 0x01abbf5c12bba9e0, 0x29e6c3836b361d72),
+        ("func_rotating", 0, 0xca13aabcf0b8ebb3, 0xd3f72f37aa4adcbd),
+        ("func_wall", 1, 0x458edd619a6ac000, 0x42e0c52fd93433d2),
+    ] {
+        let src = format!(
+            "{walls}}}\n{objects}{}",
+            platform.replace("func_rotating", class).replace(
+                "\"spawnflags\" \"1\"",
+                &format!("\"spawnflags\" \"{flags}\"")
+            )
+        );
+        let entities = parse_map(src.as_bytes()).unwrap();
+        for (format, expected) in [(Format::V50, v50), (Format::V51, v51)] {
+            let output = compile_with_options(
+                &entities,
+                Some(&textures),
+                Stages {
+                    vis: None,
+                    light: Some(LightOptions {
+                        x87: true,
+                        ..Default::default()
+                    }),
+                },
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&output)),
+                expected,
+                "{format:?} {class}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_editor_room_micro_and_patch_shadows() {
     use std::process::Command;
     let dir = env::temp_dir().join(format!("shinemap-editor-room-{}", std::process::id()));

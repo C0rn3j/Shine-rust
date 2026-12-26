@@ -180,7 +180,16 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   rose to 36 at 4.60 s and returned to 40 by 5.10 s. A `func_wall`
   control stayed at 40 after landing. All 110 trace lines per run
   matched the corresponding original compiler build byte for byte
-  for both fixtures and both versions. Rotating movers remain untested.
+  for both fixtures and both versions.
+- [x] Verify `func_rotating` in the same dedicated server. With pivot
+  `(80,80,28)`, speed 45 and spawnflags 1, Baster rode the platform
+  through `(91.7,100.9,40)` at 2.60 s and `(56.9,73.5,40)` at 5.60 s.
+  With spawnflags 0 or a `func_wall` control he stayed at `(104,80,40)`
+  after landing. `original_rotating_platform_and_stationary_control`
+  checks all 16 decoded entries for each case and version. All six
+  110-line bot traces matched their Wine compiler counterparts byte
+  for byte. The original-compiler v50 wall run required a retry after
+  a launcher stack overflow before the first trace.
 - [x] Repair T-junctions on nearby world and inline brush edges. Compare
   patch offsets, UV interpolation and deferred diagonal ordering with ShineMap.
 - [x] Subdivide and weld alternate planar meshes for SES `TessSize`.
