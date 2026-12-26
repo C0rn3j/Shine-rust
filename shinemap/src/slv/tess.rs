@@ -47,15 +47,8 @@ fn weld(pool: &mut Vec<Vertex>, v: Vertex) -> Result<i32, String> {
     Ok(pool.len() as i32 - 1)
 }
 
-pub(super) fn append(
-    vertices: &mut Vec<u8>,
-    indices: &mut Vec<u8>,
-    first: usize,
-    grid: u32,
-) -> Result<[i32; 4], String> {
-    let start = vertices.len() / 44;
-    let offset = indices.len() / 4;
-    let source: Vec<Vertex> = vertices[first * 44..]
+fn tessellate(vertices: &[u8], grid: u32) -> Result<(Vec<Vertex>, Vec<i32>), String> {
+    let source: Vec<Vertex> = vertices
         .as_chunks::<44>()
         .0
         .iter()
@@ -96,6 +89,41 @@ pub(super) fn append(
             }
         }
     }
+    Ok((pool, local))
+}
+
+// The atlas is packed after draw emission. Replay the same splits to
+// interpolate lightmap ST before rounding the new XYZ coordinates.
+pub(crate) fn project(
+    vertices: &mut [u8],
+    primary: std::ops::Range<usize>,
+    alt: std::ops::Range<usize>,
+    grid: u32,
+) -> Result<(), String> {
+    if grid == 0 {
+        return Err("missing alternate geometry grid".into());
+    }
+    let (pool, _) = tessellate(&vertices[primary], grid)?;
+    let target = vertices.get_mut(alt).ok_or("invalid vertex span")?;
+    if pool.len() * 44 != target.len() {
+        return Err("alternate geometry vertex count changed".into());
+    }
+    for (v, p) in target.as_chunks_mut::<44>().0.iter_mut().zip(pool) {
+        v[20..24].copy_from_slice(&p[5].to_le_bytes());
+        v[24..28].copy_from_slice(&p[6].to_le_bytes());
+    }
+    Ok(())
+}
+
+pub(super) fn append(
+    vertices: &mut Vec<u8>,
+    indices: &mut Vec<u8>,
+    first: usize,
+    grid: u32,
+) -> Result<[i32; 4], String> {
+    let start = vertices.len() / 44;
+    let offset = indices.len() / 4;
+    let (pool, local) = tessellate(&vertices[first * 44..], grid)?;
     if start + pool.len() > 0x80000 || offset + local.len() > 0x80000 {
         return Err("alternate geometry exceeds SLV limits".into());
     }
@@ -111,6 +139,30 @@ pub(super) fn append(
     }
     super::collision::words(indices, local);
     Ok(spans)
+}
+
+#[test]
+fn summoning_alternate_uv_uses_the_split_fraction() {
+    // Surface 2268, v50. Reprojecting rounded X gives 0.05879669.
+    let mut vertices = Vec::new();
+    for [x, y, z] in [
+        [463.875f32, 1440., -842.625],
+        [512., 1440., -842.625],
+        [512., 1408., -778.75],
+        [467.125, 1408., -778.75],
+    ] {
+        let u = ((x - 448.) / 16. + 6.5) / 128.;
+        let v = ((z + 848.) / 16. + 121.5) / 128.;
+        vertices.extend(
+            [x, y, z, 0., 0., u, v]
+                .into_iter()
+                .flat_map(f32::to_le_bytes),
+        );
+        vertices.extend([0; 16]);
+    }
+    vertices.resize(10 * 44, 0);
+    project(&mut vertices, 0..4 * 44, 4 * 44..10 * 44, 64).unwrap();
+    assert_eq!(f32::from_bits(word(&vertices, 7 * 44 + 20)), 0.05879668);
 }
 
 #[test]

@@ -786,7 +786,11 @@ Positive `Params/TessSize` values generate an [alternate mesh](../shinemap/src/s
 for each planar face, including inline brushes and fog fragments. The primary
 polygon remains intact. Grid cuts run in X, Y, Z order, visiting the lower
 half first. Each piece becomes a triangle fan. Welding keeps the first UVs
-at matching positions. Both meshes receive lightmap coordinates. The compiler
+at matching positions. Once the atlas is packed, replaying the cuts
+interpolates lightmap coordinates from the primary corners. Projecting
+rounded alternate positions directly changed 350 bytes on reconstructed
+`Summoning` in v50. All alternate vertex records now match Wine there.
+The compiler
 rejects polygons above 64 points and alternate meshes above 1024 vertices
 or 2048 triangles per face. Positive `[BSP] FogTess` sets the maximum grid
 spacing on fogged planar fragments. It adds a grid when the material has

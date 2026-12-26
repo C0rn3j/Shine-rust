@@ -837,10 +837,16 @@ impl Materials {
         }
         Ok(())
     }
-    pub(super) fn tess_size(&self, name: &[u8]) -> u32 {
-        self.effects
+    pub(crate) fn tess_grid(&self, name: &[u8], fog_grid: u32) -> u32 {
+        let grid = self
+            .effects
             .get(&name.to_ascii_lowercase())
-            .map_or(0, |e| e.tess_size)
+            .map_or(0, |e| e.tess_size);
+        // 0042a360: fog can introduce a grid or refine an effector grid.
+        match (grid, fog_grid) {
+            (0, n) | (n, 0) => n,
+            (a, b) => a.min(b),
+        }
     }
     pub fn size(&self, name: &[u8]) -> [f64; 2] {
         self.sizes

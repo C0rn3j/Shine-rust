@@ -18,7 +18,7 @@ pub use mesh::{model_preview, recover_model};
 mod object_geometry;
 pub(crate) mod patch;
 mod relight;
-mod tess;
+pub(crate) mod tess;
 use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize_for};
 use crate::spck::{ResourceArchive, word};

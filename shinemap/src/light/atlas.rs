@@ -482,6 +482,22 @@ impl Layout {
                     distance: f64::from(f32::from_bits(word(record, 12))),
                 };
                 atlas.project(s, vertices, plane, spacing)?;
+                if word(s, 40) != 0 {
+                    let start = word(s, 28) as usize * 44;
+                    let alt = start..start + word(s, 32) as usize * 44;
+                    let name = tex[40..TEX_SIZE].split(|&b| b == 0).next().unwrap();
+                    let fog = if word(s, 4) == u32::MAX {
+                        0
+                    } else {
+                        options.fog_tess
+                    };
+                    crate::slv::tess::project(
+                        vertices,
+                        range,
+                        alt,
+                        materials.tess_grid(name, fog),
+                    )?;
+                }
             }
         }
         Ok(())
@@ -568,12 +584,6 @@ impl Layout {
         let mut lo = [f64::INFINITY; 3];
         let mut hi = [f64::NEG_INFINITY; 3];
         let primary = span(s, vertices)?;
-        let alt = if word(s, 40) != 0 {
-            let start = word(s, 28) as usize * 44;
-            start..start + word(s, 32) as usize * 44
-        } else {
-            0..0
-        };
         for v in vertices[primary.clone()].as_chunks::<44>().0 {
             let p = vector(v, 0);
             for i in 0..3 {
@@ -595,18 +605,10 @@ impl Layout {
             let step = f64::from(inv.recip());
             basis[i + 1][axis] = step;
             basis[i + 1][major] = -step * n[axis] / n[major];
-            for range in [primary.clone(), alt.clone()] {
-                for v in vertices
-                    .get_mut(range)
-                    .ok_or("invalid vertex span")?
-                    .as_chunks_mut::<44>()
-                    .0
-                {
-                    let uv =
-                        ((vector(v, 0)[axis] - lo[axis]) * f64::from(inv) + xy[i] as f64 + 0.5)
-                            / SIZE as f64;
-                    put(v, 20 + 4 * i, (uv as f32).to_bits());
-                }
+            for v in vertices[primary.clone()].as_chunks_mut::<44>().0 {
+                let uv = ((vector(v, 0)[axis] - lo[axis]) * f64::from(inv) + xy[i] as f64 + 0.5)
+                    / SIZE as f64;
+                put(v, 20 + 4 * i, (uv as f32).to_bits());
             }
         }
         // A complete fan has one triangle per perimeter edge and its

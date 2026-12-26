@@ -519,11 +519,7 @@ impl Draw {
         surface[30] = 1;
         surface[31] = i32::from(side.plane_index);
         words(&mut self.indices, indices);
-        // 0042a360: fog can introduce a grid or refine an effector grid.
-        let grid = match (materials.tess_size(material), fog_grid) {
-            (0, n) | (n, 0) => n,
-            (a, b) => a.min(b),
-        };
+        let grid = materials.tess_grid(material, fog_grid);
         if grid != 0 {
             let spans = super::tess::append(&mut self.vertices, &mut self.indices, first, grid)?;
             surface[7..11].copy_from_slice(&spans);
