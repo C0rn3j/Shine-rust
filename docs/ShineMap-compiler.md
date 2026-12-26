@@ -189,7 +189,8 @@ those directories when the map needs no external assets.
 `--ini` reads up to 1 MiB. Sections and keys are case-insensitive, `;`
 starts a comment, and booleans accept yes/no, true/false, on/off or integers.
 By default invalid numeric settings report their line number. With
-`--legacy-bugs`, INI numbers use the original decimal prefix: `8px` is
+`--legacy-bugs`, INI numbers and numeric stage switches use the original
+decimal prefix: `8px` is
 8, `1.5e+0units` is 1.5, and a missing numeric prefix yields zero.
 This also applies to booleans after checking the named values. Nonfinite
 scales remain errors. The suffixed, clean and default BSP/LIGHT builds

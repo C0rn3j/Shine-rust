@@ -678,7 +678,7 @@ fn main() -> ExitCode {
     } else {
         None
     };
-    let mut plan = match CompilePlan::parse(args) {
+    let mut plan = match CompilePlan::parse_with_legacy(args, legacy_bugs) {
         Ok(plan) => plan,
         Err(message) => {
             eprintln!("ShineMap: {message}\n\n{HELP}");

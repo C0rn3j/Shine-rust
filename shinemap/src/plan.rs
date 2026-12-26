@@ -166,7 +166,18 @@ pub fn is_vis(token: &std::ffi::OsStr) -> bool {
 }
 
 impl CompilePlan {
+    #[cfg(test)]
     pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Self, String> {
+        Self::parse_with_legacy(args, false)
+    }
+
+    pub fn parse_with_legacy(
+        args: impl IntoIterator<Item = OsString>,
+        legacy: bool,
+    ) -> Result<Self, String> {
+        // 00434ce0, 0043cd40 and 004433f0 share the INI numeric converters.
+        let integer = |v: OsString| crate::ini::integer(v.as_encoded_bytes(), legacy);
+        let real = |v: OsString| crate::ini::real(v.as_encoded_bytes(), legacy);
         let mut passes = Vec::new();
         let mut map = None;
         let mut verbose = false;
@@ -232,8 +243,7 @@ impl CompilePlan {
                         (Some(Pass::Bsp { .. }), "-micro") => {
                             diagnostics.micro = args
                                 .next()
-                                .and_then(|v| v.to_str()?.parse::<f32>().ok())
-                                .filter(|v| v.is_finite())
+                                .and_then(real)
                                 .ok_or("missing or invalid -micro volume")?;
                         }
                         // 00432880 sets diagnostic globals only for these.
@@ -254,7 +264,7 @@ impl CompilePlan {
                         (Some(Pass::Vis(_)), "-level") => {
                             diagnostics.test_level = Some(
                                 args.next()
-                                    .and_then(|v| v.to_str()?.parse::<i32>().ok())
+                                    .and_then(integer)
                                     .ok_or("missing or invalid -level integer")?,
                             );
                         }
@@ -264,7 +274,8 @@ impl CompilePlan {
                         (Some(pass), "-threads") => {
                             let count = args
                                 .next()
-                                .and_then(|v| v.to_str()?.parse().ok())
+                                .and_then(integer)
+                                .and_then(|n| usize::try_from(n).ok())
                                 .ok_or("missing or invalid -threads count")?;
                             let workers = Workers::new(count)?;
                             match pass {
@@ -287,7 +298,7 @@ impl CompilePlan {
                         (Some(Pass::Light(_)), "-radiosity") => {
                             volume.radiosity = args
                                 .next()
-                                .and_then(|v| v.to_str()?.parse().ok())
+                                .and_then(integer)
                                 .ok_or("missing or invalid -radiosity integer")?;
                         }
                         // 00448500 skips procedural tree shadows. The portable
@@ -299,8 +310,7 @@ impl CompilePlan {
                         (Some(Pass::Light(o)), "-area" | "-point") => {
                             let factor = args
                                 .next()
-                                .and_then(|v| v.to_str()?.parse::<f32>().ok())
-                                .filter(|f| f.is_finite())
+                                .and_then(real)
                                 .ok_or_else(|| format!("missing or invalid {s} scale"))?;
                             let scale = if s == "-area" {
                                 &mut o.area_scale
@@ -324,7 +334,7 @@ impl CompilePlan {
                         (Some(Pass::Light(o)), "-stylesmin" | "-samplesize") => {
                             let value = args
                                 .next()
-                                .and_then(|v| v.to_str()?.parse::<i32>().ok())
+                                .and_then(integer)
                                 .ok_or_else(|| format!("missing or invalid {s} integer"))?;
                             if s == "-stylesmin" {
                                 o.styles_min = Some(value);
@@ -561,6 +571,32 @@ mod tests {
                 }
             }]
         );
+    }
+
+    #[test]
+    fn legacy_switch_values_use_decimal_prefixes_and_keep_worker_bounds() {
+        let parse = |s: &str, legacy| {
+            CompilePlan::parse_with_legacy(s.split_whitespace().map(OsString::from), legacy)
+        };
+        let command = "+bsp -micro 1.25units -threads 1x +vis -level +4x +light -point 1.5e0units -area .5units -stylesmin 8x -samplesize 8x -vol -radiosity 1x -threads 1x room";
+        assert!(parse(command, false).is_err());
+        let plan = parse(command, true).unwrap();
+        assert_eq!(plan.diagnostics.micro, 1.25);
+        assert_eq!(plan.diagnostics.test_level, Some(4));
+        let Pass::Light(o) = plan.passes[2] else {
+            panic!()
+        };
+        assert_eq!((o.point_scale, o.area_scale), (1.5, 0.5));
+        assert_eq!((o.styles_min, o.sample_size), (Some(8), Some(8)));
+        assert_eq!(o.volume.unwrap().radiosity, 1);
+        assert_eq!(o.workers, Workers::new(1).unwrap());
+        for bad in [
+            "+vis -threads 17x room",
+            "+light -point 1e500x room",
+            "+bsp -micro",
+        ] {
+            assert!(parse(bad, true).is_err());
+        }
     }
 
     #[test]

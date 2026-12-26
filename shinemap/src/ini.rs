@@ -89,7 +89,7 @@ pub fn directories(
 }
 
 // 0046fcdb consumes a signed decimal prefix with 32-bit arithmetic.
-fn integer(value: &[u8], legacy: bool) -> Option<i32> {
+pub(crate) fn integer(value: &[u8], legacy: bool) -> Option<i32> {
     if !legacy {
         return std::str::from_utf8(value).ok()?.parse().ok();
     }
@@ -98,7 +98,7 @@ fn integer(value: &[u8], legacy: bool) -> Option<i32> {
 
 // ConvertStringToDouble (0046fc84) accepts trailing text. A partial
 // exponent ends the number before the 'e'. Keep nonfinite scales out.
-fn real(value: &[u8], legacy: bool) -> Option<f32> {
+pub(crate) fn real(value: &[u8], legacy: bool) -> Option<f32> {
     if !legacy {
         return std::str::from_utf8(value)
             .ok()?
@@ -106,6 +106,7 @@ fn real(value: &[u8], legacy: bool) -> Option<f32> {
             .ok()
             .filter(|v| v.is_finite());
     }
+    let value = value.trim_ascii_start();
     let sign = |i| usize::from(matches!(value.get(i), Some(b'+' | b'-')));
     let digits = |i| value[i..].iter().take_while(|b| b.is_ascii_digit()).count();
     let start = sign(0);
