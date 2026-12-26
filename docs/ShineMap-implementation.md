@@ -116,8 +116,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   including reversed seeds, two exits and a second occupant in the same leaf.
   A sixth probe without seeds produces no trail. All twelve `--legacy-bugs`
   BSP builds match every decoded entry from Wine.
-- [ ] Handle detail, origin, area portals, fog volumes, sky, clip, ladder and
-  other brush and face flags from the guide.
+- [x] Compile detail, origin, area portals, fog volumes, sky, clip and
+  ladder flags. `versioned_brush_flags_match_wine_leaf_links_and_fog`
+  checks ladder contents (`0x20000000`) alone and with player clip,
+  water and detail in both formats. These are compiler checks; climbing
+  behavior needs separate runtime verification.
 - [x] Emit world Bézier patches and inline brush models with pivot translation.
 - [x] Build inline patches and move group and area portal geometry into the world.
 - [x] Match version-specific `group_info` and `func_group` removal, including

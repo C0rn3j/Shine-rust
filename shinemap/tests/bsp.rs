@@ -32,6 +32,16 @@ fn versioned_brush_flags_match_wine_leaf_links_and_fog() {
     };
     let room = include_str!("fixtures/room.map").replace("80 80 80", "32 80 80");
     for (format, contents, flags, stored, links) in [
+        // Ladder contents survive solid inference, player clip, water
+        // and detail classification in both versions.
+        (Format::V50, 0x2000_0000, 0, 0x2000_0001, 20),
+        (Format::V51, 0x2000_0000, 0, 0x2000_0001, 20),
+        (Format::V50, 0x2001_0000, 0, 0x2801_0000, 6),
+        (Format::V51, 0x2001_0000, 0, 0x2801_0000, 6),
+        (Format::V50, 0x2000_0020, 0, 0x2000_0020, 20),
+        (Format::V51, 0x2000_0020, 0, 0x2000_0020, 20),
+        (Format::V50, 0x2800_0001, 0, 0x2800_0001, 10),
+        (Format::V51, 0x2800_0001, 0, 0x2800_0001, 10),
         (Format::V50, 0x1000_0000, 0, 0x1000_0001, 20),
         (Format::V51, 0x1000_0000, 0, 0x1800_0001, 10),
         (Format::V50, i32::MIN, 0, i32::MIN | 1, 20),
