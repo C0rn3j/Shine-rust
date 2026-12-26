@@ -27,6 +27,9 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
+    client_effect: bool,
+    mins: [f32; 3],
+    maxs: [f32; 3],
     surface_style: i32,
     emit_back: bool,
     tree: Option<tree::Definition>,
@@ -235,9 +238,12 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             _ => (),
         }
         if depth == 0 {
-            if format == super::Format::V51 && key == b"clienteffect" {
+            if key == b"clienteffect" {
+                effect.client_effect = true;
                 section = key;
-                if let Some(tree) = tree::Definition::parse(&body[i + 1..]) {
+                if format == super::Format::V51
+                    && let Some(tree) = tree::Definition::parse(&body[i + 1..])
+                {
                     effect.tree = Some(tree);
                 }
             }
@@ -411,8 +417,8 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             }
             (b"shinemap", b"lmres") => effect.lm_res = effect_integer(value).max(0) as u32,
             (b"shinemap", b"transhole") => effect.flags |= 0x800000,
-            (b"shinemap", b"surfcolor") | (b"flare", b"rgbstyle")
-                if key == b"surfcolor" || value == b"fixed" =>
+            (b"shinemap", b"surfcolor" | b"mins" | b"maxs") | (b"flare", b"rgbstyle")
+                if key != b"rgbstyle" || value == b"fixed" =>
             {
                 let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
                 let args = if key == b"rgbstyle" { &args[1..] } else { args };
@@ -433,8 +439,21 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                     };
                     *c = v;
                     true
-                }) && rgb != [0.; 3]
-                {
+                }) {
+                    if matches!(key, b"mins" | b"maxs") {
+                        let coords = rgb.map(|x| x as f32);
+                        if format == super::Format::V51 && coords.iter().all(|v| v.is_finite()) {
+                            if key == b"mins" {
+                                effect.mins = coords;
+                            } else {
+                                effect.maxs = coords;
+                            }
+                        }
+                        continue;
+                    }
+                    if rgb == [0.; 3] {
+                        continue;
+                    }
                     if key == b"rgbstyle" {
                         let peak = rgb.into_iter().fold(f64::NEG_INFINITY, f64::max);
                         if peak > 0. {
@@ -677,6 +696,23 @@ impl Materials {
             e.style,
             e.no_break,
         ))
+    }
+
+    pub(super) fn point_bounds(
+        &self,
+        name: &[u8],
+        origin: [f32; 3],
+        legacy: bool,
+    ) -> Option<crate::bsp::Bounds> {
+        let e = self.effects.get(&name.to_ascii_lowercase());
+        if legacy && !e.is_some_and(|e| e.client_effect) {
+            return None;
+        }
+        let offset = |v: [f32; 3]| std::array::from_fn(|i| f64::from(origin[i] + v[i]));
+        Some(crate::bsp::Bounds {
+            min: offset(e.map_or([0.; 3], |e| e.mins)),
+            max: offset(e.map_or([0.; 3], |e| e.maxs)),
+        })
     }
 
     pub(super) fn point_effect(&self, name: &[u8]) -> Result<[i32; 3], String> {

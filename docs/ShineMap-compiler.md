@@ -1966,6 +1966,14 @@ with fog index −1. Both compilers matched all ten `SSurfaces` comparisons
 for single, overlapping, reversed, crossing and patch-containing rooms.
 All v50 entries matched; the v51 differences were confined to `SFog`.
 
+Models and standalone effects precede the extra fog fragments. The last
+fog brush intersecting the mesh bounds or effect origin wins. v51 also
+adds SES `ShineMap` `Mins` and `Maxs` to the effect origin. In legacy
+mode a missing `ClientEffect` stage warns and skips the instance.
+All ten Wine probes matched `SSurfaces`, including `dish.smd`. Three
+v50 `Probe` effects had nonzero texture shifts and flags in `STexInfo`
+where `0042c990` leaves stack fields unset. Rust keeps deterministic values.
+
 `v51fogbox` still differs at `SFog+68`. `0042ab00` separately allocates
 the reversed fog side. `0042f900` divides its address minus the brush's
 side-array address by 136 and accepts negative results below seven. Under

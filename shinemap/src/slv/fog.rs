@@ -17,6 +17,22 @@ pub(super) struct Part {
 pub(super) enum Surface<'a> {
     Face(Part),
     Patch(Piece<'a>),
+    Objects,
+}
+
+// 0042e5a0 / 0042f900 assign entire models and effects by inclusive
+// bounds. The last intersecting volume wins, in serialized brush order.
+pub(super) fn object_fog(level: &RebuiltWorld, records: &[u8], bounds: crate::bsp::Bounds) -> i32 {
+    let brushes = &level.world.brushes;
+    records
+        .as_chunks::<72>()
+        .0
+        .iter()
+        .rposition(|r| {
+            let brush = &brushes[brushes.len() - 1 - crate::spck::word(r, 64) as usize];
+            (0..3).all(|k| bounds.max[k] >= brush.mins[k] && bounds.min[k] <= brush.maxs[k])
+        })
+        .map_or(-1, |id| id as i32)
 }
 
 pub(super) fn split_patch<'a>(
@@ -253,6 +269,9 @@ pub(super) fn partition<'a>(
             }));
         }
     }
+    // Both world builders add models and effects before fog creates
+    // additional fragments. Keep their place in the emission order.
+    parts.push(Surface::Objects);
     if options.no_fog {
         return Ok(parts);
     }
@@ -283,6 +302,7 @@ pub(super) fn partition<'a>(
         let mut fragments = Vec::new();
         for surface in &mut parts {
             let part = match surface {
+                Surface::Objects => continue,
                 Surface::Face(part) => part,
                 Surface::Patch(piece) => {
                     let extra = split_patch(piece, volume, id, options.legacy_bugs, &mut controls)?;

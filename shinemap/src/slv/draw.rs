@@ -298,6 +298,7 @@ impl Draw {
         let parts = super::fog::partition(level, source, patches, &mut draw.fog, options)?;
         for surface in &parts {
             match surface {
+                Surface::Objects => (),
                 Surface::Patch(piece) => edges.register_patch(&piece.patch)?,
                 Surface::Face(visible) => edges.register(&visible.points)?,
             }
@@ -305,6 +306,12 @@ impl Draw {
         edges.finish()?;
         for surface in parts {
             let visible = match surface {
+                Surface::Objects => {
+                    super::mesh::append(&mut draw, &mut unique, level, entities, textures)?;
+                    super::effect::append(&mut draw, &mut unique, level, entities, materials)?;
+                    references = draw.links.iter().map(Vec::len).sum();
+                    continue;
+                }
                 Surface::Face(visible) => visible,
                 Surface::Patch(piece) => {
                     super::patch::emit(
@@ -357,8 +364,7 @@ impl Draw {
             let pos = index as usize * 136 + 4;
             draw.surfaces[pos..pos + 4].copy_from_slice(&visible.fog.to_le_bytes());
         }
-        super::mesh::append(&mut draw, &mut unique, level, entities, textures)?;
-        super::effect::append(&mut draw, &mut unique, level, entities, materials)?;
+        super::effect::append_flares(&mut draw, materials, 0, Some(level))?;
         if draw.surfaces.is_empty() {
             return Err("world has no drawable faces".into());
         }

@@ -403,7 +403,7 @@ impl Output<'_> {
             let mut r = [0; 34];
             r[..7].copy_from_slice(&[
                 texture,
-                -1,
+                super::fog::object_fog(self.level, &draw.fog, bounds),
                 3,
                 base as i32,
                 slots.len() as i32,

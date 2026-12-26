@@ -69,16 +69,27 @@ pub(super) fn append(
     let mut total = draw.links.iter().map(Vec::len).sum();
     for e in entities.iter().filter(|e| e.class_is(b"map_effect")) {
         let material = field(e, b"clefname");
+        let position = vector(e, b"origin")?;
+        let Some(bounds) = materials.point_bounds(material, position, draw.legacy_bugs) else {
+            eprintln!(
+                "ShineMap: skipping map_effect '{}' without ClientEffect",
+                String::from_utf8_lossy(material)
+            );
+            continue;
+        };
         let face = Face {
             material,
             points: [[0.; 3]; 3],
             texture: [0., 0., 0., 1., 1.],
             overrides: Some(materials.point_effect(material)?),
         };
-        let record = draw.texture(&face, draw::projection([1., 0., 0.], face.texture))?;
+        let mut record = draw.texture(&face, draw::projection([1., 0., 0.], face.texture))?;
         let color = materials.emission(&record);
         let texture = *unique.entry(draw::texture_key(&record)).or_insert_with(|| {
             let i = (draw.textures.len() / super::TEX_SIZE) as i32;
+            if draw.format == super::Format::V51 {
+                record[40..40 + material.len()].copy_from_slice(material);
+            }
             draw.textures.extend(record);
             i
         });
@@ -93,14 +104,14 @@ pub(super) fn append(
         };
         Effect {
             texture,
-            fog: -1,
-            position: vector(e, b"origin")?,
+            fog: super::fog::object_fog(level, &draw.fog, bounds),
+            position,
             color,
             normal,
         }
         .write(draw, Some(level), &mut total)?;
     }
-    append_flares(draw, materials, 0, Some(level))
+    Ok(())
 }
 
 // 0042acd0 appends linked effects after the current model's original

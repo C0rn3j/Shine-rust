@@ -266,12 +266,71 @@ fn overlapping_fog_creates_unassigned_outside_fragments() {
             )
             .unwrap();
             let tags = read(&bytes, "SSurfaces")
-                .chunks_exact(136)
+                .as_chunks::<136>()
+                .0
+                .iter()
                 .map(|s| int(s, 4))
                 .collect::<Vec<_>>();
             assert_eq!(tags, expected);
         }
     }
+}
+
+#[test]
+fn fogged_effects_precede_split_fragments_and_use_versioned_bounds() {
+    use shinemap::slv::{AssetPaths, BspOptions, Format, compile_with_assets};
+    let root = std::env::temp_dir().join(format!("shine-fog-effect-{}", std::process::id()));
+    let effects = root.join("Effectors");
+    fs::create_dir_all(&effects).unwrap();
+    fs::write(
+        root.join("Effectors/probe.ses"),
+        b"
+        .Effector 'Probe' ( ClientEffect 'PolyBlend' ()
+            ShineMap ( Mins ( -24 -8 -8 ) Maxs ( 24 8 8 ) ) )
+        .Effector 'NoStage' ( ShineMap ( NoLightmap ) )
+    ",
+    )
+    .unwrap();
+    let mut room = include_str!("fixtures/room.map").replacen(
+        "}\n}\n{",
+        &format!("}}\n{}\n}}\n{{", include_str!("fixtures/fog.inc")),
+        1,
+    );
+    for (name, x) in [
+        ("Probe", 48),
+        ("Probe", 96),
+        ("Probe", 112),
+        ("NoStage", 48),
+    ] {
+        room += &format!("\n{{ classname map_effect clefname {name} origin \"{x} 80 64\" }}\n");
+    }
+    let entities = parse_map(room.as_bytes()).unwrap();
+    for (format, expected) in [(Format::V50, [0, -1, -1]), (Format::V51, [0, 0, -1])] {
+        let bytes = compile_with_assets(
+            &entities,
+            AssetPaths {
+                effectors: Some(&effects),
+                ..Default::default()
+            },
+            Default::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+        .unwrap();
+        let surfaces = read(&bytes, "SSurfaces");
+        let records = surfaces.as_chunks::<136>().0;
+        assert_eq!(records.len(), 15);
+        for (r, fog) in records[8..11].iter().zip(expected) {
+            assert_eq!((int(r, 8), int(r, 4)), (4, fog));
+        }
+        assert!(read(&bytes, "STexInfo").windows(6).any(|s| s == b"Probe\0"));
+    }
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]
