@@ -1,0 +1,455 @@
+//! Project planar facets into the six point-light pyramids (00462ae0).
+//! Each cut keeps its original plane: recomputing it from the far
+//! winding loses enough precision to change saturated lightmap bytes.
+use super::*;
+
+fn float(x: f64) -> f64 {
+    f64::from(x as f32)
+}
+
+// 0045c7d9 spills the dot product before subtracting the plane distance.
+fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane, epsilon: f64) {
+    let dist = |p| {
+        let d = float(float(dot(edge.normal, p)) - edge.distance);
+        if d.abs() <= epsilon { 0. } else { d }
+    };
+    scratch.clear();
+    for (i, &a) in poly.iter().enumerate() {
+        let b = poly[(i + 1) % poly.len()];
+        let (da, db) = (dist(a), dist(b));
+        if da >= 0. {
+            scratch.push(a);
+        }
+        if da * db < 0. {
+            let f = float(da / (da - db));
+            scratch.push(from_fn(|k| {
+                if edge.normal[k].abs() == 1. {
+                    edge.normal[k] * edge.distance
+                } else {
+                    float(a[k] + f * (b[k] - a[k]))
+                }
+            }));
+        }
+    }
+    std::mem::swap(poly, scratch);
+}
+
+fn reverse(p: Plane) -> Plane {
+    Plane {
+        normal: scale(p.normal, -1.),
+        distance: -p.distance,
+    }
+}
+
+fn plane(n: Point, p: Point) -> Plane {
+    let normal = stored(normalized(stored(n)));
+    Plane {
+        normal,
+        distance: float(dot(normal, p)),
+    }
+}
+
+struct Face {
+    index: usize,
+    polygon: Vec<Point>,
+    plane: Plane,
+    filter: Option<usize>,
+    base: Point,
+    axes: [Point; 2],
+    steps: [Point; 2],
+    width: usize,
+    offset: [usize; 2],
+    leaves: Vec<usize>,
+}
+
+pub(super) struct Geometry(Vec<Face>);
+
+impl Geometry {
+    pub(super) fn new(
+        scene: &Scene<'_>,
+        surfaces: &[[u8; 136]],
+        vertices: &[u8],
+    ) -> Result<Option<Self>, String> {
+        let mut faces = Vec::new();
+        for (index, s) in surfaces.iter().enumerate() {
+            if word(s, 8) != 1 || word(s, 24) != 6 || word(s, 16) != 4 || word(s, 44) == u32::MAX {
+                return Ok(None);
+            }
+            let mut polygon: Vec<_> = vertices[atlas::span(s, vertices)?]
+                .as_chunks::<44>()
+                .0
+                .iter()
+                .map(|p| vector(p, 0))
+                .collect();
+            // VL_BuildPlanarFacets combines (3,0,2),(2,0,1).
+            polygon.rotate_right(1);
+            let normal = vector(s, 100);
+            let plane = Plane {
+                normal,
+                distance: float(dot(normal, polygon[0])),
+            };
+            let filter = scene
+                .facets
+                .iter()
+                .position(|f| f.surface == index && f.filter.is_some());
+            let steps = [76, 88].map(|i| vector(s, i));
+            if steps.iter().any(|&v| dot(v, v) == 0.) || dot(steps[0], steps[1]) != 0. {
+                return Ok(None);
+            }
+            let axes = steps.map(|v| stored(scale(v, 1. / dot(v, v))));
+            let mut leaves = Vec::new();
+            scene
+                .world
+                .visit_winding(Some(word(s, 124) as u16), polygon.clone(), |id, _| {
+                    leaves.push(id);
+                    Ok(())
+                })?;
+            faces.push(Face {
+                index,
+                polygon,
+                plane,
+                filter,
+                base: vector(s, 64),
+                axes,
+                steps,
+                width: word(s, 56) as usize,
+                offset: [48, 52].map(|i| word(s, i) as usize),
+                leaves,
+            });
+        }
+        Ok(Some(Self(faces)))
+    }
+
+    pub(super) fn cast(
+        &self,
+        world: &World,
+        origin: Point,
+        power: f64,
+    ) -> Result<Cast<'_>, String> {
+        let mut leaf = 0;
+        while let Node::Split { plane, children } = world.nodes[leaf] {
+            leaf = children[usize::from(world.planes.planes()[plane as usize].signed(origin) < 0.)];
+        }
+        // 00461970 visits local facets before continuing through portals.
+        // Preserve surface order within both groups; remote geometry
+        // still needs to pass the cuts made by the local walls.
+        let mut ordered: Vec<_> = self.0.iter().collect();
+        ordered.sort_by_key(|face| !face.leaves.contains(&leaf));
+        let mut result = Cast {
+            origin,
+            power,
+            geometry: self,
+            hits: (0..self.0.len()).map(|_| Vec::new()).collect(),
+        };
+        if power <= 256. {
+            return Ok(result);
+        }
+        for axis in 0..3 {
+            for sign in [-1., 1.] {
+                let mut hits = Vec::new();
+                let mut pending = vec![(Beam::new(origin, axis, sign, float(power.sqrt())), 0)];
+                let mut splits = 0;
+                while let Some((mut beam, start)) = pending.pop() {
+                    for (i, face) in ordered.iter().enumerate().skip(start) {
+                        if face.plane.signed(origin) < 0. {
+                            continue;
+                        }
+                        let polygon = beam.intersection(face)?;
+                        if polygon.len() < 3 {
+                            continue;
+                        }
+                        for (j, &a) in polygon.iter().enumerate() {
+                            let b = polygon[(j + 1) % polygon.len()];
+                            let cut = plane(cross(sub(b, a), sub(origin, a)), a);
+                            if let Some(other) = beam.split(cut) {
+                                splits += 1;
+                                if splits > 16384 {
+                                    return Err("volume subdivision limit exceeded".into());
+                                }
+                                pending.push((other, i + 1));
+                            }
+                        }
+                        if let Some(filter) = face.filter {
+                            hits.push((face.index, beam.clone()));
+                            beam.filters.push(filter);
+                        } else {
+                            beam.target = Some((face.index, face.plane));
+                        }
+                    }
+                    if let Some((index, _)) = beam.target {
+                        hits.push((index, beam));
+                    }
+                }
+                // 00461810 visits each outside fragment before carrying
+                // on with the inside. Reverse our iterative traversal.
+                for (i, beam) in hits.into_iter().rev() {
+                    let face = &self.0[i];
+                    let mut poly = face.polygon.clone();
+                    let mut scratch = Vec::new();
+                    for &(_, edge) in &beam.edges {
+                        chop(&mut poly, &mut scratch, edge, 0.01);
+                    }
+                    if poly.len() >= 3 {
+                        result.hits[i].push(Hit::new(face, poly, beam));
+                    }
+                }
+            }
+        }
+        Ok(result)
+    }
+}
+
+#[derive(Clone)]
+struct Beam {
+    edges: Vec<(Point, Plane)>,
+    target: Option<(usize, Plane)>,
+    cap: Plane,
+    filters: Vec<usize>,
+}
+
+impl Beam {
+    fn new(origin: Point, axis: usize, sign: f64, radius: f64) -> Self {
+        let mut corners = [(1., 1.), (1., -1.), (-1., -1.), (-1., 1.)].map(|(u, v)| {
+            let mut p = origin;
+            p[axis] += 65536. * sign;
+            p[(axis + 1) % 3] += 65536. * u;
+            p[(axis + 2) % 3] += 65536. * v;
+            p
+        });
+        if sign > 0. {
+            corners.swap(0, 2);
+        }
+        let edges = corners
+            .iter()
+            .enumerate()
+            .map(|(i, &a)| {
+                let b = corners[(i + 1) % 4];
+                (a, plane(cross(sub(a, origin), sub(b, origin)), origin))
+            })
+            .collect();
+        let mut normal = BLACK;
+        normal[axis] = -sign;
+        let cap = Plane {
+            normal,
+            distance: -sign * float(origin[axis] + sign * radius),
+        };
+        Self {
+            edges,
+            target: None,
+            filters: Vec::new(),
+            cap,
+        }
+    }
+
+    fn intersection(&self, face: &Face) -> Result<Vec<Point>, String> {
+        let mut poly = face.polygon.clone();
+        let mut scratch = Vec::new();
+        let cap = self.target.map_or(self.cap, |(_, p)| p);
+        reverse(cap).clip_precision::<true>(&mut poly, &mut scratch, 0.01)?;
+        if poly.is_empty() {
+            return Ok(poly);
+        }
+        let original = poly.clone();
+        for &(_, p) in &self.edges {
+            reverse(p).clip_precision::<true>(&mut poly, &mut scratch, 0.01)?;
+            if poly.is_empty() {
+                return Ok(poly);
+            }
+        }
+        Ok(original)
+    }
+
+    // 00461050 stores a plane for the outgoing edge of every point.
+    fn split(&mut self, cut: Plane) -> Option<Self> {
+        let side = |p| {
+            let d = float(cut.signed(p));
+            if d.abs() <= 0.1 { 0. } else { d }
+        };
+        if !self.edges.iter().any(|e| side(e.0) < 0.) || !self.edges.iter().any(|e| side(e.0) > 0.)
+        {
+            return None;
+        }
+        let mut front = Vec::new();
+        let mut back = Vec::new();
+        for (i, &(a, edge)) in self.edges.iter().enumerate() {
+            let b = self.edges[(i + 1) % self.edges.len()].0;
+            let (da, db) = (side(a), side(b));
+            if da >= 0. {
+                front.push((a, if da == 0. && db < 0. { cut } else { edge }));
+            }
+            if da <= 0. {
+                back.push((
+                    a,
+                    if da == 0. && db > 0. {
+                        reverse(cut)
+                    } else {
+                        edge
+                    },
+                ));
+            }
+            if da * db < 0. {
+                let mid = stored(add(a, scale(sub(b, a), float(da / (da - db)))));
+                front.push((mid, if da > 0. { cut } else { edge }));
+                back.push((mid, if da < 0. { reverse(cut) } else { edge }));
+            }
+        }
+        self.edges = front;
+        Some(Self {
+            edges: back,
+            target: self.target,
+            filters: self.filters.clone(),
+            cap: self.cap,
+        })
+    }
+}
+
+struct Hit {
+    rows: Vec<(usize, usize, u128)>,
+    edges: Vec<Plane>,
+    filters: Vec<usize>,
+}
+
+impl Hit {
+    // 0045f3d0 walks each projected edge along its dominant axis.
+    // Only marked pixels are clipped; interior pixels take full strength.
+    fn new(face: &Face, poly: Vec<Point>, beam: Beam) -> Self {
+        let coords: Vec<[f64; 2]> = poly
+            .iter()
+            .map(|&p| {
+                from_fn(|k| {
+                    float(dot(sub(p, face.base), face.axes[k]) + face.offset[k] as f64 + 0.5)
+                        .clamp(0., 127.5)
+                })
+            })
+            .collect();
+        let mut rows = Vec::new();
+        let mut mark = |x: usize, y: usize| {
+            if x < face.offset[0] || y < face.offset[1] || x >= 128 || y >= 128 {
+                return;
+            }
+            let (x, y) = (x - face.offset[0], y - face.offset[1]);
+            if rows.len() <= y {
+                rows.resize(y + 1, (128, 0, 0u128));
+            }
+            let row = &mut rows[y];
+            row.0 = row.0.min(x);
+            row.1 = row.1.max(x);
+            row.2 |= 1u128 << x;
+        };
+        for (i, &a) in coords.iter().enumerate() {
+            let b = coords[(i + 1) % coords.len()];
+            let delta = [0, 1].map(|k| float(b[k] - a[k]));
+            let m = usize::from(delta[1].abs() >= delta[0].abs());
+            let n = 1 - m;
+            let mut cell = a.map(|v| v as usize);
+            let end = b[m] as usize;
+            let step = if delta[m] > 0. { 1 } else { -1 };
+            let start = a[m].floor() + f64::from(step < 0);
+            let mut pos = float(a[n] + (start - a[m]) * delta[n] / delta[m]);
+            let slope = float(delta[n] / delta[m].abs());
+            loop {
+                mark(cell[0], cell[1]);
+                if cell[m] == end {
+                    break;
+                }
+                pos = float(pos + slope);
+                if delta[n] <= 0. && pos < cell[n] as f64 {
+                    cell[n] = cell[n].saturating_sub(1);
+                    mark(cell[0], cell[1]);
+                } else if delta[n] > 0. && pos > cell[n] as f64 + 1. {
+                    cell[n] += 1;
+                    mark(cell[0], cell[1]);
+                }
+                cell[m] = cell[m].wrapping_add_signed(step);
+            }
+        }
+        Self {
+            rows,
+            edges: beam.edges.into_iter().map(|e| e.1).collect(),
+            filters: beam.filters,
+        }
+    }
+}
+
+pub(super) struct Cast<'a> {
+    geometry: &'a Geometry,
+    origin: Point,
+    power: f64,
+    hits: Vec<Vec<Hit>>,
+}
+
+impl Cast<'_> {
+    pub(super) fn paint(
+        &self,
+        maps: &mut [Vec<Texel>],
+        scene: &Scene<'_>,
+        volume: VolumeOptions,
+        color: Point,
+        order: usize,
+    ) {
+        for ((face, hits), map) in self.geometry.0.iter().zip(&self.hits).zip(maps) {
+            for hit in hits {
+                for (row, &(lo, hi, mask)) in map.chunks_mut(face.width).zip(&hit.rows) {
+                    for (x, t) in row.iter_mut().enumerate().take(hi + 1).skip(lo) {
+                        if t.area <= 0. || t.order >= order {
+                            continue;
+                        }
+                        let delta = stored(sub(self.origin, t.position));
+                        let distance = length(delta);
+                        if distance == 0. {
+                            continue;
+                        }
+                        let cosine =
+                            float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
+                        let d = float(distance).max(16.);
+                        let strength = float(self.power / (d * d) * cosine);
+                        if strength <= 1. {
+                            continue;
+                        }
+                        let amount = if mask & (1 << x) == 0 {
+                            strength
+                        } else {
+                            float(strength * hit.area(t.position, face.steps) / t.area)
+                        };
+                        if amount <= 0. {
+                            continue;
+                        }
+                        t.color = stored(add(t.color, scale(color, amount)));
+                        if !volume.no_filter {
+                            for &id in &hit.filters {
+                                let facet = &scene.facets[id];
+                                let filter = facet.filter.as_ref().unwrap();
+                                let p = facet
+                                    .intersection(t.position, self.origin)
+                                    .map_or(t.position, |(_, p)| p);
+                                let factor = filter.transmission(p, volume.accurate_filter);
+                                t.color = stored(from_fn(|k| t.color[k] * f64::from(factor[k])));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl Hit {
+    fn area(&self, p: Point, [u, v]: [Point; 2]) -> f64 {
+        let a = sub(p, scale(add(u, v), 0.5));
+        let mut poly = vec![a, add(a, v), add(add(a, u), v), add(a, u)];
+        let mut scratch = Vec::new();
+        for &edge in &self.edges {
+            chop(&mut poly, &mut scratch, edge, 0.);
+            if poly.len() < 3 {
+                return 0.;
+            }
+        }
+        let mut area = 0.;
+        for pair in poly[1..].windows(2) {
+            area = float(
+                area + 0.5 * length(stored(cross(sub(pair[0], poly[0]), sub(pair[1], poly[0])))),
+            );
+        }
+        area
+    }
+}

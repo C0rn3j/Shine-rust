@@ -3,7 +3,30 @@
 mod atlas;
 mod grid;
 mod patch;
-mod sources;
+mod sources {
+    include!("light/sources.rs");
+
+    impl Light {
+        // VL casts ordinary point lights as six pyramids. Keep the
+        // parsed source representation private to this module.
+        pub(super) fn volume_point(&self) -> Option<(f64, Point)> {
+            match self.kind {
+                Kind::Local {
+                    intensity,
+                    linear: false,
+                    cone: None,
+                    attenuation,
+                } if attenuation.flags & 14 == 0
+                    && attenuation.distance <= 0.
+                    && attenuation.angle <= 0. =>
+                {
+                    Some((intensity, self.color))
+                }
+                _ => None,
+            }
+        }
+    }
+}
 mod volume;
 
 use crate::{
@@ -276,6 +299,19 @@ struct SurfaceFilter {
 }
 
 impl SurfaceFilter {
+    fn transmission(&self, p: Point, accurate: bool) -> [f32; 3] {
+        let uv = self.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
+        if accurate {
+            volume::accurate_filter(
+                uv,
+                from_fn(|k| self.material.dimension(k)),
+                |p| self.material.factor(p),
+            )
+        } else {
+            self.material.factor(uv)
+        }
+    }
+
     // 00438b40 fits a zero-bias projection to three stored UVs. Moving
     // the whole-repeat UV offset into the normal matters because the
     // trace samples 0.1 units in front of the plane. On a singular plane
@@ -675,16 +711,8 @@ impl Tracer<'_> {
                             continue;
                         }
                         self.transmitted.push(i);
-                        let uv = filter.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
-                        let factor = if self.volume.is_some_and(|v| v.accurate_filter) {
-                            volume::accurate_filter(
-                                uv,
-                                from_fn(|k| filter.material.dimension(k)),
-                                |p| filter.material.factor(p),
-                            )
-                        } else {
-                            filter.material.factor(uv)
-                        };
+                        let factor =
+                            filter.transmission(p, self.volume.is_some_and(|v| v.accurate_filter));
                         self.transmission = from_fn(|k| self.transmission[k] * factor[k]);
                     } else if !SKY {
                         return Some(p);

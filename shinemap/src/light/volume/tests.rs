@@ -46,11 +46,18 @@ fn volume(radiosity: i32) -> LightOptions {
 
 const RED: &str = r#"{ classname light origin "46 46 30" light 120 _color "1 0 0" }"#;
 
+fn lighting_hash(result: &[u8]) -> u64 {
+    lighting(result)
+        .into_iter()
+        .fold(0xcbf29ce484222325u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
+        })
+}
+
 #[test]
 fn sealed_room_matches_wine_volume_samples() {
     // v51 3d07660b, +light -vol -threads 1 -radiosity N on the same
-    // unlit room BSP. Hash all decoded SLighting bytes except for the
-    // 254/255 distinction in saturated red (x87 precision).
+    // unlit room BSP. Include every decoded byte, including saturated red.
     for (light, expected) in [
         (
             r#"{ classname light origin "80 80 80" light 70 _color "1 .5 .25" }"#,
@@ -58,15 +65,15 @@ fn sealed_room_matches_wine_volume_samples() {
         ),
         (
             r#"{ classname light origin "80 80 38" light 65 _color "1 0 0" }"#,
-            [0xe81c68fa52ebe8a4; 3],
+            [0xb7fe6d5509f19812; 3],
         ),
         (
             RED,
-            [0xf6e23a84d4e8365a, 0x3906ad879bb2815e, 0xa21cef975c1428ed],
+            [0x452257497df3e397, 0xc4b803d38afe5848, 0x58ac857bfde18e28],
         ),
         (
             r#"{ classname light origin "46 67 120" light 180 _color "1 .57 .3" }"#,
-            [0xf17137f86d469932, 0x82d9a84058710e5b, 0xad680e1b2599e028],
+            [0x9a0d39691a20f82b, 0xb52ad99b30f2cbf5, 0x2d1d408aef0d4429],
         ),
     ] {
         let bsp = room(Format::V51, light, None);
@@ -76,12 +83,7 @@ fn sealed_room_matches_wine_volume_samples() {
                 legacy_bugs: true,
                 ..volume(n as i32)
             };
-            let rgb = lighting(&relight_with_options(&bsp, opts, None).unwrap());
-            let mut actual = 0xcbf29ce484222325u64;
-            for (i, byte) in rgb.into_iter().enumerate() {
-                let channel = if i % 3 == 0 { byte.min(254) } else { byte };
-                actual = (actual ^ u64::from(channel)).wrapping_mul(0x100000001b3);
-            }
+            let actual = lighting_hash(&relight_with_options(&bsp, opts, None).unwrap());
             assert_eq!(actual, hash, "{light}, radiosity {n}");
         }
     }
@@ -114,12 +116,140 @@ fn wide_room_matches_all_wine_volume_bytes() {
             legacy_bugs: true,
             ..volume(n as i32)
         };
-        let rgb = lighting(&relight_with_options(&bsp, opts, None).unwrap());
-        let actual = rgb.into_iter().fold(0xcbf29ce484222325u64, |hash, byte| {
-            (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3)
-        });
+        let actual = lighting_hash(&relight_with_options(&bsp, opts, None).unwrap());
         assert_eq!(actual, expected, "radiosity {n}");
     }
+}
+
+fn divider(lo: i32, hi: i32, material: &str) -> String {
+    format!(
+        "
+{{
+(72 0 0)(72 1 0)(72 0 1) {material}
+(88 0 0)(88 0 1)(88 1 0) {material}
+(0 {lo} 0)(0 {lo} 1)(1 {lo} 0) {material}
+(0 {hi} 0)(1 {hi} 0)(0 {hi} 1) {material}
+(0 0 16)(1 0 16)(0 1 16) {material}
+(0 0 144)(0 1 144)(1 0 144) {material}
+}}"
+    )
+}
+
+fn divided_room(brushes: &str) -> Vec<u8> {
+    let input = include_str!("../../../tests/fixtures/room.map")
+        .replace("a_city_1/", "")
+        .replace("80 80 80", "32 80 80")
+        .replace("\n}\n}\n{", &format!("\n}}{brushes}\n}}\n{{"))
+        + r#"{ classname light origin "40 80 80" light 80 _color "1 1 1" }"#;
+    compile_with_options(
+        &parse_map(input.as_bytes()).unwrap(),
+        None,
+        Stages::default(),
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn doorway_matches_wine_with_radiosity_and_forced_trace() {
+    let mat = "Vil1 0 0 0 1 1";
+    let bsp = divided_room(&(divider(16, 64, mat) + &divider(96, 144, mat)));
+    for (n, trace, expected) in [
+        (0, false, 0xa85b6e94f4d8657c),
+        (1, false, 0x58dd36a8e7b898ad),
+        (0, true, 0x3e3ff1fd01937866),
+    ] {
+        let mut opts = LightOptions {
+            x87: true,
+            legacy_bugs: true,
+            ..volume(n)
+        };
+        opts.volume.as_mut().unwrap().trace_light = trace;
+        let result = relight_with_options(&bsp, opts, None).unwrap();
+        assert_eq!(
+            lighting_hash(&result),
+            expected,
+            "radiosity {n}, trace {trace}"
+        );
+    }
+}
+
+#[test]
+fn color_filter_matches_wine_at_volume_boundaries() {
+    use std::fs;
+    let root = std::env::temp_dir().join(format!("shinemap-vl-pane-{}", std::process::id()));
+    let effects = root.join("Effectors");
+    fs::create_dir_all(&effects).unwrap();
+    // A constant SurfColor needs only the header of a single STX image.
+    let mut stx = [0u8; 216];
+    stx[..4].copy_from_slice(b"SPCK");
+    stx[20..24].copy_from_slice(b"Vil1");
+    for (offset, value) in [
+        (4, 1u32),
+        (12, 1),
+        (16, 20),
+        (84, 108),
+        (88, 108),
+        (92, u32::MAX),
+        (140, 64),
+        (144, 64),
+    ] {
+        stx[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+    fs::write(root.join("probe.stx"), stx).unwrap();
+    fs::write(
+        effects.join("probe.ses"),
+        ".StartScript
+.Effector 'Probered'
+(
+ ShineMap
+ (
+ LFType = Color
+ SurfColor ( 1 0.5 0.25 )
+ )
+ Layer '0'
+ (
+ Map = probe/Vil1
+ AlphaGen 'Fixed' ( 0.5 )
+ )
+)
+.EndScript
+",
+    )
+    .unwrap();
+    let bsp = divided_room(&divider(16, 144, "Probered 0 0 0 1 1 134217729 16 0"));
+    for (flag, expected) in [
+        ("default", 0xda60a9c69258c312),
+        ("accurate", 0xda60a9c69258c312),
+        ("nofilter", 0x6950a8fdbc2cbfb9),
+        ("trace", 0x672cb4b7c613ecac),
+    ] {
+        let mut opts = LightOptions {
+            x87: true,
+            legacy_bugs: true,
+            ..volume(0)
+        };
+        let v = opts.volume.as_mut().unwrap();
+        v.no_filter = flag == "nofilter";
+        v.accurate_filter = flag == "accurate";
+        v.trace_light = flag == "trace";
+        let result = crate::slv::relight_with_assets(
+            &bsp,
+            opts,
+            crate::slv::AssetPaths {
+                textures: Some(&root),
+                effectors: Some(&effects),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(lighting_hash(&result), expected, "{flag}");
+    }
+    fs::remove_dir_all(root).unwrap();
 }
 
 #[test]

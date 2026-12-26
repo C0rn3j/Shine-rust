@@ -1,7 +1,8 @@
-//! v51 volume pass. Approximate portal-clipped illumination by tracing
-//! from the visible part of each texel through the existing BSP and facets.
+//! v51 volume pass. Cast point-light pyramids against planar quads.
+//! Other geometry and emitters use BSP and facet visibility rays.
 use super::*;
 use std::collections::VecDeque;
+mod cast;
 
 impl Scene<'_> {
     // 0045c400 accepts unindexed patches. Add them after grid, vertex
@@ -383,9 +384,28 @@ impl<'a> LightTree<'a> {
     }
 }
 
-// 0045dfa0 pads uncovered texels before adding ambient. Propagate the
-// nearest valid sample within each rectangle, including patch borders.
+// 0045dfa0 fills internal gaps from the opposite endpoints first.
+// A one-pixel gap gets the left color on the second write. Propagate
+// remaining borders before adding ambient.
 fn fill_margins(texels: &mut [Texel], width: usize) {
+    for row in texels.chunks_mut(width) {
+        let mut last: Option<usize> = None;
+        for i in 0..row.len() {
+            if row[i].area > 0. {
+                if let Some(start) = last
+                    && i > start + 1
+                {
+                    for j in 0..(i - start).div_ceil(2) {
+                        row[start + 1 + j].color = row[i].color;
+                        row[i - 1 - j].color = row[start].color;
+                        row[start + 1 + j].area = -1.;
+                        row[i - 1 - j].area = -1.;
+                    }
+                }
+                last = Some(i);
+            }
+        }
+    }
     let mut queue = VecDeque::new();
     for (i, t) in texels.iter().enumerate() {
         if t.area > 0. {
@@ -434,6 +454,17 @@ impl atlas::Atlas {
                     .ok_or("volume lightmaps exceed atlas capacity")?;
             }
         }
+        // Splitting against every facet is quadratic without portal
+        // pruning. Retain the spatially culled path for large worlds.
+        let geometry = if !scene.no_trace
+            && !scene.no_surface_trace
+            && !volume.no_backface_culling
+            && world_count <= 128
+        {
+            cast::Geometry::new(scene, surfaces, vertices)?
+        } else {
+            None
+        };
         let mut maps = Vec::with_capacity(world_count);
         options.workers.ordered(
             world_count,
@@ -463,7 +494,9 @@ impl atlas::Atlas {
                             t.position,
                             Some(t.normal),
                             style,
-                            lights.iter(),
+                            lights
+                                .iter()
+                                .filter(|l| geometry.is_none() || l.volume_point().is_none()),
                             |_, color| {
                                 t.color = stored(add(t.color, color));
                             },
@@ -478,6 +511,23 @@ impl atlas::Atlas {
             },
         )?;
 
+        // Retain at most one light's polygons and scanlines at a time.
+        if let Some(geometry) = &geometry {
+            for lights in scene.sources.styles.values() {
+                for light in lights.iter().rev() {
+                    if let Some((power, color)) = light.volume_point() {
+                        geometry.cast(scene.world, light.origin, power)?.paint(
+                            &mut maps,
+                            scene,
+                            volume,
+                            color,
+                            usize::MAX,
+                        );
+                    }
+                }
+            }
+        }
+
         // 00463ce0 snapshots the accumulated light and doubles the
         // denominator each pass. Finish all emitters before updating RGB.
         let mut gain = 7500. * f64::from(options.point_scale) * 0.05;
@@ -491,6 +541,15 @@ impl atlas::Atlas {
                 break;
             }
             lights.sort_unstable_by_key(|light| light.order);
+            if let Some(geometry) = &geometry {
+                for light in lights {
+                    geometry
+                        .cast(scene.world, light.origin, light.power)?
+                        .paint(&mut maps, scene, volume, light.color, light.order);
+                }
+                gain *= 0.5;
+                continue;
+            }
             let tree = LightTree::build(&lights);
             let next = options.workers.table(world_count, |i| {
                 let mut tracer = scene.tracer(Some(i));
