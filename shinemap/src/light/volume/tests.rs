@@ -129,6 +129,23 @@ fn hash(bytes: &[u8]) -> u64 {
 }
 
 #[test]
+fn volume_object_color_uses_a_stored_reciprocal() {
+    let light = r#"{ classname light origin "80 80 20" light 121.88888 _color "41 21 5" }"#;
+    let options = LightOptions {
+        x87: true,
+        legacy_bugs: true,
+        ..volume(0)
+    };
+    let base = room(Format::V51, light, None);
+    for level in [
+        room(Format::V51, light, Some(options)),
+        relight_with_options(&base, options, None).unwrap(),
+    ] {
+        assert_eq!(lighting_hash(&level), 0x28df248d26d8f619);
+    }
+}
+
+#[test]
 fn fractional_point_power_reaches_volume_beams_before_integer_truncation() {
     let light = r#"{ classname light origin "80 80 20" light 121.88888 }"#;
     let options = LightOptions {

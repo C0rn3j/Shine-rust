@@ -42,6 +42,7 @@ pub(super) struct Attenuation {
     // 00463ea0 stores a float for beams. Grid and classic tracing use
     // 00442060's truncated integer even during a volume bake.
     beam_power: Option<f32>,
+    beam_color: Option<[f32; 3]>,
     pub(super) object_order: usize,
     secondary: bool,
     flags: i32,
@@ -279,11 +280,12 @@ impl Sources {
                 return Err("light style exceeds 255".into());
             }
             let origin = vec3(e, b"origin");
-            let color = if get(e, b"_color").is_empty() {
+            let raw_color = if get(e, b"_color").is_empty() {
                 [1.; 3]
             } else {
-                stored(by_peak(vec3(e, b"_color")))
+                vec3(e, b"_color")
             };
+            let color = stored(by_peak(raw_color));
             let intensity = fallback(number(e, b"light"), fallback(number(e, b"_light"), 300.));
             let target = get(e, b"target");
             let cone = targets.get(&format.light_target(target)).map(|t| {
@@ -308,6 +310,13 @@ impl Sources {
                 attenuation: if options.volume.is_some() {
                     Attenuation {
                         beam_power: Some(beam_power),
+                        // 004640a7 stores the reciprocal before multiplying
+                        // each channel. Classic and grid lights divide directly.
+                        beam_color: Some({
+                            let max = peak(raw_color) as f32;
+                            let scale = if max == 0. { 1. } else { max.recip() };
+                            raw_color.map(|c| c as f32 * scale)
+                        }),
                         object_order,
                         flags,
                         distance: number(e, b"atten_distscale"),
@@ -623,7 +632,9 @@ impl Light {
                 ..
             } if !attenuation.secondary => Some((
                 attenuation.beam_power.map_or(intensity, f64::from),
-                self.color,
+                attenuation
+                    .beam_color
+                    .map_or(self.color, |c| c.map(f64::from)),
                 attenuation,
             )),
             _ => None,

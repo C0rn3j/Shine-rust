@@ -276,6 +276,10 @@ Volume beams retain the single-precision product of object intensity and
 point scale (`00463ea0`). Classic and grid lighting use the truncated
 integer. Ten fractional-power probes matched every decoded Wine entry.
 Truncating `121.88888` times 7500 before casting changed five lightmap bytes.
+Volume object lights also store the reciprocal of the peak `_color`
+channel as a float before multiplying the three components (`004640a7`).
+All eight non-unit color probes matched every decoded Wine entry, including
+`41 21 5`, where direct division changed five lightmap bytes.
 
 `-notrace` and `-nosurf` affect classic ray tests. The volume pass still
 links surfaces and casts beams through the BSP (`00466100`). All 24 room,
