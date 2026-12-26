@@ -1416,6 +1416,11 @@ building lights. Rust generates a second emitter with reversed winding
 and normal. In ten Wine probes, `SurfLStyle = 7` switched the v51
 area light and its secondary point source to style 7, while v50 kept
 both `SurfLStyle` cases identical to the corresponding style-zero builds.
+The v51 parser resets styles outside 0–127 to zero. Seven further Wine
+comparisons covered `-1`, `127`, `128`, `256`, `0x07`, `010` and `8`.
+The SES integer scanner uses `%i`, so `010` selects style 8.
+Both versions also matched all decoded records for `LMRes` written as
+`0x08`, `010` and `8`.
 `Layer` (`00442780`) writes slot zero's `TexGen` at slot `+8`:
 Lightmap 1, Texture/Base 2, Environment 3, SphereMap 4 and
 SphereMapEnvironment 5. `TexType` at slot `+0x12c` is Base 0, Bump 1

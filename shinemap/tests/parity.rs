@@ -2368,6 +2368,33 @@ fn original_linked_textures() {
             "SurfLStyle = 7",
             [0xc56e9816cdd7a0b4, 0xff513505eca6c5ff],
         ),
+        (
+            "",
+            "SurfLStyle = 0x07",
+            [0xa43f78cb276781ec, 0xff513505eca6c5ff],
+        ),
+        (
+            "",
+            "SurfLStyle = 010",
+            [0xa43f78cb276781ec, 0x868745a0e9f98263],
+        ),
+        (
+            "",
+            "SurfLStyle = 127",
+            [0xa43f78cb276781ec, 0x8594a4660730a74f],
+        ),
+        (
+            "",
+            "SurfLStyle = 128",
+            [0xa43f78cb276781ec, 0x66d2b0ee0ae5b743],
+        ),
+        (
+            "",
+            "SurfLStyle = -1",
+            [0xa43f78cb276781ec, 0x66d2b0ee0ae5b743],
+        ),
+        ("", "LMRes = 0x08", [0xe0a4e6ca16c902b8, 0xe077ad3fe9e270c3]),
+        ("", "LMRes = 010", [0xe0a4e6ca16c902b8, 0xe077ad3fe9e270c3]),
     ] {
         let script = format!(
             ".StartScript\n.Effector 'a_city_1/Vil1'\n(\n Params\n (\n {param}\n )\n ShineMap\n (\n MapTexture = a_city_1/Vil1\n SurfLight = 55\n {directive}\n )\n)\n.EndScript\n"

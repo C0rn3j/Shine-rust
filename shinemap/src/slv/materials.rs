@@ -186,6 +186,33 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
     parse_named_effect(b"test", body, format)
 }
 
+// ParseEffectorInteger (00443fd0 / 0044dfb0) scans %i. Unlike INI
+// integers, leading zeroes select octal and 0x selects hexadecimal.
+fn effect_integer(text: &[u8]) -> i32 {
+    let text = text.trim_ascii_start();
+    let (negative, digits) = match text {
+        [sign @ (b'-' | b'+'), rest @ ..] => (*sign == b'-', rest),
+        _ => (false, text),
+    };
+    let (base, digits) = match digits {
+        [b'0', b'x' | b'X', rest @ ..] => (16, rest),
+        [b'0', ..] => (8, digits),
+        _ => (10, digits),
+    };
+    let mut result = 0i32;
+    for &byte in digits {
+        let Some(digit) = char::from(byte).to_digit(base) else {
+            break;
+        };
+        result = result.wrapping_mul(base as i32).wrapping_add(digit as i32);
+    }
+    if negative {
+        result.wrapping_neg()
+    } else {
+        result
+    }
+}
+
 fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
@@ -344,7 +371,8 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
             (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
             (b"shinemap", b"surflstyle") if format == super::Format::V51 => {
-                effect.surface_style = number().unwrap_or_default() as i32;
+                let style = effect_integer(value);
+                effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
             }
             (b"params", b"cull") => {
                 effect.emit_back = matches!(value, b"none" | b"twosided" | b"disable");
@@ -381,7 +409,7 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                 let [(sa, ca), (se, ce)] = angles;
                 effect.sky.direction = [ca * ce, sa * ce, se].map(|x| f64::from(x as f32));
             }
-            (b"shinemap", b"lmres") => effect.lm_res = number().unwrap_or_default() as u32,
+            (b"shinemap", b"lmres") => effect.lm_res = effect_integer(value).max(0) as u32,
             (b"shinemap", b"transhole") => effect.flags |= 0x800000,
             (b"shinemap", b"surfcolor") | (b"flare", b"rgbstyle")
                 if key == b"surfcolor" || value == b"fixed" =>
