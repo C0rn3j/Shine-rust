@@ -310,10 +310,12 @@ pub fn apply_armor_absorption(damage: i32, armor: &mut i32, tactical: bool, hit_
     let dmg_f = damage as f32;
     let armor_f = *armor as f32;
     let (absorbed, armor_used) = if !tactical {
-        // 10113cf0 checks for nonzero armor, then clamps only the balance.
-        let abs = (dmg_f * 0.7) as i32;
-        let used = (dmg_f * 0.7 - 2.0).max(0.0);
-        (abs, used)
+        // 10113d61 stores the product as a double before ftol. In particular
+        // a 90-point lava hit absorbs 62 (62.99999999999999), not 63.
+        // The engine clamps the remaining balance, not the absorbed damage.
+        let product = f64::from(damage) * 0.7;
+        *armor = (f64::from(*armor) - (product - 2.0).max(0.0)).max(0.0) as i32;
+        return product as i32;
     } else if hit_location == 0 {
         let factor = 0.75 + armor_f * 0.01 * 0.05;
         let abs = (dmg_f * factor).min(armor_f) as i32;
@@ -328,6 +330,15 @@ pub fn apply_armor_absorption(damage: i32, armor: &mut i32, tactical: bool, hit_
     };
     *armor = (armor_f - armor_used).max(0.0) as i32;
     absorbed
+}
+
+#[test]
+fn submerged_lava_armor_matches_original() {
+    let mut armor = 100;
+    for (absorbed, remaining) in [(62, 39), (62, 0), (0, 0)] {
+        assert_eq!(apply_armor_absorption(90, &mut armor, false, 0), absorbed);
+        assert_eq!(armor, remaining);
+    }
 }
 
 /// Tactical medipack healing matching `ApplyMedipackTacticalHealing` (`0x101187d0`).

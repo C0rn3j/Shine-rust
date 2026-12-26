@@ -807,7 +807,7 @@ impl Sdl3Window {
                 }
             }
             if sess.health > 0 && sess.hurt_cooldown <= 0.0 {
-                if let Some((dmg, interval)) = map.check_hurt(sess.feet_pos) {
+                if let Some((dmg, interval)) = map.trigger_hurt_at(sess.feet_pos) {
                     if dmg < 0 {
                         // ApplyEntityDamageAndKnockback (0x101131e0): negative dmg heals up to 2 * max_health
                         // and skips pain/hit events (e.g. Guards.slv stand-in healing beams).
@@ -843,37 +843,28 @@ impl Sdl3Window {
                     }
                 }
             }
-            if !sess.god && sess.health > 0 && sess.water_level == 3 {
-                sess.air_timer = (sess.air_timer - dt).max(0.0);
-                if sess.air_timer <= 0.0 {
-                    sess.drown_tick_timer -= dt;
-                    if sess.drown_tick_timer <= 0.0 {
-                        sess.drown_tick_timer = 1.0;
-                        // UpdatePlayerWaterAndHazardDamage (0x10117f90): increments debounce damage
-                        // by +2 (from 2.0, capped at 15.0) before applying: 4, 6, 8, 10, 12, 14, 15.
-                        sess.drown_damage = (sess.drown_damage + 2).min(15);
-                        let dmg = sess.drown_damage;
-                        crate::frontend::map_view::apply_body_group_damage(
-                            &mut sess.body_group_damage,
-                            &mut sess.body_group_levels,
-                            dmg as f32,
-                            None,
-                        );
-                        sess.health -= dmg;
-                        if sess.health <= 0 {
-                            sess.frags = sess.frags.saturating_sub(1);
-                            begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, true);
-                            death_msg = Some(self.sub_menu.localization.get_or("MOD1", b"Drowned.").to_vec());
-                        } else {
-                            let gurp = if (dmg / 2) % 2 == 0 { "gurp2.wav" } else { "gurp1.wav" };
-                            self.sfx.play_player_model_sound(&sess.player_model, gurp, 1.0);
-                        }
-                    }
+            if let Some((dmg, drowned)) = sess.apply_liquid_damage(map, sess.match_elapsed + dt) {
+                crate::frontend::map_view::apply_body_group_damage(
+                    &mut sess.body_group_damage, &mut sess.body_group_levels, dmg as f32, None);
+                if !drowned && self.game_options.show_blood {
+                    map.trigger_screen_blood(self.start_time.elapsed().as_secs_f32());
                 }
-            } else {
-                sess.air_timer = 20.0;
-                sess.drown_tick_timer = 0.0;
-                sess.drown_damage = 2;
+                if !drowned && sess.weapon_rules.tactical_mode && dmg > 0 {
+                    let cap = sess.weapon_rules.tct_max_organ_damage.clamp(0.0, i16::MAX as f32);
+                    sess.tactical_organ_damage[2] =
+                        (f32::from(sess.tactical_organ_damage[2]) + dmg as f32).min(cap) as i16;
+                }
+                if sess.health <= 0 {
+                    sess.frags = sess.frags.saturating_sub(1);
+                    begin_player_death(map, sess, &mut self.sfx, &self.game_options, self.cam_yaw, drowned);
+                    let fallback: &[u8] = if drowned { b"Drowned." } else { b"Died in hazard." };
+                    death_msg = Some(self.sub_menu.localization.get_or("MOD1", fallback).to_vec());
+                } else if drowned {
+                    let gurp = if (dmg / 2) % 2 == 0 { "gurp2.wav" } else { "gurp1.wav" };
+                    self.sfx.play_player_model_sound(&sess.player_model, gurp, 1.0);
+                } else {
+                    play_player_pain_sound(&mut self.sfx, sess);
+                }
             }
 
             if let Some(gain) = map.take_due_thunder(self.start_time.elapsed().as_secs_f32()) {

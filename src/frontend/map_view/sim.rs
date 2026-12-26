@@ -5656,22 +5656,26 @@ impl LoadedMap {
             .find(|jp| self.player_overlaps(feet, jp.bounds_min, jp.bounds_max))
     }
 
-    pub fn check_hurt(&self, feet: [f32; 3]) -> Option<(i32, f32)> {
-        if let Some(hurt) = self
-            .hurts
+    pub(crate) fn trigger_hurt_at(&self, feet: [f32; 3]) -> Option<(i32, f32)> {
+        self.hurts
             .iter()
             .find(|h| h.active && self.player_overlaps(feet, h.bounds_min, h.bounds_max))
-        {
-            return Some((hurt.damage, hurt.interval));
-        }
-        let contents = self.box_contents(feet, PLAYER_RADIUS, PLAYER_HEIGHT);
-        if (contents & CONTENTS_LAVA) != 0 {
-            return Some((30, 0.5));
-        }
-        if (contents & CONTENTS_SLIME) != 0 {
-            return Some((10, 0.5));
-        }
-        None
+            .map(|hurt| (hurt.damage, hurt.interval))
+    }
+
+    pub(crate) fn liquid_hazard_at(&self, feet: [f32; 3], level: u8) -> i32 {
+        if level == 0 { return 0; }
+        let contents = self.point_contents([feet[0], feet[1], feet[2] + 1.0]);
+        let lava = if contents & CONTENTS_LAVA != 0 { 30 } else { 0 };
+        let slime = if contents & CONTENTS_SLIME != 0 { 10 } else { 0 };
+        (lava + slime) * i32::from(level)
+    }
+
+    pub fn check_hurt(&self, feet: [f32; 3]) -> Option<(i32, f32)> {
+        self.trigger_hurt_at(feet).or_else(|| {
+            let damage = self.liquid_hazard_at(feet, self.player_water_level(feet));
+            (damage > 0).then_some((damage, 0.7))
+        })
     }
 
     /// Computes CTF flag placement, rotation, first-person visibility, and dynamic light

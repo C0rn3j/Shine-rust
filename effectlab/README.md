@@ -1,5 +1,27 @@
 # EffectLab
 
+## Liquid damage and death
+
+Run `python3 effectlab/liquid_damage.py` for four serial original DM matches
+and a native replay, or add `--replay` to reuse the saved SLV and trace.
+The generated gallery and `damage.csv` live in `target/effectlab/liquid-damage/`.
+`liquid-damage-baseline.csv` records the original health changes after
+successful comparison. Seconds count from the last dry sample at 50 ms
+per tick. Floating-point deadlines can move a hit by a tick depending on
+the match clock; the replay checks the exact tick, including lethal overkill.
+
+Each bay runs twice, starting dry at 100 HP with 0 or 100 armor.
+The test checks health and remaining armor on every tick. The original player moves
+once into the pool, remains there through death and respawns before the
+next trial. Native uses the same SLV, original feet positions and initial
+clock, calculates immersion and advances its own damage timers. This tests
+damage separately from movement, rendering and tactical mode.
+The 25 numbered bays use explicit brush contents: lava for the five lava
+materials, slime for Green_Slime01 and Acid1, water for the rest including
+BloodRed01. Four more bays test shallow and waist-deep lava and slime.
+These assignments describe this fixture; other maps can use different
+contents with the same materials.
+
 ## First-person weapon switches
 
 Run `python3 effectlab/weapon_switch.py` from `shine-rust/`. This builds the

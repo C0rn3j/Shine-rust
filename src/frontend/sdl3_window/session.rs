@@ -719,8 +719,8 @@ pub(super) struct ActiveGameSession {
     pub(super) player_model: Vec<u8>,
     pub(super) water_level: u8,
     pub(super) underwater_sound_timer: f32,
-    pub(super) air_timer: f32,
-    pub(super) drown_tick_timer: f32,
+    pub(super) air_deadline: f32,
+    pub(super) liquid_pain_until: f32,
     pub(super) drown_damage: i32,
     pub(super) step_sound_cooldown: f32,
     pub(super) pain_sound_cooldown: f32,
@@ -1062,6 +1062,33 @@ pub(super) fn single_shot_time(weapon: usize, ft: f32) -> Option<f32> {
 }
 
 impl ActiveGameSession {
+    // UpdatePlayerWaterAndHazardDamage (10117f90) uses absolute f32
+    // deadlines. Drowning advances the previous deadline, not the hit time.
+    pub(super) fn apply_liquid_damage(&mut self, map: &crate::frontend::map_view::LoadedMap,
+                                     now: f32) -> Option<(i32, bool)> {
+        if self.water_level != 3 || self.god || self.noclip {
+            self.air_deadline = now + 20.0;
+            self.drown_damage = 2;
+        }
+        if self.health <= 0 || self.god || self.noclip || self.water_level == 0 { return None; }
+        let drowning = self.water_level == 3 && now > self.air_deadline;
+        let damage = if drowning {
+            self.air_deadline += 1.0;
+            self.drown_damage = (self.drown_damage + 2).min(15);
+            self.liquid_pain_until = now + 0.2;
+            self.drown_damage
+        } else {
+            if now < self.liquid_pain_until { return None; }
+            let amount = map.liquid_hazard_at(self.feet_pos, self.water_level);
+            if amount == 0 { return None; }
+            self.liquid_pain_until = now + 0.7;
+            amount - crate::frontend::map_view::apply_armor_absorption(
+                amount, &mut self.armor, self.weapon_rules.tactical_mode, 0)
+        };
+        self.health -= damage;
+        Some((damage, drowning))
+    }
+
     // ThinkWeapon dispatches the incoming attack on the first draw update.
     // A released press from an earlier holster update is never queued.
     pub(super) fn can_start_attack(&self, attack: bool, ft: f32) -> bool {
@@ -1134,8 +1161,8 @@ impl ActiveGameSession {
         self.muzzle_flash_timer = 0.0;
         self.water_level = 0;
         self.underwater_sound_timer = 0.0;
-        self.air_timer = 20.0;
-        self.drown_tick_timer = 0.0;
+        self.air_deadline = self.match_elapsed + 20.0;
+        self.liquid_pain_until = 0.0;
         self.drown_damage = 2;
         self.step_sound_cooldown = 0.0;
         self.pain_sound_cooldown = 0.0;
@@ -1315,7 +1342,7 @@ fn machinegun_and_elektra_release_wait_for_startup_completion() {
 }
 
 #[cfg(test)]
-fn switch_test_session() -> ActiveGameSession {
+fn test_player_session() -> ActiveGameSession {
     ActiveGameSession {
         mission_title: String::new(),
         task_type: String::new(),
@@ -1364,8 +1391,8 @@ fn switch_test_session() -> ActiveGameSession {
         player_model: Vec::new(),
         water_level: 0,
         underwater_sound_timer: 0.0,
-        air_timer: 20.0,
-        drown_tick_timer: 0.0,
+        air_deadline: 20.0,
+        liquid_pain_until: 0.0,
         drown_damage: 2,
         step_sound_cooldown: 0.0,
         pain_sound_cooldown: 0.0,
@@ -1409,6 +1436,68 @@ fn switch_test_session() -> ActiveGameSession {
 
 #[cfg(test)]
 #[test]
+#[ignore = "run python3 effectlab/liquid_damage.py"]
+fn original_liquid_damage_trace() {
+    let data = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap();
+    let dir = Path::new("target/effectlab/liquid-damage");
+    let map = crate::frontend::map_view::load_slv_map("EffectLab", dir, Some(Path::new(&data)), |_| Some(1)).unwrap();
+    let cases = std::fs::read_to_string(dir.join("cases.txt")).unwrap();
+    let trace = std::fs::read_to_string(dir.join("damage.txt")).unwrap();
+    assert_eq!(cases.lines().count(), 29);
+    let mut rows = trace.lines();
+    let mut failures = Vec::new();
+    for (trial, case) in cases.lines().chain(cases.lines()).enumerate() {
+        let fields: Vec<_> = case.split_whitespace().collect();
+        let name = fields[0];
+        let mask: u32 = fields[1].parse().unwrap();
+        let level = match fields[2] { "112" => 3, "42" => 2, "12" => 1, _ => panic!("{case}") };
+        let x: f32 = fields[3].parse().unwrap();
+        let mut sess = test_player_session();
+        sess.reset_death_loadout();
+        let initial_armor = if trial < 29 { 0 } else { 100 };
+        sess.armor = initial_armor;
+        let mut hits = Vec::new();
+        let mut tick = 0;
+        let mut now = 0.0;
+        let mut mismatch = None;
+        loop {
+            let r: Vec<f32> = rows.next().expect("missing death").split_whitespace()
+                .map(|s| s.parse().unwrap()).collect();
+            assert_eq!(r.len(), 13);
+            assert!(r.iter().all(|v| v.is_finite()));
+            assert_eq!((r[0], r[1]), (trial as f32, tick as f32));
+            if tick == 0 {
+                now = r[2];
+                assert_eq!((r[6], r[8]), (0.0, 100.0));
+            } else {
+                now += 0.05;
+                assert_eq!((r[3], r[4]), (x, 160.0), "{case}");
+                assert_eq!((r[6], r[7]), (level as f32, mask as f32), "{case}");
+            }
+            assert_eq!(now, r[2], "{case} server clock {tick}");
+            sess.feet_pos = [r[3], r[4], r[5]];
+            sess.water_level = map.player_water_level(sess.feet_pos);
+            assert_eq!(sess.water_level as f32, r[6], "{case} immersion {tick}");
+            assert_eq!((map.point_contents([r[3], r[4], r[5]+1.0]) & 56) as f32, r[7], "{case}");
+            if let Some((damage, _)) = sess.apply_liquid_damage(&map, now) {
+                hits.push((tick, damage));
+            }
+            if (sess.health as f32, sess.armor as f32) != (r[8], r[12]) && mismatch.is_none() {
+                mismatch = Some(format!("{case} initial armor {initial_armor} tick {tick}: HP/armor native {}/{}, OG {}/{}",
+                    sess.health, sess.armor, r[8], r[12]));
+            }
+            if r[8] <= 0.0 { break; }
+            tick += 1;
+        }
+        if let Some(error) = mismatch { failures.push(error); }
+        println!("{name} depth {level} armor {initial_armor}: {hits:?} death tick {tick} ({:.2}s)", tick as f32 * 0.05);
+    }
+    assert!(rows.next().is_none());
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[cfg(test)]
+#[test]
 #[ignore = "run python3 effectlab/weapon_switch.py --fire"]
 fn original_weapon_fire_trace() {
     let data = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap();
@@ -1437,7 +1526,7 @@ fn original_weapon_fire_trace() {
         let group = &rows[trial*150..(trial+1)*150];
         let label = format!("{} -> {} {}", source, target,
             ["tap", "short hold", "draw", "idle", "last holster", "hold"][case]);
-        let mut sess = switch_test_session();
+        let mut sess = test_player_session();
         sess.reset_death_loadout();
         sess.active_weapon = source;
         sess.owned_weapons.fill(true);
@@ -1532,7 +1621,7 @@ fn original_weapon_switch_trace_handoffs() {
     let data = std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap();
     let data = Path::new(&data);
     let map = crate::frontend::map_view::load_slv_map("Enter", &data.join("Maps"), Some(data), |_| Some(1)).unwrap();
-    let mut sess = switch_test_session();
+    let mut sess = test_player_session();
     sess.reset_death_loadout();
     sess.owned_weapons.fill(true);
     let trace = std::fs::read_to_string("target/effectlab/weapon-switch/switch.txt").unwrap();
@@ -1562,7 +1651,7 @@ fn original_weapon_switch_trace_handoffs() {
 #[cfg(test)]
 #[test]
 fn request_weapon_switch_respects_busy_state_dedupes_holster_and_interrupts_draw() {
-    let mut sess = switch_test_session();
+    let mut sess = test_player_session();
     let ft = 0.033;
     // Shotgun mid-fire/reload (fire_cooldown > 0): switch is queued, does not cancel shot
     assert!(request_weapon_switch(&mut sess, 1, ft));
