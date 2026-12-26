@@ -97,6 +97,13 @@ fn tree(
         return Err("invalid leaf face or brush reference".into());
     }
     let splits = nodes.len() / 36;
+    if let Some(root) = nodes.get(..36) {
+        let point = |offset| std::array::from_fn(|i| f64::from(word(root, offset + 4 * i) as i32));
+        world.restore_portal_bounds(Bounds {
+            min: point(12),
+            max: point(24),
+        });
+    }
     let leaf_count = leaves.len() / 48;
     let child = |id: i32| match id {
         n if n >= 0 && (n as usize) < splits => Ok(n as usize),

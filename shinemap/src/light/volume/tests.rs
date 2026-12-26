@@ -1848,6 +1848,61 @@ pub(super) fn capture_atlas(maps: &[Vec<Texel>]) {
 
 #[cfg(not(debug_assertions))]
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with PONR.slv and textures"]
+fn recovered_ponr_relight_preserves_combined_portal_precision() {
+    use crate::slv::{AssetPaths, compile_with_assets, decompile_map, recover_model};
+    use std::{fs, path::PathBuf};
+    let data = PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let level = fs::read(data.join("Maps/PONR.slv")).unwrap();
+    let map = decompile_map(&level).unwrap();
+    let models = std::env::temp_dir().join(format!("shinemap-ponr-atlas-{}", std::process::id()));
+    fs::create_dir(&models).unwrap();
+    fs::write(
+        models.join("tank.smd"),
+        recover_model(&level, b"tank.smd").unwrap(),
+    )
+    .unwrap();
+    let textures = data.join("Textures");
+    let opts = LightOptions {
+        legacy_bugs: true,
+        x87: true,
+        workers: Workers::new(4).unwrap(),
+        ..volume(0)
+    };
+    ATLAS.set(Some((0, 0, 0)));
+    let combined = compile_with_assets(
+        &parse_map(&map.source).unwrap(),
+        AssetPaths {
+            textures: Some(&textures),
+            models: Some(&models),
+            ..Default::default()
+        },
+        Stages {
+            vis: None,
+            light: Some(opts),
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+        None,
+        None,
+    );
+    fs::remove_dir_all(models).unwrap();
+    let combined = combined.unwrap();
+    let expected = ATLAS.take().unwrap();
+    // Wine 0045ea94: world footprint count and coverage. Compare RGB
+    // between Rust paths before quantization hides portal differences.
+    assert_eq!((expected.0, expected.1), (548104, 0x607fc6228f5a9fde));
+    ATLAS.set(Some((0, 0, 0)));
+    let standalone = relight_with_options(&combined, opts, Some(&textures)).unwrap();
+    assert_eq!(ATLAS.take(), Some(expected));
+    assert!(lighting(&standalone) == lighting(&combined));
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
 #[ignore = "requires SHINEMAP_HT_DM2 with overlaid assets"]
 fn ht_dm2_coarse_radiosity_floats_match_wine() {
     // At LMResolution=64 several footprints cross nested back branches.

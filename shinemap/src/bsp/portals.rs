@@ -28,16 +28,18 @@ pub fn line_file(trail: &[Point]) -> String {
     text
 }
 
+const PORTAL_PADDING: f64 = 8.;
+
 fn boundary(bounds: Bounds) -> [Plane; 6] {
     from_fn(|i| {
         let axis = i / 2;
         let mut normal = [0.; 3];
         let distance = if i % 2 == 0 {
             normal[axis] = -1.;
-            -bounds.min[axis] + 8.
+            -bounds.min[axis] + PORTAL_PADDING
         } else {
             normal[axis] = 1.;
-            bounds.max[axis] + 8.
+            bounds.max[axis] + PORTAL_PADDING
         };
         Plane { normal, distance }
     })
@@ -108,6 +110,17 @@ fn split_portal(points: Vec<Point>, plane: Plane) -> Result<[Vec<Point>; 2], Str
 }
 
 impl World {
+    // The root node snapshots the six outer portals before the first
+    // split. Undo the padding once. SNodes truncates fractional bounds,
+    // but usually preserves this box much better than all brush extents.
+    pub(crate) fn restore_portal_bounds(&mut self, root: Bounds) {
+        let min = root.min.map(|v| v + PORTAL_PADDING);
+        let max = root.max.map(|v| v - PORTAL_PADDING);
+        if (0..3).all(|i| min[i] < max[i] && min[i] >= -65536. && max[i] <= 65536.) {
+            self.structural_bounds = Some(Bounds { min, max });
+        }
+    }
+
     // 004310d0 / 00433100 visit the front subtree first. Each split prepends the new
     // separator, then detaches and prepends inherited fragments at BOTH
     // endpoints. The opposite endpoint may already be a finished leaf.
@@ -133,9 +146,8 @@ impl World {
             }
             plane
         };
-        // Standalone LIGHT has the archived BSP and world brushes but
-        // no source build bounds. Enclose those brushes to reconstruct
-        // the internal portals; exterior fragments are discarded.
+        // Fall back to the world brushes for archives lacking usable
+        // root bounds. Exterior fragments are discarded.
         let walls = boundary(
             self.structural_bounds
                 .or_else(|| {

@@ -436,6 +436,15 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   680×305 spawn crops were identical, and all 219 bot records matched
   after excluding entity IDs. Windows GNU under Wine also reproduced
   both Linux standalone archives byte for byte at zero and one bounce.
+- [x] Restore standalone volume portal bounds from the root `SNodes`
+  record, removing the eight-unit padding before rebuilding the portals.
+  At `PONR` surface 227, pixel (30,20), the third Wine contribution at
+  `00460fd5` clips to Y = −1024. Using the full brush extents instead
+  moved the edge to −1024.000122. The zero-bounce comparison at `0045ea94`
+  now matches all 548,104 coverage values and 548,100 RGB triples, up
+  from 547,222 triples. Both Rust paths retain two differing samples
+  each on surfaces 35 and 1714 before quantization (maximum channel
+  error 0.003693). Fractional root bounds can lose precision in `SNodes`.
 - [x] Rebuild all 31 installed levels with their stored versions, using
   `--keep-v50-contents` for v50 and recovered model inputs for `Cross`
   and `PONR`. All 36,348 surviving brush contents and 31 object entries
