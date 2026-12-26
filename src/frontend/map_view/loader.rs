@@ -1901,6 +1901,42 @@ where
             Some((position, yaw))
         }).collect()
     });
+    // Exact OG `SelectFallbackPlayerSpawnPoint` (`0x10114790`) + `RespawnClientEntity`
+    // (`0x10117a80`: `ent->aOrigin[2] += 1.0`, no floor snapping) spawn lists in map entity order.
+    let og_dm_spawns: Vec<([f32; 3], f32)> = [
+        "testplayerstart",
+        "info_player_deathmatch",
+        "info_player_start",
+        "player_start",
+        "info_player_team1",
+        "info_player_team2",
+    ]
+    .into_iter()
+    .find_map(|wanted| {
+        let list: Vec<_> = entities
+            .iter()
+            .filter_map(|ent| {
+                if !ent.get("classname")?.eq_ignore_ascii_case(wanted) {
+                    return None;
+                }
+                let p = ent.get("origin").and_then(parse_vec3)?;
+                let angle = ent
+                    .get("angle")
+                    .and_then(|a| a.parse::<f32>().ok())
+                    .filter(|a| a.is_finite())
+                    .unwrap_or(0.0);
+                Some(([p[0], p[1], p[2] + 1.0], angle))
+            })
+            .collect();
+        (!list.is_empty()).then_some(list)
+    })
+    .unwrap_or_default();
+    let og_team_spawns: [Vec<([f32; 3], f32)>; 2] = std::array::from_fn(|team| {
+        team_spawns[team]
+            .iter()
+            .map(|&(p, yaw)| ([p[0], p[1], p[2] + 1.0], yaw))
+            .collect()
+    });
     let flag_ent = |name: &str| entities.iter().find_map(|ent| {
         if !ent.get("classname")?.eq_ignore_ascii_case(name) { return None; }
         let origin = ent.get("origin").and_then(parse_vec3)?;
@@ -2728,6 +2764,8 @@ where
         spawn_yaw,
         bot_spawns,
         team_spawns,
+        og_dm_spawns,
+        og_team_spawns,
         spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
         ctf_bases,
         dom_points,

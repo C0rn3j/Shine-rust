@@ -202,26 +202,38 @@ impl Targets {
                 crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Shooter").unwrap(),
                 crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap(),
             ];
-            map.spawn_bot_previews(data, &roster, false, |_| None);
+            map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
             self.target_idx = 1;
+            let target_spawn = map.bots.get(self.target_idx).map(|b| b.feet);
             let mut pre_t = 1.0f32;
             map.set_sim_time(pre_t);
             while pre_t + frame_dt * 0.5 < spawn_time {
                 pre_t += frame_dt;
                 map.set_sim_time(pre_t);
-                map.step_bots_with_rules_and_projectiles(
-                    [1e6; 3],
-                    0.0,
-                    false,
-                    false,
-                    frame_dt,
-                    None,
-                    &self.rules,
-                    &[],
-                );
+                if pre_t >= 1.15 {
+                    map.step_bots_with_rules_and_projectiles(
+                        [1e6; 3],
+                        0.0,
+                        false,
+                        false,
+                        frame_dt,
+                        None,
+                        &self.rules,
+                        &[],
+                    );
+                } else {
+                    for bot in &mut map.bots {
+                        bot.velocity[2] -= map.gravity * frame_dt;
+                        bot.feet[2] += bot.velocity[2] * frame_dt;
+                    }
+                }
                 map.step_pickups([1e6; 3], 0, 0, frame_dt);
             }
-            self.pre_launch_safe = map.bots.get(self.target_idx).map(|b| b.feet);
+            self.pre_launch_safe = if spawn_time <= 1.2 {
+                target_spawn.map(|s| [s[0], s[1], s[2] - 400.0 * (0.1_f32 + 0.066).powi(2)])
+            } else {
+                map.bots.get(self.target_idx).map(|b| b.feet)
+            };
         } else {
             self.target_idx = 0;
             if map.bots.is_empty() {

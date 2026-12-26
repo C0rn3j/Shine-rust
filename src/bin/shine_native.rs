@@ -323,7 +323,12 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     };
     let team_game = matches!(mode.as_str(), "tdm" | "team" | "ctf" | "dom" | "domination");
 
-    map.spawn_bot_previews_with_layers(&layers, &roster, team_game, |_| None);
+    if pin_spawns.is_none() {
+        let use_team_spawns = matches!(mode.as_str(), "ctf" | "dom" | "domination");
+        map.spawn_bots_og_rules_with_layers(&layers, &roster, team_game, use_team_spawns, |_| None);
+    } else {
+        map.spawn_bot_previews_with_layers(&layers, &roster, team_game, |_| None);
+    }
     if map.bots.is_empty() {
         return Err(format!("no bots spawned on map '{map_name}'"));
     }

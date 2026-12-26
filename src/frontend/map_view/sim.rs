@@ -622,6 +622,42 @@ impl LoadedMap {
         self.append_bots(layers, roster, team_game, &mut upload_texture)
     }
 
+    pub fn spawn_bots_og_rules<F>(
+        &mut self,
+        data: &Path,
+        roster: &[crate::engine::bot_logic::BotRosterEntry],
+        team_game: bool,
+        use_team_spawns: bool,
+        upload_texture: F,
+    ) -> Vec<String>
+    where F: FnMut(&[u8]) -> Option<u32> {
+        let layers = crate::engine::custom_maps::DataLayers::single(data.to_path_buf());
+        self.spawn_bots_og_rules_with_layers(&layers, roster, team_game, use_team_spawns, upload_texture)
+    }
+
+    pub fn spawn_bots_og_rules_with_layers<F>(
+        &mut self,
+        layers: &crate::engine::custom_maps::DataLayers,
+        roster: &[crate::engine::bot_logic::BotRosterEntry],
+        team_game: bool,
+        use_team_spawns: bool,
+        mut upload_texture: F,
+    ) -> Vec<String>
+    where F: FnMut(&[u8]) -> Option<u32> {
+        self.bots.clear();
+        self.bot_models.clear();
+        self.bot_patrol_graph.clear();
+        self.bot_refpoint_clusters.clear();
+        self.reload_navigation(layers, true);
+        self.append_bots_with_selection(
+            layers,
+            roster,
+            team_game,
+            BotSpawnSelection::OgRules { use_team_spawns },
+            &mut upload_texture,
+        )
+    }
+
     pub(crate) fn reload_navigation(&mut self, layers: &crate::engine::custom_maps::DataLayers, frames: bool) -> usize {
         let nav_stem = format!("{}_rmp", self.name);
         let nav_bytes = read_map_or_7z_ci_layered(layers, "BotMaps", &nav_stem);
@@ -729,6 +765,19 @@ impl LoadedMap {
     pub(crate) fn append_bots(&mut self, layers: &crate::engine::custom_maps::DataLayers,
         roster: &[crate::engine::bot_logic::BotRosterEntry], team_game: bool,
         mut upload_texture: impl FnMut(&[u8]) -> Option<u32>) -> Vec<String> {
+        self.append_bots_with_selection(
+            layers,
+            roster,
+            team_game,
+            BotSpawnSelection::PreviewFurthestFromPlayer,
+            &mut upload_texture,
+        )
+    }
+
+    fn append_bots_with_selection(&mut self, layers: &crate::engine::custom_maps::DataLayers,
+        roster: &[crate::engine::bot_logic::BotRosterEntry], team_game: bool,
+        selection: BotSpawnSelection,
+        mut upload_texture: impl FnMut(&[u8]) -> Option<u32>) -> Vec<String> {
         let scripts = EffectorScriptIndex::scan_directories(&layers.roots).ok();
         let mut spawns = self.bot_spawns.clone();
         if team_game {
@@ -745,19 +794,111 @@ impl LoadedMap {
                 distinct.push(spawn);
             }
         }
+        let mut team_used_counts: [Vec<u32>; 2] = [
+            vec![0; self.og_team_spawns[0].len()],
+            vec![0; self.og_team_spawns[1].len()],
+        ];
+        let mut spawn_rng: u32 = self.rotator_time.to_bits() ^ 0x1011_46c0;
+        let occupied_og = |p: [f32; 3], used: &[[f32; 3]]| {
+            // Exact OG `CheckSpawnPointOccupied` (`0x10114600`, `0x10188af0` bounds `[-15,-15,0]..[15,15,64]`
+            // vs actor hull `[-16,-16,0]..[16,16,64]`).
+            used.iter().any(|other| {
+                (p[0] - other[0]).abs() < 31.0
+                    && (p[1] - other[1]).abs() < 31.0
+                    && p[2] < other[2] + 64.0
+                    && p[2] + 64.0 > other[2]
+            })
+        };
         let mut warnings = Vec::new();
         let mut used: Vec<_> = self.bots.iter().map(|b| b.feet).collect();
         for entry in roster {
             let index = used.len();
-            let preferred = if team_game {
-                match entry.option(b"t") { Some(b"1") => Some(0), Some(b"2") => Some(1), _ => None }
-            } else { None };
-            let available = |p: &[f32; 3]| used.iter().all(|other: &[f32; 3]|
-                (0..3).map(|i| (p[i] - other[i]).powi(2)).sum::<f32>() > 32.0 * 32.0);
-            let spawn = preferred.and_then(|team| self.team_spawns[team].iter()
-                .find(|(p, _)| available(p) && (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>() > 32.0 * 32.0))
-                .or_else(|| distinct.iter().find(|(p, _)| available(p)));
-            let Some(&(feet, yaw)) = spawn else {
+            let spawn: Option<([f32; 3], f32)> = match selection {
+                BotSpawnSelection::PreviewFurthestFromPlayer => {
+                    let preferred = if team_game {
+                        match entry.option(b"t") { Some(b"1") => Some(0), Some(b"2") => Some(1), _ => None }
+                    } else { None };
+                    let available = |p: &[f32; 3]| used.iter().all(|other: &[f32; 3]|
+                        (0..3).map(|i| (p[i] - other[i]).powi(2)).sum::<f32>() > 32.0 * 32.0);
+                    preferred.and_then(|team| self.team_spawns[team].iter()
+                        .find(|(p, _)| available(p) && (0..3).map(|i| (p[i] - self.spawn_pos[i]).powi(2)).sum::<f32>() > 32.0 * 32.0))
+                        .or_else(|| distinct.iter().find(|(p, _)| available(p)))
+                        .copied()
+                }
+                BotSpawnSelection::OgRules { use_team_spawns } => {
+                    let team_choice = if use_team_spawns {
+                        let ti = match entry.option(b"t") {
+                            Some(b"1") => Some(0),
+                            Some(b"2") => Some(1),
+                            _ => None,
+                        };
+                        ti.filter(|&t| !self.og_team_spawns[t].is_empty()).map(|t| {
+                            let list = &self.og_team_spawns[t];
+                            let counts = &mut team_used_counts[t];
+                            // Exact OG `CtfSelectTeamSpawnPoint` (`0x10006a80`): first never-used
+                            // spawn (`flStyle == 0`), else least-recently-used unoccupied, else `[0]`.
+                            let pick = counts
+                                .iter()
+                                .position(|&c| c == 0)
+                                .or_else(|| {
+                                    list.iter()
+                                        .enumerate()
+                                        .filter(|(_, (p, _))| !occupied_og(*p, &used))
+                                        .min_by_key(|(i, _)| counts[*i])
+                                        .map(|(i, _)| i)
+                                })
+                                .unwrap_or(0);
+                            counts[pick] = counts[pick].saturating_add(1);
+                            list[pick]
+                        })
+                    } else {
+                        None
+                    };
+                    team_choice.or_else(|| {
+                        if !self.og_dm_spawns.is_empty() {
+                            // Exact 2-pass OG DM spawn selection:
+                            // 1) `SpawnBotFromConsoleCommand` (`0x101424a0:721`) calls
+                            //    `SelectFallbackPlayerSpawnPoint(1)` (`0x101146c0`).
+                            let cands1: Vec<([f32; 3], f32)> = self
+                                .og_dm_spawns
+                                .iter()
+                                .copied()
+                                .filter(|&(p, _)| !occupied_og(p, &used))
+                                .take(128)
+                                .collect();
+                            let first = if !cands1.is_empty() {
+                                let pick = (super::types::lcg_rand_i32(&mut spawn_rng) as usize) % cands1.len();
+                                cands1[pick]
+                            } else {
+                                self.og_dm_spawns[0]
+                            };
+                            // 2) `RespawnClientEntity` (`0x10117a80`) sets `ps->aStats[0] = 100`
+                            //    and calls `SelectFallbackPlayerSpawnPoint(1)` BEFORE
+                            //    `pfnUnlinkFromWorld`, so `CheckSpawnPointOccupied` (`0x10114600`)
+                            //    excludes the bot's own Pass 1 spawn `first.0`.
+                            let cands2: Vec<([f32; 3], f32)> = self
+                                .og_dm_spawns
+                                .iter()
+                                .copied()
+                                .filter(|&(p, _)| {
+                                    !occupied_og(p, &used)
+                                        && !occupied_og(p, std::slice::from_ref(&first.0))
+                                })
+                                .take(128)
+                                .collect();
+                            if !cands2.is_empty() {
+                                let pick = (super::types::lcg_rand_i32(&mut spawn_rng) as usize) % cands2.len();
+                                Some(cands2[pick])
+                            } else {
+                                Some(first)
+                            }
+                        } else {
+                            self.bot_spawns.first().copied().or(Some((self.spawn_pos, self.spawn_yaw)))
+                        }
+                    })
+                }
+            };
+            let Some((feet, yaw)) = spawn else {
                 warnings.push(format!("No distinct spawn for bot {}", String::from_utf8_lossy(&entry.logic)));
                 continue;
             };
@@ -1745,6 +1886,11 @@ fn select_og_fallback_start_nodes(
     }
     scored.sort_by(|a, b| b.0.total_cmp(&a.0));
     scored.into_iter().take(4).map(|(_, i)| i).collect()
+}
+
+enum BotSpawnSelection {
+    PreviewFurthestFromPlayer,
+    OgRules { use_team_spawns: bool },
 }
 
 pub(crate) fn compute_og_recursive_path_steps(

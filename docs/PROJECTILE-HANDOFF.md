@@ -80,21 +80,31 @@ axes and movement. For native decisions, prefix a single run with
 during parity comparisons (off by default; see [AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md)).
 
 The autonomous harness (`src/frontend/map_view/projectile_target.rs` and
-`projectile.rs`) now spawns the same 2-bot DM roster as OG (`Baster t=1 s=0 n=Shooter`,
-`LR300 t=2 s=0 n=Target`) for surviving-bot autonomous trials (`steering == 4`
-without `--bot-inputs`), steps both bots + pickups from `t = 1.0` to `spawn_time`
-with dedicated-server omission args (`[1e6; 3]`, `0.0` HP) instead of a fake
-500-HP human player, sets `shot.owner_bot = Some(0)`, restores `pre_launch_safe`
-on Sonic cloud `frame == 1`, and passes `SHINE_AI_DETERMINISTIC=const:16383`
-from `scripts/compare-projectiles.py` (alongside `--legacy-og-bugs`).
+`projectile.rs`) now uses exact OG spawn selection (`LoadedMap::spawn_bots_og_rules`,
+mirroring the 2-pass `SpawnBotFromConsoleCommand` `0x101424a0:721` →
+`RespawnClientEntity` `0x10117a80` `SelectFallbackPlayerSpawnPoint(1)` chain
+and `CheckSpawnPointOccupied` `0x10114600`), spawning the exact 2-bot DM roster
+(`Baster t=1 s=0 n=Shooter` at `(832, 704, -223)` yaw `0`, `LR300 t=2 s=0 n=Target`
+at `(-160, 64, 33)` yaw `270`) for surviving-bot autonomous trials (`steering == 4`
+without `--bot-inputs`). It steps vertical gravity (no AI steering) while
+`pre_t < 1.15`, then steps both bots + pickups with dedicated-server omission
+args (`[1e6; 3]`, `0.0` HP) instead of a fake 500-HP human player, sets
+`shot.owner_bot = Some(0)`, computes Sonic `pre_launch_safe` from the target's
+real spawn drop (`(-160, 64, 21.9776)` when `spawn_time <= 1.2`), and passes
+`SHINE_AI_DETERMINISTIC=const:16383` from `scripts/compare-projectiles.py`
+(alongside `--legacy-og-bugs`).
 
-That eliminates the artificial `OB_Fighting` trigger at `1.20s` (the rocket
-target now enters `OB_Walk` `nav=0/29` at `1.20s`, with matching contacts and
-Sonic dispatch times; `bot-rocket` fails at ticks `4/7/12` with final error
-`1220.97u / 224.11u / 107.44u` across 20/60/120 Hz). For `bot-sonic`, the
-autonomous target's `pre_launch_safe` is saved from its real `t = 1.0..spawn_time`
-spawn `(832, 704, -232)` while the scenario poses the target at `(-160, 64, 33)`,
-so `frame == 1` snaps back to `(832, 704, -232)` (`first_difference` at ticks
-`9/21/40`, `position_error ~1210u`). `--legacy-og-bugs` produces identical
-results on both openings. Objective selection, pre-impact history, Sonic
-pre-launch pose alignment, and navigation remain separate AI work.
+That eliminates both the artificial `OB_Fighting` trigger at `1.20s` and the
+`1210u` `frame == 1` Sonic spawn snap:
+- `bot-rocket` (20/60/120 Hz): contacts match (`max Δpos ≤ 1.2e-05`);
+  `first_difference` at ticks `4/7/12` (`pos_err = 1.60u / 0.18u / 0.04u`),
+  final `position_error = 1220.97u / 224.11u / 107.44u`.
+- `bot-sonic` (20/60/120 Hz): contacts and cloud dispatch times match
+  (`max Δpos ≤ 3e-05`, `max Δvel = 0`); `first_difference` at ticks `9/21/40`
+  dropped from `~1210u` to **`7.14u / 4.35u / 3.95u`**, and final
+  `position_error` dropped to **`5.93u / 718.15u / 588.79u`** (down from
+  `970.44u / 1241.41u / 1205.68u`).
+- `--legacy-og-bugs` produces identical results on both openings.
+
+Remaining divergence is autonomous bot movement/objective/navigation decisions
+after the aligned spawn and launch.

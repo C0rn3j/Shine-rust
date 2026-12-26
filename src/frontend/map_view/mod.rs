@@ -63,6 +63,8 @@ pub struct LoadedMap {
     pub spawn_yaw: f32,
     pub bot_spawns: Vec<([f32; 3], f32)>,
     team_spawns: [Vec<([f32; 3], f32)>; 2],
+    pub(crate) og_dm_spawns: Vec<([f32; 3], f32)>,
+    pub(crate) og_team_spawns: [Vec<([f32; 3], f32)>; 2],
     spawn_cursors: [std::cell::Cell<usize>; 3],
     pub ctf_bases: Option<[[f32; 3]; 2]>,
     pub dom_points: Vec<DominationPoint>,

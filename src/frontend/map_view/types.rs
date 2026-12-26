@@ -824,15 +824,44 @@ pub(crate) fn deterministic_rng_mode() -> DeterministicRngMode {
     })
 }
 
-fn msvc_lcg_next_atomic() -> f32 {
+fn msvc_lcg_next_i32() -> i32 {
     use std::sync::atomic::Ordering;
     let mut prev = MSVC_LCG_STATE.load(Ordering::Relaxed);
     loop {
         let next = prev.wrapping_mul(214_013).wrapping_add(2_531_011);
         match MSVC_LCG_STATE.compare_exchange_weak(prev, next, Ordering::Relaxed, Ordering::Relaxed) {
-            Ok(_) => return ((next >> 16) & 0x7fff) as f32 / 32767.0,
+            Ok(_) => return ((next >> 16) & 0x7fff) as i32,
             Err(actual) => prev = actual,
         }
+    }
+}
+
+/// Returns an OG `rand()`-compatible integer in `0..=32767` honoring `SHINE_AI_DETERMINISTIC`
+/// and thread-local `ScopedDeterministicRng`.
+#[inline]
+pub(crate) fn lcg_rand_i32(seed: &mut u32) -> i32 {
+    let tls_val = DETERMINISTIC_RNG_TLS.with(|slot| match slot.get() {
+        Some((DeterministicRngMode::Const(v), _)) => {
+            Some(Some((v * 32767.0).round() as i32 & 0x7fff))
+        }
+        Some((DeterministicRngMode::MsvcLcg, s)) => {
+            let next = s.wrapping_mul(214_013).wrapping_add(2_531_011);
+            slot.set(Some((DeterministicRngMode::MsvcLcg, next)));
+            Some(Some(((next >> 16) & 0x7fff) as i32))
+        }
+        Some((DeterministicRngMode::Off, _)) => Some(None),
+        None => None,
+    });
+    if let Some(override_val) = tls_val {
+        return match override_val {
+            Some(v) => v,
+            None => ((lcg_next(seed) >> 16) & 0x7fff) as i32,
+        };
+    }
+    match deterministic_rng_mode() {
+        DeterministicRngMode::Const(v) => (v * 32767.0).round() as i32 & 0x7fff,
+        DeterministicRngMode::MsvcLcg => msvc_lcg_next_i32(),
+        DeterministicRngMode::Off => ((lcg_next(seed) >> 16) & 0x7fff) as i32,
     }
 }
 
@@ -856,7 +885,7 @@ pub fn lcg_unit_f32(seed: &mut u32) -> f32 {
     }
     match deterministic_rng_mode() {
         DeterministicRngMode::Const(v) => v,
-        DeterministicRngMode::MsvcLcg => msvc_lcg_next_atomic(),
+        DeterministicRngMode::MsvcLcg => msvc_lcg_next_i32() as f32 / 32767.0,
         DeterministicRngMode::Off => ((lcg_next(seed) >> 16) & 0x7fff) as f32 / 32767.0,
     }
 }

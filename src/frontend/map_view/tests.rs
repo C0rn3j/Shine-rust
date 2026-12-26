@@ -1043,6 +1043,42 @@ fn og_recursive_path_teleporter_one_way_guard_and_fallback_scoring() {
 }
 
 #[test]
+fn og_dm_spawn_selection_on_enter_matches_shineeng() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Shooter").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=Target").unwrap(),
+    ];
+    let _g = super::types::ScopedDeterministicRng::constant(16383);
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+    assert_eq!(map.bots.len(), 2);
+    assert_eq!(map.bots[0].feet, [832.0, 704.0, -223.0], "og_dm_spawns={:?}", map.og_dm_spawns);
+    assert!((map.bots[0].yaw.rem_euclid(360.0)).abs() < 1e-3);
+    assert_eq!(map.bots[1].feet, [-160.0, 64.0, 33.0], "og_dm_spawns={:?}", map.og_dm_spawns);
+    assert!((map.bots[1].yaw.rem_euclid(360.0) - 270.0).abs() < 1e-3);
+}
+
+#[test]
+fn og_ctf_team_spawn_selection_uses_first_unused_order() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("af", &data.join("Maps"), Some(data), |_| None).unwrap();
+    assert!(map.og_team_spawns[0].len() >= 2 && !map.og_team_spawns[1].is_empty());
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=B1").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 n=B2").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=2 s=0 n=R1").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, true, true, |_| None);
+    assert_eq!(map.bots.len(), 3);
+    assert_eq!(map.bots[0].feet, map.og_team_spawns[0][0].0);
+    assert_eq!(map.bots[1].feet, map.og_team_spawns[0][1].0);
+    assert_eq!(map.bots[2].feet, map.og_team_spawns[1][0].0);
+}
+
+#[test]
 fn legacy_og_bugs_flag_toggles_rl_skill_0_cooldown_bypass() {
     use super::sim_bots::bot_weapon_fire_cooldown;
     let mut burst = 0.0;
@@ -2010,6 +2046,8 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         spawn_yaw: 0.0,
         bot_spawns: Vec::new(),
         team_spawns: [Vec::new(), Vec::new()],
+        og_dm_spawns: Vec::new(),
+        og_team_spawns: [Vec::new(), Vec::new()],
         spawn_cursors: std::array::from_fn(|_| std::cell::Cell::new(0)),
         ctf_bases: None,
         dom_points: Vec::new(),
