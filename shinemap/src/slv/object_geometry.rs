@@ -39,7 +39,7 @@ impl<'a> DrawRecords<'a> {
         Ok(Self {
             format,
             materials,
-            baked_sky: format == Format::V50 && file.find(b"SLighting").is_some(),
+            baked_sky: file.find(b"SLighting").is_some(),
             textures,
             surfaces,
             vertices,
@@ -68,7 +68,7 @@ impl<'a> DrawRecords<'a> {
             {
                 return false;
             }
-            // v50 LIGHT can replace sky power with diffuse RGB length.
+            // Both versions of LIGHT can replace sky power with diffuse RGB length.
             if !(self.baked_sky && stored & 4 != 0)
                 && (self.materials.is_some() || flags & 1 != 0 || stored & 1 == 0)
                 && word(record, 36) as i32 != value

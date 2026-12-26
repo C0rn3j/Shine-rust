@@ -11,6 +11,7 @@ pub(super) struct Sources {
     sky_color: Point,
     point_scale: f64,
     area_scale: f64,
+    format: Format,
 }
 
 pub(super) struct Light {
@@ -211,6 +212,7 @@ impl Sources {
         };
         let sky_color = vec3(w, b"skycolor");
         Ok(Self {
+            format,
             point_scale,
             area_scale,
             ambient: scale(vec3(w, b"_color"), number(w, b"ambient")),
@@ -247,17 +249,18 @@ impl Sources {
         vertices: impl Iterator<Item = Point>,
         normal: Point,
     ) -> Result<(), String> {
-        let color = if flags & 4 != 0 {
+        let (hue, power) = if flags & 4 != 0 {
             if !present(self.sky_color) {
                 return Ok(());
             }
-            scale(by_peak(self.sky_color), length(self.sky_color))
+            (by_peak(self.sky_color), length(self.sky_color))
         } else if value != 0 || flags & 1 != 0 {
-            scale(color, fallback(value as f64, 200.))
+            (color, fallback(value as f64, 200.))
         } else {
             return Ok(());
         };
         let mut pending = vec![vertices.collect::<Vec<_>>()];
+        let mut subdivided = false;
         while let Some(polygon) = pending.pop() {
             if polygon.len() < 3 {
                 continue;
@@ -289,6 +292,7 @@ impl Sources {
                 break;
             }
             if split {
+                subdivided = true;
                 continue;
             }
             let center = scale(
@@ -299,15 +303,46 @@ impl Sources {
                 normal,
                 distance: dot(center, normal),
             };
-            self.styles.get_mut(&0).unwrap().push(Light {
-                origin: add(center, normal),
-                color: scale(color, self.area_scale),
+            let origin = add(center, normal);
+            // v51 004423e0 adds a point light only for an unsplit winding.
+            // 00449931 defaults to 5% of the integer area power and a
+            // further 24 units along the normal. It uses the material hue
+            // even when the area emission comes from skycolor.
+            let extra = if self.format == Format::V51 && !subdivided {
+                let area = polygon[1..].windows(2).fold(0f32, |sum, pair| {
+                    let a = stored(sub(pair[0], polygon[0]));
+                    let b = stored(sub(pair[1], polygon[0]));
+                    (f64::from(sum) + length(stored(cross(a, b))) * 0.5) as f32
+                });
+                if area <= 0. || area > 20_000_000. {
+                    continue;
+                }
+                let flux = (power * (self.area_scale / 3.) * f64::from(area)) as f32 as i32;
+                (f64::from(flux) * f64::from(0.05f32)) as i32
+            } else {
+                0
+            };
+            let lights = self.styles.get_mut(&0).unwrap();
+            lights.push(Light {
+                origin,
+                color: scale(scale(hue, power), self.area_scale),
                 kind: Kind::Area {
                     plane,
                     polygon,
                     two_sided: flags & 0x400 != 0,
                 },
             });
+            if extra != 0 {
+                lights.push(Light {
+                    origin: stored(add(stored(origin), scale(normal, 24.))),
+                    color,
+                    kind: Kind::Local {
+                        intensity: f64::from(extra),
+                        linear: false,
+                        cone: None,
+                    },
+                });
+            }
         }
         Ok(())
     }

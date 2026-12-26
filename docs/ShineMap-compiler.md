@@ -870,7 +870,7 @@ legacy pivot and seam behavior because the archive has no mode flag.
 Generated curves use the stored projection. With `--textures`, the check
 also reconstructs their UVs from the current image dimensions and compares
 surface flags and values against STX and SES defaults. Translated inline
-brushes use the original pre-SES values. The check allows v50 LIGHT to
+brushes use the original pre-SES values. The check allows both versions of LIGHT to
 overwrite baked sky power.
 
 Use the same `--textures` directory and brush filters as the original build.
@@ -1146,6 +1146,16 @@ to avoid applying the same facet again in another leaf. Opaque facets in
 one leaf can share an intersection when their planes match exactly.
 The v51 references are `0043dc30` for triangle pairing, `0043e160` for
 surface bounds, `00441240` for sphere rejection and `00441b80` for traversal.
+
+`00437e20` / `004429f0` also create area emitters from indexed facets.
+Both versions insert object lights last and evaluate them first. In v51
+`004423e0` adds a point source to each unsplit winding. The defaults at
+`00449931` are 5% of integer winding power and 24 units beyond the area
+source along its normal. The point uses material RGB even on a sky face.
+`00440760` traces to the sky hit again to determine transmission. With
+surface testing enabled, the first trace uses its final facet fraction;
+a solid BSP leaf alone leaves that fraction at one. Vertex lighting at
+`0043f690` samples stored model-local coordinates on inline surfaces.
 
 `BakeTraceSurface` (56 bytes) stores bounds, center, radius, patch flag,
 facet count, facets and material. `BakeFacet` (164 bytes) has a plane,

@@ -75,12 +75,19 @@ impl Atlas {
         textures: &[u8],
         surfaces: &mut [u8],
         vertices: &mut [u8],
+        indices: &[u8],
         materials: &Materials,
         options: LightOptions,
     ) -> Result<Self, String> {
         // Standalone LIGHT reuses BSP's stored rectangles, even if the
         // current INI would lay out the same faces at another resolution.
         let mut atlas = Self::new();
+        let object_lights: Vec<_> = scene
+            .sources
+            .styles
+            .iter()
+            .map(|(&style, lights)| (style, lights.len()))
+            .collect();
         let mut pages = 1;
         for (index, s) in surfaces.as_chunks_mut::<136>().0.iter_mut().enumerate() {
             atlas.steps.push(16.);
@@ -146,12 +153,31 @@ impl Atlas {
             };
             match word(s, 8) {
                 1 => {
-                    if !flare && word(s, 128) == 0 {
+                    if !flare && word(s, 128) == 0 && (flags & 5 != 0 || value != 0) {
+                        // 00437e20 / 004429f0 use the indexed trace facets
+                        // as emitters even with surface tracing disabled.
+                        let polygon = vertices[range].as_chunks::<44>().0;
+                        if Facet::uses_indices(
+                            scene.format,
+                            s,
+                            flags,
+                            materials.texture_filter(tex).is_some(),
+                        ) {
+                            let ix = Facet::indices(s, indices)?;
+                            Facet::indexed(ix, polygon, |plane, verts| {
+                                scene.sources.emitter(
+                                    emission,
+                                    verts
+                                        .iter()
+                                        .map(|v| add(vector(v, 0), scene.origins[index])),
+                                    plane.normal,
+                                )
+                            })?;
+                            continue;
+                        }
                         scene.sources.emitter(
                             emission,
-                            vertices[range]
-                                .as_chunks::<44>()
-                                .0
+                            polygon
                                 .iter()
                                 .map(|v| add(vector(v, 0), scene.origins[index])),
                             vector(s, 100),
@@ -172,25 +198,67 @@ impl Atlas {
                 _ => return Err("lighting requires planar faces or quadratic patches".into()),
             }
         }
+        // 0043d5e0 / 004437f0 create surface lights before BakeWorldLighting
+        // prepends object lights. The sample loops walk vectors in reverse.
+        for (style, count) in object_lights {
+            scene
+                .sources
+                .styles
+                .get_mut(&style)
+                .unwrap()
+                .rotate_left(count);
+        }
         for links in &mut scene.leaf_facets {
             FacetLink::group(links, &scene.facets);
         }
         atlas.pages.resize(pages * PAGE, 0);
-        // 0043b5b0: planar vertex colors are evaluated without tracing.
-        for (index, s) in surfaces
-            .as_chunks::<136>()
-            .0
-            .iter()
-            .enumerate()
-            .filter(|(_, s)| {
-                word(&s[..], 8) == 3 || (!options.no_vertex && word(&s[..], 44) != u32::MAX)
-            })
-        {
+        // Up to 4096 jobs of 128 RGB triples per batch, even when
+        // surfaces reference overlapping vertex ranges.
+        let inputs = surfaces.as_chunks::<136>().0;
+        let mut jobs = Vec::new();
+        for (index, s) in inputs.iter().enumerate() {
+            if word(s, 8) != 3 && (options.no_vertex || word(s, 44) == u32::MAX) {
+                continue;
+            }
             let range = span(s, vertices)?;
+            for start in range.clone().step_by(128 * 44) {
+                jobs.push((index, start..range.end.min(start + 128 * 44)));
+                if jobs.len() == 4096 {
+                    Self::light_vertices(scene, inputs, vertices, &jobs, options)?;
+                    jobs.clear();
+                }
+            }
+        }
+        Self::light_vertices(scene, inputs, vertices, &jobs, options)?;
+        Ok(atlas)
+    }
+
+    fn light_vertices(
+        scene: &Scene<'_>,
+        inputs: &[[u8; 136]],
+        vertices: &mut [u8],
+        jobs: &[(usize, std::ops::Range<usize>)],
+        options: LightOptions,
+    ) -> Result<(), String> {
+        let results = options.workers.table(jobs.len(), |i| {
+            let (index, range) = jobs[i].clone();
+            let s = &inputs[index];
             let mesh = word(s, 8) == 3;
             let mut tracer = scene.tracer(Some(index));
-            for v in vertices[range].as_chunks_mut::<44>().0 {
-                let (p, n) = (add(vector(v, 0), scene.origins[index]), vector(v, 28));
+            let mut colors = Vec::with_capacity(range.len() / 44);
+            for v in vertices[range].as_chunks::<44>().0 {
+                // 0043f690 passes the stored vertex position directly,
+                // including model-local positions on inline surfaces.
+                let p = if scene.format == Format::V51 {
+                    vector(v, 0)
+                } else {
+                    add(vector(v, 0), scene.origins[index])
+                };
+                let n = if scene.format == Format::V51 && word(s, 8) == 1 {
+                    vector(s, 100)
+                } else {
+                    vector(v, 28)
+                };
                 let mut color = scene.sources.ambient;
                 // 0043b9c0 / v51 0043fb72: kind 3 always traces, even
                 // when -novertex suppresses planar and patch samples.
@@ -198,19 +266,33 @@ impl Atlas {
                     tracer.contributions(p, Some(n), 0, scene.sources.styles[&0].iter(), |_, c| {
                         color = add(color, c)
                     });
-                    v[40..43].copy_from_slice(&rgb(color));
-                    continue;
-                }
-                for light in scene.sources.styles[&0].iter().rev() {
-                    if let Some((_, c)) = light.evaluate(p, Some(n), scene.format, || false) {
-                        color = add(color, c);
+                } else {
+                    // 0043b5b0: planar vertex colors skip tracing.
+                    for light in scene.sources.styles[&0].iter().rev() {
+                        if let Some((_, c)) = light.evaluate(p, Some(n), scene.format, || false) {
+                            color = add(color, c);
+                        }
                     }
                 }
-                v[40..43].copy_from_slice(&rgb(color));
-                v[43] = 255;
+                colors.push(rgb(color));
+            }
+            colors
+        })?;
+        for ((index, range), colors) in jobs.iter().cloned().zip(results) {
+            let mesh = word(&inputs[index], 8) == 3;
+            for (v, color) in vertices[range]
+                .as_chunks_mut::<44>()
+                .0
+                .iter_mut()
+                .zip(colors)
+            {
+                v[40..43].copy_from_slice(&color);
+                if !mesh {
+                    v[43] = 255;
+                }
             }
         }
-        Ok(atlas)
+        Ok(())
     }
 }
 

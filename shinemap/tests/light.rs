@@ -292,12 +292,11 @@ fn v51_skipped_passes_keep_bsp_or_previous_samples() {
 }
 
 #[test]
-fn v50_standalone_light_updates_sky_power_without_touching_other_texture_fields() {
+fn standalone_light_updates_sky_power_without_touching_other_texture_fields() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options, relight, update_objects};
     let mut entities = room(b"");
     entities[0].brushes[5][4].overrides = Some([1, 4, 0]);
     entities[0].properties.push((b"skycolor", b"30 40 0"));
-    let bsp = shinemap::slv::compile_bsp(&entities, None).unwrap();
-    let relit = shinemap::slv::relight(&bsp, false, false).unwrap();
     let textures = |bytes: &[u8]| {
         ResourceArchive::parse(bytes)
             .unwrap()
@@ -305,17 +304,24 @@ fn v50_standalone_light_updates_sky_power_without_touching_other_texture_fields(
             .unwrap()
             .unwrap()
     };
-    let mut expected = textures(&bsp);
-    let sky = expected
-        .as_chunks_mut::<76>()
-        .0
-        .iter_mut()
-        .find(|t| word(&t[..], 32) & 4 != 0)
-        .unwrap();
-    assert_eq!(word(sky, 36), 0);
-    sky[36..40].copy_from_slice(&50i32.to_le_bytes());
-    assert_eq!(textures(&relit), expected);
-    assert!(shinemap::slv::relight(&relit, false, false).unwrap() == relit);
+    for (format, stride) in [(Format::V50, 76), (Format::V51, 104)] {
+        let options = BspOptions {
+            format,
+            ..Default::default()
+        };
+        let bsp = compile_with_options(&entities, None, Stages::default(), options).unwrap();
+        let relit = relight(&bsp, false, false).unwrap();
+        let mut expected = textures(&bsp);
+        let sky = expected
+            .chunks_exact_mut(stride)
+            .find(|t| word(t, 32) & 4 != 0)
+            .unwrap();
+        assert_eq!(word(sky, 36), 0);
+        sky[36..40].copy_from_slice(&50i32.to_le_bytes());
+        assert_eq!(textures(&relit), expected);
+        assert!(relight(&relit, false, false).unwrap() == relit);
+        assert!(update_objects(&relit, &entities).unwrap() == relit);
+    }
 }
 
 #[test]

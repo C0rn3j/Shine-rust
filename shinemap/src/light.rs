@@ -300,6 +300,22 @@ impl SurfaceFilter {
 }
 
 impl Facet {
+    // Both versions skip unfiltered translucent surfaces, except for
+    // lightmapped v51 faces (004396f0 / 0043e160).
+    fn uses_indices(format: Format, s: &[u8], flags: u32, filtered: bool) -> bool {
+        word(s, 24) != 0
+            && (flags & 0x10 == 0 || filtered || (format == Format::V51 && word(s, 44) != u32::MAX))
+    }
+
+    fn indices<'a>(s: &[u8], indices: &'a [u8]) -> Result<&'a [[u8; 4]], String> {
+        indices
+            .as_chunks::<4>()
+            .0
+            .get(word(s, 20) as usize..)
+            .and_then(|v| v.get(..word(s, 24) as usize))
+            .ok_or_else(|| "invalid lighting facet indices".into())
+    }
+
     fn new(plane: Plane, points: &[Point], surface: usize) -> Self {
         let edges = points
             .iter()
@@ -436,12 +452,7 @@ impl Scene<'_> {
                 .get(word(s, 0) as usize)
                 .ok_or("invalid lighting texture")?;
             let material = materials.texture_filter(t);
-            // 004396f0 skips unfiltered translucent surfaces. v51
-            // 0043e160 retains them when they have a lightmap page.
-            if word(t, 32) & 0x10 != 0
-                && material.is_none()
-                && (self.format == Format::V50 || word(s, 44) == u32::MAX)
-            {
+            if !Facet::uses_indices(self.format, s, word(t, 32), material.is_some()) {
                 continue;
             }
             let plane_index = word(s, 124);
@@ -457,12 +468,7 @@ impl Scene<'_> {
                 .get(first..)
                 .and_then(|v| v.get(..n))
                 .ok_or("invalid shadow vertices")?;
-            let ix = indices
-                .as_chunks::<4>()
-                .0
-                .get(word(s, 20) as usize..)
-                .and_then(|v| v.get(..word(s, 24) as usize))
-                .ok_or("invalid shadow indices")?;
+            let ix = Facet::indices(s, indices)?;
             let index = self.facets.len();
             Facet::indexed(ix, polygon, |plane, verts| {
                 if self.facets.len() >= 1 << 20 {
@@ -625,11 +631,24 @@ impl Tracer<'_> {
                     }
                 }
             }
-            if let Some((_, p)) = hit {
+            if let Some((t, p)) = hit {
+                if SKY && self.format == Format::V51 {
+                    return Some(stored(add(
+                        start,
+                        scale(sub(end, start), f64::from(t as f32)),
+                    )));
+                }
                 return Some(p);
             }
         }
-        solid
+        // 00441b80 overwrites the BSP hit position with start + delta *
+        // fraction after the facet pass. Solid leaves leave fraction at
+        // one, so only an actual facet can stop a v51 sun ray here.
+        if SKY && self.format == Format::V51 && !self.no_surface_trace {
+            Some(end)
+        } else {
+            solid
+        }
     }
 
     fn open(&mut self, p: Point) -> bool {
@@ -672,13 +691,28 @@ impl Tracer<'_> {
             && cosine > 0.
             && self.sources.sun != BLACK
             && !self.sources.sky.is_empty()
-            && let Some(hit) = self.trace::<false, true>(p, add(p, scale(dir, 8192.)))
+            && let Some(hit) = self.trace::<false, true>(
+                p,
+                if self.format == Format::V51 {
+                    stored(add(p, scale(stored(dir), 8192.)))
+                } else {
+                    add(p, scale(dir, 8192.))
+                },
+            )
             && self
                 .sources
                 .sky
                 .iter()
                 .any(|&(lo, hi)| (0..3).all(|k| hit[k] >= lo[k] - 1. && hit[k] <= hi[k] + 1.))
         {
+            // 00440760 traces again to the sky hit. Only filters and
+            // blockers before that endpoint affect direct sunlight.
+            if self.format == Format::V51
+                && !self.no_surface_trace
+                && self.trace::<false, true>(p, hit).is_some_and(|q| q != hit)
+            {
+                return;
+            }
             emit(
                 dir,
                 from_fn(|k| self.sources.sun[k] * cosine * f64::from(self.transmission[k])),
@@ -893,16 +927,17 @@ pub(crate) fn bake_with_materials(
         facet_links: 0,
         origins,
     };
+    let indices = entries
+        .iter()
+        .find(|e| e.0 == "SIndexes")
+        .map_or(&[][..], |e| e.1.as_slice());
     if !options.no_surface_trace {
         scene.index_planar(
             materials,
             textures,
             &surfaces,
             &vertices,
-            entries
-                .iter()
-                .find(|e| e.0 == "SIndexes")
-                .map_or(&[], |e| e.1.as_slice()),
+            indices,
             word(model, 44) as usize,
         )?;
     }
@@ -925,6 +960,7 @@ pub(crate) fn bake_with_materials(
         textures,
         &mut surfaces,
         &mut vertices,
+        indices,
         materials,
         options,
     )?;
@@ -934,11 +970,9 @@ pub(crate) fn bake_with_materials(
         .map(|e| e.1.as_slice());
     let grid = scene.grid(model, options, previous_grid)?;
     atlas.render(&scene, &mut surfaces, &vertices, options)?;
-    // v50 00437ebd stores the truncated length of the diffuse sky RGB
-    // vector in each referenced sky texture before normalizing the hue.
-    if format == Format::V50
-        && let Some(value) = scene.sources.sky_value()
-    {
+    // 00437ebd / 004429f0 store the truncated length of the diffuse
+    // sky RGB vector in each referenced sky texture.
+    if let Some(value) = scene.sources.sky_value() {
         let table = &mut entries.iter_mut().find(|e| e.0 == "STexInfo").unwrap().1;
         for surface in surfaces.as_chunks::<136>().0 {
             if let Some(tex) = table

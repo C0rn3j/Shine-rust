@@ -51,7 +51,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Adding an `item_health` to each changed only the decoded `SObjects`
   payload. ShineNative loaded all 113 edited archives with `SLighting`.
 - [x] Check resolved surface flags, values and generated curve UVs with
-  `--textures`, allowing the baked v50 sky power override.
+  `--textures`, allowing the baked sky power override in both formats.
 - [x] Combine `-onlyobjs +light` in memory. Test byte equality with separate
   edit and relight passes in both formats, visibility retention and a failed
   bake leaving the requested output path unused.
@@ -304,14 +304,21 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
 For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
-`--legacy-bugs +light -x87` differs from Wine in 8 of 196,608 `SLighting`
-bytes and 8 of 42,768 `SGridPoints` bytes in v50. v51 differs in 6
-lighting bytes and 5 grid bytes. All other decoded entries match, including
-all 129,492 vertex bytes. These comparisons use the overlaid textures and
+`--legacy-bugs +light -x87` matches all 196,608 `SLighting` bytes and
+129,492 vertex bytes in both formats. Only `SGridPoints` differs: 5 of
+42,768 bytes in v50 and 1 in v51. These comparisons use the overlaid textures and
 effectors. Each remaining difference is one channel unit. Building planar
 facets from the stored triangle indices corrected two RGB pixels per
 version. The surface sphere rejects false hits far beyond thin triangles
 on surface 350. `maxroom_grid_shadows_and_saturation` checks both effects.
+
+On the original v51 `ht_dm2` BSP, Wine `+light -threads 1` and Rust
+`--legacy-bugs +light -x87 -threads 4` with the same assets differ in
+489 of 933,888 lightmap bytes, 36 of 352,944 grid bytes and 6 of 878,592
+vertex bytes. Only two lightmap pixels differ by more than one per channel.
+Before indexed emission, 400,217 lightmap bytes differed. Both versions
+match every decoded entry of the pentagonal sky room in
+`original_indexed_sky_lights` (standalone Wine LIGHT on Rust BSPs).
 
 For planar grids with at least 16 samples, LIGHT bounds the actual open
 sample positions after nudging and excludes lights that cannot contribute
@@ -400,6 +407,18 @@ uncropped RGB rectangles and their records fit an estimated 8 MiB budget.
 It publishes results in surface order. Larger atlases use the bounded
 queues above. The grid skips all 80 fallback probes when a single solid
 leaf contains the entire 18-unit search cube.
+
+At `97a7a3a`, four-worker standalone v51 LIGHT median wall time over five
+runs fell from 2.50 to 1.76 s on `customs` and 1.01 to 0.80 s on `ht_dm2`
+versus `6dd4034`. Median user CPU time rose from 4.99 to 5.56 s and 1.92
+to 1.93 s respectively. These timings predate indexed emission and the
+second sunlight trace. Vertex shading now schedules up to 128 vertices
+per job and writes RGB in surface order. With the new emitters and sun
+traces enabled in both builds, parallelizing just this vertex pass reduced
+median four-worker LIGHT wall time from 2.180 to 1.929 s on `customs`
+and 1.106 to 0.984 s on `ht_dm2` (three runs each, v51). Median user
+CPU time changed from 6.866 to 6.874 s and 2.923 to 2.843 s respectively.
+Both complete archives matched the serial vertex pass byte-for-byte.
 
 The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
 `SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS

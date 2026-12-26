@@ -541,8 +541,11 @@ impl Materials {
             .iter()
             .filter_map(|s| records.get(word(s, 0) as usize));
         let visible = used.clone().map(|t| texture_name(t)).collect();
+        // v51 adds a material-colored point source to unsplit sky facets
+        // even before LIGHT has written sky power into the texture record.
+        let emitter_flags = if format == super::Format::V51 { 5 } else { 1 };
         let images = used
-            .filter(|t| word(&t[..], 32) & 1 != 0 || word(&t[..], 36) != 0)
+            .filter(|t| word(&t[..], 32) & emitter_flags != 0 || word(&t[..], 36) != 0)
             .map(|t| texture_name(t))
             .collect();
         Self::load_names(dir, &names, &images, &visible, format, false)

@@ -219,6 +219,60 @@ fn original_editor_room_micro_and_patch_shadows() {
 }
 
 #[test]
+fn original_indexed_sky_lights() {
+    use shinemap::slv::Format;
+    // Clip one corner off the room. Wine reports two area lights for
+    // the pentagonal ceiling. Only v51 also illuminates the blue channel.
+    let source = include_str!("fixtures/room.map")
+        .replace("\"worldspawn\"", "\"worldspawn\"\n\"skycolor\" \"30 40 0\"")
+        .replace("a_city_1/SR1 0 0 0 0.5 0.5", "testsky 0 0 0 0.5 0.5 1 4 0")
+        .replace(
+            "\n}\n}\n{",
+            "
+}
+{
+(0 0 0)(0 1 0)(0 0 1) stone 0 0 0 1 1
+(0 0 0)(0 0 1)(1 0 0) stone 0 0 0 1 1
+(0 0 0)(1 0 0)(0 1 0) stone 0 0 0 1 1
+(0 0 160)(0 1 160)(1 0 160) stone 0 0 0 1 1
+(80 0 0)(0 80 0)(80 0 -1) stone 0 0 0 1 1
+}
+}
+{",
+        );
+    let entities = parse_map(source.as_bytes()).unwrap();
+    for (format, expected) in [
+        (Format::V50, 0x74da5543c7dd1fd0),
+        (Format::V51, 0xf668275cc635a995),
+    ] {
+        let bsp = BspOptions {
+            format,
+            legacy_bugs: true,
+            ..Default::default()
+        };
+        let light = LightOptions {
+            legacy_bugs: true,
+            x87: true,
+            ..Default::default()
+        };
+        let base = compile_with_options(&entities, None, Stages::default(), bsp).unwrap();
+        let relit = relight_with_options(&base, light, None).unwrap();
+        assert_eq!(decoded_hash(decoded(&relit)), expected, "{format:?}");
+        let combined = compile_with_options(
+            &entities,
+            None,
+            Stages {
+                light: Some(light),
+                vis: None,
+            },
+            bsp,
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&combined)), expected, "{format:?}");
+    }
+}
+
+#[test]
 fn original_close_light_and_switched_ambient() {
     use shinemap::slv::Format;
     // Original standalone +light -threads 1 on Rust BSPs. The center
@@ -323,6 +377,17 @@ fn maxroom_grid_shadows_and_saturation() {
         // Two atlas rectangles sample the same shadow. Thin triangles
         // on surface 350 also need the whole-surface sphere rejection.
         let pixels = &data[b"SLighting".as_slice()];
+        let expected = match format {
+            Format::V50 => 0x10a69c73a991f3ff,
+            Format::V51 => 0xbc0926cc5c9fd324,
+        };
+        assert_eq!(
+            pixels.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            }),
+            expected,
+            "{format:?} complete MaxRoom lightmap"
+        );
         for (offset, rgb) in [
             (12732, [78, 78, 76]),
             (15033, [78, 78, 76]),
@@ -454,6 +519,29 @@ fn community_group_and_pivot_order() {
         let portals = check_portals("ht_dm2", format, &level);
         let standalone = shinemap::slv::update_visibility(&output, &portals, true, false).unwrap();
         assert!(standalone == output, "{format:?} standalone VIS diverged");
+        if format == Format::V51 {
+            // Wine +light -threads 1: DayBlue point color, a sun ray
+            // without a sky facet, and a model-local vertex on *7.
+            let light = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                workers: shinemap::Workers::new(4).unwrap(),
+                ..Default::default()
+            };
+            let lit = decoded(&relight_with_options(&output, light, Some(&textures)).unwrap());
+            assert_eq!(
+                lit[b"SGridPoints".as_slice()][336576..336579],
+                [225, 241, 255]
+            );
+            assert_eq!(lit[b"SLighting".as_slice()][238536..238539], [38, 38, 35]);
+            // The second sunlight trace stops at an intervening facet.
+            assert_eq!(lit[b"SLighting".as_slice()][899499..899502], [21, 21, 20]);
+            assert_eq!(lit[b"SGridPoints".as_slice()][325896..325899], [66, 66, 61]);
+            assert_eq!(
+                lit[b"SVertexes".as_slice()][862484..862487],
+                [152, 159, 158]
+            );
+        }
         let mut records = decoded(&output);
         let hash = |name: &str| {
             records[name.as_bytes()]
