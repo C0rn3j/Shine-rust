@@ -301,7 +301,11 @@ relative to the second point and keeps the original directed winding order.
 The coverage calculation sums clipped brush fragments within each
 open leaf, then combines leaves for a facet and facets for a sample.
 Comparing the float area buffer at `0045d750` on `ht_dm2` reduced the
-number of differing areas from 171 to 62. With `-area 0`, all 16 decoded
+number of differing areas from 171 to 62. After rounding both atlas
+steps, a post-seam snapshot still differs at 12 coverage samples across
+four surfaces and 5,567 RGB samples across 354 surfaces. These internal
+float differences do not change the default `ht_dm2` archive's decoded
+lighting bytes. With `-area 0`, all 16 decoded
 entries match Wine, including 933,888 lightmap bytes. Restoring 595
 unused SPCK name bytes reproduces the 836,471-byte archive.
 Planar footprints sum coverage clipped separately to each indexed facet.

@@ -762,6 +762,13 @@ single-worker Wine. Set `SHINEMAP_CUSTOMS_V50` to that build root for
 `customs_v50_exact_visibility`. The original eight-worker run differs
 from the serial reference; the distributed map's settings remain unknown.
 
+For `terzon01`, set `SHINEMAP_TERZON01_V50` and `SHINEMAP_TERZON01_V51`
+to the corresponding single-worker build roots. Each root must contain
+`Bin/TempShineMap/<name>.spt` and `Data/Maps/<name>.slv`. Run all four
+comparisons with `cargo test --release --locked -p shinemap --test vis_v51
+-- --ignored`. The tests check the decoded reference length and FNV-1a
+before starting exact flow, then compare every output byte to Wine.
+
 ### Compiler fixtures
 
 - [x] Compare 250 v50 and 95 v51 [matched fixtures](ShineMap-compiler.md#differential-tests)

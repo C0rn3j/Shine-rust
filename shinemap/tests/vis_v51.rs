@@ -19,44 +19,94 @@ fn narrow_leading_edge_retains_both_flow_planes() {
 #[test]
 #[ignore = "requires SHINEMAP_TERZON01_V51 with the 1651-cluster SPRT1 and Wine +vis -threads 1 output"]
 fn terzon01_exact_visibility() {
-    check_exact("SHINEMAP_TERZON01_V51", "terzon01", 1651, 515550, 1);
+    check_exact(
+        "SHINEMAP_TERZON01_V51",
+        "terzon01",
+        1651,
+        515550,
+        0x38a452a28d4e865d,
+        1,
+    );
 }
 
 #[cfg(not(debug_assertions))]
 #[test]
 #[ignore = "requires SHINEMAP_TERZON01_V50 with the 1665-cluster PRT1 and Wine +vis -threads 1 output"]
 fn terzon01_v50_exact_visibility() {
-    check_exact("SHINEMAP_TERZON01_V50", "terzon01", 1665, 524562, 4);
+    check_exact(
+        "SHINEMAP_TERZON01_V50",
+        "terzon01",
+        1665,
+        524562,
+        0x691670f0ba9a91a9,
+        4,
+    );
 }
 
 #[cfg(not(debug_assertions))]
 #[test]
 #[ignore = "requires SHINEMAP_CUSTOMS_V51 with the 2610-cluster SPRT1 and Wine +vis -threads 1 output"]
 fn customs_v51_exact_visibility() {
-    check_exact("SHINEMAP_CUSTOMS_V51", "customs", 2610, 1330312, 6);
+    check_exact(
+        "SHINEMAP_CUSTOMS_V51",
+        "customs",
+        2610,
+        1330312,
+        0x92126146171eacfd,
+        6,
+    );
 }
 
 #[cfg(not(debug_assertions))]
 #[test]
 #[ignore = "requires SHINEMAP_CUSTOMS_V50 with the 2620-cluster PRT1 and Wine +vis -threads 1 output"]
 fn customs_v50_exact_visibility() {
-    check_exact("SHINEMAP_CUSTOMS_V50", "customs", 2620, 1329778, 6);
+    check_exact(
+        "SHINEMAP_CUSTOMS_V50",
+        "customs",
+        2620,
+        1329778,
+        0x0b7f5b1440def15c,
+        6,
+    );
 }
 
-fn check_exact(variable: &str, name: &str, clusters: usize, bytes: usize, workers: usize) {
+fn check_exact(
+    variable: &str,
+    name: &str,
+    clusters: usize,
+    bytes: usize,
+    reference_hash: u64,
+    workers: usize,
+) {
     use shinemap::spck::ResourceArchive;
     use shinemap::vis::{VisOptions, compile_with_options};
     use std::{env, fs, path::PathBuf};
 
-    let root = PathBuf::from(env::var_os(variable).unwrap());
-    let text = fs::read_to_string(root.join(format!("Bin/TempShineMap/{name}.spt"))).unwrap();
-    let slv = fs::read(root.join(format!("Data/Maps/{name}.slv"))).unwrap();
+    let root = PathBuf::from(
+        env::var_os(variable)
+            .unwrap_or_else(|| panic!("set {variable} to the single-worker Wine build root")),
+    );
+    let portals = root.join(format!("Bin/TempShineMap/{name}.spt"));
+    let level = root.join(format!("Data/Maps/{name}.slv"));
+    let text =
+        fs::read_to_string(&portals).unwrap_or_else(|e| panic!("{}: {e}", portals.display()));
+    let slv = fs::read(&level).unwrap_or_else(|e| panic!("{}: {e}", level.display()));
     let expected = ResourceArchive::parse(&slv)
         .unwrap()
         .read(b"SVisibility", 4 << 20)
         .unwrap()
         .unwrap();
-    assert_eq!(expected.len(), bytes);
+    // Multi-worker Wine can emit different rows with the same decoded length.
+    // Validate the reference before spending minutes computing exact flow.
+    assert_eq!(expected.len(), bytes, "{variable}: wrong SVisibility size");
+    let hash = expected.iter().fold(0xcbf29ce484222325u64, |h, &b| {
+        (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+    });
+    assert_eq!(
+        hash, reference_hash,
+        "{variable}: expected single-worker Wine SVisibility"
+    );
     let actual = compile_with_options(
         &text,
         clusters,
