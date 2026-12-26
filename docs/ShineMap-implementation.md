@@ -237,18 +237,18 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   and Rust `--legacy-bugs -x87`, including the secondary grid pass.
   Restoring unused padding reproduces the complete 161,486-byte archive
   and the `-area 0`, `-point 0` and `-area 0 -nofilter` variants.
-- [ ] Resolve remaining community volume differences. `ht_dm2` differs
-  only in 3 of 933,888 lighting bytes, each one red-channel step.
+- [x] Match all 16 decoded `ht_dm2` volume records. Back-first sky
+  traversal (`004629f0`) fixed the last three of 933,888 lighting bytes.
   Stopping the planar seam search at the first incompatible facet
   (`0045d4d0`) fixed all four surfaces at the ramp/wall junction.
-  `ht_dm2_volume_ramp_seams` checks their full lightmap rectangles.
+  `ht_dm2_volume_ramp_seams` checks their rectangles and the full atlas.
   Matching the x87 seam weights also fixed four saturated red samples
   whose blue peak had rounded up by one float step. Combined and
   standalone builds agree byte-for-byte on both maps. Rejecting clipped
   windings with back and on-plane vertices only (`0045c790`) fixed eight
   `ht_dm2` bytes and all 12 MaxRoom `-nostitching` bytes. ShineNative loaded
-  both earlier exact-VIS volume builds.
-  Preserve vertex-lit patch occluders and embedded model skin filters.
+  both updated exact-VIS volume builds.
+- [x] Preserve vertex-lit patch occluders and embedded model skin filters.
   Check alternate v51 patch row layouts in both directions and reject
   individual control UV changes before switching layouts.
 - [x] Compare v51 area beams, emitting filtered patches and diffuse sky

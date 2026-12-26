@@ -523,6 +523,8 @@ fn ht_dm2_volume_ramp_seams() {
         }
         assert_eq!(lump_hash(&pixels), expected, "surface {surface}");
     }
+    // The last saturated samples depend on back-first sky traversal.
+    assert_eq!(lump_hash(rgb), 0x5a00a63c49e79b45);
     // -area 0 isolates the object lights. Four saturated blue peaks
     // on adjacent faces depend on the x87 seam blend.
     let relit = relight_with_options(

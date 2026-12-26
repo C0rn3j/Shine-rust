@@ -358,7 +358,14 @@ builds matched every decoded record. Volume sunlight travels along
 `sunorg` from the sky face: a ceiling with `0 0 1` leaves the floor
 unchanged, while `0 0 -1` illuminates it. The caster clips the reversed
 brush side, splits it across open leaves and projects parallel beams
-through portals (`00465010`, `004629f0`, `00462700`). All 22 additional
+through portals (`00465010`, `004629f0`, `00462700`). Sky fragments
+visit back leaves first and enter both children at coplanar cuts.
+On `ht_dm2`, reversing the order of the same sunlight contributions
+changed three saturated pixels. All 16 decoded records now match
+single-worker Wine. Restoring 595 unused name bytes reproduces the
+1,072,427-byte archive, as well as `-point 0` (966,902 bytes) and
+`-nostitching` (1,070,223 bytes) with their respective references.
+All 22 additional
 Wine builds matched every decoded record, including oblique directions,
 a divider and zero or one bounce.
 Twelve additional directional builds with filtered panes and patches

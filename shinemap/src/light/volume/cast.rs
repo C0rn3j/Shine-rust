@@ -687,38 +687,38 @@ impl Geometry {
                 geometry: self,
                 hits: Vec::new(),
             };
-            scene
-                .world
-                .visit_winding(Some(face.plane_index), poly, |leaf, part| {
-                    if part.len() < 3 {
-                        return Ok(());
-                    }
-                    let edges: Vec<_> = part
-                        .iter()
-                        .enumerate()
-                        .map(|(i, &a)| {
-                            let delta = stored(sub(part[(i + 1) % part.len()], a));
-                            (
-                                stored(add(a, scale(dir, 65536.))),
-                                plane(cross(dir, delta), a),
-                            )
-                        })
-                        .collect();
-                    let cap = Plane {
-                        normal: scale(dir, -1.),
-                        distance: float(-dot(dir, edges[0].0)),
-                    };
-                    self.trace_beam(
-                        &mut cast,
-                        leaf,
-                        Beam {
-                            edges,
-                            cap,
-                            target: None,
-                            filters: Vec::new(),
-                        },
-                    )
-                })?;
+            // 004629f0 visits back leaves first, including both children
+            // for coplanar sky fragments. Each hit rounds RGB in place.
+            visit_volume(scene.world, poly, None, |leaf, part| {
+                if part.len() < 3 {
+                    return Ok(());
+                }
+                let edges: Vec<_> = part
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &a)| {
+                        let delta = stored(sub(part[(i + 1) % part.len()], a));
+                        (
+                            stored(add(a, scale(dir, 65536.))),
+                            plane(cross(dir, delta), a),
+                        )
+                    })
+                    .collect();
+                let cap = Plane {
+                    normal: scale(dir, -1.),
+                    distance: float(-dot(dir, edges[0].0)),
+                };
+                self.trace_beam(
+                    &mut cast,
+                    leaf,
+                    Beam {
+                        edges,
+                        cap,
+                        target: None,
+                        filters: Vec::new(),
+                    },
+                )
+            })?;
             cast.paint(maps, scene, volume, sources.sun, usize::MAX);
         }
         Ok(())
