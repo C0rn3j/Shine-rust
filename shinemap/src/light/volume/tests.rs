@@ -1111,6 +1111,55 @@ fn filtered_mesh_skins_match_wine_in_combined_and_standalone_light() {
 }
 
 #[test]
+fn archived_patch_grid_requires_every_control_uv_in_both_directions() {
+    let entities = parse_map(include_bytes!("../../../trenchbroom/room.map")).unwrap();
+    for legacy_bugs in [false, true] {
+        let bsp = compile_with_options(
+            &entities,
+            None,
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let file = ResourceArchive::parse(&bsp).unwrap();
+        let surfaces = file.read(b"SSurfaces", 1 << 20).unwrap().unwrap();
+        let vertices = file.read(b"SVertexes", 1 << 20).unwrap().unwrap();
+        let s = surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .find(|s| word(*s, 8) == 2)
+            .unwrap();
+        let mut controls = vertices[atlas::span(s, &vertices).unwrap()].to_vec();
+        let matches = |v: &[u8]| atlas::alternate_patch_grid(s, v, !legacy_bugs, 16.).is_some();
+        assert!(matches(&controls));
+        for offset in (0..controls.len()).step_by(44) {
+            for component in [20, 24] {
+                controls[offset + component] ^= 1;
+                assert!(!matches(&controls));
+                controls[offset + component] ^= 1;
+            }
+        }
+        let bake = |legacy_bugs| {
+            relight_with_options(
+                &bsp,
+                LightOptions {
+                    legacy_bugs,
+                    ..volume(1)
+                },
+                None,
+            )
+            .unwrap()
+        };
+        assert!(bake(false) == bake(true));
+    }
+}
+
+#[test]
 fn patch_facets_match_wine_with_and_without_bounces() {
     let arch = include_str!("../../../tests/fixtures/arch.inc");
     for (height, origin, no_cull, hashes) in [
