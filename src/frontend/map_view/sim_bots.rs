@@ -636,6 +636,8 @@ impl LoadedMap {
             let is_transit_edge = !wp_on_lift && !is_drop_edge && (edge_xy > 400.0 || edge_dz > 160.0);
             let next_d_xy = (next_wp[0] - bot.feet[0]).hypot(next_wp[1] - bot.feet[1]);
             let bot_center_z = bot.feet[2] + 30.0;
+            let bot_on_ladder = self.player_on_ladder(bot.feet);
+            let wp_on_ladder = self.player_on_ladder(wp);
             let reached_wp = if is_jump_wp {
                 // Hold the jump launch waypoint until airborne so the `<= 40u` jump trigger fires.
                 (!bot.on_ground && d_xy <= 48.0) || next_d_xy < edge_xy * 0.5
@@ -646,8 +648,12 @@ impl LoadedMap {
             } else if is_transit_edge {
                 (d_xy <= 16.0 && (wp[2] - bot.feet[2]).abs() < 32.0)
                     || next_d_xy < edge_xy * 0.5
-            } else if self.player_on_ladder(wp) {
-                d_xy <= 48.0 && (wp[2] - bot.feet[2]).abs() < 64.0
+            } else if wp_on_ladder {
+                (bot_on_ladder || bot.on_ground) && d_xy <= 48.0 && (wp[2] - bot.feet[2]).abs() < 64.0
+            } else if !bot.on_ground && bot_on_ladder && bot.feet[2] < wp[2] - 26.0 {
+                // Exact OG `HasBotReachedPathDescriptor` (`0x100d6fd0:50-59`): do not mark a
+                // higher non-ladder waypoint reached while still climbing airborne on a ladder.
+                false
             } else {
                 // Graph waypoints sit at `floor_z + 30.0` (OG `HasBotReachedPathDescriptor`
                 // `0x100d6fd0:102`, `_DAT_10156410 = 30.0`): upward tolerance `+20u` so a
@@ -3905,6 +3911,7 @@ impl LoadedMap {
                     // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
                     if !preserved_walk_path
                         && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                        && bot.on_ground
                         && !self.player_on_ladder(bot.feet)
                     {
                         let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
@@ -4251,6 +4258,7 @@ impl LoadedMap {
                     // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                     // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
                     if bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                        && bot.on_ground
                         && !self.player_on_ladder(bot.feet)
                     {
                         let sweep_start = [bot.feet[0], bot.feet[1], bot.feet[2] + 18.0];
@@ -4705,6 +4713,7 @@ impl LoadedMap {
                 // `SearchWaypointPathRecursive` (`0x100d1f10`) loops are cut straight across,
                 // without skipping past elevator floor-height transitions (`|dz| >= 64u`).
                 if bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                    && bot.on_ground
                     && !self.player_on_ladder(bot.feet)
                 {
                     let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
@@ -4928,7 +4937,28 @@ impl LoadedMap {
                 };
                 let ladder_node = find_ladder(wp);
                 let next_ladder = bot.active_nav_path.get(bot.nav_path_cursor + 1).and_then(|&nwp| find_ladder(nwp));
-                let active_ladder = ladder_node.or(next_ladder);
+                let prev_ladder = bot
+                    .nav_path_cursor
+                    .checked_sub(1)
+                    .and_then(|prev_idx| bot.active_nav_path.get(prev_idx))
+                    .and_then(|&pwp| find_ladder(pwp));
+                let feet_ladder = on_ladder_now.then(|| {
+                    ladder_nodes
+                        .iter()
+                        .filter_map(|&idx| {
+                            let n = &self.bot_patrol_graph[idx];
+                            let d_xy_n = (n.origin[0] - bot.feet[0]).hypot(n.origin[1] - bot.feet[1]);
+                            let dz_n = (n.origin[2] - bot.feet[2]).abs();
+                            (d_xy_n <= 32.0 && dz_n <= 140.0).then_some((d_xy_n + dz_n * 0.25, n))
+                        })
+                        .min_by(|a, b| a.0.total_cmp(&b.0))
+                        .map(|(_, n)| n)
+                }).flatten();
+                let active_ladder = if on_ladder_now {
+                    ladder_node.or(prev_ladder).or(feet_ladder).or(next_ladder)
+                } else {
+                    ladder_node.or(next_ladder)
+                };
                 let ldir_xy = active_ladder
                     .and_then(|n| n.ladder_dir)
                     .map(|d| {
@@ -4945,6 +4975,17 @@ impl LoadedMap {
                     if dz > 16.0 {
                         bot_jump = true;
                         bot_pitch = -45.0;
+                        // OG `UpdateBotMovementAndAimControls` (`0x100ce580:1405-1445`, `local_76 = 0`):
+                        // hug `ladder_dir` while climbing airborne below the upper floor so `wish`
+                        // toward the exit node does not pull the bot horizontally off the ladder face.
+                        if !bot.on_ground && dz > 26.0 {
+                            if let Some(d) = ldir_xy {
+                                let dot = wish[0] * d[0] + wish[1] * d[1];
+                                if dot < 0.25 || ladder_node.is_some() || prev_ladder.is_some() {
+                                    wish = d;
+                                }
+                            }
+                        }
                     } else if dz < -16.0 || (active_ladder.is_none() && d_xy > 32.0) {
                         bot_pitch = 45.0;
                     } else if d_xy <= 32.0 {
