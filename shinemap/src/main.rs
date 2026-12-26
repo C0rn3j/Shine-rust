@@ -591,6 +591,9 @@ fn main() -> ExitCode {
                     if !map.collapsed.is_empty() {
                         eprintln!("Warning: omitted zero-thickness collision brushes: {:?}", map.collapsed);
                     }
+                    if !map.restored_solids.is_empty() {
+                        eprintln!("Warning: cleared Trans on hidden v50 brushes to preserve solid collision: {:?}", map.restored_solids);
+                    }
                     eprintln!(
                         "Reconstructed {} brushes and {} patches; {} fallback materials, {} approximate projections.",
                         map.brushes, map.patches, map.fallbacks, map.approximations

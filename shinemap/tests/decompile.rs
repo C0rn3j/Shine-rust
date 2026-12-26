@@ -134,6 +134,11 @@ fn recovered_spawn_maps_keep_objects_brush_bounds_and_patch_controls() {
     ] {
         let original = fs::read(root.join(format!("Maps/{name}.slv"))).unwrap();
         let map = decompile_map(&original).unwrap();
+        if name == "ruiner" {
+            assert_eq!(map.restored_solids, [89, 168]);
+        } else {
+            assert!(map.restored_solids.is_empty(), "{name}");
+        }
         let rebuilt = compile_with_options(
             &parse_map(&map.source).unwrap(),
             Some(&root.join("Textures")),

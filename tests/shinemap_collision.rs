@@ -3,6 +3,93 @@ use shine_launcher::renderer::formats::slv_runtime::PreparedLevel;
 use std::{fs, process::Command};
 
 #[test]
+#[ignore = "requires SHINEMAP_BIN and SHINE_TEST_DATA_DIRECTORY with shipped maps"]
+fn trace_recovered_deathmatch_spawns() {
+    let exe = std::env::var_os("SHINEMAP_BIN").unwrap();
+    let data = std::path::PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let dir = std::env::temp_dir().join(format!("shine-spawns-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    for name in ["esut", "ruiner", "Site667", "halls"] {
+        let stock = data.join(format!("Maps/{name}.slv"));
+        let source = dir.join(format!("{name}.map"));
+        let archive = dir.join(format!("{name}.slv"));
+        let old = PreparedLevel::parse(&fs::read(&stock).unwrap()).unwrap();
+        assert!(
+            Command::new(&exe)
+                .arg("--decompile-map")
+                .arg(stock)
+                .arg(&source)
+                .status()
+                .unwrap()
+                .success()
+        );
+        assert!(
+            Command::new(&exe)
+                .arg("--format")
+                .arg(old.metadata.version.to_string())
+                .args(["--legacy-bugs", "--textures"])
+                .arg(data.join("Textures"))
+                .arg("--output")
+                .arg(&archive)
+                .arg("+bsp")
+                .arg(source)
+                .status()
+                .unwrap()
+                .success()
+        );
+        let new = PreparedLevel::parse(&fs::read(archive).unwrap()).unwrap();
+        let objects = String::from_utf8_lossy(&old.metadata.objects);
+        let mut traces = 0;
+        for block in objects
+            .split('}')
+            .filter(|s| s.contains("\"info_player_deathmatch\""))
+        {
+            let origin = block
+                .split_once("\"origin\"")
+                .unwrap()
+                .1
+                .split('"')
+                .nth(1)
+                .unwrap();
+            let mut xyz = origin.split_whitespace();
+            let start: [f32; 3] = std::array::from_fn(|_| xyz.next().unwrap().parse().unwrap());
+            for axis in 0..3 {
+                for distance in [-1024., 1024.] {
+                    let mut end = start;
+                    end[axis] += distance;
+                    for radius in [0., 8.] {
+                        for mask in [1, 3] {
+                            let [a, b] = [&old, &new].map(|level| {
+                                level
+                                    .collision
+                                    .trace_world_brushes(
+                                        start,
+                                        end,
+                                        [-radius; 3],
+                                        [radius; 3],
+                                        0,
+                                        mask,
+                                    )
+                                    .unwrap()
+                            });
+                            assert_eq!((a.start_solid, a.all_solid), (b.start_solid, b.all_solid));
+                            assert!(
+                                (a.fraction - b.fraction).abs() * 1024. < 0.01,
+                                "{name} {start:?} to {end:?}, radius {radius} mask {mask}: {a:?} vs {b:?}"
+                            );
+                            traces += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert_eq!(traces, if name == "halls" { 264 } else { 144 });
+        eprintln!("{name}: {traces} world brush traces");
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 #[ignore = "requires SHINEMAP_BIN pointing at the built ShineMap executable"]
 fn trace_compiled_room() {
     let dir = std::env::temp_dir().join(format!("shine-room-{}", std::process::id()));

@@ -1410,8 +1410,8 @@ projections and omitted zero-thickness brushes.
 The exporter tries nearby float angles, half and full turns, and signed
 scales. It accepts a correction only when both projected XYZ axes compare
 equal to the stored values. Across the 31 shipped SLVs this reduced
-face-axis mismatches from 6,239 to 365 before MAP serialization. In all
-365 remaining cases the two rows restricted to the selected coordinate
+face-axis mismatches from 6,488 to 370 before MAP serialization. In all
+370 remaining cases the two rows restricted to the selected coordinate
 pair have zero determinant. This check excludes offsets and treats signed
 zeros as equal.
 
@@ -1447,6 +1447,22 @@ regression checks original object text, 2,591 ordered brush bounds
 (within 0.01 world units), and the dimensions and exact XYZ/ST bytes of
 442 patch grids, including duplicates. This checks axial bounds only;
 sloped faces can still differ.
+
+On v50, a hidden solid with `Trans` on its faces would become a window
+when recompiled. The exporter clears `Trans` only when every recovered
+face has `NoDraw` and the v50 contents calculation would make this
+substitution. It reports the affected brush IDs. This restores brushes
+89 and 168 in `ruiner`, including the `T00/CLGAUGE` face where a solid-only
+trace previously travelled one unit too far. Visible materials keep
+their surface flags, so recompiling can still change their contents.
+
+The [ShineNative test](../tests/shinemap_collision.rs) traces from all
+29 Deathmatch spawn points in those four maps. With `SHINEMAP_BIN` and
+`SHINE_TEST_DATA_DIRECTORY` set, run `cargo test -p shine-launcher --test
+shinemap_collision -- --ignored`. All 696 world brush traces matched
+start/all-solid status and hit distance within 0.01 units (six axial
+directions, a point and an eight-unit half-size box, solid-only and
+solid-plus-window masks). These traces exclude patches and movers.
 
 ### Editing objects in an existing v50 or v51 SLV
 

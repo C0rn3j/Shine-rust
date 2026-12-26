@@ -18,6 +18,8 @@ pub struct MapExport {
     pub nonzero_patch_headers: usize,
     pub fallbacks: usize,
     pub approximations: usize,
+    /// Invisible v50 solids whose Trans flags would turn them into windows.
+    pub restored_solids: Vec<usize>,
     /// Brush IDs with zero thickness in at least one axial span.
     pub collapsed: Vec<usize>,
 }
@@ -352,18 +354,28 @@ pub fn decompile_map(bytes: &[u8]) -> Result<MapExport, String> {
                 return Err("nonconsecutive side spans".into());
             }
             side = range.end;
-            let faces = solid(
-                &sides[range],
-                planes,
-                textures,
-                word(brush, 8) as i32,
-                pivot,
-                &mut stats,
-            )
-            .map_err(|e| format!("model *{id}, brush {i}: {e}"))?;
+            let contents = word(brush, 8) as i32;
+            let mut faces = solid(&sides[range], planes, textures, contents, pivot, &mut stats)
+                .map_err(|e| format!("model *{id}, brush {i}: {e}"))?;
             if faces.is_empty() {
                 stats.collapsed.push(i);
                 continue;
+            }
+            // Some older v50 levels (ruiner's CLGAUGE) store solid
+            // collision with Trans on invisible faces. Reapplying that
+            // flag makes a window in v50. Preserve visible faces and
+            // only adjust fully hidden brushes with this conflict.
+            if format == Format::V50
+                && contents & 3 == 1
+                && crate::bsp::contents(&faces) & 3 == 2
+                && faces
+                    .iter()
+                    .all(|f| f.overrides.is_some_and(|v| v[1] & 0x80 != 0))
+            {
+                for face in &mut faces {
+                    face.overrides.as_mut().unwrap()[1] &= !0x10;
+                }
+                stats.restored_solids.push(i);
             }
             entity.brushes.push(faces);
             stats.brushes += 1;
