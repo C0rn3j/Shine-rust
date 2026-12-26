@@ -49,6 +49,41 @@ Version (1.00)
             raise AssertionError("Replaced an existing preview archive")
 
 
+def check_checkpoint(executable, project, room, args, version):
+    # The stock room has no portals. Add a short floor-to-ceiling divider.
+    divider = b"""{
+( 64 0 0 ) ( 64 1 0 ) ( 64 0 1 ) a_city_1/Vil1 0 0 0 1 1
+( 0 16 0 ) ( 0 16 1 ) ( 1 16 0 ) a_city_1/Vil1 0 0 0 1 1
+( 0 0 16 ) ( 1 0 16 ) ( 0 1 16 ) a_city_1/Vil1 0 0 0 1 1
+( 0 0 144 ) ( 0 1 144 ) ( 1 0 144 ) a_city_1/Vil1 0 0 0 1 1
+( 0 56 0 ) ( 1 56 0 ) ( 0 56 1 ) a_city_1/Vil1 0 0 0 1 1
+( 80 0 0 ) ( 80 0 1 ) ( 80 1 0 ) a_city_1/Vil1 0 0 0 1 1
+}
+"""
+    divided = room.replace(b"// brush 0", divider + b"// brush 0", 1)
+    source = project / "Divided room.map"
+    source.write_bytes(divided)
+    checkpoint = project / f"Divided room-{version}.vis"
+    trial = args.copy()
+    trial[-1] = source.name
+    output = trial.index("--output") + 1
+    trial[output] = "Initial.slv"
+    command = [executable, "--vis-checkpoint", checkpoint]
+    subprocess.run([*command, *trial], cwd=project, check=True)
+    saved = checkpoint.read_bytes()
+    source.write_bytes(divided.replace(b'"light" "300"', b'"light" "80"'))
+    trial[output] = "Resumed.slv"
+    run = subprocess.run([*command, *trial], cwd=project, check=True, stderr=subprocess.PIPE)
+    assert b"reused " in run.stderr and b"reused 0/" not in run.stderr, run.stderr
+    assert checkpoint.read_bytes() == saved
+    trial[output] = "Fresh.slv"
+    subprocess.run([executable, *trial], cwd=project, check=True)
+    initial, resumed, fresh = [project / name for name in ("Initial.slv", "Resumed.slv", "Fresh.slv")]
+    assert initial.read_bytes() != resumed.read_bytes() == fresh.read_bytes()
+    for path in (initial, resumed, fresh):
+        path.unlink()
+
+
 def check(executable, project):
     source = Path(__file__).resolve().parent
     config = source / "Shine/CompilationProfiles.cfg"
@@ -99,6 +134,8 @@ def check(executable, project):
         assert data.startswith(b"SPCK")
         if action in ("FullVis", "Volume"):
             bases[suffix] = data
+        if action == "FullVis":
+            check_checkpoint(executable, project, room, args, version)
         if updating:
             assert base.read_bytes() == bases[suffix] != data
             properties = project / f"{version}-{action}.map"

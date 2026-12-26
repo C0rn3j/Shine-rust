@@ -101,6 +101,20 @@ Move the previous **output** before repeating a profile or switching
 between FastVis and FullVis. An existing output raises `File exists`
 in the compile window and remains intact.
 
+### Resume long exact VIS builds
+
+In **Run → Compile Map**, duplicate the FullVis profile. At the start
+of its tool parameters, add `--vis-checkpoint "${MAP_BASE_NAME}-v50.vis"`
+for v50 or `--vis-checkpoint "${MAP_BASE_NAME}-v51.vis"` for v51.
+Use a trusted local project directory. Keep the checkpoint separate
+from the MAP and SLV, and only reuse files you created yourself.
+
+Run the same profile again after interruption. The compile log reports
+how many directed portal rows were reused. Light edits can reuse the
+same rows; LIGHT still runs from the beginning. If a geometry edit or
+VIS option changes the portal data or settings, move the old checkpoint
+aside and start a new one. FastVis cannot use checkpoints.
+
 ### Static effector previews (optional)
 
 After unpacking PNG previews, close the editor and run this from the
