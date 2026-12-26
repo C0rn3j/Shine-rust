@@ -657,6 +657,46 @@ fn per_pixel_volume_filters_match_wine() {
                 );
             }
         }
+        if let Some(hashes) = [
+            [0xa0293ce242765354, 0xbfef537aed886e04],
+            [0x7669fa1c13ab7e02, 0x1bd1a4364439ae66],
+            [0x0d61d5dee14603d7, 0x43087d6e006bab63],
+        ]
+        .get(index)
+        {
+            fs::write(
+                effects.join("probe.ses"),
+                script.replace("LFType = Color", "NoLightMap\n LFType = Color"),
+            )
+            .unwrap();
+            for (n, &expected) in hashes.iter().enumerate() {
+                let result = crate::slv::compile_with_assets(
+                    &parse_map(input.as_bytes()).unwrap(),
+                    assets,
+                    Stages {
+                        light: Some(LightOptions {
+                            x87: true,
+                            legacy_bugs: true,
+                            ..volume(n as i32)
+                        }),
+                        ..Default::default()
+                    },
+                    BspOptions {
+                        format: Format::V51,
+                        legacy_bugs: true,
+                        ..Default::default()
+                    },
+                    None,
+                    None,
+                )
+                .unwrap();
+                assert_eq!(
+                    lighting_hash(&result),
+                    expected,
+                    "NoLightMap {index} bounce {n}"
+                );
+            }
+        }
     }
     fs::remove_dir_all(effects).unwrap();
 }

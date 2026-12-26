@@ -308,6 +308,10 @@ With `-accuratefilter`, `0045ec40` averages raw RGBA in a 5×5 window
 truncated at the image edges before normalizing RGB and scaling opacity.
 All 24 additional Wine comparisons matched, including `AlphaColor` with
 `LFNormalizedColor` and `LFScale = 1.25`.
+`NoLightMap` patches still cast shadows and filter beams. `0045c070`
+uses the simplified patch without adding receiver samples. Ten builds
+with opaque and filtered patches, including oblique sun and one bounce,
+matched every decoded Wine entry.
 Incompatible archived grids still trigger a tracing approximation;
 arbitrary-map equivalence remains unverified.
 

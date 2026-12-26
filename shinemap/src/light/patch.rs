@@ -32,7 +32,7 @@ impl Mesh {
     ) -> Result<Self, String> {
         if format == Format::V51 {
             let mut mesh = Self::build(s, vertices, 999., false, 128, legacy)?;
-            mesh.resample(spacing, false);
+            mesh.resample(Some(spacing), false);
             Ok(mesh)
         } else {
             Self::build(s, vertices, 20., false, 64, false)
@@ -46,7 +46,9 @@ impl Mesh {
         filtered: bool,
     ) -> Result<Self, String> {
         let mut mesh = Self::build(s, vertices, 999., filtered, 128, legacy)?;
-        mesh.resample(spacing, true);
+        // 0045c070 still builds occluders for vertex-lit patches, but
+        // does not subdivide their facets into a receiver grid.
+        mesh.resample((word(s, 44) != u32::MAX).then_some(spacing), true);
         Ok(mesh)
     }
 

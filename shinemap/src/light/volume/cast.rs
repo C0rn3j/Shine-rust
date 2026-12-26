@@ -271,7 +271,8 @@ impl Geometry {
                 )?;
                 continue;
             }
-            if word(s, 8) == 2 && word(s, 44) != u32::MAX {
+            if word(s, 8) == 2 {
+                let receiver = word(s, 44) != u32::MAX;
                 let filter = filters[index];
                 let mut mesh = patch::Mesh::volume_grid(
                     s,
@@ -282,7 +283,9 @@ impl Geometry {
                 )?;
                 let uv = mesh.take_facet_uv();
                 let width = mesh.columns.len();
-                if width != word(s, 56) as usize || mesh.rows.len() != word(s, 60) as usize {
+                if receiver
+                    && (width != word(s, 56) as usize || mesh.rows.len() != word(s, 60) as usize)
+                {
                     return Ok(None);
                 }
                 // 0045c070 assigns each original mesh facet a rectangle
@@ -322,7 +325,7 @@ impl Geometry {
                                 plane,
                                 filter,
                                 texture_uv: patch_uv,
-                                width,
+                                width: if receiver { width } else { 0 },
                                 base: BLACK,
                                 axes: [BLACK; 2],
                                 steps: [BLACK; 2],

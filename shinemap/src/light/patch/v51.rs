@@ -63,7 +63,7 @@ fn expand(lines: &mut [Vec<Sample>], ids: &mut Vec<usize>, spacing: f64) {
 }
 
 impl Mesh {
-    pub(super) fn resample(&mut self, spacing: f64, facet_ids: bool) {
+    pub(super) fn resample(&mut self, spacing: Option<f64>, facet_ids: bool) {
         let width = self.columns.len();
         self.smooth();
         if facet_ids {
@@ -89,10 +89,13 @@ impl Mesh {
                     .extend(self.columns.iter().map(|&x| uv[y * width + x]));
             }
         }
-        expand(&mut lines, &mut self.columns, spacing);
-        cols = transpose(&lines);
-        expand(&mut cols, &mut self.rows, spacing);
-        (self.points, self.sample_normals) = transpose(&cols).into_iter().flatten().unzip();
+        if let Some(spacing) = spacing {
+            expand(&mut lines, &mut self.columns, spacing);
+            cols = transpose(&lines);
+            expand(&mut cols, &mut self.rows, spacing);
+            lines = transpose(&cols);
+        }
+        (self.points, self.sample_normals) = lines.into_iter().flatten().unzip();
     }
 }
 
