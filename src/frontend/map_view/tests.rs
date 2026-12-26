@@ -7146,10 +7146,10 @@ fn custom_maps_archive_loads_isolated_layers_and_overrides() {
     }
     let base_data = std::path::Path::new(&base_data_os);
     let packs = crate::engine::custom_maps::discover_custom_maps(&[custom_root.to_path_buf()]);
-    assert_eq!(packs.len(), 28, "expected 28 playable custom maps (skipping ht_dm1-source-only)");
+    assert_eq!(packs.len(), 29, "expected 29 playable custom maps (skipping ht_dm1-source-only)");
     assert!(!packs.iter().any(|p| p.id.eq_ignore_ascii_case("ht_dm1-source-only")));
 
-    // Verify all 28 custom maps load cleanly through DataLayers without error.
+    // Verify all 29 custom maps load cleanly through DataLayers without error.
     for pack in &packs {
         let layers = pack.data_layers(base_data);
         let map = super::load_slv_map_with_layers(

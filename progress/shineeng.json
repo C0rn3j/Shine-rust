@@ -1544,7 +1544,7 @@
       "verification": "unverified",
       "deployment": "native_scaffold",
       "rust": [
-        "src/frontend/map_view/sonic.rs::advance"
+        "src/frontend/map_view/sonic.rs::step"
       ],
       "evidence": [
         "docs/SONIC-EXPLOSION.md",
