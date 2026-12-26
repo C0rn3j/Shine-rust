@@ -46,6 +46,15 @@ The capture does not establish which setting or preset supplied that value.
 The local `NMG/HTT/Bin/Shine.ini` has both `[Render] UseBumpmap` and
 `[OpenGL] NV_register_combiners` off; it differs from the captured run.
 
+`captures/ShineLog.txt` (RTX 4090, NVIDIA 620.85.02) repeats the same
+result across six renderer initializations (lines 1529, 3072, 4574, 6075,
+7575, 9074). All six accept the three extensions, report four active ARB
+texture units, use NV vertex programs, ignore NV texture shaders and select
+GF2. There is no enabled bump pass in those startup reports. The AMD
+`captures/crash_requiem_ShineLog (1).txt` also reports both system HW
+effector failures with `Hardware Effectors not supported`, so these messages
+are poor evidence of a fault specific to the NVIDIA path.
+
 For a controlled test, restart between runs, keep multitexture and cube maps
 enabled, and verify the startup messages each time. In a disposable copy try:
 
