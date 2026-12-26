@@ -732,6 +732,14 @@ or 2048 triangles per face. Positive `[BSP] FogTess` sets the maximum grid
 spacing on fogged planar fragments. It adds a grid when the material has
 none and preserves a finer material grid. Zero leaves the material in control.
 
+Explicit fog contents (`0x80`) set `NoLightmap` on the texture record
+after lookup. This can change an earlier solid side using the same image
+and axes. The next unflagged side gets another record. Even `-nodetail`
+keeps the texture changes from discarded brushes. With this ordering all
+120 decoded BSP archives matched Wine across both versions, five brush
+contents and twelve combinations of detail, water, fog, T-junction and
+lightmap-resolution settings.
+
 Duplicate SES definitions use the first match in an ASCII case-insensitive
 scan by path component, as observed in Wine for both versions. Rust uses
 the original path to break case-only ties on case-sensitive filesystems.
@@ -758,7 +766,33 @@ specific CRT partition and short-sort behavior. Unmapped faces retain the
 resulting edge numbers in lightmap S.
 Both ShineNative OpenGL backends rendered the fixture with distinct walls and
 floor. ShineNative's headless movement test covers spawn, landing, jumping
-and sliding along a wall. Original-game loading remains untested.
+and sliding along a wall. The TrenchBroom sample `room.map` compiled
+with `+bsp +vis +light` and installed textures in both formats. Both
+versions rendered with the original DLLs and reached 35 seconds in
+Deathmatch. This smoke check did not measure movement against a reference.
+
+### Community level runtime check
+
+Two Rust builds of `ht_dm2` ran under Wine with the original
+`ShineEng.dll` and `RendOGL.dll` and the repository's 32-bit `Shine.exe`
+launcher. The staged game used the community texture and effector overlay,
+software OpenGL, portals enabled, sound disabled and the deterministic
+clock and AI trace hooks described in [AI debugging](AI-DEBUGGING.md).
+The v50 build used fast VIS and classic LIGHT. The v51 build used exact
+VIS and standalone volume LIGHT with one radiosity bounce. Both clients
+rendered the courtyard, pickups, sky and HUD and reached 60 seconds of
+Deathmatch. All 590 Baster trace records agreed after excluding entity
+IDs. The client logged a missing `sunf2` effector. Lighting differs between
+the two builds; this check does not establish pixel equivalence.
+
+Separate dedicated-server runs with fast VIS and classic LIGHT in both
+formats used `sv_GameType DM;lev ht_dm2 Deathmatch;bot Baster s=0 n=Baster;bot LR300 s=0 n=LR300`.
+The 219 trace lines through 12 seconds matched after excluding entity IDs,
+including movement and a change to the carried weapons. The launcher
+returns status 1 when `ShineRun` returns; verify the stop time and shutdown
+log before interpreting that status.
+
+### Inline models
 
 Inline brush models have a separate leaf and local planes relative to the
 origin or explicit origin brush. A moving brush cannot seal a world leak.

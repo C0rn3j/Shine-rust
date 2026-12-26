@@ -127,8 +127,23 @@ impl Draw {
         let mut lookup = texture_key(&record);
         lookup[32..36].copy_from_slice(&fields[1].to_le_bytes());
         lookup[36..40].copy_from_slice(&fields[2].to_le_bytes());
+        // Explicit fog contents mark the texture *after* lookup, even
+        // when an earlier solid side owns it or -nodetail drops the brush.
+        // Later ordinary sides must no longer find that record.
+        let fog = fields[0] & 0x80 != 0;
         if let Some(&id) = unique.get(&lookup) {
+            if fog && fields[1] & 0x200000 == 0 {
+                unique.remove(&lookup);
+                let offset = id as usize * super::TEX_SIZE + 32;
+                let flags = (fields[1] | 0x200000).to_le_bytes();
+                self.textures[offset..offset + 4].copy_from_slice(&flags);
+                lookup[32..36].copy_from_slice(&flags);
+                unique.entry(lookup).or_insert(id);
+            }
             return Ok(id);
+        }
+        if fog {
+            record[32..36].copy_from_slice(&(flags | 0x200000).to_le_bytes());
         }
         let id = (self.textures.len() / super::TEX_SIZE) as i32;
         if id >= 32768 {
@@ -516,6 +531,49 @@ impl Draw {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fog_marks_shared_texture_after_lookup() {
+        // Both Wine versions: the first explicit fog side changes a
+        // previously shared solid record. The next plain lookup misses.
+        for format in [super::super::Format::V50, super::super::Format::V51] {
+            let mut draw = Draw {
+                format,
+                ..Default::default()
+            };
+            let mut unique = HashMap::new();
+            for (contents, flags, expected) in [
+                (1, 0, 0),
+                (0x80, 0, 0),
+                (0x80, 0, 1),
+                (1, 0, 2),
+                (1, 0x200000, 0),
+            ] {
+                let fields = [contents, flags, 0];
+                let face = Face {
+                    material: b"probe/wall",
+                    points: [[0.; 3]; 3],
+                    overrides: Some(fields),
+                    texture: [0., 0., 0., 1., 1.],
+                };
+                let axes = projection([0., 0., 1.], face.texture);
+                assert_eq!(
+                    draw.source_texture(&mut unique, &face, axes, fields)
+                        .unwrap(),
+                    expected
+                );
+            }
+            let flags: Vec<_> = draw
+                .textures
+                .as_chunks::<{ super::super::TEX_SIZE }>()
+                .0
+                .iter()
+                .map(|texture| crate::spck::word(texture, 32))
+                .collect();
+            assert_eq!(flags, [0x200000, 0x200000, 0]);
+        }
+    }
+
     #[test]
     fn raw_emission_and_signed_texture_axes() {
         let face = Face {
