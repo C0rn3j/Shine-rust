@@ -1,0 +1,12 @@
+{
+  "unsupported_or_partial": [
+    {"cases": ["Materials05", "Materials06"], "feature": "Flow vertex fade", "status": "Native preview only; verify layer compositing."},
+    {"cases": ["Flags"], "feature": "TessSize", "status": "Script-controlled runtime tessellation not established. Check silhouette and wave density independently of alpha."},
+    {"cases": ["Atmosphere01", "Atmosphere02"], "feature": "Sky smoothing", "status": "No dedicated native smoothing controls located."}
+  ],
+  "unverified": [
+    {"cases": ["Water01", "Water02", "Water03"], "feature": "Procedure warp and transparency", "status": "Check the submerged stripes. Water02 has a separate mirror under the liquid. Scene refraction is not established by texture distortion."},
+    {"cases": ["Particles07", "Particles08"], "feature": "Collide Plane, NumSparks and nested Sparks", "status": "Verify in motion; snapshots alone cannot establish secondary particle counts."},
+    {"cases": ["Mirrors01"], "feature": "Portal", "status": "Surface test only; no linked remote camera."}
+  ]
+}

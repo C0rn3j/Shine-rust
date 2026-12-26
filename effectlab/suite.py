@@ -1,0 +1,32 @@
+"""Collect original and native comparisons at selected bays, serially."""
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+from generate import generate, compile_map
+
+DEFAULT = ["Materials12", "Flags11", "Animation08", "Water02", "Fire01", "Lighting01",
+           "Mirrors09", "Atmosphere01", "Particles07", "Interactive02", "Physics02", "Gameplay02"]
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("out", type=Path)
+    parser.add_argument("bays", nargs="*", default=DEFAULT)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True)
+    failed = []
+    for key in args.bays:
+        if not key.isascii() or not key.isalnum():
+            parser.error(f"Invalid bay {key}")
+        lab = args.out / key
+        try:
+            generate(lab, start=key)
+            compile_map(lab)
+            with (lab / "run.log").open("w") as log:
+                subprocess.run([sys.executable, Path(__file__).with_name("compare.py"),
+                                lab, lab / "captures"], stdout=log, stderr=subprocess.STDOUT, check=True)
+        except subprocess.CalledProcessError:
+            failed.append(key)
+    if failed:
+        sys.exit(f"Failed: {failed}")

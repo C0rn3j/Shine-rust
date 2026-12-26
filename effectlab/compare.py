@@ -1,0 +1,106 @@
+"""Use the staged original DLLs as the camera and screenshot reference."""
+import argparse
+import hashlib
+import importlib
+import json
+import re
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+from generate import ROOT
+
+sys.path.insert(0, str(ROOT / "scripts"))
+demo = importlib.import_module("compare-demo")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("lab", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--gallery", action="store_true")
+    parser.add_argument("--native-only", action="store_true", help="Render gallery without Wine")
+    args = parser.parse_args()
+    args.width, args.height, args.timeout = 640, 480, 90
+    size = args.width, args.height
+    out = args.output.resolve()
+    out.mkdir(parents=True)
+    slv = args.lab / "EffectLab.slv"
+    shots = json.loads((args.lab / "shots.json").read_text())
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
+        stage = Path(tmp)
+        empty = stage / "empty"
+        empty.touch()
+        demo.stage_files(stage, empty, *size, ROOT / "target/i686-pc-windows-gnu/release/Shine.exe",
+                         preset="medium")
+        folder = stage / "Bin"
+        ini = folder / "Shine.ini"
+        ini.write_bytes(re.sub(rb"(?im)^DrawInterface *= *1", b"DrawInterface = 0", ini.read_bytes()))
+        level = stage / "Data/Maps/EffectLab.slv"
+        shutil.copyfile(slv, level)
+        digest = hashlib.sha256(level.read_bytes()).hexdigest()
+        cmd = "sv_GameType DM; lev EffectLab Deathmatch"
+        frames = [] if args.native_only else [20, 23]
+        graphics = dict(detail=0, bump=0, portals=1, fog=1, coronas=1, sky=1, lightmaps=1, mipmaps=1)
+        report = dict(sha256=digest, commands=cmd, inputs=[], size=size, gamma=1, fixed_dt=.05,
+                      start=next(k for k, s in shots.items() if s["start"]),
+                      original_graphics=dict(demo.settings("medium")[1], DrawInterface=0),
+                      native_graphics=dict(graphics, portals_recursive=0, show_weapon=1),
+                      frames={}, comparisons={})
+        if frames:
+            try:
+                demo.run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS=cmd,
+                         SHINE_FIXED_DT="0.05", SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
+                         SHINE_CAPTURE_LIVE="1", SHINE_CAPTURE_DEMO_FRAMES=",".join(map(str, frames)),
+                         SHINE_MAX_FRAMES="50000")
+            finally:
+                for name in ("shine-rust.log", "ShineLog.txt", "og-trace.txt"):
+                    if (folder / name).exists():
+                        shutil.copyfile(folder / name, out / name)
+            lines = (out / "og-trace.txt").read_text().splitlines()
+        else:
+            report.update(original_graphics=None, commands=None, fixed_dt=None)
+        poses = {}
+        for n in frames:
+            key = f"live{n}"
+            meta = demo.og_metadata(lines[n], size)
+            report["frames"][key] = meta
+            poses[key] = [*meta["camera"][:5], meta["time"]]
+            demo.image(folder / f"og-{n}.rgba", size).save(out / f"{key}.png")
+        if args.gallery or args.native_only:
+            for key, shot in shots.items():
+                if not shot["enabled"]:
+                    continue
+                for j, t in enumerate(shot["times"]):
+                    poses[f"{key}_{j}"] = [*shot["pose"], t]
+                for view in ("inside", "back", "surface"):
+                    if view in shot:
+                        poses[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
+        report["poses"] = poses
+        for backend in ("legacy", "modern"):
+            if hashlib.sha256(level.read_bytes()).hexdigest() != digest:
+                raise ValueError("SLV changed")
+            dest = out / backend
+            dest.mkdir()
+            demo.run(stage, args, [ROOT / "target/release/ShineNative", "--render-snapshot",
+                     "--data", stage / "Data", "--map", "EffectLab", "--backend", backend,
+                     "--width", "640", "--height", "480", "--gamma", "1",
+                     *[arg for k, v in graphics.items() for arg in ("--"+k, str(v))],
+                     "--portals-recursive", "0",
+                     "--shots", ";".join(k + ":" + ",".join(map(str, poses[k]))
+                                         for k in sorted(poses, key=lambda k: poses[k][-1])),
+                     "--out-dir", dest], stage)
+            for k in poses:
+                if not (dest / f"{k}.png").is_file():
+                    raise ValueError(f"Missing {backend} screenshot: {k}")
+            report["comparisons"][backend] = {
+                k: demo.compare(Image.open(out / f"{k}.png").convert("RGB"),
+                                Image.open(dest / f"{k}.png").convert("RGB"), dest / f"{k}-diff.png")
+                for k in report["frames"]}
+            (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

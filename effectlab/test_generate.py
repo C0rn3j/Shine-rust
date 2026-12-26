@@ -1,0 +1,41 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from generate import generate, cases, DATA
+
+
+class Gallery(unittest.TestCase):
+    def test_inventory(self):
+        rooms, missing = cases(DATA)
+        self.assertEqual(len(rooms), 12)
+        self.assertEqual(len(set(rooms["Flags"])), 15)
+        self.assertEqual(rooms["Flags"][10], "FlagPinkDirtHole")
+        self.assertEqual(rooms["Animation"][7], "OverFlareN01")
+        self.assertEqual(len(rooms["Atmosphere"]), 18)
+        self.assertEqual(len([s for s in rooms["Materials"] if s.startswith("T12/")]), 40)
+        self.assertNotIn("FlagPinkDirtHole", missing)
+
+    def test_focus_preserves_poses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out)
+            shots = json.loads((out / "shots.json").read_text())
+            text = (out / "EffectLab.map").read_bytes()
+            generate(out)
+            self.assertEqual(text, (out / "EffectLab.map").read_bytes())
+            self.assertEqual(len({s["pose"][0] for s in shots.values()}), len(shots))
+            self.assertEqual(len(json.loads((out / "gameplay.json").read_text())), 14)
+            generate(out, only="Flags11")
+            focused = json.loads((out / "shots.json").read_text())
+            self.assertEqual([k for k, s in focused.items() if s["enabled"]], ["Flags11"])
+            for key, shot in shots.items():
+                self.assertEqual(shot["pose"], focused[key]["pose"])
+            text = (out / "EffectLab.map").read_text()
+            self.assertIn(" FlagPinkDirtHole ", text)
+            self.assertNotIn(" FlagYellow ", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
