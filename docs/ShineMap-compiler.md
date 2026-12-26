@@ -227,9 +227,13 @@ Set `-threads N` separately for VIS and LIGHT (1–16), e.g.
 reachability, v51 passage construction, exact portal flow and PVS/PHS
 assembly. The CLI uses up to eight available threads for each of VIS and
 LIGHT by default. Rust library options default to one. Exact flow takes portals in
-the original sort order. Each worker waits for earlier exact rows when
-needed and uses coarse reachability for later rows even if they have
-already finished. This preserves the single-worker pruning decisions.
+the original sort order. When an earlier exact row is unavailable, the
+worker can suspend the traversal and start another row. Workers share
+a queue and resume the earliest ready traversal first. They stop taking
+new rows once the queue holds eight suspended rows per worker, and wait
+for dependencies when none are ready. Later rows always supply coarse
+reachability even if they have already finished. This preserves the
+single-worker pruning decisions.
 
 For long exact VIS builds, add `--vis-checkpoint <file>`:
 

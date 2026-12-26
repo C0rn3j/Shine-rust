@@ -11,6 +11,10 @@ impl Default for Workers {
 }
 
 impl Workers {
+    pub(crate) fn count(self) -> usize {
+        usize::from(self.0)
+    }
+
     // For tables that must stay resident, fill independent slots in
     // completion order and read them back by index after joining.
     pub(crate) fn table<T: Send + Sync>(

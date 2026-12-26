@@ -551,6 +551,21 @@ the earlier run. These timings do not establish a cold speedup. Reusing
 all 18,912 rows from the 45,770,890-byte checkpoint took 0.172 s and
 reproduced the entire 1,026,871-byte archive byte-for-byte.
 
+An instrumented eight-worker v50 `ruscus58` run spent 72.9 of 141.0
+aggregate worker seconds waiting for earlier exact rows. The shared
+queue now saves the traversal stack, visible bits and any already clipped
+opening while waiting. A worker can resume another worker's traversal.
+Tests force a pause at every depth in both formats and compare directed
+rows with serial flow after preloading every fifth row.
+
+With eight workers and two alternating runs per binary, mean elapsed
+time went from 5.70 to 4.22 s on v50 `ht_dm2`, 13.66 to 8.34 s on v51
+`ruscus58` and 39.21 to 39.43 s on v50 `ruscus58`. User CPU time rose
+by 2–6%. Recomputing the last 96 rows of the earlier v50 `customs`
+checkpoint took 149.8 then 133.9 s, with every directed row and the
+complete archive identical. These shared-host timings vary substantially;
+the partial run does not measure a cold `customs` build.
+
 `--vis-checkpoint` saves exact directed portal rows for either version.
 An interrupted four-worker standalone v50 `ruscus58` run left 3,031
 of 5,642 rows after four seconds. Resuming with eight workers took

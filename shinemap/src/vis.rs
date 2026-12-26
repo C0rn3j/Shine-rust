@@ -5,6 +5,7 @@ mod checkpoint;
 mod merge;
 mod order;
 mod passage;
+mod schedule;
 use passage::Mask;
 
 const EPS: f64 = 0.1;
@@ -138,13 +139,34 @@ struct FlowRows<'a> {
 }
 
 impl FlowRows<'_> {
-    fn get(&self, id: usize, next: usize) -> Result<&Bits, String> {
+    fn get(&self, id: usize, next: usize) -> Result<Option<&Bits>, String> {
         if self.rank[next] < self.rank[id] {
-            self.exact[next].wait().as_ref().map_err(Clone::clone)
+            self.exact[next]
+                .get()
+                .map(|r| r.as_ref().map_err(Clone::clone))
+                .transpose()
         } else {
-            Ok(&self.coarse[next])
+            Ok(Some(&self.coarse[next]))
         }
     }
+}
+
+#[derive(Default)]
+struct Frame {
+    incoming: usize,
+    next: usize,
+    first_unseen: usize,
+    source: Vec<Point>,
+    pass: Vec<Point>,
+    possible: Bits,
+    separators: [Separators; 2],
+}
+
+struct Flow {
+    stack: Vec<Frame>,
+    depth: usize,
+    visible: Bits,
+    clipped: bool,
 }
 
 fn stored(x: f64) -> f64 {
@@ -388,38 +410,35 @@ impl Graph {
         result
     }
 
+    fn start_flow(&self, id: usize, rows: &FlowRows<'_>) -> Flow {
+        Flow {
+            stack: vec![Frame {
+                incoming: id,
+                source: self.portals[id].winding.clone(),
+                possible: rows.coarse[id].clone(),
+                ..Frame::default()
+            }],
+            depth: 1,
+            visible: Bits::new(self.portals.len()),
+            clipped: false,
+        }
+    }
+
     fn flow(
         &self,
         id: usize,
         rows: &FlowRows<'_>,
         passages: Option<&[Vec<Mask>]>,
-    ) -> Result<Bits, String> {
-        #[derive(Default)]
-        struct Frame {
-            incoming: usize,
-            next: usize,
-            first_unseen: usize,
-            source: Vec<Point>,
-            pass: Vec<Point>,
-            possible: Bits,
-            separators: [Separators; 2],
-        }
+        flow: &mut Flow,
+    ) -> Result<Option<usize>, String> {
         let base = &self.portals[id];
-        let mut stack = vec![Frame {
-            incoming: id,
-            next: 0,
-            first_unseen: 0,
-            source: base.winding.clone(),
-            pass: Vec::new(),
-            possible: rows.coarse[id].clone(),
-            separators: Default::default(),
-        }];
+        let stack = &mut flow.stack;
         // Reuse the rejected candidate or the last completed child. The
         // parent stays intact until all its outgoing portals have been tried.
-        let mut depth = 1;
+        let mut depth = flow.depth;
         let mut scratch = Vec::new();
         let mut temporary = Separators::default();
-        let mut visible = Bits::new(self.portals.len());
+        let visible = &mut flow.visible;
         while depth > 0 {
             if stack.len() == depth {
                 stack.push(Frame::default());
@@ -468,7 +487,7 @@ impl Graph {
                 let unseen = |i: usize| words[i] & row.0[i] & !visible.0[i];
                 let range = frame.first_unseen..words.len();
                 match mask {
-                    None => row.adds_visibility(words, &visible, frame.first_unseen),
+                    None => row.adds_visibility(words, visible, frame.first_unseen),
                     Some(Mask::Dense(bits)) => {
                         range.into_iter().any(|i| unseen(i) & bits.0[i] != 0)
                     }
@@ -480,55 +499,71 @@ impl Graph {
             // A new opening needs clipping regardless of its descendants.
             // Defer waiting for its exact row until the window survives.
             let seen = visible.has(next);
-            if seen && !more(rows.get(id, next)?) {
-                continue;
+            if seen {
+                let Some(row) = rows.get(id, next)? else {
+                    frame.next = slot;
+                    flow.depth = depth;
+                    return Ok(Some(next));
+                };
+                if !more(row) {
+                    continue;
+                }
             }
-            let pass = &mut candidate.pass;
-            pass.clone_from(&p.winding);
-            let limit = if self.extended { 32 } else { 12 };
-            if d <= p.radius {
-                clip_limited(pass, base.plane, &mut scratch, limit);
-            }
-            if pass.is_empty() {
-                continue;
-            }
-            let source = &mut candidate.source;
-            source.clone_from(&frame.source);
-            if back >= -source_radius {
-                clip_limited(source, reverse(p.plane), &mut scratch, limit);
-            }
-            if source.is_empty() {
-                continue;
-            }
-            if !frame.pass.is_empty() {
-                // Both v51 flows (00439cff, 0043a624) use the parent
-                // window. The newly clipped source is for descendants.
-                if self.extended {
-                    for (side, cache) in frame.separators.iter_mut().enumerate() {
-                        cache.clip_v51(
-                            &frame.source,
-                            &frame.pass,
-                            pass,
-                            &mut scratch,
-                            side,
-                            (p.center, p.radius),
-                        )?;
-                        if pass.is_empty() {
-                            break;
-                        }
-                    }
-                } else if back < -source_radius || *source == frame.source {
-                    frame.separators[0].clip(&frame.source, &frame.pass, pass, &mut scratch);
-                } else {
-                    // v50 uses the newly clipped source immediately.
-                    temporary.reset();
-                    temporary.clip(source, &frame.pass, pass, &mut scratch);
+            if !std::mem::take(&mut flow.clipped) {
+                let pass = &mut candidate.pass;
+                pass.clone_from(&p.winding);
+                let limit = if self.extended { 32 } else { 12 };
+                if d <= p.radius {
+                    clip_limited(pass, base.plane, &mut scratch, limit);
                 }
                 if pass.is_empty() {
                     continue;
                 }
+                let source = &mut candidate.source;
+                source.clone_from(&frame.source);
+                if back >= -source_radius {
+                    clip_limited(source, reverse(p.plane), &mut scratch, limit);
+                }
+                if source.is_empty() {
+                    continue;
+                }
+                if !frame.pass.is_empty() {
+                    // Both v51 flows (00439cff, 0043a624) use the parent
+                    // window. The newly clipped source is for descendants.
+                    if self.extended {
+                        for (side, cache) in frame.separators.iter_mut().enumerate() {
+                            cache.clip_v51(
+                                &frame.source,
+                                &frame.pass,
+                                pass,
+                                &mut scratch,
+                                side,
+                                (p.center, p.radius),
+                            )?;
+                            if pass.is_empty() {
+                                break;
+                            }
+                        }
+                    } else if back < -source_radius || *source == frame.source {
+                        frame.separators[0].clip(&frame.source, &frame.pass, pass, &mut scratch);
+                    } else {
+                        // v50 uses the newly clipped source immediately.
+                        temporary.reset();
+                        temporary.clip(source, &frame.pass, pass, &mut scratch);
+                    }
+                    if pass.is_empty() {
+                        continue;
+                    }
+                }
             }
-            let row = rows.get(id, next)?;
+            let Some(row) = rows.get(id, next)? else {
+                // Resume with the surviving candidate intact. In particular,
+                // v51 applies different tests when reusing separator planes.
+                flow.clipped = true;
+                frame.next = slot;
+                flow.depth = depth;
+                return Ok(Some(next));
+            };
             let descend = seen || more(row);
             visible.set(next);
             if descend {
@@ -558,7 +593,7 @@ impl Graph {
                 depth += 1;
             }
         }
-        Ok(visible)
+        Ok(None)
     }
 
     fn visibility(
@@ -611,29 +646,13 @@ impl Graph {
                 rank,
                 exact,
             };
-            workers.for_each(order.len(), |i| {
-                let id = order[i];
-                let slot = &flow_rows.exact[id];
-                if slot.get().is_some() {
-                    return;
-                }
-                // Wake dependent workers even if this flow unwinds.
-                match std::panic::catch_unwind(|| {
-                    let row = self.flow(id, &flow_rows, passages.as_deref())?;
-                    if let Some(cache) = &checkpoint {
-                        cache.save(id, &row)?;
-                    }
-                    Ok(row)
-                }) {
-                    Ok(result) => {
-                        let _ = slot.set(result);
-                    }
-                    Err(payload) => {
-                        let _ = slot.set(Err("VIS worker panicked".into()));
-                        std::panic::resume_unwind(payload);
-                    }
-                }
-            })?;
+            self.schedule(
+                &order,
+                &flow_rows,
+                passages.as_deref(),
+                checkpoint.as_ref(),
+                workers,
+            )?;
             let exact = flow_rows.exact;
             for (row, result) in rows.iter_mut().zip(exact) {
                 *row = result.into_inner().unwrap()?;
@@ -1157,10 +1176,23 @@ mod tests {
                 OnceLock::from(Ok(Bits(vec![4]))),
             ],
         };
-        assert_eq!(rows.get(0, 1).unwrap().0, [7]);
-        assert_eq!(rows.get(0, 2).unwrap().0, [4]);
-        assert_eq!(rows.get(0, 0).unwrap().0, [7]);
+        assert_eq!(rows.get(0, 1).unwrap().unwrap().0, [7]);
+        assert_eq!(rows.get(0, 2).unwrap().unwrap().0, [4]);
+        assert_eq!(rows.get(0, 0).unwrap().unwrap().0, [7]);
         assert_eq!(rows.get(1, 0).err().as_deref(), Some("failed flow"));
+    }
+
+    #[test]
+    fn unfinished_rows_only_suspend_later_jobs() {
+        let rows = FlowRows {
+            coarse: &[Bits(vec![1]), Bits(vec![2])],
+            rank: vec![1, 0],
+            exact: vec![OnceLock::new(), OnceLock::new()],
+        };
+        assert!(rows.get(0, 1).unwrap().is_none());
+        assert_eq!(rows.get(1, 0).unwrap().unwrap().0, [1]);
+        assert!(rows.exact[1].set(Ok(Bits(vec![0]))).is_ok());
+        assert_eq!(rows.get(0, 1).unwrap().unwrap().0, [0]);
     }
 
     #[test]
