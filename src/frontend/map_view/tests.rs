@@ -935,6 +935,106 @@ fn og_fasttrace_path_on_af_matches_og_hop_counts() {
 }
 
 #[test]
+fn og_fasttrace_besttrace_prefers_lower_cost_floor_over_ladder_shortcut() {
+    use crate::engine::bot_logic::PatrolPoint;
+
+    // 0 -> 1 (ladder, +4.5) -> 3 -> 5 -> 6 reaches intermediate node 3 at depth 1 (cost 5.5).
+    // 0 -> 2 (floor) -> 4 (floor) -> 3 relaxes node 3 at depth 2 (cost 2.0 < 5.5,
+    // `depth <= bfs_hops[3]`, `stop_depth == 64` before goal 6 is hit), matching `1010d5e0.c`.
+    let graph = vec![
+        PatrolPoint { origin: [0.0, 0.0, 0.0], neighbors: vec![1, 2], poi_type: 6, ..Default::default() },
+        PatrolPoint { origin: [100.0, 0.0, 50.0], neighbors: vec![3], poi_type: 7, ..Default::default() },
+        PatrolPoint { origin: [50.0, 100.0, 0.0], neighbors: vec![4], poi_type: 6, ..Default::default() },
+        PatrolPoint { origin: [200.0, 0.0, 0.0], neighbors: vec![5], poi_type: 6, ..Default::default() },
+        PatrolPoint { origin: [150.0, 100.0, 0.0], neighbors: vec![3], poi_type: 6, ..Default::default() },
+        PatrolPoint { origin: [300.0, 0.0, 0.0], neighbors: vec![6], poi_type: 6, ..Default::default() },
+        PatrolPoint { origin: [400.0, 0.0, 0.0], neighbors: vec![], poi_type: 6, ..Default::default() },
+    ];
+    let mut fr = 0u8;
+    let steps = super::sim::compute_og_fasttrace_path_steps(
+        &graph,
+        [0.0, 0.0, 0.0],
+        [400.0, 0.0, 0.0],
+        &mut fr,
+    );
+    let nodes: Vec<usize> = steps
+        .iter()
+        .filter_map(|s| match s {
+            super::sim::RecursivePathStep::RefPoint(i) => Some(*i),
+            super::sim::RecursivePathStep::Destination(_) => None,
+        })
+        .collect();
+    assert_eq!(nodes, vec![2, 4, 3, 5, 6], "besttrace must relax node 3 onto lower-cost floor route");
+}
+
+#[test]
+fn og_fasttrace_func_door_mover_links_are_one_way() {
+    let rmp = br#"
+{
+"classname" "refpoint"
+"num" "1"
+"origin" "0 0 0"
+"nofneis" "0"
+"referenceneis" ""
+"nmgmlinks" "1"
+"mgmlink0" "2 0"
+}
+{
+"classname" "refpoint"
+"num" "2"
+"origin" "0 0 10"
+"groundclass" "func_door"
+"nofneis" "0"
+"referenceneis" ""
+"nmgmframes" "2"
+"mgmframe0" "0 0 0 0 0 0 1 1 1"
+"mgmframe1" "0 0 0 0 0 200 0 1 3"
+}
+{
+"classname" "refpoint"
+"num" "3"
+"origin" "0 0 200"
+"nofneis" "0"
+"referenceneis" ""
+"nmgmlinks" "1"
+"mgmlink0" "2 1"
+}
+"#;
+    let graph = crate::engine::bot_logic::patrol_graph(rmp).expect("parse mover graph");
+    assert_eq!(graph[0].static_neighbor_count, 0);
+    assert_eq!(graph[0].resolved_mgm_links, vec![(1, 0)]);
+    assert_eq!(graph[1].resolved_mgm_frame_exits, vec![2]);
+    assert_eq!(graph[2].resolved_mgm_links, vec![(1, 1)]);
+
+    // Forward direction (1 -> 2 via frame 0 state==1 -> 3 via frame 1 state!=1) must succeed.
+    let mut fr = 0u8;
+    let fwd = super::sim::compute_og_fasttrace_path_steps(
+        &graph,
+        [0.0, 0.0, 0.0],
+        [0.0, 0.0, 200.0],
+        &mut fr,
+    );
+    let fwd_nodes: Vec<usize> = fwd
+        .iter()
+        .filter_map(|s| match s {
+            super::sim::RecursivePathStep::RefPoint(i) => Some(*i),
+            super::sim::RecursivePathStep::Destination(_) => None,
+        })
+        .collect();
+    assert_eq!(fwd_nodes, vec![1, 2], "entry frame state==1 and exit frame state!=1 allow upward traversal");
+
+    // Reverse direction (3 -> 2 via frame 1 state==0 on func_door -> 1 via frame 0 state==1) must fail.
+    let mut fr = 0u8;
+    let rev = super::sim::compute_og_fasttrace_path_steps(
+        &graph,
+        [0.0, 0.0, 200.0],
+        [0.0, 0.0, 0.0],
+        &mut fr,
+    );
+    assert!(rev.is_empty(), "func_door mover link must not allow backward entry via state!=1 frame: {rev:?}");
+}
+
+#[test]
 fn projectile_lead_aim_point_and_rocket_safety_match_og() {
     use super::sim_bots::{resolve_projectile_lead_aim_point, rocket_fire_blocked_for_safety};
 

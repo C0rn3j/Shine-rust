@@ -45,7 +45,7 @@
    - Native weapon-index checks in `OTHER_Deviation_Think` (no OG bitmask-vs-index bug).
    - `TakeNearItem_Think` (`100b6c60`) is OG dead code (`nNav_stuck_flag != 0` then `== 0`).
    - Real `item_dist` in `R_*_FightingPros`/`Duel` (no OG stack-slot reuse bug).
-4. **Default pathing:** Keep `NavPathMode::OgRecursive` (`SHINE_AI_PATHING=og`) as default (`OgFastTrace` behind `fasttrace`, `ReverseDijkstra` behind `dijkstra`).
+4. **Default pathing:** Keep `NavPathMode::OgFastTrace` (`SHINE_AI_PATHING=og`, matching OG `ai_fasttrace = 1` / `ai_besttrace = 1`; `OgRecursive` behind `recursive`, `ReverseDijkstra` behind `dijkstra`).
 5. **Pre-existing unrelated test failure:** `airborne_acceleration_and_gravity_are_applied_to_player` (`src/frontend/map_view/tests.rs:1536`) fails pre-existing in `step_player` — **do NOT touch `step_player`**.
 
 ---

@@ -17,60 +17,70 @@
   - Fixed `now_ee` clock source in `sim_bots.rs` (`self.last_time.get().max(self.rotator_time)`).
   - Fixed `OB_Walk` `NOT_MAIN` cancellation (`AICallback_Walk_Check` `0x100bb420`) when CTF/pickup or DOM objectives take over `pMain_objective`.
   - Fixed `S_Walk` emission gating (`0x100b7c90:117`, `0x1007b350:106`, `0x10081800:98`, `0x10096c60:74-91`): new `OB_Walk` requires `OB_FindItem` cadence (`ran_find_item_think || find_item_think_timer <= 0.0`) and `dist3(bot, own_stand) <= 200.0u` when `BaseDefender` is active (keeping `nav_handled = true` so it never falls through into `patrol_spawns`).
-- *(Current commit)* — **`Fix OG waypoint center-Z cursor bound, nav_jump_point hold, and ladder lookahead guard`** (`532.6u` -> **`530.3u`** default / `517.5u` -> **`504.5u`** legacy; **8/8 soak maps pass**, **48/48 unit tests pass**):
+- `79edbb3` — **`Fix OG waypoint center-Z cursor bound, nav_jump_point hold, and ladder lookahead guard`** (`532.6u` -> **`530.3u`** default / `517.5u` -> **`504.5u`** legacy; **8/8 soak maps pass**, **48/48 unit tests pass**):
   - Documented that `&JUMP_TO_TRACE_FORWARD1_WEIGTH` in `Data/Scripts/*.map` is exact OG parity (`ShineEng.dll` `0x17befc` parses `WEIGHT` and falls back to `180.0`).
   - In `advance_nav_path_cursor`, held `nav_jump_point` waypoints while `on_ground`, preserved ladder cursor Z handling, and applied `(-94.0..=20.0)` relative to `bot.feet[2] + 30.0` (OG `HasBotReachedPathDescriptor` `0x100d6fd0:102`, `_DAT_10156410 = 30.0`).
   - In all 3 LOS lookahead loops, added `is_jump_pt(wp) || is_jump_pt(next_wp)` and `!self.player_on_ladder(...)` guards (keeping `(p[2] - bot.feet[2]).abs() < 64.0` so `Guards_ctf_2v2 Paul` stays at `256.2u`).
   - Updated `nav_jump_point` launch trigger Z check to `((jp[2] - 30.0) - bot.feet[2]).abs() <= 32.0`.
   - Added `nav_cursor_respects_og_waypoint_center_z_and_tmm_dom_lr300_does_not_stall` in `tests.rs`.
+- *(Current commit)* — **`Match OG ai_fasttrace=1, ai_besttrace=1, and 3-phase mover traversal in pathing and BFS`** (`530.3u` -> **`491.7u`** default / `504.5u` -> **`480.7u`** legacy; **8/8 soak maps pass** in `2.35s`, **54/54 targeted unit tests pass**):
+  - Verified directly from `NMG/HTT/Bin/ShineEng.dll` PE `.data` that both `ai_fasttrace` (`0x1017d240`) and `ai_besttrace` (`0x10186128`) register with default string `"1"` (earlier docs were misled by the uninitialized `integer_value` slot `0x1017d250 == 0` on disk before `ConsoleVariableRegister`).
+  - Switched `NavPathMode::from_env()` default / `"og"` / `"fasttrace"` to `NavPathMode::OgFastTrace` (with `"recursive"` / `"dfs"` -> `NavPathMode::OgRecursive`, `"dijkstra"` -> `NavPathMode::ReverseDijkstra`).
+  - Added `compute_og_waypoint_node_cost` (`ComputeWaypointNodeCost` `0x1010efa0`) with `water_level` / `hasawater` parsing and upgraded `compute_og_fasttrace_path_steps` to full `SearchReachableWaypointGraph` (`0x1010d5e0`) with `ai_besttrace = 1` cost relaxation, unconditional `g_byFastRandIndex` increment, and 3-phase mover traversal (static `referenceneis`, `func_door`-gated `mgmlink`, `state != 1` `mgmframe` exits).
+  - Ported OG `CollectWaypointsBfs` (`0x1010cc20`) 3-phase traversal (static `referenceneis`, `func_door`-gated `mgmlink`, and all `mgmframe` targets) into `VisibleWaypointsCache::refresh`.
+  - Updated `scripts/ai-benchmark.py` and `scripts/compare-ai.py` `--pathing` choices to `og`, `fasttrace`, `recursive`, `dijkstra`.
+  - Added unit tests `compute_og_waypoint_node_cost_matches_1010efa0`, `og_fasttrace_besttrace_prefers_lower_cost_floor_over_ladder_shortcut`, `og_fasttrace_func_door_mover_links_are_one_way`, and `visible_waypoints_cache_enforces_func_door_one_way_links`.
 
 ---
 
 ## 3. Current Benchmark Baseline (`--duration 12.0 --dt 0.05 --rng const:16383`)
 
-- **Default mode (`/tmp/ai-base-cur.json`):** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 530.3u`** (down from `532.6u` / `560.0u` / `714.5u`!).
-- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 504.5u`** (down from `517.5u` / `526.0u` / `715.4u`!).
+- **Default mode (`/tmp/ai-base-cur.json`):** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 491.7u`** (down from `530.3u` / `532.6u` / `560.0u` / `714.5u`!).
+- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 480.7u`** (down from `504.5u` / `517.5u` / `526.0u` / `715.4u`!).
 
 | Scenario | Bot | OG/Nat | Default `mean_dPos` | `max_dPos` | `postDiv` | `--legacy-og-bugs` `mean_dPos` |
 |---|---|---:|---:|---:|---:|---:|
-| `enter_dm` | Baster | 239/240 | 1098.9u | 2333.3u | 4.6s | 1089.8u |
-| `enter_dm` | LR300 | 239/240 | 314.6u | 1078.0u | 1.4s | 324.2u |
-| `Cross_dm` | Baster | 239/240 | 349.0u | 660.4u | 5.2s | 369.7u |
-| `Cross_dm` | LR300 | 239/240 | 604.8u | 1091.1u | 1.4s | 431.8u |
-| `Requiem_tdm` | Baster | 239/240 | 342.0u | 664.9u | 1.4s | 492.1u |
-| `Requiem_tdm` | LR300 | 239/240 | 576.2u | 1044.7u | 1.4s | 601.1u |
-| `Orcstone_dm` | Baster | 239/240 | 310.3u | 584.1u | 1.4s | 189.0u |
-| `Orcstone_dm` | LR300 | 239/240 | 735.8u | 1931.8u | 1.4s | 437.6u |
-| `af_ctf` | Baster | 239/240 | 303.4u | 714.4u | none | 303.4u |
-| `af_ctf` | LR300 | 239/240 | 764.4u | 1377.0u | none | 764.4u |
-| `dl_ctf_2v2` | KC | 477/480 | 352.8u | 688.7u | 1.4s | 306.8u |
-| `dl_ctf_2v2` | LR300 | 477/480 | 712.9u | 1402.8u | 1.7s | 712.9u |
-| `dl_ctf_2v2` | Ron | 477/480 | 368.8u | 677.0u | 1.4s | 358.9u |
-| `dl_ctf_2v2` | Paul | 477/480 | 461.0u | 1035.9u | 1.7s | 437.5u |
-| `Guards_ctf_2v2` | KC | 477/480 | 667.6u | 1168.1u | 1.4s | 563.6u |
-| `Guards_ctf_2v2` | LR300 | 477/480 | 625.0u | 955.7u | 1.7s | 625.0u |
-| `Guards_ctf_2v2` | Ron | 477/480 | 399.1u | 1529.3u | 1.4s | 410.4u |
-| `Guards_ctf_2v2` | Paul | 477/480 | 256.2u | 548.4u | 1.7s | 256.2u |
-| `dem_dom` | Baster | 239/240 | 697.5u | 1637.5u | 1.6s | 697.5u |
-| `dem_dom` | LR300 | 239/240 | 520.0u | 1009.5u | 5.1s | 520.0u |
-| `tmm_dom` | Baster | 239/240 | 749.6u | 1187.6u | 1.7s | 747.6u |
-| `tmm_dom` | LR300 | 239/240 | 456.0u | 844.7u | 1.6s | 459.4u |
+| `enter_dm` | Baster | 239/240 | 1096.2u | 2333.3u | 4.6s | 1090.3u |
+| `enter_dm` | LR300 | 239/240 | 317.8u | 1090.5u | 1.4s | 325.1u |
+| `Cross_dm` | Baster | 239/240 | 259.9u | 517.6u | 5.2s | 437.2u |
+| `Cross_dm` | LR300 | 239/240 | 395.8u | 790.7u | 1.4s | 350.7u |
+| `Requiem_tdm` | Baster | 239/240 | 336.6u | 680.5u | 1.4s | 449.0u |
+| `Requiem_tdm` | LR300 | 239/240 | 596.8u | 1082.5u | 1.4s | 611.9u |
+| `Orcstone_dm` | Baster | 239/240 | 761.0u | 1469.4u | 1.4s | 369.4u |
+| `Orcstone_dm` | LR300 | 239/240 | 296.9u | 1273.5u | 1.4s | 310.8u |
+| `af_ctf` | Baster | 239/240 | 267.3u | 686.6u | none | 267.3u |
+| `af_ctf` | LR300 | 239/240 | 445.6u | 710.9u | none | 445.6u |
+| `dl_ctf_2v2` | KC | 477/480 | 292.0u | 578.0u | 1.4s | 312.9u |
+| `dl_ctf_2v2` | LR300 | 477/480 | 861.5u | 1817.5u | 1.7s | 860.4u |
+| `dl_ctf_2v2` | Ron | 477/480 | 374.9u | 684.0u | 1.4s | 281.3u |
+| `dl_ctf_2v2` | Paul | 477/480 | 375.7u | 710.6u | 1.7s | 375.6u |
+| `Guards_ctf_2v2` | KC | 477/480 | 301.0u | 662.2u | 1.4s | 263.4u |
+| `Guards_ctf_2v2` | LR300 | 477/480 | 752.6u | 1495.5u | 1.7s | 763.0u |
+| `Guards_ctf_2v2` | Ron | 477/480 | 384.5u | 951.4u | 1.4s | 374.8u |
+| `Guards_ctf_2v2` | Paul | 477/480 | 491.7u | 678.5u | 1.7s | 491.7u |
+| `dem_dom` | Baster | 239/240 | 451.6u | 1003.7u | 1.6s | 451.6u |
+| `dem_dom` | LR300 | 239/240 | 537.4u | 1036.0u | 4.9s | 537.4u |
+| `tmm_dom` | Baster | 239/231 | 766.6u | 1199.2u | 1.7s | 747.2u |
+| `tmm_dom` | LR300 | 239/240 | 454.2u | 837.1u | 1.6s | 459.6u |
 
 ---
 
 ## 4. Prioritized Next Parity Fixes (Step 4)
-1. **`af_ctf` `LR300` (`764.4u`)** — investigate why `506de18` took the south route (`y=-896`) instead of OG's north route (`#563 -> #525 -> #488 -> #487`). Also inspect `Baster` backward-jump loop at `t=10.60/11.50/12.30`.
-2. **`enter_dm` `Baster` (`1098.9u`)** — OG picked up `weapon_grenadelauncher` at `t=5.60` (`own_w` `0x0001 -> 0x0009`) yet paced on the empty pad until `TAKEITEM_END_ITEMRESPAWN_TOO_FAR` at `t=10.30`; check `C_ItemState` slot 1 in Ghidra to verify if this is an OG bug (gate behind `--legacy-og-bugs` if clean).
-3. **`tmm_dom` `Baster` (`749.6u`) & `dem_dom` (`Baster=697.5u`, `LR300=520.0u`)**.
+1. **`enter_dm` `Baster` (`1096.2u`)** — OG picked up `weapon_grenadelauncher` at `t=5.60` (`own_w` `0x0001 -> 0x0009`) yet paced on the empty pad until `TAKEITEM_END_ITEMRESPAWN_TOO_FAR` at `t=10.30`; check `C_ItemState` slot 1 in Ghidra to verify if this is an OG bug (gate behind `--legacy-og-bugs` if clean).
+2. **`dl_ctf_2v2` `LR300` (`861.5u`) & `Guards_ctf_2v2` `LR300` (`752.6u`) / `Paul` (`491.7u`)** — inspect route / target differences under `OgFastTrace` (`ai_fasttrace = 1`, `ai_besttrace = 1`).
+3. **`tmm_dom` `Baster` (`766.6u`) & `dem_dom` `LR300` (`537.4u`)**.
 4. **Universal `~0.35-0.4s` startup movement lead (`t=1.0..1.5` across all maps)** — OG spawns airborne (`z = floor + 29`), creates `OB_TakeItem` with `stuck=-1` at `t=1.30`, computes path at `t=1.40`, moves at `t=1.50`.
-5. **`Guards_ctf_2v2`, `dl_ctf_2v2`, `Orcstone_dm`, and `leonova` TDM soak / `s=9` combat parity**.
+5. **`Requiem_tdm` `LR300` (`596.8u`) & `leonova` TDM soak / `s=9` combat parity**.
 
-> Note: `&JUMP_TO_TRACE_FORWARD1_WEIGTH` in all 5 `Data/Scripts/*.map` files is **not** a `ShineNative` bug — `ShineEng.dll` (`0x17befc`) parses `WEIGHT` and falls back to `180.0` too, so keeping `WEIGHT` in `src/engine/bot_logic.rs` is exact OG parity.
+> Notes:
+> - `af_ctf` `LR300` (`764.4u -> 445.6u`) and `dem_dom` `Baster` (`697.5u -> 451.6u`) are now resolved via `ai_fasttrace = 1` + `ai_besttrace = 1` + 3-phase `CollectWaypointsBfs` / `SearchReachableWaypointGraph`.
+> - `Orcstone_dm` `Baster` (`761.0u` default vs `369.4u` `--legacy-og-bugs`) reflects our preserved intentional OG bugfix in `check_entity_needs_item_or_ammo` / `R_BaseGetItem`.
+> - `&JUMP_TO_TRACE_FORWARD1_WEIGTH` in all 5 `Data/Scripts/*.map` files is **not** a `ShineNative` bug — `ShineEng.dll` (`0x17befc`) parses `WEIGHT` and falls back to `180.0` too, so keeping `WEIGHT` in `src/engine/bot_logic.rs` is exact OG parity.
 
 ---
 
 ## 5. Preserved Intentional OG Bugfixes (Default Mode)
-All 8 verified OG bugs remain fixed in default mode and toggleable via `--legacy-og-bugs` / `SHINE_AI_LEGACY_OG_BUGS=1`. Default pathfinding remains `NavPathMode::OgRecursive` (`SHINE_AI_PATHING=og`). Pre-existing unrelated test failure: `airborne_acceleration_and_gravity_are_applied_to_player` in `step_player`.
+All 8 verified OG bugs remain fixed in default mode and toggleable via `--legacy-og-bugs` / `SHINE_AI_LEGACY_OG_BUGS=1`. Default pathfinding is now `NavPathMode::OgFastTrace` (`SHINE_AI_PATHING=og`, matching OG `ai_fasttrace = 1` and `ai_besttrace = 1`; `OgRecursive` is behind `recursive` and `ReverseDijkstra` behind `dijkstra`). Pre-existing unrelated test failure: `airborne_acceleration_and_gravity_are_applied_to_player` in `step_player`.
 
 ## 6. Key References
 - [AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md) — `ShineEng.dll` AI subsystem reference & 322-callback audit summary.

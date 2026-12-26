@@ -597,7 +597,7 @@ def main() -> int:
     parser.add_argument("--duration", type=float, default=10.0, help="Simulated match duration in seconds (default: 10.0)")
     parser.add_argument("--dt", type=float, default=0.05, help="Fixed simulation step in seconds (default: 0.05)")
     parser.add_argument("--rng", default="const:16383", help="RNG mode for Shine.exe (default: const:16383)")
-    parser.add_argument("--pathing", default="og", choices=["og", "fasttrace", "dijkstra"], help="ShineNative SHINE_AI_PATHING (default: og)")
+    parser.add_argument("--pathing", default="og", choices=["og", "fasttrace", "recursive", "dijkstra"], help="ShineNative SHINE_AI_PATHING (default: og)")
     parser.add_argument("--legacy-og-bugs", action="store_true", help="Enable SHINE_AI_LEGACY_OG_BUGS=1 to simulate verified OG ShineEng.dll AI bugs")
     parser.add_argument("--no-pin-spawns", action="store_true", help="Do not pin ShineNative initial spawns to OG's landed spawns")
     parser.add_argument("--pin-airborne", action="store_true", help="Pin ShineNative to OG's initial t=1.10s airborne pose instead of landed pose")

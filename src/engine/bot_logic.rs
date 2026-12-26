@@ -397,6 +397,9 @@ pub struct LedgeDropPoint {
 pub struct PatrolPoint {
     pub origin: [f32; 3],
     pub neighbors: Vec<usize>,
+    /// Number of leading entries in `neighbors` that come from static `referenceneis`
+    /// (`CRefPoint::bNeighbor_count`), before any appended `mgmlink` / `mgmframe` targets.
+    pub static_neighbor_count: usize,
     /// Original `num`, retained independently of the in-memory graph index.
     pub source_id: u32,
     /// Serialized mover identity, not yet resolved to a runtime entity.
@@ -404,9 +407,16 @@ pub struct PatrolPoint {
     pub ground_num: Option<i32>,
     pub ground_target_name: Option<Vec<u8>>,
     pub moving_ground_links: Vec<MovingGroundLink>,
+    /// Resolved `(target_node_idx, frame_index)` pairs from `mgmlink*` in file order.
+    pub resolved_mgm_links: Vec<(usize, i32)>,
     /// Per-frame targets remain grouped; `neighbors` also contains their
     /// flattened union for the existing pathfinder.
     pub moving_ground_frames: Vec<MovingGroundFrame>,
+    /// Resolved target indices from `mgmframe*` entries with `state != 1` (exit frames).
+    pub resolved_mgm_frame_exits: Vec<usize>,
+    /// Resolved target indices from ALL `mgmframe*` entries in file order (regardless of `state`),
+    /// used by `CollectWaypointsBfs` (`0x1010cc20`).
+    pub resolved_mgm_frame_targets: Vec<usize>,
     /// Optional `radius` field from `BotMaps/*_rmp.map` (0.0 when omitted).
     pub radius: f32,
     /// True when any `trigger{i}_class_name` field equals `trigger_hurt`.
@@ -417,8 +427,10 @@ pub struct PatrolPoint {
     pub has_teleport: bool,
     pub has_jumppad: bool,
     pub has_door_trigger: bool,
-    /// True when any `envpoiflags*` sample carries the liquid/water bit (`0x10`).
+    /// True when any `envpoiflags*` sample carries the liquid/water bit (`0x10`) or `hasawater != 0`.
     pub has_water: bool,
+    /// Optional `waterlevel` field from `BotMaps/*_rmp.map` (`CWaypointNode::flWater_level`).
+    pub water_level: Option<f32>,
     /// `poitype` field from `BotMaps/*_rmp.map` (`CRefPoint+0xfc`; `7` = ladder).
     pub poi_type: u8,
     /// Optional `ladder_dir` unit facing vector (`CRefPoint+0x74/+0x78/+0x7c`).
@@ -433,6 +445,20 @@ pub struct PatrolPoint {
     pub jump_edge_points: Vec<[f32; 3]>,
     /// Cached index into `refpoint_clusters` (first cluster containing this refpoint).
     pub cluster_idx: Option<usize>,
+}
+
+impl PatrolPoint {
+    /// Returns the static `referenceneis` prefix of `neighbors`.
+    /// When a synthetic node populates `neighbors` directly without mover metadata,
+    /// returns the full `neighbors` slice.
+    pub fn static_neighbors(&self) -> &[usize] {
+        let len = if self.moving_ground_links.is_empty() && self.moving_ground_frames.is_empty() {
+            self.neighbors.len()
+        } else {
+            self.static_neighbor_count.min(self.neighbors.len())
+        };
+        &self.neighbors[..len]
+    }
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -485,6 +511,7 @@ fn patrol_graph_from_entities(
             .map(str::parse).collect::<Result<_, _>>().ok()?;
         if neighbors.len() < count.min(30) { return None; }
         neighbors.truncate(count.min(30));
+        let static_neighbor_count = neighbors.len();
         // Secondary moving-ground links (`node+0x0c/+0x10`): `mgmlink{k} "<target_node_id> <frame_idx>"`.
         let nmgmlinks = text(b"nmgmlinks")
             .and_then(|s| s.trim().parse::<usize>().ok())
@@ -565,15 +592,21 @@ fn patrol_graph_from_entities(
                 else if v.eq_ignore_ascii_case(b"door_trigger") { has_door_trigger = true; }
             }
         }
-        let has_water = entity.iter().any(|(k, v)| {
-            k.len() >= 11
-                && k[..11].eq_ignore_ascii_case(b"envpoiflags")
-                && std::str::from_utf8(v).ok().is_some_and(|s| {
-                    s.split_ascii_whitespace()
-                        .filter_map(|t| t.parse::<u32>().ok())
-                        .any(|f| f & 0x10 != 0)
-                })
-        });
+        let has_water = text(b"hasawater")
+            .and_then(|s| s.trim().parse::<i32>().ok())
+            .is_some_and(|v| v != 0)
+            || entity.iter().any(|(k, v)| {
+                k.len() >= 11
+                    && k[..11].eq_ignore_ascii_case(b"envpoiflags")
+                    && std::str::from_utf8(v).ok().is_some_and(|s| {
+                        s.split_ascii_whitespace()
+                            .filter_map(|t| t.parse::<u32>().ok())
+                            .any(|f| f & 0x10 != 0)
+                    })
+            });
+        let water_level = text(b"waterlevel")
+            .and_then(|s| s.trim().parse::<f32>().ok())
+            .filter(|v| v.is_finite());
         let poi_type = text(b"poitype")
             .and_then(|s| s.trim().parse::<u8>().ok())
             .unwrap_or(0);
@@ -639,6 +672,7 @@ fn patrol_graph_from_entities(
             id,
             [coords[0], coords[1], coords[2]],
             neighbors,
+            static_neighbor_count,
             get_field(entity, b"groundclass").map(|v| v.to_vec()),
             text(b"groundnum").and_then(|v| v.trim().parse::<i32>().ok()),
             get_field(entity, b"groundtargetname").map(|v| v.to_vec()),
@@ -651,6 +685,7 @@ fn patrol_graph_from_entities(
             has_jumppad,
             has_door_trigger,
             has_water,
+            water_level,
             poi_type,
             ladder_dir,
             env_point_count,
@@ -659,17 +694,36 @@ fn patrol_graph_from_entities(
         ));
     }
     if pending.is_empty() { return None; }
-    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points)| {
+    let graph: Vec<PatrolPoint> = pending.into_iter().map(|(source_id, origin, neighbors, static_neighbor_count, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, water_level, poi_type, ladder_dir, env_point_count, ledge_points, jump_edge_points)| {
+        let resolved_mgm_links = moving_ground_links
+            .iter()
+            .filter_map(|link| ids.get(&link.target_id).copied().map(|idx| (idx, link.frame_index)))
+            .collect();
+        let resolved_mgm_frame_exits = moving_ground_frames
+            .iter()
+            .filter(|frame| frame.state != 1)
+            .flat_map(|frame| frame.target_ids.iter().copied())
+            .filter_map(|id| ids.get(&id).copied())
+            .collect();
+        let resolved_mgm_frame_targets = moving_ground_frames
+            .iter()
+            .flat_map(|frame| frame.target_ids.iter().copied())
+            .filter_map(|id| ids.get(&id).copied())
+            .collect();
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
                 .map(|id| ids.get(&id).copied()).collect::<Option<_>>()?,
+            static_neighbor_count,
             source_id,
             ground_class,
             ground_num,
             ground_target_name,
             moving_ground_links,
+            resolved_mgm_links,
             moving_ground_frames,
+            resolved_mgm_frame_exits,
+            resolved_mgm_frame_targets,
             radius,
             has_trigger_hurt,
             has_breakaway,
@@ -677,6 +731,7 @@ fn patrol_graph_from_entities(
             has_jumppad,
             has_door_trigger,
             has_water,
+            water_level,
             poi_type,
             ladder_dir,
             env_point_count,
@@ -1231,6 +1286,39 @@ impl BotIdealProfile {
 }
 
 /// Exact OG `AICallback_Swimming_Think` (`0x100bf2c0`).
+/// Exact OG `CWaypointNode::ComputeWaypointNodeCost` (`0x1010efa0`) used by
+/// `SearchReachableWaypointGraph` (`0x1010d5e0`) when `ai_besttrace` (`0x10186128`,
+/// default `"1"`) is nonzero.
+pub fn compute_og_waypoint_node_cost(pt: &PatrolPoint) -> f32 {
+    let mut cost = 0.0f32;
+    if pt.has_water {
+        let depth = pt.water_level.unwrap_or(pt.origin[2]) - pt.origin[2];
+        cost = if depth <= 32.0 {
+            ((depth + 30.0) * 0.0625 + 1.0).max(1.0)
+        } else {
+            5.0
+        };
+    }
+    if pt.has_trigger_hurt {
+        cost += 2.5;
+    }
+    match pt.poi_type {
+        6 => {
+            cost = cost + pt.radius * (1.0 / 384.0) + 0.5;
+            if pt.has_teleport {
+                cost * 0.1
+            } else if pt.has_jumppad {
+                cost * 0.2
+            } else {
+                cost
+            }
+        }
+        7 => cost + 4.5,
+        8 => cost + 0.2,
+        _ => cost + 1.0,
+    }
+}
+
 /// Requests jump/ascend while deeply submerged (`water_level >= 3`) with `>= 2.0s` air left.
 pub fn swimming_should_ascend(
     water_level: u8,
@@ -1487,14 +1575,51 @@ impl VisibleWaypointsCache {
                 continue;
             }
             let next_d = d + 1;
-            for &nb in &graph[node].neighbors {
+            let pt = &graph[node];
+            let mut visit = |nb: usize| -> bool {
                 if nb < graph.len() && !self.hops.contains_key(&nb) {
-                    if self.count >= 256 {
-                        break;
-                    }
                     self.hops.insert(nb, next_d);
                     self.count += 1;
                     queue.push_back((nb, next_d));
+                    if self.count >= 256 {
+                        return true;
+                    }
+                }
+                false
+            };
+            // Exact OG `CollectWaypointsBfs` (`0x1010cc20`) 3-phase traversal:
+            // 1. Static `apNeighbors` (`referenceneis`).
+            for &nb in pt.static_neighbors() {
+                if visit(nb) {
+                    return;
+                }
+            }
+            // 2. `pMgm_links`: skip `func_door` (`0x4d`) targets when frame `state != 1`.
+            for &(nb, frame_idx) in &pt.resolved_mgm_links {
+                if nb < graph.len() {
+                    let cand = &graph[nb];
+                    let is_func_door = cand
+                        .ground_class
+                        .as_deref()
+                        .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+                    if is_func_door
+                        && frame_idx >= 0
+                        && cand
+                            .moving_ground_frames
+                            .get(frame_idx as usize)
+                            .is_some_and(|f| f.state != 1)
+                    {
+                        continue;
+                    }
+                }
+                if visit(nb) {
+                    return;
+                }
+            }
+            // 3. All `pMgm_frames` targets regardless of `state`.
+            for &nb in &pt.resolved_mgm_frame_targets {
+                if visit(nb) {
+                    return;
                 }
             }
         }
@@ -6952,5 +7077,94 @@ mod tests {
             assert!((lr_fixed - 0.0).abs() < 1e-3);
             assert!((lr_leg - 300.0).abs() < 1e-3);
         }
+    }
+
+    #[test]
+    fn compute_og_waypoint_node_cost_matches_1010efa0() {
+        let base = PatrolPoint { poi_type: 6, radius: 96.0, ..Default::default() };
+        assert!((compute_og_waypoint_node_cost(&base) - (96.0 / 384.0 + 0.5)).abs() < 1e-5);
+
+        let tp = PatrolPoint { has_teleport: true, ..base.clone() };
+        assert!((compute_og_waypoint_node_cost(&tp) - (96.0 / 384.0 + 0.5) * 0.1).abs() < 1e-5);
+
+        let jp = PatrolPoint { has_jumppad: true, ..base.clone() };
+        assert!((compute_og_waypoint_node_cost(&jp) - (96.0 / 384.0 + 0.5) * 0.2).abs() < 1e-5);
+
+        let ladder = PatrolPoint { poi_type: 7, ..Default::default() };
+        assert!((compute_og_waypoint_node_cost(&ladder) - 4.5).abs() < 1e-5);
+
+        let p8 = PatrolPoint { poi_type: 8, ..Default::default() };
+        assert!((compute_og_waypoint_node_cost(&p8) - 0.2).abs() < 1e-5);
+
+        let hurt = PatrolPoint { poi_type: 0, has_trigger_hurt: true, ..Default::default() };
+        assert!((compute_og_waypoint_node_cost(&hurt) - 3.5).abs() < 1e-5);
+
+        let shallow_water = PatrolPoint {
+            origin: [0.0, 0.0, 0.0],
+            poi_type: 0,
+            has_water: true,
+            water_level: Some(2.0),
+            ..Default::default()
+        };
+        assert!((compute_og_waypoint_node_cost(&shallow_water) - 4.0).abs() < 1e-5);
+
+        let deep_water = PatrolPoint {
+            origin: [0.0, 0.0, 0.0],
+            poi_type: 0,
+            has_water: true,
+            water_level: Some(40.0),
+            ..Default::default()
+        };
+        assert!((compute_og_waypoint_node_cost(&deep_water) - 6.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn visible_waypoints_cache_enforces_func_door_one_way_links() {
+        let rmp = br#"
+{
+"classname" "refpoint"
+"num" "1"
+"origin" "0 0 0"
+"nofneis" "0"
+"referenceneis" ""
+"nmgmlinks" "1"
+"mgmlink0" "2 0"
+}
+{
+"classname" "refpoint"
+"num" "2"
+"origin" "0 0 10"
+"groundclass" "func_door"
+"nofneis" "0"
+"referenceneis" ""
+"nmgmframes" "2"
+"mgmframe0" "0 0 0 0 0 0 1 1 1"
+"mgmframe1" "0 0 0 0 0 200 0 1 3"
+}
+{
+"classname" "refpoint"
+"num" "3"
+"origin" "0 0 200"
+"nofneis" "0"
+"referenceneis" ""
+"nmgmlinks" "1"
+"mgmlink0" "2 1"
+}
+"#;
+        let graph = patrol_graph(rmp).expect("parse mover graph");
+        assert_eq!(graph[1].resolved_mgm_frame_targets, vec![0, 2]);
+        assert_eq!(graph[1].resolved_mgm_frame_exits, vec![2]);
+
+        let mut fwd = VisibleWaypointsCache::default();
+        fwd.refresh(&graph, 0);
+        assert_eq!(fwd.hops.get(&0), Some(&0));
+        assert_eq!(fwd.hops.get(&1), Some(&1));
+        assert_eq!(fwd.hops.get(&2), Some(&2));
+
+        let mut rev = VisibleWaypointsCache::default();
+        rev.refresh(&graph, 2);
+        assert_eq!(rev.hops.get(&2), Some(&0));
+        assert_eq!(rev.hops.get(&1), None, "top node must not enter func_door via state!=1 frame");
+        assert_eq!(rev.hops.get(&0), None, "top node must not reach bottom node backward");
     }
 }

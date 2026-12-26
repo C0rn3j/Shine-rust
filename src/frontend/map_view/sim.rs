@@ -1689,8 +1689,12 @@ impl NavPathMode {
             {
                 NavPathMode::ReverseDijkstra
             }
-            Some(s) if s.eq_ignore_ascii_case("fasttrace") => NavPathMode::OgFastTrace,
-            _ => NavPathMode::OgRecursive,
+            Some(s)
+                if s.eq_ignore_ascii_case("recursive") || s.eq_ignore_ascii_case("dfs") =>
+            {
+                NavPathMode::OgRecursive
+            }
+            _ => NavPathMode::OgFastTrace,
         })
     }
 }
@@ -1770,63 +1774,217 @@ pub(crate) fn compute_og_fasttrace_path_steps(
         return vec![RecursivePathStep::Destination(target_point)];
     }
 
+    let reconstruct = |goal: usize, pred: &[Option<usize>]| -> Vec<usize> {
+        let mut path = Vec::new();
+        let mut c = Some(goal);
+        while let Some(node) = c {
+            path.push(node);
+            if path.len() >= 64 {
+                break;
+            }
+            c = pred[node];
+        }
+        path.reverse();
+        path
+    };
+
+    // Exact OG `SearchReachableWaypointGraph` (`0x1010d5e0`) with `ai_besttrace = 1`
+    // (`g_cvar_ai_besttrace` `0x10186128`, default `"1"`): cost-weighted frontier
+    // relaxation using `ComputeWaypointNodeCost` (`0x1010efa0`) and `stop_depth = depth + 1`
+    // on the first goal hit so cheaper routes at depth + 1 can replace it.
     let run_bfs = |from_idx: usize, fr_idx: &mut u8| -> Vec<usize> {
+        const DEPTH_LIMIT: usize = 64;
         let n = graph.len();
         let mut visited = vec![false; n];
         let mut pred: Vec<Option<usize>> = vec![None; n];
+        let mut path_cost = vec![0.0f32; n];
+        let mut node_cost = vec![0.0f32; n];
+        let mut bfs_hops = vec![0u8; n];
+        let mut frontier_idx = vec![usize::MAX; n];
+        let start_cost = crate::engine::bot_logic::compute_og_waypoint_node_cost(&graph[from_idx]);
         visited[from_idx] = true;
+        node_cost[from_idx] = start_cost;
+        path_cost[from_idx] = start_cost;
+        bfs_hops[from_idx] = 0;
+        frontier_idx[from_idx] = 0;
         let mut leaving_hurt = graph[from_idx].has_trigger_hurt;
         let mut current = vec![from_idx];
         let mut next = Vec::with_capacity(300);
+        let mut stop_depth = DEPTH_LIMIT;
 
-        for _depth in 0..62 {
+        for depth in 0..(DEPTH_LIMIT - 2) {
             next.clear();
             let mut reached_safe = false;
-            for &u in &current {
-                let neis = &graph[u].neighbors;
-                let deg = neis.len();
-                if deg == 0 {
-                    continue;
-                }
-                let u_hurt = graph[u].has_trigger_hurt;
-                // Exact OG `1010d5e0.c:103-105`: increment `g_byFastRandIndex` before indexing.
+            let mut fi = 0usize;
+            while fi < current.len() {
+                let u = current[fi];
+                let u_idx = fi;
+                fi += 1;
+                let u_pt = &graph[u];
+                let u_hurt = u_pt.has_trigger_hurt;
+                // Exact OG `1010d5e0.c:100`: increment `g_byFastRandIndex` once per expanded node
+                // unconditionally, even when `static_len == 0`.
                 *fr_idx = fr_idx.wrapping_add(1);
-                let rot = (OG_FAST_RAND_TABLE_256[*fr_idx as usize] * deg as f32) as usize % deg;
-                for k in 0..deg {
-                    let v = neis[(rot + k) % deg];
-                    if v >= n || visited[v] {
+
+                // Per-edge cost-weighted relaxation matching `1010d5e0.c`.
+                let mut relax_edge =
+                    |v: usize, apply_hurt_rule: bool, cur: &mut Vec<usize>, nxt: &mut Vec<usize>, fi_ref: &mut usize, stop_ref: &mut usize, safe_ref: &mut bool| -> Option<Vec<usize>> {
+                        if v >= n {
+                            return None;
+                        }
+                        let was_visited = visited[v];
+                        let v_cost = if was_visited {
+                            node_cost[v]
+                        } else {
+                            let c = crate::engine::bot_logic::compute_og_waypoint_node_cost(&graph[v]);
+                            node_cost[v] = c;
+                            c
+                        };
+                        let mut update_cur_children = false;
+                        if was_visited {
+                            let new_cost = v_cost + path_cost[u];
+                            if !(*stop_ref == DEPTH_LIMIT
+                                && new_cost < path_cost[v]
+                                && depth <= bfs_hops[v] as usize)
+                            {
+                                return None;
+                            }
+                            update_cur_children = depth != 0;
+                            bfs_hops[v] = depth as u8;
+                            let v_fi = frontier_idx[v];
+                            if v_fi < nxt.len() && nxt[v_fi] == v {
+                                let last = nxt.pop().unwrap();
+                                if v_fi < nxt.len() {
+                                    nxt[v_fi] = last;
+                                    frontier_idx[last] = v_fi;
+                                }
+                            }
+                            if v_fi < cur.len() && cur[v_fi] == v {
+                                let last = cur.pop().unwrap();
+                                if v_fi < cur.len() {
+                                    cur[v_fi] = last;
+                                    frontier_idx[last] = v_fi;
+                                }
+                                if v_fi < *fi_ref {
+                                    *fi_ref -= 1;
+                                }
+                            }
+                        }
+                        if apply_hurt_rule {
+                            let v_hurt = graph[v].has_trigger_hurt;
+                            // Exact `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule.
+                            if u_hurt {
+                                if !leaving_hurt {
+                                    if v_hurt {
+                                        return None;
+                                    }
+                                } else if !v_hurt {
+                                    *safe_ref = true;
+                                }
+                            } else if leaving_hurt && !v_hurt {
+                                *safe_ref = true;
+                            }
+                        }
+                        pred[v] = Some(u);
+                        bfs_hops[v] = (depth + 1) as u8;
+                        path_cost[v] = v_cost + path_cost[u];
+                        if was_visited {
+                            for &child in nxt.iter() {
+                                if pred[child] == Some(v) {
+                                    bfs_hops[child] = depth as u8;
+                                }
+                            }
+                            if update_cur_children {
+                                for (ci, &child) in cur.iter().enumerate() {
+                                    if ci != u_idx && pred[child] == Some(v) {
+                                        bfs_hops[child] = depth as u8;
+                                    }
+                                }
+                            }
+                        }
+                        if nxt.len() < 300 {
+                            frontier_idx[v] = nxt.len();
+                            nxt.push(v);
+                        }
+                        visited[v] = true;
+                        if v == goal_idx {
+                            if depth >= DEPTH_LIMIT - 4 || *stop_ref != DEPTH_LIMIT {
+                                return Some(reconstruct(goal_idx, &pred));
+                            }
+                            *stop_ref = depth + 1;
+                        }
+                        None
+                    };
+
+                // Phase 1 (`1010d5e0.c:103-214`): static `apNeighbors` (`referenceneis` only),
+                // rotated via `g_aFastRandTable256` with `trigger_hurt` rule.
+                let static_neis = u_pt.static_neighbors();
+                let static_len = static_neis.len();
+                if static_len != 0 {
+                    let rot =
+                        (OG_FAST_RAND_TABLE_256[*fr_idx as usize] * static_len as f32) as usize
+                            % static_len;
+                    for k in 0..static_len {
+                        let v = static_neis[(rot + k) % static_len];
+                        if let Some(hit) = relax_edge(
+                            v,
+                            true,
+                            &mut current,
+                            &mut next,
+                            &mut fi,
+                            &mut stop_depth,
+                            &mut reached_safe,
+                        ) {
+                            return hit;
+                        }
+                    }
+                }
+
+                // Phase 2 (`1010d5e0.c:216-328`): `pMgm_links` (unrotated, no `trigger_hurt` block).
+                // On `func_door` (`0x4d`) targets, skip when `moving_ground_frames[frame_idx].state != 1`.
+                for &(v, frame_idx) in &u_pt.resolved_mgm_links {
+                    if v >= n {
                         continue;
                     }
-                    let v_hurt = graph[v].has_trigger_hurt;
-                    // Exact `0x1010d8ea..0x1010d91b` `trigger_hurt` transition rule.
-                    if u_hurt {
-                        if !leaving_hurt {
-                            if v_hurt {
-                                continue;
-                            }
-                        } else if !v_hurt {
-                            reached_safe = true;
-                        }
-                    } else if leaving_hurt && !v_hurt {
-                        reached_safe = true;
+                    let cand = &graph[v];
+                    let is_func_door = cand
+                        .ground_class
+                        .as_deref()
+                        .is_some_and(|c| c.eq_ignore_ascii_case(b"func_door"));
+                    if is_func_door
+                        && frame_idx >= 0
+                        && cand
+                            .moving_ground_frames
+                            .get(frame_idx as usize)
+                            .is_some_and(|f| f.state != 1)
+                    {
+                        continue;
                     }
-                    visited[v] = true;
-                    pred[v] = Some(u);
-                    if v == goal_idx {
-                        let mut path = Vec::new();
-                        let mut c = Some(v);
-                        while let Some(node) = c {
-                            path.push(node);
-                            if path.len() >= 64 {
-                                break;
-                            }
-                            c = pred[node];
-                        }
-                        path.reverse();
-                        return path;
+                    if let Some(hit) = relax_edge(
+                        v,
+                        false,
+                        &mut current,
+                        &mut next,
+                        &mut fi,
+                        &mut stop_depth,
+                        &mut reached_safe,
+                    ) {
+                        return hit;
                     }
-                    if next.len() < 300 {
-                        next.push(v);
+                }
+
+                // Phase 3 (`1010d5e0.c:330-420`): `pMgm_frames` exit targets (`state != 1` only).
+                for &v in &u_pt.resolved_mgm_frame_exits {
+                    if let Some(hit) = relax_edge(
+                        v,
+                        false,
+                        &mut current,
+                        &mut next,
+                        &mut fi,
+                        &mut stop_depth,
+                        &mut reached_safe,
+                    ) {
+                        return hit;
                     }
                 }
             }
@@ -1836,9 +1994,16 @@ pub(crate) fn compute_og_fasttrace_path_steps(
             if next.is_empty() {
                 break;
             }
+            if depth == stop_depth {
+                return reconstruct(goal_idx, &pred);
+            }
             std::mem::swap(&mut current, &mut next);
         }
-        Vec::new()
+        if visited[goal_idx] {
+            reconstruct(goal_idx, &pred)
+        } else {
+            Vec::new()
+        }
     };
 
     let mut best_path = run_bfs(start_idx, fast_rand_idx);
