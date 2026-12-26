@@ -3232,10 +3232,13 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
     let portals_dir = if name.starts_with("v51") {
         bsp.format = shinemap::slv::Format::V51;
         bsp.legacy_bugs = name.starts_with("v51bow")
+            || name.starts_with("v51arc")
+            || name.starts_with("v51curve")
+            || name.starts_with("v51inv")
             || name.contains("patch")
             || matches!(
                 name,
-                "v51arch" | "v51flatjoin" | "v51fogarch" | "v51nsbow" | "v51sizebow"
+                "v51flatjoin" | "v51fogarch" | "v51nsbow" | "v51sizebow"
             );
         "SHINEMAP_V51_PORTAL_DIR"
     } else {
@@ -3755,6 +3758,20 @@ fn original_filters() {
 fn original_v51_compiler() {
     for (name, expected) in [
         ("v51arch", 0x9eea6b2db06df427),
+        ("v51arcdoor", 0xfd389e27bec5afc7),
+        ("v51arcpivot", 0x2b3895d2edbf4d39),
+        ("v51arc02", 0xb028d0ba48408c42),
+        ("v51arc0123", 0x9fb4f726cd4d439e),
+        ("v51arc012345", 0x7d8afc98bf28f2ce),
+        ("v51curveb", 0x6699885b14ad41eb),
+        ("v51curvebendb", 0x83a63edbd4924b05),
+        ("v51curved", 0x2ff2dbea2540d95b),
+        ("v51curveone", 0xc1f63c355f9d6d8b),
+        ("v51curvefour", 0xcb03335c15911a05),
+        ("v51invbend", 0xe35986708ba8864a),
+        ("v51invlast", 0x01f4a7a8d015022a),
+        ("v51invpipe", 0x9873929d58f7e2fd),
+        ("v51invball", 0x29bcab958b5726c8),
         ("v51patchpivot", 0x4a1c71936ed850e6),
         ("v51joinedge", 0x8f597f48d0ae4e9e),
         ("v51joinpivot", 0xf4e545b3250e7ed1),
