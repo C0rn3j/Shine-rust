@@ -42,13 +42,14 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-level N]          Legacy diagnostic setting; does not change visibility
   +light [-extra|-extrawide] [-border] [-notrace]  Bake lighting into the SLV
          [-novertex] [-nogrid] [-noflarelights]    v51: skip selected lighting passes
-         [-nosurf]            Trace BSP solids only, skipping surface shadows and filters
+         [-nosurf]            Classic tracing: skip surface shadows and filters
          [-patchshadows]      v51 compatibility; zero-index patches still cast no shadows
          [-samplesize N]      v51: set BSP and LIGHT spacing (minimum 1)
          [-stylesmin N]       v51: crop switched styles above this intensity
          [-notracetrees]      Skip procedural tree shadows in v51 LIGHT
   +rad*                       Alias for +light; +vis* also selects +vis
   -vol* | -new                After +light or +rad*, use v51 volume lighting
+                              -notrace and -nosurf leave volume beams enabled
          [-radiosity N] [-nostitching] [-nofilter] [-accuratefilter]
          [-nobackfaceculling] [-tracelight]  Volume settings alone do not enable it
   -v                          Print the resolved compiler plan

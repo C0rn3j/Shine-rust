@@ -277,6 +277,11 @@ point scale (`00463ea0`). Classic and grid lighting use the truncated
 integer. Ten fractional-power probes matched every decoded Wine entry.
 Truncating `121.88888` times 7500 before casting changed five lightmap bytes.
 
+`-notrace` and `-nosurf` affect classic ray tests. The volume pass still
+links surfaces and casts beams through the BSP (`00466100`). All 24 room,
+divider and color-filter tests matched every decoded Wine entry with these switches
+and with default tracing, at zero and one bounce.
+
 For indexed planar surfaces, the caster
 splits beams at local facets and BSP portals. Standalone LIGHT reconstructs
 the openings from the archived tree. Six additional two-divider comparisons

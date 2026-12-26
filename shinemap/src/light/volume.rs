@@ -456,18 +456,16 @@ impl atlas::Atlas {
         }
         // Portal traversal restricts each beam to the facets in the
         // cells it enters.
-        let geometry = if !scene.no_trace && !scene.no_surface_trace {
-            cast::Geometry::new(
-                scene,
-                surfaces,
-                vertices,
-                &self.steps,
-                options.legacy_bugs,
-                volume.no_backface_culling,
-            )?
-        } else {
-            None
-        };
+        // 00466100 links volume surfaces independently of the switches
+        // controlling classic ray tests (-notrace and -nosurf).
+        let geometry = cast::Geometry::new(
+            scene,
+            surfaces,
+            vertices,
+            &self.steps,
+            options.legacy_bugs,
+            volume.no_backface_culling,
+        )?;
         let mut maps = Vec::with_capacity(world_count);
         options.workers.ordered(
             world_count,

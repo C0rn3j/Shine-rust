@@ -13,7 +13,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 - [x] Standalone Cargo package, CLI tests and CI builds for Windows, Linux and macOS.
 - [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
-- [ ] Complete per-stage switches, values, defaults and error diagnostics.
+- [x] Parse the recovered BSP, VIS and LIGHT switches, enforce stage order
+  and check version-specific INI defaults. The Rust CLI deliberately rejects
+  misplaced switches, unsafe paths and invalid worker counts.
+- [x] Match 32 Wine builds with repeated area and point factors, including
+  rounding the running power scale after each CLI multiplication.
 - [x] Read explicit `--ini` BSP, VIS and LIGHT settings and compare 28 builds.
 - [x] Resolve bare map stems, installed and overridden asset directories,
   temporary paths, portal deletion, leak trails and fresh CRLF build logs.
@@ -167,7 +171,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   including high-bit contents and per-side fog. All decoded entries and
   portal files matched.
 - [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
-- [ ] Validate compiler diagnostics and logs.
+- [x] Validate compiler option messages, CRLF success and failure reports,
+  previews, leak trails, debug maps and classic occlusion masks. The portable
+  log omits the original progress counters and elapsed-time output.
 
 ## 4. VIS
 
@@ -219,6 +225,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   after one volume bounce. Check small margin areas and fractional beam
   origins in [curve tests](../shinemap/tests/curve.rs).
 - [x] Cast directional sky beams through portal and filter boundaries.
+- [x] Preserve fractional beam power and keep volume casting active under
+  `-notrace` and `-nosurf`. Check 10 fractional powers and 24 switch cases
+  against Wine, including filtered panes and one bounce.
   Preserve vertex-lit patch occluders and embedded model skin filters.
   Check alternate v51 patch row layouts in both directions and reject
   individual control UV changes before switching layouts.

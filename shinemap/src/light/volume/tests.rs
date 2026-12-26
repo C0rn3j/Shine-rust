@@ -479,6 +479,21 @@ fn doorway_matches_wine_with_radiosity_and_forced_trace() {
             expected,
             "radiosity {n}, trace {trace}"
         );
+        if !trace {
+            for (no_trace, no_surface_trace) in [(true, false), (false, true)] {
+                let switches = LightOptions {
+                    no_trace,
+                    no_surface_trace,
+                    ..opts
+                };
+                let level = relight_with_options(&bsp, switches, None).unwrap();
+                assert_eq!(
+                    lighting_hash(&level),
+                    expected,
+                    "radiosity {n}, {switches:?}"
+                );
+            }
+        }
     }
 }
 
@@ -528,6 +543,8 @@ fn color_filter_matches_wine_at_volume_boundaries() {
     let bsp = divided_room(&divider(16, 144, "Probered 0 0 0 1 1 134217729 16 0"));
     for (flag, expected) in [
         ("default", 0xda60a9c69258c312),
+        ("notrace", 0xda60a9c69258c312),
+        ("nosurf", 0xda60a9c69258c312),
         ("accurate", 0xda60a9c69258c312),
         ("nofilter", 0x6950a8fdbc2cbfb9),
         ("trace", 0x672cb4b7c613ecac),
@@ -537,6 +554,8 @@ fn color_filter_matches_wine_at_volume_boundaries() {
             legacy_bugs: true,
             ..volume(0)
         };
+        opts.no_trace = flag == "notrace";
+        opts.no_surface_trace = flag == "nosurf";
         let v = opts.volume.as_mut().unwrap();
         v.no_filter = flag == "nofilter";
         v.accurate_filter = flag == "accurate";

@@ -1028,7 +1028,10 @@ pub(crate) fn bake_with_materials(
         facet_links: 0,
         origins,
     };
-    if !options.no_surface_trace {
+    // The volume caster also uses planar facets to resolve filters and
+    // vertex-lit occluders, even when classic surface tracing is disabled.
+    let beams = options.volume.is_some_and(|v| !v.trace_light);
+    if !options.no_surface_trace || beams {
         scene.index_planar(
             materials,
             textures,
@@ -1037,7 +1040,7 @@ pub(crate) fn bake_with_materials(
             indices,
             word(model, 44) as usize,
         )?;
-        if format == Format::V51 && !options.no_trace_trees {
+        if format == Format::V51 && !options.no_trace_trees && !options.no_surface_trace {
             scene.tree_facets(textures, &surfaces, materials)?;
         }
     }
