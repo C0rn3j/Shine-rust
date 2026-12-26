@@ -82,6 +82,46 @@ installation alone does not establish that the draw ran. The hooks-only
 test invokes the DLL with mock GL callbacks, including unit 1's unchanged
 16-byte vector stride. Visual results on NVIDIA remain unverified.
 
+### RTX 3060: UV generation can overwrite positions before the draw
+
+The Dec 26 21:11 `captures/ShineLog.txt` reports `enabled (DOT3)` twice
+on the RTX 3060 Laptop GPU. `captures/shine-rust.log` records a first
+corrected draw with stride 32 and UV offset 16. The user still observed
+stretched surfaces (`screenshots/Enter_Forced_Bumpmap2.jpg`).
+
+Before drawing, `20074136` and `20074699` call `2004a040`. It generates
+coordinates and applies modifiers at `vertex + uv_offset + 8 * set`.
+For that 32-byte layout, sets 0 and 1 fit. A write to set 2 replaces the
+next vertex's X/Y and runs past the batch on its last vertex. The DLL
+dispatches three-texture layers to its bump routine, which sources unit
+1 from separate light and half-vector arrays. The launcher limits only
+the generator's view of the layer count, leaving draw dispatch unchanged.
+`RendOGL bounded UV generation` logs the first limit; this does not
+establish which texgen or modifier would have written the excess set.
+
+`20055a80` creates the normalization cube map as texture 128 on unit 1.
+`2006eafa` and `2006ee20` attempt to bind that same object as `GL_TEXTURE_2D`,
+an invalid target change. The launcher uses `GL_TEXTURE_CUBE_MAP` at both.
+`SHINE_FIX_BUMP_LAYERS=0` disables these changes and the generation limit
+while retaining the separate stride correction.
+
+### DOT3 and EMBM
+
+DOT3 computes a three-component dot product between a sampled normal and
+a light direction. `2006ea10` uses NV register combiners to do this and
+also supports specular passes. `2005f020` checks the extension and user
+settings; generic ARB/EXT texture-env DOT3 support alone is insufficient.
+The AMD Renoir `crash_requiem_ShineLog (1).txt` capture lists both
+`GL_ARB_texture_env_dot3` and `GL_EXT_texture_env_dot3` but lacks
+`GL_NV_register_combiners`. A portable
+implementation would need another rendering path, such as a shader.
+
+The other label at `2007bb88` is EMBM (environment-mapped bump mapping),
+which perturbs environment texture coordinates. This OpenGL initializer
+sets bit 2 for DOT3 and does not select bit 4 for EMBM. `20075580` returns
+early if bit 4 is present. `gl_BumpMode` controls extra passes depending
+on framebuffer alpha; it does not switch this DLL to EMBM.
+
 ### Live Apply versus a cold start
 
 `ShineEng.dll` `10032f60` writes the inverted menu choice to `r_UseBumpmap`

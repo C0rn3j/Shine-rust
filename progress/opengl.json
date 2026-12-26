@@ -872,6 +872,16 @@
       ],
       "notes": "Experimental slot +0xfc clears the indexed effector table slot and drops the owned Rust effector record in unsafe-return mode."
     },
+    "0x4a040": {
+      "implementation": "guard_only",
+      "verification": "unverified",
+      "deployment": "partial_call_sites",
+      "call_sites": ["0x74136", "0x74699"],
+      "switch": "SHINE_FIX_BUMP_LAYERS",
+      "rust": ["src/win32_bridge/bump_layers.rs::generate_bounded"],
+      "evidence": ["src/win32_bridge/bump_layers.rs::test_generation", "scripts/test-default-hooks.py"],
+      "notes": "Bound UV generation to the interleaved record capacity, preserving the original layer count for draw dispatch. Synthetic DLL test; visual verification pending."
+    },
     "0x4b640": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -1035,6 +1045,15 @@
         "src/renderer/formats/lightmap.rs::composite_lightmap_styles_adds_and_normalizes_hue"
       ],
       "notes": "CPU path accumulates style RGB, rounds to integer before normalization and rounds scaled channels again. WGL pbuffer path unimplemented."
+    },
+    "0x6ea10": {
+      "implementation": "guard_only",
+      "verification": "unverified",
+      "deployment": "in_function_guard",
+      "switch": "SHINE_FIX_BUMP_LAYERS",
+      "rust": ["src/win32_bridge/bump_layers.rs::install"],
+      "evidence": ["src/win32_bridge/bump_layers.rs::test_generation", "scripts/test-default-hooks.py"],
+      "notes": "Correct the normalization cube map target at 0x6eafa and 0x6ee20. Tests read back the operands without a live NVIDIA GL context."
     },
     "0x6fbc0": {
       "implementation": "candidate",

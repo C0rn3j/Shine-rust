@@ -38,6 +38,10 @@ The modified `Shine.exe`:
 * Fixes a crash on launch with OpenGL backend due to extension-list stack overflow
 * Fixes two crashes with OpenGL backend - both could be triggered by loading Requiem of Revultion
 * Fixes a crash when toggling the Bump map
+* Limits generated UV sets to the space in each vertex and binds the DOT3
+  normalization cube map with its correct target. `SHINE_FIX_BUMP_LAYERS=0`
+  disables both changes. Look for `RendOGL bounded UV generation` in
+  `shine-rust.log` to see which layout first needed the limit.
 * Corrects the texture coordinate stride in the original OpenGL bump passes.
   `SHINE_FIX_BUMP_STRIDE=0` restores the DLL's original behavior for comparison.
   Check `shine-rust.log` for `RendOGL first bump UV draw` to confirm the pass ran.

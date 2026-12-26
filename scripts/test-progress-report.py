@@ -168,6 +168,8 @@ class ProgressTests(unittest.TestCase):
                           {"rva": "17820", "address": "20017820", "name": "rendogl_17820"},
                           {"rva": "194f0", "address": "200194f0", "name": "rendogl_194f0"},
                           {"rva": "75f80", "address": "20075f80", "name": "OpenGLDrawBumpPassGeometry"},
+                          {"rva": "4a040", "address": "2004a040", "name": "GenerateAndModifyLayerTexcoords"},
+                          {"rva": "6ea10", "address": "2006ea10", "name": "OpenGLConfigureBumpCombinerPass"},
                           {"rva": "2d380", "address": "2002d380", "name": "ApplyParticleMovementStages"},
                           {"rva": "2d4a0", "address": "2002d4a0", "name": "OGLParticleSpray::SpawnParticleFromPool"},
                           {"rva": "2e860", "address": "2002e860", "name": "ParseParticleWaveMovement"},

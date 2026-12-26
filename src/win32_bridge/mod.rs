@@ -1,3 +1,4 @@
+mod bump_layers;
 mod bump_stride;
 mod deterministic;
 mod demo_capture;
@@ -8080,10 +8081,12 @@ pub fn main() {
         let fix_water_source = !rust_renderer && replacement_enabled("SHINE_FIX_WATER_SOURCE");
         let fix_bump_guard = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_GUARD");
         let fix_bump_stride = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_STRIDE");
+        let fix_bump_layers = !rust_renderer && replacement_enabled("SHINE_FIX_BUMP_LAYERS");
         if rust_renderer {
             log("experimental Rust renderer selected; original renderer fixes skipped");
         }
-        if fix_gl_extensions || fix_sparks_page || fix_water_source || fix_bump_guard || fix_bump_stride {
+        if fix_gl_extensions || fix_sparks_page || fix_water_source || fix_bump_guard
+            || fix_bump_stride || fix_bump_layers {
             let saved_error = GetLastError();
             let renderer = LoadLibraryA(b"RendOGL.dll\0".as_ptr().cast());
             if renderer.is_null() {
@@ -8116,6 +8119,13 @@ pub fn main() {
                         bump_stride::test_draw(renderer);
                     }
                 }
+                if fix_bump_layers {
+                    if let Err(error) = bump_layers::install(renderer) {
+                        log(&format!("RendOGL bump layer fix not installed: {error}"));
+                    } else if std::env::var_os("SHINE_TEST_HOOKS_ONLY").as_deref() == Some(std::ffi::OsStr::new("1")) {
+                        bump_layers::test_generation(renderer);
+                    }
+                }
             }
             SetLastError(saved_error);
         }
@@ -8133,6 +8143,9 @@ pub fn main() {
         }
         if !fix_bump_stride {
             log("RendOGL bump UV stride fix disabled");
+        }
+        if !fix_bump_layers {
+            log("RendOGL bump layer fix disabled");
         }
         if std::env::var_os("SHINE_TEST_RENDER_PARSER").as_deref() == Some(std::ffi::OsStr::new("1")) {
             if std::env::var_os("SHINE_TEST_DEBUG_READY").as_deref() == Some(std::ffi::OsStr::new("1")) {
