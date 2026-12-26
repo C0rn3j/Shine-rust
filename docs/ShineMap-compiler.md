@@ -1082,6 +1082,24 @@ matched the original. The v50 compiler and Rust matched default and
 fast VIS on identical PRT1 inputs for all three maps.
 These comparisons isolate VIS from source-map and BSP differences.
 
+A separate bounded v51 comparison used 20 sealed oblique rooms (10–26
+clusters) and 12 staggered corridors (22–64 clusters). Each standalone
+`+vis` run used identical BSP and SPRT1 inputs, `-threads 1` in Wine
+and Rust, and a ten-second timeout. The rooms covered `-merge`,
+`-nopassage`, both together and both with `-nosort`. The corridors also
+covered `-merge -nosort` and `-nopassage -nosort`. Another 28 runs on
+the 39- and 59-cluster corridors exercised `[VIS]` booleans, duplicate
+keys and sections, `TestLevel` and explicit switch precedence.
+All 180 runs completed. All 2,700 decoded entries matched, with zero
+differing bits across 5,692 PVS rows and 5,692 PHS rows.
+
+The asset-free [parity tests](../shinemap/tests/parity.rs) pin the input
+portal bytes and decoded `SVisibility` hashes. In the 26-cluster room,
+`-merge` joined one leaf and four portals; adding `-nopassage` changed
+three PVS bits. In the 39-cluster corridor, `-nopassage -nosort` differed
+from `-merge` by 11 PVS and seven PHS bits. These exact-flow comparisons
+exclude `-fast` and zero-portal inputs.
+
 On v50 `terzon01` (1,665 clusters, 6,424 portals), original four- and
 eight-worker runs using identical PRT1 bytes differ by 107 PVS bits in
 49 rows and 237 PHS bits in 62 rows. The four-worker original differs

@@ -1386,6 +1386,10 @@ fn resume_exact_vis_after_partial_row() {
 }
 
 fn corridor(count: i32) -> String {
+    corridor_with_gates(count, false)
+}
+
+fn corridor_with_gates(count: i32, gates: bool) -> String {
     let w = 192 * (count + 1) + 32;
     let mut boxes = vec![
         [0, 16, 0, 544, 0, 160],
@@ -1399,6 +1403,13 @@ fn corridor(count: i32) -> String {
         let x = 192 * (i + 1);
         let y = 16 + 144 * (i % 2);
         boxes.push([x, x + 32, y, y + 368, 16, 144]);
+        if gates && i % 3 == 0 {
+            let lo = if y == 160 { 16 } else { 384 };
+            let z = 48 + 8 * (i % 5);
+            boxes.push([x, x + 32, lo, lo + 144, z, z + 32]);
+        } else if gates && i % 3 == 1 {
+            boxes.push([x + 72, x + 104, 176, 352, 16, 96]);
+        }
     }
     let mut src = String::from("{\n\"classname\" \"worldspawn\"\n");
     for bounds in boxes {
@@ -1420,6 +1431,82 @@ fn corridor(count: i32) -> String {
     }
     src += "}\n{\n\"classname\" \"info_player_start\"\n\"origin\" \"80 80 80\"\n}\n";
     src
+}
+
+#[test]
+fn v51_gated_corridor_vis_switches_and_ini() {
+    use std::process::Command;
+    let dir = env::temp_dir().join(format!("shinemap-gates-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let src = corridor_with_gates(10, true);
+    let entities = parse_map(src.as_bytes()).unwrap();
+    let world = shinemap::bsp::visible::RebuiltWorld::build_v51(&entities).unwrap();
+    let text = world.sprt_file().unwrap().replace('\n', "\r\n");
+    assert_eq!(world.clusters, 39);
+    assert_eq!(lump_hash(text.as_bytes()), 0x2e1bd3b38cf9cbb0);
+    fs::write(dir.join("gates.spt"), text).unwrap();
+    let base = compile_with_options(
+        &entities,
+        None,
+        Stages::default(),
+        BspOptions {
+            format: shinemap::slv::Format::V51,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    fs::write(dir.join("base.slv"), base).unwrap();
+    // Standalone Wine v51 +vis -threads 1. Each hash covers both the
+    // PVS and PHS rows, including their offsets and zero runs.
+    let passage = 0x6af979e82240731a;
+    let direct = 0xb53a34395905e70f;
+    let merged_direct = 0xa313954947e265a0;
+    let unsorted = 0xb2914295f6dcb8bc;
+    for (flags, ini, expected) in [
+        ("-merge", "", passage),
+        ("-nopassage", "", direct),
+        ("-merge -nopassage", "", merged_direct),
+        ("-merge -nopassage -nosort", "", unsorted),
+        ("-nopassage -nosort", "", 0xad23b0d6420e815d),
+        ("-merge -nosort", "", passage),
+        ("", "Merge=on\nNoPassage=yes\nNoSort=true", unsorted),
+        ("-merge", "Merge=0\nNoPassage=1", merged_direct),
+        ("-nopassage", "Merge=1\nNoPassage=0", merged_direct),
+        ("", "Merge=0\nMerge=1\nNoPassage=1", direct),
+        ("", "Merge=1\n[VIS]\nNoPassage=1", passage),
+        ("-nosort", "Merge=1\nNoPassage=1\nNoSort=0", unsorted),
+    ] {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+        cmd.current_dir(&dir).arg("--legacy-bugs");
+        if !ini.is_empty() {
+            fs::write(
+                dir.join("vis.ini"),
+                format!("[VIS]\n{ini}\n").replace('\n', "\r\n"),
+            )
+            .unwrap();
+            cmd.args(["--ini", "vis.ini"]);
+        }
+        let result = cmd
+            .args(["--from", "base.slv", "--output", "out.slv", "+vis"])
+            .args(flags.split_whitespace())
+            .args(["-threads", "1", "gates.spt"])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let out = dir.join("out.slv");
+        let lumps = decoded(&fs::read(&out).unwrap());
+        assert_eq!(
+            lump_hash(&lumps[b"SVisibility".as_slice()]),
+            expected,
+            "{flags} {ini}"
+        );
+        fs::remove_file(out).unwrap();
+    }
+    fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -1585,46 +1672,81 @@ fn original_sky_settings() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+// Each side leans by (dx,dy) over 64 units of height. The cap has
+// independent slopes, so clipping determines the upper ring.
+fn prism([dx, dy, u, v]: [i32; 4], offset: [f32; 3]) -> String {
+    use std::fmt::Write;
+    let ring = [
+        (48, 64),
+        (65, 45),
+        (100, 46),
+        (120, 63),
+        (121, 92),
+        (99, 117),
+        (65, 118),
+        (49, 101),
+    ];
+    let mut text = String::from("{\n");
+    let mut side = |points: [[i32; 3]; 3]| {
+        for [x, y, z] in points {
+            write!(
+                text,
+                "( {} {} {} ) ",
+                x as f32 + offset[0],
+                y as f32 + offset[1],
+                z as f32 + offset[2]
+            )
+            .unwrap();
+        }
+        text.push_str("a_city_1/Vil1 0 0 0 1 1\n");
+    };
+    for (i, (x, y)) in ring.into_iter().enumerate() {
+        let (a, b) = ring[(i + 1) % ring.len()];
+        side([[x, y, 32], [x + dx, y + dy, 96], [a, b, 32]]);
+    }
+    side([[80, 80, 32], [112, 80, 32], [80, 112, 32]]);
+    side([[80, 80, 96], [80, 112, 96 + v], [112, 80, 96 + u]]);
+    text + "}\n"
+}
+
+#[test]
+fn v51_oblique_merged_and_direct_visibility() {
+    use shinemap::vis::{VisOptions, compile_with_options};
+    let brushes = prism([7, -5, 7, -5], [0.; 3]) + &prism([-9, 2, 6, 3], [12., 9., 23.]);
+    let src = inputs("room")
+        .0
+        .replace("80 80 80", "32 80 80")
+        .replace("\n}\n}\n{", &format!("\n}}\n{brushes}}}\n{{"));
+    let entities = parse_map(src.as_bytes()).unwrap();
+    let world = shinemap::bsp::visible::RebuiltWorld::build_v51(&entities).unwrap();
+    let text = world.sprt_file().unwrap().replace('\n', "\r\n");
+    assert_eq!(lump_hash(text.as_bytes()), 0x0351ddf5d31caee1);
+    // Wine v51 +vis -threads 1: one leaf and four portals merge.
+    // Switching the merged graph to direct flow changes three PVS bits.
+    for (merge, no_passage, no_sort, expected) in [
+        (true, false, false, 0xcd2ee7722f4376c7),
+        (false, true, false, 0xf818e5d464efe93b),
+        (true, true, false, 0x0b2ba862acc40b57),
+        (true, true, true, 0x0b2ba862acc40b57),
+    ] {
+        for n in [1, 4] {
+            let options = VisOptions {
+                merge,
+                no_passage,
+                no_sort,
+                workers: shinemap::Workers::new(n).unwrap(),
+                ..Default::default()
+            };
+            let data = compile_with_options(&text, 26, options).unwrap();
+            assert_eq!(lump_hash(&data), expected, "{options:?}");
+        }
+    }
+}
+
 #[test]
 #[ignore = "requires installed a_city_1.stx for vertex UVs"]
 fn oblique_octagons_match_wine_bsp_portals_and_exact_vis() {
     use shinemap::slv::{Format, build_portals};
-    use std::fmt::Write;
-    // Each side leans by (dx,dy) over 64 units of height. The cap has
-    // independent slopes, so clipping determines the upper ring.
-    fn prism([dx, dy, u, v]: [i32; 4], offset: [f32; 3]) -> String {
-        let ring = [
-            (48, 64),
-            (65, 45),
-            (100, 46),
-            (120, 63),
-            (121, 92),
-            (99, 117),
-            (65, 118),
-            (49, 101),
-        ];
-        let mut text = String::from("{\n");
-        let mut side = |points: [[i32; 3]; 3]| {
-            for [x, y, z] in points {
-                write!(
-                    text,
-                    "( {} {} {} ) ",
-                    x as f32 + offset[0],
-                    y as f32 + offset[1],
-                    z as f32 + offset[2]
-                )
-                .unwrap();
-            }
-            text.push_str("a_city_1/Vil1 0 0 0 1 1\n");
-        };
-        for (i, (x, y)) in ring.into_iter().enumerate() {
-            let (a, b) = ring[(i + 1) % ring.len()];
-            side([[x, y, 32], [x + dx, y + dy, 96], [a, b, 32]]);
-        }
-        side([[80, 80, 32], [112, 80, 32], [80, 112, 32]]);
-        side([[80, 80, 96], [80, 112, 96 + v], [112, 80, 96 + u]]);
-        text + "}\n"
-    }
     let textures =
         PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
     // Single-worker Wine +bsp +vis. Each pair is the CRLF portal file
