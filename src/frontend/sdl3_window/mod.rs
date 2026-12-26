@@ -220,6 +220,8 @@ pub struct Sdl3Window {
     mouse_look_dragging: bool,
     mouse_left_held: bool,
     force_respawn_delay: f32,
+    sv_game_type: String,
+    developer_cvar: f32,
     ui_drag: Option<UiDragState>,
     quit_confirm_pos: Option<(f32, f32)>,
     last_mouse_x: f32,
@@ -627,6 +629,8 @@ impl Sdl3Window {
                 mouse_look_dragging: false,
                 mouse_left_held: false,
                 force_respawn_delay: 0.0,
+                sv_game_type: "DM".to_string(),
+                developer_cvar: 0.0,
                 ui_drag: None,
                 quit_confirm_pos: None,
                 last_mouse_x: 0.0,
@@ -1253,6 +1257,8 @@ impl Sdl3Window {
                     name: map_name.to_owned(),
                     pack: custom_pack.cloned(),
                 });
+                loaded.sv_game_type = self.sv_game_type.clone();
+                loaded.developer_cvar = self.developer_cvar;
                 self.active_data_layers = Some(layers);
                 self.active_map = Some(loaded);
                 self.sfx.play("misc/spawn.wav");

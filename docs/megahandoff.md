@@ -1,264 +1,71 @@
-Used tool: enter_plan_mode
+# Megahandoff: `ShineNative` OG AI Behavior Parity (Including `EE_*`)
 
-# Handoff: Exhaustive Audit, Implementation & Correction of All 322 OG AI Callbacks in `ShineNative`
-
-## 1. Objective & Ground Truth
-- **Goal:** Verify all **322** OG `Bin/ShineEng.dll` AI callbacks are implemented in `ShineNative` and match OG behavior. **Phase 1 (Milestones 1–6):** implement all missing callbacks (uncommitted, 1 test left to pass before committing). **Phase 2 (Milestones 7–9):** fix all behavioral/formula bugs in existing callbacks. **Phase 3 (Milestone 10):** full verification, AI benchmark, soak maps, docs update, release build.
-- **Workspace:** `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust` (`HEAD = dba95fb`, Rust `edition = "2024"`).
-- **Instructions:** Read [AGENTS.md](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/AGENTS.md) first. Commit between milestones (use `git -c commit.gpgsign=false commit -m "..."` if GPG signing fails), always build at the end, and **never run `git add -A`**.
-- **Baseline binary:** `../Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`).
-- **Cached Ghidra decompiles:** All 322 callbacks are cached under `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust/.cache/ghidra/ShineEng/<va>.c`.
-- **Completed research subagent transcripts (full 322-callback audit):**
-  - Weapons, Deviation, Circumstances & Sentences: [transcript.jsonl](file:///home/c0rn3j/.gemini/antigravity/brain/4bf7127b-685e-4b68-8477-5cd1b57c3173/.system_generated/logs/transcript.jsonl)
-  - Per-Bot Fighting & Control: [transcript.jsonl](file:///home/c0rn3j/.gemini/antigravity/brain/7ddaa623-7dee-4578-8e35-e2638ff0d1c2/.system_generated/logs/transcript.jsonl)
-  - CTF, DOM, Assault & EE: [transcript.jsonl](file:///home/c0rn3j/.gemini/antigravity/brain/b2db0acf-42b7-49b0-aa94-a35f790d6046/.system_generated/logs/transcript.jsonl)
-  - Rules & FindItem: [transcript.jsonl](file:///home/c0rn3j/.gemini/antigravity/brain/e4d7a029-59ae-462d-a245-82a2a844e9f3/.system_generated/logs/transcript.jsonl)
+## 1. Objective & Scope
+- **Goal:** Match original `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70`) bot AI behavior in `ShineNative`, including all **43 `EE_*` routines** (`0x1009fcf0..0x100a4760`). Only the 9 trivial OG no-ops (`0x100041f0`) remain no-ops.
+- **Workspace:** `/home/c0rn3j/_MOUNT_AI/HTT/shine-rust` (Rust `edition = "2024"`).
+- **Instructions:** Follow [AGENTS.md](../AGENTS.md). Commit between milestones (`git -c commit.gpgsign=false commit -m "..."` if GPG signing fails), always build `ShineNative --release` after code changes, and **never run `git add -A`**.
+- **Parallel session safety:** Do **not** touch, revert, or stage `shinemap/**`, `docs/ShineMap-compiler.md`, or `src/renderer/water.rs`.
+- **Evidence rule:** Every behavioral parity fix must be backed by both OG runtime evidence (`Data/Cache/<BotName><Id>.log` via `scripts/compare-ai.py`) and static evidence from Ghidra `/ShineEng.dll`. Note: `.cache/ghidra/ShineEng` currently reports `token-mismatch` on `check-cache`; run `python3 scripts/ghidra_mcp.py /ShineEng.dll export-cache` if relying on cached decompiles for recently edited functions.
 
 ---
 
-## 2. Hard Constraints & Dirty Working Tree
-
-### Dirty Tree (DO NOT TOUCH parallel session files)
-`git status --short` currently has:
-- **Our Phase 1 AI files (UNCOMMITTED — stage these explicitly for Phase 1 commit):**
-  - [bot_logic.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/engine/bot_logic.rs)
-  - [deviation.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/deviation.rs)
-  - [loader.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/loader.rs)
-  - [mod.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/mod.rs)
-  - [sim.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim.rs)
-  - [sim_bots.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs)
-  - [tests.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/tests.rs)
-  - [types.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/types.rs)
-- **NEVER touch, revert, or stage:**
-  - `src/win32_bridge/projectile_trace.rs` (dirty from parallel session)
-  - Anything in `shinemap/` (parallel session committed `dba95fb`)
-
-### Intentional Exclusions & OG Bugfixes to PRESERVE (NEVER revert)
-1. **Easter Egg (`EE_*`, 43 callbacks, `1009fcf0..100a4760`):** Only triggers when `sv_GameType == "sex"` and `|Developer - pi| < 0.0001`. Intentionally excluded from runtime; document in Milestone 10.
-2. **Trivial OG no-ops (`0x100041f0` `ret`):** `S_CheckCombat`, `S_FindItem`, `Debug_Proc`, `GL_Deviation_Check`, `RL_Deviation_Check`, `C_BotSay`, `EE_Main_event_entry`, `EE_WOMAN_Control_EventEntry`, `EE_MAN_Process_CheckChild`.
-3. **Preserved OG bugfixes:**
-   - Elektra weapon ID `7` (not `6`) in Generic `EvaluateBotFightingWeaponScores` (`100b9760`) + fixed Elektra/HB ammo/bit slots in `EvaluateEnemyThreatPower` (`100c11e0`).
-   - Shotgun eye-height subtraction normalization fix (`100b0050`).
-   - Rocket launcher skill-0 cooldown bypass fix (`100b2da0`).
-   - Yaw jitter overwrite fix (`100d03d0`).
-   - CTF Pass 2 human-closest `BaseDefender` tie-breaker (`src/engine/ctf.rs`) and no dual-commander race bug.
-   - No 2× double-count on `R_Lr300_TakeItem` competing items at 30 Hz (`7eca90d`).
-   - Clean Rust `match` arms in `CheckEntityNeedsItemOrAmmo` (no OG missing-`break` fallthrough on `0xe..0x11`).
-   - Native weapon-index checks in `OTHER_Deviation_Think` (no OG bitmask-vs-index bug).
-   - `TakeNearItem_Think` (`100b6c60`) is OG dead code (`nNav_stuck_flag != 0` then `== 0`).
-   - Real `item_dist` in `R_*_FightingPros`/`Duel` (no OG stack-slot reuse bug).
-4. **Default pathing:** Keep `NavPathMode::OgRecursive` (`SHINE_AI_PATHING=og`) as default (`OgFastTrace` behind `fasttrace`, `ReverseDijkstra` behind `dijkstra`).
-5. **Pre-existing unrelated test failure:** `airborne_acceleration_and_gravity_are_applied_to_player` ([tests.rs:1536](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/tests.rs#L1536)) fails pre-existing in `step_player` — **do NOT touch `step_player`**.
+## 2. Completed AI Milestones (Committed on `main`)
+- `acbfbc7`..`6dea0b5` — Complete 322-callback audit, Milestones 7–10, `--legacy-og-bugs`, PRNG/pathfinding, DM/team spawn parity, `DOM_ATTACK_ENEMY_POINTS_Think`, `FindBotLedgeDropPath`, CTF role ordering.
+- `69f8459` — **`Implement OG FindBotJumpPathToTarget, FindItem 4s/0.2s cooldown parity, and BaseDefender persistence`** (`714.5u` -> `560.0u` default / `526.0u` legacy).
+- *(Current commit)* — **`Implement all 43 OG EE_* callbacks and fix OB_Walk NOT_MAIN and S_Walk cadence parity`** (`560.0u` -> **`532.6u`** default / `526.0u` -> **`517.5u`** legacy; **8/8 soak maps pass**!):
+  - Added portable `src/engine/ee_logic.rs` covering all 43 `EE_*` callbacks (`0x1009fcf0..0x100a4760`) + helpers (`0x100a1930`, `0x100a19b0`, `0x100a1a20`, `0x100a1a50`, `0x100a1b00`, `0x100a3fa0`), `sv_GameType`/`Developer` cvars & console commands, `has_ee_main` in `BotIdealProfile`, `ShineNative --ai-trace --mode sex --developer <f32>`, close-contact `nHullRadius = 4/5` collision bypass, `"FUCKME"` chat (`Say_event_entry` `0x100c42a0`), and `LR300` gibs (`0x1009ff90`).
+  - Fixed `now_ee` clock source in `sim_bots.rs` (`self.last_time.get().max(self.rotator_time)`).
+  - Fixed `OB_Walk` `NOT_MAIN` cancellation (`AICallback_Walk_Check` `0x100bb420`) when CTF/pickup or DOM objectives take over `pMain_objective`.
+  - Fixed `S_Walk` emission gating (`0x100b7c90:117`, `0x1007b350:106`, `0x10081800:98`, `0x10096c60:74-91`): new `OB_Walk` requires `OB_FindItem` cadence (`ran_find_item_think || find_item_think_timer <= 0.0`) and `dist3(bot, own_stand) <= 200.0u` when `BaseDefender` is active (keeping `nav_handled = true` so it never falls through into `patrol_spawns`).
+  - Verified: **11/11** targeted AI & `EE_*` tests passed, **8/8** release soak maps (`af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf`) passed with 0 issues.
 
 ---
 
-## 3. Current State of Phase 1 (Milestones 1–6)
+## 3. Current Benchmark Baseline (`--duration 12.0 --dt 0.05 --rng const:16383`)
 
-### Already Implemented (Uncommitted)
-- **Milestones 1–2:** Expanded `BotIdealProfile`; implemented `swimming_should_ascend`, `origin_control_should_land`, `origin_control_anti_stuck_kick`, `select_landing_waypoint`, `polish_nav_path_nodes`, `slim_polish_hurt_escape`, `BotSayBank` (loaded from `<logic>.ini` in `sim.rs`), `score_weapon_range_effectiveness`, `CombatSubMode`, `evaluate_bot_combat_weapons_and_profiles` (Generic + all 5 per-bot `BotSelectCombatWeapons_*`), `fighting_control_think_enemy_score`, `check_combat_submode_valid`, `select_fighting_{evas,duel,pros}_waypoint*`; added `BotAiRuntimeState` on `BotActor` and `bot_chat` on `BotStepResult`; wired in `sim_bots.rs`.
-- **Milestone 3:** Special-node guard in `polish_nav_path_nodes`; `enemy_state_update_cadence`, `try_record_enemy_event_position`, `check_attack_awareness`, `nearest_items_fail_skip_prob`, `find_item_event_new_item_fp`, `predict_enemy_position`; `BotEnemyState` and extended `BotItemState`/`BotAiRuntimeState` fields; wired `C_EnemyState`, `S_CheckAttack`, `C_Nearst_Items` (`<= 20.0s` respawn & `fail_count >= 3` skip).
-- **Milestone 4:** `base_get_item_respawn_penalty`, `base_get_item_combat_score_delta` (Generic + all 5 personas with exact `_DAT_1015xxxx` constants resolved from `Bin/ShineEng.dll`), `mario_base_get_item_dom_delta`, `ctf_flag_item_goal_score`, `apply_dropped_item_goal_modifier`, `take_item_walk_score_delta`, `take_item_dom_score_delta`, `fighting_walk_score_delta`, `fighting_skill_hysteresis_delta`, `fighting_eff_hp_delta`, `fighting_non_visible_candidate_penalty`, `lr300_fighting_third_party_delta`, `mario_fighting_evas_hp_armor_penalty`, `fighting_submode_other_sentence_penalty`, `mario_find_item_respawn_arrival_boost`, `find_item_walk_sibling_score`, `base_org_ctrl_breakaway_nav_flag_penalty`, updated Generic `fighting_item_score_delta_for_persona`.
-- **Milestone 5:** `ctf_main_enemy_score_delta`, `ctf_main_walk_score_delta`, `ctf_carrier_enemy_score_delta`, `ctf_carrier_walk_score_delta`, `ctf_flag_return_enemy_score_delta`, `ctf_base_defender_walk_score_delta`, `ctf_main_event_dropped_flag_boost`, stateful `DomCommanderState` (`DomRole`, `DomActorSnapshot`, `DomRoleAssignment`, stored on `LoadedMap.dom_commander`), `dom_attack_enemy_points_score`, `dom_points_defender_full_score_delta`, `dom_owner_defender_point_in_range`, `ass_main_enemy_score_delta`, `ass_main_walk_score_delta`, `ass_base_defender_enemy_score_delta`, `ass_base_defender_should_return`, `ass_carrier_check_ready`.
-- **Milestone 6:** `DeviationState::notify_threat_event`, unseen projectile expiry in `deviation.rs`, `OTHER_Deviation_Think` near-item (`<= 256u`) dodge suppression, `GL/RL` nav-path invalidation on dodge, lateral jitter in `predict_bot_projectile_aim`, weapon Z-offsets + `RL_3` `C_EnemyPredict` blend, `CheckOrRequestBotWeapon` weapon-switch wait tick, `NavPathMode::OgRecursive` default restored, `polish_nav_path_nodes` using `trace_world_box([-16,-16,-24]..[16,16,32])`, `origin_control_anti_stuck_kick` gated on `bot.on_ground` with `=`, `sim.rs:1871` `select_og_fallback_start_nodes(..., true)` restored, and `AdvanceBotWaypointIndex` lookahead converted to `trace_world_box([-16,-16,0]..[16,16,46])`.
+- **Default mode (`/tmp/ai-base-ee.json`):** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 532.6u`** (down from `560.0u` / `714.5u`!).
+- **`--legacy-og-bugs` mode:** 9/9 scenarios (0 errors), 22 bot-tracks, **overall `mean_dPos = 517.5u`** (down from `526.0u` / `715.4u`!).
 
-### Test Status Right Now
-- `bot_logic::tests`: **25 passed**
-- `ctf::tests`: **10 passed**
-- Targeted 4-test run (`task-546`):
-  - `og_fasttrace_path_on_af_matches_og_hop_counts`: **PASS**
-  - `bot_gl_hyperblaster_and_weapon_change_sounds_match_og`: **PASS**
-  - `ctf_bots_do_not_freeze_on_ramps_or_oscillate_early`: **PASS**
-  - `ctf_base_defender_on_af_does_not_oscillate_for_30s`: **FAIL** (`BaseDefender oscillated 3 times over 30s`, down from 4) — **root causes already diagnosed below, edits NOT YET APPLIED**.
-
----
-
-## 4. Exact Next Steps (Start Here Immediately)
-
-### Step 1: Fix the 3 Diagnosed Bugs in `sim_bots.rs`, Verify & Commit Phase 1
-Root causes verified against `100bb610.c`, `10096c60.c`, `10094ef0.c`, `10095130.c`, `100b7c90.c`, and `/tmp/af_def_trace.log`:
-
-1. **[sim_bots.rs:2885-2891](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs#L2885-L2891) (`CTF_BaseDefender_Check` premature release):**
-   Change `bot.nav_path_cursor + 1 >= bot.active_nav_path.len()` to `bot.nav_path_cursor >= bot.active_nav_path.len()`.
-   *(Previously, `AdvanceBotWaypointIndex` lookahead jumped to the final waypoint `248u` before the flag, prematurely setting `nav_done_or_arrived = true` while `dist3 < 250.0`.)*
-
-2. **[sim_bots.rs:3146-3162](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs#L3146-L3162) & [sim_bots.rs:3462-3478](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs#L3462-L3478) (both `AdvanceBotWaypointIndex` lookahead loops):**
-   Change `< 24.0` to `< 64.0` (keep `(wp[2] - (bot.feet[2] + 30.0)).abs() < 64.0` and keep the `trace_world_box` sweep).
-   *(Using `< 24.0` blocked lookahead during the `56u` spawn drop on `af` and on ramps, delaying railgun pickup by ~15 ticks.)*
-
-3. **[sim_bots.rs:3588-3765](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs#L3588-L3765) (`OB_Walk` / `Walk_GetTargetsFild`):**
-   - **Remove** the sentence-level `S_Walk` deltas (`take_item_walk_score_delta`, `fighting_walk_score_delta`, `ass_main_walk_score_delta`, `ctf_main_walk_score_delta`, `ctf_carrier_walk_score_delta`, `ctf_base_defender_walk_score_delta`, `find_item_walk_sibling_score`) from inside `for (idx, hops) in cands` (keep `score += (pt.env_point_count as f32) * 0.5;`). Putting `-2000.0` inside the per-waypoint loop pushed `best_score < 0`, broke `slot.1 > best_score * 0.5`, and failed to reject `OB_Walk` when `BaseDefender` was `> 200u` from own stand (causing an 850u detour to `y=+623` and into lava).
-   - **Instead**, right at entry of `if !nav_handled && !self.bot_patrol_graph.is_empty()` (before `need_new_target`), compute `walk_sentence_score` once:
-     ```rust
-     let mut walk_sentence_score = 1.0
-         + crate::engine::bot_logic::find_item_walk_sibling_score((15.0 - bot.walk_timeout).max(0.0));
-     if bot.active_pickup_target.is_some() {
-         walk_sentence_score += crate::engine::bot_logic::take_item_walk_score_delta(
-             bot.ideal_profile.take_item_proc, 0.0,
-         );
-     }
-     if selected.is_some() {
-         walk_sentence_score += crate::engine::bot_logic::fighting_walk_score_delta(
-             bot.ideal_profile.fighting_proc,
-         );
-     }
-     if let Some((ctf_ref, (team, role, own_stand))) = ctf.zip(bot_ctf_role_info) {
-         let enemy_idx = if team == crate::engine::ctf::Team::Blue { 1 } else { 0 };
-         let carrying = matches!(
-             ctf_ref.flags[enemy_idx],
-             crate::engine::ctf::FlagState::Carried { actor: id, .. } if id == index + 1
-         );
-         walk_sentence_score += if ctf_ref.assault {
-             crate::engine::bot_logic::ass_main_walk_score_delta(carrying, 0)
-         } else {
-             crate::engine::bot_logic::ctf_main_walk_score_delta(carrying, 0)
-         };
-         if role == crate::engine::ctf::CtfRole::Carrier {
-             walk_sentence_score += crate::engine::bot_logic::ctf_carrier_walk_score_delta(
-                 bot.ai.carrier_stuck_count,
-             );
-         } else if role == crate::engine::ctf::CtfRole::BaseDefender {
-             let d_stand = (bot.feet[0] - own_stand[0])
-                 .hypot(bot.feet[1] - own_stand[1])
-                 .hypot(bot.feet[2] - own_stand[2]);
-             walk_sentence_score += crate::engine::bot_logic::ctf_base_defender_walk_score_delta(d_stand);
-         }
-     }
-     ```
-   - If `walk_sentence_score <= 0.0`, clear `bot.patrol_target = None; bot.active_nav_path.clear(); bot.nav_path_cursor = 0; bot.nav_path_target = None;` and skip the `OB_Walk` block.
-
-4. **Verify Phase 1 (run `ctf_base_defender_on_af_does_not_oscillate_for_30s` twice to check `HashMap` determinism):**
-   ```bash
-   SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib -- \
-     og_fasttrace_path_on_af_matches_og_hop_counts \
-     bot_gl_hyperblaster_and_weapon_change_sounds_match_og \
-     ctf_base_defender_on_af_does_not_get_stuck_at_ledge \
-     ctf_base_defender_on_af_does_not_oscillate_for_30s \
-     ctf_bots_do_not_freeze_on_ramps_or_oscillate_early
-   ```
-   *(If `ctf_base_defender_on_af_does_not_oscillate_for_30s` still fails, capture trace with `SHINE_AI_TRACE_OUT=/tmp/af_def_trace.log` and inspect why.)*
-
-5. **Commit Phase 1 (AI files ONLY):**
-   ```bash
-   git add src/engine/bot_logic.rs src/frontend/map_view/deviation.rs src/frontend/map_view/loader.rs \
-     src/frontend/map_view/mod.rs src/frontend/map_view/sim.rs src/frontend/map_view/sim_bots.rs \
-     src/frontend/map_view/tests.rs src/frontend/map_view/types.rs
-   git -c commit.gpgsign=false commit -m "Implement missing OG AI callbacks across combat, nav, modes, and deviation (Phase 1)"
-   ```
+| Scenario | Bot | OG/Nat | Default `mean_dPos` | `max_dPos` | `postDiv` | `--legacy-og-bugs` `mean_dPos` |
+|---|---|---:|---:|---:|---:|---:|
+| `enter_dm` | Baster | 239/240 | 1098.9u | 2333.3u | 4.6s | 1089.8u |
+| `enter_dm` | LR300 | 239/240 | 314.6u | 1078.0u | 1.4s | 324.2u |
+| `Cross_dm` | Baster | 239/240 | 369.2u | 737.6u | 5.2s | 369.2u |
+| `Cross_dm` | LR300 | 239/240 | 579.5u | 1191.8u | 1.4s | 580.7u |
+| `Requiem_tdm` | Baster | 239/240 | 342.0u | 664.9u | 1.4s | 492.1u |
+| `Requiem_tdm` | LR300 | 239/240 | 576.2u | 1044.7u | 1.4s | 601.1u |
+| `Orcstone_dm` | Baster | 239/240 | 334.6u | 514.2u | 1.4s | 289.3u |
+| `Orcstone_dm` | LR300 | 239/240 | 736.6u | 1402.6u | 1.4s | 441.7u |
+| `af_ctf` | Baster | 239/240 | 303.4u | 714.4u | none | 303.4u |
+| `af_ctf` | LR300 | 239/240 | 764.4u | 1377.0u | none | 764.4u |
+| `dl_ctf_2v2` | KC | 477/480 | 352.8u | 688.7u | 1.4s | 306.8u |
+| `dl_ctf_2v2` | LR300 | 477/480 | 712.9u | 1402.8u | 1.7s | 712.9u |
+| `dl_ctf_2v2` | Ron | 477/480 | 368.8u | 677.0u | 1.4s | 358.9u |
+| `dl_ctf_2v2` | Paul | 477/480 | 461.0u | 1035.9u | 1.7s | 437.5u |
+| `Guards_ctf_2v2` | KC | 477/480 | 667.6u | 1168.1u | 1.4s | 563.6u |
+| `Guards_ctf_2v2` | LR300 | 477/480 | 625.0u | 955.7u | 1.7s | 625.0u |
+| `Guards_ctf_2v2` | Ron | 477/480 | 399.1u | 1529.3u | 1.4s | 410.4u |
+| `Guards_ctf_2v2` | Paul | 477/480 | 256.2u | 548.4u | 1.7s | 256.2u |
+| `dem_dom` | Baster | 239/240 | 697.5u | 1637.5u | 1.6s | 697.5u |
+| `dem_dom` | LR300 | 239/240 | 520.0u | 1009.5u | 5.1s | 520.0u |
+| `tmm_dom` | Baster | 239/240 | 770.6u | 1187.6u | 1.7s | 770.6u |
+| `tmm_dom` | LR300 | 239/240 | 466.1u | 885.9u | 1.6s | 469.7u |
 
 ---
 
-### Step 2: Milestone 7 (Phase 2) — Fix Fighting, Weapon Selection, Fire-Check & Respawn Bugs
-Files: [types.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/types.rs), [sim_bots.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs), [bot_logic.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/engine/bot_logic.rs)
-
-- **Weapon selection & inverted `dz`:** Unify `weapon_idx` in `sim_bots.rs` to use `eval_combat.selected_weapon` (fixes inverted `dz` sign). In `types.rs` `select_combat_weapon_with_elevation`: fix `base_close = ((hp - 50.0) * 10.0 + 70.0) as i32 as f32`, pick winner from profile base scores, remove dead `< 150u` Rocket gate, use dynamic `sonic_shot_size`.
-- **Supersonic (`8`) ammo-slot bug (ALL 4 sites):**
-  1. `sim_bots.rs` `has_usable_weapon` (×2): `ammo[6] >= rules.sonic_shot_size` (NOT `ammo[8]`).
-  2. `bot_logic.rs` `Gregor` `usable(8)` & `a[6] < sonic_shot_size`.
-  3. `bot_logic.rs` `evaluate_enemy_threat_power`: `ammo[6] > 0`.
-- **Weapon fire cooldown (`bot_weapon_fire_cooldown`):**
-  - Use `wdef_interval.max(skill_delay * factor)` (parallel timers, NOT `+`).
-  - Elektra uses `wdef_interval`.
-  - MG/Elektra tier-0 burst/pause durations: burst `1.5 + s * 0.2`, pause `(9 - s) * 0.2`.
-- **Skill-tiered aim-dot thresholds:**
-  - Shotgun: `0.75` (`s = 0..=4`), `0.85` (`s = 5..=9`).
-  - Rocket Launcher: `0.85` (`s = 0..=3`), `0.75` (`s = 4..=9`).
-  - Supersonic: Euclidean angle `< 10.0 deg`.
-- **Projectile lead, jitter & hit tolerance:**
-  - No lead on Supersonic, HB `0..=3`, GL `0..=4`, RL `0..=3`.
-  - Jitter: `[0.92, 1.0]` for HB_1/2, GL_1, RL_2/3; `[0.90, 1.0]` and `-10 Z` for RL_1.
-  - Hull-clamp predicted target move for GL_1, HB_2, RL_2, RL_3.
-  - Fix `lead_dist = (target_dist / speed) * speed` tautology bug.
-  - Replace hardcoded `48.0u` hit tolerance with exact vs `R` hit tolerance.
-- **Post-LOS suppression durations:** `MG_1`/`ELEKTRA_1`: `0.5s`, `HB_0`: `0.3s`, `HB_1/2`: `0.6s`, `RL_0`: `0.0s`, `RL_1`: `0.6s`, `RL_2`: `1.5s`, `RL_3`: `3.0s`/`32.0s`.
-- **`rocket_fire_blocked_for_safety`:** Check ladder on LOS-lost only; remove non-OG `target_dist > 140 && wall < 120` block & pistol fallback switch.
-- **Visibility & human targeting:** Remove `1600.0u` visibility cutoff; wire human `targeting_me` from `player_aim`.
-- **Complete `S_Respawn` (`0x100c45b0`) state reset:** Reset `active_pickup_target`, `active_nav_path`, `nav_path_cursor`, `nav_path_target`, `find_item_think_timer`, `walk_timeout`, `combat_target`, `combat_target_elapsed`, `fighting_pros_target`, and reset `bot.ai` while preserving `say_bank` and setting `spawn_time = self.rotator_time`.
+## 4. Prioritized Next Parity Fixes (Step 4)
+1. **Confirmed real `.map` typo bug in `src/engine/bot_logic.rs:1090`:** All 5 `Data/Scripts/*.map` files spell `"&JUMP_TO_TRACE_FORWARD1_WEIGTH"` (`WEIGTH`), so `bot_logic.rs` silently fell back to default `180.0` instead of `Gregor=15`, `Lr300=30`, `Baster=150`, `Ron=250`, `Mario=180`.
+2. **`tmm_dom` `LR300` ledge stall (`(-207.2, 1008.0, -112.0)` -> `wp=(-207.0, 949.0, -50.0)`, `+62u` above feet)** and `Baster` (`770.6u`).
+3. **`af_ctf` `Baster` backward-jump loop at `t=10.60/11.50/12.30`** (`baster.map` has `"&JUMP_BACKWARD_WEIGHT" "350"`; also inspect `LR300` north 52-hop vs south 54-hop route choice `0x100d1f10` / `0x100dbe50`).
+4. **`enter_dm` `Baster` (`1098.9u`) & `dem_dom` (`Baster=697.5u`, `LR300=520.0u`)**.
+5. **`Guards_ctf_2v2`, `dl_ctf_2v2`, `Orcstone_dm`, and `leonova` TDM soak / `s=9` combat parity**.
 
 ---
 
-### Step 3: Milestone 8 (Phase 2) — Fix Rules, FindItem, TakeItem, Medipack & Walk Bugs
-Files: [bot_logic.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/engine/bot_logic.rs), [sim_bots.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs), [sim.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim.rs)
+## 5. Preserved Intentional OG Bugfixes (Default Mode)
+All 8 verified OG bugs remain fixed in default mode and toggleable via `--legacy-og-bugs` / `SHINE_AI_LEGACY_OG_BUGS=1`. Default pathfinding remains `NavPathMode::OgRecursive` (`SHINE_AI_PATHING=og`). Pre-existing unrelated test failure: `airborne_acceleration_and_gravity_are_applied_to_player` in `step_player`.
 
-- **`R_FightingPros`/`R_FightingDuel` dead-code bug:** Drive from `BotEnemyState` `visible_now` and `now - last_visible_time <= 3.0` (`5.0` for Mario).
-- **`R_Fighting_Control` Generic:** `+400.0` checks `enemy_visible`, NOT `is_human_target`.
-- **`R_Fighting` bugs:**
-  - Fix inverted human-player switch (`curr_id.is_some() && cand.0.is_none()`) with per-bot `d1`: Baster `19*d1-100`, Mario `25*d1-100`, Lr300 `5*d1-50`, Ron `22*d1-120`, Gregor `28*d1-100`, Generic `150*d1-200`.
-  - Fix `Mario frag_scale = 40.0`, `Lr300 frag_scale = 12.0`.
-  - Use per-bot hysteresis; remove non-OG `-cand.2 * 0.1`.
-  - Fix `R_Mario_Fighting` RL usable check.
-  - Wire `evaluate_enemy_threat_power` for the human player.
-- **`R_Baster_BaseOrgCtrl`:** Move airborne `(1, 2)` call to `combat_move_penalty` using `IsBotAirborneOrFalling` ground-probe.
-- **`Mario_FindItem_Think` & `FindItem` bugs:**
-  - Formula `(85.0 - hops) * urge * 0.02`; `|dz| < 32.0` & `fp *= 5.0` only.
-  - Skip `288u` refpoint filter for Mario/Lr300; pass `rp.origin[2]`.
-  - Require LOS for `5x fP`.
-  - Add `dz * 0.7` and include human player in `find_item_enemy_proximity_score`.
-- **`R_*_FightingEvas`:** `enemy_dist > item_dist * 0.7` early return; `!has_medipack`; `owned_weapons == 0`.
-- **`R_*_TakeItem`:** Per-bot `evaluate_item_goal`; `0.0` when `cur_d >= 1000`; `direct_path = active_nav_path.len() <= 1 && has_valid_nav`; `64 - rem_hops`; Baster `500` & Ron `500, 8`; Generic `owned == 0`.
-- **`pickup_kind_to_og_item_id`:** `Fatality => 0x1f`, `Boomer => 0x20`, `Protector => 0x21`, `Pack => 0x24`, `Armor => 0x1e` if `>= 100` else `0x1d`.
-- **Un-nest `Lr300` `case 0x19` `+1400`.**
-- **Wire `enemy_unseen_time = (now - bot.ai.spawn_time).max(0.0)`** (also resolves the `spawn_time` unused warning).
-- **Unneeded-item handling:** Apply `-100` / `-1000` penalty instead of hard skip (keep `find_item_think_timer = 4.0` keep-alive).
-- **Hurt damage:** Pass any `hurt_damage > 0`.
-- **`GetItems_Check` medipack threshold:** `1 <= hp < 75 && (hp < 50 || bleed)`.
-- **`TakeItem_Check`:** Reset `fail_count = 0` when not stuck; `30.0s` timeout.
-- **`Walk_GetTargetsFild` / `Walk_Check`:** Random over `cands` fallback; no dedup in `walk_recent_clusters`; `hurt_damage > 0`; `stuck_time == 0.0` on `AT_TARGET_POI`.
-
----
-
-### Step 4: Milestone 9 (Phase 2) — Fix CTF, DOM, Assault & Deviation Bugs & Commit Phase 2
-Files: [ctf.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/engine/ctf.rs), [bot_logic.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/engine/bot_logic.rs), [sim_bots.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/sim_bots.rs), [deviation.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/deviation.rs), [tests.rs](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/src/frontend/map_view/tests.rs)
-
-- **`ctf.rs` CTF Commander:**
-  - State index: `own==Home && enemy!=Carried => 0`, `own==Home && enemy==Carried => 1`, `own!=Home && enemy==Home => 2`, `own!=Home && enemy!=Home => 3`.
-  - Remove dropped-flag single-actor override hack; do not filter `CarrierDefender`/`FlagReturn` in State 1; do not cap Pass 1.
-  - Preserve intentional Pass 2 human-closest `BaseDefender` tie-breaker & single-commander design.
-- **`ctf.rs` Assault (`ASS_Commander_Think`):**
-  - Blue Home: `ceil(N * 0.1)` Carrier + `ceil(N * 0.9)` CarrierDef.
-  - Blue Dropped: all CarrierDef.
-  - Red away: `N - 1` FlagRet + `1` BaseDef when `N > 3`, else all FlagRet.
-  - Pass 1 stickiness.
-- **CTF / DOM / Assault rules:**
-  - `ctf_base_defender_enemy_score_delta`: `owned_weapons == 0`.
-  - Fix `ctf_take_item_score_delta`, `CTF_Carrier_Check` `dist3 <= radius`, `chasing_flag_within_800`.
-  - `DOM_OWNER_DEFENDER_ITEM_PENALTY = -800.0` (keep `-900.0` for `S_Walk`).
-  - `dom_free_walker_point_score`: unconditional `(64 - hops) * 180`.
-  - `DOM_OWNER_DEFENDER_Think`: 3D distances.
-  - Rename `ass_carrier_score_delta` param `flag_count` -> `nav_stuck_count`.
-- **`deviation.rs`:**
-  - `OTHER_Deviation_Think`: `choice == 3` skips `safe_deviation` & `0.1s`; `2.0s` failed-jump cooldown; `0.2s` failed-danger sleep; `dirs[2]` prefer `wish` unless `nav_stuck`; reject water in `safe_deviation`; `pCurrent_waypoint.has_breakaway`; remove `.max(64.0)` clamp.
-  - `GL/RL_Deviation_Think`: 7-move jump/stop set at `300.0 u/s`, `consecutive_stop_count < 3`, `1.1x` jump threshold, `min_explode <= 200 || min_path <= 64` gate, `0.3s`/`0.2s` cooldowns, `t = 0` & `0.025s` rocket sub-sampling, unseen projectiles.
-- **Update affected unit tests** whose assertions matched old bugs (cite OG VAs).
-- **Verify:** `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib` — expect 0 AI failures (ignore only pre-existing `airborne_acceleration_and_gravity_are_applied_to_player`).
-- **Commit Phase 2 (AI files ONLY):**
-  ```bash
-  git add src/engine/bot_logic.rs src/engine/ctf.rs src/frontend/map_view/deviation.rs \
-    src/frontend/map_view/loader.rs src/frontend/map_view/mod.rs src/frontend/map_view/sim.rs \
-    src/frontend/map_view/sim_bots.rs src/frontend/map_view/tests.rs src/frontend/map_view/types.rs
-  git -c commit.gpgsign=false commit -m "Fix OG AI parity bugs across combat, rules, modes, and deviation (Phase 2)"
-  ```
-
----
-
-### Step 5: Milestone 10 — Final Verification, Benchmark, Docs & Release Build
-1. `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --lib`
-2. `cargo test --test native_launch`
-3. `cargo build --release --bin ShineNative`
-4. `python3 scripts/ai-benchmark.py --build` (compare against `705.0u` baseline; investigate if regressed `> +150u`).
-5. `SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --release --lib ctf_base_defender`
-6. `SHINE_SOAK_MAPS=af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf SHINE_TEST_DATA_DIRECTORY=../NMG/HTT/Data cargo test --release --lib all_maps_bots_do_not_freeze_or_oscillate -- --ignored --nocapture`
-7. Optional Windows cross-build (if toolchain installed): `cargo build --release --bin ShineNative --target x86_64-pc-windows-gnu`
-8. Update [AI-BEHAVIOR-RE.md](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/docs/AI-BEHAVIOR-RE.md) and [AI-PARITY-DIFF-HANDOFF.md](file:///home/c0rn3j/_MOUNT_AI/HTT/shine-rust/docs/AI-PARITY-DIFF-HANDOFF.md) with the 322-callback audit summary, implemented callbacks, fixed bugs, preserved OG bugfixes, and `EE_*` exclusion note.
-9. Remove temp files: `/tmp/wep_{Baster,Mario,Lr300,Ron,Gregor}.c` and `/tmp/af_def_trace.log`.
-10. Commit Milestone 10 docs (explicit `git add docs/AI-BEHAVIOR-RE.md docs/AI-PARITY-DIFF-HANDOFF.md`).
-
----
-
-## 5. Codebase Pitfalls Discovered This Session
-- **`PatrolPoint::origin[2]` is already `floor_z + 30.0`** (`286.0` on a `256.0` floor). Hull traces between `CRefPoint` nodes use `[-16, -16, -24]..[16, 16, 32]`; sweeps from `bot.feet` to `wp` use `[feet.x, feet.y, feet.z + 18.0]` -> `[wp.x, wp.y, wp.z - 12.0]` with `[-16, -16, 0.0]..[16, 16, 46.0]`.
-- **`AI_TRACE` env var:** Requires `SHINE_AI_TRACE_OUT=/path/to/log` (not `SHINE_AI_TRACE=1`).
-- **`PickupItem::despawn_timer`** (`Option<f32>` in `types.rs`): `Some(_)` identifies dropped items.
-- **`BotActor` already has `dom_recent_points` / `dom_recent_cursor` and `stuck_time`** (no `nav_stuck_timer` field).
-- **`load_slv_map` does NOT populate `bot_patrol_graph`:** Tests needing patrol points load `BotMaps/<map>_rmp.map` via `patrol_graph`.
-- **`bot.visible_wp_cache.hops` is a `HashMap<usize, u8>`:** Tie-breaking in `OB_Walk` can vary slightly across runs unless deterministic; always run `ctf_base_defender_on_af_does_not_oscillate_for_30s` at least twice to confirm stability.
-- **Unused-field warnings to clean up in Phase 2:** `BotItemState::{perceived_respawn_time, last_seen_time, last_seen_available, recent_waypoints}`, `BotEnemyState::estimated_armor`, `BotAiRuntimeState::spawn_time` (all in `types.rs:3360..3448`).
+## 6. Key References
+- [AI-BEHAVIOR-RE.md](AI-BEHAVIOR-RE.md) — `ShineEng.dll` AI subsystem reference & 322-callback audit summary.
+- [AI-PARITY-DIFF-HANDOFF.md](AI-PARITY-DIFF-HANDOFF.md) — step-by-step `compare-ai.py` / `ai-benchmark.py` / Ghidra workflow.
+- [AI-DEBUGGING.md](AI-DEBUGGING.md) — `Shine.exe -dedicated` headless mode and deterministic hooks.

@@ -214,6 +214,7 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     let mut dt: f32 = 0.05;
     let mut start_time: f32 = 1.0;
     let mut pin_spawns: Option<String> = None;
+    let mut developer_override: Option<f32> = None;
 
     let mut i = 0usize;
     while i < args.len() {
@@ -264,6 +265,14 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
             }
             "--pin-spawns" => {
                 pin_spawns = Some(next(i)?.to_string());
+                i += 2;
+            }
+            "--developer" => {
+                developer_override = Some(
+                    next(i)?
+                        .parse::<f32>()
+                        .map_err(|_| "invalid --developer".to_string())?,
+                );
                 i += 2;
             }
             "--legacy-og-bugs" => {
@@ -329,6 +338,16 @@ fn run_headless_ai_trace(args: &[String]) -> Result<(), String> {
     } else {
         None
     };
+    map.sv_game_type = if mode.eq_ignore_ascii_case("sex") {
+        "sex".to_string()
+    } else {
+        mode.clone()
+    };
+    map.developer_cvar = developer_override.unwrap_or(if mode.eq_ignore_ascii_case("sex") {
+        std::f32::consts::PI
+    } else {
+        0.0
+    });
     let team_game = matches!(mode.as_str(), "tdm" | "team" | "ctf" | "dom" | "domination");
 
     if pin_spawns.is_none() {

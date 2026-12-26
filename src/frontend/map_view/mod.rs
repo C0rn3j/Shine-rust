@@ -72,6 +72,12 @@ pub struct LoadedMap {
     pub dom_scores: [i32; 2],
     dom_clock: DominationClock,
     dom_commander: crate::engine::bot_logic::DomCommanderState,
+    /// Dynamic `sv_GameType` cvar (used by `EE_Main_Think` `0x100a1c00`, `"sex"`).
+    pub sv_game_type: String,
+    /// Dynamic `Developer` cvar (used by `EE_Main_Think` `0x100a1c00`, `|val - PI| < 0.0001`).
+    pub developer_cvar: f32,
+    /// Queued inter-bot `EE_*` events delivered across ticks.
+    ee_event_queue: Vec<crate::engine::ee_logic::EeEvent>,
     bot_patrol_graph: Vec<crate::engine::bot_logic::PatrolPoint>,
     bot_refpoint_clusters: Vec<crate::engine::bot_logic::RefPointCluster>,
     /// Persistent `g_byFastRandIndex` (`0x1046cc40`) index for `SearchReachableWaypointGraph`.
@@ -335,6 +341,11 @@ pub struct ViewWeaponPose {
 }
 
 impl LoadedMap {
+    /// Exact OG `AICallback_EE_Main_Think` (`0x100a1c00`) activation gate.
+    pub fn ee_mode_active(&self) -> bool {
+        crate::engine::ee_logic::ee_is_active(&self.sv_game_type, self.developer_cvar)
+    }
+
     #[cfg(test)]
     pub(crate) fn demo_brush_translation(&self, model: usize) -> Option<[f32; 3]> {
         self.lifts.iter().find(|l| l.submodel == model).map(Lift::translation)

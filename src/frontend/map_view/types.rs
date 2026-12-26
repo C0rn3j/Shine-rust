@@ -3623,6 +3623,14 @@ pub(super) struct BotAiRuntimeState {
     /// Tracks whether `CTF_OB_BaseDefender` has already been entered for the current role assignment
     /// (matches OG `Create objective CTF_OB_BaseDefender (0)` setting `pMain_objective = BaseDefender`).
     pub(super) ctf_base_defender_active: bool,
+    /// Per-bot `EE_*` (`0x1009fcf0..0x100a4760`) ambient / Easter Egg state machine.
+    pub(super) ee: crate::engine::ee_logic::BotEeState,
+    /// Temporary `CSVPIdealBotObject::nHullRadius` override set by `EE_*` callbacks.
+    pub(super) ee_hull_radius_override: Option<f32>,
+    /// Temporary `CSVPIdealBotObject::nHullMinZ` offset (`[-32, 32]`) set by `EE_*` callbacks.
+    pub(super) ee_hull_min_z_offset: f32,
+    /// Temporary `FL_NO_KNOCKBACK` flag set by `EE_*` play callbacks.
+    pub(super) ee_no_knockback: bool,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.

@@ -2058,6 +2058,9 @@ fn breakable_light_toggles_targeted_lightstyle_on_destruction() {
         dom_scores: [0, 0],
         dom_clock: Default::default(),
         dom_commander: Default::default(),
+        sv_game_type: "DM".to_string(),
+        developer_cvar: 0.0,
+        ee_event_queue: Vec::new(),
         bot_patrol_graph: Vec::new(),
         bot_refpoint_clusters: Vec::new(),
         fast_rand_idx: 0,
@@ -7320,4 +7323,69 @@ fn find_item_cooldown_does_not_fall_through_and_clamps_on_take_item_completion()
         "expected FindItem_CheckChild 0.2s clamp, got {}",
         map.bots[0].find_item_think_timer
     );
+}
+
+#[test]
+fn ee_mode_activates_pairs_plays_and_restores_normal_gameplay() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [
+        crate::engine::bot_logic::BotRosterEntry::parse(b"Mario t=1 s=0 m=cat n=Cat").unwrap(),
+        crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 m=LR300 n=LR300").unwrap(),
+    ];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+    assert!(map.bots[0].ideal_profile.has_ee_main);
+    assert!(map.bots[1].ideal_profile.has_ee_main);
+    assert!(!map.ee_mode_active());
+
+    // Place both bots near each other so they pair/go/wait/play rapidly.
+    let spawn0 = map.bots[0].feet;
+    map.bots[1].feet = [spawn0[0] + 40.0, spawn0[1], spawn0[2]];
+
+    // Enable exact OG Easter Egg gate: sv_GameType == "sex" && |Developer - PI| < 0.0001.
+    map.sv_game_type = "sex".to_string();
+    map.developer_cvar = std::f32::consts::PI;
+    assert!(map.ee_mode_active());
+
+    let player = [9000.0, 9000.0, 500.0];
+    let mut saw_woman_man_roles = false;
+    let mut saw_full_weapons = false;
+    let mut saw_playing = false;
+    let mut t = 1.0f32;
+    for _ in 0..800 {
+        t += 0.05;
+        map.set_sim_time(t);
+        let _ = map.step_bots(player, false, false, 0.05, None);
+        if map.bots[0].ai.ee.role == crate::engine::ee_logic::EeRole::Woman
+            && map.bots[1].ai.ee.role == crate::engine::ee_logic::EeRole::Man
+        {
+            saw_woman_man_roles = true;
+        }
+        if map.bots[0].owned_weapons.iter().all(|&w| w) && map.bots[0].ammo[1] >= 200 {
+            saw_full_weapons = true;
+        }
+        if map.bots[0].ai.ee.woman_phase == crate::engine::ee_logic::EeWomanPhase::Playing
+            && map.bots[1].ai.ee.man_playing
+        {
+            saw_playing = true;
+            break;
+        }
+    }
+    assert!(saw_woman_man_roles, "expected Cat=Woman and LR300=Man roles");
+    assert!(saw_full_weapons, "expected GrantPlayerFullWeaponsAndAmmo");
+    assert!(saw_playing, "expected bots to pair, navigate, and enter Playing phase (woman={:?}, man_state={:?})", map.bots[0].ai.ee.woman_phase, map.bots[1].ai.ee.man_state);
+
+    // Disable gate: both bots must cleanly return to Inactive and restore normal AI.
+    map.developer_cvar = 0.0;
+    assert!(!map.ee_mode_active());
+    for _ in 0..10 {
+        t += 0.05;
+        map.set_sim_time(t);
+        let _ = map.step_bots(player, false, false, 0.05, None);
+    }
+    assert_eq!(map.bots[0].ai.ee.role, crate::engine::ee_logic::EeRole::Inactive);
+    assert_eq!(map.bots[1].ai.ee.role, crate::engine::ee_logic::EeRole::Inactive);
+    assert_eq!(map.bots[0].ai.ee_hull_radius_override, None);
+    assert!(!map.bots[0].ai.ee_no_knockback);
 }

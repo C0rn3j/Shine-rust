@@ -311,9 +311,13 @@ All **322** AI callbacks in `Bin/ShineEng.dll` (SHA-256 `0af5bdf65b516c451fe93e8
 - `d989162` — `Fix OG AI rules, FindItem, TakeItem, medipack, and walk parity bugs (Milestone 8)`
 - `04cc052` — `Fix OG AI CTF/DOM/Assault/Deviation and trigger_hurt pathing parity bugs (Milestone 9)`
 
-### Excluded Callbacks (Intentional)
-- **43** ambient Easter Egg (`EE_*`, `1009fcf0..100a4760`) callbacks.
-- **9** trivial OG no-ops (`0x100041f0`).
+### Implemented Callbacks Note (Updated)
+- **All 43** ambient Easter Egg (`EE_*`, `0x1009fcf0..0x100a4760`) callbacks are **now implemented** in `src/engine/ee_logic.rs` and wired into `sim_bots.rs` (only the **9** trivial OG no-ops at `0x100041f0` remain no-ops).
+- **Latest `OB_Walk` `NOT_MAIN` + `S_Walk` cadence + `EE_*` verification (`--duration 12.0 --rng const:16383`):**
+  - 11/11 targeted AI & `EE_*` unit/integration tests passed.
+  - 8/8 release soak maps (`af,Cross,enter,dem_dom,tmm_dom,blade,konst,scf`) passed with **0 issues**.
+  - Default benchmark: **overall `mean_dPos = 532.6u`** (down from `560.0u` / `714.5u`!).
+  - `--legacy-og-bugs` benchmark: **overall `mean_dPos = 517.5u`** (down from `526.0u` / `715.4u`!).
 
 ### Preserved Intentional OG Bugfixes
 - Elektra weapon ID `7` (not `6`), HB/Elektra slots in `evaluate_enemy_threat_power`.

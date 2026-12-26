@@ -918,6 +918,8 @@ pub struct BotIdealProfile {
     pub polish_quality: [f32; 4],
     /// `OB_*_Fire` skill-tiered weapon check procedure bindings from `Data/Scripts/*.map`.
     pub weapon_fire_procs: Vec<WeaponFireBinding>,
+    /// True when the bot `.map` script defines `EE_OB_Main` (`0x100a1c00`).
+    pub has_ee_main: bool,
 }
 
 /// Path-polishing callback selector bound on `OB_PolishTrace` (`Data/Scripts/*.map`).
@@ -986,6 +988,7 @@ impl Default for BotIdealProfile {
             polish_check_proc: PolishProc::Polish1B,
             polish_quality: [1.0, 2.0, 4.0, 7.0],
             weapon_fire_procs: Vec::new(),
+            has_ee_main: false,
         }
     }
 }
@@ -1182,6 +1185,8 @@ impl BotIdealProfile {
                             _ => {}
                         }
                     }
+                } else if name.eq_ignore_ascii_case(b"EE_OB_Main") {
+                    p.has_ee_main = true;
                 } else if ent.get(b"template") != Some(b"0")
                     && let Some(cp) = ent.get(b"check_procedure")
                     && let Some(binding) = parse_weapon_fire_binding(name, cp, ent.get(b"skill"))

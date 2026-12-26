@@ -959,6 +959,79 @@ impl LoadedMap {
         let mut bot_kills = Vec::new();
         let mut bot_env_deaths = Vec::new();
         let mut bot_chat: Vec<(String, String)> = Vec::new();
+        // Step `EE_*` (`0x1009fcf0..0x100a4760`) state machines across all bots when enabled
+        // (or when tearing down previously active `EE_*` state after disabling cvar).
+        let ee_active = self.ee_mode_active();
+        let any_ee_state = ee_active
+            || !self.ee_event_queue.is_empty()
+            || bots.iter().any(|b| b.ai.ee.role != crate::engine::ee_logic::EeRole::Inactive);
+        let ee_outputs: Vec<crate::engine::ee_logic::EeBotOutput> = if any_ee_state {
+            let incoming = std::mem::take(&mut self.ee_event_queue);
+            let now_ee = self.last_time.get().max(self.rotator_time);
+            let ee_snaps: Vec<crate::engine::ee_logic::EeActorSnapshot> = bots
+                .iter()
+                .map(|b| {
+                    let cur_wp = if self.bot_patrol_graph.is_empty() {
+                        None
+                    } else {
+                        self.bot_patrol_graph
+                            .iter()
+                            .enumerate()
+                            .min_by(|(_, a), (_, c)| {
+                                let da = (a.origin[0] - b.feet[0]).powi(2)
+                                    + (a.origin[1] - b.feet[1]).powi(2)
+                                    + (a.origin[2] - (b.feet[2] + 30.0)).powi(2);
+                                let dc = (c.origin[0] - b.feet[0]).powi(2)
+                                    + (c.origin[1] - b.feet[1]).powi(2)
+                                    + (c.origin[2] - (b.feet[2] + 30.0)).powi(2);
+                                da.total_cmp(&dc)
+                            })
+                            .map(|(i, _)| i)
+                    };
+                    let cur_cluster = cur_wp.and_then(|i| self.bot_patrol_graph[i].cluster_idx);
+                    crate::engine::ee_logic::EeActorSnapshot {
+                        feet: b.feet,
+                        yaw: b.yaw,
+                        alive: b.health > 0,
+                        on_ground: b.on_ground,
+                        current_wp: cur_wp,
+                        current_cluster: cur_cluster,
+                    }
+                })
+                .collect();
+            let mut next_queue = Vec::new();
+            let mut outputs = Vec::with_capacity(bots.len());
+            for (i, b) in bots.iter_mut().enumerate() {
+                let model_bytes = b.roster.option(b"m").unwrap_or(&b.roster.logic);
+                let per_bot_in: Vec<crate::engine::ee_logic::EeEvent> = incoming
+                    .iter()
+                    .copied()
+                    .filter(|e| e.target_bot == i)
+                    .collect();
+                let mut rng_seed = now_ee.to_bits()
+                    ^ (i as u32).wrapping_mul(0x9e37_79b9)
+                    ^ (b.ai.ee.slot0 as u32);
+                let mut r01 = || lcg_unit_f32(&mut rng_seed);
+                let out = crate::engine::ee_logic::step_ee_bot(
+                    i,
+                    model_bytes,
+                    b.ideal_profile.has_ee_main,
+                    ee_active,
+                    now_ee,
+                    &mut b.ai.ee,
+                    &ee_snaps,
+                    &self.bot_patrol_graph,
+                    &per_bot_in,
+                    &mut r01,
+                );
+                next_queue.extend(out.outgoing_events.iter().copied());
+                outputs.push(out);
+            }
+            self.ee_event_queue = next_queue;
+            outputs
+        } else {
+            Vec::new()
+        };
         // Shared helper for bot rocket jumping (`CheckBotCanRocketJump` `0x100e1a30`)
         // when navigating toward a waypoint significantly above the bot.
         let maybe_rocket_jump = |bot: &mut BotActor,
@@ -1193,6 +1266,178 @@ impl LoadedMap {
             bot.fire_animation_remaining = (bot.fire_animation_remaining - dt).max(0.0);
             bot.switch_animation_remaining = (bot.switch_animation_remaining - dt).max(0.0);
             bot.pain_animation_remaining = (bot.pain_animation_remaining - dt).max(0.0);
+            if let Some(ee_out) = ee_outputs.get(index) {
+                bot.ai.ee_hull_radius_override = ee_out.hull_radius_override;
+                bot.ai.ee_hull_min_z_offset = ee_out.hull_min_z_offset;
+                bot.ai.ee_no_knockback = ee_out.no_knockback;
+                if ee_out.grant_full_weapons {
+                    // `GrantPlayerFullWeaponsAndAmmo` (`0x100a1a20`).
+                    bot.owned_weapons = [true; 9];
+                    bot.ammo = [200; 9];
+                }
+                if ee_out.trigger_gibs {
+                    // `EE_MAN_Control_CheckChild` (`0x1009ff90`): `SNAP_EVENT_PLAYER_GIBS` for LR300.
+                    bot.gibbed_now = true;
+                    bot.gibbed = true;
+                    death_splatters.push((bot.feet, bot.is_robotic()));
+                    surface_sounds.push(("misc/gibs.wav", bot.feet));
+                }
+                if ee_out.trigger_fuckme_chat {
+                    let now_say = self.last_time.get();
+                    if now_say >= bot.ai.say_last_time + 5.0 {
+                        bot.ai.say_burst_count = 0;
+                    }
+                    if bot.ai.say_burst_count < 3 {
+                        if bot.ai.say_burst_count == 0 {
+                            bot.ai.say_last_time = now_say;
+                        }
+                        bot.ai.say_burst_count = bot.ai.say_burst_count.saturating_add(1);
+                        let name = String::from_utf8_lossy(
+                            bot.roster.option(b"n").unwrap_or(&bot.roster.logic),
+                        )
+                        .into_owned();
+                        bot_chat.push((name, "FUCKME".to_string()));
+                    }
+                }
+                if ee_out.suppress_combat {
+                    if let Some(slot) = ee_out.force_weapon_slot {
+                        bot.active_weapon = slot.min(WEAPONS.len() - 1);
+                    }
+                    if ee_out.no_knockback {
+                        bot.knockback_time = 0.0;
+                    }
+                    let mut wish = [0.0f32; 2];
+                    let mut ee_pitch = 0.0f32;
+                    if let Some(aim) = ee_out.aim_target {
+                        let dx = aim[0] - bot.feet[0];
+                        let dy = aim[1] - bot.feet[1];
+                        let dz = aim[2] - (bot.feet[2] + PLAYER_EYE_HEIGHT);
+                        let horiz = dx.hypot(dy);
+                        if horiz > 1e-3 {
+                            bot.yaw = dy.atan2(dx).to_degrees();
+                        }
+                        ee_pitch = (-dz.atan2(horiz.max(1e-3)).to_degrees()).clamp(-89.0, 89.0);
+                    }
+                    if !ee_out.hold_position
+                        && let Some(target_pt) = ee_out.nav_target
+                    {
+                        let target_changed = ee_out.nav_repath
+                            || bot.nav_path_target.is_none_or(|t| {
+                                (t[0] - target_pt[0]).hypot(t[1] - target_pt[1]) > 48.0
+                            });
+                        if (target_changed || bot.nav_path_cursor >= bot.active_nav_path.len())
+                            && !self.bot_patrol_graph.is_empty()
+                        {
+                            let mut fr = self.fast_rand_idx;
+                            let vis = bot.visible_wp_cache.hops.clone();
+                            let (path, jump_pt) = self.compute_bot_nav_path(
+                                index,
+                                bot.feet,
+                                bot.health,
+                                1,
+                                &vis,
+                                target_pt,
+                                &mut fr,
+                            );
+                            self.fast_rand_idx = fr;
+                            bot.active_nav_path = path;
+                            bot.nav_path_cursor = 0;
+                            bot.nav_path_target = Some(target_pt);
+                            bot.ai.nav_jump_point = jump_pt;
+                        }
+                        let steer = bot
+                            .active_nav_path
+                            .get(bot.nav_path_cursor)
+                            .copied()
+                            .unwrap_or(target_pt);
+                        let dx = steer[0] - bot.feet[0];
+                        let dy = steer[1] - bot.feet[1];
+                        let dxy = dx.hypot(dy);
+                        if dxy <= 24.0 && bot.nav_path_cursor < bot.active_nav_path.len() {
+                            bot.nav_path_cursor += 1;
+                        }
+                        if dxy > 4.0 {
+                            let desired_yaw = dy.atan2(dx).to_degrees();
+                            if ee_out.aim_target.is_none() {
+                                bot.yaw = desired_yaw;
+                            }
+                            wish = [dx / dxy, dy / dxy];
+                        }
+                    }
+                    if bot.on_ground
+                        && let Some((partner_pos, scale, xy_only)) = ee_out.velocity_pull
+                    {
+                        let mut dx = partner_pos[0] - bot.feet[0];
+                        let mut dy = partner_pos[1] - bot.feet[1];
+                        let mut dz = if xy_only { 0.0 } else { partner_pos[2] - bot.feet[2] };
+                        let len = (dx * dx + dy * dy + dz * dz).sqrt();
+                        if len > 1e-4 {
+                            dx /= len;
+                            dy /= len;
+                            dz /= len;
+                        }
+                        if xy_only {
+                            if dx.abs() > dy.abs() + 0.01 {
+                                dy *= 1.5;
+                            } else if dy.abs() > dx.abs() + 0.01 {
+                                dx *= 1.5;
+                            }
+                        } else if dx.abs() <= dy.abs() {
+                            dx *= 2.0;
+                        } else {
+                            dy *= 2.0;
+                        }
+                        bot.velocity[0] = (bot.velocity[0] + dx * scale) * 0.5;
+                        bot.velocity[1] = (bot.velocity[1] + dy * scale) * 0.5;
+                        bot.velocity[2] = (bot.velocity[2] + (dz - 0.3) * scale) * 0.5;
+                    }
+                    if let Some((push_pos, weight)) = ee_out.impulse_push {
+                        let dx = bot.feet[0] - push_pos[0];
+                        let dy = bot.feet[1] - push_pos[1];
+                        let len = dx.hypot(dy).max(1.0);
+                        let push_speed = (weight * 0.5).clamp(0.0, 200.0);
+                        bot.velocity[0] += (dx / len) * push_speed;
+                        bot.velocity[1] += (dy / len) * push_speed;
+                    }
+                    let solid_actors: Vec<[f32; 3]> = if ee_out
+                        .hull_radius_override
+                        .is_some_and(|r| r < PLAYER_RADIUS)
+                    {
+                        // Exact OG `CSVPIdealBotObject::nHullRadius = 4/5`: allow paired
+                        // `EE_*` bots to stand within `20u` without `PLAYER_RADIUS=16` blocking.
+                        Vec::new()
+                    } else {
+                        std::iter::once(player_feet)
+                            .chain(
+                                snapshot
+                                    .iter()
+                                    .enumerate()
+                                    .filter(|&(i, (_, alive, _))| i != index && *alive)
+                                    .map(|(_, (feet, _, _))| *feet),
+                            )
+                            .collect()
+                    };
+                    let _ = ee_out.disallow_jump;
+                    self.step_player_with_actors(
+                        &mut bot.feet,
+                        &mut bot.velocity,
+                        &mut bot.on_ground,
+                        wish,
+                        false,
+                        false,
+                        ee_pitch,
+                        dt,
+                        &solid_actors,
+                        &mut bot.knockback_time,
+                        &mut bot.landing_time,
+                    );
+                    if ee_out.no_knockback {
+                        bot.knockback_time = 0.0;
+                    }
+                    snapshot[index].0 = bot.feet;
+                    continue;
+                }
+            }
             let start = [bot.feet[0], bot.feet[1], bot.feet[2] + PLAYER_EYE_HEIGHT];
             if let Some((weapon_idx, wav, remaining)) = bot.reload_sound_timer.as_mut() {
                 *remaining -= dt;
@@ -3729,6 +3974,9 @@ impl LoadedMap {
                 };
                 if let Some(goal) = goal {
                 nav_handled = true;
+                // Exact OG `AICallback_Walk_Check` (`0x100bb420`): `OB_Walk` terminates with
+                // `NOT_MAIN` whenever another objective takes over `pMain_objective`.
+                bot.patrol_target = None;
                 if bot.stuck_time == 0.0
                     && let Some(active_pickup) = bot.active_pickup_target
                     && let Some(st) = bot.item_states.get_mut(&item_state_key(active_pickup))
@@ -4055,6 +4303,9 @@ impl LoadedMap {
                 };
                 if let Some(goal) = goal {
                 nav_handled = true;
+                // Exact OG `AICallback_Walk_Check` (`0x100bb420`): `OB_Walk` terminates with
+                // `NOT_MAIN` whenever `DOM_OB_Check_Point` takes over `pMain_objective`.
+                bot.patrol_target = None;
                 if bot.stuck_time == 0.0
                     && let Some(active_pickup) = bot.active_pickup_target
                     && let Some(st) = bot.item_states.get_mut(&item_state_key(active_pickup))
@@ -4138,7 +4389,36 @@ impl LoadedMap {
                             && dx * dx + dy * dy + dz * dz <= 6400.0
                     }
                 };
+                let mut walk_active = true;
                 if need_new_target {
+                    // Exact OG `AICallback_Walk_Check` (`0x100bb420`): clear completed/expired
+                    // `OB_Walk` state before deciding whether a new `S_Walk` can start.
+                    bot.patrol_target = None;
+                    bot.active_nav_path.clear();
+                    bot.nav_path_cursor = 0;
+                    bot.nav_path_target = None;
+                    bot.ai.nav_jump_point = None;
+                    // Exact OG `S_Walk` emission (`0x100b7c90:117`, `0x1007b350:106`,
+                    // `0x10081800:98`): only `OB_FindItem` emits `S_Walk` on its `4.0s` think
+                    // cadence. And `AICallback_CTF_R_BaseDefender` (`0x10096c60:74-91`) applies
+                    // `-2000.0` to `S_Walk` when `> 200.0u` from own flag stand.
+                    let base_def_blocks_walk = bot_ctf_role_info.is_some_and(|(_, role, own_stand)| {
+                        role == crate::engine::ctf::CtfRole::BaseDefender && {
+                            let d_stand = (bot.feet[0] - own_stand[0])
+                                .hypot(bot.feet[1] - own_stand[1])
+                                .hypot(bot.feet[2] - own_stand[2]);
+                            crate::engine::bot_logic::ctf_base_defender_walk_score_delta(d_stand) < 0.0
+                        }
+                    });
+                    if (!ran_find_item_think && bot.find_item_think_timer > 0.0)
+                        || base_def_blocks_walk
+                    {
+                        walk_active = false;
+                        trace_branch = "none";
+                    } else {
+                    if !ran_find_item_think {
+                        bot.find_item_think_timer = 4.0;
+                    }
                     let bot_rp = cached_bot_rp;
                     let cur_cluster = bot_rp.and_then(cluster_of);
                     let history_cap = (clusters.len() / 3).min(8);
@@ -4309,7 +4589,9 @@ impl LoadedMap {
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = None;
                     bot.ai.nav_jump_point = None;
+                    }
                 }
+                if walk_active {
                 let target_point = graph[bot.patrol_target.unwrap_or(0)].origin;
                 let target_changed = bot.nav_path_target.is_none_or(|t| {
                     (t[0] - target_point[0]).powi(2)
@@ -4457,6 +4739,7 @@ impl LoadedMap {
                         }
                     }
                     maybe_rocket_jump(bot, index, start, goal, distance, self.last_time.get(), &mut projectiles, &mut shots, &mut shot_yaws);
+                }
                 }
             }
             if !nav_handled && !self.bot_spawns.is_empty() {

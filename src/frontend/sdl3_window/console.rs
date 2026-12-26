@@ -1140,6 +1140,27 @@ impl Sdl3Window {
             } else {
                 self.push_console_line(format!("Usage: {cvar} <0|1>"));
             }
+        } else if let Some(arg) = cmd_arg("sv_gametype") {
+            if !arg.is_empty() {
+                let val = arg.trim_matches('"').to_string();
+                self.sv_game_type = val.clone();
+                if let Some(map) = self.active_map.as_mut() {
+                    map.sv_game_type = val;
+                }
+            }
+            self.push_console_line(format!("\"sv_GameType\" is \"{}\"", self.sv_game_type));
+        } else if let Some(arg) = cmd_arg("developer") {
+            if !arg.is_empty() {
+                let Some(val) = arg.parse::<f32>().ok().filter(|v| v.is_finite()) else {
+                    self.push_console_line("Usage: developer <float>".to_string());
+                    return;
+                };
+                self.developer_cvar = val;
+                if let Some(map) = self.active_map.as_mut() {
+                    map.developer_cvar = val;
+                }
+            }
+            self.push_console_line(format!("\"Developer\" is \"{}\"", self.developer_cvar));
         } else if let Some(arg) = cmd_arg("g_forcerespawn") {
             if !arg.is_empty() {
                 let Some(delay) = arg.parse::<f32>().ok().filter(|v| v.is_finite()) else {
