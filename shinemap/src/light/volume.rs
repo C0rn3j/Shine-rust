@@ -499,7 +499,7 @@ impl atlas::Atlas {
             surfaces,
             vertices,
             &self.steps,
-            options.legacy_bugs,
+            options,
             volume.no_backface_culling,
         )?;
         let mut maps = Vec::with_capacity(world_count);

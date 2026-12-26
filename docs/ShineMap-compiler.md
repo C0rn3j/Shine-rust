@@ -263,6 +263,17 @@ coordinates and projection axes. v50 uses the current spacing when
 nudging blocked samples. v51 always uses 1/16 of each projection vector
 (`0043ffd1`), including at spacing 8.
 
+With `--legacy-bugs`, an explicit `LMResolution` or `-samplesize` also
+rebuilds the v51 volume beam projection from the snapped face bounds
+(`0045a310`). The receiver positions still use the archived axes. Changing
+spacing between BSP and LIGHT can therefore leave much of a page dark.
+Rebuild BSP at the desired resolution for normal use. With no explicit
+spacing, Rust keeps the archived planar projection for standalone relights.
+Eight room comparisons at 16, 24, 32 and 64 units and zero or one bounce
+matched all Wine entries. On `ruscus58` with a 16-unit BSP and a 64-unit
+one-bounce relight, this fixed 1,018,387 differing `SLighting` bytes.
+All 17 entries matched; only 494 unused archive name bytes differed.
+
 In v51, `+light -samplesize N` overrides `LMResolution` before BSP packs
 the atlas. The CLI clamps only the lower limit to 1. `-stylesmin N`
 sets the threshold for switched lightmap rectangles. The default is 5;

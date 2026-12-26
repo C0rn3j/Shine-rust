@@ -198,6 +198,7 @@ struct Face {
     filter: Option<usize>,
     texture_uv: Option<Box<[Point; 2]>>,
     base: Point,
+    projection_origin: Point,
     axes: [Point; 2],
     steps: [Point; 2],
     width: usize,
@@ -300,9 +301,11 @@ impl Geometry {
         surfaces: &[[u8; 136]],
         vertices: &[u8],
         spacing: &[f64],
-        legacy: bool,
+        options: LightOptions,
         no_cull: bool,
     ) -> Result<Option<Self>, String> {
+        let legacy = options.legacy_bugs;
+        let reproject = legacy && options.sample_size.or(options.lm_resolution).is_some();
         let mut faces = Vec::new();
         let mut filters = vec![None; surfaces.len()];
         let mut active = vec![false; surfaces.len()];
@@ -354,6 +357,7 @@ impl Geometry {
                             texture_uv: indexed_uv(points),
                             width: 0,
                             base: BLACK,
+                            projection_origin: BLACK,
                             axes: [BLACK; 2],
                             steps: [BLACK; 2],
                             offset: [0; 2],
@@ -450,6 +454,7 @@ impl Geometry {
                                 texture_uv: patch_uv,
                                 width: if receiver { width } else { 0 },
                                 base: BLACK,
+                                projection_origin: BLACK,
                                 axes,
                                 steps: [BLACK; 2],
                                 offset,
@@ -483,10 +488,31 @@ impl Geometry {
             if steps[0][components[0]] == 0. || steps[1][components[1]] == 0. {
                 return Ok(None);
             }
+            let mut projection_origin = vector(s, 64);
             let axes = from_fn(|k| {
                 let mut axis = BLACK;
                 let i = components[k];
                 axis[i] = float(steps[k][i].recip());
+                // 0045a310 snaps the primary vertices again using the
+                // current LIGHT spacing. Beam rasterization can disagree
+                // with the archived sample positions after an INI change.
+                if reproject {
+                    let step = spacing[index];
+                    let mut lo = f64::INFINITY;
+                    let mut hi = f64::NEG_INFINITY;
+                    for v in verts {
+                        let p = vector(v, 0)[i];
+                        lo = lo.min(p);
+                        hi = hi.max(p);
+                    }
+                    let start = (lo / step).floor();
+                    let size = (hi / step).ceil() - start + 1.;
+                    projection_origin[i] = float(start * step);
+                    axis[i] = float(step.recip());
+                    if size > 128. {
+                        axis[i] = float(axis[i] * 128. / size);
+                    }
+                }
                 axis
             });
             // 0045bea0 combines adjacent triangles sharing a reversed
@@ -502,6 +528,7 @@ impl Geometry {
                     filter,
                     texture_uv: indexed_uv(points),
                     base: vector(s, 64),
+                    projection_origin,
                     axes,
                     steps,
                     width: word(s, 56) as usize,
@@ -1181,7 +1208,7 @@ impl Hit {
             .map(|&p| {
                 // 0045f64c stores the relative position before projection.
                 // Preserve fractions in the final column until the page ends.
-                let relative = stored(sub(p, face.base));
+                let relative = stored(sub(p, face.projection_origin));
                 from_fn(|k| {
                     let v = float(dot(relative, face.axes[k]) + face.offset[k] as f64 + 0.5);
                     if v >= 128. { 127.5 } else { v.max(0.) }

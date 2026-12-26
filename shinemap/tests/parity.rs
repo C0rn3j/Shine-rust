@@ -1261,23 +1261,27 @@ fn ruscus58_standalone_volume() {
         lump_hash(&decoded(&base)[b"SVisibility".as_slice()]),
         0xe64affafee33be5e
     );
-    // Original v51 standalone +light -vol -radiosity 0 -threads 1.
-    let options = LightOptions {
-        volume: Some(VolumeOptions {
-            radiosity: 0,
+    // Original v51 standalone +light -vol -radiosity N -threads 1.
+    // The second run deliberately changes LMResolution *after* BSP.
+    for (lm_resolution, radiosity, lighting, archive) in [
+        (None, 0, 0x342fe79145f0e302, 0x258c9d70769b5c86),
+        (Some(64), 1, 0xb11b1781c75cbd43, 0x432c34891b7e9f7d),
+    ] {
+        let options = LightOptions {
+            volume: Some(VolumeOptions {
+                radiosity,
+                ..Default::default()
+            }),
+            lm_resolution,
+            x87: true,
+            legacy_bugs: true,
+            workers,
             ..Default::default()
-        }),
-        x87: true,
-        legacy_bugs: true,
-        workers,
-        ..Default::default()
-    };
-    let lit = decoded(&relight_with_options(&base, options, Some(&textures)).unwrap());
-    check_light_entries(
-        &lit,
-        [0x342fe79145f0e302, 0x0b11740ba778ea39, 0xeaf33987a02d1a39],
-    );
-    assert_eq!(decoded_hash(lit), 0x258c9d70769b5c86);
+        };
+        let lit = decoded(&relight_with_options(&base, options, Some(&textures)).unwrap());
+        check_light_entries(&lit, [lighting, 0x0b11740ba778ea39, 0xeaf33987a02d1a39]);
+        assert_eq!(decoded_hash(lit), archive);
+    }
 }
 
 #[cfg(not(debug_assertions))]

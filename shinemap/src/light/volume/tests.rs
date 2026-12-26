@@ -1391,6 +1391,49 @@ fn vertical_span_scratch_matches_wine_on_narrow_patches() {
 }
 
 #[test]
+fn legacy_volume_reprojects_beams_at_explicit_relight_spacing() {
+    let (walls, rest) = include_str!("../../../trenchbroom/room.map")
+        .split_once("// brush 6")
+        .unwrap();
+    let (_, objects) = rest.split_once("// entity 1").unwrap();
+    let source = format!("{walls}}}\n{objects}")
+        .replace("info_player_start", "info_player_deathmatch")
+        .replace("80 80 80", "48 80 80")
+        .replace("80 80 120", "66 74 105")
+        .replace("\"300\"", "\"600\"");
+    let base = compile_with_options(
+        &parse_map(source.as_bytes()).unwrap(),
+        None,
+        Stages::default(),
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    // Same 16-unit BSP in all eight Wine runs. Only the standalone
+    // LIGHT INI and -radiosity change.
+    for (spacing, expected) in [
+        (16, [0xcf23b29854447da2, 0xe1fb244e4428a3a0]),
+        (24, [0x1352ed65071466c6, 0xa42935a845bcb371]),
+        (32, [0xc8140c85c0785128, 0x735b0119ae2f2539]),
+        (64, [0x35bedf7444f9b35c, 0x185f38a25202cb9c]),
+    ] {
+        for (bounce, hash) in expected.into_iter().enumerate() {
+            let options = LightOptions {
+                lm_resolution: Some(spacing),
+                legacy_bugs: true,
+                x87: true,
+                ..volume(bounce as i32)
+            };
+            let result = relight_with_options(&base, options, None).unwrap();
+            assert_eq!(lighting_hash(&result), hash, "{spacing} / {bounce}");
+        }
+    }
+}
+
+#[test]
 fn standalone_light_recovers_missing_wine_sample_size() {
     let arch = include_str!("../../../tests/fixtures/arch.inc");
     let wide = r#"{
