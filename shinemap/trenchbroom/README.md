@@ -48,14 +48,15 @@ the source repository.
 
 ## Compile
 
-To test the eight profile commands outside the editor, run
+To test the ten profile commands outside the editor, run
 `python3 shinemap/trenchbroom/check_profiles.py target/release/ShineMap`
 from the repository root (use `ShineMap.exe` on Windows). This uses
 `room.map` and synthetic texture dimensions in a temporary project.
 From the extracted editor archive, use `python3 check_profiles.py /path/to/ShineMap`.
-The check changes the light from 300 to 80, verifies both edited object
-exports, checks the base SLV is preserved and compares Relight byte for
-byte with Objects followed by a separate LIGHT pass. Editor export and texture
+The check changes the light from 300 to 80, verifies edited object
+exports, checks each base SLV is preserved and compares Relight byte for
+byte with Objects followed by a separate LIGHT pass. It also compares
+VolumeRelight with a fresh build of the edited room. Editor export and texture
 previews still require TrenchBroom. The manual ShineMap build workflow
 runs this check on Linux, Windows and macOS.
 
@@ -64,18 +65,25 @@ exports the current map with editor metadata stripped. Reserve
 `<name>-compile.map` for this export: TrenchBroom replaces it on each run.
 Keep your editable source under a different name.
 
-| Profile | When to use it | Output (v50 example) |
+| Profile | When to use it | Example output |
 | --- | --- | --- |
 | FastVis | Preview geometry with approximate visibility and traced lighting | `<name>-v50.slv` |
 | FullVis | Build with exact visibility and traced lighting | `<name>-v50.slv` |
 | Objects | Edit entity properties without changing baked lighting | `<name>-v50-objects.slv` |
 | Relight | Edit lights and rebake while keeping the existing visibility | `<name>-v50-relit.slv` |
+| Volume (v51) | Build with exact visibility, volume lighting and one radiosity bounce | `<name>-v51-volume.slv` |
+| VolumeRelight (v51) | Rebake the Volume build after editing lights | `<name>-v51-volume-relit.slv` |
 
 Objects and Relight read the matching FastVis or FullVis output in the
 map directory. Keep that base file in place. Each run applies the current
 MAP to the base, so changes from earlier runs must still be in the MAP.
 Rebuild after geometry or material edits. Relighting a FastVis build
 keeps its approximate visibility.
+
+VolumeRelight reads `<name>-v51-volume.slv`. Both volume profiles use
+`-vol -radiosity 1 -x87` for the original compiler's color rounding.
+For direct light alone, change `-radiosity 1` to `-radiosity 0` in both
+profiles. Extra bounces can take several minutes on large maps.
 
 For a spotlight, use the same spelling and case for the light's `target`
 and the destination's `targetname`. v50 requires an exact match; v51
@@ -203,6 +211,10 @@ Use [rigid model previews](#rigid-model-previews-optional) for placement
 and check animations in game. When recovering a v50 level, review any
 brush IDs reported by `--decompile-map`: the exporter clears `Trans` on
 fully hidden solids that would otherwise compile as windows.
+For recovered v50 maps with translucent surfaces, duplicate the v50
+profiles and add `--keep-v50-contents` before `+bsp` in each compiler
+command, including Objects and Relight. This preserves older collision
+values on solid and liquid brushes. Leave it off when authoring new maps.
 
 ## Recover patch parameters after saving
 
@@ -245,6 +257,16 @@ using the Rust launcher. Both FullVis profiles with the optional preview
 task launched `Rotate room.map` under Wine, reached 30 simulated seconds
 and removed their temporary copies. The v50 client also displayed a
 connection timeout warning. Windows and macOS editor runs remain open.
+
+The two additional v51 profiles ran in the same Linux editor on
+`Volume room.map`. Volume matched a direct build (9,431 bytes). After
+changing the light from 300 to 80 and reopening the map, VolumeRelight
+matched a fresh build (9,418 bytes) and preserved the base archive.
+ShineNative loaded both. Both runs with the original engine and renderer
+DLLs reached 40 seconds with baked lighting enabled. The 680×305 spawn
+crop darkened from mean RGB (97.6, 86.1, 70.2) to (38.7, 34.0, 27.6).
+All ten compiler commands also passed outside the editor on Linux and
+Windows GNU under Wine.
 
 The stock material browser displayed both `demo/wall` and `redwall`
 from a generated ZIP using two distinct `a_city_1` images. With the

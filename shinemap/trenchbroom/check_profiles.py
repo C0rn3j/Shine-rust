@@ -73,26 +73,30 @@ def check(executable, project):
         # room.map is already exported. Use spaces in both substitutions
         # before tokenization to catch lost quotes in the profile.
         target = export["target"].replace("${MAP_BASE_NAME}", name)
-        updating = action in ("Objects", "Relight")
+        volume = action in ("Volume", "VolumeRelight")
+        updating = action in ("Objects", "Relight", "VolumeRelight")
         (project / target).write_bytes(edited if updating else room)
         args = shlex.split(tool["parameters"].replace(
             "${GAME_DIR_PATH}", project.as_posix()
         ).replace("${MAP_BASE_NAME}", name))
-        base = project / f"{name}-{version}.slv"
+        suffix = version + ("-volume" if volume else "")
+        base = project / f"{name}-{suffix}.slv"
         out = project / args[args.index("--output") + 1]
+        if volume:
+            assert args[args.index("+light") + 1:-1] == ["-vol", "-radiosity", "1", "-x87"]
         if not updating:
             assert out == base and args[args.index("--format") + 1] == version[1:]
             assert ("-fast" in args) == (action == "FastVis")
         else:
             assert project / args[args.index("--from") + 1] == base and out != base
-            assert "-onlyobjs" in args and ("+light" in args) == (action == "Relight")
+            assert "-onlyobjs" in args and ("+light" in args) == (action != "Objects")
         subprocess.run([executable, *args], cwd=project, check=True)
         data = out.read_bytes()
         assert data.startswith(b"SPCK")
-        if action == "FullVis":
-            bases[version] = data
+        if action in ("FullVis", "Volume"):
+            bases[suffix] = data
         if updating:
-            assert base.read_bytes() == bases[version] != data
+            assert base.read_bytes() == bases[suffix] != data
             properties = project / f"{version}-{action}.map"
             subprocess.run([executable, "--export-objects", out, properties],
                            cwd=project, check=True)
@@ -101,8 +105,18 @@ def check(executable, project):
         if action == "FastVis":
             out.unlink()  # FullVis deliberately uses the same base name.
         tested.add((version, action))
-    assert tested == {(v, a) for v in ("v50", "v51")
-                      for a in ("FastVis", "FullVis", "Objects", "Relight")}
+    expected = {(v, a) for v in ("v50", "v51")
+                for a in ("FastVis", "FullVis", "Objects", "Relight")}
+    assert tested == expected | {("v51", "Volume"), ("v51", "VolumeRelight")}
+    assert bases["v51-volume"] != bases["v51"]
+    # Recompile the edited room with exact VIS and the same volume settings.
+    rebuilt = project / "volume-rebuilt.slv"
+    edited_map = project / "volume-edited.map"
+    edited_map.write_bytes(edited)
+    subprocess.run([executable, "--format", "51", "--textures", project / "Data/Textures",
+                    "--output", rebuilt, "+bsp", "+vis", "+light", "-vol", "-radiosity",
+                    "1", "-x87", edited_map], cwd=project, check=True)
+    assert rebuilt.read_bytes() == updates["v51", "VolumeRelight"].read_bytes()
     for version in ("v50", "v51"):
         # The combined edit and bake must equal a separate LIGHT pass.
         objects = updates[version, "Objects"]
