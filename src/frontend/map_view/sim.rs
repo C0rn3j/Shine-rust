@@ -2113,6 +2113,351 @@ pub(crate) fn compute_og_recursive_path(
         .collect()
 }
 
+/// Exact OG `FindBotLedgeDropPath` (`0x100daad0`) + `ScanNearbyNavigationTargets` (`0x101036e0`)
+/// + `CalculateFallDamageFromSpeed` (`0x10114480`) ledge drop-off planner.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn find_og_ledge_drop_path(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    visible_hops: &std::collections::HashMap<usize, u8>,
+    start_feet: [f32; 3],
+    target_point: [f32; 3],
+    bot_health: i32,
+    gravity: f32,
+    max_speed: f32,
+    max_air_speed: f32,
+    air_accel: f32,
+    rng_seed: &mut u32,
+    mut los_clear: impl FnMut([f32; 3], [f32; 3]) -> bool,
+) -> Vec<[f32; 3]> {
+    use std::collections::{HashSet, VecDeque};
+
+    if graph.is_empty() {
+        return Vec::new();
+    }
+    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+    };
+    let start_eye = [start_feet[0], start_feet[1], start_feet[2] + 30.0];
+    let start_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start_eye).total_cmp(&dist_sq(b.origin, start_eye)))
+        .map(|(i, _)| i)
+        .unwrap();
+    let goal_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+        })
+        .map(|(i, _)| i)
+        .unwrap();
+    if start_idx == goal_idx {
+        return Vec::new();
+    }
+    let goal_orig = graph[goal_idx].origin;
+
+    // Step 1 (`0x100daad0:136-169`): gather up to 24 visible breakaway nodes.
+    let vis_nodes: Vec<usize> = if !visible_hops.is_empty() {
+        visible_hops.keys().copied().filter(|&i| i < graph.len()).collect()
+    } else {
+        let mut visited = HashSet::with_capacity(256);
+        let mut q = VecDeque::new();
+        let mut out = Vec::with_capacity(256);
+        visited.insert(start_idx);
+        q.push_back((start_idx, 0u8));
+        out.push(start_idx);
+        while let Some((u, d)) = q.pop_front() {
+            if out.len() >= 256 || d >= 32 {
+                continue;
+            }
+            for &nb in &graph[u].neighbors {
+                if nb < graph.len() && visited.insert(nb) {
+                    out.push(nb);
+                    q.push_back((nb, d + 1));
+                    if out.len() >= 256 {
+                        break;
+                    }
+                }
+            }
+        }
+        out
+    };
+    let mut candidates: Vec<(f32, usize)> = vis_nodes
+        .into_iter()
+        .filter(|&i| graph[i].has_breakaway && !graph[i].ledge_points.is_empty())
+        .take(24)
+        .map(|i| {
+            let pt = &graph[i];
+            let drop_score = (goal_orig[0] - pt.origin[0]).hypot(goal_orig[1] - pt.origin[1])
+                + (goal_orig[2] - pt.origin[2]) * 0.25
+                - pt.radius;
+            (drop_score, i)
+        })
+        .collect();
+    if candidates.is_empty() {
+        return Vec::new();
+    }
+    candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+
+    // Step 2 (`0x100daad0:175-420`, `612-654`): pick best ledge node, drop sample, and approach path.
+    let mut chosen: Option<(usize, Vec<usize>, [f32; 3])> = None;
+    for &(_, ledge_idx) in candidates.iter().take(10) {
+        let ledge = &graph[ledge_idx];
+        let mut best_align = -2.0f32;
+        let mut best_pt: Option<[f32; 3]> = None;
+        let mut fallback_pt: Option<[f32; 3]> = None;
+        for lp in &ledge.ledge_points {
+            let (mut p, out_dir) = match lp.facing_bits {
+                0x00 => ([lp.origin[0] + 40.0, lp.origin[1], lp.origin[2]], [1.0f32, 0.0]),
+                0x40 => ([lp.origin[0] - 40.0, lp.origin[1], lp.origin[2]], [-1.0, 0.0]),
+                0x80 => ([lp.origin[0], lp.origin[1] + 40.0, lp.origin[2]], [0.0, 1.0]),
+                0xc0 => ([lp.origin[0], lp.origin[1] - 40.0, lp.origin[2]], [0.0, -1.0]),
+                _ => continue,
+            };
+            let tgx = goal_orig[0] - p[0];
+            let tgy = goal_orig[1] - p[1];
+            let tgl = tgx.hypot(tgy);
+            if tgl < 1e-4 {
+                continue;
+            }
+            let dot_goal = (tgx / tgl) * out_dir[0] + (tgy / tgl) * out_dir[1];
+            if dot_goal < -0.1 {
+                continue;
+            }
+            let fcx = p[0] - ledge.origin[0];
+            let fcy = p[1] - ledge.origin[1];
+            let dist_c = fcx.hypot(fcy);
+            if dist_c < 1e-4 {
+                continue;
+            }
+            let align = ((fcx / dist_c) * out_dir[0] + (fcy / dist_c) * out_dir[1]) * dot_goal;
+            if dist_c >= 64.0 {
+                let threshold = if lp.facing_bits == 0x40 { 0.2 } else { -0.1 };
+                if align < threshold {
+                    continue;
+                }
+                if align > 0.75 {
+                    best_align = 1.0;
+                    best_pt = Some(p);
+                    break;
+                } else if align > best_align {
+                    best_align = align;
+                    best_pt = Some(p);
+                }
+            } else if align >= -0.1 {
+                fallback_pt = Some(p);
+            }
+            let _ = &mut p;
+        }
+        let chosen_pt = if best_align > 0.0 {
+            best_pt
+        } else {
+            fallback_pt
+        };
+        let Some(cp) = chosen_pt else {
+            continue;
+        };
+        let approach = if start_idx == ledge_idx {
+            vec![ledge_idx]
+        } else {
+            let steps = compute_og_recursive_path_steps(graph, start_feet, ledge.origin, rng_seed);
+            let idxs: Vec<usize> = steps
+                .into_iter()
+                .filter_map(|s| match s {
+                    RecursivePathStep::RefPoint(i) => Some(i),
+                    RecursivePathStep::Destination(_) => None,
+                })
+                .collect();
+            if idxs.is_empty() {
+                continue;
+            }
+            idxs
+        };
+        let drop_pt = [cp[0], cp[1], cp[2] - 16.0];
+        chosen = Some((ledge_idx, approach, drop_pt));
+        break;
+    }
+    let Some((ledge_idx, approach, drop_pt)) = chosen else {
+        return Vec::new();
+    };
+
+    // Step 3 (`0x100daad0:434-606` + `ScanNearbyNavigationTargets` `0x101036e0`).
+    let mut near_goal = HashSet::with_capacity(256);
+    {
+        let mut q = VecDeque::new();
+        near_goal.insert(goal_idx);
+        q.push_back((goal_idx, 0u8));
+        while let Some((u, d)) = q.pop_front() {
+            if near_goal.len() >= 256 || d >= 10 {
+                continue;
+            }
+            for &nb in &graph[u].neighbors {
+                if nb < graph.len() && near_goal.insert(nb) {
+                    q.push_back((nb, d + 1));
+                    if near_goal.len() >= 256 {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    let ledge_orig = graph[ledge_idx].origin;
+    let dx0 = drop_pt[0] - ledge_orig[0];
+    let dy0 = drop_pt[1] - ledge_orig[1];
+    let dlen = dx0.hypot(dy0);
+    let dir_xy = if dlen >= 1e-4 {
+        [dx0 / dlen, dy0 / dlen]
+    } else {
+        [0.0, 0.0]
+    };
+    let sim_origin = [
+        drop_pt[0] + dir_xy[0] * 32.0,
+        drop_pt[1] + dir_xy[1] * 32.0,
+        drop_pt[2],
+    ];
+    let world_min_z = graph
+        .iter()
+        .map(|n| n.origin[2])
+        .fold(f32::INFINITY, f32::min)
+        - 128.0;
+    let max_fall_dmg = ((bot_health as f32 - 20.0) * 0.5).max(0.0);
+
+    for pass in 0..2 {
+        let (vx, vy) = if pass == 0 {
+            (dir_xy[0] * max_speed * 0.75, dir_xy[1] * max_speed * 0.75)
+        } else {
+            (0.0, 0.0)
+        };
+        let zero_vel = vx.abs() <= 16.0 && vy.abs() <= 16.0;
+        let mut pos = sim_origin;
+        let mut vz = -gravity * 0.01;
+        let mut zero_vel_speed = 0.0f32;
+        let mut zero_vel_reach = 0.0f32;
+        let mut checked_nodes: HashSet<usize> = HashSet::new();
+        let mut top_landings: Vec<(f32, usize)> = Vec::with_capacity(5);
+
+        for step in 1..=35 {
+            let t_sim = step as f32 * 0.1;
+            if zero_vel {
+                zero_vel_speed = (zero_vel_speed + air_accel * 125.0 * 0.1).min(max_air_speed * 0.98);
+                zero_vel_reach += zero_vel_speed * 0.1;
+            }
+            let vz_mid = vz - gravity * 0.05;
+            let vz_next = vz - gravity * 0.1;
+            let next_pos = [
+                pos[0] + vx * 0.1,
+                pos[1] + vy * 0.1,
+                pos[2] + vz_mid * 0.1,
+            ];
+            let sp = vz_next.abs();
+            let fall_dmg = if sp > 600.0 { (sp - 550.0) * 0.04 } else { 0.0 };
+            if fall_dmg > max_fall_dmg {
+                break;
+            }
+            let proj_reach = if zero_vel {
+                zero_vel_reach
+            } else {
+                (next_pos[0] - sim_origin[0]).hypot(next_pos[1] - sim_origin[1])
+            };
+            let steer_reach = ((t_sim - 0.1) * air_accel * 120.0 * t_sim * 0.5).max(0.0);
+
+            for (i, pt) in graph.iter().enumerate() {
+                if i == start_idx
+                    || pt.has_trigger_hurt
+                    || pt.origin[2] < next_pos[2]
+                    || pt.origin[2] > pos[2] + 32.0
+                {
+                    continue;
+                }
+                let r_eff = pt.radius * 0.9;
+                if (sim_origin[0] - pt.origin[0]).hypot(sim_origin[1] - pt.origin[1])
+                    > proj_reach + 32.0 + r_eff
+                {
+                    continue;
+                }
+                let dz = next_pos[2] - pos[2];
+                let frac = if dz.abs() <= 1e-4 {
+                    1.0
+                } else {
+                    ((pt.origin[2] - pos[2]) / dz).clamp(0.0, 1.0)
+                };
+                let ix = pos[0] + (next_pos[0] - pos[0]) * frac;
+                let iy = pos[1] + (next_pos[1] - pos[1]) * frac;
+                if (ix - pt.origin[0]).hypot(iy - pt.origin[1]) > steer_reach + 32.0 + r_eff {
+                    continue;
+                }
+                if !checked_nodes.insert(i) {
+                    continue;
+                }
+                if !los_clear(sim_origin, pt.origin) {
+                    continue;
+                }
+                let mut score = vz_next;
+                if near_goal.contains(&i) {
+                    score += 400.0;
+                }
+                score -= (dist_sq(next_pos, pt.origin).sqrt() / step as f32) * 5.0;
+                if pt.poi_type == 7 {
+                    score -= 200.0;
+                }
+                score += if pt.neighbors.is_empty() {
+                    -2000.0
+                } else {
+                    pt.neighbors.len() as f32 * 80.0
+                };
+                score += if pt.env_point_count == 0 {
+                    -1000.0
+                } else {
+                    pt.env_point_count as f32 * 5.0
+                };
+                if !pt.has_breakaway {
+                    score -= 500.0 + (pt.radius * pt.radius) / (pt.env_point_count as f32 + 1.0);
+                }
+                top_landings.push((score, i));
+                top_landings.sort_by(|a, b| b.0.total_cmp(&a.0));
+                top_landings.truncate(4);
+            }
+
+            pos = next_pos;
+            vz = vz_next;
+            if pos[2] <= world_min_z {
+                break;
+            }
+        }
+
+        // Step 4 (`0x100daad0:655-727`): stitch approach + drop_pt + landing-to-goal.
+        for &(_, land_idx) in &top_landings {
+            let land_orig = graph[land_idx].origin;
+            let landing_to_goal = if land_idx == goal_idx {
+                vec![land_orig, target_point]
+            } else {
+                let mut v: Vec<[f32; 3]> =
+                    compute_og_recursive_path_steps(graph, land_orig, target_point, rng_seed)
+                        .into_iter()
+                        .map(|s| match s {
+                            RecursivePathStep::RefPoint(idx) => graph[idx].origin,
+                            RecursivePathStep::Destination(p) => p,
+                        })
+                        .collect();
+                if !v.is_empty() && dist_sq(v[0], land_orig) > 1.0 {
+                    v.insert(0, land_orig);
+                }
+                v
+            };
+            if !landing_to_goal.is_empty() && approach.len() + 1 + landing_to_goal.len() < 64 {
+                let mut out = Vec::with_capacity(approach.len() + 1 + landing_to_goal.len());
+                out.extend(approach.iter().map(|&idx| graph[idx].origin));
+                out.push(drop_pt);
+                out.extend(landing_to_goal);
+                return out;
+            }
+        }
+    }
+
+    Vec::new()
+}
+
 /// Computes a full waypoint path using reverse-Dijkstra from `goal_idx` with hazard weights
 /// (`trigger_hurt = 50`, `water = 3`, `breakaway/door = 2`) and `.take(32)` same-floor start search.
 pub(crate) fn compute_reverse_dijkstra_path(

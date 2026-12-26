@@ -317,6 +317,13 @@ pub struct MovingGroundLink {
 
 /// Reference-point links from a shipped BotMaps file. These are used as an
 /// approximate patrol graph, not as a reconstruction of the native AI.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct LedgeDropPoint {
+    pub origin: [f32; 3],
+    /// Outward drop direction bits (`envpoiflags & 0xc0`: `0x00`=+X, `0x40`=-X, `0x80`=+Y, `0xc0`=-Y).
+    pub facing_bits: u8,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct PatrolPoint {
     pub origin: [f32; 3],
@@ -349,6 +356,9 @@ pub struct PatrolPoint {
     pub ladder_dir: Option<[f32; 3]>,
     /// `nofenvpoi` field from `BotMaps/*_rmp.map` (`CRefPoint+0xf8`).
     pub env_point_count: u32,
+    /// Breakaway ledge drop-off samples parsed from `environmentpoints*` / `envpoiflags*`
+    /// where `hasabreakaway != 0` and `(flags & 3) == 3`.
+    pub ledge_points: Vec<LedgeDropPoint>,
 }
 
 pub fn patrol_graph(input: &[u8]) -> Option<Vec<PatrolPoint>> {
@@ -474,6 +484,42 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
         let env_point_count = text(b"nofenvpoi")
             .and_then(|s| s.trim().parse::<u32>().ok())
             .unwrap_or(0);
+        let ledge_points = if has_breakaway {
+            let mut ep: HashMap<usize, [f32; 3]> = HashMap::new();
+            let mut ef: Vec<(usize, u8)> = Vec::new();
+            for (k, v) in &entity.fields {
+                if k.len() > 17 && k[..17].eq_ignore_ascii_case(b"environmentpoints") {
+                    if let Some(base) = std::str::from_utf8(&k[17..]).ok().and_then(|s| s.parse::<usize>().ok())
+                        && let Ok(s) = std::str::from_utf8(v)
+                    {
+                        let nums: Vec<f32> = s.split_ascii_whitespace().filter_map(|t| t.parse::<f32>().ok()).collect();
+                        for (j, tri) in nums.chunks_exact(3).enumerate() {
+                            if tri.iter().all(|x| x.is_finite()) {
+                                ep.insert(base + j, [tri[0], tri[1], tri[2]]);
+                            }
+                        }
+                    }
+                } else if k.len() > 11 && k[..11].eq_ignore_ascii_case(b"envpoiflags") {
+                    if let Some(base) = std::str::from_utf8(&k[11..]).ok().and_then(|s| s.parse::<usize>().ok())
+                        && let Ok(s) = std::str::from_utf8(v)
+                    {
+                        for (j, tok) in s.split_ascii_whitespace().enumerate() {
+                            if let Ok(f) = tok.parse::<u32>()
+                                && (f & 3) == 3
+                            {
+                                ef.push((base + j, (f & 0xc0) as u8));
+                            }
+                        }
+                    }
+                }
+            }
+            ef.sort_unstable_by_key(|&(idx, _)| idx);
+            ef.into_iter()
+                .filter_map(|(idx, facing_bits)| ep.get(&idx).copied().map(|origin| LedgeDropPoint { origin, facing_bits }))
+                .collect()
+        } else {
+            Vec::new()
+        };
         if ids.insert(id, pending.len()).is_some() { return None; }
         pending.push((
             id,
@@ -494,10 +540,11 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
             poi_type,
             ladder_dir,
             env_point_count,
+            ledge_points,
         ));
     }
     if pending.is_empty() { return None; }
-    pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir, env_point_count)| {
+    pending.into_iter().map(|(source_id, origin, neighbors, ground_class, ground_num, ground_target_name, moving_ground_links, moving_ground_frames, radius, has_trigger_hurt, has_breakaway, has_teleport, has_jumppad, has_door_trigger, has_water, poi_type, ladder_dir, env_point_count, ledge_points)| {
         Some(PatrolPoint {
             origin,
             neighbors: neighbors.into_iter()
@@ -518,6 +565,7 @@ pub(crate) fn patrol_graph_with_frames(input: &[u8], include_frames: bool) -> Op
             poi_type,
             ladder_dir,
             env_point_count,
+            ledge_points,
         })
     }).collect()
 }

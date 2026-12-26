@@ -6987,3 +6987,140 @@ fn discover_custom_map_roots_respects_empty_env_override() {
     );
     assert!(roots.is_empty(), "empty SHINE_CUSTOM_MAPS_DIR should disable auto-discovery");
 }
+
+#[test]
+fn patrol_graph_parses_breakaway_ledge_drop_points_on_enter() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let rmp_path = data.join("BotMaps").join("enter_rmp.map");
+    if !rmp_path.exists() {
+        return;
+    }
+    let bytes = std::fs::read(&rmp_path).expect("read enter_rmp.map");
+    let graph = crate::engine::bot_logic::patrol_graph(&bytes).expect("parse enter_rmp.map");
+    let by_id = |id: u32| graph.iter().find(|p| p.source_id == id).expect("missing refpoint");
+    let rp45 = by_id(45);
+    assert!(rp45.has_breakaway);
+    assert_eq!(rp45.ledge_points.len(), 16);
+    assert!(rp45.ledge_points.iter().all(|lp| lp.facing_bits == 0x40));
+    let rp47 = by_id(47);
+    assert!(rp47.has_breakaway);
+    assert_eq!(rp47.ledge_points.len(), 26);
+    assert!(rp47.ledge_points.iter().all(|lp| lp.facing_bits == 0x40));
+    assert_eq!(by_id(84).ledge_points.len(), 0);
+    assert_eq!(by_id(87).ledge_points.len(), 0);
+}
+
+#[test]
+fn og_ledge_drop_path_escapes_isolated_breakaway_platform() {
+    use crate::engine::bot_logic::{LedgeDropPoint, PatrolPoint};
+    let graph = vec![
+        // 0: isolated upper platform with a -X (0x40) breakaway ledge drop sample.
+        PatrolPoint {
+            origin: [200.0, 0.0, 294.0],
+            neighbors: vec![1],
+            radius: 64.0,
+            has_breakaway: true,
+            env_point_count: 10,
+            ledge_points: vec![LedgeDropPoint {
+                origin: [117.0, 0.0, 294.0],
+                facing_bits: 0x40,
+            }],
+            ..Default::default()
+        },
+        // 1: another isolated upper-platform node (no edge down to lower floor).
+        PatrolPoint {
+            origin: [240.0, 0.0, 294.0],
+            neighbors: vec![0],
+            radius: 48.0,
+            env_point_count: 10,
+            ..Default::default()
+        },
+        // 2: safe lower landing node.
+        PatrolPoint {
+            origin: [-90.0, 0.0, 34.0],
+            neighbors: vec![3],
+            radius: 100.0,
+            env_point_count: 50,
+            ..Default::default()
+        },
+        // 3: lower goal node.
+        PatrolPoint {
+            origin: [-320.0, 0.0, 34.0],
+            neighbors: vec![2],
+            radius: 80.0,
+            env_point_count: 50,
+            ..Default::default()
+        },
+    ];
+    let vis = std::collections::HashMap::new();
+    let mut seed = 1u32;
+    let path = super::sim::find_og_ledge_drop_path(
+        &graph,
+        &vis,
+        [200.0, 0.0, 264.0],
+        [-320.0, 0.0, 34.0],
+        100,
+        800.0,
+        320.0,
+        320.0,
+        2.0,
+        &mut seed,
+        |_, _| true,
+    );
+    assert!(path.len() >= 4, "expected [approach, drop_pt, landing, ..., target], got {path:?}");
+    let drop_pt = path[1];
+    assert!(drop_pt[0] < 117.0 && (drop_pt[2] - 278.0).abs() < 1e-3, "unexpected drop_pt: {drop_pt:?}");
+    assert_eq!(path[2], graph[2].origin);
+    assert_eq!(*path.last().unwrap(), [-320.0, 0.0, 34.0]);
+
+    // Lethal drop check: with very low HP (20 -> max_fall_dmg = 0), steep fall > 600 u/s is rejected.
+    let mut lethal_graph = graph;
+    lethal_graph[2].origin[2] = -300.0;
+    lethal_graph[3].origin[2] = -300.0;
+    let mut seed2 = 1u32;
+    let low_hp_path = super::sim::find_og_ledge_drop_path(
+        &lethal_graph,
+        &vis,
+        [200.0, 0.0, 264.0],
+        [-320.0, 0.0, -300.0],
+        20,
+        800.0,
+        320.0,
+        320.0,
+        2.0,
+        &mut seed2,
+        |_, _| true,
+    );
+    assert!(low_hp_path.is_empty(), "expected lethal drop rejected at 20 HP, got {low_hp_path:?}");
+}
+
+#[test]
+fn og_ledge_drop_path_escapes_enter_megahealth_platform() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Baster").unwrap()];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+    assert_eq!(map.bot_patrol_graph.len(), 551);
+    let vis = std::collections::HashMap::new();
+    let mut fr = 0u8;
+    let path = map.compute_bot_nav_path(
+        0,
+        [184.4, -422.5, 264.0],
+        200,
+        1,
+        &vis,
+        [-320.0, 64.0, 34.0],
+        &mut fr,
+    );
+    assert!(!path.is_empty(), "expected non-empty ledge drop path from enter Megahealth platform");
+    assert!(
+        path.iter().any(|p| p[0] < 117.0 && p[2] > 200.0),
+        "expected drop point west of ledge edge (x < 117, z > 200), got {path:?}"
+    );
+    assert!(
+        path.iter().any(|p| p[2] < 100.0),
+        "expected path to transition to lower floor (z < 100), got {path:?}"
+    );
+}

@@ -2,7 +2,7 @@
 
 use super::sim::{
     NavPathMode, compute_og_fasttrace_path, compute_og_recursive_path,
-    compute_reverse_dijkstra_path,
+    compute_reverse_dijkstra_path, find_og_ledge_drop_path,
 };
 use super::types::*;
 use super::*;
@@ -624,9 +624,17 @@ impl LoadedMap {
             // node and immediately wipes the path on `|dz| > 160u`.
             let edge_xy = (next_wp[0] - wp[0]).hypot(next_wp[1] - wp[1]);
             let edge_dz = (next_wp[2] - wp[2]).abs();
-            let is_transit_edge = !wp_on_lift && (edge_xy > 400.0 || edge_dz > 160.0);
+            // Exact OG `HasBotReachedPathDescriptor` (`0x100d6fd0:149-163`): for downward
+            // `CHANGE_BY_POINT_AND_FLY` ledge-drop descriptors, advance only once airborne
+            // (or already past halfway / at landing floor height).
+            let is_drop_edge = !wp_on_lift && next_wp[2] < wp[2] - 96.0;
+            let is_transit_edge = !wp_on_lift && !is_drop_edge && (edge_xy > 400.0 || edge_dz > 160.0);
             let next_d_xy = (next_wp[0] - bot.feet[0]).hypot(next_wp[1] - bot.feet[1]);
-            let reached_wp = if is_transit_edge {
+            let reached_wp = if is_drop_edge {
+                (!bot.on_ground && (d_xy <= 40.0 || bot.feet[2] < wp[2] - 48.0))
+                    || next_d_xy < edge_xy * 0.5
+                    || (bot.feet[2] - next_wp[2]).abs() < 64.0
+            } else if is_transit_edge {
                 (d_xy <= 16.0 && (wp[2] - bot.feet[2]).abs() < 32.0)
                     || next_d_xy < edge_xy * 0.5
             } else {
@@ -638,6 +646,92 @@ impl LoadedMap {
                 break;
             }
         }
+    }
+
+    pub(super) fn compute_bot_nav_path(
+        &self,
+        bot_idx: usize,
+        bot_feet: [f32; 3],
+        bot_health: i32,
+        patrol_turn: usize,
+        visible_hops: &std::collections::HashMap<usize, u8>,
+        target_point: [f32; 3],
+        fast_rand_idx: &mut u8,
+    ) -> Vec<[f32; 3]> {
+        let mode = NavPathMode::from_env();
+        let mut seed = (bot_idx as u32).wrapping_mul(0x9e37_79b9)
+            ^ self.rotator_time.to_bits()
+            ^ (patrol_turn as u32);
+        let path = match mode {
+            NavPathMode::OgFastTrace => compute_og_fasttrace_path(
+                &self.bot_patrol_graph,
+                bot_feet,
+                target_point,
+                fast_rand_idx,
+            ),
+            NavPathMode::OgRecursive => compute_og_recursive_path(
+                &self.bot_patrol_graph,
+                bot_feet,
+                target_point,
+                &mut seed,
+            ),
+            NavPathMode::ReverseDijkstra => compute_reverse_dijkstra_path(
+                &self.bot_patrol_graph,
+                bot_feet,
+                target_point,
+                |a, b| {
+                    let start = [a[0], a[1], a[2] + 32.0];
+                    let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                    let dist = len3(d);
+                    dist <= 1.0
+                        || self
+                            .trace_ray(start, [d[0] / dist, d[1] / dist, d[2] / dist], dist)
+                            .is_none()
+                },
+            ),
+        };
+        if matches!(mode, NavPathMode::OgRecursive | NavPathMode::OgFastTrace)
+            && !self.bot_patrol_graph.is_empty()
+        {
+            let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+                (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+            };
+            let start_rp_z = self
+                .bot_patrol_graph
+                .iter()
+                .min_by(|a, b| dist_sq(a.origin, bot_feet).total_cmp(&dist_sq(b.origin, bot_feet)))
+                .map_or(bot_feet[2], |p| p.origin[2]);
+            let target_rp_z = self
+                .bot_patrol_graph
+                .iter()
+                .min_by(|a, b| {
+                    dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+                })
+                .map_or(target_point[2], |p| p.origin[2]);
+            // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570:404-411`).
+            if path.is_empty() || (path.len() > 15 && target_rp_z + 100.0 < start_rp_z) {
+                let drop_path = find_og_ledge_drop_path(
+                    &self.bot_patrol_graph,
+                    visible_hops,
+                    bot_feet,
+                    target_point,
+                    bot_health,
+                    self.gravity,
+                    self.movement.max_speed,
+                    self.movement.max_air_speed,
+                    self.movement.air_acceleration,
+                    &mut seed,
+                    |a, b| {
+                        self.trace_world_box(a, b, [-16.0, -16.0, -30.0], [16.0, 16.0, 30.0])
+                            .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                    },
+                );
+                if !drop_path.is_empty() && (path.is_empty() || drop_path.len() < path.len()) {
+                    return drop_path;
+                }
+            }
+        }
+        path
     }
 
     /// Exact OG `IsBotAirborneOrFalling` (`0x100da6c0`) ground-probe check.
@@ -3400,43 +3494,17 @@ impl LoadedMap {
                     });
                     let mut preserved_walk_path = false;
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
-                        let path = match NavPathMode::from_env() {
-                            NavPathMode::OgFastTrace => compute_og_fasttrace_path(
-                                &self.bot_patrol_graph,
-                                bot.feet,
-                                target_point,
-                                &mut self.fast_rand_idx,
-                            ),
-                            NavPathMode::OgRecursive => {
-                                let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
-                                    ^ self.rotator_time.to_bits()
-                                    ^ (bot.patrol_turn as u32);
-                                compute_og_recursive_path(
-                                    &self.bot_patrol_graph,
-                                    bot.feet,
-                                    target_point,
-                                    &mut seed,
-                                )
-                            }
-                            NavPathMode::ReverseDijkstra => compute_reverse_dijkstra_path(
-                                &self.bot_patrol_graph,
-                                bot.feet,
-                                target_point,
-                                |a, b| {
-                                    let start = [a[0], a[1], a[2] + 32.0];
-                                    let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-                                    let dist = len3(d);
-                                    dist <= 1.0
-                                        || self
-                                            .trace_ray(
-                                                start,
-                                                [d[0] / dist, d[1] / dist, d[2] / dist],
-                                                dist,
-                                            )
-                                            .is_none()
-                                },
-                            ),
-                        };
+                        let mut fr = self.fast_rand_idx;
+                        let path = self.compute_bot_nav_path(
+                            index,
+                            bot.feet,
+                            bot.health,
+                            bot.patrol_turn,
+                            &bot.visible_wp_cache.hops,
+                            target_point,
+                            &mut fr,
+                        );
+                        self.fast_rand_idx = fr;
                         if path.is_empty()
                             && bot.active_pickup_target.is_none()
                             && bot.patrol_target.is_some()
@@ -3760,43 +3828,17 @@ impl LoadedMap {
                             > 24.0 * 24.0
                     });
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
-                        let path = match NavPathMode::from_env() {
-                            NavPathMode::OgFastTrace => compute_og_fasttrace_path(
-                                &self.bot_patrol_graph,
-                                bot.feet,
-                                target_point,
-                                &mut self.fast_rand_idx,
-                            ),
-                            NavPathMode::OgRecursive => {
-                                let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
-                                    ^ self.rotator_time.to_bits()
-                                    ^ (bot.patrol_turn as u32);
-                                compute_og_recursive_path(
-                                    &self.bot_patrol_graph,
-                                    bot.feet,
-                                    target_point,
-                                    &mut seed,
-                                )
-                            }
-                            NavPathMode::ReverseDijkstra => compute_reverse_dijkstra_path(
-                                &self.bot_patrol_graph,
-                                bot.feet,
-                                target_point,
-                                |a, b| {
-                                    let start = [a[0], a[1], a[2] + 32.0];
-                                    let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-                                    let dist = len3(d);
-                                    dist <= 1.0
-                                        || self
-                                            .trace_ray(
-                                                start,
-                                                [d[0] / dist, d[1] / dist, d[2] / dist],
-                                                dist,
-                                            )
-                                            .is_none()
-                                },
-                            ),
-                        };
+                        let mut fr = self.fast_rand_idx;
+                        let path = self.compute_bot_nav_path(
+                            index,
+                            bot.feet,
+                            bot.health,
+                            bot.patrol_turn,
+                            &bot.visible_wp_cache.hops,
+                            target_point,
+                            &mut fr,
+                        );
+                        self.fast_rand_idx = fr;
                         bot.active_nav_path = path;
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
@@ -4010,8 +4052,12 @@ impl LoadedMap {
                     if cands.len() < 10 && !clusters.is_empty() {
                         isolated_fallback = true;
                         let mut picked_cluster = None;
+                        let mut last_ci: Option<usize> = None;
                         for _ in 0..20 {
                             let ci = (lcg_unit_f32(&mut rng) * clusters.len() as f32) as usize % clusters.len();
+                            if !clusters[ci].points.is_empty() {
+                                last_ci = Some(ci);
+                            }
                             let excluded = cur_cluster.is_some_and(|cc| {
                                 ci == cc || clusters[cc].neighbor_clusters.contains(&ci)
                             });
@@ -4021,6 +4067,31 @@ impl LoadedMap {
                             {
                                 picked_cluster = Some(ci);
                                 break;
+                            }
+                        }
+                        if picked_cluster.is_none() {
+                            if crate::engine::bot_logic::legacy_og_bugs_enabled() {
+                                // Exact OG bug (`AICallback_Walk_GetTargetsFild` `0x100bb610`):
+                                // keeps whatever non-null `pCVar13` was tested on the 20th try.
+                                picked_cluster = last_ci;
+                            } else {
+                                let start_ci = last_ci.unwrap_or(0);
+                                for off in 0..clusters.len() {
+                                    let ci = (start_ci + off) % clusters.len();
+                                    let excluded = cur_cluster.is_some_and(|cc| {
+                                        ci == cc || clusters[cc].neighbor_clusters.contains(&ci)
+                                    });
+                                    if !excluded
+                                        && !clusters[ci].neighbor_clusters.is_empty()
+                                        && !clusters[ci].points.is_empty()
+                                    {
+                                        picked_cluster = Some(ci);
+                                        break;
+                                    }
+                                }
+                                if picked_cluster.is_none() {
+                                    picked_cluster = last_ci;
+                                }
                             }
                         }
                         if let Some(ci) = picked_cluster {
@@ -4137,35 +4208,17 @@ impl LoadedMap {
                         > 24.0 * 24.0
                 });
                 if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
-                    let path = match NavPathMode::from_env() {
-                        NavPathMode::OgFastTrace => compute_og_fasttrace_path(
-                            graph,
-                            bot.feet,
-                            target_point,
-                            &mut self.fast_rand_idx,
-                        ),
-                        NavPathMode::OgRecursive => {
-                            let mut seed = (index as u32).wrapping_mul(0x9e37_79b9)
-                                ^ self.rotator_time.to_bits()
-                                ^ (bot.patrol_turn as u32);
-                            compute_og_recursive_path(graph, bot.feet, target_point, &mut seed)
-                        }
-                        NavPathMode::ReverseDijkstra => {
-                            compute_reverse_dijkstra_path(graph, bot.feet, target_point, |a, b| {
-                                let start = [a[0], a[1], a[2] + 32.0];
-                                let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
-                                let dist = len3(d);
-                                dist <= 1.0
-                                    || self
-                                        .trace_ray(
-                                            start,
-                                            [d[0] / dist, d[1] / dist, d[2] / dist],
-                                            dist,
-                                        )
-                                        .is_none()
-                            })
-                        }
-                    };
+                    let mut fr = self.fast_rand_idx;
+                    let path = self.compute_bot_nav_path(
+                        index,
+                        bot.feet,
+                        bot.health,
+                        bot.patrol_turn,
+                        &bot.visible_wp_cache.hops,
+                        target_point,
+                        &mut fr,
+                    );
+                    self.fast_rand_idx = fr;
                     let no_trace_clear = if path.is_empty() {
                         let eye = [bot.feet[0], bot.feet[1], bot.feet[2] + 32.0];
                         let tpos = [target_point[0], target_point[1], target_point[2] + 16.0];
@@ -4445,7 +4498,7 @@ impl LoadedMap {
                     if dz > 16.0 {
                         bot_jump = true;
                         bot_pitch = -45.0;
-                    } else if dz < -16.0 {
+                    } else if dz < -16.0 || (active_ladder.is_none() && d_xy > 32.0) {
                         bot_pitch = 45.0;
                     } else if d_xy <= 32.0 {
                         if bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
@@ -4846,8 +4899,12 @@ impl LoadedMap {
             // jumppad (`|vz| > 320`) as progress; jumping repeatedly in place against a wall
             // or railing (`!on_ground`, `|vz| <= 300`) must accumulate `stuck_time` instead of
             // resetting it to 0.00 forever.
-            let vertical_ride = (bot.on_ground || self.player_on_ladder(bot.feet) || bot.velocity[2].abs() > 320.0)
-                && moved_z >= dt * 20.0;
+            let on_ladder_after = self.player_on_ladder(bot.feet);
+            let ladder_z_progress = trace_wp.map_or(moved_z, |wp| {
+                (wp[2] - previous[2]).abs() - (wp[2] - bot.feet[2]).abs()
+            });
+            let vertical_ride = ((bot.on_ground || bot.velocity[2].abs() > 320.0) && moved_z >= dt * 20.0)
+                || (on_ladder_after && ladder_z_progress >= dt * 20.0);
             if (wish != [0.0, 0.0] || overhead_pickup_stall)
                 && progress < dt * 20.0
                 && !vertical_ride
