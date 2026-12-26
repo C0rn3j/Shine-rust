@@ -676,7 +676,12 @@ survives in both versions. These rules also apply to object-only updates.
 
 For v51 `func_group` with `"terrain" "1"`, `00437cc0` requires `effector`,
 positive `layers` and `alphamap`. It remaps visible sides to `common/terrain`
-unless their material name already contains `terrain`. Original texture
+unless their material name already contains `terrain`. Resolve the marker's
+`MapTexture` even when no source side names it. In `--legacy-bugs` mode,
+`layers` accepts signed decimal prefixes with 32-bit wrapping. The selector
+still requires the exact string `1`. Six Wine probes covering `+2units`,
+`4294967298`, `01`, `2`, `1x` and a control matched complete archives
+after restoring unused SPCK padding. Original texture
 records remain. `00434ab0` starts the world surface range after the temporary
 terrain cells. The ten terrain probes emitted planar faces, including
 `v51twocell` with two separated blocks and `v51terrshadow` with LIGHT.

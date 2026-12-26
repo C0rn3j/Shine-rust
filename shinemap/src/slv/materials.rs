@@ -601,6 +601,13 @@ impl Materials {
                     .flatten()
                     .map(|f| f.material)
                     .chain(e.patches.iter().map(|p| p.material))
+                    // SetTerrainTextures resolves this even when all source
+                    // sides use ordinary materials. Its MapTexture supplies
+                    // the remapped planar UV dimensions.
+                    .chain(
+                        (format == super::Format::V51 && super::collision::terrain_group(e))
+                            .then_some(b"common/terrain".as_slice()),
+                    )
                     .chain(
                         e.class_is(b"map_effect")
                             .then(|| super::mesh::field(e, b"clefname")),

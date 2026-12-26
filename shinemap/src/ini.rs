@@ -93,21 +93,7 @@ fn integer(value: &[u8], legacy: bool) -> Option<i32> {
     if !legacy {
         return std::str::from_utf8(value).ok()?.parse().ok();
     }
-    let digits = value
-        .strip_prefix(b"+")
-        .or_else(|| value.strip_prefix(b"-"))
-        .unwrap_or(value);
-    let n = digits
-        .iter()
-        .take_while(|b| b.is_ascii_digit())
-        .fold(0i32, |n, b| {
-            n.wrapping_mul(10).wrapping_add(i32::from(b - b'0'))
-        });
-    Some(if value.starts_with(b"-") {
-        n.wrapping_neg()
-    } else {
-        n
-    })
+    Some(shinemap::map::legacy_decimal(value))
 }
 
 // ConvertStringToDouble (0046fc84) accepts trailing text. A partial

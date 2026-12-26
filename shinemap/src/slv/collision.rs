@@ -609,7 +609,7 @@ fn prepare_initial<'a, 'map>(
                         entity,
                         &prebuilt[first..],
                         assets.textures,
-                        bsp.show_seams,
+                        bsp,
                         |blend| {
                             seams += usize::from(blend.seam);
                         },

@@ -42,7 +42,7 @@ impl BspOptions {
             .map(|faces| Brush::build_indexed(faces, &mut planes))
             .collect::<Result<Vec<_>, _>>()?;
         let mut blends = Vec::new();
-        AlphaMaps::default().visit(&group, &brushes, Some(textures), self.show_seams, |blend| {
+        AlphaMaps::default().visit(&group, &brushes, Some(textures), self, |blend| {
             blends.push(blend)
         })?;
         Ok(blends)
@@ -69,18 +69,25 @@ impl AlphaMaps {
         group: &Entity<'_>,
         brushes: &[Brush],
         textures: Option<&Path>,
-        show_seams: bool,
+        options: BspOptions,
         mut emit: impl FnMut(TerrainBlend),
     ) -> Result<(), String> {
         let base = field(group, b"effector");
         if base.is_empty() {
             return Err("terrain group requires an effector".into());
         }
-        let layers = std::str::from_utf8(field(group, b"layers"))
-            .ok()
-            .and_then(|v| v.parse::<i32>().ok())
-            .filter(|&n| n > 0)
-            .ok_or("terrain group requires a positive layers count")?;
+        // 00436de0 converts layers numerically, whereas 00431ea0
+        // compares the terrain selector to the literal string "1".
+        let value = field(group, b"layers");
+        let layers = if options.legacy_bugs {
+            Some(crate::map::legacy_decimal(value))
+        } else {
+            std::str::from_utf8(value)
+                .ok()
+                .and_then(|v| v.parse::<i32>().ok())
+        }
+        .filter(|&n| n > 0)
+        .ok_or("terrain group requires a positive layers count")?;
         let name = field(group, b"alphamap").to_ascii_lowercase();
         if name.is_empty() {
             return Err("terrain group requires an alphamap".into());
@@ -163,7 +170,7 @@ impl AlphaMaps {
                 let seam = marker && corners.iter().any(|c| c.1 != lo && c.1 != hi);
                 let material = if !marker {
                     material.to_vec()
-                } else if seam && show_seams {
+                } else if seam && options.show_seams {
                     b"common/white".to_vec()
                 } else {
                     let mut name = base.to_vec();
@@ -217,6 +224,30 @@ fn terrain_stx_layers_and_seam_override() {
     let mut wall = parse_map(include_bytes!("../../../tests/fixtures/room.map")).unwrap()[0]
         .brushes
         .remove(0);
+    // The marker is absent from the source, but supplies the dimensions
+    // after ordinary terrain sides have been remapped.
+    fs::write(
+        dir.join("terrain.ses"),
+        b".Effector 'common/terrain' ( ShineMap ( MapTexture = Mix/Map ) )",
+    )
+    .unwrap();
+    for face in &mut wall {
+        face.material = b"Mix/Map";
+    }
+    group.brushes.push(wall);
+    let loaded = materials::Materials::load(
+        crate::slv::AssetPaths {
+            textures: Some(&dir),
+            effectors: Some(&dir),
+            models: None,
+        },
+        std::slice::from_ref(&group),
+        Format::V51,
+        false,
+    )
+    .unwrap();
+    assert_eq!(loaded.size(b"common/terrain"), [2., 2.]);
+    let mut wall = group.brushes.pop().unwrap();
     for face in &mut wall {
         face.material = b"common/terrain";
     }
@@ -240,6 +271,17 @@ fn terrain_stx_layers_and_seam_override() {
                 }
             );
         }
+    }
+    for value in [b" +3layers".as_slice(), b"4294967299"] {
+        group.properties.push((b"layers", value));
+        assert!(options.terrain_blends(&group, &dir).is_err());
+        let legacy = BspOptions {
+            legacy_bugs: true,
+            ..options
+        };
+        let parsed = legacy.terrain_blends(&group, &dir).unwrap();
+        assert_eq!(parsed.iter().filter(|b| b.seam).count(), 2);
+        group.properties.pop();
     }
     options.show_seams = true;
     let blends = options.terrain_blends(&group, &dir).unwrap();

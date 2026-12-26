@@ -10,6 +10,26 @@ pub use source::read_source;
 pub use trenchbroom::prepare_build;
 pub use writer::write_map;
 
+/// Original CRT decimal conversion (0046fcdb), shared by INI and entity fields.
+pub fn legacy_decimal(value: &[u8]) -> i32 {
+    let value = value.trim_ascii_start();
+    let digits = value
+        .strip_prefix(b"+")
+        .or_else(|| value.strip_prefix(b"-"))
+        .unwrap_or(value);
+    let n = digits
+        .iter()
+        .take_while(|b| b.is_ascii_digit())
+        .fold(0i32, |n, b| {
+            n.wrapping_mul(10).wrapping_add(i32::from(b - b'0'))
+        });
+    if value.starts_with(b"-") {
+        n.wrapping_neg()
+    } else {
+        n
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Entity<'a> {
     pub properties: Vec<(&'a [u8], &'a [u8])>,
