@@ -1957,6 +1957,7 @@ fn ruscus58_v51_vis_modes() {
             ("-merge -nopassage", 0x2b3a69efed38977b),
             ("-nopassage -nosort", 0xe9baaaf98f2fae2a),
             ("-merge -nosort", 0xf4043b6e84f49ca3),
+            ("-merge -nopassage -nosort", 0x187966eb991ae52a),
         ],
     );
 }

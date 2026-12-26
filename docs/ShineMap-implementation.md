@@ -18,12 +18,6 @@ completed checks and historical measurements.
 
 ### Finish the large-map comparisons
 
-- [ ] **v51 `ruscus58`: verify the eighth exact VIS mode.** Seven combinations
-  match Wine. Collect the 21,600-second retry of `-merge -nopassage -nosort`
-  on the 782-cluster SPRT1 (`4fc9cd2702020c7a`). The first run timed out at
-  7,200 s. Compare all 15 decoded entries and 782 PVS/PHS row pairs. Add
-  `187966eb991ae52a` to `ruscus58_v51_vis_modes` only if Wine confirms
-  that Rust `SVisibility` hash.
 - [ ] **v50 `konst`: finish exact VIS and the game comparison.** Record cold
   and resumed wall time, CPU time and peak memory for 11,470 directed rows.
   Compare the complete row sets across worker counts and the decoded result
@@ -1231,10 +1225,13 @@ of 29.34 s without pruning, 29.18 s looking one step ahead and 29.61 s
 looking two steps ahead. All checkpoints matched. Neither variant
 showed a consistent improvement.
 
-The single-worker Wine comparison for `-merge -nopassage -nosort`
+The first single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
-portals and 5,192 active portals. The Rust result for this eighth
-combination remains outside the Wine hash regression.
+portals and 5,192 active portals. The retry completed in 14,084.58 s.
+All 15 decoded entries and 782 PVS/PHS row pairs matched Rust; all 532
+differing archive bytes were padding. The 144,958-byte `SVisibility`
+hash was `187966eb991ae52a`. `ruscus58_v51_vis_modes` now covers all
+eight combinations on the 782-cluster SPRT1 (`4fc9cd2702020c7a`).
 
 With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
 CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
