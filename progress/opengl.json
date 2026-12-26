@@ -1099,6 +1099,34 @@
       ],
       "notes": "Detail branch uses Lens/dot_r, primary RGB 127 and mode 5 from 20080c80. Chrome overlays supply the final stage coordinates. Original 2005f020 requires NV register combiners for bump mapping; native backends use the common material path. NV bump rendering and general layer combinations remain unverified."
     },
+    "0x73ce0": {
+      "implementation": "guard_only",
+      "verification": "guard_tested",
+      "deployment": "in_function_guard",
+      "switch": "SHINE_FIX_BUMP_STATE",
+      "rust": ["src/win32_bridge/bump_state.rs::lock_batch", "src/win32_bridge/bump_state.rs::unlock_slot"],
+      "evidence": ["src/win32_bridge/bump_state.rs::test_state", "scripts/test-default-hooks.py"],
+      "notes": "Replace lock/unlock pointer loads at 0x740df and 0x74185 to skip compiled arrays for three-texture batches. No GPU visual verification."
+    },
+    "0x74260": {
+      "implementation": "guard_only",
+      "verification": "guard_tested",
+      "deployment": "in_function_guard",
+      "switch": "SHINE_FIX_BUMP_STATE",
+      "rust": ["src/win32_bridge/bump_state.rs::lock_batch", "src/win32_bridge/bump_state.rs::unlock_slot"],
+      "evidence": ["src/win32_bridge/bump_state.rs::test_state", "scripts/test-default-hooks.py"],
+      "notes": "Replace lock/unlock pointer loads at 0x74642 and 0x746e8 to skip compiled arrays for three-texture batches. No GPU visual verification."
+    },
+    "0x75580": {
+      "implementation": "candidate",
+      "verification": "installation_tested",
+      "deployment": "partial_call_sites",
+      "call_sites": ["0x75e91"],
+      "switch": "SHINE_FIX_BUMP_STATE",
+      "rust": ["src/win32_bridge/bump_state.rs::reset"],
+      "evidence": ["src/win32_bridge/bump_state.rs::test_state", "scripts/test-default-hooks.py"],
+      "notes": "Select client unit 1 for the DLL cleanup and restore unit 0. Mock GL only."
+    },
     "0x75f80": {
       "implementation": "candidate",
       "verification": "installation_tested",

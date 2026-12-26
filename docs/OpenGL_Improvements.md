@@ -105,6 +105,28 @@ an invalid target change. The launcher uses `GL_TEXTURE_CUBE_MAP` at both.
 `SHINE_FIX_BUMP_LAYERS=0` disables these changes and the generation limit
 while retaining the separate stride correction.
 
+### Blinking and black surfaces after correcting the vertex overwrite
+
+The Dec 26 21:18 RTX 3060 run logged `layers=3 slots=2 stride=32 offset=16`
+and the corrected draw. The user reported stable geometry but blinking
+and black surfaces (`screenshots/Enter_Forced_Bumpmap3.jpg`). Compiled
+vertex arrays were enabled. Two state changes are under test:
+
+- `20073ce0` and `20074260` can lock enabled client arrays before UV
+  and color generation. The DOT3 routine switches pointers and enables
+  tangent arrays within that interval. The launcher skips the paired
+  EXT lock/unlock for batches containing a three-texture layer, keeping
+  the original indexed draw selection. The decision assumes the DLL's
+  single global batch and non-nested lock intervals.
+- `20075f80` finishes on client unit 0 with unit 1's tangent array enabled.
+  `2006e9a0` switches **server** units only, so its client-array disable
+  targets unit 0. The launcher selects client unit 1 around the reset at
+  `20075e91`, then restores client unit 0 before the DLL re-enables it.
+
+`SHINE_FIX_BUMP_STATE=0` disables this pair for comparison. The first
+skipped lock is logged. DLL tests with mock GL cannot determine if the
+driver was reusing stale data or if these changes resolve the flicker.
+
 ### DOT3 and EMBM
 
 DOT3 computes a three-component dot product between a sampled normal and
