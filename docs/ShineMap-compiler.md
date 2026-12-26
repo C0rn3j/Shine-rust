@@ -598,7 +598,12 @@ samples each winding corner and selects a layer pair in 2048-unit cells.
 `min` and `max` override the group's bounds. `BspOptions::terrain_blends`
 exposes the temporary material and corner alpha values. `-showseams`
 selects `common/white` for windings crossing more than two layers.
-Sloped terrain and original-game rendering remain unverified.
+Three sloped probes with six axial sides and a seventh clipping plane
+matched the complete Wine archives after restoring unused padding. These
+use `MapTexture = a_city_1/Vil1` on `common/terrain`. Without an image
+Wine wrote infinite and NaN UVs; Rust retains finite 64×64 projection.
+Another slope with a missing axial face crashed Wine at `00437e90`.
+Original-game rendering remains unverified.
 
 v51 Tree client effects generate recursive branch positions for linking
 the effect to BSP leaves. Four Wine comparisons, including two maps with

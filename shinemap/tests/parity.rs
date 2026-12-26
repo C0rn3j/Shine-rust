@@ -2289,6 +2289,48 @@ fn check_with_textures(name: &str, expected: u64, textures: PathBuf) {
 
 #[test]
 #[ignore = "requires installed a_city_1.stx"]
+fn original_sloped_terrain() {
+    let root = env::temp_dir().join(format!("shinemap-slope-{}", std::process::id()));
+    let textures = root.join("Textures");
+    let effects = root.join("Effectors");
+    fs::create_dir(&root).unwrap();
+    fs::create_dir(&textures).unwrap();
+    fs::create_dir(&effects).unwrap();
+    let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
+    let city = fs::read_dir(data.join("Textures"))
+        .unwrap()
+        .flatten()
+        .find(|e| e.file_name().eq_ignore_ascii_case("a_city_1.stx"))
+        .unwrap();
+    fs::copy(city.path(), textures.join("a_city_1.stx")).unwrap();
+    let (src, stages, mut bsp) = inputs("terrain");
+    bsp.format = shinemap::slv::Format::V51;
+    bsp.legacy_bugs = true;
+    // Missing common.stx: keep the portable 64x64 fallback for editor markers.
+    compile_with_options(
+        &parse_map(src.as_bytes()).unwrap(),
+        Some(&textures),
+        stages,
+        bsp,
+    )
+    .unwrap();
+    fs::write(effects.join("land.ses"), ".StartScript\n.Effector 'common/terrain'\n(\n ShineMap\n (\n MapTexture = a_city_1/Vil1\n )\n)\n.EndScript\n").unwrap();
+    for (plane, hash) in [
+        ("( 60 48 72 ) ( 60 49 72 ) ( 61 48 71 )", 0x04106340037d0294),
+        ("( 60 48 72 ) ( 60 49 72 ) ( 63 48 71 )", 0xd252bddaf39d3ded),
+        ("( 60 72 72 ) ( 59 73 72 ) ( 61 72 71 )", 0x6870b2f4cf62f23a),
+    ] {
+        let body = src.trim_end().strip_suffix("}\n}").unwrap();
+        let map = format!("{body}{plane} common/terrain 0 0 0 1 1\n}}\n}}\n");
+        let entities = parse_map(map.as_bytes()).unwrap();
+        let output = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+        assert_eq!(decoded_hash(decoded(&output)), hash, "{plane}");
+    }
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+#[ignore = "requires installed a_city_1.stx"]
 fn original_linked_textures() {
     let dir = env::temp_dir().join(format!("shinemap-links-{}", std::process::id()));
     fs::create_dir(&dir).unwrap();

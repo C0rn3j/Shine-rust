@@ -181,7 +181,12 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
     Some([prefix, format!("{n:0width$}").as_bytes(), suffix].concat())
 }
 
+#[cfg(test)]
 fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
+    parse_named_effect(b"test", body, format)
+}
+
+fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
     let mut quoted_color = false;
@@ -294,8 +299,24 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
                     b"color" => 1,
                     b"alpha" => 2,
                     b"alphacolor" | b"coloralpha" => 3,
-                    _ => 0,
+                    _ => {
+                        // 00443230 / 0044c9e0 leave the previous mode intact.
+                        eprintln!(
+                            "ShineMap: unknown LFType {:?} in effector {:?}",
+                            String::from_utf8_lossy(value),
+                            String::from_utf8_lossy(name)
+                        );
+                        continue;
+                    }
                 }
+            }
+            // Modulate is the sole function and also the default.
+            (b"shinemap", b"lffunc") if value != b"modulate" => {
+                eprintln!(
+                    "ShineMap: unknown LFFunc {:?} in effector {:?}",
+                    String::from_utf8_lossy(value),
+                    String::from_utf8_lossy(name)
+                );
             }
             (b"shinemap", b"lfscale") => effect.filter.scale = number(),
             (b"shinemap", b"lfnormalizedcolor") => effect.filter.normalize = true,
@@ -432,6 +453,12 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
 }
 
 impl Materials {
+    fn optional_marker(&self, name: &[u8]) -> bool {
+        let effect = self.effects.get(name);
+        effect.is_none_or(|e| e.filter.mode == 0 && e.image.is_empty())
+            && (name == b"common/terrain" || effect.is_some_and(|e| e.no_draw))
+    }
+
     pub(super) fn tree(&self, texture: &[u8]) -> Option<&Tree> {
         self.effects
             .get(&texture_name(texture))?
@@ -496,7 +523,7 @@ impl Materials {
                     .ok_or_else(|| format!("{}: unterminated effector", path.display()))?;
                 self.effects
                     .entry(w[1].to_vec())
-                    .or_insert_with(|| parse_effect(&body[..end], format));
+                    .or_insert_with(|| parse_named_effect(w[1], &body[..end], format));
             }
         }
         Ok(())
@@ -720,6 +747,11 @@ impl Materials {
                 .filter(|s| !s.is_empty())
                 .unwrap_or(name);
             if let Some(i) = image.iter().position(|&c| matches!(c, b'/' | b'\\')) {
+                // Editor markers can also appear in isolated map packs
+                // without the entire common.stx archive.
+                if !archives.contains_key(&image[..i]) && result.optional_marker(name) {
+                    continue;
+                }
                 let key = image[i + 1..].split(|&c| c == b'.').next().unwrap();
                 needed.entry(image[..i].to_vec()).or_default().push((
                     name,
@@ -770,15 +802,7 @@ impl Materials {
                 }
                 // Retail common.stx lacks editor markers such as caulk and
                 // trigger. Explicit image references and filters still need data.
-                if data.is_none()
-                    && direct
-                    && (name == b"common/terrain"
-                        || result
-                            .effects
-                            .get(name)
-                            .is_some_and(|e| e.no_draw && e.image.is_empty()))
-                    && !result.effects.get(name).is_some_and(|e| e.filter.mode != 0)
-                {
+                if data.is_none() && direct && result.optional_marker(name) {
                     continue;
                 }
                 let data = data.filter(|b| b.len() >= 108).ok_or_else(|| {
@@ -898,6 +922,16 @@ fn texture_name(record: &[u8]) -> Vec<u8> {
         .next()
         .unwrap()
         .to_ascii_lowercase()
+}
+
+#[test]
+fn unknown_filter_directives_keep_previous_transmission() {
+    let body = tokens(
+        b"shinemap ( lftype = coloralpha lffunc = modulate lftype = invalid lffunc = invalid )",
+    );
+    for version in [super::Format::V50, super::Format::V51] {
+        assert_eq!(parse_effect(&body, version).filter.mode, 3);
+    }
 }
 
 #[test]

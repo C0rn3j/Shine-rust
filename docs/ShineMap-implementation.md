@@ -106,7 +106,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   plane retention and object-only updates. Reproduce the planar terrain
   records observed in ten v51 group probes.
 - [x] Check alphamap dimensions and temporary terrain cell blending.
-- [ ] Verify sloped terrain against a successful original compile.
+- [x] Verify three sloped terrain brushes with a seventh clipping plane
+  and explicit `MapTexture` against v51. All three archives match after
+  restoring unused SPCK padding.
 - [x] Split planar faces at convex fog volumes and write `SFog` records.
 - [x] Embed rigid `map_model` meshes and link their vertices to open leaves.
 - [x] Emit `map_effect` and planar world flares, including face references.
@@ -158,7 +160,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Match 61 staged v50 PRT1 exports, including winding rotations and
   linked-list order on multi-block corridors.
 - [x] Compare v51 `terzon01` exact VIS against Wine: all 515,550 bytes
-  match. Two narrow portals need their first triangle for flow even
+  match. The eight-worker BSP/VIS rebuild took 52.75 seconds and matched
+  the 559,916-byte Wine archive after restoring unused SPCK padding.
+  Two narrow portals need their first triangle for flow even
   though the widest triangle is used to validate the winding. Regenerate
   old SPRT1 checkpoints; PRT1 checkpoints remain compatible.
 
