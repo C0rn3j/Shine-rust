@@ -313,15 +313,22 @@ facets from the stored triangle indices corrected two RGB pixels per
 version. The surface sphere rejects false hits far beyond thin triangles
 on surface 350. `maxroom_grid_shadows_and_saturation` checks both effects.
 
-On the original v51 `ht_dm2` BSP, Wine `+light -threads 1` and Rust
-`--legacy-bugs +light -x87 -threads 4` with the same assets differ in
-90 of 933,888 lightmap bytes and 12 of 352,944 grid bytes. All 878,592
-vertex bytes and all grid direction bytes match. Every difference is
-one unit in a red channel. Matching the original float
-stores for emitters, sunlight and vertex colors reduced rounding errors.
+On the original v50 and v51 `ht_dm2` BSPs and v50 `terzon01`, Wine
+`+light -threads 1` and Rust `--legacy-bugs +light -x87 -threads 4`
+with the same overlaid assets match all 16 decoded entries. The
+`ht_dm2` regression checks complete lightmap, grid and vertex hashes
+for both versions. Matching the original winding splits, separate grid
+directions and non-peak red rounding fixed the remaining v51 samples.
+In v50 the second sunlight trace, model-local vertex positions and
+float stores between patch smoothing passes were also necessary.
+For these three cases and both MaxRoom versions, combined Rust
+`+bsp +light -x87 -threads 4` builds from MAP also matched the complete
+Wine archives byte-for-byte with `--legacy-bugs --padding-from <reference.slv>`.
+Only unused SPCK padding came from the reference. The tests compare all
+decoded entries without copying padding. These comparisons omit VIS.
 Rounding the facet fraction before edge tests corrected both bright pixels
 on surface 1188, covered by `community_group_and_pivot_order`.
-Before indexed emission, 400,217 lightmap bytes differed. Both versions
+Before indexed emission, 400,217 v51 lightmap bytes differed. Both versions
 match every decoded entry of the pentagonal sky room in
 `original_indexed_sky_lights` (standalone Wine LIGHT on Rust BSPs).
 

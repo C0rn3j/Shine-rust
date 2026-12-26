@@ -113,7 +113,7 @@ impl Mesh {
     pub fn samples(mut self, wide: bool) -> Vec<(Point, Point)> {
         let (width, height) = (self.columns.len(), self.rows.len());
         if self.sample_normals.is_empty() {
-            self.smooth(false);
+            self.smooth();
         }
         expand_samples(
             self.points.into_iter().zip(self.sample_normals).collect(),
@@ -125,7 +125,7 @@ impl Mesh {
 
     // 00428710 smooths odd controls before 00428250 computes normals.
     // The BSP normal helper includes that smoothing on its own private copy.
-    fn smooth(&mut self, store_floats: bool) {
+    fn smooth(&mut self) {
         let (width, height) = (self.columns.len(), self.rows.len());
         let patch = Patch {
             projection: None,
@@ -143,14 +143,11 @@ impl Mesh {
             for i in 0..self.points.len() {
                 let coordinate = if stride == 1 { i % width } else { i / width };
                 if coordinate % 2 == 1 {
-                    self.points[i] = curve(
+                    self.points[i] = stored(curve(
                         self.points[i - stride],
                         self.points[i],
                         self.points[i + stride],
-                    );
-                    if store_floats {
-                        self.points[i] = self.points[i].map(|v| f64::from(v as f32));
-                    }
+                    ));
                 }
             }
         }

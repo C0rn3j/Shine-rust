@@ -282,10 +282,11 @@ impl Sources {
                     let mut part = polygon.clone();
                     let mut cut = Plane {
                         normal: BLACK,
-                        distance: sign * (lo + hi) * 0.5,
+                        distance: sign * f64::from(((lo + hi) * 0.5) as f32),
                     };
                     cut.normal[axis] = sign;
-                    cut.clip(&mut part, &mut Vec::new(), 0.1)?;
+                    // 004423e0 delegates to the BSP float winding splitter.
+                    cut.clip_precision::<true>(&mut part, &mut Vec::new(), f64::from(0.1f32))?;
                     pending.push(part);
                 }
                 split = true;
@@ -357,6 +358,12 @@ impl Sources {
 fn stored_vector(v: Point) -> (Point, f64) {
     let [x, y, z] = stored(v);
     ([x, y, z], v[2] * z + y * y + x * x)
+}
+
+// 0043cb45 / 0043e877 recompute the direction after evaluation.
+// Only Y is spilled before normalization.
+fn grid_direction([x, y, z]: Point) -> Point {
+    normalized([x, f64::from(y as f32), z])
 }
 
 // 004387f0 / 0043ed00: store the normalized directions, cosine and
@@ -433,7 +440,7 @@ impl Light {
         match self.kind {
             Kind::Area {
                 plane, two_sided, ..
-            } => two_sided || plane.signed(support(plane.normal)) >= -1.,
+            } => two_sided || plane.signed(support(plane.normal)) as f32 >= -1.,
             Kind::Local {
                 intensity,
                 linear,
@@ -503,9 +510,7 @@ impl Light {
                     if power <= 1. || blocked() {
                         return None;
                     }
-                    // The grid recomputes its direction separately.
-                    let direction = normalized(delta);
-                    return Some((direction, scale(self.color, power)));
+                    return Some((grid_direction(delta), scale(self.color, power)));
                 };
                 let distance = squared.sqrt();
                 if distance == 0. {
@@ -547,23 +552,38 @@ impl Light {
                 polygon,
                 two_sided,
             } => {
+                // 0043f0b8 spills the distance before tracing. Nearby
+                // surface samples are stored again before form-factor evaluation.
                 let d = plane.signed(p);
+                let d = if normal.is_some() {
+                    f64::from(d as f32)
+                } else {
+                    d
+                };
                 if (!two_sided && d < if normal.is_some() { -1. } else { 1. }) || blocked() {
                     return None;
                 }
                 // Trace before computing the projected solid angle. Only
                 // grid samples consume the direction of an area light.
-                dir = if normal.is_none() {
-                    normalized(delta)
+                let receiver = if let Some(n) = normal {
+                    dir = BLACK;
+                    n
                 } else {
-                    BLACK
+                    // 0043e4dd uses the stored offset for the polygon
+                    // projection, independently of the grid direction.
+                    let (offset, squared) = stored_vector(delta);
+                    if squared == 0. {
+                        return None;
+                    }
+                    dir = grid_direction(delta);
+                    stored(scale(offset, squared.sqrt().recip()))
                 };
                 let sample = if normal.is_some() && d.abs() < 8. {
-                    add(p, scale(plane.normal, 8. - d))
+                    stored(add(p, scale(plane.normal, 8. - d)))
                 } else {
                     p
                 };
-                let f = form_factor(polygon, sample, normal.unwrap_or_else(|| stored(dir)));
+                let f = form_factor(polygon, sample, receiver);
                 if f <= 0. && !two_sided {
                     return None;
                 }

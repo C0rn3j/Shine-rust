@@ -41,34 +41,54 @@ fn normalized(v: Point) -> Point {
 fn peak([r, g, b]: Point) -> f64 {
     r.max(g).max(b)
 }
-fn rgb(v: Point) -> [u8; 3] {
-    let max = peak(v);
-    if max > 255. {
-        v.map(|x| (x / max * 255.) as u8)
-    } else {
-        v.map(|x| x as u8)
-    }
-}
 fn vector(bytes: &[u8], offset: usize) -> Point {
     from_fn(|i| f32::from_bits(word(bytes, offset + 4 * i)) as f64)
 }
 
 // 0043c5ee: Wine's single-worker path rounds the quotient and product
-// with 64 significand bits. For a peak red channel, the product can land
-// one ulp below 255. Cancel the exponent and scale the quotient to [2^63,
-// 2^64); 255 has an extended-precision half-ulp of 2^-57.
+// with 64 significand bits. When the exact ratio is an integer, the
+// rounded product can land one ulp below it, even for non-peak red.
 fn scaled_red(red: f64, max: f64, extended: bool) -> u8 {
-    if !extended || red != max || !max.is_finite() {
-        return (red * (255. / max)) as u8;
+    let scaled = red * (255. / max);
+    if !extended || red <= 0. || !max.is_finite() {
+        return scaled as u8;
     }
-    let m = u128::from(((max as f32).to_bits() & 0x7fffff) | 0x800000);
+    // Both inputs are stored floats, so these integer multiples are
+    // exact in f64. Nonintegral ratios are too far from a byte boundary
+    // for the extra precision to affect truncation.
+    let byte = scaled.round() as u8;
+    if byte == 0 || red * 255. != f64::from(byte) * max {
+        return scaled as u8;
+    }
+    let peak = (max as f32).to_bits();
+    let channel = (red as f32).to_bits();
+    let mantissa = |bits: u32| u128::from((bits & 0x7fffff) | 0x800000);
+    let m = mantissa(peak);
+    // Scale the quotient to [2^63, 2^64), then restore the exponent
+    // difference when comparing the product with the integer boundary.
     let shift = if m > 255 << 16 { 80 } else { 79 };
-    let target = 255u128 << shift;
-    let product = ((target + m / 2) / m) * m;
-    if product + (1 << (shift - 57)) < target {
-        254
-    } else {
-        255
+    let quotient = ((255u128 << shift) + m / 2) / m;
+    let product = quotient * mantissa(channel);
+    let bits = shift + (peak >> 23) - (channel >> 23);
+    let target = u128::from(byte) << bits;
+    // The spacing immediately below a power of two is half that above.
+    let half_ulp = 1u128 << (target.ilog2() - 64 - u32::from(byte.is_power_of_two()));
+    byte - u8::from(product + half_ulp < target)
+}
+
+#[test]
+fn extended_red_rounds_at_integer_boundaries() {
+    // Checked against a 64-significand-bit long double quotient/product.
+    for (red, max, expected) in [
+        (204., 510., 102),
+        (6222., 15555., 101),
+        (2624., 10455., 63),
+        (5248., 10455., 127),
+        (10455., 10455., 254),
+        (0., 510., 0),
+        (205., 510., 102),
+    ] {
+        assert_eq!(scaled_red(red, max, true), expected, "{red}/{max}");
     }
 }
 
@@ -641,10 +661,10 @@ impl Tracer<'_> {
                 return Some(p);
             }
         }
-        // 00441b80 overwrites the BSP hit position with start + delta *
+        // 0043a3d0 / 00441b80 overwrite the BSP hit with start + delta *
         // fraction after the facet pass. Solid leaves leave fraction at
-        // one, so only an actual facet can stop a v51 sun ray here.
-        if SKY && self.format == Format::V51 && !self.no_surface_trace {
+        // one, so only an actual facet can stop a sun ray here.
+        if SKY && !self.no_surface_trace {
             Some(end)
         } else {
             solid
@@ -685,47 +705,28 @@ impl Tracer<'_> {
                 break;
             }
         }
-        let v51 = self.format == Format::V51;
-        let dir = if v51 {
-            stored(self.sources.sun_dir)
-        } else {
-            self.sources.sun_dir
-        };
-        // 004408de spills the cosine before calling SampleSunThroughSky.
-        let cosine = normal.map_or(1., |n| dot(n, dir));
-        let cosine = if v51 {
-            f64::from(cosine as f32)
-        } else {
-            cosine
-        };
+        let dir = stored(self.sources.sun_dir);
+        // 0043b557 / 004408de spill the cosine before tracing.
+        let cosine = normal.map_or(1., |n| f64::from(dot(n, dir) as f32));
         if style == 0
             && cosine > 0.
             && self.sources.sun != BLACK
             && !self.sources.sky.is_empty()
-            && let Some(hit) = self.trace::<false, true>(
-                p,
-                if self.format == Format::V51 {
-                    stored(add(p, scale(dir, 8192.)))
-                } else {
-                    add(p, scale(dir, 8192.))
-                },
-            )
+            && let Some(hit) = self.trace::<false, true>(p, stored(add(p, scale(dir, 8192.))))
             && self
                 .sources
                 .sky
                 .iter()
                 .any(|&(lo, hi)| (0..3).all(|k| hit[k] >= lo[k] - 1. && hit[k] <= hi[k] + 1.))
         {
-            // 00440760 traces again to the sky hit. Only filters and
+            // 0043ad90 / 00440760 trace again to the sky hit. Only filters and
             // blockers before that endpoint affect direct sunlight.
-            if self.format == Format::V51
-                && !self.no_surface_trace
-                && self.trace::<false, true>(p, hit).is_some_and(|q| q != hit)
+            if !self.no_surface_trace && self.trace::<false, true>(p, hit).is_some_and(|q| q != hit)
             {
                 return;
             }
             let sun = from_fn(|k| self.sources.sun[k] * f64::from(self.transmission[k]));
-            emit(dir, scale(if v51 { stored(sun) } else { sun }, cosine));
+            emit(dir, scale(stored(sun), cosine));
         }
     }
 }

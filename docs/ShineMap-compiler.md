@@ -1156,13 +1156,26 @@ Both versions insert object lights last and evaluate them first. In v51
 `004423e0` adds a point source to each unsplit winding. The defaults at
 `00449931` are 5% of integer winding power and 24 units beyond the area
 source along its normal. The point uses material RGB even on a sky face.
-`00440760` traces to the sky hit again to determine transmission. With
+`0043ad90` / `00440760` trace to the sky hit again to determine transmission. With
 surface testing enabled, the first trace uses its final facet fraction;
 a solid BSP leaf alone leaves that fraction at one. Vertex lighting at
-`0043f690` samples stored model-local coordinates on inline surfaces.
+`0043b5b0` / `0043f690` samples stored model-local coordinates on inline surfaces.
 It stores the RGB accumulator after each light and stores all three
-scaled channels before truncation. `004408de` also stores the surface
+scaled channels before truncation. `0043b557` / `004408de` store the surface
 cosine before tracing the sun.
+
+Area emitters use float winding splits, including the cut distance and
+interpolation fraction (`0046c8ac` in v51). For grid samples, the normal
+used to project the polygon and the direction used to mix contributions
+are computed separately. The second calculation spills only Y before
+normalization (`0043cb45` / `0043e877`).
+
+Patch smoothing stores float coordinates after each axis (`004287a3` /
+`00428840` in v50). When filling missing samples, `0043c039` / `00440212`
+use the live reciprocal of the neighbor count for red and its float copy
+for green and blue. `-x87` reproduces 64-bit significand rounding of the
+scale and red product at integer boundaries, including when blue or green
+is brightest. For example, red 6222 with peak 15555 truncates to 101.
 
 `BakeTraceSurface` (56 bytes) stores bounds, center, radius, patch flag,
 facet count, facets and material. `BakeFacet` (164 bytes) has a plane,

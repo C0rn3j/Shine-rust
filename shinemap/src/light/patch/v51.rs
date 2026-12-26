@@ -65,7 +65,7 @@ fn expand(lines: &mut [Vec<Sample>], ids: &mut Vec<usize>, spacing: f64) {
 impl Mesh {
     pub(super) fn resample(&mut self, spacing: f64) {
         let width = self.columns.len();
-        self.smooth(true);
+        self.smooth();
         let mut lines: Vec<Vec<Sample>> = self
             .points
             .chunks_exact(width)

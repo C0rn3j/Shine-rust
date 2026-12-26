@@ -247,25 +247,16 @@ impl Atlas {
             let mut tracer = scene.tracer(Some(index));
             let mut colors = Vec::with_capacity(range.len() / 44);
             for v in vertices[range].as_chunks::<44>().0 {
-                // 0043f690 passes the stored vertex position directly,
+                // 0043b5b0 / 0043f690 pass the stored vertex position directly,
                 // including model-local positions on inline surfaces.
-                let p = if scene.format == Format::V51 {
-                    vector(v, 0)
-                } else {
-                    add(vector(v, 0), scene.origins[index])
-                };
+                let p = vector(v, 0);
                 let n = if scene.format == Format::V51 && word(s, 8) == 1 {
                     vector(s, 100)
                 } else {
                     vector(v, 28)
                 };
                 let mut color = scene.sources.ambient;
-                let mut accumulate = |c| {
-                    color = add(color, c);
-                    if scene.format == Format::V51 {
-                        color = stored(color);
-                    }
-                };
+                let mut accumulate = |c| color = stored(add(color, c));
                 // 0043b9c0 / v51 0043fb72: kind 3 always traces, even
                 // when -novertex suppresses planar and patch samples.
                 if mesh {
@@ -280,12 +271,12 @@ impl Atlas {
                         }
                     }
                 }
-                // 0043f7b0 stores all three scaled channels before truncation.
-                colors.push(if scene.format == Format::V51 && peak(color) > 255. {
-                    stored(scale(color, 255. / peak(color))).map(|c| c as u8)
-                } else {
-                    rgb(color)
-                });
+                // 0043b642 / 0043f7b0 store all channels before truncation.
+                let max = peak(color);
+                if max > 255. {
+                    color = stored(scale(color, 255. / max));
+                }
+                colors.push(color.map(|c| c as u8));
             }
             colors
         })?;
@@ -968,7 +959,11 @@ fn filter(
             }
         }
         if count != 0 {
-            colors[i] = scale(sum, 1. / count as f64);
+            // 0043c039 / 00440212 use the live reciprocal for red, then
+            // reload its float copy for green and blue.
+            let weight = 1. / count as f64;
+            let rounded = f64::from(weight as f32);
+            colors[i] = stored([sum[0] * weight, sum[1] * rounded, sum[2] * rounded]);
         }
     }
     if sampling == Sampling::Normal {

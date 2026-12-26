@@ -406,6 +406,67 @@ fn maxroom_grid_shadows_and_saturation() {
         ] {
             assert_eq!(pixels[offset..offset + 3], rgb, "{format:?} +{offset}");
         }
+        let archive = match format {
+            Format::V50 => 0xbaec9e3e57c6a5a5,
+            Format::V51 => 0xe00c3e08857db090,
+        };
+        assert_eq!(decoded_hash(data), archive, "{format:?} lit MaxRoom");
+    }
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_HT_DM2 and SHINEMAP_TERZON01 with overlaid assets"]
+fn community_combined_bsp_light() {
+    use shinemap::slv::Format;
+    // Original BSP followed by standalone LIGHT, without VIS. Hash all
+    // decoded entries to catch changes outside the three lighting buffers.
+    for (variable, path, format, expected) in [
+        (
+            "SHINEMAP_HT_DM2",
+            "source.map",
+            Format::V50,
+            0x049d3b0e99692fc2,
+        ),
+        (
+            "SHINEMAP_HT_DM2",
+            "source.map",
+            Format::V51,
+            0xc17bc983bfe36329,
+        ),
+        (
+            "SHINEMAP_TERZON01",
+            "Data/Maps/terzon01.map",
+            Format::V50,
+            0x47c7bfa3e1806d43,
+        ),
+    ] {
+        let root = PathBuf::from(env::var_os(variable).unwrap());
+        let src = fs::read(root.join(path)).unwrap();
+        let output = compile_with_options(
+            &parse_map(&src).unwrap(),
+            Some(&root.join("Data/Textures")),
+            Stages {
+                vis: None,
+                light: Some(LightOptions {
+                    legacy_bugs: true,
+                    x87: true,
+                    workers: shinemap::Workers::new(4).unwrap(),
+                    ..Default::default()
+                }),
+            },
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            decoded_hash(decoded(&output)),
+            expected,
+            "{variable} {format:?}"
+        );
     }
 }
 
@@ -493,6 +554,16 @@ fn community_bsp(
     decoded(&output)
 }
 
+// Original standalone +light -threads 1 under Wine, with matching assets.
+fn check_light_entries(lit: &BTreeMap<Vec<u8>, Vec<u8>>, expected: [u64; 3]) {
+    for (name, hash) in ["SLighting", "SGridPoints", "SVertexes"]
+        .into_iter()
+        .zip(expected)
+    {
+        assert_eq!(lump_hash(&lit[name.as_bytes()]), hash, "{name}");
+    }
+}
+
 #[test]
 #[ignore = "requires SHINEMAP_HT_DM2 containing source.map and overlaid Data/Textures"]
 fn community_group_and_pivot_order() {
@@ -528,17 +599,27 @@ fn community_group_and_pivot_order() {
         let portals = check_portals("ht_dm2", format, &level);
         let standalone = shinemap::slv::update_visibility(&output, &portals, true, false).unwrap();
         assert!(standalone == output, "{format:?} standalone VIS diverged");
-        if format == Format::V51 {
-            // Wine +light -threads 1: DayBlue point color, a sun ray
-            // without a sky facet, and a model-local vertex on *7.
-            let light = LightOptions {
-                x87: true,
-                legacy_bugs: true,
-                workers: shinemap::Workers::new(4).unwrap(),
-                ..Default::default()
-            };
-            let lit = decoded(&relight_with_options(&output, light, Some(&textures)).unwrap());
-            assert_eq!(lump_hash(&lit[b"SVertexes".as_slice()]), 0xc12da42905c37c28);
+        let light = LightOptions {
+            x87: true,
+            legacy_bugs: true,
+            workers: shinemap::Workers::new(4).unwrap(),
+            ..Default::default()
+        };
+        let lit = decoded(&relight_with_options(&output, light, Some(&textures)).unwrap());
+        if format == Format::V50 {
+            // Includes two odd-row patch samples on surface 3 that require
+            // rounding between the vertical and horizontal smoothing passes.
+            check_light_entries(
+                &lit,
+                [0xfa5e8f98e953fd2b, 0xb5bbe1c0695453ba, 0x70724554ea3d2558],
+            );
+        } else {
+            // DayBlue point color, a sun ray without a sky facet, and a
+            // model-local vertex on *7.
+            check_light_entries(
+                &lit,
+                [0x9e473dcea0d52147, 0x927b01ce1de918d8, 0xc12da42905c37c28],
+            );
             assert_eq!(lit[b"SGridPoints".as_slice()][75750], 2);
             let pixels = &lit[b"SLighting".as_slice()];
             assert_eq!((pixels[204435], pixels[376662]), (255, 101));
