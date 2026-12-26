@@ -659,7 +659,7 @@ pub fn relight_with_assets(
     if texture.is_empty() {
         return Err("empty STexInfo".into());
     }
-    let surface = records::<136>(&file, "SSurfaces", 0x20000)?;
+    let mut surface = records::<136>(&file, "SSurfaces", 0x20000)?;
     // Unknown kinds can repurpose planar geometry fields.
     for (i, r) in surface.as_chunks::<136>().0.iter().enumerate() {
         let kind = word(r, 8);
@@ -711,6 +711,9 @@ pub fn relight_with_assets(
     if format == Format::V51 && !options.no_trace_trees && !options.no_surface_trace {
         materials.generate_disk_trees(&texture, &surface)?;
     }
+    // A standalone BSP has not yet allocated flare styles. Resolve them
+    // in the same world/inline surface order as combined LIGHT.
+    super::effect::assign_styles(&mut surface, &texture, &materials, format);
     let mut entries = vec![
         ("SModels", model),
         ("STexInfo", texture.clone()),

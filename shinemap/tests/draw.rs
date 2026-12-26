@@ -145,6 +145,12 @@ fn linked_and_standalone_flares() {
     let relit = relight_with_textures(&output, false, false, Some(&dir)).unwrap();
     assert_eq!(read(&relit, "SLStyles"), read(&output, "SLStyles"));
     assert_eq!(read(&relit, "SSurfaces"), surfaces);
+    let unlit = compile_bsp(&room, Some(&dir)).unwrap();
+    let standalone = relight_with_textures(&unlit, false, false, Some(&dir)).unwrap();
+    assert_eq!(read(&standalone, "SSurfaces"), surfaces);
+    for name in ["STexInfo", "SLStyles", "SLStyleData", "SLighting"] {
+        assert_eq!(read(&standalone, name), read(&output, name), "{name}");
+    }
     let mut with_door = room.clone();
     let mut door = parse_map(include_bytes!("fixtures/door.inc"))
         .unwrap()
