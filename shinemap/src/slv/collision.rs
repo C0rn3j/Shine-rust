@@ -533,19 +533,29 @@ pub fn build_portals(
     textures: Option<&Path>,
     format: super::Format,
 ) -> Result<RebuiltWorld, String> {
-    let bsp = BspOptions {
-        format,
-        ..Default::default()
-    };
-    Ok(prepare(
+    build_portals_with_options(
         entities,
-        true,
-        textures.into(),
-        Stages::default(),
-        bsp,
-        |_| {},
-    )?
-    .level)
+        textures,
+        BspOptions {
+            format,
+            ..Default::default()
+        },
+    )
+}
+
+/// Prepare the portal tree using the same BSP options as a combined build.
+pub fn build_portals_with_options(
+    entities: &[Entity<'_>],
+    textures: Option<&Path>,
+    bsp: BspOptions,
+) -> Result<RebuiltWorld, String> {
+    // Export needs the second tree, just like +bsp +vis. A legacy
+    // BSP-only compile can keep a leaking first tree without a sidecar.
+    let stages = Stages {
+        vis: Some(Default::default()),
+        light: None,
+    };
+    Ok(prepare(entities, true, textures.into(), stages, bsp, |_| {})?.level)
 }
 
 /// Stop after the same structural BSP and object flood used by +bsp.

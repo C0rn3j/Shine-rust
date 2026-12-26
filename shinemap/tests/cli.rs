@@ -1,6 +1,47 @@
 use std::process::Command;
 
 #[test]
+fn legacy_portal_export_skips_the_same_invalid_curve_as_bsp() {
+    use std::fs;
+    let dir = std::env::temp_dir().join(format!("shinemap-curve-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let room = include_str!("fixtures/room.map");
+    let door = include_str!("fixtures/door.inc");
+    let brush = door[door.find("\n{\n").unwrap()..door.rfind('}').unwrap()]
+        .replace(" 0 0 0 1 1", " 0 0 0 1 1 256 0 0")
+        .replacen("256 0 0", "256 16384 0", 1);
+    let mut curved = room.to_owned();
+    curved.insert_str(room.find("\n}\n}\n").unwrap() + 2, &brush);
+    fs::write(dir.join("room.map"), room).unwrap();
+    fs::write(dir.join("curve.map"), curved).unwrap();
+    for version in ["50", "51"] {
+        let run = |legacy, map, output| {
+            let mut cmd = Command::new(env!("CARGO_BIN_EXE_ShineMap"));
+            cmd.current_dir(&dir).args(["--format", version]);
+            if legacy {
+                cmd.arg("--legacy-bugs");
+            }
+            cmd.args(["--export-portals", map, output])
+                .output()
+                .unwrap()
+        };
+        let strict = run(false, "curve.map", "strict.spt");
+        assert_eq!(strict.status.code(), Some(1));
+        assert!(String::from_utf8_lossy(&strict.stderr).contains("unsupported curved brush"));
+        assert!(!dir.join("strict.spt").exists());
+        let plain = format!("room{version}.spt");
+        let skipped = format!("curve{version}.spt");
+        assert!(run(false, "room.map", &plain).status.success());
+        assert!(run(true, "curve.map", &skipped).status.success());
+        assert_eq!(
+            fs::read(dir.join(plain)).unwrap(),
+            fs::read(dir.join(skipped)).unwrap()
+        );
+    }
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn nested_includes_respect_quotes_and_report_cycles() {
     use std::fs;
     let root = std::env::temp_dir().join(format!("shinemap-include-{}", std::process::id()));

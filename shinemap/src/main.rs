@@ -19,7 +19,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
        ShineMap --restore-patch-headers <backup.map> <edited.map> <new.map>
        ShineMap --check-geometry <source.map>  Validate brushes and build the first world BSP
        ShineMap [--format 50|51] --check-leaks <source.map> [new.lin]  Flood the world and optionally save a leak trail
-       ShineMap [--format 50|51] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
+       ShineMap [--format 50|51] [--legacy-bugs] --export-portals <source.map> <new.spt>  Write PRT1 or SPRT1
        ShineMap --export-collision <source.map> <new.slv>  Test world collision without render surfaces
        ShineMap --export-objects <base.slv> <new.map>
        ShineMap --export-model-preview <model.smd> <new.obj>
@@ -360,10 +360,19 @@ fn export_portals(
     output: &Path,
     textures: Option<&Path>,
     format: slv::Format,
+    legacy_bugs: bool,
 ) -> Result<(), String> {
     let source = read_source(path)?;
     let entities = build_input(path, &source, false)?;
-    let rebuilt = slv::build_portals(&entities, textures, format)?;
+    let rebuilt = slv::build_portals_with_options(
+        &entities,
+        textures,
+        slv::BspOptions {
+            format,
+            legacy_bugs,
+            ..Default::default()
+        },
+    )?;
     println!(
         "visible faces={}, clusters={}, portals={}, areas={}",
         rebuilt.faces.len(),
@@ -533,8 +542,13 @@ fn main() -> ExitCode {
         eprintln!("--padding-from requires a new BSP");
         return ExitCode::from(2);
     }
-    if legacy_bugs && !bsp_selected && !rest.iter().any(|s| plan::is_light(s) || plan::is_vis(s)) {
-        eprintln!("--legacy-bugs requires BSP, VIS or LIGHT");
+    if legacy_bugs
+        && !bsp_selected
+        && !rest
+            .iter()
+            .any(|s| plan::is_light(s) || plan::is_vis(s) || s == "--export-portals")
+    {
+        eprintln!("--legacy-bugs requires BSP, VIS, LIGHT or --export-portals");
         return ExitCode::from(2);
     }
     if !build
@@ -699,6 +713,7 @@ fn main() -> ExitCode {
             Path::new(&output),
             dir,
             format,
+            legacy_bugs,
         ));
     }
     if args.next_if(|s| s == "--check-leaks").is_some() {

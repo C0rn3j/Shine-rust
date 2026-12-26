@@ -951,7 +951,8 @@ The 87 v51 `+bsp -threads 1` probes cover curved doors with and without
 an explicit pivot, bend and pipe variants, inversions, alternate flags,
 caps, vaults, domes and unequal dimensions. All 1,218 decoded entries
 matched Wine. Unchanged `+bsp -onlyobjs` updates reproduced all 87 Rust
-archives byte for byte.
+archives byte for byte. Standalone `--legacy-bugs --format 51
+--export-portals` reproduced all 87 original SPRT1 files.
 
 `func_group` contributes geometry to the world. v50 keeps its properties
 in `SObjects`; v51 removes the entity after moving its geometry. v51
@@ -1144,6 +1145,12 @@ order before moving group brushes into the world. The `ht_dm2`
 regression compares standalone fast VIS against the combined archive
 in both formats. Equal cluster counts alone do not establish that the
 portal files belong to the same BSP.
+
+For a BSP built with `--legacy-bugs`, use the same flag with
+`--export-portals`. This includes the original handling of unsupported
+curve combinations: the legacy path warns and skips the brush, while
+the default path rejects it. Use the same `--textures` path for both.
+Portal export still requires a successful flood, as in `+bsp +vis`.
 
 Standalone VIS also accepts the observed v51 `SPRT1` variant. Its header
 adds a boundary face count after the cluster and portal counts. Each portal

@@ -748,6 +748,13 @@ fn cli_reports_leak_and_protects_existing_trail() {
     let leak = run(&walls);
     assert_eq!(leak.status.code(), Some(1));
     assert!(!export("leak.spt").status.success());
+    let legacy = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+        .current_dir(&dir)
+        .args(["--legacy-bugs", "--export-portals", "room.map", "leak.spt"])
+        .output()
+        .unwrap();
+    assert_eq!(legacy.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&legacy.stderr).contains("leak from entity 1"));
     assert!(!dir.join("leak.spt").exists());
     assert!(String::from_utf8_lossy(&leak.stderr).contains("leak from entity 1"));
     let v51 = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
