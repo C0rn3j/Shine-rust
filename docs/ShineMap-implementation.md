@@ -338,6 +338,11 @@ matched all 16 decoded entries (`0x43b7738ff890fcb4` / `0xceeb05b0c0010d59`)
 and both whole files with trusted padding restoration. The release tests
 `v50_ruscus58_combined_light` and `v51_ruscus58_combined_light` use
 `SHINEMAP_RUSCUS58_MAP` and `SHINEMAP_RUSCUS58_TEXTURES`.
+On `customs`, standalone Wine `+light -threads 1` on fresh original BSPs
+matches combined Rust BSP/LIGHT (no VIS) in v50 (`0x984f755c0dee0be1`)
+and v51 (`0x6af0b4e5ce136637`). Both complete archives also match with
+trusted padding restoration. The release `community_combined_bsp_light`
+test uses `SHINEMAP_CUSTOMS`, `SHINEMAP_HT_DM2` and `SHINEMAP_TERZON01`.
 Rounding the facet fraction before edge tests corrected both bright pixels
 on surface 1188, covered by `community_group_and_pivot_order`.
 Before indexed emission, 400,217 v51 lightmap bytes differed. Both versions

@@ -546,7 +546,7 @@ fn maxroom_grid_shadows_and_saturation() {
 
 #[cfg(not(debug_assertions))]
 #[test]
-#[ignore = "requires SHINEMAP_HT_DM2 and SHINEMAP_TERZON01 with overlaid assets"]
+#[ignore = "requires SHINEMAP_HT_DM2, SHINEMAP_TERZON01 and SHINEMAP_CUSTOMS with overlaid assets"]
 fn community_combined_bsp_light() {
     use shinemap::slv::Format;
     // Original BSP followed by standalone LIGHT, without VIS. Hash all
@@ -596,6 +596,20 @@ fn community_combined_bsp_light() {
             Format::V51,
             Sampling::Normal,
             0xb6d39e7637641f10,
+        ),
+        (
+            "SHINEMAP_CUSTOMS",
+            "Data/Maps/customs.map",
+            Format::V50,
+            Sampling::Normal,
+            0x984f755c0dee0be1,
+        ),
+        (
+            "SHINEMAP_CUSTOMS",
+            "Data/Maps/customs.map",
+            Format::V51,
+            Sampling::Normal,
+            0x6af0b4e5ce136637,
         ),
     ] {
         let root = PathBuf::from(env::var_os(variable).unwrap());
