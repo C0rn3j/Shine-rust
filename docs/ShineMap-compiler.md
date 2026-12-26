@@ -411,7 +411,9 @@ target/release/ShineMap --vis-checkpoint room.vis --output room.slv +bsp +vis -t
 After an interruption, repeat the command. Completed portal rows survive
 and a partial final row is recomputed. You can change worker counts, run
 standalone `+vis`, or reuse a complete checkpoint for a new output path.
-Partial resumes rebuild coarse reachability and any passage masks. A
+Partial resumes rebuild coarse reachability for sorting. In v51 they
+rebuild passage masks only for unfinished portals and openings reachable
+from their coarse rows. A
 complete checkpoint skips both. The compiler compares the exact portal
 text, merge, passage and sorting options and rejects incompatible files.
 Use a new checkpoint path when those change. `-fast` cannot use checkpoints.

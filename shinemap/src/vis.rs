@@ -640,7 +640,21 @@ impl Graph {
         drop(edges);
         if !fast {
             let passages = if self.extended && !no_passage {
-                Some(self.passages(&rows, workers)?)
+                // Every descendant's possible set is an intersection with
+                // its parent's. A resumed flow can only enter its own portal
+                // or one in its original flood, even across a suspension.
+                let needed = (checkpoint.is_some() && exact.iter().any(|r| r.get().is_some()))
+                    .then(|| {
+                        let mut needed = Bits::new(rows.len());
+                        for (id, slot) in exact.iter().enumerate() {
+                            if slot.get().is_none() {
+                                needed.set(id);
+                                needed.union(&rows[id]);
+                            }
+                        }
+                        needed
+                    });
+                Some(self.passages(&rows, workers, needed.as_ref())?)
             } else {
                 None
             };

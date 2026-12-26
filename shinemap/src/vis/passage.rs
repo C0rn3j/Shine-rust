@@ -51,11 +51,24 @@ fn sparse_passages_keep_high_portal_indices() {
     }
     let graph = Graph::parse(&text, false).unwrap();
     let rows: Vec<_> = graph.portals.iter().map(|p| graph.reachable(p)).collect();
-    let masks = graph.passages(&rows, Workers::default()).unwrap();
+    let masks = graph.passages(&rows, Workers::default(), None).unwrap();
     let Mask::Sparse(words) = &masks[192][1] else {
         panic!("expected sparse passage")
     };
     assert_eq!(&**words, &[(3, 1 << 4)]);
+    // Resume only the first forward row of the last chain. Its second
+    // opening already has a finished row but still needs a passage mask.
+    let mut needed = rows[192].clone();
+    needed.set(192);
+    let partial = graph
+        .passages(&rows, Workers::default(), Some(&needed))
+        .unwrap();
+    assert!(partial[..192].iter().all(Vec::is_empty));
+    assert!(!partial[194].is_empty());
+    let Mask::Sparse(saved) = &partial[192][1] else {
+        panic!("missing resumed passage")
+    };
+    assert_eq!(saved, words);
     let vis = graph
         .visibility(super::VisOptions::default(), &text, None)
         .unwrap();
@@ -76,7 +89,9 @@ fn passage_masks_reject_offset_windows_before_flow() {
     let rows: Vec<_> = graph.portals.iter().map(|p| graph.reachable(p)).collect();
     assert!(rows[0].has(6) && rows[2].has(6));
     for n in [1, 4] {
-        let masks = graph.passages(&rows, Workers::new(n).unwrap()).unwrap();
+        let masks = graph
+            .passages(&rows, Workers::new(n).unwrap(), None)
+            .unwrap();
         let Mask::Dense(bits) = &masks[0][1] else {
             panic!("one nonzero word")
         };
@@ -89,12 +104,16 @@ impl Graph {
         &self,
         rows: &[Bits],
         workers: Workers,
+        needed: Option<&Bits>,
     ) -> Result<Vec<Vec<Mask>>, String> {
         let count = self.portals.len();
+        let required = |i| needed.is_none_or(|set| set.has(i));
         let pairs = self
             .portals
             .iter()
-            .map(|p| self.outgoing[p.to].len())
+            .enumerate()
+            .filter(|&(i, _)| required(i))
+            .map(|(_, p)| self.outgoing[p.to].len())
             .sum::<usize>();
         const LIMIT: usize = 256 << 20;
         const ERROR: &str = "VIS passages exceed 256 MiB; use -nopassage for direct flow";
@@ -105,7 +124,7 @@ impl Graph {
         }
         let used = AtomicUsize::new(overhead);
         let table = workers.table(count, |i| {
-            if used.load(Ordering::Relaxed) > LIMIT {
+            if !required(i) || used.load(Ordering::Relaxed) > LIMIT {
                 return Vec::new();
             }
             let from = &self.portals[i];
@@ -116,7 +135,7 @@ impl Graph {
             let mut masks = Vec::with_capacity(self.outgoing[from.to].len());
             for &j in &self.outgoing[from.to] {
                 // The incoming row is always part of frame.possible.
-                if !rows[i].has(j) {
+                if !rows[i].has(j) || !required(j) {
                     masks.push(Mask::Sparse(Box::default()));
                     continue;
                 }

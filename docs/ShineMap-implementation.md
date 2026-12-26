@@ -200,6 +200,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   tilted first triangle returned `0x03` for the first PVS byte, confirming
   the same rule for PRT1.
 
+- [x] Skip unreachable v51 passage masks on partial checkpoint resumes.
+  Removing the first 32 completed records from the 18,894-row `customs`
+  checkpoint reduced six-worker resume time from 2.41/2.47 seconds to
+  0.57/0.45 seconds. Both runs reproduced all directed rows and the full
+  1,041,544-byte Rust archive. This measures resume consistency only.
+
 ## 5. LIGHT
 
 - [x] Implement v51 `-vol` / `-new`, clipped lightmap samples and

@@ -180,7 +180,7 @@ fn resume_after_clipping_preserves_the_path_and_visible_prefix() {
                 .collect(),
             exact: (0..coarse.len()).map(|_| OnceLock::new()).collect(),
         };
-        let masks = extended.then(|| graph.passages(&coarse, Workers::default()).unwrap());
+        let masks = extended.then(|| graph.passages(&coarse, Workers::default(), None).unwrap());
         let mut flow = graph.start_flow(id, &rows);
         for depth in 1..5 {
             let dep = graph
