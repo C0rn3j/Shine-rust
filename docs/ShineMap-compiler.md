@@ -906,8 +906,14 @@ The writer visits the front subtree first, relinks both endpoints when
 splitting portals, and reverses boundary windings for the second endpoint
 (`00433100`, `00432cb0`, `00434530`). The exported bytes matched 79 staged
 v51 files and two fresh bendhall builds under Wine, one for each flag.
-The fixtures include repeated room layouts. Mixed hints on automatic
-1024-unit splits and complex non-axial windings still need comparison.
+The fixtures include repeated room layouts. A separate 2,200-unit hall
+mixed `0x20` and `0x100` on dividers near the 1024 and 2048 cuts. All 24
+v50/v51 BSP builds matched every decoded record, and all 22 emitted
+portal files matched byte-for-byte. The 0.1-unit divider left no usable
+seed in either original; legacy mode retained its initial BSP. The
+0.25-unit divider produced seven clusters in v50 and one in v51.
+[Portal regressions](../shinemap/tests/bsp.rs) also cover tilted sides,
+detail, clip and water. More complex non-axial windings remain unverified.
 
 ### Baking lighting
 

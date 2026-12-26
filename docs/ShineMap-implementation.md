@@ -84,8 +84,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Build the first world BSP, split structural brushes and classify opaque
   leaves using explicit flags. [Tests](../shinemap/tests/bsp.rs) sample a
   six-wall room, overlapping solids, a slope and a two-axis grid cut.
-- [ ] Compare first-pass trees with the original after material resolution,
-  including thin fragments and mixed contents.
+- [x] Compare the retained initial BSP for a 0.1-unit divider and final
+  BSPs and portals for thin, tilted and mixed-content grid cuts. All 24
+  decoded archive comparisons and 22 emitted sidecars matched both originals.
+- [ ] Compare intermediate first-pass trees on sealed maps separately.
 - [x] Emit collision brushes, axial bevels, brush sides, nodes, leaves, leaf
   references and the world model to a [collision-only SLV](ShineMap-compiler.md#exporting-world-collision).
   [Offline traces](../tests/shinemap_collision.rs) hit all six room boundaries.

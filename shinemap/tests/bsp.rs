@@ -121,6 +121,71 @@ fn room() -> Vec<Vec<Face<'static>>> {
 }
 
 #[test]
+fn mixed_hints_at_grid_splits_match_wine_portals() {
+    use shinemap::slv::{Format, build_portals};
+    let room = include_str!("fixtures/room.map")
+        .replace("(144 ", "(2200 ")
+        .replace("(160 ", "(2216 ");
+    for (x, width, slope, contents, v50, v51) in [
+        (1020., 8., 0., 1, 0x2e7318412bc0814c, 0xf0e232c77a865ae0),
+        (1024., 8., 0., 1, 0xfca8a22cf0e57a18, 0x49f3d69fd20665a0),
+        (1016., 8., 0., 1, 0xf80a5a2ffe1b8ccc, 0xd37604ea2bd6cc0d),
+        (1012., 8., 23., 1, 0x5e0270eb0169643b, 0x44a301f5d2548b06),
+        (1008., 8., 32., 1, 0x02a431aaf5ac9e23, 0x7ae7691dec25a365),
+        (1023., 0.5, 0., 1, 0xc0603f52a2001f1c, 0x66fdd62670f77904),
+        (
+            1023.875,
+            0.25,
+            0.,
+            1,
+            0x62ace3a2e8e62f6e,
+            0x14a6925c0b6bc014,
+        ),
+        (
+            1020.,
+            8.,
+            0.,
+            0x08000001,
+            0x34df50212990a662,
+            0x3902fd1a59da3309,
+        ),
+        (1020., 8., 0., 65536, 0x34df50212990a662, 0x3902fd1a59da3309),
+        (1020., 8., 0., 32, 0x2e7318412bc0814c, 0xf0e232c77a865ae0),
+    ] {
+        let mut entities = parse_map(room.as_bytes()).unwrap();
+        for (left, right, lo, hi, rise, hint, kind) in [
+            (x, x + width, 16., 65., slope, 0x20, contents),
+            (x, x + width, 95., 144., slope, 0x100, contents),
+            (2044., 2052., 16., 89., 0., 0x100, 1),
+        ] {
+            let mut wall = block([left, lo, 16.], [right, hi, 144.]);
+            wall[0].points = [[left, 0., 0.], [left + rise, 128., 0.], [left, 0., 1.]];
+            wall[1].points = [[right, 0., 0.], [right, 0., 1.], [right + rise, 128., 0.]];
+            for (i, face) in wall.iter_mut().enumerate() {
+                face.overrides = Some([kind, if i < 2 { hint } else { 0 }, 0]);
+            }
+            entities[0].brushes.push(wall);
+        }
+        for (format, expected) in [(Format::V50, v50), (Format::V51, v51)] {
+            let world = build_portals(&entities, None, format).unwrap();
+            let text = match format {
+                Format::V50 => world.portal_file(),
+                Format::V51 => world.sprt_file(),
+            }
+            .unwrap()
+            .replace('\n', "\r\n");
+            let hash = text.bytes().fold(0xcbf29ce484222325u64, |h, b| {
+                (h ^ u64::from(b)).wrapping_mul(0x100000001b3)
+            });
+            assert_eq!(
+                hash, expected,
+                "{format:?} x={x} width={width} contents={contents}"
+            );
+        }
+    }
+}
+
+#[test]
 fn v51_split_hints_survive_portal_fragmentation() {
     for flags in [0, 0x20, 0x100] {
         let mut entities = parse_map(b"{classname worldspawn}{origin \"32 32 80\"}").unwrap();
