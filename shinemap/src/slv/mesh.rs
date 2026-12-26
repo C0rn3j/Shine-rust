@@ -486,17 +486,20 @@ mod tests {
         for i in [0, 44, 20, 60, 100] {
             vertices[i..i + 4].copy_from_slice(&1f32.to_le_bytes());
         }
-        pack(&[
-            ("MModelInfo", info),
-            ("MBones", bone),
-            ("MChilds", vec![0; 2]),
-            ("MVertexes", vertices),
-            ("MTexCoords", vec![0; 24]),
-            (
-                "MFaces",
-                vec![0, 0, 1, 0, last, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0],
-            ),
-        ])
+        pack(
+            &[
+                ("MModelInfo", info),
+                ("MBones", bone),
+                ("MChilds", vec![0; 2]),
+                ("MVertexes", vertices),
+                ("MTexCoords", vec![0; 24]),
+                (
+                    "MFaces",
+                    vec![0, 0, 1, 0, last, 0, 0, 0, 1, 0, 2, 0, 0, 0, 0, 0],
+                ),
+            ],
+            crate::Workers::default(),
+        )
         .unwrap()
     }
 

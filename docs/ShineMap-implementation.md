@@ -453,6 +453,20 @@ times across five runs per binary fell from 397 to 225 ms on v50 `customs`,
 fast VIS archives and both exact `ht_dm2` archives remained byte-identical.
 These changes leave recursive exact flow and checkpoint numbering intact.
 
+The LZSS tree now stores its 12,803 links in 16 bits each, reducing link
+storage from 102,424 to 25,606 bytes on 64-bit hosts. In three passes
+over 603 decoded entries from all 31 shipped levels, median encoder user
+CPU time fell from 8.18 to 7.33 s. Comparing eight bytes per iteration
+instead gave 7.40 s, so the scalar comparison remains. Every encoded
+stream matched the previous implementation.
+
+Combined builds can also compress independent entries concurrently.
+With both changes, six alternating runs per binary of `+bsp +vis -fast
+-threads 8` gave median wall times of 304 → 234 ms for v51 `ht_dm2`,
+521 → 441 ms for v50 `terzon01` and 907 → 758 ms for v51 `customs`.
+All 36 archives matched their respective baselines. Measurements were
+under concurrent load and include BSP and FastVis, without LIGHT.
+
 The first LIGHT scheduling change buffered up to three results per worker
 for ordered grid and atlas output, reducing the queue size for switched
 styles. Median

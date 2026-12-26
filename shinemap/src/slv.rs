@@ -104,8 +104,8 @@ pub fn restore_padding(output: &mut [u8], reference: &[u8]) -> Result<(), String
 }
 
 // Interleaved SPCK v1 records, with absolute previous/next directory offsets.
-fn archive(entries: &[(&str, Vec<u8>)]) -> Result<Vec<u8>, String> {
-    let bytes = pack(entries)?;
+fn archive(entries: &[(&str, Vec<u8>)], workers: crate::Workers) -> Result<Vec<u8>, String> {
+    let bytes = pack(entries, workers)?;
     let parsed = open(&bytes)?;
     for (name, data) in entries {
         if lump(&parsed, name, data.len())? != *data {
@@ -115,49 +115,85 @@ fn archive(entries: &[(&str, Vec<u8>)]) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-fn pack(entries: &[(&str, Vec<u8>)]) -> Result<Vec<u8>, String> {
+fn pack(entries: &[(&str, Vec<u8>)], workers: crate::Workers) -> Result<Vec<u8>, String> {
     let mut bytes = b"SPCK".to_vec();
     for field in [1u32, 0, entries.len() as u32, 20] {
         bytes.extend(field.to_le_bytes());
     }
     let mut previous = u32::MAX;
-    for (i, (name, data)) in entries.iter().enumerate() {
-        let record = bytes.len();
+    // Each entry has a fresh LZSS dictionary. Keep small archives serial
+    // and avoid buffering several large compressed payloads at once.
+    let mut total = 0usize;
+    for (name, data) in entries {
         if name.len() >= 64 || data.len() > FILE_LIMIT {
             return Err(format!("invalid SLV entry {name}"));
         }
-        let codec = if *name == "SHeader" { 0 } else { 2 };
-        let stored = if codec == 0 {
-            data.clone()
-        } else {
-            compress(data)
-        };
-        let payload = record + 88;
-        let end = payload + stored.len();
-        if end > FILE_LIMIT {
-            return Err("SLV exceeds file limit".into());
-        }
-        let next = if i + 1 == entries.len() {
-            u32::MAX
-        } else {
-            end as u32
-        };
-        bytes.extend_from_slice(name.as_bytes());
-        bytes.resize(record + 64, 0);
-        for field in [
-            stored.len() as u32,
-            payload as u32,
-            next,
-            previous,
-            0,
-            codec,
-        ] {
-            bytes.extend(field.to_le_bytes());
-        }
-        bytes.extend(stored);
-        previous = record as u32;
+        total = total.saturating_add(data.len());
     }
+    let workers = if (256 * 1024..=32 * 1024 * 1024).contains(&total) {
+        workers
+    } else {
+        crate::Workers::default()
+    };
+    workers.ordered(
+        entries.len(),
+        1,
+        |i| {
+            let (name, data) = &entries[i];
+            Ok(if *name == "SHeader" {
+                (0, data.clone())
+            } else {
+                (2, compress(data))
+            })
+        },
+        |i, (codec, stored)| {
+            let name = entries[i].0;
+            let record = bytes.len();
+            let payload = record + 88;
+            let end = payload + stored.len();
+            if end > FILE_LIMIT {
+                return Err("SLV exceeds file limit".into());
+            }
+            let next = if i + 1 == entries.len() {
+                u32::MAX
+            } else {
+                end as u32
+            };
+            bytes.extend_from_slice(name.as_bytes());
+            bytes.resize(record + 64, 0);
+            for field in [
+                stored.len() as u32,
+                payload as u32,
+                next,
+                previous,
+                0,
+                codec,
+            ] {
+                bytes.extend(field.to_le_bytes());
+            }
+            bytes.extend(stored);
+            previous = record as u32;
+            Ok(())
+        },
+    )?;
     Ok(bytes)
+}
+
+#[test]
+fn parallel_packing_preserves_payloads_and_directory_links() {
+    let entries = [
+        ("SHeader", Format::V51.header().to_vec()),
+        ("SObjects", b"{}\n".to_vec()),
+        ("SVertexes", (0..=255).cycle().take(175_000).collect()),
+        ("SModels", vec![0; MODEL_SIZE]),
+        ("SLighting", vec![255; 128 * 128 * 3 * 3]),
+        ("SGridPoints", Vec::new()),
+    ];
+    let serial = archive(&entries, crate::Workers::default()).unwrap();
+    for count in [2, 4, 16] {
+        let parallel = archive(&entries, crate::Workers::new(count).unwrap()).unwrap();
+        assert!(parallel == serial, "{count} workers");
+    }
 }
 
 fn lump(archive: &ResourceArchive<'_>, name: &str, limit: usize) -> Result<Vec<u8>, String> {

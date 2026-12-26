@@ -780,5 +780,10 @@ fn compile(
         entries
             .sort_by_key(|(name, _)| order.iter().position(|v| v == name).unwrap_or(order.len()));
     }
-    archive(&entries)
+    let workers = stages
+        .light
+        .map(|o| o.workers)
+        .or_else(|| stages.vis.map(|o| o.workers))
+        .unwrap_or_default();
+    archive(&entries, workers)
 }

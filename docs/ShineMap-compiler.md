@@ -219,6 +219,13 @@ test `shipped_compressed_payloads_match` decodes and re-encodes each
 compressed entry independently and compares the stored bytes, including
 the length word. All 572 compressed entries across 31 shipped SLVs match.
 
+Combined builds compress independent entries using the final stage's
+worker count (LIGHT if present, otherwise VIS). The writer consumes
+results in directory order and reads the entire archive back for
+verification. BSP alone stays serial. Below 256 KiB of input the writer
+avoids thread startup, and above 32 MiB it stays serial to limit temporary
+storage. These thresholds apply to the sum of uncompressed entry sizes.
+
 `00451170` leaves the word at SPCK offset 8 unwritten; directory
 names also have arbitrary bytes after their NUL terminator. New archives
 zero these bytes. With `--legacy-bugs`, optionally use `--padding-from`
