@@ -1070,6 +1070,14 @@ window limit separately to 65,536 slots increased peak RSS from 61,340
 to 147,212 KiB and completed 3,081 instead of 3,095 rows in 90 CPU
 seconds. Neither experiment changed the production configuration.
 
+For a fixed amount of work on `konst`, resume a one-worker checkpoint
+with 3,501 directed rows and stop after 150 more. Three interleaved
+runs per binary on the same logical CPU gave median user times of
+26.36 s for the existing algorithm, 27.79 s for normalizing pairs of
+candidate planes and 27.92 s for caching rejected transitions keyed by
+the two windings and destination. All nine checkpoints were identical.
+Both slower variants were discarded.
+
 The single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
 portals and 5,192 active portals. The Rust result for this eighth
