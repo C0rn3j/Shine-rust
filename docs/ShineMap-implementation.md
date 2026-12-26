@@ -353,6 +353,9 @@ entries in both standalone LIGHT and combined BSP/LIGHT (40 comparisons).
 On v51 `ht_dm2`, the same rounding change corrected 29 `SLighting` bytes
 for `+light -extra -notrace -nogrid`. All decoded entries now match
 (`0x86c2c42778ac6b7d`), as does the combined archive with trusted padding.
+The same map with `-extrawide` and full shadow tracing and grid lighting
+also matched all decoded entries (`0xd039433acd8d7bb6`) and the complete
+archive with trusted padding. Both cases omit VIS.
 
 `-extra` averages disjoint 2×2 blocks directly into packed rows. The
 overlapping `-extrawide` filter retains its original traversal order.

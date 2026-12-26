@@ -575,6 +575,14 @@ fn community_combined_bsp_light() {
             Sampling::Extra,
             0x86c2c42778ac6b7d,
         ),
+        // Original +light -extrawide -threads 1, including shadows and grid.
+        (
+            "SHINEMAP_HT_DM2",
+            "source.map",
+            Format::V51,
+            Sampling::ExtraWide,
+            0xd039433acd8d7bb6,
+        ),
         (
             "SHINEMAP_TERZON01",
             "Data/Maps/terzon01.map",
