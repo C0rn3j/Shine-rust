@@ -63,14 +63,38 @@ def sheet(root, records, output):
     canvas.save(output)
 
 
+def gallery_sheet(root, output):
+    """Keep disabled and utility slots labelled so gaps are distinguishable from render bugs."""
+    lab = root / "Flags11"
+    shots = json.loads((lab / "shots.json").read_text())
+    columns = 6
+    canvas = Image.new("RGB", (columns * 240, math.ceil(len(shots) / columns) * 208), "#15171b")
+    draw = ImageDraw.Draw(canvas)
+    for i, (key, shot) in enumerate(shots.items()):
+        x, y = i % columns * 240, i // columns * 208
+        draw.text((x + 5, y + 6), f"{key} / {shot['name']}", fill="#f3bf58")
+        if not shot["enabled"]:
+            draw.text((x + 5, y + 90), "Missing asset", fill="#ff9280")
+            continue
+        view = "surface" if "surface" in shot else "0"
+        with Image.open(lab / "captures" / "modern" / f"{key}_{view}.png") as image:
+            canvas.paste(image.resize((240, 180)), (x, y + 24))
+        if shot["name"].startswith("T00/"):
+            draw.text((x + 5, y + 90), "Invisible utility surface")
+    canvas.save(output)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("root", type=Path)
     parser.add_argument("--sheet", type=Path)
+    parser.add_argument("--gallery", type=Path, help="Modern contact sheet; requires suite.py --gallery")
     args = parser.parse_args()
     records = list(rows(args.root))
     if args.sheet:
         sheet(args.root, records, args.sheet)
+    if args.gallery:
+        gallery_sheet(args.root, args.gallery)
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(("bay name frame seconds x y z yaw pitch roll vfov legacy_mae modern_mae "
                      "original_gold legacy_gold modern_gold slv_sha256").split())

@@ -27,6 +27,12 @@ Missing specimens retain empty bays. Missing sky caps leave the horizon in
 place. This scan does not audit every nested layer. See [directives.json](directives.json)
 for separate renderer limitations and open questions.
 
+The Modern gallery sheet labels missing specimens and three deliberately
+invisible utility faces (Materials07–09). `T00/PORTAL` is an editor utility;
+the visible camera portal is `PortalN01` in Mirrors01. The gold bars behind
+the camera are reflection targets. Use `--only Atmosphere02` for a DayBlue
+sky test: the native loader selects one sky definition per map.
+
 ```sh
 # Keep the layout, remove other exhibits and move the DM start.
 python3 effectlab/generate.py target/flare --only Animation08 --compile
@@ -35,7 +41,11 @@ python3 effectlab/generate.py target/fog --start Atmosphere03 --compile
 ```
 
 `--only` preserves linked Interactive or Gameplay groups when selecting one
-of their members. General lighting, labels and spawn infrastructure remain.
+of their members. Mirrors01 keeps its linked stained-glass view (TlN07).
+General lighting, labels and spawn infrastructure remain.
+Set `EFFECTLAB_DIR` to run the Rust tests against another full default-start
+build. The fog test reads `SFog` directly: every side must carry the correct
+fog material because a hidden side can supply the volume name.
 
 ## Capture
 
@@ -48,7 +58,8 @@ cargo build --release --bin Shine --target i686-pc-windows-gnu
 cargo build --release --bin ShineNative
 python3 effectlab/compare.py target/effectlab target/flags-run --gallery
 python3 effectlab/suite.py target/room-runs --gallery
-python3 effectlab/summarize.py target/room-runs --sheet target/rooms.png > target/room-runs.csv
+python3 effectlab/summarize.py target/room-runs --sheet target/rooms.png --gallery target/gallery.png > target/room-runs.csv
+python3 effectlab/check_visibility.py target/room-runs
 ```
 
 `compare.py` reuses the demo comparison staging code and a private copy of
@@ -56,17 +67,19 @@ the game. `SHINE_CAPTURE_LIVE=1` with `SHINE_CAPTURE_DEMO_FRAMES` allows
 readback during connected play. The default timedemo guard remains in effect
 without that opt-in. The original DLLs run via the replacement launcher.
 Readback captures frames 20 and 23 with no movement or activation. Both
-ShineNative backends load the same staged SLV and use the measured XYZ,
-yaw, pitch and client time. Native snapshots assume the default projection
-and zero roll. `report.json` records the SLV digest, graphics, commands,
+ShineNative backends load the same staged SLV and replay all 24 camera poses
+in order, using the measured XYZ, yaw, pitch, client time and vertical FOV.
+This matters because particle sprays advance once per rendered frame.
+Only the two matching frames are retained. The runner rejects roll and
+nonstandard aspect ratios. `report.json` records the SLV digest, graphics, commands,
 camera metadata and full-frame RGB errors. Each backend gets PNGs and
 absolute differences. HUD, console messages, weapons and timing can affect
 these measurements; there is no pass threshold.
 
-`--gallery` additionally samples enabled bays at 1.00 and 1.15 seconds,
+`--gallery` additionally samples enabled bays in a separate process at 1.00 and 1.15 seconds,
 plus rear, fog interior and elevated water views. `--native-only` skips Wine
 and runs that gallery alone. The extra views have no original reference.
-`suite.py` runs one original comparison per room by default, or accepts bay
+`suite.py` runs one original comparison per room plus additional portal and fog cases, or accepts bay
 IDs after its output directory. The suite's `--gallery` adds the extra
 native shots to Flags11 only. Each bay gets its own compile with a moved
 start; compare hashes within each run. Logs and captures stay under the bay ID.
@@ -81,9 +94,15 @@ is a proxy for visibility of the backing through holes. Use the actual PNGs
 when adjusting the lighting, pose or materials. The count alone cannot
 identify which renderer stage caused a difference.
 
-[Recorded baseline](baseline.csv): 12 start positions, two frames each,
-using the medium preset and Mesa software GL. The original shows 3,710
-and 3,723 gold pixels in Flags11; both native backends show zero. Original
+The visibility check rejects empty flag cutouts, fog, snow, mirrors and
+remote portal views using deliberately low pixel-count thresholds. It
+checks the original as well as both native backends. These checks are
+specific to this map and framing. They cannot establish pixel parity.
+
+[Recorded baseline](baseline.csv): two frames per start position,
+using the medium preset and Mesa software GL. Before the cutout fix,
+the original showed 3,710 and 3,723 gold pixels in Flags11 and both native
+backends showed zero. The original
 captures also contain console warnings, including a server connection timeout,
 and the original log warns about a missing lightmap on `t05/flor03g0`.
 Treat the full-frame errors as diagnostics, not acceptance thresholds.
