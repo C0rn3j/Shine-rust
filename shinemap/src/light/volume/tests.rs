@@ -376,6 +376,10 @@ fn tilted_volume_receivers_match_wine_on_both_projection_axes() {
         ("56", [0x610121c68923519e, 0x67be08f9c1e6b034]),
         ("56.055", [0xde9c26583621696a, 0xfc66256768c29668]),
         ("96.03", [0xde053e78fff63260, 0xefe319be3adf5439]),
+        ("61.94", [0x87ab3bba8d0ddba0, 0xc544195c7235cc9b]),
+        ("86.32", [0x4aa5f949f59ddb1c, 0x9e82c2c6146b308e]),
+        ("76.04", [0x344042a0cac26cd0, 0x4520d7872f2fcd14]),
+        ("97.75", [0x4877d01634c0e8c5, 0x63bbcfed356ca011]),
     ] {
         let slope = block(72, 128, 40, 120, 144, "Vil1 0 0 0 1 1").replace(
             "(0 0 144)(0 1 144)(1 0 144)",

@@ -319,10 +319,11 @@ Patch edges use the lightmap UVs interpolated alongside texture UVs by
 `00429080` and retained through simplification. Using expanded receiver
 indices instead changes 182 lighting bytes on `ht_dm2`.
 Eight Wine builds with adjoining faces at four angles and zero or one
-bounce matched every decoded record. Constructing each beam sample
-corner from the stored atlas basis also matches all six fractional
-slopes without bounces. Two of six one-bounce runs still differ
-(22 bytes at 61.94 and two at 86.32).
+bounce matched every decoded record. Coverage corners, receiver centers,
+beam corners and bounce origins all store the first atlas step before
+adding the second (`0045d18f`, `00460078`, `00460c90`, `00463aec`).
+All six fractional slopes now match every decoded Wine entry with zero
+and one bounce, including the 61.94 and 86.32 cases.
 
 The secondary grid and vertex pass (`004431d0`) creates object lights
 before surface lights, reversing classic LIGHT's creation order. Area

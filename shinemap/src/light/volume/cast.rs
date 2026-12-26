@@ -1312,15 +1312,7 @@ impl Cast<'_> {
 
 impl Hit {
     fn area(&self, face: &Face, x: usize, y: usize) -> Option<f64> {
-        // 0045f3d0 stores each corner directly from the atlas basis.
-        // A rounded sample center loses the low bits on tilted faces.
-        let [u, v] = face.steps;
-        let corner = |dx, dy| {
-            stored(add(
-                face.base,
-                add(scale(u, x as f64 + dx), scale(v, y as f64 + dy)),
-            ))
-        };
+        let corner = |dx, dy| atlas_point(face.base, face.steps, x as f64 + dx, y as f64 + dy);
         self.clipped_area(vec![
             corner(-0.5, -0.5),
             corner(-0.5, 0.5),

@@ -140,6 +140,13 @@ fn chop_brush(
     Ok(())
 }
 
+// Coverage (0045d18f), direct samples (00460078), beam corners
+// (00460c90) and bounce origins (00463aec) all spill the U step
+// before adding V. Compute half-step corners independently of centers.
+fn atlas_point(base: Point, [u, v]: [Point; 2], x: f64, y: f64) -> Point {
+    stored(add(stored(add(base, scale(u, x))), scale(v, y)))
+}
+
 fn footprints(
     scene: &Scene<'_>,
     surface: &[u8],
@@ -238,20 +245,15 @@ fn footprints(
         let normal = facets.first().map_or(normal, |f| f.plane.normal);
         let mut scratch = Vec::new();
         for (i, texel) in result.iter_mut().enumerate() {
-            let corner = add(
-                base,
-                add(
-                    scale(u, (i % w) as f64 - 0.5),
-                    scale(v, (i / w) as f64 - 0.5),
-                ),
-            );
+            let x = (i % w) as f64;
+            let y = (i / w) as f64;
+            let point = |s, t| atlas_point(base, [u, v], s, t);
             let cell = [
-                corner,
-                add(corner, u),
-                add(add(corner, u), v),
-                add(corner, v),
-            ]
-            .map(stored);
+                point(x - 0.5, y - 0.5),
+                point(x + 0.5, y - 0.5),
+                point(x + 0.5, y + 0.5),
+                point(x - 0.5, y + 0.5),
+            ];
             for facet in &facets {
                 let mut part = cell.to_vec();
                 for &edge in &facet.edges {
@@ -264,7 +266,7 @@ fn footprints(
                     measure(texel, part, facet.plane.normal)?;
                 }
             }
-            texel.finish(add(corner, scale(add(u, v), 0.5)), normal);
+            texel.finish(point(x, y), normal);
         }
     }
     Ok(result)
