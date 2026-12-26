@@ -841,6 +841,11 @@ Rust produced identical 423,072-byte archives. All 15 decoded entries
 and 782 PVS/PHS row pairs matched Wine; the 532 differing bytes were
 confined to archive padding. `ruscus58_v51_vis_modes` checks the
 141,383-byte `SVisibility` result against FNV-1a `e9baaaf98f2fae2a`.
+Four further single-worker Wine runs on that same graph covered default
+VIS, `-merge`, `-merge -nopassage` and `-nosort`. All 60 decoded entries
+and 3,128 PVS/PHS row pairs matched four-worker Rust. Each archive differed
+only in 532 unused bytes. The regression checks all four visibility hashes
+against the same SPRT1 input (`4fc9cd2702020c7a`).
 
 The v51 slot index folds the possible-bit words with XOR so alternating
 masks at identical openings can coexist. Hits still require full equality.

@@ -1632,7 +1632,11 @@ fn ruscus58_v51_vis_modes() {
         782,
         0x4fc9cd2702020c7a,
         &[
+            ("", 0xe64affafee33be5e),
+            ("-merge", 0xb8101ead2b1dbec7),
             ("-nopassage", 0xad4b72b23873aaec),
+            ("-nosort", 0x0a0820d753836470),
+            ("-merge -nopassage", 0x2b3a69efed38977b),
             ("-nopassage -nosort", 0xe9baaaf98f2fae2a),
             ("-merge -nosort", 0xf4043b6e84f49ca3),
         ],
