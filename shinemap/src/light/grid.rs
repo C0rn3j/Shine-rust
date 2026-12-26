@@ -173,8 +173,9 @@ impl Scene<'_> {
                     }
                     let pack = if v51 { atlas::lightmap_rgb } else { grid_rgb };
                     let mut mixed = add(ambient, scale(direct, 0.25));
-                    if self.x87 && !v51 && extended::near_midpoint(mixed[0], lights.len()) {
-                        mixed[0] = extended::ambient_red(self.sources.ambient[0], sum, &lights);
+                    if self.x87 && extended::near_midpoint(mixed[0], lights.len()) {
+                        mixed[0] =
+                            extended::ambient_red(self.sources.ambient[0], sum, &lights, v51);
                     }
                     bytes.extend(pack(mixed, self.x87));
                     bytes.extend(pack(direct, self.x87));

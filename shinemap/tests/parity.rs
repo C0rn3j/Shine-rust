@@ -833,6 +833,18 @@ fn community_group_and_pivot_order() {
 #[cfg(not(debug_assertions))]
 #[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES with overlaid assets"]
 fn v50_ruscus58_combined_light() {
+    ruscus58_light(shinemap::slv::Format::V50, 254, 0x43b7738ff890fcb4);
+}
+
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES with overlaid assets"]
+fn v51_ruscus58_combined_light() {
+    ruscus58_light(shinemap::slv::Format::V51, 255, 0xceeb05b0c0010d59);
+}
+
+#[cfg(not(debug_assertions))]
+fn ruscus58_light(format: shinemap::slv::Format, red: u8, hash: u64) {
     let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
     let textures = PathBuf::from(env::var_os("SHINEMAP_RUSCUS58_TEXTURES").unwrap());
     let output = compile_with_options(
@@ -848,16 +860,17 @@ fn v50_ruscus58_combined_light() {
             }),
         },
         BspOptions {
+            format,
             legacy_bugs: true,
             ..Default::default()
         },
     )
     .unwrap();
     let entries = decoded(&output);
-    // Original v50 BSP + single-worker Wine LIGHT. Ambient red receives
-    // 245 contributions at (832, -3776, 384), just above a float midpoint.
-    assert_eq!(entries[b"SGridPoints".as_slice()][107596 * 8], 254);
-    assert_eq!(decoded_hash(entries), 0x43b7738ff890fcb4);
+    // Original BSP + single-worker Wine LIGHT. The normalized direction's
+    // Z precision changes ambient red at (832, -3776, 384).
+    assert_eq!(entries[b"SGridPoints".as_slice()][107596 * 8], red);
+    assert_eq!(decoded_hash(entries), hash);
 }
 
 #[test]

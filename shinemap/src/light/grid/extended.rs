@@ -1,4 +1,4 @@
-//! v50 keeps the red accumulators in x87 registers through 0043ce43.
+//! Both versions keep the red accumulators in x87 registers (0043ce43 / 0043eb6a).
 //! A tiny error near a float midpoint can change the stored peak and
 //! therefore the result of the subsequent 255/peak normalization.
 use super::Point;
@@ -66,7 +66,7 @@ impl Wide {
     }
 }
 
-pub(super) fn ambient_red(ambient: f64, sum: Point, lights: &[(Point, Point)]) -> f64 {
+pub(super) fn ambient_red(ambient: f64, sum: Point, lights: &[(Point, Point)], v51: bool) -> f64 {
     let [x, y, z] = sum;
     let squared = Wide(x * x, 0.).add(Wide(y * y, 0.)).add(Wide(z * z, 0.));
     let root = squared.0.sqrt();
@@ -81,6 +81,8 @@ pub(super) fn ambient_red(ambient: f64, sum: Point, lights: &[(Point, Point)]) -
         Wide::rounded(q, ((-q).mul_add(length.0, 1.) - q * length.1) * q)
     };
     let (x, y, z) = (inv.mul(x).stored(), inv.mul(y).stored(), inv.mul(z));
+    // 0043ea7f spills all three components before the contribution loop.
+    let z = if v51 { Wide(z.stored(), 0.) } else { z };
     let mut indirect = Wide(ambient, 0.);
     let mut direct = Wide(0., 0.);
     for &([dx, dy, dz], [red, _, _]) in lights {
