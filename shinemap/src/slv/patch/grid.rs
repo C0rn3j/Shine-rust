@@ -24,41 +24,84 @@ fn squared_distance(a: Point, b: Point) -> f64 {
     dot(d, d)
 }
 
-// 00428ef0 splits a span in every row when any row exceeds the length
-// or curvature threshold. Retry the left half before advancing.
-// 004319c0 uses the first occurrence of each control ordinal for atlas UVs.
-pub(crate) fn subdivide(
-    rows: &mut [Vec<Point>],
-    uv: &mut [Vec<Point>],
-    limit: f64,
-    cap: usize,
-    repeat_first: bool,
-) -> Vec<usize> {
-    let mut ids: Vec<_> = (0..rows[0].len()).collect();
-    let mut i = 1;
-    while i + 1 < rows[0].len() && rows[0].len() + 2 <= cap {
-        if repeat_first
-            || rows.iter().any(|row| {
+// 004295d3 writes only the final (Z) iteration into slot 0, 2, ...
+// of the previous horizontal test's vectors. The two edge vectors are
+// adjacent, so slot 4 of the outgoing edge aliases slot 1 of the incoming
+// edge. Model only the values read by the test, never out-of-bounds writes.
+#[derive(Default)]
+pub(crate) struct SpanTest {
+    edges: [f64; 6],
+    center: Point,
+}
+
+impl SpanTest {
+    fn exceeds(&mut self, a: Point, b: Point, c: Point, slot: Option<usize>, limit: f64) -> bool {
+        let right = stored(sub(c, b));
+        let left = stored(sub(b, a));
+        let center = stored(split(a, b, c)[1]);
+        if let Some(k) = slot {
+            if k < 3 {
+                self.center[k] = center[2];
+                self.edges[3 + k] = left[2];
+            }
+            if k < 6 {
+                self.edges[k] = right[2];
+            }
+        } else {
+            self.edges[..3].copy_from_slice(&right);
+            self.edges[3..].copy_from_slice(&left);
+            self.center = center;
+        }
+        self.edges
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .any(|&v| dot(v, v) > limit * limit)
+            || squared_distance(b, self.center) > 64.
+    }
+
+    // 00428ef0 splits a span in every row when any row exceeds the length
+    // or curvature threshold. Retry the left half before advancing.
+    // 004319c0 uses the first occurrence of each control ordinal for atlas UVs.
+    pub(crate) fn subdivide(
+        &mut self,
+        rows: &mut [Vec<Point>],
+        uv: &mut [Vec<Point>],
+        limit: f64,
+        cap: usize,
+        legacy_vertical: bool,
+    ) -> Vec<usize> {
+        let mut ids: Vec<_> = (0..rows[0].len()).collect();
+        let mut i = 1;
+        while i + 1 < rows[0].len() {
+            let split_span = rows.iter().any(|row| {
                 let (a, b, c) = (row[i - 1], row[i], row[i + 1]);
+                if cap == 128 {
+                    return self.exceeds(a, b, c, legacy_vertical.then_some(i - 1), limit);
+                }
                 squared_distance(a, b) > limit * limit
                     || squared_distance(b, c) > limit * limit
                     || squared_distance(b, split(a, b, c)[1]) > 8. * 8.
-            })
-        {
-            let (left, center) = (ids[i - 1], ids[i]);
-            ids.splice(i..=i, [left, center, center]);
-            for row in rows.iter_mut().chain(uv.iter_mut()) {
-                // 00428e30 stores both half-edges before the center.
-                let left = stored(midpoint(row[i - 1], row[i]));
-                let right = stored(midpoint(row[i], row[i + 1]));
-                let points = [left, stored(midpoint(left, right)), right];
-                row.splice(i..=i, points);
+            });
+            if rows[0].len() + 2 > cap {
+                break;
             }
-        } else {
-            i += 2;
+            if split_span {
+                let (left, center) = (ids[i - 1], ids[i]);
+                ids.splice(i..=i, [left, center, center]);
+                for row in rows.iter_mut().chain(uv.iter_mut()) {
+                    // 00428e30 stores both half-edges before the center.
+                    let left = stored(midpoint(row[i - 1], row[i]));
+                    let right = stored(midpoint(row[i], row[i + 1]));
+                    let points = [left, stored(midpoint(left, right)), right];
+                    row.splice(i..=i, points);
+                }
+            } else {
+                i += 2;
+            }
         }
+        ids
     }
-    ids
 }
 
 pub(super) fn columns(patch: &Patch<'_>, extended: bool, legacy: bool) -> Vec<Vec<Point>> {
@@ -68,11 +111,12 @@ pub(super) fn columns(patch: &Patch<'_>, extended: bool, legacy: bool) -> Vec<Ve
         .map(|r| r.iter().map(position).collect())
         .collect();
     let cap = if extended { 128 } else { 64 };
-    subdivide(&mut rows, &mut [], 32., cap, false);
+    let mut test = SpanTest::default();
+    test.subdivide(&mut rows, &mut [], 32., cap, false);
     let mut cols: Vec<Vec<_>> = (0..rows[0].len())
         .map(|x| rows.iter().map(|r| r[x]).collect())
         .collect();
-    subdivide(&mut cols, &mut [], 32., cap, extended && legacy);
+    test.subdivide(&mut cols, &mut [], 32., cap, extended && legacy);
     cols
 }
 

@@ -410,8 +410,14 @@ When the requested v51 row test gives different dimensions, standalone
 volume LIGHT tries the other row test and requires every archived control
 UV to match before using it for both beam facets and receiver positions.
 Six relights of legacy arches with the regular row setting reproduced
-the Wine lighting hashes. Grids matching neither layout still trigger a tracing approximation;
-arbitrary-map equivalence remains unverified.
+the Wine lighting hashes. If neither row test fits, the compiler searches
+integer spacings 1–64 under both tests. Width decreases monotonically;
+at equal width the horizontal insertions are identical, so height can
+break ties. Each recovered grid must also reproduce every control UV.
+Six Wine archives built at 8, 12 and 24 units with zero or one bounce
+matched all 16 decoded entries after standalone LIGHT without a size
+override. Unrecoverable v51 grids report a lightmap miscount, as in
+`0045c070` and `0043fb10`. Arbitrary-map equivalence remains unverified.
 
 ### Versions and reconstruction
 
@@ -1071,14 +1077,19 @@ BSP packs 128×128 lightmap pages and writes lightmap coordinates.
 The [baker](../shinemap/src/light.rs) validates the stored rectangles
 and writes RGB pixels, vertex colors, switched style spans and grid lighting.
 v51 removes nearly collinear patch rows and columns, then resamples at
-the material spacing. `--legacy-bugs` approximates the faulty vertical
-test by splitting the first span until the grid reaches 127 rows before
-simplification. Some shipped rectangles differ from the rebuilt grids.
-For these, standalone LIGHT reads the texel positions of the even control
-points and evaluates each quadratic span inside its stored rectangle.
-Interpolating the archived control normals is a compatibility approximation.
+the material spacing. In `--legacy-bugs` mode, `004295d3` retains the last
+horizontal edge vectors and midpoint. Each vertical span replaces just
+one component with its Z calculation, starting at slot zero and advancing
+two slots per accepted span. The Rust implementation models the shared
+edge slots without writing outside its arrays. The first span often
+reaches 127 rows, but a narrow patch can pass immediately. Moving one
+row from Y=56 to 57 changed the test patch from 2×3 to 2×5 samples.
+All twelve three- and five-row volume builds matched Wine, including
+one bounce. Only v50 retains quadratic interpolation from even control
+points for otherwise unmatched archived grids.
 The installed `PONR` and `halls` maps have 374 lightmapped patches between
-them, including even dimensions. Both relit copies loaded in ShineNative.
+them, including even dimensions. Both maps relit in classic and volume
+mode with the v51 grid checks enabled. ShineNative loaded all four copies.
 
 It supports point and target-directed lights, area emitters, sky lighting and
 opaque shadows from the BSP and rendered world faces. `-nosurf` retains

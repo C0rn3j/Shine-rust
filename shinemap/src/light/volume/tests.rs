@@ -1293,6 +1293,98 @@ fn filtered_mesh_skins_match_wine_in_combined_and_standalone_light() {
 }
 
 #[test]
+fn vertical_span_scratch_matches_wine_on_narrow_patches() {
+    // v51 +bsp +light -vol -threads 1, with zero and one bounce.
+    // Moving the last row one unit changes the retained horizontal Y.
+    for (ys, height, hashes) in [
+        (
+            &[48, 52, 56][..],
+            3,
+            [0x65875f38c60cbbb6, 0x05d89c4d64cdbf96],
+        ),
+        (&[48, 52, 57], 5, [0x1bc9287f36eed1c9, 0xf2c3487e24f5179d]),
+        (&[32, 52, 56], 4, [0x018a10d0af3d1665, 0x8c13c2edc0fb3e25]),
+        (
+            &[32, 52, 56, 60, 61],
+            6,
+            [0xe0231b903c59728e, 0x31b9bb799c2e0eae],
+        ),
+    ] {
+        let mut patch = format!("\n{{\npatchDef2\n{{\nVil1\n( 3 {} 0 0 0 )\n(\n", ys.len());
+        for (k, x) in [60, 64, 68].into_iter().enumerate() {
+            patch.push_str("( ");
+            for (j, y) in ys.iter().enumerate() {
+                let z = if j == 1 { 67 } else { 64 };
+                patch.push_str(&format!("( {x} {y} {z} {k} {j} ) "));
+            }
+            patch.push_str(")\n");
+        }
+        patch.push_str(")\n}\n}");
+        let bsp = hall_at(&patch, 144, "", "60 80 120");
+        let file = ResourceArchive::parse(&bsp).unwrap();
+        let surfaces = file.read(b"SSurfaces", 1 << 20).unwrap().unwrap();
+        let s = surfaces
+            .as_chunks::<136>()
+            .0
+            .iter()
+            .find(|s| word(*s, 8) == 2)
+            .unwrap();
+        assert_eq!((word(s, 56), word(s, 60)), (2, height));
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                legacy_bugs: true,
+                x87: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(lighting_hash(&result), expected, "{ys:?} bounce {n}");
+        }
+    }
+}
+
+#[test]
+fn standalone_volume_recovers_missing_wine_sample_size() {
+    let input = include_str!("../../../tests/fixtures/room.map")
+        .replace("80 80 80", "32 80 80")
+        .replace(
+            "\n}\n}\n{",
+            &format!(
+                "\n}}\n{}\n}}\n{{",
+                include_str!("../../../tests/fixtures/arch.inc")
+            ),
+        )
+        + r#"{ classname light origin "60 80 120" light 80 }"#;
+    let entities = parse_map(input.as_bytes()).unwrap();
+    for (step, hashes) in [
+        (8, [0x20fc36106f6d1c08, 0xf8c55ea5cb90ef49]),
+        (12, [0xce79969766f131df, 0x80c47132d3c45561]),
+        (24, [0x145ee901ff42afc5, 0xdaad1721aa4e5417]),
+    ] {
+        let bsp = compile_with_options(
+            &entities,
+            None,
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                lm_resolution: Some(step),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                legacy_bugs: true,
+                x87: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(lighting_hash(&result), expected, "step {step} bounce {n}");
+        }
+    }
+}
+
+#[test]
 fn archived_patch_grid_requires_every_control_uv_in_both_directions() {
     let entities = parse_map(include_bytes!("../../../trenchbroom/room.map")).unwrap();
     for legacy_bugs in [false, true] {

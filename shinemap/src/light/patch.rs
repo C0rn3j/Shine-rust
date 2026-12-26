@@ -2,7 +2,7 @@
 use super::*;
 use crate::{
     map::Patch,
-    slv::patch::grid::{normals, subdivide},
+    slv::patch::grid::{SpanTest, normals},
 };
 mod v51;
 
@@ -21,27 +21,6 @@ fn midpoint(a: Point, b: Point) -> Point {
 
 fn curve(a: Point, b: Point, c: Point) -> Point {
     midpoint(midpoint(a, b), midpoint(b, c))
-}
-
-// 00429140 leaves Y and Z from the last horizontal test intact when
-// testing a vertical span. Alternate bend caps have a coincident middle
-// row, so all columns can pass that test without a single vertical split.
-fn unsplit_cap(lines: &[Vec<Point>], limit: f64) -> bool {
-    let [top, middle, bottom] = lines else {
-        return false;
-    };
-    let center = middle[0];
-    let [.., a, b, c] = bottom.as_slice() else {
-        return false;
-    };
-    let smooth = |a, b, c| stored(scale(add(add(a, c), scale(b, 2.)), 0.25));
-    let [_, y, z] = smooth(*a, *b, *c);
-    top.iter().zip(bottom).all(|(&a, &b)| {
-        let test = [smooth(a, center, b)[2], y, z];
-        length(sub(center, test)) <= 8.
-            && (a[2] - center[2]).abs() <= limit
-            && (b[2] - center[2]).abs() <= limit
-    })
 }
 
 impl Mesh {
@@ -126,13 +105,8 @@ impl Mesh {
                 );
             }
         }
-        let bend_cap = legacy_rows
-            && w == 3
-            && h == 3
-            && [1, 2, 3, 4, 5, 7, 8]
-                .into_iter()
-                .all(|i| lines[i / 3][i % 3] == lines[1][1]);
-        let columns = subdivide(&mut lines, &mut uv_lines, limit, cap, false);
+        let mut test = SpanTest::default();
+        let columns = test.subdivide(&mut lines, &mut uv_lines, limit, cap, false);
         let mut transposed: Vec<Vec<Point>> = (0..columns.len())
             .map(|i| lines.iter().map(|line| line[i]).collect())
             .collect();
@@ -142,13 +116,7 @@ impl Mesh {
                 (0..columns.len()).map(|i| channel.iter().map(|line| line[i]).collect::<Vec<_>>()),
             );
         }
-        // v51 004295d3 writes only the Z result to the first component
-        // of each test vector. Ordinary maps repeatedly split row one.
-        let rows = if bend_cap && unsplit_cap(&lines, limit) {
-            vec![0, 1, 2]
-        } else {
-            subdivide(&mut transposed, &mut uv_columns, limit, cap, legacy_rows)
-        };
+        let rows = test.subdivide(&mut transposed, &mut uv_columns, limit, cap, legacy_rows);
         let mut points = Vec::with_capacity(rows.len() * columns.len());
         let mut uv = Vec::new();
         let mut atlas_uv = Vec::new();

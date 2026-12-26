@@ -348,20 +348,28 @@ impl Geometry {
                 let receiver = word(s, 44) != u32::MAX;
                 let filter = filters[index];
                 let controls = &vertices[atlas::span(s, vertices)?];
-                let grid = |rows| {
-                    patch::Mesh::volume_grid(s, controls, rows, spacing[index], texture.is_some())
+                let grid = |rows, step| {
+                    patch::Mesh::volume_grid(s, controls, rows, step, texture.is_some())
                 };
-                let mut mesh = grid(legacy)?;
+                let mut mesh = grid(legacy, spacing[index])?;
                 let fits = |m: &patch::Mesh| {
                     m.columns.len() == word(s, 56) as usize && m.rows.len() == word(s, 60) as usize
                 };
                 if receiver && !fits(&mesh) {
-                    if atlas::alternate_patch_grid(s, controls, legacy, spacing[index]).is_none() {
-                        return Ok(None);
-                    }
-                    mesh = grid(!legacy)?;
+                    let Some((_, rows, step)) =
+                        atlas::alternate_patch_grid(s, controls, legacy, spacing[index])
+                    else {
+                        return Err(format!(
+                            "surface {index}: Mesh lightmap miscount ({}x{} archived, {}x{} rebuilt)",
+                            word(s, 56),
+                            word(s, 60),
+                            mesh.columns.len(),
+                            mesh.rows.len()
+                        ));
+                    };
+                    mesh = grid(rows, step)?;
                     if !fits(&mesh) {
-                        return Ok(None);
+                        return Err(format!("surface {index}: Mesh lightmap miscount"));
                     }
                 }
                 let uv = mesh.take_facet_uv();

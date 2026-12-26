@@ -209,11 +209,16 @@ fn footprints(
         let mesh = patch::Mesh::lightmap(surface, vertices, scene.format, legacy, spacing)?;
         let points = if (mesh.columns.len(), mesh.rows.len()) == (w, h) {
             mesh.samples(false)
-        } else if let Some(other) = atlas::alternate_patch_grid(surface, vertices, legacy, spacing)
+        } else if let Some((other, _, _)) =
+            atlas::alternate_patch_grid(surface, vertices, legacy, spacing)
         {
             other.samples(false)
         } else {
-            patch::archived_samples(surface, vertices, false)?
+            return Err(format!(
+                "Mesh lightmap miscount: archived {w}x{h}, rebuilt {}x{}",
+                mesh.columns.len(),
+                mesh.rows.len()
+            ));
         };
         // The last row/column bound the adjacent quads even though
         // they do not have receiver areas of their own.

@@ -35,29 +35,53 @@ fn control_uv(
     ])
 }
 
-// Standalone LIGHT can receive a BSP packed with the other v51 row
-// test. Verify every stored control UV before switching grids.
+// Standalone LIGHT may lack the BSP's SES LMRes or sample size. Try the
+// other row test first, then recover an integer spacing. As spacing grows,
+// width decreases; for equal widths all horizontal insertion counts are
+// identical, so height also decreases. Search the dimensions lexicographically.
 pub(super) fn alternate_patch_grid(
     s: &[u8],
     controls: &[u8],
     legacy: bool,
     spacing: f64,
-) -> Option<Mesh> {
+) -> Option<(Mesh, bool, f64)> {
     let [x, y, w, h, width] = [48, 52, 56, 60, 128].map(|i| word(s, i) as usize);
-    let mesh = Mesh::lightmap(s, controls, Format::V51, !legacy, spacing).ok()?;
-    if (w, h) != (mesh.columns.len(), mesh.rows.len()) {
-        return None;
+    let matches = |mesh: &Mesh| {
+        controls
+            .as_chunks::<44>()
+            .0
+            .iter()
+            .enumerate()
+            .all(|(i, v)| {
+                control_uv(&mesh.columns, &mesh.rows, [x, y], i % width, i / width)
+                    == Some([word(v, 20), word(v, 24)])
+            })
+    };
+    let grid = |rows, step| Mesh::lightmap(s, controls, Format::V51, rows, step).ok();
+    let dims = |mesh: &Mesh| (mesh.columns.len(), mesh.rows.len());
+    let other = grid(!legacy, spacing)?;
+    if dims(&other) == (w, h) && matches(&other) {
+        return Some((other, !legacy, spacing));
     }
-    controls
-        .as_chunks::<44>()
-        .0
-        .iter()
-        .enumerate()
-        .all(|(i, v)| {
-            control_uv(&mesh.columns, &mesh.rows, [x, y], i % width, i / width)
-                == Some([word(v, 20), word(v, 24)])
-        })
-        .then_some(mesh)
+    for rows in [legacy, !legacy] {
+        let (mut lo, mut hi) = (1, 64);
+        while lo <= hi {
+            let mid = (lo + hi) / 2;
+            let step = f64::from(mid);
+            let mesh = grid(rows, step)?;
+            match dims(&mesh).cmp(&(w, h)) {
+                std::cmp::Ordering::Less => hi = mid - 1,
+                std::cmp::Ordering::Greater => lo = mid + 1,
+                std::cmp::Ordering::Equal => {
+                    if matches(&mesh) {
+                        return Some((mesh, rows, step));
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    None
 }
 
 // 0043c5ee: the sample buffer is f32. Red stays on the FPU stack until
@@ -753,10 +777,14 @@ impl Tracer<'_> {
                 if scene.format != Format::V51 {
                     return None;
                 }
-                alternate_patch_grid(s, controls, options.legacy_bugs, spacing)
+                alternate_patch_grid(s, controls, options.legacy_bugs, spacing).map(|g| g.0)
             });
             let samples = if let Some(mesh) = mesh {
                 mesh.samples(extra)
+            } else if scene.format == Format::V51 {
+                return Err(format!(
+                    "surface {index}: Patch lightmap miscount ({w}x{h} archived)"
+                ));
             } else {
                 super::patch::archived_samples(s, controls, extra)?
             };
