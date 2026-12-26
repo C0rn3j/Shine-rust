@@ -2435,7 +2435,11 @@ impl LoadedMap {
                         let db = (b.origin[0] - bot.feet[0]).powi(2) + (b.origin[1] - bot.feet[1]).powi(2) + (b.origin[2] - bot.feet[2]).powi(2);
                         da.total_cmp(&db)
                     }).map(|(i, _)| i);
-                    if let Some(bot_rp) = brp {
+                    let skip_spawn_wp_cache = crate::engine::bot_logic::legacy_og_bugs_enabled()
+                        && !bot.ai.spawn_waypoint_initialized;
+                    if skip_spawn_wp_cache {
+                        bot.visible_wp_cache = Default::default();
+                    } else if let Some(bot_rp) = brp {
                         bot.visible_wp_cache.refresh(&self.bot_patrol_graph, bot_rp);
                     }
                     brp
@@ -2533,14 +2537,15 @@ impl LoadedMap {
                         }
                     }
                     ran_find_item_think = true;
-                    let mut candidates: Vec<(f32, _)> = self.pickups
+                    let mut candidates: Vec<(f32, f32, _)> = self.pickups
                         .iter()
                         // Exact OG `AICallback_C_NearstItems` (`0x100a57d0`): include spawned items
                         // and items respawning within `20.0s` (penalized by `R_*_BaseGetItem`).
                         .filter(|p| p.respawn_timer <= 20.0)
                         .filter_map(|p| {
                             let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
-                            let d = d_xy.hypot(p.origin[2] - b.feet[2]);
+                            let dz = p.origin[2] - b.feet[2];
+                            let d = d_xy.hypot(dz);
                             if d > max_dist { return None; }
                             // Exact OG `TakeItem_Check` (`0x100b7520:104`): avoid camping on empty pads.
                             let respawn_ok = p.respawn_timer <= 0.0
@@ -2572,11 +2577,14 @@ impl LoadedMap {
                                     }
                                 }
                             }
-                            Some((d, p))
+                            // Exact OG `SortItemEntitiesByDistance` (`0x100a56a0`): Z delta weighted by 1.25.
+                            let dz_sort = dz * 1.25;
+                            let d_sort_sq = d_xy * d_xy + dz_sort * dz_sort;
+                            Some((d_sort_sq, d, p))
                         })
                         .collect();
                     // Exact OG `AICallback_C_NearstItems` (`0x100a57d0`): sort all valid items by
-                    // distance from bot and keep up to 24 nearest (`0x17 < index`).
+                    // Z-weighted distance from bot and keep up to 24 nearest (`0x17 < index`).
                     candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
                     candidates.truncate(24);
                     let nearest_cluster = |pos: [f32; 3]| -> Option<usize> {
@@ -2609,7 +2617,7 @@ impl LoadedMap {
                     });
                     let mut scored: Vec<(f32, u32, f32, f32, f32, [f32; 3])> = candidates
                         .into_iter()
-                        .filter_map(|(d, p)| {
+                        .filter_map(|(_, d, p)| {
                             let d_xy = (p.origin[0] - b.feet[0]).hypot(p.origin[1] - b.feet[1]);
                             let item_id = pickup_kind_to_og_item_id(&p.kind);
                             let item_state = b.item_states.get(&item_state_key(p.origin));
@@ -3181,12 +3189,23 @@ impl LoadedMap {
                 //   `NO_TRACE`), `OB_FindItem` (`S_TakeItem`) competes head-to-head against
                 //   `DOM_S_Check_Point` (e.g. `tmm_dom` Baster grabbing `weapon_rocketlauncher`
                 //   `plus=5011.6` over `DOM_S_Check_Point` `plus=1800..2886`).
-                if team_game && !self.dom_points.is_empty() {
+                let mut dom_think_fired = false;
+                if ctf.is_none() && team_game && !self.dom_points.is_empty() {
                     let bot_team = if own_team == Some(b"2") { 2u8 } else { 1u8 };
                     if let Some(active_idx) = bot.dom_active_point {
                         if !self.dom_points.get(active_idx).is_some_and(|p| p.owner_team != bot_team) {
                             bot.dom_active_point = None;
                             bot.dom_last_failed_point = None;
+                        }
+                    }
+                    if !bot.ai.dom_think_initialized {
+                        bot.ai.dom_think_initialized = true;
+                        bot.ai.dom_think_timer = 0.05;
+                    } else {
+                        bot.ai.dom_think_timer -= dt;
+                        if bot.ai.dom_think_timer <= 0.0 {
+                            dom_think_fired = true;
+                            bot.ai.dom_think_timer = if dom_is_attack_enemy_points { 1.0 } else { 1.5 };
                         }
                     }
                 }
@@ -3252,15 +3271,14 @@ impl LoadedMap {
                         })
                         .fold(0.0f32, f32::max);
                     // Exact OG DOM think cadences: `DOM_ATTACK_ENEMY_POINTS_Think` (`0x1009b150:274`)
-                    // runs every `1.0s` (`<= 3.0`), `DOM_FREE_WALKER_Think` (`0x100995b0:220`)
-                    // runs every `1.5s` (`<= 2.5`). While `OB_TakeItem` is active, a positive
-                    // `DOM_S_Check_Point` preempts `OB_TakeItem` (`TAKEITEM_END_NOT_MAIN`).
-                    // Skip when `DOM_OB_OWNER_DEFENDER` is active (`dom_escort_owner.is_some()`).
-                    let dom_think_window = if dom_is_attack_enemy_points { 3.0 } else { 2.5 };
+                    // runs every `1.0s`, `DOM_FREE_WALKER_Think` (`0x100995b0:220`) runs every `1.5s`,
+                    // and `DOM_OB_Main_Think` schedules the first think at `now + 0.05s`. While
+                    // `OB_TakeItem` is active, a positive `DOM_S_Check_Point` preempts `OB_TakeItem`
+                    // (`TAKEITEM_END_NOT_MAIN`). Skip when `DOM_OB_OWNER_DEFENDER` is active.
                     let dom_preempts_take_item = bot.active_pickup_target.is_some()
+                        && dom_think_fired
                         && bot.find_item_think_timer > 0.0
-                        && bot.find_item_think_timer <= dom_think_window
-                        && best_dom_score > 350.0
+                        && best_dom_score > 0.0
                         && dom_escort_owner.is_none();
                     if dom_preempts_take_item {
                         None
@@ -3522,6 +3540,7 @@ impl LoadedMap {
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): re-evaluate every 4.0s.
                     bot.find_item_think_timer = 4.0;
                 }
+                bot.ai.spawn_waypoint_initialized = true;
                 let mut nav_handled = false;
                 if let Some(target_point) = target_point {
                 // OG `CTF_Carrier_Check` (`0x10094650`), `CTF_BaseDefender_Check` (`0x10094ef0`),

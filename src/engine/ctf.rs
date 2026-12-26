@@ -352,7 +352,31 @@ impl CtfMatch {
             .filter(|a| a.team == actor.team)
             .filter(|a| !matches!(self.flags[enemy], FlagState::Carried { actor: id, .. } if id == a.id))
             .collect();
-        free_actors.sort_by_key(|a| a.id);
+        // Exact OG `AICallback_CTF_Main_event_entry` (`0x10093940`) + `AICallback_C_MyTeam`
+        // (`0x10092d90`) / `FindNearestTeamItemEntity` (`0x10092b10`) ordering:
+        // 1. Commander is the highest-ID AI bot (`id > 0`) on this team (fallback: highest ID in
+        //    `free_actors`).
+        // 2. Sort `free_actors` by ascending distance squared from Commander (`dz * 2.0` for AI
+        //    bots, unweighted `dz` for human `id == 0`), tie-breaking by descending `id`.
+        let commander_pos = actors
+            .iter()
+            .filter(|a| a.team == actor.team && a.id > 0)
+            .max_by_key(|a| a.id)
+            .or_else(|| free_actors.iter().max_by_key(|a| a.id))
+            .map(|a| a.position)
+            .unwrap_or(self.bases[own]);
+        let team_dist_sq = |a: &Actor| -> f32 {
+            let dx = a.position[0] - commander_pos[0];
+            let dy = a.position[1] - commander_pos[1];
+            let dz = a.position[2] - commander_pos[2];
+            let dz_w = if a.id > 0 { dz * 2.0 } else { dz };
+            dx * dx + dy * dy + dz_w * dz_w
+        };
+        free_actors.sort_by(|a, b| {
+            team_dist_sq(a)
+                .total_cmp(&team_dist_sq(b))
+                .then_with(|| b.id.cmp(&a.id))
+        });
         let Some(pos) = free_actors.iter().position(|a| a.id == actor.id) else {
             return CtfRole::Carrier;
         };
@@ -415,13 +439,13 @@ impl CtfMatch {
                     unassigned.sort_by_key(|a| {
                         let is_closest_human = a.id == 0
                             && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
-                        (!is_closest_human, a.id)
+                        !is_closest_human
                     });
                 } else if r == CtfRole::Carrier && order.contains(&CtfRole::BaseDefender) {
                     unassigned.sort_by_key(|a| {
                         let is_closest_human = a.id == 0
                             && free_actors.iter().all(|o| o.id == 0 || dist_sq_base(a.position) <= dist_sq_base(o.position));
-                        (is_closest_human, a.id)
+                        is_closest_human
                     });
                 }
             }
@@ -792,27 +816,28 @@ mod tests {
         let r1 = actor(3, Team::Red, 290.0);
         let actors = [b1, b2, r1];
 
-        // State 1 (neither flag carried): [Carrier, BaseDefender, ...]
-        assert_eq!(game.assign_role(&actors, b1), CtfRole::Carrier);
-        assert_eq!(game.assign_role(&actors, b2), CtfRole::BaseDefender);
-        assert_eq!(game.goal_for_team(&actors, b1), [300.0, 0.0, 0.0]);
-        assert_eq!(game.goal_for_team(&actors, b2), [0.0; 3]);
+        // State 1 (neither flag carried): Commander is b2 (id=2), C_MyTeam = [b2, b1]
+        // -> [Carrier, BaseDefender, ...] assigns b2=Carrier, b1=BaseDefender.
+        assert_eq!(game.assign_role(&actors, b2), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&actors, b1), CtfRole::BaseDefender);
+        assert_eq!(game.goal_for_team(&actors, b2), [300.0, 0.0, 0.0]);
+        assert_eq!(game.goal_for_team(&actors, b1), [0.0; 3]);
 
         // Human teammate (`id == 0`) starting in base takes `BaseDefender` and stays sticky via
         // Pass 1 (`CTF_TeamInfo` `0x100c83b0`). With State 1 `CarrierDefender`/`FlagReturn` no
-        // longer filtered (`0x10093ea0`), N=3 caps are [1, 1, 2, 1] -> b1=Carrier, b2=CarrierDefender.
+        // longer filtered (`0x10093ea0`), N=3 caps are [1, 1, 2, 1] -> b2=Carrier, b1=CarrierDefender.
         let game_h = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
         let human_in_base = actor(0, Team::Blue, 5.0);
         let with_human = [human_in_base, b1, b2, r1];
         assert_eq!(game_h.assign_role(&with_human, human_in_base), CtfRole::BaseDefender);
-        assert_eq!(game_h.assign_role(&with_human, b1), CtfRole::Carrier);
-        assert_eq!(game_h.assign_role(&with_human, b2), CtfRole::CarrierDefender);
+        assert_eq!(game_h.assign_role(&with_human, b2), CtfRole::Carrier);
+        assert_eq!(game_h.assign_role(&with_human, b1), CtfRole::CarrierDefender);
         // Move human far past b1/b2 — roles stay sticky (no flapping).
         let human_moved = actor(0, Team::Blue, 250.0);
         let moved = [human_moved, b1, b2, r1];
         assert_eq!(game_h.assign_role(&moved, human_moved), CtfRole::BaseDefender);
-        assert_eq!(game_h.assign_role(&moved, b1), CtfRole::Carrier);
-        assert_eq!(game_h.assign_role(&moved, b2), CtfRole::CarrierDefender);
+        assert_eq!(game_h.assign_role(&moved, b2), CtfRole::Carrier);
+        assert_eq!(game_h.assign_role(&moved, b1), CtfRole::CarrierDefender);
 
         // State 2 (enemy flag carried by b1, own flag at home): b1 forced Carrier, b2 BaseDefender.
         let mut b1_carry = b1;
@@ -849,13 +874,13 @@ mod tests {
         // Pass 1 is uncapped (`0x10093ea0`): reusing `fresh` keeps both sticky as Carrier.
         assert_eq!(fresh.assign_role_with_ratios(&pair, b1, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::Carrier);
         assert_eq!(fresh.assign_role_with_ratios(&pair, b2, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::Carrier);
-        // Fresh match with Carrier cap = ceil(2 * 0.4) = 1 -> b1 Carrier, b2 BaseDefender.
+        // Fresh match with Carrier cap = ceil(2 * 0.4) = 1 -> Commander b2 Carrier, b1 BaseDefender.
         let fresh2 = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
-        assert_eq!(fresh2.assign_role_with_ratios(&pair, b1, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::Carrier);
-        assert_eq!(fresh2.assign_role_with_ratios(&pair, b2, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::BaseDefender);
+        assert_eq!(fresh2.assign_role_with_ratios(&pair, b2, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::Carrier);
+        assert_eq!(fresh2.assign_role_with_ratios(&pair, b1, Some([0.4, 0.6, 0.0, 0.0])), CtfRole::BaseDefender);
 
         // Exact OG 4-free-bot distribution in State 2 (b1 carries enemy flag, own flag home):
-        // ratios = [0.10, 0.20, 0.65, 0.15] -> ceil(4*0.20)=1 BaseDef, ceil(4*0.65)=3 CarrierDef.
+        // ratios = [0.10, 0.20, 0.65, 0.15] -> ceil(4*0.20)=1 BaseDef (Commander b5), ceil(4*0.65)=3 CarrierDef.
         let mut s2 = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
         let b3 = actor(4, Team::Blue, 30.0);
         let b4 = actor(5, Team::Blue, 40.0);
@@ -867,29 +892,29 @@ mod tests {
         s2.step(&[carrier, b2, b3, b4, b5], 0.1);
         let squad = [carrier, b2, b3, b4, b5];
         assert_eq!(s2.assign_role(&squad, carrier), CtfRole::Carrier);
-        assert_eq!(s2.assign_role(&squad, b2), CtfRole::BaseDefender);
-        assert_eq!(s2.assign_role(&squad, b3), CtfRole::CarrierDefender);
+        assert_eq!(s2.assign_role(&squad, b5), CtfRole::BaseDefender);
         assert_eq!(s2.assign_role(&squad, b4), CtfRole::CarrierDefender);
-        assert_eq!(s2.assign_role(&squad, b5), CtfRole::CarrierDefender);
+        assert_eq!(s2.assign_role(&squad, b3), CtfRole::CarrierDefender);
+        assert_eq!(s2.assign_role(&squad, b2), CtfRole::CarrierDefender);
     }
 
     #[test]
     fn ctf_roles_remain_sticky_while_teammate_respawns() {
         let mut game = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
-        let mut b1 = actor(1, Team::Blue, 10.0);
-        let b2 = actor(2, Team::Blue, 20.0);
+        let b1 = actor(1, Team::Blue, 10.0);
+        let mut b2 = actor(2, Team::Blue, 20.0);
         let mut r1 = actor(3, Team::Red, 290.0);
 
-        // Initial assignment: b1 = Carrier, b2 = BaseDefender.
-        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
-        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
+        // Initial assignment: Commander b2 = Carrier, b1 = BaseDefender.
+        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::BaseDefender);
 
-        // While b1 dies and waits to respawn, b1 retains its team slot and b2 stays BaseDefender
+        // While b2 dies and waits to respawn, b2 retains its team slot and b1 stays BaseDefender
         // (`FindNearestTeamItemEntity` `0x10092b10` does not filter dead teammates out).
-        b1.alive = false;
-        b1.deaths += 1;
-        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
-        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
+        b2.alive = false;
+        b2.deaths += 1;
+        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::BaseDefender);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::Carrier);
 
         // With uncapped Pass 1 (`0x10093ea0`), stored roles remain sticky while own flag is dropped.
         r1.position[0] = 0.0;
@@ -900,19 +925,19 @@ mod tests {
         r1.deaths += 1;
         game.step(&[b1, b2, r1], 0.1);
         assert!(matches!(game.flags[0], FlagState::Dropped { .. }));
-        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::BaseDefender);
         // On a fresh match in State 3 (own Dropped, enemy Home, `0x10092f70`/`0x10093ea0`),
-        // order = [FlagReturn, Carrier, BaseDefender, CarrierDefender] -> b1 FlagReturn, b2 Carrier.
+        // order = [FlagReturn, Carrier, BaseDefender, CarrierDefender] -> Commander b2 FlagReturn, b1 Carrier.
         let mut fresh_drop = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
         fresh_drop.flags[0] = FlagState::Dropped { position: [120.0, 0.0, 0.0], remaining: 10.0 };
-        assert_eq!(fresh_drop.assign_role(&[b1, b2, r1], b1), CtfRole::FlagReturn);
-        assert_eq!(fresh_drop.assign_role(&[b1, b2, r1], b2), CtfRole::Carrier);
+        assert_eq!(fresh_drop.assign_role(&[b1, b2, r1], b2), CtfRole::FlagReturn);
+        assert_eq!(fresh_drop.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
 
-        // Once b1 respawns and the flag is back home, both keep their sticky roles.
-        b1.alive = true;
+        // Once b2 respawns and the flag is back home, both keep their sticky roles.
+        b2.alive = true;
         game.flags[0] = FlagState::Home;
-        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::Carrier);
-        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::BaseDefender);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b2), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&[b1, b2, r1], b1), CtfRole::BaseDefender);
     }
 
     #[test]
@@ -928,6 +953,32 @@ mod tests {
 
         let _g = crate::engine::bot_logic::ScopedLegacyOgBugs::enter(true);
         let legacy = CtfMatch::new([0.0; 3], [300.0, 0.0, 0.0]);
-        assert_eq!(legacy.assign_role(&actors, human_in_base), CtfRole::Carrier);
+        // Commander b2 (d=0) is Carrier, b1 (d=100) is BaseDefender, human (d=195) is CarrierDefender.
+        assert_eq!(legacy.assign_role(&actors, b2), CtfRole::Carrier);
+        assert_eq!(legacy.assign_role(&actors, b1), CtfRole::BaseDefender);
+        assert_eq!(legacy.assign_role(&actors, human_in_base), CtfRole::CarrierDefender);
+    }
+
+    #[test]
+    fn ctf_commander_is_highest_bot_id_and_orders_c_my_team_by_distance() {
+        // 2v2: KC (id=1), LR300 (id=2) -> LR300 is Commander (Carrier), KC is BaseDefender.
+        let kc = actor(1, Team::Blue, 0.0);
+        let lr300 = actor(2, Team::Blue, 100.0);
+        let game = CtfMatch::new([0.0; 3], [500.0, 0.0, 0.0]);
+        assert_eq!(game.assign_role(&[kc, lr300], lr300), CtfRole::Carrier);
+        assert_eq!(game.assign_role(&[kc, lr300], kc), CtfRole::BaseDefender);
+
+        // Bot Z delta is doubled (dz * 2.0) per FindNearestTeamItemEntity (0x10092b10):
+        // bot_z at dz=60 -> (2*60)^2 = 14400 > bot_xy at dx=100 -> 100^2 = 10000,
+        // even though Euclidean 60 < 100.
+        let cmd = Actor { id: 3, team: Team::Blue, position: [0.0, 0.0, 0.0], alive: true, deaths: 0 };
+        let bot_xy = Actor { id: 2, team: Team::Blue, position: [100.0, 0.0, 0.0], alive: true, deaths: 0 };
+        let bot_z = Actor { id: 1, team: Team::Blue, position: [0.0, 0.0, 60.0], alive: true, deaths: 0 };
+        let game_z = CtfMatch::new([0.0; 3], [500.0, 0.0, 0.0]);
+        // State 1 caps for N=3: [1, 1, 2, 1] -> cmd=Carrier, bot_xy=BaseDefender, bot_z=CarrierDefender.
+        let squad = [cmd, bot_xy, bot_z];
+        assert_eq!(game_z.assign_role(&squad, cmd), CtfRole::Carrier);
+        assert_eq!(game_z.assign_role(&squad, bot_xy), CtfRole::BaseDefender);
+        assert_eq!(game_z.assign_role(&squad, bot_z), CtfRole::CarrierDefender);
     }
 }

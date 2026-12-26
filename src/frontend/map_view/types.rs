@@ -3608,6 +3608,16 @@ pub(super) struct BotAiRuntimeState {
     /// Per-bot cache mapping static point bit-keys (`[x,y,z].to_bits()`) to nearest refpoint index.
     pub(super) nearest_rp_cache: std::collections::HashMap<[u32; 3], usize>,
     pub(super) nearest_rp_cache_graph_len: usize,
+    /// Independent `DOM_OB_FREE_WALKER_Think` (`0x100995b0`, 1.5s) /
+    /// `DOM_OB_ATTACK_ENEMY_POINTS_Think` (`0x1009b150`, 1.0s) cadence timer.
+    /// Initialized to `0.05s` on spawn/respawn (`DOM_OB_Main_Think` schedules first think at `now + 0.05`).
+    pub(super) dom_think_initialized: bool,
+    pub(super) dom_think_timer: f32,
+    /// Tracks whether `pCurrent_waypoint` has been initialized after spawn/respawn.
+    /// Under `--legacy-og-bugs`, simulates OG `RespawnClientEntity` (`0x10117a80`) leaving
+    /// `pCurrent_waypoint == NULL` on the first `OB_FindItem` think (`RefreshBotVisibleWaypoints`
+    /// `0x100e2610` leaves `nVisible_waypoint_count == 0`).
+    pub(super) spawn_waypoint_initialized: bool,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.

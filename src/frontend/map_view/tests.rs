@@ -705,12 +705,13 @@ fn ctf_base_defender_walks_when_no_items_are_available() {
         crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=1 s=0 m=LR300 n=LR300").unwrap(),
     ];
     map.spawn_bot_previews(data, &bots, true, |_| None);
+    map.bots[0].feet = blue_base;
     map.pickups.clear();
     let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
     for _ in 0..30 {
         map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
     }
-    assert!(map.bots[1].patrol_target.is_some(),
+    assert!(map.bots[0].patrol_target.is_some(),
         "the defender without item candidates should select a walk target");
 }
 
@@ -727,30 +728,30 @@ fn ctf_base_defender_on_af_does_not_get_stuck_at_ledge() {
     ];
     map.spawn_bot_previews(data, &bots, true, |_| None);
     let spot = [-1884.0f32, -219.0, 303.0];
-    // Place bot[1] (BaseDefender) directly at the reported stuck spot.
-    map.bots[0].feet = [0.0, 0.0, 50.0];
-    map.bots[1].feet = spot;
+    // Place bot[0] (BaseDefender, KC id=1; LR300 id=2 is Commander/Carrier) directly at the reported stuck spot.
+    map.bots[0].feet = spot;
+    map.bots[1].feet = [0.0, 0.0, 50.0];
     let ctf = crate::engine::ctf::CtfMatch::new(blue_base, red_base);
     let mut max_disp = 0.0f32;
-    let initial_yaw = map.bots[1].yaw;
+    let initial_yaw = map.bots[0].yaw;
     for _ in 0..360 {
         map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
         map.step_pickups([5000.0, 5000.0, 500.0], 100, 0, 1.0 / 30.0);
-        let d = (map.bots[1].feet[0] - spot[0]).hypot(map.bots[1].feet[1] - spot[1]);
+        let d = (map.bots[0].feet[0] - spot[0]).hypot(map.bots[0].feet[1] - spot[1]);
         max_disp = max_disp.max(d);
     }
-    let end = map.bots[1].feet;
+    let end = map.bots[0].feet;
     let end_d = (end[0] - spot[0]).hypot(end[1] - spot[1]);
     let dist_to_base = (end[0] - blue_base[0]).hypot(end[1] - blue_base[1]);
     println!(
         "BaseDefender start={spot:?} end={end:?} end_disp={end_d:.1} max_disp={max_disp:.1} dist_to_base={dist_to_base:.1} yaw={:.1} (init {initial_yaw:.1}) armed={} armor={}",
-        map.bots[1].yaw,
-        map.bots[1].owned_weapons[1..].iter().any(|&w| w),
-        map.bots[1].armor,
+        map.bots[0].yaw,
+        map.bots[0].owned_weapons[1..].iter().any(|&w| w),
+        map.bots[0].armor,
     );
     assert!(end_d > 64.0 || max_disp > 100.0, "BaseDefender stuck at {end:?} (end_disp={end_d:.1}, max_disp={max_disp:.1})");
     assert!(
-        map.bots[1].owned_weapons[1..].iter().any(|&w| w) || map.bots[1].armor > 0,
+        map.bots[0].owned_weapons[1..].iter().any(|&w| w) || map.bots[0].armor > 0,
         "BaseDefender should gear up via OB_FindItem instead of standing empty-handed at {end:?}"
     );
 }
@@ -773,7 +774,7 @@ fn ctf_base_defender_on_af_does_not_oscillate_for_30s() {
         map.step_bots([5000.0, 5000.0, 500.0], true, false, 1.0 / 30.0, Some(&ctf));
         map.step_pickups([5000.0, 5000.0, 500.0], 100, 0, 1.0 / 30.0);
         if tick % 15 == 0 {
-            samples.push(map.bots[1].feet);
+            samples.push(map.bots[0].feet);
         }
     }
     let mut reversals = 0usize;
@@ -793,8 +794,8 @@ fn ctf_base_defender_on_af_does_not_oscillate_for_30s() {
     assert!(
         reversals < 3,
         "BaseDefender oscillated {reversals} times over 30s (final pos={:?}, own_w={})",
-        map.bots[1].feet,
-        map.bots[1].owned_weapons[1..].iter().filter(|&&w| w).count(),
+        map.bots[0].feet,
+        map.bots[0].owned_weapons[1..].iter().filter(|&&w| w).count(),
     );
 }
 
