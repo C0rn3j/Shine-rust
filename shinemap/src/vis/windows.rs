@@ -20,9 +20,15 @@ pub(super) struct Windows {
     slots: Vec<Window>,
 }
 
-fn index(incoming: usize, frame: &Frame, slots: usize) -> usize {
+fn index(incoming: usize, frame: &Frame, slots: usize, exact: bool) -> usize {
     // Collisions only evict an entry. Always check both polygons in full.
     let mut h = incoming as u64;
+    // v51 often reaches the same opening with several alternating masks.
+    // Keep those visits in separate slots. v50 looks up subsets before
+    // materializing the intersection, so its key stays geometry-only.
+    if exact {
+        h ^= frame.possible.0.iter().fold(0, |sum, word| sum ^ word);
+    }
     for p in frame.source.iter().chain(&frame.pass) {
         h = h.rotate_left(9)
             ^ p[0].to_bits()
@@ -33,7 +39,7 @@ fn index(incoming: usize, frame: &Frame, slots: usize) -> usize {
 }
 
 impl Windows {
-    fn lookup(&mut self, incoming: usize, candidate: &mut Frame) -> Option<&Window> {
+    fn lookup(&mut self, incoming: usize, candidate: &mut Frame, exact: bool) -> Option<&Window> {
         self.visits += 1;
         if self.visits < WARMUP {
             return None;
@@ -46,7 +52,7 @@ impl Windows {
             // because every hit rechecks the full key and candidate mask.
             self.slots.resize_with(4 * SLOTS, Window::default);
         }
-        candidate.window = index(incoming, candidate, self.slots.len());
+        candidate.window = index(incoming, candidate, self.slots.len(), exact);
         Some(&self.slots[candidate.window])
     }
 
@@ -54,13 +60,14 @@ impl Windows {
     // survive pruning. Reuse only a completed visit that added nothing,
     // with identical possible bits and no visible bit added since entry.
     pub(super) fn repeated(&mut self, candidate: &mut Frame) -> bool {
-        self.lookup(candidate.incoming, candidate).is_some_and(|w| {
-            w.generation == candidate.generation
-                && w.incoming == candidate.incoming
-                && w.pass == candidate.pass
-                && w.source == candidate.source
-                && w.possible.0 == candidate.possible.0
-        })
+        self.lookup(candidate.incoming, candidate, true)
+            .is_some_and(|w| {
+                w.generation == candidate.generation
+                    && w.incoming == candidate.incoming
+                    && w.pass == candidate.pass
+                    && w.source == candidate.source
+                    && w.possible.0 == candidate.possible.0
+            })
     }
 
     pub(super) fn covered(
@@ -70,7 +77,7 @@ impl Windows {
         parent: &[u64],
         row: &Bits,
     ) -> bool {
-        let Some(w) = self.lookup(incoming, candidate) else {
+        let Some(w) = self.lookup(incoming, candidate, false) else {
             return false;
         };
         // The source row fixes all rank-dependent pruning rows. With the
@@ -119,7 +126,15 @@ fn v51_reuse_requires_unchanged_visibility_and_identical_candidates() {
     assert!(windows.repeated(&mut candidate));
     candidate.possible.0[0] = 1;
     assert!(!windows.repeated(&mut candidate));
-    candidate.possible.0[0] = 5;
+    windows.finish(&mut candidate);
+    // Both masks should survive alternating visits at this opening.
+    let mut candidate = make();
+    assert!(windows.repeated(&mut candidate));
+    // A collision in the XOR fold cannot stand in for mask equality.
+    candidate.possible.0[0] ^= 4;
+    candidate.possible.0[1] ^= 4;
+    assert!(!windows.repeated(&mut candidate));
+    let mut candidate = make();
     candidate.generation += 1;
     assert!(!windows.repeated(&mut candidate));
 }

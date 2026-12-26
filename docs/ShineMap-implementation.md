@@ -834,6 +834,16 @@ and 782 PVS/PHS row pairs matched Wine; the 532 differing bytes were
 confined to archive padding. `ruscus58_v51_vis_modes` checks the
 141,383-byte `SVisibility` result against FNV-1a `e9baaaf98f2fae2a`.
 
+The v51 slot index folds the possible-bit words with XOR so alternating
+masks at identical openings can coexist. Hits still require full equality.
+On the first 42 checkpoint records of `ruscus58 -merge -nopassage -nosort`,
+paired serial runs used 101.22 and 129.31 user CPU seconds with geometry
+alone versus 45.66 and 58.37 with the mask included. The other two
+unsorted modes showed smaller differences. Cold serial runs matched all
+5,192 merged direct, 5,636 direct and 5,192 merged passage records and
+all three complete archives against the previous cache. These are Rust
+comparisons; the 42-record sample was selected by checkpoint order.
+
 With the cache, recomputing the last 96 rows took 52.0 s (85.2 s user
 CPU), down from 133.9 s (253.8 s user CPU) with the queue alone. The
 checkpoint comparison matched every directed row and the complete archive.
