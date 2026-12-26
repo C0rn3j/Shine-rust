@@ -301,6 +301,9 @@ product of at least 0.9. `0045d750` walks axis-aligned atlas edges in
 surface order. It retains 30% of the local color and takes 70% from
 the neighbor when the original covered area is at least 0.01; otherwise
 it copies the neighbor. The reverse visit reads the updated colors.
+Patch edges use the lightmap UVs interpolated alongside texture UVs by
+`00429080` and retained through simplification. Using expanded receiver
+indices instead changes 182 lighting bytes on `ht_dm2`.
 Eight Wine builds with adjoining faces at four angles and zero or one
 bounce matched every decoded record. Fractional slopes still have
 small discrepancies in four of twelve separate tilted-room probes.

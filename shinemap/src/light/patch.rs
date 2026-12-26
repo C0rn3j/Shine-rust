@@ -9,6 +9,7 @@ mod v51;
 pub(super) struct Mesh {
     points: Vec<Point>,
     uv: Vec<Point>,
+    pub(super) atlas_uv: Vec<Point>,
     sample_normals: Vec<Point>,
     pub columns: Vec<usize>,
     pub rows: Vec<usize>,
@@ -52,11 +53,11 @@ impl Mesh {
         spacing: f64,
     ) -> Result<Self, String> {
         if format == Format::V51 {
-            let mut mesh = Self::build(s, vertices, 999., false, 128, legacy)?;
+            let mut mesh = Self::build(s, vertices, 999., false, 128, legacy, false)?;
             mesh.resample(Some(spacing), false);
             Ok(mesh)
         } else {
-            Self::build(s, vertices, 20., false, 64, false)
+            Self::build(s, vertices, 20., false, 64, false, false)
         }
     }
     pub(super) fn volume_grid(
@@ -66,7 +67,7 @@ impl Mesh {
         spacing: f64,
         filtered: bool,
     ) -> Result<Self, String> {
-        let mut mesh = Self::build(s, vertices, 999., filtered, 128, legacy)?;
+        let mut mesh = Self::build(s, vertices, 999., filtered, 128, legacy, true)?;
         // 0045c070 still builds occluders for vertex-lit patches, but
         // does not subdivide their facets into a receiver grid.
         mesh.resample((word(s, 44) != u32::MAX).then_some(spacing), true);
@@ -78,7 +79,7 @@ impl Mesh {
     }
 
     pub fn shadow(s: &[u8], vertices: &[u8], filtered: bool) -> Result<Self, String> {
-        Self::build(s, vertices, 9999., filtered, 64, false)
+        Self::build(s, vertices, 9999., filtered, 64, false, false)
     }
     fn build(
         s: &[u8],
@@ -87,6 +88,7 @@ impl Mesh {
         filtered: bool,
         cap: usize,
         legacy_rows: bool,
+        atlas: bool,
     ) -> Result<Self, String> {
         let [w, h] = [128, 132].map(|i| word(s, i) as usize);
         if [w, h].iter().any(|n| !(3..=65).contains(n) || n % 2 == 0)
@@ -110,16 +112,20 @@ impl Mesh {
         }
         // 004394c0: split texture controls at the same parameters as XYZ.
         // Only geometry can trigger subdivision.
-        let mut uv_lines: Vec<Vec<Point>> = if filtered {
-            vertices
-                .as_chunks::<44>()
-                .0
-                .chunks_exact(w)
-                .map(|row| row.iter().map(|v| vector(v, 12)).collect())
-                .collect()
-        } else {
-            Vec::new()
-        };
+        // 00429080 interpolates both UV pairs. Keep each channel in
+        // separate rows so neither can trigger geometric subdivision.
+        let mut uv_lines = Vec::<Vec<Point>>::new();
+        for (enabled, offset) in [(filtered, 12), (atlas, 20)] {
+            if enabled {
+                uv_lines.extend(
+                    vertices
+                        .as_chunks::<44>()
+                        .0
+                        .chunks_exact(w)
+                        .map(|row| row.iter().map(|v| vector(v, offset)).collect::<Vec<_>>()),
+                );
+            }
+        }
         let bend_cap = legacy_rows
             && w == 3
             && h == 3
@@ -130,13 +136,12 @@ impl Mesh {
         let mut transposed: Vec<Vec<Point>> = (0..columns.len())
             .map(|i| lines.iter().map(|line| line[i]).collect())
             .collect();
-        let mut uv_columns: Vec<Vec<Point>> = if filtered {
-            (0..columns.len())
-                .map(|i| uv_lines.iter().map(|line| line[i]).collect())
-                .collect()
-        } else {
-            Vec::new()
-        };
+        let mut uv_columns = Vec::<Vec<Point>>::new();
+        for channel in uv_lines.chunks_exact(h) {
+            uv_columns.extend(
+                (0..columns.len()).map(|i| channel.iter().map(|line| line[i]).collect::<Vec<_>>()),
+            );
+        }
         // v51 004295d3 writes only the Z result to the first component
         // of each test vector. Ordinary maps repeatedly split row one.
         let rows = if bend_cap && unsplit_cap(&lines, limit) {
@@ -146,14 +151,18 @@ impl Mesh {
         };
         let mut points = Vec::with_capacity(rows.len() * columns.len());
         let mut uv = Vec::new();
+        let mut atlas_uv = Vec::new();
+        let (texture, lightmap) = uv_columns.split_at(usize::from(filtered) * columns.len());
         for y in 0..rows.len() {
             points.extend(transposed.iter().map(|column| column[y]));
-            uv.extend(uv_columns.iter().map(|column| column[y]));
+            uv.extend(texture.iter().map(|column| column[y]));
+            atlas_uv.extend(lightmap.iter().map(|column| column[y]));
         }
         Ok(Self {
             sample_normals: Vec::new(),
             points,
             uv,
+            atlas_uv,
             columns,
             rows,
         })

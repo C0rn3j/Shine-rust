@@ -83,13 +83,15 @@ impl Mesh {
         let mut cols = transpose(&lines);
         simplify(&mut cols, &mut self.rows);
         lines = transpose(&cols);
-        if !self.uv.is_empty() && facet_ids {
+        for channel in [&mut self.uv, &mut self.atlas_uv] {
+            if !facet_ids || channel.is_empty() {
+                continue;
+            }
             // VL_BuildMeshFacets projects from the simplified vertices,
             // before the additional receiver samples are inserted.
-            let uv = std::mem::take(&mut self.uv);
+            let uv = std::mem::take(channel);
             for &y in &self.rows {
-                self.uv
-                    .extend(self.columns.iter().map(|&x| uv[y * width + x]));
+                channel.extend(self.columns.iter().map(|&x| uv[y * width + x]));
             }
         }
         if let Some(spacing) = spacing {
@@ -129,4 +131,21 @@ fn arch_grid_retains_control_ordinals_and_bounds_dense_sampling() {
     let dense = grid(false, 0.1);
     assert!((120..=128).contains(&dense.rows.len()));
     assert_eq!(dense.samples(false).len(), 125 * 125);
+
+    // The texture and atlas channels share the geometric splits, but
+    // neither is interpolated again when the receiver grid expands.
+    for (i, v) in vertices.as_chunks_mut::<44>().0.iter_mut().enumerate() {
+        let x = (i % 3) as f32;
+        let y = (i / 3) as f32;
+        for (off, value) in [(12, x), (16, y), (20, 2. + y), (24, 4. - x)] {
+            v[off..off + 4].copy_from_slice(&value.to_le_bytes());
+        }
+    }
+    let mesh = Mesh::volume_grid(&surface, &vertices, false, 16., true).unwrap();
+    assert!(mesh.uv.len() < mesh.points.len());
+    assert_eq!(mesh.uv.len(), mesh.atlas_uv.len());
+    assert!(mesh.uv.iter().any(|p| p[0] == 0.5));
+    for (uv, atlas) in mesh.uv.iter().zip(&mesh.atlas_uv) {
+        assert_eq!(atlas[..2], [2. + uv[1], 4. - uv[0]]);
+    }
 }

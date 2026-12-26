@@ -348,6 +348,7 @@ impl Geometry {
                     }
                 }
                 let uv = mesh.take_facet_uv();
+                let lightmap = std::mem::take(&mut mesh.atlas_uv);
                 let width = mesh.columns.len();
                 // 0045c070 assigns each original mesh facet a rectangle
                 // in the expanded sample grid, excluding the far edges.
@@ -367,24 +368,21 @@ impl Geometry {
                                         plane: Plane,
                                         second: bool|
                          -> Result<(), String> {
+                            let i = row * xs.len() + col;
+                            let j = i + xs.len();
+                            let ids = if second {
+                                [i, j + 1, i + 1, j]
+                            } else {
+                                [i, j, j + 1, i + 1]
+                            };
                             let patch_uv = texture.map(|_| {
-                                let i = row * xs.len() + col;
-                                let j = i + xs.len();
-                                let ids = if second {
-                                    [i, j + 1, i + 1]
-                                } else {
-                                    [i, j, j + 1]
-                                };
                                 let xyz = from_fn(|k| polygon[k]);
-                                Box::new(texture_axes(xyz, ids.map(|k| uv[k])))
+                                Box::new(texture_axes(xyz, from_fn(|k| uv[ids[k]])))
                             });
                             let offset = [48, 52].map(|i| word(s, i) as usize);
-                            let corners = [[x[0], y[0]], [x[0], y[1]], [x[1], y[1]], [x[1], y[0]]];
-                            let atlas_uv: Vec<[f32; 2]> = (0..polygon.len())
-                                .map(|i| {
-                                    let xy = corners[if second && i > 0 { i + 1 } else { i }];
-                                    from_fn(|k| (offset[k] + xy[k]) as f32 + 0.5)
-                                })
+                            let atlas_uv: Vec<[f32; 2]> = ids[..polygon.len()]
+                                .iter()
+                                .map(|&id| from_fn(|k| lightmap[id][k] as f32 * 128.))
                                 .collect();
                             let axes = texture_axes(
                                 from_fn(|i| polygon[i]),
