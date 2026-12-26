@@ -296,12 +296,33 @@ impl Sources {
     // when no effector or texture header color is available.
     pub fn emitter(
         &mut self,
+        emission: Emission,
+        vertices: impl Iterator<Item = Point>,
+        normal: Point,
+    ) -> Result<(), String> {
+        let polygon: Vec<_> = vertices.collect();
+        // 00437e20 / 004429f0 build a second winding with reversed
+        // vertices and normal. Its origin lies on the other side.
+        if emission.emit_back {
+            self.winding_light(emission, polygon.clone(), normal)?;
+            let mut back = polygon;
+            back.reverse();
+            self.winding_light(emission, back, sub(BLACK, normal))
+        } else {
+            self.winding_light(emission, polygon, normal)
+        }
+    }
+
+    fn winding_light(
+        &mut self,
         Emission {
+            style,
             flags,
             value,
             color,
+            ..
         }: Emission,
-        vertices: impl Iterator<Item = Point>,
+        vertices: Vec<Point>,
         normal: Point,
     ) -> Result<(), String> {
         let (hue, power) = if flags & 4 != 0 {
@@ -314,7 +335,10 @@ impl Sources {
         } else {
             return Ok(());
         };
-        let mut pending = vec![vertices.collect::<Vec<_>>()];
+        if !(0..=255).contains(&style) {
+            return Err("surface light style outside 0..255".into());
+        }
+        let mut pending = vec![vertices];
         let mut subdivided = false;
         while let Some(polygon) = pending.pop() {
             if polygon.len() < 3 {
@@ -382,7 +406,7 @@ impl Sources {
             } else {
                 0
             };
-            let lights = self.styles.get_mut(&0).unwrap();
+            let lights = self.styles.entry(style as usize).or_default();
             lights.push(Light {
                 origin,
                 color: stored(scale(scale(hue, power), self.area_scale)),

@@ -2223,6 +2223,49 @@ fn original_linked_textures() {
         .unwrap();
     let original = fs::read(city.path()).unwrap();
     let archive = ResourceArchive::parse(&original).unwrap();
+    fs::write(textures.join("a_city_1.stx"), &original).unwrap();
+    let effects = dir.join("Effectors");
+    fs::create_dir(&effects).unwrap();
+    let (src, mut stages, mut bsp) = inputs("room");
+    let entities = parse_map(src.as_bytes()).unwrap();
+    bsp.legacy_bugs = true;
+    stages.light = Some(shinemap::light::LightOptions {
+        x87: true,
+        ..Default::default()
+    });
+    for (param, directive, hashes) in [
+        ("", "", [0xa43f78cb276781ec, 0x66d2b0ee0ae5b743]),
+        ("Cull = Back", "", [0xa43f78cb276781ec, 0x66d2b0ee0ae5b743]),
+        ("Cull = None", "", [0xc56e9816cdd7a0b4, 0xb6624cf8290c846b]),
+        (
+            "",
+            "SurfLStyle = 7",
+            [0xa43f78cb276781ec, 0xff513505eca6c5ff],
+        ),
+        (
+            "Cull = None",
+            "SurfLStyle = 7",
+            [0xc56e9816cdd7a0b4, 0xff513505eca6c5ff],
+        ),
+    ] {
+        let script = format!(
+            ".StartScript\n.Effector 'a_city_1/Vil1'\n(\n Params\n (\n {param}\n )\n ShineMap\n (\n MapTexture = a_city_1/Vil1\n SurfLight = 55\n {directive}\n )\n)\n.EndScript\n"
+        );
+        fs::write(effects.join("emit.ses"), script).unwrap();
+        for (format, expected) in [shinemap::slv::Format::V50, shinemap::slv::Format::V51]
+            .into_iter()
+            .zip(hashes)
+        {
+            bsp.format = format;
+            let output = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+            assert_eq!(
+                decoded_hash(decoded(&output)),
+                expected,
+                "{format:?} {param} {directive}"
+            );
+        }
+    }
+    fs::remove_dir_all(effects).unwrap();
     let a = "a_city_1/Vil1";
     let b = "a_city_1/Vil2";
     let c = "a_city_1/La1";

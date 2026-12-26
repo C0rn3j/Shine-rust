@@ -19,6 +19,8 @@ use std::array::from_fn;
 const BLACK: Point = [0.; 3];
 #[derive(Clone, Copy)]
 struct Emission {
+    style: i32,
+    emit_back: bool,
     flags: u32,
     value: i32,
     color: Point,

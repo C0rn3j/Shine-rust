@@ -29,7 +29,10 @@ impl Scene<'_> {
             let filter = materials.texture_filter(tex);
             let mesh =
                 patch::Mesh::shadow(s, &vertices[atlas::span(s, vertices)?], filter.is_some())?;
+            let (style, emit_back) = materials.emission_options(tex);
             let emission = Emission {
+                style,
+                emit_back,
                 flags: word(tex, 32),
                 value: word(tex, 36) as i32,
                 color: materials.emission(tex),

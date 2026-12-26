@@ -1313,7 +1313,11 @@ fall back to `T00/white` (`0043fb40`). Handle absent layers explicitly in
 Rust; the original alpha lookup does not check for -1.
 
 `Params` (`00441070`) stores `Cull` at `+0x5c`: Front 0, Back 1,
-None/TwoSided/Disable 2. `00437e20` checks for 2 when building lights.
+None/TwoSided/Disable 2. `00437e20` and `004429f0` check for 2 when
+building lights. Rust generates a second emitter with reversed winding
+and normal. In ten Wine probes, `SurfLStyle = 7` switched the v51
+area light and its secondary point source to style 7, while v50 kept
+both `SurfLStyle` cases identical to the corresponding style-zero builds.
 `Layer` (`00442780`) writes slot zero's `TexGen` at slot `+8`:
 Lightmap 1, Texture/Base 2, Environment 3, SphereMap 4 and
 SphereMapEnvironment 5. `TexType` at slot `+0x12c` is Base 0, Bump 1

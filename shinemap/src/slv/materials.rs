@@ -27,6 +27,8 @@ pub(crate) struct Materials {
 
 #[derive(Default)]
 struct Effect {
+    surface_style: i32,
+    emit_back: bool,
     tree: Option<tree::Definition>,
     generated_tree: Option<Tree>,
     no_draw: bool,
@@ -320,6 +322,12 @@ fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
             }
             (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
             (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
+            (b"shinemap", b"surflstyle") if format == super::Format::V51 => {
+                effect.surface_style = number().unwrap_or_default() as i32;
+            }
+            (b"params", b"cull") => {
+                effect.emit_back = matches!(value, b"none" | b"twosided" | b"disable");
+            }
             (b"shinemap", b"noskylight") => effect.sky.disabled = true,
             (b"shinemap", b"sunparms") => {
                 // 00443444: missing trailing fields remain zero.
@@ -579,6 +587,12 @@ impl Materials {
             None | Some(0) => f64::from(default.unwrap_or(16).max(1)),
             Some(step) => f64::from(step),
         }
+    }
+
+    pub(crate) fn emission_options(&self, texture: &[u8]) -> (i32, bool) {
+        self.effects
+            .get(&texture_name(texture))
+            .map_or((0, false), |e| (e.surface_style, e.emit_back))
     }
 
     pub fn emission(&self, texture: &[u8]) -> [f64; 3] {

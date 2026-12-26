@@ -199,7 +199,10 @@ impl Atlas {
             s[112..120].fill(0);
             let range = span(s, vertices)?;
             let value = word(tex, 36) as i32;
+            let (style, emit_back) = materials.emission_options(tex);
             let emission = Emission {
+                style,
+                emit_back,
                 flags,
                 value,
                 color: materials.emission(tex),
