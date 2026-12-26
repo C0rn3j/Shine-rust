@@ -252,6 +252,19 @@ fn v51_tree_ranges_depth_and_branch_rings() {
 }
 
 #[test]
+fn tree_keeps_child_at_exact_cutoff() {
+    // 00445f50 stops each child independently on a strict less-than.
+    // At depth setting zero the cutoff is 0.5. The second child hits
+    // it exactly; the first continues for four levels at sqrt(0.75).
+    let tokens = super::tokens(b"tree (balance (.25) depth (0) fullness (0))");
+    let tree = Definition::parse(&tokens)
+        .unwrap()
+        .generate(&mut Generator::default())
+        .unwrap();
+    assert_eq!(tree.branches, 1 + 4 + 1);
+}
+
+#[test]
 fn tree_ranges_stop_at_the_first_unconverted_character() {
     let tokens = super::tokens(b"'tree' ( scale (2e1units 25) balance (bad .9) twist '30 40deg' )");
     let parsed = Definition::parse(&tokens).unwrap();

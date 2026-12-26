@@ -196,6 +196,51 @@ impl AlphaMaps {
 }
 
 #[test]
+fn shared_alphamap_clamps_layers_per_group() {
+    use crate::map::parse_map;
+    let mut group = parse_map(b"{ classname func_group terrain 1 alphamap Mix/Map effector Moss }")
+        .unwrap()
+        .remove(0);
+    let mut wall = parse_map(include_bytes!("../../../tests/fixtures/room.map")).unwrap()[0]
+        .brushes
+        .remove(0);
+    for face in &mut wall {
+        face.material = b"common/terrain";
+    }
+    let brushes = [Brush::build_indexed(&wall, &mut PlaneTable::for_version(true)).unwrap()];
+    group.brushes.push(wall);
+    let mut maps = AlphaMaps::default();
+    // 00436de0 clamps a fresh copy. A one-layer group must leave the
+    // original bytes available for the next group, including layer 255.
+    maps.maps
+        .insert(b"mix/map".to_vec(), ([2, 2], vec![0, 1, 2, 255]));
+    for (layers, name, opaque) in [
+        ("1", "Moss_0", 4),
+        ("2", "Moss_0to1", 3),
+        ("3", "Moss_0to2", 2),
+        ("256", "Moss_0to255", 1),
+    ] {
+        group.properties.push((b"layers", layers.as_bytes()));
+        let mut horizontal = 0;
+        maps.visit(&group, &brushes, None, BspOptions::default(), |blend| {
+            if blend
+                .corners
+                .iter()
+                .all(|(p, _)| p[2] == blend.corners[0].0[2])
+            {
+                horizontal += 1;
+                assert_eq!(blend.material, name.as_bytes());
+                assert_eq!(blend.seam, opaque < 3);
+                assert_eq!(blend.corners.iter().filter(|c| c.1 == 255).count(), opaque);
+            }
+        })
+        .unwrap();
+        assert_eq!(horizontal, 2);
+        group.properties.pop();
+    }
+}
+
+#[test]
 fn terrain_stx_layers_and_seam_override() {
     use crate::{map::parse_map, slv::pack};
     use std::fs;

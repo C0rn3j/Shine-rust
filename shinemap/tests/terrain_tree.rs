@@ -6,6 +6,58 @@ use shinemap::{
 use std::fs;
 
 #[test]
+fn v51_notracetrees_keeps_bsp_links_and_leaves_light_unblocked() {
+    // 004433f0 sets the flag checked by 00448500. The BSP callback
+    // (00448cc0) still visits the branch positions independently.
+    let root = std::env::temp_dir().join(format!("shinemap-tree-light-{}", std::process::id()));
+    fs::create_dir_all(root.join("Textures")).unwrap();
+    fs::create_dir(root.join("Effectors")).unwrap();
+    fs::write(
+        root.join("Effectors/tree.ses"),
+        ".Effector 'oak' ( ClientEffect 'Tree' ( Scale (16) TreeDepth (10) Spread (0) Fullness (0) ) )",
+    ).unwrap();
+    let mut source = include_str!("fixtures/room.map").replace("a_city_1/", "");
+    source += "\n{ classname light origin \"48 80 80\" light 40 }\n";
+    let bake = |source: &str, output: &str| {
+        fs::write(root.join("room.map"), source).unwrap();
+        let run = std::process::Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&root)
+            .args([
+                "--format",
+                "51",
+                "--textures",
+                "Textures",
+                "--output",
+                output,
+                "+bsp",
+                "+light",
+                "-notracetrees",
+                "room.map",
+            ])
+            .output()
+            .unwrap();
+        assert!(
+            run.status.success(),
+            "{}",
+            String::from_utf8_lossy(&run.stderr)
+        );
+        let bytes = fs::read(root.join(output)).unwrap();
+        let archive = ResourceArchive::parse(&bytes).unwrap();
+        [b"SLighting".as_slice(), b"SLeafFaces"]
+            .map(|key| archive.read(key, 1 << 20).unwrap().unwrap())
+    };
+    let [clear, links] = bake(&source, "clear.slv");
+    assert!(clear.iter().any(|&v| v != 0));
+    // The trunk crosses the ray to the opposite wall; its origin is
+    // below the floor, so only branch geometry can add a leaf reference.
+    source += "{ classname map_effect clefname oak origin \"80 80 8\" }\n";
+    let [lit, tree_links] = bake(&source, "tree.slv");
+    assert_eq!(tree_links.len(), links.len() + 4);
+    assert_eq!(lit, clear);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn v51_tree_leaf_references_match_wine() {
     // ShineMap v51 3d07660b... +bsp -threads 1. Deliberately place
     // instances both inside and outside the room to exercise the initial
