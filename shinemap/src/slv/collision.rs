@@ -45,8 +45,12 @@ impl Collision {
         let mut bounds = Bounds::empty();
         // The source parser prepends each brush to the model's list.
         for (index, brush) in world.brushes.iter().enumerate().rev() {
-            bounds.include(brush.mins);
-            bounds.include(brush.maxs);
+            // BeginSlvModelRecord reads the same pre-bevel float bounds
+            // for world and inline brushes. Keep the more precise closure
+            // bounds for BSP construction.
+            let (mins, maxs) = brush.model_bounds(&world.planes)?;
+            bounds.include(mins);
+            bounds.include(maxs);
             let first = self.sides.len() / 8;
             if first + brush.sides.len() > 65536 || brush.sides.len() > 255 {
                 return Err(format!("brush {index}: collision side limit exceeded"));
@@ -521,6 +525,7 @@ fn prepare_initial<'a, 'map>(
             entities,
             bsp.format,
             bsp.format == super::Format::V50,
+            bsp.legacy_bugs,
         )?;
         materials.apply(resolved.to_mut());
     }

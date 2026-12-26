@@ -410,7 +410,15 @@ Five accompanying archives are v50; `ht_dm2` is a reconstruction.
 | customs | 1228 | 0 | 5071 surfaces in both |
 | ruscus58 | 368 | 0 | 2373 surfaces in both; all 3864 plane records match |
 | terzon01 | 465 | 0 | 2457 legacy surfaces and 1665 clusters in both |
-| ht_dm1 | 1335 | 207 | Built without `--textures`; missing `fenix.stx` and no matching SLV |
+| ht_dm1 | 1335 | 207 | No accompanying SLV; fresh partial-install comparison below |
+
+`ht_dm1_partial_texture_install` uses the `ht_dm2` overlay without
+`fenix.stx` and `sfx/diamond2cjumppad`. Both versions matched 17 of 18
+entries from fresh serial Wine `+bsp +vis -fast +light`, including all
+lighting, grid and world bounds. The 40 differing bytes per build were
+confined to unused lightmap UVs on seven vertices of `fenixFog` surfaces
+3484 and 3485 (page -1). Rust writes zeros there. World model bounds
+now use the stored pre-bevel windings, as inline model bounds already did.
 
 All five builds with references matched decoded `SObjects` and `SBrushes`.
 All except `ht_dm2` matched `SLeafBrushes`. Keep these comparisons separate from exact compiler

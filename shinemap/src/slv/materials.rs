@@ -825,6 +825,7 @@ impl Materials {
         entities: &[Entity<'_>],
         format: super::Format,
         follow_links: bool,
+        legacy_bugs: bool,
     ) -> Result<Self, String> {
         let names: BTreeSet<_> = entities
             .iter()
@@ -848,7 +849,8 @@ impl Materials {
             })
             .map(|s| s.to_ascii_lowercase())
             .collect();
-        let mut result = Self::load_names(dir, &names, &names, &names, format, follow_links, 0)?;
+        let images = (!legacy_bugs).then_some(&names);
+        let mut result = Self::load_names(dir, &names, images, &names, format, follow_links, 0)?;
         if result.effects.values().any(|e| e.tree.is_some()) {
             result.generate_trees(entities)?;
         }
@@ -1015,7 +1017,7 @@ impl Materials {
             let extra = Self::load_names(
                 assets,
                 &names,
-                &BTreeSet::new(),
+                Some(&BTreeSet::new()),
                 &names,
                 draw.format,
                 false,
@@ -1055,7 +1057,7 @@ impl Materials {
             .filter(|t| word(&t[..], 32) & emitter_flags != 0 || word(&t[..], 36) != 0)
             .map(|t| texture_name(t))
             .collect();
-        Self::load_names(dir, &names, &images, &visible, format, false, 0)
+        Self::load_names(dir, &names, Some(&images), &visible, format, false, 0)
     }
 
     // Standalone LIGHT resolves type 4 effects in surface order at
@@ -1082,7 +1084,9 @@ impl Materials {
     fn load_names(
         assets: super::AssetPaths<'_>,
         names: &BTreeSet<Vec<u8>>,
-        images: &BTreeSet<Vec<u8>>,
+        // None allows missing bare MAP projections in legacy mode.
+        // Otherwise require the listed images and any explicit filters.
+        images: Option<&BTreeSet<Vec<u8>>>,
         visible: &BTreeSet<Vec<u8>>,
         format: super::Format,
         follow_links: bool,
@@ -1100,6 +1104,7 @@ impl Materials {
             result.scripts(&root, names, format)?;
         }
         let mut needed = BTreeMap::<_, Vec<_>>::new();
+        let mut missing_archives = BTreeSet::new();
         let archives = assets
             .textures
             .map(archives)
@@ -1120,7 +1125,8 @@ impl Materials {
             // An SES-only installation can still supply surface flags
             // and emission. Keep the usual 64x64 fallback without an
             // STX root, but never silently discard a requested filter.
-            if !filtered && (assets.textures.is_none() || !images.contains(name)) {
+            if !filtered && (assets.textures.is_none() || images.is_some_and(|s| !s.contains(name)))
+            {
                 continue;
             }
             let image = result
@@ -1135,6 +1141,22 @@ impl Materials {
                 if !archives.contains_key(&image[..i])
                     && (result.optional_marker(name) || (!filtered && image == b"t00/white"))
                 {
+                    continue;
+                }
+                // Both compilers continue with nonfinite UVs for a bare
+                // MAP texture with no archive. Keep the 64x64 projection
+                // used without --textures. SES and LIGHT still require
+                // their image data, and corrupt archives are errors.
+                if images.is_none()
+                    && !result.effects.contains_key(name)
+                    && !archives.contains_key(&image[..i])
+                {
+                    if missing_archives.insert(&image[..i]) {
+                        eprintln!(
+                            "ShineMap: missing {}.stx; using 64x64 for its MAP textures",
+                            String::from_utf8_lossy(&image[..i])
+                        );
+                    }
                     continue;
                 }
                 let key = image[i + 1..].split(|&c| c == b'.').next().unwrap();
@@ -1189,6 +1211,13 @@ impl Materials {
                 // Retail common.stx lacks editor markers such as caulk and
                 // trigger. Explicit image references and filters still need data.
                 if data.is_none() && direct && result.optional_marker(name) {
+                    continue;
+                }
+                if data.is_none() && images.is_none() && !result.effects.contains_key(name) {
+                    eprintln!(
+                        "ShineMap: missing texture {}; using 64x64",
+                        String::from_utf8_lossy(name)
+                    );
                     continue;
                 }
                 let data = data.filter(|b| b.len() >= 108).ok_or_else(|| {

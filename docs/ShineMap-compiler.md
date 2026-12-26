@@ -733,6 +733,13 @@ scripts, using `MapTexture` or a direct layer map for dimensions. It recognizes
 `NoLightmap`, `TransHole`, `SurfLight`, `FogOnly`, `SkyBox` and selected
 `Flare` settings. Unmapped names and builds without `--textures` use 64×64 dimensions.
 
+With `--textures`, a missing archive or entry for a bare MAP texture is
+an error by default. `--legacy-bugs` warns and uses 64×64 for that
+projection, keeping dimensions from installed textures. Both original
+compilers continued with nonfinite UVs in the missing-image probes.
+Corrupt STX data, explicit SES image dependencies and missing images
+required by standalone LIGHT still produce errors.
+
 For v50 BSP, `--textures` also supplies the linked frame names at STX
 header offset `0x2c`. The original v50 executable opened a separate
 `Bins/Data/Textures/` path under its working directory for this lookup

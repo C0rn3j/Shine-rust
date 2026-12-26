@@ -130,7 +130,7 @@ pub fn resolve_materials_as(
     entities: &mut [Entity<'_>],
     format: Format,
 ) -> Result<(), String> {
-    materials::Materials::load(Some(dir).into(), entities, format, false)?.apply(entities);
+    materials::Materials::load(Some(dir).into(), entities, format, false, false)?.apply(entities);
     Ok(())
 }
 const MODEL_SIZE: usize = 56;
@@ -541,7 +541,8 @@ pub fn update_objects_with_assets(
         .any(|e| !e.brushes.is_empty() || !e.patches.is_empty());
     if has_geometry {
         if assets.textures.is_some() || assets.effectors.is_some() {
-            let loaded = materials::Materials::load(assets, entities, format, false)?;
+            let loaded =
+                materials::Materials::load(assets, entities, format, false, options.legacy_bugs)?;
             loaded.apply(source.to_mut());
             materials = Some(loaded);
         }

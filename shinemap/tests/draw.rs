@@ -563,6 +563,32 @@ fn ses_image_selection_and_surface_defaults() {
     }
     fs::write(textures.join("test.stx"), data).unwrap();
     let mut entities = parse_map(ROOM).unwrap();
+    // Missing archive and absent entry both give nonfinite UVs under
+    // Wine. Use the same finite projection as an asset-free build.
+    for (i, face) in entities[0].brushes.iter_mut().flatten().enumerate() {
+        face.material = if i % 2 == 0 {
+            b"Test/gone"
+        } else {
+            b"Absent/wall"
+        };
+    }
+    assert!(compile_bsp(&entities, Some(&textures)).is_err());
+    let legacy = |dir| {
+        shinemap::slv::compile_with_options(
+            &entities,
+            dir,
+            Default::default(),
+            shinemap::slv::BspOptions {
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        read(&legacy(Some(&textures)), "SVertexes"),
+        read(&legacy(None), "SVertexes")
+    );
     for f in entities[0].brushes.iter_mut().flatten() {
         f.material = b"Test/wall";
     }

@@ -340,6 +340,7 @@ fn terrain_stx_layers_and_seam_override() {
         std::slice::from_ref(&group),
         Format::V51,
         false,
+        false,
     )
     .unwrap();
     assert_eq!(loaded.size(b"common/terrain"), [2., 2.]);

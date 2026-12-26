@@ -1302,6 +1302,45 @@ fn v51_merged_corridor_visibility() {
 
 #[cfg(not(debug_assertions))]
 #[test]
+#[ignore = "requires SHINEMAP_HT_DM1_MAP and the SHINEMAP_HT_DM2 asset overlay"]
+fn ht_dm1_partial_texture_install() {
+    use shinemap::{slv::Format, vis::VisOptions};
+    let src = fs::read(env::var_os("SHINEMAP_HT_DM1_MAP").unwrap()).unwrap();
+    let entities = parse_map(&src).unwrap();
+    let textures = PathBuf::from(env::var_os("SHINEMAP_HT_DM2").unwrap()).join("Data/Textures");
+    // Serial Wine +bsp +vis -fast +light. Reference hashes zero only
+    // the unused lightmap UVs on seven fenixFog vertices (surfaces
+    // 3484/3485, page -1). Rust must emit those zeros itself.
+    for (format, expected) in [
+        (Format::V50, 0x335daf2bb7ca10f8),
+        (Format::V51, 0x8f7203bfc518e052),
+    ] {
+        let output = compile_with_options(
+            &entities,
+            Some(&textures),
+            Stages {
+                vis: Some(VisOptions {
+                    fast: true,
+                    ..Default::default()
+                }),
+                light: Some(LightOptions {
+                    x87: true,
+                    ..Default::default()
+                }),
+            },
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
+    }
+}
+
+#[cfg(not(debug_assertions))]
+#[test]
 #[ignore = "requires SHINEMAP_HT_DM1_MAP; expensive exact VIS"]
 fn ht_dm1_original_standalone_visibility() {
     use shinemap::{
