@@ -1,11 +1,38 @@
 use shine_launcher::renderer::formats::slv::CollisionData;
 
+fn lab_dir() -> std::path::PathBuf {
+    std::env::var_os("EFFECTLAB_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "target/effectlab".into())
+}
+
+#[test]
+#[ignore = "generate target/effectlab/EffectLab.slv first"]
+fn effectlab_fog_bindings() {
+    use shine_launcher::renderer::formats::resource::ResourceArchive;
+    let bytes = std::fs::read(lab_dir().join("EffectLab.slv")).unwrap();
+    let raw = ResourceArchive::parse(&bytes)
+        .unwrap()
+        .read(b"SFog", 72 * 256)
+        .unwrap()
+        .unwrap();
+    assert_eq!(raw.len(), 16 * 72);
+    let names: std::collections::BTreeSet<_> = raw
+        .chunks_exact(72)
+        .map(|r| std::str::from_utf8(r[..64].split(|&b| b == 0).next().unwrap()).unwrap())
+        .collect();
+    println!("SFog materials: {names:?}");
+    for n in (1..=13).chain(50..=52) {
+        assert!(names.contains(format!("fogn{n:02}").as_str()));
+    }
+}
+
 #[test]
 #[ignore = "generate target/effectlab/EffectLab.slv first"]
 fn effectlab_gameplay() {
     let mut map = shine_launcher::frontend::map_view::load_slv_map(
         "EffectLab",
-        std::path::Path::new("target/effectlab"),
+        &lab_dir(),
         Some(std::path::Path::new("../NMG/HTT/Data")),
         |_| Some(1),
     )
@@ -77,8 +104,7 @@ fn effectlab_gameplay() {
 #[test]
 #[ignore = "generate target/effectlab/EffectLab.slv first"]
 fn effectlab_collision() {
-    let path =
-        std::env::var("EFFECTLAB_SLV").unwrap_or_else(|_| "target/effectlab/EffectLab.slv".into());
+    let path = lab_dir().join("EffectLab.slv");
     let world = CollisionData::parse(&std::fs::read(path).unwrap()).unwrap();
     let contents = |p| {
         let leaf = world.find_point_leaf(p, 0).unwrap();

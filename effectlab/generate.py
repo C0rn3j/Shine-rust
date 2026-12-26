@@ -85,7 +85,9 @@ def box(x, y, z, w, d, h, tex=WALL, contents=0, flags=0, face=None):
             c = contents if contents < 2**31 else contents - 2**32
             # North-facing gallery views: S = X, T = -Z. Fit a single 64x128 flag.
             uv = f"{(-x//2)%64} {(z+h)%128} 0 2 1" if tex.startswith("Flag") else "0 0 0 1 1"
-            lines.append(f"{points} {tex if visible else WALL} {uv} {c} {flags if visible else 128} 0")
+            # SFog takes the first fog side's material, including nodraw sides.
+            material = tex if visible or contents & 0x80 else WALL
+            lines.append(f"{points} {material} {uv} {c} {flags if visible else 128} 0")
     return "\n".join(lines + ["}"])
 
 
@@ -115,7 +117,8 @@ def generate(out, data=DATA, only=None, start="Flags11"):
             cx = x + 88
             key = f"{room}{i:02}"
             active = not only or key == only or (
-                room in ("Interactive", "Gameplay") and only.startswith(room))
+                room in ("Interactive", "Gameplay") and only.startswith(room)) or (
+                only == "Mirrors01" and n == "TlN07")
             if key == start:
                 for kind in ("info_player_start", "info_player_deathmatch", "info_player_intermission"):
                     objects.append(entity(kind, origin=f"{cx} 40 32", angle=90))
@@ -187,6 +190,9 @@ def generate(out, data=DATA, only=None, start="Flags11"):
                 world.append(box(cx-72, 232, 24, 144, 8, 128, n, DETAIL, 4, 2))
             elif n.startswith("Fog"):
                 world.append(box(cx-72, 144, 0, 144, 100, 144, n, TRANS | 0x80, 0x400, 2))
+                # Geometry inside the volume receives the fog pass.
+                world.append(box(cx-64, 230, 4, 128, 8, 132, WALL, DETAIL))
+                world.append(box(cx-40, 190, 0, 20, 20, 100, GOLD, DETAIL))
             elif room == "Water" or n == "swim":
                 if room == "Water":
                     for dx in (-48, 0, 48):
@@ -198,10 +204,19 @@ def generate(out, data=DATA, only=None, start="Flags11"):
                                  "Water01Blue01" if n == "swim" else n, TRANS | 32))
             elif n.startswith("T00/"):
                 world.append(box(cx-48, 192, 0, 96, 8, 96, n, DETAIL, 128))
+            elif n == "PortalN01":
+                target_x = cx + 176 * (names.index("TlN07") - names.index(n))
+                objects.append(entity("target_portal", origin=f"{target_x} 180 96",
+                                      angles="0 90 0", targetname="glass"))
+                objects.append(entity("func_portal", box(cx-64, 208, 32, 128, 2, 128, n,
+                                                         TRANS, 0x800, 2), target="glass"))
             else:
                 if room == "Flags":
                     world.append(box(cx-68, 242, 28, 136, 8, 136, GOLD, DETAIL))
-                mirror = n.startswith(("Mirror", "Portal"))
+                mirror = n.startswith("Mirror")
+                if mirror:
+                    # Asymmetric reflection target behind the camera, clear of the aisle.
+                    world.append(box(cx-48, 0, 44, 32, 8, 96, GOLD, DETAIL))
                 world.append(box(cx-64, 208, 32, 128, 2, 128, n, DETAIL | TRANS,
                                  0x800 if mirror else 0, 2))
     world.append(box(x, 0, 0, 16, 256, 208))

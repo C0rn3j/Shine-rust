@@ -36,6 +36,16 @@ class Gallery(unittest.TestCase):
             self.assertIn(" FlagPinkDirtHole ", text)
             self.assertNotIn(" FlagYellow ", text)
 
+    def test_isolated_portal_keeps_target(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            generate(out, only="Mirrors01", start="Mirrors01")
+            text = (out / "EffectLab.map").read_text()
+            self.assertIn('"classname" "func_portal"', text)
+            self.assertIn('"target" "glass"', text)
+            self.assertIn('"targetname" "glass"', text)
+            self.assertIn(" TlN07 ", text)
+
 
 if __name__ == "__main__":
     unittest.main()

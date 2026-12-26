@@ -1,6 +1,9 @@
 {
   "observed_differences": [
-    {"cases": ["Flags11"], "feature": "FlagPinkDirtHole alpha cutout", "status": "Original exposes gold through holes; neither native backend exposes it in the measured crop. Cause unverified."}
+    {"cases": ["Flags11"], "feature": "FlagPinkDirtHole alpha cutout", "status": "Both native backends now expose gold through the holes. Compare silhouette and counts with the original."},
+    {"cases": ["Atmosphere05"], "feature": "FogN03", "status": "Fog appears in all three views; native opacity and boundary coverage differ."},
+    {"cases": ["Atmosphere01", "Atmosphere02"], "feature": "SkyBox", "status": "Original NightBlueLi window appears black in this capture. Native loads only the first sky definition for the whole map; isolate DayBlue with --only Atmosphere02."},
+    {"cases": ["Mirrors09"], "feature": "Reflected actors", "status": "The original reflects the player. The native snapshot has no local player model."}
   ],
   "unsupported_or_partial": [
     {"cases": ["Materials05", "Materials06"], "feature": "Flow vertex fade", "status": "Native preview only; verify layer compositing."},
@@ -9,7 +12,6 @@
   ],
   "unverified": [
     {"cases": ["Water01", "Water02", "Water03"], "feature": "Procedure warp and transparency", "status": "Check the submerged stripes. Water02 has a separate mirror under the liquid. Scene refraction is not established by texture distortion."},
-    {"cases": ["Particles07", "Particles08"], "feature": "Collide Plane, NumSparks and nested Sparks", "status": "Verify in motion; snapshots alone cannot establish secondary particle counts."},
-    {"cases": ["Mirrors01"], "feature": "Portal", "status": "Surface test only; no linked remote camera."}
+    {"cases": ["Particles07", "Particles08"], "feature": "Collide Plane, NumSparks and nested Sparks", "status": "Verify in motion; snapshots alone cannot establish secondary particle counts."}
   ]
 }
