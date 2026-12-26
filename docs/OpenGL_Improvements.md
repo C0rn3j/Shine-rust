@@ -55,7 +55,31 @@ GF2. There is no enabled bump pass in those startup reports. The AMD
 effector failures with `Hardware Effectors not supported`, so these messages
 are poor evidence of a fault specific to the NVIDIA path.
 
-For a controlled test, restart between runs, keep multitexture and cube maps
+### Live Apply versus a cold start
+
+`ShineEng.dll` `10032f60` writes the inverted menu choice to `r_UseBumpmap`
+along with the other advanced options. If the modified list for mask `0x30`
+is nonempty it calls renderer shutdown (slot `+0x34`, argument 1), then
+initialization (`+0x2c`) before saving the settings. Thus repeated capability
+reports can include live restarts. The log does not identify individual clicks.
+
+`RendOGL.dll` `2007bf50` frees the NVIDIA buffers and calls `2007c460`
+with **zero**. This releases texture resources but preserves the model,
+program and effector registries. `2007b610` redetects features and reloads
+textures. `200367a0` skips script bank construction when already initialized,
+though it still visits client effects. Hardware script loading also requires
+`r_UseHWEffectors`; the GF2 capability message alone cannot prove use.
+`2006f5f0` lays out tangent arrays only with feature bit `0x2` set.
+These differences make resource restoration worth testing; no stale pointer
+or incorrect texture binding has been observed directly.
+
+First compare a cold start with bump on against applying it live from off
+with identical GL settings, map and camera. Save each log before relaunch.
+Check the **last** bump status after Apply. If it stays disabled, inspect
+the menu write and context restoration before attributing corruption to
+the DOT3 pass. As a control, trigger a renderer restart with bump left off.
+
+For a separate controlled test, restart between runs, keep multitexture and cube maps
 enabled, and verify the startup messages each time. In a disposable copy try:
 
 ```ini
