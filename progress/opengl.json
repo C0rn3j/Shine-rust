@@ -781,6 +781,20 @@
       ],
       "notes": "Independent regular and flare style gates at index 128. Native refreshes dirty pages instead of maintaining the original surface queue."
     },
+    "0x48f00": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": [
+        "src/frontend/map_view/render.rs::aabb_outside_frustum",
+        "src/frontend/map_view/render.rs::far_clip_plane",
+        "src/frontend/map_view/render_portals.rs::render_portal_surfaces_recursive"
+      ],
+      "evidence": [
+        "src/frontend/map_view/render.rs::far_clip_keeps_corners_and_straddling_boxes"
+      ],
+      "notes": "Native main view also rejects static surfaces and portal masks wholly beyond the projection far plane. This is a submission optimization; equivalence to the original bounds test is unverified."
+    },
     "0x49d80": {
       "implementation": "candidate",
       "verification": "unverified",

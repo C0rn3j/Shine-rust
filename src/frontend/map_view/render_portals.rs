@@ -10,6 +10,7 @@ use super::render::{
 use super::render_surfaces::*;
 
 pub(super) struct PortalRenderCtx<'a> {
+    pub(super) far_plane: [f64; 4],
     pub(super) opts: &'a RenderOptions,
     pub(super) cam_pos: [f32; 3],
     pub(super) cam_forward: [f32; 3],
@@ -30,7 +31,7 @@ impl LoadedMap {
         frustum_planes: Option<&[[f32; 4]; 4]>,
     ) { unsafe {
         let PortalRenderCtx {
-            opts, cam_pos, cam_forward, pvs_cam_pos, time_sec, lightmaps, curve_lod_bias, projectiles, impacts,
+            opts, cam_pos, cam_forward, pvs_cam_pos, time_sec, lightmaps, curve_lod_bias, projectiles, impacts, ..
         } = *ctx;
         if depth >= 3 || (depth > 0 && !opts.portals_recursive) {
             return;
@@ -116,7 +117,11 @@ impl LoadedMap {
                     bmin[a] += lift_t[a];
                     bmax[a] += lift_t[a];
                 }
-                if aabb_outside_frustum(planes, bmin, bmax) {
+                // A fully clipped stencil cannot expose a reflection. Child
+                // cameras have a different view, so only use the main plane here.
+                if aabb_outside_frustum(planes, bmin, bmax)
+                    || (depth == 0 && !opts.no_cull && aabb_behind_clip_plane(ctx.far_plane, bmin, bmax))
+                {
                     continue;
                 }
             }

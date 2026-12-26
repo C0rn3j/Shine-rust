@@ -138,6 +138,25 @@ pub(super) fn aabb_outside_frustum(planes: &[[f32; 4]; 4], bmin: [f32; 3], bmax:
     false
 }
 
+// Use axial depth, not radial distance: the far corners are farther than z_far.
+// Allow for cancellation in the float projection's z/w comparison. For extreme
+// far/near ratios where the far clip can round to infinity, keep everything.
+fn far_clip_plane(eye: [f32; 3], forward: [f32; 3], near: f64, far: f64) -> [f64; 4] {
+    let [x, y, z] = forward.map(f64::from);
+    let error = 8.0 * f64::from(f32::EPSILON) * far / near;
+    let limit = if error < 1.0 { far / (1.0 - error) } else { f64::INFINITY };
+    [-x, -y, -z, limit + f64::from(dot3(eye, forward))]
+}
+
+#[test]
+fn far_clip_keeps_corners_and_straddling_boxes() {
+    let plane = far_clip_plane([-15016.0, 240.0, 48.0], [1.0, 0.0, 0.0], 1.0, 8192.0);
+    let outside = |x| aabb_behind_clip_plane(plane, [x, 6000.0, 48.0], [x + 256.0, 6100.0, 64.0]);
+    assert!(!outside(-7000.0));
+    assert!(!outside(-6824.0));
+    assert!(outside(-6500.0));
+}
+
 /// Returns `true` when the entire AABB lies strictly on the negative side of `clip_eq` (`n·p + d < 0`).
 pub(super) fn aabb_behind_clip_plane(clip_eq: [f64; 4], bmin: [f32; 3], bmax: [f32; 3]) -> bool {
     let nx = clip_eq[0] as f32;
@@ -1247,6 +1266,10 @@ impl LoadedMap {
         let eff_cam_pos = [cam_pos[0], cam_pos[1], cam_pos[2] + bob_up];
         let eff_pitch_deg = pitch_deg + bob_tilt.0;
         let eff_roll_deg = bob_tilt.1 + opts.damage_roll_deg;
+        let far_plane = far_clip_plane(eff_cam_pos, camera_axes(yaw_deg, eff_pitch_deg).0, near, far);
+        let beyond_far = |surf: &LoadedSurface| !opts.no_cull
+            && surf.mover.is_none() && surf.rotator.is_none() && surf.wave_deform.is_none()
+            && aabb_behind_clip_plane(far_plane, surf.bounds_min, surf.bounds_max);
         let frustum_planes = frustum_planes_world(
             eff_cam_pos,
             yaw_deg,
@@ -1363,6 +1386,9 @@ impl LoadedMap {
                 }
                 let texture_id = surf.texture_at(time_sec);
                 self.advance_surface_procedural_texture(surf, texture_id, pvs_src, time_sec, &opts);
+                if beyond_far(surf) {
+                    continue;
+                }
                 let has_extra = !surf.additive_env_layers.is_empty() || !surf.extra_wall_layers.is_empty();
                 let has_decal = surf.decal_texture_id != 0;
                 let has_lightmap = lightmaps && surf.lightmap_id != 0;
@@ -1878,6 +1904,7 @@ impl LoadedMap {
             // Live mirror/portal reflection pass after Pass 1+2 so walls occlude mirror pixels.
             if opts.portals {
                 let portal_ctx = PortalRenderCtx {
+                    far_plane,
                     opts: &opts,
                     cam_pos,
                     cam_forward,
@@ -3092,6 +3119,10 @@ impl LoadedMap {
                     continue;
                 }
                 if matches!(surf.blend, SurfaceBlend::Opaque | SurfaceBlend::Cutout | SurfaceBlend::Sky | SurfaceBlend::FogOnly) {
+                    continue;
+                }
+                // Preserve procedural updates in their original sorted order.
+                if beyond_far(surf) && !self.is_procedural_texture(surf.texture_at(time_sec)) {
                     continue;
                 }
                 let depth = surface_eye_depth(surf.center,
