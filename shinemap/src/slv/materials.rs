@@ -1,5 +1,6 @@
 //! Resolve SES and STX metadata for BSP and LIGHT.
 mod filter;
+mod lighting;
 mod links;
 mod palette;
 mod tree;
@@ -197,7 +198,7 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
-    parse_named_effect(b"test", body, format)
+    parse_named_effect(b"test", body, format, |_| {})
 }
 
 // ParseEffectorInteger (00443fd0 / 0044dfb0) scans %i. Unlike INI
@@ -243,7 +244,12 @@ fn effect_floats<'a>(args: &'a [&'a [u8]]) -> impl Iterator<Item = f32> + 'a {
     .fuse()
 }
 
-fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Effect {
+fn parse_named_effect(
+    name: &[u8],
+    body: &[&[u8]],
+    format: super::Format,
+    mut unknown: impl FnMut(&[u8]),
+) -> Effect {
     let mut effect = Effect::default();
     let mut surf_light = 0.;
     let mut section = &[][..];
@@ -251,6 +257,7 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
     let mut explicit = false;
     let mut layer = 0;
     let mut image_layer = None;
+    let mut next_directive = 0;
     for (i, &key) in body.iter().enumerate() {
         match key {
             b"(" | b"{" => {
@@ -301,10 +308,38 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                 effect.image = image;
             }
         }
-        if depth != 1 {
+        if depth != 1 || i < next_directive {
             continue;
         }
         let rest = &body[i + 1..];
+        if section == b"shinemap" {
+            // ReadEffectorDirective returns zero on an unknown keyword.
+            // Both lighting loops stop there, leaving other sections intact.
+            let Some(keyword) = lighting::keyword(key, format) else {
+                // Allow v50 editor markers without an image.
+                effect.no_draw |= key == b"nodraw";
+                unknown(key);
+                section = b"";
+                continue;
+            };
+            // A flag prefix still takes effect before a bad suffix.
+            let flag = lighting::apply_flag(&mut effect, keyword);
+            if keyword.len() < key.len() {
+                unknown(&key[keyword.len()..]);
+                section = b"";
+                continue;
+            }
+            // '=' consumes one word. Quoted arguments are already a single
+            // token; nested blocks are skipped by the depth check above.
+            if rest.first() == Some(&b"=".as_slice()) {
+                next_directive = i + 3;
+            } else if !flag && !matches!(rest.first().copied(), Some(b"(" | b"{")) {
+                next_directive = i + 2;
+            }
+            if flag {
+                continue;
+            }
+        }
         let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
         let value = args.first().copied().unwrap_or_default();
         let args = if matches!(value, b"(" | b"{") {
@@ -320,42 +355,6 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                 .ok()
                 .filter(|x| x.is_finite())
         };
-        if section == b"shinemap" {
-            // v51 keyword table 004835f0, handler 0044c9e0. The v50
-            // parser stops on NoDraw; keep earlier directives and allow
-            // the missing image for this editor marker.
-            if key == b"nodraw" {
-                effect.no_draw = true;
-                if format == super::Format::V50 {
-                    section = b"";
-                    continue;
-                }
-            }
-            if format == super::Format::V51 {
-                match key {
-                    b"nodraw" => effect.flags |= 0x80,
-                    b"hint" => effect.flags |= 0x100,
-                    b"noimpact" => effect.flags |= 0x200,
-                    b"nodamage" => effect.flags |= 0x1000000,
-                    b"sky" => effect.flags |= 4,
-                    b"structural" => effect.contents |= 0x800,
-                    b"fog" => effect.contents |= 0x80000080,
-                    b"areaportal" => effect.contents |= 0x80008000,
-                    b"trans" => effect.contents |= 0x10000000,
-                    b"origin" => effect.contents |= 0x81000000,
-                    b"water" => effect.contents |= 0x80000020,
-                    b"slime" => effect.contents |= 0x80000010,
-                    b"lava" => effect.contents |= 0x80000008,
-                    b"nosolid" => effect.contents |= 0x80000000,
-                    b"playerclip" => {
-                        effect.contents |= 0x80010000;
-                        effect.flags |= 0x2000000;
-                    }
-                    b"monsterclip" => effect.contents |= 0x80020000,
-                    _ => (),
-                }
-            }
-        }
         match (section, key) {
             (b"shinemap", b"lftype") => {
                 effect.filter.mode = match value {
@@ -382,8 +381,6 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                 );
             }
             (b"shinemap", b"lfscale") => effect.filter.scale = number(),
-            (b"shinemap", b"lfnormalizedcolor") => effect.filter.normalize = true,
-            (b"shinemap", b"lfperpixel") => effect.filter.per_pixel = true,
             (b"layer", b"alphagen")
                 if value == b"fixed" && image_layer.is_none_or(|n| n == layer) =>
             {
@@ -405,7 +402,6 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                     .into();
             }
             (b"flare", b"rgbstyle") if value == b"map" => effect.texture_rgb = true,
-            (b"shinemap", b"nolightmap") => effect.flags |= 0x200000,
             (b"shinemap", b"surflstyle") if format == super::Format::V51 => {
                 let style = effect_integer(scalar);
                 effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
@@ -413,7 +409,6 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
             (b"params", b"cull") => {
                 effect.emit_back = matches!(value, b"none" | b"twosided" | b"disable");
             }
-            (b"shinemap", b"noskylight") => effect.sky.disabled = true,
             (b"shinemap", b"sunparms") => {
                 // 00443444: missing trailing fields remain zero.
                 let mut fields = [0f32; 6];
@@ -432,7 +427,6 @@ fn parse_named_effect(name: &[u8], body: &[&[u8]], format: super::Format) -> Eff
                 effect.sky.direction = [ca * ce, sa * ce, se].map(|x| f64::from(x as f32));
             }
             (b"shinemap", b"lmres") => effect.lm_res = effect_integer(scalar).max(0) as u32,
-            (b"shinemap", b"transhole") => effect.flags |= 0x800000,
             (b"shinemap", b"surfcolor") => {
                 // 004453e0 / 0044efc0 default unscanned channels to
                 // white, then clamp. Black requests the texture color.
@@ -567,8 +561,8 @@ impl Materials {
         }
         paths.sort();
         for path in paths {
-            let mut bytes = read(&path, 2 * 1024 * 1024)?;
-            bytes.make_ascii_lowercase();
+            let source = read(&path, 2 * 1024 * 1024)?;
+            let bytes = source.to_ascii_lowercase();
             let items = tokens(&bytes);
             for (i, w) in items.windows(3).enumerate() {
                 if w[0] != b".effector" || !names.contains(w[1]) || !matches!(w[2], b"(" | b"{") {
@@ -587,9 +581,26 @@ impl Materials {
                         depth == 0
                     })
                     .ok_or_else(|| format!("{}: unterminated effector", path.display()))?;
-                self.effects
-                    .entry(w[1].to_vec())
-                    .or_insert_with(|| parse_named_effect(w[1], &body[..end], format));
+                self.effects.entry(w[1].to_vec()).or_insert_with(|| {
+                    // Token slices refer to the case-folded script at
+                    // the same byte offsets as the original input.
+                    let offset = |s: &[u8]| s.as_ptr().addr() - bytes.as_ptr().addr();
+                    let name = match format {
+                        super::Format::V50 => &source[offset(w[1])..][..w[1].len()],
+                        super::Format::V51 => w[1],
+                    };
+                    parse_named_effect(name, &body[..end], format, |token| {
+                        let line = source[offset(token)..]
+                            .split(|&b| matches!(b, b'\r' | b'\n'))
+                            .next()
+                            .unwrap();
+                        eprintln!(
+                            "ShineMap: {}: {}",
+                            path.display(),
+                            lighting::diagnostic(name, line, format)
+                        );
+                    })
+                });
             }
         }
         Ok(())
