@@ -130,13 +130,15 @@ fn decoded_hash(lumps: BTreeMap<Vec<u8>, Vec<u8>>) -> u64 {
 
 #[test]
 #[cfg(not(debug_assertions))]
-#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with ruiner, halls and textures"]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY with ruiner, PONR, halls and textures"]
 fn original_scaled_supersampling_on_shipped_bsps() {
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
-    // Single-worker Wine +light on the installed BSPs. The v50 ruiner
-    // command also reproduces every decoded entry of the shipped file.
+    // Single-worker Wine +light on the installed BSPs. The wide ruiner
+    // and PONR commands also reproduce every decoded entry as shipped.
     for (name, point_scale, area_scale, sampling, expected) in [
         ("ruiner", 1., 0.785, Sampling::ExtraWide, 0x493bc5c0169d0e68),
+        ("PONR", 0.8, 1., Sampling::Normal, 0x7712e37bbc151bc3),
+        ("PONR", 0.8, 1., Sampling::ExtraWide, 0xbe08008727a83a19),
         ("halls", 0.61, 1., Sampling::Normal, 0x695db9a445dad972),
         ("halls", 0.61, 1., Sampling::Extra, 0xfbefcf74107f0138),
         ("halls", 0.61, 1., Sampling::ExtraWide, 0x67c718d69e0878e9),
@@ -153,7 +155,7 @@ fn original_scaled_supersampling_on_shipped_bsps() {
         };
         let lit = relight_with_options(&base, opts, Some(&data.join("Textures"))).unwrap();
         assert_eq!(decoded_hash(decoded(&lit)), expected, "{name} {sampling:?}");
-        if name == "ruiner" {
+        if matches!(name, "ruiner" | "PONR") && sampling == Sampling::ExtraWide {
             assert!(decoded(&base) == decoded(&lit));
         }
     }

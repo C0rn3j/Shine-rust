@@ -433,6 +433,14 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   on `ruiner` surface 1348 and 14 of 42 bytes on the shipped `PONR`
   BSP. Test the original `ruiner` and three `halls` relights with
   `original_scaled_supersampling_on_shipped_bsps`.
+- [x] Match classic filter projection (`00438b40` / `0043d4b0`) with
+  normalized UVs, strict pivot selection and stored row operations.
+  The second row's UV and the final two solved coefficients stay live
+  for subsequent operations. `00439edf` / `0044147f` round T before
+  wrapping and S after wrapping. This resolved all 28 remaining `PONR`
+  lightmap bytes. Both normal and wide relights match single-worker Wine;
+  wide also matches every shipped entry. Windows GNU under Wine and Linux
+  produced identical wide archives for `PONR`, `Site667`, `esut` and `halls`.
 - [x] [Rebuild Cross](ShineMap-compiler.md#rebuilding-cross) with a scaled
   local model. ShineNative loaded the fast VIS and classic LIGHT build.
   With exact VIS and classic LIGHT, all 219 bot records matched the shipped

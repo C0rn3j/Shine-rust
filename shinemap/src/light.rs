@@ -281,7 +281,15 @@ struct SurfaceFilter {
 
 impl SurfaceFilter {
     fn transmission(&self, p: Point, accurate: bool) -> [f32; 3] {
-        let uv = self.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
+        let [s, t] = self
+            .axes
+            .map(|[x, y, z, w]| z * p[2] + x * p[0] + y * p[1] + w);
+        // 00439edf / 0044147f spill T before wrapping and S after it.
+        let t = f64::from(t as f32);
+        let uv = [
+            f64::from((s - s.floor()) as f32) * self.material.dimension(0),
+            (t - t.floor()) * self.material.dimension(1),
+        ];
         if accurate {
             self.material.accurate_factor(uv)
         } else {
@@ -301,8 +309,11 @@ impl SurfaceFilter {
     ) -> Self {
         let a = vector(&vertices[0], 0);
         let b = vector(&vertices[1], 0);
-        let mut axes =
-            from_fn(|i| from_fn(|j| f64::from(f32::from_bits(word(texture, i * 16 + j * 4)))));
+        let mut axes = from_fn(|i| {
+            from_fn(|j| {
+                f64::from(f32::from_bits(word(texture, i * 16 + j * 4))) / material.dimension(i)
+            })
+        });
         for c in &vertices[2..] {
             let p = vector(c, 0);
             let uv = [&vertices[0], &vertices[1], c].map(|v| vector(v, 12));
@@ -323,24 +334,53 @@ impl SurfaceFilter {
         uv: [Point; 3],
         normalized: bool,
     ) -> Option<[[f64; 4]; 2]> {
-        let rows = [cross(b, c), cross(c, a), cross(a, b)];
-        let det = dot(a, rows[0]);
-        if det.abs() < 1e-8 {
+        if dot(a, cross(b, c)).abs() < 1e-8 {
+            return None;
+        }
+        // 00438b40 / 0043d4b0 solve in normalized UV space. Keep the
+        // reciprocals live, spilling the row entries after elimination.
+        let float = |x: f64| f64::from(x as f32);
+        let mut rows: [[f64; 5]; 3] = from_fn(|i| {
+            let [x, y, z] = [a, b, c][i];
+            let coord = |k: usize| {
+                if normalized {
+                    uv[i][k]
+                } else {
+                    float(uv[i][k] / material.dimension(k))
+                }
+            };
+            [x, y, z, coord(0), coord(1)]
+        });
+        for i in 0..2 {
+            let pivot = (i + 1..3)
+                .find(|&j| (i..3).all(|k| k == j || rows[j][i].abs() > rows[k][i].abs()))
+                .unwrap_or(i);
+            rows.swap(i, pivot);
+            let divisor = rows[i][i];
+            if divisor == 0. {
+                return None;
+            }
+            for k in i + 1..5 {
+                let value = rows[i][k] / divisor;
+                rows[i][k] = if i == 1 && k >= 3 {
+                    value
+                } else {
+                    float(value)
+                };
+                for j in i + 1..3 {
+                    let next = rows[j][k] - rows[j][i] * rows[i][k];
+                    rows[j][k] = if i == 1 && k >= 3 { next } else { float(next) };
+                }
+            }
+        }
+        if rows[2][2] == 0. {
             return None;
         }
         Some(from_fn(|k| {
-            let scale = if normalized {
-                material.dimension(k)
-            } else {
-                1.
-            };
-            from_fn(|j| {
-                if j == 3 {
-                    0.
-                } else {
-                    f64::from((dot(uv.map(|v| v[k]), rows.map(|r| r[j])) * scale / det) as f32)
-                }
-            })
+            let z = rows[2][3 + k] / rows[2][2];
+            let y = rows[1][3 + k] - z * rows[1][2];
+            let x = rows[0][3 + k] - float(z) * rows[0][2] - y * rows[0][1];
+            [x, y, z, 0.].map(float)
         }))
     }
 }

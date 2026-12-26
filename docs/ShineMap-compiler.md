@@ -1480,11 +1480,11 @@ ShineMap --legacy-bugs --textures Data/Textures --output halls-relit.slv +light 
 |---|---|---:|
 | `ruiner` | `-area 0.785` | 0 / 491,520 |
 | `esut` | `-point 0.7` | 9 / 344,064 |
-| `Site667` | none | 295 / 491,520 |
-| `PONR` | `-point 0.8` | 28 / 2,457,600 |
+| `Site667` | none | 278 / 491,520 |
+| `PONR` | `-point 0.8` | 0 / 2,457,600 |
 | `halls` | `-point 0.61` | 2,723 / 1,179,648 |
 
-`ruiner` matches all 17 decoded entries. Grid and vertex data match on
+`ruiner` and `PONR` match all 17 and 19 decoded entries respectively. Grid and vertex data match on
 the first four levels. Switched light styles on `esut` and `Site667`
 differ from the shipped data. A fresh single-worker original `esut`
 bake also changes the shipped styles. On `halls`, Rust matches all 20

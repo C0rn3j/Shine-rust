@@ -444,9 +444,7 @@ impl Scene<'_> {
                         let xyz = indices.map(|k| add(mesh.points[k], origin));
                         let uv = indices.map(|k| mesh.uv[k]);
                         let axes = SurfaceFilter::projection(material, xyz, uv, true)
-                            .unwrap_or_else(|| {
-                                from_fn(|k| [0., 0., 0., uv[0][k] * material.dimension(k)])
-                            });
+                            .unwrap_or_else(|| from_fn(|k| [0., 0., 0., uv[0][k]]));
                         Box::new(SurfaceFilter {
                             material: material.clone(),
                             axes,
