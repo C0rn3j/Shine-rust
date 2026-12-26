@@ -962,6 +962,16 @@ clusters and two portals each. All eight v50/v51 portal exports and
 Windows GNU under Wine produced identical archives and portal files for
 all eight exact VIS cases.
 
+`original_lit_deathmatch_bend` adds a Deathmatch start and a light to
+the divided `arc02` room. All 17 decoded entries per version matched
+Wine with exact VIS and either v50 `-extrawide` or v51 `-vol -radiosity 2`.
+Four-worker Windows GNU builds under Wine matched single-worker Linux
+archives. ShineNative loaded all four original and Rust levels and
+matched 48 world brush traces. For each pair, the original dedicated
+server produced identical 110-line bot traces. All four original OpenGL
+clients reached 40 simulated seconds with baked lighting; the final
+680×305 scene crops matched pixel for pixel within each version.
+
 `func_group` contributes geometry to the world. v50 keeps its properties
 in `SObjects`; v51 removes the entity after moving its geometry. v51
 also discards exact-case `group_info` entities, including their brushes,

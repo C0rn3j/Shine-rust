@@ -3755,6 +3755,57 @@ fn original_filters() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+fn divided_curve(name: &str) -> String {
+    inputs(name).0.replacen(
+        "\n}\n}\n",
+        concat!("\n}\n", include_str!("fixtures/curve-divider.inc"), "}\n"),
+        1,
+    )
+}
+
+#[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_lit_deathmatch_bend() {
+    use shinemap::{light::VolumeOptions, slv::Format};
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let mut source = divided_curve("arc02")
+        .replace("info_player_start", "info_player_deathmatch")
+        .replace("\"80 80 80\"", "\"48 120 80\"\n\"angle\" \"-45\"");
+    source += "\n{\n\"classname\" \"light\"\n\"origin\" \"80 80 120\"\n\"light\" \"300\"\n}\n";
+    let entities = parse_map(source.as_bytes()).unwrap();
+    for (format, expected) in [
+        (Format::V50, 0x4fc6f96dee48e932),
+        (Format::V51, 0x03486d287969a699),
+    ] {
+        let bsp = BspOptions {
+            format,
+            legacy_bugs: true,
+            ..Default::default()
+        };
+        let mut light = LightOptions {
+            legacy_bugs: true,
+            x87: true,
+            ..Default::default()
+        };
+        match format {
+            Format::V50 => light.sampling = Sampling::ExtraWide,
+            Format::V51 => {
+                light.volume = Some(VolumeOptions {
+                    radiosity: 2,
+                    ..Default::default()
+                })
+            }
+        }
+        let stages = Stages {
+            vis: Some(Default::default()),
+            light: Some(light),
+        };
+        let output = compile_with_options(&entities, Some(&textures), stages, bsp).unwrap();
+        assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
+    }
+}
+
 #[test]
 #[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
 fn original_curves_with_exact_vis() {
@@ -3767,11 +3818,7 @@ fn original_curves_with_exact_vis() {
         ("arc02", [0xaa695e0cd26274df, 0x63a0970046221bdd]),
         ("invpipe", [0x589fd9cd0c261627, 0xb9900469b94788f0]),
     ] {
-        let source = inputs(name).0.replacen(
-            "\n}\n}\n",
-            concat!("\n}\n", include_str!("fixtures/curve-divider.inc"), "}\n"),
-            1,
-        );
+        let source = divided_curve(name);
         let entities = parse_map(source.as_bytes()).unwrap();
         for (format, expected) in [Format::V50, Format::V51].into_iter().zip(hashes) {
             let bsp = BspOptions {
