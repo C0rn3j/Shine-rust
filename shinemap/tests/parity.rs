@@ -2697,10 +2697,28 @@ fn original_linked_textures() {
         x87: true,
         ..Default::default()
     });
+    // Wine +bsp +light -threads 1: repeated Cull changes SVertexes.
+    let front = [0xa43f78cb276781ec, 0x66d2b0ee0ae5b743];
+    let both = [0xc56e9816cdd7a0b4, 0xb6624cf8290c846b];
     for (param, directive, hashes) in [
-        ("", "", [0xa43f78cb276781ec, 0x66d2b0ee0ae5b743]),
-        ("Cull = Back", "", [0xa43f78cb276781ec, 0x66d2b0ee0ae5b743]),
-        ("Cull = None", "", [0xc56e9816cdd7a0b4, 0xb6624cf8290c846b]),
+        ("", "", front),
+        ("Cull = Back", "", front),
+        ("Cull = None", "", both),
+        ("Cull = None\n Cull", "", front),
+        ("Cull = None\n Cull ()", "", front),
+        ("Cull = None\n Cull ''", "", front),
+        ("Cull = None\n Cull =", "", front),
+        ("Cull = None\n Cull\n NoMipmaps", "", front),
+        ("Cull = None\n Cull = BadMode", "", both),
+        ("Cull = None\n Cull = Disabled", "", both),
+        ("Cull = None\n Cull = NoneX", "", both),
+        ("Cull = None\n Cull = FrontFaces", "", front),
+        ("Cull = None\n Cull = BackFaces", "", front),
+        ("Cull = None\n Cull = Back\n Cull (None)", "", both),
+        ("Cull = None\n Cull = Back\n Cull ( None )", "", front),
+        ("Cull = None\n Cull = Back\n Cull 'None'", "", both),
+        ("Cull = None\n Cull = Back\n Cull = Disable", "", both),
+        ("Cull = None\n Cull = Back\n Cull = TwoSided", "", both),
         (
             "",
             "SurfLStyle = 7",
@@ -3064,6 +3082,8 @@ fn original_params_and_ini_boundaries() {
         ("NoMipmapsFoo\n FogOnly", "", plain),
         ("Sort = FogOnly", "", plain),
         ("SkyBox", "", plain),
+        ("Cull = None\n Cull", "", plain),
+        ("Cull = None\n Cull = BadMode", "", plain),
         ("SkyBox\n TessSize = 32", "", tess),
         (
             "SkyBox = T99/SKY02",
@@ -3112,6 +3132,23 @@ fn original_params_and_ini_boundaries() {
                 .unwrap();
             let stderr = String::from_utf8_lossy(&result.stderr);
             assert!(result.status.success(), "{stderr}");
+            let name = if version == "50" {
+                "TestStone"
+            } else {
+                "teststone"
+            };
+            let warning = match params {
+                "Cull = None\n Cull" => Some("missing Cull argument"),
+                "Cull = None\n Cull = BadMode" => Some("invalid Cull parm 'BadMode'"),
+                "SkyBox" => Some("missing SkyBox argument"),
+                _ => None,
+            };
+            if let Some(message) = warning {
+                assert!(
+                    stderr.contains(&format!("{message} in Effector '{name}'")),
+                    "{stderr}"
+                );
+            }
             if params.starts_with("Foo") {
                 assert!(stderr.contains("Found token 'Foo = 7'"));
                 assert_eq!(stderr.contains("LightMaterial"), version == "51");

@@ -50,7 +50,7 @@ pub fn apply_light_scales(passes: &mut [Pass], scales: Vec<LightScale>) -> Resul
 
 pub struct CompilePlan {
     // Archive relights discover the target version after parsing.
-    mixed_case_option: Option<OsString>,
+    v50_option_error: Option<String>,
     pub map: PathBuf,
     pub passes: Vec<Pass>,
     pub verbose: bool,
@@ -236,8 +236,8 @@ pub fn is_vis(token: &std::ffi::OsStr) -> bool {
 
 impl CompilePlan {
     pub fn validate_legacy_options(&self, v51: bool) -> Result<(), String> {
-        if !v51 && let Some(option) = &self.mixed_case_option {
-            return Err(format!("case-sensitive v50 option: {}", option.display()));
+        if !v51 && let Some(error) = &self.v50_option_error {
+            return Err(error.clone());
         }
         if v51 && self.diagnostics.draw {
             return Err("-draw requires v50 BSP".into());
@@ -248,7 +248,6 @@ impl CompilePlan {
                 Pass::Vis(_) if self.delete_portals => Some("-delprt"),
                 Pass::Vis(o) if o.merge => Some("-merge"),
                 Pass::Vis(o) if o.no_passage => Some("-nopassage"),
-                Pass::Light(o) if o.no_trace_trees => Some("-notracetrees"),
                 _ => None,
             });
             if let Some(flag) = unsupported {
@@ -290,7 +289,7 @@ impl CompilePlan {
         let mut tmp_in = false;
         let mut tmp_out = false;
         let mut delete_portals = false;
-        let mut mixed_case_option = None;
+        let mut v50_option_error = None;
         // v51 004433f0 collects these independently of the engine selector.
         // 00435a60 decides which engine runs after parsing all arguments.
         let mut volume = VolumeOptions::default();
@@ -325,7 +324,31 @@ impl CompilePlan {
                         if matches!(passes.last(), Some(Pass::Bsp { .. })) {
                             return Err(format!("case-sensitive BSP option: {}", arg.display()));
                         }
-                        mixed_case_option.get_or_insert(arg);
+                        v50_option_error.get_or_insert_with(|| {
+                            format!("case-sensitive v50 option: {}", arg.display())
+                        });
+                    }
+                    // 0043d2a0 accepts only these LIGHT options. Check
+                    // presence before unused volume settings are discarded
+                    // (including an explicit -radiosity 0). -x87 is local.
+                    if legacy
+                        && matches!(passes.last(), Some(Pass::Light(_)))
+                        && !matches!(
+                            s,
+                            "-threads"
+                                | "-v"
+                                | "-area"
+                                | "-point"
+                                | "-notrace"
+                                | "-extra"
+                                | "-extrawide"
+                                | "-border"
+                                | "-nosurf"
+                                | "-dump"
+                                | "-x87"
+                        )
+                    {
+                        v50_option_error.get_or_insert_with(|| format!("{s} requires v51 LIGHT"));
                     }
                     match (passes.last_mut(), s) {
                         (Some(_), "-v") => verbose = true,
@@ -493,7 +516,7 @@ impl CompilePlan {
             o.volume = Some(volume);
         }
         let plan = Self {
-            mixed_case_option,
+            v50_option_error,
             map: map.ok_or("missing map name or path")?,
             passes,
             verbose,

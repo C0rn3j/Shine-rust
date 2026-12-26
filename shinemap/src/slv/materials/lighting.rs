@@ -36,6 +36,28 @@ fn params(format: Format) -> impl Iterator<Item = &'static str> {
     .chain((format == Format::V51).then_some("LightMaterial"))
 }
 
+pub(super) fn missing_param(key: &[u8], name: &[u8], format: Format) {
+    let kind = match key {
+        b"lightning" | b"material" => "name",
+        b"skybox"
+        | b"skytesspoint"
+        | b"skysmoothzone0"
+        | b"skysmoothzone1"
+        | b"skysmoothlayersmask"
+        | b"skybordercolor"
+        | b"cull"
+        | b"detail"
+        | b"bumpeval" => "argument",
+        _ => return,
+    };
+    if let Some(label) = params(format).find(|s| key.eq_ignore_ascii_case(s.as_bytes())) {
+        eprintln!(
+            "ShineMap: missing {label} {kind} in Effector '{}'",
+            String::from_utf8_lossy(name)
+        );
+    }
+}
+
 pub(super) fn param_keyword(key: &[u8], format: Format) -> Option<&[u8]> {
     params(format).find_map(|s| {
         key.get(..s.len())
@@ -153,7 +175,7 @@ mod tests {
         let body = tokens(b"shinemap ( maptexture = a/b transhole bogus = xxx surflight = 55 ) params ( cull = none )");
         for format in [Format::V50, Format::V51] {
             let mut messages = vec![];
-            let effect = parse_named_effect(b"test", &body, format, &[], |section, token| {
+            let effect = parse_named_effect(b"test", &body, format, &[], &[], |section, token| {
                 assert_eq!(token, b"bogus");
                 messages.push(diagnostic(b"test", b"Bogus = xxx", format, section));
             });
@@ -177,7 +199,7 @@ mod tests {
         for format in [Format::V50, Format::V51] {
             let body = tokens(b"shinemap ( hintwrong surflight = 55 )");
             let mut bad = Vec::new();
-            let effect = parse_named_effect(b"test", &body, format, &[], |_, key| {
+            let effect = parse_named_effect(b"test", &body, format, &[], &[], |_, key| {
                 bad.extend_from_slice(key)
             });
             if format == Format::V51 {
@@ -189,7 +211,7 @@ mod tests {
             }
             assert_eq!(effect.value, 0.);
             let body = tokens(b"shinemap ( lftype = bogus surflstyle = 256 surflight = 55 )");
-            let effect = parse_named_effect(b"test", &body, format, &[], |_, _| panic!());
+            let effect = parse_named_effect(b"test", &body, format, &[], &[], |_, _| panic!());
             assert_eq!(effect.value, 55.);
         }
     }

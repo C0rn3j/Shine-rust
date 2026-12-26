@@ -198,7 +198,7 @@ fn first_frame(pattern: &[u8]) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 fn parse_effect(body: &[&[u8]], format: super::Format) -> Effect {
-    parse_named_effect(b"test", body, format, &[], |_, _| {})
+    parse_named_effect(b"test", body, format, &[], &[], |_, _| {})
 }
 
 // ParseEffectorInteger (00443fd0 / 0044dfb0) scans %i. Unlike INI
@@ -261,6 +261,7 @@ fn parse_named_effect(
     body: &[&[u8]],
     format: super::Format,
     script: &[u8],
+    source: &[u8],
     mut unknown: impl FnMut(&[u8], &[u8]),
 ) -> Effect {
     let mut effect = Effect::default();
@@ -363,31 +364,71 @@ fn parse_named_effect(
                 section = b"";
                 continue;
             }
-            match rest {
-                [b"=", ..] => next_directive = i + 3,
-                [b"(" | b"{", ..] => (),
+            let offset = |s: &[u8]| s.as_ptr().addr().checked_sub(script.as_ptr().addr());
+            let argument = match rest {
+                [b"=", arg, ..] if !matches!(*arg, b")" | b"}") => {
+                    next_directive = i + 3;
+                    *arg
+                }
+                [open @ (b"(" | b"{"), args @ ..] => {
+                    // ReadEffectorDirective keeps whitespace inside blocks.
+                    // Cull compares the entire string, including that padding.
+                    let close = if *open == b"(" { b")" } else { b"}" };
+                    let mut nesting = 1;
+                    args.iter()
+                        .find(|s| {
+                            if *s == open {
+                                nesting += 1;
+                            } else if *s == close {
+                                nesting -= 1;
+                            }
+                            nesting == 0
+                        })
+                        .and_then(|end| script.get(offset(open)? + 1..offset(end)?))
+                        .or_else(|| args.first().copied().filter(|s| *s != close))
+                        .unwrap_or_default()
+                }
                 // ReadEffectorDirective also consumes a single-quoted
                 // name. tokens() returns the slice inside those quotes.
                 [arg, ..]
-                    if arg
-                        .as_ptr()
-                        .addr()
-                        .checked_sub(script.as_ptr().addr() + 1)
+                    if offset(arg)
+                        .and_then(|pos| pos.checked_sub(1))
                         .and_then(|pos| script.get(pos))
                         == Some(&b'\'') =>
                 {
-                    next_directive = i + 2
+                    next_directive = i + 2;
+                    *arg
                 }
-                _ => {
-                    if key == b"skybox" {
-                        eprintln!(
-                            "ShineMap: missing SkyBox argument in Effector '{}'",
-                            String::from_utf8_lossy(name)
-                        );
-                    }
-                    continue;
+                _ => &[][..],
+            };
+            if argument.is_empty() {
+                if key == b"cull" {
+                    effect.emit_back = false;
                 }
+                lighting::missing_param(key, name, format);
+            } else if key == b"cull" {
+                // 00441070 / 0044a820: invalid values preserve the last
+                // mode, whereas an absent argument resets it to Front.
+                if matches!(argument, b"none" | b"twosided" | b"disable") {
+                    effect.emit_back = true;
+                } else if argument.starts_with(b"back") || argument.starts_with(b"front") {
+                    effect.emit_back = false;
+                } else {
+                    let raw = offset(argument)
+                        .and_then(|i| source.get(i..i + argument.len()))
+                        .unwrap_or(argument);
+                    eprintln!(
+                        "ShineMap: invalid Cull parm '{}' in Effector '{}'",
+                        String::from_utf8_lossy(raw),
+                        String::from_utf8_lossy(name)
+                    );
+                }
+            } else if key == b"skybox" {
+                effect.flags |= 4;
+            } else if key == b"tesssize" {
+                effect.tess_size = effect_integer(argument).max(0) as u32;
             }
+            continue;
         }
         let args = rest.strip_prefix(&[b"=".as_slice()]).unwrap_or(rest);
         let value = args.first().copied().unwrap_or_default();
@@ -465,9 +506,6 @@ fn parse_named_effect(
                 let style = effect_integer(scalar);
                 effect.surface_style = if (0..=127).contains(&style) { style } else { 0 };
             }
-            (b"params", b"cull") => {
-                effect.emit_back = matches!(value, b"none" | b"twosided" | b"disable");
-            }
             (b"shinemap", b"sunparms") => {
                 // 00443444: missing trailing fields remain zero.
                 let mut fields = [0f32; 6];
@@ -515,10 +553,6 @@ fn parse_named_effect(
                 });
                 effect.value = surf_light;
             }
-            (b"params", b"skybox") if !scalar.is_empty() && !matches!(scalar, b")" | b"}") => {
-                effect.flags |= 4
-            }
-            (b"params", b"tesssize") => effect.tess_size = effect_integer(scalar).max(0) as u32,
             (b"shinemap", b"maptexture") => {
                 effect.image = value.to_vec();
                 explicit = true;
@@ -617,17 +651,24 @@ impl Materials {
                         super::Format::V50 => &source[offset(w[1])..][..w[1].len()],
                         super::Format::V51 => w[1],
                     };
-                    parse_named_effect(name, &body[..end], format, &bytes, |section, token| {
-                        let line = source[offset(token)..]
-                            .split(|&b| matches!(b, b'\r' | b'\n'))
-                            .next()
-                            .unwrap();
-                        eprintln!(
-                            "ShineMap: {}: {}",
-                            path.display(),
-                            lighting::diagnostic(name, line, format, section)
-                        );
-                    })
+                    parse_named_effect(
+                        name,
+                        &body[..end],
+                        format,
+                        &bytes,
+                        &source,
+                        |section, token| {
+                            let line = source[offset(token)..]
+                                .split(|&b| matches!(b, b'\r' | b'\n'))
+                                .next()
+                                .unwrap();
+                            eprintln!(
+                                "ShineMap: {}: {}",
+                                path.display(),
+                                lighting::diagnostic(name, line, format, section)
+                            );
+                        },
+                    )
                 });
             }
         }

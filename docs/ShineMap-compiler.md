@@ -200,7 +200,9 @@ parsers (`00432880` / `00434ce0`) and v50 VIS and LIGHT require lowercase
 options. v51 VIS and LIGHT accept mixed case (`0043cd40`, `004433f0`).
 Stage names such as `+BSP` work in both versions. In legacy mode `-draw`
 requires v50; `-showseams`, `-delprt`, `-merge`, `-nopassage` and
-`-notracetrees` require v51. The portable CLI retains its existing aliases.
+`-notracetrees` require v51. Legacy v50 also rejects v51 LIGHT options
+even when they would have no effect, such as `-radiosity 0` without
+`-vol`. Both versions accept `-dump`. The portable CLI retains its existing aliases.
 By default invalid numeric settings report their line number. With
 `--legacy-bugs`, INI numbers and numeric stage switches use the original
 decimal prefix: `8px` is
@@ -762,6 +764,14 @@ parser can reach subsequent compiler settings. `Sort = FogOnly` consumes
 `TessSize` uses the original `%i` conversion: `040`, `0x20` and `32e1`
 all select 32 units. The [Wine regressions](../shinemap/tests/parity.rs)
 check decoded BSP records for these cases and the INI header boundaries.
+
+Repeated `Cull` settings affect light emission. In both versions a missing
+or empty argument resets culling to `Front`, while an invalid argument
+warns and preserves the previous mode. `None`, `TwoSided` and `Disable`
+enable two-sided emission. `Front` and `Back` accept suffixes. Whitespace
+inside parentheses matters: after `Cull = Back`, `Cull (None)` enables
+two-sided emission and `Cull ( None )` leaves it disabled. Single-worker
+Wine builds with `SurfLight = 55` distinguish these cases in `SVertexes`.
 
 Each model groups its own materials before packing into a shared lightmap atlas.
 World patch surfaces retain the control grid, normalized UVs, smoothed normals
