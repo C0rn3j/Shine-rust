@@ -257,6 +257,10 @@ six flat and curved patch builds matched all decoded entries, including
 in `SVertexes`. The `-nobackfaceculling` tests place the light below a
 patch and verify both direct light and one bounce. Fourteen doorway probes
 match Wine for distance and angle scales and spawn flags 1, 2, 4 and 8.
+Spotlights cast one octagonal beam (`00462ae0`) and apply a 32-unit
+radial fade at each sample center before coverage weighting (`0045f3d0`).
+Twelve builds covering narrow, wide, downward and angled cones in a room
+and through a doorway matched all decoded entries with zero and one bounce.
 For constant color filters the caster restarts from the source leaf after
 each translucent facet, retaining up to 32 crossed facets (`004616b0`).
 Flat and arched filtered patches match with zero and one bounce. The

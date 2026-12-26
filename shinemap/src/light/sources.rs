@@ -40,9 +40,25 @@ pub(super) struct Attenuation {
     flags: i32,
     distance: f64,
     angle: f64,
+    pub(super) cone: Option<(Point, f64)>,
 }
 
 impl Attenuation {
+    // 0045f3d0 tests the sample center before clipping the texel area.
+    // Linear lights apply the cone factor before subtracting distance.
+    pub(super) fn cone_factor(self, origin: Point, p: Point, delta: Point) -> f64 {
+        let Some((axis, slope)) = self.cone else {
+            return 1.;
+        };
+        let depth = f64::from((-dot(delta, axis)) as f32);
+        if depth <= 0. {
+            return 0.;
+        }
+        let center = stored(add(origin, scale(axis, depth)));
+        let radial = length(stored(sub(p, center))) as f32;
+        f64::from((((depth * slope) as f32 - radial) / 32.).clamp(0., 1.))
+    }
+
     pub(super) fn volume_strength(self, power: f64, cosine: f64, distance: f64) -> f64 {
         self.strength(power, cosine, distance, self.flags & 1 != 0)
     }
@@ -229,6 +245,7 @@ impl Sources {
                         flags,
                         distance: number(e, b"atten_distscale"),
                         angle: number(e, b"atten_anglescale"),
+                        cone,
                     }
                 } else {
                     Attenuation::default()
@@ -557,7 +574,6 @@ impl Light {
         match self.kind {
             Kind::Local {
                 intensity,
-                cone: None,
                 attenuation,
                 ..
             } => Some((intensity, self.color, attenuation)),

@@ -343,160 +343,159 @@ impl Geometry {
         let Some(leaf) = Self::source_leaf(world, origin) else {
             return Ok(result);
         };
-        for axis in 0..3 {
-            for sign in [-1., 1.] {
-                let mut hits = Vec::new();
-                let mut pending = vec![(
-                    Beam::new(origin, axis, sign, float(attenuation.radius(power))),
-                    leaf,
-                    0,
-                    Visited::new(self.0.len()),
-                    Visited::new(self.1.len()),
-                )];
-                let mut splits = 0;
-                // 00461970: each outside fragment resumes after the
-                // current facet or portal with its own visited masks.
-                while let Some((mut beam, mut cell, mut start, mut seen, mut visited)) =
-                    pending.pop()
-                {
-                    'path: loop {
-                        visited.insert(cell);
-                        let local = &self.1[cell];
-                        'faces: for (i, &id) in local.faces.iter().enumerate().skip(start) {
-                            if !seen.insert(id) {
-                                continue;
-                            }
-                            let face = &self.0[id];
-                            let back = face.plane.signed(origin) < 0.;
-                            if back && !face.two_sided {
-                                continue;
-                            }
-                            let mut polygon = beam.intersection(face);
-                            if back {
-                                polygon.reverse();
-                            }
-                            if polygon.len() < 3 {
-                                continue;
-                            }
-                            for (j, &a) in polygon.iter().enumerate() {
-                                let b = polygon[(j + 1) % polygon.len()];
-                                let cut = plane(cross(sub(b, a), sub(origin, a)), a);
-                                if beam.outside(cut) {
-                                    continue 'faces;
-                                }
-                                if let Some(other) = beam.split(cut) {
-                                    splits += 1;
-                                    if splits > 16384 {
-                                        return Err("volume subdivision limit exceeded".into());
-                                    }
-                                    pending.push((
-                                        other,
-                                        cell,
-                                        i + 1,
-                                        seen.clone(),
-                                        visited.clone(),
-                                    ));
-                                }
-                            }
-                            beam.target = Some((
-                                id,
-                                if back {
-                                    reverse(face.plane)
-                                } else {
-                                    face.plane
-                                },
-                            ));
+        let radius = float(attenuation.radius(power));
+        let count = if attenuation.cone.is_some() { 1 } else { 6 };
+        for side in 0..count {
+            let beam = match attenuation.cone {
+                Some((axis, slope)) => {
+                    if axis == BLACK
+                        || !axis.iter().all(|v| v.is_finite())
+                        || slope <= 0.
+                        || !slope.is_finite()
+                    {
+                        return Ok(result);
+                    }
+                    Beam::spot(origin, axis, slope, radius)
+                }
+                None => Beam::new(origin, side / 2, [-1., 1.][side % 2], radius),
+            };
+            let mut hits = Vec::new();
+            let mut pending = vec![(
+                beam,
+                leaf,
+                0,
+                Visited::new(self.0.len()),
+                Visited::new(self.1.len()),
+            )];
+            let mut splits = 0;
+            // 00461970: each outside fragment resumes after the
+            // current facet or portal with its own visited masks.
+            while let Some((mut beam, mut cell, mut start, mut seen, mut visited)) = pending.pop() {
+                'path: loop {
+                    visited.insert(cell);
+                    let local = &self.1[cell];
+                    'faces: for (i, &id) in local.faces.iter().enumerate().skip(start) {
+                        if !seen.insert(id) {
+                            continue;
                         }
-                        'portals: for (i, portal) in local
-                            .portals
-                            .iter()
-                            .enumerate()
-                            .skip(start.saturating_sub(local.faces.len()))
-                        {
-                            if visited.contains(portal.to) || portal.plane.signed(origin) > 0. {
-                                continue;
+                        let face = &self.0[id];
+                        let back = face.plane.signed(origin) < 0.;
+                        if back && !face.two_sided {
+                            continue;
+                        }
+                        let mut polygon = beam.intersection(face);
+                        if back {
+                            polygon.reverse();
+                        }
+                        if polygon.len() < 3 {
+                            continue;
+                        }
+                        for (j, &a) in polygon.iter().enumerate() {
+                            let b = polygon[(j + 1) % polygon.len()];
+                            let cut = plane(cross(sub(b, a), sub(origin, a)), a);
+                            if beam.outside(cut) {
+                                continue 'faces;
                             }
-                            let cap = beam.target.map_or(beam.cap, |(_, p)| p);
-                            if !portal.polygon.iter().any(|&p| cap.signed(p) > -0.01) {
-                                continue;
-                            }
-                            if portal.plane.signed(origin).abs() > 0.1 {
-                                let mut poly = portal.polygon.clone();
-                                let mut scratch = Vec::new();
-                                for &(_, edge) in &beam.edges {
-                                    chop(&mut poly, &mut scratch, edge, 0.01);
-                                    if poly.len() < 3 {
-                                        continue 'portals;
-                                    }
+                            if let Some(other) = beam.split(cut) {
+                                splits += 1;
+                                if splits > 16384 {
+                                    return Err("volume subdivision limit exceeded".into());
                                 }
+                                pending.push((other, cell, i + 1, seen.clone(), visited.clone()));
                             }
-                            for (j, &a) in portal.polygon.iter().enumerate() {
-                                let b = portal.polygon[(j + 1) % portal.polygon.len()];
-                                let cut = plane(cross(sub(b, a), sub(origin, a)), a);
-                                if beam.outside(cut) {
+                        }
+                        beam.target = Some((
+                            id,
+                            if back {
+                                reverse(face.plane)
+                            } else {
+                                face.plane
+                            },
+                        ));
+                    }
+                    'portals: for (i, portal) in local
+                        .portals
+                        .iter()
+                        .enumerate()
+                        .skip(start.saturating_sub(local.faces.len()))
+                    {
+                        if visited.contains(portal.to) || portal.plane.signed(origin) > 0. {
+                            continue;
+                        }
+                        let cap = beam.target.map_or(beam.cap, |(_, p)| p);
+                        if !portal.polygon.iter().any(|&p| cap.signed(p) > -0.01) {
+                            continue;
+                        }
+                        if portal.plane.signed(origin).abs() > 0.1 {
+                            let mut poly = portal.polygon.clone();
+                            let mut scratch = Vec::new();
+                            for &(_, edge) in &beam.edges {
+                                chop(&mut poly, &mut scratch, edge, 0.01);
+                                if poly.len() < 3 {
                                     continue 'portals;
                                 }
-                                if let Some(other) = beam.split(cut) {
-                                    splits += 1;
-                                    if splits > 16384 {
-                                        return Err("volume subdivision limit exceeded".into());
-                                    }
-                                    pending.push((
-                                        other,
-                                        cell,
-                                        local.faces.len() + i + 1,
-                                        seen.clone(),
-                                        visited.clone(),
-                                    ));
+                            }
+                        }
+                        for (j, &a) in portal.polygon.iter().enumerate() {
+                            let b = portal.polygon[(j + 1) % portal.polygon.len()];
+                            let cut = plane(cross(sub(b, a), sub(origin, a)), a);
+                            if beam.outside(cut) {
+                                continue 'portals;
+                            }
+                            if let Some(other) = beam.split(cut) {
+                                splits += 1;
+                                if splits > 16384 {
+                                    return Err("volume subdivision limit exceeded".into());
                                 }
+                                pending.push((
+                                    other,
+                                    cell,
+                                    local.faces.len() + i + 1,
+                                    seen.clone(),
+                                    visited.clone(),
+                                ));
                             }
-                            cell = portal.to;
-                            start = 0;
-                            continue 'path;
                         }
-                        break;
+                        cell = portal.to;
+                        start = 0;
+                        continue 'path;
                     }
-                    if let Some((index, _)) = beam.target {
-                        // 004616b0 restarts at the source leaf after the
-                        // nearest translucent facet. Only the crossed facets
-                        // remain visited, including individual patch triangles.
-                        if self.0[index].filter.is_some() {
-                            if beam.filters.len() >= 32 {
-                                return Err("light volume crossed more than 32 filters".into());
-                            }
-                            let mut transmitted = beam.clone();
-                            transmitted.target = None;
-                            transmitted.filters.push(index);
-                            let mut crossed = Visited::new(self.0.len());
-                            for &id in &transmitted.filters {
-                                crossed.insert(id);
-                            }
-                            pending.push((
-                                transmitted,
-                                leaf,
-                                0,
-                                crossed,
-                                Visited::new(self.1.len()),
-                            ));
-                        }
-                        hits.push((index, beam));
-                    }
+                    break;
                 }
-                // 00461810 visits each outside fragment before carrying
-                // on with the inside. Reverse our iterative traversal.
-                for (i, beam) in hits.into_iter().rev() {
-                    let face = &self.0[i];
-                    if face.width == 0 {
-                        continue;
+                if let Some((index, _)) = beam.target {
+                    // 004616b0 restarts at the source leaf after the
+                    // nearest translucent facet. Only the crossed facets
+                    // remain visited, including individual patch triangles.
+                    if self.0[index].filter.is_some() {
+                        if beam.filters.len() >= 32 {
+                            return Err("light volume crossed more than 32 filters".into());
+                        }
+                        let mut transmitted = beam.clone();
+                        transmitted.target = None;
+                        transmitted.filters.push(index);
+                        let mut crossed = Visited::new(self.0.len());
+                        for &id in &transmitted.filters {
+                            crossed.insert(id);
+                        }
+                        pending.push((transmitted, leaf, 0, crossed, Visited::new(self.1.len())));
                     }
-                    let mut poly = face.polygon.clone();
-                    let mut scratch = Vec::new();
-                    for &(_, edge) in &beam.edges {
-                        chop(&mut poly, &mut scratch, edge, 0.01);
-                    }
-                    if poly.len() >= 3 {
-                        result.hits.push((i, Hit::new(face, poly, beam)));
-                    }
+                    hits.push((index, beam));
+                }
+            }
+            // 00461810 visits each outside fragment before carrying
+            // on with the inside. Reverse our iterative traversal.
+            for (i, beam) in hits.into_iter().rev() {
+                let face = &self.0[i];
+                if face.width == 0 {
+                    continue;
+                }
+                let mut poly = face.polygon.clone();
+                let mut scratch = Vec::new();
+                for &(_, edge) in &beam.edges {
+                    chop(&mut poly, &mut scratch, edge, 0.01);
+                }
+                if poly.len() >= 3 {
+                    result.hits.push((i, Hit::new(face, poly, beam)));
                 }
             }
         }
@@ -513,6 +512,28 @@ struct Beam {
 }
 
 impl Beam {
+    // 00462ae0: the spotlight uses one broad octagonal volume.
+    // The narrower circular falloff is evaluated at each sample.
+    fn spot(origin: Point, axis: Point, slope: f64, radius: f64) -> Self {
+        let mut seed = BLACK;
+        seed[axis.iter().position(|v| v.abs() < 0.9).unwrap()] = 1.;
+        let reach = 2. * radius;
+        let depth = reach.max(4096.);
+        let u = stored(scale(cross(axis, seed), float(depth * slope * 8.)));
+        let v = stored(cross(axis, u));
+        let corners: [Point; 8] = from_fn(|i| {
+            let (s, c) = (22.5 + 45. * i as f64).to_radians().sin_cos();
+            let offset = stored(add(scale(u, c), scale(v, s)));
+            stored(add(stored(add(origin, offset)), scale(axis, depth)))
+        });
+        let normal = scale(axis, -1.);
+        let cap = Plane {
+            normal,
+            distance: float(dot(normal, stored(add(origin, scale(axis, reach))))),
+        };
+        Self::pyramid(origin, corners, cap)
+    }
+
     fn new(origin: Point, axis: usize, sign: f64, radius: f64) -> Self {
         let mut corners = [(1., 1.), (1., -1.), (-1., -1.), (-1., 1.)].map(|(u, v)| {
             let mut p = origin;
@@ -524,20 +545,24 @@ impl Beam {
         if sign > 0. {
             corners.swap(0, 2);
         }
-        let edges = corners
-            .iter()
-            .enumerate()
-            .map(|(i, &a)| {
-                let b = corners[(i + 1) % 4];
-                (a, plane(cross(sub(a, origin), sub(b, origin)), origin))
-            })
-            .collect();
         let mut normal = BLACK;
         normal[axis] = -sign;
         let cap = Plane {
             normal,
             distance: -sign * float(origin[axis] + sign * radius),
         };
+        Self::pyramid(origin, corners, cap)
+    }
+
+    fn pyramid<const N: usize>(origin: Point, corners: [Point; N], cap: Plane) -> Self {
+        let edges = corners
+            .iter()
+            .enumerate()
+            .map(|(i, &a)| {
+                let b = corners[(i + 1) % N];
+                (a, plane(cross(sub(a, origin), sub(b, origin)), origin))
+            })
+            .collect();
         Self {
             edges,
             target: None,
@@ -729,6 +754,10 @@ impl Cast<'_> {
                         continue;
                     }
                     let delta = stored(sub(self.origin, t.position));
+                    let factor = self.attenuation.cone_factor(self.origin, t.position, delta);
+                    if factor <= 0. {
+                        continue;
+                    }
                     let distance = length(delta);
                     if distance == 0. {
                         continue;
@@ -736,7 +765,11 @@ impl Cast<'_> {
                     let cosine =
                         float(dot(stored(scale(delta, distance.recip())), t.normal)).min(1.);
                     let d = float(distance).max(16.);
-                    let strength = float(self.attenuation.volume_strength(self.power, cosine, d));
+                    let strength = float(self.attenuation.volume_strength(
+                        self.power * factor,
+                        cosine,
+                        d,
+                    ));
                     if strength <= 1. {
                         continue;
                     }

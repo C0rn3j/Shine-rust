@@ -157,15 +157,21 @@ fn hall_with_light(brushes: &str, end: i32, properties: &str) -> Vec<u8> {
 }
 
 fn hall_at(brushes: &str, end: i32, properties: &str, origin: &str) -> Vec<u8> {
+    hall_with_entities(
+        brushes,
+        end,
+        &format!(r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" {properties} }}"#),
+    )
+}
+
+fn hall_with_entities(brushes: &str, end: i32, entities: &str) -> Vec<u8> {
     let input = include_str!("../../../tests/fixtures/room.map")
         .replace("(144 ", &format!("({end} "))
         .replace("(160 ", &format!("({} ", end + 16))
         .replace("a_city_1/", "")
         .replace("80 80 80", "32 80 80")
         .replace("\n}\n}\n{", &format!("\n}}{brushes}\n}}\n{{"))
-        + &format!(
-            r#"{{ classname light origin "{origin}" light 80 _color "1 1 1" {properties} }}"#
-        );
+        + entities;
     compile_with_options(
         &parse_map(input.as_bytes()).unwrap(),
         None,
@@ -181,6 +187,56 @@ fn hall_at(brushes: &str, end: i32, properties: &str, origin: &str) -> Vec<u8> {
 
 fn wall(x: i32, lo: i32, hi: i32) -> String {
     block(x, x + 8, lo, hi, 144, "Vil1 0 0 0 1 1")
+}
+
+#[test]
+fn spot_volumes_match_wine_through_doorways_and_at_oblique_angles() {
+    let door = wall(72, 16, 64) + &wall(72, 96, 144);
+    for (brushes, target, power, radius, hashes) in [
+        ("", "120 80 80", 80, 8, [0x16b2484056952c77; 2]),
+        ("", "120 80 80", 80, 64, [0xc44d9b3aa4840efa; 2]),
+        (&door, "120 80 80", 80, 32, [0x31480c1f895f33dc; 2]),
+        (
+            "",
+            "121 54 35",
+            400,
+            48,
+            [0x5895eb9c90782337, 0x4e41aa508b53e6ae],
+        ),
+        (
+            "",
+            "40 80 20",
+            400,
+            48,
+            [0x8d31d67d24080c34, 0x55cf735d0e71683d],
+        ),
+        (
+            &door,
+            "109 96 87",
+            400,
+            48,
+            [0xb4ed747fa479de80, 0xe1f370dd58da4328],
+        ),
+    ] {
+        let entities = format!(
+            r#"{{ classname light origin "40 80 80" light {power} _color "1 1 1" target spot radius {radius} }}
+            {{ classname info_null targetname spot origin "{target}" }}"#
+        );
+        let bsp = hall_with_entities(brushes, 144, &entities);
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(
+                lighting_hash(&result),
+                expected,
+                "{target}, radius {radius}, bounce {n}"
+            );
+        }
+    }
 }
 
 #[test]
