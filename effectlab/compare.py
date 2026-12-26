@@ -62,39 +62,53 @@ def main():
             lines = (out / "og-trace.txt").read_text().splitlines()
         else:
             report.update(original_graphics=None, commands=None, fixed_dt=None)
-        poses = {}
-        for n in frames:
+        live, gallery = {}, {}
+        # Scripted sprays advance per presented frame. Replay the entire
+        # original camera trace, even when only retaining two screenshots.
+        for n in range(max(frames, default=-1) + 1):
             key = f"live{n}"
             meta = demo.og_metadata(lines[n], size)
+            px, py = meta["projection_xy"]
+            if abs(py / px - args.width / args.height) > .001 or abs(meta["camera"][5]) > .01:
+                raise ValueError(f"Unsupported projection or roll: {meta}")
+            live[key] = [*meta["camera"][:5], meta["time"], meta["camera"][6]]
+            if n not in frames:
+                continue
             report["frames"][key] = meta
-            poses[key] = [*meta["camera"][:5], meta["time"]]
             demo.image(folder / f"og-{n}.rgba", size).save(out / f"{key}.png")
         if args.gallery or args.native_only:
             for key, shot in shots.items():
                 if not shot["enabled"]:
                     continue
                 for j, t in enumerate(shot["times"]):
-                    poses[f"{key}_{j}"] = [*shot["pose"], t]
+                    gallery[f"{key}_{j}"] = [*shot["pose"], t]
                 for view in ("inside", "back", "surface"):
                     if view in shot:
-                        poses[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
-        report["poses"] = poses
+                        gallery[f"{key}_{view}"] = [*shot[view], shot["times"][0]]
+        report["poses"] = {**live, **gallery}
         for backend in ("legacy", "modern"):
             if hashlib.sha256(level.read_bytes()).hexdigest() != digest:
                 raise ValueError("SLV changed")
             dest = out / backend
             dest.mkdir()
-            demo.run(stage, args, [ROOT / "target/release/ShineNative", "--render-snapshot",
+            command = [ROOT / "target/release/ShineNative", "--render-snapshot",
                      "--data", stage / "Data", "--map", "EffectLab", "--backend", backend,
                      "--width", "640", "--height", "480", "--gamma", "1",
                      *[arg for k, v in graphics.items() for arg in ("--"+k, str(v))],
-                     "--portals-recursive", "0",
-                     "--shots", ";".join(k + ":" + ",".join(map(str, poses[k]))
-                                         for k in sorted(poses, key=lambda k: poses[k][-1])),
-                     "--out-dir", dest], stage)
-            for k in poses:
-                if not (dest / f"{k}.png").is_file():
-                    raise ValueError(f"Missing {backend} screenshot: {k}")
+                     "--portals-recursive", "0", "--out-dir", dest]
+            # A separate process prevents gallery order from changing live state.
+            for poses in (live, gallery):
+                if not poses:
+                    continue
+                keys = list(poses) if poses is live else sorted(poses, key=lambda k: poses[k][-1])
+                spec = ";".join(k + ":" + ",".join(map(str, poses[k])) for k in keys)
+                demo.run(stage, args, [*command, "--shots", spec], stage)
+                for k in poses:
+                    image = dest / f"{k}.png"
+                    if not image.is_file():
+                        raise ValueError(f"Missing {backend} screenshot: {k}")
+                    if poses is live and k not in report["frames"]:
+                        image.unlink()
             report["comparisons"][backend] = {
                 k: demo.compare(Image.open(out / f"{k}.png").convert("RGB"),
                                 Image.open(dest / f"{k}.png").convert("RGB"), dest / f"{k}-diff.png")

@@ -2285,6 +2285,7 @@ pub use crate::frontend::gl_backend::GlBackendKind;
 
 #[cfg(not(target_os = "emscripten"))]
 pub struct RenderSnapshotShot {
+    pub vfov: f32,
     pub name: String,
     pub pos: [f32; 3],
     pub yaw_deg: f32,
@@ -2478,7 +2479,7 @@ pub fn render_parity_snapshots(cfg: RenderSnapshotConfig) -> Result<(), String> 
                         pitch_deg: shot.pitch_deg,
                         width,
                         height,
-                        fov: 75.0,
+                        fov: shot.vfov,
                     },
                     shot.time_sec,
                     crate::frontend::map_view::ViewWeaponFrame::default(),
