@@ -947,16 +947,20 @@ The 74 v50 curve and pivot references use `+bsp`, adding `+light -threads 1`
 for `arclight`. They cover all twelve bends, all three cylinder axes,
 both dome profiles in all six orientations, spheres, unequal dimensions,
 inversion, inline models, twelve vault orientations and eighteen cap cases.
-The 87 v51 `+bsp -threads 1` probes cover curved doors with and without
-an explicit pivot, bend and pipe variants, inversions, alternate flags,
-caps, vaults, domes and unequal dimensions. All 1,218 decoded entries
-matched Wine. Unchanged `+bsp -onlyobjs` updates reproduced all 87 Rust
-archives byte for byte. Standalone `--legacy-bugs --format 51
---export-portals` reproduced all 87 original SPRT1 files.
+The same 87 MAPs built under both versions with `+bsp -threads 1` cover
+curved doors with and without an explicit pivot, bend and pipe variants,
+inversions, alternate flags,
+caps, vaults, domes and unequal dimensions. All 2,436 decoded entries
+matched Wine. Unchanged `+bsp -onlyobjs` updates reproduced all 174 Rust
+archives byte for byte. The 174 Linux archives also matched the Windows
+GNU builds under Wine. Standalone `--legacy-bugs --export-portals`
+reproduced all 87 original PRT1 and 87 SPRT1 files.
 Those sealed rooms have a single cluster. Adding a floor-to-ceiling
 divider to `curveb`, `arcpivot`, `arc02` and `invpipe` produced three
 clusters and two portals each. All eight v50/v51 portal exports and
-120 decoded `+bsp +vis` entries matched single-worker Wine.
+120 decoded `+bsp +vis` entries matched single-worker Wine. Linux and
+Windows GNU under Wine produced identical archives and portal files for
+all eight exact VIS cases.
 
 `func_group` contributes geometry to the world. v50 keeps its properties
 in `SObjects`; v51 removes the entity after moving its geometry. v51
