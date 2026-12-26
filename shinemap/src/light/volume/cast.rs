@@ -36,7 +36,7 @@ pub(super) fn chop(poly: &mut Vec<Point>, scratch: &mut Vec<Point>, edge: Plane,
                 if edge.normal[k].abs() == 1. {
                     edge.normal[k] * edge.distance
                 } else {
-                    extended::winding_coordinate(a[k], b[k], f)
+                    crate::extended::winding_coordinate(a[k], b[k], f)
                 }
             }));
         }

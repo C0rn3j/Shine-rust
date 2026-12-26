@@ -360,8 +360,10 @@ impl Plane {
                 scratch.push(from_fn(|k| {
                     if self.normal[k].abs() == 1. {
                         self.normal[k] * self.distance
+                    } else if FLOAT_STORES {
+                        crate::extended::winding_coordinate(a[k], b[k], t)
                     } else {
-                        store(a[k] + t * (b[k] - a[k]))
+                        a[k] + t * (b[k] - a[k])
                     }
                 }));
             }
@@ -372,6 +374,25 @@ impl Plane {
         std::mem::swap(points, scratch);
         Ok(())
     }
+}
+
+#[test]
+fn stored_clip_preserves_enter_bevel_height() {
+    // Reconstructed enter brush 396, plane 3224. The Y=-96 cut
+    // determines the normal and distance of edge bevel 3226.
+    let mut points = vec![
+        [984., -128., -8.000739097595215],
+        [984., 32767.998046875, -8.001229286193848],
+        [992., 32767.998046875, -12.001228332519531],
+        [992., -128., -12.000571250915527],
+    ];
+    Plane {
+        normal: [0., 1., 0.],
+        distance: -96.,
+    }
+    .clip_precision::<true>(&mut points, &mut Vec::new(), 0.)
+    .unwrap();
+    assert_eq!(points[1], [984., -96., -8.000739097595215]);
 }
 
 fn validate_planes(

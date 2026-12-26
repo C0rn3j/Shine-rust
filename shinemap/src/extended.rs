@@ -3,6 +3,30 @@
 #[derive(Clone, Copy)]
 pub(crate) struct Wide(pub f64, pub f64);
 
+// Both v51 brush clipping (0046cc18..0046cc59) and LIGHT (0045c990..
+// 0045c9c4) spill the fraction, then keep the subtraction, product and
+// sum in x87 registers until the float store.
+pub(crate) fn winding_coordinate(a: f64, b: f64, fraction: f64) -> f64 {
+    let value = a + fraction * (b - a);
+    // At a normal f32 midpoint the 29 discarded bits are 100...0.
+    // Recover the residual only on that rare path through the clipper.
+    if value.to_bits() & 0x1fff_ffff != 0x1000_0000 {
+        return f64::from(value as f32);
+    }
+    let delta = Wide(b, 0.).add(Wide(-a, 0.));
+    Wide(a, 0.).add(delta.mul(fraction)).stored()
+}
+
+#[test]
+fn winding_intersection_keeps_the_residual_at_a_float_midpoint() {
+    // PONR water patch 35, pixel (11,4), last edge of the fifth cut.
+    let a = -2186.87060546875;
+    let b = -2186.93408203125;
+    let t = f64::from(1f32 / 520.);
+    assert_eq!(f64::from((a + t * (b - a)) as f32), a);
+    assert_eq!(winding_coordinate(a, b, t), -2186.870849609375);
+}
+
 impl Wide {
     pub fn rounded(hi: f64, lo: f64) -> Self {
         let sum = hi + lo;
