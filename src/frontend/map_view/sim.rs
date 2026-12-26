@@ -4137,11 +4137,21 @@ impl LoadedMap {
                     && feet[0] - PLAYER_RADIUS <= bounds_max[0]
                     && feet[1] + PLAYER_RADIUS >= bounds_min[1]
                     && feet[1] - PLAYER_RADIUS <= bounds_max[1];
+                let on_recessed_floor = || -> bool {
+                    if feet[2] < bounds_min[2] + old || feet[2] >= top - 2.0 {
+                        return false;
+                    }
+                    let local_start: [f32; 3] = std::array::from_fn(|i| feet[i] - (base_shift[i] + direction[i] * old));
+                    let local_end = [local_start[0], local_start[1], local_start[2] - 0.25];
+                    collision
+                        .trace_world_brushes(local_start, local_end, pmin, pmax, lift.first_node, CONTENTS_SOLID_MASK)
+                        .is_ok_and(|hit| !hit.start_solid && hit.fraction < 1.0 && hit.normal[2] >= 0.7)
+                };
                 // Allow small positive 1.001 clip overbounce residual (<= 1.0) while riding.
                 let riding = direction == [0.0, 0.0, 1.0] && overlaps && velocity[2] <= 1.0
-                    && feet[2] >= top - 2.0 && feet[2] <= top + 0.25;
+                    && ((feet[2] >= top - 2.0 && feet[2] <= top + 0.25) || on_recessed_floor());
                 let caught = !riding && direction == [0.0, 0.0, 1.0] && overlaps && offset > old
-                    && feet[2] >= top - 2.0 && feet[2] < top + offset - old
+                    && feet[2] >= bounds_min[2] + old && feet[2] < top + offset - old
                     && {
                         let local: [f32; 3] = std::array::from_fn(|i| feet[i] - (base_shift[i] + direction[i] * offset));
                         collision

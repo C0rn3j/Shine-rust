@@ -3722,6 +3722,298 @@ fn holding_jump_on_fast_elevators_preserves_og_arc_and_jump_count() {
 }
 
 #[test]
+fn enter_elevator_cycles_up_and_down_while_player_stands_on_it() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let start = [1376.0f32, 928.0, -247.9875];
+    let duration = 13.0f64;
+
+    // OG frame order across 20/60/120Hz.
+    for hz in [20u32, 60, 120] {
+        let mut map = load_slv_map("Enter", &data, Some(data.parent().unwrap()), |_| None).unwrap();
+        let lift_idx = map.lifts.iter().position(|l| l.submodel == 13)
+            .expect("Enter missing lift *13");
+        let dt = (1.0 / hz as f64) as f32;
+        let mut sim_time = 0.0f32;
+        while sim_time < 1.2f32 {
+            sim_time += dt;
+        }
+        map.set_sim_time(sim_time);
+        map.set_lift_time(sim_time);
+        let mut feet = start;
+        let mut vel = [0.0f32; 3];
+        let mut grounded = true;
+        let mut ducked = false;
+        let mut jump_held = false;
+        let mut knockback_time = 0.0f32;
+        let mut landing_time = 0.0f32;
+        let mut prev_phase = map.lifts[lift_idx].phase;
+        let mut top_arrivals = 0usize;
+        let mut descents = 0usize;
+        let mut retriggers = 0usize;
+        let mut peak_z = feet[2];
+        let mut min_after_peak = feet[2];
+        let ticks = (duration * hz as f64).round() as usize;
+        for frame in 0..ticks {
+            let prev_time = sim_time;
+            sim_time += dt;
+            let pm_dt = (sim_time - prev_time).clamp(0.001, 0.2);
+            map.set_sim_time(sim_time);
+            map.step_lifts_og_motion(&mut feet, &mut vel, dt);
+            map.step_rotators_og_motion(&mut feet, dt);
+            map.step_player_with_actors_full(
+                &mut feet, &mut vel, &mut grounded,
+                [0.0, 0.0], false, false, 0.0, pm_dt, &[],
+                &mut knockback_time, &mut landing_time,
+                Some(0.0), false, Some(&mut ducked), Some(&mut jump_held), true,
+            );
+            map.step_lifts_og_triggers(feet);
+            map.step_rotators_og_triggers(feet);
+            let lift = &map.lifts[lift_idx];
+            let phase = lift.phase;
+            if matches!(phase, LiftPhase::Waiting(_)) && !matches!(prev_phase, LiftPhase::Waiting(_)) {
+                top_arrivals += 1;
+            }
+            if phase == LiftPhase::Down && prev_phase != LiftPhase::Down {
+                descents += 1;
+            }
+            if phase == LiftPhase::Up && prev_phase == LiftPhase::Down {
+                retriggers += 1;
+            }
+            prev_phase = phase;
+            assert!(grounded, "OG {hz}Hz frame {frame}: lost ground at feet={feet:?} offset={}", lift.offset);
+            let expected_z = start[2] + lift.offset;
+            assert!((feet[2] - expected_z).abs() < 0.15,
+                "OG {hz}Hz frame {frame}: feet[2]={:.4} != expected {expected_z:.4} (offset={:.4})",
+                feet[2], lift.offset);
+            peak_z = peak_z.max(feet[2]);
+            if top_arrivals > 0 {
+                min_after_peak = min_after_peak.min(feet[2]);
+            }
+        }
+        assert!(top_arrivals >= 2, "OG {hz}Hz: expected >= 2 top arrivals, got {top_arrivals}");
+        assert!(descents >= 2, "OG {hz}Hz: expected >= 2 descents, got {descents}");
+        assert!(retriggers >= 2, "OG {hz}Hz: expected >= 2 Down->Up re-triggers, got {retriggers}");
+        assert!(peak_z >= -66.1 && peak_z <= -65.8, "OG {hz}Hz: unexpected peak_z={peak_z:.4}");
+        assert!(min_after_peak < -220.0, "OG {hz}Hz: did not carry player down, min_after_peak={min_after_peak:.4}");
+    }
+
+    // Live ShineNative gameplay path (`step_brush_frame` + `step_player_timed`) at 60Hz.
+    let mut map = load_slv_map("Enter", &data, Some(data.parent().unwrap()), |_| None).unwrap();
+    let lift_idx = map.lifts.iter().position(|l| l.submodel == 13)
+        .expect("Enter missing lift *13");
+    let dt = (1.0 / 60.0f64) as f32;
+    let mut feet = start;
+    let mut vel = [0.0f32; 3];
+    let mut grounded = true;
+    let mut knockback_time = 0.0f32;
+    let mut landing_time = 0.0f32;
+    let mut prev_phase = map.lifts[lift_idx].phase;
+    let mut top_arrivals = 0usize;
+    let mut descents = 0usize;
+    let mut retriggers = 0usize;
+    let mut peak_z = feet[2];
+    let mut min_after_peak = feet[2];
+    let ticks = (duration * 60.0).round() as usize;
+    for frame in 0..ticks {
+        let elapsed = (frame as f32 + 1.0) * dt;
+        map.step_brush_frame(&mut feet, &mut vel, 1.1 + elapsed, dt);
+        map.step_rotators(&mut feet, dt);
+        map.step_player_timed(
+            &mut feet, &mut vel, &mut grounded,
+            [0.0, 0.0], false, false, 0.0, dt,
+            &mut knockback_time, &mut landing_time,
+        );
+        let lift = &map.lifts[lift_idx];
+        let phase = lift.phase;
+        if matches!(phase, LiftPhase::Waiting(_)) && !matches!(prev_phase, LiftPhase::Waiting(_)) {
+            top_arrivals += 1;
+        }
+        if phase == LiftPhase::Down && prev_phase != LiftPhase::Down {
+            descents += 1;
+        }
+        if phase == LiftPhase::Up && prev_phase == LiftPhase::Down {
+            retriggers += 1;
+        }
+        prev_phase = phase;
+        assert!(grounded, "live 60Hz frame {frame}: lost ground at feet={feet:?} offset={}", lift.offset);
+        let expected_z = start[2] + lift.offset;
+        assert!((feet[2] - expected_z).abs() < 0.15,
+            "live 60Hz frame {frame}: feet[2]={:.4} != expected {expected_z:.4} (offset={:.4})",
+            feet[2], lift.offset);
+        peak_z = peak_z.max(feet[2]);
+        if top_arrivals > 0 {
+            min_after_peak = min_after_peak.min(feet[2]);
+        }
+    }
+    assert!(top_arrivals >= 2, "live 60Hz: expected >= 2 top arrivals, got {top_arrivals}");
+    assert!(descents >= 2, "live 60Hz: expected >= 2 descents, got {descents}");
+    assert!(retriggers >= 2, "live 60Hz: expected >= 2 Down->Up re-triggers, got {retriggers}");
+    assert!(peak_z >= -66.1 && peak_z <= -65.8, "live 60Hz: unexpected peak_z={peak_z:.4}");
+    assert!(min_after_peak < -220.0, "live 60Hz: did not carry player down, min_after_peak={min_after_peak:.4}");
+}
+
+#[test]
+fn enter_elevator_descends_and_stops_at_bottom_when_player_steps_off_at_top() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let mut map = load_slv_map("Enter", &data, Some(data.parent().unwrap()), |_| None).unwrap();
+    let lift_idx = map.lifts.iter().position(|l| l.submodel == 13)
+        .expect("Enter missing lift *13");
+    let dt = (1.0 / 60.0f64) as f32;
+    let mut sim_time = 0.0f32;
+    while sim_time < 1.2f32 {
+        sim_time += dt;
+    }
+    map.set_sim_time(sim_time);
+    map.set_lift_time(sim_time);
+    let mut feet = [1376.0f32, 928.0, -247.9875];
+    let mut vel = [0.0f32; 3];
+    let mut grounded = true;
+    let mut ducked = false;
+    let mut jump_held = false;
+    let mut knockback_time = 0.0f32;
+    let mut landing_time = 0.0f32;
+
+    // Ride up to the top until the lift enters Waiting.
+    let mut reached_top = false;
+    for _ in 0..180 {
+        let prev_time = sim_time;
+        sim_time += dt;
+        let pm_dt = (sim_time - prev_time).clamp(0.001, 0.2);
+        map.set_sim_time(sim_time);
+        map.step_lifts_og_motion(&mut feet, &mut vel, dt);
+        map.step_rotators_og_motion(&mut feet, dt);
+        map.step_player_with_actors_full(
+            &mut feet, &mut vel, &mut grounded,
+            [0.0, 0.0], false, false, 0.0, pm_dt, &[],
+            &mut knockback_time, &mut landing_time,
+            Some(0.0), false, Some(&mut ducked), Some(&mut jump_held), true,
+        );
+        map.step_lifts_og_triggers(feet);
+        map.step_rotators_og_triggers(feet);
+        if matches!(map.lifts[lift_idx].phase, LiftPhase::Waiting(_)) {
+            reached_top = true;
+            break;
+        }
+    }
+    assert!(reached_top, "lift *13 never reached Waiting at top");
+    assert!((feet[2] + 65.9875).abs() < 0.15, "unexpected top feet={feet:?}");
+
+    // Step off onto the upper walkway outside *13 and *14.
+    feet = [1150.0, 928.0, -65.9875];
+    vel = [0.0; 3];
+    let mut saw_down = false;
+    let mut saw_bottom = false;
+    for frame in 0..270 {
+        sim_time += dt;
+        map.set_sim_time(sim_time);
+        map.step_lifts_og_motion(&mut feet, &mut vel, dt);
+        map.step_rotators_og_motion(&mut feet, dt);
+        map.step_lifts_og_triggers(feet);
+        map.step_rotators_og_triggers(feet);
+        let lift = &map.lifts[lift_idx];
+        if lift.phase == LiftPhase::Down {
+            saw_down = true;
+        }
+        if saw_down && lift.phase == LiftPhase::Bottom {
+            saw_bottom = true;
+            assert_eq!(lift.offset, 0.0, "frame {frame}: Bottom lift offset should be 0.0");
+        }
+        if saw_bottom {
+            assert_eq!(lift.phase, LiftPhase::Bottom,
+                "frame {frame}: lift should stay at Bottom when nobody triggers it");
+            assert_eq!(lift.offset, 0.0,
+                "frame {frame}: lift offset should remain 0.0 at Bottom");
+        }
+    }
+    assert!(saw_down, "lift *13 never descended after player stepped off at top");
+    assert!(saw_bottom, "lift *13 never stopped at Bottom after descending");
+}
+
+#[test]
+fn shipped_elevators_cycle_up_and_down_while_player_stands_on_them() {
+    let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
+    if !data.is_dir() { return; }
+    let cases = [
+        ("Enter",    13usize, [1376.0f32,   928.0, -247.9875], -247.9875f32, 7.5f64),
+        ("Cross",     6,      [ 216.0,     -704.0,    4.0125],    4.0125,    7.5),
+        ("Orcstone",  1,      [   0.0,     -400.0,   -1.9318],   -1.9318,    8.5),
+        // Refinery *21 sits 4u recessed below the surrounding floor lip (-191.84); OG snaps up to -191.84 until offset >= 4.0.
+        ("Refinery", 21,      [ 904.0,       80.0, -195.8400], -191.8400,    8.0),
+        ("Requiem",   4,      [ 288.0,      392.0,    0.2352],    0.2352,    8.0),
+        ("af",        4,      [-1208.0,    -656.0,    0.0125],    0.0125,    7.5),
+        ("dem",      13,      [-845.0,      -45.0, -615.9875], -615.9875,    6.0),
+        ("kraft",     1,      [-528.0,      160.0, -119.9875], -119.9875,    5.5),
+        ("kraft",     6,      [   0.0,      564.0, -487.9875], -487.9875,    6.5),
+        ("mining",    5,      [ 304.0,     3128.0,   96.0125],   96.0125,    7.0),
+        ("rng",      17,      [ 696.0,        0.0,    8.0125],    8.0125,    6.0),
+        ("towers",    2,      [   0.0,        0.0, -193.7651], -193.7651,    9.0),
+        ("towers",    4,      [-256.0,    -1360.0,   -1.9875],   -1.9875,    7.0),
+        ("trial",     1,      [ 932.0,     1360.0,  -71.9875],  -71.9875,    7.5),
+    ];
+    let dt = (1.0 / 60.0f64) as f32;
+    for (map_name, sub_idx, start, floor_z, duration) in cases {
+        let mut map = load_slv_map(map_name, &data, Some(data.parent().unwrap()), |_| None).unwrap();
+        let lift_idx = map.lifts.iter().position(|l| l.submodel == sub_idx)
+            .unwrap_or_else(|| panic!("{map_name} missing lift *{sub_idx}"));
+        let target_dist = map.lifts[lift_idx].distance;
+        let mut sim_time = 0.0f32;
+        while sim_time < 1.2f32 {
+            sim_time += dt;
+        }
+        map.set_sim_time(sim_time);
+        map.set_lift_time(sim_time);
+        let mut feet = start;
+        let mut vel = [0.0f32; 3];
+        let mut grounded = true;
+        let mut ducked = false;
+        let mut jump_held = false;
+        let mut knockback_time = 0.0f32;
+        let mut landing_time = 0.0f32;
+        let mut prev_phase = map.lifts[lift_idx].phase;
+        let mut stage = 0u8; // 0: start, 1: Up, 2: Waiting, 3: Down, 4: Up again
+        let mut peak_offset = 0.0f32;
+        let ticks = (duration * 60.0).round() as usize;
+        for frame in 0..ticks {
+            let prev_time = sim_time;
+            sim_time += dt;
+            let pm_dt = (sim_time - prev_time).clamp(0.001, 0.2);
+            map.set_sim_time(sim_time);
+            map.step_lifts_og_motion(&mut feet, &mut vel, dt);
+            map.step_rotators_og_motion(&mut feet, dt);
+            map.step_player_with_actors_full(
+                &mut feet, &mut vel, &mut grounded,
+                [0.0, 0.0], false, false, 0.0, pm_dt, &[],
+                &mut knockback_time, &mut landing_time,
+                Some(0.0), false, Some(&mut ducked), Some(&mut jump_held), true,
+            );
+            map.step_lifts_og_triggers(feet);
+            map.step_rotators_og_triggers(feet);
+            let lift = &map.lifts[lift_idx];
+            let phase = lift.phase;
+            stage = match (stage, prev_phase, phase) {
+                (0, _, LiftPhase::Up) => 1,
+                (1, _, LiftPhase::Waiting(_)) => 2,
+                (2, _, LiftPhase::Down) => 3,
+                (3, LiftPhase::Down, LiftPhase::Up) => 4,
+                _ => stage,
+            };
+            prev_phase = phase;
+            peak_offset = peak_offset.max(lift.offset);
+            assert!(grounded, "{map_name} *{sub_idx} frame {frame}: lost ground at feet={feet:?} offset={}", lift.offset);
+            let expected_z = (start[2] + lift.offset).max(floor_z);
+            assert!((feet[2] - expected_z).abs() < 0.15,
+                "{map_name} *{sub_idx} frame {frame}: feet[2]={:.4} != expected {expected_z:.4} (offset={:.4})",
+                feet[2], lift.offset);
+        }
+        assert_eq!(stage, 4, "{map_name} *{sub_idx}: did not complete Up->Waiting->Down->Up cycle (stage={stage})");
+        assert!((peak_offset - target_dist).abs() < 0.1,
+            "{map_name} *{sub_idx}: peak_offset {peak_offset:.4} != distance {target_dist:.4}");
+    }
+}
+
+#[test]
 fn enter_teleporter_railing_intersects_whole_player_box() {
     let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../NMG/HTT/Data/Maps");
     if !data.is_dir() { return; }

@@ -28,3 +28,7 @@ case 3 start -288 -610 4.0125 0 0 0 90 0 1 watch *2,*3
 # while riding vertical func_door lift (*13, speed=200) up and landing at the top.
 case 4 start 1376 928 -247.9875 0 0 0 90 0 1 watch *13
   seg 2.50    0   0   0  90 0 0x0002
+
+# Case 5: Stand still on vertical func_door lift (*13) for 13s (multiple full up/wait/down/re-trigger cycles)
+case 5 start 1376 928 -247.9875 0 0 0 90 0 1 watch *13
+  seg 13.00   0   0   0  90 0 0x0

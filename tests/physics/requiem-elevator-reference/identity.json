@@ -1,0 +1,10 @@
+{
+  "map": "requiem",
+  "scenarios_sha256": "425d0e4fc2bcc5592845d43bcc76a7fb0544332e8b198efe6ec1cafa01f5be5a",
+  "engine_sha256": "0af5bdf65b516c451fe93e87a78e8c7d044fc6f68ed62f309a55e269ea7d0a70",
+  "rates": [
+    20,
+    60,
+    120
+  ]
+}

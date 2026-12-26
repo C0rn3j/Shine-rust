@@ -1,0 +1,4 @@
+# Stand still on kraft.slv recessed-floor railed elevator e1 (*6, speed=150, dist=360, wait=1)
+# through a full up -> wait -> down -> bottom re-trigger cycle.
+case 1 start 0.0 564.0 -487.9875 0 0 0 90 0 1 watch *6
+  seg 6.50    0   0   0  90 0 0x0

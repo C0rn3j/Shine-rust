@@ -1,0 +1,4 @@
+# Stand still on Requiem.slv recessed-rim elevator lift1 (*4, speed=200, dist=382, wait=3)
+# through a full up -> wait -> down -> bottom re-trigger cycle.
+case 1 start 288.0 392.0 0.2352 0 0 0 90 0 1 watch *4
+  seg 8.00    0   0   0  90 0 0x0
