@@ -9,7 +9,8 @@ from generate import generate, compile_map
 DEFAULT = ["Materials12", "Flags11", "Animation08", "Water02", "Fire01", "Lighting01",
            "Mirrors01", "Mirrors09", "Atmosphere01", "Atmosphere02", "Atmosphere05", "Particles07",
            "Interactive02", "Physics02", "Gameplay02",
-           "Floors01", "Floors02", "Floors03", "Floors04"]
+           "Floors01", "Floors02", "Floors03", "Floors04",
+           "Heat01", "Heat02", "Liquids01", "Displays01", "Displays02", "Displays07"]
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

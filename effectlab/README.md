@@ -15,10 +15,10 @@ fast VIS and baked LIGHT. Walk east along the clear southern aisle, looking
 north. Digit panels count from 01 in each room. `shots.json` and source
 comments give the names. The room order is Materials, Flags, Animation,
 Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
-Gameplay and Floors. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
+Gameplay, Floors, Heat, Liquids and Displays. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
 gold. The team 1 start is in Gameplay.
 
-The final room has walkable horizontal samples: Enter's `Hell05_purple`
+Floors has walkable horizontal samples: Enter's `Hell05_purple`
 and `LavaRed01`, then `FireCtfBlueN01` and `FireCtfRedN01`. These test
 appearance only; the pads have no lava damage. The native gallery looks
 down 45 degrees at 1.0 and 1.4 seconds. Live checks use a lower-screen
@@ -29,6 +29,21 @@ contribute to differences. To run just these cases:
 python3 effectlab/suite.py target/floor-runs Floors01 Floors02 Floors03 Floors04
 python3 effectlab/check_visibility.py target/floor-runs --floors
 ```
+
+Heat, Liquids and Displays add 25 procedural materials found in shipped maps.
+To compare compiled coverage against loose SLVs in the installed Maps directory:
+
+```sh
+cargo run --release --example effectlab_coverage -- target/effectlab/EffectLab.slv > target/effectlab/coverage.tsv
+```
+
+The audit matches surface texture names and quoted `clefname` references to
+indexed scripts with selected directives. All 31 names tagged `procedure`
+were present in the expanded fixture. Of 848 matched names, 731 remain
+outside it, including 36 tagged `clienteffect`. These include ordinary
+material variants. Presence in the BSP does not verify rendering, nested
+layers, runtime spawns or procedure support. Check Displays01 and Displays02
+especially: MonitorN01 and LightingN11 still differ visibly in live captures.
 
 The generator expands the [standard table](../docs/ShineMap.md#standard-effects)
 including the wildcard cutouts and Tesla range. Add cases in `cases()` and
@@ -98,6 +113,8 @@ time and the wall texture-coordinate clock. The latter advances independently
 of client time and can start thousands of seconds ahead. `--shots` accepts it
 after vertical FOV. Archived 17-column traces fall back to client time for
 both clocks. A new live capture is required to verify the Fire01 scroll phase.
+Live shots use `--replay-frames 1` to advance procedures once per captured
+frame without synthetic warmup. Sparse gallery views keep the 25 Hz warmup.
 This matters because particle sprays advance once per rendered frame.
 Only the two matching frames are retained. The runner rejects roll and
 nonstandard aspect ratios. `report.json` records the SLV digest, graphics, commands,

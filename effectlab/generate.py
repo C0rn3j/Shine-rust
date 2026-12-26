@@ -55,6 +55,9 @@ def cases(data):
         "Gameplay": "item_health weapon_shotgun teleport destination spawn".split(),
         # Append to preserve the positions of all existing camera and gameplay tests.
         "Floors": ["Hell05_purple", "LavaRed01", "FireCtfBlueN01", "FireCtfRedN01"],
+        "Heat": "Hell11 Hell13 Hell03 Hell10 HellBlue01 HellGreen01 HellOrange01 HellRed01 LavaGreen01 LavaRed04 Green_Slime01".split(),
+        "Liquids": "Water01Blue02 Water01Blue03 Water01Blue06 Water02Green04 Water02Green05 Water03Yellow01 CapsulaWaterGreen01".split(),
+        "Displays": "MonitorN01 LightingN11 LightingN18 LightingN19 LightingN20 LightingN25 Mcrystal".split(),
     }
     for name in standard:
         for prefix, room in [
@@ -130,9 +133,9 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 shots[key]["back"] = [cx, 234, 98, 180, 0]
             if n.startswith("Fog"):
                 shots[key]["inside"] = [cx, 172, 88, 180, 0]
-            if room == "Water":
+            if room in ("Water", "Liquids"):
                 shots[key]["surface"] = [cx, 72, 152, 0, 42]
-            if room == "Floors":
+            if room in ("Floors", "Heat"):
                 shots[key]["pose"] = [cx, 64, 112, 0, 45]
                 shots[key]["times"] = [1, 1.4]
             world.append(f"// {key}: {n}")
@@ -202,11 +205,11 @@ def generate(out, data=DATA, only=None, start="Flags11", sky_panel=False):
                 # Geometry inside the volume receives the fog pass.
                 world.append(box(cx-64, 230, 4, 128, 8, 132, WALL, DETAIL))
                 world.append(box(cx-40, 190, 0, 20, 20, 100, GOLD, DETAIL))
-            elif room == "Floors":
+            elif room in ("Floors", "Heat"):
                 # Shallow, walkable samples. Only the upper face runs the effect.
                 world.append(box(cx-72, 96, 0, 144, 148, 8, n, DETAIL, 0, 5))
-            elif room == "Water" or n == "swim":
-                if room == "Water":
+            elif room in ("Water", "Liquids") or n == "swim":
+                if room in ("Water", "Liquids"):
                     for dx in (-48, 0, 48):
                         world.append(box(cx+dx-6, 116, 0, 12, 132, 4, GOLD, DETAIL))
                     if n == "Water01Blue08":

@@ -9,7 +9,10 @@ from generate import generate, cases, DATA
 class Gallery(unittest.TestCase):
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 13)
+        self.assertEqual(len(rooms), 16)
+        wing = rooms["Heat"] + rooms["Liquids"] + rooms["Displays"]
+        self.assertEqual(len(set(wing)), 25)
+        self.assertTrue(set(wing).isdisjoint(missing))
         self.assertEqual(rooms["Floors"][:2], ["Hell05_purple", "LavaRed01"])
         self.assertTrue(set(rooms["Floors"]).isdisjoint(missing))
         self.assertEqual(len(set(rooms["Flags"])), 15)
