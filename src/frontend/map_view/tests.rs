@@ -7148,7 +7148,7 @@ fn og_ledge_drop_path_escapes_enter_megahealth_platform() {
     assert_eq!(map.bot_patrol_graph.len(), 551);
     let vis = std::collections::HashMap::new();
     let mut fr = 0u8;
-    let path = map.compute_bot_nav_path(
+    let (path, _) = map.compute_bot_nav_path(
         0,
         [184.4, -422.5, 264.0],
         200,
@@ -7165,5 +7165,159 @@ fn og_ledge_drop_path_escapes_enter_megahealth_platform() {
     assert!(
         path.iter().any(|p| p[2] < 100.0),
         "expected path to transition to lower floor (z < 100), got {path:?}"
+    );
+}
+
+#[test]
+fn og_jump_path_bridges_gap_via_neighbor_and_tmm_dom_cpoint() {
+    use crate::engine::bot_logic::PatrolPoint;
+
+    // 1. Synthetic gap: margin to goal node #1 directly is <= -30, while margin to goal's
+    //    neighbor #2 is > -30. Verify `find_og_jump_path_to_target` returns
+    //    [start, launch_pos, neighbor, goal, target].
+    let graph = vec![
+        PatrolPoint {
+            origin: [0.0, 0.0, 0.0],
+            neighbors: vec![],
+            has_breakaway: true,
+            jump_edge_points: vec![[40.0, 0.0, 0.0]],
+            ..Default::default()
+        },
+        PatrolPoint {
+            origin: [340.0, 0.0, -20.0],
+            neighbors: vec![2],
+            ..Default::default()
+        },
+        PatrolPoint {
+            origin: [260.0, 0.0, -20.0],
+            neighbors: vec![1],
+            ..Default::default()
+        },
+    ];
+    let target = [340.0, 0.0, -20.0];
+    let m_goal = super::sim::calculate_og_jump_height_margin(
+        [40.0, 0.0, 0.0],
+        graph[1].origin,
+        300.0,
+        320.0,
+        800.0,
+    );
+    let m_nb = super::sim::calculate_og_jump_height_margin(
+        [40.0, 0.0, 0.0],
+        graph[2].origin,
+        300.0,
+        320.0,
+        800.0,
+    );
+    assert!(m_goal <= -30.0, "expected direct goal margin <= -30, got {m_goal}");
+    assert!(m_nb > -30.0, "expected neighbor margin > -30, got {m_nb}");
+    let vis = std::collections::HashMap::new();
+    let mut seed = 1u32;
+    let (path, jump_pt) = super::sim::find_og_jump_path_to_target(
+        &graph,
+        &vis,
+        [0.0, 0.0, -30.0],
+        target,
+        300.0,
+        320.0,
+        800.0,
+        &mut seed,
+        |_, _| (false, 1.0),
+    );
+    assert_eq!(jump_pt, Some([40.0, 0.0, 0.0]));
+    assert_eq!(
+        path,
+        vec![
+            [0.0, 0.0, 0.0],
+            [40.0, 0.0, 0.0],
+            [260.0, 0.0, -20.0],
+            [340.0, 0.0, -20.0],
+        ]
+    );
+
+    // 2. Real tmm_dom map: #57 (-1009.3, 185.3, -177.6) -> control point (-200, 560, -64)
+    //    must jump from #344 toward #340 -> #336.
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("tmm_dom", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"LR300 t=2 s=0 n=LR300").unwrap()];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+    let p344 = map.bot_patrol_graph[344].origin;
+    let p340 = map.bot_patrol_graph[340].origin;
+    let p336 = map.bot_patrol_graph[336].origin;
+    let mut seed2 = 1u32;
+    let (tmm_path, tmm_jump) = super::sim::find_og_jump_path_to_target(
+        &map.bot_patrol_graph,
+        &vis,
+        [-1009.3, 185.3, -207.6],
+        [-200.0, 560.0, -64.0],
+        map.movement.jump_speed,
+        map.movement.max_speed,
+        map.gravity,
+        &mut seed2,
+        |a, b| {
+            map.trace_world_box(a, b, [-16.0, -16.0, -30.0], [16.0, 16.0, 30.0])
+                .map_or((true, 0.0), |h| (h.start_solid, h.fraction))
+        },
+    );
+    assert!(
+        !tmm_path.is_empty() && tmm_jump.is_some(),
+        "expected non-empty jump path on tmm_dom from #57 to (-200,560,-64), got path={tmm_path:?} jump={tmm_jump:?}"
+    );
+    assert!(
+        tmm_path.iter().any(|&p| (p[0] - p344[0]).hypot(p[1] - p344[1]) < 4.0),
+        "expected path to pass through #344 {p344:?}, got {tmm_path:?}"
+    );
+    assert!(
+        tmm_path.iter().any(|&p| (p[0] - p340[0]).hypot(p[1] - p340[1]) < 4.0),
+        "expected path to land at #340 {p340:?}, got {tmm_path:?}"
+    );
+    assert!(
+        tmm_path.iter().any(|&p| (p[0] - p336[0]).hypot(p[1] - p336[1]) < 4.0),
+        "expected path to reach #336 {p336:?}, got {tmm_path:?}"
+    );
+}
+
+#[test]
+fn find_item_cooldown_does_not_fall_through_and_clamps_on_take_item_completion() {
+    let Ok(dir) = std::env::var("SHINE_TEST_DATA_DIRECTORY") else { return };
+    let data = Path::new(&dir);
+    let mut map = load_slv_map("enter", &data.join("Maps"), Some(data), |_| None).unwrap();
+    let roster = [crate::engine::bot_logic::BotRosterEntry::parse(b"Baster t=1 s=0 n=Baster").unwrap()];
+    map.spawn_bots_og_rules(data, &roster, false, false, |_| None);
+    let player = [9000.0, 9000.0, 500.0];
+
+    // Case 1: active_pickup_target == None with find_item_think_timer > 0 must NOT re-run
+    // OB_FindItem (must keep timer decaying instead of resetting to 4.0 or selecting an item).
+    map.bots[0].active_pickup_target = None;
+    map.bots[0].patrol_target = None;
+    map.bots[0].ctf_defend_returning = false;
+    map.bots[0].find_item_think_timer = 3.5;
+    map.step_bots(player, true, false, 0.05, None);
+    assert!(
+        map.bots[0].active_pickup_target.is_none(),
+        "OB_FindItem must not fall through while find_item_think_timer > 0"
+    );
+    assert!(
+        map.bots[0].find_item_think_timer < 3.5 && map.bots[0].find_item_think_timer > 3.0,
+        "expected timer to decay from 3.5 without resetting, got {}",
+        map.bots[0].find_item_think_timer
+    );
+
+    // Case 2: active_pickup_target just disappeared (respawn_timer > 0) while cooldown is 3.5s
+    // must clamp timer to <= 0.2s per AICallback_FindItem_CheckChild (0x100b85c0).
+    let pickup_origin = map.pickups[0].origin;
+    map.pickups[0].respawn_timer = 30.0;
+    map.bots[0].active_pickup_target = Some(pickup_origin);
+    map.bots[0].find_item_think_timer = 3.5;
+    map.step_bots(player, true, false, 0.05, None);
+    assert!(
+        map.bots[0].active_pickup_target.is_none(),
+        "completed pickup target should clear immediately"
+    );
+    assert!(
+        (map.bots[0].find_item_think_timer - 0.2).abs() < 1e-4,
+        "expected FindItem_CheckChild 0.2s clamp, got {}",
+        map.bots[0].find_item_think_timer
     );
 }

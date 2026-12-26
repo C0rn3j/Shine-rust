@@ -3618,6 +3618,11 @@ pub(super) struct BotAiRuntimeState {
     /// `pCurrent_waypoint == NULL` on the first `OB_FindItem` think (`RefreshBotVisibleWaypoints`
     /// `0x100e2610` leaves `nVisible_waypoint_count == 0`).
     pub(super) spawn_waypoint_initialized: bool,
+    /// Launch edge position from OG `FindBotJumpPathToTarget` (`0x100e0500`, `CHANGE_BY_POINT_AND_JUMP`).
+    pub(super) nav_jump_point: Option<[f32; 3]>,
+    /// Tracks whether `CTF_OB_BaseDefender` has already been entered for the current role assignment
+    /// (matches OG `Create objective CTF_OB_BaseDefender (0)` setting `pMain_objective = BaseDefender`).
+    pub(super) ctf_base_defender_active: bool,
 }
 
 /// Approximate native actor; the original instruction graph is not executed.

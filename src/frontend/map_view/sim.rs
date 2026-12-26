@@ -2271,8 +2271,8 @@ pub(crate) fn find_og_ledge_drop_path(
         nodes.sort_unstable_by_key(|&i| (visible_hops[&i], i));
         nodes
     } else {
-        let mut visited = HashSet::with_capacity(256);
-        let mut q = VecDeque::new();
+        let mut visited = std::collections::HashSet::with_capacity(256);
+        let mut q = std::collections::VecDeque::new();
         let mut out = Vec::with_capacity(256);
         visited.insert(start_idx);
         q.push_back((start_idx, 0u8));
@@ -2566,6 +2566,244 @@ pub(crate) fn find_og_ledge_drop_path(
     }
 
     Vec::new()
+}
+
+/// Exact OG `CalculateBotJumpHeightMargin` (`0x100e0b70`): vertical clearance margin at XY arrival.
+pub(crate) fn calculate_og_jump_height_margin(
+    start: [f32; 3],
+    end: [f32; 3],
+    jump_speed: f32,
+    max_speed: f32,
+    gravity: f32,
+) -> f32 {
+    let t = (end[0] - start[0]).hypot(end[1] - start[1]) / max_speed.max(1.0);
+    (t * jump_speed - 0.5 * gravity * t * t) - (end[2] - start[2])
+}
+
+/// Exact OG `CheckBotJumpArcClearance` (`0x100e0be0`): two straight hull sweeps through the
+/// approximate jump apex (0.1s steps until first negative midpoint vertical velocity).
+pub(crate) fn check_og_jump_arc_clearance(
+    start: [f32; 3],
+    end: [f32; 3],
+    jump_speed: f32,
+    max_speed: f32,
+    gravity: f32,
+    world_min_z: f32,
+    mut trace_box: impl FnMut([f32; 3], [f32; 3]) -> (bool, f32),
+) -> bool {
+    let dx = end[0] - start[0];
+    let dy = end[1] - start[1];
+    let len = dx.hypot(dy);
+    let (vx, vy) = if len > 1e-6 {
+        (max_speed * dx / len, max_speed * dy / len)
+    } else {
+        (0.0, 0.0)
+    };
+    let mut pos = start;
+    let mut vz = jump_speed;
+    for _ in 0..64 {
+        if pos[2] <= world_min_z {
+            break;
+        }
+        let vz_mid = vz - gravity * 0.05;
+        vz -= gravity * 0.1;
+        if vz_mid < 0.0 {
+            let apex = pos;
+            let (mut ss, mut frac) = trace_box(start, apex);
+            if ss {
+                (ss, frac) = trace_box([start[0], start[1], start[2] + 18.0], apex);
+            }
+            if ss || frac < 1.0 {
+                return false;
+            }
+            let (mut ss2, mut frac2) = trace_box(apex, end);
+            if ss2 || frac2 < 1.0 {
+                (ss2, frac2) = trace_box(apex, [end[0], end[1], end[2] + 18.0]);
+            }
+            return !ss2 && frac2 >= 1.0;
+        }
+        pos = [pos[0] + vx * 0.1, pos[1] + vy * 0.1, pos[2] + vz_mid * 0.1];
+    }
+    false
+}
+
+/// Exact OG `FindBotJumpPathToTarget` (`0x100e0500`): scans visible waypoints (256-node / 32-hop)
+/// for the best launch refpoint with `(abEnv_point_flags & 0xc3) != 0`, height margin `> -500.0`
+/// (and `> -30.0` from closest edge point to target or a closer neighbor of `goal_idx`), and clear
+/// jump arc. Returns `(path, Some(launch_pos))` on success.
+pub(crate) fn find_og_jump_path_to_target(
+    graph: &[crate::engine::bot_logic::PatrolPoint],
+    visible_hops: &std::collections::HashMap<usize, u8>,
+    start_feet: [f32; 3],
+    target_point: [f32; 3],
+    jump_speed: f32,
+    max_speed: f32,
+    gravity: f32,
+    rng_seed: &mut u32,
+    mut trace_box: impl FnMut([f32; 3], [f32; 3]) -> (bool, f32),
+) -> (Vec<[f32; 3]>, Option<[f32; 3]>) {
+    if graph.is_empty() {
+        return (Vec::new(), None);
+    }
+    let dist_sq = |a: [f32; 3], b: [f32; 3]| {
+        (a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)
+    };
+    let start_eye = [start_feet[0], start_feet[1], start_feet[2] + 30.0];
+    let start_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| dist_sq(a.origin, start_eye).total_cmp(&dist_sq(b.origin, start_eye)))
+        .map(|(i, _)| i)
+        .unwrap();
+    let goal_idx = graph
+        .iter()
+        .enumerate()
+        .min_by(|(_, a), (_, b)| {
+            dist_sq(a.origin, target_point).total_cmp(&dist_sq(b.origin, target_point))
+        })
+        .map(|(i, _)| i)
+        .unwrap();
+    if start_idx == goal_idx {
+        return (Vec::new(), None);
+    }
+    let goal_orig = graph[goal_idx].origin;
+    let vis_nodes: Vec<usize> = if !visible_hops.is_empty() {
+        let mut nodes: Vec<usize> = visible_hops
+            .keys()
+            .copied()
+            .filter(|&i| i < graph.len())
+            .collect();
+        nodes.sort_unstable_by_key(|&i| (visible_hops[&i], i));
+        nodes
+    } else {
+        let mut visited = std::collections::HashSet::with_capacity(256);
+        let mut q = std::collections::VecDeque::new();
+        let mut out = Vec::with_capacity(256);
+        visited.insert(start_idx);
+        q.push_back((start_idx, 0u8));
+        out.push(start_idx);
+        while let Some((u, d)) = q.pop_front() {
+            if out.len() >= 256 || d >= 32 {
+                continue;
+            }
+            for &nb in &graph[u].neighbors {
+                if nb < graph.len() && visited.insert(nb) {
+                    out.push(nb);
+                    q.push_back((nb, d + 1));
+                    if out.len() >= 256 {
+                        break;
+                    }
+                }
+            }
+        }
+        out
+    };
+    let world_min_z = graph
+        .iter()
+        .map(|n| n.origin[2])
+        .fold(f32::INFINITY, f32::min)
+        - 128.0;
+
+    let mut best_margin = -2000.0f32;
+    let mut selected: Option<(usize, [f32; 3], usize)> = None;
+    for u in vis_nodes {
+        let pt = &graph[u];
+        if pt.poi_type == 7
+            || !(pt.origin[2] < goal_orig[2] || pt.has_breakaway)
+            || pt.jump_edge_points.is_empty()
+        {
+            continue;
+        }
+        let m0 = calculate_og_jump_height_margin(pt.origin, goal_orig, jump_speed, max_speed, gravity);
+        if !(m0 > -500.0 && m0 > best_margin) {
+            continue;
+        }
+        let Some(&launch_pos) = pt
+            .jump_edge_points
+            .iter()
+            .min_by(|&&a, &&b| dist_sq(a, goal_orig).total_cmp(&dist_sq(b, goal_orig)))
+        else {
+            continue;
+        };
+        let m = calculate_og_jump_height_margin(launch_pos, goal_orig, jump_speed, max_speed, gravity);
+        if m > -30.0 {
+            if check_og_jump_arc_clearance(
+                pt.origin,
+                goal_orig,
+                jump_speed,
+                max_speed,
+                gravity,
+                world_min_z,
+                &mut trace_box,
+            ) {
+                best_margin = m;
+                selected = Some((u, launch_pos, goal_idx));
+            }
+        } else {
+            let dxy_goal = (launch_pos[0] - goal_orig[0]).hypot(launch_pos[1] - goal_orig[1]);
+            for &nb in &graph[goal_idx].neighbors {
+                if nb >= graph.len() {
+                    continue;
+                }
+                let p = graph[nb].origin;
+                let dx = p[0] - launch_pos[0];
+                let dy = p[1] - launch_pos[1];
+                if dx.abs() <= dxy_goal
+                    && dy.abs() <= dxy_goal
+                    && dx * dx + dy * dy <= dxy_goal * dxy_goal
+                {
+                    let m_nb = calculate_og_jump_height_margin(
+                        launch_pos, p, jump_speed, max_speed, gravity,
+                    );
+                    if m_nb > -30.0
+                        && check_og_jump_arc_clearance(
+                            pt.origin,
+                            p,
+                            jump_speed,
+                            max_speed,
+                            gravity,
+                            world_min_z,
+                            &mut trace_box,
+                        )
+                    {
+                        best_margin = m_nb;
+                        selected = Some((u, launch_pos, nb));
+                    }
+                }
+            }
+        }
+    }
+
+    if let Some((launch_idx, launch_pos, land_idx)) = selected {
+        let approach: Vec<[f32; 3]> = if start_idx == launch_idx {
+            vec![graph[launch_idx].origin]
+        } else {
+            compute_og_recursive_path_steps(graph, start_feet, graph[launch_idx].origin, rng_seed)
+                .into_iter()
+                .filter_map(|s| match s {
+                    RecursivePathStep::RefPoint(i) => Some(graph[i].origin),
+                    RecursivePathStep::Destination(_) => None,
+                })
+                .collect()
+        };
+        if !approach.is_empty() {
+            let mut out = Vec::with_capacity(approach.len() + 4);
+            out.extend(approach);
+            out.push(launch_pos);
+            out.push(graph[land_idx].origin);
+            if land_idx != goal_idx {
+                out.push(graph[goal_idx].origin);
+            }
+            if out.last().is_none_or(|&last| dist_sq(last, target_point) > 1.0) {
+                out.push(target_point);
+            }
+            if out.len() <= 64 {
+                return (out, Some(launch_pos));
+            }
+        }
+    }
+
+    (Vec::new(), None)
 }
 
 /// Computes a full waypoint path using reverse-Dijkstra from `goal_idx` with hazard weights

@@ -2,7 +2,7 @@
 
 use super::sim::{
     NavPathMode, compute_og_fasttrace_path, compute_og_recursive_path,
-    compute_reverse_dijkstra_path, find_og_ledge_drop_path,
+    compute_reverse_dijkstra_path, find_og_jump_path_to_target, find_og_ledge_drop_path,
 };
 use super::types::*;
 use super::*;
@@ -608,6 +608,7 @@ impl LoadedMap {
             bot.active_nav_path.clear();
             bot.nav_path_cursor = 0;
             bot.nav_path_target = None;
+            bot.ai.nav_jump_point = None;
             return;
         }
         while bot.nav_path_cursor + 1 < bot.active_nav_path.len() {
@@ -658,7 +659,7 @@ impl LoadedMap {
         visible_hops: &std::collections::HashMap<usize, u8>,
         target_point: [f32; 3],
         fast_rand_idx: &mut u8,
-    ) -> Vec<[f32; 3]> {
+    ) -> (Vec<[f32; 3]>, Option<[f32; 3]>) {
         let mode = NavPathMode::from_env();
         let mut seed = (bot_idx as u32).wrapping_mul(0x9e37_79b9)
             ^ self.rotator_time.to_bits()
@@ -734,11 +735,32 @@ impl LoadedMap {
                     },
                 );
                 if !drop_path.is_empty() && (path.is_empty() || drop_path.len() < path.len()) {
-                    return drop_path;
+                    return (drop_path, None);
+                }
+            }
+            // Exact OG `UpdateBotIdealNavigationAndCombat` (`0x100cb570:481-514`):
+            // when neither recursive nor ledge-drop finds a path, try `FindBotJumpPathToTarget`.
+            if path.is_empty() {
+                let (jump_path, jump_pt) = find_og_jump_path_to_target(
+                    &self.bot_patrol_graph,
+                    visible_hops,
+                    bot_feet,
+                    target_point,
+                    self.movement.jump_speed,
+                    self.movement.max_speed,
+                    self.gravity,
+                    &mut seed,
+                    |a, b| {
+                        self.trace_world_box(a, b, [-16.0, -16.0, -30.0], [16.0, 16.0, 30.0])
+                            .map_or((true, 0.0), |h| (h.start_solid, h.fraction))
+                    },
+                );
+                if !jump_path.is_empty() {
+                    return (jump_path, jump_pt);
                 }
             }
         }
-        path
+        (path, None)
     }
 
     /// Exact OG `IsBotAirborneOrFalling` (`0x100da6c0`) ground-probe check.
@@ -2480,6 +2502,7 @@ impl LoadedMap {
                 };
                 let mut chosen_pickup_target: Option<[f32; 3]> = None;
                 let mut ran_find_item_think = false;
+                let mut take_item_just_completed = false;
                 let mut find_best_item = |b: &BotActor, max_dist: f32, min_score: f32, role_ctx: Option<(crate::engine::bot_logic::CtfItemRole, bool, bool, bool, [f32; 3], bool, bool)>| -> Option<[f32; 3]> {
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`) `4.0s` cadence:
                     // keep pursuing the committed `active_pickup_target` while it remains
@@ -2528,13 +2551,11 @@ impl LoadedMap {
                                     return Some(prev);
                                 }
                             }
-                        } else if b.patrol_target.is_some() || b.ctf_defend_returning {
-                            // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): while `OB_Walk`
-                            // or `CTF_OB_BaseDefender` return is active after a failed scan,
-                            // `OB_FindItem` respects its 4.0s think cadence instead of
-                            // re-evaluating at 30 Hz.
-                            return None;
+                            take_item_just_completed = true;
                         }
+                        // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): never fall through
+                        // the 4.0s cooldown while `OB_FindItem` is waiting to re-think.
+                        return None;
                     }
                     ran_find_item_think = true;
                     let mut candidates: Vec<(f32, f32, _)> = self.pickups
@@ -3309,6 +3330,10 @@ impl LoadedMap {
                     };
                 }
                 if role == crate::engine::ctf::CtfRole::BaseDefender {
+                    if !bot.ai.ctf_base_defender_active {
+                        bot.ai.ctf_base_defender_active = true;
+                        bot.ctf_defend_returning = true;
+                    }
                     let dx = goal[0] - bot.feet[0];
                     let dy = goal[1] - bot.feet[1];
                     let dz = goal[2] - bot.feet[2];
@@ -3358,7 +3383,7 @@ impl LoadedMap {
                                     (t[0] - goal[0]).hypot(t[1] - goal[1]) < 32.0
                                 })
                                 && bot.nav_path_cursor >= bot.active_nav_path.len());
-                        if dist3 < 250.0 && nav_done_or_arrived {
+                        if dist3 < 250.0 && nav_done_or_arrived && bot.active_pickup_target.is_none() {
                             bot.ctf_defend_returning = false;
                             bot.ctf_defend_timer = 2.0;
                         } else {
@@ -3373,7 +3398,6 @@ impl LoadedMap {
                                 0.0,
                                 Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, own_home, i_carry, own_stand, true, true)),
                             ) {
-                                bot.ctf_defend_returning = false;
                                 bot.ctf_defend_timer = 2.0;
                                 trace_branch = "OB_FindItem";
                                 return Some(p);
@@ -3418,7 +3442,6 @@ impl LoadedMap {
                         0.0,
                         Some((crate::engine::bot_logic::CtfItemRole::BaseDefender, own_carried, own_home, i_carry, own_stand, true, is_main)),
                     ) {
-                        bot.ctf_defend_returning = false;
                         trace_branch = "OB_FindItem";
                         return Some(p);
                     }
@@ -3448,6 +3471,7 @@ impl LoadedMap {
                     // run instead of clearing its target every frame.
                     return None;
                 }
+                bot.ai.ctf_base_defender_active = false;
                 bot.ctf_defend_returning = false;
                 if role == crate::engine::ctf::CtfRole::Carrier {
                     if bot.stuck_time > 0.5 {
@@ -3539,6 +3563,10 @@ impl LoadedMap {
                     }
                     // Exact OG `AICallback_FindItem_Think` (`0x100b7c90`): re-evaluate every 4.0s.
                     bot.find_item_think_timer = 4.0;
+                } else if take_item_just_completed {
+                    // Exact OG `AICallback_FindItem_CheckChild` (`0x100b85c0`): schedule `OB_FindItem`
+                    // re-think `0.2s` after `OB_TakeItem` completes instead of same-tick fall-through.
+                    bot.find_item_think_timer = bot.find_item_think_timer.min(0.2);
                 }
                 bot.ai.spawn_waypoint_initialized = true;
                 let mut nav_handled = false;
@@ -3560,7 +3588,7 @@ impl LoadedMap {
                     let mut preserved_walk_path = false;
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                         let mut fr = self.fast_rand_idx;
-                        let path = self.compute_bot_nav_path(
+                        let (path, jump_pt) = self.compute_bot_nav_path(
                             index,
                             bot.feet,
                             bot.health,
@@ -3582,31 +3610,34 @@ impl LoadedMap {
                             bot.active_nav_path = path;
                             bot.nav_path_cursor = 0;
                             bot.nav_path_target = Some(target_point);
+                            bot.ai.nav_jump_point = jump_pt;
                             crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
                                 &self.bot_patrol_graph,
                                 &mut bot.active_nav_path,
                                 bot.nav_path_cursor,
                             );
-                            let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                                .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                            let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
-                            let p_proc = bot.ideal_profile.polish_check_proc;
-                            crate::engine::bot_logic::polish_nav_path_nodes(
-                                p_proc,
-                                p_qual,
-                                &self.bot_patrol_graph,
-                                &mut bot.active_nav_path,
-                                bot.nav_path_cursor,
-                                |a, b| {
-                                    self.trace_world_box(
-                                        a,
-                                        b,
-                                        [-16.0, -16.0, -24.0],
-                                        [16.0, 16.0, 32.0],
-                                    )
-                                    .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
-                                },
-                            );
+                            if bot.ai.nav_jump_point.is_none() {
+                                let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                                    .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                                let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
+                                let p_proc = bot.ideal_profile.polish_check_proc;
+                                crate::engine::bot_logic::polish_nav_path_nodes(
+                                    p_proc,
+                                    p_qual,
+                                    &self.bot_patrol_graph,
+                                    &mut bot.active_nav_path,
+                                    bot.nav_path_cursor,
+                                    |a, b| {
+                                        self.trace_world_box(
+                                            a,
+                                            b,
+                                            [-16.0, -16.0, -24.0],
+                                            [16.0, 16.0, 32.0],
+                                        )
+                                        .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                                    },
+                                );
+                            }
                         }
                     }
                     // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
@@ -3618,6 +3649,12 @@ impl LoadedMap {
                         let mut safe_limit = bot.nav_path_cursor;
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
+                            if bot.ai.nav_jump_point.is_some_and(|jp| {
+                                (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0
+                                    && (wp[2] - jp[2]).abs() < 8.0
+                            }) {
+                                break;
+                            }
                             let next_wp = bot.active_nav_path[safe_limit + 1];
                             if (wp[2] - bot.feet[2]).abs() < 64.0
                                 && (next_wp[2] - bot.feet[2]).abs() < 64.0
@@ -3894,7 +3931,7 @@ impl LoadedMap {
                     });
                     if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                         let mut fr = self.fast_rand_idx;
-                        let path = self.compute_bot_nav_path(
+                        let (path, jump_pt) = self.compute_bot_nav_path(
                             index,
                             bot.feet,
                             bot.health,
@@ -3907,31 +3944,34 @@ impl LoadedMap {
                         bot.active_nav_path = path;
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
+                        bot.ai.nav_jump_point = jump_pt;
                         crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
                             &self.bot_patrol_graph,
                             &mut bot.active_nav_path,
                             bot.nav_path_cursor,
                         );
-                        let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                            .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                        let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
-                        let p_proc = bot.ideal_profile.polish_check_proc;
-                        crate::engine::bot_logic::polish_nav_path_nodes(
-                            p_proc,
-                            p_qual,
-                            &self.bot_patrol_graph,
-                            &mut bot.active_nav_path,
-                            bot.nav_path_cursor,
-                            |a, b| {
-                                self.trace_world_box(
-                                    a,
-                                    b,
-                                    [-16.0, -16.0, -24.0],
-                                    [16.0, 16.0, 32.0],
-                                )
-                                .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
-                            },
-                        );
+                        if bot.ai.nav_jump_point.is_none() {
+                            let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                                .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                            let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
+                            let p_proc = bot.ideal_profile.polish_check_proc;
+                            crate::engine::bot_logic::polish_nav_path_nodes(
+                                p_proc,
+                                p_qual,
+                                &self.bot_patrol_graph,
+                                &mut bot.active_nav_path,
+                                bot.nav_path_cursor,
+                                |a, b| {
+                                    self.trace_world_box(
+                                        a,
+                                        b,
+                                        [-16.0, -16.0, -24.0],
+                                        [16.0, 16.0, 32.0],
+                                    )
+                                    .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                                },
+                            );
+                        }
                     }
                     // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
                     // highest-index same-floor node within 256u with clear LOS so meandering
@@ -3942,6 +3982,12 @@ impl LoadedMap {
                         let mut safe_limit = bot.nav_path_cursor;
                         while safe_limit + 1 < bot.active_nav_path.len() {
                             let wp = bot.active_nav_path[safe_limit];
+                            if bot.ai.nav_jump_point.is_some_and(|jp| {
+                                (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0
+                                    && (wp[2] - jp[2]).abs() < 8.0
+                            }) {
+                                break;
+                            }
                             let next_wp = bot.active_nav_path[safe_limit + 1];
                             if (wp[2] - bot.feet[2]).abs() < 64.0
                                 && (next_wp[2] - bot.feet[2]).abs() < 64.0
@@ -4262,6 +4308,7 @@ impl LoadedMap {
                     bot.active_nav_path.clear();
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = None;
+                    bot.ai.nav_jump_point = None;
                 }
                 let target_point = graph[bot.patrol_target.unwrap_or(0)].origin;
                 let target_changed = bot.nav_path_target.is_none_or(|t| {
@@ -4272,7 +4319,7 @@ impl LoadedMap {
                 });
                 if target_changed || bot.nav_path_cursor >= bot.active_nav_path.len() {
                     let mut fr = self.fast_rand_idx;
-                    let path = self.compute_bot_nav_path(
+                    let (path, jump_pt) = self.compute_bot_nav_path(
                         index,
                         bot.feet,
                         bot.health,
@@ -4299,37 +4346,41 @@ impl LoadedMap {
                         bot.active_nav_path.clear();
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = None;
+                        bot.ai.nav_jump_point = None;
                         bot.patrol_target = None;
                         bot.patrol_turn = bot.patrol_turn.wrapping_add(1);
                     } else {
                         bot.active_nav_path = path;
                         bot.nav_path_cursor = 0;
                         bot.nav_path_target = Some(target_point);
+                        bot.ai.nav_jump_point = jump_pt;
                         crate::engine::bot_logic::slim_polish_trigger_hurt_detour(
                             &self.bot_patrol_graph,
                             &mut bot.active_nav_path,
                             bot.nav_path_cursor,
                         );
-                        let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
-                            .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
-                        let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
-                        let p_proc = bot.ideal_profile.polish_check_proc;
-                        crate::engine::bot_logic::polish_nav_path_nodes(
-                            p_proc,
-                            p_qual,
-                            &self.bot_patrol_graph,
-                            &mut bot.active_nav_path,
-                            bot.nav_path_cursor,
-                            |a, b| {
-                                self.trace_world_box(
-                                    a,
-                                    b,
-                                    [-16.0, -16.0, -24.0],
-                                    [16.0, 16.0, 32.0],
-                                )
-                                .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
-                            },
-                        );
+                        if bot.ai.nav_jump_point.is_none() {
+                            let p_skill = bot.roster.option(b"s").and_then(|s| std::str::from_utf8(s).ok())
+                                .and_then(|s| s.parse::<u8>().ok()).unwrap_or(0).min(9);
+                            let p_qual = bot.ideal_profile.polish_quality_for_skill(p_skill);
+                            let p_proc = bot.ideal_profile.polish_check_proc;
+                            crate::engine::bot_logic::polish_nav_path_nodes(
+                                p_proc,
+                                p_qual,
+                                &self.bot_patrol_graph,
+                                &mut bot.active_nav_path,
+                                bot.nav_path_cursor,
+                                |a, b| {
+                                    self.trace_world_box(
+                                        a,
+                                        b,
+                                        [-16.0, -16.0, -24.0],
+                                        [16.0, 16.0, 32.0],
+                                    )
+                                    .is_ok_and(|h| !h.start_solid && h.fraction >= 1.0)
+                                },
+                            );
+                        }
                     }
                 }
                 // OG `AdvanceBotWaypointIndex` (`0x100de9f0`): first jump forward to the
@@ -4341,6 +4392,12 @@ impl LoadedMap {
                     let mut safe_limit = bot.nav_path_cursor;
                     while safe_limit + 1 < bot.active_nav_path.len() {
                         let wp = bot.active_nav_path[safe_limit];
+                        if bot.ai.nav_jump_point.is_some_and(|jp| {
+                            (wp[0] - jp[0]).hypot(wp[1] - jp[1]) < 8.0
+                                && (wp[2] - jp[2]).abs() < 8.0
+                        }) {
+                            break;
+                        }
                         let next_wp = bot.active_nav_path[safe_limit + 1];
                         if (wp[2] - bot.feet[2]).abs() < 64.0
                             && (next_wp[2] - bot.feet[2]).abs() < 64.0
@@ -4571,6 +4628,7 @@ impl LoadedMap {
                             bot.active_nav_path.clear();
                             bot.nav_path_cursor = 0;
                             bot.nav_path_target = None;
+                            bot.ai.nav_jump_point = None;
                             bot.patrol_target = None;
                             bot_pitch = 45.0;
                         }
@@ -4626,6 +4684,16 @@ impl LoadedMap {
                 ) {
                     bot_jump = true;
                 }
+            }
+            // Exact OG `FindBotJumpPathToTarget` (`0x100e0500`) launch trigger: jump when
+            // reaching the `CHANGE_BY_POINT_AND_JUMP` edge position with a subsequent waypoint.
+            if bot.on_ground
+                && let Some(jp) = bot.ai.nav_jump_point
+                && bot.nav_path_cursor + 1 < bot.active_nav_path.len()
+                && (jp[0] - bot.feet[0]).hypot(jp[1] - bot.feet[1]) <= 40.0
+                && (jp[2] - bot.feet[2]).abs() <= 48.0
+            {
+                bot_jump = true;
             }
             // Exact OG `AICallback_OriginControl_Check` (`0x100ba8f0`), `S_Landing` (`0x100c5b50`),
             // `Landing_Check` (`0x100bafe0`), and `Landing_GetTargetsFild` (`0x100bb0f0`).
@@ -4759,6 +4827,7 @@ impl LoadedMap {
                     bot.active_nav_path.clear();
                     bot.nav_path_cursor = 0;
                     bot.nav_path_target = None;
+                    bot.ai.nav_jump_point = None;
                     bot_jump = true;
                 }
             }
