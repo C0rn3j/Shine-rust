@@ -109,8 +109,9 @@ IDs after its output directory. The suite's `--gallery` adds the extra
 native shots to Flags11 only. Each bay gets its own compile with a moved
 start; compare hashes within each run. Logs and captures stay under the bay ID.
 `summarize.py` checks the completed reports against their SLVs, expected
-spawn coordinates and projection. Each CSV row gives the measured pose,
-timestamp and per-channel mean absolute error in 8-bit RGB levels. Check the
+spawn coordinates, projection and replay clocks. Each CSV row gives the
+measured pose, client timestamp, per-channel mean absolute error in 8-bit
+RGB levels and both renderer clocks when available. Check the
 suite exit status too: a run that failed before writing a report has no rows.
 
 For Flags11 the CSV also counts gold-colored pixels in the flag interior

@@ -36,6 +36,10 @@ def rows(root):
             raise ValueError(f"Incomplete frames: {path}")
         for frame, meta in report["frames"].items():
             x, y, z, yaw, pitch, roll, fov = meta["camera"]
+            if "material_time" in meta:
+                pose = [x, y, z, yaw, pitch, meta["scene_time"], fov, meta["material_time"]]
+                if report["poses"][frame] != pose:
+                    raise ValueError(f"Native replay differs from captured pose or clocks: {path} {frame}")
             if (abs(x - shot["pose"][0]) > 1 or abs(y - 40) > 1
                     or max(abs(yaw), abs(pitch), abs(roll)) > .1
                     or not math.isclose(fov, 73.74, abs_tol=.1)):
@@ -45,7 +49,8 @@ def rows(root):
             gold = [gold_pixels(path.parent / b / f"{frame}.png")
                     for b in ("", "legacy", "modern")] if key == "Flags11" else [""] * 3
             yield [key, shot["name"], frame, meta["time"], x, y, z, yaw, pitch, roll, fov,
-                   *[round(v, 5) for v in errors], *gold, digest]
+                   *[round(v, 5) for v in errors], *gold, digest,
+                   meta.get("scene_time", ""), meta.get("material_time", "")]
 
 
 def sheet(root, records, output):
@@ -97,5 +102,5 @@ if __name__ == "__main__":
         gallery_sheet(args.root, args.gallery)
     writer = csv.writer(sys.stdout, lineterminator="\n")
     writer.writerow(("bay name frame seconds x y z yaw pitch roll vfov legacy_mae modern_mae "
-                     "original_gold legacy_gold modern_gold slv_sha256").split())
+                     "original_gold legacy_gold modern_gold slv_sha256 scene_time material_time").split())
     writer.writerows(records)
