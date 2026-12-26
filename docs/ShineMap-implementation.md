@@ -12,6 +12,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 ## 1. Compiler foundation and object-only updates
 
 - [x] Standalone Cargo package, CLI tests and CI builds for Windows, Linux and macOS.
+  Rust 1.101.0 on Linux passed `cargo check --release --all-targets` and
+  `cargo build --release --lib` for `aarch64-apple-darwin` and
+  `x86_64-pc-windows-msvc`. Native linking and execution on those hosts
+  remain unverified. Linux and Windows GNU (Wine) release executables
+  passed all eight editor profiles and produced identical OBJ bytes for
+  each of 114 installed SMDs.
 - [x] Preview selected BSP → VIS → LIGHT passes with `--dry-run`.
 - [x] Parse the recovered BSP, VIS and LIGHT switches, enforce stage order
   and check version-specific INI defaults. The Rust CLI deliberately rejects
@@ -368,7 +374,16 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Apply global `LMResolution` and material `LMRes` overrides. Validate
   archived rectangles and retain BSP layout during standalone LIGHT.
 - [x] Bake grid samples and load a lit room in both ShineNative renderers.
-- [ ] Verify the resulting lighting lumps in the original game.
+- [x] Verify baked lightmaps, flares and grid lighting in the original
+  OpenGL client under Wine. For the grid test, set `nolightcalc=0` in
+  the staged `Shine.ini`, use the six-wall v51 room, spawn at `(48,80,80)`
+  and set the light at `(66,74,105)` to power 600 and `_color "1 0.03 0.03"`.
+  Only `SGridPoints` changed with `-nogrid` (18 records, all zero).
+  Across three late captures per run, a 71×64 weapon crop had red sums
+  of 425902–429047 with the grid, 226885–268831 without it, and
+  415822–427497 on repeating the first build. An 80×112 wall crop
+  stayed pixel-identical across all nine captures. All three clients
+  reached 45 seconds. Weapon motion prevents exact frame comparisons.
 - [x] Compare serial and parallel VIS/LIGHT archives, including patch lighting,
   switched styles and grid batches at 1, 2, 4 and 16 workers.
 
