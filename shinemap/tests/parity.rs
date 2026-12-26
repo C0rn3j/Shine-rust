@@ -656,6 +656,41 @@ fn community_customs_bsp() {
     }
 }
 
+#[test]
+#[ignore = "requires SHINEMAP_CUSTOMS containing Data/Maps/customs.map and overlaid assets"]
+fn community_customs_fast_vis() {
+    use shinemap::{slv::Format, vis::VisOptions};
+    let root = PathBuf::from(env::var_os("SHINEMAP_CUSTOMS").unwrap());
+    let src = fs::read(root.join("Data/Maps/customs.map")).unwrap();
+    let entities = parse_map(&src).unwrap();
+    // Original BSP followed by standalone +vis -fast -threads 1 on
+    // its own portal file. The distributed map has different visibility.
+    for (format, expected) in [
+        (Format::V50, 0x3b3a898d25587a84),
+        (Format::V51, 0x5218868e72ce9bca),
+    ] {
+        let output = compile_with_options(
+            &entities,
+            Some(&root.join("Data/Textures")),
+            Stages {
+                vis: Some(VisOptions {
+                    fast: true,
+                    workers: shinemap::Workers::new(4).unwrap(),
+                    ..Default::default()
+                }),
+                light: None,
+            },
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&output)), expected, "{format:?}");
+    }
+}
+
 // Fresh original compiler sidecars with CRLF normalized to the library's LF.
 fn check_portals(
     name: &str,

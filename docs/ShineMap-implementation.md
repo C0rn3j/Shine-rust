@@ -482,6 +482,11 @@ and 1.106 to 0.984 s on `ht_dm2` (three runs each, v51). Median user
 CPU time changed from 6.866 to 6.874 s and 2.923 to 2.843 s respectively.
 Both complete archives matched the serial vertex pass byte-for-byte.
 
+Fresh original `customs` BSPs followed by `+vis -fast -threads 1` match
+combined Rust BSP/FastVis in both formats. `community_customs_fast_vis`
+checks all decoded entries (v50 `0x3b3a898d25587a84`, v51 `0x5218868e72ce9bca`).
+Both complete archives matched with trusted padding restoration.
+
 The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
 `SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS
 on that BSP's PRT1 differs from the distributed PVS in 3,957,087 bits
