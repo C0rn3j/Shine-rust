@@ -515,14 +515,20 @@ impl atlas::Atlas {
 
         // Retain at most one light's polygons and scanlines at a time.
         if let Some(geometry) = &geometry {
-            for lights in scene.sources.styles.values() {
-                for light in lights.iter().rev() {
-                    if let Some((power, color, attenuation)) = light.volume_point() {
-                        geometry
-                            .cast(scene.world, light.origin, power, attenuation)?
-                            .paint(&mut maps, scene, volume, color, usize::MAX);
-                    }
-                }
+            // 00463ea0 appends objects in file order across styles. A
+            // filter multiplies all accumulated RGB, including earlier lights.
+            let mut beams: Vec<_> = scene
+                .sources
+                .styles
+                .values()
+                .flatten()
+                .filter_map(|light| Some((light.origin, light.volume_point()?)))
+                .collect();
+            beams.sort_by_key(|(_, (_, _, a))| a.object_order);
+            for (origin, (power, color, attenuation)) in beams {
+                geometry
+                    .cast(scene.world, origin, power, attenuation)?
+                    .paint(&mut maps, scene, volume, color, usize::MAX);
             }
             geometry.paint_emitters(&mut maps, scene, volume, options.area_scale)?;
             geometry.paint_sun(&mut maps, scene, volume)?;

@@ -461,7 +461,7 @@ impl Geometry {
                 if winding.len() < 3 {
                     continue;
                 }
-                if sources::split_emitter(&winding, &mut pending)? {
+                if sources::split_emitter(&winding, &mut pending, true)? {
                     subdivided = true;
                     continue;
                 }

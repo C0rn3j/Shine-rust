@@ -540,7 +540,35 @@ fn color_filter_matches_wine_at_volume_boundaries() {
 ",
     )
     .unwrap();
-    let bsp = divided_room(&divider(16, 144, "Probered 0 0 0 1 1 134217729 16 0"));
+    let pane = divider(16, 144, "Probered 0 0 0 1 1 134217729 16 0");
+    // The second light also filters the first light's contribution.
+    // A style change must not reorder the two objects.
+    for style in [0, 3] {
+        let left = format!(r#"{{ classname light origin "40 80 80" light 80 style {style} }}"#);
+        let right = r#"{ classname light origin "120 80 80" light 60 }"#;
+        for (objects, expected) in [
+            (format!("{left}\n{right}"), 0x8682db543ae70e48),
+            (format!("{right}\n{left}"), 0xe1909083ec4e933e),
+        ] {
+            let bsp = hall_with_entities(&pane, 144, &objects);
+            let result = crate::slv::relight_with_assets(
+                &bsp,
+                LightOptions {
+                    x87: true,
+                    legacy_bugs: true,
+                    ..volume(0)
+                },
+                crate::slv::AssetPaths {
+                    textures: Some(&root),
+                    effectors: Some(&effects),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert_eq!(lighting_hash(&result), expected, "{objects}");
+        }
+    }
+    let bsp = divided_room(&pane);
     for (flag, expected) in [
         ("default", 0xda60a9c69258c312),
         ("notrace", 0xda60a9c69258c312),

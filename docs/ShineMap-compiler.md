@@ -331,6 +331,11 @@ each translucent facet, retaining up to 32 crossed facets (`004616b0`).
 Flat, shallow and arched filtered patches match with zero and one bounce.
 At the shallow patch boundary, a surviving fragment with zero computed
 area still filters previously accumulated light (`00460fb2`).
+This makes light order observable. Volume object lights follow MAP order
+across styles (`00463ea0`), and oversized emitting windings visit the
+positive half first (`004642f0`). Four Wine builds with lights on opposite
+sides of a colored pane reproduced both lighting hashes, including when
+one light used style 3.
 Tilted faces project onto the two world axes retained by BSP (`0045a310`).
 Three slopes with zero and one bounce matched all 96 decoded records.
 Per-pixel filtering fits texture coordinates to each volume facet with

@@ -228,6 +228,15 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Preserve fractional beam power and keep volume casting active under
   `-notrace` and `-nosurf`. Check 10 fractional powers and 24 switch cases
   against Wine, including filtered panes and one bounce.
+- [x] Preserve object order across styles and front-first emitter subdivision
+  for volume lighting. Reversing two lights across a filter changes the
+  lighting hash from `8682db543ae70e48` to `e1909083ec4e933e` in Wine and Rust.
+- [ ] Resolve remaining community volume differences. With `+bsp +light
+  -vol -threads 1` and Rust `--legacy-bugs -x87`, restoring source order
+  reduced MaxRoom lighting differences from 26,810 to 1,544 of 196,608 bytes
+  and `ht_dm2` from 32,795 to 30,034 of 933,888. Three and 14 grid bytes
+  respectively and two `ht_dm2` vertex bytes also differ. ShineNative loaded
+  both earlier exact-VIS volume builds.
   Preserve vertex-lit patch occluders and embedded model skin filters.
   Check alternate v51 patch row layouts in both directions and reject
   individual control UV changes before switching layouts.

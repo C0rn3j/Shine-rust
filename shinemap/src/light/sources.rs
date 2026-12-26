@@ -42,6 +42,7 @@ pub(super) struct Attenuation {
     // 00463ea0 stores a float for beams. Grid and classic tracing use
     // 00442060's truncated integer even during a volume bake.
     beam_power: Option<f32>,
+    pub(super) object_order: usize,
     secondary: bool,
     flags: i32,
     distance: f64,
@@ -148,11 +149,12 @@ fn present(v: Point) -> bool {
     v.iter().any(|x| x.abs() > 0.001)
 }
 
-// 004423e0 and 004642f0 split on the first oversized axis. Stack order
-// visits the positive half first. Only unsplit windings add point lights.
+// 004423e0 and 004642f0 split on the first oversized axis.
+// Only unsplit windings add point lights.
 pub(super) fn split_emitter(
     polygon: &[Point],
     pending: &mut Vec<Vec<Point>>,
+    front_first: bool,
 ) -> Result<bool, String> {
     for axis in 0..3 {
         let lo = polygon
@@ -166,7 +168,9 @@ pub(super) fn split_emitter(
         if hi - lo <= 999. {
             continue;
         }
-        for sign in [-1., 1.] {
+        // The stack pops the last half first. A positive clip normal
+        // retains the lower half. 004642f0 visits the upper half first.
+        for sign in if front_first { [1., -1.] } else { [-1., 1.] } {
             let mut part = polygon.to_vec();
             let mut cut = Plane {
                 normal: BLACK,
@@ -211,7 +215,10 @@ impl Sources {
             color,
             kind: Kind::Local {
                 intensity: (fallback(value as f64, 200.) * self.point_scale) as i32 as f64,
-                attenuation: Attenuation::default(),
+                attenuation: Attenuation {
+                    object_order: usize::MAX,
+                    ..Default::default()
+                },
                 linear: false,
                 cone: None,
             },
@@ -245,7 +252,7 @@ impl Sources {
                 targets.entry(format.light_target(name)).or_insert(e);
             }
         }
-        for e in entities {
+        for (object_order, e) in entities.iter().enumerate() {
             if !get(e, b"classname")
                 .get(..5)
                 .is_some_and(|c| c.eq_ignore_ascii_case(b"light"))
@@ -301,6 +308,7 @@ impl Sources {
                 attenuation: if options.volume.is_some() {
                     Attenuation {
                         beam_power: Some(beam_power),
+                        object_order,
                         flags,
                         distance: number(e, b"atten_distscale"),
                         angle: number(e, b"atten_anglescale"),
@@ -463,7 +471,7 @@ impl Sources {
             if polygon.len() < 3 {
                 continue;
             }
-            if split_emitter(&polygon, &mut pending)? {
+            if split_emitter(&polygon, &mut pending, false)? {
                 subdivided = true;
                 continue;
             }
