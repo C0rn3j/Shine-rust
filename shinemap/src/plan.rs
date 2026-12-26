@@ -23,6 +23,131 @@ pub struct CompilePlan {
     pub tmp_in: bool,
     pub tmp_out: bool,
     pub delete_portals: bool,
+    pub diagnostics: Diagnostics,
+}
+
+// Keep diagnostic-only switches out of the BSP and VIS payload options.
+#[derive(Default)]
+pub struct Diagnostics {
+    pub test_level: Option<i32>,
+    pub no_trace_trees: bool,
+    micro: f32,
+    draw: bool,
+    no_weld: bool,
+    no_fill: bool,
+    no_merge: bool,
+    no_subdiv: bool,
+    verbose_objects: bool,
+}
+
+impl Diagnostics {
+    pub fn lines(&self, pass: &Pass) -> Vec<String> {
+        fn flags(lines: &mut Vec<String>, pairs: &[(bool, &str)]) {
+            for &(enabled, name) in pairs {
+                if enabled {
+                    lines.push(format!("{name} = true"));
+                }
+            }
+        }
+        let mut lines = Vec::new();
+        match pass {
+            Pass::Bsp {
+                only_objects,
+                options: o,
+            } => {
+                flags(
+                    &mut lines,
+                    &[
+                        (
+                            self.draw && o.format == shinemap::slv::Format::V50,
+                            "drawflag",
+                        ),
+                        (self.no_weld, "noweld"),
+                        (o.no_tjunctions, "notjunc"),
+                        (o.no_water, "nowater"),
+                        (self.no_fill, "nofill"),
+                        (self.no_merge, "nomerge"),
+                        (self.no_subdiv, "nosubdiv"),
+                        (o.no_detail, "nodetail"),
+                        (o.full_detail, "fulldetail"),
+                        (*only_objects, "onlyobjects"),
+                    ],
+                );
+                if self.micro != 0. {
+                    lines.push(format!("microvolume = {:.6}", self.micro));
+                }
+                flags(
+                    &mut lines,
+                    &[
+                        (o.leak_test, "leaktest"),
+                        (o.no_fog, "nofog"),
+                        (self.verbose_objects, "verboseobjects"),
+                    ],
+                );
+                if o.show_seams {
+                    lines.push("Showing seams on terrain.".into());
+                }
+            }
+            Pass::Vis(o) => {
+                flags(
+                    &mut lines,
+                    &[
+                        (o.fast, "fastvis"),
+                        (o.merge, "merge"),
+                        (o.no_passage, "nopassage"),
+                    ],
+                );
+                if let Some(level) = self.test_level {
+                    lines.push(format!("testlevel = {level}"));
+                }
+                if o.no_sort {
+                    lines.push("nosort = true".into());
+                }
+            }
+            Pass::Light(o) => {
+                if let Some(v) = o.volume {
+                    flags(
+                        &mut lines,
+                        &[
+                            (o.no_vertex, "no vertex lighting"),
+                            (o.no_grid, "no grid lighting"),
+                            (v.no_stitching, "no stitching"),
+                            (v.trace_light, "default trace light"),
+                        ],
+                    );
+                    if v.radiosity != 0 {
+                        lines.push(format!("radiosity = {}", v.radiosity));
+                    }
+                    flags(
+                        &mut lines,
+                        &[
+                            (v.no_backface_culling, "no backface culling"),
+                            (v.accurate_filter, "Accurate filter"),
+                        ],
+                    );
+                } else {
+                    for (enabled, message) in [
+                        (o.no_trace, "No occlusion tracing"),
+                        (o.patch_shadows, "Patch shadow casting enabled"),
+                        (self.no_trace_trees, "Not tracing Procedural trees"),
+                        (o.border, "Adding debug border to lightmaps"),
+                        (o.no_surface_trace, "Not tracing against surfaces"),
+                        (o.no_vertex, "No vertex lighting"),
+                        (o.no_grid, "No grid lighting"),
+                        (o.dump, "Dumping occlusion maps"),
+                    ] {
+                        if enabled {
+                            lines.push(message.into());
+                        }
+                    }
+                }
+                if o.no_flare_lights {
+                    lines.push("No lighting from Light Flares".into());
+                }
+            }
+        }
+        lines
+    }
 }
 
 pub fn is_light(token: &std::ffi::OsStr) -> bool {
@@ -45,6 +170,7 @@ impl CompilePlan {
         let mut passes = Vec::new();
         let mut map = None;
         let mut verbose = false;
+        let mut diagnostics = Diagnostics::default();
         let mut fake_map = false;
         let mut test_expand = false;
         let mut tmp_in = false;
@@ -79,8 +205,10 @@ impl CompilePlan {
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
                 Some(s) if s.starts_with('-') => {
                     match (passes.last_mut(), s) {
-                        (Some(_), "-v") | (Some(Pass::Bsp { .. }), "-verboseobjects") => {
-                            verbose = true
+                        (Some(_), "-v") => verbose = true,
+                        (Some(Pass::Bsp { .. }), "-verboseobjects") => {
+                            verbose = true;
+                            diagnostics.verbose_objects = true;
                         }
                         (Some(Pass::Bsp { options, .. }), "-showseams") => {
                             options.show_seams = true
@@ -102,18 +230,19 @@ impl CompilePlan {
                         // Only the BSP diagnostics read the parsed volume
                         // (00433470 / 00435a60); no brushes are filtered.
                         (Some(Pass::Bsp { .. }), "-micro") => {
-                            args.next()
+                            diagnostics.micro = args
+                                .next()
                                 .and_then(|v| v.to_str()?.parse::<f32>().ok())
                                 .filter(|v| v.is_finite())
                                 .ok_or("missing or invalid -micro volume")?;
                         }
                         // 00432880 sets diagnostic globals only for these.
-                        (
-                            Some(Pass::Bsp { .. }),
-                            // -draw only sets the v50 drawflag log message;
-                            // both BSP builders call a stub for -glview.
-                            "-noweld" | "-nomerge" | "-nosubdiv" | "-nofill" | "-draw" | "-glview",
-                        ) => (),
+                        (Some(Pass::Bsp { .. }), "-noweld") => diagnostics.no_weld = true,
+                        (Some(Pass::Bsp { .. }), "-nomerge") => diagnostics.no_merge = true,
+                        (Some(Pass::Bsp { .. }), "-nosubdiv") => diagnostics.no_subdiv = true,
+                        (Some(Pass::Bsp { .. }), "-nofill") => diagnostics.no_fill = true,
+                        (Some(Pass::Bsp { .. }), "-draw") => diagnostics.draw = true,
+                        (Some(Pass::Bsp { .. }), "-glview") => (),
                         (Some(Pass::Bsp { .. }), "-testexpand") => test_expand = true,
                         (Some(Pass::Bsp { .. }), "-fakemap") => fake_map = true,
                         (Some(Pass::Bsp { .. } | Pass::Vis(_)), "-tmpout") => tmp_out = true,
@@ -123,9 +252,11 @@ impl CompilePlan {
                         // v50 004370d0 and v51 0043cd40 parse TestLevel.
                         // Neither portal flow reads it, even for -level 4.
                         (Some(Pass::Vis(_)), "-level") => {
-                            args.next()
-                                .and_then(|v| v.to_str()?.parse::<i32>().ok())
-                                .ok_or("missing or invalid -level integer")?;
+                            diagnostics.test_level = Some(
+                                args.next()
+                                    .and_then(|v| v.to_str()?.parse::<i32>().ok())
+                                    .ok_or("missing or invalid -level integer")?,
+                            );
                         }
                         (Some(Pass::Vis(o)), "-nosort") => o.no_sort = true,
                         (Some(Pass::Vis(o)), "-merge") => o.merge = true,
@@ -161,7 +292,9 @@ impl CompilePlan {
                         }
                         // 00448500 skips procedural tree shadows. The portable
                         // tracer currently has no procedural tree geometry.
-                        (Some(Pass::Light(_)), "-notracetrees") => (),
+                        (Some(Pass::Light(_)), "-notracetrees") => {
+                            diagnostics.no_trace_trees = true
+                        }
                         (Some(Pass::Light(o)), "-dump") => o.dump = true,
                         (Some(Pass::Light(o)), "-area" | "-point") => {
                             let factor = args
@@ -251,6 +384,7 @@ impl CompilePlan {
             tmp_in,
             tmp_out,
             delete_portals,
+            diagnostics,
         })
     }
 }

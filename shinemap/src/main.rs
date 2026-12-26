@@ -794,7 +794,13 @@ fn main() -> ExitCode {
         } else {
             !build || format == slv::Format::V51
         };
-        match ini::apply(&bytes, &mut plan.passes, v51, legacy_bugs) {
+        match ini::apply(
+            &bytes,
+            &mut plan.passes,
+            v51,
+            legacy_bugs,
+            &mut plan.diagnostics,
+        ) {
             Ok(verbose) => plan.verbose |= verbose,
             Err(message) => {
                 eprintln!("ShineMap: {}: {message}", path.display());
@@ -828,6 +834,9 @@ fn main() -> ExitCode {
         println!("Map: {}", plan.map.display());
         for pass in &plan.passes {
             println!("{pass:?}");
+            for line in plan.diagnostics.lines(pass) {
+                println!("\t{line}");
+            }
         }
     }
     let Some(out) = output else {
@@ -907,6 +916,9 @@ fn main() -> ExitCode {
             }
             for pass in &plan.passes {
                 write!(file, "{pass:?}\r\n")?;
+                for line in plan.diagnostics.lines(pass) {
+                    write!(file, "\t{line}\r\n")?;
+                }
             }
             write!(file, "Output: {}\r\n", out.display())?;
             Ok(file)

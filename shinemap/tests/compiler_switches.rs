@@ -18,12 +18,42 @@ fn fresh_compiler_logs_record_success_and_failure() {
     };
     assert_eq!(run("preview.log", &["--dry-run", "+bsp", "room.map"]), 0);
     assert!(!dir.join("preview.log").exists());
-    let args = ["--output", "room.slv", "+bsp", "+vis", "-fast", "room.map"];
+    fs::write(
+        dir.join("test.ini"),
+        "[VIS]\nTestLevel=2\n[LIGHT]\nNoTraceTrees=1\n",
+    )
+    .unwrap();
+    let args = [
+        "--format",
+        "51",
+        "--ini",
+        "test.ini",
+        "--output",
+        "room.slv",
+        "+bsp",
+        "-noweld",
+        "-nomerge",
+        "-nosubdiv",
+        "-nofill",
+        "-micro",
+        "12.5",
+        "-verboseobjects",
+        "+vis",
+        "-fast",
+        "-level",
+        "4",
+        "+light",
+        "room.map",
+    ];
     assert_eq!(run("./room.slv", &args), 2);
     assert!(!dir.join("room.slv").exists());
     assert_eq!(run("build.log", &args), 0);
     let report = fs::read_to_string(dir.join("build.log")).unwrap();
     assert!(report.contains("Map: room.map\r\n"));
+    assert!(report.contains("\tnoweld = true\r\n\tnofill = true\r\n\tnomerge = true\r\n\tnosubdiv = true\r\n\tmicrovolume = 12.500000\r\n\tverboseobjects = true\r\n"));
+    assert!(report.contains("\tfastvis = true\r\n\ttestlevel = 4\r\n"));
+    assert!(!report.contains("testlevel = 2"));
+    assert!(report.contains("\tNot tracing Procedural trees\r\n"));
     assert!(report.contains("fast: true") && report.contains("Done compile level file 'room.slv'"));
     assert_eq!(run("build.log", &args), 1);
     assert_eq!(report, fs::read_to_string(dir.join("build.log")).unwrap());

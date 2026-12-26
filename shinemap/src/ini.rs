@@ -154,7 +154,13 @@ fn boolean(value: &[u8], legacy: bool) -> Option<bool> {
 }
 
 /// Returns whether a selected stage requested verbose diagnostics.
-pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool, legacy: bool) -> Result<bool, String> {
+pub fn apply(
+    bytes: &[u8],
+    passes: &mut [Pass],
+    v51: bool,
+    legacy: bool,
+    diagnostics: &mut crate::plan::Diagnostics,
+) -> Result<bool, String> {
     let mut section = Vec::new();
     let mut sections = HashSet::new();
     let mut keys = HashSet::new();
@@ -254,13 +260,16 @@ pub fn apply(bytes: &[u8], passes: &mut [Pass], v51: bool, legacy: bool) -> Resu
                 (Pass::Vis(o), b"vis", b"nosort") => o.no_sort |= enabled()?,
                 (Pass::Vis(_), b"vis", b"testlevel") => {
                     // Parsed for diagnostics only, like -level.
-                    integer(value, legacy).ok_or_else(invalid)?;
+                    let level = integer(value, legacy).ok_or_else(invalid)?;
+                    if v51 && level != 0 {
+                        diagnostics.test_level.get_or_insert(level);
+                    }
                 }
                 (Pass::Vis(o), b"vis", b"merge") if v51 => o.merge |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nopassage") if v51 => o.no_passage |= enabled()?,
                 (Pass::Light(_), b"light", b"notracetrees") if v51 => {
                     // See -notracetrees in plan.rs.
-                    enabled()?;
+                    diagnostics.no_trace_trees |= enabled()?;
                 }
                 (Pass::Light(o), b"light", b"noflarelights") if v51 => {
                     o.no_flare_lights |= enabled()?
@@ -314,7 +323,7 @@ mod tests {
     use std::ffi::OsString;
 
     fn apply(bytes: &[u8], passes: &mut [Pass]) -> Result<bool, String> {
-        super::apply(bytes, passes, true, false)
+        super::apply(bytes, passes, true, false, &mut Default::default())
     }
 
     #[test]
@@ -323,8 +332,10 @@ mod tests {
         for v51 in [false, true] {
             let mut plan =
                 CompilePlan::parse(["+bsp", "+light", "room"].map(OsString::from)).unwrap();
-            assert!(super::apply(ini, &mut plan.passes, v51, false).is_err());
-            super::apply(ini, &mut plan.passes, v51, true).unwrap();
+            assert!(
+                super::apply(ini, &mut plan.passes, v51, false, &mut plan.diagnostics).is_err()
+            );
+            super::apply(ini, &mut plan.passes, v51, true, &mut plan.diagnostics).unwrap();
             let [Pass::Bsp { options, .. }, Pass::Light(light)] = plan.passes.as_slice() else {
                 panic!()
             };
@@ -359,7 +370,11 @@ mod tests {
         for v51 in [true, false] {
             let mut plan =
                 CompilePlan::parse(["+bsp", "+vis", "+light", "room"].map(OsString::from)).unwrap();
-            assert!(super::apply(ini, &mut plan.passes, v51, false).unwrap());
+            assert!(
+                super::apply(ini, &mut plan.passes, v51, false, &mut plan.diagnostics).unwrap()
+            );
+            assert_eq!(plan.diagnostics.test_level, v51.then_some(4));
+            assert_eq!(plan.diagnostics.no_trace_trees, v51);
             let [_, Pass::Vis(vis), Pass::Light(light)] = plan.passes.as_slice() else {
                 panic!()
             };
@@ -368,7 +383,14 @@ mod tests {
             assert_eq!(light.no_flare_lights, v51);
             assert_eq!(light.styles_min, v51.then_some(11));
             assert_eq!(
-                super::apply(b"[LIGHT]\nNoTraceTrees=bad", &mut plan.passes, v51, false).is_err(),
+                super::apply(
+                    b"[LIGHT]\nNoTraceTrees=bad",
+                    &mut plan.passes,
+                    v51,
+                    false,
+                    &mut plan.diagnostics
+                )
+                .is_err(),
                 v51
             );
         }

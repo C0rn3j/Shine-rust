@@ -236,6 +236,9 @@ Unknown keys are ignored. The compiler only reads an INI supplied with
 Use `--log <new.log>` to save a CRLF build report with the resolved map,
 base archive when applicable, stage options, output, result and elapsed time.
 The portable CLI requires a fresh log path. Preview creates no files.
+The report and verbose preview include diagnostic-only switches such as
+`-micro`, `-level`, `-noweld` and `-notracetrees`. The v51 `-level`
+argument overrides INI `TestLevel`. The setting leaves portal flow unchanged.
 The report covers stage execution after argument and input archive checks;
 console warnings and original Windows progress messages are excluded.
 
@@ -287,6 +290,8 @@ Per-pixel filtering fits texture coordinates to each volume facet with
 float row operations (`00459fb0`). Six flat, offset and curved patch
 builds and six planar builds with rotated or shifted UVs matched all
 decoded entries. Singular texture projections use the first texel.
+Placing the flat patch on Z = 0 and the pane on X = 0 matched all
+decoded entries in eight Wine builds with shifted or rotated coordinates.
 With `-accuratefilter`, `0045ec40` averages raw RGBA in a 5×5 window
 truncated at the image edges before normalizing RGB and scaling opacity.
 All 24 additional Wine comparisons matched, including `AlphaColor` with
