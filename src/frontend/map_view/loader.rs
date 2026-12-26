@@ -1212,6 +1212,13 @@ where
         // EffectorCompileLayer 2003da3d: AlphaGen Fixed is multiplied by
         // 255.0 and truncated by _ftol before 2004a2d0 emits the color byte.
         // Keep the parsed value for matching the generic layer below.
+        // LightingN11 also matches the generic parser. Keep its ordered
+        // turbulence and scale chain, avoiding a second additive pass.
+        let overlay = overlay.filter(|o| !o.additive || !wall_eff.as_ref().is_some_and(|w|
+            w.extra_layers.iter().any(|layer|
+                layer.tex_gen == TexGenMode::Environment && layer.sequence.is_none()
+                    && layer.blend == WallEffectBlend::Additive
+                    && texture_cache.get(&layer.base_name.to_ascii_lowercase()) == Some(&o.texture_id))));
         overlays.push(overlay.map(|mut o| {
             o.alpha = f32::from((f64::from(o.alpha) * 255.0) as u8) / 255.0;
             o

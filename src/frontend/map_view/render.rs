@@ -1800,13 +1800,12 @@ impl LoadedMap {
                 for triangle in surf.indices.chunks_exact(3) {
                     let vertices = [ &surf.vertices[triangle[0] as usize],
                         &surf.vertices[triangle[1] as usize], &surf.vertices[triangle[2] as usize] ];
-                    let coords = vertices.map(|v| {
-                        let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
-                        overlay_uv(overlay, pos, v.normal, eye, time_sec)
-                    });
+                    let positions = vertices.map(|v|
+                        wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale));
+                    let coords = [0, 1, 2].map(|i|
+                        overlay_uv(overlay, positions[i], vertices[i].normal, eye, time_sec));
                     if let [Some(a), Some(b), Some(c)] = coords {
-                        for (v, uv) in vertices.into_iter().zip([a, b, c]) {
-                            let pos = wave_deformed_position_scaled(v, surf.wave_deform, time_sec, opts.wave_scale);
+                        for (pos, uv) in positions.into_iter().zip([a, b, c]) {
                             glTexCoord2f(uv[0], uv[1]);
                             glVertex3f(pos[0], pos[1], pos[2]);
                         }
