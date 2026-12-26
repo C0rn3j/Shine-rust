@@ -305,7 +305,7 @@ loaded with fallback 64×64 dimensions; material appearance is unverified.
 Decoded `SVisibility` matched MaxRoom with either VIS mode.
 For standalone MaxRoom LIGHT on fresh original BSP archives, single-worker
 `--legacy-bugs +light -x87` matches all 196,608 `SLighting` bytes and
-129,492 vertex bytes in both formats. Only `SGridPoints` differs: 5 of
+129,492 vertex bytes in both formats. Only `SGridPoints` differs: 4 of
 42,768 bytes in v50 and 1 in v51. These comparisons use the overlaid textures and
 effectors. Each remaining difference is one channel unit. Building planar
 facets from the stored triangle indices corrected two RGB pixels per
@@ -314,11 +314,23 @@ on surface 350. `maxroom_grid_shadows_and_saturation` checks both effects.
 
 On the original v51 `ht_dm2` BSP, Wine `+light -threads 1` and Rust
 `--legacy-bugs +light -x87 -threads 4` with the same assets differ in
-489 of 933,888 lightmap bytes, 36 of 352,944 grid bytes and 6 of 878,592
-vertex bytes. Only two lightmap pixels differ by more than one per channel.
+122 of 933,888 lightmap bytes, 18 of 352,944 grid bytes and 1 of 878,592
+vertex bytes. Every difference is one unit. Matching the original float
+stores for emitters, sunlight and vertex colors reduced rounding errors.
+Rounding the facet fraction before edge tests corrected both bright pixels
+on surface 1188, covered by `community_group_and_pivot_order`.
 Before indexed emission, 400,217 lightmap bytes differed. Both versions
 match every decoded entry of the pentagonal sky room in
 `original_indexed_sky_lights` (standalone Wine LIGHT on Rust BSPs).
+
+The CLI now selects up to eight LIGHT workers. With the same release
+binary and original v51 BSPs, median standalone `--legacy-bugs +light
+-x87` wall time across three runs per setting fell from 5.03 to 1.21 s
+on `ht_dm2` and 10.34 to 2.38 s on `customs` versus `-threads 1`.
+All runs produced identical archives for each map. Median user CPU time
+rose from 4.27 to 4.44 s and 9.76 to 10.85 s respectively. Grid samples
+also skip distant inverse-square lights before taking the square root
+and normalize directions only after the light passes the shadow test.
 
 For planar grids with at least 16 samples, LIGHT bounds the actual open
 sample positions after nudging and excludes lights that cannot contribute

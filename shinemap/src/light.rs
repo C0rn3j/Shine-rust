@@ -343,7 +343,13 @@ impl Facet {
         if a * b >= 0. || a.abs() < 1. || b.abs() < 1. {
             return None;
         }
-        let t = (a - 0.1) / (a - b);
+        // 0043a2bc / 0044185c reload the start distance but keep the
+        // end distance live. The edge tests use the stored fraction.
+        let a = f64::from(a as f32);
+        let t = f64::from(((a - 0.1) / (a - b)) as f32);
+        if t <= 0. || t >= 1. {
+            return None;
+        }
         let hit = stored(add(start, scale(sub(end, start), t)));
         Some((t, hit))
     }
@@ -631,13 +637,7 @@ impl Tracer<'_> {
                     }
                 }
             }
-            if let Some((t, p)) = hit {
-                if SKY && self.format == Format::V51 {
-                    return Some(stored(add(
-                        start,
-                        scale(sub(end, start), f64::from(t as f32)),
-                    )));
-                }
+            if let Some((_, p)) = hit {
                 return Some(p);
             }
         }
@@ -685,8 +685,19 @@ impl Tracer<'_> {
                 break;
             }
         }
-        let dir = self.sources.sun_dir;
+        let v51 = self.format == Format::V51;
+        let dir = if v51 {
+            stored(self.sources.sun_dir)
+        } else {
+            self.sources.sun_dir
+        };
+        // 004408de spills the cosine before calling SampleSunThroughSky.
         let cosine = normal.map_or(1., |n| dot(n, dir));
+        let cosine = if v51 {
+            f64::from(cosine as f32)
+        } else {
+            cosine
+        };
         if style == 0
             && cosine > 0.
             && self.sources.sun != BLACK
@@ -694,7 +705,7 @@ impl Tracer<'_> {
             && let Some(hit) = self.trace::<false, true>(
                 p,
                 if self.format == Format::V51 {
-                    stored(add(p, scale(stored(dir), 8192.)))
+                    stored(add(p, scale(dir, 8192.)))
                 } else {
                     add(p, scale(dir, 8192.))
                 },
@@ -713,10 +724,8 @@ impl Tracer<'_> {
             {
                 return;
             }
-            emit(
-                dir,
-                from_fn(|k| self.sources.sun[k] * cosine * f64::from(self.transmission[k])),
-            );
+            let sun = from_fn(|k| self.sources.sun[k] * f64::from(self.transmission[k]));
+            emit(dir, scale(if v51 { stored(sun) } else { sun }, cosine));
         }
     }
 }

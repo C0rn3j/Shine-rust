@@ -225,8 +225,8 @@ differences, including worker-dependent lighting, can still affect builds.
 Set `-threads N` separately for VIS and LIGHT (1–16), e.g.
 `+bsp +vis -threads 2 +light -threads 4 room.map`. VIS parallelizes portal
 reachability, v51 passage construction, exact portal flow and PVS/PHS
-assembly. The CLI uses up to eight available threads for VIS by default;
-LIGHT and the Rust library default to one. Exact flow takes portals in
+assembly. The CLI uses up to eight available threads for each of VIS and
+LIGHT by default. Rust library options default to one. Exact flow takes portals in
 the original sort order. Each worker waits for earlier exact rows when
 needed and uses coarse reachability for later rows even if they have
 already finished. This preserves the single-worker pruning decisions.
@@ -1144,6 +1144,10 @@ Rust uses the full ray for facets in each visited leaf. It checks planar
 surface spheres after a candidate hit, and tracks successful filter hits
 to avoid applying the same facet again in another leaf. Opaque facets in
 one leaf can share an intersection when their planes match exactly.
+Both `0043a2bc` and `0044185c` reload the start distance as a float,
+retain the end distance on the FPU stack and store the fraction as a
+float before testing the hit against the edges. Delaying that last
+rounding lets sunlight through two edges on `ht_dm2` surface 1188.
 The v51 references are `0043dc30` for triangle pairing, `0043e160` for
 surface bounds, `00441240` for sphere rejection and `00441b80` for traversal.
 
@@ -1156,6 +1160,9 @@ source along its normal. The point uses material RGB even on a sky face.
 surface testing enabled, the first trace uses its final facet fraction;
 a solid BSP leaf alone leaves that fraction at one. Vertex lighting at
 `0043f690` samples stored model-local coordinates on inline surfaces.
+It stores the RGB accumulator after each light and stores all three
+scaled channels before truncation. `004408de` also stores the surface
+cosine before tracing the sun.
 
 `BakeTraceSurface` (56 bytes) stores bounds, center, radius, patch flag,
 facet count, facets and material. `BakeFacet` (164 bytes) has a plane,

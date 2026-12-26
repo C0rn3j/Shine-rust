@@ -24,6 +24,8 @@ impl CompilePlan {
         let mut passes = Vec::new();
         let mut map = None;
         let mut args = args.into_iter();
+        let auto_workers =
+            || Workers::new(std::thread::available_parallelism().map_or(1, |n| n.get().min(8)));
         while let Some(arg) = args.next() {
             if map.is_some() {
                 return Err("expected exactly one map argument at the end".into());
@@ -35,12 +37,13 @@ impl CompilePlan {
                     options: Default::default(),
                 },
                 Some("+vis") => Pass::Vis(VisOptions {
-                    workers: Workers::new(
-                        std::thread::available_parallelism().map_or(1, |n| n.get().min(8)),
-                    )?,
+                    workers: auto_workers()?,
                     ..Default::default()
                 }),
-                Some("+light") => Pass::Light(LightOptions::default()),
+                Some("+light") => Pass::Light(LightOptions {
+                    workers: auto_workers()?,
+                    ..Default::default()
+                }),
                 Some("") => return Err("empty map name".into()),
                 Some(s) if s.starts_with('+') => return Err(format!("unknown stage: {s}")),
                 Some(s) if s.starts_with('-') => {
@@ -244,6 +247,22 @@ mod tests {
         for bad in ["+vis -level", "+vis -level x room", "+light -level 4 room"] {
             assert!(parse(bad).is_err());
         }
+    }
+
+    #[test]
+    fn light_auto_workers_and_explicit_serial_are_stage_local() {
+        let parse = |s: &str| CompilePlan::parse(s.split_whitespace().map(OsString::from)).unwrap();
+        let plan = parse("+vis -threads 16 +light room");
+        let [Pass::Vis(vis), Pass::Light(light)] = plan.passes.as_slice() else {
+            panic!("expected VIS followed by LIGHT");
+        };
+        assert_eq!(vis.workers, Workers::new(16).unwrap());
+        let expected = std::thread::available_parallelism().map_or(1, |n| n.get().min(8));
+        assert_eq!(light.workers, Workers::new(expected).unwrap());
+        assert_eq!(
+            parse("+light -threads 1 room").passes,
+            [Pass::Light(LightOptions::default())]
+        );
     }
 
     #[test]

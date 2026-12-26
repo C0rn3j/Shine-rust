@@ -260,21 +260,32 @@ impl Atlas {
                     vector(v, 28)
                 };
                 let mut color = scene.sources.ambient;
+                let mut accumulate = |c| {
+                    color = add(color, c);
+                    if scene.format == Format::V51 {
+                        color = stored(color);
+                    }
+                };
                 // 0043b9c0 / v51 0043fb72: kind 3 always traces, even
                 // when -novertex suppresses planar and patch samples.
                 if mesh {
                     tracer.contributions(p, Some(n), 0, scene.sources.styles[&0].iter(), |_, c| {
-                        color = add(color, c)
+                        accumulate(c)
                     });
                 } else {
                     // 0043b5b0: planar vertex colors skip tracing.
                     for light in scene.sources.styles[&0].iter().rev() {
                         if let Some((_, c)) = light.evaluate(p, Some(n), scene.format, || false) {
-                            color = add(color, c);
+                            accumulate(c);
                         }
                     }
                 }
-                colors.push(rgb(color));
+                // 0043f7b0 stores all three scaled channels before truncation.
+                colors.push(if scene.format == Format::V51 && peak(color) > 255. {
+                    stored(scale(color, 255. / peak(color))).map(|c| c as u8)
+                } else {
+                    rgb(color)
+                });
             }
             colors
         })?;

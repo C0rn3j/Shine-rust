@@ -534,6 +534,16 @@ fn community_group_and_pivot_order() {
                 [225, 241, 255]
             );
             assert_eq!(lit[b"SLighting".as_slice()][238536..238539], [38, 38, 35]);
+            // Surface 1188: rounding the facet hit fraction before
+            // testing edges keeps both samples in the shadow.
+            assert_eq!(
+                lit[b"SLighting".as_slice()][110016..110019],
+                [156, 158, 147]
+            );
+            assert_eq!(
+                lit[b"SLighting".as_slice()][110790..110793],
+                [138, 139, 130]
+            );
             // The second sunlight trace stops at an intervening facet.
             assert_eq!(lit[b"SLighting".as_slice()][899499..899502], [21, 21, 20]);
             assert_eq!(lit[b"SGridPoints".as_slice()][325896..325899], [66, 66, 61]);

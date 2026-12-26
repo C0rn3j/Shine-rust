@@ -145,7 +145,7 @@ impl Sources {
             let color = if get(e, b"_color").is_empty() {
                 [1.; 3]
             } else {
-                by_peak(vec3(e, b"_color"))
+                stored(by_peak(vec3(e, b"_color")))
             };
             let intensity = fallback(number(e, b"light"), fallback(number(e, b"_light"), 300.));
             let target = get(e, b"target");
@@ -253,7 +253,7 @@ impl Sources {
             if !present(self.sky_color) {
                 return Ok(());
             }
-            (by_peak(self.sky_color), length(self.sky_color))
+            (stored(by_peak(self.sky_color)), length(self.sky_color))
         } else if value != 0 || flags & 1 != 0 {
             (color, fallback(value as f64, 200.))
         } else {
@@ -295,15 +295,19 @@ impl Sources {
                 subdivided = true;
                 continue;
             }
-            let center = scale(
-                polygon.iter().copied().fold(BLACK, add),
+            // 0046bfb0 accumulates into the float output vector.
+            let center = stored(scale(
+                polygon
+                    .iter()
+                    .copied()
+                    .fold(BLACK, |sum, p| stored(add(sum, p))),
                 1. / polygon.len() as f64,
-            );
+            ));
             let plane = Plane {
                 normal,
-                distance: dot(center, normal),
+                distance: f64::from(dot(center, normal) as f32),
             };
-            let origin = add(center, normal);
+            let origin = stored(add(center, normal));
             // v51 004423e0 adds a point light only for an unsplit winding.
             // 00449931 defaults to 5% of the integer area power and a
             // further 24 units along the normal. It uses the material hue
@@ -325,7 +329,7 @@ impl Sources {
             let lights = self.styles.get_mut(&0).unwrap();
             lights.push(Light {
                 origin,
-                color: scale(scale(hue, power), self.area_scale),
+                color: stored(scale(scale(hue, power), self.area_scale)),
                 kind: Kind::Area {
                     plane,
                     polygon,
@@ -334,7 +338,7 @@ impl Sources {
             });
             if extra != 0 {
                 lights.push(Light {
-                    origin: stored(add(stored(origin), scale(normal, 24.))),
+                    origin: stored(add(origin, scale(normal, 24.))),
                     color,
                     kind: Kind::Local {
                         intensity: f64::from(extra),
@@ -472,6 +476,32 @@ impl Light {
                 linear,
                 cone,
             } => {
+                // Grid illumination has no cosine or cone. 0043e430 tests
+                // strength and blockage before 0043e877 computes a direction.
+                // Distant inverse-square lights cannot pass the >1 cutoff.
+                let Some(n) = normal else {
+                    let squared = dot(delta, delta);
+                    if !linear && squared >= *intensity {
+                        return None;
+                    }
+                    let distance = squared.sqrt();
+                    let d = distance.max(16.);
+                    let power = if *linear {
+                        intensity * 0.000125 - d
+                    } else {
+                        intensity / (d * d)
+                    };
+                    let power = f64::from(power as f32);
+                    if power <= 1. || blocked() {
+                        return None;
+                    }
+                    let direction = if distance == 0. {
+                        BLACK
+                    } else {
+                        delta.map(|v| v / distance)
+                    };
+                    return Some((direction, scale(self.color, power)));
+                };
                 let distance = length(delta);
                 dir = if distance == 0. {
                     BLACK
@@ -479,18 +509,18 @@ impl Light {
                     delta.map(|x| x / distance)
                 };
                 // v51 clamps point and spot attenuation after normalizing.
-                let d = if normal.is_none() || format == Format::V51 {
+                let d = if format == Format::V51 {
                     distance.max(16.)
                 } else {
                     distance
                 };
                 // 0043b0f4 stores normalized components as floats while
                 // keeping the distance on the FPU stack for attenuation.
-                let c = normal.map_or(1., |n| dot(n, dir.map(|x| f64::from(x as f32))));
+                let c = dot(n, stored(dir));
                 if d == 0. || c <= 0. {
                     return None;
                 }
-                let strength = if let (Some(_), Some((axis, slope))) = (normal, cone) {
+                let strength = if let Some((axis, slope)) = cone {
                     let z = -dot(delta, *axis);
                     let margin = z * slope - length(add(delta, scale(*axis, z)));
                     if z < 0. || margin <= 0. {
