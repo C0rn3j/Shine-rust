@@ -1,5 +1,15 @@
 # OpenGL Improvements & Modern Rendering Architecture
 
+## Current vertex layout
+
+The Modern backend streams 44 bytes per vertex: position, base UV, float
+RGBA and lightmap UV at locations 0–3. This saves 12 bytes per submitted
+vertex (21.4%) compared with the previous layout. Both backends receive
+explicit chrome coordinates computed from entity axes (`RendOGL` `20043de0`).
+Normals remain available to the CPU for lighting and UV generation. The
+normal attribute and fixed-function texture generation described in the
+original proposal below have been retired.
+
 ## Current lighting behavior
 
 The original shim proposal below predates the Enter catwalk comparison. Its DOT3

@@ -25,7 +25,7 @@ use super::{
     GL_LINE_SMOOTH, GL_LINE_STRIP, GL_MODELVIEW, GL_MODELVIEW_MATRIX, GL_MODULATE, GL_NEAREST,
     GL_NUM_EXTENSIONS, GL_ONE, GL_POINTS, GL_POINT_SMOOTH, GL_POLYGON, GL_POLYGON_OFFSET_FILL,
     GL_PROJECTION, GL_PROJECTION_MATRIX, GL_QUADS, GL_RGBA, GL_RGBA8, GL_STENCIL_TEST,
-    GL_TEXTURE_2D, GL_TEXTURE_ENV_MODE, GL_TEXTURE_GEN_S, GL_TEXTURE_GEN_T,
+    GL_TEXTURE_2D, GL_TEXTURE_ENV_MODE,
     GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER, GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T,
     GL_TRIANGLES, GL_TRIANGLE_FAN, GL_TRIANGLE_STRIP, GL_UNSIGNED_BYTE, GL_VIEWPORT, GL_ZERO,
 };
@@ -42,14 +42,15 @@ const GL_PROGRAM_POINT_SIZE: u32 = 0x8642;
 const INITIAL_VBO_VERTICES: usize = 65_536;
 const MAX_STAGED_VERTICES: usize = 262_144;
 
+// Sphere-map passes supply explicit UVs in the original entity axes,
+// so the GPU needs no per-vertex normal.
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct ShimVertex {
     pos: [f32; 3],    // location 0, offset 0
     uv: [f32; 2],     // location 1, offset 12
     color: [f32; 4],  // location 2, offset 20
-    normal: [f32; 3], // location 3, offset 36
-    lm_uv: [f32; 2],  // location 4, offset 48
+    lm_uv: [f32; 2],  // location 3, offset 36
 }
 
 const VERTEX_BYTES: usize = std::mem::size_of::<ShimVertex>();
@@ -80,8 +81,6 @@ enum Cmd {
     LineWidth(f32),
     SetModelView(u32),
     SetProjection(u32),
-    SetNormalMatFromMv(u32),
-    SetTexGen(i32, i32),
     SetClipEnabled(i32),
     SetClipPlane(u32),
     SetPointSize(f32),
@@ -122,10 +121,6 @@ struct PipelineState {
     uniforms_initialized: bool,
     modelview: Mat4,
     projection: Mat4,
-    normal_mat_mv: Mat4,
-    normal_mat_valid: bool,
-    texgen_s: i32,
-    texgen_t: i32,
     clip_enabled: i32,
     clip_plane_eye: [f32; 4],
     point_size: f32,
@@ -196,9 +191,6 @@ pub(crate) struct ModernGlState {
     tex_env_mode: c_int,
     combine_rgb: c_int,
 
-    texgen_s_enabled: bool,
-    texgen_t_enabled: bool,
-
     clip_plane0_enabled: bool,
     clip_plane0_eye: [f32; 4],
 
@@ -229,7 +221,6 @@ pub(crate) struct ModernGlState {
     cur_color: [f32; 4],
     cur_uv: [f32; 2],
     cur_lm_uv: [f32; 2],
-    cur_normal: [f32; 3],
 
     stats: FrameStats,
 }
@@ -262,16 +253,17 @@ impl ModernGlState {
             );
 
             let stride = VERTEX_BYTES as c_int;
-            (procs.enable_vertex_attrib_array)(0);
-            (procs.vertex_attrib_pointer)(0, 3, GL_FLOAT, 0, stride, std::ptr::null());
-            (procs.enable_vertex_attrib_array)(1);
-            (procs.vertex_attrib_pointer)(1, 2, GL_FLOAT, 0, stride, 12usize as *const c_void);
-            (procs.enable_vertex_attrib_array)(2);
-            (procs.vertex_attrib_pointer)(2, 4, GL_FLOAT, 0, stride, 20usize as *const c_void);
-            (procs.enable_vertex_attrib_array)(3);
-            (procs.vertex_attrib_pointer)(3, 3, GL_FLOAT, 0, stride, 36usize as *const c_void);
-            (procs.enable_vertex_attrib_array)(4);
-            (procs.vertex_attrib_pointer)(4, 2, GL_FLOAT, 0, stride, 48usize as *const c_void);
+            for (location, count, offset) in [
+                (0, 3, std::mem::offset_of!(ShimVertex, pos)),
+                (1, 2, std::mem::offset_of!(ShimVertex, uv)),
+                (2, 4, std::mem::offset_of!(ShimVertex, color)),
+                (3, 2, std::mem::offset_of!(ShimVertex, lm_uv)),
+            ] {
+                (procs.enable_vertex_attrib_array)(location);
+                (procs.vertex_attrib_pointer)(
+                    location, count, GL_FLOAT, 0, stride, offset as *const c_void,
+                );
+            }
 
             (procs.use_program)(shader.program);
 
@@ -347,10 +339,6 @@ impl ModernGlState {
             uniforms_initialized: false,
             modelview: [f32::NAN; 16],
             projection: [f32::NAN; 16],
-            normal_mat_mv: [f32::NAN; 16],
-            normal_mat_valid: false,
-            texgen_s: -1,
-            texgen_t: -1,
             clip_enabled: -1,
             clip_plane_eye: [f32::NAN; 4],
             point_size: f32::NAN,
@@ -368,7 +356,6 @@ impl ModernGlState {
             pos: [0.0; 3],
             uv: [0.0; 2],
             color: [1.0; 4],
-            normal: [0.0, 0.0, 1.0],
             lm_uv: [0.0; 2],
         };
 
@@ -415,8 +402,6 @@ impl ModernGlState {
             alpha_ref: 0.0,
             tex_env_mode: GL_MODULATE,
             combine_rgb: GL_MODULATE,
-            texgen_s_enabled: false,
-            texgen_t_enabled: false,
             clip_plane0_enabled: false,
             clip_plane0_eye: [0.0, 0.0, 0.0, 1.0],
             point_size: 1.0,
@@ -439,7 +424,6 @@ impl ModernGlState {
             cur_color: [1.0, 1.0, 1.0, 1.0],
             cur_uv: [0.0, 0.0],
             cur_lm_uv: [0.0, 0.0],
-            cur_normal: [0.0, 0.0, 1.0],
             stats: FrameStats {
                 enabled: stats_enabled,
                 last_report: stats_enabled.then(std::time::Instant::now),
@@ -623,41 +607,22 @@ impl ModernGlState {
         let alpha_test = i32::from(self.alpha_test_enabled);
         let alpha_func = self.alpha_func.saturating_sub(0x0200).min(7) as i32;
         let point_smooth = i32::from(mode == GL_POINTS && self.point_smooth_enabled);
-        let texgen_s = i32::from(self.texgen_s_enabled);
-        let texgen_t = i32::from(self.texgen_t_enabled);
         let clip_enabled = i32::from(self.clip_plane0_enabled);
         let mv = *self.modelview.top();
         let proj = *self.projection.top();
 
         let e = &mut self.emitted;
-        let mut mv_idx: Option<u32> = None;
         if !e.uniforms_initialized || e.modelview != mv {
             let idx = self.staged_mats.len() as u32;
             self.staged_mats.push(mv);
             e.modelview = mv;
             self.commands.push(Cmd::SetModelView(idx));
-            mv_idx = Some(idx);
         }
         if !e.uniforms_initialized || e.projection != proj {
             let idx = self.staged_mats.len() as u32;
             self.staged_mats.push(proj);
             e.projection = proj;
             self.commands.push(Cmd::SetProjection(idx));
-        }
-        if (texgen_s != 0 || texgen_t != 0) && (!e.normal_mat_valid || e.normal_mat_mv != mv) {
-            let idx = mv_idx.unwrap_or_else(|| {
-                let i = self.staged_mats.len() as u32;
-                self.staged_mats.push(mv);
-                i
-            });
-            e.normal_mat_mv = mv;
-            e.normal_mat_valid = true;
-            self.commands.push(Cmd::SetNormalMatFromMv(idx));
-        }
-        if e.texgen_s != texgen_s || e.texgen_t != texgen_t {
-            e.texgen_s = texgen_s;
-            e.texgen_t = texgen_t;
-            self.commands.push(Cmd::SetTexGen(texgen_s, texgen_t));
         }
         if e.clip_enabled != clip_enabled {
             e.clip_enabled = clip_enabled;
@@ -790,15 +755,6 @@ impl ModernGlState {
                     Cmd::SetProjection(idx) => {
                         let m = &self.staged_mats[idx as usize];
                         (p.uniform_matrix_4fv)(u.projection, 1, 0, m.as_ptr());
-                    }
-                    Cmd::SetNormalMatFromMv(idx) => {
-                        let m = &self.staged_mats[idx as usize];
-                        let nmat = math::normal_matrix_3x3(m);
-                        (p.uniform_matrix_3fv)(u.normal_mat, 1, 0, nmat.as_ptr());
-                    }
-                    Cmd::SetTexGen(s, t) => {
-                        (p.uniform_1i)(u.texgen_s, s);
-                        (p.uniform_1i)(u.texgen_t, t);
                     }
                     Cmd::SetClipEnabled(en) => (p.uniform_1i)(u.clip_enabled, en),
                     Cmd::SetClipPlane(idx) => {
@@ -999,18 +955,6 @@ impl ModernGlState {
                 if self.clip_plane0_enabled != enable {
                     self.commit_pending_draw();
                     self.clip_plane0_enabled = enable;
-                }
-            }
-            GL_TEXTURE_GEN_S => {
-                if self.texgen_s_enabled != enable {
-                    self.commit_pending_draw();
-                    self.texgen_s_enabled = enable;
-                }
-            }
-            GL_TEXTURE_GEN_T => {
-                if self.texgen_t_enabled != enable {
-                    self.commit_pending_draw();
-                    self.texgen_t_enabled = enable;
                 }
             }
             GL_POINT_SMOOTH => {
@@ -1306,10 +1250,6 @@ impl ModernGlState {
         self.cur_lm_uv = [s, t];
     }
 
-    pub(crate) fn normal3f(&mut self, x: f32, y: f32, z: f32) {
-        self.cur_normal = [x, y, z];
-    }
-
     pub(crate) fn begin(&mut self, mode: u32) {
         let gpu_mode = match mode {
             GL_POINTS => GL_POINTS,
@@ -1346,7 +1286,6 @@ impl ModernGlState {
             pos: [x, y, z],
             uv: self.cur_uv,
             color: self.cur_color,
-            normal: self.cur_normal,
             lm_uv: self.cur_lm_uv,
         };
         match self.primitive_mode {

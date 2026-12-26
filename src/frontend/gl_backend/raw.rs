@@ -97,7 +97,6 @@ unsafe extern "system" {
 unsafe extern "system" {
     pub(crate) fn glGetTexLevelParameteriv(target: u32, level: c_int, pname: u32, params: *mut c_int);
     pub(crate) fn glTexEnvi(target: u32, pname: u32, param: c_int);
-    pub(crate) fn glTexGeni(coord: u32, pname: u32, param: c_int);
     pub(crate) fn glClipPlane(plane: u32, equation: *const f64);
     pub(crate) fn glAlphaFunc(func: u32, reference: f32);
     pub(crate) fn glMatrixMode(mode: u32);
@@ -114,7 +113,6 @@ unsafe extern "system" {
     pub(crate) fn glTexCoord2f(s: f32, t: f32);
     pub(crate) fn glVertex2f(x: f32, y: f32);
     pub(crate) fn glVertex3f(x: f32, y: f32, z: f32);
-    pub(crate) fn glNormal3f(x: f32, y: f32, z: f32);
     pub(crate) fn glColor4f(red: f32, green: f32, blue: f32, alpha: f32);
     pub(crate) fn glPointSize(size: f32);
 }
@@ -139,7 +137,6 @@ unsafe extern "system" {
     fn glUniform1i(location: c_int, v0: c_int);
     fn glUniform1f(location: c_int, v0: f32);
     fn glUniform4fv(location: c_int, count: c_int, value: *const f32);
-    fn glUniformMatrix3fv(location: c_int, count: c_int, transpose: u8, value: *const f32);
     fn glUniformMatrix4fv(location: c_int, count: c_int, transpose: u8, value: *const f32);
     fn glGenVertexArrays(n: c_int, arrays: *mut u32);
     fn glDeleteVertexArrays(n: c_int, arrays: *const u32);
@@ -196,8 +193,6 @@ pub(crate) type GlUniform1fFn = unsafe extern "system" fn(c_int, f32);
 #[allow(dead_code)]
 pub(crate) type GlUniform4fvFn = unsafe extern "system" fn(c_int, c_int, *const f32);
 #[allow(dead_code)]
-pub(crate) type GlUniformMatrix3fvFn = unsafe extern "system" fn(c_int, c_int, u8, *const f32);
-#[allow(dead_code)]
 pub(crate) type GlUniformMatrix4fvFn = unsafe extern "system" fn(c_int, c_int, u8, *const f32);
 #[allow(dead_code)]
 pub(crate) type GlGenVertexArraysFn = unsafe extern "system" fn(c_int, *mut u32);
@@ -244,7 +239,6 @@ pub(crate) struct ModernProcs {
     pub uniform_1i: GlUniform1iFn,
     pub uniform_1f: GlUniform1fFn,
     pub uniform_4fv: GlUniform4fvFn,
-    pub uniform_matrix_3fv: GlUniformMatrix3fvFn,
     pub uniform_matrix_4fv: GlUniformMatrix4fvFn,
     pub gen_vertex_arrays: GlGenVertexArraysFn,
     pub delete_vertex_arrays: GlDeleteVertexArraysFn,
@@ -285,7 +279,6 @@ impl ModernProcs {
             uniform_1i: glUniform1i,
             uniform_1f: glUniform1f,
             uniform_4fv: glUniform4fv,
-            uniform_matrix_3fv: glUniformMatrix3fv,
             uniform_matrix_4fv: glUniformMatrix4fv,
             gen_vertex_arrays: glGenVertexArrays,
             delete_vertex_arrays: glDeleteVertexArrays,
@@ -349,7 +342,6 @@ impl ModernProcs {
                 uniform_1i: load_req(&mut get_proc, b"glUniform1i\0")?,
                 uniform_1f: load_req(&mut get_proc, b"glUniform1f\0")?,
                 uniform_4fv: load_req(&mut get_proc, b"glUniform4fv\0")?,
-                uniform_matrix_3fv: load_req(&mut get_proc, b"glUniformMatrix3fv\0")?,
                 uniform_matrix_4fv: load_req(&mut get_proc, b"glUniformMatrix4fv\0")?,
                 gen_vertex_arrays: load_req(&mut get_proc, b"glGenVertexArrays\0")?,
                 delete_vertex_arrays: load_req(&mut get_proc, b"glDeleteVertexArrays\0")?,

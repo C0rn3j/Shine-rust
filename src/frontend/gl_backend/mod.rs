@@ -25,12 +25,6 @@ pub const GL_POLYGON: u32 = 0x0009;
 pub const GL_POINT_SMOOTH: u32 = 0x0B10;
 pub const GL_LINE_SMOOTH: u32 = 0x0B20;
 pub const GL_TEXTURE_2D: u32 = 0x0DE1;
-pub const GL_TEXTURE_GEN_S: u32 = 0x0C60;
-pub const GL_TEXTURE_GEN_T: u32 = 0x0C61;
-pub const GL_S: u32 = 0x2000;
-pub const GL_T: u32 = 0x2001;
-pub const GL_TEXTURE_GEN_MODE: u32 = 0x2500;
-pub const GL_SPHERE_MAP: i32 = 0x2402;
 pub const GL_DEPTH_TEST: u32 = 0x0B71;
 #[allow(dead_code)]
 pub const GL_NEVER: u32 = 0x0200;
@@ -709,24 +703,6 @@ pub unsafe fn glTexEnvi(target: u32, pname: u32, param: c_int) {
 }
 
 #[allow(non_snake_case)]
-pub unsafe fn glTexGeni(coord: u32, pname: u32, param: c_int) {
-    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
-        ActiveBackend::Modern(_) => {
-            // Only GL_SPHERE_MAP is used; active state is controlled via glEnable(GL_TEXTURE_GEN_S/T).
-            let _ = (coord, pname, param);
-        }
-        ActiveBackend::Legacy => {
-            #[cfg(not(target_os = "emscripten"))]
-            unsafe {
-                raw::glTexGeni(coord, pname, param);
-            }
-            #[cfg(target_os = "emscripten")]
-            let _ = (coord, pname, param);
-        }
-    });
-}
-
-#[allow(non_snake_case)]
 pub unsafe fn glClipPlane(plane: u32, equation: *const f64) {
     ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
         ActiveBackend::Modern(ref mut s) => unsafe { s.set_clip_plane(plane, equation) },
@@ -951,21 +927,6 @@ pub unsafe fn glVertex3f(x: f32, y: f32, z: f32) {
             #[cfg(not(target_os = "emscripten"))]
             unsafe {
                 raw::glVertex3f(x, y, z);
-            }
-            #[cfg(target_os = "emscripten")]
-            let _ = (x, y, z);
-        }
-    });
-}
-
-#[allow(non_snake_case)]
-pub unsafe fn glNormal3f(x: f32, y: f32, z: f32) {
-    ACTIVE_BACKEND.with(|cell| match *cell.borrow_mut() {
-        ActiveBackend::Modern(ref mut s) => s.normal3f(x, y, z),
-        ActiveBackend::Legacy => {
-            #[cfg(not(target_os = "emscripten"))]
-            unsafe {
-                raw::glNormal3f(x, y, z);
             }
             #[cfg(target_os = "emscripten")]
             let _ = (x, y, z);

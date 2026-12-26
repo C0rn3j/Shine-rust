@@ -18,14 +18,10 @@ const VERTEX_BODY: &str = r#"
 layout(location = 0) in vec3 a_pos;
 layout(location = 1) in vec2 a_uv;
 layout(location = 2) in vec4 a_color;
-layout(location = 3) in vec3 a_normal;
-layout(location = 4) in vec2 a_lm_uv;
+layout(location = 3) in vec2 a_lm_uv;
 
 uniform mat4 u_modelview;
 uniform mat4 u_projection;
-uniform mat3 u_normal_mat;
-uniform int u_texgen_s;
-uniform int u_texgen_t;
 uniform int u_clip_enabled;
 uniform vec4 u_clip_plane_eye;
 uniform float u_point_size;
@@ -40,18 +36,7 @@ void main() {
     gl_Position = u_projection * eye_pos;
     gl_PointSize = u_point_size;
 
-    vec2 uv = a_uv;
-    if (u_texgen_s != 0 || u_texgen_t != 0) {
-        vec3 u = normalize(eye_pos.xyz);
-        vec3 n = normalize(u_normal_mat * a_normal);
-        vec3 r = reflect(u, n);
-        float m = 2.0 * sqrt(r.x * r.x + r.y * r.y + (r.z + 1.0) * (r.z + 1.0));
-        vec2 sphere_uv = r.xy / max(m, 1e-6) + vec2(0.5);
-        if (u_texgen_s != 0) uv.x = sphere_uv.x;
-        if (u_texgen_t != 0) uv.y = sphere_uv.y;
-    }
-
-    v_uv = uv;
+    v_uv = a_uv;
     v_lm_uv = a_lm_uv;
     v_color = a_color;
     v_clip_dist = (u_clip_enabled != 0) ? dot(eye_pos, u_clip_plane_eye) : 1.0;
@@ -133,9 +118,6 @@ void main() {
 pub(crate) struct ShimUniforms {
     pub modelview: c_int,
     pub projection: c_int,
-    pub normal_mat: c_int,
-    pub texgen_s: c_int,
-    pub texgen_t: c_int,
     pub clip_enabled: c_int,
     pub clip_plane_eye: c_int,
     pub point_size: c_int,
@@ -230,9 +212,6 @@ pub(crate) unsafe fn build_shim_program(procs: &ModernProcs) -> Result<ShimProgr
     let uniforms = ShimUniforms {
         modelview: loc(c"u_modelview"),
         projection: loc(c"u_projection"),
-        normal_mat: loc(c"u_normal_mat"),
-        texgen_s: loc(c"u_texgen_s"),
-        texgen_t: loc(c"u_texgen_t"),
         clip_enabled: loc(c"u_clip_enabled"),
         clip_plane_eye: loc(c"u_clip_plane_eye"),
         point_size: loc(c"u_point_size"),

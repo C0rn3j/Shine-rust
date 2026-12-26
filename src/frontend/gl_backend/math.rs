@@ -176,25 +176,6 @@ pub fn transform_plane_to_eye(mv: &Mat4, eq: [f64; 4]) -> [f32; 4] {
     out
 }
 
-/// Returns the column-major 3×3 normal matrix: upper-left 3×3 of `(MV^-1)^T`.
-pub fn normal_matrix_3x3(mv: &Mat4) -> [f32; 9] {
-    let Some(inv) = inverse_4x4_f64(mv) else {
-        return [
-            1.0, 0.0, 0.0,
-            0.0, 1.0, 0.0,
-            0.0, 0.0, 1.0,
-        ];
-    };
-    // Column-major 3x3 of transpose(inv): entry (row, col) = inv[row * 4 + col].
-    let mut out = [0.0f32; 9];
-    for col in 0..3 {
-        for row in 0..3 {
-            out[col * 3 + row] = inv[row * 4 + col] as f32;
-        }
-    }
-    out
-}
-
 pub struct MatrixStack {
     stack: Vec<Mat4>,
 }

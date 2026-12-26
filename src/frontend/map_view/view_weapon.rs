@@ -727,31 +727,20 @@ pub(super) fn viewmodel_bob(time: f32, horizontal_speed: f32, on_ground: bool) -
     ((time * 2.2).cos() * amplitude, (time * 4.4).sin() * amplitude)
 }
 
-#[cfg(test)]
-/// Reference CPU sphere-map helper retained for unit testing `GL_SPHERE_MAP` math.
-pub(super) fn viewmodel_sphere_map_uv(pos: [f32; 3], normal: [f32; 3], offset: [f32; 3]) -> [f32; 2] {
-    let p_eye = [pos[0] + offset[0], pos[2] + offset[2], -(pos[1] + offset[1])];
-    let n_eye = [normal[0], normal[2], -normal[1]];
-    let p_len = super::types::len3(p_eye);
-    if p_len <= 1e-8 {
-        return [0.5, 0.5];
-    }
-    let u = [p_eye[0] / p_len, p_eye[1] / p_len, p_eye[2] / p_len];
-    let dot = 2.0 * super::types::dot3(n_eye, u);
-    let r = [u[0] - dot * n_eye[0], u[1] - dot * n_eye[1], u[2] - dot * n_eye[2]];
-    let m = 2.0 * (r[0] * r[0] + r[1] * r[1] + (r[2] + 1.0) * (r[2] + 1.0)).sqrt();
-    if m <= 1e-8 {
-        [0.5, 0.5]
-    } else {
-        [r[0] / m + 0.5, r[1] / m + 0.5]
-    }
-}
-
-#[cfg(test)]
 #[test]
-pub(super) fn viewmodel_sphere_map_uv_centers_camera_facing_normal() {
-    let uv = viewmodel_sphere_map_uv([0.0, 10.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 0.0]);
-    assert!((uv[0] - 0.5).abs() < 1e-6 && (uv[1] - 0.5).abs() < 1e-6);
+fn weapon_chrome_uses_entity_axes_and_mirrors_only_the_lateral_axis() {
+    // Looking along +Y, then pitching straight up with the same right axis.
+    let right = [1., 0., 0.];
+    let forward = [0., 1., 0.];
+    let up = [0., 0., 1.];
+    for (scale, s) in [(1., 0.), (-1., 1.)] {
+        let uv = |n| view_weapon_sphere_map_env_uv(n, right, forward, up, scale);
+        assert_eq!(uv([1., 0., 0.]), [0.5, 1.]);
+        assert_eq!(uv([0., 1., 0.]), [s, 0.5]);
+        assert_eq!(uv([0., 0., 1.]), [0.5, 0.5]);
+        let pitched = view_weapon_sphere_map_env_uv(up, right, up, [0., -1., 0.], scale);
+        assert_eq!(pitched, [0.5, 0.]);
+    }
 }
 
 /// Viewmodel bob angles matching `ClientCalculateViewWeaponTransform` (`0x10014650`).
