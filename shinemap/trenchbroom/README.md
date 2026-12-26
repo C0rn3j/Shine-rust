@@ -58,6 +58,11 @@ MAP to the base, so changes from earlier runs must still be in the MAP.
 Rebuild after geometry or material edits. Relighting a FastVis build
 keeps its approximate visibility.
 
+If you plan to run the original v51 LIGHT on a Rust BSP containing
+patches, add `--legacy-bugs` to the BSP command. On `room.map`, the
+original expects a 9×11 patch lightmap and aborts with `Patch lightmap
+miscount` on the default symmetric 9×9 grid. Rust LIGHT supports both.
+
 Move the previous **output** before repeating a profile or switching
 between FastVis and FullVis. An existing output raises `File exists`
 in the compile window and remains intact.

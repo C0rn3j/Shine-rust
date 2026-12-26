@@ -281,6 +281,9 @@ The CLI uses the same initial world, material and group preparation as BSP.
 `-nofill`, `-nomerge`, `-noweld`
 and `-nosubdiv` are accepted for compatibility: the cached v50 code only
 reports their settings. They do not disable subdivision or welding.
+`+bsp -micro V` accepts a finite volume for compatibility. Both originals
+only read it for logging (`00433470` / `00435a60`). Setting it to 1000000
+left every decoded entry of the TrenchBroom sample room unchanged.
 The fog brush and its drawable boundaries remain. Both switches can be
 combined, and both are incompatible with `-onlyobjs`.
 
@@ -1691,7 +1694,10 @@ The 95 matches cover selected rooms, corridors, inline geometry, tessellation,
 embedded meshes, flares and patches. The legacy `v51arch` grid is 9×11;
 the default symmetric subdivision gives 9×9. Six patch heights match with
 point lighting. The v51 facet builder skips patches with zero indices,
-so those patches receive lighting without casting shadows. After T-junction
+so those patches receive lighting without casting shadows. The v51
+`+light -patchshadows` switch leaves that check in place. Wine produced
+identical decoded entries with and without it on `trenchbroom/room.map`.
+After T-junction
 repair, `0042e790` rotates the winding to the first vertex whose two
 neighbors both start new source edges, if one exists. `v51extra` and
 `v51wide` match after excluding scratch-buffer padding from the average

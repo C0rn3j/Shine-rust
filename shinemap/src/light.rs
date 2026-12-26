@@ -530,6 +530,8 @@ pub struct LightOptions {
     pub no_vertex: bool,
     pub no_grid: bool,
     pub no_flare_lights: bool,
+    /// v51 compatibility switch. The facet builder still skips zero-index patches.
+    pub patch_shadows: bool,
     pub border: bool,
     pub point_scale: f32,
     pub area_scale: f32,
@@ -551,6 +553,7 @@ impl Default for LightOptions {
             no_vertex: false,
             no_grid: false,
             no_flare_lights: false,
+            patch_shadows: false,
             border: false,
             point_scale: 1.,
             area_scale: 1.,
@@ -627,6 +630,9 @@ pub(crate) fn bake_with_materials(
             .filter(|data| !data.is_empty() && data.len() % stride == 0)
             .ok_or_else(|| format!("missing or malformed {name} for lighting"))
     };
+    if options.patch_shadows && format != Format::V51 {
+        return Err("-patchshadows requires v51 LIGHT".into());
+    }
     if format != Format::V51
         && (options.no_vertex
             || options.no_grid

@@ -59,6 +59,14 @@ impl CompilePlan {
                             options.ignore_leak = true
                         }
                         (Some(Pass::Bsp { options, .. }), "-leaktest") => options.leak_test = true,
+                        // Only the BSP diagnostics read the parsed volume
+                        // (00433470 / 00435a60); no brushes are filtered.
+                        (Some(Pass::Bsp { .. }), "-micro") => {
+                            args.next()
+                                .and_then(|v| v.to_str()?.parse::<f32>().ok())
+                                .filter(|v| v.is_finite())
+                                .ok_or("missing or invalid -micro volume")?;
+                        }
                         // 00432880 sets diagnostic globals only for these.
                         (
                             Some(Pass::Bsp { .. }),
@@ -129,6 +137,7 @@ impl CompilePlan {
                         }
                         (Some(Pass::Light(o)), "-nogrid" | "-nogridlighting") => o.no_grid = true,
                         (Some(Pass::Light(o)), "-noflarelights") => o.no_flare_lights = true,
+                        (Some(Pass::Light(o)), "-patchshadows") => o.patch_shadows = true,
                         (Some(Pass::Light(o)), "-x87") => o.x87 = true,
                         _ => return Err(format!("unsupported or misplaced option: {s}")),
                     }
@@ -308,6 +317,10 @@ mod tests {
             "+light -stylesmin map",
             "+light -samplesize 1.5 map",
             "+bsp -nosurf map",
+            "+bsp -micro NaN map",
+            "+bsp -micro map",
+            "+vis -micro 1 map",
+            "+bsp -patchshadows map",
             "+vis -area 2 map",
         ] {
             assert!(

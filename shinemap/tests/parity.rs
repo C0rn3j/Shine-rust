@@ -123,6 +123,66 @@ fn decoded_hash(lumps: BTreeMap<Vec<u8>, Vec<u8>>) -> u64 {
 }
 
 #[test]
+#[ignore = "requires SHINE_TEST_DATA_DIRECTORY"]
+fn original_editor_room_micro_and_patch_shadows() {
+    use std::process::Command;
+    let dir = env::temp_dir().join(format!("shinemap-editor-room-{}", std::process::id()));
+    fs::create_dir(&dir).unwrap();
+    let textures =
+        PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
+    let build = |version: &str, name: &str, args: &[&str]| {
+        let out = dir.join(name);
+        let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .args(["--legacy-bugs", "--format", version, "--textures"])
+            .arg(&textures)
+            .arg("--output")
+            .arg(&out)
+            .arg("+bsp")
+            .args(args)
+            .arg(concat!(env!("CARGO_MANIFEST_DIR"), "/trenchbroom/room.map"))
+            .output()
+            .unwrap();
+        if !output.status.success() {
+            return Err(String::from_utf8_lossy(&output.stderr).into_owned());
+        }
+        Ok(decoded_hash(decoded(&fs::read(out).unwrap())))
+    };
+    // Both Wine BSPs log the threshold even though it exceeds the wall
+    // volumes. v51 LIGHT logs patch shadows but builds no patch facets.
+    for (version, hash) in [("50", 0x2c7247a170908e9a), ("51", 0x78eb23e70078ea10)] {
+        assert_eq!(
+            build(version, &format!("{version}.slv"), &[]).unwrap(),
+            hash
+        );
+        assert_eq!(
+            build(
+                version,
+                &format!("{version}micro.slv"),
+                &["-micro", "1000000"]
+            )
+            .unwrap(),
+            hash
+        );
+    }
+    for extra in [false, true] {
+        let mut args = vec!["+light", "-x87"];
+        if extra {
+            args.push("-patchshadows");
+        }
+        assert_eq!(
+            build("51", &format!("lit{extra}.slv"), &args).unwrap(),
+            0xbabd5cae93407693
+        );
+    }
+    assert!(
+        build("50", "invalid.slv", &["+light", "-patchshadows"])
+            .unwrap_err()
+            .contains("requires v51")
+    );
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
 fn original_close_light_and_switched_ambient() {
     use shinemap::slv::Format;
     // Original standalone +light -threads 1 on Rust BSPs. The center
