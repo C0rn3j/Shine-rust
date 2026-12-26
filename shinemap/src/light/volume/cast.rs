@@ -50,6 +50,7 @@ fn plane(n: Point, p: Point) -> Plane {
 }
 
 struct Face {
+    patch: Option<[usize; 4]>,
     index: usize,
     polygon: Vec<Point>,
     plane: Plane,
@@ -121,6 +122,8 @@ impl Geometry {
         scene: &Scene<'_>,
         surfaces: &[[u8; 136]],
         vertices: &[u8],
+        spacing: &[f64],
+        legacy: bool,
     ) -> Result<Option<Self>, String> {
         let mut faces = Vec::new();
         let mut filters = vec![None; surfaces.len()];
@@ -133,6 +136,66 @@ impl Geometry {
         }
         let mut cells: Vec<Cell> = scene.world.nodes.iter().map(|_| Cell::default()).collect();
         for (index, s) in surfaces.iter().enumerate() {
+            if word(s, 8) == 2 && word(s, 44) != u32::MAX && filters[index].is_none() {
+                let mesh = patch::Mesh::volume_grid(
+                    s,
+                    &vertices[atlas::span(s, vertices)?],
+                    legacy,
+                    spacing[index],
+                )?;
+                let width = mesh.columns.len();
+                if width != word(s, 56) as usize || mesh.rows.len() != word(s, 60) as usize {
+                    return Ok(None);
+                }
+                // 0045c070 assigns each original mesh facet a rectangle
+                // in the expanded sample grid, excluding the far edges.
+                let breaks = |ids: &[usize]| {
+                    (0..ids.len())
+                        .filter(|&i| i == 0 || ids[i] != ids[i - 1])
+                        .collect::<Vec<_>>()
+                };
+                let xs = breaks(&mesh.columns);
+                let ys = breaks(&mesh.rows);
+                let grid = mesh.samples(false);
+                for x in xs.windows(2) {
+                    for y in ys.windows(2) {
+                        let [a, b, c, d] = [(x[0], y[0]), (x[0], y[1]), (x[1], y[1]), (x[1], y[0])]
+                            .map(|(i, j)| grid[j * width + i].0);
+                        let mut emit = |polygon: Vec<Point>, plane: Plane| -> Result<(), String> {
+                            scene.world.visit_winding(None, polygon.clone(), |id, _| {
+                                cells[id].faces.push(faces.len());
+                                Ok(())
+                            })?;
+                            faces.push(Face {
+                                patch: Some([x[0], y[0], x[1], y[1]]),
+                                index,
+                                polygon,
+                                plane,
+                                filter: None,
+                                width,
+                                base: BLACK,
+                                axes: [BLACK; 2],
+                                steps: [BLACK; 2],
+                                offset: [0; 2],
+                            });
+                            Ok(())
+                        };
+                        let first = plane(cross(sub(c, a), sub(b, a)), a);
+                        if first.normal != BLACK {
+                            if first.signed(d).abs() <= 0.1 {
+                                emit(vec![a, b, c, d], first)?;
+                                continue;
+                            }
+                            emit(vec![a, b, c], first)?;
+                        }
+                        let second = plane(cross(sub(d, a), sub(c, a)), a);
+                        if second.normal != BLACK {
+                            emit(vec![a, c, d], second)?;
+                        }
+                    }
+                }
+                continue;
+            }
             if word(s, 8) != 1 || word(s, 24) == 0 || word(s, 44) == u32::MAX {
                 return Ok(None);
             }
@@ -156,6 +219,7 @@ impl Geometry {
                     },
                 )?;
                 faces.push(Face {
+                    patch: None,
                     index,
                     polygon,
                     plane,
@@ -462,6 +526,15 @@ impl Hit {
     // 0045f3d0 walks each projected edge along its dominant axis.
     // Only marked pixels are clipped; interior pixels take full strength.
     fn new(face: &Face, poly: Vec<Point>, beam: Beam) -> Self {
+        if let Some([x, y, end, bottom]) = face.patch {
+            let mut rows = vec![(128, 0, 0); y];
+            rows.resize(bottom, (x, end - 1, u128::MAX));
+            return Self {
+                rows,
+                edges: beam.edges.into_iter().map(|e| e.1).collect(),
+                filters: beam.filters,
+            };
+        }
         let coords: Vec<[f64; 2]> = poly
             .iter()
             .map(|&p| {
@@ -539,8 +612,10 @@ impl Cast<'_> {
         for (index, hit) in &self.hits {
             let face = &self.geometry.0[*index];
             let map = &mut maps[face.index];
-            for (row, &(lo, hi, mask)) in map.chunks_mut(face.width).zip(&hit.rows) {
-                for (x, t) in row.iter_mut().enumerate().take(hi + 1).skip(lo) {
+            for (y, &(lo, hi, mask)) in hit.rows.iter().take(map.len() / face.width).enumerate() {
+                for x in lo..=hi.min(face.width - 1) {
+                    let i = y * face.width + x;
+                    let t = &map[i];
                     if t.area <= 0. || t.order >= order {
                         continue;
                     }
@@ -558,12 +633,17 @@ impl Cast<'_> {
                     }
                     let amount = if mask & (1 << x) == 0 {
                         strength
+                    } else if face.patch.is_some() {
+                        let quad =
+                            [i, i + face.width, i + face.width + 1, i + 1].map(|k| map[k].position);
+                        float(strength * hit.clipped_area(quad.to_vec()) / t.area)
                     } else {
                         float(strength * hit.area(t.position, face.steps) / t.area)
                     };
                     if amount <= 0. {
                         continue;
                     }
+                    let t = &mut map[i];
                     t.color = stored(add(t.color, scale(color, amount)));
                     if !volume.no_filter {
                         for &id in &hit.filters {
@@ -585,7 +665,10 @@ impl Cast<'_> {
 impl Hit {
     fn area(&self, p: Point, [u, v]: [Point; 2]) -> f64 {
         let a = sub(p, scale(add(u, v), 0.5));
-        let mut poly = vec![a, add(a, v), add(add(a, u), v), add(a, u)];
+        self.clipped_area(vec![a, add(a, v), add(add(a, u), v), add(a, u)])
+    }
+
+    fn clipped_area(&self, mut poly: Vec<Point>) -> f64 {
         let mut scratch = Vec::new();
         for &edge in &self.edges {
             chop(&mut poly, &mut scratch, edge, 0.);

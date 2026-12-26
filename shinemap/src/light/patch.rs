@@ -32,12 +32,23 @@ impl Mesh {
     ) -> Result<Self, String> {
         if format == Format::V51 {
             let mut mesh = Self::build(s, vertices, 999., false, 128, legacy)?;
-            mesh.resample(spacing);
+            mesh.resample(spacing, false);
             Ok(mesh)
         } else {
             Self::build(s, vertices, 20., false, 64, false)
         }
     }
+    pub(super) fn volume_grid(
+        s: &[u8],
+        vertices: &[u8],
+        legacy: bool,
+        spacing: f64,
+    ) -> Result<Self, String> {
+        let mut mesh = Self::build(s, vertices, 999., false, 128, legacy)?;
+        mesh.resample(spacing, true);
+        Ok(mesh)
+    }
+
     pub fn shadow(s: &[u8], vertices: &[u8], filtered: bool) -> Result<Self, String> {
         Self::build(s, vertices, 9999., filtered, 64, false)
     }

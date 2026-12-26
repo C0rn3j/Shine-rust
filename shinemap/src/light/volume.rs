@@ -202,7 +202,11 @@ fn footprints(
         } else {
             patch::archived_samples(surface, vertices, false)?
         };
-        // A patch texel covers a quad. The last row/column are margins.
+        // The last row/column bound the adjacent quads even though
+        // they do not have receiver areas of their own.
+        for (t, &(p, _)) in result.iter_mut().zip(&points) {
+            t.position = p;
+        }
         for y in 0..h - 1 {
             for x in 0..w - 1 {
                 let i = y * w + x;
@@ -454,7 +458,7 @@ impl atlas::Atlas {
         // cells it enters. Mixed meshes still use the tracing path.
         let geometry = if !scene.no_trace && !scene.no_surface_trace && !volume.no_backface_culling
         {
-            cast::Geometry::new(scene, surfaces, vertices)?
+            cast::Geometry::new(scene, surfaces, vertices, &self.steps, options.legacy_bugs)?
         } else {
             None
         };

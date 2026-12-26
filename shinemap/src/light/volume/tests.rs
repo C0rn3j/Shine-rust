@@ -375,6 +375,48 @@ fn volume_attenuation_changes_only_surface_lighting() {
 }
 
 #[test]
+fn patch_facets_match_wine_with_and_without_bounces() {
+    let arch = include_str!("../../../tests/fixtures/arch.inc");
+    for (height, hashes) in [
+        ("48", [0x4ac9c6e57955a532, 0x0e6a6077593ce91e]),
+        ("80", [0xd0ad233cd84addf3, 0xcb8bf5bf115c24f8]),
+        ("112", [0xb082afa788cef267, 0x9804bb0c244cd02b]),
+    ] {
+        let input = include_str!("../../../tests/fixtures/room.map")
+            .replace("80 80 80", "32 80 80")
+            .replace(
+                "\n}\n}\n{",
+                &format!("\n}}\n{}\n}}\n{{", arch.replace("112", height)),
+            )
+            + r#"{ classname light origin "60 80 120" light 80 _color "1 1 1" }"#;
+        let bsp = compile_with_options(
+            &parse_map(input.as_bytes()).unwrap(),
+            None,
+            Stages::default(),
+            BspOptions {
+                format: Format::V51,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        for (n, expected) in hashes.into_iter().enumerate() {
+            let opts = LightOptions {
+                x87: true,
+                legacy_bugs: true,
+                ..volume(n as i32)
+            };
+            let result = relight_with_options(&bsp, opts, None).unwrap();
+            assert_eq!(
+                lighting_hash(&result),
+                expected,
+                "height {height}, radiosity {n}"
+            );
+        }
+    }
+}
+
+#[test]
 fn patch_and_planar_margins_receive_ambient_after_radiosity() {
     let input = include_str!("../../../tests/fixtures/room.map").replace(
         "\"worldspawn\"",
