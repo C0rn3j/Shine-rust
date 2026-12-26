@@ -31,7 +31,10 @@ The Modern gallery sheet labels missing specimens and three deliberately
 invisible utility faces (Materials07–09). `T00/PORTAL` is an editor utility;
 the visible camera portal is `PortalN01` in Mirrors01. The gold bars behind
 the camera are reflection targets. Use `--only Atmosphere02` for a DayBlue
-sky test: the native loader selects one sky definition per map.
+sky test: the native loader selects one sky definition per map. The suite
+isolates both skies automatically. Each sky forms the outer wall because
+the original rendered a dark wall behind an interior sky panel. The full
+gallery shares one sky and cannot verify both materials independently.
 
 ```sh
 # Keep the layout, remove other exhibits and move the DM start.
@@ -107,6 +110,8 @@ The visibility check rejects empty flag cutouts, fog, snow, mirrors and
 remote portal views using deliberately low pixel-count thresholds. It
 checks the original as well as both native backends. These checks are
 specific to this map and framing. They cannot establish pixel parity.
+Atmosphere01 and Atmosphere02 require blue and brown mountain silhouettes,
+respectively, and mean RGB error at most 5 in a fixed horizon crop.
 Atmosphere05 also requires full-frame mean absolute error at most 8 on
 each backend: the old opacity gradient passed the bright-pixel check
 with error above 33, while the texture pass measured 2.59–3.09.

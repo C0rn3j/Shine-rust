@@ -29,6 +29,7 @@ RendOGL,20013120,OGLBspModel::GetBspClusterPvs,identified,docs/file-formats/SLV.
 RendOGL,20013190,OGLBspModel::GetBspClusterPhs,identified,docs/file-formats/SLV.md Visibility: uses second offset of each cluster pair or fills PHS with ones
 RendOGL,2002ba80,OGLRenderElementBase::EmitLightFlareInstance,behavior_understood,docs/file-formats/SLV.md Lamp coronas: 2002bab7 copies compiled position RGB normal and light style from kind 4
 RendOGL,2002bc20,OGLLightFlareInstance::QueueDepthTestedSpriteIfVisible,behavior_understood,docs/file-formats/SLV.md Lamp coronas: clipped centers skip submission and a frame gap resets visibility
+RendOGL,200700d0,BuildSkyboxFaceVertex,behavior_understood,src/frontend/map_view/render_surfaces.rs draw_sky_faces: signed XYZ selectors at 200ab434 and clamp to 0.0125..0.9875 before V inversion
 RendOGL,20076e10,OGLLightFlareInstance::ComputeDepthOccludedSpriteColor,behavior_understood,docs/file-formats/SLV.md Lamp coronas: 24-unit depth threshold and scene-time fade
 RendOGL,20083ad0,ParseScriptInteger,parameters_typed,progress/RendOGL.csv 20083ad0: text typed as char pointer and passed to sscanf
 RendOGL,2008b680,MsvcStackProbeAlloca,behavior_understood,Ghidra entry comment 2008b680: EAX allocation size and caller stack probing; decompiler signature unreliable

@@ -7,7 +7,7 @@ from pathlib import Path
 from generate import generate, compile_map
 
 DEFAULT = ["Materials12", "Flags11", "Animation08", "Water02", "Fire01", "Lighting01",
-           "Mirrors01", "Mirrors09", "Atmosphere01", "Atmosphere05", "Particles07",
+           "Mirrors01", "Mirrors09", "Atmosphere01", "Atmosphere02", "Atmosphere05", "Particles07",
            "Interactive02", "Physics02", "Gameplay02"]
 
 if __name__ == "__main__":
@@ -23,7 +23,8 @@ if __name__ == "__main__":
             parser.error(f"Invalid bay {key}")
         lab = args.out / key
         try:
-            generate(lab, start=key)
+            # The engine supports one sky effector per map.
+            generate(lab, start=key, only=key if key in ("Atmosphere01", "Atmosphere02") else None)
             compile_map(lab)
             with (lab / "run.log").open("w") as log:
                 command = [sys.executable, Path(__file__).with_name("compare.py"), lab, lab / "captures"]

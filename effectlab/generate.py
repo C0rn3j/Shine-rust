@@ -131,7 +131,9 @@ def generate(out, data=DATA, only=None, start="Flags11"):
             if room == "Water":
                 shots[key]["surface"] = [cx, 72, 152, 0, 42]
             world.append(f"// {key}: {n}")
+            sky_wall = active and n in ("NightBlueLi", "DayBlue") and n not in missing
             world.extend([box(x, 0, -16, 176, 256, 16), box(x, -16, 0, 176, 16, 208),
+                          box(x, 256, 0, 176, 16, 208, n, 0, 4, 2) if sky_wall else
                           box(x, 256, 0, 176, 16, 208),
                           box(x, 0, 208, 176, 256, 16)])
             if i == 1:
@@ -186,8 +188,8 @@ def generate(out, data=DATA, only=None, start="Flags11"):
                 point("client_effect", 120, clefname=n, angle=270)
             elif n in ("style", "colored"):
                 point("light", 72, light=450, _color="1 0.1 0.1", style=int(n == "style"))
-            elif n in ("NightBlueLi", "DayBlue"):
-                world.append(box(cx-72, 232, 24, 144, 8, 128, n, DETAIL, 4, 2))
+            elif sky_wall:
+                continue
             elif n.startswith("Fog"):
                 world.append(box(cx-72, 144, 0, 144, 100, 144, n, TRANS | 0x80, 0x400, 2))
                 # Geometry inside the volume receives the fog pass.

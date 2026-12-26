@@ -36,6 +36,17 @@ class Gallery(unittest.TestCase):
             self.assertIn(" FlagPinkDirtHole ", text)
             self.assertNotIn(" FlagYellow ", text)
 
+    def test_sky_is_a_boundary_face(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            for key, name in [("Atmosphere01", "NightBlueLi"), ("Atmosphere02", "DayBlue")]:
+                generate(out, only=key, start=key)
+                lines = (out / "EffectLab.map").read_text().splitlines()
+                faces = [line for line in lines if " NightBlueLi " in line or " DayBlue " in line]
+                self.assertEqual(len(faces), 1)
+                self.assertIn(f" 256 0) {name} ", faces[0])
+                self.assertTrue(faces[0].endswith(" 0 4 0"))
+
     def test_isolated_portal_keeps_target(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
