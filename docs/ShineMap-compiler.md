@@ -732,8 +732,11 @@ or 2048 triangles per face. Positive `[BSP] FogTess` sets the maximum grid
 spacing on fogged planar fragments. It adds a grid when the material has
 none and preserves a finer material grid. Zero leaves the material in control.
 
-Complex layer selection and some filtered light transmission cases remain
-open. Script ordering can differ from the original directory scan.
+Duplicate SES definitions use the first match in an ASCII case-insensitive
+scan by path component, as observed in Wine for both versions. Rust uses
+the original path to break case-only ties on case-sensitive filesystems.
+Non-ASCII ordering, complex layer selection and some filtered light
+transmission cases remain open.
 
 The [surface writer](../shinemap/src/slv/draw.rs) projects classic brush UVs,
 snaps positions to eighths, triangulates exposed faces and links each surface

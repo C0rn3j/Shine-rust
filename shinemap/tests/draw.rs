@@ -520,6 +520,15 @@ fn ses_image_selection_and_surface_defaults() {
     let effects = root.join("Effectors/nested");
     fs::create_dir_all(&textures).unwrap();
     fs::create_dir_all(&effects).unwrap();
+    // Wine v50 and v51 resolve duplicate definitions in case-insensitive
+    // directory order. Both of these would win under bytewise sorting.
+    for path in [root.join("Effectors/Z.ses"), effects.join("Z.ses")] {
+        fs::write(
+            path,
+            b".Effector 'lamp' ( Layer '0' ( Map = missing/wall ) )",
+        )
+        .unwrap();
+    }
     fs::write(
         effects.join("surface.SES"),
         br#"

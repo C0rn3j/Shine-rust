@@ -728,7 +728,15 @@ impl Materials {
                 }
             }
         }
-        paths.sort();
+        // The first definition wins. Both Wine compilers visit a.ses
+        // before Z.ses, including in subdirectories. Keep component order
+        // (a/b.ses precedes a.ses) and break case-only ties consistently.
+        paths.sort_by_cached_key(|path| {
+            (
+                std::path::PathBuf::from(path.as_os_str().to_ascii_lowercase()),
+                path.clone(),
+            )
+        });
         let mut definitions = BTreeSet::new();
         for path in paths {
             let source = read(&path, 2 * 1024 * 1024)?;
