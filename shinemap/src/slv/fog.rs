@@ -121,7 +121,8 @@ fn cut_grid<'a>(
             },
             normals: Vec::with_capacity(width * height),
             bounds: piece.bounds,
-            fog: piece.fog,
+            // CreatePatchDrawSurface starts new fragments outside all fog.
+            fog: -1,
         };
         let mut left = empty((cut + 2) | 1);
         let mut right = empty((width - cut) | 1);
@@ -296,7 +297,13 @@ pub(super) fn partition<'a>(
                 world.brushes[part.brush].sides[part.side].plane_index ^ u16::from(part.reverse);
             if let Some((inside, outside)) = split(&part.points, plane, volume)? {
                 for points in outside {
-                    fragments.push(Surface::Face(Part { points, ..*part }));
+                    // CreateDrawSurfaceForSide initializes a new surface even
+                    // when an earlier volume already marked the source face.
+                    fragments.push(Surface::Face(Part {
+                        points,
+                        fog: -1,
+                        ..*part
+                    }));
                     if fragments.len() > 0x20000 {
                         return Err("too many fog fragments".into());
                     }

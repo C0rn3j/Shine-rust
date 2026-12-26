@@ -228,6 +228,53 @@ fn half_room_fog_splits_walls_and_reverses_the_volume_boundary() {
 }
 
 #[test]
+fn overlapping_fog_creates_unassigned_outside_fragments() {
+    use shinemap::slv::{BspOptions, Format, compile_with_options};
+    let left = include_str!("fixtures/fog.inc");
+    let right = left.replace("( 80 ", "( 160 ").replace(
+        "( 0 0 0 ) ( 0 1 0 ) ( 0 0 1 )",
+        "( 64 0 0 ) ( 64 1 0 ) ( 64 0 1 )",
+    );
+    for (first, second, expected) in [
+        (
+            left,
+            right.as_str(),
+            [1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, -1, -1, -1, -1],
+        ),
+        (
+            right.as_str(),
+            left,
+            [1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, -1, -1, -1, -1],
+        ),
+    ] {
+        let src = include_str!("fixtures/room.map").replacen(
+            "}\n}\n{",
+            &format!("}}\n{first}{second}\n}}\n{{"),
+            1,
+        );
+        let entities = parse_map(src.as_bytes()).unwrap();
+        for format in [Format::V50, Format::V51] {
+            let bytes = compile_with_options(
+                &entities,
+                None,
+                Default::default(),
+                BspOptions {
+                    format,
+                    legacy_bugs: true,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            let tags = read(&bytes, "SSurfaces")
+                .chunks_exact(136)
+                .map(|s| int(s, 4))
+                .collect::<Vec<_>>();
+            assert_eq!(tags, expected);
+        }
+    }
+}
+
+#[test]
 fn planar_room_links_geometry_and_collision() {
     let entities = parse_map(ROOM).unwrap();
     let bytes = compile_bsp(&entities, None).unwrap();

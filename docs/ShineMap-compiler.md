@@ -1961,6 +1961,11 @@ neighbors both start new source edges, if one exists. `v51extra` and
 `v51wide` match after excluding scratch-buffer padding from the average
 of open neighbors (`0043fb10`).
 
+When a second fog volume cuts a wall, its new outside fragments start
+with fog index −1. Both compilers matched all ten `SSurfaces` comparisons
+for single, overlapping, reversed, crossing and patch-containing rooms.
+All v50 entries matched; the v51 differences were confined to `SFog`.
+
 `v51fogbox` still differs at `SFog+68`. `0042ab00` separately allocates
 the reversed fog side. `0042f900` divides its address minus the brush's
 side-array address by 136 and accepts negative results below seven. Under
