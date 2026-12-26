@@ -520,6 +520,21 @@ fn ht_dm2_volume_ramp_seams() {
         }
         assert_eq!(lump_hash(&pixels), expected, "surface {surface}");
     }
+    // -area 0 isolates the object lights. Four saturated blue peaks
+    // on adjacent faces depend on the x87 seam blend.
+    let relit = relight_with_options(
+        &output,
+        LightOptions {
+            area_scale: 0.,
+            ..light
+        },
+        Some(&textures),
+    )
+    .unwrap();
+    assert_eq!(
+        lump_hash(&decoded(&relit)[b"SLighting".as_slice()]),
+        0x98391b9882b09f3a
+    );
 }
 
 #[test]

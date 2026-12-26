@@ -86,7 +86,13 @@ impl Texel {
             total += area;
             self.ray_start = add(self.ray_start, scale(add(add(a, b), c), area / 3.));
         }
-        self.area = f64::from(self.area as f32 + total as f32);
+        // 0045cdd1 adds the fan sum before spilling the leaf accumulator.
+        self.area = f64::from((self.area + total) as f32);
+    }
+
+    fn merge_coverage(&mut self, part: &Self) {
+        self.area = f64::from((self.area + part.area) as f32);
+        self.ray_start = add(self.ray_start, part.ray_start);
     }
 
     fn finish(&mut self, position: Point, normal: Point) {
@@ -146,8 +152,11 @@ fn footprints(
     let mut result = vec![Texel::default(); w * h];
     let vertices = &vertices[atlas::span(surface, vertices)?];
     let measure = |texel: &mut Texel, polygon: Vec<Point>, normal| -> Result<(), String> {
+        // 0045cc10, 0045ce10 and 0045cf40 keep separate float sums
+        // for brush fragments, open leaves and indexed facets.
+        let mut facet = Texel::default();
         if volume.no_stitching {
-            texel.include(&polygon);
+            facet.include(&polygon);
         } else {
             cast::visit_volume(scene.world, polygon, Some(normal), |id, part| {
                 let Node::Leaf(leaf) = &scene.world.nodes[id] else {
@@ -178,12 +187,15 @@ fn footprints(
                         break;
                     }
                 }
+                let mut coverage = Texel::default();
                 for piece in pieces {
-                    texel.include(&piece);
+                    coverage.include(&piece);
                 }
+                facet.merge_coverage(&coverage);
                 Ok(())
             })?;
         }
+        texel.merge_coverage(&facet);
         Ok(())
     };
     if word(surface, 8) == 2 {

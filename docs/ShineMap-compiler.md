@@ -294,6 +294,12 @@ The caster applies the portal writer's integer snap and six-decimal
 rounding before storing each coordinate as a float, matching the SPRT1
 reload in `00465c00`. It computes the plane from the first three points
 relative to the second point and keeps the original directed winding order.
+The coverage calculation sums clipped brush fragments within each
+open leaf, then combines leaves for a facet and facets for a sample.
+Comparing the float area buffer at `0045d750` on `ht_dm2` reduced the
+number of differing areas from 171 to 62. With `-area 0`, all 16 decoded
+entries match Wine, including 933,888 lightmap bytes. Restoring 595
+unused SPCK name bytes reproduces the 836,471-byte archive.
 Planar footprints sum coverage clipped separately to each indexed facet.
 Coplanar casting facets link both BSP children; receiver measurements
 follow the facing side. Direct illumination uses the hit facet normal,
