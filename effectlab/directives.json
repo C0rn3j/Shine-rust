@@ -1,7 +1,7 @@
 {
   "observed_differences": [
     {"cases": ["Flags11"], "feature": "FlagPinkDirtHole alpha cutout", "status": "Both native backends now expose gold through the holes. Compare silhouette and counts with the original."},
-    {"cases": ["Atmosphere05"], "feature": "FogN03", "status": "Fog appears in all three views; native opacity and boundary coverage differ."},
+    {"cases": ["Atmosphere05"], "feature": "FogN03", "status": "Medium now samples T00_fog using view depth and doubled density. Frame MAE fell from 33.87/33.61 to 3.08/2.59 (Legacy). High quality and moving models remain unverified."},
     {"cases": ["Atmosphere01", "Atmosphere02"], "feature": "SkyBox", "status": "Original NightBlueLi window appears black in this capture. Native loads only the first sky definition for the whole map; isolate DayBlue with --only Atmosphere02."},
     {"cases": ["Mirrors09"], "feature": "Reflected actors", "status": "The original reflects the player. The native snapshot has no local player model."}
   ],

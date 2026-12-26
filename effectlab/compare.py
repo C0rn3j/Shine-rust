@@ -21,7 +21,9 @@ def main():
     parser.add_argument("lab", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--gallery", action="store_true")
-    parser.add_argument("--native-only", action="store_true", help="Render gallery without Wine")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--native-only", action="store_true", help="Render gallery without Wine")
+    source.add_argument("--reference", type=Path, help="Reuse a matching original captures directory")
     args = parser.parse_args()
     args.width, args.height, args.timeout = 640, 480, 90
     size = args.width, args.height
@@ -49,7 +51,15 @@ def main():
                       original_graphics=dict(demo.settings("medium")[1], DrawInterface=0),
                       native_graphics=dict(graphics, portals_recursive=0, show_weapon=1),
                       frames={}, comparisons={})
-        if frames:
+        if args.reference:
+            previous = json.loads((args.reference / "report.json").read_text())
+            for field in ("sha256", "start", "size", "original_graphics", "commands", "fixed_dt", "gamma", "inputs"):
+                if previous[field] != json.loads(json.dumps(report[field])):
+                    raise ValueError(f"Original reference mismatch: {field}")
+            report["reference"] = str(args.reference)
+            shutil.copyfile(args.reference / "og-trace.txt", out / "og-trace.txt")
+            lines = (out / "og-trace.txt").read_text().splitlines()
+        elif frames:
             try:
                 demo.run(stage, args, ["wine", "Shine.exe"], folder, SHINE_STARTUP_CMDS=cmd,
                          SHINE_FIXED_DT="0.05", SHINE_DETERMINISTIC_RNG="lcg:1", SHINE_RENDERER_RNG="1",
@@ -75,7 +85,12 @@ def main():
             if n not in frames:
                 continue
             report["frames"][key] = meta
-            demo.image(folder / f"og-{n}.rgba", size).save(out / f"{key}.png")
+            if args.reference:
+                if previous["frames"][key] != json.loads(json.dumps(meta)):
+                    raise ValueError(f"Reference trace mismatch: {key}")
+                shutil.copyfile(args.reference / f"{key}.png", out / f"{key}.png")
+            else:
+                demo.image(folder / f"og-{n}.rgba", size).save(out / f"{key}.png")
         if args.gallery or args.native_only:
             for key, shot in shots.items():
                 if not shot["enabled"]:

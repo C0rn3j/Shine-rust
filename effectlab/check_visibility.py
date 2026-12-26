@@ -1,4 +1,10 @@
-"""Coarse visibility checks for EffectLab's fixed 640x480 live views."""
+"""Coarse visibility checks for EffectLab's fixed 640x480 live views.
+
+For the additional spray checks, capture these bays from shine-rust:
+python3 effectlab/suite.py target/sprays Particles01 Particles04 Particles05 Particles06
+python3 effectlab/check_visibility.py target/sprays --particles
+"""
+import argparse
 import sys
 from pathlib import Path
 
@@ -14,33 +20,56 @@ def colorful(rgb):
     return max(rgb) - min(rgb) > 75
 
 
-def count(path, predicate):
+def count(path, predicate, bounds):
     if predicate is None:
         return gold_pixels(path)
     with Image.open(path) as image:
-        crop = image.convert("RGB").crop((168, 87, 472, 280))
+        if image.size != (640, 480):
+            raise ValueError(f"Unexpected size: {path}")
+        crop = image.convert("RGB").crop(bounds)
         return sum(n for n, rgb in crop.getcolors(crop.width * crop.height) if predicate(rgb))
 
 
 if __name__ == "__main__":
-    root = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--particles", action="store_true", help="Check the four additional spray bays only")
+    args = parser.parse_args()
+    root = args.root
+    center = (168, 87, 472, 280)
     cases = {
-        "Flags11": (None, 1000),          # gold through holes
-        "Atmosphere05": (bright, 5000),   # white fog
-        "Particles07": (bright, 40),      # snow
-        "Mirrors01": (colorful, 5000),    # remote stained glass
-        "Mirrors09": (colorful, 500),     # reflected gold
+        "Flags11": (None, 1000, None),          # gold through holes
+        "Atmosphere05": (bright, 5000, center), # white fog
+        "Particles07": (bright, 40, center),    # snow
+        "Mirrors01": (colorful, 5000, center),  # remote stained glass
+        "Mirrors09": (colorful, 500, center),   # reflected gold
     }
+    if args.particles:
+        # Exclude the gold numbers and neighboring snow. Smoke rises
+        # above the standard crop; the bare wall here has ~90 bright pixels.
+        cases = {
+            "Particles01": (lambda c: c[0] > 130 and c[0] > c[1] + 30, 10, (290, 75, 350, 145)),
+            "Particles04": (lambda c: c[2] >= c[0] + 4, 400, center),
+            "Particles05": (lambda c: min(c) >= 46, 200, (310, 48, 330, 88)),
+            "Particles06": (bright, 100, (292, 55, 348, 130)),
+        }
     checked = set()
     failed = []
-    for key, name, frame, *_ in rows(root):
+    for row in rows(root):
+        key, name, frame = row[:3]
         if key not in cases:
             continue
+        # A uniformly bright panel passed the pixel test even when the
+        # opacity gradient was wrong (MAE > 33 on both backends).
+        if key == "Atmosphere05":
+            for backend, error in zip(("legacy", "modern"), row[11:13]):
+                if not 0 <= error <= 8:
+                    failed.append(f"{key} {frame} {backend}: fog MAE {error} outside [0, 8]")
         checked.add(key)
-        predicate, minimum = cases[key]
+        predicate, minimum, bounds = cases[key]
         for backend in ("", "legacy", "modern"):
             path = root / key / "captures" / backend / f"{frame}.png"
-            pixels = count(path, predicate)
+            pixels = count(path, predicate, bounds)
             print(f"{key} {name} {frame} {backend or 'original'}: {pixels}")
             if pixels < minimum:
                 failed.append(f"{path}: {pixels} < {minimum}")

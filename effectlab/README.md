@@ -62,6 +62,15 @@ python3 effectlab/summarize.py target/room-runs --sheet target/rooms.png --galle
 python3 effectlab/check_visibility.py target/room-runs
 ```
 
+To retest a native change with the same original frames, reuse the compiled
+bay and its saved trace. The runner checks the SLV hash, capture settings
+and measured frame metadata before comparing both backends.
+
+```sh
+python3 effectlab/compare.py target/room-runs/Atmosphere05 target/fog-replay \
+  --reference target/room-runs/Atmosphere05/captures
+```
+
 `compare.py` reuses the demo comparison staging code and a private copy of
 the game. `SHINE_CAPTURE_LIVE=1` with `SHINE_CAPTURE_DEMO_FRAMES` allows
 readback during connected play. The default timedemo guard remains in effect
@@ -98,6 +107,9 @@ The visibility check rejects empty flag cutouts, fog, snow, mirrors and
 remote portal views using deliberately low pixel-count thresholds. It
 checks the original as well as both native backends. These checks are
 specific to this map and framing. They cannot establish pixel parity.
+Atmosphere05 also requires full-frame mean absolute error at most 8 on
+each backend: the old opacity gradient passed the bright-pixel check
+with error above 33, while the texture pass measured 2.59–3.09.
 
 [Recorded baseline](baseline.csv): two frames per start position,
 using the medium preset and Mesa software GL. Before the cutout fix,
