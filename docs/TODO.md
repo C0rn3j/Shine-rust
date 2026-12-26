@@ -3,7 +3,6 @@
 # General
 - [ ] Things in [TODO_AI.md](./TODO_AI.md)
 - [ ] Restructure/cleanup the codebase when things are relatively done to not have single-file behemots spanning XXk lines
-- [ ] Port the game to run in a browser without massive artifacting (i.e. newer OpenGL or send a PR to implement misisng/broken features)
 - [ ] Note down all the game releases and get ALL of them as properly dumped as possible (.BIN +.CUE dump since it's a DATA+AUDIO game disc)
 - [ ] An unresearched curiosity is that this 2001 engine and game had VR support via its `interrack.dll` which implements an InterTrax tracker.
 
@@ -34,7 +33,7 @@
 - [ ] AI shooting shotgun does not play reload sounds - they don't need to reload it in the first place they spam it faster than player can
 - [ ] Bump mapping renders like garbage and I cannot get it working in OG game to compare if it's supposed to look so dark
 - [ ] Touch controls - without it the web version is sucky on mobile
-- [ ] AI behavior isn't perfect - slowly getting close though - EE not implemented
+- [ ] AI behavior isn't perfect - slowly getting close though
 - [ ] Verify if the Djikstra pathing makes more sense after OG AI behavior is fully&correctly implemented
 - [x] Fully working demo playback - very likely completely done
 - [ ] Fully working demo recording
