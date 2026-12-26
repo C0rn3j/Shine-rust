@@ -497,6 +497,12 @@ Combined Rust BSP/FastVis/LIGHT with `-x87` matched both complete archives
 with trusted padding. The first v51 Wine attempt faulted while scanning
 effectors; a retry in a shorter staging path completed.
 
+`community_terzon01_fast_vis` checks the same sequence on `terzon01`.
+Fresh Wine BSP/FastVis matched both formats (`0xebffe498983dc910` /
+`0x05907cf2ba0a977d`), as did the lit archives (`0x751d95a9da6910a3` /
+`0x876af59ba4e9e2e1`). All four combined builds matched byte-for-byte
+with trusted padding restoration, without using distributed visibility.
+
 The distributed v50 `customs.slv` has 2,620 clusters. Its `SNodes`,
 `SPlanes`, `SLeafs` and `SLeafFaces` match the fresh Wine BSP. Fast VIS
 on that BSP's PRT1 differs from the distributed PVS in 3,957,087 bits

@@ -673,16 +673,37 @@ fn community_customs_bsp() {
 #[test]
 #[ignore = "requires SHINEMAP_CUSTOMS containing Data/Maps/customs.map and overlaid assets"]
 fn community_customs_fast_vis() {
+    check_fast_vis(
+        "SHINEMAP_CUSTOMS",
+        "customs",
+        [
+            (0x3b3a898d25587a84, 0xfcd2010740409b7a),
+            (0x5218868e72ce9bca, 0xe63b61e08726f128),
+        ],
+    );
+}
+
+#[test]
+#[ignore = "requires SHINEMAP_TERZON01 containing Data/Maps/terzon01.map and overlaid assets"]
+fn community_terzon01_fast_vis() {
+    check_fast_vis(
+        "SHINEMAP_TERZON01",
+        "terzon01",
+        [
+            (0xebffe498983dc910, 0x751d95a9da6910a3),
+            (0x05907cf2ba0a977d, 0x876af59ba4e9e2e1),
+        ],
+    );
+}
+
+fn check_fast_vis(variable: &str, name: &str, hashes: [(u64, u64); 2]) {
     use shinemap::{slv::Format, vis::VisOptions};
-    let root = PathBuf::from(env::var_os("SHINEMAP_CUSTOMS").unwrap());
-    let src = fs::read(root.join("Data/Maps/customs.map")).unwrap();
+    let root = PathBuf::from(env::var_os(variable).unwrap());
+    let src = fs::read(root.join(format!("Data/Maps/{name}.map"))).unwrap();
     let entities = parse_map(&src).unwrap();
     // Original BSP followed by standalone +vis -fast -threads 1 on
-    // its own portal file. The distributed map has different visibility.
-    for (format, expected, lit) in [
-        (Format::V50, 0x3b3a898d25587a84, 0xfcd2010740409b7a),
-        (Format::V51, 0x5218868e72ce9bca, 0xe63b61e08726f128),
-    ] {
+    // its own portal file, then standalone +light -threads 1.
+    for (format, (expected, lit)) in [Format::V50, Format::V51].into_iter().zip(hashes) {
         let output = compile_with_options(
             &entities,
             Some(&root.join("Data/Textures")),
