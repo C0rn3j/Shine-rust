@@ -122,6 +122,10 @@ The `e226cc75` Linux and Windows GNU/Wine packages passed the ten profile
 commands, zero- and one-bounce `PONR` comparisons and archive checksums.
 The extracted Linux tools also passed three preview tests. ARM64 macOS and
 Windows MSVC passed release checks for all targets and library builds.
+At `e226cc75`, 359 debug tests passed in the full run. The only failure,
+`terzon01_exact_visibility`, passed separately in 273.21 s after setting
+the missing `SHINEMAP_TERZON01_V51` reference path. That accounts for all
+360 debug tests across the two runs.
 The earlier 385-test release pass was at `4332838e`; it predates the
 standalone legacy diagnostics and mixed curve flags.
 
