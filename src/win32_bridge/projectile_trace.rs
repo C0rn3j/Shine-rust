@@ -84,7 +84,16 @@ unsafe extern "stdcall" fn observe_bot_move<const SPAWN: bool>(actor: usize, cmd
     if !SPAWN && std::env::var_os("SHINE_BOT_CONTROL_LOG").is_some() {
         let w = actor + 0x524;
         if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open("controls.txt") {
-            let _ = writeln!(f, "{index} {time} {:x} {:x} {} {} {axes:?} {before:?}",
+            let obj = *((w + 0x14bc) as *const usize);
+            let objective = if obj == 0 { "none".to_owned() } else {
+                let name = read_cstr_lossy(*((obj + 0x28) as *const *const std::ffi::c_char), 64);
+                let mode = *((obj + 0x78) as *const u8);
+                let item = *((obj + 0xa0) as *const usize);
+                let enemy = *((obj + 0x98) as *const usize);
+                let pos = if item != 0 { item + 0x1c } else if enemy != 0 { enemy + 0x1c } else { obj + 0x7c };
+                format!("{name} {mode} {:?}", *(pos as *const [f32; 3]))
+            };
+            let _ = writeln!(f, "{index} {time} {:x} {:x} {} {} {axes:?} {before:?} {objective}",
                 *((w + 0x1404) as *const u32) & 0x12200, *((w + 0x56c) as *const u8) & 8,
                 *((w + 0x13b4) as *const u16), *((w + 0x13b6) as *const u16));
         }
