@@ -148,11 +148,20 @@ or retextured patch, inspect the backup and transfer the fields manually.
 TrenchBroom 2026.2 on Linux loaded the user configuration, FGD and PNG
 previews. A six-brush room with a patch retained the face parameters
 `7 -3 30 0.5 0.5 1 2 77` and XYZ/ST controls after saving. The second
-save after reopening matched the first byte for byte. Both profiles built
-`Lit Room.map` (the supplied example renamed to exercise spaces), and
-ShineNative loaded both SLVs. Repeating v51 reported exit code 1 and
-preserved the existing SLV. Windows and macOS editor runs, automatic
-launch and original-game playtesting remain open.
+save after reopening matched the first byte for byte. All eight profiles
+ran inside the Linux editor on `Test Project/Test room.map`. ShineNative
+loaded all eight outputs. Each format produced identical files for this
+unchanged room. Repeating a build with an existing output reported exit
+code 1 and preserved the SLV. Both FullVis outputs rendered through 35
+simulated seconds with the original engine and renderer DLLs under Wine
+using the Rust launcher. Windows and macOS editor runs and automatic
+launch remain open.
+
+The editor saved a linked duplicate of a wall translated 32 units along
+X, then moved the 3×3 patch 16 units along X. After each save, direct
+FullVis builds matched the editor exports byte for byte in both formats.
+The saved coordinates already include the group translation; applying
+`_tb_transformation` again would move the wall twice.
 
 Direct builds matched both profiles byte-for-byte on two layer tests:
 a hidden ceiling with a grouped arch and a separate excluded light, and

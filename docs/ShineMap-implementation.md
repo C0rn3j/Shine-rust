@@ -357,8 +357,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compile v50 and v51 from the Linux editor with spaces in the filename,
   check existing-output errors and load both results in ShineNative.
 - [x] Add FullVis, Objects and Relight alongside FastVis for both formats,
-  following ShineRadiant's `Shine.se1`. Ran the expanded profile commands
-  outside the editor. On `room.map`, changing the light from 300 to 80
+  following ShineRadiant's `Shine.se1`. Ran all eight profiles inside
+  Linux TrenchBroom 2026.2 and loaded the outputs in ShineNative. On
+  `room.map`, changing the light from 300 to 80
   changed only `SObjects` with Objects; Relight also changed `SLighting`,
   `SGridPoints` and `SVertexes`. On unchanged `ht_dm2` both update paths
   reproduced the complete FullVis archives in both formats.
@@ -370,8 +371,10 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Apply TrenchBroom layer exclusions to direct builds and diagnostics.
   Compare grouped and default-layer exclusion cases with Linux editor
   exports for both formats. Check a Save As with legacy text bytes.
-- [ ] Check edited legacy text, linked group transformations and modified
-  patch grids after saving.
+- [x] Compare direct builds to Linux editor FullVis exports after creating
+  a linked wall duplicate translated by 32 on X and moving a 3×3 patch
+  by 16 on X. All four v50/v51 archives matched.
+- [ ] Check edited legacy text, rotations and individual patch control edits.
   Add effector and model previews, launch profiles and Windows/macOS tests.
 
 ## 7. Differential tests and regression maps
