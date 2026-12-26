@@ -27,7 +27,9 @@ pub(super) struct Draw {
 
 // Axis table at 00463874: strict greatest dot product, ties Z, X, Y.
 pub(super) fn projection(normal: Point, [s, t, angle, sx, sy]: [f32; 5]) -> [[f32; 4]; 2] {
-    let [x, y, z] = normal.map(f64::abs);
+    // SelectTextureAxisFromNormal reads the stored plane. A tiny
+    // difference in the construction normal may become a tie here.
+    let [x, y, z] = normal.map(|v| (v as f32).abs());
     let (a, b) = if z >= x.max(y) {
         (0, 1)
     } else if x >= y {
@@ -611,6 +613,11 @@ mod tests {
 
     #[test]
     fn texture_axes_rotation_scale_and_offsets() {
+        let d = std::f64::consts::FRAC_1_SQRT_2;
+        assert_eq!(
+            projection([0., d + 1e-9, -d], [0.; 5]),
+            [[1., 0., 0., 0.], [0., -1., 0., 0.]]
+        );
         assert_eq!(
             projection([0., 0., -1.], [8., -2., 90., 2., -4.]),
             [[0., 0.5, 0., 8.], [-0.25, 0., 0., -2.]]

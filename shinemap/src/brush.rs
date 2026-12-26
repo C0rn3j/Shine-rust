@@ -124,7 +124,13 @@ impl PlaneTable {
             for value in plane.normal.map(|n| n as f32).into_iter().chain([distance]) {
                 bytes.extend_from_slice(&value.to_le_bytes());
             }
-            bytes.extend_from_slice(&plane.kind().to_le_bytes());
+            // Classify the components actually written to SPlanes, including
+            // diagonal ties introduced by rounding the construction normal.
+            let disk = Plane {
+                normal: plane.normal.map(stored),
+                ..plane
+            };
+            bytes.extend_from_slice(&disk.kind().to_le_bytes());
         }
         bytes
     }

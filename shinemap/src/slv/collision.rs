@@ -153,7 +153,9 @@ impl Collision {
                     if bounds.min == [f64::INFINITY; 3]
                         && bounds.max == [f64::NEG_INFINITY; 3]
                         && leaf.brushes.is_empty()
-                        && refs.is_empty()
+                        && refs
+                            .iter()
+                            .all(|&i| (i as usize) < draw.surfaces.len() / 136)
                         && !leaf.opaque
                         && leaf.cluster.is_some()
                         && !leaf.area_portal
@@ -161,12 +163,15 @@ impl Collision {
                         // Tiny portals may all be discarded for a sliver of open
                         // space. terzon01 retains the original empty bounds
                         // in v51; v50 narrows them to signed shorts.
-                        bounds = if legacy && draw.format == super::Format::V51 {
+                        // A patch or polygon can still touch an otherwise
+                        // empty cell (Cross). Keep its references and avoid
+                        // an inverted culling box for a drawable v51 leaf.
+                        bounds = if legacy && draw.format == super::Format::V51 && refs.is_empty() {
                             Bounds {
                                 min: [99999.; 3],
                                 max: [-99999.; 3],
                             }
-                        } else if legacy {
+                        } else if legacy && draw.format == super::Format::V50 {
                             Bounds {
                                 min: [-31073.; 3],
                                 max: [31073.; 3],
@@ -254,6 +259,12 @@ fn isolated_open_leaf_preserves_cluster_and_uses_finite_bounds() {
                 .write_tree(&level, &mut draw, legacy)
                 .is_err()
         );
+        draw.surfaces.resize(136, 0);
+        let mut linked = Collision::default();
+        linked.write_tree(&level, &mut draw, legacy).unwrap();
+        assert_eq!(&linked.leaves[48..80], &expected[..32]);
+        assert_eq!(&linked.leaves[84..88], &1i32.to_le_bytes());
+        assert_eq!(draw.leaf_faces, 0i32.to_le_bytes());
     }
     level.bounds[2] = Bounds::empty();
     assert!(
