@@ -1071,13 +1071,14 @@ impl Geometry {
             if face.width == 0 {
                 continue;
             }
-            let mut poly = face.polygon.clone();
-            let mut scratch = Vec::new();
+            poly.clone_from(&face.polygon);
             for &(_, edge) in &beam.edges {
+                // Projected receivers keep entirely coplanar windings.
+                // Portal traversal's clip_crossing discards them.
                 chop(&mut poly, &mut scratch, edge, 0.01);
             }
             if poly.len() >= 3 {
-                result.hits.push((i, Hit::new(face, poly, beam)));
+                result.hits.push((i, Hit::new(face, &poly, beam)));
             }
         }
         Ok(())
@@ -1299,6 +1300,7 @@ impl Beam {
 }
 
 struct Hit {
+    first_row: usize,
     rows: Vec<(usize, usize, u128)>,
     edges: Vec<Plane>,
     filters: Vec<usize>,
@@ -1307,12 +1309,11 @@ struct Hit {
 impl Hit {
     // 0045f3d0 walks each projected edge along its dominant axis.
     // Only marked pixels are clipped; interior pixels take full strength.
-    fn new(face: &Face, poly: Vec<Point>, beam: Beam) -> Self {
+    fn new(face: &Face, poly: &[Point], beam: Beam) -> Self {
         if let Some([x, y, end, bottom]) = face.patch {
-            let mut rows = vec![(128, 0, 0); y];
-            rows.resize(bottom, (x, end - 1, u128::MAX));
             return Self {
-                rows,
+                first_row: y,
+                rows: vec![(x, end - 1, u128::MAX); bottom - y],
                 edges: beam.edges.into_iter().map(|e| e.1).collect(),
                 filters: beam.filters,
             };
@@ -1334,6 +1335,7 @@ impl Hit {
                 uv
             })
             .collect();
+        let start = first_row.saturating_sub(face.offset[1]);
         let mut rows = Vec::new();
         let mut mark = |x: usize, y: usize| {
             // 0045f3d0 limits the scan to the vertex Y range. Repeated
@@ -1343,7 +1345,7 @@ impl Hit {
             {
                 return;
             }
-            let (x, y) = (x - face.offset[0], y - face.offset[1]);
+            let (x, y) = (x - face.offset[0], y - face.offset[1] - start);
             if rows.len() <= y {
                 rows.resize(y + 1, (128, 0, 0u128));
             }
@@ -1380,6 +1382,7 @@ impl Hit {
             }
         }
         Self {
+            first_row: start,
             rows,
             edges: beam.edges.into_iter().map(|e| e.1).collect(),
             filters: beam.filters,
@@ -1406,10 +1409,12 @@ impl Cast<'_> {
         color: Point,
         order: usize,
     ) {
+        let mut poly = Vec::new();
+        let mut scratch = Vec::new();
         for (index, hit) in &self.hits {
             let face = &self.geometry.0[*index];
             let map = &mut maps[face.index];
-            for (y, &(lo, hi, mask)) in hit.rows.iter().take(map.len() / face.width).enumerate() {
+            for (y, &(lo, hi, mask)) in (hit.first_row..map.len() / face.width).zip(&hit.rows) {
                 for x in lo..=hi.min(face.width - 1) {
                     let i = y * face.width + x;
                     let t = &map[i];
@@ -1462,14 +1467,24 @@ impl Cast<'_> {
                     let amount = if mask & (1 << x) == 0 {
                         strength
                     } else {
-                        let area = if face.patch.is_some() {
-                            let quad = [i, i + face.width, i + face.width + 1, i + 1]
-                                .map(|k| map[k].position);
-                            hit.clipped_area(quad.to_vec())
+                        let quad = if face.patch.is_some() {
+                            [i, i + face.width, i + face.width + 1, i + 1].map(|k| map[k].position)
                         } else {
-                            hit.area(face, x, y)
+                            let corner = |dx, dy| {
+                                atlas_point(face.base, face.steps, x as f64 + dx, y as f64 + dy)
+                            };
+                            [
+                                corner(-0.5, -0.5),
+                                corner(-0.5, 0.5),
+                                corner(0.5, 0.5),
+                                corner(0.5, -0.5),
+                            ]
                         };
-                        let Some(area) = area else { continue };
+                        poly.clear();
+                        poly.extend(quad);
+                        let Some(area) = hit.clipped_area(&mut poly, &mut scratch) else {
+                            continue;
+                        };
                         float(strength * area / t.area)
                     };
                     // 00460fb2 filters accumulated color even when a
@@ -1495,24 +1510,13 @@ impl Cast<'_> {
 }
 
 impl Hit {
-    fn area(&self, face: &Face, x: usize, y: usize) -> Option<f64> {
-        let corner = |dx, dy| atlas_point(face.base, face.steps, x as f64 + dx, y as f64 + dy);
-        self.clipped_area(vec![
-            corner(-0.5, -0.5),
-            corner(-0.5, 0.5),
-            corner(0.5, 0.5),
-            corner(0.5, -0.5),
-        ])
-    }
-
-    fn clipped_area(&self, mut poly: Vec<Point>) -> Option<f64> {
-        let mut scratch = Vec::new();
+    fn clipped_area(&self, poly: &mut Vec<Point>, scratch: &mut Vec<Point>) -> Option<f64> {
         for &edge in &self.edges {
-            chop(&mut poly, &mut scratch, edge, 0.);
+            chop(poly, scratch, edge, 0.);
             if poly.len() < 3 {
                 return None;
             }
         }
-        Some(winding_area(&poly))
+        Some(winding_area(poly))
     }
 }
