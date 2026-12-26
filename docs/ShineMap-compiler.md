@@ -825,6 +825,14 @@ matched the original. The v50 compiler and Rust matched default and
 fast VIS on identical PRT1 inputs for all three maps.
 These comparisons isolate VIS from source-map and BSP differences.
 
+On v50 `terzon01` (1,665 clusters, 6,424 portals), original four- and
+eight-worker runs using identical PRT1 bytes differ by 107 PVS bits in
+49 rows and 237 PHS bits in 62 rows. The four-worker original differs
+from Rust by 126 PVS and 21 PHS bits; the eight-worker original differs
+by 231 and 258 respectively. All 14 other decoded records match.
+Worker-dependent variation alone has not been shown to explain the
+remaining differences.
+
 `--format 51 --export-portals` writes SPRT1 with Windows line endings.
 The rebuilt tree carries hints from surface flags `0x20` and `0x100`;
 `0x20` also increases the face's split score by 1000 (`0042d7f0`).
