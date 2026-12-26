@@ -46,7 +46,7 @@ Usage: ShineMap --dry-run <stages> <map name or path>
          [-patchshadows]      v51 compatibility; zero-index patches still cast no shadows
          [-samplesize N]      v51: set BSP and LIGHT spacing (minimum 1)
          [-stylesmin N]       v51: crop switched styles above this intensity
-         [-notracetrees]      Procedural tree shadows are currently always skipped
+         [-notracetrees]      Skip procedural tree shadows in v51 LIGHT
   +rad*                       Alias for +light; +vis* also selects +vis
   -vol* | -new                After +light or +rad*, use v51 volume lighting
          [-radiosity N] [-nostitching] [-nofilter] [-accuratefilter]

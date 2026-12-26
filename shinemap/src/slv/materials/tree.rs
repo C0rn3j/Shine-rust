@@ -316,11 +316,14 @@ fn lighting_strips_follow_subtrees_and_close_each_ring() {
     let triangles: Vec<_> = tree.triangles().collect();
     assert_eq!(triangles.len(), 72);
     // A, B, parent, B joint, A joint, trunk extension.
-    for (strip, [u, l]) in
-        triangles
-            .chunks_exact(12)
-            .zip([[18, 12], [30, 24], [6, 0], [24, 6], [12, 6], [0, 36]])
-    {
+    for (strip, [u, l]) in triangles.as_chunks::<12>().0.iter().zip([
+        [18, 12],
+        [30, 24],
+        [6, 0],
+        [24, 6],
+        [12, 6],
+        [0, 36],
+    ]) {
         assert_eq!(strip[0], [p[u], p[l], p[u + 1]]);
         assert_eq!(strip[1], [p[l + 1], p[u + 1], p[l]]);
         assert_eq!(strip[10], [p[u + 5], p[l + 5], p[u]]);

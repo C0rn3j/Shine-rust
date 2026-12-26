@@ -353,6 +353,47 @@ fn plane(a: Point, b: Point, c: Point) -> Option<Plane> {
 }
 
 impl Scene<'_> {
+    // BuildLightingFacets calls slot +0x10 in the ProcTree vtable
+    // (0047d450), which points to 00448500. The generated vertices are
+    // translated by the effect origin, independently of brush models.
+    pub(super) fn tree_facets(
+        &mut self,
+        textures: &[u8],
+        surfaces: &[u8],
+        materials: &Materials,
+    ) -> Result<(), String> {
+        let mut budget = 128_000;
+        for (index, s) in surfaces.as_chunks::<136>().0.iter().enumerate() {
+            if word(s, 8) != 4 {
+                continue;
+            }
+            let tex = textures
+                .as_chunks::<TEX_SIZE>()
+                .0
+                .get(word(s, 0) as usize)
+                .ok_or("invalid tree texture")?;
+            let Some(tree) = materials.tree(tex) else {
+                continue;
+            };
+            tree.positions(&mut budget)?;
+            let origin = vector(s, 64);
+            let translate = |p: [f32; 3]| stored(add(origin, p.map(f64::from)));
+            for tri in tree.triangles() {
+                let points = tri.map(translate);
+                if let Some(face) = plane(points[0], points[1], points[2]) {
+                    self.register_facet(index, face, &points, 0, None)?;
+                }
+            }
+            for quad in tree.leaves() {
+                let points = quad.map(translate);
+                if let Some(face) = plane(points[0], points[1], points[2]) {
+                    self.register_facet(index, face, &points, 0, None)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
     // 00439300: the indices are local to the surface's vertex span.
     pub(super) fn mesh_facets(
         &mut self,

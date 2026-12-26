@@ -519,7 +519,7 @@ impl Materials {
             && (name == b"common/terrain" || effect.is_some_and(|e| e.no_draw))
     }
 
-    pub(super) fn tree(&self, texture: &[u8]) -> Option<&Tree> {
+    pub(crate) fn tree(&self, texture: &[u8]) -> Option<&Tree> {
         self.effects
             .get(&texture_name(texture))?
             .generated_tree
@@ -846,6 +846,27 @@ impl Materials {
             .map(|t| texture_name(t))
             .collect();
         Self::load_names(dir, &names, &images, &visible, format, false, 0)
+    }
+
+    // Standalone LIGHT resolves type 4 effects in surface order at
+    // 0043e160. All instances of a named tree share its geometry.
+    pub(super) fn generate_disk_trees(
+        &mut self,
+        textures: &[u8],
+        surfaces: &[u8],
+    ) -> Result<(), String> {
+        let records = textures.as_chunks::<{ super::TEX_SIZE }>().0;
+        let mut rng = tree::Generator::default();
+        for s in surfaces.as_chunks::<136>().0 {
+            if word(s, 8) == 4
+                && let Some(tex) = records.get(word(s, 0) as usize)
+                && let Some(effect) = self.effects.get_mut(&texture_name(tex))
+                && let Some(definition) = effect.tree.take()
+            {
+                effect.generated_tree = Some(definition.generate(&mut rng)?);
+            }
+        }
+        Ok(())
     }
 
     fn load_names(

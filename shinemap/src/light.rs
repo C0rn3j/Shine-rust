@@ -836,6 +836,8 @@ pub struct LightOptions {
     pub sampling: Sampling,
     pub no_trace: bool,
     pub no_surface_trace: bool,
+    /// Skip v51 procedural tree facets without changing BSP leaf links.
+    pub no_trace_trees: bool,
     /// v51 CLI override for both BSP packing and LIGHT sampling.
     pub sample_size: Option<u32>,
     /// v51 switched-style crop threshold, applied before RGB packing.
@@ -864,6 +866,7 @@ impl Default for LightOptions {
             sampling: Sampling::Normal,
             no_trace: false,
             no_surface_trace: false,
+            no_trace_trees: false,
             sample_size: None,
             styles_min: None,
             no_vertex: false,
@@ -1026,6 +1029,9 @@ pub(crate) fn bake_with_materials(
             indices,
             word(model, 44) as usize,
         )?;
+        if format == Format::V51 && !options.no_trace_trees {
+            scene.tree_facets(textures, &surfaces, materials)?;
+        }
     }
     if surfaces
         .as_chunks::<136>()

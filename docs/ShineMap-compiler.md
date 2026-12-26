@@ -209,9 +209,8 @@ The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:
 | LIGHT | `LMResolution`, `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight`; v51: `NoFlareLights`, `StylesMin`, `NoTraceTrees` |
 
 `TestLevel` is validated but has no observed effect on portal flow.
-The v51 executable reads `NoTraceTrees` for logging and in `00448500`,
-whose facet builder has no direct call in the examined executable.
-Procedural tree shadows are skipped. Classic v51 `+light -dump` prints
+In v51, `NoTraceTrees` or `+light -notracetrees` disables procedural
+tree shadows while retaining BSP leaf references. Classic v51 `+light -dump` prints
 the occlusion mask before filling holes, once per populated style. Each
 line is one row of samples (`1` blocked, `0` open), in surface order.
 The room with one point light produced 486 open samples in both compilers.
@@ -244,7 +243,7 @@ Use `--log <new.log>` to save a CRLF build report with the resolved map,
 base archive when applicable, stage options, output, result and elapsed time.
 The portable CLI requires a fresh log path. Preview creates no files.
 The report and verbose preview include diagnostic-only switches such as
-`-micro`, `-level`, `-noweld` and `-notracetrees`. The v51 `-level`
+`-micro`, `-level` and `-noweld`. The v51 `-level`
 argument overrides INI `TestLevel`. An explicit zero suppresses the v51
 diagnostic; v50 reports zero. The setting leaves portal flow unchanged.
 The report covers stage execution after argument and input archive checks;
@@ -736,6 +735,18 @@ v51 Tree client effects generate recursive branch positions for linking
 the effect to BSP leaves. Four Wine comparisons, including two maps with
 315 trees, matched every decoded entry. The generated branch positions
 are temporary; the level stores the effect and its leaf references.
+
+Classic LIGHT traces the translated branch triangles and leaf quads.
+`0043e160` calls slot `+0x10` of the tree's virtual function table
+(`0047d450`, installed at `00447d10`), which resolves to `00448500`.
+Volume LIGHT uses these facets for grid tracing. Its direct lightmap beams
+skip unindexed effect surfaces. Standalone LIGHT regenerates the trees
+in surface order and requires the same SES definitions to reproduce shadows.
+All 24 Wine probes matched every decoded record in combined and standalone
+builds, including ranged parameters, minimal trunks, large leaves, `-extra`,
+`-notrace`, `-nosurf`, `-vol` and `-notracetrees`. In one leafy room
+disabling trees changed 693 classic lightmap bytes and 72 grid bytes.
+With `-vol` only the 72 grid bytes changed.
 
 `func_areaportal` moves its
 single brush to the world and gets a sequential `style` starting at 1.

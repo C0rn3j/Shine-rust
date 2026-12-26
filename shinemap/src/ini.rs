@@ -250,9 +250,8 @@ pub fn apply(
                 }
                 (Pass::Vis(o), b"vis", b"merge") if v51 => o.merge |= enabled()?,
                 (Pass::Vis(o), b"vis", b"nopassage") if v51 => o.no_passage |= enabled()?,
-                (Pass::Light(_), b"light", b"notracetrees") if v51 => {
-                    // See -notracetrees in plan.rs.
-                    diagnostics.no_trace_trees |= enabled()?;
+                (Pass::Light(o), b"light", b"notracetrees") if v51 => {
+                    o.no_trace_trees |= enabled()?;
                 }
                 (Pass::Light(o), b"light", b"noflarelights") if v51 => {
                     o.no_flare_lights |= enabled()?
@@ -380,10 +379,10 @@ mod tests {
                 super::apply(ini, &mut plan.passes, v51, false, &mut plan.diagnostics).unwrap()
             );
             assert_eq!(plan.diagnostics.test_level, v51.then_some(4));
-            assert_eq!(plan.diagnostics.no_trace_trees, v51);
             let [_, Pass::Vis(vis), Pass::Light(light)] = plan.passes.as_slice() else {
                 panic!()
             };
+            assert_eq!(light.no_trace_trees, v51);
             assert_eq!(vis.merge, v51);
             assert_eq!(vis.no_passage, v51);
             assert_eq!(light.no_flare_lights, v51);

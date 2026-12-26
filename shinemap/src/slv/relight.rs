@@ -638,10 +638,13 @@ pub fn relight_with_assets(
         areas: 0,
         portal_areas: Default::default(),
     };
-    let materials = (assets.textures.is_some() || assets.effectors.is_some())
+    let mut materials = (assets.textures.is_some() || assets.effectors.is_some())
         .then(|| super::materials::Materials::from_disk(assets, &texture, &surface, format))
         .transpose()?
         .unwrap_or_default();
+    if format == Format::V51 && !options.no_trace_trees && !options.no_surface_trace {
+        materials.generate_disk_trees(&texture, &surface)?;
+    }
     let mut entries = vec![
         ("SModels", model),
         ("STexInfo", texture.clone()),

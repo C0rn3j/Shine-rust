@@ -68,7 +68,9 @@ fn versioned_brush_flags_match_wine_leaf_links_and_fog() {
             let surfaces = lump(b"SSurfaces");
             assert_eq!(surfaces.len(), 20 * 136);
             let fogged: Vec<_> = surfaces
-                .chunks_exact(136)
+                .as_chunks::<136>()
+                .0
+                .iter()
                 .enumerate()
                 .filter_map(|(i, s)| (s[4..8] == [0; 4]).then_some(i))
                 .collect();

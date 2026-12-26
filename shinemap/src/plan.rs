@@ -55,7 +55,6 @@ pub struct CompilePlan {
 #[derive(Default)]
 pub struct Diagnostics {
     pub test_level: Option<i32>,
-    pub no_trace_trees: bool,
     micro: f32,
     draw: bool,
     no_weld: bool,
@@ -154,7 +153,7 @@ impl Diagnostics {
                     for (enabled, message) in [
                         (o.no_trace, "No occlusion tracing"),
                         (o.patch_shadows, "Patch shadow casting enabled"),
-                        (self.no_trace_trees, "Not tracing Procedural trees"),
+                        (o.no_trace_trees, "Not tracing Procedural trees"),
                         (o.border, "Adding debug border to lightmaps"),
                         (o.no_surface_trace, "Not tracing against surfaces"),
                         (o.no_vertex, "No vertex lighting"),
@@ -337,11 +336,7 @@ impl CompilePlan {
                                 .and_then(integer)
                                 .ok_or("missing or invalid -radiosity integer")?;
                         }
-                        // 00448500 skips procedural tree shadows. The portable
-                        // tracer currently has no procedural tree geometry.
-                        (Some(Pass::Light(_)), "-notracetrees") => {
-                            diagnostics.no_trace_trees = true
-                        }
+                        (Some(Pass::Light(o)), "-notracetrees") => o.no_trace_trees = true,
                         (Some(Pass::Light(o)), "-dump") => o.dump = true,
                         (Some(Pass::Light(_)), "-area" | "-point") => {
                             let factor = args
@@ -479,7 +474,10 @@ mod tests {
         assert!(plan.verbose);
         assert!(plan.fake_map && plan.test_expand);
         assert!(plan.tmp_in && plan.tmp_out && plan.delete_portals);
-        assert_eq!(plan.passes, parse("+bsp +vis +light -dump room").passes);
+        assert_eq!(
+            plan.passes,
+            parse("+bsp +vis +light -notracetrees -dump room").passes
+        );
     }
 
     #[test]

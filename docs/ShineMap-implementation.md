@@ -123,6 +123,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Generate v51 procedural tree branches, share random streams across
   effectors and compare leaf references for repeated and distinct trees.
   [Tree tests](../shinemap/tests/terrain_tree.rs) include a root below the floor.
+- [x] Generate branch strips and leaf quads for classic lighting and grid
+  tracing. Verify 24 Wine probes in both build modes, including the
+  `NoTraceTrees` switch and a narrow trunk with large leaves.
 - [x] Verify three sloped terrain brushes with a seventh clipping plane
   and explicit `MapTexture` against v51. All three archives match after
   restoring unused SPCK padding.
