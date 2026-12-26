@@ -874,7 +874,7 @@
     },
     "0x4a040": {
       "implementation": "guard_only",
-      "verification": "unverified",
+      "verification": "guard_tested",
       "deployment": "partial_call_sites",
       "call_sites": ["0x74136", "0x74699"],
       "switch": "SHINE_FIX_BUMP_LAYERS",
@@ -1048,7 +1048,7 @@
     },
     "0x6ea10": {
       "implementation": "guard_only",
-      "verification": "unverified",
+      "verification": "installation_tested",
       "deployment": "in_function_guard",
       "switch": "SHINE_FIX_BUMP_LAYERS",
       "rust": ["src/win32_bridge/bump_layers.rs::install"],
