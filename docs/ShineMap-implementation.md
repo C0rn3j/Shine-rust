@@ -532,6 +532,15 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   the Wine relight reached 40 seconds with baked lighting. Their 680×305
   crops differed at 1,679 pixels, including one of 205,655 pixels stable
   across both pairs of frames. All 219 bot records matched excluding IDs.
+- [x] Repeat `halls` from independently compiled BSPs. After storing
+  split intersections before snapping, all 16 BSP + VIS entries and
+  all 20 entries of each zero/one-bounce relight matched Wine. At
+  `0045ea94`, 280,531 zero-bounce world samples matched before
+  quantization (coverage `abd67c589f2023d9`, RGB `6ea31d1310e01363`).
+  The combined one-bounce Rust build and the original standalone bake
+  matched all 219 bot records excluding IDs. Both original clients ran
+  to 40 seconds. Of 1,699 differing pixels in the 680×305 crop, three
+  were among the 205,642 stable across both pairs of frames.
 - [ ] Check reconstructed lighting and moving geometry on more levels.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
