@@ -172,6 +172,10 @@ This writes the BSP to the system temporary directory and the portal
 file to `TempPath`, then reads both and writes the visible level to
 `SlvPath`. `-delprt` removes the input `.spt` only after successful
 standalone output. Combined builds with `-delprt` keep portals in memory.
+An unsealed BSP with a flood seed writes `<stem>.lin` under `TempPath`
+instead of `.spt`, including when `-leaktest` stops the build. With
+`+bsp -onlyobjs`, a bare stem resolves both the source MAP and the base
+SLV; use `--output` to keep the edited archive separate.
 
 Both original executables default to `Maps` for source maps, `../Data/Maps`
 for compiled levels, and `TempShineMap` for sidecars. A bare stem with

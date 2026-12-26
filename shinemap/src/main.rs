@@ -227,32 +227,44 @@ fn build_bsp(
 ) -> Result<(), String> {
     let bytes = read_source(path)?;
     let entities = build_input(path, &bytes, false)?;
-    let mut portals = String::new();
-    let mut result = slv::compile_with_assets(
+    let mut diagnostic = slv::BspSidecar::None;
+    let result = slv::compile_with_assets(
         &entities,
         assets,
         stages,
         options,
         checkpoint,
-        sidecar.map(|_| &mut portals),
-    )?;
+        sidecar.map(|_| &mut diagnostic),
+    );
+    if let (Some(path), slv::BspSidecar::Leak(text)) = (sidecar, &diagnostic) {
+        let trail = path.with_extension("lin");
+        if trail == output {
+            return Err("BSP and leak outputs require separate paths".into());
+        }
+        write_sidecar(&trail, text)?;
+    }
+    let mut result = result?;
     if let Some(path) = padding {
         slv::restore_padding(&mut result, &read_file(path, slv::FILE_LIMIT)?)?;
     }
-    if let Some(path) = sidecar {
+    if let (Some(path), slv::BspSidecar::Portals(portals)) = (sidecar, diagnostic) {
         if path == output || output.try_exists().map_err(|e| e.to_string())? {
             return Err("BSP and portal outputs require separate fresh paths".into());
         }
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
-        }
-        write_new(path, portals.replace('\n', "\r\n").as_bytes())?;
+        write_sidecar(path, &portals)?;
     }
     println!(
         "v{} world BSP. Materials without STX dimensions use 64x64.",
         options.format.version()
     );
     write_new(output, &result)
+}
+
+fn write_sidecar(path: &Path, text: &str) -> Result<(), String> {
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| format!("{}: {e}", parent.display()))?;
+    }
+    write_new(path, text.replace('\n', "\r\n").as_bytes())
 }
 
 fn update_vis(
@@ -683,7 +695,14 @@ fn main() -> ExitCode {
         }
         if !dry_run
             && paths.is_none()
-            && standalone_vis
+            && (standalone_vis
+                || matches!(
+                    plan.passes.first(),
+                    Some(Pass::Bsp {
+                        only_objects: true,
+                        ..
+                    })
+                ))
             && let Some(base) = input
         {
             let target = output
@@ -756,6 +775,12 @@ fn main() -> ExitCode {
             .any(|p| matches!(p, Pass::Vis(v) if !v.fast))
     {
         eprintln!("--vis-checkpoint requires exact +vis");
+        return ExitCode::from(2);
+    }
+    if let Some(path) = checkpoint
+        && (Some(path) == output || Some(path) == sidecar.as_deref())
+    {
+        eprintln!("ShineMap: VIS checkpoint requires a separate path from compiler outputs");
         return ExitCode::from(2);
     }
     if let Some(Pass::Bsp { options, .. }) = plan.passes.first_mut() {

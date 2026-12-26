@@ -21,7 +21,7 @@ use crate::map::{Entity, parse_map};
 use crate::objects::{TEXT_LIMIT, serialize_for};
 use crate::spck::{ResourceArchive, word};
 pub use collision::{
-    BspOptions, Stages, build_portals, check_leaks, compile_bsp, compile_collision,
+    BspOptions, BspSidecar, Stages, build_portals, check_leaks, compile_bsp, compile_collision,
     compile_collision_as, compile_with_assets, compile_with_options, compile_with_vis_checkpoint,
     compile_world, debug_map,
 };

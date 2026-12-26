@@ -346,15 +346,23 @@ pub fn compile_with_vis_checkpoint(
     compile_with_assets(entities, textures.into(), stages, bsp, checkpoint, None)
 }
 
-/// Capture the same portal text used by a combined build, including the
-/// selected brush filters and resolved material defaults.
+#[derive(Default)]
+pub enum BspSidecar {
+    #[default]
+    None,
+    Portals(String),
+    Leak(String),
+}
+
+/// Capture the combined build's portal text or the initial flood's leak
+/// trail. A leak trail is available even when -leaktest stops compilation.
 pub fn compile_with_assets(
     entities: &[Entity<'_>],
     assets: AssetPaths<'_>,
     stages: Stages,
     bsp: BspOptions,
     checkpoint: Option<&Path>,
-    sidecar: Option<&mut String>,
+    sidecar: Option<&mut BspSidecar>,
 ) -> Result<Vec<u8>, String> {
     if checkpoint.is_some() && stages.vis.is_none() {
         return Err("VIS checkpoints require +vis".into());
@@ -462,7 +470,15 @@ pub fn build_portals(
         format,
         ..Default::default()
     };
-    Ok(prepare(entities, true, textures.into(), Stages::default(), bsp)?.level)
+    Ok(prepare(
+        entities,
+        true,
+        textures.into(),
+        Stages::default(),
+        bsp,
+        |_| {},
+    )?
+    .level)
 }
 
 /// Stop after the same structural BSP and object flood used by +bsp.
@@ -665,6 +681,7 @@ fn prepare<'a, 'map>(
     textures: AssetPaths<'_>,
     stages: Stages,
     bsp: BspOptions,
+    observe: impl FnOnce(&Flood),
 ) -> Result<Prepared<'a, 'map>, String> {
     let Prepared {
         original,
@@ -682,6 +699,7 @@ fn prepare<'a, 'map>(
         bsp.ignore_leak,
         allow_initial_tree,
         bsp.format == super::Format::V51,
+        observe,
     )?;
     if level.areas > 1024 {
         return Err("world exceeds runtime area matrix limit".into());
@@ -755,8 +773,9 @@ fn compile(
     stages: Stages,
     bsp: BspOptions,
     checkpoint: Option<&Path>,
-    sidecar: Option<&mut String>,
+    mut sidecar: Option<&mut BspSidecar>,
 ) -> Result<Vec<u8>, String> {
+    let mut sealed = false;
     let Prepared {
         original,
         resolved,
@@ -764,7 +783,17 @@ fn compile(
         mut level,
         materials,
         mut draw,
-    } = prepare(entities, render, textures, stages, bsp)?;
+    } = prepare(entities, render, textures, stages, bsp, |flood| {
+        sealed = matches!(flood, Flood::Sealed { .. });
+        if let Some(output) = sidecar.as_deref_mut() {
+            *output = match flood {
+                Flood::Leak { trail, .. } => {
+                    BspSidecar::Leak(crate::bsp::portals::line_file(trail))
+                }
+                _ => BspSidecar::None,
+            };
+        }
+    })?;
     let entities = &resolved[..];
     let world = &entities[0];
     let mut out = Collision::default();
@@ -830,7 +859,7 @@ fn compile(
         models,
         bsp.format,
     )?;
-    if stages.vis.is_some() || sidecar.is_some() {
+    if stages.vis.is_some() || (sealed && sidecar.is_some()) {
         let portals = match bsp.format {
             super::Format::V50 => level.portal_file()?,
             super::Format::V51 => level.sprt_file()?,
@@ -841,7 +870,7 @@ fn compile(
             entries.push(("SVisibility", data));
         }
         if let Some(text) = sidecar {
-            *text = portals;
+            *text = BspSidecar::Portals(portals);
         }
     }
     if render {

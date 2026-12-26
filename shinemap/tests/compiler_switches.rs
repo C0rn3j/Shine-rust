@@ -87,6 +87,30 @@ fn directory_mode_keeps_portals_until_successful_vis() {
     run(&["+bsp", "default"], true);
     assert!(dir.join("Data/Maps/default.slv").is_file());
     assert!(dir.join("Bin/TempShineMap/default.spt").is_file());
+    run(
+        &["--output", "edited.slv", "+bsp", "-onlyobjs", "default"],
+        true,
+    );
+    assert_eq!(
+        fs::read(dir.join("edited.slv")).unwrap(),
+        fs::read(dir.join("Data/Maps/default.slv")).unwrap()
+    );
+    let room = include_str!("fixtures/room.map");
+    let (walls, _) = room.rsplit_once("\n{\n(0 0 0)").unwrap();
+    let open = format!("{walls}\n}}\n{{classname info_player_start origin \"80 80 80\"}}\n");
+    fs::write(dir.join("Bin/Maps/leak.map"), open).unwrap();
+    run(&["--legacy-bugs", "+bsp", "-leaktest", "leak"], false);
+    let trail = dir.join("Bin/TempShineMap/leak.lin");
+    let bytes = fs::read(&trail).unwrap();
+    assert!(bytes.ends_with(b"\r\n"));
+    assert!(!dir.join("Data/Maps/leak.slv").exists());
+    run(&["--legacy-bugs", "+bsp", "leak"], false);
+    assert_eq!(bytes, fs::read(&trail).unwrap());
+    fs::remove_file(&trail).unwrap();
+    run(&["--legacy-bugs", "+bsp", "leak"], true);
+    assert_eq!(bytes, fs::read(trail).unwrap());
+    assert!(dir.join("Data/Maps/leak.slv").is_file());
+    assert!(!dir.join("Bin/TempShineMap/leak.spt").exists());
     fs::remove_dir_all(dir).unwrap();
 }
 

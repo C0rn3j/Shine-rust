@@ -334,7 +334,7 @@ impl RebuiltWorld {
             v51,
             vec![],
         )?;
-        Self::from_initial(world, entities, false, false, v51)
+        Self::from_initial(world, entities, false, false, v51, |_| {})
     }
 
     pub(crate) fn from_initial(
@@ -343,9 +343,12 @@ impl RebuiltWorld {
         ignore_leak: bool,
         allow_initial_tree: bool,
         v51: bool,
+        observe: impl FnOnce(&Flood),
     ) -> Result<Self, String> {
         let initial = world.portals()?;
-        let rebuild = match world.flood_with_options(&initial, entities, ignore_leak)? {
+        let flood = world.flood_with_options(&initial, entities, ignore_leak)?;
+        observe(&flood);
+        let rebuild = match flood {
             Flood::Sealed { .. } => true,
             Flood::NoSeed | Flood::Leak { .. } if allow_initial_tree => {
                 // 00432650 clips against the first BSP and skips both
