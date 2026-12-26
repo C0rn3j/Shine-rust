@@ -1016,6 +1016,14 @@
       ],
       "notes": "Experimental slot +0x38 returns 4, matching the original global after factory construction; the value's meaning is unknown. Synthetic ABI test only; no full engine verification."
     },
+    "0x5f9a0": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "native_scaffold",
+      "rust": ["src/frontend/map_view/loader.rs::upload_lightmap_rgba"],
+      "evidence": ["effectlab/check_flag.py"],
+      "notes": "Desktop RGB8 lightmaps use legacy GL_CLAMP or clamped UVs plus a black border on core GL. Materials01 compares wall and floor pixels on two frames. Legacy multipass rounding remains different; WebGL retains edge clamping."
+    },
     "0x5fbe0": {
       "implementation": "candidate",
       "verification": "unverified",
@@ -1071,6 +1079,16 @@
         "src/frontend/map_view/tests.rs::enter_environment_overlays_load_and_missing_textures_are_omitted"
       ],
       "notes": "Detail branch uses Lens/dot_r, primary RGB 127 and mode 5 from 20080c80. Chrome overlays supply the final stage coordinates. Original 2005f020 requires NV register combiners for bump mapping; native backends use the common material path. NV bump rendering and general layer combinations remain unverified."
+    },
+    "0x75f80": {
+      "implementation": "candidate",
+      "verification": "unverified",
+      "deployment": "partial_call_sites",
+      "call_sites": ["0x76068"],
+      "switch": "SHINE_FIX_BUMP_STRIDE",
+      "rust": ["src/win32_bridge/bump_stride.rs::set_bump_uv"],
+      "evidence": ["src/win32_bridge/bump_stride.rs::test_draw", "scripts/test-default-hooks.py"],
+      "notes": "Correct unit 0 UV stride in bump modes 0–4; unit 1 and draw dispatch remain original. Synthetic GL callbacks only; no NVIDIA visual verification."
     },
     "0x76e10": {
       "implementation": "candidate",

@@ -103,7 +103,7 @@ void main() {
     }
 
     if (u_lm_enabled != 0 && u_tex_env_mode == 0) {
-        color.rgb *= texture(u_lightmap, v_lm_uv).rgb;
+        color.rgb *= texture(u_lightmap, clamp(v_lm_uv, 0.0, 1.0)).rgb;
     }
 
     if (abs(u_inv_gamma - 1.0) > 1e-4) {

@@ -622,10 +622,10 @@ pub(super) fn upload_lightmap_rgba(rgba: &[u8]) -> Option<u32> {
     if rgba.len() != lightmap::RGBA_BYTES {
         return None;
     }
-    upload_clamped_rgba(rgba, LIGHTMAP_SIDE as c_int, LIGHTMAP_SIDE as c_int)
+    upload_clamped_rgba(rgba, LIGHTMAP_SIDE as c_int, LIGHTMAP_SIDE as c_int, true)
 }
 
-fn upload_clamped_rgba(rgba: &[u8], width: c_int, height: c_int) -> Option<u32> {
+fn upload_clamped_rgba(rgba: &[u8], width: c_int, height: c_int, lightmap: bool) -> Option<u32> {
     let mut id = 0u32;
     unsafe {
         glGenTextures(1, &mut id);
@@ -635,12 +635,26 @@ fn upload_clamped_rgba(rgba: &[u8], width: c_int, height: c_int) -> Option<u32> 
         glBindTexture(GL_TEXTURE_2D, id);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        // CLightOGL::mfUploadBlock (2005f9a0) uses GL_CLAMP, which
+        // includes border texels in linear filtering. Core GL removed it;
+        // clamp UVs in the shader and use its default black border instead.
+        // WebGL has no border sampler and requires matching RGBA formats.
+        const GL_CLAMP: c_int = 0x2900;
+        const GL_CLAMP_TO_BORDER: c_int = 0x812d;
+        let desktop_lightmap = lightmap && !cfg!(target_os = "emscripten");
+        let wrap = if !desktop_lightmap {
+            GL_CLAMP_TO_EDGE
+        } else if is_modern() {
+            GL_CLAMP_TO_BORDER
+        } else {
+            GL_CLAMP
+        };
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap);
         glTexImage2D(
             GL_TEXTURE_2D,
             0,
-            GL_RGBA as c_int,
+            if desktop_lightmap { GL_RGB8 } else { GL_RGBA as c_int },
             width,
             height,
             0,
@@ -2734,7 +2748,7 @@ where
     }
     let fog_texture = if fog_volumes.iter().any(Option::is_some) {
         use crate::renderer::fog::{WIDTH, HEIGHT, generate_fog_rgba};
-        upload_clamped_rgba(&generate_fog_rgba(), WIDTH as c_int, HEIGHT as c_int).unwrap_or(0)
+        upload_clamped_rgba(&generate_fog_rgba(), WIDTH as c_int, HEIGHT as c_int, false).unwrap_or(0)
     } else { 0 };
     if fog_texture != 0 {
         owned_textures.push(fog_texture);

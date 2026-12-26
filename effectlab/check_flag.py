@@ -26,6 +26,15 @@ def check_flag(root):
             print(f"{backend} {frame}: {changed} flag pixels differ, maximum delta {maximum}")
             if maximum > 1 or changed > 100:
                 failures.append(f"{backend} {frame}")
+            # Fixed wall and floor regions exclude the console, animated
+            # flags, hands and pistol. Count even single-channel 1/255 errors.
+            regions = [(0, 50, 190, 420), (75, 350, 360, 480), (449, 50, 526, 300)]
+            background = [peak.crop(region) for region in regions]
+            dots = sum(sum(area.histogram()[1:]) for area in background)
+            worst = max(area.getextrema()[1] for area in background)
+            print(f"{backend} {frame}: {dots} background pixels differ, maximum delta {worst}")
+            if backend == "modern" and (dots > 100 or worst > 1):
+                failures.append(f"{backend} {frame} background")
             mask = peak.point(lambda v: 255 if v else 0)
             amplified = delta.point(lambda v: min(255, v * 8))
             sheet = Image.new("RGB", (1310, 1050), "#171b22")
