@@ -537,6 +537,24 @@ fn planar_grid_keeps_emitters_at_the_visibility_boundary() {
 }
 
 impl Light {
+    // VL casts ordinary point lights as six pyramids.
+    pub(super) fn volume_point(&self) -> Option<(f64, Point)> {
+        match self.kind {
+            Kind::Local {
+                intensity,
+                linear: false,
+                cone: None,
+                attenuation,
+            } if attenuation.flags & 14 == 0
+                && attenuation.distance <= 0.
+                && attenuation.angle <= 0. =>
+            {
+                Some((intensity, self.color))
+            }
+            _ => None,
+        }
+    }
+
     // Conservative bounds for a whole planar sample grid. Use the actual
     // nudged samples: the surface polygon can be smaller than its atlas rect.
     pub fn reaches(&self, lo: Point, hi: Point, n: Point, format: Format) -> bool {

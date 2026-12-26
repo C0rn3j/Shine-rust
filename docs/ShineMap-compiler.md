@@ -218,9 +218,26 @@ INI values outside 1–128 reset to 5, while the CLI accepts signed integers
 directly. A sample extends the rectangle if any channel is strictly above
 the threshold before byte packing. Dimmer samples inside the rectangle
 retain their colors (`0043fb10`).
-Unknown keys and directory settings are ignored.
-Pass input, texture and output paths explicitly. The compiler never
-automatically loads a nearby INI file.
+Unknown keys are ignored. The compiler only reads an INI supplied with
+`--ini`; the directory settings above apply to bare stems.
+
+### Volume lighting in Rust
+
+```sh
+ShineMap --format 51 --legacy-bugs --output room.slv +bsp +light -vol -radiosity 2 -x87 room.map
+```
+
+`-vol` and `-new` select v51 volume lighting. `+rad` alone selects the
+LIGHT stage. Each bounce uses the preceding accumulated light, a five-unit
+normal offset and an initial gain of 0.05, halved for each subsequent pass.
+`-tracelight` selects classic surface tracing. In 23 Wine comparisons
+including a doorway, color filters and forced tracing, all 1,130,496
+lightmap RGB bytes and the other decoded entries matched.
+
+The polygon clipping path currently handles up to 128 lightmapped planar
+quads with orthogonal lightmap axes. Larger or mixed worlds use a tracing
+approximation. The caster visits local facets before remote facets;
+equivalence to the original portal flood on arbitrary maps is unverified.
 
 ### Versions and reconstruction
 

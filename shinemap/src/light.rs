@@ -3,30 +3,7 @@
 mod atlas;
 mod grid;
 mod patch;
-mod sources {
-    include!("light/sources.rs");
-
-    impl Light {
-        // VL casts ordinary point lights as six pyramids. Keep the
-        // parsed source representation private to this module.
-        pub(super) fn volume_point(&self) -> Option<(f64, Point)> {
-            match self.kind {
-                Kind::Local {
-                    intensity,
-                    linear: false,
-                    cone: None,
-                    attenuation,
-                } if attenuation.flags & 14 == 0
-                    && attenuation.distance <= 0.
-                    && attenuation.angle <= 0. =>
-                {
-                    Some((intensity, self.color))
-                }
-                _ => None,
-            }
-        }
-    }
-}
+mod sources;
 mod volume;
 
 use crate::{
@@ -302,11 +279,9 @@ impl SurfaceFilter {
     fn transmission(&self, p: Point, accurate: bool) -> [f32; 3] {
         let uv = self.axes.map(|[x, y, z, w]| dot([x, y, z], p) + w);
         if accurate {
-            volume::accurate_filter(
-                uv,
-                from_fn(|k| self.material.dimension(k)),
-                |p| self.material.factor(p),
-            )
+            volume::accurate_filter(uv, from_fn(|k| self.material.dimension(k)), |p| {
+                self.material.factor(p)
+            })
         } else {
             self.material.factor(uv)
         }
@@ -1016,7 +991,14 @@ pub(crate) fn bake_with_materials(
         x87: options.x87,
         world: &level.world,
         trace_nodes: TraceNode::build(&level.world),
-        sources: Sources::new(entities, &level.world, options, materials, format, disk_order)?,
+        sources: Sources::new(
+            entities,
+            &level.world,
+            options,
+            materials,
+            format,
+            disk_order,
+        )?,
         no_trace: options.no_trace,
         no_surface_trace: options.no_surface_trace,
         facets: Vec::new(),
