@@ -187,7 +187,10 @@ add the game and format comments automatically. Keep the original file:
 TrenchBroom can reorder faces, and saving can change compiler-specific
 data. Check curves, groups and legacy text before relying on an editor
 round trip. The FGD covers common entities; its boxes are editing aids.
-SES animations and SMD previews are pending.
+Use [rigid model previews](#rigid-model-previews-optional) for placement
+and check animations in game. When recovering a v50 level, review any
+brush IDs reported by `--decompile-map`: the exporter clears `Trans` on
+fully hidden solids that would otherwise compile as windows.
 
 ## Recover patch parameters after saving
 

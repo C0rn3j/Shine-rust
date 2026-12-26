@@ -1455,6 +1455,11 @@ substitution. It reports the affected brush IDs. This restores brushes
 89 and 168 in `ruiner`, including the `T00/CLGAUGE` face where a solid-only
 trace previously travelled one unit too far. Visible materials keep
 their surface flags, so recompiling can still change their contents.
+Across the 29 shipped levels rebuilt at their stored versions, all
+118 corrected brushes retained their original contents. Of 33,481
+rebuilt brushes, 216 still differed in contents. All 29 object entries
+matched byte for byte. `Cross` and `PONR` still need `decor/viz01.smd`
+and `tank.smd` respectively.
 
 The [ShineNative test](../tests/shinemap_collision.rs) traces from all
 29 Deathmatch spawn points in those four maps. With `SHINEMAP_BIN` and
