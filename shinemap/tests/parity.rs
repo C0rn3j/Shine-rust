@@ -374,18 +374,33 @@ fn original_rotating_platform_and_stationary_control() {
         .replace("80 80 80", "104 80 80");
     let platform = include_str!("fixtures/platform.inc");
     // Both versions of +bsp +light -threads 1, also played under ShineEng.
-    for (class, flags, v50, v51) in [
-        ("func_rotating", 1, 0x01abbf5c12bba9e0, 0x29e6c3836b361d72),
-        ("func_rotating", 0, 0xca13aabcf0b8ebb3, 0xd3f72f37aa4adcbd),
-        ("func_wall", 1, 0x458edd619a6ac000, 0x42e0c52fd93433d2),
-    ] {
-        let src = format!(
-            "{walls}}}\n{objects}{}",
-            platform.replace("func_rotating", class).replace(
-                "\"spawnflags\" \"1\"",
-                &format!("\"spawnflags\" \"{flags}\"")
-            )
+    let door = platform
+        .replace("func_rotating", "func_door_rotating")
+        .replace(
+            "\"spawnflags\" \"1\"",
+            "\"targetname\" \"lift\"\n\"distance\" \"90\"",
         );
+    let trigger = include_str!("fixtures/platform-trigger.inc");
+    for (brushes, v50, v51) in [
+        (platform.to_owned(), 0x01abbf5c12bba9e0, 0x29e6c3836b361d72),
+        (
+            platform.replace("\"spawnflags\" \"1\"", "\"spawnflags\" \"0\""),
+            0xca13aabcf0b8ebb3,
+            0xd3f72f37aa4adcbd,
+        ),
+        (
+            platform.replace("func_rotating", "func_wall"),
+            0x458edd619a6ac000,
+            0x42e0c52fd93433d2,
+        ),
+        (
+            format!("{door}\n{trigger}"),
+            0xb5863d97dc8458bf,
+            0xabe5b3bf182cbf31,
+        ),
+        (door, 0x61d1edd66658957b, 0x844dcc03256b03f1),
+    ] {
+        let src = format!("{walls}}}\n{objects}{brushes}");
         let entities = parse_map(src.as_bytes()).unwrap();
         for (format, expected) in [(Format::V50, v50), (Format::V51, v51)] {
             let output = compile_with_options(
@@ -408,7 +423,7 @@ fn original_rotating_platform_and_stationary_control() {
             assert_eq!(
                 decoded_hash(decoded(&output)),
                 expected,
-                "{format:?} {class}"
+                "{format:?} {brushes}"
             );
         }
     }

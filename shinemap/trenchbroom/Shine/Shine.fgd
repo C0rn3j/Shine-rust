@@ -77,7 +77,9 @@
     ]
 ]
 @SolidClass base(Slide) = func_button : "Button" []
-@SolidClass base(Mover) = func_door_rotating : "Swinging door" [ distance(integer) : "Rotation" ]
+@SolidClass base(Mover) = func_door_rotating : "Swinging door. Set origin or add an origin brush for the pivot." [
+    distance(integer) : "Rotation (degrees)"
+]
 @SolidClass base(Mover) = func_rotating : "Rotating brush. Set origin or add an origin brush for the pivot." [
     spawnflags(flags) = [
         1 : "Start rotating" : 0

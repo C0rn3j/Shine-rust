@@ -192,6 +192,12 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   control stayed at 40 after landing. All 110 trace lines per run
   matched the corresponding original compiler build byte for byte
   for both fixtures and both versions.
+- [x] Compare `func_door_rotating` with and without a linked `trigger_once`
+  on the same platform. With distance 90, speed 45 and wait 2, Baster
+  reached `(82.8,103.8,40)` at 4.10 s and returned to `(104,79.1,40)`
+  at 7.10 s. Without the trigger he stayed at `(104,80,40)` after landing.
+  All 64 decoded BSP + LIGHT entries and all four 110-line original
+  server traces matched the corresponding v50/v51 Wine compiler builds.
 - [x] Verify `func_rotating` in the same dedicated server. With pivot
   `(80,80,28)`, speed 45 and spawnflags 1, Baster rode the platform
   through `(91.7,100.9,40)` at 2.60 s and `(56.9,73.5,40)` at 5.60 s.
