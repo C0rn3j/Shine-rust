@@ -570,6 +570,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   matched all 219 bot records excluding IDs. Both original clients ran
   to 40 seconds. Of 1,699 differing pixels in the 680×305 crop, three
   were among the 205,642 stable across both pairs of frames.
+- [x] Compare the two-bounce `halls` relight with single-worker Wine.
+  All 20 entries matched (decoded hash `b138067b3c66fe88`), including
+  1,228,800 lighting bytes. The patch seam and floor samples were
+  `[255,229,127]` and `[254,200,18]`. Elapsed times under shared load
+  were 6,280.62 s for Wine and 1,807.57 s for four-worker Rust.
 - [x] Run the reconstructed `halls` and `PONR` two-bounce Rust bakes
   in the original game alongside the original compiler's one-bounce
   references. Only `SLighting` changed (351,993 and 753,672 bytes).

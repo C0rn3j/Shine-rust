@@ -325,6 +325,7 @@ fn recovered_halls_volume_seams_and_flare_order() {
     for (radiosity, seam, floor, hash) in [
         (0, [160, 112, 72], [254, 239, 6], 0x456f5d79e321a471),
         (1, [165, 115, 75], [255, 242, 8], 0xcd86434f038c58d7),
+        (2, [255, 229, 127], [254, 200, 18], 0xb138067b3c66fe88),
     ] {
         let options = LightOptions {
             volume: Some(VolumeOptions {

@@ -1668,9 +1668,12 @@ unknown.
 ### Volume lighting on reconstructed halls
 
 The v51 standalone compiler with `+light -vol -radiosity N -threads 1`
-and Rust with `-x87` matched all 20 decoded entries for both zero and one
-bounce on the same rebuilt exact-VIS BSP (1,281 clusters, 4,183 portals).
-`recovered_halls_volume_seams_and_flare_order` checks both archive hashes.
+and Rust with `-x87` matched all 20 decoded entries at zero, one and two
+bounces on the rebuilt exact-VIS BSP (1,281 clusters, 4,183 portals).
+`recovered_halls_volume_seams_and_flare_order` checks all three decoded hashes.
+The two-bounce archives each contain 1,159,594 bytes. The 816 differing
+bytes are confined to unused SPCK name padding (812) and header bytes
+8–11 (4), which Rust preserved from the input and Wine cleared.
 These comparisons use the installed assets and a MAP exported from the
 shipped level. They are separate from the fitted classic relight above.
 
