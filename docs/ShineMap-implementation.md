@@ -126,8 +126,10 @@ At `e226cc75`, 359 debug tests passed in the full run. The only failure,
 `terzon01_exact_visibility`, passed separately in 273.21 s after setting
 the missing `SHINEMAP_TERZON01_V51` reference path. That accounts for all
 360 debug tests across the two runs.
-The earlier 385-test release pass was at `4332838e`; it predates the
-standalone legacy diagnostics and mixed curve flags.
+At `dacdd06b`, all 387 release tests passed with none ignored, including
+the four serial Wine VIS comparisons for `customs` and `terzon01`. That
+run predates the lit Deathmatch bend, the two-bounce `halls` assertion
+and the mixed curve flag changes.
 
 See the [compiler research and binary identities](ShineMap-compiler.md),
 [SLV records](file-formats/SLV.md) and [guide audit](ShineMap-audit.md).
