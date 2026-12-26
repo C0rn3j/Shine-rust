@@ -237,7 +237,11 @@ fn recovered_ponr_exact_vis_and_interior_beams() {
     assert_eq!(decoded_hash(&base), 0xacf87ee4edbc7921);
     let textures =
         PathBuf::from(std::env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap()).join("Textures");
-    for (radiosity, rgb) in [(0, [171, 169, 169]), (1, [255, 254, 254])] {
+    // Original v51 standalone +light -vol -radiosity N -threads 1.
+    for (radiosity, rgb, expected) in [
+        (0, [171, 169, 169], 0x5d255e9be689e9fc),
+        (1, [255, 254, 254], 0x7c03ff02494ac958),
+    ] {
         let options = LightOptions {
             volume: Some(VolumeOptions {
                 radiosity,
@@ -255,6 +259,16 @@ fn recovered_ponr_exact_vis_and_interior_beams() {
         // entire rectangle but lights pixels inside the projected beam.
         let offset = (48 * 16384 + 2 * 128 + 10) * 3;
         assert_eq!(data[offset..offset + 3], rgb);
+        if radiosity == 0 {
+            // Surfaces 1612 and 1631 sit directly behind linked flares.
+            for (x, y) in [(123, 33), (124, 23)] {
+                for row in y..y + 2 {
+                    let start = (128 * row + x) * 3;
+                    assert_eq!(data[start..start + 9], [0; 9]);
+                }
+            }
+        }
+        assert_eq!(decoded_hash(&lit), expected, "radiosity {radiosity}");
     }
 }
 

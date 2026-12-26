@@ -1530,6 +1530,23 @@ This selects filter texel (38, 39) on the beam from (−2696, 2800, −256)
 to surface 4450. At `0045f361` the red accumulator fell from 210.270065
 to 185.532410; swapping the tied rows selected (38, 38) and left 16.491770.
 
+`00464970` uses the linked flare point instead of casting an additional
+area light from the parent facet. Keeping the facet for shadows and
+filters while suppressing that extra light resolved the remaining 26
+zero-bounce and 25 one-bounce lighting bytes. Six original room probes
+cover automatic and explicit styles, `NoLStyle`, `NoBreakable`, and
+absent or unresolved flare references.
+
+On the recovered exact-VIS input, standalone zero- and one-bounce relights
+matched all 17 decoded entries each, including 2,506,752 `SLighting`
+bytes. The 2,202,993- and 1,855,452-byte archives each differed in
+698 unused name bytes and four header bytes at offsets 8–11. ShineNative
+loaded both. Before quantization, 882 of 548,104 zero-bounce world RGB
+triples differed across 11 surfaces; the largest channel difference was
+0.003693 on water patch 35. These comparisons use the original compiler
+on the recovered source. The shipped map's original bake settings remain
+unknown.
+
 ### Rebuilding Cross
 
 The [Cross regression](../shinemap/tests/mesh.rs) uses a copy of the

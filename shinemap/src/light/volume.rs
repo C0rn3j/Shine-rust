@@ -28,10 +28,18 @@ impl Scene<'_> {
                 .get(word(s, 0) as usize)
                 .ok_or("invalid volume texture")?;
             let (style, emit_back, value) = materials.emission_options(tex);
+            // 00464970 dispatches a flare material to its kind-4 point
+            // only. Keep the parent facet for occlusion and filtering,
+            // but don't cast another area light from its reverse side.
+            let flags = if materials.flare(tex).is_some() {
+                0
+            } else {
+                word(tex, 32)
+            };
             let emission = Emission {
                 style,
                 emit_back,
-                flags: word(tex, 32),
+                flags,
                 value,
                 color: materials.emission(tex),
             };

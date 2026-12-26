@@ -3839,6 +3839,23 @@ fn original_layer_and_flare_directives() {
     }
     let offset = [0xf5aedca8e9d73cf3, 0x60f4877e3b942196];
     let red = [0xcbab2cce55daa6a2, 0x425d828984920207];
+    let flare_script = |reference: &str, settings: &str| {
+        format!(
+            ".Effector 'glow' (
+ ClientEffect 'PolyBlend' ( Trace )
+ Layer '0' ( Map = a_city_1/Vil1 )
+)
+.Effector 'a_city_1/SR1' (
+ ShineMap ( SurfLight = 80 )
+ Flare (
+ {reference}
+ Offset = 4
+ {settings}
+ )
+ Layer '0' ( Map = a_city_1/SR1 )
+)"
+        )
+    };
     for (reference, settings, hashes) in [
         ("", "NoBreakable", absent),
         ("Flare = missing", "NoBreakable", absent),
@@ -3898,25 +3915,45 @@ fn original_layer_and_flare_directives() {
             red,
         ),
     ] {
-        check(
-            &room,
-            &format!(
-                ".Effector 'glow' (
- ClientEffect 'PolyBlend' ( Trace )
- Layer '0' ( Map = a_city_1/Vil1 )
-)
-.Effector 'a_city_1/SR1' (
- ShineMap ( SurfLight = 80 )
- Flare (
- {reference}
- Offset = 4
- {settings}
- )
- Layer '0' ( Map = a_city_1/SR1 )
-)"
-            ),
-            hashes,
-        );
+        check(&room, &flare_script(reference, settings), hashes);
+    }
+    // v51 +bsp +light -vol -radiosity 0 -threads 1. Only a resolved
+    // flare suppresses the parent material's SurfLight area source.
+    let mut volume = stages;
+    volume.light.as_mut().unwrap().volume = Some(shinemap::light::VolumeOptions {
+        radiosity: 0,
+        ..Default::default()
+    });
+    let entities = parse_map(room.as_bytes()).unwrap();
+    for (reference, settings, expected) in [
+        ("Flare = glow", "", 0xa34302ede95ac4e8),
+        ("Flare = glow", "NoLStyle", 0xa3c7c82cd6621c83),
+        ("Flare = glow", "NoBreakable", 0xa3c7c82cd6621c83),
+        ("", "NoBreakable", 0x7f54f3e26bc9c067),
+        ("Flare = missing", "NoBreakable", 0x7f54f3e26bc9c067),
+        (
+            "Flare = glow",
+            "RgbStyle 'LightStyle' (7)",
+            0xf59b347e27bb8855,
+        ),
+    ] {
+        let script = flare_script(reference, settings);
+        fs::write(
+            effects.join("flare.ses"),
+            format!(".StartScript\nVersion (1.00)\n{script}\n.EndScript\n"),
+        )
+        .unwrap();
+        let output = compile_with_options(
+            &entities,
+            Some(&textures),
+            volume,
+            BspOptions {
+                format: shinemap::slv::Format::V51,
+                ..bsp
+            },
+        )
+        .unwrap();
+        assert_eq!(decoded_hash(decoded(&output)), expected, "{script}");
     }
     // Missing T00 produced nonfinite coordinates in Wine. Keep the
     // deterministic 64-unit projection and do not select a later layer.
