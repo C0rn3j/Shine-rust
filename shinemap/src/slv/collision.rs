@@ -164,9 +164,9 @@ impl Collision {
                         // space. terzon01 retains the original empty bounds
                         // in v51; v50 narrows them to signed shorts.
                         // A patch or polygon can still touch an otherwise
-                        // empty cell (Cross). Keep its references and avoid
-                        // an inverted culling box for a drawable v51 leaf.
-                        bounds = if legacy && draw.format == super::Format::V51 && refs.is_empty() {
+                        // empty cell (Cross). The original keeps both the
+                        // surface references and the empty bounds.
+                        bounds = if legacy && draw.format == super::Format::V51 {
                             Bounds {
                                 min: [99999.; 3],
                                 max: [-99999.; 3],
@@ -243,17 +243,23 @@ fn isolated_open_leaf_preserves_cluster_and_uses_finite_bounds() {
         areas: 4,
         portal_areas: Default::default(),
     };
-    for (legacy, lo, hi) in [(false, -32, 64), (true, -31073, 31073)] {
+    use super::Format;
+    for (format, legacy, lo, hi) in [
+        (Format::V50, false, -32, 64),
+        (Format::V51, false, -32, 64),
+        (Format::V50, true, -31073, 31073),
+        (Format::V51, true, 99999, -99999),
+    ] {
         let mut out = Collision::default();
-        out.write_tree(&level, &mut Draw::default(), legacy)
-            .unwrap();
+        let mut draw = Draw {
+            format,
+            ..Default::default()
+        };
+        out.write_tree(&level, &mut draw, legacy).unwrap();
         let mut expected = Vec::new();
         words(&mut expected, [7, 3, lo, lo, lo, hi, hi, hi, 0, 0, 0, 0]);
         assert_eq!(&out.leaves[48..96], expected);
-        let mut draw = Draw {
-            links: vec![vec![], vec![0]],
-            ..Default::default()
-        };
+        draw.links = vec![vec![], vec![0]];
         assert!(
             Collision::default()
                 .write_tree(&level, &mut draw, legacy)

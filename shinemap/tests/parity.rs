@@ -173,6 +173,8 @@ fn recovered_draw_intersections_and_patch_textures() {
         ("enter.SLV", Format::V50, 0x75becf411084ddd8),
         // Inline brush 1241: bevel 3960 inherits NoDraw before translation.
         ("enter.SLV", Format::V51, 0x85854d98e52d6ad3),
+        // The first patch in emission order supplies the group's +0 Y max.
+        ("af.slv", Format::V51, 0x3cd33c21801cc83f),
         // The reconstructed BSP differs from the shipped tree on two
         // grazing rays, but matches the original compiler on this MAP.
         ("konst.slv", Format::V50, 0xcfde02c94df034d1),
@@ -229,12 +231,12 @@ fn recovered_fog_intersections_use_stored_planes() {
         let mut vertices = entries.remove(b"SVertexes".as_slice()).unwrap();
         // The v50 compiler leaves scratch values in unlit lightmap UVs.
         // Keep all XYZ, texture coordinates, normals and lit UVs.
-        for s in entries[b"SSurfaces".as_slice()].chunks_exact(136) {
+        for s in entries[b"SSurfaces".as_slice()].as_chunks::<136>().0 {
             let word = |i| u32::from_le_bytes(s[i..i + 4].try_into().unwrap());
             if word(44) == u32::MAX {
                 let start = word(12) as usize * 44;
                 let end = start + word(16) as usize * 44;
-                for v in vertices[start..end].chunks_exact_mut(44) {
+                for v in vertices[start..end].as_chunks_mut::<44>().0 {
                     v[20..28].fill(0);
                 }
             }

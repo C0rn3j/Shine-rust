@@ -242,7 +242,9 @@ pub(super) fn group_bounds(patches: &[Patch<'_>]) -> Vec<Bounds> {
         }
     }
     let mut bounds = vec![Bounds::empty(); patches.len()];
-    for (i, patch) in patches.iter().enumerate() {
+    // 00428c90 scans the prepended patch list. The first equal extreme
+    // determines the sign of zero for the whole group (af, patches 42–44).
+    for (i, patch) in patches.iter().enumerate().rev() {
         let group = root(&mut parent, i);
         for p in patch.points.iter().map(position) {
             bounds[group].include(p);

@@ -316,22 +316,33 @@ fn recovered_cross_keeps_mesh_and_point_flares() {
     fs::create_dir(&models).unwrap();
     fs::create_dir(models.join("decor")).unwrap();
     fs::write(models.join("decor/viz01.smd"), model).unwrap();
-    let output = compile_with_assets(
-        &parse_map(&map.source).unwrap(),
-        AssetPaths {
-            textures: Some(&root.join("Textures")),
-            models: Some(&models),
-            ..Default::default()
-        },
-        Default::default(),
-        BspOptions {
-            legacy_bugs: true,
-            ..Default::default()
-        },
-        None,
-        None,
-    );
+    let entities = parse_map(&map.source).unwrap();
+    let compile = |format| {
+        compile_with_assets(
+            &entities,
+            AssetPaths {
+                textures: Some(&root.join("Textures")),
+                models: Some(&models),
+                ..Default::default()
+            },
+            Default::default(),
+            BspOptions {
+                format,
+                legacy_bugs: true,
+                ..Default::default()
+            },
+            None,
+            None,
+        )
+    };
+    let output = compile(shinemap::slv::Format::V50);
+    // The v51 Wine run used the recovered SMD. Cluster 627 keeps one
+    // reference even though all its portal windings were discarded.
+    let recovered = shinemap::slv::recover_model(&original, b"decor/viz01.smd").unwrap();
+    fs::write(models.join("decor/viz01.smd"), recovered).unwrap();
+    let extended = compile(shinemap::slv::Format::V51);
     fs::remove_dir_all(models).unwrap();
+    assert_eq!(decoded_hash(&extended.unwrap()), 0xd40426c3cbbc2208);
     let output = output.unwrap();
     assert_eq!(
         object_text(&original).unwrap(),
