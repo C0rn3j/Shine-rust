@@ -529,22 +529,28 @@ fn main() -> ExitCode {
         );
     }
     let build = bsp_selected && !rest.iter().any(|s| s.eq_ignore_ascii_case("-onlyobjs"));
+    if !build && padding.is_some() {
+        eprintln!("--padding-from requires a new BSP");
+        return ExitCode::from(2);
+    }
+    if legacy_bugs && !bsp_selected && !rest.iter().any(|s| plan::is_light(s) || plan::is_vis(s)) {
+        eprintln!("--legacy-bugs requires BSP, VIS or LIGHT");
+        return ExitCode::from(2);
+    }
     if !build
-        && (padding.is_some()
-            || (legacy_bugs
-                && !bsp_selected
-                && !rest.iter().any(|s| plan::is_light(s) || plan::is_vis(s)))
-            || (format.is_some()
-                && !rest.iter().any(|s| {
-                    s == "--export-collision"
-                        || s == "--export-portals"
-                        || s == "--check-leaks"
-                        || s == "--list-effector-images"
-                })))
+        && format.is_some()
+        && !rest.iter().any(|s| {
+            s == "--export-collision"
+                || s == "--export-portals"
+                || s == "--check-leaks"
+                || s == "--list-effector-images"
+        })
     {
-        eprintln!(
-            "--legacy-bugs requires BSP, VIS or LIGHT; --padding-from requires a new BSP; use --convert to change an existing SLV's format"
-        );
+        if bsp_selected {
+            eprintln!("omit --format with -onlyobjs; the output keeps the input SLV version");
+        } else {
+            eprintln!("use --convert to change an existing SLV's format");
+        }
         return ExitCode::from(2);
     }
     let format = format.unwrap_or_default();

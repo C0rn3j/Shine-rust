@@ -96,3 +96,35 @@ fn bsp_requires_an_explicit_output() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr).contains("--output"));
 }
+
+#[test]
+fn object_update_reports_only_the_conflicting_option() {
+    for (flag, value, message) in [
+        ("--format", "51", "omit --format with -onlyobjs"),
+        (
+            "--padding-from",
+            "ref.slv",
+            "--padding-from requires a new BSP",
+        ),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .args([
+                "--legacy-bugs",
+                flag,
+                value,
+                "--from",
+                "base.slv",
+                "--output",
+                "new.slv",
+                "+bsp",
+                "-onlyobjs",
+                "edited.map",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        let diagnostic = String::from_utf8_lossy(&output.stderr);
+        assert!(diagnostic.starts_with(message), "{diagnostic}");
+        assert!(!diagnostic.contains("--legacy-bugs"));
+    }
+}
