@@ -204,14 +204,7 @@ pub(super) fn append(
         textures: mem::take(lump(entries, "STexInfo")),
         ..Draw::default()
     };
-    let mut unique: HashMap<_, _> = draw
-        .textures
-        .as_chunks::<{ super::TEX_SIZE }>()
-        .0
-        .iter()
-        .enumerate()
-        .map(|(i, data)| (draw::texture_key(data), i as i32))
-        .collect();
+    let mut unique = draw.texture_lookup();
     for (index, range, pivot) in models {
         // ParseMapBrush registers the source planes and textures before
         // 00430050 rebuilds sides about the pivot. Both sets remain on disk.

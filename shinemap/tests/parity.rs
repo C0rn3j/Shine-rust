@@ -164,14 +164,16 @@ fn original_scaled_supersampling_on_shipped_bsps() {
 #[test]
 #[cfg(not(debug_assertions))]
 #[ignore = "requires installed enter, trial and textures"]
-fn recovered_v50_draw_intersections() {
+fn recovered_draw_intersections_and_patch_textures() {
     use shinemap::slv::{Format, decompile_map};
     let data = PathBuf::from(env::var_os("SHINE_TEST_DATA_DIRECTORY").unwrap());
-    // Original v50 +bsp -threads 1 on each exported MAP. The stock
+    // Original +bsp -threads 1 on each exported MAP. The stock
     // installation lacks e1u1.stx; trial uses the legacy fallback.
-    for (name, expected) in [
-        ("enter.SLV", 0x75becf411084ddd8),
-        ("trial.slv", 0xe56f1bc905f41e06),
+    for (name, format, expected) in [
+        ("enter.SLV", Format::V50, 0x75becf411084ddd8),
+        ("trial.slv", Format::V50, 0xe56f1bc905f41e06),
+        // All 15 patches reuse six mixed-case texture records.
+        ("trial.slv", Format::V51, 0x8eecde15c51397b2),
     ] {
         let map = decompile_map(&fs::read(data.join("Maps").join(name)).unwrap()).unwrap();
         let bsp = compile_with_options(
@@ -179,13 +181,13 @@ fn recovered_v50_draw_intersections() {
             Some(&data.join("Textures")),
             Stages::default(),
             BspOptions {
-                format: Format::V50,
+                format,
                 legacy_bugs: true,
                 ..Default::default()
             },
         )
         .unwrap();
-        assert_eq!(decoded_hash(decoded(&bsp)), expected, "{name}");
+        assert_eq!(decoded_hash(decoded(&bsp)), expected, "{name} {format:?}");
     }
 }
 

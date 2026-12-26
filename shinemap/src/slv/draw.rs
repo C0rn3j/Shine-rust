@@ -235,6 +235,24 @@ fn triangulate(points: &mut Vec<Point>, legacy_bugs: bool) -> Result<Vec<i32>, S
 }
 
 impl Draw {
+    // v51 keeps the first patch or model spelling on disk. Recreate
+    // the same folded keys used by texture() when resuming registration.
+    pub(super) fn texture_lookup(&self) -> HashMap<Vec<u8>, i32> {
+        self.textures
+            .as_chunks::<{ super::TEX_SIZE }>()
+            .0
+            .iter()
+            .enumerate()
+            .map(|(i, data)| {
+                let mut key = texture_key(data);
+                if self.format == super::Format::V51 {
+                    key[40..].make_ascii_lowercase();
+                }
+                (key, i as i32)
+            })
+            .collect()
+    }
+
     pub fn build(
         self,
         level: &RebuiltWorld,
@@ -251,14 +269,7 @@ impl Draw {
             links: vec![Vec::new(); world.nodes.len()],
             ..self
         };
-        let mut unique: HashMap<_, _> = draw
-            .textures
-            .as_chunks::<{ super::TEX_SIZE }>()
-            .0
-            .iter()
-            .enumerate()
-            .map(|(i, t)| (texture_key(t), i as i32))
-            .collect();
+        let mut unique = draw.texture_lookup();
         let mut next_patch = 0;
         for (i, brush) in world.brushes.iter().enumerate() {
             super::patch::register_through(&mut draw, &mut unique, entity, &mut next_patch, i)?;
@@ -532,6 +543,26 @@ impl Draw {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restored_lookup_folds_v51_names_without_changing_disk_spelling() {
+        use crate::slv::{Format, TEX_SIZE};
+        for format in [Format::V50, Format::V51] {
+            let mut draw = Draw {
+                format,
+                textures: vec![0; TEX_SIZE],
+                ..Draw::default()
+            };
+            draw.textures[40..52].copy_from_slice(b"T04/WALL03C9");
+            let mut lookup = draw.textures.clone();
+            lookup[40..].make_ascii_lowercase();
+            assert_eq!(
+                draw.texture_lookup().contains_key(&lookup),
+                format == Format::V51
+            );
+            assert_eq!(&draw.textures[40..52], b"T04/WALL03C9");
+        }
+    }
 
     #[test]
     fn fog_marks_shared_texture_after_lookup() {
