@@ -36,6 +36,13 @@ fn customs_v51_exact_visibility() {
     check_exact("SHINEMAP_CUSTOMS_V51", "customs", 2610, 1330312, 6);
 }
 
+#[cfg(not(debug_assertions))]
+#[test]
+#[ignore = "requires SHINEMAP_CUSTOMS_V50 with the 2620-cluster PRT1 and Wine +vis -threads 1 output"]
+fn customs_v50_exact_visibility() {
+    check_exact("SHINEMAP_CUSTOMS_V50", "customs", 2620, 1329778, 6);
+}
+
 fn check_exact(variable: &str, name: &str, clusters: usize, bytes: usize, workers: usize) {
     use shinemap::spck::ResourceArchive;
     use shinemap::vis::{VisOptions, compile_with_options};

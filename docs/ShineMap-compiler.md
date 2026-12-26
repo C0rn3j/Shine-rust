@@ -1000,11 +1000,13 @@ On v51 `customs` (2,610 clusters, 9,447 portals), single-worker Wine took
 All 15 decoded entries matched, including all 1,330,312 visibility bytes.
 Restoring 664 unused padding bytes reproduced the 1,041,544-byte archive.
 
-On v50 `customs` (2,620 clusters, 9,456 portals), the original eight-worker
-run took 1,585.71 s. Rust took 214.41 s with six workers on the same inputs.
-All 14 nonvisibility records matched. The reference differs by 637 PVS
-bits in 143 rows and 175 PHS bits in 95 rows. These runs used different
-worker counts and concurrent workloads, so the times are indicative.
+On v50 `customs` (2,620 clusters, 9,456 portals), single-worker Wine took
+7,478.90 s and six-worker Rust took 214.41 s on the same BSP and PRT1.
+All 15 decoded entries matched, including all 1,329,778 visibility bytes
+(zero PVS and PHS differences). Restoring 538 unused SPCK name bytes
+reproduced the 1,029,161-byte archive. The original eight-worker run
+took 1,585.71 s and differed from the serial result by 637 PVS bits in
+143 rows and 175 PHS bits in 95 rows. Concurrent workloads varied.
 
 `--format 51 --export-portals` writes SPRT1 with Windows line endings.
 The rebuilt tree carries hints from surface flags `0x20` and `0x100`;

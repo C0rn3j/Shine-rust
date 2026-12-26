@@ -748,6 +748,10 @@ has no original v51 visibility reference.
 The separate 2,610-cluster `customs` build with resolved textures matched
 serial Wine in every decoded record. Set `SHINEMAP_CUSTOMS_V51` to the
 Wine build root for the release test `customs_v51_exact_visibility`.
+The 2,620-cluster v50 build also matched all 15 decoded entries from
+single-worker Wine. Set `SHINEMAP_CUSTOMS_V50` to that build root for
+`customs_v50_exact_visibility`. The original eight-worker run differs
+from the serial reference; the distributed map's settings remain unknown.
 
 ### Compiler fixtures
 
