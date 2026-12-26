@@ -16,12 +16,16 @@ fn effectlab_fog_bindings() {
         .read(b"SFog", 72 * 256)
         .unwrap()
         .unwrap();
-    assert_eq!(raw.len(), 16 * 72);
+    assert_eq!(raw.len(), 24 * 72);
     let names: std::collections::BTreeSet<_> = raw
         .chunks_exact(72)
         .map(|r| std::str::from_utf8(r[..64].split(|&b| b == 0).next().unwrap()).unwrap())
         .collect();
     println!("SFog materials: {names:?}");
+    for name in ["foglavared01", "foglavared02", "foglavagreen01", "foglavagreen02",
+                 "fogwater01blue01", "fogwater02green01", "fogbloodred01", "fogwater03yellow01"] {
+        assert!(names.contains(name), "missing {name}");
+    }
     for n in (1..=13).chain(50..=52) {
         assert!(names.contains(format!("fogn{n:02}").as_str()));
     }

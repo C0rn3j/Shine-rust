@@ -70,6 +70,7 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--liquids", action="store_true", help="Check all liquid surface crops and frame changes")
+    mode.add_argument("--liquid-fog", action="store_true", help="Check the eight liquid fog volumes")
     mode.add_argument("--particles", action="store_true", help="Check the four additional spray bays only")
     mode.add_argument("--sky-panels", action="store_true", help="Expect the rear wall behind each sky panel")
     mode.add_argument("--floors", action="store_true", help="Check only the four animated floor bays")
@@ -101,6 +102,14 @@ if __name__ == "__main__":
     }
     if args.floors:
         cases = floors
+    fog_box = (198, 120, 442, 270)
+    if args.liquid_fog:
+        red = lambda c: c[0] > c[1] + 50 and c[0] > 110
+        green = lambda c: c[1] > max(c[0], c[2]) + 70
+        blue = lambda c: min(c[1], c[2]) > c[0] + 50 and c[2] > c[1]
+        yellow = lambda c: min(c[0], c[1]) > c[2] + 60
+        cases = {f"LiquidFog{i:02}": (predicate, 18000, fog_box) for i, predicate in
+                 enumerate([red, red, green, green, blue, green, red, yellow], 1)}
     if args.sky_panels:
         cases = {key: (lambda c: max(c) < 12, 18000, horizon)
                  for key in ("Atmosphere01", "Atmosphere02")}
@@ -138,14 +147,14 @@ if __name__ == "__main__":
                     delta = ImageChops.difference(a.convert("RGB").crop(floor), b.convert("RGB").crop(floor))
                     if sum(ImageStat.Stat(delta).mean) / 3 < 0.5:
                         failed.append(f"{path}: no appreciable floor motion")
-            if bounds in (horizon, fire):
+            if bounds in (horizon, fire, fog_box):
                 with Image.open(path) as image:
                     crop = image.convert("RGB").crop(bounds)
                 if not backend:
                     reference = crop
                 else:
                     error = sum(ImageStat.Stat(ImageChops.difference(reference, crop)).mean) / 3
-                    limit = 1 if bounds == fire else 5
+                    limit = {fire: 1, fog_box: 3, horizon: 5}[bounds]
                     if error > limit:
                         failed.append(f"{path}: crop MAE {error:.2f} > {limit}")
     failed.extend(f"Missing comparison: {key}" for key in sorted(cases.keys() - checked))

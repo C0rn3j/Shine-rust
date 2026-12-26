@@ -60,6 +60,7 @@ def cases(data):
         "Displays": "MonitorN01 LightingN11 LightingN18 LightingN19 LightingN20 LightingN25 Mcrystal".split(),
         "Acid": "Acid1 LavaRed02 LavaRed03".split(),
         "Pools": "Water01Blue04 Water01Blue05 Water01Blue07 Water02Green02 Water02Green03 Water02Green06 BloodRed01".split(),
+        "LiquidFog": "FogLavaRed01 FogLavaRed02 FogLavaGreen01 FogLavaGreen02 FogWater01Blue01 FogWater02Green01 FogBloodRed01 FogWater03Yellow01".split(),
     }
     for name in standard:
         for prefix, room in [

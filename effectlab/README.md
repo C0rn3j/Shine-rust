@@ -15,7 +15,7 @@ fast VIS and baked LIGHT. Walk east along the clear southern aisle, looking
 north. Digit panels count from 01 in each room. `shots.json` and source
 comments give the names. The room order is Materials, Flags, Animation,
 Water, Fire, Lighting, Mirrors, Atmosphere, Particles, Interactive, Physics,
-Gameplay, Floors, Heat, Liquids, Displays, Acid and Pools. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
+Gameplay, Floors, Heat, Liquids, Displays, Acid, Pools and LiquidFog. The DM start faces Flags11, `FlagPinkDirtHole`, backed with
 gold. The team 1 start is in Gameplay.
 
 Floors has walkable horizontal samples: Enter's `Hell05_purple`
@@ -47,6 +47,17 @@ procedure ran. These are surface tests, excluding bump variants, submerged
 fog, damage and particle effects. The Landa `lavan05` definition references
 `T50/lava2`, absent from the installed pack (`lava02` is a different name).
 WaterN02–09 and LavaN01–02 occur in commented script text.
+
+LiquidFog covers all eight `basic/liquid_fog.ses` definitions. The live
+camera looks into a volume with a wall and two markers. The checker requires
+the expected color and crop MAE at most 3 on both backends. Gallery views
+also include an inside pose. These isolated volumes do not test swimming
+through a refracting liquid surface.
+
+```sh
+python3 effectlab/suite.py target/fog-runs LiquidFog0{1..8}
+python3 effectlab/check_visibility.py target/fog-runs --liquid-fog
+```
 
 Heat, Liquids and Displays add 25 procedural materials found in shipped maps.
 To compare compiled coverage against loose SLVs in the installed Maps directory:

@@ -1,7 +1,7 @@
 # EffectLab gameplay observations
 
 Default v51 SLV SHA-256:
-`c377d5ab2ca31a254327211d47cbc5a7f33d855e5d98ac93afee37a18c2732ea`.
+`28cd13a705954a8bbfb499680d3d8efa104bcfee522581b2c66f83f0f1f4695a`.
 Measured by [the native integration tests](../tests/effectlab.rs), with
 texture uploads stubbed out. Positions are Z-up. Timed steps use 0.05 s.
 

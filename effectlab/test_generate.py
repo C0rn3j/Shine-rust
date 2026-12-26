@@ -21,7 +21,10 @@ class Gallery(unittest.TestCase):
 
     def test_inventory(self):
         rooms, missing = cases(DATA)
-        self.assertEqual(len(rooms), 18)
+        self.assertEqual(len(rooms), 19)
+        script = (DATA / "Effectors/basic/liquid_fog.ses").read_text("latin1")
+        self.assertEqual(rooms["LiquidFog"], re.findall(r"(?im)^\s*\.effector\s+'([^']+)'", script))
+        self.assertTrue(set(rooms["LiquidFog"]).isdisjoint(missing))
         self.assertEqual(rooms["Acid"][0], "Acid1")
         self.assertTrue(set(rooms["Acid"] + rooms["Pools"]).isdisjoint(missing))
         wing = rooms["Heat"] + rooms["Liquids"] + rooms["Displays"]
