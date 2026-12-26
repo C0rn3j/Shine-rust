@@ -1391,7 +1391,7 @@ fn vertical_span_scratch_matches_wine_on_narrow_patches() {
 }
 
 #[test]
-fn standalone_volume_recovers_missing_wine_sample_size() {
+fn standalone_light_recovers_missing_wine_sample_size() {
     let arch = include_str!("../../../tests/fixtures/arch.inc");
     let wide = r#"{
 patchDef2
@@ -1405,13 +1405,40 @@ a_city_1/Vil1
 )
 }
 }"#;
-    for (patch, step, hashes) in [
-        (arch, 8, [0x20fc36106f6d1c08, 0xf8c55ea5cb90ef49]),
-        (arch, 12, [0xce79969766f131df, 0x80c47132d3c45561]),
-        (arch, 24, [0x145ee901ff42afc5, 0xdaad1721aa4e5417]),
-        (wide, 72, [0xfbf79963be9af44b, 0xb10144c37e0a6158]),
-        (wide, 112, [0x3139dcb8eb1c2ce6, 0x8387491138f49489]),
-        (wide, 128, [0x7a1602108d23bcb0; 2]),
+    // Wine +bsp +light -threads 1 -samplesize N, then the same command
+    // with -vol -radiosity 0 and 1. Omit N from all standalone relights.
+    for (patch, step, classic, hashes) in [
+        (
+            arch,
+            8,
+            0xffd6a27bf7f8288e,
+            [0x20fc36106f6d1c08, 0xf8c55ea5cb90ef49],
+        ),
+        (
+            arch,
+            12,
+            0x5afef6bfb1ae62e1,
+            [0xce79969766f131df, 0x80c47132d3c45561],
+        ),
+        (
+            arch,
+            24,
+            0x7becb68131b974ce,
+            [0x145ee901ff42afc5, 0xdaad1721aa4e5417],
+        ),
+        (
+            wide,
+            72,
+            0x2c153186ed9080b1,
+            [0xfbf79963be9af44b, 0xb10144c37e0a6158],
+        ),
+        (
+            wide,
+            112,
+            0x29520da1ab88a1a1,
+            [0x3139dcb8eb1c2ce6, 0x8387491138f49489],
+        ),
+        (wide, 128, 0xdc6449eae2ea9943, [0x7a1602108d23bcb0; 2]),
     ] {
         let input = include_str!("../../../tests/fixtures/room.map")
             .replace("80 80 80", "32 80 80")
@@ -1430,14 +1457,23 @@ a_city_1/Vil1
             },
         )
         .unwrap();
-        for (n, expected) in hashes.into_iter().enumerate() {
+        for (mode, expected) in [
+            (LightOptions::default(), classic),
+            (volume(0), hashes[0]),
+            (volume(1), hashes[1]),
+        ] {
             let opts = LightOptions {
                 legacy_bugs: true,
                 x87: true,
-                ..volume(n as i32)
+                ..mode
             };
             let result = relight_with_options(&bsp, opts, None).unwrap();
-            assert_eq!(lighting_hash(&result), expected, "step {step} bounce {n}");
+            assert_eq!(
+                lighting_hash(&result),
+                expected,
+                "step {step}, bounces {:?}",
+                mode.volume.map(|o| o.radiosity)
+            );
         }
     }
 }

@@ -420,8 +420,9 @@ of the permitted control box, where all intervals have zero insertions.
 Width decreases monotonically;
 at equal width the horizontal insertions are identical, so height can
 break ties. Each recovered grid must also reproduce every control UV.
-Twelve Wine archives built at 8, 12, 24, 72, 112 and 128 units with zero or one bounce
-matched all 16 decoded entries after standalone LIGHT without a size
+Eighteen Wine archives built at 8, 12, 24, 72, 112 and 128 units with
+classic LIGHT or volume LIGHT with zero or one bounce matched all 16
+decoded entries after standalone LIGHT without a size
 override. Unrecoverable v51 grids report a lightmap miscount, as in
 `0045c070` and `0043fb10`. Arbitrary-map equivalence remains unverified.
 
@@ -1094,6 +1095,7 @@ All 36 completed volume builds matched Wine: twelve layouts from three
 through thirteen rows with zero, one and two bounces. A separate seven-row probe (Y=48 through
 54 in unit steps) exited with code 5 in Wine after writing the portal
 file. Rust produced a level; there is no reference archive for that case.
+ShineNative loaded that output and all 48 standalone volume relights.
 Only v50 retains quadratic interpolation from even control
 points for otherwise unmatched archived grids.
 The installed `PONR` and `halls` maps have 374 lightmapped patches between
