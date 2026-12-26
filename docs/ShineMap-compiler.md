@@ -160,9 +160,17 @@ The [reader](../shinemap/src/ini.rs) applies these settings to selected passes:
 
 | Section | Supported keys |
 | --- | --- |
-| BSP | `FogTess`, `NoFog`, `NoTJunctions`, `NoWater` |
-| VIS | `Fast`, `NoSort`, `Merge` (v51) |
-| LIGHT | `LMResolution`, `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight`; v51: `NoFlareLights`, `StylesMin` |
+| BSP | `FogTess`, `NoFog`, `NoTJunctions`, `NoWater`, `Verbose` |
+| VIS | `Fast`, `NoSort`, `TestLevel`, `Verbose`; v51: `Merge`, `NoPassage` |
+| LIGHT | `LMResolution`, `Extra`, `ExtraWide`, `ScalePointLight`, `ScaleAreaLight`; v51: `NoFlareLights`, `StylesMin`, `NoTraceTrees` |
+
+`TestLevel` is validated but has no observed effect on portal flow.
+The v51 executable reads `NoTraceTrees` for logging and in `00448500`,
+whose facet builder has no direct call in the examined executable.
+Procedural tree shadows are skipped. Classic v51 `+light -dump` prints
+the occlusion mask before filling holes, once per populated style. Each
+line is one row of samples (`1` blocked, `0` open), in surface order.
+The room with one point light produced 486 open samples in both compilers.
 
 Explicit switches remain enabled. `ExtraWide` needs `Extra` or `-extra`;
 the single `-extrawide` switch enables both. The INI light multipliers

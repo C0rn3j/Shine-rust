@@ -107,3 +107,41 @@ fn v51_debug_map_sidecars_match_wine() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+#[test]
+fn v51_dump_preserves_archive_and_reports_wine_room_samples() {
+    let dir = std::env::temp_dir().join(format!("shine-mask-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    let source = concat!(
+        include_str!("fixtures/room.map"),
+        "\n{\n\"classname\" \"light\"\n\"origin\" \"80 80 80\"\n\"light\" \"300\"\n}\n"
+    );
+    std::fs::write(dir.join("lit.map"), source).unwrap();
+    for (name, args) in [("plain.slv", &[][..]), ("dump.slv", &["-dump"][..])] {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_ShineMap"))
+            .current_dir(&dir)
+            .args([
+                "--format",
+                "51",
+                "--legacy-bugs",
+                "--output",
+                name,
+                "+bsp",
+                "+light",
+                "-threads",
+                "4",
+            ])
+            .args(args)
+            .arg("lit.map")
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{:?}", out.stderr);
+        let text = String::from_utf8(out.stdout).unwrap();
+        let rows = text.lines().filter(|row| *row == "000000000").count();
+        assert_eq!(rows, if args.is_empty() { 0 } else { 54 });
+    }
+    assert!(
+        std::fs::read(dir.join("plain.slv")).unwrap()
+            == std::fs::read(dir.join("dump.slv")).unwrap()
+    );
+    std::fs::remove_dir_all(dir).unwrap();
+}

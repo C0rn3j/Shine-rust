@@ -833,6 +833,8 @@ pub struct LightOptions {
     /// v51 compatibility switch. The facet builder still skips zero-index patches.
     pub patch_shadows: bool,
     pub border: bool,
+    /// Print classic v51 occlusion masks before hole filling.
+    pub dump: bool,
     pub point_scale: f32,
     pub area_scale: f32,
     /// LIGHT sample offset spacing. BSP owns the stored atlas layout.
@@ -856,6 +858,7 @@ impl Default for LightOptions {
             no_flare_lights: false,
             patch_shadows: false,
             border: false,
+            dump: false,
             point_scale: 1.,
             area_scale: 1.,
             lm_resolution: None,

@@ -158,9 +158,7 @@ impl CompilePlan {
                         // 00448500 skips procedural tree shadows. The portable
                         // tracer currently has no procedural tree geometry.
                         (Some(Pass::Light(_)), "-notracetrees") => (),
-                        (Some(Pass::Light(_)), "-dump") => {
-                            eprintln!("ShineMap: -dump occlusion diagnostics are unavailable");
-                        }
+                        (Some(Pass::Light(o)), "-dump") => o.dump = true,
                         (Some(Pass::Light(o)), "-area" | "-point") => {
                             let factor = args
                                 .next()
@@ -296,7 +294,7 @@ mod tests {
         );
         assert!(plan.verbose);
         assert!(plan.fake_map && plan.test_expand);
-        assert_eq!(plan.passes, parse("+bsp +vis +light room").passes);
+        assert_eq!(plan.passes, parse("+bsp +vis +light -dump room").passes);
     }
 
     #[test]

@@ -56,7 +56,8 @@ Usage: ShineMap --dry-run <stages> <map name or path>
   -area N  -point N           After +light, multiply area or point light intensity
   -threads N                  Select 1–16 workers per stage (BSP serial, VIS/LIGHT auto up to 8)
   Compatibility only: BSP -noweld -nomerge -nosubdiv -nofill -verboseobjects
-  Implicit files (-tmpin/-tmpout/-delprt) and -dump are skipped.
+  -dump                       Print classic v51 LIGHT occlusion masks (1 = blocked)
+  Implicit files (-tmpin/-tmpout/-delprt) are skipped.
   --ini <ShineMap.ini>        Read BSP, VIS and LIGHT stage defaults (paths stay explicit)
   --format 50|51              BSP, portal or collision export (default 50); required for conversion
   --legacy-bugs               Reproduce v51 row splitting and allow unsealed BSP without VIS

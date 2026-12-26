@@ -609,13 +609,18 @@ impl Atlas {
         let compute = |index: usize| {
             let s = &inputs[index];
             if index < first_surface || word(s, 44) == u32::MAX {
-                return Ok(Vec::new());
+                return Ok(BakedSurface::default());
             }
             scene
                 .tracer(Some(index))
                 .bake_surface(index, s, vertices, options, self.steps[index])
         };
-        let mut publish = |index: usize, rects: Vec<Rect>| {
+        let mut publish = |index: usize, result: BakedSurface| {
+            if !result.mask.is_empty() {
+                for _ in 0..result.styles {
+                    print!("{}", result.mask);
+                }
+            }
             let page = word(&inputs[index], 44) as usize;
             let first = self.styles.len() / 24;
             for Rect {
@@ -625,7 +630,7 @@ impl Atlas {
                 w,
                 h,
                 pixels,
-            } in rects
+            } in result.rects
             {
                 if style == 0 {
                     for (j, row) in pixels.chunks_exact(w * 3).enumerate() {
@@ -654,7 +659,8 @@ impl Atlas {
         // claim the next surface independently when all RGB results fit
         // within 8 MiB. Count every style at its uncropped dimensions.
         let budget = (8 << 20) / styles;
-        if options.workers != crate::Workers::default()
+        if !options.dump
+            && options.workers != crate::Workers::default()
             && inputs
                 .iter()
                 .try_fold(budget, |left, s| {
@@ -684,6 +690,13 @@ impl Atlas {
         }
         Ok(())
     }
+}
+
+#[derive(Default)]
+struct BakedSurface {
+    rects: Vec<Rect>,
+    mask: String,
+    styles: usize,
 }
 
 struct Rect {
@@ -728,7 +741,7 @@ impl Tracer<'_> {
         vertices: &[u8],
         options: LightOptions,
         spacing: f64,
-    ) -> Result<Vec<Rect>, String> {
+    ) -> Result<BakedSurface, String> {
         let extra = options.sampling != Sampling::Normal;
         let [x, y, w, h] = [48, 52, 56, 60].map(|i| word(s, i) as usize);
         let scene = self.scene;
@@ -862,7 +875,28 @@ impl Tracer<'_> {
                 rects.push(rect);
             }
         }
-        Ok(rects)
+        let mut result = BakedSurface {
+            rects,
+            ..Default::default()
+        };
+        if options.dump && scene.format == Format::V51 {
+            // 004400cd prints one mask per populated style, even if the
+            // style rectangle is later cropped away. Publish in map order.
+            result.styles = scene
+                .sources
+                .styles
+                .values()
+                .filter(|v| !v.is_empty())
+                .count();
+            result.mask.push('\n');
+            for row in positions.chunks_exact(if extra { 2 * w } else { w }) {
+                result
+                    .mask
+                    .extend(row.iter().map(|p| if p.is_none() { '1' } else { '0' }));
+                result.mask.push('\n');
+            }
+        }
+        Ok(result)
     }
 
     fn style_rect(
