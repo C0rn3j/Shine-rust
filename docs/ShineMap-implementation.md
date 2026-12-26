@@ -530,6 +530,13 @@ matched all 16 decoded entries (`0x43b7738ff890fcb4` / `0xceeb05b0c0010d59`)
 and both whole files with trusted padding restoration. The release tests
 `v50_ruscus58_combined_light` and `v51_ruscus58_combined_light` use
 `SHINEMAP_RUSCUS58_MAP` and `SHINEMAP_RUSCUS58_TEXTURES`.
+The release regression `ruscus58_standalone_volume` uses the same inputs
+with v51 exact VIS followed by standalone `+light -vol -radiosity 0`.
+At default spacing, all 17 decoded entries matched single-worker Wine,
+including 1,474,560 lightmap bytes and 366,048 grid records. The two
+1,514,622-byte archives differed only in 630 unused name bytes.
+Standalone LIGHT took 211.84 s in Rust and 402.17 s in Wine, each with
+one worker on a shared machine.
 On `customs`, standalone Wine `+light -threads 1` on fresh original BSPs
 matches combined Rust BSP/LIGHT (no VIS) in v50 (`0x984f755c0dee0be1`)
 and v51 (`0x6af0b4e5ce136637`). Both complete archives also match with

@@ -1232,6 +1232,54 @@ fn v51_ruscus58_combined_light() {
     ruscus58_light(shinemap::slv::Format::V51, 255, 0xceeb05b0c0010d59);
 }
 
+#[test]
+#[cfg(not(debug_assertions))]
+#[ignore = "requires SHINEMAP_RUSCUS58_MAP and SHINEMAP_RUSCUS58_TEXTURES; exact VIS and volume LIGHT"]
+fn ruscus58_standalone_volume() {
+    use shinemap::{light::VolumeOptions, slv::Format, vis::VisOptions};
+    let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
+    let textures = PathBuf::from(env::var_os("SHINEMAP_RUSCUS58_TEXTURES").unwrap());
+    let workers = shinemap::Workers::new(4).unwrap();
+    let base = compile_with_options(
+        &parse_map(&src).unwrap(),
+        Some(&textures),
+        Stages {
+            vis: Some(VisOptions {
+                workers,
+                ..Default::default()
+            }),
+            light: None,
+        },
+        BspOptions {
+            format: Format::V51,
+            legacy_bugs: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        lump_hash(&decoded(&base)[b"SVisibility".as_slice()]),
+        0xe64affafee33be5e
+    );
+    // Original v51 standalone +light -vol -radiosity 0 -threads 1.
+    let options = LightOptions {
+        volume: Some(VolumeOptions {
+            radiosity: 0,
+            ..Default::default()
+        }),
+        x87: true,
+        legacy_bugs: true,
+        workers,
+        ..Default::default()
+    };
+    let lit = decoded(&relight_with_options(&base, options, Some(&textures)).unwrap());
+    check_light_entries(
+        &lit,
+        [0x342fe79145f0e302, 0x0b11740ba778ea39, 0xeaf33987a02d1a39],
+    );
+    assert_eq!(decoded_hash(lit), 0x258c9d70769b5c86);
+}
+
 #[cfg(not(debug_assertions))]
 fn ruscus58_light(format: shinemap::slv::Format, red: u8, hash: u64) {
     let src = fs::read(env::var_os("SHINEMAP_RUSCUS58_MAP").unwrap()).unwrap();
