@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::{ffi::c_void, io::Write, ptr, sync::OnceLock};
 
 struct Capture {
+    live: bool,
     engine: usize,
     renderer: usize,
     frames: Vec<u32>,
@@ -48,6 +49,7 @@ pub(super) unsafe fn install(engine: usize, list: &str) -> Result<(), String> {
         }
         CAPTURE
             .set(Capture {
+                live: std::env::var("SHINE_CAPTURE_LIVE").as_deref() == Ok("1"),
                 engine,
                 renderer,
                 frames,
@@ -92,7 +94,10 @@ unsafe fn capture(c: &Capture) -> std::io::Result<bool> {
     // snapshot and OGLViewState remain live until the original swap.
     unsafe {
         let int = |rva: usize| ptr::read_volatile((c.engine + rva) as *const u32);
-        if int(0x1ec59c) == 0 || int(0x1ec5a0) == 0 || int(0x1ec5e4) != 4 || int(0x1d0958) == 0 {
+        if (!c.live && (int(0x1ec59c) == 0 || int(0x1ec5a0) == 0))
+            || int(0x1ec5e4) != 4
+            || int(0x1d0958) == 0
+        {
             return Ok(false);
         }
         let n = ORDINAL.fetch_add(1, Ordering::Relaxed);
