@@ -149,6 +149,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Generate v51 procedural tree branches, share random streams across
   effectors and compare leaf references for repeated and distinct trees.
   [Tree tests](../shinemap/tests/terrain_tree.rs) include a root below the floor.
+- [x] Check the original OpenGL client under Wine with a v51 depth-six
+  tree at `(110,80,20)`, scale 32, `BarkN01` and `LeafN01`. Switching
+  `Trees` from 0 to 1 on the same SLV revealed textured branches and
+  green leaves, changing 73,039 pixels in a 380×380 crop. Both runs,
+  both `FogN01` controls and both planar terrain builds reached 45 seconds.
 - [x] Generate branch strips and leaf quads for classic lighting and grid
   tracing. Verify 24 Wine probes in both build modes, including the
   `NoTraceTrees` switch and a narrow trunk with large leaves.

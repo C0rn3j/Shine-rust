@@ -956,7 +956,15 @@ matched the complete Wine archives after restoring unused padding. These
 use `MapTexture = a_city_1/Vil1` on `common/terrain`. Without an image
 Wine wrote infinite and NaN UVs; Rust retains finite 64×64 projection.
 Another slope with a missing axial face crashed Wine at `00437e90`.
-Original-game rendering remains unverified.
+
+The original OpenGL client under Wine rendered a v51 `func_group` block
+from `(96,48,16)` to `(112,112,86)` with two `grass` layers and
+`a_city_1/Vil1` as alphamap. The `common/terrain` effector used that
+image for both `MapTexture` and its visible layer. Disabling terrain and
+putting `common/terrain` directly on all six sides produced an identical
+BSP/VIS/LIGHT archive. Both clients reached 45 seconds; a 380×380 crop
+covering the block and wall matched pixel for pixel. This verifies the
+planar output path; no runtime layer blending was demonstrated.
 
 v51 Tree client effects generate recursive branch positions for linking
 the effect to BSP leaves. Four Wine comparisons, including two maps with
@@ -989,8 +997,11 @@ instead of Y produced zeroed endpoints in ShineMap.exe at the first
 crossing interval. Rust keeps the source endpoints and pads at the seam.
 The [regression test](../shinemap/tests/patch.rs) checks both directions.
 `--legacy-bugs` restores the overwritten control and zero slot for `mistx`.
-Overlapping fog surfaces were compared separately below. Original-game
-fog rendering remains unverified.
+Overlapping fog surfaces were compared separately below. In the original
+OpenGL client under Wine, a v51 `FogN01` brush covering X=0…80 with the
+viewer at `(48,80,80)` raised mean RGB in a 380×380 wall crop from
+`(105.7,91.9,74.3)` to `(113.9,100.9,84.3)` when `NoFog` changed from
+1 to 0 on the same SLV. This checks a single planar volume.
 
 ### Embedding models and effects
 
