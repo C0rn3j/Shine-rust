@@ -565,6 +565,14 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   matched all 219 bot records excluding IDs. Both original clients ran
   to 40 seconds. Of 1,699 differing pixels in the 680×305 crop, three
   were among the 205,642 stable across both pairs of frames.
+- [x] Run the reconstructed `halls` and `PONR` two-bounce Rust bakes
+  in the original game alongside the original compiler's one-bounce
+  references. Only `SLighting` changed (351,993 and 753,672 bytes).
+  All four OpenGL clients reached 40 seconds and all 438 dedicated
+  bot records matched byte for byte. Across stable pixels in the same
+  680×305 crops, mean RGB channel values increased by 0.39 and 17.36
+  respectively. This checks playability and the visible effect of an
+  extra bounce; matching the original two-bounce bake is a separate test.
 - [x] Compare the corrected v50 `prayer` and v51 `dem` and `Summoning`
   BSPs with Wine builds of the same reconstructed MAPs. All 657 dedicated
   bot records matched byte for byte. All six full-bright OpenGL clients
