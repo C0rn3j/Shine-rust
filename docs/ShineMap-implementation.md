@@ -1,12 +1,133 @@
 # ShineMap Rust implementation checklist
 
-Goal: compile TrenchBroom-authored levels into v50 and v51 SLVs playable in the
-original game and ShineNative. See the [compiler research](ShineMap-compiler.md),
+**Status — 2026-12-26, compiler `e226cc75`.** ShineMap builds playable v50
+and v51 SLVs from stock TrenchBroom exports. All ten profiles ran in Linux
+TrenchBroom. All 31 shipped SLVs round-tripped through the other format
+byte for byte, and all 31 reconstructed levels built and loaded. Conversion,
+recompilation from recovered MAPs and matching a fresh original compiler
+run are three different tests. Arbitrary-source parity is still open.
+
+## Remaining work for complete parity
+
+Use the matching [original compiler](ShineMap-compiler.md) with **one
+worker**, the same MAP, assets, INI and switches. Compare decoded entries
+before comparing archive bytes. For a mismatch, save the smallest reproducer,
+record the first differing field and add a regression. Keep portable defaults
+and `--legacy-bugs` results separate. The numbered sections below record
+completed checks and historical measurements.
+
+### Finish the large-map comparisons
+
+- [ ] **v51 `ruscus58`: verify the eighth exact VIS mode.** Seven combinations
+  match Wine. Collect the 21,600-second retry of `-merge -nopassage -nosort`
+  on the 782-cluster SPRT1 (`4fc9cd2702020c7a`). The first run timed out at
+  7,200 s. Compare all 15 decoded entries and 782 PVS/PHS row pairs. Add
+  `187966eb991ae52a` to `ruscus58_v51_vis_modes` only if Wine confirms
+  that Rust `SVisibility` hash.
+- [ ] **v50 `konst`: finish exact VIS and the game comparison.** Record cold
+  and resumed wall time, CPU time and peak memory for 11,470 directed rows.
+  Compare the complete row sets across worker counts and the decoded result
+  against serial Wine on the same PRT1. Check the rebuilt and shipped levels
+  in the original dedicated server and OpenGL client, including both grazing
+  rays described in [Compiler fixtures](#compiler-fixtures).
+- [ ] **Optimize expensive exact rows.** Profile separator generation,
+  clipping and window reuse on `konst`. Compare identical rows from the
+  3,501-row checkpoint, then repeat cold on `konst`, `customs` and
+  `ruscus58`. Require repeatable gains, bounded memory and unchanged exact
+  output with one and multiple workers. Keep fast VIS opt-in.
+- [ ] **v51 `PONR`: confirm two volume bounces.** Collect the eight-hour
+  serial Wine retry after the 7,200 s timeout. Compare all 17 entries,
+  including 2,506,752 `SLighting` bytes and surface 4494's interior sample.
+  Rust's decoded hash is `798c3c387db040ed`. Add the reference to
+  `recovered_ponr_exact_vis_and_interior_beams` only after confirmation.
+  `halls` already matches Wine at zero, one and two bounces.
+- [ ] **Extend radiosity coverage.** Repeat the confirmed two-bounce
+  `halls` test on the current receiver code. Compare combined and standalone
+  two-bounce builds on `halls`, `PONR` and `ruscus58` at default and changed
+  spacing. Check grid dimensions, style records, vertex RGB and complete
+  lightmaps; isolate pre-quantization coverage and RGB if a byte differs.
+
+### Close compiler discrepancies
+
+- [ ] **BSP and object updates:** automate the 58-build comparison from
+  29 reconstructed sources. Fail on any new difference outside the exact
+  fields listed in [Compiler fixtures](#compiler-fixtures). Extend tests to
+  mixed brush/patch models, origin brushes, nested groups, fog splits and filtered `-onlyobjs`
+  edits. Check collision, surface ownership and sidecars after each change.
+- [ ] **SES and materials:** probe non-ASCII path ordering, multiple layers
+  with `Map`/`Sequence` overrides, linked frames, mixed alpha/color filters,
+  flare intensity and switched styles. Compare texture selection, shadow
+  transmission and visible output with both compilers and the game.
+- [ ] **Options and failure paths:** all 94 stage-specific spellings were
+  audited. Test interactions among CLI overrides, repeated stages, INI
+  defaults, filters and standalone passes. Check diagnostics, exit status,
+  generated sidecars and output preservation. Verify original behavior at
+  the 256-page switched-style limit and on mismatched patch/mesh grids.
+- [ ] **Document reproducibility limits with focused tests.** Repeat
+  `Site667` full-width supersampling, black flares, missing-image UVs,
+  `v51fogbox`, malformed SES, the seven-row patch and v51 zero-portal or
+  merged fast VIS failures. Separate stable fields from run-to-run variation.
+  Keep Rust's bounded reads, finite values and valid indices; a crash or
+  unwritten byte is not a target for emulation.
+
+### Recover missing inputs and explain shipped-level differences
+
+- [ ] **Geometry:** investigate the 370 texture-axis mismatches where the
+  selected coordinate pair has zero determinant, five omitted zero-thickness
+  brushes (`Orcstone`, `Summoning`) and four
+  `konst` point traces at Z=432. Verify UV offsets, brush contents and leaf
+  links after re-export. Both compilers already agree on recovered `konst`.
+- [ ] **Assets:** locate matching `fenix.stx` and `sfx/diamond2cjumppad`
+  for `ht_dm1`, `e1u1.stx` for `mining`/`trial` and `sunf2` for `ht_dm2`.
+  Recheck material appearance with complete overlays. Seek original `Cross`
+  and `PONR` model inputs (`viz01.smd`, `tank.smd`) and original `PONR` and
+  `halls` MAPs; record which comparisons still require static recovery.
+- [ ] **Historical build settings:** explain the distributed `customs`
+  difference of 41 PVS and four PHS bits and the 235-byte `ht_dm2` fast VIS
+  difference. Check source, asset and worker revisions before changing flow.
+  Compare fitted classic bakes against shipped lighting, especially the
+  2,723 differing `halls` lightmap bytes also seen with Wine. Keep fitted
+  options labelled as estimates until original commands are available.
+
+### Validate gameplay and release builds
+
+- [ ] **Both engines:** expand beyond the tested spawns and moving platforms.
+  Compare collision, portal visibility, moving doors, lifts, triggers,
+  switched lights, fog and team starts on reconstructed and community maps.
+  Use matched simulation frames and fixed cameras to investigate residual
+  crop differences. Compare equal bounce counts for baked lighting.
+- [ ] **EffectLab:** version a generator for the [planned rooms](ShineMap-audit.md#deferred-effectlabslv-test-map),
+  labelled specimens and camera positions. Automate per-room gameplay and
+  image checks in both engines; list missing assets separately.
+- [ ] **Native hosts:** run the [manual workflow](../.github/workflows/shinemap.yaml)
+  on Windows MSVC and macOS ARM64. Link and run the executables, unpack the
+  compiler and editor artifacts, and compare fixture archives with Linux.
+  Cross-target checks and library builds alone do not exercise native hosts.
+- [ ] **Stock TrenchBroom on Windows and macOS:** run all ten profiles,
+  including paths with spaces, linked groups, edited patches, object-only
+  updates, relights and checkpoint reuse. Check `.lin` loading, SES and OBJ
+  previews, game launch and cleanup. Recheck the Linux v50 preview timeout
+  warning and retain backup-based patch restoration until
+  [TrenchBroom #5673](https://github.com/TrenchBroom/TrenchBroom/issues/5673)
+  is fixed and verified.
+- [ ] **Final verification:** run the asset-enabled debug and release suites
+  at the same revision with all four serial VIS reference roots configured
+  (see [Community sources](#community-sources)). Run formatting, strict
+  Clippy, package checksums and extracted-profile tests. Record the revision,
+  fixture identities, skipped cases and any remaining exceptions.
+
+## Verification record
+
+The `e226cc75` Linux and Windows GNU/Wine packages passed the ten profile
+commands, zero- and one-bounce `PONR` comparisons and archive checksums.
+The extracted Linux tools also passed three preview tests. ARM64 macOS and
+Windows MSVC passed release checks for all targets and library builds.
+The earlier 385-test release pass was at `4332838e`; it predates the
+standalone legacy diagnostics and mixed curve flags.
+
+See the [compiler research and binary identities](ShineMap-compiler.md),
 [SLV records](file-formats/SLV.md) and [guide audit](ShineMap-audit.md).
-Check items for the specific capability tested. Track original-game comparisons
-separately. `/ShineMap_v50.exe` is the reversed compiler baseline.
-`/ShineMap_v51.exe` is a separate, reversed import. See the
-[binary identities](ShineMap-compiler.md) before comparing versions.
+`/ShineMap_v50.exe` and `/ShineMap_v51.exe` are separate reversed imports.
 The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 
 ## 1. Compiler foundation and object-only updates
@@ -65,7 +186,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Support v51 compilation, longer material names and lossless conversion
   for representable records. Round-trip all 31 installed archives byte-for-byte.
 - [x] Assign inline model keys and switched light styles; serialize `SObjects`
-  for ordinary source entities. Special brush transformations remain open.
+  for ordinary source entities. See section 3 for brush and patch pivots.
 - [x] Export editable entity source and implement standalone `+bsp -onlyobjs`
   on a fresh output path. Check inline model indices, counts and classes.
   [Round-trip tests](../shinemap/tests/slv.rs) compare original object text
@@ -134,7 +255,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   ceiling/wall junction toward the wall in both builds. This was a
   visual movement check; collision distances were not instrumented.
 
-## 3. Complete BSP
+## 3. BSP geometry and collision
 
 - [x] Generate first-pass portals, flood from entities, fill unoccupied leaves
   and diagnose leaks with optional `.lin` output. [Tests](../shinemap/tests/bsp.rs)
@@ -183,8 +304,16 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   adjacent sides for a bend, or `16384` on four sides around an axis for a
   cylinder or all six sides for a sphere. Use plain `+bsp` for the `arc*`,
   `pipe*`, `bendxz`, `oval` and `patchpivot` references except `arclight`
-  (`+bsp +light -threads 1`). `--legacy-bugs` leaves inline controls in
-  world coordinates as in `arcpivot` and `patchpivot`.
+  (`+bsp +light -threads 1`). Legacy v50 leaves inline controls in world
+  coordinates. v51 subtracts the pivot even with `--legacy-bugs`.
+- [x] Compare 87 curved MAPs per version. All 2,436 decoded BSP entries
+  and 174 PRT1/SPRT1 files matched Wine. All unchanged object updates
+  preserved their archives. Adding a divider to four rooms gave three
+  clusters and two portals each; all eight exact VIS builds matched.
+- [x] Match overlapping curve flags (`e226cc75`). Both versions count
+  corners before rounds and prefer ordinary caps over alternate caps.
+  All 1,008 decoded entries in 72 probes (34 distinct MAPs per version)
+  matched Wine. Linux and Windows GNU/Wine archives were identical.
 - [x] Support both five-side dome profiles, curve inversion and the legacy
   sphere and dome defects. See [curve flags](ShineMap-compiler.md#curved-brushes).
 - [x] Build mixed 5×3 vaults and projected `32768` end caps.
@@ -231,6 +360,9 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   including high-bit contents and per-side fog. All decoded entries and
   portal files matched.
 - [x] Emit `.spt` portal data for sealed brush worlds with `--export-portals`.
+- [x] Honor `--legacy-bugs` in standalone portal export and `--check-leaks`
+  while still reporting flood failures. Confirm 174 sealed curve builds,
+  ten byte-identical Wine trails and two no-seed cases without trails.
 - [x] Validate compiler option messages, CRLF success and failure reports,
   previews, leak trails, debug maps and classic occlusion masks. The portable
   log omits the original progress counters and elapsed-time output.
@@ -409,7 +541,7 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
 - [x] Compare serial and parallel VIS/LIGHT archives, including patch lighting,
   switched styles and grid batches at 1, 2, 4 and 16 workers.
 
-## 6. TrenchBroom integration (can overlap milestone 2)
+## 6. TrenchBroom integration and original-game checks
 
 - [x] Recover editable brushes, inline pivots and patch grids via
   [`--decompile-map`](ShineMap-compiler.md#recovering-editable-geometry-from-a-v50-or-v51-slv).
@@ -590,7 +722,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   two captures of each run differed across builds at 0/206,990, 26/206,321
   and 886/201,108 positions respectively. Captures used wall-clock
   intervals and did not correspond to identical simulation frames.
-- [ ] Check reconstructed lighting and moving geometry on more levels.
+- [x] Play the divided `arc02` Deathmatch room with exact VIS and v50
+  `-extrawide` or v51 `-vol -radiosity 2`. All 34 decoded entries matched
+  Wine. ShineNative loaded all four files and matched 48 brush traces.
+  Each original-server pair matched 110 bot records byte for byte. All
+  four clients reached 40 seconds; both 680×305 crop pairs were identical.
 - [x] Verify the [room](../shinemap/trenchbroom/room.map) in TrenchBroom
   2026.2 on Linux. Check PNG previews, save/reopen, face flags, projections
   and patch XYZ/ST. Include game/format comments in generated maps.
@@ -627,7 +763,11 @@ The CSV exports can lag ongoing edits. Recheck uncertain fields before use.
   Linux TrenchBroom 2026.2 loaded `monk.smd`, `level/rlauncher.smd`
   and `barrel_2b.smd` as untextured OBJ previews through the FGD.
   The exporter compensates for the editor's OBJ axis conversion.
-- [ ] Run the editor on Windows and macOS.
+- [x] Test v51 Volume and VolumeRelight inside Linux TrenchBroom. Changing
+  the light from 300 to 80 preserved the base and matched the direct
+  rebake. The original clients displayed the change. The packaged profile
+  checks also cover checkpoint reuse and `.lin` coordinates after removing
+  a wall. Linux and Windows GNU/Wine passed all ten commands at `e226cc75`.
 
 ## 7. Differential tests and regression maps
 
@@ -1077,6 +1217,10 @@ runs per binary on the same logical CPU gave median user times of
 candidate planes and 27.92 s for caching rejected transitions keyed by
 the two windings and destination. All nine checkpoints were identical.
 Both slower variants were discarded.
+Repeating the same nine-run protocol for dead-end pruning gave medians
+of 29.34 s without pruning, 29.18 s looking one step ahead and 29.61 s
+looking two steps ahead. All checkpoints matched. Neither variant
+showed a consistent improvement.
 
 The single-worker Wine comparison for `-merge -nopassage -nosort`
 timed out at 7,200 s after reporting 112 merged leaves, 168 merged
@@ -1189,6 +1333,14 @@ before starting exact flow, then compare every output byte to Wine.
   lists matched. All 13,008 world brush traces from multiplayer starts
   matched solid flags and travel distance within 0.01 units, including
   the grazing `konst` rays in both versions.
-- [ ] Compare collision traces, visibility, lighting and gameplay in both engines.
-- [ ] Once SLV output is understood, build the [EffectLab test rooms](ShineMap-audit.md#deferred-effectlabslv-test-map)
-  and automate fixed-camera and gameplay regression checks.
+- [x] Compare all 848 decoded BSP entries from those 58 builds. Every entry
+  matched on 19/29 v50 and 23/29 v51 maps. The residuals total 620 unused
+  lightmap UV bytes, 59 v50 effect texture bytes and two invalid v51 fog
+  indices (`Refinery`, `esut`). All 58 portal files matched including CRLF,
+  and all 58 unchanged full-source `-onlyobjs` updates preserved their SLVs.
+
+| Field | v50 exceptions | v51 exceptions |
+|---|---|---|
+| `SVertexes` lightmap UVs on unlit faces | `Requiem` 54 bytes, `Summoning` 74, `rng` and `run_ctf` 89 each | `Requiem` 54 bytes, `Summoning` 72, `rng` and `run_ctf` 94 each |
+| `STexInfo` effect fields | `Cross`, `Guards`, `Orcstone`, `af`, `prayer`, `towers`, `Summoning` | None |
+| `SFog` side index | None | `Refinery` and `esut`, four bytes each |
